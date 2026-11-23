@@ -231,7 +231,7 @@ describe('feature 03 rows FR-008..FR-010', () => {
     expect(snapshotAll(store)).toEqual(before);
   });
 
-  it('INV-CONC-002 INV-CONC-008 FR-009 NOT_PROVEN (fixer reported unproven): every mutating activity controller declares ZERO_OR_ONE and a replay is bound to actor, scope and effect digest', async () => {
+  it('INV-CONC-002 INV-CONC-008 FR-009 NOT_PROVEN (no activity handler declares the catalogue_operation_id contract: the shared IdempotencyInterceptor binds the key to tenant, method+path, actor/scope and the body digest but the catalogue operation id facet is added only by @DurableMutation, which no activity handler uses, and no activity operation is admitted by the release catalogue or profile, so the required catalogue_operation_id binding is a release-catalogue/profile decision): every mutating activity controller declares ZERO_OR_ONE and a replay is bound to actor, scope and effect digest', async () => {
     for (const controller of [
       ActivitiesRecordsController,
       ActivitiesEventScheduleController,
@@ -387,7 +387,7 @@ describe('feature 03 rows FR-008..FR-010', () => {
     expect(snapshotAll(store)).toEqual(committed);
   });
 
-  it('INV-CONC-002 INV-CONC-008 FR-009 NOT_PROVEN (fixer reported unproven): two concurrent enrolments with one intent reserve the marker with the effect and leave exactly one participation and one audit fact', async () => {
+  it('INV-CONC-002 INV-CONC-008 FR-009 NOT_PROVEN (no activity handler declares the catalogue_operation_id contract: the shared IdempotencyInterceptor binds the key to tenant, method+path, actor/scope and the body digest but the catalogue operation id facet is added only by @DurableMutation, which no activity handler uses, and no activity operation is admitted by the release catalogue or profile, so the required catalogue_operation_id binding is a release-catalogue/profile decision): two concurrent enrolments with one intent reserve the marker with the effect and leave exactly one participation and one audit fact', async () => {
     const store = inMemoryActivityStore({
       extra_curricular_activities: [
         {
@@ -657,7 +657,7 @@ describe('feature 03 rows FR-008..FR-010', () => {
     expect(audits).toContain('activity.participation.refused');
   });
 
-  it('INV-CONC-002 INV-CONC-008 FR-009 NOT_PROVEN (fixer reported unproven): when the transaction fails after the intent marker and effect are written, no marker, effect or audit row remains and the same intent can be retried once', async () => {
+  it('INV-CONC-002 INV-CONC-008 FR-009 NOT_PROVEN (no activity handler declares the catalogue_operation_id contract: the shared IdempotencyInterceptor binds the key to tenant, method+path, actor/scope and the body digest but the catalogue operation id facet is added only by @DurableMutation, which no activity handler uses, and no activity operation is admitted by the release catalogue or profile, so the required catalogue_operation_id binding is a release-catalogue/profile decision): when the transaction fails after the intent marker and effect are written, no marker, effect or audit row remains and the same intent can be retried once', async () => {
     const store = inMemoryActivityStore({
       extra_curricular_activities: [
         {

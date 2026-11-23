@@ -1,9 +1,15 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { plainToInstance } from 'class-transformer';
 import { Test } from '@nestjs/testing';
 import { AttendanceCorrectionService } from './attendance-correction.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CorrectAttendanceMarkDto } from './dto/attendance-correction.dto';
 import { currentAssessmentGradeWhere } from '../grades/grades-learner-visibility.helper';
+import {
+  consumeAttendanceMarkAuthorization,
+  createAttendanceMarkAuthorization,
+} from './attendance-mark-authorization.helper';
 import {
   ACTOR,
   COMMIT,
@@ -38,7 +44,7 @@ function recordedArgs(client: Record<string, any>) {
  * tenant and the school leaf. Only Prisma is doubled.
  */
 describe('feature 01 FR-016 row proof', () => {
-  it('INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half has no school leaf: grades and assessments carry no organization_id column, so "the live grade tables need the leaf before new operations are enabled" is undecided without a schema change in supabase/migrations, outside backend/**): an attendance correction resolves commit, session, class, policy and mark inside the tenant and school, and appends with both predicates', async () => {
+  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half has no school leaf: the live `grades` model has no organization_id column in backend/prisma/schema.prisma, so the legacy grade read predicate carries tenant_id and assessment_id only; adding the leaf is a supabase/migrations schema change outside backend/src): an attendance correction resolves commit, session, class, policy and mark inside the tenant and school, appends with both predicates, and consumes one frozen authorization snapshot', async () => {
     const prisma = {
       attendance_commits: {
         findFirst: jest
@@ -147,5 +153,31 @@ describe('feature 01 FR-016 row proof', () => {
     expect(
       Object.keys(currentAssessmentGradeWhere(SESSION, TENANT)),
     ).not.toContain('organization_id');
+    const schema = readFileSync(
+      join(__dirname, '../../prisma/schema.prisma'),
+      'utf8',
+    );
+    const grades = schema.match(/model grades \{[^}]*\}/)?.[0] ?? '';
+    expect(grades).toContain('tenant_id');
+    expect(grades).not.toContain('organization_id');
+
+    // INV-AUTHZ-022: the attendance half consumes one frozen request snapshot.
+    const snapshot = createAttendanceMarkAuthorization({
+      userId: ACTOR,
+      tenantId: TENANT,
+      authorizedRoleRows: [{ role: 'teacher', organization_id: ORG }],
+      organizationScope: { tenantWide: false, organizationIds: [ORG] },
+    });
+    expect(Object.isFrozen(snapshot)).toBe(true);
+    expect(Object.isFrozen(snapshot.organizationScope.organizationIds)).toBe(
+      true,
+    );
+    expect(consumeAttendanceMarkAuthorization(snapshot)).toBe(snapshot);
+    expect(() =>
+      consumeAttendanceMarkAuthorization({
+        ...snapshot,
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      } as never),
+    ).toThrow();
   });
 });

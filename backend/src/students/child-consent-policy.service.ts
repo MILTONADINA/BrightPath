@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { mergeJsonbColumn } from '../common/jsonb-merge.util';
-import { CreateStudentDto } from './dto/create-student.dto';
+import type { ChildConsentSubject } from './child-consent-subject.types';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { Prisma } from '@prisma/client';
@@ -123,7 +123,7 @@ export class ChildConsentPolicyService {
    * record the consent basis after the student row exists.
    */
   enforceAtCreation(
-    data: CreateStudentDto,
+    data: ChildConsentSubject,
     policy: ChildConsentPolicy,
   ): { age: number; isMinor: boolean } {
     const assessment = this.assessMinor(data.date_of_birth, policy);

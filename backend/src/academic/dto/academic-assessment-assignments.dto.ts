@@ -69,6 +69,24 @@ export class AcademicStructureAssignmentPageDto {
   next_cursor!: string | null;
 }
 
+/** One live assignment of the school leaf with the staff member who holds it (administrator picker). */
+export class AcademicStructureSchoolAssignmentDto extends AcademicStructureAssignmentDto {
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'Staff member holding the live assignment (responsible-actor candidate)',
+  })
+  holder_actor_id!: string;
+}
+
+export class AcademicStructureSchoolAssignmentPageDto {
+  @ApiProperty({ type: [AcademicStructureSchoolAssignmentDto] })
+  items!: AcademicStructureSchoolAssignmentDto[];
+  @ApiProperty() has_more!: boolean;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' })
+  next_cursor!: string | null;
+}
+
 export class AcademicStructureAssignmentHolderDto {
   @ApiProperty({ format: 'uuid' }) actor_id!: string;
   @ApiProperty() display_name!: string;

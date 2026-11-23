@@ -338,6 +338,14 @@ separate boot policy, never a weaker path through the production one:
   resulting admission set is immutable after startup, and a restricted runtime
   offered any staging release variable (policy, digest, manifest or
   environment identity) refuses to become ready.
+- amendment 2026-11-23: the signed staging manifest may also name school
+  capabilities for the feature-41 navigation projection only
+  (`staging-projection-admission.helper.ts`, `staging-release-catalogue.adapter.ts`).
+  The set is the closed first-school school-role catalogue intersected with the
+  signed request; it admits no operation, publishes on the portal surface only,
+  and an installed production boot source always takes precedence. Without it, a
+  grant-only (invited) administrator on local staging has no navigation, because
+  the verified projection is reachable only through the production AC-012 path.
 
 ### 3. Build-time operation catalogue and artifact manifest
 

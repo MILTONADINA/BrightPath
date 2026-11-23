@@ -15,17 +15,25 @@ import {
   buildFinanceReleaseAdmission,
   type FinanceCollectionReleaseAdmission,
 } from '../finance-collection/applicability/finance-collection-release-admission.helper';
+import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
+import {
+  buildProjectionAdmission,
+  EMPTY_PROJECTION_ADMISSION,
+} from './staging-projection-admission.helper';
 
 export interface ReleaseAdmissionSet {
   admitted: ReadonlySet<IdentityRequirementId>;
   cellOverrides: CellOverrides;
   /** E9: the closed list-A register-backed finance rows this manifest admits. */
   finance: FinanceCollectionReleaseAdmission;
+  /** ADR-007 2a: school capabilities named for the navigation projection only. */
+  projection: ReadonlySet<RoleCapability>;
 }
 export const EMPTY_RELEASE_ADMISSION: ReleaseAdmissionSet = Object.freeze({
   admitted: SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
   cellOverrides: Object.freeze({}),
   finance: EMPTY_FINANCE_RELEASE_ADMISSION,
+  projection: EMPTY_PROJECTION_ADMISSION,
 });
 
 /** Sorted object keys, preserved array order, no insignificant whitespace. */
@@ -187,6 +195,7 @@ export function resolveStagingReleaseAdmission(
       admitted,
       cellOverrides: Object.freeze(overrides),
       finance,
+      projection: buildProjectionAdmission(requested),
     });
   } catch {
     throw new Error('Invalid staging release authority configuration');

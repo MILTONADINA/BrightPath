@@ -15,6 +15,14 @@ import {
 } from '../auth/role-grants/school-capability-grants.helper';
 import type { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
 import {
+  EMPTY_RELEASE_ADMISSION,
+  type ReleaseAdmissionSet,
+} from '../release-authority/staging-boot-policy.loader';
+import {
+  StagingUxOperationGrants,
+  StagingUxReleaseCatalogue,
+} from './staging-release-catalogue.adapter';
+import {
   DenyAllUxOperationGrants,
   UnsignedUxReleaseCatalogue,
   type UxOperationGrantPort,
@@ -139,17 +147,23 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
  */
 export function uxReleaseCatalogueFor(
   reader: ReleaseAuthorityProfileReader,
+  admission: Pick<ReleaseAdmissionSet, 'projection'> = EMPTY_RELEASE_ADMISSION,
 ): UxReleaseCataloguePort {
-  return reader.installed()
-    ? new VerifiedUxReleaseCatalogue(reader)
+  if (reader.installed()) return new VerifiedUxReleaseCatalogue(reader);
+  // ADR-007 2a: a verified LOCAL staging manifest only; never resolved in a
+  // release-restricted runtime, and an installed production source always wins.
+  return admission.projection.size > 0
+    ? new StagingUxReleaseCatalogue(admission.projection)
     : new UnsignedUxReleaseCatalogue();
 }
 
 export function uxOperationGrantsFor(
   prisma: SchoolCapabilityClient,
   reader: ReleaseAuthorityProfileReader,
+  admission: Pick<ReleaseAdmissionSet, 'projection'> = EMPTY_RELEASE_ADMISSION,
 ): UxOperationGrantPort {
-  return reader.installed()
-    ? new LiveUxOperationGrants(prisma, reader)
+  if (reader.installed()) return new LiveUxOperationGrants(prisma, reader);
+  return admission.projection.size > 0
+    ? new StagingUxOperationGrants(prisma, admission.projection)
     : new DenyAllUxOperationGrants();
 }

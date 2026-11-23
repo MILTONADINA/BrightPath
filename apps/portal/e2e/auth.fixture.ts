@@ -109,8 +109,16 @@ export async function answerSignInChallenge(page: Page, principal: AuthPrincipal
   const { totpSecret } = credentialsOf(principal);
   if (!totpSecret) throw new Error(`${principal} has no enrolled TOTP factor in the local accounts file.`);
   const step = signInMfaStep(page);
-  await step.getByLabel('6-digit code from your authenticator app').fill(await freshTotp(totpSecret));
-  await step.getByRole('button', { name: 'Verify code' }).click();
+  const codeInput = step.getByLabel('6-digit code from your authenticator app');
+  const verify = step.getByRole('button', { name: 'Verify code' });
+  const code = await freshTotp(totpSecret);
+  // The step can re-render once its challenge resolves and clear an early entry (measured on staging run-041550:
+  // empty field, disabled button, fixture timeout). Re-enter the same unspent code until the button accepts it.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await codeInput.fill(code);
+    if (await verify.isEnabled({ timeout: 5_000 }).catch(() => false)) break;
+  }
+  await verify.click();
   await page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 });
   await signedInShell(page).waitFor({ state: 'visible', timeout: 30_000 });
 }

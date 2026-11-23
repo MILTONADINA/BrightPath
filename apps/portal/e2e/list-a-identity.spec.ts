@@ -96,6 +96,8 @@ declareListAJourney('step-up principal: MFA, elevation and role grants', ['stepu
       stepupPage: page,
     }) => {
       await openGrants(page);
+      // The grant store is append-only: revoked rows from earlier runs on the same stack stay, so count relatively.
+      const revokedBefore = await (await granteeRows(page, 'revoked')).count();
       const active = await granteeRows(page, 'active');
       await expect(active).toHaveCount(1, { timeout: 15_000 });
       await active.first().getByRole('button', { name: 'Revoke access' }).click();
@@ -110,7 +112,7 @@ declareListAJourney('step-up principal: MFA, elevation and role grants', ['stepu
 
       await expect(await granteeRows(page, 'active')).toHaveCount(0, { timeout: 15_000 });
       const revoked = await granteeRows(page, 'revoked');
-      await expect(revoked).toHaveCount(1, { timeout: 15_000 });
+      await expect(revoked).toHaveCount(revokedBefore + 1, { timeout: 15_000 });
       await expect(revoked.first()).toContainText('REVOKED');
     });
   })

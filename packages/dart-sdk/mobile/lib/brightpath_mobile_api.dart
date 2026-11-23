@@ -10,11 +10,14 @@ export 'package:brightpath_mobile_api/src/auth/oauth.dart';
 export 'package:brightpath_mobile_api/src/serializers.dart';
 export 'package:brightpath_mobile_api/src/model/date.dart';
 
+export 'package:brightpath_mobile_api/src/api/attendance_api.dart';
 export 'package:brightpath_mobile_api/src/api/events_api.dart';
 export 'package:brightpath_mobile_api/src/api/grades_api.dart';
 
 export 'package:brightpath_mobile_api/src/model/app_role.dart';
 export 'package:brightpath_mobile_api/src/model/bright_path_response_meta.dart';
+export 'package:brightpath_mobile_api/src/model/commit_configured_session_dto.dart';
+export 'package:brightpath_mobile_api/src/model/commit_mark_dto.dart';
 export 'package:brightpath_mobile_api/src/model/create_grade_dto.dart';
 export 'package:brightpath_mobile_api/src/model/event_feed_item_dto.dart';
 export 'package:brightpath_mobile_api/src/model/event_feed_response_dto.dart';

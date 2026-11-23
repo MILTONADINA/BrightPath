@@ -56,6 +56,8 @@ export const ACADEMIC_CATALOGUE_OPERATIONS = Object.freeze({
     'academic_structure.definition.read',
   'academic.assessment_assignment.list_holders':
     'academic_structure.definition.read',
+  'academic.assessment_assignment.list_school':
+    'academic_structure.definition.read',
 } as const satisfies Record<string, AcademicStructureCapability>);
 
 export type AcademicCatalogueOperationId =

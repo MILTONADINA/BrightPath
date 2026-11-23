@@ -27753,6 +27753,102 @@
         ]
       }
     },
+    "/api/v1/academic/assessment-assignments/school": {
+      "get": {
+        "operationId": "AcademicAssessmentAssignmentsController_school",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "School leaf (ADR-006)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque keyset cursor (id of the last row)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicStructureSchoolAssignmentPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor, limit or id"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No capability for this school"
+          },
+          "404": {
+            "description": "Unknown, foreign or out-of-scope record (identical body)"
+          },
+          "503": {
+            "description": "RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Every live subject/cohort assignment of one school, with its holder (administrator definition pickers)",
+        "tags": [
+          "Academic Structure"
+        ]
+      }
+    },
     "/api/v1/academic/assessment-assignments/holders": {
       "get": {
         "operationId": "AcademicAssessmentAssignmentsController_holders",
@@ -49870,6 +49966,92 @@
         ]
       }
     },
+    "/api/v1/schools/{organizationId}/learner-onboarding": {
+      "post": {
+        "operationId": "LearnerOnboardController_onboard",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearnerOnboardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerOnboardResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION.* envelope: a format error or a field outside the minimum data set"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Cohort version not found at this school"
+          },
+          "409": {
+            "description": "Coded refusal: LEARNER_ONBOARD_NUMBER_CONFLICT, LEARNER_ONBOARD_STATUS_NOT_ENROLLABLE, LEARNER_ONBOARD_INTENT_REUSED, ENROLMENT_PREREQUISITE_NOT_CONFIGURED, ENROLMENT_PREREQUISITE_KIND_NOT_CONFIGURED, ENROLMENT_DUPLICATE_ACTIVE, ENROLMENT_COHORT_NOT_CURRENT, ENROLMENT_COHORT_FULL or ENROLMENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Validate or commit one learner onboarding: create or reconcile by school learner number, then enrol (idempotent by intent_id)",
+        "tags": [
+          "Enrolment"
+        ]
+      }
+    },
     "/api/v1/attendance/configured-sessions": {
       "post": {
         "operationId": "AttendanceConfiguredSessionController_open",
@@ -50548,6 +50730,97 @@
           }
         ],
         "summary": "Append a reasoned correction of one committed mark (idempotent by intent_id; never overwrites)",
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
+    "/api/v1/attendance/configured-sessions/{id}/commit": {
+      "get": {
+        "operationId": "AttendanceCommitReadController_committed",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Exclusive cursor: last learner_id of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Commit and a cursor page of mark versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommittedSessionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "ATTENDANCE_SESSION_NOT_FOUND or ATTENDANCE_COMMIT_NOT_FOUND"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The session's committed register: commit_id and each learner's current version_no (max 100 marks per page)",
         "tags": [
           "Attendance"
         ]
@@ -209560,6 +209833,75 @@
           "next_cursor"
         ]
       },
+      "AcademicStructureSchoolAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "assignment_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "class_subjects.id"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_name": {
+            "type": "string"
+          },
+          "cohort_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cohort_name": {
+            "type": "string"
+          },
+          "periods": {
+            "description": "Periods of the cohort academic year",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicStructureAssignmentPeriodDto"
+            }
+          },
+          "holder_actor_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Staff member holding the live assignment (responsible-actor candidate)"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "subject_id",
+          "subject_name",
+          "cohort_id",
+          "cohort_name",
+          "periods",
+          "holder_actor_id"
+        ]
+      },
+      "AcademicStructureSchoolAssignmentPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicStructureSchoolAssignmentDto"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "items",
+          "has_more",
+          "next_cursor"
+        ]
+      },
       "AcademicStructureAssignmentHolderDto": {
         "type": "object",
         "properties": {
@@ -222061,6 +222403,179 @@
           "intent_id"
         ]
       },
+      "LearnerOnboardDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "validate",
+              "commit"
+            ],
+            "description": "validate: report the outcome and every refusal with no effect; commit: create or reconcile the learner, then enrol"
+          },
+          "learner_number": {
+            "type": "string",
+            "description": "School learner number: the unique key. A name-only match never merges two learners.",
+            "example": "ADM-2027-0001",
+            "maxLength": 100
+          },
+          "first_name": {
+            "type": "string",
+            "description": "Given name. May be empty only when last_name is given.",
+            "maxLength": 100
+          },
+          "middle_name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "last_name": {
+            "type": "string",
+            "description": "Family name. May be empty only when first_name is given.",
+            "maxLength": 100
+          },
+          "date_of_birth": {
+            "type": "string",
+            "description": "Date of birth (YYYY-MM-DD). Required by the current learner record schema; see the LB-08 open question.",
+            "example": "2015-03-15"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              "other",
+              "prefer_not_to_say"
+            ],
+            "description": "Sex/gender. Required by the current learner record schema; see the LB-08 open question."
+          },
+          "cohort_version_id": {
+            "type": "string",
+            "description": "Published cohort version; the academic period is derived from it",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Effective date of the membership (local calendar date, YYYY-MM-DD)",
+            "example": "2027-01-11"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Required when mode=commit. A retry with the same intent returns the same outcome with no second effect; reuse for different content is refused.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "mode",
+          "learner_number",
+          "first_name",
+          "last_name",
+          "date_of_birth",
+          "gender",
+          "cohort_version_id",
+          "effective_from"
+        ]
+      },
+      "LearnerOnboardMembershipDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cohort_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "calendar_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "example": "2027-01-11"
+          },
+          "status": {
+            "type": "string",
+            "example": "active"
+          },
+          "prerequisite_record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "learner_id",
+          "cohort_version_id",
+          "calendar_version_id",
+          "effective_from",
+          "status",
+          "prerequisite_record_id",
+          "intent_id",
+          "created_at"
+        ]
+      },
+      "LearnerOnboardResultDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "validate",
+              "commit"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "VALID",
+              "CREATED",
+              "RECONCILED",
+              "REPLAYED"
+            ],
+            "description": "VALID: the validation pass found no refusal and wrote nothing. CREATED / RECONCILED: the learner was created or matched by learner number, then enrolled. REPLAYED: the same intent already committed; no second effect."
+          },
+          "learner_action": {
+            "type": "string",
+            "enum": [
+              "CREATE",
+              "RECONCILE"
+            ]
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null on a validation pass that would create a new learner"
+          },
+          "membership": {
+            "$ref": "#/components/schemas/LearnerOnboardMembershipDto"
+          }
+        },
+        "required": [
+          "mode",
+          "outcome",
+          "learner_id"
+        ]
+      },
       "OpenConfiguredSessionDto": {
         "type": "object",
         "properties": {
@@ -222451,6 +222966,121 @@
           "base_version_no",
           "status",
           "reason"
+        ]
+      },
+      "CommittedMarkVersionDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "committed_status": {
+            "type": "string",
+            "enum": [
+              "PRESENT",
+              "ABSENT",
+              "EXCUSED"
+            ],
+            "description": "The mark as committed; never rewritten by a correction"
+          },
+          "current_status": {
+            "type": "string",
+            "enum": [
+              "PRESENT",
+              "ABSENT",
+              "EXCUSED"
+            ],
+            "description": "Status of the latest accepted correction, else the committed mark"
+          },
+          "version_no": {
+            "type": "number",
+            "example": 1,
+            "minimum": 1,
+            "description": "Current version: 1 is the commit mark, n is correction n. Send it as base_version_no on POST /attendance/commits/{commit_id}/corrections."
+          }
+        },
+        "required": [
+          "learner_id",
+          "committed_status",
+          "current_status",
+          "version_no"
+        ]
+      },
+      "CommittedMarkVersionPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommittedMarkVersionDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "CommittedSessionViewDto": {
+        "type": "object",
+        "properties": {
+          "commit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effect_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "base_roster_version": {
+            "type": "number",
+            "example": 1
+          },
+          "policy_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entry_count": {
+            "type": "number",
+            "example": 30
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "committed"
+            ]
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "marks": {
+            "$ref": "#/components/schemas/CommittedMarkVersionPageDto"
+          }
+        },
+        "required": [
+          "commit_id",
+          "session_id",
+          "intent_id",
+          "effect_id",
+          "base_roster_version",
+          "policy_version_id",
+          "entry_count",
+          "status",
+          "committed_at",
+          "marks"
         ]
       },
       "TertiaryProjectionViewDto": {

@@ -5,12 +5,17 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/auth/sync_session_fence.dart';
+import '../../core/offline/configured_commit_replay.dart'
+    show ApiConfiguredCommitPort;
 import '../../core/offline/native_side_states.dart';
+import '../../core/offline/sync_attendance_commit.dart'
+    show isConfiguredCommit;
 import '../../core/offline/sync_attention_state.dart';
 import '../../core/offline/sync_queue.dart';
 import '../../core/offline/sync_queue_conflict_ops.dart';
 import '../../core/offline/sync_service.dart';
 import 'attention_export.dart';
+import 'configured_commit_status.dart';
 import 'conflict_review_sheet.dart';
 import 'intent_status_resolver.dart';
 import 'offline_attention_routes_paths.dart';
@@ -106,6 +111,14 @@ class OfflineAttentionActions {
     final matches = queue.all.where((op) => op.id == item.operationId);
     if (matches.isEmpty) return;
     final api = ref.read(apiClientProvider);
+    if (isConfiguredCommit(matches.first)) {
+      final result = await resolveConfiguredCommitStatus(
+        port: ApiConfiguredCommitPort(api),
+        queue: queue,
+        op: matches.first,
+      );
+      return _say(intentStatusMessage(result));
+    }
     final result = await resolveIntentByStatusRead(
       get: (path, query) async =>
           (await api.get<dynamic>(path, queryParameters: query)).data,

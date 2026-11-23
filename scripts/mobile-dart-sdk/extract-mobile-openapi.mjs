@@ -5,6 +5,9 @@ import { pathToFileURL } from 'node:url';
 
 const gradeRoute = '/api/v1/grades/bulk-upsert';
 const eventRoute = '/api/v1/events';
+const attendanceRoute = '/api/v1/attendance/configured-sessions/{id}/commits';
+// Committed-effect identity read: reconciles an indeterminate attendance commit.
+const commitReadRoute = '/api/v1/attendance/configured-sessions/{id}/commit';
 // Component schemas the mobile client needs without an operation referencing
 // them. Each entry must exist in the canonical spec (checked below).
 const MOBILE_SCHEMA_ROOTS = { AppRole: 'AppRole' };
@@ -74,6 +77,21 @@ function validateEventOperation(source) {
   return operation;
 }
 
+function validateCommitReadOperation(source) {
+  const operation = operationAt(
+    source,
+    commitReadRoute,
+    'get',
+    'AttendanceCommitReadController_committed',
+  );
+  const response = operation.responses?.['200']?.content?.['application/json']?.schema;
+  if (response?.properties?.data?.$ref !== '#/components/schemas/CommittedSessionViewDto') {
+    throw new Error(`GET ${commitReadRoute} must return the CommittedSessionViewDto envelope`);
+  }
+  assertBearer(source, operation, `GET ${commitReadRoute}`);
+  return operation;
+}
+
 function schemaNameFromRef(ref) {
   const prefix = '#/components/schemas/';
   if (!ref.startsWith(prefix)) {
@@ -85,7 +103,12 @@ function schemaNameFromRef(ref) {
 export function extractMobileOpenApi(source) {
   const grade = validateGradeOperation(source);
   const events = validateEventOperation(source);
-  const operations = [grade, events];
+  const attendance = operationAt(
+    source, attendanceRoute, 'post', 'AttendanceConfiguredCommitController_commit',
+  );
+  assertBearer(source, attendance, `POST ${attendanceRoute}`);
+  const commitRead = validateCommitReadOperation(source);
+  const operations = [grade, events, attendance, commitRead];
   const schemaNames = new Set();
   const pending = [];
 
@@ -138,6 +161,8 @@ export function extractMobileOpenApi(source) {
     paths: {
       [clientRoute(gradeRoute)]: { post: grade },
       [clientRoute(eventRoute)]: { get: events },
+      [clientRoute(attendanceRoute)]: { post: attendance },
+      [clientRoute(commitReadRoute)]: { get: commitRead },
     },
     components: { schemas, securitySchemes },
     ...(tags.length > 0 ? { tags } : {}),

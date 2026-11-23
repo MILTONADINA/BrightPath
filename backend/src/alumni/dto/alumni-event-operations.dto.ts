@@ -209,7 +209,7 @@ export class AlumniEventOpsThanksDto extends AlumniEventOpsIntentDto {
  * the server (feature 81). Declaring no property lets the global validation
  * pipe (forbidNonWhitelisted) refuse any query key before the handler, and the
  * handler still re-checks the bound object.
+ *
+ * INV-CONTRACT-011: accepts no keys.
  */
-export class AlumniEventOpsNoQueryDto {
-  [key: string]: unknown;
-}
+export class AlumniEventOpsNoQueryDto {}

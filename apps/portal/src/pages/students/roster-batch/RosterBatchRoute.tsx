@@ -11,7 +11,7 @@ import { lazy } from 'react';
 import Button from '@mui/material/Button';
 import PlaylistAddOutlined from '@mui/icons-material/PlaylistAddOutlined';
 import { Link as RouterLink } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
+import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { canUseRosterBatch } from './roster-batch-access';
 import { useRosterBatchStrings } from './roster-batch.strings';
 
@@ -21,8 +21,8 @@ export const RosterBatchRoutePage = lazy(() => import('./RosterBatchPage'));
 
 export function RosterBatchEntryButton() {
   const t = useRosterBatchStrings();
-  const { hasRole } = useAuth();
-  if (!canUseRosterBatch(hasRole)) return null;
+  const projection = useCapabilityProjection();
+  if (!canUseRosterBatch(projection)) return null;
   return (
     <Button
       component={RouterLink}

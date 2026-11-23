@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { ForbiddenException } from '@nestjs/common';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -130,9 +131,7 @@ describe('enrollment controllers derive scope from the request', () => {
     });
   });
 
-  it('EnrolmentExitController.withdraw applies EnrollmentWriteScopeGuard after RolesGuard (moved from the class in #688)', () => {
-    // The class keeps only authentication; each route names its own authority so
-    // the exit read can use EnrolmentExitReadGuard (INV-AUTHZ-046).
+  it('OWNER-GRANT-001 BP-PROGRESSION-WITHDRAW-001 withdraw applies EnrollmentWriteScopeGuard after SchoolCapabilityGuard', () => {
     expect(Reflect.getMetadata('__guards__', EnrolmentExitController)).toEqual([
       SupabaseGuard,
     ]);
@@ -141,7 +140,7 @@ describe('enrollment controllers derive scope from the request', () => {
         '__guards__',
         EnrolmentExitController.prototype.withdraw,
       ),
-    ).toEqual([RolesGuard, EnrollmentWriteScopeGuard]);
+    ).toEqual([SchoolCapabilityGuard, EnrollmentWriteScopeGuard]);
   });
 
   it('every write refuses a request with no tenant instead of passing an empty string', async () => {

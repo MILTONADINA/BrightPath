@@ -33,10 +33,10 @@ export class UxJourneysCapabilitiesService {
     userId: string,
     query: UxJourneysCapabilitiesQueryDto,
   ): Promise<UxJourneysCapabilityProjectionDto> {
-    const catalogue = await this.catalogue.current();
+    const catalogue = await this.catalogue.current(tenantId);
     const granted =
       catalogue.releaseState === 'ADMITTED'
-        ? await this.grants.grantedOperations(tenantId, userId)
+        ? await this.grants.grantedOperations(tenantId, userId, query.surface)
         : new Set<string>();
     const admitted = projectNavigation({
       releaseState: catalogue.releaseState,

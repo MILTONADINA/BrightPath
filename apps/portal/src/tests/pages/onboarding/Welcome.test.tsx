@@ -4,9 +4,9 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const welcomeMocks = vi.hoisted(() => ({ getUser: vi.fn() }));
+const welcomeMocks = vi.hoisted(() => ({ getUser: vi.fn(), profile: { full_name: 'Test User' } as { full_name: string } | null }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: welcomeMocks.profile }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -41,6 +41,7 @@ const wrap = (ui: React.ReactElement) => render(
 describe('OnboardingWelcome', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    welcomeMocks.profile = { full_name: 'Test User' };
     welcomeMocks.getUser.mockResolvedValue({
       data: { user: { user_metadata: { full_name: 'Alice Admin' } } }, error: null,
     });
@@ -51,13 +52,14 @@ describe('OnboardingWelcome', () => {
     expect(container).toBeTruthy();
   });
 
-  it('keeps the greeting anonymous when getUser resolves an error', async () => {
+  it('keeps the greeting anonymous when the backend profile is unavailable', async () => {
+    welcomeMocks.profile = null;
     welcomeMocks.getUser.mockResolvedValueOnce({
       data: { user: null }, error: new Error('auth unavailable'),
     });
     const view = wrap(<OnboardingWelcome />);
 
-    await waitFor(() => expect(welcomeMocks.getUser).toHaveBeenCalledOnce());
+    await waitFor(() => expect(welcomeMocks.getUser).not.toHaveBeenCalled());
     expect(view.getByText('Welcome to BrightPath!')).toBeInTheDocument();
     expect(view.queryByText(/Alice Admin/)).not.toBeInTheDocument();
   });

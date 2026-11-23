@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -74,56 +74,42 @@ describe('AuthCallback', () => {
     await waitFor(() => expect(fx.navigate).toHaveBeenCalled());
   });
 
-  it('registers the OAuth session before completing the callback', async () => {
+  it('rejects the disabled OAuth callback without reading or registering a provider session', async () => {
     wrap(<AuthCallback />);
 
     await waitFor(() => expect(fx.navigate).toHaveBeenCalledWith(
-      '/dashboard', { replace: true },
+      '/auth', { replace: true },
     ));
-    expect(fx.post).toHaveBeenCalledTimes(1);
-    expect(fx.post).toHaveBeenCalledWith('/auth/session/login');
-    expect(fx.post.mock.invocationCallOrder[0]).toBeLessThan(
-      fx.fetchUserProfile.mock.invocationCallOrder[0],
-    );
+    expect(fx.post).not.toHaveBeenCalled();
+    expect(fx.getSession).not.toHaveBeenCalled();
+    expect(fx.fetchUserProfile).not.toHaveBeenCalled();
+    expect(fx.getRoles).not.toHaveBeenCalled();
   });
 
-  it('does not reject a valid OAuth login when session tracking is unavailable', async () => {
+  it('does not attempt unavailable session tracking for a disabled OAuth callback', async () => {
     fx.post.mockRejectedValueOnce(new Error('tracking unavailable'));
 
     wrap(<AuthCallback />);
 
     await waitFor(() => expect(fx.navigate).toHaveBeenCalledWith(
-      '/dashboard', { replace: true },
+      '/auth', { replace: true },
     ));
-    expect(fx.warn).toHaveBeenCalledWith(
-      '[AuthCallback] OAuth session tracking skipped',
-      expect.any(Error),
-    );
-    expect(fx.navigate).not.toHaveBeenCalledWith('/auth', { replace: true });
+    expect(fx.warn).not.toHaveBeenCalled();
+    expect(fx.post).not.toHaveBeenCalled();
+    expect(fx.navigate).not.toHaveBeenCalledWith('/dashboard', { replace: true });
   });
 
-  it('INV-TRUTH-001: renders authentication failure instead of routing a profile-read outage to signup', async () => {
-    vi.useFakeTimers();
-    try {
-      fx.fetchUserProfile.mockRejectedValueOnce(new Error('profile service unavailable'));
-      wrap(<AuthCallback />);
+  it('strips callback credentials and explains the disabled option without routing to signup', async () => {
+    window.history.replaceState({}, '', '/auth/callback?code=callback-canary#access_token=fragment-canary');
+    fx.fetchUserProfile.mockRejectedValueOnce(new Error('profile service unavailable'));
+    wrap(<AuthCallback />);
 
-      await act(async () => {
-        await Promise.resolve();
-        await Promise.resolve();
-        await Promise.resolve();
-        await Promise.resolve();
-      });
-
-      expect(screen.getByText('Authentication Failed')).toBeInTheDocument();
-      expect(fx.toast).toHaveBeenCalledWith(expect.objectContaining({
-        title: 'Authentication Error',
-        variant: 'destructive',
-      }));
-      expect(fx.navigate).not.toHaveBeenCalledWith('/school-admin/signup', { replace: true });
-    } finally {
-      vi.clearAllTimers();
-      vi.useRealTimers();
-    }
+    expect(screen.getByText('This sign-in option is not available')).toBeInTheDocument();
+    expect(window.location.search).toBe('');
+    expect(window.location.hash).toBe('');
+    await waitFor(() => expect(fx.navigate).toHaveBeenCalledExactlyOnceWith('/auth', { replace: true }));
+    expect(fx.fetchUserProfile).not.toHaveBeenCalled();
+    expect(fx.toast).not.toHaveBeenCalled();
+    expect(fx.navigate).not.toHaveBeenCalledWith('/school-admin/signup', { replace: true });
   });
 });

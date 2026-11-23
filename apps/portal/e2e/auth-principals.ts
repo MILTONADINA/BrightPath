@@ -42,6 +42,10 @@ function adminCredentials(environment: AuthEnvironment, seed: AuthEnvironment): 
   if (!fromEnvironment) {
     return totpCredentials(seed.SYNTH_ADMIN_EMAIL, seed.SYNTH_ADMIN_PASSWORD, seed.SYNTH_ADMIN_TOTP_SECRET);
   }
+  // An explicitly supplied administrator (for example the invited first school
+  // administrator) brings its own enrolled factor; it never borrows the seed's.
+  if (environment.E2E_ADMIN_TOTP_SECRET)
+    return { ...fromEnvironment, totpSecret: environment.E2E_ADMIN_TOTP_SECRET };
   const seeded = seed.SYNTH_ADMIN_EMAIL && seed.SYNTH_ADMIN_TOTP_SECRET;
   return seeded && seed.SYNTH_ADMIN_EMAIL === fromEnvironment.email
     ? { ...fromEnvironment, totpSecret: seed.SYNTH_ADMIN_TOTP_SECRET }
@@ -115,7 +119,7 @@ const SEED_FILE = 'deploy/selfhost/seed-credentials.local.env (seed.sh, then see
 
 export const requirementLabels: Record<AuthPrincipal, string> = {
   default: 'E2E_USER_EMAIL / E2E_USER_PASSWORD',
-  admin: `E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD, or SYNTH_ADMIN_EMAIL / SYNTH_ADMIN_PASSWORD / SYNTH_ADMIN_TOTP_SECRET in ${SEED_FILE}`,
+  admin: `E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD (optional E2E_ADMIN_TOTP_SECRET), or SYNTH_ADMIN_EMAIL / SYNTH_ADMIN_PASSWORD / SYNTH_ADMIN_TOTP_SECRET in ${SEED_FILE}`,
   teacher: `E2E_TEACHER_EMAIL / E2E_TEACHER_PASSWORD, or SYNTH_TEACHER_EMAIL / SYNTH_TEACHER_PASSWORD in ${SEED_FILE}`,
   parent: 'E2E_PARENT_EMAIL / E2E_PARENT_PASSWORD',
   student: 'E2E_STUDENT_EMAIL / E2E_STUDENT_PASSWORD',

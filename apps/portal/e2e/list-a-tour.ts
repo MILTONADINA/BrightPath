@@ -9,7 +9,12 @@ import type { Page } from '@playwright/test';
  * A list A journey dismisses the tour the way a user would: it presses the
  * tour's "Skip tour" button whenever the tour shows up during an action.
  */
+const handled = new WeakSet<Page>();
+
+/** Idempotent per page: a helper that navigates may call it before every visit. */
 export async function skipToursLikeAUser(page: Page) {
+  if (handled.has(page)) return;
+  handled.add(page);
   await page.addLocatorHandler(page.getByRole('button', { name: 'Skip tour' }), async (skip) => {
     await skip.click();
   });

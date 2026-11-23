@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -66,6 +66,15 @@ vi.mock('@/components/ui/alert', () => ({
 
 import { ImpersonateUserDialog } from '@/components/platform/ImpersonateUserDialog';
 
+const supportApi = vi.hoisted(() => ({ post: vi.fn() }));
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: supportApi }));
+
+async function requestUnavailableSupport() {
+  fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: 'Investigate support request' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Start support access' }));
+  return screen.findByRole('dialog', { name: 'Support access unavailable' });
+}
+
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
@@ -79,34 +88,42 @@ const defaultProps = {
 };
 
 describe('ImpersonateUserDialog', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    supportApi.post.mockRejectedValue({ response: { data: { error: { code: 'RELEASE.OPERATION.DISABLED' } } } });
+  });
   it('renders nothing when closed', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} open={false} />);
-    expect(screen.queryByTestId('dialog')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('renders dialog when open', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.getByTestId('dialog')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Start support access' })).toBeInTheDocument();
   });
 
-  it('shows Impersonate User title', () => {
+  it('shows the support access title', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.getByText('Impersonate User')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Start support access' })).toBeInTheDocument();
   });
 
   it('describes the supported-workflow boundary', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.getByText(/before choosing a supported access workflow/i)).toBeTruthy();
+    expect(screen.getByText('Support access is time-limited, requires a reason and is audited. It ends automatically when the time runs out.')).toBeInTheDocument();
   });
 
-  it('shows warning alert', () => {
+  it('announces a retryable start failure without starting impersonation', async () => {
+    supportApi.post.mockRejectedValueOnce(new Error('failed'));
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.getByTestId('alert')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: 'Support investigation' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Start support access' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Support access could not be started. Try again.');
   });
 
-  it('states that impersonation is unavailable', () => {
+  it('states that support access is unavailable after a typed release denial', async () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.getByText('Impersonation unavailable:')).toBeTruthy();
+    await requestUnavailableSupport();
+    expect(screen.getByText('This action is not available right now.')).toBeInTheDocument();
   });
 
   it('shows target user name in input', () => {
@@ -129,9 +146,10 @@ describe('ImpersonateUserDialog', () => {
     expect(screen.getByDisplayValue('user-123')).toBeTruthy();
   });
 
-  it('does not collect a reason for a workflow that cannot run', () => {
+  it('requires a reason before requesting the audited support workflow', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.queryByTestId('textarea-reason')).toBeNull();
+    expect(screen.getByLabelText(/Reason/)).toBeRequired();
+    expect(screen.getByRole('button', { name: 'Start support access' })).toBeDisabled();
   });
 
   it('does not advertise a support-ticket submission placeholder', () => {
@@ -144,19 +162,23 @@ describe('ImpersonateUserDialog', () => {
     expect(screen.getByText('Cancel')).toBeTruthy();
   });
 
-  it('labels the disabled action unavailable', () => {
+  it('removes the start action after a release-disabled response', async () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.getByText('Start Impersonation (Unavailable)')).toBeTruthy();
+    await requestUnavailableSupport();
+    expect(screen.queryByRole('button', { name: 'Start support access' })).toBeNull();
   });
 
-  it('always disables Start Impersonation', () => {
+  it('disables start while the required support reason is empty', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.getByText('Start Impersonation (Unavailable)')).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Start support access' })).toBeDisabled();
   });
 
-  it('explains that a target-scoped dual-identity credential is absent', () => {
+  it('does not disclose the target after a release-disabled response', async () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.getByText(/does not yet issue a target-scoped credential/)).toBeTruthy();
+    await requestUnavailableSupport();
+    expect(screen.queryByDisplayValue('John Kamau')).toBeNull();
+    expect(screen.queryByDisplayValue('ABC School')).toBeNull();
+    expect(screen.getByText('This action is not available right now.')).toBeInTheDocument();
   });
 
   it('calls onClose when Cancel is clicked', () => {
@@ -171,10 +193,15 @@ describe('ImpersonateUserDialog', () => {
     expect(screen.queryByText(/30 minutes/)).toBeNull();
   });
 
-  it('never invokes impersonation or reloads identity state', () => {
+  it('never invokes the identity callback when support access is denied', async () => {
     const onImpersonate = vi.fn();
     wrap(<ImpersonateUserDialog {...defaultProps} onImpersonate={onImpersonate} />);
-    screen.getByText('Start Impersonation (Unavailable)').click();
+    await requestUnavailableSupport();
     expect(onImpersonate).not.toHaveBeenCalled();
+    expect(supportApi.post).toHaveBeenCalledExactlyOnceWith(
+      '/auth/impersonation/start',
+      { targetUserId: 'user-123', reason: 'Investigate support request', intent_id: expect.any(String) },
+      { headers: { 'Idempotency-Key': expect.any(String) } },
+    );
   });
 });

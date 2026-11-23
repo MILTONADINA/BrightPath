@@ -64,8 +64,6 @@ vi.mock('@/lib/api/platform', () => ({
   fetchTenantAnalyticsComparison: vi.fn().mockResolvedValue({ tenants: [] }),
   fetchTenantCRMData: vi.fn().mockResolvedValue([{ id: 't1', name: 'School A' }]),
   saveTenantCRMData: vi.fn().mockResolvedValue(undefined),
-  fetchAllTenantsList: vi.fn().mockResolvedValue([{ id: 't1', name: 'School A' }]),
-  fetchContractOverrides: vi.fn().mockResolvedValue([]),
   fetchPlanCatalog: vi.fn().mockResolvedValue([{ id: 'plan1', name: 'Basic' }]),
   fetchPlanFeatures: vi.fn().mockResolvedValue([{ key: 'sms', label: 'SMS' }]),
   deletePlanCatalogItem: vi.fn().mockResolvedValue(undefined),
@@ -103,8 +101,12 @@ vi.mock('@/lib/api/platform', () => ({
   }),
 }));
 
-// useCreateContractOverride lazy-imports its writer from the contract-overrides module.
+// useAllTenantsList/useContractOverrides/useCreateContractOverride read and
+// write through the contract-overrides module (3128ee159c), not the platform
+// barrel, so the readers must live on this mock too.
 vi.mock('@/lib/api/contractOverrides', () => ({
+  fetchTenantsForAdmin: vi.fn().mockResolvedValue([{ id: 't1', name: 'School A' }]),
+  fetchContractOverrides: vi.fn().mockResolvedValue([]),
   createContractOverride: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -370,6 +372,8 @@ describe('usePlatformSettings Extended Mutations', () => {
     it('should fetch all tenants', async () => {
       const { result } = renderHook(() => useAllTenantsList(), { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(result.current.data).toEqual([{ id: 't1', name: 'School A' }]);
+      expect(contractOverridesApi.fetchTenantsForAdmin).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -377,6 +381,7 @@ describe('usePlatformSettings Extended Mutations', () => {
     it('should fetch overrides for tenant', async () => {
       const { result } = renderHook(() => useContractOverrides('t1'), { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(contractOverridesApi.fetchContractOverrides).toHaveBeenCalledWith('t1');
     });
   });
 

@@ -57,14 +57,14 @@ export default function SubjectVersionsPage() {
       setIntents((prev) => ({ ...prev, [subject.id]: intentId }));
       return archiveSubject(organizationId as string, subject, intentId);
     },
-    onSuccess: async (row) => {
+    onSuccess: (row) => {
       setIntents((prev) => {
         const next = { ...prev };
         delete next[row.id];
         return next;
       });
       setMessage('Subject archived. Existing grades and assignments still show it.');
-      await queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
+      void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
     },
     onError: (error) =>
       setMessage(

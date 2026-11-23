@@ -154,7 +154,11 @@ describe('IntegrationsSettings', () => {
     api.get.mockResolvedValue({ data: [zoomSandbox, teamsLive] });
     renderPage();
     expect(await screen.findByText(/You are offline/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Connect Zoom' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Disconnect Microsoft Teams' })).toBeDisabled();
+    // The banner renders before the list query settles, so wait for the rows
+    // themselves before asserting each control is disabled.
+    const connect = await screen.findByRole('button', { name: 'Connect Zoom' });
+    const disconnect = screen.getByRole('button', { name: 'Disconnect Microsoft Teams' });
+    expect(connect).toBeDisabled();
+    expect(disconnect).toBeDisabled();
   });
 });

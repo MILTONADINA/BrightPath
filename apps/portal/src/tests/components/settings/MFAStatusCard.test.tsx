@@ -30,7 +30,7 @@ describe('MFAStatusCard', () => {
     state.value = { settings: null, isLoading: false, isError: false, error: null, refetch };
   });
 
-  it('keeps an unknown status visibly unavailable and setup non-actionable', () => {
+  it('states the two-authenticator rule without claiming an unknown enrollment status', () => {
     state.value = {
       settings: null,
       isLoading: false,
@@ -43,14 +43,15 @@ describe('MFAStatusCard', () => {
         <MFAStatusCard />
       </MemoryRouter>
     );
-    expect(screen.getByText('MFA status unavailable')).toBeTruthy();
+    expect(screen.getByText('Set up two authenticator apps or devices. If you lose one, you can still sign in with the other.')).toBeInTheDocument();
     expect(screen.queryByText('MFA is not enrolled')).toBeNull();
-    expect(screen.getByText('Set up MFA')).toBeDisabled();
-    fireEvent.click(screen.getByText('Retry'));
-    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('MFA is active and verified')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Manage two-step sign-in' }));
+    expect(navigate).toHaveBeenCalledWith('/security/mfa');
+    expect(refetch).not.toHaveBeenCalled();
   });
 
-  it('allows management only after a verified active read', () => {
+  it('links to the ceremony without trusting legacy factor status', () => {
     state.value = {
       settings: { enabled: true, verified: true, method: 'authenticator' },
       isLoading: false,
@@ -63,7 +64,8 @@ describe('MFAStatusCard', () => {
         <MFAStatusCard />
       </MemoryRouter>
     );
-    fireEvent.click(screen.getByText('Manage MFA'));
+    fireEvent.click(screen.getByRole('button', { name: 'Manage two-step sign-in' }));
     expect(navigate).toHaveBeenCalledWith('/security/mfa');
+    expect(screen.queryByText('MFA is active and verified')).toBeNull();
   });
 });

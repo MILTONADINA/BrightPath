@@ -58,6 +58,7 @@ const basePayment = {
   payment_date: '2026-01-15T10:00:00Z',
   created_at: '2026-01-15T10:00:00Z',
   status: 'completed',
+  payment_reference: 'MPESA-REF-1',
   idempotency_key: 'idem-key-123',
   invoices: {
     invoice_number: 'INV-001',
@@ -114,9 +115,10 @@ describe('PaymentDetailsDialog', () => {
     expect(screen.getByText(/Alice Wanjiku/)).toBeTruthy();
   });
 
-  it('displays transaction reference', () => {
+  it('displays the payment_reference as the transaction reference, never the internal idempotency key', () => {
     wrap(<PaymentDetailsDialog payment={basePayment as any} open={true} onOpenChange={vi.fn()} onDownloadReceipt={vi.fn()} />);
-    expect(screen.getByText('idem-key-123')).toBeTruthy();
+    expect(screen.getByText('MPESA-REF-1')).toBeTruthy();
+    expect(screen.queryByText('idem-key-123')).toBeNull();
   });
 
   it('calls onDownloadReceipt when download button clicked', () => {

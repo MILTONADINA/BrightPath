@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -23,18 +23,23 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
 }));
 
-vi.mock('@/hooks/useRoleNavigation', () => ({
-  useRoleNavigation: () => ({
-    navigationItems: [
+const sidebarFixture = vi.hoisted(() => ({ empty: false, mobile: false }));
+beforeEach(() => { sidebarFixture.empty = false; sidebarFixture.mobile = false; });
+
+vi.mock('@/components/navigation/capability-projection', async () => ({
+  ...(await vi.importActual<typeof import('@/components/navigation/capability-projection')>('@/components/navigation/capability-projection')),
+  useProjectedNavigation: () => ({
+    navigationItems: sidebarFixture.empty ? [] : [
       { href: '/dashboard', label: 'Dashboard', icon: () => <span data-testid="nav-icon" />, badge: null },
       { href: '/students', label: 'Students', icon: () => <span data-testid="nav-icon" />, badge: '3' },
     ],
     primaryRole: 'admin',
+    notice: null,
   }),
 }));
 
 vi.mock('@/hooks/useMobile', () => ({
-  useIsMobile: () => false,
+  useIsMobile: () => sidebarFixture.mobile,
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -103,22 +108,21 @@ describe('AppSidebar', () => {
 });
 
 describe('AppSidebar — empty navigation', () => {
-  it('renders contact admin message when no navigation items', () => {
-    // Re-mock useRoleNavigation with empty items for this test
-    vi.doMock('@/hooks/useRoleNavigation', () => ({
-      useRoleNavigation: () => ({ navigationItems: [], primaryRole: null }),
-    }));
-    // Render still doesn't crash
+  it('explains that no workflow is admitted when the projection is empty', () => {
+    sidebarFixture.empty = true;
     const { container } = wrap(<AppSidebar />);
     expect(container).toBeTruthy();
+    expect(screen.getByRole('note')).toHaveAttribute('aria-label', 'No workflows are available to you here. Nothing in this release is turned on for your account at this school.');
+    expect(screen.queryByTitle('Dashboard')).toBeNull();
   });
 });
 
 describe('AppSidebar — mobile view', () => {
   it('renders sheet trigger when isMobile is true', () => {
-    vi.doMock('@/hooks/useMobile', () => ({ useIsMobile: () => true }));
-    // Basic render check
+    sidebarFixture.mobile = true;
     const { container } = wrap(<AppSidebar />);
     expect(container).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open sidebar' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).toBeNull();
   });
 });

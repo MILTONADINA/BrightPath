@@ -35,6 +35,12 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+// Feature 46: "upcoming" is the school-local today in the tenant zone. With no
+// zone configured the hook sends no date filter rather than guessing one.
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: null, isLoading: false }),
+}));
+
 import {
   useAlumniStats,
   useAlumni,
@@ -125,7 +131,12 @@ describe('useAlumniEvents', () => {
     const { result } = renderHook(() => useAlumniEvents(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(fetchAlumniEventsMock).toHaveBeenCalledWith({ upcoming: true });
+    expect(fetchAlumniEventsMock).toHaveBeenCalledTimes(1);
+    expect(fetchAlumniEventsMock).toHaveBeenCalledWith({
+      upcoming: true,
+      fromDate: undefined,
+      limit: 10,
+    });
   });
 });
 

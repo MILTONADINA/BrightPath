@@ -78,8 +78,14 @@ export function useSessionManager({
         nextUserId !== null &&
         nextUserId === activeUserId &&
         (event === "REFRESHED" || event === "SIGNED_IN");
+      // Every signed-out status probe (e.g. a business read's CSRF lookup
+      // answering 401) re-notifies SIGNED_OUT. Signed-out to signed-out holds
+      // no authority to fence; bumping the epoch would remount the tree and
+      // wipe what the user is typing on /auth before their sign-in is sent.
+      const isRepeatedSignOut = nextUserId === null && activeUserId === null;
       const authorityChanged =
-        identityChanged || (event !== undefined && !isSameIdentityAuthorityProbe);
+        !isRepeatedSignOut &&
+        (identityChanged || (event !== undefined && !isSameIdentityAuthorityProbe));
 
       if (authorityChanged) transitionAuthority();
 

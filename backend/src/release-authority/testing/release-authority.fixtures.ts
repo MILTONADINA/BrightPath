@@ -105,9 +105,13 @@ export function testObservation(overrides: Partial<BootObservation> = {}): BootO
     tcb_digests: { ...TEST_TCB_DIGESTS },
     catalogue_ids: TEST_CATALOGUE_IDS,
     clock_skew_ms: 0,
+    build_provenance_digest: TEST_BUILD_PROVENANCE_DIGEST,
     ...overrides,
   };
 }
+
+/** Disposable observed build-provenance digest for the boot-installation receipt (D-AC12-4). */
+export const TEST_BUILD_PROVENANCE_DIGEST = sha256Digest('test-build-provenance');
 
 export function signEnvelope<B extends { schema: string }>(body: B, signers: TestSigner[]): string {
   const payload = signingPayload(body.schema, body);

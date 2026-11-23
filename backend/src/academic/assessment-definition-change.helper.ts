@@ -10,12 +10,12 @@ import {
   latestDefinitionVersion,
 } from './assessment-definition-persistence.helper';
 import {
-  hasLiveSubjectCohortAssignment,
   lockSchoolRow,
   toDefinitionVersion,
   toDefinitionVersionDto,
   writeAcademicAudit,
 } from './academic-structure.helper';
+import { hasLiveDefinableAssignment } from './assessment-definer-assignment.helper';
 import { effectDigest } from './academic-effect-intent.helper';
 import {
   actorIdsByVersion,
@@ -77,10 +77,9 @@ export async function changeDefinition(
         tenantId,
         identity.organization_id,
       );
-      const hasAssignment = await hasLiveSubjectCohortAssignment(
+      const hasAssignment = await hasLiveDefinableAssignment(
         tx,
         tenantId,
-        actorId,
         dto.cohort_id,
         dto.subject_id,
         identity.organization_id,

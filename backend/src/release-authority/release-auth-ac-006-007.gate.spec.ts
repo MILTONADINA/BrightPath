@@ -24,6 +24,7 @@ import {
 } from './release-authority-gate.helper';
 import { ReleaseAuthorityGate } from './release-authority-gate.service';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
+import type { ExecutionBoundaryDefinition, ExecutionIdentity } from './release-authority-execution-boundary.helper';
 import type { CohortAssignment } from './profile-selector.helper';
 import { deploymentTargetKey, type ProfileManifestBody, type SelectableManifest } from './release-authority.types';
 import {
@@ -40,6 +41,7 @@ import {
 
 const TARGET_KEY = deploymentTargetKey(TEST_TARGET);
 const TENANT = '10000000-0000-4000-8000-00000000000a';
+const authenticated = new WeakMap<object, ExecutionIdentity>();
 const state = {
   generation: 0n,
   manifests: [] as SelectableManifest[],
@@ -63,8 +65,15 @@ const fakeStore = {
 class FakeAuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest();
+    if (req.headers['x-test-unauthenticated']) return true;
     const tenant = req.headers['x-test-tenant'];
-    if (tenant) req.user = { tenant_id: tenant, school_id: null };
+    // Stand-in for installed authentication/current relationship resolution.
+    req.user = { tenant_id: tenant || TENANT, school_id: null };
+    authenticated.set(req, {
+      scope: { kind: 'TENANT', tenant_id: TENANT },
+      surface_channel: { surface: 'PORTAL', channel: 'web-production' },
+      authentication: 'USER', checks: 'PERMITTED',
+    });
     return true;
   }
 }
@@ -124,6 +133,19 @@ const installedBoot: ReleaseAuthorityBootSource = {
   catalogue: { digest: TEST_CATALOGUE_DIGEST, ids: CATALOGUE },
   target: TEST_TARGET,
   artifact_manifest_digest: ARTIFACT,
+  execution: { definitions: new Map<Function, ExecutionBoundaryDefinition>(
+    ([
+      [WidgetsController.prototype.list, 'backend:GET /api/v1/widgets'],
+      [WidgetsController.prototype.make, 'backend:POST /api/v1/widgets/:id'],
+      [WidgetsController.prototype.raw, EXTRA_OPS[0]],
+      [WidgetsController.prototype.file, EXTRA_OPS[1]],
+      [WidgetsController.prototype.fail, EXTRA_OPS[2]],
+    ] satisfies [Function, string][]).map(([handler, operation_id]) => [handler, {
+      operation_id, kind: 'HTTP', scope_kind: 'TENANT',
+      authentication: 'USER', dependencies: [],
+      resolve: async (input: object) => authenticated.get(input) ?? null,
+    }]),
+  ) },
 };
 /**
  * A stored row exactly as ReleaseAuthorityStore returns it: real signed bytes
@@ -138,6 +160,9 @@ function enabled(
   const b = testProfileBody(over.artifact_manifest_digest ?? ARTIFACT, {
     enabled_operations: ['backend:GET /api/v1/widgets'],
     dependencies: {},
+    scope: { kind: 'TENANT', tenant_id: TENANT },
+    credential_channels: Object.fromEntries([...CATALOGUE].map((op) => [op, ['BEARER']])),
+    stream_bounds: Object.fromEntries([...CATALOGUE].map((op) => [op, { max_bytes: 4096, chunk_bytes: 1024 }])),
     ...body,
   });
   return {
@@ -145,8 +170,8 @@ function enabled(
     target_key: TARGET_KEY,
     state: 'ENABLED',
     cohort: null,
-    effective_from: new Date('2026-01-01T00:00:00Z'),
-    effective_to: new Date('2099-01-01T00:00:00Z'),
+    effective_from: new Date(b.effective_from),
+    effective_to: new Date(b.effective_to),
     enabled_operations: b.enabled_operations,
     sequence: b.sequence,
     policy_digest: POLICY_DIGEST,
@@ -245,7 +270,7 @@ describe('RELEASE-AUTH-AC-006/007 global gate wiring (local HTTP)', () => {
     expect((await request(installed.getHttpServer()).post('/api/v1/widgets/1').set('x-test-tenant', TENANT)).status).toBe(201);
     expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets').set('x-test-tenant', TENANT));
     // The forged header path cannot reach the staged profile without authentication.
-    expectDenied(await request(installed.getHttpServer()).post('/api/v1/widgets/1').set('x-cohort-id', 'pilot'));
+    expectDenied(await request(installed.getHttpServer()).post('/api/v1/widgets/1').set('x-cohort-id', 'pilot').set('x-test-unauthenticated', 'true'));
   });
 
   it('RA-REV-F8-ambiguous two current assignments for the actor deny', async () => {
@@ -283,17 +308,17 @@ describe('RELEASE-AUTH-AC-006/007 global gate wiring (local HTTP)', () => {
     expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets'));
   });
 
-  it('RA-REV-F7-raw a @Res() handler is denied unless the manifest declares its stream bound', async () => {
+  it('RA-REV-F7-raw a @Res() handler is denied even with a byte bound because it bypasses the fence', async () => {
     state.manifests = [enabled({}, { enabled_operations: ['backend:GET /api/v1/widgets/raw'] })];
     expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets/raw'));
     state.manifests = [enabled({}, {
       enabled_operations: ['backend:GET /api/v1/widgets/raw'],
       stream_bounds: { 'backend:GET /api/v1/widgets/raw': { max_bytes: 4096, chunk_bytes: 1024 } },
     })];
-    expect((await request(installed.getHttpServer()).get('/api/v1/widgets/raw')).status).toBe(200);
+    expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets/raw'));
   });
 
-  it('RA-REV-F7-stream a StreamableFile is denied without a bound and aborted past its declared ceiling', async () => {
+  it('RA-REV-F7-stream a StreamableFile is denied without a measured interval even with byte bounds', async () => {
     const op = 'backend:GET /api/v1/widgets/file';
     state.manifests = [enabled({}, { enabled_operations: [op] })];
     expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets/file'));
@@ -303,16 +328,19 @@ describe('RELEASE-AUTH-AC-006/007 global gate wiring (local HTTP)', () => {
       res.on('data', (c: Buffer) => parts.push(c));
       res.on('end', () => cb(null, Buffer.concat(parts)));
     });
-    expect(ok.status).toBe(200);
-    expect((ok.body as Buffer).length).toBe(74);
+    expect(ok.status).toBe(503);
+    expect((ok.body as Buffer).toString()).not.toContain('secret-row');
     state.manifests = [enabled({}, { enabled_operations: [op], stream_bounds: { [op]: { max_bytes: 16, chunk_bytes: 8 } } })];
     const capped = await request(installed.getHttpServer()).get('/api/v1/widgets/file').buffer(true).parse((res, cb) => {
       const parts: Buffer[] = [];
-      res.on('data', (c: Buffer) => parts.push(c));
+      // A typed refusal is not a protected byte response; count only the
+      // protected payload against the unchanged sixteen-byte ceiling.
+      res.on('data', (c: Buffer) => { if (res.statusCode !== 503) parts.push(c); });
       res.on('end', () => cb(null, Buffer.concat(parts)));
       res.on('error', () => cb(null, Buffer.concat(parts)));
     }).catch((e: { response?: { body?: Buffer } }) => ({ status: 0, body: e.response?.body ?? Buffer.alloc(0) }));
     expect(((capped.body as Buffer) ?? Buffer.alloc(0)).length).toBeLessThanOrEqual(16);
+    expect(capped.status).toBe(503);
   });
 
   it('RA-REV-F7-effect a committed mutation is not discarded with 503 when the fence advances afterwards', async () => {
@@ -344,7 +372,7 @@ describe('RELEASE-AUTH-AC-006/007 global gate wiring (local HTTP)', () => {
     state.manifests = [];
     state.generation = 1n;
     expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets'));
-    expect(state.reads).toBe(2);
+    expect(state.reads).toBe(3);
   });
 
   it('AC-007: a fence advanced between admission and first byte discards the response', async () => {

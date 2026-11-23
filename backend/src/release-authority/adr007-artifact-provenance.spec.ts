@@ -96,7 +96,7 @@ it.each(cases)('RELEASE-AUTH-AC-011 durable admission $name without writes', asy
   const tx = {
     release_authority_fences: { findUnique: jest.fn() },
     release_authority_manifests: { create: jest.fn() },
-    release_authority_audit: { create: jest.fn() },
+    release_authority_audit: { findUnique: jest.fn().mockResolvedValue(null), create: jest.fn() },
   };
   const store = new ReleaseAuthorityAdmissionStore({
     $transaction: jest.fn((fn: (transaction: typeof tx) => unknown) => fn(tx)),

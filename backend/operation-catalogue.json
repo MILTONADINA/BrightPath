@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:c1f663f652cde0020f61c80056a87149135948615aeab78fbf5d5ebd54b6abb1",
-  "count": 3274,
+  "digest": "sha256:ab993c5efbff7c9627d8640a3560118bd07b9671e972fa3db331dc60aa3fdcd9",
+  "count": 3287,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1618,6 +1618,22 @@
       "guards": [
         "AcademicCatalogueOperationGuard",
         "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic/academic-assessment-assignments.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic/assessment-assignments/school",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/assessment-assignments/school",
+      "owning_module": "academic",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AcademicCatalogueOperationGuard",
+        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -4636,6 +4652,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/attendance/attendance-configured-session.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/attendance/configured-sessions/:id/commit",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/configured-sessions/:id/commit",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-commit-read.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/attendance/configured-sessions/:id/roster",
@@ -27479,6 +27509,48 @@
       "source": "backend/src/auth-ceremonies/mfa-ceremony.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/auth/native/session/bind",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/auth/native/session/bind",
+      "owning_module": "auth",
+      "auth_class": "supabase-session",
+      "guards": [
+        "NativeSessionChannelGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/auth/native-session.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/auth/native/session/logout",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/auth/native/session/logout",
+      "owning_module": "auth",
+      "auth_class": "supabase-session",
+      "guards": [
+        "NativeSessionChannelGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/auth/native-session.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/auth/native/session/revoke",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/auth/native/session/revoke",
+      "owning_module": "auth",
+      "auth_class": "supabase-session",
+      "guards": [
+        "NativeSessionChannelGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": true,
+      "source": "backend/src/auth/native-session.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/auth/oauth/callback",
       "surface": "backend-http",
       "method": "POST",
@@ -33393,6 +33465,7 @@
         "InvitationIssueGate",
         "RecentReauthGuard",
         "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -33409,6 +33482,7 @@
         "InvitationRevokeGate",
         "RecentReauthGuard",
         "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -38988,6 +39062,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/rubrics-scoring.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/schools/:organizationId/learner-onboarding",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/schools/:organizationId/learner-onboarding",
+      "owning_module": "learner-onboard",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/learner-onboard/learner-onboard.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/security-ops/incidents",
@@ -45048,6 +45136,83 @@
       ],
       "public_marker": false,
       "source": "backend/src/users/user-roles.controller.ts"
+    },
+    {
+      "id": "control-plane:release-authority.admit-artifact",
+      "surface": "control-plane",
+      "method": "INTERNAL",
+      "path": "release-authority.admit-artifact",
+      "owning_module": "release-authority",
+      "auth_class": "release-authority-control",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/release-authority/release-authority.types.ts"
+    },
+    {
+      "id": "control-plane:release-authority.admit-profile",
+      "surface": "control-plane",
+      "method": "INTERNAL",
+      "path": "release-authority.admit-profile",
+      "owning_module": "release-authority",
+      "auth_class": "release-authority-control",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/release-authority/release-authority.types.ts"
+    },
+    {
+      "id": "control-plane:release-authority.change-cohort",
+      "surface": "control-plane",
+      "method": "INTERNAL",
+      "path": "release-authority.change-cohort",
+      "owning_module": "release-authority",
+      "auth_class": "release-authority-control",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/release-authority/release-authority.types.ts"
+    },
+    {
+      "id": "control-plane:release-authority.lookup",
+      "surface": "control-plane",
+      "method": "INTERNAL",
+      "path": "release-authority.lookup",
+      "owning_module": "release-authority",
+      "auth_class": "release-authority-control",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/release-authority/release-authority.types.ts"
+    },
+    {
+      "id": "control-plane:release-authority.recover",
+      "surface": "control-plane",
+      "method": "INTERNAL",
+      "path": "release-authority.recover",
+      "owning_module": "release-authority",
+      "auth_class": "release-authority-control",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/release-authority/release-authority.types.ts"
+    },
+    {
+      "id": "control-plane:release-authority.revoke-key",
+      "surface": "control-plane",
+      "method": "INTERNAL",
+      "path": "release-authority.revoke-key",
+      "owning_module": "release-authority",
+      "auth_class": "release-authority-control",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/release-authority/release-authority.types.ts"
+    },
+    {
+      "id": "control-plane:release-authority.transition",
+      "surface": "control-plane",
+      "method": "INTERNAL",
+      "path": "release-authority.transition",
+      "owning_module": "release-authority",
+      "auth_class": "release-authority-control",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/release-authority/release-authority.types.ts"
     },
     {
       "id": "edge:accept-invitation",

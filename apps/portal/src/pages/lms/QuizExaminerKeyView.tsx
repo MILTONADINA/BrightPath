@@ -76,7 +76,7 @@ export default function QuizExaminerKeyView() {
         <Box component="h1" sx={{ fontSize: '1.75rem', fontWeight: 700, m: 0 }}>
           Examiner key view
         </Box>
-        <Alert severity="warning" icon={<LockIcon />}>
+        <Alert severity="warning" role="status" icon={<LockIcon />}>
           <AlertTitle>Confidential</AlertTitle>
           Answer keys and rubrics are confidential assessment material. Every read and write is
           recorded with its purpose. This page is not cached and cannot be printed.

@@ -47,7 +47,7 @@ function renderView() {
 }
 
 describe('FR-006 ProfileAdmissionView', () => {
-  beforeEach(() => get.mockReset());
+  beforeEach(() => { get.mockReset(); });
 
   it('states "none" for FIRST_SCHOOL_PORTAL_V1 and shows the empty state', async () => {
     respond(async () => ({ data: { data: [], next_cursor: null } }));

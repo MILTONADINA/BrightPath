@@ -32,11 +32,16 @@ export interface AppScanOptions {
   allowCachesIn?: string;
   /** Property names that may not appear at all (Cache methods other than delete). */
   bannedMembers?: readonly string[];
+  /** A banned member allowed only as `.member` inside one named function (never by bracket access). */
+  allowMemberIn?: { readonly fn: string; readonly members: readonly string[] };
 }
 
 export const LEGACY_PURGE_SCAN: AppScanOptions = {
   allowCachesIn: 'defaultCacheStorage',
   bannedMembers: CACHE_STORE_METHODS,
+  // FR-018 revocation purge: CacheStorage.keys() names caches to delete. `open`,
+  // `match` and `matchAll` stay banned, so no Cache handle or body is reachable.
+  allowMemberIn: { fn: 'purgeAllCacheStorage', members: ['keys'] },
 };
 
 export function isDeclarationOrKey(n: ts.Identifier): boolean {
@@ -170,7 +175,8 @@ export function findAppSourceCacheUse(source: string, fileName = 'x.tsx', opts: 
     if (ts.isPropertyAccessExpression(n)) {
       if (n.name.text === 'caches' && !insideFunctionNamed(n, opts.allowCachesIn)) hits.push('caches member access');
       if (['constructor', '__proto__'].includes(n.name.text)) hits.push(`member ${n.name.text}`);
-      if (opts.bannedMembers?.includes(n.name.text)) hits.push(`banned member: ${n.name.text}`);
+      const allowedHere = opts.allowMemberIn?.members.includes(n.name.text) && insideFunctionNamed(n, opts.allowMemberIn.fn);
+      if (opts.bannedMembers?.includes(n.name.text) && !allowedHere) hits.push(`banned member: ${n.name.text}`);
     }
     if (ts.isElementAccessExpression(n)) {
       const a = n.argumentExpression;

@@ -13615,7 +13615,11 @@ this clause.
    not fold to a constant string are violations. The one exemption is the
    `defaultCacheStorage` function of `lib/legacy-sw-cache-purge.ts`, which may
    read `caches`; that file may not call `open`, `put`, `add`, `addAll`,
-   `match`, `matchAll` or `keys`. In `index.html`, inline scripts, event
+   `match`, `matchAll` or `keys`, except that its one function
+   `purgeAllCacheStorage` may call `.keys()` (never by bracket access) to name
+   every cache it then deletes, which feature 42 FR-018 requires when a browser
+   session is revoked. Every other module reaches Cache Storage only by
+   calling that function or `purgeLegacyServiceWorkerCaches`. In `index.html`, inline scripts, event
    handlers and `javascript:` URLs follow the same grammar and `<script src>` is
    limited to `/load-fonts.js` and `/src/main.tsx`. Residual: a value that
    already holds the global object under another property (for example
@@ -13647,7 +13651,13 @@ unregistering, letting a hung `getRegistrations()`/`unregister()` block the
 purge, moving the retirement import below another import, or removing the
 legacy retirement call, while the portal test run stays green.
 
-**Why:** an `/api/` response is authenticated, tenant-scoped data. A worker that
+**Why:** an `/api/` response is authenticated, tenant-scoped data.
+`CacheStorage.keys()` returns cache names only; because the purge module may
+never call `open`, `match` or `matchAll`, no `Cache` handle, request or body is
+reachable there, so letting the revocation purge enumerate names to delete
+them (as clause 1 already lets the public cleanup script do) cannot store or
+read a response, and leaving an unknown cache behind on a revoked browser
+would. A worker that
 caches it keeps private records and signed URLs on a shared device after sign-out
 (CLAUDE.md rule 6; ADR-005; LB-18). The file is not registered by `main.tsx`
 (which registers `/sw.js`) but was still served at `/service-worker.js`, so
@@ -13657,7 +13667,8 @@ page retires them.
 **Enforced by:** gate `[21]` of `scripts/ci-local-gates.sh` (the portal Vitest
 shards run) through
 `apps/portal/src/tests/security/no-api-service-worker-cache.test.ts` (repository
-checks) and `apps/portal/src/tests/security/sw-guard-helpers.test.ts` (the
+checks), `apps/portal/src/tests/security/purge-all-cache-storage.test.ts` (the
+FR-018 delete-only purge: every name deleted, bounded, never throws) and `apps/portal/src/tests/security/sw-guard-helpers.test.ts` (the
 scanner's own regression probes, which must stay red-on-regression). The
 scanners are `sw-guard-scan.ts` (public/), `sw-guard-src.ts` (src/ and
 index.html), `sw-guard-vite.ts` (whole-file vite grammar) and

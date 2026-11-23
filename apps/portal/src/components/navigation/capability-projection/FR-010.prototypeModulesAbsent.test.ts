@@ -61,6 +61,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // Reviewed #678: roster-batch-access.ts names the operation; the learner-batch
       // controllers are @SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001') (#683).
       ['/students/roster-batch', 'BP-LEARNER-ONBOARD-BATCH-001'],
+      // Reviewed: pages/admin/AuditSearch.tsx names the operation; GET /audit/search and
+      // POST /audit/search/snapshots are @SchoolCapability('BP-AUDIT-SEARCH-001'), and the
+      // first-school catalogue grants it to school_administrator.
+      ['/admin/audit-search', 'BP-AUDIT-SEARCH-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

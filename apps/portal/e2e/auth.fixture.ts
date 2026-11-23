@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test as base, type Page } from '@playwright/test';
+import { test as base, type BrowserContext, type Page } from '@playwright/test';
 import {
   parseSeedCredentials,
   requirementLabels,
@@ -141,13 +141,52 @@ type AuthFixtures = {
   operatorPage: Page;
 };
 
+/**
+ * One password sign-in per principal per worker. The backend charges a durable password-login budget
+ * (FR-002: 5 per identifier per 900 s, answering a generic 429), and a list-A run would otherwise sign the
+ * shared administrator in more often than that. Later journeys restore the session cookie into their own fresh
+ * context; the portal re-reads its in-memory CSRF proof from GET /auth/web-session/status on load
+ * (lib/web-session/csrf-proof.ts). Principals whose journeys elevate (step-up) always sign in fresh, so an
+ * elevation never carries from one journey into the next. A restored session that the server no longer accepts
+ * (revoked, expired) falls back to a fresh sign-in.
+ */
+const FRESH_SIGN_IN_PRINCIPALS: ReadonlySet<AuthPrincipal> = new Set<AuthPrincipal>(['stepup', 'operator']);
+type SessionCookies = Awaited<ReturnType<BrowserContext['cookies']>>;
+const sessionByPrincipal = new Map<AuthPrincipal, SessionCookies>();
+
+async function restoredSession(page: Page, principal: AuthPrincipal): Promise<boolean> {
+  const cookies = sessionByPrincipal.get(principal);
+  if (!cookies) return false;
+  await page.context().addCookies(cookies);
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  try {
+    await signedInShell(page).waitFor({ state: 'visible', timeout: 15_000 });
+  } catch {
+    // Evidence for the run log only: which principal and where the restore landed (no cookie, no credential).
+    console.warn(`session restore refused for ${principal}; landed on ${new URL(page.url()).pathname}`);
+    sessionByPrincipal.delete(principal);
+    await page.context().clearCookies();
+    return false;
+  }
+  return !new URL(page.url()).pathname.startsWith('/auth');
+}
+
 async function authenticatedPage(
   page: Page,
   use: (page: Page) => Promise<void>,
   principal: AuthPrincipal,
 ) {
-  await loginViaUI(page, principal);
+  const reuse = !FRESH_SIGN_IN_PRINCIPALS.has(principal);
+  if (!(reuse && (await restoredSession(page, principal)))) {
+    await loginViaUI(page, principal);
+    if (reuse) sessionByPrincipal.set(principal, await page.context().cookies());
+  }
   await use(page);
+  // The BFF may rotate the session cookie during a journey (refresh); keep the latest one for the next journey.
+  if (reuse && sessionByPrincipal.has(principal)) {
+    const latest = await page.context().cookies().catch(() => null);
+    if (latest && latest.length > 0) sessionByPrincipal.set(principal, latest);
+  }
 }
 
 /**

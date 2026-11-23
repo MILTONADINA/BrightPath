@@ -28,8 +28,10 @@ vi.mock('@/hooks/usePdf', () => ({
   useGenerateReceiptPDF: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
-vi.mock('@/hooks/useFinance', () => ({
-  useInvoices: () => ({ invoices: feeState.invoices, isLoading: false, error: null })
+// ParentFees reads useInvoices from @/hooks/useFees (9e773e70b8); the hook
+// returns the standard query result, so the rows live under `data`.
+vi.mock('@/hooks/useFees', () => ({
+  useInvoices: () => ({ data: feeState.invoices, isLoading: false, error: null })
 }));
 
 vi.mock('@/hooks/useFeatureConfigurationPrompt', () => ({

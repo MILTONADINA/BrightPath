@@ -108,6 +108,9 @@ describe('US-01.11 withdraw a published grade from the current projection', () =
     await userEvent.click(screen.getByTestId('withdraw-submit'));
     expect(await screen.findByTestId('withdrawn-state')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    // A closing MUI dialog keeps the page aria-hidden until its exit transition
+    // finishes, so page-level roles are only queryable after it leaves the tree.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     // History keeps the published version as evidence beneath the withdrawn one.
     expect(await screen.findByTestId('history-version-5')).toBeInTheDocument();

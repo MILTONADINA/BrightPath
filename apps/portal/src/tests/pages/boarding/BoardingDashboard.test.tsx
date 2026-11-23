@@ -145,7 +145,12 @@ describe('BoardingDashboard', () => {
       isLoading: false,
     } as any);
     render(<BoardingDashboard />, { wrapper: Wrapper });
-    expect(screen.getByText('Blue House')).toBeTruthy();
+    // The name appears twice by design: the custody deep-link row links to the
+    // dormitory dashboard (commit c58f1d39c0) and the table row names it.
+    const names = screen.getAllByText('Blue House');
+    expect(names.length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole('link', { name: 'Blue House' })).toHaveAttribute('href', '/boarding/dormitories/d1/dashboard');
+    expect(screen.getByRole('cell', { name: 'Blue House' })).toBeInTheDocument();
     // active-count filter (d.status === 'active') must count this dorm
     const active = screen.getByText('Active').closest('[data-testid="card"]');
     expect(active?.textContent).toContain('1');

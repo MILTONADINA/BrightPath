@@ -15,6 +15,12 @@ vi.mock('@/components/theme-provider', () => ({ ThemeProvider: shell.Provider })
 vi.mock('@/components/ui/tooltip', () => ({ TooltipProvider: shell.Provider }));
 vi.mock('@/components/onboarding/TourProvider', () => ({ TourProvider: shell.Provider }));
 vi.mock('@/components/AppWrapper', () => ({ AppWrapper: shell.Provider }));
+// Shell children added after this test was written (PortalPrincipalBoundary in
+// commit 26e5417eb1, CohortExportRequestHost in commit 82acdfbbab) read React
+// Query context. Stub them like every other shell child here: this suite asserts
+// only that both notification transports mount.
+vi.mock('@/layouts/PortalPrincipalBoundary', () => ({ PortalPrincipalBoundary: shell.Provider }));
+vi.mock('@/components/exports/CohortExportRequestHost', () => ({ CohortExportRequestHost: () => null }));
 vi.mock('@/routes', () => ({ AppRoutes: () => null }));
 vi.mock('@/components/accessibility/SkipToContent', () => ({ SkipToContent: () => null }));
 vi.mock('@/components/pwa/PWAInstallPrompt', () => ({ PWAInstallPrompt: () => null }));

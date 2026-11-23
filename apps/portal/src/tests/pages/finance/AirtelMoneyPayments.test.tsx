@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,6 +9,17 @@ const airtel = vi.hoisted(() => ({
   statusError: null as Error | null,
   refetchStatus: vi.fn(),
 }));
+
+const providerOutcome = vi.hoisted(() => ({
+  checkStatus: vi.fn(async () => 'CONFIRMED' as const),
+}));
+
+// FR-010: ProviderOutcomePanel reconciles through the backend by reference,
+// not through the page's status query, so pin that boundary for this test.
+vi.mock('@/components/ux/ux-provider-outcome', async () => {
+  const actual = await vi.importActual<typeof import('@/components/ux/ux-provider-outcome')>('@/components/ux/ux-provider-outcome');
+  return { ...actual, checkFinancePaymentStatus: providerOutcome.checkStatus };
+});
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -60,6 +71,8 @@ describe('AirtelMoneyPayments', () => {
     airtel.mutate.mockClear();
     airtel.statusError = null;
     airtel.refetchStatus.mockClear();
+    providerOutcome.checkStatus.mockClear();
+    providerOutcome.checkStatus.mockResolvedValue('CONFIRMED');
   });
 
   it('renders without crashing', () => {
@@ -106,7 +119,7 @@ describe('AirtelMoneyPayments', () => {
     expect(airtel.mutate.mock.calls[0][0]).not.toHaveProperty('currency');
   });
 
-  it('surfaces a status outage after initiation instead of offering another charge', () => {
+  it('surfaces a status outage after initiation instead of offering another charge', async () => {
     airtel.statusError = new Error('status unavailable');
     airtel.mutate.mockImplementationOnce((_variables, options) => {
       options?.onSuccess?.({ paymentId: 'pay-1' });
@@ -118,9 +131,17 @@ describe('AirtelMoneyPayments', () => {
     fireEvent.change(inputs[2], { target: { value: '5000' } });
     fireEvent.click(view.getByText('Send Payment Request'));
 
-    expect(view.getByText('Payment status unavailable')).toBeTruthy();
-    expect(view.queryByText('Send Payment Request')).toBeNull();
-    fireEvent.click(view.getByText('Retry status'));
-    expect(airtel.refetchStatus).toHaveBeenCalledTimes(1);
+    // FR-010: an unknown provider outcome offers reconciliation by the
+    // original reference only; it never claims the payment is absent.
+    expect(view.getByRole('heading', { name: 'We could not confirm this yet' })).toBeTruthy();
+    expect(view.getByText('pay-1')).toBeTruthy();
+    expect(view.getByText('Do not submit or pay again. Check the status using the reference below.')).toBeTruthy();
+    const chargeButton = view.getByText('Send Payment Request').closest('button');
+    expect(chargeButton).toBeDisabled();
+
+    fireEvent.click(view.getByRole('button', { name: 'Check status' }));
+    await waitFor(() => expect(providerOutcome.checkStatus).toHaveBeenCalledWith('pay-1'));
+    await waitFor(() => expect(view.getByText('Confirmed. This was recorded.')).toBeTruthy());
+    await waitFor(() => expect(airtel.refetchStatus).toHaveBeenCalledTimes(1));
   });
 });

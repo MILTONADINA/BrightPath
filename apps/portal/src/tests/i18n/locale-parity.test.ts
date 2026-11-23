@@ -40,11 +40,11 @@ const BASELINE = path.resolve(__dirname, './locale-coverage-baseline.json');
 const NAMESPACES = ['common', 'onboarding', 'payments', 'errors', 'pages'] as const;
 type Namespace = (typeof NAMESPACES)[number];
 
-/** The language list the app actually initialises, not a list restated here. */
+/** Bundled catalogs remain checked even when the release gate denies activation. */
 function supportedLanguages(): string[] {
   const src = readFileSync(CONFIG, 'utf8');
-  const m = src.match(/supportedLngs:\s*\[([^\]]+)\]/);
-  if (!m) throw new Error('could not read supportedLngs from i18n/config.ts');
+  const m = src.match(/export const BUNDLED_LANGUAGES\s*=\s*\[([^\]]+)\]/);
+  if (!m) throw new Error('could not read BUNDLED_LANGUAGES from i18n/config.ts');
   return m[1]
     .split(',')
     .map((s) => s.trim().replace(/^['"]|['"]$/g, ''))

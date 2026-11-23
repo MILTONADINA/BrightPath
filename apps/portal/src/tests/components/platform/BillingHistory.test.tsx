@@ -40,21 +40,24 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 import { BillingHistory } from '@/components/platform/BillingHistory';
+import type { SubscriptionAddon } from '@/lib/api/financial/subscription-management';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
-const mockAddons = [
+// Real GET /finance/subscription-addons shape: price is an exact decimal
+// string, addon_type mirrors the stored unit_type, and currency is null when
+// the catalog has no currency (FR-009, finance-subscription-catalog.service).
+const mockAddons: SubscriptionAddon[] = [
   {
     id: 'addon-1',
     name: 'Extra Storage',
     addon_type: 'capacity',
     description: 'Additional cloud storage',
-    currency: 'KES',
-    base_price: 2000,
+    currency: null,
+    price: '2000.00',
     billing_cycle: 'monthly',
-    unit: 'GB',
   },
   {
     id: 'addon-2',
@@ -62,9 +65,8 @@ const mockAddons = [
     addon_type: 'support',
     description: 'Priority customer support',
     currency: 'KES',
-    base_price: 3500,
+    price: '3500.00',
     billing_cycle: 'monthly',
-    unit: null,
   },
 ];
 
@@ -107,39 +109,45 @@ describe('BillingHistory', () => {
   });
 
   it('renders addon names', () => {
-    wrap(<BillingHistory addons={mockAddons as any} onCreateAddon={vi.fn()} />);
+    wrap(<BillingHistory addons={mockAddons} onCreateAddon={vi.fn()} />);
     expect(screen.getByText('Extra Storage')).toBeTruthy();
     expect(screen.getByText('Priority Support')).toBeTruthy();
   });
 
   it('renders addon types as badges', () => {
-    wrap(<BillingHistory addons={mockAddons as any} onCreateAddon={vi.fn()} />);
+    wrap(<BillingHistory addons={mockAddons} onCreateAddon={vi.fn()} />);
     expect(screen.getByText('capacity')).toBeTruthy();
     expect(screen.getByText('support')).toBeTruthy();
   });
 
   it('renders addon descriptions', () => {
-    wrap(<BillingHistory addons={mockAddons as any} onCreateAddon={vi.fn()} />);
+    wrap(<BillingHistory addons={mockAddons} onCreateAddon={vi.fn()} />);
     expect(screen.getByText('Additional cloud storage')).toBeTruthy();
   });
 
-  it('renders pricing information', () => {
-    wrap(<BillingHistory addons={mockAddons as any} onCreateAddon={vi.fn()} />);
-    expect(screen.getByText('KES 2000/monthly')).toBeTruthy();
+  it('renders pricing information with the row currency', () => {
+    wrap(<BillingHistory addons={mockAddons} onCreateAddon={vi.fn()} />);
+    expect(screen.getByText('3500.00/monthly KES')).toBeTruthy();
   });
 
-  it('renders unit when present', () => {
-    wrap(<BillingHistory addons={mockAddons as any} onCreateAddon={vi.fn()} />);
-    expect(screen.getByText('GB')).toBeTruthy();
+  it('renders an unavailable currency instead of inventing one (FR-009)', () => {
+    wrap(<BillingHistory addons={[mockAddons[0]]} onCreateAddon={vi.fn()} />);
+    expect(screen.getByText('2000.00/monthly (currency unavailable)')).toBeTruthy();
   });
 
-  it('does not render unit label when unit is null', () => {
-    wrap(<BillingHistory addons={[mockAddons[1]] as any} onCreateAddon={vi.fn()} />);
+  it('shows the addon_type the API maps from unit_type', () => {
+    wrap(<BillingHistory addons={mockAddons} onCreateAddon={vi.fn()} />);
+    expect(screen.getAllByTestId('badge').map((badge) => badge.textContent)).toEqual(['capacity', 'support']);
+  });
+
+  it('shows no unit label, because the addon payload carries no unit', () => {
+    wrap(<BillingHistory addons={[mockAddons[1]]} onCreateAddon={vi.fn()} />);
+    expect(screen.getByTestId('badge').textContent).toBe('support');
     expect(screen.queryByText('Unit:')).toBeNull();
   });
 
   it('renders correct number of addon cards', () => {
-    wrap(<BillingHistory addons={mockAddons as any} onCreateAddon={vi.fn()} />);
+    wrap(<BillingHistory addons={mockAddons} onCreateAddon={vi.fn()} />);
     const cards = screen.getAllByTestId('card');
     // outer card + 2 addon cards = 3
     expect(cards.length).toBeGreaterThanOrEqual(3);

@@ -38,7 +38,7 @@ const {
     { id: 'inv2', amount: '3000.00' },
   ]),
   mockMatchPaymentToInvoice: vi.fn().mockResolvedValue({ matched: true }),
-  mockAutoMatchPayments: vi.fn().mockResolvedValue(3),
+  mockAutoMatchPayments: vi.fn().mockResolvedValue({ matched: 3, unmatched: 1 }),
 }));
 
 vi.mock('@/lib/api/finance', () => ({
@@ -80,7 +80,7 @@ describe('useReconciliation hooks', () => {
     ]);
     mockFetchStudentInvoices.mockResolvedValue([{ id: 'inv2', amount: '3000.00' }]);
     mockMatchPaymentToInvoice.mockResolvedValue({ matched: true });
-    mockAutoMatchPayments.mockResolvedValue(3);
+    mockAutoMatchPayments.mockResolvedValue({ matched: 3, unmatched: 1 });
   });
 
   // =========================================================================
@@ -246,8 +246,10 @@ describe('useReconciliation hooks', () => {
       expect(result.current.mutate).toBeTypeOf('function');
     });
 
-    it('shows success toast with matched count', async () => {
-      mockAutoMatchPayments.mockResolvedValue(3);
+    it('shows success toast with the backend matched count', async () => {
+      // POST /finance/reconciliation/auto-match answers AutoMatchResult
+      // ({ matched, unmatched }); the hook reports result.matched.
+      mockAutoMatchPayments.mockResolvedValue({ matched: 3, unmatched: 1 });
 
       const { result } = renderHook(() => useAutoMatchPayments(), {
         wrapper: makeWrapper(),
@@ -258,9 +260,8 @@ describe('useReconciliation hooks', () => {
       });
 
       await act(async () => {});
-      expect(toast.success).toHaveBeenCalledWith(
-        expect.stringContaining('3')
-      );
+      expect(mockAutoMatchPayments).toHaveBeenCalledTimes(1);
+      expect(toast.success).toHaveBeenCalledWith('Auto-matched 3 payment(s)');
     });
 
     it('shows error toast when not authenticated', async () => {

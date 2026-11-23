@@ -77,7 +77,7 @@ describe('usePdf hooks', () => {
       result.current.mutate({ paymentId: 'p1' });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(window.open).toHaveBeenCalledWith('data:application/pdf;base64,receipt', '_blank');
+      expect(window.open).toHaveBeenCalledWith('data:application/pdf;base64,receipt', '_blank', 'noopener,noreferrer');
       expect(toast.success).toHaveBeenCalledWith('Receipt PDF generated successfully');
     });
 
@@ -95,7 +95,7 @@ describe('usePdf hooks', () => {
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(mockGenerateReceiptPDF).toHaveBeenCalledWith('p1');
-      expect(window.open).toHaveBeenCalledWith('https://example.com/receipt.pdf', '_blank');
+      expect(window.open).toHaveBeenCalledWith('https://example.com/receipt.pdf', '_blank', 'noopener,noreferrer');
       expect(toast.success).toHaveBeenCalledWith('Receipt PDF generated successfully');
     });
 
@@ -190,7 +190,7 @@ describe('usePdf hooks', () => {
       result.current.mutate('inv1');
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(window.open).toHaveBeenCalledWith('https://example.com/invoice.pdf', '_blank');
+      expect(window.open).toHaveBeenCalledWith('https://example.com/invoice.pdf', '_blank', 'noopener,noreferrer');
       expect(toast.success).toHaveBeenCalled();
     });
 
@@ -204,7 +204,7 @@ describe('usePdf hooks', () => {
       result.current.mutate('inv1');
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(window.open).toHaveBeenCalledWith(dataUrl, '_blank');
+      expect(window.open).toHaveBeenCalledWith(dataUrl, '_blank', 'noopener,noreferrer');
     });
 
     it('reports failure when the edge function returns an empty URL', async () => {

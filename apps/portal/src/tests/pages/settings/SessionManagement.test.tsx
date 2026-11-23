@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { mockBffSessions } from '../../helpers/bff-sessions';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -20,6 +21,11 @@ const session = {
   os: 'macOS',
   is_current: true,
 };
+
+vi.mock('@/lib/api/sessions', () => ({
+  fetchTenantSessionSettings: vi.fn().mockResolvedValue({ idle_timeout_minutes: 30 }),
+  fetchSecuritySettings: vi.fn().mockResolvedValue({ enforcement: { session_policy: true } }),
+}));
 
 vi.mock('@/hooks/useSessionManagement', () => ({
   useActiveSessions: () => ({ data: [session], isLoading: false }),
@@ -45,6 +51,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SessionManagement (settings page)', () => {
+  beforeEach(() => { mockBffSessions(); });
+  afterEach(() => { vi.restoreAllMocks(); });
   it('renders the page heading', () => {
     const { container } = wrap(<SessionManagementPage />);
     expect(container.textContent).toContain('Session Management');
@@ -60,12 +68,12 @@ describe('SessionManagement (settings page)', () => {
     expect(container.textContent).toContain('Security Settings');
   });
 
-  it('renders a session row using last_active_at without throwing Invalid time value', () => {
+  it('renders privacy-safe device and coarse activity instead of raw browser metadata', async () => {
     const { container } = wrap(<SessionManagementPage />);
-    // device + last-active text must render (would throw a RangeError if the
-    // component read the undefined `last_activity_at`)
-    expect(container.textContent).toContain('Chrome on macOS');
+    expect(await screen.findByText('Computer')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('Chrome on macOS');
     expect(container.textContent).toContain('Last active');
-    expect(container.textContent).toMatch(/ago/);
+    expect(container.textContent).toMatch(/Last active around \d{2}:00, \d{1,2} \w{3} \d{4}/);
+    expect(container.textContent).not.toContain('127.0.0.1');
   });
 });

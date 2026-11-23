@@ -1,9 +1,5 @@
 import type { PrismaService } from '../../prisma/prisma.service';
 import {
-  assertScopeCoversOrganization,
-  type ActorOrganizationScope,
-} from '../../common/organization-scope.helper';
-import {
   assertLearnerBatchAuthority,
   type LearnerBatchActor,
 } from './learner-batch-scope.helper';
@@ -18,11 +14,11 @@ const OPTION_LIMIT = 100;
 export async function readLearnerBatchOptions(
   prisma: PrismaService,
   actor: LearnerBatchActor,
-  scope: ActorOrganizationScope,
   query: LearnerBatchOptionsQueryDto,
 ): Promise<LearnerBatchOptionsDto> {
   const organizationId = query.organization_id;
-  assertScopeCoversOrganization(scope, organizationId, 'that school');
+  // Authority comes from the grant store, not the request: the live
+  // BP-LEARNER-ONBOARD-BATCH-001 grants must cover this school (else 403).
   await assertLearnerBatchAuthority(prisma, actor, organizationId);
   // Neither model has organization_id. Their classes relation supplies the
   // explicit school predicate; tenant-wide/unassociated rows are not disclosed.

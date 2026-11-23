@@ -15,7 +15,9 @@ import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { RolesGuard } from '../roles.guard';
 import { requestSnapshotReads } from '../request-snapshot-prisma.spec-helper';
-import { LearnerBatchController } from '../../enrollments/learner-batch/learner-batch.controller';
+// A route still on LIST_A_LABEL_GATED_ALLOWLIST: the learner-batch routes this spec used were
+// converted to grants in #683, so they no longer exercise the legacy @Roles path.
+import { AcademicCalendarVersionController } from '../../academic-versions/academic-calendar-version.controller';
 import { ROLE_CAPABILITIES } from './first-school-role.catalogue';
 
 const PRINCIPAL = 'grant-only-admin';
@@ -36,11 +38,16 @@ function liveSchoolAdministratorGrant() {
 }
 
 function prismaFor(grants: 'school_admin_grant' | 'none') {
-  const reads = requestSnapshotReads({ tenantId: TENANT, organizationId: SCHOOL });
+  const reads = requestSnapshotReads({
+    tenantId: TENANT,
+    organizationId: SCHOOL,
+  });
   // No legacy user_roles row at all: the principal is grant-only.
   reads.user_roles.findMany.mockResolvedValue([]);
   reads.access_grants.findMany = jest.fn(
-    async (args: { where?: { scope_kind?: string; tenant_id?: string | null } }) =>
+    async (args: {
+      where?: { scope_kind?: string; tenant_id?: string | null };
+    }) =>
       grants === 'school_admin_grant' &&
       args?.where?.scope_kind === 'SCHOOL' &&
       args.where.tenant_id === TENANT
@@ -59,14 +66,16 @@ function contextFor(): ExecutionContext {
   };
   return {
     switchToHttp: () => ({ getRequest: () => request }),
-    getHandler: () => LearnerBatchController.prototype.create,
-    getClass: () => LearnerBatchController,
+    getHandler: () => AcademicCalendarVersionController.prototype.createDraft,
+    getClass: () => AcademicCalendarVersionController,
   } as ExecutionContext;
 }
 
 describe('legacy @Roles guard vs a first-school access grant (OWNER-GRANT-001 A)', () => {
   it('the grant holds the list A operation the guarded route serves', () => {
-    expect(ROLE_CAPABILITIES.school_administrator).toContain('BP-LEARNER-ONBOARD-BATCH-001');
+    expect(ROLE_CAPABILITIES.school_administrator).toContain(
+      'BP-ACADEMIC-CALENDAR-001',
+    );
   });
 
   it('refuses a principal whose only authority is a live school_administrator grant', async () => {
@@ -91,7 +100,9 @@ describe('legacy @Roles guard vs a first-school access grant (OWNER-GRANT-001 A)
     );
     // Only user_roles feeds the role decision, in the principal tenant.
     expect(prisma.user_roles.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { user_id: PRINCIPAL, tenant_id: TENANT } }),
+      expect.objectContaining({
+        where: { user_id: PRINCIPAL, tenant_id: TENANT },
+      }),
     );
   });
 

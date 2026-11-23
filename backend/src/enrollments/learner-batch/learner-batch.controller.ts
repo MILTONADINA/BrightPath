@@ -45,8 +45,7 @@ import {
 } from './dto/learner-batch-response.dto';
 import { LearnerBatchService } from './learner-batch.service';
 import { learnerBatchActorOf } from './learner-batch-actor.helper';
-import { requestRoleScope } from '../../common/request-identity';
-import type { RoleScopedRequest } from '../../auth/roles.guard';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import {
   LearnerBatchOptionsDto,
   LearnerBatchOptionsQueryDto,
@@ -101,16 +100,9 @@ export class LearnerBatchController {
   @ApiOperation({
     summary: 'School-scoped reference choices for a learner batch',
   })
-  @ApiOkResponse({ type: LearnerBatchOptionsDto })
-  options(
-    @Req() req: Request & RoleScopedRequest,
-    @Query() query: LearnerBatchOptionsQueryDto,
-  ) {
-    return this.batches.options(
-      learnerBatchActorOf(req),
-      requestRoleScope(req),
-      query,
-    );
+  @ProjectedResponse(LearnerBatchOptionsDto)
+  options(@Req() req: Request, @Query() query: LearnerBatchOptionsQueryDto) {
+    return this.batches.options(learnerBatchActorOf(req), query);
   }
 
   @Get(':batchId')

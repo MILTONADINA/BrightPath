@@ -106,7 +106,6 @@ it('INV-AUTHZ-046 sibling school returns 403 before reference reads', async () =
     readLearnerBatchOptions(
       prisma as never,
       { tenantId: TENANT_A, actorId: ADMIN },
-      req.organizationScope!,
       { organization_id: SCHOOL_A2 },
     ),
   ).rejects.toBeInstanceOf(ForbiddenException);
@@ -162,7 +161,6 @@ it('INV-AUTHZ-046 reference lists are bounded at 100 even when more choices exis
   const result = await readLearnerBatchOptions(
     prisma as never,
     { tenantId: TENANT_A, actorId: ADMIN },
-    req.organizationScope!,
     { organization_id: SCHOOL_A },
   );
   expect(result.class_sections).toHaveLength(100);
@@ -177,7 +175,6 @@ it('INV-AUTHZ-046 academic_year_id narrows class sections to that period, still 
   await readLearnerBatchOptions(
     prisma as never,
     { tenantId: TENANT_A, actorId: ADMIN },
-    req.organizationScope!,
     { organization_id: SCHOOL_A, academic_year_id: YEAR },
   );
   // Same rule as batch validation: the chosen period OR period-independent.
@@ -195,7 +192,6 @@ it('INV-AUTHZ-046 sections_after continues after the cursor; the last page has n
   const result = await readLearnerBatchOptions(
     prisma as never,
     { tenantId: TENANT_A, actorId: ADMIN },
-    req.organizationScope!,
     { organization_id: SCHOOL_A, sections_after: AFTER },
   );
   const call = prisma.class_sections.findMany.mock.calls[0][0];

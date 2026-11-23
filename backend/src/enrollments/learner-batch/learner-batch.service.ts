@@ -30,7 +30,6 @@ import {
 } from './learner-batch-read.helper';
 import { cancelLearnerBatch } from './learner-batch-cancel.helper';
 import { readLearnerBatchOptions } from './learner-batch-options-helper';
-import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 
 /**
  * Feature 96 (BP-BLUEPRINT-0472-001) learner roster batch:
@@ -44,10 +43,9 @@ export class LearnerBatchService {
 
   options(
     actor: LearnerBatchActor,
-    scope: ActorOrganizationScope,
-    query: Parameters<typeof readLearnerBatchOptions>[3],
+    query: Parameters<typeof readLearnerBatchOptions>[2],
   ) {
-    return readLearnerBatchOptions(this.prisma, actor, scope, query);
+    return readLearnerBatchOptions(this.prisma, actor, query);
   }
 
   /** FR-004 validation pass; idempotent by intent id / Idempotency-Key. */

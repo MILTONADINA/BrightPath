@@ -1,29 +1,32 @@
 /**
  * Feature 96 US-96.2 / FR-007 (BP-INVITATION-REVOKE-AC-001) — portal
- * invitations list: Revoke and Re-issue row actions.
+ * identity invitation form: revoke and issue a fresh invitation.
+ * Cutover: 5ee7b8c8a3 (feature 21 FR-019/020/026, O-21-2/DC-3).
+ * The legacy list is read-only even for administrators; never restore its
+ * plaintext-token mutation routes to satisfy the old feature-96 fixture.
  *
  * - Actors without the capability see no action (deny by default).
  * - The confirm dialog states the emailed link stops working immediately.
- * - Calls carry intent_id, base_version (row version) and reason_class, and
+ * - Calls carry intent_id and expected_version (the identity CAS version), and
  *   the Idempotency-Key header equals the intent id.
- * - A refusal shows error text with the stable code (INVITATION.NOT_REVOCABLE).
+ * - A refusal maps the registered identity code to neutral, non-leaking copy.
  * - Status chips show text + icon for Pending, Accepted, Revoked, Expired.
- * - Focus returns to the row after the action.
+ * - Focus returns to the trigger after cancelling.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactElement } from 'react';
 
 const auth = vi.hoisted(() => ({ roles: ['admin'] as string[] }));
-const toastSpy = vi.hoisted(() => vi.fn());
 const http = vi.hoisted(() => ({ post: vi.fn() }));
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ hasRole: (role: string) => auth.roles.includes(role) }),
 }));
-vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: toastSpy }) }));
+
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
 }));
@@ -34,6 +37,30 @@ import { PendingInvitationsTab } from '@/components/staff/PendingInvitationsTab'
 import { fetchPendingInvitations } from '@/lib/api/staff';
 import { InvitationStatusChip } from './InvitationStatusChip';
 import { invitationDisplayStatus } from './invitation-actions-model';
+import { InviteStaffForm } from '@/components/identity/InviteStaffForm';
+import { useInviteStaff } from '@/pages/identity/useInviteStaff';
+import type { IdentityInvitationIssued } from '@/lib/api/identity/identity-api-types';
+
+const ISSUED: IdentityInvitationIssued = {
+  id: 'inv-1', state: 'pending', version: 1, expires_at: '2099-11-13T00:00:00.000Z',
+};
+
+// Component boundary fixture only: production receives no ceiling options yet
+// and stays disabled. These are explicit server-returned choices, not roles.
+function IdentityInvitationHarness() {
+  const invite = useInviteStaff();
+  return <InviteStaffForm
+    state={{ kind: 'ready', data: {
+      schools: [{ value: 'school-1', label: 'School one' }],
+      ceilingOptions: [{ value: 'ceiling-1', label: 'Teacher access' }],
+    } }}
+    online
+    submitting={invite.submitting}
+    result={invite.result}
+    onSubmit={invite.submit}
+    onRevoke={invite.revoke}
+  />;
+}
 
 const INVITE = {
   id: 'inv-1',
@@ -63,104 +90,112 @@ function wrap(ui: ReactElement) {
   return render(<MemoryRouter><QueryClientProvider client={qc}>{ui}</QueryClientProvider></MemoryRouter>);
 }
 
-async function confirmWithReason(action: 'Revoke' | 'Re-issue') {
-  fireEvent.click(await screen.findByLabelText(`${action} invitation for Jane Teacher`));
-  expect(
-    await screen.findByText(/The emailed link will stop working immediately/),
-  ).toBeTruthy();
-  fireEvent.mouseDown(screen.getByRole('combobox'));
-  fireEvent.click(await screen.findByRole('option', { name: 'Wrong recipient' }));
-  fireEvent.click(screen.getByRole('button', { name: action }));
+async function issueInvitation() {
+  http.post.mockResolvedValueOnce({ data: ISSUED });
+  wrap(<IdentityInvitationHarness />);
+  await userEvent.type(screen.getByLabelText(/Email address/), 'jane@school.test');
+  await userEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
+  expect(await screen.findByTestId('identity-invite-issued')).toHaveTextContent('The link stops working on');
+}
+
+async function confirmRevoke() {
+  await userEvent.click(screen.getByRole('button', { name: 'Revoke invitation' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Revoke this invitation?' });
+  expect(dialog).toHaveTextContent('The link will stop working. You can send a new invitation later.');
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Revoke invitation' }));
 }
 
 describe('Feature 96 US-96.2 — invitation Revoke and Re-issue actions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    http.post.mockReset();
     auth.roles = ['admin'];
     vi.mocked(fetchPendingInvitations).mockResolvedValue(page([INVITE]));
   });
 
-  it('hides both actions from an actor without the capability (deny by default)', async () => {
-    auth.roles = ['teacher'];
+  it.each(['teacher', 'admin'])('keeps the legacy list read-only for %s and hands off to identity', async (role) => {
+    auth.roles = [role];
     wrap(<PendingInvitationsTab />);
     expect(await screen.findByText('Jane Teacher')).toBeTruthy();
     expect(screen.queryByLabelText('Revoke invitation for Jane Teacher')).toBeNull();
     expect(screen.queryByLabelText('Re-issue invitation for Jane Teacher')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open invitations' })).toHaveAttribute('href', '/identity/invitations');
+    expect(http.post).not.toHaveBeenCalled();
   });
 
-  it('revoke sends intent_id, base_version and reason_class with a matching Idempotency-Key', async () => {
-    http.post.mockResolvedValue({ data: { invitation_id: 'inv-1', status: 'revoked', version: '2' } });
-    wrap(<PendingInvitationsTab />);
-    await confirmWithReason('Revoke');
+  it('identity revoke sends intent_id and expected_version with a matching Idempotency-Key', async () => {
+    await issueInvitation();
+    http.post.mockResolvedValueOnce({ data: { ...ISSUED, state: 'revoked', version: 2 } });
+    await confirmRevoke();
 
-    await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1));
-    const [url, body, config] = http.post.mock.calls[0];
-    expect(url).toBe('/invitations/inv-1/revoke');
-    expect(body).toMatchObject({ base_version: INVITE.version, reason_class: 'wrong_recipient' });
+    await waitFor(() => expect(http.post).toHaveBeenCalledTimes(2));
+    const [url, body, config] = http.post.mock.calls[1];
+    expect(url).toBe('/identity/invitations/inv-1/revoke');
+    expect(body).toEqual({ expected_version: ISSUED.version, intent_id: expect.any(String) });
     expect(body.intent_id).toMatch(/^[0-9a-f-]{36}$/);
     expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
-    await waitFor(() =>
-      expect(toastSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Invitation revoked. The emailed link no longer works.' }),
-      ),
-    );
+    expect(await screen.findByText('The invitation was revoked. The link no longer works.')).toBeInTheDocument();
   });
 
-  it('re-issue posts to the reissue route (revoke plus a new invitation), never /resend', async () => {
-    http.post.mockResolvedValue({
-      data: {
-        invitation_id: 'inv-2',
-        replaced_invitation_id: 'inv-1',
-        status: 'pending',
-        expires_at: '2099-11-16T00:00:00.000Z',
-        version: '3',
-        delivery_confirmed: false,
-      },
-    });
-    wrap(<PendingInvitationsTab />);
-    await confirmWithReason('Re-issue');
+  it('re-issue is identity revoke followed by a fresh issue, never a legacy reissue or resend', async () => {
+    await issueInvitation();
+    http.post.mockResolvedValueOnce({ data: { ...ISSUED, state: 'revoked', version: 2 } });
+    await confirmRevoke();
+    await screen.findByText('The invitation was revoked. The link no longer works.');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    http.post.mockResolvedValueOnce({ data: { ...ISSUED, id: 'inv-2' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
 
-    await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1));
-    expect(http.post.mock.calls[0][0]).toBe('/invitations/inv-1/reissue');
+    await waitFor(() => expect(http.post).toHaveBeenCalledTimes(3));
+    expect(http.post.mock.calls.map(([url]) => url)).toEqual([
+      '/identity/invitations', '/identity/invitations/inv-1/revoke', '/identity/invitations',
+    ]);
     expect(http.post.mock.calls.some(([u]) => String(u).includes('/resend'))).toBe(false);
-    await waitFor(() =>
-      expect(toastSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ title: expect.stringContaining('delivery is not confirmed') }),
-      ),
-    );
+    const [, first, firstConfig] = http.post.mock.calls[0];
+    const [, fresh, freshConfig] = http.post.mock.calls[2];
+    expect(fresh).toEqual({ ...first, intent_id: expect.any(String) });
+    expect(fresh.intent_id).not.toBe(first.intent_id);
+    expect(firstConfig.headers['Idempotency-Key']).toBe(first.intent_id);
+    expect(freshConfig.headers['Idempotency-Key']).toBe(fresh.intent_id);
+    expect(await screen.findByText('Invitation recorded. If the address can receive email, the person will get a link.')).toBeInTheDocument();
   });
 
-  it('shows the stable code when the server refuses (accept or another revoke won)', async () => {
-    http.post.mockRejectedValue({
-      response: { status: 409, data: { code: 'INVITATION.NOT_REVOCABLE' } },
+  it('maps the registered identity conflict to neutral copy without echoing server details', async () => {
+    await issueInvitation();
+    http.post.mockRejectedValueOnce({
+      response: { status: 409, data: { error: { code: 'IDENTITY.INVITATION.CONFLICT', message: 'SECRET_ACCEPTED_RECIPIENT' } } },
     });
-    wrap(<PendingInvitationsTab />);
-    await confirmWithReason('Revoke');
+    await confirmRevoke();
 
-    expect(await screen.findByText(/can no longer be changed/)).toBeTruthy();
-    expect(screen.getByText('Code: INVITATION.NOT_REVOCABLE')).toBeTruthy();
+    expect(await screen.findByText('This changed while you were working')).toBeInTheDocument();
+    expect(screen.getByText('Someone else changed this. Reload to see the latest version, then try again.')).toBeInTheDocument();
+    expect(screen.queryByText(/SECRET_ACCEPTED_RECIPIENT|INVITATION.NOT_REVOCABLE/)).not.toBeInTheDocument();
   });
 
   it('replays the same intent when the confirm is retried after a lost answer', async () => {
+    await issueInvitation();
     http.post.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce({
-      data: { invitation_id: 'inv-1', status: 'revoked', version: '2' },
+      data: { ...ISSUED, state: 'revoked', version: 2 },
     });
-    wrap(<PendingInvitationsTab />);
-    await confirmWithReason('Revoke');
-    expect(await screen.findByText(/No answer arrived/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
+    await confirmRevoke();
+    expect(await screen.findByTestId('identity-indeterminate')).toHaveTextContent("We didn't get an answer, so we don't know if this worked.");
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
-    await waitFor(() => expect(http.post).toHaveBeenCalledTimes(2));
-    expect(http.post.mock.calls[1][1].intent_id).toBe(http.post.mock.calls[0][1].intent_id);
+    await waitFor(() => expect(http.post).toHaveBeenCalledTimes(3));
+    expect(http.post.mock.calls[2][1]).toEqual(http.post.mock.calls[1][1]);
+    expect(http.post.mock.calls[2][2].headers['Idempotency-Key']).toBe(http.post.mock.calls[1][2].headers['Idempotency-Key']);
+    expect(await screen.findByText('The invitation was revoked. The link no longer works.')).toBeInTheDocument();
   });
 
-  it('returns focus to the row after the dialog closes', async () => {
-    wrap(<PendingInvitationsTab />);
-    fireEvent.click(await screen.findByLabelText('Revoke invitation for Jane Teacher'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Keep invitation' }));
+  it('returns focus to the identity revoke trigger after cancelling the dialog', async () => {
+    await issueInvitation();
+    const trigger = screen.getByRole('button', { name: 'Revoke invitation' });
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
 
-    const row = screen.getByText('Jane Teacher').closest('tr');
-    await waitFor(() => expect(document.activeElement).toBe(row));
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    expect(http.post).toHaveBeenCalledTimes(1);
   });
 
   it('status chips carry text for all four states, never colour alone', () => {

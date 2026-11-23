@@ -98,9 +98,10 @@ describe('Auth Page', () => {
     expect(screen.getByText('Sign in')).toBeDefined();
   });
 
-  it('should render social login buttons', () => {
+  it('does not offer disabled social login', () => {
     renderAuth();
-    expect(screen.getByTestId('social-buttons')).toBeDefined();
+    expect(screen.queryByTestId('social-buttons')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /google|facebook|microsoft/i })).not.toBeInTheDocument();
   });
 
   it('should handle successful login', async () => {
@@ -149,11 +150,10 @@ describe('Auth Page', () => {
     });
   });
 
-  it('should navigate to signup page', () => {
+  it('does not offer disabled self-service signup', () => {
     renderAuth();
-    const signupBtn = screen.getByText('Sign up');
-    fireEvent.click(signupBtn);
-    expect(mockNavigate).toHaveBeenCalledWith('/school-admin/signup');
+    expect(screen.queryByText('Sign up')).not.toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('should navigate to accept invitation page', () => {
@@ -163,11 +163,10 @@ describe('Auth Page', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/accept-invitation');
   });
 
-  it('should navigate to resume signup page', () => {
+  it('does not offer resuming disabled self-service signup', () => {
     renderAuth();
-    const resumeLink = screen.getByText(/Started signing up\? Resume your registration/i);
-    fireEvent.click(resumeLink);
-    expect(mockNavigate).toHaveBeenCalledWith('/resume-signup');
+    expect(screen.queryByText(/Started signing up\? Resume your registration/i)).not.toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('should show forgot password link', () => {

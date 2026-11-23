@@ -91,14 +91,18 @@ describe('US-48.9 thank-you under separate author and dispatcher authority', () 
     api.post.mockRejectedValueOnce(envelopeError('ALUMNI.VERSION.STALE'));
     renderInOps(<ThanksTab />, ['alumni.event.thanks.dispatch']);
     await dispatchThanks();
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Someone changed this first. Nothing was saved/);
+    const refusal = await screen.findByText(/Someone changed this first. Nothing was saved/);
+    expect(refusal.closest('[role="alert"]')).toHaveTextContent('Review the versions below before deciding again.');
+    expect(refusal.closest('[role="alert"]')).toHaveFocus();
   });
 
   it('shows the same person acting as author and dispatcher as denied', async () => {
     api.post.mockRejectedValueOnce(envelopeError('ALUMNI.EVENT.SEPARATION_REQUIRED'));
     renderInOps(<ThanksTab />, ['alumni.event.thanks.author', 'alumni.event.thanks.dispatch']);
     await dispatchThanks();
-    expect(await screen.findByRole('alert')).toHaveTextContent(/do not have permission/);
+    const refusal = await screen.findByText(/do not have permission/);
+    expect(refusal.closest('[role="alert"]')).toHaveTextContent('Nothing was changed.');
+    expect(refusal.closest('[role="alert"]')).toHaveFocus();
   });
 
   it('has no axe violations', async () => {

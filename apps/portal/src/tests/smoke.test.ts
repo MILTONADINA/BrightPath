@@ -13,6 +13,7 @@ vi.mock('@/lib/auth/supabase-client', () => ({
 // Mock axios to avoid real HTTP calls in unit test runner
 vi.mock('axios', () => {
   const mockAxios = {
+    defaults: {},
     create: vi.fn(() => mockAxios),
     interceptors: {
       request: { use: vi.fn() },

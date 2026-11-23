@@ -35,11 +35,11 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('principal session revoke (BP-SESSION-REVOKE-001 scope b)', () => {
-  it('is admitted only for a school administrator whose fresh projection admits the operation', () => {
-    expect(sessionRevokeAdmitted([{ role: 'admin' }], ready(['BP-SESSION-REVOKE-001']))).toBe(true);
-    expect(sessionRevokeAdmitted([{ role: 'admin' }], ready(['BP-GRANT-REVOKE-001']))).toBe(false);
-    expect(sessionRevokeAdmitted([{ role: 'teacher' }], ready(['BP-SESSION-REVOKE-001']))).toBe(false);
-    expect(sessionRevokeAdmitted([{ role: 'admin' }], { ...ready(['BP-SESSION-REVOKE-001']), fetchedAtMs: 0 })).toBe(false);
+  it('is admitted only when a fresh projection admits the operation; a role label neither admits nor hides it (OWNER-GRANT-001)', () => {
+    expect(sessionRevokeAdmitted(ready(['BP-SESSION-REVOKE-001']))).toBe(true);
+    expect(sessionRevokeAdmitted(ready(['BP-GRANT-REVOKE-001']))).toBe(false);
+    expect(sessionRevokeAdmitted(ready([]))).toBe(false);
+    expect(sessionRevokeAdmitted({ ...ready(['BP-SESSION-REVOKE-001']), fetchedAtMs: 0 })).toBe(false);
   });
 
   it('reads the server count from a bare or enveloped body and refuses anything else', () => {

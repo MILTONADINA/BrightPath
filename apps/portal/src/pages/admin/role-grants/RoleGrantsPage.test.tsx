@@ -6,15 +6,16 @@ import { setCsrfProof } from '@/lib/web-session/csrf-proof';
 import { axe } from '@/tests/a11y/axe-helper';
 import RoleGrantsPage from './RoleGrantsPage';
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), fetch: vi.fn(), role: 'school_admin' }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), fetch: vi.fn(), role: 'school_admin',
+  admitted: ['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001'], school: '11111111-1111-4111-8111-111111111111' as string | null }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get: mocks.get, post: mocks.post } }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({
   roles: [{ role: mocks.role }], profile: { id: 'actor', tenant_id: 'tenant' },
-  getCurrentOrganizationId: () => '11111111-1111-4111-8111-111111111111',
+  getCurrentOrganizationId: () => mocks.school,
 }) }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useCapabilityProjection: () => ({ status: 'ready', fetchedAtMs: Date.now(),
-    admitted: new Set(['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001']) }),
+    admitted: new Set(mocks.admitted) }),
 }));
 const grant = { id: '33333333-3333-4333-8333-333333333333', principal_id: '22222222-2222-4222-8222-222222222222',
   principal_display_name: 'Maria Teacher', school_id: '11111111-1111-4111-8111-111111111111',
@@ -41,6 +42,8 @@ async function confirm() {
   fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 }
 beforeEach(() => {
+  mocks.role = 'school_admin'; mocks.admitted = ['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001'];
+  mocks.school = '11111111-1111-4111-8111-111111111111';
   vi.clearAllMocks(); mocks.role = 'school_admin'; vi.stubEnv('VITE_PORTAL_SESSION_MODE', 'bff');
   vi.stubGlobal('fetch', mocks.fetch); setCsrfProof('a'.repeat(43));
   mocks.fetch.mockImplementation(async (url: string) => new Response(JSON.stringify(
@@ -181,8 +184,8 @@ it('does not retry a grant when the ceremony is cancelled', async () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it.each(['teacher', 'finance', 'principal', 'platform_admin', 'school_owner'])('denies direct page access for %s', (role) => {
-    mocks.role = role; mount();
+  it.each(['teacher', 'finance', 'principal', 'platform_admin', 'school_owner', 'school_admin'])('denies direct page access for %s when the projection admits no grant operation (OWNER-GRANT-001)', (role) => {
+    mocks.role = role; mocks.admitted = []; mount();
     expect(screen.getByText(/not available for this account/i)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Grant access' })).toBeNull();
     expect(mocks.get).not.toHaveBeenCalled();
@@ -200,4 +203,23 @@ it('does not replay an old request after unmount during step-up', async () => {
   cleanup();
   await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
   expect(mocks.fetch.mock.calls.some(([url]) => url.endsWith('/elevate'))).toBe(false);
+});
+
+it('OWNER-GRANT-001: an invited administrator with no profile school acts in the single school of its own active grants', async () => {
+  mocks.role = 'none'; mocks.school = null;
+  mocks.get.mockImplementation((url: string, config?: { params?: { principalId?: string } }) =>
+    Promise.resolve({ data: url === '/access/role-grants' && config?.params?.principalId === 'actor'
+      ? { data: [{ ...grant, principal_id: 'actor', role: 'school_administrator' }], meta: { total: 1, page: 1, limit: 100, hasMore: false } }
+      : { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } } }));
+  mount();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Grant access' })).toBeTruthy());
+  expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', { params: { page: 1, limit: 100, principalId: 'actor', status: 'active' } });
+});
+it('OWNER-GRANT-001: grants in several schools fail closed instead of picking one', async () => {
+  mocks.school = null;
+  mocks.get.mockResolvedValue({ data: { data: [{ ...grant, principal_id: 'actor' }, { ...grant, id: 'g2', principal_id: 'actor', school_id: '44444444-4444-4444-8444-444444444444' }],
+    meta: { total: 2, page: 1, limit: 100, hasMore: false } } });
+  mount();
+  expect(await screen.findByText(/not available for this account/i)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Grant access' })).toBeNull();
 });

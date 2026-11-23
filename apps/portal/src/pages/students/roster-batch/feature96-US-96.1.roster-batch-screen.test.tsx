@@ -6,6 +6,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { LearnerBatchItem, LearnerBatchSummary } from '@/lib/api/learner-batches';
 import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
@@ -182,6 +183,12 @@ describe('feature96 US-96.1 roster batch screen', () => {
       grants.fetchGrants.mockResolvedValue({ data });
       renderPage();
       await waitFor(() => expect(grants.fetchGrants).toHaveBeenCalledTimes(1));
+      // Let the grants answer settle and the page re-render before asserting (else this checks the pre-data state).
+      await act(async () => {
+        await grants.fetchGrants.mock.results[0].value;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(screen.getByText('Choose a school before entering a roster.')).toBeInTheDocument();
       expect(screen.queryByText('No batch yet')).not.toBeInTheDocument();
       expect(api.fetchRosterCohorts).not.toHaveBeenCalled();
       expect(api.createLearnerBatch).not.toHaveBeenCalled();

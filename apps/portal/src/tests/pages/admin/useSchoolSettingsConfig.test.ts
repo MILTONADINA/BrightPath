@@ -74,10 +74,12 @@ describe('useSchoolSettingsConfig', () => {
   });
 
   it('handleSaveCommunication calls updateCommSettings with a `settings` key (not `data`)', async () => {
+    // The backend aggregate (communication-settings.service.ts) answers the
+    // `enable_*` vocabulary the school-settings page reads and writes.
     communicationData.current = {
-      sms_enabled: false,
-      whatsapp_enabled: false,
-      email_enabled: true,
+      enable_sms: false,
+      enable_whatsapp: false,
+      enable_email: true,
     };
     const { result } = renderHook(() => useSchoolSettingsConfig());
     await act(async () => {
@@ -92,9 +94,9 @@ describe('useSchoolSettingsConfig', () => {
     expect(arg).toHaveProperty('settings');
     expect(arg).not.toHaveProperty('data');
     expect(arg.settings).toEqual({
-      sms_enabled: false,
-      whatsapp_enabled: false,
-      email_enabled: true,
+      enable_sms: false,
+      enable_whatsapp: false,
+      enable_email: true,
     });
   });
 

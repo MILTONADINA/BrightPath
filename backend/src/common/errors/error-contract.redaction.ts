@@ -77,6 +77,13 @@ const CALLER_SCOPED_DETAIL_KEYS: ReadonlySet<string> = new Set([
   'server_id',
   'server_updated_at',
   'server_record',
+  // FR-009: the caller's own intent identity (catalogue operation, intent and
+  // effect ids) an indeterminate outcome is reconciled by (apiReplayIndeterminate).
+  'reconciliation_identity',
+  // The caller's own roster learner a grade refusal names (GRADE.VERSION.
+  // STALE_BASE, GRADE.SUBMISSION.INCOMPLETE): the portal labels it from the
+  // cohort it already loaded (use-grade-submission.ts).
+  'learner_id',
 ]);
 
 /**

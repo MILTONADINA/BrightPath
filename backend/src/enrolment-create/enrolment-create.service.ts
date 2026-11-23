@@ -173,7 +173,7 @@ async function consumePrerequisite(
  * capacity guard (20261110124411_31_academic_version_intents.sql) refuses the last
  * seat taken by a concurrent enrolment or a cohort superseded mid-request.
  */
-function mapConcurrentWriteError(error: unknown): unknown {
+export function mapConcurrentWriteError(error: unknown): unknown {
   const message = error instanceof Error ? error.message : '';
   if (message.includes('academic.cohort_capacity_full')) {
     return new ConflictException({

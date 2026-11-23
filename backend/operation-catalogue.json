@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:f35bfe937d7f5cdd9c640efc272b9c4161e41a8d64c7822d4ccd1f49a76d4a7f",
-  "count": 3284,
+  "digest": "sha256:055a5deb432969ab59961f0f549c511115658a0ecfca262d72e20db08bfebd2d",
+  "count": 3288,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1618,6 +1618,22 @@
       "guards": [
         "AcademicCatalogueOperationGuard",
         "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic/academic-assessment-assignments.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic/assessment-assignments/school",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/assessment-assignments/school",
+      "owning_module": "academic",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AcademicCatalogueOperationGuard",
+        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -4636,6 +4652,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/attendance/attendance-configured-session.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/attendance/configured-sessions/:id/commit",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/configured-sessions/:id/commit",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-commit-read.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/attendance/configured-sessions/:id/roster",
@@ -16393,6 +16423,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/recruitment/recruitment-requisition-review.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/relationships/me/learners",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/relationships/me/learners",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/learner-relationships-self.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/release-control/receipts",
@@ -39032,6 +39076,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/rubrics-scoring.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/schools/:organizationId/learner-onboarding",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/schools/:organizationId/learner-onboarding",
+      "owning_module": "learner-onboard",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/learner-onboard/learner-onboard.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/security-ops/incidents",

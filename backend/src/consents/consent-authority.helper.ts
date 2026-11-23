@@ -18,6 +18,11 @@ import type {
   ConsentDefect,
 } from '../privacy-rights/consent-scope.helper';
 import type { ConsentSubjectKind } from './consent-age-basis';
+import { identityRelationshipsEnabled } from '../identity/learner-relationship-live-set.helper';
+import {
+  GUARDIAN_PATH_PROJECTION,
+  learnerPathAllowed,
+} from '../identity/learner-relationship-path-narrowing.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -40,6 +45,10 @@ export function consentGrantRefused(code: ConsentDefect): DomainException {
 /**
  * A guardian relationship is current while the guardian's account is linked
  * to the student in the same tenant and the student is not soft-deleted.
+ * Flag identity.relationships ON (FR-012, BP-BLUEPRINT-0349-R01-AC-001): the
+ * grantor must also hold a live learner_summary relationship for the student
+ * in the student's own school; a revoked, disputed or expired relationship
+ * ends representative authority despite the legacy link. Flag OFF: unchanged.
  */
 export async function representativeRelationshipCurrent(
   db: Db,
@@ -56,7 +65,21 @@ export async function representativeRelationshipCurrent(
     },
     select: { id: true },
   });
-  return link !== null;
+  if (link === null) return false;
+  if (!identityRelationshipsEnabled()) return true;
+  const student = await db.students.findFirst({
+    where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+    select: { organization_id: true },
+  });
+  if (!student) return false;
+  return learnerPathAllowed(
+    db,
+    tenantId,
+    [student.organization_id],
+    grantorUserId,
+    studentId,
+    GUARDIAN_PATH_PROJECTION,
+  );
 }
 
 /**

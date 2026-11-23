@@ -20,8 +20,15 @@
  * Code names marked WORKING LABEL are LB-11 working labels in the
  * DOMAIN.CATEGORY.SPECIFIC form; feature 53 owns their final registration
  * when the operation is admitted (decision LB-11).
+ *
+ * The rows for every code reachable from the FIRST_SCHOOL_PORTAL_V1 operations
+ * live in error-contract-v1-rows.ts and join this one registry below.
  */
 import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
+import {
+  FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
+  FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
+} from './error-contract-v1-rows';
 
 /** Envelope major the server emits. Clients treat any other value as unknown. */
 export const ERROR_ENVELOPE_VERSION = 1;
@@ -157,7 +164,8 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
   entry({
     code: ErrorCode.SERVICE_OVERLOADED,
     status: ERROR_STATUS_MAP[ErrorCode.SERVICE_OVERLOADED],
-    meaning: 'Capacity exhausted before any effect was attempted; honour Retry-After',
+    meaning:
+      'Capacity exhausted before any effect was attempted; honour Retry-After',
     message_key: 'error.rate_limit.retry_later',
     details: [],
     retryability: 'after_retry_after',
@@ -244,6 +252,7 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
     client_transition: 'retry_later',
     disclosure: 'opaque',
   }),
+  ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
 ]);
 
 /**
@@ -264,6 +273,7 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST:
       ErrorCode.IDEMPOTENCY_KEY_REUSED,
     INTERNAL_SERVER_ERROR: ErrorCode.INTERNAL_ERROR,
+    ...FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
   });
 
 const BY_CODE: ReadonlyMap<string, ErrorRegistryEntry> = new Map(

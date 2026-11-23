@@ -4,11 +4,8 @@ import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
-import {
-  assertScopeCoversOrganization,
-  resolveActorCapabilityOrganizationScope,
-} from '../common/organization-scope.helper';
-import { ACADEMIC_ENROLLMENT_WRITE_ROLES } from '../academic/academic-enrollment-policy.roles';
+import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
+import { enrolmentGrantScope } from './enrolment-grant-scope.helper';
 import {
   assertLearnerAtSchool,
   intentReused,
@@ -35,12 +32,7 @@ export class EnrolmentPrerequisiteService {
     actorId: string,
     dto: CreateEnrolmentPrerequisiteDto,
   ) {
-    const scope = await resolveActorCapabilityOrganizationScope(
-      this.prisma,
-      tenantId,
-      actorId,
-      ACADEMIC_ENROLLMENT_WRITE_ROLES,
-    );
+    const scope = await enrolmentGrantScope(this.prisma, tenantId, actorId);
     assertScopeCoversOrganization(
       scope,
       dto.organization_id,

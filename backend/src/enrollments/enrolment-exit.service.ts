@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { withdrawalGrantActor } from './enrolment-exit-grant.helper';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -48,6 +49,7 @@ export class EnrolmentExitService {
     dto: WithdrawEnrollmentDto,
   ): Promise<EnrolmentExitView> {
     assertMinimalWithdrawalInput(dto);
+    actor = await withdrawalGrantActor(this.prisma, actor);
     const ctx = await resolveEnrolmentExitCtx(this.prisma, actor, enrolmentId);
     const effectiveAt = new Date(dto.effective_at);
     const digest = requestDigest({
@@ -115,7 +117,11 @@ export class EnrolmentExitService {
   ): Promise<EnrolmentExitView | null> {
     const prior = await this.prisma.enrolment_exits.findFirst({
       where: { tenant_id: ctx.tenantId, intent_id: intentId },
-      select: { organization_id: true, enrolment_id: true, request_digest: true },
+      select: {
+        organization_id: true,
+        enrolment_id: true,
+        request_digest: true,
+      },
     });
     if (!prior) return null;
     if (
@@ -125,7 +131,9 @@ export class EnrolmentExitService {
     ) {
       throw intentReused();
     }
-    const exit = await readEnrolmentExit(this.prisma, ctx, { intent_id: intentId });
+    const exit = await readEnrolmentExit(this.prisma, ctx, {
+      intent_id: intentId,
+    });
     if (!exit) throw intentReused();
     return discloseEnrolmentExit(actor, ctx, exit);
   }

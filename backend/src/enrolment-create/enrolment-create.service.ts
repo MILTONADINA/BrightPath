@@ -2,11 +2,8 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
-import {
-  assertScopeCoversOrganization,
-  resolveActorCapabilityOrganizationScope,
-} from '../common/organization-scope.helper';
-import { ACADEMIC_ENROLLMENT_WRITE_ROLES } from '../academic/academic-enrollment-policy.roles';
+import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
+import { enrolmentGrantScope } from './enrolment-grant-scope.helper';
 import { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.dto';
 import {
   EnrolmentTx,
@@ -40,12 +37,7 @@ export class EnrolmentCreateService {
     actorId: string,
     dto: CreateEnrolmentMembershipDto,
   ) {
-    const scope = await resolveActorCapabilityOrganizationScope(
-      this.prisma,
-      tenantId,
-      actorId,
-      ACADEMIC_ENROLLMENT_WRITE_ROLES,
-    );
+    const scope = await enrolmentGrantScope(this.prisma, tenantId, actorId);
     assertScopeCoversOrganization(
       scope,
       dto.organization_id,

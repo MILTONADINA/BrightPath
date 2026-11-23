@@ -1,6 +1,14 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { UserRole } from '../auth/roles.decorator';
 import { EnrolmentCreateService } from './enrolment-create.service';
+jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
+  ...jest.requireActual('../auth/role-grants/school-capability-grants.helper'),
+  schoolCapabilityGrants: jest
+    .fn()
+    .mockResolvedValue([
+      { organizationId: '22222222-2222-4222-8222-222222222222' },
+    ]),
+}));
 import { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.dto';
 import {
   ENROLMENT_FORBIDDEN_EFFECTS,
@@ -124,14 +132,18 @@ describe('FR-022 enrolment emits no side effect and refuses undecided applicatio
   it('touches no delegate of any forbidden effect class', async () => {
     const { tx, writes } = recordingTx();
     await service(tx).create(TENANT, ACTOR, dto());
-    const forbidden = new Set(Object.values(ENROLMENT_FORBIDDEN_EFFECTS).flat());
+    const forbidden = new Set(
+      Object.values(ENROLMENT_FORBIDDEN_EFFECTS).flat(),
+    );
     for (const [delegate] of writes) {
       expect(forbidden.has(delegate)).toBe(false);
     }
   });
 
   it('never lists a forbidden delegate in the write surface', () => {
-    const forbidden = new Set(Object.values(ENROLMENT_FORBIDDEN_EFFECTS).flat());
+    const forbidden = new Set(
+      Object.values(ENROLMENT_FORBIDDEN_EFFECTS).flat(),
+    );
     for (const [delegate] of ENROLMENT_WRITE_SURFACE) {
       expect(forbidden.has(delegate)).toBe(false);
     }
@@ -143,9 +155,9 @@ describe('FR-022 enrolment emits no side effect and refuses undecided applicatio
     const first = await svc.create(TENANT, ACTOR, dto());
     const second = await svc.create(TENANT, ACTOR, dto());
     expect(second.id).toBe(first.id);
-    expect(
-      writes.filter(([d]) => d === 'enrolment_memberships'),
-    ).toHaveLength(1);
+    expect(writes.filter(([d]) => d === 'enrolment_memberships')).toHaveLength(
+      1,
+    );
   });
 
   it.each([

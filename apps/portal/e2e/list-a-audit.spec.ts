@@ -1,6 +1,7 @@
 import { test, expect } from './auth.fixture';
 import { declareListAJourney } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
+import { skipToursLikeAUser } from './list-a-tour';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A journey: school audit search (feature 37
@@ -20,6 +21,7 @@ declareListAJourney('audit search', ['admin'], {}, () =>
       adminPage: page,
     }) => {
       const from = new Date(Date.now() - 2 * 60_000);
+      await skipToursLikeAUser(page);
 
       await page.goto('/attendance/policy', { waitUntil: 'domcontentloaded' });
       await expectAuthenticatedView(page, '/attendance/policy', /attendance policy/i);

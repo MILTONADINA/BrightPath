@@ -23739,7 +23739,7 @@
     },
     "/api/v1/security/sessions/{userId}/revoke-all": {
       "post": {
-        "operationId": "PrincipalSessionRevokeController_revokeAll",
+        "operationId": "SecurityWriteController_revokeAll",
         "parameters": [
           {
             "name": "userId",

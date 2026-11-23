@@ -49,7 +49,11 @@ export class PrincipalSessionRevokeController {
 
   @Post('sessions/:userId/revoke-all')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Revoke all of a user’s sessions' })
+  // INV-CONTRACT-032: the released operationId is kept across the move.
+  @ApiOperation({
+    summary: 'Revoke all of a user’s sessions',
+    operationId: 'SecurityWriteController_revokeAll',
+  })
   @ApiOkResponse({ type: PrincipalSessionRevokeResponseDto })
   @ApiNotFoundResponse({ description: 'User not found in tenant' })
   revokeAll(

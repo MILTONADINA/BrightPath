@@ -1,10 +1,16 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsUUID } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsOptional, IsUUID } from 'class-validator';
 
 export class LearnerBatchOptionsQueryDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   organization_id!: string;
+
+  /** Narrows class sections to one period, so a school's history never crowds out its current classes. */
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  academic_year_id?: string;
 }
 
 export class LearnerBatchAcademicYearOptionDto {
@@ -38,4 +44,9 @@ export class LearnerBatchOptionsDto {
   academic_years!: LearnerBatchAcademicYearOptionDto[];
   @ApiProperty({ type: [LearnerBatchClassSectionOptionDto], maxItems: 100 })
   class_sections!: LearnerBatchClassSectionOptionDto[];
+  /** True when more than 100 rows matched: the list is incomplete, never silently. */
+  @ApiProperty()
+  academic_years_truncated!: boolean;
+  @ApiProperty()
+  class_sections_truncated!: boolean;
 }

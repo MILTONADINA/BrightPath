@@ -162495,6 +162495,15 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "academic_year_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -294226,11 +294235,19 @@
             "items": {
               "$ref": "#/components/schemas/LearnerBatchClassSectionOptionDto"
             }
+          },
+          "academic_years_truncated": {
+            "type": "boolean"
+          },
+          "class_sections_truncated": {
+            "type": "boolean"
           }
         },
         "required": [
           "academic_years",
-          "class_sections"
+          "class_sections",
+          "academic_years_truncated",
+          "class_sections_truncated"
         ]
       },
       "Feature96LearnerBatchItemViewDto": {

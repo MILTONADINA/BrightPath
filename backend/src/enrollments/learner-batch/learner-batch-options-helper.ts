@@ -7,15 +7,21 @@ import {
   assertLearnerBatchAuthority,
   type LearnerBatchActor,
 } from './learner-batch-scope.helper';
-import type { LearnerBatchOptionsDto } from './dto/learner-batch-options.dto';
+import type {
+  LearnerBatchOptionsDto,
+  LearnerBatchOptionsQueryDto,
+} from './dto/learner-batch-options.dto';
+
+const OPTION_LIMIT = 100;
 
 /** INV-AUTHZ-046: reference choices, never a general academic-data read. */
 export async function readLearnerBatchOptions(
   prisma: PrismaService,
   actor: LearnerBatchActor,
   scope: ActorOrganizationScope,
-  organizationId: string,
+  query: LearnerBatchOptionsQueryDto,
 ): Promise<LearnerBatchOptionsDto> {
+  const organizationId = query.organization_id;
   assertScopeCoversOrganization(scope, organizationId, 'that school');
   await assertLearnerBatchAuthority(prisma, actor, organizationId);
   // Neither model has organization_id. Their classes relation supplies the
@@ -32,10 +38,16 @@ export async function readLearnerBatchOptions(
         is_current: true,
       },
       orderBy: [{ start_date: 'desc' }, { id: 'asc' }],
-      take: 100,
+      take: OPTION_LIMIT + 1,
     }),
     prisma.class_sections.findMany({
-      where: { tenant_id: actor.tenantId, classes: school },
+      where: {
+        tenant_id: actor.tenantId,
+        classes: school,
+        ...(query.academic_year_id
+          ? { academic_year_id: query.academic_year_id }
+          : {}),
+      },
       select: {
         id: true,
         name: true,
@@ -44,15 +56,17 @@ export async function readLearnerBatchOptions(
         capacity: true,
       },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
-      take: 100,
+      take: OPTION_LIMIT + 1,
     }),
   ]);
   return {
-    academic_years: years.map((year) => ({
+    academic_years_truncated: years.length > OPTION_LIMIT,
+    class_sections_truncated: sections.length > OPTION_LIMIT,
+    academic_years: years.slice(0, OPTION_LIMIT).map((year) => ({
       ...year,
       start_date: year.start_date.toISOString().slice(0, 10),
       end_date: year.end_date.toISOString().slice(0, 10),
     })),
-    class_sections: sections,
+    class_sections: sections.slice(0, OPTION_LIMIT),
   };
 }

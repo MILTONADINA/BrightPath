@@ -84,7 +84,7 @@ it('INV-AUTHZ-046 grant school returns only scoped reference projections with te
         classes: { some: { tenant_id: TENANT_A, organization_id: SCHOOL_A } },
       },
       orderBy: [{ start_date: 'desc' }, { id: 'asc' }],
-      take: 100,
+      take: 101,
     }),
   );
   expect(prisma.class_sections.findMany).toHaveBeenCalledWith(
@@ -94,7 +94,7 @@ it('INV-AUTHZ-046 grant school returns only scoped reference projections with te
         classes: { tenant_id: TENANT_A, organization_id: SCHOOL_A },
       },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
-      take: 100,
+      take: 101,
     }),
   );
 });
@@ -106,7 +106,7 @@ it('INV-AUTHZ-046 sibling school returns 403 before reference reads', async () =
       prisma as never,
       { tenantId: TENANT_A, actorId: ADMIN },
       req.organizationScope!,
-      SCHOOL_A2,
+      { organization_id: SCHOOL_A2 },
     ),
   ).rejects.toBeInstanceOf(ForbiddenException);
   expect(prisma.academic_years.findMany).not.toHaveBeenCalled();
@@ -162,8 +162,26 @@ it('INV-AUTHZ-046 reference lists are bounded at 100 even when more choices exis
     prisma as never,
     { tenantId: TENANT_A, actorId: ADMIN },
     req.organizationScope!,
-    SCHOOL_A,
+    { organization_id: SCHOOL_A },
   );
   expect(result.class_sections).toHaveLength(100);
-  expect(prisma.academic_years.findMany.mock.calls[0][0].take).toBe(100);
+  expect(result.class_sections_truncated).toBe(true);
+  expect(result.academic_years_truncated).toBe(false);
+  expect(prisma.academic_years.findMany.mock.calls[0][0].take).toBe(101);
+});
+it('INV-AUTHZ-046 academic_year_id narrows class sections to that period, still within the school', async () => {
+  const { prisma, req, guard } = fixture();
+  await guard.canActivate(context(req));
+  const YEAR = '33333333-3333-4333-8333-333333333333';
+  await readLearnerBatchOptions(
+    prisma as never,
+    { tenantId: TENANT_A, actorId: ADMIN },
+    req.organizationScope!,
+    { organization_id: SCHOOL_A, academic_year_id: YEAR },
+  );
+  expect(prisma.class_sections.findMany.mock.calls[0][0].where).toEqual({
+    tenant_id: TENANT_A,
+    classes: { tenant_id: TENANT_A, organization_id: SCHOOL_A },
+    academic_year_id: YEAR,
+  });
 });

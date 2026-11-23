@@ -109,7 +109,7 @@ export class LearnerBatchController {
     return this.batches.options(
       learnerBatchActorOf(req),
       requestRoleScope(req),
-      query.organization_id,
+      query,
     );
   }
 

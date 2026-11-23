@@ -45,9 +45,9 @@ export class LearnerBatchService {
   options(
     actor: LearnerBatchActor,
     scope: ActorOrganizationScope,
-    organizationId: string,
+    query: Parameters<typeof readLearnerBatchOptions>[3],
   ) {
-    return readLearnerBatchOptions(this.prisma, actor, scope, organizationId);
+    return readLearnerBatchOptions(this.prisma, actor, scope, query);
   }
 
   /** FR-004 validation pass; idempotent by intent id / Idempotency-Key. */

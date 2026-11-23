@@ -41,7 +41,8 @@ declareListAJourney(
           const panel = page.getByRole('region', { name: 'Sign a person out everywhere' });
           await expect(panel).toBeVisible({ timeout: 15_000 });
           await panel.getByLabel('Find a person to sign out').fill(TARGET_NAME);
-          const person = panel.getByLabel('Person to sign out');
+          // exact: the search field 'Find a person to sign out' also contains this label text.
+          const person = panel.getByLabel('Person to sign out', { exact: true });
           await expect(person.getByRole('option', { name: TARGET_NAME })).toHaveCount(1, { timeout: 15_000 });
           await person.selectOption({ label: TARGET_NAME });
           await panel.getByRole('button', { name: 'Sign out of all sessions' }).click();

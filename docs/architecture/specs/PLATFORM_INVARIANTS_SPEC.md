@@ -3626,8 +3626,12 @@ needs or read back its result, because those reads were label-gated (#678,
 the journey without turning one capability into a general read authority.
 
 **Enforced by:**
-`backend/src/enrollments/learner-batch/learner-batch-options.INV-AUTHZ-046.spec.ts`
-and `backend/src/enrollments/enrolment-exit-read.INV-AUTHZ-046.spec.ts`.
+`backend/src/enrollments/learner-batch/learner-batch-options.INV-AUTHZ-046.spec.ts`,
+`backend/src/enrollments/enrolment-exit-read.INV-AUTHZ-046.spec.ts`
+and `backend/src/academic-publication/grade-draft-cohort.INV-AUTHZ-046.spec.ts`
+(the BP-GRADE-DRAFT-001 roster and newest-version read: the draft write's own
+school and live-assignment checks first, at most 100 learners with truncation
+reported, impersonation refused).
 
 ### INV-AUTHZ-045 — A staging boot policy MUST be environment-bound and refused by every release-restricted runtime
 

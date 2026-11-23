@@ -188260,6 +188260,76 @@
         ]
       }
     },
+    "/api/v1/academic-publication/grades/drafts/{assessmentId}/cohort": {
+      "get": {
+        "operationId": "AcademicPublicationGradesController_draftCohort",
+        "parameters": [
+          {
+            "name": "assessmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most 100 learners (truncated: true when the roster is larger), the exact maximum and each listed learner's newest version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicPublicationGradeCohortDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "ACADEMIC.CAPABILITY.NOT_GRANTED or not assigned"
+          },
+          "404": {
+            "description": "GRADE.ASSESSMENT.NOT_FOUND"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Roster and newest version per learner for one assessment (BP-GRADE-DRAFT-001 supporting read, INV-AUTHZ-046)",
+        "tags": [
+          "Academic Publication"
+        ]
+      }
+    },
     "/api/v1/academic-publication/grades/drafts/{assessmentId}/{learnerId}": {
       "put": {
         "operationId": "AcademicPublicationGradesController_saveDraft",
@@ -311147,6 +311217,147 @@
           "signed_at",
           "signed_by",
           "superseded_at"
+        ]
+      },
+      "AcademicPublicationGradeCohortLearnerDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "learner_id",
+          "label"
+        ]
+      },
+      "AcademicPublicationGradeVersionViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
+          },
+          "value_status": {
+            "type": "string",
+            "enum": [
+              "NOT_ENTERED",
+              "ENTERED"
+            ]
+          },
+          "max_value": {
+            "type": "string"
+          },
+          "base_version": {
+            "type": "number",
+            "nullable": true
+          },
+          "supersedes_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "correction_of_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "appeal_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "acted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "acted_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "assessment_id",
+          "learner_id",
+          "version",
+          "state",
+          "source",
+          "value",
+          "value_status",
+          "max_value",
+          "base_version",
+          "supersedes_version_id",
+          "correction_of_version_id",
+          "appeal_id",
+          "reason",
+          "acted_by",
+          "acted_at"
+        ]
+      },
+      "AcademicPublicationGradeCohortDto": {
+        "type": "object",
+        "properties": {
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "max_value": {
+            "type": "string"
+          },
+          "learners": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicPublicationGradeCohortLearnerDto"
+            }
+          },
+          "latest_versions": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicPublicationGradeVersionViewDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "assessment_id",
+          "max_value",
+          "learners",
+          "latest_versions",
+          "truncated"
         ]
       },
       "AcademicPublicationSaveGradeDraftDto": {

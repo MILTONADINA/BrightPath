@@ -10,8 +10,14 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { AcademicCatalogueOperation } from './academic-catalogue-operation.decorator';
 import { AcademicCatalogueOperationGuard } from './academic-catalogue-operation.guard';
@@ -27,6 +33,7 @@ import {
   AcademicStructureAssignmentHoldersQueryDto,
   AcademicStructureAssignmentListQueryDto,
   AcademicStructureAssignmentPageDto,
+  AcademicStructureSchoolAssignmentPageDto,
 } from './dto/academic-assessment-assignments.dto';
 
 /**
@@ -65,6 +72,29 @@ export class AcademicAssessmentAssignmentsController {
       req.organizationScope,
       requireTenantId(req.user.tenant_id),
       assessmentReadActor(req),
+    );
+  }
+
+  @Get('assessment-assignments/school')
+  @AcademicCatalogueOperation('academic.assessment_assignment.list_school')
+  // Admission is the catalogue grant (OWNER-GRANT-001), never a role label: only the school
+  // administrator holds BP-ASSESSMENT-DEFINE-001 (first-school-role.catalogue.ts).
+  @SkipRoles()
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability('BP-ASSESSMENT-DEFINE-001')
+  @ApiOperation({
+    summary:
+      'Every live subject/cohort assignment of one school, with its holder (administrator definition pickers)',
+  })
+  @ProjectedResponse(AcademicStructureSchoolAssignmentPageDto)
+  school(
+    @Request() req: AcademicRequest,
+    @Query() query: AcademicStructureAssignmentListQueryDto,
+  ) {
+    return this.assignments.school(
+      query,
+      req.organizationScope,
+      requireTenantId(req.user.tenant_id),
     );
   }
 

@@ -1,0 +1,400 @@
+import 'reflect-metadata';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { SCHOOL_CAPABILITY_KEY } from '../auth/role-grants/school-capability.guard';
+import type { SchoolCapabilityGrant } from '../auth/role-grants/school-capability-grants.helper';
+import { readCommittedSession } from './attendance-commit-read.helper';
+import { AttendanceCommitReadController } from './attendance-commit-read.controller';
+import { validate } from 'class-validator';
+import { plainToInstance } from 'class-transformer';
+import { ConfiguredRosterQueryDto } from './dto/attendance-configured-session.dto';
+import { CommittedSessionViewDto } from './dto/attendance-commit-read.dto';
+import {
+  RESPONSE_DTO_KEY,
+  projectResponse,
+  undeclaredResponseKeys,
+} from '../common/validation/response-projection';
+
+/**
+ * Feature-31 FR-010 / feature-01 attendance correction: the committed register read that
+ * gives the portal the commit_id and each learner's current version_no. Every query must
+ * carry tenant_id AND the session's school (Prisma runs as service_role, bypassing RLS).
+ */
+
+const TENANT_A = '00000000-0000-4000-8000-00000000000a';
+const TENANT_B = '00000000-0000-4000-8000-00000000000b';
+const SCHOOL_A = '10000000-0000-4000-8000-00000000000a';
+const SCHOOL_B = '10000000-0000-4000-8000-00000000000b';
+const ACTOR = '20000000-0000-4000-8000-000000000001';
+const SESSION = '30000000-0000-4000-8000-000000000001';
+const SIBLING_SESSION = '30000000-0000-4000-8000-000000000002';
+const COHORT = '40000000-0000-4000-8000-000000000001';
+const SIBLING_COHORT = '40000000-0000-4000-8000-000000000002';
+const COMMIT = '50000000-0000-4000-8000-000000000001';
+const FORGED_COMMIT = '50000000-0000-4000-8000-0000000000ff';
+const L1 = '60000000-0000-4000-8000-000000000001';
+const L2 = '60000000-0000-4000-8000-000000000002';
+const L3 = '60000000-0000-4000-8000-000000000003';
+
+type Row = Record<string, unknown>;
+
+/** Minimal where-matcher: equality, { in }, { gt }. */
+function matches(row: Row, where: Row): boolean {
+  return Object.entries(where).every(([key, cond]) => {
+    const value = row[key];
+    if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
+      const c = cond as { in?: unknown[]; gt?: string };
+      if (c.in) return c.in.includes(value);
+      if (c.gt !== undefined) return String(value) > c.gt;
+    }
+    return value === cond;
+  });
+}
+
+function table(rows: Row[]) {
+  return {
+    findFirst: jest.fn(
+      async ({ where }: { where: Row }) =>
+        rows.find((r) => matches(r, where)) ?? null,
+    ),
+    findMany: jest.fn(
+      async ({ where, take }: { where: Row; take?: number }) => {
+        const found = rows
+          .filter((r) => matches(r, where))
+          .sort((a, b) =>
+            String(a.learner_id).localeCompare(String(b.learner_id)),
+          );
+        return take ? found.slice(0, take) : found;
+      },
+    ),
+  };
+}
+
+const committedAt = new Date('2026-11-10T08:00:00.000Z');
+
+function fixture() {
+  return {
+    classes: table([
+      {
+        id: COHORT,
+        tenant_id: TENANT_A,
+        organization_id: SCHOOL_A,
+        class_teacher_id: null,
+      },
+      {
+        id: SIBLING_COHORT,
+        tenant_id: TENANT_A,
+        organization_id: SCHOOL_B,
+        class_teacher_id: null,
+      },
+    ]),
+    attendance_sessions: table([
+      {
+        id: SESSION,
+        tenant_id: TENANT_A,
+        organization_id: SCHOOL_A,
+        cohort_id: COHORT,
+        session_date: new Date('2026-11-10T00:00:00.000Z'),
+        configured_session_id: 'MORNING',
+        policy_version_id: 'p1',
+        roster_version: 1,
+        status: 'committed',
+        opened_at: committedAt,
+        open_intent_id: null,
+      },
+      {
+        id: SIBLING_SESSION,
+        tenant_id: TENANT_A,
+        organization_id: SCHOOL_B,
+        cohort_id: SIBLING_COHORT,
+        session_date: new Date('2026-11-10T00:00:00.000Z'),
+        configured_session_id: 'MORNING',
+        policy_version_id: 'p1',
+        roster_version: 1,
+        status: 'committed',
+        opened_at: committedAt,
+        open_intent_id: null,
+      },
+    ]),
+    attendance_commits: table([
+      // A forged row naming the same session under another tenant: only the tenant +
+      // school predicates on the commit query keep it out.
+      {
+        id: FORGED_COMMIT,
+        tenant_id: TENANT_B,
+        organization_id: SCHOOL_A,
+        session_id: SESSION,
+        intent_id: 'i-forged',
+        effect_id: 'e-forged',
+        base_roster_version: 9,
+        policy_version_id: 'p-forged',
+        entry_count: 99,
+        committed_at: committedAt,
+      },
+      {
+        id: COMMIT,
+        tenant_id: TENANT_A,
+        organization_id: SCHOOL_A,
+        session_id: SESSION,
+        intent_id: 'i-1',
+        effect_id: 'e-1',
+        base_roster_version: 1,
+        policy_version_id: 'p1',
+        entry_count: 3,
+        committed_at: committedAt,
+      },
+    ]),
+    attendance_commit_marks: table([
+      {
+        tenant_id: TENANT_A,
+        organization_id: SCHOOL_A,
+        commit_id: COMMIT,
+        learner_id: L1,
+        status: 'PRESENT',
+      },
+      {
+        tenant_id: TENANT_A,
+        organization_id: SCHOOL_A,
+        commit_id: COMMIT,
+        learner_id: L2,
+        status: 'ABSENT',
+      },
+      {
+        tenant_id: TENANT_A,
+        organization_id: SCHOOL_A,
+        commit_id: COMMIT,
+        learner_id: L3,
+        status: 'PRESENT',
+      },
+    ]),
+    attendance_corrections: table([
+      {
+        tenant_id: TENANT_A,
+        organization_id: SCHOOL_A,
+        commit_id: COMMIT,
+        learner_id: L2,
+        version_no: 2,
+        status: 'EXCUSED',
+      },
+      {
+        tenant_id: TENANT_A,
+        organization_id: SCHOOL_A,
+        commit_id: COMMIT,
+        learner_id: L2,
+        version_no: 3,
+        status: 'PRESENT',
+      },
+    ]),
+  };
+}
+
+const adminGrant = (school: string): SchoolCapabilityGrant => ({
+  organizationId: school,
+  role: 'school_administrator',
+  capability: 'BP-ATTENDANCE-PROJECTION-001',
+});
+
+describe('BP-ATTENDANCE-CORRECT-001 committed register read (commit_id + version_no)', () => {
+  it('returns the commit_id and each learner current version_no and status', async () => {
+    const prisma = fixture();
+    const view = await readCommittedSession(
+      prisma as never,
+      ACTOR,
+      TENANT_A,
+      { grants: [adminGrant(SCHOOL_A)] },
+      SESSION,
+      {},
+    );
+    expect(view.commit_id).toBe(COMMIT);
+    expect(view.status).toBe('committed');
+    expect(view.marks.data).toEqual([
+      {
+        learner_id: L1,
+        committed_status: 'PRESENT',
+        current_status: 'PRESENT',
+        version_no: 1,
+      },
+      {
+        learner_id: L2,
+        committed_status: 'ABSENT',
+        current_status: 'PRESENT',
+        version_no: 3,
+      },
+      {
+        learner_id: L3,
+        committed_status: 'PRESENT',
+        current_status: 'PRESENT',
+        version_no: 1,
+      },
+    ]);
+    expect(prisma.attendance_commits.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenant_id: TENANT_A,
+          organization_id: SCHOOL_A,
+          session_id: SESSION,
+        },
+      }),
+    );
+    expect(prisma.attendance_commit_marks.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenant_id: TENANT_A,
+          organization_id: SCHOOL_A,
+          commit_id: COMMIT,
+        },
+      }),
+    );
+  });
+
+  it('projects the route response onto CommittedSessionViewDto without dropping a field (FR-006)', async () => {
+    expect(
+      Reflect.getMetadata(
+        RESPONSE_DTO_KEY,
+        AttendanceCommitReadController.prototype.committed,
+      ),
+    ).toBe(CommittedSessionViewDto);
+    const view = await readCommittedSession(
+      fixture() as never,
+      ACTOR,
+      TENANT_A,
+      { grants: [adminGrant(SCHOOL_A)] },
+      SESSION,
+      {},
+    );
+    expect(undeclaredResponseKeys(CommittedSessionViewDto, view)).toEqual([]);
+    expect(projectResponse(CommittedSessionViewDto, view)).toEqual(view);
+  });
+
+  it('never returns a commit row of another tenant that names the same session', async () => {
+    const prisma = fixture();
+    const view = await readCommittedSession(
+      prisma as never,
+      ACTOR,
+      TENANT_A,
+      { grants: [adminGrant(SCHOOL_A)] },
+      SESSION,
+      {},
+    );
+    expect(view.commit_id).not.toBe(FORGED_COMMIT);
+    expect(view.entry_count).toBe(3);
+  });
+
+  it('refuses a cross-tenant caller with the not-found code and reads no commit', async () => {
+    const prisma = fixture();
+    await expect(
+      readCommittedSession(
+        prisma as never,
+        ACTOR,
+        TENANT_B,
+        { grants: [adminGrant(SCHOOL_A)] },
+        SESSION,
+        {},
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_SESSION_NOT_FOUND });
+    expect(prisma.attendance_commits.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('refuses a sibling-school session when the grant covers only school A', async () => {
+    const prisma = fixture();
+    await expect(
+      readCommittedSession(
+        prisma as never,
+        ACTOR,
+        TENANT_A,
+        { grants: [adminGrant(SCHOOL_A)] },
+        SIBLING_SESSION,
+        {},
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_SESSION_NOT_FOUND });
+    expect(prisma.attendance_commits.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('answers ATTENDANCE_COMMIT_NOT_FOUND for a session that is not committed', async () => {
+    const prisma = fixture();
+    prisma.attendance_commits = table([]);
+    const error = await readCommittedSession(
+      prisma as never,
+      ACTOR,
+      TENANT_A,
+      { grants: [adminGrant(SCHOOL_A)] },
+      SESSION,
+      {},
+    ).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(DomainException);
+    expect(error).toMatchObject({
+      code: ErrorCode.ATTENDANCE_COMMIT_NOT_FOUND,
+    });
+  });
+
+  it('pages marks with a learner cursor (limit + 1 probe, bounded page)', async () => {
+    const prisma = fixture();
+    const first = await readCommittedSession(
+      prisma as never,
+      ACTOR,
+      TENANT_A,
+      { grants: [adminGrant(SCHOOL_A)] },
+      SESSION,
+      { limit: 2 },
+    );
+    expect(first.marks.data.map((m) => m.learner_id)).toEqual([L1, L2]);
+    expect(first.marks.meta).toEqual({
+      limit: 2,
+      hasMore: true,
+      nextCursor: L2,
+    });
+    expect(prisma.attendance_commit_marks.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 3 }),
+    );
+    const second = await readCommittedSession(
+      prisma as never,
+      ACTOR,
+      TENANT_A,
+      { grants: [adminGrant(SCHOOL_A)] },
+      SESSION,
+      { limit: 2, after: L2 },
+    );
+    expect(second.marks.data.map((m) => m.learner_id)).toEqual([L3]);
+    expect(second.marks.meta.hasMore).toBe(false);
+  });
+
+  it('rejects a page size above 100 at the DTO boundary', async () => {
+    const errors = await validate(
+      plainToInstance(ConfiguredRosterQueryDto, { limit: '101' }),
+    );
+    expect(errors.map((e) => e.property)).toContain('limit');
+  });
+
+  it('declares the corrector and projection capabilities on the route', () => {
+    const declared = Reflect.getMetadata(
+      SCHOOL_CAPABILITY_KEY,
+      AttendanceCommitReadController.prototype.committed,
+    );
+    expect(declared).toEqual([
+      'BP-ATTENDANCE-CORRECT-001',
+      'BP-ATTENDANCE-PROJECTION-001',
+    ]);
+  });
+
+  it('delegates to the service with the server-derived tenant and grants', async () => {
+    const service = { committed: jest.fn().mockResolvedValue({}) };
+    const controller = new AttendanceCommitReadController(service as never);
+    const grants = [adminGrant(SCHOOL_A)];
+    await controller.committed(
+      {
+        user: { sub: ACTOR, tenant_id: TENANT_A },
+        tenantId: TENANT_A,
+        schoolCapabilityGrants: grants,
+      } as never,
+      SESSION,
+      { limit: 10 },
+    );
+    expect(service.committed).toHaveBeenCalledWith(
+      ACTOR,
+      TENANT_A,
+      { grants },
+      SESSION,
+      { limit: 10 },
+    );
+  });
+});

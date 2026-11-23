@@ -69,6 +69,13 @@ import { TenancyLifecycleModule } from '../tenancy-lifecycle/tenancy-lifecycle.m
     StudentsEnrollOpsController,
     StudentsPagesController,
   ],
-  exports: [StudentsService, StudentsImportRowService],
+  // ChildConsentPolicyService and StudentSeatReservation are the canonical
+  // student-sink gates; BP-LEARNER-ONBOARD-001 creates learners through them.
+  exports: [
+    StudentsService,
+    StudentsImportRowService,
+    ChildConsentPolicyService,
+    StudentSeatReservation,
+  ],
 })
 export class StudentsModule {}

@@ -18,6 +18,7 @@ import {
  * is denied.
  */
 const PORTAL_ATTENDANCE_CONTROLLERS = [
+  'attendance-commit-read.controller.ts',
   'attendance-configured-commit.controller.ts',
   'attendance-configured-session.controller.ts',
   'attendance-correction.controller.ts',

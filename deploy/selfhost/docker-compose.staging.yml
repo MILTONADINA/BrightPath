@@ -81,12 +81,20 @@ services:
       MAIL_FROM: "BrightPath <noreply@bp-staging.localhost>"
     volumes:
       - ./staging/certs/ca.pem:/run/bp-staging/ca.pem:ro
+      # Bind the two public files one by one, never the root directory: the root also holds
+      # signing-key.pem, which must never enter the container.
       - type: bind
-        source: ${BP_STAGING_RELEASE_ROOT:?set to the generated release root outside the git tree}
-        target: /run/bp-release
+        source: ${BP_STAGING_RELEASE_ROOT:?set to the generated release root outside the git tree}/boot-policy.json
+        target: /run/bp-release/boot-policy.json
         read_only: true
         bind:
-          # Never create the host path: an empty root would start with no signing material.
+          # Never create the host path: a missing file must refuse to start, not mount empty.
+          create_host_path: false
+      - type: bind
+        source: ${BP_STAGING_RELEASE_ROOT:?set to the generated release root outside the git tree}/profile-manifest.json
+        target: /run/bp-release/profile-manifest.json
+        read_only: true
+        bind:
           create_host_path: false
 
   # Local SMTP sink for the backend's single email operation (LB-17) and the

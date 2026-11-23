@@ -102,14 +102,6 @@ export class SecurityWriteController {
     return this.writes.signOutAll(sub(req), userId, scope(req));
   }
 
-  @Post('sessions/:userId/revoke-all')
-  @HttpCode(200)
-  @Roles(...ADMINS)
-  @ApiOperation({ summary: 'Revoke all of a user’s sessions' })
-  revokeAll(@Req() req: Request, @Uuid('userId') userId: string) {
-    return this.writes.signOutAll(sub(req), userId, scope(req));
-  }
-
   @Post('sessions/:sessionId/activity')
   @HttpCode(200)
   @SkipRoles()

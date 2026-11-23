@@ -1,0 +1,65 @@
+import {
+  Controller,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+  type SchoolCapabilityRequest,
+} from '../auth/role-grants/school-capability.guard';
+import { requireActorId } from '../common/require-actor-id';
+import { SecurityWriteService } from './security-write.service';
+import { PrincipalSessionRevokeResponseDto } from './dto/security-write.dto';
+
+export const SESSION_REVOKE_CAPABILITY = 'BP-SESSION-REVOKE-001' as const;
+
+/**
+ * BP-SESSION-REVOKE-001 (named principal) under OWNER-GRANT-001: an
+ * administrator ends every active session of one person at a school they hold
+ * a CURRENT grant for. Authority is the role-grant store, never a user_roles
+ * label: SchoolCapabilityGuard admits only a live grant whose catalogue role
+ * carries the capability and narrows the request scope to the granted schools;
+ * the service then refuses a target outside those schools (sibling school,
+ * other tenant) and answers 404 for an unknown person.
+ */
+@ApiTags('Security')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@Controller('security')
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+@SchoolCapability(SESSION_REVOKE_CAPABILITY)
+export class PrincipalSessionRevokeController {
+  constructor(private readonly writes: SecurityWriteService) {}
+
+  @Post('sessions/:userId/revoke-all')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Revoke all of a user’s sessions' })
+  @ApiOkResponse({ type: PrincipalSessionRevokeResponseDto })
+  @ApiNotFoundResponse({ description: 'User not found in tenant' })
+  revokeAll(
+    @Req() req: SchoolCapabilityRequest,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ): Promise<PrincipalSessionRevokeResponseDto> {
+    return this.writes.signOutAll(
+      requireActorId(req.user?.sub),
+      userId,
+      req.organizationScope ?? { tenantWide: false, organizationIds: [] },
+    );
+  }
+}

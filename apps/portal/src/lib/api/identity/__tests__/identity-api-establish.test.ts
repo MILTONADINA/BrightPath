@@ -20,7 +20,9 @@ const body: IdentityRelationshipEstablishBody = {
   proof_ref: "proof.doc-1",
 };
 
-beforeEach(() => backend.post.mockReset());
+beforeEach(() => {
+  backend.post.mockReset();
+});
 
 describe("establishLearnerRelationship", () => {
   it("posts the body to /relationships with the intent id as Idempotency-Key", async () => {

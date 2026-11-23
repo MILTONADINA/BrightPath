@@ -60,11 +60,19 @@ describe('Auth sign-in challenge elevation', () => {
     expect(last(holds)).toBe(false);
   });
 
-  it('still leaves the step when the reload fails (the redirect then sees the fail-closed state)', async () => {
-    refreshUserData.mockRejectedValue(new Error('outage'));
+  it('a failed reload (e.g. 429) keeps the hold and shows the retryable error instead of routing', async () => {
+    refreshUserData.mockRejectedValueOnce(new Error('Too many requests'));
     render(<MemoryRouter><Auth /></MemoryRouter>);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'elevate' })); });
     expect(refreshUserData).toHaveBeenCalledTimes(1);
+    // The redirect never sees the empty/stale data: the hold stays on.
+    expect(holds.every((hold) => hold)).toBe(true);
+    expect(screen.getByText('Unable to load your account')).toBeTruthy();
+
+    // Retry reloads again; only a successful reload releases the hold.
+    refreshUserData.mockResolvedValueOnce(undefined);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /try again/i })); });
+    expect(refreshUserData).toHaveBeenCalledTimes(2);
     expect(last(holds)).toBe(false);
   });
 });

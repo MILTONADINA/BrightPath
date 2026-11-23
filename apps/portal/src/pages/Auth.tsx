@@ -25,6 +25,7 @@ import { SignInMfaStep } from "@/components/auth-ceremonies/mfa/SignInMfaStep";
 import { currentWebSessionPrincipal, webSessionLogout } from "@/lib/api/auth/web-session";
 import { useMfaCeremonyRedirect } from "./auth/mfa-ceremony-redirect.helper";
 import { getPortalSessionMode } from "@/lib/web-session/session-mode";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 function Auth() {
   // US-05.4: a live session the server still holds at aal1 under require_mfa.
@@ -44,6 +45,20 @@ function Auth() {
   const [resetEmail, setResetEmail] = useState("");
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  // A failed post-challenge reload keeps the redirect hold (never route on empty data).
+  const [reloadError, setReloadError] = useState<unknown>(null);
+
+  // Profile/roles were read at aal1 (403, empty): only a successful reload releases the hold.
+  const reloadThenRelease = () => {
+    setReloadError(null);
+    void refreshUserData().then(
+      () => {
+        setMfaStep(false);
+        toast({ title: "Welcome back!", description: "Logged in successfully" });
+      },
+      (error: unknown) => setReloadError(error ?? new Error("reload failed")),
+    );
+  };
 
   const safeNavigate = (path: string) => {
     try {
@@ -110,17 +125,20 @@ function Auth() {
     return (
       <Box sx={{ display: "flex", minHeight: "100vh", alignItems: "center", justifyContent: "center", p: { xs: 2, sm: 3 } }}>
         <Paper elevation={3} sx={{ width: "100%", maxWidth: 480, p: { xs: 3, sm: 4 }, borderRadius: 3 }}>
-          <SignInMfaStep
-            onElevated={() => {
-              // Profile and roles were read at aal1 (403, settled empty): reload
-              // them before the redirect hold is released, never route on them.
-              void refreshUserData().catch(() => undefined).finally(() => {
-                setMfaStep(false);
-                toast({ title: "Welcome back!", description: "Logged in successfully" });
-              });
-            }}
-            onCancel={() => { void webSessionLogout().catch(() => undefined).finally(() => setMfaStep(false)); }}
-          />
+          {reloadError ? (
+            <ErrorState
+              error={reloadError}
+              title="Unable to load your account"
+              message="You are signed in, but your account details could not be loaded. Try again in a moment."
+              retry={reloadThenRelease}
+              retryLabel="Try again"
+            />
+          ) : (
+            <SignInMfaStep
+              onElevated={reloadThenRelease}
+              onCancel={() => { void webSessionLogout().catch(() => undefined).finally(() => setMfaStep(false)); }}
+            />
+          )}
         </Paper>
       </Box>
     );

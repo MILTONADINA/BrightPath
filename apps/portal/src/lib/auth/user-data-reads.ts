@@ -21,6 +21,8 @@
  *   Pollers and explicit reloads never pass it.
  * - `subject` (the user id the caller expects) is part of the sharing key, so
  *   a load for another identity never receives this identity's answer.
+ * - A response that belongs to a superseded epoch is discarded and the reader
+ *   is answered by a read of the current epoch (never an error state).
  */
 import { currentWebSessionPrincipal } from "@/lib/api/auth/web-session";
 import { backendApi } from "@/lib/api/backendApi";
@@ -38,6 +40,8 @@ export interface UserDataReadOptions {
 
 /** One throttle window: remount bursts collapse, later reads are fresh. */
 export const PASSIVE_REUSE_MS = 1000;
+/** Bound on re-reads when the epoch keeps moving while a read is in flight. */
+const MAX_EPOCH_REISSUES = 2;
 
 interface Entry {
   epoch: string;
@@ -83,16 +87,41 @@ function start(resource: UserDataResource, epoch: string, load: () => Promise<un
   return entry;
 }
 
+function sharingKey(options: UserDataReadOptions): string {
+  return options.subject ? `${authorityEpoch()}|${options.subject}` : authorityEpoch();
+}
+
+async function readInEpoch<T>(
+  resource: UserDataResource,
+  load: () => Promise<T>,
+  options: UserDataReadOptions,
+  reissues: number,
+): Promise<T> {
+  const epoch = sharingKey(options);
+  const existing = entries.get(resource);
+  const entry = reusable(existing, epoch, options) ? existing : start(resource, epoch, load);
+  // An answer to a request issued under a superseded epoch (e.g. an aal1 403
+  // landing after MFA elevation) is discarded, never applied or surfaced as an
+  // error: the reader is answered by the current epoch's read instead.
+  const superseded = () => reissues < MAX_EPOCH_REISSUES && sharingKey(options) !== epoch;
+  let value: unknown;
+  try {
+    value = await entry.promise;
+  } catch (error) {
+    if (superseded()) return readInEpoch(resource, load, options, reissues + 1);
+    throw error;
+  }
+  if (superseded()) return readInEpoch(resource, load, options, reissues + 1);
+  return value as T;
+}
+
 /** Read `resource` through the shared single-flight entry for the current epoch. */
 export function readUserData<T>(
   resource: UserDataResource,
   load: () => Promise<T>,
   options: UserDataReadOptions = {},
 ): Promise<T> {
-  const epoch = options.subject ? `${authorityEpoch()}|${options.subject}` : authorityEpoch();
-  const existing = entries.get(resource);
-  const entry = reusable(existing, epoch, options) ? existing : start(resource, epoch, load);
-  return entry.promise as Promise<T>;
+  return readInEpoch(resource, load, options, 0);
 }
 
 /** GET /auth/roles role names (analytics API surface), single-flight per epoch. */

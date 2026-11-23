@@ -3619,6 +3619,12 @@ school's data disclosed; an ungranted label admitting roster options; an
 existing label caller's scope widened; a reference list silently truncated; or
 impersonated grant use admitted.
 
+**Why:** a grant-only school administrator (live grant, no user_roles row) could
+start a roster batch or a withdrawal but not load the choices the operation
+needs or read back its result, because those reads were label-gated (#678,
+#687 review). Admitting the narrowest supporting read per operation completes
+the journey without turning one capability into a general read authority.
+
 **Enforced by:**
 `backend/src/enrollments/learner-batch/learner-batch-options.INV-AUTHZ-046.spec.ts`
 and `backend/src/enrollments/enrolment-exit-read.INV-AUTHZ-046.spec.ts`.

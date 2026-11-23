@@ -88,8 +88,8 @@ const key: EffectKey = {
   digest: effectDigest({ provider: 'oidc', providerSubject: 's1' }),
 };
 
-describe('INV-CONC-002 FR-015 NOT_PROVEN (fixer reported unproven): every mutating ceremony operation declares ZERO_OR_ONE effect cardinality', () => {
-  it('INV-CONC-002 FR-015 NOT_PROVEN (fixer reported unproven): every catalogue operation is ZERO_OR_ONE and the first claim wins while a same-digest retry replays', async () => {
+describe('INV-CONC-002 FR-015: every mutating ceremony operation declares ZERO_OR_ONE effect cardinality', () => {
+  it('INV-CONC-002 FR-015: every catalogue operation is ZERO_OR_ONE and the first claim wins while a same-digest retry replays', async () => {
     expect(
       Object.values(CEREMONY_EFFECT_CARDINALITY).every(
         (c) => c === 'ZERO_OR_ONE',
@@ -112,7 +112,7 @@ describe('INV-CONC-002 FR-015 NOT_PROVEN (fixer reported unproven): every mutati
     expect(tx.rows.size).toBe(1);
   });
 
-  it('INV-CONC-002 FR-015 NOT_PROVEN (fixer reported unproven): the slot is bound to operation, actor and scope, so a different binding gets its own slot', async () => {
+  it('INV-CONC-002 FR-015: the slot is bound to operation, actor and scope, so a different binding gets its own slot', async () => {
     const tx = ledger();
     await claimEffect(tx as never, key);
     for (const other of [
@@ -128,8 +128,8 @@ describe('INV-CONC-002 FR-015 NOT_PROVEN (fixer reported unproven): every mutati
   });
 });
 
-describe('INV-CONC-008 FR-015 NOT_PROVEN (fixer reported unproven): a replay identity binds every effect-defining input', () => {
-  it('INV-CONC-008 FR-015 NOT_PROVEN (fixer reported unproven): the same intent with a different effect digest is refused, not replayed', async () => {
+describe('INV-CONC-008 FR-015: a replay identity binds every effect-defining input', () => {
+  it('INV-CONC-008 FR-015: the same intent with a different effect digest is refused, not replayed', async () => {
     const tx = ledger();
     await claimEffect(tx as never, key);
     await expect(
@@ -144,7 +144,7 @@ describe('INV-CONC-008 FR-015 NOT_PROVEN (fixer reported unproven): a replay ide
     });
   });
 
-  it('INV-CONC-008 FR-015 NOT_PROVEN (fixer reported unproven): the effect digest ignores key order and undefined fields but changes with any value', () => {
+  it('INV-CONC-008 FR-015: the effect digest ignores key order and undefined fields but changes with any value', () => {
     expect(effectDigest({ a: 1, b: [1, 2], c: undefined })).toBe(
       effectDigest({ b: [1, 2], a: 1 }),
     );
@@ -153,8 +153,8 @@ describe('INV-CONC-008 FR-015 NOT_PROVEN (fixer reported unproven): a replay ide
   });
 });
 
-describe('INV-CONC-023 FR-015 NOT_PROVEN (fixer reported unproven): one-use credential success replays only its exact operation; claims are compare-and-swap', () => {
-  it('INV-CONC-023 FR-015 NOT_PROVEN (fixer reported unproven): a same-intent retry after a lost response replays the success once; another intent is refused', async () => {
+describe('INV-CONC-023 FR-015: one-use credential success replays only its exact operation; claims are compare-and-swap', () => {
+  it('INV-CONC-023 FR-015: a same-intent retry after a lost response replays the success once; another intent is refused', async () => {
     const t = recovery();
     await t.request.request('staff@school.example', CTX);
     await flush();
@@ -184,7 +184,7 @@ describe('INV-CONC-023 FR-015 NOT_PROVEN (fixer reported unproven): one-use cred
     ).toHaveLength(1);
   });
 
-  it('INV-CONC-023 FR-015 NOT_PROVEN (fixer reported unproven): a competing completion that loses the claim never reaches the provider', async () => {
+  it('INV-CONC-023 FR-015: a competing completion that loses the claim never reaches the provider', async () => {
     const t = recovery();
     await t.request.request('staff@school.example', CTX);
     await flush();
@@ -205,7 +205,7 @@ describe('INV-CONC-023 FR-015 NOT_PROVEN (fixer reported unproven): one-use cred
     expect(t.provider.calls).toHaveLength(0);
   });
 
-  it('INV-CONC-023 FR-015 NOT_PROVEN (fixer reported unproven): the claim statement is a single-winner CAS rechecking unclaimed, pending and unexpired state', async () => {
+  it('INV-CONC-023 FR-015: the claim statement is a single-winner CAS rechecking unclaimed, pending and unexpired state', async () => {
     const q = jest
       .fn()
       .mockResolvedValueOnce([{ id: 'c1' }])
@@ -227,7 +227,7 @@ describe('INV-CONC-023 FR-015 NOT_PROVEN (fixer reported unproven): one-use cred
     );
   });
 
-  it('INV-CONC-023 FR-015 NOT_PROVEN (fixer reported unproven): an ambiguous provider outage keeps the link indeterminate and only the same intent finishes it', async () => {
+  it('INV-CONC-023 FR-015: an ambiguous provider outage keeps the link indeterminate and only the same intent finishes it', async () => {
     const t = recovery();
     await t.request.request('staff@school.example', CTX);
     await flush();

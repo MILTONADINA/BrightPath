@@ -29,7 +29,12 @@ function wrap(ui: React.ReactElement) {
 }
 
 describe('RevokedEntitlementNavigation (FR-018)', () => {
-  beforeEach(() => post.mockReset());
+  // Braces matter: `post.mockReset()` returns the mock itself, and vitest
+  // treats a function returned from beforeEach as that test's teardown hook —
+  // the bare arrow re-invoked the mock with no URL/body at cleanup.
+  beforeEach(() => {
+    post.mockReset();
+  });
 
   it('keeps only actions the server allowed; a missing decision hides the action', () => {
     expect(filterEntitledActions(actions, { 'approvals.request.decide': { allowed: true, operationId: 'x' } })).toEqual([actions[0]]);

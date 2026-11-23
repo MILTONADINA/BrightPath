@@ -10,7 +10,6 @@ import {
   recordAssetModelSignal,
 } from './asset-model-signals.helper';
 import {
-  type PurchaseValueClient,
   purchaseValueByCurrency,
 } from './asset-money-totals.helper';
 
@@ -153,7 +152,8 @@ describe('feature 59 FR-016 register applicability for the asset stock model', (
 
   it('BP-BLUEPRINT-0751-001 BP-BLUEPRINT-0754-001 BP-BLUEPRINT-0755-001 FR-016 AC-006 AC-011: the implementation meets exact decimal money per ISO currency (an unknown is null, never zero) and emits redacted asset signals carrying owner, threshold and runbook', async () => {
     const where = { tenant_id: 'tenant-1', organization_id: 'school-1' };
-    const grouped = jest.fn().mockResolvedValue([
+    const grouped = jest.fn();
+    grouped.mockResolvedValue([
       {
         purchase_currency: 'KES',
         _sum: { purchase_price: new Prisma.Decimal('1050.50') },
@@ -171,7 +171,7 @@ describe('feature 59 FR-016 register applicability for the asset stock model', (
       },
     ]);
     const totals = await purchaseValueByCurrency(
-      { assets: { groupBy: grouped } } as unknown as PurchaseValueClient,
+      { assets: { groupBy: grouped } },
       where,
     );
     // Grouped by currency: no total adds amounts in different currencies.

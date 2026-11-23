@@ -365,7 +365,12 @@ async function readPayerRelationships(
     );
   }
   return rows
-    .filter((r) => r.tenant_id === tenantId)
+    .filter(
+      (r) =>
+        r.tenant_id === tenantId &&
+        r.purpose === 'payer' &&
+        orgs.includes(r.organization_id),
+    )
     .map((r) => ({
       organization_id: r.organization_id,
       learner_id: r.learner_id,
@@ -463,8 +468,8 @@ export async function resolvePayerObligationItems(
     tenantOrganizationIds: orgs,
     parties: q.parties,
     relationships: all,
-    invoices: invoices as InvoiceFact[],
-    enrolments: enrolments as EnrolmentFact[],
+    invoices: invoices,
+    enrolments: enrolments,
     requestedInvoiceIds: requested,
     at,
   });

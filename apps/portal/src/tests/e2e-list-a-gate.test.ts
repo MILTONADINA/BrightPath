@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { appHostIsLoopback, listAMissing } from './list-a-gate.ts';
+import { describe, it } from 'vitest';
+import { appHostIsLoopback, listAMissing } from '../../e2e/list-a-gate';
 
 /**
  * The list A gate declares write journeys only for a loopback portal. RFC 6761

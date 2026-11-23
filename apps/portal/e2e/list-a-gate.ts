@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { authRequirements } from './auth.fixture';
 import { parseSeedCredentials, type AuthPrincipal } from './auth-principals';
@@ -28,7 +29,7 @@ const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
  */
 const FIXTURES_PATH =
   process.env.BP_E2E_FIXTURES ??
-  fileURLToPath(new URL('../../../deploy/selfhost/e2e-fixtures.local.env', import.meta.url));
+  resolve(dirname(fileURLToPath(import.meta.url)), '../../../deploy/selfhost/e2e-fixtures.local.env');
 const FIXTURES = resolveListAFixtures(
   process.env,
   existsSync(FIXTURES_PATH) ? parseSeedCredentials(readFileSync(FIXTURES_PATH, 'utf8')) : {}

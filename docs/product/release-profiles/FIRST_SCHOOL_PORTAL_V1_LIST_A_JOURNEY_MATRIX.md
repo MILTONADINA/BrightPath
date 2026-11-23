@@ -78,7 +78,7 @@ Shared gate citations:
 | 2 | BP-TENANT-RESTRICT-001 (:27) | platform operator | NONE | BLOCKED | G-LIFE (`backend/src/tenancy-lifecycle/tenant-restriction.controller.ts:67`) |
 | 3 | BP-SAAS-ACTIVATE-001 (:28) | platform operator | NONE | BLOCKED | G-LIFE (`backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:68`) |
 | 4 | BP-PRINCIPAL-BIND-001 (:29) | none (ceremony) | NONE | BLOCKED | G-ID; `backend/src/identity/identity-account.controller.ts:59-65` ("always refused") |
-| 5 | BP-IDENTITY-PASSWORD-001 (:30) | none (ceremony) | `apps/portal/e2e/auth.fixture.ts:117` loginViaUI (real form, real BFF), asserted by `apps/portal/e2e/auth.spec.ts:132` "an authenticated session can reach a protected portal route" | COVERED | success path only; the refusal cases in auth-password-signin.spec.ts are `page.route` mocks |
+| 5 | BP-IDENTITY-PASSWORD-001 (:30) | none (ceremony) | `apps/portal/e2e/auth.fixture.ts:118` loginViaUI (real form, real BFF), asserted by `apps/portal/e2e/auth.spec.ts:132` "an authenticated session can reach a protected portal route" | COVERED | success path only; the refusal cases in auth-password-signin.spec.ts are `page.route` mocks |
 | 6 | BP-IDENTITY-RECOVERY-001 (:31) | none (ceremony) | NONE (`apps/portal/e2e/auth-recovery.spec.ts:47-55` mocks the BFF) | NONE | needs a recovery mailbox; flag-gated `backend/src/auth-ceremonies/ceremony-catalogue.ts:45-61` |
 | 7 | BP-SESSION-CREATE-001 (:32) | none (ceremony) | `apps/portal/e2e/auth.spec.ts:132` "an authenticated session can reach a protected portal route" | COVERED | |
 | 8 | BP-SESSION-REFRESH-001 (:33) | none (ceremony) | NONE | NONE | `apps/portal/e2e/auth.spec.ts:167` (AUTH-07 reload) does not force a refresh |
@@ -244,8 +244,8 @@ script has **not been run** here: no staging stack was started in this session.
    staging admission is assumed, not verified here.
 3. Answered (CTO): `apps/portal/e2e/list-a-gate.ts` also admits names under the RFC 6761
    `.localhost` loopback domain, so the staging origin `https://bp-staging.localhost:18443` passes;
-   every other gate condition is unchanged. Unit check: `npx tsx --test e2e/list-a-gate.check.ts`
-   (not wired into `scripts/ci-local-gates.sh`, which is outside the portal tree).
+   every other gate condition is unchanged. Unit check (vitest, apps/portal): `src/tests/e2e-list-a-gate.test.ts`
+   (collected by the portal vitest run, `pnpm --filter @brightpath/portal test`).
 4. Answered from features/ (no owner signature): a one-row roster batch does NOT satisfy
    BP-LEARNER-ONBOARD-001; see row 50 (`features/feature-96-workflow-identity-enrolment.md:296`,
    `:398`). The single-record onboarding operation is a backend gap.

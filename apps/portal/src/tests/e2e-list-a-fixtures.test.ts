@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { describe, it } from 'node:test';
-import { parseSeedCredentials } from './auth-principals.ts';
-import { gradeReviewConsumesTeacherSubmission, LIST_A_FIXTURE_KEYS, resolveListAFixtures } from './list-a-fixtures.ts';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, it } from 'vitest';
+import { parseSeedCredentials } from '../../e2e/auth-principals';
+import { gradeReviewConsumesTeacherSubmission, LIST_A_FIXTURE_KEYS, resolveListAFixtures } from '../../e2e/list-a-fixtures';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
 
 /**
  * The list A seeded values: the process environment wins, then the local
@@ -112,17 +116,17 @@ describe('list A fixtures: environment override over the local fixtures file', (
   });
 
   it('declares the teacher journey before the review in one serial grade spec', () => {
-    const spec = readFileSync(new URL('./list-a-grades.spec.ts', import.meta.url), 'utf8');
+    const spec = readFileSync(resolve(HERE, '../../e2e/list-a-grades.spec.ts'), 'utf8');
     const serial = spec.indexOf("test.describe.configure({ mode: 'serial' });");
     const teacher = spec.indexOf('declareTeacherGradeJourney();');
     const review = spec.indexOf("'grade review and publication'");
     assert.ok(serial > 0, 'list-a-grades.spec.ts configures serial mode');
     assert.ok(serial < teacher && teacher < review, 'serial mode, then the teacher journey, then the review');
-    assert.equal(existsSync(new URL('./list-a-teacher-grades.spec.ts', import.meta.url)), false);
+    assert.equal(existsSync(resolve(HERE, '../../e2e/list-a-teacher-grades.spec.ts')), false);
   });
 
   it('the seed writes only fixture keys, never a credential key', () => {
-    const seed = readFileSync(new URL('../../../deploy/selfhost/seed/e2e-principals.mjs', import.meta.url), 'utf8');
+    const seed = readFileSync(resolve(HERE, '../../../../deploy/selfhost/seed/e2e-principals.mjs'), 'utf8');
     const block = /const FIXTURE_KEYS = \[([^\]]*)\]/.exec(seed)?.[1] ?? '';
     const written = [...block.matchAll(/'([A-Z0-9_]+)'/g)].map((m) => m[1]);
     assert.ok(written.length > 0, 'e2e-principals.mjs declares FIXTURE_KEYS');

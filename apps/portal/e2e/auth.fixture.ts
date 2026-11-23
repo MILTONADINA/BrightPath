@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as base, type Page } from '@playwright/test';
 import {
@@ -32,7 +33,7 @@ import { freshTotp } from './totp';
  */
 const SEED_CREDENTIALS_PATH =
   process.env.BP_SEED_CREDENTIALS ??
-  fileURLToPath(new URL('../../../deploy/selfhost/seed-credentials.local.env', import.meta.url));
+  resolve(dirname(fileURLToPath(import.meta.url)), '../../../deploy/selfhost/seed-credentials.local.env');
 const SEED_CREDENTIALS = existsSync(SEED_CREDENTIALS_PATH)
   ? parseSeedCredentials(readFileSync(SEED_CREDENTIALS_PATH, 'utf8'))
   : {};

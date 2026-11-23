@@ -664,7 +664,6 @@
   "RESPONSE_SCHEMA_MISSING::security/security-write.controller.ts::SecurityWriteController.processGatePass",
   "RESPONSE_SCHEMA_MISSING::security/security-write.controller.ts::SecurityWriteController.removeTrustedDevice",
   "RESPONSE_SCHEMA_MISSING::security/security-write.controller.ts::SecurityWriteController.resolveAuditEvent",
-  "RESPONSE_SCHEMA_MISSING::security/security-write.controller.ts::SecurityWriteController.revokeAll",
   "RESPONSE_SCHEMA_MISSING::security/security-write.controller.ts::SecurityWriteController.signOutAll",
   "RESPONSE_SCHEMA_MISSING::security/security-write.controller.ts::SecurityWriteController.touchSession",
   "RESPONSE_SCHEMA_MISSING::security/security-write.controller.ts::SecurityWriteController.updateSettings",

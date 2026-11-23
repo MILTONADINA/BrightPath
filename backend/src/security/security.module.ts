@@ -7,6 +7,7 @@ import { SecurityMfaMethodsController } from './security-mfa-methods.controller'
 import { SecurityOnpremController } from './security-onprem.controller';
 import { SecurityApiKeysController } from './security-api-keys.controller';
 import { SecurityWriteController } from './security-write.controller';
+import { PrincipalSessionRevokeController } from './principal-session-revoke.controller';
 import { SecurityPreferencesController } from './security-preferences.controller';
 import { Security2faController } from './security-2fa.controller';
 import { SecurityLoginAttemptsController } from './security-login-attempts.controller';
@@ -43,6 +44,7 @@ import { PrismaService } from '../prisma/prisma.service';
     SecurityOnpremController,
     SecurityApiKeysController,
     SecurityWriteController,
+    PrincipalSessionRevokeController,
     SecurityPreferencesController,
     Security2faController,
     SecurityLoginAttemptsController,

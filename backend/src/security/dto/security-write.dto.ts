@@ -102,3 +102,9 @@ export class LogSensitiveActionDto {
   @MaxLength(100)
   entity_id?: string | null;
 }
+
+/** BP-SESSION-REVOKE-001: how many active sessions of the person were ended. */
+export class PrincipalSessionRevokeResponseDto {
+  @ApiProperty({ example: 2, description: 'Active sessions ended' })
+  count!: number;
+}

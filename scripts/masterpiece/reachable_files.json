@@ -9924,6 +9924,7 @@
 "backend/src/security/factor-removal-revocation.helper.ts",
 "backend/src/security/lockout-policy.helper.ts",
 "backend/src/security/mfa-backup-generation.helper.ts",
+"backend/src/security/principal-session-revoke.controller.ts",
 "backend/src/security/same-tenant-user.guard.ts",
 "backend/src/security/security-2fa.controller.ts",
 "backend/src/security/security-2fa.service.ts",

@@ -8,6 +8,12 @@ import { UserRole } from '../auth/roles.decorator';
 import { EnrolmentCreateService } from './enrolment-create.service';
 import { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.dto';
 import { enrolmentRequestDigest } from './enrolment-create-helper';
+const schoolCapabilityGrants = jest.fn();
+jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
+  ...jest.requireActual('../auth/role-grants/school-capability-grants.helper'),
+  schoolCapabilityGrants: (...args: unknown[]) =>
+    schoolCapabilityGrants(...args) as unknown,
+}));
 
 // Row BP-ENROLMENT-CREATE-001 (FR-021, FR-022, FR-023; US-31.4).
 // Each test fails if the predicate, refusal or idempotency rule it names is removed.
@@ -116,18 +122,19 @@ type MembershipCreateData = {
 
 function makeService(
   options: {
-    roles?: Array<{ role: string; organization_id: string | null }>;
+    schools?: string[];
     tx?: Tx;
   } = {},
 ) {
   const tx = options.tx ?? makeTx();
+  schoolCapabilityGrants.mockResolvedValue(
+    (options.schools ?? [SCHOOL]).map((organizationId) => ({ organizationId })),
+  );
   const prisma = {
     user_roles: {
       findMany: jest
         .fn()
-        .mockResolvedValue(
-          options.roles ?? [{ role: UserRole.ADMIN, organization_id: null }],
-        ),
+        .mockResolvedValue([{ role: UserRole.ADMIN, organization_id: null }]),
     },
     $transaction: jest.fn((fn: (client: Tx) => Promise<unknown>) => fn(tx)),
   };
@@ -207,9 +214,9 @@ describe('BP-ENROLMENT-CREATE-001 enrolment create boundary', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('refuses an actor whose role rows authorize only another school, before any transaction', async () => {
+    it('OWNER-GRANT-001 BP-ENROLMENT-CREATE-001 refuses a sibling-school grant before any transaction', async () => {
       const { service, prisma } = makeService({
-        roles: [{ role: UserRole.ADMIN, organization_id: OTHER_SCHOOL }],
+        schools: [OTHER_SCHOOL],
       });
 
       await expect(service.create(TENANT, ACTOR, dto())).rejects.toBeInstanceOf(

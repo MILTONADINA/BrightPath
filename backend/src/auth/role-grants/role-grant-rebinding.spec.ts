@@ -93,11 +93,7 @@ const LIST_A_LABEL_GATED_ALLOWLIST = [
   'academic/academic-structure.controller.ts',
   'communication/sms/sms-budget.controller.ts',
   'enrollments/enrollments-batch-withdraw.controller.ts',
-  'enrollments/enrolment-exit-correction.controller.ts',
-  'enrollments/enrolment-exit.controller.ts',
-  'enrolment-create/enrolment-create.controller.ts',
   'enrolment-create/enrolment-policy.controller.ts',
-  'enrolment-create/enrolment-prerequisite.controller.ts',
   'entitlements/entitlements-subscription.controller.ts',
   'grades/grades-revision.controller.ts',
   'identity/identity-account.controller.ts',
@@ -224,6 +220,42 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
     expect(ids).toHaveLength(54);
     const gated = files
       .filter((f) => f.rel.endsWith('.controller.ts'))
+      .filter((f) => {
+        if (f.rel !== 'enrollments/enrolment-exit.controller.ts') return true;
+        // The list A writer is grant-only. The exit read keeps its label path and
+        // adds the withdraw grant holder's read-back (INV-AUTHZ-046, #688).
+        const { EnrolmentExitController } =
+          require('../../enrollments/enrolment-exit.controller') as typeof import('../../enrollments/enrolment-exit.controller');
+        const { RolesGuard } =
+          require('../roles.guard') as typeof import('../roles.guard');
+        const { SchoolCapabilityGuard } =
+          require('./school-capability.guard') as typeof import('./school-capability.guard');
+        const controller = EnrolmentExitController;
+        expect(Reflect.getMetadata('__guards__', controller)).not.toContain(
+          RolesGuard,
+        );
+        expect(
+          Reflect.getMetadata('__guards__', controller.prototype.withdraw),
+        ).not.toContain(RolesGuard);
+        expect(
+          Reflect.getMetadata('__guards__', controller.prototype.withdraw),
+        ).toContain(SchoolCapabilityGuard);
+        expect(
+          Reflect.getMetadata('roles', controller.prototype.withdraw),
+        ).toBeUndefined();
+        expect(
+          Reflect.getMetadata(
+            'schoolGrantCapability',
+            controller.prototype.withdraw,
+          ),
+        ).toEqual(['BP-PROGRESSION-WITHDRAW-001']);
+        const { EnrolmentExitReadGuard } =
+          require('../../enrollments/enrolment-exit-read.guard') as typeof import('../../enrollments/enrolment-exit-read.guard');
+        expect(
+          Reflect.getMetadata('__guards__', controller.prototype.read),
+        ).toEqual([EnrolmentExitReadGuard]);
+        return false;
+      })
       .filter(
         (f) =>
           ids.some((id) => f.text.includes(id)) &&

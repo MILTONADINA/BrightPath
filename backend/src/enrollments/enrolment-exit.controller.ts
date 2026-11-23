@@ -22,8 +22,12 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../auth/roles.decorator';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
 import { rolesForDomainPersistenceCapability as rolesFor } from '../common/capabilities/domain-persistence.capabilities';
 import { domainPersistenceActor } from '../domain-persistence/domain-persistence-identity.helper';
 import { WITHDRAW_THROTTLE } from '../domain-persistence/domain-persistence-throttle';
@@ -32,7 +36,6 @@ import { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
 import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
 import { EnrolmentExitService } from './enrolment-exit.service';
 import { EnrolmentExitReadGuard } from './enrolment-exit-read.guard';
-import { SchoolCapability } from '../auth/role-grants/school-capability.guard';
 
 /**
  * BP-PROGRESSION-WITHDRAW-001 (feature 14). The EXISTING withdraw route moved
@@ -52,8 +55,8 @@ export class EnrolmentExitController {
 
   @Post(':id/withdraw')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(RolesGuard, EnrollmentWriteScopeGuard)
-  @Roles(...rolesFor('enrolment.withdraw'))
+  @UseGuards(SchoolCapabilityGuard, EnrollmentWriteScopeGuard)
+  @SchoolCapability('BP-PROGRESSION-WITHDRAW-001')
   @Throttle(WITHDRAW_THROTTLE)
   @ApiOperation({
     summary:

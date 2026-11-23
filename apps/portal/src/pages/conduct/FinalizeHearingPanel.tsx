@@ -53,8 +53,10 @@ export function FinalizeHearingPanel({
         decision: decision.trim(),
         notes: notes.trim(),
       }),
-    onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['conduct', 'fair-process', hearingId] });
+    onSettled: () => {
+      // Void, never awaited: the hearing write is already confirmed and must
+      // not be held pending on the cache refetch (INV-TRUTH-027).
+      void queryClient.invalidateQueries({ queryKey: ['conduct', 'fair-process', hearingId] });
     },
     onSuccess: () => setOpen(false),
   });

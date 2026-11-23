@@ -128,7 +128,7 @@ export function useAlumniIntentMutation<TVars, TResult>(
       try {
         const result = await mutation.mutateAsync({ vars, intentId });
         intents.current.delete(key);
-        await queryClient.invalidateQueries({ queryKey: alumniEventOpsKeys.all(eventId) });
+        void queryClient.invalidateQueries({ queryKey: alumniEventOpsKeys.all(eventId) });
         return result;
       } catch (caught) {
         const classified = classifyAlumniError(caught, 'write');

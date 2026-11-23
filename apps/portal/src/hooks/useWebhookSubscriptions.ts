@@ -157,8 +157,7 @@ export function useWebhookDeliveries(webhookId: string | null) {
       if (!organizationId || !webhookId) throw new Error('No webhook scope');
       return replayWebhookDeliveries(organizationId, webhookId, deliveryIds, newWebhookIntentId());
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: webhookDeliveriesKey(organizationId, webhookId) }),
+    onSettled: () => { void queryClient.invalidateQueries({ queryKey: webhookDeliveriesKey(organizationId, webhookId) }); },
   });
 
   return {

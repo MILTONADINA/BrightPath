@@ -89,9 +89,10 @@ describe('SecuritySettingsPage', () => {
     expect(container).toBeTruthy();
   });
 
-  it('shows verified MFA state instead of a preference switch', () => {
+  it('states the authenticator policy without inventing a verified factor status', () => {
     const { container } = wrap(<SecuritySettingsPage />);
-    expect(container.textContent).toContain('MFA is active and verified');
+    expect(container.textContent).toContain('Set up two authenticator apps or devices. If you lose one, you can still sign in with the other.');
+    expect(container.textContent).not.toContain('MFA is active and verified');
     expect(container.textContent).not.toContain('Enable 2FA');
   });
 });

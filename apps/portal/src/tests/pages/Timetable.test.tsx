@@ -33,12 +33,12 @@ import Timetable from '@/pages/Timetable';
 describe('Timetable page', () => {
   it('renders the page heading', () => {
     render(<Timetable />);
-    expect(screen.getByText('Timetable & Schedule')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Timetable' })).toBeInTheDocument();
   });
 
   it('renders the page description', () => {
     render(<Timetable />);
-    expect(screen.getByText(/Manage class schedules, periods, and teacher assignments/i)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Not available in this release.');
   });
 
   it('renders inside DashboardLayout', () => {
@@ -46,45 +46,45 @@ describe('Timetable page', () => {
     expect(screen.getByTestId('dashboard-layout')).toBeInTheDocument();
   });
 
-  it('renders all tab triggers', () => {
+  it('does not offer deferred tab triggers', () => {
     render(<Timetable />);
-    expect(screen.getByTestId('tab-trigger-class')).toBeInTheDocument();
-    expect(screen.getByTestId('tab-trigger-teacher')).toBeInTheDocument();
-    expect(screen.getByTestId('tab-trigger-manage')).toBeInTheDocument();
+    expect(screen.queryByTestId('tab-trigger-class')).toBeNull();
+    expect(screen.queryByTestId('tab-trigger-teacher')).toBeNull();
+    expect(screen.queryByTestId('tab-trigger-manage')).toBeNull();
   });
 
-  it('renders child tab components', () => {
+  it('does not mount deferred child tab components', () => {
     render(<Timetable />);
-    expect(screen.getByTestId('class-timetable-tab')).toBeInTheDocument();
-    expect(screen.getByTestId('teacher-timetable-tab')).toBeInTheDocument();
-    expect(screen.getByTestId('manage-slots-tab')).toBeInTheDocument();
+    expect(screen.queryByTestId('class-timetable-tab')).toBeNull();
+    expect(screen.queryByTestId('teacher-timetable-tab')).toBeNull();
+    expect(screen.queryByTestId('manage-slots-tab')).toBeNull();
   });
 
-  it('renders tab trigger labels', () => {
+  it('does not advertise deferred authoring journeys', () => {
     render(<Timetable />);
     // Full text versions
-    expect(screen.getByText('Class Timetables')).toBeInTheDocument();
-    expect(screen.getByText('Teacher Schedules')).toBeInTheDocument();
-    expect(screen.getByText('Manage Slots')).toBeInTheDocument();
+    expect(screen.queryByText('Class Timetables')).toBeNull();
+    expect(screen.queryByText('Teacher Schedules')).toBeNull();
+    expect(screen.queryByText('Manage Slots')).toBeNull();
   });
 
-  it('renders short tab labels', () => {
+  it('does not advertise deferred short tab labels', () => {
     render(<Timetable />);
-    expect(screen.getByText('Class')).toBeInTheDocument();
-    expect(screen.getByText('Teachers')).toBeInTheDocument();
-    expect(screen.getByText('Slots')).toBeInTheDocument();
+    expect(screen.queryByText('Class')).toBeNull();
+    expect(screen.queryByText('Teachers')).toBeNull();
+    expect(screen.queryByText('Slots')).toBeNull();
   });
 
-  it('renders tab content areas', () => {
+  it('keeps deferred tab content unmounted', () => {
     render(<Timetable />);
-    expect(screen.getByTestId('tab-content-class')).toBeInTheDocument();
-    expect(screen.getByTestId('tab-content-teacher')).toBeInTheDocument();
-    expect(screen.getByTestId('tab-content-manage')).toBeInTheDocument();
+    expect(screen.queryByTestId('tab-content-class')).toBeNull();
+    expect(screen.queryByTestId('tab-content-teacher')).toBeNull();
+    expect(screen.queryByTestId('tab-content-manage')).toBeNull();
   });
 
-  it('renders tabs container', () => {
+  it('keeps the deferred tabs container unmounted', () => {
     render(<Timetable />);
-    expect(screen.getByTestId('tabs')).toBeInTheDocument();
-    expect(screen.getByTestId('tabs-list')).toBeInTheDocument();
+    expect(screen.queryByTestId('tabs')).toBeNull();
+    expect(screen.queryByTestId('tabs-list')).toBeNull();
   });
 });

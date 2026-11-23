@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent, waitFor } from '@testing-library/react';
+import { render, fireEvent, waitFor, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -62,27 +62,28 @@ describe('ReauthDialog', () => {
       <ReauthDialog open={false} onOpenChange={vi.fn()} onReauth={vi.fn()} />
     );
     expect(queryByTestId('dialog')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('renders dialog when open', () => {
-    const { getByTestId } = wrap(
+    wrap(
       <ReauthDialog open={true} onOpenChange={vi.fn()} onReauth={vi.fn()} />
     );
-    expect(getByTestId('dialog')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Confirm it is you' })).toBeInTheDocument();
   });
 
   it('shows dialog title', () => {
     const { getByText } = wrap(
       <ReauthDialog open={true} onOpenChange={vi.fn()} onReauth={vi.fn()} />
     );
-    expect(getByText('Verify Your Identity')).toBeTruthy();
+    expect(getByText('Confirm it is you')).toBeInTheDocument();
   });
 
   it('shows description text', () => {
     const { getByText } = wrap(
       <ReauthDialog open={true} onOpenChange={vi.fn()} onReauth={vi.fn()} />
     );
-    expect(getByText(/requires verification/i)).toBeTruthy();
+    expect(getByText('This action needs a fresh confirmation. Enter your password, then try the action again.')).toBeInTheDocument();
   });
 
   it('shows entityType when provided', () => {
@@ -93,10 +94,10 @@ describe('ReauthDialog', () => {
   });
 
   it('renders password input', () => {
-    const { getByTestId } = wrap(
+    wrap(
       <ReauthDialog open={true} onOpenChange={vi.fn()} onReauth={vi.fn()} />
     );
-    expect(getByTestId('input')).toBeTruthy();
+    expect(screen.getByLabelText(/Password/)).toHaveAttribute('type', 'password');
   });
 
   it('calls onOpenChange(false) when Cancel is clicked', () => {
@@ -111,11 +112,11 @@ describe('ReauthDialog', () => {
   it('calls onReauth with password on submit', async () => {
     const onReauth = vi.fn().mockResolvedValue({ success: true });
     const onOpenChange = vi.fn();
-    const { getByTestId, getByText } = wrap(
+    const { getByText } = wrap(
       <ReauthDialog open={true} onOpenChange={onOpenChange} onReauth={onReauth} />
     );
-    fireEvent.change(getByTestId('input'), { target: { value: 'mypassword' } });
-    fireEvent.click(getByText('Verify'));
+    fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'mypassword' } });
+    fireEvent.click(getByText('Confirm'));
     await waitFor(() => {
       expect(onReauth).toHaveBeenCalledWith('mypassword');
     });
@@ -123,19 +124,19 @@ describe('ReauthDialog', () => {
 
   it('shows error alert when reauth fails', async () => {
     const onReauth = vi.fn().mockResolvedValue({ success: false, error: 'Wrong password' });
-    const { getByTestId, getByText, findByTestId } = wrap(
+    const { getByText } = wrap(
       <ReauthDialog open={true} onOpenChange={vi.fn()} onReauth={onReauth} />
     );
-    fireEvent.change(getByTestId('input'), { target: { value: 'wrongpassword' } });
-    fireEvent.click(getByText('Verify'));
-    const alert = await findByTestId('alert');
-    expect(alert).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'wrongpassword' } });
+    fireEvent.click(getByText('Confirm'));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Wrong password');
   });
 
-  it('shows session verification note', () => {
+  it('instructs an explicit retry rather than promising a local freshness window', () => {
     const { getByText } = wrap(
       <ReauthDialog open={true} onOpenChange={vi.fn()} onReauth={vi.fn()} />
     );
-    expect(getByText(/15 minutes/i)).toBeTruthy();
+    expect(getByText(/then try the action again\./)).toBeInTheDocument();
   });
 });

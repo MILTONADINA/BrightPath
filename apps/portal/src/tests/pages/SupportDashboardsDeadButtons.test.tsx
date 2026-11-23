@@ -129,6 +129,11 @@ vi.mock('@/hooks/useAlumni', () => ({
   useAlumniDonations: () => q([]),
   useCreateAlumniEvent: () => m(),
 }));
+// US-44.3 (commit ca3df559ba) added the ledger donation-stats query to the
+// alumni dashboard; this suite's hook-stub strategy must cover it too.
+vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
+  useAlumniDonationStats: () => q({}),
+}));
 vi.mock('@/hooks/useProcurement', () => ({
   useProcurementStats: () => q({}),
   useRequisitions: () => q({ data: [], meta: { total: 0, limit: 20, hasMore: false, nextCursor: null } }),

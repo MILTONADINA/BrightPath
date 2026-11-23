@@ -15,9 +15,10 @@ const { tenantHookState } = vi.hoisted(() => ({
 const backendPatch = vi.hoisted(() => vi.fn().mockResolvedValue({ data: {} }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { patch: (...args: unknown[]) => backendPatch(...args) } }));
 
+const nav = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => nav.navigate, useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
@@ -69,6 +70,7 @@ describe('TenantsManager', () => {
     tenantHookState.tenants = [];
     tenantHookState.deleteTenant.mutate.mockClear();
     backendPatch.mockClear();
+    nav.navigate.mockClear();
   });
 
   it('renders without crashing', () => {
@@ -85,15 +87,19 @@ describe('TenantsManager', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Decommission Lakeview Academy' }));
 
     const confirmation = screen.getByLabelText('Tenant name');
-    const decommission = screen.getByRole('button', { name: 'Decommission' });
-    expect(decommission).toBeDisabled();
+    const proceed = screen.getByRole('button', { name: 'Continue to restriction' });
+    expect(proceed).toBeDisabled();
     fireEvent.change(confirmation, { target: { value: 'Lakeview' } });
-    expect(decommission).toBeDisabled();
+    expect(proceed).toBeDisabled();
     fireEvent.change(confirmation, { target: { value: 'Lakeview Academy' } });
-    expect(decommission).not.toBeDisabled();
-    fireEvent.click(decommission);
+    expect(proceed).not.toBeDisabled();
+    fireEvent.click(proceed);
 
-    await waitFor(() => expect(backendPatch).toHaveBeenCalledWith('/platform/tenants/tenant-tagged', { status: 'suspended' }));
+    // FR-022 (e77a960032): decommission is a catalogued restriction with its
+    // own reason/effective-time/audit fact on the restriction screen, so this
+    // screen only routes there — it never PATCHes status and never deletes.
+    await waitFor(() => expect(nav.navigate).toHaveBeenCalledWith('/platform-admin/tenants/tenant-tagged/restriction'));
+    expect(backendPatch).not.toHaveBeenCalled();
     expect(tenantHookState.deleteTenant.mutate).not.toHaveBeenCalled();
   });
 

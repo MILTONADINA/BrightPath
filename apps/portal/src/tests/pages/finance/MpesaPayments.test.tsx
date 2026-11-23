@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -18,6 +18,17 @@ const mpesa = vi.hoisted(() => ({
   statusError: null as Error | null,
   refetchStatus: vi.fn(),
 }));
+
+const providerOutcome = vi.hoisted(() => ({
+  checkStatus: vi.fn(async () => 'CONFIRMED' as const),
+}));
+
+// FR-010: ProviderOutcomePanel reconciles through the backend by reference,
+// not through the page's status query, so pin that boundary for this test.
+vi.mock('@/components/ux/ux-provider-outcome', async () => {
+  const actual = await vi.importActual<typeof import('@/components/ux/ux-provider-outcome')>('@/components/ux/ux-provider-outcome');
+  return { ...actual, checkFinancePaymentStatus: providerOutcome.checkStatus };
+});
 
 vi.mock('@/hooks/useMpesa', () => ({
   useInitiateMpesaPayment: () => ({ data: [], isLoading: false, error: null, mutate: mpesa.mutate, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
@@ -56,12 +67,17 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MpesaPayments', () => {
+  beforeEach(() => {
+    providerOutcome.checkStatus.mockClear();
+    providerOutcome.checkStatus.mockResolvedValue('CONFIRMED');
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<MpesaPayments />);
     expect(container).toBeTruthy();
   });
 
-  it('surfaces a status outage after initiation instead of offering another charge', () => {
+  it('surfaces a status outage after initiation instead of offering another charge', async () => {
     mpesa.statusError = new Error('status unavailable');
     mpesa.refetchStatus.mockClear();
     mpesa.mutate.mockImplementationOnce((_variables, options) => {
@@ -73,10 +89,16 @@ describe('MpesaPayments', () => {
     fireEvent.change(view.getByPlaceholderText('1000'), { target: { value: '1000' } });
     fireEvent.click(view.getByText('Send M-Pesa Request'));
 
-    expect(view.getByText('Payment status unavailable')).toBeTruthy();
-    expect(view.queryByText('Send M-Pesa Request')).toBeNull();
-    fireEvent.click(view.getByText('Retry status'));
-    expect(mpesa.refetchStatus).toHaveBeenCalledTimes(1);
+    // FR-010: an unknown provider outcome offers reconciliation by the
+    // original reference only; the charge control stays locked.
+    expect(view.getByRole('heading', { name: 'We could not confirm this yet' })).toBeTruthy();
+    expect(view.getByText('pay-1')).toBeTruthy();
+    expect(view.getByText('Send M-Pesa Request').closest('button')).toBeDisabled();
+
+    fireEvent.click(view.getByRole('button', { name: 'Check status' }));
+    await waitFor(() => expect(providerOutcome.checkStatus).toHaveBeenCalledWith('pay-1'));
+    await waitFor(() => expect(view.getByText('Confirmed. This was recorded.')).toBeTruthy());
+    await waitFor(() => expect(mpesa.refetchStatus).toHaveBeenCalledTimes(1));
     mpesa.statusError = null;
   });
 });

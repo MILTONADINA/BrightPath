@@ -12,6 +12,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const backend = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), patch: vi.fn() }));
 vi.mock("@/lib/api/backendApi", () => ({ backendApi: backend }));
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ refreshUserData: vi.fn() }),
+}));
 
 import IdentityAcceptInvitationPage from "@/pages/identity/IdentityAcceptInvitationPage";
 import AcceptInvitation from "@/pages/AcceptInvitation";

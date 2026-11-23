@@ -46,6 +46,23 @@ export function assertRelationshipPurposeAdmitted(
 }
 
 /**
+ * The purposes whose own requirement row is admitted now. `communication`
+ * owns no row here, so it is never admitted through this feature.
+ */
+export function admittedRelationshipPurposes(
+  admitted: ReadonlySet<IdentityRequirementId> = SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+  cellOverrides: CellOverrides = {},
+): RelationshipPurpose[] {
+  return RELATIONSHIP_PURPOSES.filter((purpose) => {
+    const requirement = PURPOSE_REQUIREMENT[purpose];
+    return (
+      requirement !== null &&
+      isRequirementAdmitted(requirement, admitted, cellOverrides)
+    );
+  });
+}
+
+/**
  * Routes that do not name a purpose (list, transition by id) answer the
  * disabled response before any domain read unless at least one purpose row
  * is admitted; the row's own purpose is then checked after the scoped read.
@@ -54,12 +71,7 @@ export function assertAnyRelationshipPurposeAdmitted(
   admitted: ReadonlySet<IdentityRequirementId> = SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
   cellOverrides: CellOverrides = {},
 ): void {
-  const any = RELATIONSHIP_PURPOSES.some((purpose) => {
-    const requirement = PURPOSE_REQUIREMENT[purpose];
-    return (
-      requirement !== null &&
-      isRequirementAdmitted(requirement, admitted, cellOverrides)
-    );
-  });
-  if (!any) throw operationDisabled();
+  if (admittedRelationshipPurposes(admitted, cellOverrides).length === 0) {
+    throw operationDisabled();
+  }
 }

@@ -41,6 +41,13 @@
  * keeps none (fail closed). VALIDATION.FIELD_REQUIRED/FIELD_INVALID (typed
  * `fields` issue objects of the feature-53 pipe) and GRADE.LOCKED stay
  * unregistered: an allowlist cannot carry their current details honestly.
+ * For the same reason the provider-data-exchange refusals (typed
+ * `corrections` issue objects that toExchangeProblem() reads:
+ * EXCHANGE.CONNECTION.NOT_ADMITTED, EXCHANGE.SCHEMA.VERSION_EXPIRED,
+ * EXCHANGE.IDENTITY.AMBIGUOUS / MAPPING_REQUIRED,
+ * EXCHANGE.IDENTIFIER_MAPPING.NOT_EFFECTIVE) and CLIENT.VERSION.UNSUPPORTED
+ * (a `safe_details` object) stay unregistered. Codes and keys come from the throw-site sweep
+ * that error-contract-v1-detail-sweep.spec.ts encodes.
  *
  * SCREAMING_SNAKE codes are LB-11 working labels and cannot be rows here: the
  * registry's DOMAIN.CATEGORY.SPECIFIC shape refuses them and feature 53 owns
@@ -193,11 +200,7 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.AUTH_MFA_BUDGET_EXHAUSTED, 'rate_limit'),
     v1(ErrorCode.IDENTITY_CONTACT_CHANGE_BUDGET, 'rate_limit'),
     v1(ErrorCode.IDENTITY_INVITATION_QUOTA, 'rate_limit'),
-    // update_app
-    v1(ErrorCode.CLIENT_VERSION_UNSUPPORTED, 'update_app', [
-      'retryable',
-      'safe_details',
-    ]),
+    // update_app: none yet; CLIENT.VERSION.UNSUPPORTED is unregistered (above).
     // indeterminate
     v1(ErrorCode.ENROLMENT_BATCH_OUTCOME_UNKNOWN, 'indeterminate'),
     v1(ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE, 'indeterminate', [
@@ -229,7 +232,9 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.AUTH_CEREMONY_LINK_INVALID, 'fail_safe'),
     v1(ErrorCode.AUTH_CEREMONY_REFUSED, 'fail_safe', ['reason']),
     v1(ErrorCode.AUTH_CEREMONY_UNAVAILABLE, 'fail_safe'),
-    v1(ErrorCode.AUTH_CREDENTIAL_CHANNEL_NOT_ADMITTED, 'fail_safe'),
+    v1(ErrorCode.AUTH_CREDENTIAL_CHANNEL_NOT_ADMITTED, 'fail_safe', [
+      'retryable',
+    ]),
     v1(ErrorCode.AUTH_CREDENTIAL_MIXED, 'fail_safe', ['retryable']),
     v1(ErrorCode.AUTH_ELEVATION_REQUIRED, 'fail_safe'),
     v1(ErrorCode.AUTH_IDEMPOTENCY_KEY_REQUIRED, 'fail_safe', ['header']),
@@ -262,11 +267,6 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
       'map_version',
       'missing_keys',
     ]),
-    v1(ErrorCode.INTEGRATION_CANDIDATE_NOT_ADMITTED, 'fail_safe'),
-    v1(ErrorCode.IDENTIFIER_MAPPING_NOT_EFFECTIVE, 'fail_safe'),
-    v1(ErrorCode.AMBIGUOUS_IDENTITY, 'fail_safe'),
-    v1(ErrorCode.IDENTITY_MAPPING_REQUIRED, 'fail_safe'),
-    v1(ErrorCode.SCHEMA_VERSION_EXPIRED, 'fail_safe'),
     v1(ErrorCode.EXPORT_PURPOSE_NOT_AUTHORIZED, 'fail_safe'),
     v1(ErrorCode.EXPORT_PARTIAL, 'fail_safe'),
     v1(ErrorCode.FINANCE_ALLOCATION_POLICY_ABSENT, 'fail_safe'),
@@ -363,8 +363,11 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
       'operation',
       'path',
       'reasonClasses',
+      // boarding-redaction.spec FR-013: the caller's own submitted bed label
+      // is a non-protected detail the boarding filter keeps.
+      'bed_number',
     ]),
-    v1(ErrorCode.OPS_SIGNAL_CARDINALITY_UNBOUNDED, 'fail_safe'),
+    v1(ErrorCode.OPS_SIGNAL_CARDINALITY_UNBOUNDED, 'fail_safe', ['name']),
     v1(ErrorCode.OPS_SIGNAL_FIELD_UNAPPROVED, 'fail_safe', ['name']),
     v1(ErrorCode.OPS_SIGNAL_INVENTORY_EXISTS, 'fail_safe'),
     v1(ErrorCode.PAGE_CURSOR_INVALID, 'fail_safe'),

@@ -49,7 +49,7 @@ const presetRows = [
     id: 'p1',
     name: 'Mathematics',
     code: 'MATH',
-    type: 'academic',
+    category: 'academic',
     description: 'Math dept',
     tags: ['core', 'STEM'],
   },
@@ -57,7 +57,7 @@ const presetRows = [
     id: 'p2',
     name: 'English',
     code: 'ENG',
-    type: 'academic',
+    category: 'academic',
     description: 'English dept',
     tags: ['core'],
   },
@@ -65,7 +65,7 @@ const presetRows = [
     id: 'p3',
     name: 'Physics',
     code: 'PHY',
-    type: 'academic',
+    category: 'academic',
     description: 'Physics dept',
     tags: ['STEM'],
   },
@@ -73,7 +73,7 @@ const presetRows = [
     id: 'p4',
     name: 'Chemistry',
     code: 'CHEM',
-    type: 'academic',
+    category: 'academic',
     description: 'Chemistry dept',
     tags: [],
   },
@@ -81,7 +81,7 @@ const presetRows = [
     id: 'p5',
     name: 'Biology',
     code: 'BIO',
-    type: 'academic',
+    category: 'academic',
     description: 'Biology dept',
     tags: [],
   },
@@ -89,7 +89,7 @@ const presetRows = [
     id: 'p6',
     name: 'History',
     code: 'HIST',
-    type: 'academic',
+    category: 'academic',
     description: 'History dept',
     tags: [],
   },
@@ -97,7 +97,7 @@ const presetRows = [
     id: 'p7',
     name: 'Administration',
     code: 'ADM',
-    type: 'administrative',
+    category: 'administration',
     description: 'Admin dept',
     tags: [],
   },
@@ -105,7 +105,7 @@ const presetRows = [
     id: 'p8',
     name: 'Examinations',
     code: 'EXAM',
-    type: 'administrative',
+    category: 'administration',
     description: 'Exams dept',
     tags: [],
   },
@@ -113,7 +113,7 @@ const presetRows = [
     id: 'p9',
     name: 'Guidance & Counseling',
     code: 'GC',
-    type: 'administrative',
+    category: 'administration',
     description: 'GC dept',
     tags: [],
   },
@@ -121,7 +121,7 @@ const presetRows = [
     id: 'p10',
     name: 'Finance',
     code: 'FIN',
-    type: 'administrative',
+    category: 'administration',
     description: 'Finance dept',
     tags: [],
   },
@@ -220,11 +220,12 @@ describe('DepartmentPresetsWizard', () => {
     expect(screen.getByText('Code: ENG')).toBeInTheDocument();
   });
 
-  it('should render tags for presets that have them', () => {
+  it('should render the server category choices instead of legacy tags', () => {
     renderWizard();
-    // 'core' appears on multiple presets
-    expect(screen.getAllByText('core').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('STEM').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('checkbox', { name: 'Mathematics' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'English' })).toBeChecked();
+    expect(screen.queryByText('core')).not.toBeInTheDocument();
+    expect(screen.queryByText('STEM')).not.toBeInTheDocument();
   });
 
   it('should render Cancel and Apply buttons', () => {

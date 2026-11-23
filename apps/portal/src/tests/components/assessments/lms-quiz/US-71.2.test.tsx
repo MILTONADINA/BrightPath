@@ -22,7 +22,7 @@ function axiosError(status: number, body: unknown) {
 }
 
 describe('US-71.2 typed questions with exact points (portal)', () => {
-  beforeEach(() => post.mockReset());
+  beforeEach(() => { post.mockReset(); });
 
   it('builds only the keys each type permits', () => {
     const d = { ...emptyPayload(), maxLength: '200', template: 'Capital: {{cap}} and {{cap2}}' };

@@ -15,4 +15,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // BP-UX-WORKFLOW-SURFACE-001 (#678): the roster page calls only the
   // learner-batch routes (@SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001')).
   '/students/roster-batch': 'BP-LEARNER-ONBOARD-BATCH-001',
+  // BP-UX-WORKFLOW-SURFACE-001: the school audit search page (AuditSearchPanel
+  // scope="school") calls only GET /audit/search and POST /audit/search/snapshots,
+  // both @SchoolCapability('BP-AUDIT-SEARCH-001') (audit-search-snapshot controller).
+  '/admin/audit-search': 'BP-AUDIT-SEARCH-001',
 });

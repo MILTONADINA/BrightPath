@@ -84,3 +84,18 @@ describe('BP-UX-WORKFLOW-SURFACE-001 learner routes for a grant-only administrat
     ).toBe('/students/roster-batch');
   });
 });
+
+describe('BP-UX-WORKFLOW-SURFACE-001 school audit search route for a grant-only administrator', () => {
+  it('BP-UX-WORKFLOW-SURFACE-001 opens /admin/audit-search only when BP-AUDIT-SEARCH-001 is admitted', () => {
+    expect(routeAdmittedByGrant('/admin/audit-search', ready(['BP-AUDIT-SEARCH-001']), undefined, NOW)).toBe(true);
+    expect(routeAdmittedByGrant('/admin/audit-search', ready(['BP-AUDIT-WRITE-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/admin/audit-search', ready(['BP-GRANT-REVOKE-001']), undefined, NOW)).toBe(false);
+    // Binding audit search never opens the platform (operator) audit or another admin page.
+    expect(routeAdmittedByGrant('/admin/audit', ready(['BP-AUDIT-SEARCH-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/admin', ready(['BP-AUDIT-SEARCH-001']), undefined, NOW)).toBe(false);
+  });
+
+  it('BP-UX-WORKFLOW-SURFACE-001 audit search is never the landing route while school access is admitted', () => {
+    expect(grantHomeRoute(ready(['BP-GRANT-REVOKE-001', 'BP-AUDIT-SEARCH-001']), undefined, NOW)).toBe('/admin/role-grants');
+  });
+});

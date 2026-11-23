@@ -4,7 +4,7 @@ import { afterEach } from 'vitest';
 import { addAdminNavItems } from '@/hooks/useRoleNavigation/nav-admin';
 import { capabilityOwnersForRoute } from '@/hooks/useCapabilities/capability-route-policy';
 import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
-import { grantAdmission } from './grant-access';
+import { grantAdmission, soleGrantSchool } from './grant-access';
 import type { NavItem } from '@/hooks/useRoleNavigation/types';
 
 vi.mock('@/utils/lazyWithRetry', () => ({ lazyWithRetry: () => () => <div>Grant route component</div> }));
@@ -34,7 +34,19 @@ describe('school access navigation', () => {
     const items: NavItem[] = [];
     addAdminNavItems((item) => items.push(item), (path) => path === '/admin/role-grants');
     expect(filterNavigation(items, { ...projection(), admitted: new Set() }).items).toEqual([]);
-    expect(grantAdmission([{ role: 'school_admin' }], { ...projection(), admitted: new Set() })).toEqual({ issue: false, revoke: false });
-    expect(grantAdmission([{ role: 'school_admin' }], { ...projection(), fetchedAtMs: 0 })).toEqual({ issue: false, revoke: false });
+    expect(grantAdmission({ ...projection(), admitted: new Set() })).toEqual({ issue: false, revoke: false });
+    expect(grantAdmission({ ...projection(), fetchedAtMs: 0 })).toEqual({ issue: false, revoke: false });
+  });
+  it('OWNER-GRANT-001 admits an invited grant-only administrator from the live projection alone (no role label)', () => {
+    expect(grantAdmission(projection())).toEqual({ issue: true, revoke: true });
+    expect(grantAdmission({ ...projection(), admitted: new Set(['BP-GRANT-REVOKE-001']) })).toEqual({ issue: false, revoke: true });
+    expect(grantAdmission({ status: 'loading' })).toEqual({ issue: false, revoke: false });
+  });
+  it('OWNER-GRANT-001 acts in the single school of the caller own active grants; zero or several fail closed', () => {
+    expect(soleGrantSchool([{ school_id: 's1', state: 'ACTIVE' }, { school_id: 's1', state: 'ACTIVE' }])).toBe('s1');
+    expect(soleGrantSchool([{ school_id: 's1', state: 'ACTIVE' }, { school_id: 's2', state: 'REVOKED' }])).toBe('s1');
+    expect(soleGrantSchool([{ school_id: 's1', state: 'ACTIVE' }, { school_id: 's2', state: 'ACTIVE' }])).toBeNull();
+    expect(soleGrantSchool([{ school_id: 's1', state: 'REVOKED' }])).toBeNull();
+    expect(soleGrantSchool([])).toBeNull();
   });
 });

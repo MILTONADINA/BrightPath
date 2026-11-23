@@ -18,6 +18,7 @@ import {
   issueInvitationToken,
 } from './identity-invitation-token.helper';
 import type { InvitationPolicyPorts } from './identity-invitation.ports';
+import { refuseGuardianInvitation } from './identity-invitation-guardian-binding.helper';
 import {
   isUniqueViolation,
   relationshipRequestDigest,
@@ -68,6 +69,15 @@ export async function issueIdentityInvitation(
   const config = requireIdentityCeremonyConfig();
   if (!scopeCoversOrganization(ctx.scope, body.organization_id)) {
     throw new ForbiddenException('This action is not permitted.');
+  }
+  if (body.relationship_id !== undefined) {
+    // G-10: relationship-bound (guardian) invitation; deny by default.
+    await refuseGuardianInvitation(deps.prisma, {
+      tenantId: ctx.tenantId,
+      organizationId: body.organization_id,
+      relationshipId: body.relationship_id,
+      now: ctx.now,
+    });
   }
   const policy = {
     tenantId: ctx.tenantId,
@@ -161,6 +171,7 @@ export async function issueIdentityInvitation(
   }
   const delivered = await deps.ports.deliver({
     tenantId: ctx.tenantId,
+    organizationId: body.organization_id,
     invitationId: created.id,
     contactEmail: body.contact_email,
     token,

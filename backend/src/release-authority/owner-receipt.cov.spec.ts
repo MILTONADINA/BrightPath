@@ -4,11 +4,14 @@ import {
   verifyOwnerReceipt,
 } from './owner-receipt.helper';
 import { sha256Digest } from './release-authority-canonical.helper';
+import {
+  signEnvelope,
+  testPolicy,
+  testSigner,
+} from './testing/release-authority.fixtures';
 
-const policy = {
-  keys: [],
-  quorum: { APPROVE_WIDENING: { role: 'OWNER_APPROVER', threshold: 0 } },
-} as never;
+const signer = testSigner('disposable-owner');
+const policy = testPolicy([{ signer, roles: ['OWNER_APPROVER'] }]);
 
 const NOW = new Date('2026-06-01T12:00:00.000Z');
 const expected = {
@@ -30,11 +33,10 @@ const body = {
   issued_at: '2026-06-01T00:00:00.000Z',
   expires_at: '2026-06-02T00:00:00.000Z',
 };
-const wrap = (b: Record<string, unknown>) =>
-  JSON.stringify({ body: b, signatures: [] });
+const wrap = (b: typeof body) => signEnvelope(b, [signer]);
 
 describe('verifyOwnerReceipt', () => {
-  it('reports a missing receipt or policy', () => {
+  it('RELEASE-AUTH-AC-003 reports a missing receipt or policy', () => {
     expect(verifyOwnerReceipt(null, policy, expected)).toEqual({
       ok: false,
       findings: ['OWNER_RECEIPT_MISSING'],
@@ -45,14 +47,14 @@ describe('verifyOwnerReceipt', () => {
     });
   });
 
-  it('propagates envelope parse findings', () => {
+  it('RELEASE-AUTH-AC-003 propagates envelope parse findings', () => {
     expect(verifyOwnerReceipt('not json', policy, expected)).toEqual({
       ok: false,
       findings: ['MANIFEST_UNPARSEABLE'],
     });
   });
 
-  it('accepts an exact in-window receipt and returns its digest', () => {
+  it('RELEASE-AUTH-AC-003 accepts an exact in-window test-signed owner receipt and returns its digest', () => {
     const bytes = wrap(body);
     expect(verifyOwnerReceipt(bytes, policy, expected)).toEqual({
       ok: true,
@@ -61,7 +63,47 @@ describe('verifyOwnerReceipt', () => {
     });
   });
 
-  it('flags every binding mismatch', () => {
+  it('RELEASE-AUTH-AC-003 refuses an unsigned receipt despite exact bindings', () => {
+    expect(
+      verifyOwnerReceipt(
+        JSON.stringify({ body, signatures: [] }),
+        policy,
+        expected,
+      ),
+    ).toEqual({
+      ok: false,
+      findings: ['QUORUM_INSUFFICIENT'],
+    });
+  });
+
+  it('RELEASE-AUTH-AC-003 refuses a forged signature using a trusted owner key id', () => {
+    const forged = testSigner(signer.key_id);
+    expect(
+      verifyOwnerReceipt(signEnvelope(body, [forged]), policy, expected),
+    ).toEqual({
+      ok: false,
+      findings: [`SIGNATURE_INVALID:${signer.key_id}`, 'QUORUM_INSUFFICIENT'],
+    });
+  });
+
+  it('RELEASE-AUTH-AC-003 refuses a revoked owner key and a profile-only signer', () => {
+    for (const restricted of [
+      testPolicy([{ signer, roles: ['OWNER_APPROVER'], revoked: true }]),
+      testPolicy([{ signer, roles: ['PROFILE_SIGNER'] }]),
+    ]) {
+      expect(verifyOwnerReceipt(wrap(body), restricted, expected)).toEqual({
+        ok: false,
+        findings: [
+          restricted.keys[0].revoked
+            ? `SIGNER_REVOKED:${signer.key_id}`
+            : `SIGNER_UNAUTHORIZED:${signer.key_id}`,
+          'QUORUM_INSUFFICIENT',
+        ],
+      });
+    }
+  });
+
+  it('RELEASE-AUTH-AC-003 flags every binding mismatch', () => {
     const verdict = verifyOwnerReceipt(
       wrap({
         ...body,
@@ -86,7 +128,7 @@ describe('verifyOwnerReceipt', () => {
     });
   });
 
-  it('flags invalid and out-of-window validity windows', () => {
+  it('RELEASE-AUTH-AC-003 flags invalid and out-of-window validity windows', () => {
     const invalid = verifyOwnerReceipt(
       wrap({ ...body, issued_at: 'garbage' }),
       policy,
@@ -109,14 +151,16 @@ describe('verifyOwnerReceipt', () => {
       new Date('2026-05-31T00:00:00.000Z'),
       new Date('2026-06-02T00:00:00.000Z'),
     ]) {
-      expect(verifyOwnerReceipt(wrap(body), policy, { ...expected, now })).toEqual({
+      expect(
+        verifyOwnerReceipt(wrap(body), policy, { ...expected, now }),
+      ).toEqual({
         ok: false,
         findings: ['OWNER_RECEIPT_OUTSIDE_WINDOW'],
       });
     }
   });
 
-  it('requires a receipt only for authority-widening edges', () => {
+  it('RELEASE-AUTH-AC-003 requires a receipt only for authority-widening edges', () => {
     expect(requiresOwnerReceipt('DISABLED', 'STAGED')).toBe(true);
     expect(requiresOwnerReceipt('SUSPENDED', 'ENABLED')).toBe(true);
     expect(requiresOwnerReceipt('ENABLED', 'SUSPENDED')).toBe(false);

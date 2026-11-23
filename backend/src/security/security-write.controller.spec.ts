@@ -96,10 +96,9 @@ describe('SecurityWriteController', () => {
     );
   });
 
-  it('signOutAll and revokeAll both delegate to signOutAll', async () => {
+  it('signOutAll delegates to signOutAll (revoke-all moved to PrincipalSessionRevokeController)', async () => {
     await controller.signOutAll(req, 'target');
-    await controller.revokeAll(req, 'target');
-    expect(writes.signOutAll).toHaveBeenCalledTimes(2);
+    expect(writes.signOutAll).toHaveBeenCalledTimes(1);
     expect(writes.signOutAll).toHaveBeenCalledWith(
       'u-1',
       'target',

@@ -81,6 +81,12 @@ paths = [
 ]
 
 [[rules.allowlists]]
+description = "generic-api-key on pre_r95_keychain_policy_test.dart: synthetic pre-R95 legacy session JSON (19-char non-JWT access_token, placeholder refresh token, fixed 1700000000 expiry) used to prove migrate-then-purge of legacy keychain items"
+paths = [
+  '''^apps/flutter/test/core/auth/pre_r95_keychain_policy_test\.dart$''',
+]
+
+[[rules.allowlists]]
 description = "generic-api-key on fr-011-privacy-safe-session-list.test.tsx: fake session row: JWT-shaped access_token with a 3-char signature and placeholder refresh token"
 paths = [
   '''^apps/portal/src/components/web\-session/sessions/fr\-011\-privacy\-safe\-session\-list\.test\.tsx$''',

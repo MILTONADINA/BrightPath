@@ -243,10 +243,8 @@ export async function fetchOrganizationTenants(organizationId: string) {
   }));
 }
 
-export async function fetchUserRoles(_userId?: string): Promise<string[]> {
-  const { data } = await backendApi.get<{ roles: string[] }>('/auth/roles');
-  return data.roles || [];
-}
+// Single-flight GET /auth/roles: concurrent readers in one authority epoch share one request.
+export { fetchUserRoles } from '@/lib/auth/user-data-reads';
 
 export async function fetchIncompleteOnboardingState(_userId?: string) {
   try {

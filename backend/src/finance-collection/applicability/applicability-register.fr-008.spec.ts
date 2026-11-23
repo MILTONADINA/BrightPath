@@ -1,4 +1,5 @@
-import { ServiceUnavailableException } from '@nestjs/common';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { Reflector } from '@nestjs/core';
 import type { ExecutionContext } from '@nestjs/common';
 import { FINANCE_COLLECTION_PENDING_CELLS } from '../finance-collection-activation.register';
@@ -13,6 +14,8 @@ import {
   FinanceCollectionApplicabilityGuard,
   FinanceCollectionRequirement,
 } from './finance-collection-applicability.guard';
+import { EMPTY_RELEASE_ADMISSION } from '../../release-authority/staging-boot-policy.loader';
+import { buildFinanceReleaseAdmission } from './finance-collection-release-admission.helper';
 
 const cells = (...n: number[]) =>
   n.map((i) => `BP_GLOBAL_AC_${String(i).padStart(3, '0')}`);
@@ -104,23 +107,51 @@ describe('FR-008 FinanceCollectionApplicabilityGuard', () => {
   };
 
   const guard = new FinanceCollectionApplicabilityGuard(new Reflector());
+  const withStaging = (requested: string[], cells: Record<string, unknown>) =>
+    new FinanceCollectionApplicabilityGuard(new Reflector(), {
+      ...EMPTY_RELEASE_ADMISSION,
+      finance: buildFinanceReleaseAdmission(requested, cells),
+    });
 
-  it('refuses a row with a PENDING cell with the disabled-operation code', () => {
+  const refusalOf = (requirementId: string): DomainException => {
     try {
-      guard.canActivate(contextFor('BP-PAYMENT-RECONCILE-001'));
-      throw new Error('guard admitted a PENDING row');
+      guard.canActivate(contextFor(requirementId));
     } catch (error) {
-      expect(error).toBeInstanceOf(ServiceUnavailableException);
-      const body = (error as ServiceUnavailableException).getResponse() as {
-        code: string;
-      };
-      expect(body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
+      return error as DomainException;
     }
+    throw new Error('guard admitted a PENDING row');
+  };
+
+  it('O-53-4 / DC-5 refuses a row with a PENDING cell with 404 RELEASE.OPERATION.DISABLED', () => {
+    const error = refusalOf('BP-PAYMENT-RECONCILE-001');
+    expect(error).toBeInstanceOf(DomainException);
+    expect(error.getStatus()).toBe(404);
+    expect(error.getResponse()).toMatchObject({
+      code: ErrorCode.RELEASE_OPERATION_DISABLED,
+    });
   });
 
   it('refuses a handler that declares no requirement row', () => {
     expect(() => guard.canActivate(contextFor(undefined))).toThrow(
-      ServiceUnavailableException,
+      DomainException,
+    );
+  });
+
+  it('E9 / INV-AUTHZ-045 admits a list-A row only when a signed staging manifest covers every PENDING cell', () => {
+    const staging = withStaging(['BP-FEE-ITEM-001'], {
+      'BP-FEE-ITEM-001': { '005': 'APPLIES' },
+    });
+    expect(staging.canActivate(contextFor('BP-FEE-ITEM-001'))).toBe(true);
+    // The production default (no signed profile) still refuses the same row.
+    expect(() => guard.canActivate(contextFor('BP-FEE-ITEM-001'))).toThrow(
+      DomainException,
+    );
+  });
+
+  it('E9 a signed admission that leaves the PENDING cell pending still refuses', () => {
+    const staging = withStaging(['BP-FEE-ITEM-001'], {});
+    expect(() => staging.canActivate(contextFor('BP-FEE-ITEM-001'))).toThrow(
+      DomainException,
     );
   });
 });

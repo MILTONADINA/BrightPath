@@ -21,6 +21,7 @@
 // What remains outside this surface is named in the row title below.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:brightpath/core/api/api_client.dart';
@@ -28,6 +29,8 @@ import 'package:brightpath/core/api/auth_interceptor.dart';
 import 'package:brightpath/core/api/native_session_refresh.dart';
 import 'package:brightpath/core/auth/native_custody_activation.dart';
 import 'package:brightpath/core/auth/native_session_authority.dart';
+import 'package:brightpath/core/auth/native_session_isolate_mutex.dart';
+import 'package:brightpath/core/auth/native_session_lock.dart';
 import 'package:brightpath/core/auth/offline_identity_lease.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/auth/secure_supabase_local_storage.dart';
@@ -192,10 +195,12 @@ Future<_Session> _signedInSession() async {
 /// One background isolate (or a stale instance): no SDK, same platform storage.
 NativeSessionAuthority _background(
   FlutterSecureStorage storage,
-  HttpClientAdapter adapter,
-) =>
+  HttpClientAdapter adapter, {
+  NativeSessionLock? lock,
+}) =>
     NativeSessionAuthority(
       storage,
+      lock: lock,
       persistSessionKey: custodyKey,
       activation: NativeCustodyActivation.enabledForTesting,
       authClient: () => null,
@@ -874,8 +879,19 @@ void main() {
       final storage = FakeSecureStorage()
         ..seed(custodyKey, jsonEncode({'refresh_token': 'rt-1'}));
 
-      // A second engine (another isolate or instance) wins the rotation.
-      final other = _background(storage, FakeTokenEndpoint());
+      // A second engine wins the rotation. ADR-012 4.4: every authority
+      // refresh now serializes on the native session lock, so the concurrent
+      // winner here models an engine outside that lock (the SDK's own
+      // auto-refresh until F2(a) is wired); the compare-and-swap backstop
+      // must still refuse the stale response.
+      final other = _background(
+        storage,
+        FakeTokenEndpoint(),
+        lock: NativeSessionLock(
+          mutex: NativeSessionIsolateMutex(name: 'test.fr015.bypass'),
+          lockPath: '${Directory.systemTemp.path}/bp_fr015_bypass.lock',
+        ),
+      );
       final staleAdapter = _RotatingElsewhere(() => other.refresh());
       final stale = _background(storage, staleAdapter);
 

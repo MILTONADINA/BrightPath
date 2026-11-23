@@ -20,8 +20,11 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { RolesGuard } from '../../auth/roles.guard';
-import { Roles, UserRole } from '../../auth/roles.decorator';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../../auth/role-grants/school-capability.guard';
+import { LEARNER_BATCH_CAPABILITY } from './learner-batch-scope.helper';
 import { Feature96LearnerBatchSupersedeDto } from './dto/learner-batch-actions.dto';
 import { Feature96LearnerBatchSupersessionDto } from './dto/learner-batch-response.dto';
 import { LearnerBatchSupersedeService } from './learner-batch-supersede.service';
@@ -33,8 +36,8 @@ import { learnerBatchActorOf } from './learner-batch-actor.helper';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrollments/batches')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(UserRole.ADMIN)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+@SchoolCapability(LEARNER_BATCH_CAPABILITY)
 export class LearnerBatchSupersedeController {
   constructor(private readonly supersessions: LearnerBatchSupersedeService) {}
 

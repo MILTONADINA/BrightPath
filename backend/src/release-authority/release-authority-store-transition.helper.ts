@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { isReleaseActivationState } from '../release-activation/release-activation-states';
 import { authorizeTransition } from './release-authority-widening.helper';
 import type { BootPolicy } from './release-authority.types';
+import { isPlainObject } from './release-authority-canonical.helper';
 import {
   TransitionRefused,
   decideTransition,
@@ -11,6 +12,7 @@ import {
   type TransitionOutcome,
   type TransitionRequest,
 } from './release-authority-transition.helper';
+import { revokedKeyIds } from './release-authority-revocation.helper';
 
 /**
  * Transaction body and intent lookup for `ReleaseAuthorityStore.transition`
@@ -46,7 +48,22 @@ export async function commitTransition(
   const manifest = await tx.release_authority_manifests.findUnique({
     where: { manifest_digest: req.manifest_digest },
   });
-  const authority = authorizeTransition(req, policy, {
+  if (req.recovery) {
+    const envelope: unknown = manifest ? JSON.parse(manifest.manifest_bytes) : null;
+    const body = isPlainObject(envelope) ? envelope.body : null;
+    const predecessor = isPlainObject(body) && typeof body.predecessor_digest === 'string'
+      ? await tx.release_authority_manifests.findUnique({ where: { manifest_digest: body.predecessor_digest } }) : null;
+    if (!manifest || manifest.kind !== 'PROFILE' || !predecessor ||
+      predecessor.kind !== 'PROFILE' || predecessor.target_key !== req.target_key ||
+      manifest.sequence === null || predecessor.sequence === null ||
+      manifest.sequence <= predecessor.sequence)
+      throw new TransitionRefused('NOT_ADMITTED');
+  }
+  // D-CP-7: a key revoked at runtime for this target signs no receipt, even
+  // though the installed boot policy still lists it.
+  const revoked = await revokedKeyIds(tx, req.target_key);
+  const livePolicy = policy && { ...policy, keys: policy.keys.map((k) => (revoked.has(k.key_id) ? { ...k, revoked: true } : k)) };
+  const authority = authorizeTransition(req, livePolicy, {
     manifest_sequence: manifest?.sequence ?? null,
     max_enabled_sequence: fence.max_enabled_sequence,
     now,

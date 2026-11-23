@@ -19,9 +19,9 @@ vi.mock('@/components/lms/assignment-model/LatenessFactsPanel', () => ({ Latenes
 
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 
-vi.mock('@/hooks/queries/useLMS', () => ({
-  useAssignmentSubmissions: () => ({ data: [], isLoading: false, error: readState.error, refetch: readState.refetch }),
-  useGradeSubmission: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+vi.mock('@/hooks/queries/useLmsAssignmentJourney', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/hooks/queries/useLmsAssignmentJourney')>(),
+  useJourneyAttempts: () => ({ data: { data: [], nextCursor: null }, isLoading: false, error: readState.error, refetch: readState.refetch }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -102,8 +102,8 @@ describe('AssignmentSubmissions', () => {
     wrap(<AssignmentSubmissions />);
     fireEvent.change(screen.getByLabelText('Assignment ID'), { target: { value: '11111111-1111-4111-8111-111111111111' } });
 
-    expect(screen.getByRole('alert')).toBeTruthy();
-    expect(screen.queryByText('No submissions yet.')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load submissions');
+    expect(screen.queryByText('No submissions yet')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(readState.refetch).toHaveBeenCalledTimes(1);
   });

@@ -13,6 +13,7 @@ import { backendApi } from './backendApi';
 
 export interface GenerateCodeResult {
   success: boolean;
+  challengeId: string;
   code?: string;
   error?: string;
   message?: string;
@@ -27,6 +28,7 @@ export interface VerifyCodeResult {
 
 export interface ResendCodeResult {
   success: boolean;
+  challengeId?: string;
   error?: string;
   message?: string;
   retry_after_seconds?: number;
@@ -56,11 +58,12 @@ export async function generateVerificationCode(
 export async function verifyEmailCode(
   userId: string,
   email: string,
-  code: string
+  code: string,
+  challengeId: string
 ): Promise<VerifyCodeResult> {
   const { data } = await backendApi.post<VerifyCodeResult>(
     '/auth/verification/verify',
-    { userId, email, code }
+    { userId, email, code, challengeId }
   );
   return data;
 }
@@ -70,11 +73,12 @@ export async function verifyEmailCode(
  */
 export async function resendVerificationCode(
   userId: string,
-  email: string
+  email: string,
+  challengeId: string
 ): Promise<ResendCodeResult> {
   const { data } = await backendApi.post<ResendCodeResult>(
     '/auth/verification/resend',
-    { userId, email }
+    { userId, email, challengeId }
   );
   return data;
 }

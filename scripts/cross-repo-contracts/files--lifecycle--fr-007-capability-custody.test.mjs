@@ -12,7 +12,11 @@ it('the schema has no column that could hold a capability', () => {
     const dir = join(__dirname, '../../../../supabase/migrations');
     // The table ships in the feature-15 durable-process migration; locate it
     // by the exact CREATE statement so a rename cannot make this vacuous.
-    const creators = readdirSync(dir)
+    const migrations = readdirSync(dir);
+    // INV-VERIFY-002: an empty or renamed migrations tree must fail here; an
+    // empty `creators` array would otherwise read as "the table ships nowhere".
+    if (migrations.length === 0) throw new Error(`scanned only 0 migrations in ${dir}`);
+    const creators = migrations
         .filter((f) => f.endsWith('.sql'))
         .filter((f) => readFileSync(join(dir, f), 'utf8').includes('CREATE TABLE IF NOT EXISTS public.file_reservations'));
     expect(creators).toEqual(['20261110124525_15_durable_process.sql']);

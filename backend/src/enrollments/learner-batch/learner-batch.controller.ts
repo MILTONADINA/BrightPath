@@ -28,8 +28,11 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { RolesGuard } from '../../auth/roles.guard';
-import { Roles, UserRole } from '../../auth/roles.decorator';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../../auth/role-grants/school-capability.guard';
+import { LEARNER_BATCH_CAPABILITY } from './learner-batch-scope.helper';
 import { Feature96LearnerBatchCreateDto } from './dto/learner-batch-create.dto';
 import {
   Feature96LearnerBatchCancelDto,
@@ -42,23 +45,22 @@ import {
 } from './dto/learner-batch-response.dto';
 import { LearnerBatchService } from './learner-batch.service';
 import { learnerBatchActorOf } from './learner-batch-actor.helper';
+import { ProjectedResponse } from '../../common/validation/response-projection';
+import {
+  LearnerBatchOptionsDto,
+  LearnerBatchOptionsQueryDto,
+} from './dto/learner-batch-options.dto';
 
-/**
- * Feature 96 learner roster batch (BP-BLUEPRINT-0472-001). School
- * administrator only; the platform operator has no school-content capability.
- * JSON only — no file is accepted (OWNER-FILE-001).
- */
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @ApiConsumes('application/json')
 @Controller('enrollments/batches')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(UserRole.ADMIN)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+@SchoolCapability(LEARNER_BATCH_CAPABILITY)
 export class LearnerBatchController {
   constructor(private readonly batches: LearnerBatchService) {}
-
   @Post()
   @Throttle({ medium: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: 'Validate a learner roster batch (no effect)' })
@@ -87,7 +89,20 @@ export class LearnerBatchController {
     @Param('batchId', ParseUUIDPipe) batchId: string,
     @Body() dto: Feature96LearnerBatchCommitDto,
   ) {
-    return this.batches.commit(learnerBatchActorOf(req), batchId, dto.intent_id);
+    return this.batches.commit(
+      learnerBatchActorOf(req),
+      batchId,
+      dto.intent_id,
+    );
+  }
+
+  @Get('options')
+  @ApiOperation({
+    summary: 'School-scoped reference choices for a learner batch',
+  })
+  @ProjectedResponse(LearnerBatchOptionsDto)
+  options(@Req() req: Request, @Query() query: LearnerBatchOptionsQueryDto) {
+    return this.batches.options(learnerBatchActorOf(req), query);
   }
 
   @Get(':batchId')
@@ -97,7 +112,6 @@ export class LearnerBatchController {
   get(@Req() req: Request, @Param('batchId', ParseUUIDPipe) batchId: string) {
     return this.batches.get(learnerBatchActorOf(req), batchId);
   }
-
   @Get(':batchId/items')
   @ApiOperation({ summary: 'Page of batch items (<= 100) with outcomes' })
   @ApiOkResponse({ type: Feature96LearnerBatchItemPageDto })
@@ -109,7 +123,6 @@ export class LearnerBatchController {
   ) {
     return this.batches.items(learnerBatchActorOf(req), batchId, query);
   }
-
   @Post(':batchId/cancel')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Stop further items; committed items remain' })
@@ -120,6 +133,10 @@ export class LearnerBatchController {
     @Param('batchId', ParseUUIDPipe) batchId: string,
     @Body() dto: Feature96LearnerBatchCancelDto,
   ) {
-    return this.batches.cancel(learnerBatchActorOf(req), batchId, dto.intent_id);
+    return this.batches.cancel(
+      learnerBatchActorOf(req),
+      batchId,
+      dto.intent_id,
+    );
   }
 }

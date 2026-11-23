@@ -20,6 +20,10 @@ enum IntentStatusResult {
   /// The server reports the intent did not complete; work stays kept.
   serverReportsNotSaved,
 
+  /// Another save holds the server effect; the authored work is kept as a
+  /// conflict for review and is never overwritten or resent.
+  conflict,
+
   /// No catalogue operation is admitted for status reads (LB-09).
   operationNotAvailable,
 
@@ -155,6 +159,9 @@ String intentStatusMessage(IntentStatusResult result) {
     case IntentStatusResult.serverReportsNotSaved:
       return 'The server reports this change was not saved. Your work is '
           'kept; copy the details for support.';
+    case IntentStatusResult.conflict:
+      return 'Another save was already recorded on the server. Your work is '
+          'kept; review it before anything is sent.';
     case IntentStatusResult.operationNotAvailable:
       return 'Status checks are not turned on for your school yet. Your work '
           'is kept and will not be sent twice.';

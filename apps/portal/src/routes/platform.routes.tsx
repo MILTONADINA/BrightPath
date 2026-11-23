@@ -37,6 +37,8 @@ const ScheduledJobsManager = lazyWithRetry(() => import("@/pages/platform/Schedu
 const CurrencyLocalizationSettings = lazyWithRetry(() => import("@/pages/platform/CurrencyLocalizationSettings"), "CurrencyLocalizationSettings");
 const WhiteLabelSettings = lazyWithRetry(() => import("@/pages/platform/WhiteLabelSettings"), "WhiteLabelSettings");
 const OnboardingStatusTracker = lazyWithRetry(() => import("@/pages/platform/OnboardingStatusTracker"), "OnboardingStatusTracker");
+// List A BP-GRANT-ISSUE-001 / BP-GRANT-REVOKE-001, platform operator scope.
+const PlatformGrantsPage = lazyWithRetry(() => import("@/pages/platform/platform-grants/PlatformGrantsPage"), "PlatformGrantsPage");
 const ChurnAnalysisDashboard = lazyWithRetry(() => import("@/pages/platform/ChurnAnalysisDashboard"), "ChurnAnalysisDashboard");
 const UsageQuotasManager = lazyWithRetry(() => import("@/pages/platform/UsageQuotasManager"), "UsageQuotasManager");
 const ReferralProgramManager = lazyWithRetry(() => import("@/pages/platform/ReferralProgramManager"), "ReferralProgramManager");
@@ -139,6 +141,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/plans", SubscriptionPlans),
   rbacRoute("/platform-admin/profile-claims", ProfileClaimsPanel),
   rbacRoute("/platform-admin/signals", SignalDashboard),
+  rbacRoute("/platform-admin/platform-grants", PlatformGrantsPage),
   rbacRoute("/platform-admin/release-control", ReleaseControlPage),
   {
     path: "/platform-admin/settings",

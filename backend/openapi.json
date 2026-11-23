@@ -16841,6 +16841,212 @@
         ]
       }
     },
+    "/api/v1/auth/native/session/bind": {
+      "post": {
+        "operationId": "NativeSessionController_bind",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NativeBindDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NativeBindResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid native session DTO."
+          },
+          "401": {
+            "description": "Wrong credential channel or native session denied."
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Bind this native provider session and issue a revoke-only capability",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/native/session/logout": {
+      "post": {
+        "operationId": "NativeSessionController_logout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NativeLogoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NativeRevocationResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid native session DTO."
+          },
+          "401": {
+            "description": "Wrong credential channel or native session denied."
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "INDETERMINATE: keep tombstone and revocation capability."
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cut off this native session and revoke using this request access token",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/native/session/revoke": {
+      "post": {
+        "description": "A valid terminal replay only acknowledges the same cutoff. Provider revocation is pending with the disabled deferred adapter.",
+        "operationId": "NativeSessionController_revoke",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NativeRevocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NativeRevocationResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid DTO or refused capability/channel."
+          },
+          "429": {
+            "description": "Revocation request rate exceeded."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Consume a revoke-only capability without Cookie or Authorization",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/auth/session/login": {
       "post": {
         "operationId": "AuthSessionController_recordLogin",
@@ -23293,44 +23499,6 @@
         ]
       }
     },
-    "/api/v1/security/sessions/{userId}/revoke-all": {
-      "post": {
-        "operationId": "SecurityWriteController_revokeAll",
-        "parameters": [
-          {
-            "name": "userId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Revoke all of a user’s sessions",
-        "tags": [
-          "Security"
-        ]
-      }
-    },
     "/api/v1/security/sessions/{sessionId}/activity": {
       "post": {
         "operationId": "SecurityWriteController_touchSession",
@@ -23564,6 +23732,76 @@
           }
         ],
         "summary": "Log a sensitive action for the audit trail",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/sessions/{userId}/revoke-all": {
+      "post": {
+        "operationId": "SecurityWriteController_revokeAll",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalSessionRevokeResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "User not found in tenant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke all of a user’s sessions",
         "tags": [
           "Security"
         ]
@@ -27542,6 +27780,102 @@
           }
         ],
         "summary": "The caller's live subject/cohort assignments in one school",
+        "tags": [
+          "Academic Structure"
+        ]
+      }
+    },
+    "/api/v1/academic/assessment-assignments/school": {
+      "get": {
+        "operationId": "AcademicAssessmentAssignmentsController_school",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "School leaf (ADR-006)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque keyset cursor (id of the last row)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicStructureSchoolAssignmentPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor, limit or id"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No capability for this school"
+          },
+          "404": {
+            "description": "Unknown, foreign or out-of-scope record (identical body)"
+          },
+          "503": {
+            "description": "RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Every live subject/cohort assignment of one school, with its holder (administrator definition pickers)",
         "tags": [
           "Academic Structure"
         ]
@@ -49664,6 +49998,92 @@
         ]
       }
     },
+    "/api/v1/schools/{organizationId}/learner-onboarding": {
+      "post": {
+        "operationId": "LearnerOnboardController_onboard",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearnerOnboardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerOnboardResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION.* envelope: a format error or a field outside the minimum data set"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Cohort version not found at this school"
+          },
+          "409": {
+            "description": "Coded refusal: LEARNER_ONBOARD_NUMBER_CONFLICT, LEARNER_ONBOARD_STATUS_NOT_ENROLLABLE, LEARNER_ONBOARD_INTENT_REUSED, ENROLMENT_PREREQUISITE_NOT_CONFIGURED, ENROLMENT_PREREQUISITE_KIND_NOT_CONFIGURED, ENROLMENT_DUPLICATE_ACTIVE, ENROLMENT_COHORT_NOT_CURRENT, ENROLMENT_COHORT_FULL or ENROLMENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Validate or commit one learner onboarding: create or reconcile by school learner number, then enrol (idempotent by intent_id)",
+        "tags": [
+          "Enrolment"
+        ]
+      }
+    },
     "/api/v1/attendance/configured-sessions": {
       "post": {
         "operationId": "AttendanceConfiguredSessionController_open",
@@ -50342,6 +50762,97 @@
           }
         ],
         "summary": "Append a reasoned correction of one committed mark (idempotent by intent_id; never overwrites)",
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
+    "/api/v1/attendance/configured-sessions/{id}/commit": {
+      "get": {
+        "operationId": "AttendanceCommitReadController_committed",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Exclusive cursor: last learner_id of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Commit and a cursor page of mark versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommittedSessionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "ATTENDANCE_SESSION_NOT_FOUND or ATTENDANCE_COMMIT_NOT_FOUND"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The session's committed register: commit_id and each learner's current version_no (max 100 marks per page)",
         "tags": [
           "Attendance"
         ]
@@ -127446,7 +127957,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformTransferRequestPageResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -160590,6 +161130,16 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "query",
+            "description": "Tenant that owns the addressed contract override",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -160633,6 +161183,16 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "query",
+            "description": "Tenant that owns the addressed contract override",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -161918,6 +162478,92 @@
           }
         ],
         "summary": "Start or resume committing a batch (one chunk)",
+        "tags": [
+          "Enrollments"
+        ]
+      }
+    },
+    "/api/v1/enrollments/batches/options": {
+      "get": {
+        "operationId": "LearnerBatchController_options",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "academic_year_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sections_after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerBatchOptionsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "School-scoped reference choices for a learner batch",
         "tags": [
           "Enrollments"
         ]
@@ -191005,6 +191651,161 @@
         ]
       }
     },
+    "/api/v1/relationships/me/learners": {
+      "get": {
+        "operationId": "LearnerRelationshipsSelfController_myLearners",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous page",
+            "schema": {
+              "maxLength": 73,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IdentityGuardianSelfViewPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Operation disabled or not found (uniform)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List my live learners and relationship purposes per school (keyset, at most 100)",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
+    "/api/v1/relationships/me/obligations": {
+      "get": {
+        "operationId": "LearnerRelationshipsSelfController_myObligations",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous page (last obligation id)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IdentityPayerObligationPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Operation disabled or not found (uniform)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List my delegated payer obligations (live payer relationship only; keyset, at most 100)",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
     "/api/v1/privacy/rights-cases/{id}/verify": {
       "post": {
         "operationId": "RightsCasesController_verify",
@@ -203705,6 +204506,91 @@
           "attendees"
         ]
       },
+      "NativeBindDto": {
+        "type": "object",
+        "properties": {
+          "protocolVersion": {
+            "type": "number",
+            "enum": [
+              1
+            ],
+            "default": 1
+          }
+        }
+      },
+      "NativeBindResponseDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revocationCapability": {
+            "type": "string",
+            "description": "Store only in the native secure adapter until acknowledgement."
+          }
+        },
+        "required": [
+          "sessionId",
+          "revocationCapability"
+        ]
+      },
+      "NativeLogoutDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Backend session id returned by native bind."
+          }
+        },
+        "required": [
+          "sessionId"
+        ]
+      },
+      "NativeRevocationResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "REVOKED"
+            ],
+            "description": "Backend cutoff acknowledged, NOT necessarily provider revocation."
+          },
+          "providerRevocation": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "REVOKED"
+            ],
+            "description": "PENDING must retain honest provider-revocation pending state."
+          }
+        },
+        "required": [
+          "status",
+          "providerRevocation"
+        ]
+      },
+      "NativeRevocationDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Backend session id returned by native bind."
+          },
+          "capability": {
+            "type": "string",
+            "pattern": "^(global|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\.([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\.([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\.[A-Za-z0-9_-]{43}$",
+            "description": "Single-purpose native revocation capability; never send with Authorization or Cookie."
+          }
+        },
+        "required": [
+          "sessionId",
+          "capability"
+        ]
+      },
       "UpdateSessionSettingsDto": {
         "type": "object",
         "properties": {
@@ -204883,10 +205769,16 @@
         "properties": {
           "token": {
             "type": "string",
-            "description": "Single-use link token from the emailed link fragment.",
+            "description": "Single-use token from the emailed link fragment: the ceremony link token, or the invitation token an account-setup link carries.",
             "minLength": 43,
-            "maxLength": 43,
-            "pattern": "^[A-Za-z0-9_-]{43}$"
+            "maxLength": 64,
+            "pattern": "^(?:[A-Za-z0-9_-]{43}|[0-9a-f]{64})$"
+          },
+          "contact_email": {
+            "type": "string",
+            "description": "Address the invitation was delivered to (required with an invitation token)",
+            "maxLength": 320,
+            "format": "email"
           },
           "new_password": {
             "type": "string",
@@ -207047,6 +207939,19 @@
           "entity_type"
         ]
       },
+      "PrincipalSessionRevokeResponseDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "example": 2,
+            "description": "Active sessions ended"
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
       "UpdateUserSecurityPreferencesDto": {
         "type": "object",
         "properties": {
@@ -209197,6 +210102,75 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AcademicStructureAssignmentDto"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "items",
+          "has_more",
+          "next_cursor"
+        ]
+      },
+      "AcademicStructureSchoolAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "assignment_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "class_subjects.id"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_name": {
+            "type": "string"
+          },
+          "cohort_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cohort_name": {
+            "type": "string"
+          },
+          "periods": {
+            "description": "Periods of the cohort academic year",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicStructureAssignmentPeriodDto"
+            }
+          },
+          "holder_actor_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Staff member holding the live assignment (responsible-actor candidate)"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "subject_id",
+          "subject_name",
+          "cohort_id",
+          "cohort_name",
+          "periods",
+          "holder_actor_id"
+        ]
+      },
+      "AcademicStructureSchoolAssignmentPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicStructureSchoolAssignmentDto"
             }
           },
           "has_more": {
@@ -221715,6 +222689,179 @@
           "intent_id"
         ]
       },
+      "LearnerOnboardDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "validate",
+              "commit"
+            ],
+            "description": "validate: report the outcome and every refusal with no effect; commit: create or reconcile the learner, then enrol"
+          },
+          "learner_number": {
+            "type": "string",
+            "description": "School learner number: the unique key. A name-only match never merges two learners.",
+            "example": "ADM-2027-0001",
+            "maxLength": 100
+          },
+          "first_name": {
+            "type": "string",
+            "description": "Given name. May be empty only when last_name is given.",
+            "maxLength": 100
+          },
+          "middle_name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "last_name": {
+            "type": "string",
+            "description": "Family name. May be empty only when first_name is given.",
+            "maxLength": 100
+          },
+          "date_of_birth": {
+            "type": "string",
+            "description": "Date of birth (YYYY-MM-DD). Required by the current learner record schema; see the LB-08 open question.",
+            "example": "2015-03-15"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              "other",
+              "prefer_not_to_say"
+            ],
+            "description": "Sex/gender. Required by the current learner record schema; see the LB-08 open question."
+          },
+          "cohort_version_id": {
+            "type": "string",
+            "description": "Published cohort version; the academic period is derived from it",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Effective date of the membership (local calendar date, YYYY-MM-DD)",
+            "example": "2027-01-11"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Required when mode=commit. A retry with the same intent returns the same outcome with no second effect; reuse for different content is refused.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "mode",
+          "learner_number",
+          "first_name",
+          "last_name",
+          "date_of_birth",
+          "gender",
+          "cohort_version_id",
+          "effective_from"
+        ]
+      },
+      "LearnerOnboardMembershipDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cohort_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "calendar_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "example": "2027-01-11"
+          },
+          "status": {
+            "type": "string",
+            "example": "active"
+          },
+          "prerequisite_record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "learner_id",
+          "cohort_version_id",
+          "calendar_version_id",
+          "effective_from",
+          "status",
+          "prerequisite_record_id",
+          "intent_id",
+          "created_at"
+        ]
+      },
+      "LearnerOnboardResultDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "validate",
+              "commit"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "VALID",
+              "CREATED",
+              "RECONCILED",
+              "REPLAYED"
+            ],
+            "description": "VALID: the validation pass found no refusal and wrote nothing. CREATED / RECONCILED: the learner was created or matched by learner number, then enrolled. REPLAYED: the same intent already committed; no second effect."
+          },
+          "learner_action": {
+            "type": "string",
+            "enum": [
+              "CREATE",
+              "RECONCILE"
+            ]
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null on a validation pass that would create a new learner"
+          },
+          "membership": {
+            "$ref": "#/components/schemas/LearnerOnboardMembershipDto"
+          }
+        },
+        "required": [
+          "mode",
+          "outcome",
+          "learner_id"
+        ]
+      },
       "OpenConfiguredSessionDto": {
         "type": "object",
         "properties": {
@@ -222105,6 +223252,121 @@
           "base_version_no",
           "status",
           "reason"
+        ]
+      },
+      "CommittedMarkVersionDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "committed_status": {
+            "type": "string",
+            "enum": [
+              "PRESENT",
+              "ABSENT",
+              "EXCUSED"
+            ],
+            "description": "The mark as committed; never rewritten by a correction"
+          },
+          "current_status": {
+            "type": "string",
+            "enum": [
+              "PRESENT",
+              "ABSENT",
+              "EXCUSED"
+            ],
+            "description": "Status of the latest accepted correction, else the committed mark"
+          },
+          "version_no": {
+            "type": "number",
+            "example": 1,
+            "minimum": 1,
+            "description": "Current version: 1 is the commit mark, n is correction n. Send it as base_version_no on POST /attendance/commits/{commit_id}/corrections."
+          }
+        },
+        "required": [
+          "learner_id",
+          "committed_status",
+          "current_status",
+          "version_no"
+        ]
+      },
+      "CommittedMarkVersionPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommittedMarkVersionDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "CommittedSessionViewDto": {
+        "type": "object",
+        "properties": {
+          "commit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effect_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "base_roster_version": {
+            "type": "number",
+            "example": 1
+          },
+          "policy_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entry_count": {
+            "type": "number",
+            "example": 30
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "committed"
+            ]
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "marks": {
+            "$ref": "#/components/schemas/CommittedMarkVersionPageDto"
+          }
+        },
+        "required": [
+          "commit_id",
+          "session_id",
+          "intent_id",
+          "effect_id",
+          "base_roster_version",
+          "policy_version_id",
+          "entry_count",
+          "status",
+          "committed_at",
+          "marks"
         ]
       },
       "TertiaryProjectionViewDto": {
@@ -273966,9 +275228,146 @@
           }
         }
       },
+      "PlatformTransferRequestPrincipalResponseDto": {
+        "type": "object",
+        "properties": {
+          "full_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "full_name",
+          "email"
+        ]
+      },
+      "PlatformTransferRequestRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Tenant that owns the request; the review route requires it back so the lookup is predicated on { id, tenant_id }"
+          },
+          "tenant_name": {
+            "type": "string"
+          },
+          "from_principal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "to_principal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_principal": {
+            "$ref": "#/components/schemas/PlatformTransferRequestPrincipalResponseDto"
+          },
+          "to_principal": {
+            "$ref": "#/components/schemas/PlatformTransferRequestPrincipalResponseDto"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "effective_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "example": "pending",
+            "nullable": true
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "tenant_name",
+          "from_principal_id",
+          "to_principal_id",
+          "from_principal",
+          "to_principal",
+          "reason",
+          "effective_date",
+          "status",
+          "approved_by",
+          "approved_at",
+          "created_at"
+        ]
+      },
+      "PlatformTransferRequestPageMetaResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "PlatformTransferRequestPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformTransferRequestRowResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PlatformTransferRequestPageMetaResponseDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
       "ReviewTransferRequestDto": {
         "type": "object",
         "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Tenant that owns the addressed transfer request"
+          },
           "action": {
             "type": "string",
             "description": "Action to take on the transfer request",
@@ -273984,6 +275383,7 @@
           }
         },
         "required": [
+          "tenant_id",
           "action"
         ]
       },
@@ -292765,6 +294165,102 @@
           "intent_id"
         ]
       },
+      "LearnerBatchAcademicYearOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "is_current": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "start_date",
+          "end_date",
+          "is_current"
+        ]
+      },
+      "LearnerBatchClassSectionOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "capacity": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "grade_level_id",
+          "academic_year_id",
+          "capacity"
+        ]
+      },
+      "LearnerBatchOptionsDto": {
+        "type": "object",
+        "properties": {
+          "academic_years": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerBatchAcademicYearOptionDto"
+            }
+          },
+          "class_sections": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerBatchClassSectionOptionDto"
+            }
+          },
+          "academic_years_truncated": {
+            "type": "boolean"
+          },
+          "class_sections_next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "academic_years",
+          "class_sections",
+          "academic_years_truncated",
+          "class_sections_next_cursor"
+        ]
+      },
       "Feature96LearnerBatchItemViewDto": {
         "type": "object",
         "properties": {
@@ -311267,6 +312763,11 @@
           "capability_ceiling_ref": {
             "type": "string",
             "description": "Opaque grant-ceiling reference within the inviter ceiling"
+          },
+          "relationship_id": {
+            "type": "string",
+            "description": "Guardian purpose (P3 G-10): the existing learner relationship at this school the invitation is bound to. Refused while OWNER-INVITE-001 is staff only and Q-08 is open.",
+            "format": "uuid"
           }
         },
         "required": [
@@ -311585,6 +313086,152 @@
         },
         "required": [
           "items",
+          "next_cursor",
+          "complete"
+        ]
+      },
+      "IdentityGuardianSelfViewLearnerDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school the live relationships are held at"
+          },
+          "purposes": {
+            "type": "array",
+            "description": "Live, admitted relationship purposes at this school",
+            "items": {
+              "type": "string",
+              "enum": [
+                "guardian",
+                "payer",
+                "sponsor",
+                "pickup",
+                "emergency_contact",
+                "communication"
+              ]
+            }
+          }
+        },
+        "required": [
+          "learner_id",
+          "organization_id",
+          "purposes"
+        ]
+      },
+      "IdentityGuardianSelfViewPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentityGuardianSelfViewLearnerDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when no further page exists"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "complete"
+        ]
+      },
+      "IdentityPayerObligationItemDto": {
+        "type": "object",
+        "properties": {
+          "invoice_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoice_number": {
+            "type": "string"
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school of the obligation"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 code; never defaulted"
+          },
+          "total_amount": {
+            "type": "string",
+            "description": "Exact decimal string"
+          },
+          "amount_paid": {
+            "type": "string",
+            "nullable": true
+          },
+          "balance": {
+            "type": "string",
+            "nullable": true
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "invoice_id",
+          "invoice_number",
+          "learner_id",
+          "organization_id",
+          "currency",
+          "total_amount",
+          "amount_paid",
+          "balance",
+          "due_date",
+          "status"
+        ]
+      },
+      "IdentityPayerObligationPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentityPayerObligationItemDto"
+            }
+          },
+          "refusals": {
+            "description": "Delegated items that cannot be presented, each with a closed reason",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentityPayerItemRefusalDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when no further page exists"
+          }
+        },
+        "required": [
+          "items",
+          "refusals",
           "next_cursor",
           "complete"
         ]

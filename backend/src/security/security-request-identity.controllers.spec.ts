@@ -20,6 +20,7 @@ import { SecurityOnpremController } from './security-onprem.controller';
 import { SecurityPreferencesController } from './security-preferences.controller';
 import { SecurityVisitorsController } from './security-visitors.controller';
 import { SecurityWriteController } from './security-write.controller';
+import { PrincipalSessionRevokeController } from './principal-session-revoke.controller';
 
 /**
  * Fail-closed request identity: every handler below must refuse a request that
@@ -123,12 +124,14 @@ const CASES: Array<[Ctor, Array<[string, Need]>]> = [
       ['processGatePass', 'actor'],
       ['removeTrustedDevice', 'actor'],
       ['resolveAuditEvent', 'actor'],
-      ['revokeAll', 'actor'],
       ['signOutAll', 'actor'],
       ['touchSession', 'actor'],
       ['updateSettings', 'actor'],
     ],
   ],
+  // #684 moved revoke-all to its own grant-guarded controller; the request
+  // identity rule (fail closed without a principal) still applies to it.
+  [PrincipalSessionRevokeController, [['revokeAll', 'actor']]],
 ];
 
 const serviceCalls: string[] = [];

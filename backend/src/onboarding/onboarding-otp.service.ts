@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
+import { SystemEmailCodeCustody } from '../communication/email/system-email/system-email-code-custody.helper';
+import { sendOnboardingVerificationCode } from './onboarding-otp-delivery.helper';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { randomInt } from 'crypto';
 import {
@@ -39,6 +41,7 @@ export class OnboardingOtpService {
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
     private readonly rateLimit: RateLimitService,
+    private readonly custody: SystemEmailCodeCustody,
   ) {}
 
   // envelope: intentional 200 — every success:false in sendOtp/verifyOtp is
@@ -95,15 +98,22 @@ export class OnboardingOtpService {
         },
       });
 
-      const delivery = await this.emailService.sendEmail({
-        to: ownership.deliveryEmail,
-        subject: 'Your Verification Code',
-        html: `<p>Your verification code is: <strong>${code}</strong></p><p>This code expires in 15 minutes.</p>`,
-      });
+      const delivery = await sendOnboardingVerificationCode(
+        this.emailService,
+        this.custody,
+        ownership.deliveryEmail,
+        dbCode.id,
+        code,
+      );
       if (!delivery.success) {
-        await this.prisma.verification_codes.delete({
-          where: { id: dbCode.id },
-        });
+        // Only a definite non-initiation may drop the challenge: an
+        // INDETERMINATE effect may already have been delivered, so the row the
+        // recipient holds a code for must survive.
+        if (delivery.effectState !== 'INDETERMINATE') {
+          await this.prisma.verification_codes.delete({
+            where: { id: dbCode.id },
+          });
+        }
         return { success: false, error: 'Failed to send OTP' };
       }
 

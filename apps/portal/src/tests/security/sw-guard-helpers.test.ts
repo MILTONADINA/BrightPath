@@ -144,6 +144,26 @@ describe('application-source cache scan is a positive global-object grammar', ()
     expect(findAppSourceCacheUse('function f(s) { return s["put"](1); }', 'x.ts', o).length).toBeGreaterThan(0);
   });
 
+  it('FR-018 delete-only enumeration: keys() is allowed as .keys inside the one named function only', () => {
+    const o = {
+      allowCachesIn: 'defaultCacheStorage',
+      bannedMembers: ['open', 'put', 'add', 'addAll', 'match', 'matchAll', 'keys'],
+      allowMemberIn: { fn: 'purgeAllCacheStorage', members: ['keys'] },
+    };
+    const ok = 'function purgeAllCacheStorage(s) { return s.keys().then((n) => n.map((k) => s.delete(k))); }';
+    expect(findAppSourceCacheUse(ok, 'x.ts', o)).toEqual([]);
+    // keys() anywhere else in the module stays banned.
+    expect(findAppSourceCacheUse('function other(s) { return s.keys(); }', 'x.ts', o)).toEqual(['banned member: keys']);
+    // Bracket access never benefits from the allowance.
+    expect(findAppSourceCacheUse('function purgeAllCacheStorage(s) { return s["keys"](); }', 'x.ts', o)).toEqual(['bracket access: keys']);
+    // Reading a cache stays banned even inside the allowed function.
+    for (const m of ['open', 'match', 'matchAll', 'put']) {
+      expect(findAppSourceCacheUse(`function purgeAllCacheStorage(s) { return s.${m}("x"); }`, 'x.ts', o)).toEqual([`banned member: ${m}`]);
+    }
+    // The allowed function still may not reach the global itself.
+    expect(findAppSourceCacheUse('function purgeAllCacheStorage() { return caches.keys(); }', 'x.ts', o).length).toBeGreaterThan(0);
+  });
+
   it('every file is scanned whatever its name, except under src/tests/ (round 5)', () => {
     for (const p of ['src/lib/x.test.ts', 'src/foo.spec.tsx', 'src/components/y.test.tsx', 'src/x.mjs', 'src/x.cjs', 'src/x.mts', 'src/x.cts', 'src/x.jsx', 'src/x.js', 'src/x.html', 'index.html', 'src/__tests__/a.ts']) {
       expect(isScannedAppFile(p), p).toBe(true);

@@ -51,8 +51,20 @@ describe('FR-010 prototype modules stay absent', () => {
     );
   });
 
-  it('ships an empty binding registry, so no unbound portal entry is admitted', () => {
-    expect(Object.keys(NAV_OPERATION_BINDINGS)).toHaveLength(0);
+  it('ships exactly the reviewed list A bindings, so no unbound portal entry is admitted', () => {
+    // Each pair is admitted only after the page header and the backend guard
+    // name the same school-catalogue operation (BP-UX-WORKFLOW-SURFACE-001).
+    // Adding a route here without that review fails this exact snapshot.
+    expect(Object.entries(NAV_OPERATION_BINDINGS)).toEqual([
+      ['/admin/role-grants', 'BP-GRANT-REVOKE-001'],
+      ['/attendance/policy', 'BP-ATTENDANCE-POLICY-001'],
+      // Reviewed #678: roster-batch-access.ts names the operation; the learner-batch
+      // controllers are @SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001') (#683).
+      ['/students/roster-batch', 'BP-LEARNER-ONBOARD-BATCH-001'],
+    ]);
+    for (const item of prototypeItems) {
+      expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);
+    }
   });
 
   it('drops every prototype entry for a generic admin role when its operation is not admitted', () => {

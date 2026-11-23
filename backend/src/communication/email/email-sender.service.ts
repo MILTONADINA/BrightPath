@@ -4,11 +4,17 @@ import { EmailOptions, EmailResult } from './email.service';
 import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
 import { replaceTagsLinear } from '../../common/linear-tag-strip.helper';
 import { ApiReplayEffectBoundaryService } from '../../common/api-replay/api-replay-effect-boundary.service';
+import { SystemEmailBoundaryService } from './system-email/system-email-boundary.service';
+import type { EmailDeliveryContext } from './email-boundary-context';
 import {
   EMAIL_EFFECT_ERRORS,
-  type EmailEffectContext,
   deliverEmailThroughEffectBoundary,
 } from './email-effect-delivery.helper';
+import {
+  assertMailSinkAdmitted,
+  deliverToSmtpSink,
+  smtpSinkConfig,
+} from './email-smtp-sink.helper';
 
 /**
  * BPB-API-REPLAY FR-006 / FR-007 / US-56.2: transactional email is the one V1
@@ -19,8 +25,9 @@ import {
  *
  * No live provider client exists here. A send without an effect context
  * (tenant, school, actor, intent) cannot be reserved, so it never leaves the
- * process: an explicit development/test runtime simulates it, anything else
- * reports non-delivery.
+ * process: an explicit development/test runtime simulates it (or delivers it to
+ * the local SMTP catcher when MAIL_SINK_ENABLED is set — see
+ * email-smtp-sink.helper), anything else reports non-delivery.
  */
 @Injectable()
 export class EmailSenderService {
@@ -30,7 +37,9 @@ export class EmailSenderService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly effects?: ApiReplayEffectBoundaryService,
+    @Optional() private readonly systemEmails?: SystemEmailBoundaryService,
   ) {
+    assertMailSinkAdmitted(process.env);
     this.defaultFrom =
       process.env.MAIL_FROM ||
       process.env.EMAIL_FROM ||
@@ -39,8 +48,15 @@ export class EmailSenderService {
 
   async sendEmail(
     options: EmailOptions,
-    effect?: EmailEffectContext,
+    effect?: EmailDeliveryContext,
   ): Promise<EmailResult> {
+    if (effect && 'kind' in effect && effect.kind === 'system') {
+      return this.systemEmails
+        ? this.systemEmails.send(effect, options)
+        : { success: false, error: EMAIL_EFFECT_ERRORS.denied };
+    }
+    if (effect && 'kind' in effect && effect.kind !== 'tenant')
+      return { success: false, error: EMAIL_EFFECT_ERRORS.denied };
     const message = { ...options, from: options.from || this.defaultFrom };
     if (effect) {
       if (!this.effects) {
@@ -56,6 +72,17 @@ export class EmailSenderService {
     }
     const recipients = Array.isArray(options.to) ? options.to : [options.to];
     if (isExplicitDevelopmentOrTest()) {
+      const sink = smtpSinkConfig();
+      if (sink) {
+        // Local staging catcher (Mailpit): a real SMTP delivery to the local
+        // catcher so a recorded run can read what was sent. Any refusal is
+        // reported as non-delivery; the sink never leaks a provider message.
+        try {
+          return { success: true, ...(await deliverToSmtpSink(sink, message)) };
+        } catch {
+          return { success: false, error: 'EMAIL_SINK_UNAVAILABLE' };
+        }
+      }
       // Dev-only simulation: nothing leaves the process, so no external effect.
       const mockId = `mock-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
       this.logger.log(

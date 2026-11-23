@@ -19,10 +19,12 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { rolesForDomainPersistenceCapability as rolesFor } from '../common/capabilities/domain-persistence.capabilities';
+
 import { WITHDRAW_THROTTLE } from '../domain-persistence/domain-persistence-throttle';
 import {
   EnrolmentExitCorrectionDto,
@@ -36,7 +38,7 @@ import { assertEnrolmentExitCorrectionEnabled } from './enrolment-exit-correctio
  * the feature spec or BLUEPRINT.md (open question), so the operation is
  * registered disabled: it is denied at the server with
  * RELEASE.OPERATION.DISABLED before any domain read. Authorization reuses the
- * withdraw capability's role rows until a dedicated correction capability is
+ * withdraw capability's live school grants until a dedicated correction capability is
  * decided (OWNER-GRANT-001); the deny is unconditional either way.
  */
 @ApiTags('Enrollments')
@@ -44,11 +46,11 @@ import { assertEnrolmentExitCorrectionEnabled } from './enrolment-exit-correctio
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrollments')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 export class EnrolmentExitCorrectionController {
   @Post(':id/exit/corrections')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...rolesFor('enrolment.exit.correct'))
+  @SchoolCapability('BP-PROGRESSION-WITHDRAW-001')
   @Throttle(WITHDRAW_THROTTLE)
   @ApiOperation({
     summary:
@@ -58,7 +60,8 @@ export class EnrolmentExitCorrectionController {
   @ApiCreatedResponse({ type: EnrolmentExitCorrectionView })
   @ApiBadRequestResponse({ description: 'Invalid correction body' })
   @ApiNotFoundResponse({
-    description: 'Operation is not enabled (RELEASE.OPERATION.DISABLED) or enrollment not found in scope',
+    description:
+      'Operation is not enabled (RELEASE.OPERATION.DISABLED) or enrollment not found in scope',
   })
   append(
     @Param('id', ParseUUIDPipe) id: string,

@@ -19,7 +19,11 @@ const MIGRATIONS = join(__dirname, '..', '..', '..', 'supabase', 'migrations');
 const SCHEMA = join(__dirname, '..', '..', 'prisma', 'schema.prisma');
 const SUFFIX = '_21_identity_principal_status_context_records.sql';
 function migrationSql() {
-    const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith(SUFFIX));
+    const entries = readdirSync(MIGRATIONS);
+    // INV-VERIFY-002: an empty or renamed migrations tree must fail here, not
+    // report the expected count of zero and skip the records assertions.
+    if (entries.length === 0) throw new Error(`scanned only 0 migrations in ${MIGRATIONS}`);
+    const files = entries.filter((f) => f.endsWith(SUFFIX));
     expect(files).toHaveLength(1);
     expect(files[0]).toMatch(/^\d{14}_21_/);
     return readFileSync(join(MIGRATIONS, files[0]), 'utf8');

@@ -79,7 +79,7 @@ export default function QuizAuthoringPanel() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Alert severity="info">
+      <Alert severity="info" role="status">
         Quiz authoring is online-only. Your edits are kept in this page only and unsaved edits are
         lost if you reload or leave.
       </Alert>
@@ -108,7 +108,7 @@ export default function QuizAuthoringPanel() {
         />
         <QuizAnchorChooser value={anchor} onChange={edit(setAnchor)} disabled={saving} />
         <Box>
-          <Button variant="contained" onClick={create} disabled={!ready || saving} sx={{ minHeight: 48 }}>
+          <Button variant="contained" onClick={() => { void create(); }} disabled={!ready || saving} sx={{ minHeight: 48 }}>
             {saving ? 'Creating…' : 'Create draft quiz'}
           </Button>
         </Box>

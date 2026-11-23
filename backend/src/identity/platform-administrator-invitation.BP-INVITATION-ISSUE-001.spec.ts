@@ -104,6 +104,29 @@ function world() {
     [],
     [['tenant_id', 'issued_by', 'issue_intent_id']],
   );
+  // public.users: keyed by id with a unique email. createMany with
+  // skipDuplicates writes nothing (count 0) on an id or e-mail clash, like
+  // INSERT ... ON CONFLICT DO NOTHING; without it the clash is a P2002.
+  const publicUsers = table([], [['id'], ['email']]);
+  Object.assign(publicUsers, {
+    createMany: jest.fn(
+      async (a: {
+        data: Record<string, unknown> | Record<string, unknown>[];
+        skipDuplicates?: boolean;
+      }) => {
+        let count = 0;
+        for (const data of [a.data].flat()) {
+          try {
+            await publicUsers.create({ data });
+            count += 1;
+          } catch (error) {
+            if (!a.skipDuplicates) throw error;
+          }
+        }
+        return { count };
+      },
+    ),
+  });
   const store = {
     ...db,
     tenants: table(
@@ -118,6 +141,7 @@ function world() {
     tenant_restrictions: table([], []),
     entitlement_suspensions: table([], []),
     tenant_cancellations: table([], []),
+    public_users: publicUsers,
     identity_invitations: Object.assign(invitations, {
       updateMany: jest.fn(
         async (a: {
@@ -232,6 +256,20 @@ describe('BP-INVITATION-ISSUE-001 FR-020 operator issues the first school admini
     // The membership the request path derives the tenant from is now live.
     const profile = w.db.profiles.rows.find((p) => p.id === NEW_ADMIN)!;
     expect(profile.tenant_id).toBe(TENANT_A);
+    // Once bound, the invitee's own profile yields its public.users mirror in
+    // the invited tenant, and the acceptance audit fact names it as actor.
+    expect(w.db.public_users.rows).toEqual([
+      expect.objectContaining({
+        id: NEW_ADMIN,
+        tenant_id: TENANT_A,
+        email: ADMIN_EMAIL,
+      }),
+    ]);
+    expect(
+      w.db.audit_logs.rows.find(
+        (r) => r.action === 'identity.invitation.accepted',
+      ),
+    ).toMatchObject({ user_id: NEW_ADMIN, tenant_id: TENANT_A });
     const teacher = await issueRoleGrant(
       asRoot(w.db as never),
       actor(NEW_ADMIN, profile.tenant_id as string),
@@ -404,6 +442,7 @@ describe('BP-INVITATION-ISSUE-001 FR-020 operator issues the first school admini
       w.db.access_grants.rows.filter((g) => g.principal_id === NEW_ADMIN),
     ).toHaveLength(0);
     expect(w.invitations.rows[0].state).toBe('pending');
+    expect(w.db.public_users.rows).toHaveLength(0);
     // a lifted restriction lets the same invitation through
     w.db.tenants.rows.find((t) => t.id === TENANT_A)!.status = 'active';
     await expect(w.accept(w.tokens[0])).resolves.toMatchObject({
@@ -455,5 +494,6 @@ describe('BP-INVITATION-ISSUE-001 FR-020 operator issues the first school admini
     );
     expect(w.db.access_grants.rows.length).toBe(grantsBefore);
     expect(w.invitations.rows[0].state).toBe('pending');
+    expect(w.db.public_users.rows).toHaveLength(0);
   });
 });

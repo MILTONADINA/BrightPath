@@ -32,6 +32,8 @@ function bounded<T>(step: () => T | PromiseLike<T>): Promise<T | undefined> {
 }
 
 type CacheStorageLike = Pick<CacheStorage, 'delete'>;
+/** Names and deletion only: no `open`, so no `Cache` handle (and no request or body) is ever reachable. */
+type EnumerableCacheStorageLike = Pick<CacheStorage, 'keys' | 'delete'>;
 type WorkerLike = { scriptURL: string } | null | undefined;
 type RegistrationLike = {
   active?: WorkerLike;
@@ -42,7 +44,7 @@ type RegistrationLike = {
 type ContainerLike = { getRegistrations: () => Promise<readonly RegistrationLike[]> };
 
 /** Reading `caches` / `navigator.serviceWorker` can throw (SecurityError), so it is guarded. */
-function defaultCacheStorage(): CacheStorageLike | undefined {
+function defaultCacheStorage(): EnumerableCacheStorageLike | undefined {
   try {
     return typeof caches === 'undefined' ? undefined : caches;
   } catch {
@@ -76,6 +78,35 @@ export async function purgeLegacyServiceWorkerCaches(
   } catch {
     // Retirement is best-effort; start-up must never fail on it.
   }
+}
+
+/**
+ * FR-018 (BP-SESSION-REVOKE-001): revoking a browser session clears every Cache
+ * Storage entry, whatever its name, because a cache the portal does not know
+ * about (a foreign or legacy worker's) may still hold private responses. This is
+ * the only function allowed to call `CacheStorage.keys()` (INV-SEC-047 clause 4):
+ * it lists cache NAMES and deletes them, and the module never calls `open`, so no
+ * cached request or body is ever read. Every browser call is bounded by
+ * LEGACY_SW_STEP_TIMEOUT_MS; it never throws and resolves with the names deleted.
+ * `null` means "no Cache Storage"; `undefined` means "use the browser's".
+ */
+export async function purgeAllCacheStorage(
+  cacheStorage?: EnumerableCacheStorageLike | null,
+): Promise<string[]> {
+  const deleted: string[] = [];
+  try {
+    const store = cacheStorage === undefined ? defaultCacheStorage() : cacheStorage;
+    if (!store) return deleted;
+    const names = (await bounded(() => store.keys())) ?? [];
+    await Promise.all(
+      names.map(async (name) => {
+        if (await bounded(() => store.delete(name))) deleted.push(name);
+      }),
+    );
+  } catch {
+    // Best-effort: a revocation must not fail on Cache Storage.
+  }
+  return deleted;
 }
 
 /** Same-origin `/service-worker.js`, ignoring any query string or hash. */

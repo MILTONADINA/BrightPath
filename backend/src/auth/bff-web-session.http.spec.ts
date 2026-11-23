@@ -15,7 +15,9 @@ import { IdempotencyInterceptor } from '../common/interceptors/idempotency.inter
 import { PrismaService } from '../prisma/prisma.service';
 import { Test } from '@nestjs/testing';
 import { PassportModule } from '@nestjs/passport';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Request } from 'express';
 import { sign } from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
@@ -31,9 +33,11 @@ import { BffHttpPolicy, BFF_COOKIE } from './bff-http-policy.helper';
 import { BffSessionAuthenticator } from './bff-session-authenticator';
 import { BffSessionLifecycle } from './bff-session-lifecycle.helper';
 import type { BffRefreshClaim } from './bff-session.store';
-import { BffIntakeGate } from './bff-intake.gate';
+import { BffIntakeGate, AmbiguousCredentialGuard } from './bff-intake.gate';
 import { BffWebSessionController } from './bff-web-session.controller';
 import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
+import { AppThrottlerGuard } from '../common/guards/app-throttler.guard';
+import { throttlerTiers } from '../common/guards/throttler-tiers.helper';
 import { PasswordLoginBudgetGuard } from '../auth-ceremonies/password-login-budget.guard';
 import {
   BFF_WEB_SESSION_RUNTIME,
@@ -238,16 +242,19 @@ function prismaDouble() {
     user_roles: { findMany: jest.fn().mockResolvedValue([]) },
     organizations: { findFirst: jest.fn().mockResolvedValue(null) },
     public_users: {
-      findFirst: jest.fn().mockResolvedValue({ status: 'active', deleted_at: null }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ status: 'active', deleted_at: null }),
     },
     // FR-011: SupabaseGuard's archive admission (no transition = live tenant).
-    tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
+    tenant_lifecycle_transitions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     $executeRaw: jest.fn(),
     $queryRaw: jest.fn(),
     $transaction: jest.fn(),
   };
 }
-
 
 const allowBudget = async () => ({
   allowed: true,
@@ -272,32 +279,61 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
     runtime: BffWebSessionRuntime | null,
     extra: Provider[] = [],
     imports: NonNullable<ModuleMetadata['imports']> = [],
+    /** INV-SEC-080: keep the real durable password-login budget guard. */
+    realLoginBudget = false,
+    intakeGate = true,
   ) {
-    const module = await Test.createTestingModule({
+    const builder = Test.createTestingModule({
       imports: [PassportModule, ...imports],
       controllers: [BffWebSessionController, BoundaryController],
       providers: [
         { provide: BFF_WEB_SESSION_RUNTIME, useValue: runtime },
         { provide: SupabaseStrategy, useValue: strategy },
-        { provide: APP_GUARD, useClass: BffIntakeGate },
+        ...(intakeGate
+          ? [{ provide: APP_GUARD, useClass: BffIntakeGate }]
+          : []),
         // Feature 55: login reserves an abuse budget; this harness admits it.
         { provide: AbuseBudgetService, useValue: { reserve: allowBudget } },
         // SupabaseGuard's archive admission store; absent it fails closed.
         { provide: PrismaService, useValue: prisma },
         ...extra,
       ],
-    })
+    });
+    if (!realLoginBudget) {
       // FR-009 (feature 05): login also charges the durable password-login
       // budget; like the feature-55 abuse budget above, this harness admits
       // it (its own exhaustion/degradation contract is tested at the guard).
-      .overrideGuard(PasswordLoginBudgetGuard)
-      .useValue({ canActivate: () => true })
-      .compile();
+      builder
+        .overrideGuard(PasswordLoginBudgetGuard)
+        .useValue({ canActivate: () => true });
+    }
+    const module = await builder.compile();
     app = module.createNestApplication({ logger: false });
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
     );
     await app.init();
+  }
+
+  /**
+   * AppModule's real APP_GUARD registrations, read from its source: an entry is
+   * conditional when it sits in a spread or a `? [` arm (the
+   * `bffWebSessionRegistered(...)` switch, INV-SEC-035). Loading the whole
+   * module graph here would cost minutes and prove nothing extra about wiring.
+   */
+  function appModuleGuards(): { name: string; conditional: boolean }[] {
+    const source = readFileSync(join(__dirname, '..', 'app.module.ts'), 'utf8');
+    return Array.from(
+      source.matchAll(/\{ provide: APP_GUARD, useClass: (\w+) \}/g),
+      (m) => {
+        const at = m.index ?? 0;
+        const line = source.slice(source.lastIndexOf('\n', at) + 1, at);
+        return {
+          name: m[1],
+          conditional: /\.\.\.\(/.test(line) || /^\s*\?/.test(line),
+        };
+      },
+    );
   }
 
   /** One shared Prisma double: lifecycle, strategy and account lookups agree. */
@@ -765,11 +801,36 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
       expect(providerStub.password).not.toHaveBeenCalled();
     });
 
-    it('nothing else changes: a malformed portal cookie on a native route is ignored, Bearer still works', async () => {
+    it('F10 AUTH-WEB-AC-004 rejects cookie plus Bearer in the wiring production boots with BFF off', async () => {
+      // Production wiring, not an assumption: AppModule registers this guard
+      // unconditionally and the intake gate only inside the switch, so this
+      // is what refuses a mixed request with BFF off.
+      const guards = appModuleGuards();
+      expect(guards).toContainEqual({
+        name: AmbiguousCredentialGuard.name,
+        conditional: false,
+      });
+      expect(guards).toContainEqual({
+        name: BffIntakeGate.name,
+        conditional: true,
+      });
+      await app.close();
+      await build(
+        null,
+        [{ provide: APP_GUARD, useClass: AmbiguousCredentialGuard }],
+        [],
+        false,
+      );
       await request(app.getHttpServer())
         .post('/bff-fixture/effect')
         .set('Authorization', `Bearer ${accessToken()}`)
         .set('Cookie', `${BFF_COOKIE}=garbage; ${BFF_COOKIE}=garbage`)
+        .send({})
+        .expect(403);
+      expect(effect).not.toHaveBeenCalled();
+      await request(app.getHttpServer())
+        .post('/bff-fixture/effect')
+        .set('Authorization', `Bearer ${accessToken()}`)
         .send({})
         .expect(201);
       await request(app.getHttpServer())
@@ -778,7 +839,7 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
         .send({})
         .expect(401);
       expect(effect).toHaveBeenCalledTimes(1);
-    });
+    }, 30_000);
   });
 
   describe('idempotency isolation for session ceremonies (INV-CONC-008, ADR-005, SECURITY_SPEC 1.5 session-ceremony exemption)', () => {
@@ -941,25 +1002,134 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
     });
   });
 
-  describe('login rate limit (AUTH-WEB-ratelimit via existing throttler)', () => {
-    it('the eleventh login attempt in the window is throttled before the provider is called', async () => {
-      await build(
-        liveRuntime(),
-        [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
-        [ThrottlerModule.forRoot([{ name: 'long', ttl: 60000, limit: 10 }])],
+  // INV-SEC-080: the per-address login ceiling is the configured durable
+  // abuse budget, never a generic per-IP throttle tier. A cookie-only BFF call
+  // carries no bearer, so the generic tracker is `req.ip`; the removed
+  // `long: 10/min` decorator was tighter than the address budget and 429'd a
+  // shared-NAT school morning rush.
+  describe('INV-SEC-080: the login address ceiling is the configured abuse budget', () => {
+    const hashKey = Buffer.alloc(32, 7).toString('base64url');
+    const budgetEnv = (overrides: Record<string, string> = {}) => ({
+      AUTH_PASSWORD_LOGIN_IDENTIFIER_LIMIT: '5',
+      AUTH_PASSWORD_LOGIN_IDENTIFIER_WINDOW_SECONDS: '900',
+      AUTH_PASSWORD_LOGIN_SOURCE_LIMIT: '60',
+      AUTH_PASSWORD_LOGIN_SOURCE_WINDOW_SECONDS: '60',
+      AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT: '300',
+      AUTH_PASSWORD_LOGIN_GLOBAL_WINDOW_SECONDS: '60',
+      AUTH_CEREMONY_HASH_KEY: hashKey,
+      ...overrides,
+    });
+    const budgetVariables = Object.keys(budgetEnv());
+    const before = { ...process.env };
+
+    function bindEnv(overrides: Record<string, string> = {}) {
+      Object.assign(process.env, budgetEnv(overrides));
+    }
+
+    /**
+     * Durable budget twin: counts `auth_abuse_budgets` charges per
+     * (scope, keyed identifier) and answers every other raw query as the
+     * provider-user lookup the session lifecycle makes.
+     */
+    function budgetStore() {
+      const counts = new Map<string, number>();
+      prisma.$queryRaw.mockImplementation(
+        async (sql: { sql?: string; values?: unknown[] }) => {
+          if (!(sql?.sql ?? '').includes('auth_abuse_budgets')) {
+            return [{ id: userId }];
+          }
+          const key = `${String(sql.values?.[1])}|${String(sql.values?.[0])}`;
+          const next = (counts.get(key) ?? 0) + 1;
+          counts.set(key, next);
+          return [{ count: next }];
+        },
       );
-      for (let i = 0; i < 10; i += 1) {
-        await request(app.getHttpServer())
-          .post('/auth/web-session/login')
-          .set(browser)
-          .send({ email: 'staff@school.example', password: 'wrong' });
-      }
-      await request(app.getHttpServer())
+    }
+
+    /**
+     * The real production generic tiers (app.module.ts via throttlerTiers):
+     * login must bypass every one of them, so a tier added, renamed or
+     * re-limited there reaches this test instead of a hand-copied stub.
+     */
+    const genericTiers = () =>
+      ThrottlerModule.forRoot(throttlerTiers(process.env));
+
+    const login = (email: string, given: string) =>
+      request(app.getHttpServer())
         .post('/auth/web-session/login')
         .set(browser)
-        .send({ email: 'staff@school.example', password: 'wrong' })
-        .expect(429);
-      expect(providerStub.password).toHaveBeenCalledTimes(10);
+        .send({ email, password: given });
+
+    beforeEach(() => {
+      bindEnv();
+      budgetStore();
+    });
+
+    afterAll(() => {
+      for (const name of budgetVariables) {
+        if (before[name] === undefined) delete process.env[name];
+        else process.env[name] = before[name];
+      }
+    });
+
+    it('15 distinct accounts from one address in a minute all reach the credential check (no 429)', async () => {
+      await build(
+        liveRuntime(),
+        [{ provide: APP_GUARD, useClass: AppThrottlerGuard }],
+        [genericTiers()],
+        true,
+      );
+      const statuses: number[] = [];
+      for (let i = 0; i < 15; i += 1) {
+        const res = await login(`teacher${i}@school.example`, password);
+        statuses.push(res.status);
+      }
+      expect(statuses).toEqual(Array.from({ length: 15 }, () => 200));
+      expect(providerStub.password).toHaveBeenCalledTimes(15);
+    });
+
+    it('every tier in the real module list is named in the login skip list', () => {
+      const tiers = throttlerTiers(process.env);
+      expect(tiers.length).toBeGreaterThan(0);
+      for (const tier of tiers) {
+        // @nestjs/throttler reads one `THROTTLER:SKIP<name>` metadata entry per
+        // throttler name (throttler.constants/js, throttler.guard.js).
+        expect(
+          Reflect.getMetadata(
+            `THROTTLER:SKIP${tier.name}`,
+            BffWebSessionController.prototype.login,
+          ),
+        ).toBe(true);
+      }
+    });
+
+    it('the address ceiling is the configured source budget, not a hard-coded tier', async () => {
+      bindEnv({ AUTH_PASSWORD_LOGIN_SOURCE_LIMIT: '3' });
+      await build(liveRuntime(), [], [], true);
+      for (const email of ['a', 'b', 'c']) {
+        await login(`${email}@school.example`, password).expect(200);
+      }
+      await login('d@school.example', password).expect(429);
+      expect(providerStub.password).toHaveBeenCalledTimes(3);
+    });
+
+    it('the sixth wrong password for one identifier inside 900 s is refused before the provider', async () => {
+      await build(liveRuntime(), [], [], true);
+      for (let i = 0; i < 5; i += 1) {
+        await login('teacher@school.example', 'wrong-password').expect(401);
+      }
+      await login('teacher@school.example', 'wrong-password').expect(429);
+      expect(providerStub.password).toHaveBeenCalledTimes(5);
+    });
+
+    it('the global login ceiling still applies across distinct identifiers', async () => {
+      bindEnv({ AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT: '3' });
+      await build(liveRuntime(), [], [], true);
+      for (const email of ['a', 'b', 'c']) {
+        await login(`${email}@school.example`, password).expect(200);
+      }
+      await login('d@school.example', password).expect(429);
+      expect(providerStub.password).toHaveBeenCalledTimes(3);
     });
   });
 });

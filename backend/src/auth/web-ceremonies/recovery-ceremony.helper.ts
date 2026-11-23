@@ -11,7 +11,10 @@ import {
 } from './ceremony-errors.helper';
 import type { CeremonyLinkStore } from './ceremony-link.store';
 import type { WebCeremonyProviderPort } from './ceremony-provider.port';
-import { CEREMONY_SIGNALS, type CeremonySignalSink } from './ceremony-signals.helper';
+import {
+  CEREMONY_SIGNALS,
+  type CeremonySignalSink,
+} from './ceremony-signals.helper';
 
 /**
  * Portal-relative landing paths for emailed links. The token travels in the
@@ -51,7 +54,9 @@ export class RecoveryCeremony {
 
   private async identity(email: string): Promise<string | null> {
     try {
-      const rows = await this.deps.db.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      const rows = await this.deps.db.$queryRaw<
+        Array<{ id: string }>
+      >(Prisma.sql`
         SELECT id FROM auth.users WHERE lower(email) = lower(${email}::text)
           AND deleted_at IS NULL AND is_anonymous = false AND is_sso_user = false
           AND (banned_until IS NULL OR banned_until <= now())
@@ -76,25 +81,43 @@ export class RecoveryCeremony {
     await this.issueAndDeliver(userId, 'ACCOUNT_SETUP');
   }
 
-  private async issueAndDeliver(userId: string, ceremony: LinkCeremony): Promise<void> {
+  private async issueAndDeliver(
+    userId: string,
+    ceremony: LinkCeremony,
+  ): Promise<void> {
     try {
-      const issued = await this.deps.links.issue(userId, ceremony, this.deps.origin, this.now());
+      const issued = await this.deps.links.issue(
+        userId,
+        ceremony,
+        this.deps.origin,
+        this.now(),
+      );
       if (!issued) {
-        this.deps.signals.emit({ signal: CEREMONY_SIGNALS.ISSUE_REJECTED, ceremony, reason: 'ISSUE_LIMIT' });
+        this.deps.signals.emit({
+          signal: CEREMONY_SIGNALS.ISSUE_REJECTED,
+          ceremony,
+          reason: 'ISSUE_LIMIT',
+        });
         return;
       }
       const purpose = linkPurpose(ceremony);
       const url = `${this.deps.origin}${LINK_PATHS[purpose]}#token=${issued.token}`;
-      await this.deps.provider.deliverLink(userId, purpose, url).catch(() => {
-        this.deps.signals.emit({
-          signal: CEREMONY_SIGNALS.DELIVERY_FAILED,
-          ceremony,
-          reason: 'DELIVERY_FAILED',
-          ref: issued.linkId,
+      await this.deps.provider
+        .deliverLink(userId, purpose, url, issued.linkId)
+        .catch(() => {
+          this.deps.signals.emit({
+            signal: CEREMONY_SIGNALS.DELIVERY_FAILED,
+            ceremony,
+            reason: 'DELIVERY_FAILED',
+            ref: issued.linkId,
+          });
         });
-      });
     } catch {
-      this.deps.signals.emit({ signal: CEREMONY_SIGNALS.ISSUE_REJECTED, ceremony, reason: 'STORAGE_UNAVAILABLE' });
+      this.deps.signals.emit({
+        signal: CEREMONY_SIGNALS.ISSUE_REJECTED,
+        ceremony,
+        reason: 'STORAGE_UNAVAILABLE',
+      });
     }
   }
 
@@ -111,10 +134,19 @@ export class RecoveryCeremony {
     requestOrigin: string,
   ): Promise<void> {
     if (!isCeremonyToken(token)) throw ceremonyLinkInvalid();
-    if (!PasswordPolicy.validate(newPassword).valid) throw passwordPolicyRejected();
+    if (!PasswordPolicy.validate(newPassword).valid)
+      throw passwordPolicyRejected();
     const now = this.now();
-    const claim = await this.deps.links.claim(ceremony, token, requestOrigin, intentId, now);
-    if (claim.outcome === 'REPLAYED') return;
+    const claim = await this.deps.links.claim(
+      ceremony,
+      token,
+      requestOrigin,
+      intentId,
+      now,
+    );
+    // A replay of the completed intent re-runs the revocation: the first call
+    // may have consumed the link and then failed to revoke (FR-016).
+    if (claim.outcome === 'REPLAYED') return this.revokeSessions(claim.userId);
     if (claim.outcome === 'INVALID') {
       this.deps.signals.emit({
         signal: CEREMONY_SIGNALS.CLAIM_REJECTED,
@@ -131,13 +163,28 @@ export class RecoveryCeremony {
       throw ceremonyUnavailable();
     }
     if (!(await this.deps.links.complete(claim.linkId, intentId, this.now()))) {
-      // A concurrent completion won; the password set by this call is the
-      // same account's and the link is spent. Report the generic failure.
-      throw ceremonyLinkInvalid();
+      // A concurrent completion won. When it was this same intent (an
+      // overlapping retry), reconcile to its outcome; otherwise the link is
+      // spent and this call gets the generic failure.
+      const again = await this.deps.links.claim(
+        ceremony,
+        token,
+        requestOrigin,
+        intentId,
+        this.now(),
+      );
+      if (again.outcome !== 'REPLAYED') throw ceremonyLinkInvalid();
     }
-    // FR-016: a password reset revokes the account's BFF sessions. A failed
-    // revocation is a storage outage, never a silent success.
-    await this.deps.sessions.revokeAll(claim.userId).catch(() => {
+    await this.revokeSessions(claim.userId);
+  }
+
+  /**
+   * FR-016: a password reset revokes the account's BFF sessions. Revocation is
+   * an epoch bump, so repeating it is safe. A failed revocation is a storage
+   * outage, never a silent success.
+   */
+  private async revokeSessions(userId: string): Promise<void> {
+    await this.deps.sessions.revokeAll(userId).catch(() => {
       throw ceremonyUnavailable();
     });
   }

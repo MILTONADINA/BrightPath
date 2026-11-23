@@ -33,6 +33,7 @@ import { StaffModule } from './staff/staff.module';
 import { ClassesModule } from './classes/classes.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { EnrolmentCreateModule } from './enrolment-create/enrolment-create.module';
+import { LearnerOnboardModule } from './learner-onboard/learner-onboard.module';
 import { AttendanceConfiguredModule } from './attendance/attendance-configured.module';
 import { TertiaryAttendanceDecisionsModule } from './attendance/tertiary-attendance-decisions.module';
 import { AcademicVersionsModule } from './academic-versions/academic-versions.module';
@@ -152,12 +153,16 @@ import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { LoginBudgetGuard } from './common/session-custody/login-budget.guard';
 import { MustChangePasswordGuard } from './auth/must-change-password.guard';
 import { MfaPolicyGuard } from './auth/mfa-policy.guard';
-import { BffIntakeGate } from './auth/bff-intake.gate';
+import {
+  AmbiguousCredentialGuard,
+  BffIntakeGate,
+} from './auth/bff-intake.gate';
 import { CredentialChannelGuard } from './auth/web-credentials/credential-channel.guard';
 import { PurposeElevationGuard } from './auth/web-credentials/purpose-elevation.guard';
 import { bffWebSessionRegistered } from './auth/bff-config.helper';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
 import { ReleasePreGateThrottlerGuard } from './common/guards/release-pregate-throttler.guard';
+import { throttlerTiers } from './common/guards/throttler-tiers.helper';
 import { ReleaseOperationGuard } from './common/guards/release-operation.guard';
 import { ReleaseControlModule } from './release-control/release-control.module';
 import { ReleaseCatalogueModule } from './release-catalogue/release-catalogue.module';
@@ -185,6 +190,7 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
 import { DomainPersistenceModule } from './domain-persistence/domain-persistence.module';
 import { ReleaseActivationModule } from './release-activation/release-activation.module';
 import { ReleaseAuthorityModule } from './release-authority/release-authority.module';
+import { ReleaseAdmissionSetModule } from './release-authority/release-admission-set.provider';
 import { AnnouncementVersionsModule } from './communication/announcement-versions/announcement-versions.module';
 import { IdentityModule } from './identity/identity.module';
 import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
@@ -201,27 +207,13 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // Rate limiting — 3 tiers (Batch 1.2). Storage is Postgres-backed so the
     // limits hold across all serverless instances (the in-memory default is
     // per-instance and resets on cold start). PrismaModule is @Global so the
-    // factory can inject PrismaService.
+    // factory can inject PrismaService. The tier list lives in
+    // guards/throttler-tiers.helper.ts so INV-SEC-080 tests import it instead
+    // of stubbing it.
     ThrottlerModule.forRootAsync({
       inject: [PrismaService],
       useFactory: (prisma: PrismaService) => ({
-        throttlers: [
-          {
-            name: 'short',
-            ttl: 1000,
-            limit: Number(process.env.THROTTLE_SHORT) || 5,
-          },
-          {
-            name: 'medium',
-            ttl: 10000,
-            limit: Number(process.env.THROTTLE_MEDIUM) || 30,
-          },
-          {
-            name: 'long',
-            ttl: 60000,
-            limit: Number(process.env.THROTTLE_LONG) || 120,
-          },
-        ],
+        throttlers: throttlerTiers(process.env),
         storage: new PostgresThrottlerStorage(prisma),
       }),
     }),
@@ -254,6 +246,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     ClassesModule,
     AttendanceModule,
     EnrolmentCreateModule,
+    LearnerOnboardModule,
     AttendanceConfiguredModule,
     TertiaryAttendanceDecisionsModule,
     AcademicVersionsModule,
@@ -403,6 +396,9 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     ReleaseActivationModule,
     AnnouncementVersionsModule,
     IdentityModule,
+    // INV-AUTHZ-045 / E9: one startup resolution of the staging admission set,
+    // global so the identity gates and the feature-19 finance guards share it.
+    ReleaseAdmissionSetModule,
     ReleaseControlModule,
     // Feature 39 FR-007/008/012: typed catalogue, startup totality, request gate.
     ReleaseCatalogueModule,
@@ -429,6 +425,11 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // Feature 94: handlers bound with @WorkflowTransition must resolve to a
     // published contract entry. Runs after the release containment guard.
     { provide: APP_GUARD, useClass: WorkflowTransitionGuard },
+    // ADR-005 / AUTH-WEB-AC-004 (F10): a portal cookie plus a Bearer token is
+    // refused on every request. Unconditional, because BffIntakeGate below is
+    // registered only while BFF_WEB_SESSION_ENABLED=true (INV-SEC-035) and the
+    // credential-confusion refusal must hold in production wiring either way.
+    { provide: APP_GUARD, useClass: AmbiguousCredentialGuard },
     // ADR-005 web-session intake (AUTH-WEB-AC-004). Registered only when
     // BFF_WEB_SESSION_ENABLED=true (INV-SEC-035); placed before the throttler
     // so per-user metering and every policy guard see the cookie principal.

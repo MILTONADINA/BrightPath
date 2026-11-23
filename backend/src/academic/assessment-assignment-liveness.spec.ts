@@ -38,11 +38,22 @@ function isInFilter(value: unknown): value is { in: unknown[] } {
   );
 }
 
+/** Prisma `{ not: x }` scalar filter (e.g. teacher_id: { not: null }). */
+function isNotFilter(value: unknown): value is { not: unknown } {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    Object.keys(value).length === 1 &&
+    'not' in value
+  );
+}
+
 function matches(row: Row, where: Row | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, expected]) => {
     const actual = row[key];
     if (isInFilter(expected)) return expected.in.includes(actual);
+    if (isNotFilter(expected)) return actual !== expected.not;
     if (
       expected !== null &&
       typeof expected === 'object' &&

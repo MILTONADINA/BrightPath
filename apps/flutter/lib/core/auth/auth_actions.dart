@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'native_session_authority.dart';
+
 const primaryAuthenticationFailureMessage = 'Invalid email or password';
 
 /// Deliberately contains no provider code or diagnostic text. Unauthenticated
@@ -39,12 +41,31 @@ Future<void> supabaseSignIn({
   required String email,
   required String password,
 }) =>
-    runOpaquePrimaryAuthentication(
+    gatedPrimaryAuthentication(
+      NativeSessionAuthority.instance,
       () async => Supabase.instance.client.auth.signInWithPassword(
         email: email,
         password: password,
       ),
     );
+
+/// F4 / ADR-012 4.5 (INV-SEC-022): the kill switch gates the ceremony itself.
+/// With no approved custody profile the provider call never runs, so no
+/// session can be issued or persisted; the refusal is typed
+/// (NativeSignInUnavailable), not the opaque credential failure.
+@visibleForTesting
+Future<void> gatedPrimaryAuthentication(
+  NativeSessionAuthority authority,
+  Future<void> Function() providerSignIn,
+) async {
+  authority.sdkBridge.beginSignIn();
+  try {
+    await runOpaquePrimaryAuthentication(providerSignIn);
+  } catch (_) {
+    authority.sdkBridge.abandonSignIn();
+    rethrow;
+  }
+}
 
 /// Send a password-reset email for [email]. Supabase delivers a recovery
 /// link to the address on file; the caller must surface a deliberately

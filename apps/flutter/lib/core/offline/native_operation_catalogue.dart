@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'sync_attendance_commit.dart' show attendanceConfiguredCommitTable;
 import 'sync_operation.dart';
 import 'sync_replay_actions.dart';
 
@@ -21,6 +22,12 @@ abstract final class NativeCatalogueOperation {
   static const conversationStart = 'messaging.conversation.start';
   static const messageSend = 'messaging.message.send';
   static const fileUploadTransfer = 'file.upload.transfer';
+
+  /// Feature 31 configured-session commit (generated
+  /// `AttendanceConfiguredCommitController_commit` body). Working label: no
+  /// catalogue id is assigned yet and no profile admits it (deny-by-default).
+  static const attendanceConfiguredCommit =
+      'attendance.configured_session.commit';
 }
 
 /// One record kind: the sync table, the operation type and, for the shared
@@ -83,6 +90,11 @@ const List<NativeCatalogueEntry> nativeOperationCatalogue = [
   NativeCatalogueEntry(
     catalogueOperationId: NativeCatalogueOperation.fileUploadTransfer,
     table: 'file_uploads',
+    type: SyncOperationType.create,
+  ),
+  NativeCatalogueEntry(
+    catalogueOperationId: NativeCatalogueOperation.attendanceConfiguredCommit,
+    table: attendanceConfiguredCommitTable,
     type: SyncOperationType.create,
   ),
 ];

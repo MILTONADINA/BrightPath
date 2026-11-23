@@ -10,7 +10,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 it('the compiled USD default on payment_plans.currency is dropped', () => {
     const dir = path.resolve(__dirname, '../../../../supabase/migrations');
-    const file = readdirSync(dir).find((n) => /^\d{14}_18_finance_legacy_defaults\.sql$/.test(n));
+    const migrations = readdirSync(dir);
+    // INV-VERIFY-002: an empty or renamed migrations tree must fail here, not
+    // read as a missing DROP DEFAULT and report an empty-string mismatch only.
+    if (migrations.length === 0) throw new Error(`scanned only 0 migrations in ${dir}`);
+    const file = migrations.find((n) => /^\d{14}_18_finance_legacy_defaults\.sql$/.test(n));
     const sql = file ? readFileSync(path.join(dir, file), 'utf8').replace(/\s+/g, ' ') : '';
     expect(sql).toContain('ALTER TABLE public.payment_plans ALTER COLUMN currency DROP DEFAULT;');
 });

@@ -242,9 +242,12 @@ request bodies.
    exists. Any upgrade of `gotrue` or `supabase_flutter` re-checks these SDK
    paths before it merges.
 4. **Cross-isolate single flight (proposed, not yet proved on device).** Every
-   refresher, foreground, background and any SDK-driven refresh path, holds
-   one exclusive OS file lock in the app-support directory across the whole
-   sequence: read the entry -> provider refresh call -> compare-and-swap
+   refresher, foreground, background and any SDK-driven refresh path, first
+   takes the process-wide isolate mutex (the named-`SendPort` actor pattern of
+   `apps/flutter/lib/core/offline/sync_queue_isolate_lock.dart:11-16`, which is
+   mandatory because POSIX advisory locks are process-scoped and do not
+   serialize two isolates in one process), then holds one exclusive OS file
+   lock in the app-support directory across the whole sequence: read the entry -> provider refresh call -> compare-and-swap
    persist -> read back. The lock is released by the OS if the process dies.
    Inside one isolate, a single-flight future sits in front of the lock. A
    refresher that waited for the lock re-reads the entry under the lock; if the
@@ -284,7 +287,11 @@ request bodies.
   `NATIVE_APP_ARCHITECTURE.md:135-145` condition holds. Anything ambiguous goes
   to reconciliation.
 - Refresh outcomes follow `INV-SEC-025`:
-  - success: commit the new generation;
+  - success: persist the rotated tokens under the **same** generation (the
+    compare-and-swap checks it). A generation changes only on sign-in,
+    account/school switch, an explicit provider rejection or a purge, so
+    same-generation `AFTER_REFRESH` replay (`NATIVE_APP_ARCHITECTURE.md:135-143`)
+    and section 6 keep queued intents sendable across ordinary refreshes;
   - no usable credential: typed sign-in;
   - explicit provider rejection: fence the generation, then clear the
     credential;
@@ -367,10 +374,14 @@ request bodies.
      tombstone file. At next connectivity the app sends it to a dedicated
      revocation endpoint with no Bearer token and no cookie; a different
      principal's session never carries it. The endpoint rejects an unknown,
-     forged, replayed or mismatched capability, and a bare `session_id`
-     revokes nothing. The capability entry and the tombstone are deleted only
+     forged or mismatched capability, and a bare `session_id` revokes nothing.
+     A replay of a valid capability whose revocation already completed for the
+     same session answers an idempotent `REVOKED` acknowledgement and changes
+     nothing else, so a client whose first response was lost can still clear
+     its pending state; that replay can never revoke or affect anything new. The capability entry and the tombstone are deleted only
      after an acknowledged revocation. The UI states that the remote session
      stays live until then. It never claims remote revocation finished;
+   - Open (CTO 2026-11-20): The mechanism for deferred provider revocation is undecided; the disabled NativeProviderSessionRevoker adapter is the placeholder and reports provider revocation pending.
    - honest limit: if the app is uninstalled (or the install-marker purge
      runs) before the deferred revocation is acknowledged, the tombstone and
      capability are lost. The remote session then stays live until the
@@ -498,7 +509,7 @@ custody.
 | F7 | Stale generation authorizes nothing | After re-login, send a queued intent, a WorkManager job, a push wake-up and a deep link from the old generation. Fail if any dispatches (`NATIVE-SESSION-AC-003`). |
 | F8 | Logout safety | Matrix of none, pending and indeterminate intents, online and offline. Fail if unsynced work is dropped without the count prompt, `auth_identity_*` survives, the tombstone is missing offline or after an indeterminate online logout (timeout, 5xx, dropped connection), the deferred revocation is sent with any Bearer token or cookie, the tombstone or capability is deleted before an acknowledged revocation, remote revocation is reported done while pending, or the next principal reads or sends any earlier row (`NATIVE-SESSION-AC-002`). |
 | F9 | Reinstall purge | Fake Keychain with leftover entries and no install marker. Fail if Auth is admitted before every entry is deleted. |
-| F10 | Server-side revocation | Backend jest: native logout sets the cutoff and calls provider revoke; a token minted by refresh after the cutoff is rejected; cookie plus Bearer is rejected; a replayed intent is authorized again at effect time. The revocation endpoint rejects a capability sent under principal B's session, a forged or unknown capability, a bare `session_id`, a replayed (already used) capability, and a capability for a different session. |
+| F10 | Server-side revocation | Backend jest: native logout sets the cutoff and calls provider revoke; a token minted by refresh after the cutoff is rejected; cookie plus Bearer is rejected; a replayed intent is authorized again at effect time. The revocation endpoint rejects a capability sent under principal B's session, a forged or unknown capability, a bare `session_id`, and a capability for a different session. A replay of a valid capability whose revocation already completed for the same session answers the idempotent `REVOKED` acknowledgement and changes nothing else (section 7.1). |
 | F11 | Offline cold start without the session | Session entry unreadable or revoked. Fail if the database cannot open or scoped reads fail. |
 | F12 | 72-hour offline run | Fake clock, no network. Fail if the app signs out or clears anything, if capture continues past lease expiry, if clock rollback extends the lease, or if any intent is not delivered on reconnect. With O10 built, also fail if an intent captured before a re-authentication of the same principal and scope is not delivered after the NestJS re-check; without O10, fail if any such intent exists and the profile does not count it in the RPO. |
 | F13 | Android backup exclusion | Manifest test. Fail if `dataExtractionRules` or `fullBackupContent` is missing or does not exclude the secure-storage file. |

@@ -23,8 +23,8 @@ vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { get: onboardingMocks.get }
 }));
 
-vi.mock('@/lib/auth/supabase-client', () => ({
-  supabase: { auth: { getUser: onboardingMocks.getUser } }
+vi.mock('@/lib/api/authenticated-user', () => ({
+  getAuthenticatedUserId: onboardingMocks.getUser,
 }));
 
 vi.mock('@/components/onboarding/OnboardingFlow', () => ({
@@ -65,7 +65,7 @@ const wrap = (ui: React.ReactElement) => render(
 describe('EndUserOnboarding', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    onboardingMocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+    onboardingMocks.getUser.mockResolvedValue('user-1');
     onboardingMocks.get.mockResolvedValue({ data: { data: [], meta: { total: 0, limit: 20, hasMore: false, nextCursor: null } } });
   });
 
@@ -95,9 +95,7 @@ describe('EndUserOnboarding', () => {
   });
 
   it('fails closed to auth when getUser resolves an error', async () => {
-    onboardingMocks.getUser.mockResolvedValueOnce({
-      data: { user: null }, error: new Error('auth unavailable'),
-    });
+    onboardingMocks.getUser.mockRejectedValueOnce(new Error('auth unavailable'));
     const view = wrap(<EndUserOnboarding />);
 
     await waitFor(() => expect(onboardingMocks.navigate).toHaveBeenCalledWith('/auth'));

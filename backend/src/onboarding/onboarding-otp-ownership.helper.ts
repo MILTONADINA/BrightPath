@@ -1,3 +1,5 @@
+import { onboardingVerificationCodeIdentifier } from '../communication/email/system-email/resolvers/onboarding-verification-code.template';
+
 export interface OnboardingOtpActor {
   userId: string;
   email?: string;
@@ -47,6 +49,11 @@ export function resolveOnboardingOtpOwnership(
     owned: true,
     userId: actor.userId,
     deliveryEmail: accountEmail,
-    storageIdentifier: `onboarding-otp:${actor.userId}:${accountEmail}`,
+    // One source for the identifier the ONBOARDING_VERIFICATION_CODE resolver
+    // parses to recover the exact account mailbox the caller minted for.
+    storageIdentifier: onboardingVerificationCodeIdentifier(
+      actor.userId,
+      accountEmail,
+    ),
   };
 }

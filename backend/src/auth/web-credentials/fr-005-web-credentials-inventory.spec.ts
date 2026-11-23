@@ -1,12 +1,13 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import {
   buildWebCredentialsInventory,
   WEB_CREDENTIALS_INVENTORY,
 } from './web-credentials-inventory';
 
-const repoRoot = join(__dirname, '..', '..', '..', '..');
-const onDisk = (path: string) => existsSync(join(repoRoot, path));
+// Presence is injected, never read from disk: the inventory's files live under
+// apps/, portal/ and supabase/, outside the canonical backend mount
+// (INV-VERIFY-097). That the additive BFF files really are on disk is asserted
+// by fr-005-web-credentials-inventory.repo-contract.test.ts at gate [84].
+const onDisk = () => true;
 
 describe('FR-005 current-state inventory separates additive BFF from the joined migration', () => {
   it('reports portal routing and ceremonies separately as NOT_DELIVERED', () => {

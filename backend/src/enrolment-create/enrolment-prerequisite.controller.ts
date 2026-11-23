@@ -11,9 +11,11 @@ import {
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
-import { ACADEMIC_ENROLLMENT_WRITE_ROLES } from '../academic/academic-enrollment-policy.roles';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
+import { ENROLMENT_CREATE_CAPABILITY } from './enrolment-grant-scope.helper';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { EnrolmentPrerequisiteService } from './enrolment-prerequisite.service';
@@ -28,12 +30,12 @@ import { CreateEnrolmentPrerequisiteDto } from './dto/create-enrolment-prerequis
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrolment-prerequisites')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+@SchoolCapability(ENROLMENT_CREATE_CAPABILITY)
 export class EnrolmentPrerequisiteController {
   constructor(private readonly service: EnrolmentPrerequisiteService) {}
 
   @Post()
-  @Roles(...ACADEMIC_ENROLLMENT_WRITE_ROLES)
   @ApiOperation({
     summary:
       'Authorize one prerequisite record for a learner at a school, against its published policy (idempotent by intent_id)',

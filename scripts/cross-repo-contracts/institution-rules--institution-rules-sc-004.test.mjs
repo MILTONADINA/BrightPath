@@ -17,7 +17,11 @@ const REPO = join(BACKEND_SRC, '..', '..');
 /** Decision-bearing source of this feature slice (specs and fixtures excluded). */
 function sourceFiles(dir, extensions) {
     const out = [];
-    for (const name of readdirSync(dir)) {
+    const entries = readdirSync(dir);
+    // INV-VERIFY-002: a missing or renamed source tree must fail here, not
+    // contribute zero files to a corpus that then asserts over nothing.
+    if (entries.length === 0) throw new Error(`scanned only 0 entries in ${dir}`);
+    for (const name of entries) {
         const path = join(dir, name);
         if (statSync(path).isDirectory()) {
             out.push(...sourceFiles(path, extensions));
@@ -67,7 +71,9 @@ describe('SC-004 no example regulator, threshold, duration or grade scale is a f
     });
     it('the migration seeds no authority and defaults no rule column', () => {
         const migrations = join(REPO, 'supabase', 'migrations');
-        const name = readdirSync(migrations).find((n) => 
+        const files = readdirSync(migrations);
+        if (files.length === 0) throw new Error(`scanned only 0 migrations in ${migrations}`);
+        const name = files.find((n) => 
         // Feature 62 ships the rule-version tables in its institution model migration.
         n.endsWith('_62_institution_model_records.sql'));
         expect(name).toBeDefined();

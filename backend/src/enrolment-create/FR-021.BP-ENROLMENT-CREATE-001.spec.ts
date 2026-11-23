@@ -4,6 +4,12 @@ import { UserRole } from '../auth/roles.decorator';
 import { EnrolmentCreateService } from './enrolment-create.service';
 import { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.dto';
 import { enrolmentRequestDigest } from './enrolment-create-helper';
+const schoolCapabilityGrants = jest.fn();
+jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
+  ...jest.requireActual('../auth/role-grants/school-capability-grants.helper'),
+  schoolCapabilityGrants: (...args: unknown[]) =>
+    schoolCapabilityGrants(...args) as unknown,
+}));
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -109,18 +115,19 @@ type MembershipCreateData = {
 
 function makeService(
   options: {
-    roles?: Array<{ role: string; organization_id: string | null }>;
+    schools?: string[];
     tx?: Tx;
   } = {},
 ) {
   const tx = options.tx ?? makeTx();
+  schoolCapabilityGrants.mockResolvedValue(
+    (options.schools ?? [SCHOOL]).map((organizationId) => ({ organizationId })),
+  );
   const prisma = {
     user_roles: {
       findMany: jest
         .fn()
-        .mockResolvedValue(
-          options.roles ?? [{ role: UserRole.ADMIN, organization_id: null }],
-        ),
+        .mockResolvedValue([{ role: UserRole.ADMIN, organization_id: null }]),
     },
     $transaction: jest.fn((fn: (client: Tx) => Promise<unknown>) => fn(tx)),
   };
@@ -225,7 +232,7 @@ describe('BP-ENROLMENT-CREATE-001 FR-021 enrolment creates one exact learner-sch
 
   it('BP-ENROLMENT-CREATE-001 FR-021: an actor authorized only for another school cannot create the membership', async () => {
     const { service, tx } = makeService({
-      roles: [{ role: UserRole.ADMIN, organization_id: OTHER_SCHOOL }],
+      schools: [OTHER_SCHOOL],
     });
     await expect(service.create(TENANT, ACTOR, dto())).rejects.toBeInstanceOf(
       ForbiddenException,

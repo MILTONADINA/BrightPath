@@ -1164,7 +1164,7 @@ describe('PlatformService', () => {
       prisma.principal_transfer_requests.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.reviewTransferRequest('bad', 'approve', 'user-1'),
+        service.reviewTransferRequest('bad', 't1', 'approve', 'user-1'),
       ).rejects.toThrow('Transfer request not found');
     });
 
@@ -1175,7 +1175,7 @@ describe('PlatformService', () => {
       });
 
       await expect(
-        service.reviewTransferRequest('tr1', 'approve', 'user-1'),
+        service.reviewTransferRequest('tr1', 't1', 'approve', 'user-1'),
       ).rejects.toThrow('already been reviewed');
     });
 
@@ -1189,7 +1189,7 @@ describe('PlatformService', () => {
       });
       prisma.user_roles.findFirst.mockResolvedValue(null);
       await expect(
-        service.reviewTransferRequest('tr1', 'approve', 'reviewer-1'),
+        service.reviewTransferRequest('tr1', 't1', 'approve', 'reviewer-1'),
       ).rejects.toThrow('Source user is not currently a principal');
       expect(prisma.user_roles.create).not.toHaveBeenCalled();
     });
@@ -1215,6 +1215,7 @@ describe('PlatformService', () => {
 
       const result = await service.reviewTransferRequest(
         'tr1',
+        't1',
         'approve',
         'reviewer-1',
       );
@@ -1244,6 +1245,7 @@ describe('PlatformService', () => {
 
       const result = await service.reviewTransferRequest(
         'tr1',
+        't1',
         'reject',
         'reviewer-1',
       );
@@ -1495,7 +1497,7 @@ describe('PlatformService', () => {
       );
 
       await expect(
-        service.reviewTransferRequest('tr1', 'approve', 'reviewer-1'),
+        service.reviewTransferRequest('tr1', 't1', 'approve', 'reviewer-1'),
       ).rejects.toThrow('session lock unavailable');
       // The grant to the target never happens after the failed revocation.
       expect(prisma.user_roles.create).not.toHaveBeenCalled();

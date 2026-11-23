@@ -1,0 +1,198 @@
+/**
+ * ADR-007 §2 TCB components 2 and 3, D-AC12-4: the production identity probe.
+ * Every observation is measured here, never copied from policy/receipt/manifest:
+ * verifier and TCB digests over this build's module bytes (map below); the
+ * recomputed operation catalogue; sha256 of the protected, read-only build
+ * provenance file; database `now()` skew widened by half the round trip.
+ * A refused measurement throws `BootObservationRefused` with typed findings.
+ */
+import { readFileSync } from 'node:fs';
+import { extname, join, resolve } from 'node:path';
+import type { PrismaService } from '../prisma/prisma.service';
+import type { BootObservation } from './boot-policy-verifier.helper';
+import {
+  BootObservationRefused,
+  readAdmittedArtifactManifest,
+  readBuildCatalogue,
+  readProtectedFile,
+  type BuildCatalogue,
+} from './build-artifact-identity.helper';
+import {
+  ARTIFACT_MANIFEST_SCHEMA_DIGEST,
+  PROFILE_MANIFEST_SCHEMA_DIGEST,
+} from './manifest-admission.helper';
+import type { ProductionBuildIdentityProbe } from './production-boot-policy.loader';
+import {
+  canonicalJson,
+  sha256Digest,
+} from './release-authority-canonical.helper';
+import {
+  RELEASE_AUTHORITY_TCB,
+  type ReleaseAuthorityTcbComponent,
+} from './release-authority.types';
+
+type Env = Readonly<Record<string, string | undefined>>;
+
+/** Module basenames (relative to this directory) measured for each TCB component. */
+export const TCB_MODULES: Readonly<
+  Record<ReleaseAuthorityTcbComponent, readonly string[]>
+> = {
+  MANIFEST_VERIFIER: [
+    'boot-policy-verifier.helper',
+    'manifest-admission.helper',
+    'manifest-admission.helper-shape',
+    'release-authority-canonical.helper',
+    'boot-installation-receipt.helper',
+    'boot-installation-signer.helper',
+    'owner-receipt.helper',
+  ],
+  BOOT_POLICY_KEY_CLOCK_READER: [
+    'production-boot-policy.loader',
+    'boot-installation-inputs.helper',
+    'production-boot-probe.helper',
+  ],
+  ARTIFACT_CATALOGUE_IDENTITY_PROBE: [
+    'build-artifact-identity.helper',
+    'artifact-build-observation.helper',
+  ],
+  ADMISSION_ACTIVATION_CAS_ENGINE: [
+    'release-authority-admission.service',
+    'release-authority-store.service',
+    'release-authority-transition.helper',
+    'release-authority-boot-installation.service',
+  ],
+  FENCE_READER_OPERATION_GATE: [
+    'release-authority-gate.service',
+    'release-authority-gate.helper',
+    'release-authority-fence.helper',
+    'release-authority-fence.interceptor',
+    'release-authority-trust.helper',
+    'profile-selector.helper',
+  ],
+  CONTROL_PLANE_AUDIT_WRITER: [
+    'release-authority-admission-write.helper',
+    'release-authority-store-transition.helper',
+  ],
+  DISABLE_ONLY_RECOVERY_PATH: ['release-authority-widening.helper'],
+  LIVENESS_READINESS_PROBES: ['../common/health.controller'],
+};
+
+/** The catalogue shipped next to the compiled backend (backend/operation-catalogue.json). */
+export const BUILD_CATALOGUE_PATH = resolve(
+  __dirname,
+  '..',
+  '..',
+  'operation-catalogue.json',
+);
+
+export interface ProductionProbeOptions {
+  cataloguePath?: string;
+  moduleDir?: string;
+}
+
+export async function createProductionBootProbe(
+  env: Env,
+  prisma: Pick<PrismaService, '$queryRaw'>,
+  options: ProductionProbeOptions = {},
+): Promise<ProductionBuildIdentityProbe> {
+  // Nothing installed: never touch the database at boot (fail-closed anyway).
+  const clockSkew =
+    env.BRIGHTPATH_PRODUCTION_BOOT_POLICY_FILE === undefined
+      ? null
+      : await measureClockSkew(prisma);
+  const moduleDir = options.moduleDir ?? __dirname;
+  let catalogue: BuildCatalogue | null = null;
+  return {
+    observe(): BootObservation {
+      const read = readBuildCatalogue(
+        options.cataloguePath ?? BUILD_CATALOGUE_PATH,
+      );
+      if (!read.ok) throw new BootObservationRefused(read.findings);
+      const provenance = readProtectedFile(
+        env.BRIGHTPATH_PRODUCTION_BUILD_PROVENANCE_FILE,
+        'BOOT_BUILD_PROVENANCE',
+      );
+      if (!provenance.ok) throw new BootObservationRefused(provenance.findings);
+      const verifier = measureModules(moduleDir, TCB_MODULES.MANIFEST_VERIFIER);
+      if (verifier === null)
+        throw new BootObservationRefused(['BOOT_VERIFIER_UNMEASURED']);
+      catalogue = read.catalogue;
+      return {
+        verifier_digest: verifier,
+        schema_digests: {
+          artifact: ARTIFACT_MANIFEST_SCHEMA_DIGEST,
+          profile: PROFILE_MANIFEST_SCHEMA_DIGEST,
+        },
+        // The loader overwrites the target from the protected runtime identity.
+        target: null,
+        tcb_digests: Object.fromEntries(
+          RELEASE_AUTHORITY_TCB.map((c) => [
+            c,
+            measureModules(moduleDir, TCB_MODULES[c]),
+          ]),
+        ),
+        catalogue_ids: read.catalogue.ids,
+        clock_skew_ms: clockSkew,
+        build_provenance_digest: sha256Digest(provenance.bytes),
+      };
+    },
+    buildIdentity(policy, observation) {
+      // Only the catalogue this probe measured may be installed.
+      if (catalogue === null)
+        return {
+          ok: false,
+          findings: ['PRODUCTION_BOOT_OBSERVATION_UNAVAILABLE'],
+        };
+      const manifest = readAdmittedArtifactManifest(
+        env.BRIGHTPATH_PRODUCTION_ARTIFACT_MANIFEST_FILE,
+        {
+          policy,
+          catalogue_digest: catalogue.digest,
+          target: observation.target,
+          build_provenance_digest: observation.build_provenance_digest,
+        },
+      );
+      if (!manifest.ok) return manifest;
+      return { ok: true, catalogue, artifact_manifest_digest: manifest.digest };
+    },
+  };
+}
+
+/** sha256 over the canonical {module: sha256(bytes)} map; null if any module is absent. */
+export function measureModules(
+  dir: string,
+  modules: readonly string[],
+): string | null {
+  const ext = extname(__filename);
+  const digests: Record<string, string> = {};
+  for (const name of modules) {
+    try {
+      digests[name] = sha256Digest(readFileSync(join(dir, `${name}${ext}`)));
+    } catch {
+      return null;
+    }
+  }
+  return modules.length > 0 ? sha256Digest(canonicalJson(digests)) : null;
+}
+
+/** |authoritative - local| plus half the round trip; null when unreadable. */
+export async function measureClockSkew(
+  prisma: Pick<PrismaService, '$queryRaw'>,
+  now: () => number = Date.now,
+): Promise<number | null> {
+  try {
+    const before = now();
+    const rows = await prisma.$queryRaw<
+      { now: unknown }[]
+    >`SELECT now() AS now`;
+    const after = now();
+    const read = rows[0]?.now;
+    const authoritative = read instanceof Date ? read.getTime() : NaN;
+    if (!Number.isFinite(authoritative) || after < before) return null;
+    return (
+      Math.abs(authoritative - (before + after) / 2) + (after - before) / 2
+    );
+  } catch {
+    return null;
+  }
+}

@@ -23,12 +23,12 @@ const PlatformTransfers = () => {
   const { data: requests, isLoading, error } = usePendingTransferRequests();
   const decideTransfer = useDecideTransferRequest();
 
-  const handleApprove = (requestId: string) => {
-    decideTransfer.mutate({ requestId, decision: "APPROVED" });
+  const handleApprove = (requestId: string, tenantId: string) => {
+    decideTransfer.mutate({ requestId, tenantId, decision: "APPROVED" });
   };
 
-  const handleDeny = (requestId: string) => {
-    decideTransfer.mutate({ requestId, decision: "REJECTED" });
+  const handleDeny = (requestId: string, tenantId: string) => {
+    decideTransfer.mutate({ requestId, tenantId, decision: "REJECTED" });
   };
 
   if (isLoading) {
@@ -95,7 +95,7 @@ const PlatformTransfers = () => {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => handleDeny(request.id)}
+                      onClick={() => handleDeny(request.id, request.tenant_id)}
                       disabled={decideTransfer.isPending}
                     >
                       <CancelIcon sx={{ mr: 1, height: 16, width: 16 }} />
@@ -103,7 +103,7 @@ const PlatformTransfers = () => {
                     </Button>
                     <Button
                       size="sm"
-                      onClick={() => handleApprove(request.id)}
+                      onClick={() => handleApprove(request.id, request.tenant_id)}
                       disabled={decideTransfer.isPending}
                     >
                       <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />

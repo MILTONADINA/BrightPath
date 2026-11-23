@@ -1,0 +1,5 @@
+{
+  "_provenance": "INV-AUTHZ-002: Edge handlers that gate a RAW role string against a literal role set, so a canonical alias is rejected on a workflow the backend admits. Empty at introduction of the authz sweep: the five handlers this file once recorded (sync-bank-account, connect-bank-account-oauth, generate-subscription-invoice, handle-principal-transfer, store-integration-credentials) now compare the role normalizeRole (or rank by it), so a canonical alias resolves into the allowlist exactly as the backend does. Deleting an entry after the handler normalises its roles is the only valid edit; the ceiling may fall, never rise.",
+  "ceiling": 0,
+  "edge": []
+}

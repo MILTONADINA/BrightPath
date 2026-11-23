@@ -12,6 +12,7 @@
 
 import type { User } from '@supabase/supabase-js';
 import { backendApi } from '../backendApi';
+import { readUserData, type UserDataReadOptions } from '@/lib/auth/user-data-reads';
 import { GENERIC_LOGIN_FAILURE } from '../../auth/primary-auth-errors';
 import { AUTH_OPERATION_DISABLED } from '../../auth/authService';
 import {
@@ -43,11 +44,12 @@ export async function getCurrentUser(): Promise<User | null> {
     return principal ? principalToUser(principal) : null;
 }
 
-export async function fetchUserProfile(_userId: string) {
+export async function fetchUserProfile(userId: string, readOptions: UserDataReadOptions = {}) {
     // INV-TRUTH-001: a rejected profile read is not "no profile". Propagate it
     // so onboarding callers cannot route an existing user to signup.
-    const { data } = await backendApi.get('/users/me/profile');
-    return data;
+    // Concurrent readers (AuthContext, onboarding checks) share one request.
+    const read = async () => (await backendApi.get('/users/me/profile')).data;
+    return readUserData('profile', read, { ...readOptions, subject: userId });
 }
 
 // ============================================================================

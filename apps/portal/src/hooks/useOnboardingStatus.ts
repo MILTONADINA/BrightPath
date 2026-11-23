@@ -5,6 +5,10 @@ import * as analyticsApi from "@/lib/api/analytics";
 import * as authApi from "@/lib/api/auth";
 import type { OnboardingPersona } from "@/types/onboarding";
 import { prodConsole } from "@/lib/production-logger";
+import { PASSIVE_REUSE_MS } from "@/lib/auth/user-data-reads";
+
+/** Remounts (authority Fragment key) reuse one answer instead of bursting. */
+const MOUNT_READ = { reuseSettledMs: PASSIVE_REUSE_MS };
 
 interface OnboardingStatus {
   isLoading: boolean;
@@ -51,7 +55,7 @@ export function useOnboardingStatus() {
       // Check if user has a profile and their roles
       let profile: { tenant_id: string | null; school_id: string | null } | null = null;
       try {
-        profile = await authApi.fetchUserProfile(userId);
+        profile = await authApi.fetchUserProfile(userId, MOUNT_READ);
       } catch (profileError: unknown) {
         const errorWithCode = profileError as { code?: string; message?: string; details?: unknown; hint?: string };
         // PGRST116 means "no rows found" - this is expected for new users, not an error
@@ -102,7 +106,7 @@ export function useOnboardingStatus() {
 
       // BLUEPRINT section 4.2: Only school_owner/school_admin need onboarding
       // Teachers, parents, students are "invited" users who skip onboarding
-      const roles = await analyticsApi.fetchUserRoles(userId);
+      const roles = await analyticsApi.fetchUserRoles(userId, MOUNT_READ);
 
       // Check if user has a role that requires onboarding
       const rolesNeedingOnboarding = ['school_owner', 'school_admin'];

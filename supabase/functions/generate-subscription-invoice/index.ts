@@ -50,6 +50,7 @@ import {
   normalizeInvoiceTaxConfig,
   priceSubscriptionInvoice,
 } from "./invoice-tax.ts";
+import { normalizeRole } from "../_shared/invitation-roles.ts";
 
 interface SubscriptionInvoiceRequest {
   planInstanceId?: string;
@@ -384,7 +385,16 @@ export const handleGenerateSubscriptionInvoice = async (
       role: String(r.role).toLowerCase(),
       tenant_id: r.tenant_id,
     }));
-    if (!normalizedRoles.some((r) => FINANCE_ADMIN_ROLES.includes(r.role))) {
+    // INV-AUTHZ-002: `user_roles.role` is free-form and the backend admits the
+    // canonical aliases (school_owner, headmaster/headmistress/head_teacher,
+    // finance_officer/accountant, university_bursar, super_admin) through
+    // normalizeRole. Comparing the raw string 403'd a tenant-wide owner-finance
+    // caller whose row spelled the role an alias the backend authorizes.
+    if (
+      !normalizedRoles.some((r) =>
+        FINANCE_ADMIN_ROLES.includes(normalizeRole(r.role) ?? "")
+      )
+    ) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
         headers: {
@@ -394,7 +404,7 @@ export const handleGenerateSubscriptionInvoice = async (
       });
     }
     const isPlatformAdmin = normalizedRoles.some((r) =>
-      r.role === "platform_admin"
+      normalizeRole(r.role) === "platform_admin"
     );
 
     const body: SubscriptionInvoiceRequest = await req.json().catch(() => ({}));
@@ -460,7 +470,7 @@ export const handleGenerateSubscriptionInvoice = async (
       const authorizedForTenant = normalizedRoles.some(
         (r) =>
           r.tenant_id === planInstance.tenant_id &&
-          FINANCE_ADMIN_ROLES.includes(r.role),
+          FINANCE_ADMIN_ROLES.includes(normalizeRole(r.role) ?? ""),
       );
       if (!authorizedForTenant) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {

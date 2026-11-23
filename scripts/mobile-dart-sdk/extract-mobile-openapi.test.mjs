@@ -11,6 +11,8 @@ const canonical = JSON.parse(
 test('mobile slice contains bounded authenticated grades and event contracts', () => {
   const mobile = extractMobileOpenApi(canonical);
   assert.deepEqual(Object.keys(mobile.paths).sort(), [
+    '/attendance/configured-sessions/{id}/commit',
+    '/attendance/configured-sessions/{id}/commits',
     '/events',
     '/grades/bulk-upsert',
   ]);
@@ -29,6 +31,8 @@ test('mobile slice contains bounded authenticated grades and event contracts', (
 test('mobile slice adds no operation for the AppRole schema root', () => {
   const mobile = extractMobileOpenApi(canonical);
   assert.deepEqual(Object.keys(mobile.paths).sort(), [
+    '/attendance/configured-sessions/{id}/commit',
+    '/attendance/configured-sessions/{id}/commits',
     '/events',
     '/grades/bulk-upsert',
   ]);
@@ -65,4 +69,48 @@ test('mobile slice rejects an unauthenticated event operation', () => {
     () => extractMobileOpenApi(mutated),
     /no longer protected by supabase-jwt/,
   );
+});
+
+test('mobile slice preserves the canonical attendance aggregate operation', () => {
+  const mobile = extractMobileOpenApi(canonical);
+  const route = '/attendance/configured-sessions/{id}/commits';
+  assert.deepEqual(mobile.paths[route].post,
+    canonical.paths[`/api/v1${route}`].post);
+  assert.ok(mobile.components.schemas.CommitConfiguredSessionDto);
+  assert.ok(mobile.components.schemas.CommitMarkDto);
+});
+
+test('mobile slice rejects an unauthenticated attendance commit', () => {
+  const mutated = structuredClone(canonical);
+  mutated.paths['/api/v1/attendance/configured-sessions/{id}/commits'].post.security = [];
+  assert.throws(() => extractMobileOpenApi(mutated), /no longer protected by supabase-jwt/);
+});
+
+test('mobile slice rejects an attendance operation identity change', () => {
+  const mutated = structuredClone(canonical);
+  mutated.paths['/api/v1/attendance/configured-sessions/{id}/commits'].post.operationId = 'Other';
+  assert.throws(() => extractMobileOpenApi(mutated), /operationId changed/);
+});
+
+test('mobile slice preserves the canonical committed-effect identity read', () => {
+  const mobile = extractMobileOpenApi(canonical);
+  const route = '/attendance/configured-sessions/{id}/commit';
+  assert.deepEqual(mobile.paths[route].get,
+    canonical.paths[`/api/v1${route}`].get);
+  assert.ok(mobile.components.schemas.CommittedSessionViewDto);
+  assert.ok(mobile.components.schemas.CommittedMarkVersionDto);
+});
+
+test('mobile slice rejects an unauthenticated committed-effect read', () => {
+  const mutated = structuredClone(canonical);
+  mutated.paths['/api/v1/attendance/configured-sessions/{id}/commit'].get.security = [];
+  assert.throws(() => extractMobileOpenApi(mutated), /no longer protected by supabase-jwt/);
+});
+
+test('mobile slice rejects a committed-effect read without the receipt envelope', () => {
+  const mutated = structuredClone(canonical);
+  const get = mutated.paths['/api/v1/attendance/configured-sessions/{id}/commit'].get;
+  get.responses['200'].content['application/json'].schema.properties.data.$ref =
+    '#/components/schemas/PageMetaDto';
+  assert.throws(() => extractMobileOpenApi(mutated), /CommittedSessionViewDto envelope/);
 });

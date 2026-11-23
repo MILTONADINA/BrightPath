@@ -50,7 +50,10 @@ const DENY_ALL_INVENTORY = [
  * The explicit allowlist: DenyAll source -> the module files that now bind
  * the role-grant adapter instead, and the list A rows that justify it.
  */
-const REBOUND: Record<string, { adapter: string; modules: string[]; listA: string[] }> = {
+const REBOUND: Record<
+  string,
+  { adapter: string; modules: string[]; listA: string[] }
+> = {
   DenyAllTenancyLifecycleGrants: {
     adapter: 'RoleGrantTenancyLifecycleGrants',
     modules: [
@@ -88,14 +91,9 @@ const LIST_A_LABEL_GATED_ALLOWLIST = [
   'academic/academic-assessment-policy.controller.ts',
   'academic/academic-assessment-read.controller.ts',
   'academic/academic-structure.controller.ts',
-  'audit/audit-search-snapshot.controller.ts',
   'communication/sms/sms-budget.controller.ts',
   'enrollments/enrollments-batch-withdraw.controller.ts',
-  'enrollments/enrolment-exit-correction.controller.ts',
-  'enrollments/enrolment-exit.controller.ts',
-  'enrolment-create/enrolment-create.controller.ts',
   'enrolment-create/enrolment-policy.controller.ts',
-  'enrolment-create/enrolment-prerequisite.controller.ts',
   'entitlements/entitlements-subscription.controller.ts',
   'grades/grades-revision.controller.ts',
   'identity/identity-account.controller.ts',
@@ -147,11 +145,18 @@ function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name);
     if (e.isDirectory()) return sources(p);
-    return p.endsWith('.ts') && !p.endsWith('.spec.ts') && !p.includes('spec-helper') ? [p] : [];
+    return p.endsWith('.ts') &&
+      !p.endsWith('.spec.ts') &&
+      !p.includes('spec-helper')
+      ? [p]
+      : [];
   });
 }
 
-const files = sources(SRC).map((p) => ({ rel: relative(SRC, p), text: readFileSync(p, 'utf8') }));
+const files = sources(SRC).map((p) => ({
+  rel: relative(SRC, p),
+  text: readFileSync(p, 'utf8'),
+}));
 
 describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
   it('enumerates every DenyAll* source definition (a new or removed one fails here)', () => {
@@ -172,8 +177,10 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
         expect(text).toMatch(new RegExp(`useExisting: ${spec.adapter}\\b`));
       }
       // No other production file binds the rebound DenyAll source any more.
-      const binders = files.filter(
-        (f) => new RegExp(`(useClass|useExisting): ${name}\\b|new ${name}\\(`).test(f.text),
+      const binders = files.filter((f) =>
+        new RegExp(`(useClass|useExisting): ${name}\\b|new ${name}\\(`).test(
+          f.text,
+        ),
       );
       expect(binders.map((f) => f.rel)).toEqual([]);
     },
@@ -195,18 +202,65 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
     for (const entry of DENY_ALL_INVENTORY) {
       const name = entry.split('#')[1];
       if (rebound.has(name)) continue;
-      const uses = files.filter((f) => new RegExp(`\\b${name}\\b`).test(f.text));
+      const uses = files.filter((f) =>
+        new RegExp(`\\b${name}\\b`).test(f.text),
+      );
       expect(uses.length).toBeGreaterThan(0);
     }
   });
 
   it('BP-GRANT-REBIND-RATCHET: label-gated list A controllers only shrink', () => {
-    const catalogue = files.find((f) => f.rel === 'auth/role-grants/first-school-role.catalogue.ts')!.text;
-    const ids = [...catalogue.split('as const;')[0].matchAll(/'(BP-[A-Z-]+-001)'/g)].map((m) => m[1]);
-    expect(ids).toHaveLength(46);
+    const catalogue = files.find(
+      (f) => f.rel === 'auth/role-grants/first-school-role.catalogue.ts',
+    )!.text;
+    const ids = [
+      ...catalogue.split('as const;')[0].matchAll(/'(BP-[A-Z-]+-001)'/g),
+    ].map((m) => m[1]);
+    // 54 = the 46 profile rows + the 8 rows the owner added (K14:59).
+    expect(ids).toHaveLength(54);
     const gated = files
       .filter((f) => f.rel.endsWith('.controller.ts'))
-      .filter((f) => ids.some((id) => f.text.includes(id)) && /\bRolesGuard\b/.test(f.text))
+      .filter((f) => {
+        if (f.rel !== 'enrollments/enrolment-exit.controller.ts') return true;
+        // The list A writer is grant-only. The exit read keeps its label path and
+        // adds the withdraw grant holder's read-back (INV-AUTHZ-046, #688).
+        const { EnrolmentExitController } =
+          require('../../enrollments/enrolment-exit.controller') as typeof import('../../enrollments/enrolment-exit.controller');
+        const { RolesGuard } =
+          require('../roles.guard') as typeof import('../roles.guard');
+        const { SchoolCapabilityGuard } =
+          require('./school-capability.guard') as typeof import('./school-capability.guard');
+        const controller = EnrolmentExitController;
+        expect(Reflect.getMetadata('__guards__', controller)).not.toContain(
+          RolesGuard,
+        );
+        expect(
+          Reflect.getMetadata('__guards__', controller.prototype.withdraw),
+        ).not.toContain(RolesGuard);
+        expect(
+          Reflect.getMetadata('__guards__', controller.prototype.withdraw),
+        ).toContain(SchoolCapabilityGuard);
+        expect(
+          Reflect.getMetadata('roles', controller.prototype.withdraw),
+        ).toBeUndefined();
+        expect(
+          Reflect.getMetadata(
+            'schoolGrantCapability',
+            controller.prototype.withdraw,
+          ),
+        ).toEqual(['BP-PROGRESSION-WITHDRAW-001']);
+        const { EnrolmentExitReadGuard } =
+          require('../../enrollments/enrolment-exit-read.guard') as typeof import('../../enrollments/enrolment-exit-read.guard');
+        expect(
+          Reflect.getMetadata('__guards__', controller.prototype.read),
+        ).toEqual([EnrolmentExitReadGuard]);
+        return false;
+      })
+      .filter(
+        (f) =>
+          ids.some((id) => f.text.includes(id)) &&
+          /\bRolesGuard\b/.test(f.text),
+      )
       .map((f) => f.rel)
       .sort();
     expect(gated).toEqual([...LIST_A_LABEL_GATED_ALLOWLIST].sort());

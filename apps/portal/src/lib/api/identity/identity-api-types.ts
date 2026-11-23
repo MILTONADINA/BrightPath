@@ -149,6 +149,20 @@ export interface IdentityRelationshipListQuery {
   purpose?: IdentityRelationshipPurpose;
 }
 
+/** IdentityLearnerRelationshipEstablishDto (POST /relationships, 201). */
+export interface IdentityRelationshipEstablishBody {
+  intent_id: string;
+  learner_id: string;
+  party_type: IdentityRelationshipPartyType;
+  party_id: string;
+  purpose: IdentityRelationshipPurpose;
+  effective_from: string;
+  effective_to?: string;
+  proof_ref: string;
+  consent_basis_ref?: string;
+  custody_restriction_ref?: string;
+}
+
 export interface IdentityRelationshipTransitionBody {
   intent_id: string;
   transition: IdentityPatchTransition;

@@ -84,6 +84,26 @@ class ApiClient {
     standardSerializers,
   ).eventsControllerList(after: after, limit: limit);
 
+  /// Commits one configured-session aggregate through the generated contract.
+  /// Its `201` carries no receipt schema, so callers confirm the effect with
+  /// [readCommittedSession] before treating it as saved.
+  Future<Response<void>> commitConfiguredSession(
+    String sessionId,
+    CommitConfiguredSessionDto commit,
+  ) =>
+      AttendanceApi(_dio, standardSerializers)
+          .attendanceConfiguredCommitControllerCommit(
+        id: sessionId,
+        commitConfiguredSessionDto: commit,
+      );
+
+  /// Reads the session's committed-effect identity through the generated
+  /// contract (commit_id, intent_id, effect_id; first mark page only).
+  Future<Response<AttendanceCommitReadControllerCommitted200Response>>
+      readCommittedSession(String sessionId) =>
+          AttendanceApi(_dio, standardSerializers)
+              .attendanceCommitReadControllerCommitted(id: sessionId, limit: 1);
+
   Future<Response<T>> patch<T>(String path, {dynamic data}) =>
       _dio.patch<T>(path, data: data);
 

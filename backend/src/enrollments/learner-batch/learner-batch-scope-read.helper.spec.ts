@@ -2,86 +2,128 @@ import { ForbiddenException } from '@nestjs/common';
 import {
   assertLearnerBatchAuthority,
   batchNotFound,
+  LEARNER_BATCH_CAPABILITY,
   loadScopedLearnerBatch,
 } from './learner-batch-scope.helper';
 import {
   findLearnerBatchItemPage,
   toLearnerBatchSummary,
 } from './learner-batch-read.helper';
-import { ACTOR, BATCH, OTHER_SCHOOL, SCHOOL, TENANT, YEAR } from './learner-batch.spec-helper';
+import {
+  ACTOR,
+  BATCH,
+  OTHER_SCHOOL,
+  SCHOOL,
+  TENANT,
+  YEAR,
+} from './learner-batch.spec-helper';
 
 const actor = { tenantId: TENANT, actorId: ACTOR };
 
-function prismaWith(
-  roles: Array<{ role: string; organization_id: string | null }>,
-  batch: unknown = { id: BATCH },
-) {
+const schoolCapabilityGrants = jest.fn();
+jest.mock('../../auth/role-grants/school-capability-grants.helper', () => ({
+  ...jest.requireActual(
+    '../../auth/role-grants/school-capability-grants.helper',
+  ),
+  schoolCapabilityGrants: (...args: unknown[]) =>
+    schoolCapabilityGrants(...args) as unknown,
+}));
+
+/** Live grants of the batch capability at the given schools (the grant store's answer). */
+function grantedAt(...schools: string[]) {
+  schoolCapabilityGrants.mockResolvedValue(
+    schools.map((organizationId) => ({
+      organizationId,
+      capability: LEARNER_BATCH_CAPABILITY,
+    })),
+  );
+}
+
+function prismaWith(batch: unknown = { id: BATCH }) {
   return {
-    user_roles: { findMany: jest.fn().mockResolvedValue(roles) },
+    // A user_roles label must never be read: authority is the grant store (OWNER-GRANT-001).
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     learner_batches: { findFirst: jest.fn().mockResolvedValue(batch) },
   };
 }
 
-describe('learner batch scope', () => {
-  it('lets a school admin act in their own school and reads roles for the actor in the tenant only', async () => {
-    const prisma = prismaWith([{ role: 'admin', organization_id: SCHOOL }]);
+describe('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 learner batch scope (grant store, never a role label)', () => {
+  beforeEach(() => schoolCapabilityGrants.mockReset());
+
+  it('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 a grant at the school admits it; the grant store is asked for the actor, tenant and capability only', async () => {
+    grantedAt(SCHOOL);
+    const prisma = prismaWith();
     await expect(
       assertLearnerBatchAuthority(prisma as never, actor, SCHOOL),
     ).resolves.toBeUndefined();
-    expect(prisma.user_roles.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { user_id: ACTOR, tenant_id: TENANT } }),
-    );
+    expect(schoolCapabilityGrants).toHaveBeenCalledWith(prisma, {
+      tenantId: TENANT,
+      principalId: ACTOR,
+      capabilities: [LEARNER_BATCH_CAPABILITY],
+    });
+    expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
   });
 
-  it('refuses an admin of another school and a non-admin role (operator exclusion)', async () => {
+  it('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 a grant at a sibling school, or no grant (a tenant-wide admin label included), is refused', async () => {
+    grantedAt(OTHER_SCHOOL);
     await expect(
-      assertLearnerBatchAuthority(
-        prismaWith([{ role: 'admin', organization_id: OTHER_SCHOOL }]) as never,
-        actor,
-        SCHOOL,
-      ),
+      assertLearnerBatchAuthority(prismaWith() as never, actor, SCHOOL),
     ).rejects.toBeInstanceOf(ForbiddenException);
+    grantedAt();
     await expect(
-      assertLearnerBatchAuthority(
-        prismaWith([{ role: 'teacher', organization_id: SCHOOL }]) as never,
-        actor,
-        SCHOOL,
-      ),
+      assertLearnerBatchAuthority(prismaWith() as never, actor, SCHOOL),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('loads a batch with tenant, id and school predicates', async () => {
-    const prisma = prismaWith([{ role: 'admin', organization_id: SCHOOL }]);
+  it('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 a batch is loaded with tenant, id and the granted schools only', async () => {
+    grantedAt(SCHOOL, OTHER_SCHOOL);
+    const prisma = prismaWith();
     await loadScopedLearnerBatch(prisma as never, actor, BATCH);
     expect(prisma.learner_batches.findFirst).toHaveBeenCalledWith({
-      where: { id: BATCH, tenant_id: TENANT, organization_id: { in: [SCHOOL] } },
+      where: {
+        id: BATCH,
+        tenant_id: TENANT,
+        organization_id: { in: [OTHER_SCHOOL, SCHOOL].sort() },
+      },
     });
   });
 
-  it('adds no school predicate for a tenant-wide admin', async () => {
-    const prisma = prismaWith([{ role: 'admin', organization_id: null }]);
+  it('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 a tenant-wide admin label never removes the school predicate', async () => {
+    grantedAt(SCHOOL);
+    const prisma = prismaWith();
     await loadScopedLearnerBatch(prisma as never, actor, BATCH);
-    expect(prisma.learner_batches.findFirst).toHaveBeenCalledWith({
-      where: { id: BATCH, tenant_id: TENANT },
-    });
+    expect(
+      prisma.learner_batches.findFirst.mock.calls[0][0].where,
+    ).toHaveProperty('organization_id');
   });
 
-  it('answers the same 404 for an unknown batch and for an actor with no authority', async () => {
-    const missing = prismaWith([{ role: 'admin', organization_id: SCHOOL }], null);
-    await expect(loadScopedLearnerBatch(missing as never, actor, BATCH)).rejects.toMatchObject({
+  it('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 answers the same 404 for an unknown batch and for an actor with no grant', async () => {
+    grantedAt(SCHOOL);
+    const missing = prismaWith(null);
+    await expect(
+      loadScopedLearnerBatch(missing as never, actor, BATCH),
+    ).rejects.toMatchObject({
       code: batchNotFound().code,
     });
-    const noAuthority = prismaWith([]);
-    await expect(loadScopedLearnerBatch(noAuthority as never, actor, BATCH)).rejects.toMatchObject({
+    grantedAt();
+    const noGrant = prismaWith();
+    await expect(
+      loadScopedLearnerBatch(noGrant as never, actor, BATCH),
+    ).rejects.toMatchObject({
       code: batchNotFound().code,
     });
-    expect(noAuthority.learner_batches.findFirst).not.toHaveBeenCalled();
+    expect(noGrant.learner_batches.findFirst).not.toHaveBeenCalled();
   });
 
-  it('rethrows non-authorization failures while resolving scope', async () => {
-    const prisma = prismaWith([]);
-    prisma.user_roles.findMany.mockRejectedValue(new Error('db down'));
-    await expect(loadScopedLearnerBatch(prisma as never, actor, BATCH)).rejects.toThrow('db down');
+  it('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 rethrows a grant-store failure rather than reading it as no grant', async () => {
+    schoolCapabilityGrants.mockRejectedValue(new Error('db down'));
+    await expect(
+      loadScopedLearnerBatch(prismaWith() as never, actor, BATCH),
+    ).rejects.toThrow('db down');
   });
 });
 
@@ -143,7 +185,9 @@ describe('learner batch read', () => {
   it('pages with batch-scoped predicates, probes one extra row and attaches the latest supersession', async () => {
     const prisma = {
       learner_batch_items: {
-        findMany: jest.fn().mockResolvedValue([itemRow(0), itemRow(1), itemRow(2)]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([itemRow(0), itemRow(1), itemRow(2)]),
       },
       learner_batch_item_supersessions: {
         findMany: jest.fn().mockResolvedValue([
@@ -152,10 +196,14 @@ describe('learner batch read', () => {
         ]),
       },
     };
-    const page = await findLearnerBatchItemPage(prisma as never, batchRow as never, {
-      limit: 2,
-      after: 5,
-    });
+    const page = await findLearnerBatchItemPage(
+      prisma as never,
+      batchRow as never,
+      {
+        limit: 2,
+        after: 5,
+      },
+    );
     expect(prisma.learner_batch_items.findMany).toHaveBeenCalledWith({
       where: {
         tenant_id: TENANT,
@@ -166,7 +214,9 @@ describe('learner batch read', () => {
       orderBy: { item_index: 'asc' },
       take: 3,
     });
-    expect(prisma.learner_batch_item_supersessions.findMany).toHaveBeenCalledWith(
+    expect(
+      prisma.learner_batch_item_supersessions.findMany,
+    ).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           tenant_id: TENANT,
@@ -177,7 +227,10 @@ describe('learner batch read', () => {
         take: 40,
       }),
     );
-    expect(page.data.map((d) => d.superseding_outcome)).toEqual(['withdrawn', null]);
+    expect(page.data.map((d) => d.superseding_outcome)).toEqual([
+      'withdrawn',
+      null,
+    ]);
     expect(page.meta).toEqual({ limit: 2, hasMore: true, nextAfter: 1 });
   });
 
@@ -186,14 +239,50 @@ describe('learner batch read', () => {
       learner_batch_items: { findMany: jest.fn().mockResolvedValue([]) },
       learner_batch_item_supersessions: { findMany: jest.fn() },
     };
-    const capped = await findLearnerBatchItemPage(prisma as never, batchRow as never, { limit: 5000 });
+    const capped = await findLearnerBatchItemPage(
+      prisma as never,
+      batchRow as never,
+      { limit: 5000 },
+    );
     expect(prisma.learner_batch_items.findMany.mock.calls[0][0]).toMatchObject({
       take: 101,
       where: { item_index: { gt: -1 } },
     });
-    expect(capped).toEqual({ data: [], meta: { limit: 100, hasMore: false, nextAfter: null } });
+    expect(capped).toEqual({
+      data: [],
+      meta: { limit: 100, hasMore: false, nextAfter: null },
+    });
     await findLearnerBatchItemPage(prisma as never, batchRow as never, {});
     expect(prisma.learner_batch_items.findMany.mock.calls[1][0].take).toBe(51);
-    expect(prisma.learner_batch_item_supersessions.findMany).not.toHaveBeenCalled();
+    expect(
+      prisma.learner_batch_item_supersessions.findMany,
+    ).not.toHaveBeenCalled();
+  });
+});
+
+describe('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 learner batch routes admit through the grant guard', () => {
+  it('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 both batch controllers require the capability through SchoolCapabilityGuard, never a role label', () => {
+    const { LearnerBatchController } =
+      require('./learner-batch.controller') as typeof import('./learner-batch.controller');
+    const { LearnerBatchSupersedeController } =
+      require('./learner-batch-supersede.controller') as typeof import('./learner-batch-supersede.controller');
+    const { SchoolCapabilityGuard } =
+      require('../../auth/role-grants/school-capability.guard') as typeof import('../../auth/role-grants/school-capability.guard');
+    const { RolesGuard } =
+      require('../../auth/roles.guard') as typeof import('../../auth/roles.guard');
+
+    for (const cls of [
+      LearnerBatchController,
+      LearnerBatchSupersedeController,
+    ]) {
+      const guards =
+        (Reflect.getMetadata('__guards__', cls) as unknown[] | undefined) ?? [];
+      expect(guards).toContain(SchoolCapabilityGuard);
+      expect(guards).not.toContain(RolesGuard);
+      expect(Reflect.getMetadata('schoolGrantCapability', cls)).toEqual([
+        LEARNER_BATCH_CAPABILITY,
+      ]);
+      expect(Reflect.getMetadata('roles', cls)).toBeUndefined();
+    }
   });
 });

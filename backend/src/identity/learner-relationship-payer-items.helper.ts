@@ -365,7 +365,12 @@ async function readPayerRelationships(
     );
   }
   return rows
-    .filter((r) => r.tenant_id === tenantId)
+    .filter(
+      (r) =>
+        r.tenant_id === tenantId &&
+        r.purpose === 'payer' &&
+        orgs.includes(r.organization_id),
+    )
     .map((r) => ({
       organization_id: r.organization_id,
       learner_id: r.learner_id,
@@ -383,6 +388,20 @@ async function readPayerRelationships(
  * An unanswerable query (no school, no party) answers with no items: in
  * explicit mode every named item is refused `not_delegated`.
  */
+/** Distinct (learner, school) pairs of the principal's live payer relationships. */
+export function delegatedPairs(
+  own: readonly { learner_id: string; organization_id: string }[],
+): { student_id: string; organization_id: string }[] {
+  const seen = new Map<string, { student_id: string; organization_id: string }>();
+  for (const r of own) {
+    seen.set(`${r.organization_id}:${r.learner_id}`, {
+      student_id: r.learner_id,
+      organization_id: r.organization_id,
+    });
+  }
+  return [...seen.values()];
+}
+
 export async function resolvePayerObligationItems(
   reader: PayerItemsReader,
   q: PayerObligationQuery,
@@ -422,7 +441,10 @@ export async function resolvePayerObligationItems(
       ...(requested
         ? { id: { in: requested } }
         : {
-            student_id: { in: learnerIds },
+            // List mode reads only (learner, school) pairs with a live payer
+            // relationship, so an undelegated invoice is never read and can
+            // never reach the response or the keyset cursor.
+            OR: delegatedPairs(own),
             ...(q.cursor ? { id: { gt: q.cursor } } : {}),
           }),
     },
@@ -463,8 +485,8 @@ export async function resolvePayerObligationItems(
     tenantOrganizationIds: orgs,
     parties: q.parties,
     relationships: all,
-    invoices: invoices as InvoiceFact[],
-    enrolments: enrolments as EnrolmentFact[],
+    invoices: invoices,
+    enrolments: enrolments,
     requestedInvoiceIds: requested,
     at,
   });

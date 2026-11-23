@@ -1,4 +1,8 @@
 import { Module, Global } from '@nestjs/common';
+import { NativeSessionController } from './native-session.controller';
+import { NativeSessionService } from './native-session.service';
+import { NativeOnlineProviderRevoker } from './native-provider-revocation-helper';
+import { NativeSessionChannelGuard } from './native-session-channel-guard';
 import { PassportModule } from '@nestjs/passport';
 import { SupabaseStrategy } from './supabase.strategy';
 import { createClient } from '@supabase/supabase-js';
@@ -14,6 +18,9 @@ import { AuthVerificationController } from './auth-verification.controller';
 import { AuthVerificationService } from './auth-verification.service';
 import { AuthFactorAdmissionService } from './auth-factor-admission.service';
 import { EmailModule } from '../communication/email/email.module';
+import { EmailService } from '../communication/email/email.service';
+import { EmailCeremonyLinkMailer } from './web-ceremonies/ceremony-link-mailer.helper';
+import { SystemEmailLinkCustody } from '../communication/email/system-email/system-email-link-custody.helper';
 import { ImpersonationService } from './impersonation.service';
 import { ImpersonationAuditService } from './impersonation-audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -86,6 +93,7 @@ const webNativeCredentialRoutes =
 @Module({
   imports: [PassportModule, EmailModule],
   controllers: [
+    NativeSessionController,
     // Attested login-attempt ingest — the only safe way to drive account
     // lockout, since the backend never observes a failed sign-in itself.
     AuthHookController,
@@ -106,6 +114,19 @@ const webNativeCredentialRoutes =
     ...webNativeCredentialRoutes,
   ],
   providers: [
+    NativeSessionChannelGuard,
+    {
+      provide: NativeSessionService,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) =>
+        new NativeSessionService(
+          prisma,
+          new NativeOnlineProviderRevoker(
+            process.env.SUPABASE_URL || '',
+            process.env.SUPABASE_ANON_KEY || '',
+          ),
+        ),
+    },
     SupabaseStrategy,
     PrismaService,
     AuthVerificationService,
@@ -133,10 +154,31 @@ const webNativeCredentialRoutes =
     },
     {
       // Feature 42 ceremonies. Null unless both switches are true.
+      // EmailService is the one transactional-email operation (LB-17): the
+      // emailed recovery/setup link is delivered through it, never Supabase mail.
       provide: WEB_CEREMONIES_RUNTIME,
-      inject: [BFF_WEB_SESSION_RUNTIME, PrismaService, SupabaseStrategy],
-      useFactory: (bff: BffWebSessionRuntime | null, prisma: PrismaService, strategy: SupabaseStrategy) =>
-        createWebCeremoniesRuntime(process.env, bff, prisma, undefined, strategy),
+      inject: [
+        BFF_WEB_SESSION_RUNTIME,
+        PrismaService,
+        SupabaseStrategy,
+        EmailService,
+        SystemEmailLinkCustody,
+      ],
+      useFactory: (
+        bff: BffWebSessionRuntime | null,
+        prisma: PrismaService,
+        strategy: SupabaseStrategy,
+        email: EmailService,
+        custody: SystemEmailLinkCustody,
+      ) =>
+        createWebCeremoniesRuntime(
+          process.env,
+          bff,
+          prisma,
+          undefined,
+          strategy,
+          new EmailCeremonyLinkMailer(email, custody),
+        ),
     },
     {
       // Feature 42 session list/revoke API. Null unless BFF_WEB_SESSION_ENABLED=true.

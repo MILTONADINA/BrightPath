@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
@@ -23,10 +24,13 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 
 import { LOCALE_POLICY_OFFLINE_CAPABLE } from '@/lib/api/locale-policy';
-import LevelStructuresPage from './LevelStructuresPage';
-import SubjectVersionsPage from './SubjectVersionsPage';
-import { OFFLINE_NOTICE } from './LocalePolicyScreenState';
+import LevelStructuresPage from '@/pages/settings/locale-policy/LevelStructuresPage';
+import SubjectVersionsPage from '@/pages/settings/locale-policy/SubjectVersionsPage';
+import { OFFLINE_NOTICE } from '@/pages/settings/locale-policy/LocalePolicyScreenState';
 
+// Paths below are relative to the feature directory, not to this test.
+// vitest runs from apps/portal.
+const FEATURE_DIR = join(process.cwd(), 'src', 'pages', 'settings', 'locale-policy');
 const FEATURE_FILES = [
   '../../../lib/api/locale-policy.ts',
   './LevelStructuresPage.tsx',
@@ -59,7 +63,7 @@ describe('FR-006 online-only: nothing queued, cached or replayed', () => {
 
   it('uses no offline queue, IndexedDB, localStorage, service worker or Cache Storage', () => {
     for (const file of FEATURE_FILES) {
-      const source = readFileSync(new URL(file, import.meta.url), 'utf8');
+      const source = readFileSync(join(FEATURE_DIR, file), 'utf8');
       expect(source).not.toMatch(/offlineQueue|enqueue|indexedDB|idb-keyval|localStorage|sessionStorage|serviceWorker|caches\.open|supabase/i);
     }
   });

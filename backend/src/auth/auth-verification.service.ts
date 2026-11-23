@@ -2,20 +2,23 @@ import { Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { EmailService } from '../communication/email/email.service';
+import { SystemEmailCodeCustody } from '../communication/email/system-email/system-email-code-custody.helper';
 import {
   emailVerificationIdentifier,
   latestVerificationChallenge,
-  mintVerificationChallenge,
-  sendVerificationCode,
   spendVerificationAttempt,
   verificationDeliveryDenied,
   type GenerateCodeResult,
   type ResendCodeResult,
   type VerifyCodeResult,
 } from './auth-verification-challenge.helper';
+import {
+  issueVerificationCode,
+  verificationCodeAccepted,
+  VERIFICATION_CODE_DELIVERY_FAILED,
+} from './auth-verification-code-delivery.helper';
 import { AuthFactorAdmissionService } from './auth-factor-admission.service';
 import { FACTOR_NOT_ADMITTED } from './auth-factor-admission.helper';
-import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
 import { matchesOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
 
 export type {
@@ -40,19 +43,13 @@ export class AuthVerificationService {
   private static readonly EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
   private static readonly RESEND_COOLDOWN_MS = 60 * 1000; // 60s between sends
 
-  // SECURITY: the code is a shared secret that gates email ownership — it must
-  // travel out-of-band (the email), NEVER in the API response, or any caller
-  // could "verify" an address they don't control. We send server-side and only
-  // echo the code back in non-production (so local dev, where SMTP is simulated,
-  // can still read it from the response/console).
-  private static readonly ECHO_CODE = isExplicitDevelopmentOrTest();
-
   private readonly factorAdmission: AuthFactorAdmissionService;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly rateLimit: RateLimitService,
     private readonly email: EmailService,
+    private readonly custody: SystemEmailCodeCustody,
     @Optional() factorAdmission?: AuthFactorAdmissionService,
   ) {
     // FR-015: fail-closed even where a module has not registered the service.
@@ -64,18 +61,16 @@ export class AuthVerificationService {
   async generate(email: string): Promise<GenerateCodeResult> {
     if (await verificationDeliveryDenied(this.factorAdmission, this.email))
       return { ...FACTOR_NOT_ADMITTED };
-    const { code, challengeId } = await mintVerificationChallenge(
+    const minted = await issueVerificationCode(
       this.prisma,
-      emailVerificationIdentifier(email),
+      this.email,
+      this.custody,
+      email,
       AuthVerificationService.EXPIRY_MS,
     );
-    await sendVerificationCode(this.email, email, code);
-    return {
-      success: true,
-      challengeId,
-      message: 'Verification code sent',
-      ...(AuthVerificationService.ECHO_CODE ? { code } : {}),
-    };
+    // Never report a code as sent when no effect was initiated.
+    if (!minted) return { ...VERIFICATION_CODE_DELIVERY_FAILED };
+    return verificationCodeAccepted(minted, 'Verification code sent');
   }
 
   /**
@@ -117,18 +112,15 @@ export class AuthVerificationService {
     }
     if (await verificationDeliveryDenied(this.factorAdmission, this.email))
       return { ...FACTOR_NOT_ADMITTED };
-    const minted = await mintVerificationChallenge(
+    const issued = await issueVerificationCode(
       this.prisma,
-      identifier,
+      this.email,
+      this.custody,
+      email,
       AuthVerificationService.EXPIRY_MS,
     );
-    await sendVerificationCode(this.email, email, minted.code);
-    return {
-      success: true,
-      challengeId: minted.challengeId,
-      message: 'Verification code resent',
-      ...(AuthVerificationService.ECHO_CODE ? { code: minted.code } : {}),
-    };
+    if (!issued) return { ...VERIFICATION_CODE_DELIVERY_FAILED };
+    return verificationCodeAccepted(issued, 'Verification code resent');
   }
 
   /** Validate a submitted code against one exact opaque email challenge. */

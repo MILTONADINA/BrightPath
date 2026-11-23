@@ -48,7 +48,10 @@ const MIN_PRISMA_MODELS = 280;
 // and SecurityApiKeysService has no key-creation write. Its runtime route
 // inventory is pinned by security-onprem.controller.spec.ts. Do not restore
 // an unsupported API to satisfy this checker (INV-CONTRACT-007).
-const MIN_BINDINGS = 85;
+// R124 (2026-11-23): 85 -> 94. Six bindings named status/decision fields that
+// feature 60 FR-003 deleted (b156ae8329); fifteen traced conduct-intake and
+// admissions writers were added, so the floor rises to the new live count.
+const MIN_BINDINGS = 94;
 
 const tracedBinding = (
   dto,
@@ -262,22 +265,37 @@ const BINDINGS = [
   tracedBinding('backend/src/academic/dto/course-material.dto.ts', 'AcademicCreateCourseMaterialDto', 'file_size', 'Max', 'course_materials', 'file_size_bytes'),
   tracedBinding('backend/src/lms/dto/create-course-material.dto.ts', 'CreateCourseMaterialDto', 'file_size_bytes', 'Max', 'course_materials', 'file_size_bytes'),
 
+  // R124 (2026-11-23): feature 60 allegation intake and feature-22 admissions
+  // writers, each traced from its service create() to an exact-fit VarChar column.
+  tracedBinding('backend/src/admissions/dto/appeal.dto.ts', 'FileAppealDto', 'reason', 'MaxLength', 'admission_appeals', 'filed_reason'),
+  tracedBinding('backend/src/admissions/dto/appeal.dto.ts', 'FileAppealDto', 'intent_id', 'MaxLength', 'admission_appeals', 'intent_id'),
+  tracedBinding('backend/src/admissions/dto/reserve-capacity.dto.ts', 'ReserveCapacityDto', 'intent_id', 'MaxLength', 'admission_capacity_reservations', 'intent_id'),
+  tracedBinding('backend/src/admissions/dto/correct-application.dto.ts', 'CorrectApplicationDto', 'reason', 'MaxLength', 'admission_corrections', 'reason'),
+  tracedBinding('backend/src/admissions/dto/correct-application.dto.ts', 'CorrectApplicationDto', 'intent_id', 'MaxLength', 'admission_corrections', 'intent_id'),
+  tracedBinding('backend/src/admissions/dto/request-evidence.dto.ts', 'RequestEvidenceDto', 'purpose', 'MaxLength', 'admission_evidence_requests', 'purpose'),
+  tracedBinding('backend/src/admissions/dto/request-evidence.dto.ts', 'RequestEvidenceDto', 'intent_id', 'MaxLength', 'admission_evidence_requests', 'intent_id'),
+  tracedBinding('backend/src/admissions/dto/admissions-lead-staff.dto.ts', 'AdmissionsLeadConvertDto', 'intent_id', 'MaxLength', 'admission_lead_conversions', 'intent_id'),
+  tracedBinding('backend/src/admissions/dto/admissions-lead-staff.dto.ts', 'AdmissionsLeadFollowUpDto', 'purpose', 'MaxLength', 'admission_lead_followups', 'purpose'),
+  tracedBinding('backend/src/admissions/dto/admissions-lead-staff.dto.ts', 'AdmissionsLeadFollowUpDto', 'intent_id', 'MaxLength', 'admission_lead_followups', 'intent_id'),
+  tracedBinding('backend/src/admissions/dto/admissions-lead-submit.dto.ts', 'AdmissionsLeadSubmitDto', 'purpose', 'MaxLength', 'admission_leads', 'purpose'),
+  tracedBinding('backend/src/admissions/dto/issue-offer.dto.ts', 'IssueOfferDto', 'intent_id', 'MaxLength', 'admission_offers', 'intent_id'),
+  tracedBinding('backend/src/admissions/dto/record-review.dto.ts', 'RecordReviewDto', 'intent_id', 'MaxLength', 'admission_reviews', 'intent_id'),
+  tracedBinding('backend/src/disciplinary/dto/conduct-allegation.dto.ts', 'CreateConductAllegationDto', 'incident_type', 'MaxLength', 'behavior_incidents', 'incident_type'),
+  tracedBinding('backend/src/disciplinary/dto/conduct-allegation.dto.ts', 'CreateConductAllegationDto', 'severity', 'MaxLength', 'behavior_incidents', 'severity'),
   // R121-28 — every disciplinary writer, not one representative per column.
+  // Feature 60 FR-003 (b156ae8329) removed status/decision from the incident,
+  // hearing and sanction create/update DTOs (pinned by FR-003.no-mutable-status.spec.ts);
+  // case meaning moves only through the versioned decision operations, so those
+  // six bindings named deleted contracts. RecordHearingOutcomeDto.decision remains.
   tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'DisciplinaryCreateIncidentDto', 'incident_type', 'MaxLength', 'behavior_incidents', 'incident_type'),
   tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'DisciplinaryCreateIncidentDto', 'severity', 'MaxLength', 'behavior_incidents', 'severity'),
-  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'DisciplinaryCreateIncidentDto', 'status', 'MaxLength', 'behavior_incidents', 'status'),
   tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateIncidentDto', 'incident_type', 'MaxLength', 'behavior_incidents', 'incident_type'),
   tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateIncidentDto', 'severity', 'MaxLength', 'behavior_incidents', 'severity'),
-  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateIncidentDto', 'status', 'MaxLength', 'behavior_incidents', 'status'),
   tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'CreateActionDto', 'action_type', 'MaxLength', 'discipline_actions', 'action_type'),
   tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateActionDto', 'action_type', 'MaxLength', 'discipline_actions', 'action_type'),
-  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'CreateHearingDto', 'decision', 'MaxLength', 'disciplinary_hearings', 'decision'),
-  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateHearingDto', 'decision', 'MaxLength', 'disciplinary_hearings', 'decision'),
   tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'RecordHearingOutcomeDto', 'decision', 'MaxLength', 'disciplinary_hearings', 'decision'),
   tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'CreateSanctionDto', 'sanction_type', 'MaxLength', 'disciplinary_sanctions', 'sanction_type'),
-  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'CreateSanctionDto', 'status', 'MaxLength', 'disciplinary_sanctions', 'status'),
   tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateSanctionDto', 'sanction_type', 'MaxLength', 'disciplinary_sanctions', 'sanction_type'),
-  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateSanctionDto', 'status', 'MaxLength', 'disciplinary_sanctions', 'status'),
   tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'CreateCounselingSessionDto', 'session_type', 'MaxLength', 'counseling_sessions', 'session_type'),
   tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'CreateCounselingSessionDto', 'status', 'MaxLength', 'counseling_sessions', 'status'),
   tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateCounselingSessionDto', 'session_type', 'MaxLength', 'counseling_sessions', 'session_type'),

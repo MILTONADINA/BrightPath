@@ -42,7 +42,7 @@ export function DeskCopyLookup(props: { openLoan?: boolean; onFound: (result: De
   const missing = lookup.data && (!lookup.data.copy || (props.openLoan && !lookup.data.loan));
 
   return (
-    <Stack component="form" spacing={1} onSubmit={submit} noValidate aria-label="Find a copy by its identifier">
+    <Stack component="form" spacing={1} onSubmit={submit} noValidate aria-label={`Find a copy by its identifier for ${props.openLoan ? 'return' : 'checkout'}`}>
       <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <TextField
           label="Copy identifier"

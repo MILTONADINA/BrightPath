@@ -136,6 +136,11 @@ bootstrap_platform_operator() {
   printf 'SYNTH_PREPARER_EMAIL=%s\nSYNTH_PREPARER_PASSWORD=%s\n' "synthetic.preparer@example.org" "$pw_preparer"
   printf 'SYNTH_APPROVER_EMAIL=%s\nSYNTH_APPROVER_PASSWORD=%s\n' "synthetic.approver@example.org" "$pw_approver"
 } > "$tmp"
+# Keep every line this script does not own (seed/e2e-principals.mjs appends its principals' keys here): a rerun
+# rotates only the five passwords above, so the enrolled two-step principals stay usable. Values are copied, never printed.
+if [ -f "$CREDS" ]; then
+  grep -vE '^(# Synthetic test accounts for the local self-hosted stack\.|# Rerunning seed\.sh replaces these passwords\.|SYNTH_(OPERATOR|ADMIN|TEACHER|PREPARER|APPROVER)_(EMAIL|PASSWORD)=)' "$CREDS" >> "$tmp" || true
+fi
 mv -f "$tmp" "$CREDS"
 
 # The SQL seed has committed and rotated the passwords, so the credentials are saved first: a failed or refused

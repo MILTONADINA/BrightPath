@@ -7,4 +7,12 @@
  */
 export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.freeze({
   '/admin/role-grants': 'BP-GRANT-REVOKE-001',
+  // BP-UX-WORKFLOW-SURFACE-001: bound because the page header and the backend
+  // handler (@SchoolCapability('BP-ATTENDANCE-POLICY-001'),
+  // attendance-policy controller) name the same school-catalogue operation.
+  // Insertion order is landing order: school access stays the grant home.
+  '/attendance/policy': 'BP-ATTENDANCE-POLICY-001',
+  // BP-UX-WORKFLOW-SURFACE-001 (#678): the roster page calls only the
+  // learner-batch routes (@SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001')).
+  '/students/roster-batch': 'BP-LEARNER-ONBOARD-BATCH-001',
 });

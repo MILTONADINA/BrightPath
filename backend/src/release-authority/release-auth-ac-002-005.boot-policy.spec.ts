@@ -101,6 +101,26 @@ describe('RELEASE-AUTH-AC-005 fixed eight-component TCB', () => {
     expect(findingsOf({ ...p, control_plane_operations: [...p.control_plane_operations, 'backend:GET /api/v1/widgets'] })).toContain('CONTROL_PLANE_LIST_NOT_EXACT');
   });
 
+  it('D-CP-1 accepts exactly nine ordered ids and refuses omissions, duplicates and reordering', () => {
+    const p = basePolicy();
+    expect(p.control_plane_operations).toEqual([
+      'backend:GET /api/v1/health',
+      'backend:GET /api/v1/health/detailed',
+      'control-plane:release-authority.admit-artifact',
+      'control-plane:release-authority.admit-profile',
+      'control-plane:release-authority.transition',
+      'control-plane:release-authority.change-cohort',
+      'control-plane:release-authority.revoke-key',
+      'control-plane:release-authority.recover',
+      'control-plane:release-authority.lookup',
+    ]);
+    for (const ids of [p.control_plane_operations.slice(1),
+      [...p.control_plane_operations, p.control_plane_operations[0]],
+      [...p.control_plane_operations].reverse()]) {
+      expect(findingsOf({ ...p, control_plane_operations: ids })).toContain('CONTROL_PLANE_LIST_NOT_EXACT');
+    }
+  });
+
   it.each([
     ['clock denied', null, 'CLOCK_UNAVAILABLE'],
     ['clock rolled back beyond skew', -60_000, 'CLOCK_SKEW_EXCEEDED'],

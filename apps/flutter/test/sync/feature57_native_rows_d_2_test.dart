@@ -17,16 +17,9 @@ import 'package:brightpath/core/offline/sync_next_action.dart';
 import 'package:brightpath/core/offline/sync_operation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _transportRow = 'BP-OFFLINE-UNSUPPORTED-TRANSPORT-001';
-const _verificationRow = 'BP-OFFLINE-VERIFICATION-001';
-const _scopeRow = 'BP-OFFLINE-APPROVAL-DRAFT-001, BP-OFFLINE-CONFLICT-001, '
-    'BP-OFFLINE-DOCUMENT-CUSTODY-001, BP-OFFLINE-FOREGROUND-RECOVERY-001, '
-    'BP-OFFLINE-INTENT-001';
-const _portalRow = _scopeRow;
-
 void main() {
   test(
-    '$_transportRow FR-026 NOT_PROVEN (refusal of such claims in product text and l10n is not checked; predictive caching and lost-byte recovery are substring checks only): peer sync, predictive caching, guaranteed '
+    'BP-OFFLINE-UNSUPPORTED-TRANSPORT-001 FR-026 NOT_PROVEN (refusal of such claims in product text and l10n is not checked; predictive caching and lost-byte recovery are substring checks only): peer sync, predictive caching, guaranteed '
     'background delivery and lost-byte recovery are not exposed',
     () async {
       // The native catalogue is closed: a peer-to-peer or predictive-caching
@@ -72,9 +65,9 @@ void main() {
   );
 
   test(
-    '$_verificationRow FR-027 NOT_PROVEN (release-evidence mutation matrix '
-    'and two-device or process-kill runs are not app behaviour): no native '
-    'operation can run a boundary verification',
+    'BP-OFFLINE-VERIFICATION-001 FR-027 NOT_PROVEN (release-evidence mutation '
+    'matrix and two-device or process-kill runs are not app behaviour): no '
+    'native operation can run a boundary verification',
     () {
       expect(
         nativeCatalogueOperationIds().where(
@@ -91,8 +84,8 @@ void main() {
   );
 
   test(
-    '$_scopeRow FR-028 NOT_PROVEN (server-side Prisma scope, strict DTO and '
-    'regenerated OpenAPI contract have no native Flutter behaviour): the '
+    'BP-OFFLINE-APPROVAL-DRAFT-001, BP-OFFLINE-CONFLICT-001, BP-OFFLINE-DOCUMENT-CUSTODY-001, BP-OFFLINE-FOREGROUND-RECOVERY-001, BP-OFFLINE-INTENT-001, BP-OFFLINE-JOURNEY-ADMISSION-001, BP-OFFLINE-PRELOAD-001, BP-OFFLINE-PULL-001, BP-OFFLINE-REPAIR-001, BP-OFFLINE-SEND-001, BP-OFFLINE-STATUS-UX-001, BP-OFFLINE-STORAGE-ARCHITECTURE-001, BP-OFFLINE-UNSUPPORTED-TRANSPORT-001, BP-OFFLINE-VERIFICATION-001 FR-028 NOT_PROVEN (server-side Prisma scope, strict DTO '
+    'and regenerated OpenAPI contract have no native Flutter behaviour): the '
     'native wire body carries no scope',
     () {
       final intent = OperationIntent(
@@ -140,9 +133,9 @@ void main() {
   );
 
   test(
-    '$_portalRow FR-029 NOT_PROVEN (portal-only release rule for the portal '
-    'offline queue and service worker; no native Flutter behaviour): every '
-    'native offline row is disabled',
+    'BP-OFFLINE-APPROVAL-DRAFT-001, BP-OFFLINE-CONFLICT-001, BP-OFFLINE-DOCUMENT-CUSTODY-001, BP-OFFLINE-FOREGROUND-RECOVERY-001, BP-OFFLINE-INTENT-001, BP-OFFLINE-JOURNEY-ADMISSION-001, BP-OFFLINE-PRELOAD-001, BP-OFFLINE-PULL-001, BP-OFFLINE-REPAIR-001, BP-OFFLINE-SEND-001, BP-OFFLINE-STATUS-UX-001, BP-OFFLINE-STORAGE-ARCHITECTURE-001, BP-OFFLINE-UNSUPPORTED-TRANSPORT-001, BP-OFFLINE-VERIFICATION-001 FR-029 NOT_PROVEN (portal-only release rule for the '
+    'portal offline queue and service worker; no native Flutter behaviour): '
+    'every native offline row is disabled',
     () {
       expect(kNativeOfflineProfileEnabled, isFalse);
       const boundary = NativeOfflineBoundary.firstSchoolPortalV1;

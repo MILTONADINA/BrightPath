@@ -32,7 +32,7 @@ function renderGate(node: ReactNode) {
 const materials = <div data-testid="materials">Course materials</div>;
 
 describe("LmsCapabilityGate (FR-001 / US-66.1)", () => {
-  beforeEach(() => get.mockReset());
+  beforeEach(() => { get.mockReset(); });
 
   it("FR-001: renders the materials surface when the profile enables materials", async () => {
     get.mockResolvedValue({ data: { capabilities: ["materials"] } });

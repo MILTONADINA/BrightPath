@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { FinanceCollectionCapabilityId } from '../common/capabilities/finance-collection.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
-import { FINANCE_COLLECTION_LIST_A } from '../auth/role-grants/role-grant-module-adapters';
+import {
+  FINANCE_COLLECTION_APPROVAL_LIST_A,
+  FINANCE_COLLECTION_LIST_A,
+} from '../auth/role-grants/role-grant-module-adapters';
+import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
 import {
   grantSchools,
   schoolCapabilityGrants,
@@ -21,8 +25,10 @@ export const FINANCE_COLLECTION_CAPABILITY = {
  * (OWNER-GRANT-001 Option A). A capability mapped to a list A operation is
  * held in exactly the leaf schools where the actor holds a CURRENT role grant
  * whose closed catalogue entry contains that operation; no role label is read.
- * Unmapped capabilities (waivers, disputes, credits, reversals, provider and
- * due-policy rows; OWNER-FINANCE-001) are held nowhere.
+ * A transition whose approval is a separate duty resolves through the APPROVE
+ * capability of the same list A row instead. Unmapped capabilities (waivers,
+ * disputes, credits, provider, refund and due-policy rows; OWNER-FINANCE-001)
+ * are held nowhere.
  */
 @Injectable()
 export class FinanceCollectionCapabilityService {
@@ -36,11 +42,35 @@ export class FinanceCollectionCapabilityService {
   ): Promise<string[]> {
     const operation = FINANCE_COLLECTION_LIST_A[capability];
     if (!operation) return [];
+    return this.schoolsFor(tenantId, actorId, operation);
+  }
+
+  /**
+   * The schools where the actor holds the APPROVE duty of a transition whose
+   * request is admitted by the same closed capability (a reversal decision).
+   * Recording authority alone never answers here, so the approver is never the
+   * preparer by capability as well as per record (LB-06-F04).
+   */
+  async organizationsWithApproval(
+    tenantId: string,
+    actorId: string,
+    capability: FinanceCollectionCapabilityId,
+  ): Promise<string[]> {
+    const approval = FINANCE_COLLECTION_APPROVAL_LIST_A[capability];
+    if (!approval) return [];
+    return this.schoolsFor(tenantId, actorId, approval);
+  }
+
+  private async schoolsFor(
+    tenantId: string,
+    actorId: string,
+    capability: RoleCapability,
+  ): Promise<string[]> {
     return grantSchools(
       await schoolCapabilityGrants(this.prisma, {
         tenantId,
         principalId: actorId,
-        capabilities: [operation],
+        capabilities: [capability],
       }),
     );
   }

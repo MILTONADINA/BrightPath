@@ -1,8 +1,9 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsEmail,
   IsInt,
+  IsOptional,
   IsString,
   IsUUID,
   Matches,
@@ -48,6 +49,15 @@ export class IdentityInvitationIssueDto {
   @MaxLength(128)
   @Matches(OPAQUE_REF)
   capability_ceiling_ref!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Guardian purpose (P3 G-10): the existing learner relationship at this school the invitation is bound to. Refused while OWNER-INVITE-001 is staff only and Q-08 is open.',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  relationship_id?: string;
 }
 
 export class IdentityInvitationAcceptDto {

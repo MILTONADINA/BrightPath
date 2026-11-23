@@ -69,3 +69,31 @@ export function NoRolesView({ onContactSupport, onLogout }: DiagnosisViewProps) 
     </Box>
   );
 }
+
+/**
+ * OWNER-GRANT-001 A: the principal holds live access grants but no portal
+ * screen bound in this release serves them. Not "role pending": nothing is
+ * waiting to be assigned.
+ */
+export function GrantsWithoutScreenView({ onContactSupport, onLogout }: DiagnosisViewProps) {
+  return (
+    <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", p: 2, bgcolor: "background.default" }}>
+      <Paper elevation={3} sx={{ maxWidth: 440, width: "100%", p: { xs: 3, sm: 4 }, borderRadius: 3 }}>
+        <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+          <Box sx={{ width: 64, height: 64, borderRadius: "50%", bgcolor: "info.light", display: "flex", alignItems: "center", justifyContent: "center", mb: 3 }}>
+            <AdminPanelSettingsIcon sx={{ fontSize: 32, color: "info.dark" }} />
+          </Box>
+          <Typography variant="h5" sx={{ fontWeight: 700, mb: 1.5 }}>No Portal Screen for Your Access Yet</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            Your school access is active, but none of the tasks it allows has a screen in this portal release yet.
+          </Typography>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, width: "100%" }}>
+            <Button variant="contained" fullWidth onClick={onContactSupport} startIcon={<MailIcon />} sx={{ height: 44, textTransform: "none", fontWeight: 600 }}>Contact Support</Button>
+            <Button variant="outlined" fullWidth onClick={() => window.location.reload()} startIcon={<RefreshIcon />} sx={{ height: 44, textTransform: "none" }}>Check Again</Button>
+            <Button variant="outlined" fullWidth onClick={onLogout} sx={{ height: 44, textTransform: "none" }}>Sign Out</Button>
+          </Box>
+        </Box>
+      </Paper>
+    </Box>
+  );
+}

@@ -10,6 +10,7 @@ export {
 } from './capabilityProjectionStore';
 export * from './navOperationBindings';
 export * from './filterNavigation';
+export * from './grantRouting';
 export * from './responseFromError';
 export {
   CapabilityProjectionProvider,

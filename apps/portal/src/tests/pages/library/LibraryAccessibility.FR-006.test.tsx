@@ -136,11 +136,11 @@ describe('BP-GLOBAL-AC-008 FR-006 library keyboard and screen-reader proof', () 
     await user.tab();
     expect(within(region).getByRole('combobox', { name: 'Borrower type' })).toHaveFocus();
     await user.tab();
-    expect(within(region).getByRole('button', { name: 'Reserve', exact: true })).toHaveFocus();
+    expect(within(region).getByRole('button', { name: /^Reserve$/ })).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(await within(region).findByRole('alert')).toHaveTextContent('This copy was just taken by someone else.');
     expect(await runAxe(view.container)).toHaveNoViolations();
-    await tabTo(user, within(region).getByRole('button', { name: 'Reserve', exact: true }));
+    await tabTo(user, within(region).getByRole('button', { name: /^Reserve$/ }));
     await user.keyboard('{Enter}');
     await within(region).findByText('Reservation made');
     await tabTo(user, within(region).getByRole('button', { name: 'Cancel reservation for C-001' }));

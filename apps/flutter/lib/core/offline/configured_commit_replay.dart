@@ -139,14 +139,16 @@ Future<String> replayConfiguredCommit(
 }
 
 String _effectOf(CommittedSessionViewDto view, String intentId) {
-  if (view.intentId != intentId) {
-    throw const CreateReplayConflict(
-      'This register was already saved by another save. Your marks are kept; '
-      'review them against the saved register.',
-    );
-  }
+  if (view.intentId != intentId) throw configuredCommitConflict;
   return view.effectId;
 }
+
+/// The one conflict raised when another intent committed the session; the
+/// authored marks stay in the intent for review.
+const configuredCommitConflict = CreateReplayConflict(
+  'This register was already saved by another save. Your marks are kept; '
+  'review them against the saved register.',
+);
 
 String? _errorCode(Object? data) {
   if (data is! Map) return null;

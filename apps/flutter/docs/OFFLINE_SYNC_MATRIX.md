@@ -101,10 +101,19 @@ authentication or a missing receipt envelope. No generated file is hand-edited.
   marks kept. `ATTENDANCE_COMMIT_NOT_FOUND`: send through the generated commit
   operation, then confirm with the read. HTTP `201` without a matching read,
   or a lost confirmation, is indeterminate (`attentionMarkerIndeterminate`,
-  "wait for reconciliation"); it is never saved or automatically resent. A
-  user retry reconciles through the read before any POST.
+  "wait for reconciliation"); it is never saved or automatically resent.
+  Generic retry (`sync_failed_queue_mutations.dart`) skips indeterminate holds.
+- Reconciliation: `configured_commit_reconcile.dart` is the only resolver of
+  that hold. It calls ONLY the generated committed read, never the commit.
+  Same `intent_id`: retired. Different intent: conflict with authored marks
+  kept. `ATTENDANCE_COMMIT_NOT_FOUND`: stays indeterminate (see open question
+  7). Read failure or a non-generated record: unchanged. The attention
+  "check status" action (`offline_attention_actions.dart` via
+  `configured_commit_status.dart`) routes configured commits here instead of
+  the generic `/sync/native-offline/intents/{id}` status read.
 - Tests: `apps/flutter/test/core/offline/configured_commit_replay_test.dart`,
-  `apps/flutter/test/core/offline/configured_commit_drift_test.dart`.
+  `apps/flutter/test/core/offline/configured_commit_drift_test.dart`,
+  `apps/flutter/test/core/offline/configured_commit_reconcile_test.dart`.
 
 ## Remaining open questions (deny-by-default until answered)
 
@@ -125,3 +134,8 @@ authentication or a missing receipt envelope. No generated file is hand-edited.
 6. Queue bounds, retention and low-end-device/adverse-network evidence must come
    from an approved profile. Nothing here enables offline attendance or claims
    release readiness.
+7. After an indeterminate send, `ATTENDANCE_COMMIT_NOT_FOUND` may mean the
+   commit never landed or has not landed yet. No spec says whether that answer
+   authorizes resending the same `intent_id`, so the hold stays indeterminate
+   and is never resent; resolving it needs a backend/spec decision (for
+   example an intent-scoped outcome read) and an approved discard/export UX.

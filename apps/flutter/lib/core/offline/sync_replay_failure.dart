@@ -24,7 +24,8 @@ Future<void> handleSyncReplayError(
       await queue.markFailed(op.id, message, permanent: true);
     case ConfiguredCommitUnconfirmed():
       // Sent but unconfirmed: indeterminate, never saved, never auto-resent.
-      // A user retry reconciles through the committed read before any POST.
+      // Generic retry skips it; only reconcileConfiguredCommit (the generated
+      // committed read, no POST) can resolve it.
       await queue.markFailed(
         op.id,
         attentionMarkerIndeterminate,

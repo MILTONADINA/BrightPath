@@ -62,9 +62,9 @@ List<dynamic>? _unwrapRows(Object? body) {
 const attendanceConfiguredCommitTable = 'attendance_configured_commits';
 
 /// The durable intent for one configured-session commit. The operation id IS
-/// the commit intent_id, so replay sends it as the Idempotency-Key and in the
-/// body: every retry, restart or replay targets the same aggregate and returns
-/// the same server-issued effect_id, or a typed conflict.
+/// the commit intent_id, sent in the generated body (the canonical operation
+/// declares no Idempotency-Key header): every retry, restart or replay targets
+/// the same aggregate and is retired only by the committed read naming it.
 SyncOperation attendanceConfiguredCommitOperation({
   required String sessionId,
   required String intentId,

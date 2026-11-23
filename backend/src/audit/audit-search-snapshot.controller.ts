@@ -13,12 +13,15 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { SchoolCapability } from '../auth/role-grants/school-capability.guard';
 import { CrossTenantResourceTarget } from '../auth/cross-tenant-resource-target.decorator';
-import { normalizeRole } from '../auth/app-roles';
 import { requireActorId } from '../common/require-actor-id';
 import { TENANT_ISOLATION_READ_THROTTLE } from '../common/tenant-isolation-throttle';
+import {
+  AUDIT_SEARCH_CAPABILITY,
+  AuditSearchAuthorityGuard,
+  type AuditSearchAuthorityRequest,
+} from './audit-search-authority.guard';
 import {
   AuditSearchSnapshotService,
   type BoundAuditSearchCaller,
@@ -41,13 +44,13 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden (no scope detail)' })
 @Controller('audit/search')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, AuditSearchAuthorityGuard)
 export class AuditSearchSnapshotController {
   constructor(private readonly snapshots: AuditSearchSnapshotService) {}
 
   @Get()
   @Throttle(TENANT_ISOLATION_READ_THROTTLE)
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
+  @SchoolCapability(AUDIT_SEARCH_CAPABILITY)
   @CrossTenantResourceTarget({ query: ['tenant_id'] })
   @ApiOperation({
     summary:
@@ -64,14 +67,14 @@ export class AuditSearchSnapshotController {
   })
   search(
     @Query() query: TenantIsolationAuditSearchQueryDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: AuditSearchAuthorityRequest,
   ) {
     return this.snapshots.page(callerOf(req), query);
   }
 
   @Post('snapshots')
   @Throttle(TENANT_ISOLATION_READ_THROTTLE)
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
+  @SchoolCapability(AUDIT_SEARCH_CAPABILITY)
   @CrossTenantResourceTarget({ body: ['tenant_id'] })
   @ApiOperation({
     summary:
@@ -83,28 +86,22 @@ export class AuditSearchSnapshotController {
   })
   createSnapshot(
     @Body() body: TenantIsolationAuditSnapshotCreateDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: AuditSearchAuthorityRequest,
   ) {
     return this.snapshots.createSnapshot(callerOf(req), body);
   }
 }
 
 /**
- * Same global-operator test as audit.controller.ts and roles.guard.ts: a
- * platform_admin row with no organization and no JWT tenant.
+ * The lane comes from AuditSearchAuthorityGuard (grant store): the operator
+ * lane only for a tenantless principal with a live PLATFORM operator grant;
+ * otherwise the granted schools of the caller's tenant.
  */
-function callerOf(req: RoleScopedRequest): BoundAuditSearchCaller {
-  const operator =
-    !req.user?.tenant_id &&
-    (req.authorizedRoleRows ?? []).some(
-      (row) =>
-        normalizeRole(row.role) === UserRole.PLATFORM_ADMIN &&
-        row.organization_id == null,
-    );
+function callerOf(req: AuditSearchAuthorityRequest): BoundAuditSearchCaller {
   return {
     principalId: requireActorId(req.user?.sub),
     tenantId: req.user?.tenant_id ?? null,
-    operator,
+    operator: req.auditSearchOperator === true,
     organizationIds: req.organizationScope?.organizationIds ?? [],
   };
 }

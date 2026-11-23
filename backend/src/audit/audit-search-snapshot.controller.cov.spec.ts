@@ -28,17 +28,11 @@ describe('AuditSearchSnapshotController caller binding', () => {
     );
   });
 
-  it('treats a tenantless platform_admin with an unscoped role row as the global operator', async () => {
+  it('OWNER-GRANT-001 binds the operator lane only from the guard (live PLATFORM grant), never from a role row', async () => {
     const { controller, service } = build();
     const body = { filters: {} } as never;
     await expect(
-      controller.createSnapshot(
-        body,
-        reqOf({
-          user: { sub: 'op' },
-          authorizedRoleRows: [{ role: 'platform_admin', organization_id: null }],
-        }),
-      ),
+      controller.createSnapshot(body, reqOf({ user: { sub: 'op' }, auditSearchOperator: true })),
     ).resolves.toEqual({ id: 'snap' });
     expect(service.createSnapshot).toHaveBeenCalledWith(
       { principalId: 'op', tenantId: null, operator: true, organizationIds: [] },
@@ -46,23 +40,27 @@ describe('AuditSearchSnapshotController caller binding', () => {
     );
   });
 
-  it('is never the operator when the JWT names a tenant or the platform row is school scoped', async () => {
+  it('OWNER-GRANT-001 a platform_admin role row alone is never the operator; the school lane carries the granted schools', async () => {
     const { controller, service } = build();
     await controller.search(
       {} as never,
-      reqOf({
-        user: { sub: 'op', tenant_id: 't9' },
-        authorizedRoleRows: [{ role: 'platform_admin', organization_id: null }],
-      }),
+      reqOf({ user: { sub: 'op' }, authorizedRoleRows: [{ role: 'platform_admin', organization_id: null }] }),
     );
-    expect(service.page.mock.calls[0][0]).toMatchObject({ operator: false, tenantId: 't9' });
+    expect(service.page.mock.calls[0][0].operator).toBe(false);
     await controller.search(
       {} as never,
-      reqOf({ user: { sub: 'op' }, authorizedRoleRows: [{ role: 'platform_admin', organization_id: 'org-1' }] }),
+      reqOf({
+        user: { sub: 'a1', tenant_id: 't9' },
+        auditSearchOperator: false,
+        organizationScope: { organizationIds: ['s1'] },
+      }),
     );
-    expect(service.page.mock.calls[1][0].operator).toBe(false);
-    await controller.search({} as never, reqOf({ user: { sub: 'op' } }));
-    expect(service.page.mock.calls[2][0].operator).toBe(false);
+    expect(service.page.mock.calls[1][0]).toEqual({
+      principalId: 'a1',
+      tenantId: 't9',
+      operator: false,
+      organizationIds: ['s1'],
+    });
   });
 
   it('rejects a request with no authenticated actor before reaching the service', () => {

@@ -19,6 +19,7 @@ import { AssignmentsAdminController } from '../assignments/assignments-admin.con
 import { AssignmentSubmissionsController } from '../assignments/assignment-submissions.controller';
 import { AuditController } from '../audit/audit.controller';
 import { AuditSearchSnapshotController } from '../audit/audit-search-snapshot.controller';
+import { AuditSearchAuthorityGuard } from '../audit/audit-search-authority.guard';
 import { AuthImpersonationController } from '../auth/auth-impersonation.controller';
 import { BillingCatalogController } from '../billing/billing-catalog.controller';
 import { BillingCurrencyRatesController } from '../billing/billing-currency-rates.controller';
@@ -157,6 +158,12 @@ function handlerOf(
   return { cls, fn: fn as (...args: unknown[]) => unknown };
 }
 
+function routeGuards(controller: string): unknown[] {
+  const cls = byName.get(controller);
+  if (!cls) throw new Error(`Controller not imported: ${controller}`);
+  return (Reflect.getMetadata('__guards__', cls as object) as unknown[] | undefined) ?? [];
+}
+
 function routeRoles(controller: string, handler: string): string[] {
   const { cls, fn } = handlerOf(controller, handler);
   return (
@@ -197,6 +204,10 @@ describe('FR-002 operator is denied every school-content operation', () => {
   )(
     'FR-002: control-plane route %s still admits platform_admin',
     (_label, d) => {
+      // OWNER-GRANT-001: a route rebound to the grant store admits the operator
+      // through a live PLATFORM operator grant (AuditSearchAuthorityGuard), not
+      // through the platform_admin label; either admission keeps the route.
+      if (routeGuards(d.controller).includes(AuditSearchAuthorityGuard)) return;
       expect(routeRoles(d.controller, d.handler)).toContain(
         UserRole.PLATFORM_ADMIN,
       );

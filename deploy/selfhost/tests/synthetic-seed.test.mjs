@@ -378,3 +378,23 @@ test('generate-secrets.sh names the owner retention values and invents none of t
   // They have no default in backend/src, so no value is written: the .env leaves them unset rather than guessing.
   assert.doesNotMatch(readFileSync(target, 'utf8'), /^(BP_API_REPLAY_RETENTION_MS|TRANSCRIPT_\w+)=/m);
 });
+
+test('the academic calendar is relative to the seed day, so today is inside the current year and term', () => {
+  // The attendance and grade journeys act on today and the product refuses future session dates; a fixed calendar
+  // that has not started leaves every roster empty (measured on local staging 2026-11-23 with a 2027 calendar).
+  const sql = seedSql();
+  assert.doesNotMatch(sql, /date '20\d\d-\d\d-\d\d'\s*,\s*date '20\d\d-\d\d-\d\d',\s*true\)/);
+  assert.match(sql, /'Synthetic Academic Year',\s*pg_temp\.bp_day\(-60\), pg_temp\.bp_day\(260\), true/);
+  assert.match(sql, /'Synthetic Term 1', 1, pg_temp\.bp_day\(-60\), pg_temp\.bp_day\(60\), true\)/);
+  assert.match(sql, /'enrolled', pg_temp\.bp_day\(-60\)/);
+  // A rerun refreshes the calendar instead of keeping a stale one.
+  assert.match(
+    sql,
+    /pg_temp\.bp_day\(260\), true, 'active'\)\s*ON CONFLICT \(id\) DO UPDATE SET name = EXCLUDED\.name, start_date = EXCLUDED\.start_date, end_date = EXCLUDED\.end_date/,
+  );
+  assert.match(
+    sql,
+    /pg_temp\.bp_day\(60\), true\)\s*ON CONFLICT \(id\) DO UPDATE SET name = EXCLUDED\.name, start_date = EXCLUDED\.start_date, end_date = EXCLUDED\.end_date/,
+  );
+  assert.doesNotMatch(sql, /'2027-|date '2027-/);
+});

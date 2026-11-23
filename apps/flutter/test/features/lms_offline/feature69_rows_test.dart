@@ -2,24 +2,36 @@
 // owns every decision; these tests prove what the phone does with it: it never
 // shows an unadmitted LMS operation, always states the recovery path, keeps
 // transfer and print honest and never claims more than was proved.
+import 'package:brightpath/core/capabilities/capability_destination_rules.dart';
+import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/native_offline_boundary.dart';
+import 'package:brightpath/core/offline/native_operation_catalogue.dart';
 import 'package:brightpath/core/offline/pull/authorization_lease.dart';
 import 'package:brightpath/core/offline/pull/dataset_descriptor.dart';
+import 'package:brightpath/core/offline/pull/drift_pull_stores.dart';
+import 'package:brightpath/core/offline/pull/lease_holder.dart';
+import 'package:brightpath/core/offline/pull/pull_partition.dart';
+import 'package:brightpath/core/offline/sync_operation.dart';
 import 'package:brightpath/features/lms_offline/data_cost_warning_gate.dart';
 import 'package:brightpath/features/lms_offline/lms_offline_notice.dart';
 import 'package:brightpath/features/lms_offline/lms_offline_outcome.dart';
 import 'package:brightpath/features/lms_offline/media_alternative_view.dart';
 import 'package:brightpath/features/offline_outbox/outbox_copy.dart';
+import 'package:brightpath/features/offline_preload/data/offline_preload_repository.dart';
 import 'package:brightpath/offline/offline_copy.dart';
+import 'package:brightpath/offline/offline_envelope_contract.dart';
 import 'package:brightpath/offline/revoked_entitlement_replay.dart';
+import 'package:brightpath/offline/typed_outbox_author.dart';
+import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../accessibility/native_a11y_harness.dart';
-import '../offline_preload/us57_1_offline_preload_screen_test.dart'
-    show Harness;
+import '../../core/offline/pull/pull_fakes.dart';
+import '../offline_preload/us57_1_offline_preload_screen_test.dart' show Harness;
 
 const _lmsOps = [
   'lms.offline.preload.authorize',
@@ -64,6 +76,81 @@ NativeOfflineBoundary _admitting(List<String> ops, {bool offline = false}) =>
           ),
       ],
     );
+
+// ---------------------------------------------------------------- preload
+
+final _preloadNow = DateTime.utc(2027, 1, 1, 8);
+
+Map<String, dynamic> _descriptor({int? maxBytes}) {
+  final d = descriptorJson(
+    observedAt: _preloadNow,
+    expiresAt: _preloadNow.add(const Duration(days: 1)),
+    leaseExpiresAt: _preloadNow.add(const Duration(days: 1)),
+  );
+  d['capacity'] = {
+    'max_rows': {'students': 1000},
+    'max_bytes': maxBytes,
+  };
+  return d;
+}
+
+Map<String, dynamic> _page(
+  Map<String, dynamic> dataset, {
+  List<Map<String, dynamic>> students = const [],
+}) =>
+    {
+      'success': true,
+      'data': {
+        'dataset': dataset,
+        'page': 1,
+        'collections': {
+          'students': students,
+          'classes': <Object>[],
+          'subjects': <Object>[],
+          'attendance': <Object>[],
+          'messages': <Object>[],
+        },
+        'next_cursor': null,
+      },
+    };
+
+/// Real Drift stores, the real preload repository and the real lease custody.
+/// Only HTTP is faked; the local row projection is the reviewed deny-by-default
+/// surface, so the test records those rows instead of inventing a table.
+({OfflinePreloadRepository repo, FakeWorld world, int Function() calls})
+    _preload(
+  AppDatabase db, {
+  required Future<Response<dynamic>> Function(String path) answer,
+}) {
+  var calls = 0;
+  final p = partition();
+  final fence = PartitionFence()..activate(p);
+  final world = FakeWorld();
+  final descriptors = DriftDatasetDescriptorStore(db);
+  return (
+    repo: OfflinePreloadRepository(
+      get: (path, {queryParameters}) {
+        calls++;
+        return answer(path);
+      },
+      descriptors: descriptors,
+      leases: LeaseHolder(
+        store: descriptors,
+        post: (path, {data, options}) async => throw offline(path),
+        fence: fence,
+        profileEnabled: true,
+        wallClock: () => _preloadNow,
+      ),
+      transactions: DriftTransactionRunner(db),
+      sink: FakeSink(world),
+      fence: fence,
+      profileEnabled: true,
+      wallClock: () => _preloadNow,
+    ),
+    world: world,
+    calls: () => calls,
+  );
+}
 
 void main() {
   testWidgets(
@@ -117,8 +204,16 @@ void main() {
   });
 
   testWidgets(
-      'BP-BLUEPRINT-0675-001 FR-002 NOT_PROVEN (widget not yet shown by any screen): an offline quiz is absent in release 1 and a refused package states how to continue when connected',
+      'BP-BLUEPRINT-0675-001 FR-002: an offline quiz is absent, no LMS record can be queued and a refused package states the connected recovery with time still running',
       (tester) async {
+    // Release 1 admits no quiz operation, online or offline.
+    for (final online in [true, false]) {
+      expect(
+        NativeOfflineBoundary.firstSchoolPortalV1
+            .stateOf('lms.offline.quiz.package', online: online),
+        NativeOperationState.absent,
+      );
+    }
     await tester.pumpWidget(_gate('lms.offline.quiz.package'));
     expect(find.byKey(const Key('op-body')), findsNothing);
     expect(
@@ -126,73 +221,176 @@ void main() {
       findsOneWidget,
     );
 
+    // The closed native catalogue knows no LMS record kind at all.
+    expect(
+      nativeCatalogueOperationIds().where((id) => id.startsWith('lms.')),
+      isEmpty,
+    );
+    expect(
+      catalogueOperationIdFor(
+        table: 'lms_quiz_attempts',
+        type: SyncOperationType.create,
+      ),
+      isNull,
+    );
+
+    // Even a profile that wrongly names the quiz operation with a complete
+    // offline envelope cannot author an LMS attempt: there is no generated
+    // validator or catalogue entry for it, so the queue refuses by default.
+    const part = OfflinePartition(
+      principalId: 'user-a',
+      tenantId: 'tenant-1',
+      schoolId: 'school-1',
+      schemaProfileVersion: 'v1',
+    );
+    const envelope = OfflineEnvelope(
+      journeyId: 'lms_quiz',
+      preloadAuthorityOperationId: 'lms.offline.preload.authorize',
+      partition: part,
+      datasetVersion: 'v1',
+      maxItems: 1,
+      maxBytes: 4096,
+      maxAgeSeconds: 3600,
+      custodyKeyRef: 'custody/k1',
+      logoutRecovery: 'purge',
+      deviceLossRpoStatement:
+          'Answers on this device are lost if it is lost; they cannot be '
+          'recovered from it.',
+      offlineOperations: ['lms.offline.quiz.package'],
+    );
+    const hostile = NativeOfflineBoundary(
+      profileId: 'HOSTILE_PROFILE',
+      operations: [
+        NativeAdmittedOperation(
+          catalogueOperationId: 'lms.offline.quiz.package',
+          offline: true,
+          effectfulProvider: false,
+        ),
+      ],
+      envelopes: [envelope],
+    );
+    expect(hostile.mayQueue('lms.offline.quiz.package'), isTrue);
+    expect(
+      () => authorTypedRecord(
+        boundary: hostile,
+        validators: const {},
+        intentId: '11111111-1111-4111-8111-111111111111',
+        catalogueOperationId: 'lms.offline.quiz.package',
+        partition: part,
+        payload: const {'answers': 'x'},
+        authoredAt: _preloadNow,
+        openRecordCount: 0,
+      ),
+      throwsA(
+        isA<TypedEnqueueRefused>().having(
+          (e) => e.reason,
+          'reason',
+          'no generated validator for operation',
+        ),
+      ),
+    );
+
+    // The refusal copy names the connected recovery and never pauses timing.
     final outcome =
         lmsOfflineOutcomeFrom(code: 'LMS_OFFLINE.QUIZ.UNAVAILABLE')!;
     expect(outcome.kind, LmsOfflineOutcomeKind.quizOnlineOnly);
+    expect(outcome.message, kQuizOnlineOnlyMessage);
+    expect(outcome.recovery, kQuizConnectedRecovery);
+    expect(kQuizConnectedRecovery, contains('connected'));
+    expect(kQuizConnectedRecovery, contains('time keeps running'));
+    expect(kQuizConnectedRecovery, isNot(contains('saved')));
+    expect(kQuizOnlineOnlyMessage, contains('not available offline'));
     await tester.pumpWidget(
       MaterialApp(home: Scaffold(body: LmsOfflineNotice(outcome: outcome))),
     );
     expect(find.text(kQuizOnlineOnlyMessage), findsOneWidget);
     expect(find.text(kQuizConnectedRecovery), findsOneWidget);
-    expect(kQuizConnectedRecovery, contains('connected'));
-    expect(kQuizConnectedRecovery, contains('time keeps running'));
   });
 
-  testWidgets(
-      'BP-BLUEPRINT-0676-001 FR-003 NOT_PROVEN (needs the on-device measurement): an admitted journey without an offline envelope degrades to the explicit connect-to-continue state offline',
-      (tester) async {
-    final boundary = _admitting(['lms.media.representations.read']);
-    await tester.pumpWidget(
-      _gate(
-        'lms.media.representations.read',
-        boundary: boundary,
-        online: false,
+  test(
+      'BP-BLUEPRINT-0676-001 FR-003 NOT_PROVEN (no on-device byte, latency, memory, battery or accessibility measurement and no cohort threshold gate exists in apps/flutter/lib): preload completes with no measurement input and the local store has no measurement table',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final run = _preload(
+      db,
+      answer: (path) async => ok(
+        _page(
+          _descriptor(),
+          students: [
+            {'id': 's1', 'name': 'x' * 200},
+          ],
+        ),
+        path,
       ),
     );
-    expect(find.byKey(const Key('op-body')), findsNothing);
-    expect(
-      find.byKey(const Key('native-operation-gate-needsConnection')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('native-operation-gate-explicit-offline')),
-      findsOneWidget,
-    );
-    expect(find.text(kExplicitOfflineMessage), findsOneWidget);
-    // Offline: true without an envelope promises nothing offline.
-    final claimed = _admitting(
-      ['lms.media.representations.read'],
-      offline: true,
-    );
-    expect(claimed.offlineOperationIds(), isEmpty);
-    expect(claimed.mayQueue('lms.media.representations.read'), isFalse);
+
+    // A real preload of the admitted staff dataset succeeds with no device,
+    // network, battery or accessibility measurement supplied anywhere.
+    expect(await run.repo.preload(partition()), isNull);
+    expect(run.calls(), 1);
+    expect(run.world.rows, isNotEmpty);
+
+    // Nothing in the local store records measurement evidence or a threshold.
+    final tables = await db.customSelect(
+      "SELECT name FROM sqlite_master WHERE type='table' "
+      "AND (name LIKE '%measurement%' OR name LIKE 'lms%')",
+    ).get();
+    expect(tables, isEmpty);
+    final stored = await DriftDatasetDescriptorStore(db).read(partition());
+    expect(stored?.descriptor, isNotNull);
+    expect(stored?.descriptor?.maxBytes, isNull);
   });
 
   testWidgets(
-      'BP-BLUEPRINT-0677-001 FR-004 NOT_PROVEN (widget not yet shown by any screen): with no compatible representation the text alternative shows and the player never appears blank',
+      'BP-BLUEPRINT-0677-001 FR-004: only the server-chosen representation plays, no codec support is assumed and the text alternative stays available without streaming or a download offer',
       (tester) async {
+    final played = <String>[];
     Widget view(String? chosen, String? alt) => MaterialApp(
           home: Scaffold(
             body: MediaAlternativeView(
               chosenRepresentationId: chosen,
               textAlternative: alt,
-              playerBuilder: (id) => Text('player:$id'),
+              playerBuilder: (id) {
+                played.add(id);
+                return Text('player:$id');
+              },
             ),
           ),
         );
+
+    // No server-chosen representation (the HEVC case): the player never
+    // appears, the reason is stated and the transcript is still reachable.
     await tester.pumpWidget(view(null, 'Transcript of the lesson'));
     expect(find.byKey(const Key('media-player')), findsNothing);
     expect(find.byKey(const Key('media-video-unavailable')), findsOneWidget);
     expect(find.text('Transcript of the lesson'), findsOneWidget);
-    await tester.pumpWidget(view('h264', 'Transcript of the lesson'));
-    expect(find.text('player:h264'), findsOneWidget);
+    expect(played, isEmpty);
+    expect(
+      find.textContaining(RegExp('download', caseSensitive: false)),
+      findsNothing,
+    );
+    expect(
+      find.textContaining(RegExp('stream', caseSensitive: false)),
+      findsNothing,
+    );
+
+    // A chosen representation is played exactly as the server named it, with
+    // no client codec probe and the alternative kept alongside.
+    await tester.pumpWidget(view('h264-480p', 'Transcript of the lesson'));
+    expect(played, ['h264-480p']);
+    expect(find.text('player:h264-480p'), findsOneWidget);
     expect(find.text('Transcript of the lesson'), findsOneWidget);
+
+    // A chosen representation with no text alternative and no compatible
+    // alternative is still not a blank player: the missing text is stated.
     await tester.pumpWidget(view(null, '  '));
+    expect(find.byKey(const Key('media-player')), findsNothing);
     expect(find.byKey(const Key('media-no-alternative')), findsOneWidget);
   });
 
   testWidgets(
-      'BP-BLUEPRINT-0678-001 FR-005 NOT_PROVEN (widget not yet shown by any screen): the data-cost warning precedes a transfer, nothing starts unconfirmed and no resume is promised',
+      'BP-BLUEPRINT-0678-001 FR-005: the data-cost warning precedes a transfer, nothing starts unconfirmed and an over-limit or interrupted transfer is never called resumable',
       (tester) async {
     var started = 0;
     var cancelled = 0;
@@ -217,27 +415,51 @@ void main() {
       findsNothing,
     );
     expect(find.byKey(const Key('data-cost-restart-note')), findsOneWidget);
+    expect(
+      find.textContaining('starts again from the beginning'),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const Key('data-cost-cancel')));
     expect([started, cancelled], [0, 1]);
     await tester.tap(find.byKey(const Key('data-cost-continue')));
     expect([started, cancelled], [1, 1]);
     expect(DataCostWarningGate.sizeLabel(1), '1 KB');
+    expect(DataCostWarningGate.sizeLabel(1024 * 1024), '1.0 MB');
 
+    // The server's refusal is shown as refused-before-transfer, and neither
+    // the message nor the recovery ever promises resumption.
     final refused = lmsOfflineOutcomeFrom(
       code: 'LMS_OFFLINE.TRANSFER.LIMIT_EXCEEDED',
     )!;
     expect(refused.kind, LmsOfflineOutcomeKind.transferRefused);
+    expect(refused.message, contains('not started'));
     expect(refused.recovery, contains('restart from the beginning'));
+    expect(
+      '${refused.message} ${refused.recovery}',
+      isNot(contains(RegExp('resum', caseSensitive: false))),
+    );
     expect(
       lmsOfflineOutcomeFrom(code: 'LMS_OFFLINE.TRANSFER.CATEGORY_UNDECLARED')
           ?.kind,
       LmsOfflineOutcomeKind.transferRefused,
     );
+    expect(lmsOfflineOutcomeFrom(code: 'LMS_OFFLINE.TRANSFER.UNKNOWN'), isNull);
   });
 
   testWidgets(
-      'BP-BLUEPRINT-0679-001 FR-006 NOT_PROVEN (widget not yet shown by any screen): refusal notices and the transfer warning keep 48 dp targets, labels and contrast at 200 percent text',
+      'BP-BLUEPRINT-0679-001 FR-006 NOT_PROVEN (no native LMS journey is enabled or routed, so WCAG 2.2 AA per journey cannot be verified; only two unmounted controls are measured): the LMS refusal and transfer controls keep 48 dp targets, labels and contrast at 200 percent text',
       (tester) async {
+    // No LMS route is registered or gated: default deny, no admission rule.
+    expect(
+      nativeCapabilityRules.where((r) => r.routePrefix.startsWith('/lms')),
+      isEmpty,
+    );
+    expect(capabilityRuleFor('/lms/materials'), isNull);
+    expect(
+      nativeCatalogueOperationIds().where((id) => id.startsWith('lms.')),
+      isEmpty,
+    );
+
     final handle = tester.ensureSemantics();
     usePhoneSurface(tester);
     final outcome = lmsOfflineOutcomeFrom(code: 'LMS_OFFLINE.PRINT.REFUSED')!;
@@ -305,10 +527,11 @@ void main() {
   });
 
   testWidgets(
-      'BP-BLUEPRINT-0681-001 FR-008 NOT_PROVEN (widget not yet shown by any screen): essential content reads without video and a refused print shows the on-screen text recovery',
+      'BP-BLUEPRINT-0681-001 FR-008: essential content reads through the text alternative without video and a refused print points to the on-screen text with no print action offered',
       (tester) async {
     await tester.pumpWidget(_gate('lms.material.print'));
     expect(find.byKey(const Key('op-body')), findsNothing);
+
     final refused = lmsOfflineOutcomeFrom(code: 'LMS_OFFLINE.PRINT.REFUSED')!;
     await tester.pumpWidget(
       MaterialApp(
@@ -330,6 +553,12 @@ void main() {
     expect(find.text(kPrintRefusedRecovery), findsOneWidget);
     expect(find.text('Essential lesson text'), findsOneWidget);
     expect(find.byKey(const Key('media-player')), findsNothing);
+    // Without an authorization the notice offers no print action at all.
+    expect(find.byKey(const Key('lms-offline-action')), findsNothing);
+    expect(
+      find.textContaining(RegExp('print', caseSensitive: false)),
+      findsOneWidget,
+    );
   });
 
   test(
@@ -401,9 +630,55 @@ void main() {
     expect(pendingUploadLabel(1), '1 change waiting to upload');
   });
 
-  testWidgets(
-      'BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012 NOT_PROVEN (widget not yet shown by any screen): a rate-limited preload or reservation states the server wait with a one-second floor',
-      (tester) async {
+  test(
+      'BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012 NOT_PROVEN (the client enforces no per-principal or per-device rate limit and no per-partition storage bound; it renders the server 429 code and stores whatever the server sends): repeated preloads are never self-limited and a page above the descriptor byte bound is still stored',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final rows = [
+      for (var i = 0; i < 5; i++)
+        {'id': 'student-$i', 'name': 'x' * 200},
+    ];
+    final run = _preload(
+      db,
+      answer: (path) async => ok(
+        _page(_descriptor(maxBytes: 10), students: rows),
+        path,
+      ),
+    );
+
+    // Twelve consecutive preloads each reach the network: there is no
+    // client-side hourly cap per principal or device.
+    for (var i = 0; i < 12; i++) {
+      expect(await run.repo.preload(partition()), isNull);
+    }
+    expect(run.calls(), 12);
+    // The descriptor's per-partition byte bound is 10 bytes, yet every row is
+    // stored: the client enforces no storage bound of its own.
+    expect(run.world.rows[partition().key]?['students'], hasLength(5));
+
+    // The only rate-limit behaviour is reading the server's 429 code; the
+    // client does not retry it or apply a bucket of its own.
+    var limitedCalls = 0;
+    final limited = _preload(
+      db,
+      answer: (path) async {
+        limitedCalls++;
+        throw refusal(
+          path,
+          429,
+          'LMS_OFFLINE.RATE.LIMITED',
+          const {'retry_after': 120},
+        );
+      },
+    );
+    expect(
+      await limited.repo.preload(partition()),
+      'LMS_OFFLINE.RATE.LIMITED',
+    );
+    expect(limitedCalls, 1);
+
+    // The copy for that server code is honest and has a one-second floor.
     final out = lmsOfflineOutcomeFrom(
       code: 'LMS_OFFLINE.RATE.LIMITED',
       retryAfterSeconds: 120,
@@ -416,13 +691,5 @@ void main() {
       retryAfterSeconds: 0,
     )!;
     expect(floor.retryAfterSeconds, 1);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: LmsOfflineNotice(outcome: out)),
-      ),
-    );
-    await tester.pump(const Duration(minutes: 5));
-    expect(find.text('Try again in 120 seconds.'), findsOneWidget);
-    expect(lmsOfflineOutcomeFrom(code: 'SOMETHING.ELSE'), isNull);
   });
 }

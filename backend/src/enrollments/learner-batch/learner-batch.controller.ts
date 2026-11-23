@@ -45,12 +45,13 @@ import {
 } from './dto/learner-batch-response.dto';
 import { LearnerBatchService } from './learner-batch.service';
 import { learnerBatchActorOf } from './learner-batch-actor.helper';
+import { requestRoleScope } from '../../common/request-identity';
+import type { RoleScopedRequest } from '../../auth/roles.guard';
+import {
+  LearnerBatchOptionsDto,
+  LearnerBatchOptionsQueryDto,
+} from './dto/learner-batch-options.dto';
 
-/**
- * Feature 96 learner roster batch (BP-BLUEPRINT-0472-001). School
- * administrator only; the platform operator has no school-content capability.
- * JSON only — no file is accepted (OWNER-FILE-001).
- */
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -61,7 +62,6 @@ import { learnerBatchActorOf } from './learner-batch-actor.helper';
 @SchoolCapability(LEARNER_BATCH_CAPABILITY)
 export class LearnerBatchController {
   constructor(private readonly batches: LearnerBatchService) {}
-
   @Post()
   @Throttle({ medium: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: 'Validate a learner roster batch (no effect)' })
@@ -97,6 +97,22 @@ export class LearnerBatchController {
     );
   }
 
+  @Get('options')
+  @ApiOperation({
+    summary: 'School-scoped reference choices for a learner batch',
+  })
+  @ApiOkResponse({ type: LearnerBatchOptionsDto })
+  options(
+    @Req() req: Request & RoleScopedRequest,
+    @Query() query: LearnerBatchOptionsQueryDto,
+  ) {
+    return this.batches.options(
+      learnerBatchActorOf(req),
+      requestRoleScope(req),
+      query,
+    );
+  }
+
   @Get(':batchId')
   @ApiOperation({ summary: 'Batch state and per-outcome counts' })
   @ApiOkResponse({ type: Feature96LearnerBatchSummaryDto })
@@ -104,7 +120,6 @@ export class LearnerBatchController {
   get(@Req() req: Request, @Param('batchId', ParseUUIDPipe) batchId: string) {
     return this.batches.get(learnerBatchActorOf(req), batchId);
   }
-
   @Get(':batchId/items')
   @ApiOperation({ summary: 'Page of batch items (<= 100) with outcomes' })
   @ApiOkResponse({ type: Feature96LearnerBatchItemPageDto })
@@ -116,7 +131,6 @@ export class LearnerBatchController {
   ) {
     return this.batches.items(learnerBatchActorOf(req), batchId, query);
   }
-
   @Post(':batchId/cancel')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Stop further items; committed items remain' })

@@ -222,7 +222,8 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
       .filter((f) => f.rel.endsWith('.controller.ts'))
       .filter((f) => {
         if (f.rel !== 'enrollments/enrolment-exit.controller.ts') return true;
-        // The uncatalogued read stays label-gated; the list A writer must not.
+        // The list A writer is grant-only. The exit read keeps its label path and
+        // adds the withdraw grant holder's read-back (INV-AUTHZ-046, #688).
         const { EnrolmentExitController } =
           require('../../enrollments/enrolment-exit.controller') as typeof import('../../enrollments/enrolment-exit.controller');
         const { RolesGuard } =
@@ -248,9 +249,11 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
             controller.prototype.withdraw,
           ),
         ).toEqual(['BP-PROGRESSION-WITHDRAW-001']);
+        const { EnrolmentExitReadGuard } =
+          require('../../enrollments/enrolment-exit-read.guard') as typeof import('../../enrollments/enrolment-exit-read.guard');
         expect(
           Reflect.getMetadata('__guards__', controller.prototype.read),
-        ).toContain(RolesGuard);
+        ).toEqual([EnrolmentExitReadGuard]);
         return false;
       })
       .filter(

@@ -55,7 +55,7 @@ describe('OWNER-GRANT-001 BP-PROGRESSION-WITHDRAW-001', () => {
       organizationIds: ['other', 'school'],
     });
     await expect(
-      resolveEnrolmentExitCtx(prisma as never, granted, 'enrolment', true),
+      resolveEnrolmentExitCtx(prisma as never, granted, 'enrolment'),
     ).resolves.toMatchObject({ organizationId: 'school' });
     expect(schoolCapabilityGrants).toHaveBeenCalledWith(prisma, {
       tenantId: 'tenant',
@@ -84,7 +84,7 @@ describe('OWNER-GRANT-001 BP-PROGRESSION-WITHDRAW-001', () => {
     const prisma = prismaWith();
     const granted = await withdrawalGrantActor(prisma as never, actor);
     await expect(
-      resolveEnrolmentExitCtx(prisma as never, granted, 'enrolment', true),
+      resolveEnrolmentExitCtx(prisma as never, granted, 'enrolment'),
     ).rejects.toMatchObject({ code: 'PERSISTENCE.RESOURCE.NOT_FOUND' });
   });
   it('OWNER-GRANT-001 BP-PROGRESSION-WITHDRAW-001 no grant refuses even with an admin label', async () => {

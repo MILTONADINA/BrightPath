@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import {
-  requiredOrganizationRecordScopeWhere,
   scopeCoversOrganization,
+  requiredOrganizationRecordScopeWhere,
 } from '../common/organization-scope.helper';
 import {
   exitKindAfterAllegation,
@@ -37,7 +37,6 @@ export async function resolveEnrolmentExitCtx(
   prisma: ScopeReader,
   actor: DomainPersistenceActor,
   enrolmentId: string,
-  grantedWithdrawal = false,
 ): Promise<EnrolmentExitCtx> {
   const row = await prisma.student_enrollments.findFirst({
     where: {
@@ -45,9 +44,7 @@ export async function resolveEnrolmentExitCtx(
       tenant_id: actor.tenantId,
       students: {
         tenant_id: actor.tenantId,
-        ...(grantedWithdrawal
-          ? requiredOrganizationRecordScopeWhere(actor.scope)
-          : {}),
+        ...requiredOrganizationRecordScopeWhere(actor.scope),
       },
     },
     select: {

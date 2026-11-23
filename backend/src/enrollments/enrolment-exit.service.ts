@@ -50,12 +50,7 @@ export class EnrolmentExitService {
   ): Promise<EnrolmentExitView> {
     assertMinimalWithdrawalInput(dto);
     actor = await withdrawalGrantActor(this.prisma, actor);
-    const ctx = await resolveEnrolmentExitCtx(
-      this.prisma,
-      actor,
-      enrolmentId,
-      true,
-    );
+    const ctx = await resolveEnrolmentExitCtx(this.prisma, actor, enrolmentId);
     const effectiveAt = new Date(dto.effective_at);
     const digest = requestDigest({
       enrolment_id: enrolmentId,

@@ -22,7 +22,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../auth/roles.decorator';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
   SchoolCapability,
@@ -35,6 +35,7 @@ import { EnrolmentExitView } from './dto/enrolment-exit-response.dto';
 import { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
 import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
 import { EnrolmentExitService } from './enrolment-exit.service';
+import { EnrolmentExitReadGuard } from './enrolment-exit-read.guard';
 
 /**
  * BP-PROGRESSION-WITHDRAW-001 (feature 14). The EXISTING withdraw route moved
@@ -77,7 +78,8 @@ export class EnrolmentExitController {
   }
 
   @Get(':id/exit')
-  @UseGuards(RolesGuard)
+  @UseGuards(EnrolmentExitReadGuard)
+  @SchoolCapability('BP-PROGRESSION-WITHDRAW-001')
   @Roles(...rolesFor('enrolment.read'))
   @ApiOperation({
     summary: 'Read the withdrawal exit recorded for an enrollment',

@@ -3623,6 +3623,12 @@ file/hash variable in a runtime restricted by isReleaseRestrictedRuntime MUST
 abort startup. No staging authority constitutes production trust or approval.
 Generated signing material MUST remain outside the git tree with restrictive
 permissions, including when paths traverse symlinks.
+A staging manifest MAY also name school capabilities for the feature-41
+navigation projection only (amendment 2026-11-23). That set MUST be the closed
+first-school school-role catalogue intersected with the signed request, MUST
+admit no operation (the backend guards stay the only authority), MUST publish on
+the portal surface only, and MUST yield to an installed production boot source;
+with no signed projection the projection stays Unsigned/DenyAll.
 
 **Falsified by:** a staging policy or manifest admitted with a changed byte,
 an unpinned digest, an unknown key id, an expired `not_after`, or an environment
@@ -3631,7 +3637,10 @@ manifest does not admit; a finance row admitted by a staging manifest that is
 not in the derived list A / applicability-register intersection, or a
 caller-chosen finance id; an admission set that can be widened after startup; or
 a release-restricted runtime that becomes ready while any staging release
-variable is set.
+variable is set; a staging projection that contains an id outside the school-role
+catalogue, publishes on a non-portal surface, projects a capability the caller
+holds no live school grant for, or is selected while a production boot source
+is installed.
 
 **Why:** local staging needs signed admission to exercise the staff journeys
 before ADR-007 is accepted. Without a fence, a staging root would become a

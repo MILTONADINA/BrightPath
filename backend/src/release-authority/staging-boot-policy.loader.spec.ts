@@ -422,6 +422,39 @@ describe('INV-AUTHZ-045 staging boot verifier', () => {
     }
   });
 
+  test('ADR-007 2a / INV-AUTHZ-045 a signed staging manifest names school capabilities for the projection only: closed catalogue, unknown and non-school ids dropped', () => {
+    const f = fixture();
+    try {
+      f.payload.admitted_requirements = [
+        'BP-ATTENDANCE-POLICY-001',
+        'BP-GRADE-PUBLISH-001',
+        'BP-NOT-A-CAPABILITY-001',
+        'BP-TENANT-PROVISION-001',
+      ];
+      f.write();
+      const result = resolveStagingReleaseAdmission(f.env);
+      expect([...result.projection].sort()).toEqual([
+        'BP-ATTENDANCE-POLICY-001',
+        'BP-GRADE-PUBLISH-001',
+      ]);
+      // Projection never widens the identity or finance admission sets.
+      expect(result.admitted.has('BP-ATTENDANCE-POLICY-001' as never)).toBe(
+        false,
+      );
+      expect(result.finance.admitted.size).toBe(0);
+      expect(Object.isFrozen(result.projection)).toBe(true);
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  test('ADR-007 2a / INV-AUTHZ-045 an unconfigured runtime has an empty projection', () => {
+    expect(
+      resolveStagingReleaseAdmission({ NODE_ENV: 'development' }).projection
+        .size,
+    ).toBe(0);
+  });
+
   test('E9 / INV-AUTHZ-045 finance cell overrides exist only for rows the manifest admits', () => {
     const f = fixture();
     try {

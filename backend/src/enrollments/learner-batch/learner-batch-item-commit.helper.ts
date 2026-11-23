@@ -107,7 +107,8 @@ async function decideItem(
 ): Promise<LearnerBatchItemDecision> {
   const { REJECTED, CONFLICTED } = LEARNER_BATCH_OUTCOMES;
   const section = await lockTargetSection(tx, ctx, item);
-  if (!section) return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.TARGET_INVALID);
+  if (!section)
+    return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.TARGET_INVALID);
 
   const learner = await tx.students.findFirst({
     where: { tenant_id: ctx.tenantId, admission_number: item.learner_number },
@@ -158,7 +159,11 @@ async function decideItem(
         });
   const snapshot = { capacity: section.capacity, active: activeInSection };
   if (section.capacity != null && (activeInSection ?? 0) >= section.capacity) {
-    return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.CAPACITY_CHANGED, snapshot);
+    return refuse(
+      REJECTED,
+      LEARNER_BATCH_ITEM_CODES.CAPACITY_CHANGED,
+      snapshot,
+    );
   }
 
   const studentId =
@@ -202,7 +207,8 @@ async function decideItem(
 }
 
 /**
- * Lock the target section row (tenant-predicated) for the rest of the item's
+ * Lock the target section row (tenant- and school-predicated through its class,
+ * INV-TENANCY-013) for the rest of the item's
  * transaction, then re-verify cohort coherence and school ownership.
  */
 async function lockTargetSection(
@@ -211,11 +217,15 @@ async function lockTargetSection(
   item: ItemRow,
 ): Promise<LockedSection | null> {
   const rows = await tx.$queryRaw<LockedSection[]>(Prisma.sql`
-    SELECT id, capacity, grade_level_id, academic_year_id, is_active
-      FROM public.class_sections
-     WHERE id = ${item.class_section_id}::uuid
-       AND tenant_id = ${ctx.tenantId}::uuid
-     FOR UPDATE`);
+    SELECT cs.id, cs.capacity, cs.grade_level_id, cs.academic_year_id, cs.is_active
+      FROM public.class_sections cs
+      JOIN public.classes c
+        ON c.id = cs.class_id
+       AND c.tenant_id = ${ctx.tenantId}::uuid
+       AND c.organization_id = ${ctx.organizationId}::uuid
+     WHERE cs.id = ${item.class_section_id}::uuid
+       AND cs.tenant_id = ${ctx.tenantId}::uuid
+     FOR UPDATE OF cs`);
   const section = rows[0];
   if (!section || !section.is_active) return null;
   if (section.grade_level_id !== item.grade_level_id) return null;

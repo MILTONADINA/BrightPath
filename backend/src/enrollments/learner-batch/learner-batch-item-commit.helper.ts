@@ -107,7 +107,8 @@ async function decideItem(
 ): Promise<LearnerBatchItemDecision> {
   const { REJECTED, CONFLICTED } = LEARNER_BATCH_OUTCOMES;
   const section = await lockTargetSection(tx, ctx, item);
-  if (!section) return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.TARGET_INVALID);
+  if (!section)
+    return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.TARGET_INVALID);
 
   const learner = await tx.students.findFirst({
     where: { tenant_id: ctx.tenantId, admission_number: item.learner_number },
@@ -158,7 +159,11 @@ async function decideItem(
         });
   const snapshot = { capacity: section.capacity, active: activeInSection };
   if (section.capacity != null && (activeInSection ?? 0) >= section.capacity) {
-    return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.CAPACITY_CHANGED, snapshot);
+    return refuse(
+      REJECTED,
+      LEARNER_BATCH_ITEM_CODES.CAPACITY_CHANGED,
+      snapshot,
+    );
   }
 
   const studentId =

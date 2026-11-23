@@ -26,8 +26,16 @@ const CLASSLESS_SECTION = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 /** Every section uses the same tenant-wide grade; only the class's school differs. */
 const SECTIONS = [
-  { id: SECTION, grade_level_id: GRADE, class: { tenant_id: TENANT, organization_id: SCHOOL } },
-  { id: SIBLING_SECTION, grade_level_id: GRADE, class: { tenant_id: TENANT, organization_id: OTHER_SCHOOL } },
+  {
+    id: SECTION,
+    grade_level_id: GRADE,
+    class: { tenant_id: TENANT, organization_id: SCHOOL },
+  },
+  {
+    id: SIBLING_SECTION,
+    grade_level_id: GRADE,
+    class: { tenant_id: TENANT, organization_id: OTHER_SCHOOL },
+  },
   { id: CLASSLESS_SECTION, grade_level_id: GRADE, class: null },
 ];
 
@@ -41,26 +49,37 @@ interface SectionWhere {
 function sectionTable() {
   return jest.fn(async ({ where }: { where: SectionWhere }) =>
     SECTIONS.filter((s) => {
-      if (!where.id.in.includes(s.id) || where.tenant_id !== TENANT) return false;
+      if (!where.id.in.includes(s.id) || where.tenant_id !== TENANT)
+        return false;
       const wanted = where.classes;
       if (!wanted) return true;
       if (!s.class) return false;
       return (
-        (wanted.tenant_id === undefined || wanted.tenant_id === s.class.tenant_id) &&
-        (wanted.organization_id === undefined || wanted.organization_id === s.class.organization_id)
+        (wanted.tenant_id === undefined ||
+          wanted.tenant_id === s.class.tenant_id) &&
+        (wanted.organization_id === undefined ||
+          wanted.organization_id === s.class.organization_id)
       );
     }).map(({ id, grade_level_id }) => ({ id, grade_level_id })),
   );
 }
 
-const scope = { tenantId: TENANT, organizationId: SCHOOL, academicYearId: YEAR };
+const scope = {
+  tenantId: TENANT,
+  organizationId: SCHOOL,
+  academicYearId: YEAR,
+};
 
 describe('INV-TENANCY-013 learner batch target section must belong to the batch school', () => {
   it('INV-TENANCY-013 validation admits a section whose class is in the batch school', async () => {
     const prisma = validationPrisma();
     prisma.class_sections.findMany = sectionTable();
-    const [finding] = await validateLearnerBatchItems(prisma as never, scope, [rosterItem(1)]);
-    expect(finding.validation_code).not.toBe(LEARNER_BATCH_ITEM_CODES.TARGET_INVALID);
+    const [finding] = await validateLearnerBatchItems(prisma as never, scope, [
+      rosterItem(1),
+    ]);
+    expect(finding.validation_code).not.toBe(
+      LEARNER_BATCH_ITEM_CODES.TARGET_INVALID,
+    );
   });
 
   it('INV-TENANCY-013 validation rejects a sibling-school section reached through a tenant-wide grade', async () => {
@@ -69,7 +88,9 @@ describe('INV-TENANCY-013 learner batch target section must belong to the batch 
     const [finding] = await validateLearnerBatchItems(prisma as never, scope, [
       rosterItem(1, { class_section_id: SIBLING_SECTION }),
     ]);
-    expect(finding.validation_code).toBe(LEARNER_BATCH_ITEM_CODES.TARGET_INVALID);
+    expect(finding.validation_code).toBe(
+      LEARNER_BATCH_ITEM_CODES.TARGET_INVALID,
+    );
     expect(finding.outcome).toBe('rejected');
   });
 
@@ -79,14 +100,20 @@ describe('INV-TENANCY-013 learner batch target section must belong to the batch 
     const [finding] = await validateLearnerBatchItems(prisma as never, scope, [
       rosterItem(1, { class_section_id: CLASSLESS_SECTION }),
     ]);
-    expect(finding.validation_code).toBe(LEARNER_BATCH_ITEM_CODES.TARGET_INVALID);
+    expect(finding.validation_code).toBe(
+      LEARNER_BATCH_ITEM_CODES.TARGET_INVALID,
+    );
   });
 
   it('INV-TENANCY-013 the commit-time section lock joins the class and binds the batch school', async () => {
     const tx = itemTx();
     await commitLearnerBatchItem(tx as never, itemContext(), 0);
-    const lock = (tx.$queryRaw.mock.calls as Array<[{ strings: string[]; values: unknown[] }]>).find(
-      ([query]) => query.strings.join('?').includes('FROM public.class_sections'),
+    const lock = (
+      tx.$queryRaw.mock.calls as Array<
+        [{ strings: string[]; values: unknown[] }]
+      >
+    ).find(([query]) =>
+      query.strings.join('?').includes('FROM public.class_sections'),
     );
     expect(lock).toBeDefined();
     const [query] = lock!;
@@ -95,7 +122,9 @@ describe('INV-TENANCY-013 learner batch target section must belong to the batch 
     expect(sql).toContain('FOR UPDATE OF cs');
     /** The value bound immediately after the SQL fragment ending with `column = `. */
     const boundTo = (column: string) => {
-      const i = query.strings.findIndex((part) => part.replace(/\s+/g, ' ').trimEnd().endsWith(`${column} =`));
+      const i = query.strings.findIndex((part) =>
+        part.replace(/\s+/g, ' ').trimEnd().endsWith(`${column} =`),
+      );
       expect(i).toBeGreaterThanOrEqual(0);
       return query.values[i];
     };
@@ -108,6 +137,8 @@ describe('INV-TENANCY-013 learner batch target section must belong to the batch 
   it('INV-TENANCY-013 a sibling-school section (no row from the school-joined lock) is rejected at commit', async () => {
     const tx = itemTx();
     tx.$queryRaw.mockResolvedValue([]);
-    await expect(commitLearnerBatchItem(tx as never, itemContext(), 0)).resolves.toBe('rejected');
+    await expect(
+      commitLearnerBatchItem(tx as never, itemContext(), 0),
+    ).resolves.toBe('rejected');
   });
 });

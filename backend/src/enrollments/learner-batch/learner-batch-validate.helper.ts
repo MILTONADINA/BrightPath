@@ -133,7 +133,10 @@ async function loadValidTargets(
     where: {
       id: { in: gradeIds },
       tenant_id: scope.tenantId,
-      OR: [{ organization_id: scope.organizationId }, { organization_id: null }],
+      OR: [
+        { organization_id: scope.organizationId },
+        { organization_id: null },
+      ],
     },
     select: { id: true },
     take: gradeIds.length,
@@ -146,7 +149,10 @@ async function loadValidTargets(
       // INV-TENANCY-013: a section is this school's only through its class. A
       // tenant-wide grade level must not admit a sibling school's section, and
       // a section with no class belongs to no school and is refused.
-      classes: { tenant_id: scope.tenantId, organization_id: scope.organizationId },
+      classes: {
+        tenant_id: scope.tenantId,
+        organization_id: scope.organizationId,
+      },
       is_active: true,
       grade_level_id: { in: [...gradeSet] },
       OR: [
@@ -172,7 +178,9 @@ async function loadExistingLearners(
   scope: LearnerBatchValidationScope,
   items: Feature96LearnerBatchItemDto[],
 ): Promise<Map<string, string>> {
-  const numbers = [...new Set(items.map((i) => learnerNumberKey(i.learner_number)))];
+  const numbers = [
+    ...new Set(items.map((i) => learnerNumberKey(i.learner_number))),
+  ];
   const rows = await prisma.students.findMany({
     where: { tenant_id: scope.tenantId, admission_number: { in: numbers } },
     select: {

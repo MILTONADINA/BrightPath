@@ -34,13 +34,21 @@ async function openGrants(page: Page) {
 }
 
 /** The grant table filtered to the grantee and one status. */
-async function granteeRows(page: Page, status: 'active' | 'revoked') {
+async function granteeRows(page: Page, status: 'active' | 'revoked' | 'all') {
   await page.getByLabel('Person principal ID').fill(GRANTEE_ID);
   await page.getByLabel('Access status').selectOption(status);
   const table = page.getByRole('table', { name: 'School access grants' });
   await expect(table).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Loading access grants…')).toHaveCount(0, { timeout: 15_000 });
   return table.getByRole('row').filter({ hasText: 'teacher' });
+}
+
+/**
+ * The grantee's grants that are not revoked, current or scheduled. A grant is never backdated
+ * (role-grant-issue.helper.ts), so the one this run issues starts in the future and is not yet in the Active filter.
+ */
+async function granteeLiveRows(page: Page) {
+  return (await granteeRows(page, 'all')).filter({ hasNotText: 'REVOKED' });
 }
 
 declareListAJourney('step-up principal: MFA, elevation and role grants', ['stepup'], {}, () =>
@@ -71,7 +79,7 @@ declareListAJourney('step-up principal: MFA, elevation and role grants', ['stepu
       stepupPage: page,
     }) => {
       await openGrants(page);
-      await expect(await granteeRows(page, 'active'), 'the grantee must hold no grant before the run').toHaveCount(0);
+      await expect(await granteeLiveRows(page), 'the grantee must hold no current or scheduled grant before the run').toHaveCount(0);
 
       await page.getByLabel('Search staff').fill(GRANTEE_NAME);
       await page.getByRole('button', { name: 'Grant access' }).click();
@@ -87,9 +95,8 @@ declareListAJourney('step-up principal: MFA, elevation and role grants', ['stepu
         timeout: 15_000,
       });
 
-      const rows = await granteeRows(page, 'active');
+      const rows = await granteeLiveRows(page);
       await expect(rows).toHaveCount(1, { timeout: 15_000 });
-      await expect(rows.first()).not.toContainText('REVOKED');
     });
 
     test('BP-GRANT-REVOKE-001: the administrator revokes the grant with a reason; it reads back revoked and leaves the active list', async ({
@@ -98,7 +105,7 @@ declareListAJourney('step-up principal: MFA, elevation and role grants', ['stepu
       await openGrants(page);
       // The grant store is append-only: revoked rows from earlier runs on the same stack stay, so count relatively.
       const revokedBefore = await (await granteeRows(page, 'revoked')).count();
-      const active = await granteeRows(page, 'active');
+      const active = await granteeLiveRows(page);
       await expect(active).toHaveCount(1, { timeout: 15_000 });
       await active.first().getByRole('button', { name: 'Revoke access' }).click();
       const dialog = page.getByRole('dialog', { name: 'Remove this access?' });
@@ -110,7 +117,7 @@ declareListAJourney('step-up principal: MFA, elevation and role grants', ['stepu
         page.getByRole('alert').filter({ hasText: 'Access removed. Other grants and the staff account are unchanged.' })
       ).toBeVisible({ timeout: 15_000 });
 
-      await expect(await granteeRows(page, 'active')).toHaveCount(0, { timeout: 15_000 });
+      await expect(await granteeLiveRows(page)).toHaveCount(0, { timeout: 15_000 });
       const revoked = await granteeRows(page, 'revoked');
       await expect(revoked).toHaveCount(revokedBefore + 1, { timeout: 15_000 });
       await expect(revoked.first()).toContainText('REVOKED');

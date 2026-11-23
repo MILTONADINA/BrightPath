@@ -1,36 +1,39 @@
 /**
- * Current authorized version per roster learner, read from the backend
- * (GET /academic-publication/grades/history/:learnerId, limit 1). A failed
- * read is surfaced as an error, never as "not entered" (INV-TRUTH-001).
- * Versions returned by saves/submissions are merged by version number, so
- * the newest known version always wins.
+ * Current authorized version per roster learner, taken from the draft cohort
+ * read (GET /academic-publication/grades/drafts/:assessmentId/cohort,
+ * BP-GRADE-DRAFT-001 / INV-AUTHZ-046). This hook performs no read of its own:
+ * the cohort read is the only roster/maximum/version source, so a grant-only
+ * teacher never calls the class-roster or per-learner history routes. A
+ * failed cohort read is surfaced by the caller as an error, never as "not
+ * entered" (INV-TRUTH-001). Versions returned by saves/submissions are merged
+ * by version number, so the newest known version always wins.
  */
 import { useCallback, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import {
-  fetchCohortLatestVersions,
-  type GradeVersionView,
-} from '@/lib/api/academic-publication/grade-drafts';
+import type { GradeVersionView } from '@/lib/api/academic-publication/grade-drafts';
 import { newerVersion, type LifecycleLearner } from './grade-entry-model';
 
-export function gradeCohortKey(assessmentId: string, learnerIds: readonly string[]) {
-  return ['academic-publication', 'grade-cohort', assessmentId, learnerIds.join(',')] as const;
-}
+export function useGradeCohort(
+  assessmentId: string,
+  learners: readonly LifecycleLearner[],
+  latestVersions: readonly GradeVersionView[],
+  reloadCohort: () => void,
+) {
+  const base = useMemo(() => {
+    const roster = new Set(learners.map((l) => l.learnerId));
+    const map = new Map<string, GradeVersionView>();
+    for (const view of latestVersions) {
+      if (view.assessment_id !== assessmentId || !roster.has(view.learner_id)) continue;
+      map.set(view.learner_id, newerVersion(map.get(view.learner_id), view) ?? view);
+    }
+    return map;
+  }, [assessmentId, learners, latestVersions]);
 
-export function useGradeCohort(assessmentId: string, learners: readonly LifecycleLearner[]) {
-  const learnerIds = useMemo(() => learners.map((l) => l.learnerId), [learners]);
-  const query = useQuery({
-    queryKey: gradeCohortKey(assessmentId, learnerIds),
-    queryFn: () => fetchCohortLatestVersions(assessmentId, learnerIds),
-    enabled: assessmentId !== '' && learnerIds.length > 0,
-    staleTime: 0,
-  });
   const [overrides, setOverrides] = useState<Record<string, GradeVersionView>>({});
 
   const current = useCallback(
     (learnerId: string): GradeVersionView | null =>
-      newerVersion(query.data?.get(learnerId) ?? null, overrides[learnerId]),
-    [overrides, query.data],
+      newerVersion(base.get(learnerId) ?? null, overrides[learnerId]),
+    [base, overrides],
   );
 
   const applyVersion = useCallback((view: GradeVersionView) => {
@@ -50,16 +53,14 @@ export function useGradeCohort(assessmentId: string, learners: readonly Lifecycl
     });
   }, []);
 
-  const reload = useCallback(() => {
-    void query.refetch();
-  }, [query]);
+  const reload = useCallback(() => reloadCohort(), [reloadCohort]);
 
   return {
     current,
     applyVersion,
     applyVersions,
     reload,
-    isLoading: query.isLoading,
-    error: query.error as Error | null,
+    isLoading: false,
+    error: null,
   };
 }

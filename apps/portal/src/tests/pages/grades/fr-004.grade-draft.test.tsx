@@ -41,8 +41,10 @@ function renderEntry(latest: GradeVersionView | null = null) {
         assessmentName="Term 1 Maths"
         maxValue="50"
         learners={[{ learnerId: L1, label: 'Ama Mensah' }]}
+        latestVersions={latest ? [latest] : []}
         bulkAvailability={{ enabled: false, reason: 'off' }}
         onReloadScale={vi.fn()}
+        onReloadCohort={vi.fn()}
       />
     </QueryClientProvider>,
   );

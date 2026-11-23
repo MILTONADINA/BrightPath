@@ -15,8 +15,10 @@ import { backendApi } from '@/lib/api/backendApi';
 
 /** Mirrors backend ACADEMIC_DECIMAL_PATTERN (up to 8.4 digits, no sign). */
 export const GRADE_DECIMAL_PATTERN = /^\d{1,8}(\.\d{1,4})?$/;
-/** Mirrors backend ACADEMIC_COHORT_MAX / COHORT_READ_CAP. */
+/** Mirrors backend ACADEMIC_COHORT_MAX (submission cohort ceiling). */
 export const GRADE_COHORT_MAX = 500;
+/** Mirrors backend COHORT_READ_CAP: the draft cohort read lists at most this many learners. */
+export const GRADE_DRAFT_COHORT_MAX = 100;
 
 export type GradeVersionState =
   | 'DRAFT'
@@ -227,30 +229,38 @@ export async function fetchLatestGradeVersion(
   return data?.items?.[0] ?? null;
 }
 
-/**
- * Latest version per roster learner, bounded by the cohort cap and fetched
- * with a small concurrency window (low-end devices, slow networks). Any
- * failed read rejects the whole load: a missing read never becomes "not
- * entered" (INV-TRUTH-001).
- */
-export async function fetchCohortLatestVersions(
-  assessmentId: string,
-  learnerIds: readonly string[],
-  concurrency = 4,
-): Promise<Map<string, GradeVersionView | null>> {
-  if (learnerIds.length > GRADE_COHORT_MAX) {
-    throw new Error('The cohort exceeds the supported size');
-  }
-  const result = new Map<string, GradeVersionView | null>();
-  let next = 0;
-  const worker = async () => {
-    while (next < learnerIds.length) {
-      const learnerId = learnerIds[next++];
-      result.set(learnerId, await fetchLatestGradeVersion(assessmentId, learnerId));
-    }
-  };
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, learnerIds.length) }, worker),
-  );
-  return result;
+/** One learner listed by the draft cohort read (BP-GRADE-DRAFT-001). */
+export interface GradeDraftCohortLearner {
+  learner_id: string;
+  /** Full name, else admission number. */
+  label: string;
 }
+
+/**
+ * The draft cohort read (GET /academic-publication/grades/drafts/:id/cohort,
+ * feature-01 FR-004 / INV-AUTHZ-046): the roster the teacher may draft for,
+ * the exact maximum, each listed learner's newest version, and whether the
+ * roster is larger than the read cap. It is the only read this screen needs,
+ * so a grant-only teacher never calls the class-roster or history routes.
+ */
+export interface GradeDraftCohort {
+  assessment_id: string;
+  /** Exact decimal string. */
+  max_value: string;
+  learners: GradeDraftCohortLearner[];
+  /** Newest version per listed learner; a learner with no version is absent. */
+  latest_versions: GradeVersionView[];
+  /** True when the roster has more than GRADE_DRAFT_COHORT_MAX learners. */
+  truncated: boolean;
+}
+
+/** Read the draft cohort: roster, exact maximum and current versions (FR-004). */
+export async function fetchGradeDraftCohort(
+  assessmentId: string,
+): Promise<GradeDraftCohort> {
+  const { data } = await backendApi.get<GradeDraftCohort>(
+    `/academic-publication/grades/drafts/${encodeURIComponent(assessmentId)}/cohort`,
+  );
+  return data;
+}
+

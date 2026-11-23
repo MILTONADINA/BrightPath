@@ -3650,7 +3650,8 @@ silent production trust path, the shortcut ADR-005 and ADR-007 forbid.
 `backend/src/release-authority/staging-boot-policy.loader.spec.ts`,
 `backend/src/release-authority/release-admission-set.provider.spec.ts`,
 `backend/src/finance-collection/applicability/finance-collection-release-admission.spec.ts`,
-`backend/src/finance-adjustments/rows/FR-005.profile-admission.spec.ts`, and
+`backend/src/finance-adjustments/rows/FR-005.profile-admission.spec.ts`,
+`backend/src/ux-journeys/staging-release-catalogue.adapter.spec.ts` (the 2a navigation projection), and
 `deploy/selfhost/tests/staging-release-root.test.mjs`.
 
 ### INV-AUTHZ-028 — Release admission MUST fail closed until total operation authority is proven

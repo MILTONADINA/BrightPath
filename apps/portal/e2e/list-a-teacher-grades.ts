@@ -2,6 +2,7 @@ import { test, expect } from './auth.fixture';
 import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 import type { Page } from '@playwright/test';
+import { skipToursLikeAUser } from './list-a-tour';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A journeys of the teacher: versioned grade draft
@@ -24,6 +25,8 @@ import type { Page } from '@playwright/test';
 const ASSESSMENT_ID = listAFixture('E2E_TEACHER_GRADE_ASSESSMENT_ID');
 
 async function openAssessment(page: Page) {
+  // /grades/* auto-starts the grades onboarding tour for a fresh browser; its backdrop blocks "Open assessment".
+  await skipToursLikeAUser(page);
   await page.goto('/grades/class-entry', { waitUntil: 'domcontentloaded' });
   await expectAuthenticatedView(page, '/grades/class-entry', /grade entry/i);
   await page.getByLabel('Assessment ID').fill(ASSESSMENT_ID);

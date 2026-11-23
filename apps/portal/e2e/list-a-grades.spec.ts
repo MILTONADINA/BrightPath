@@ -4,6 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expectAuthenticatedView } from './authenticated-view';
 import { gradeReviewConsumesTeacherSubmission } from './list-a-fixtures';
 import { declareTeacherGradeJourney } from './list-a-teacher-grades';
+import { skipToursLikeAUser } from './list-a-tour';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A journeys: grade draft/submission (teacher),
@@ -47,6 +48,7 @@ const historyItems = (panel: Locator) =>
 
 /** Opens the publication workspace of the seeded assessment on one tab. */
 async function openWorkspace(page: Page, tab: 'History' | 'Published') {
+  await skipToursLikeAUser(page);
   await page.goto('/grades/manager', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: `Manage publication for ${ASSESSMENT_NAME}` }).click();
   const workspace = page.getByTestId('grade-lifecycle-workspace');
@@ -75,6 +77,7 @@ async function publishedRow(page: Page, learnerId: string) {
 
 /** Opens the review queue and asserts the configured policy: approval, no moderation. */
 async function openReviewQueue(page: Page) {
+  await skipToursLikeAUser(page);
   await page.goto(`/grades/assessment/${ASSESSMENT_ID}`, { waitUntil: 'domcontentloaded' });
   await expectAuthenticatedView(
     page,

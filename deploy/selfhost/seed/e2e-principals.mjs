@@ -565,6 +565,47 @@ async function issueObligations(email, password) {
   return batch?.status === 'completed';
 }
 
+// ---- steps 6 and 7, shared by a full run and BP_SEED_RESUME=grants ------------------------------------------
+
+/**
+ * Factor challenge for an account whose single TOTP factor was enrolled by an earlier run of this script (resume
+ * only). The factor reference is read from the product route; the secret stays in memory and nothing is printed.
+ */
+async function challengeEnrolled(session, secret) {
+  const res = await request('GET', '/api/v1/auth/web-session/mfa/factors', { headers: { ...sameOrigin, Cookie: session.cookie } });
+  expectStatus(res, 200, 'mfa factors');
+  const list = res.json?.data ?? res.json;
+  const refs = Array.isArray(list) ? list.map((f) => f?.factor_ref).filter((r) => typeof r === 'string') : [];
+  if (refs.length !== 1) fail('resume expects exactly one enrolled factor for the step-up principal');
+  const key = base32(secret);
+  const step = await nextStep(currentStep());
+  const challenge = await request('POST', '/api/v1/auth/web-session/mfa/challenge', {
+    headers: session.write(),
+    body: { factor_ref: refs[0], code: totp(key, step) },
+  });
+  expectStatus(challenge, 200, 'mfa challenge');
+  Object.assign(session, { factorRef: refs[0], key, lastStep: step });
+}
+
+async function finishGrantsAndObligations(stepup, stepupPassword, container, fixtureKeys) {
+  // 6. The teacher and finance grants, issued by the step-up principal (live school_administrator, aal2) through
+  //    the tenant role-grant route; grants already live are skipped.
+  const issuedGrants = await issueSchoolGrants(stepup, stepupPassword);
+  log(`school role grants issued through the product route: ${issuedGrants.join(', ') || 'none (all already live)'}`);
+
+  // 7. The statement fixture: an issued invoice, issued only by the finance preparer through the obligation route,
+  //    then the fixtures file is rewritten so E2E_STATEMENT_ADMISSION_NUMBER is read back (read-only) from it.
+  if (fixtureKeys.includes('E2E_STATEMENT_ADMISSION_NUMBER')) {
+    log('an issued invoice already exists; no obligation batch issued');
+  } else {
+    await issueObligations(preparerEmail, preparerPassword);
+    const finalKeys = writeFixtures(container);
+    const stillAbsent = FIXTURE_KEYS.filter((key) => !finalKeys.includes(key));
+    log(`list A fixture values rewritten: ${finalKeys.join(', ') || 'none'}${stillAbsent.length ? `; not available: ${stillAbsent.join(', ')}` : ''}`);
+  }
+  log('done: run the list A journeys with E2E_LIST_A_JOURNEYS=true against this stack');
+}
+
 // ---- run ----------------------------------------------------------------------------------------------------
 
 const creds = readCredentials();
@@ -577,6 +618,25 @@ if (!adminEmail || !adminPassword) fail('the school administrator credentials ar
 const preparerEmail = creds.get('SYNTH_PREPARER_EMAIL');
 const preparerPassword = creds.get('SYNTH_PREPARER_PASSWORD');
 if (!preparerEmail || !preparerPassword) fail('the finance preparer credentials are missing from the accounts file; run seed.sh first');
+
+// Resume (BP_SEED_RESUME=grants): steps 1-5 already completed on this stack, so the accounts file holds the step-up
+// principal and its enrolled factor. Only steps 6-7 run, through the same product routes; no account, factor,
+// invitation or credential is created or changed, and the accounts file is not rewritten.
+if (process.env.BP_SEED_RESUME === 'grants') {
+  const email = creds.get('SYNTH_STEPUP_EMAIL');
+  const password = creds.get('SYNTH_STEPUP_PASSWORD');
+  const secret = creds.get('SYNTH_STEPUP_TOTP_SECRET');
+  if (email !== STEPUP_EMAIL || !password || !secret) fail('resume needs a completed seed: the step-up principal or its factor is missing from the accounts file');
+  const container = dbContainer();
+  if (liveAdminGrants(container) !== 1) fail('resume needs the step-up principal to hold exactly one live school_administrator grant');
+  if (!grantTargetsPresent(container)) fail('the seeded teacher, finance preparer or finance approver profile is missing or inactive; run seed.sh first');
+  const fixtureKeys = writeFixtures(container);
+  const stepup = await signIn(email, password);
+  await challengeEnrolled(stepup, secret);
+  secretsSaved = true; // nothing new was enrolled, so no secret can be stranded
+  await finishGrantsAndObligations(stepup, password, container, fixtureKeys);
+  process.exit(0);
+}
 
 // 1. Preconditions; nothing in this step changes auth state. The SQL writes only the grant-less grantee and
 //    refuses (rolling back) on an existing operator/administrator factor, step-up account or pending
@@ -635,19 +695,5 @@ writeCredentials({
 secretsSaved = true;
 log('TOTP factors enrolled for the operator, the school administrator and the step-up principal; accounts file updated (values not printed)');
 
-// 6. The teacher and finance grants, issued by the step-up principal (live school_administrator, aal2) through
-//    the tenant role-grant route; grants already live are skipped.
-const issuedGrants = await issueSchoolGrants(stepup, stepupPassword);
-log(`school role grants issued through the product route: ${issuedGrants.join(', ') || 'none (all already live)'}`);
-
-// 7. The statement fixture: an issued invoice, issued only by the finance preparer through the obligation route,
-//    then the fixtures file is rewritten so E2E_STATEMENT_ADMISSION_NUMBER is read back (read-only) from it.
-if (fixtureKeys.includes('E2E_STATEMENT_ADMISSION_NUMBER')) {
-  log('an issued invoice already exists; no obligation batch issued');
-} else {
-  await issueObligations(preparerEmail, preparerPassword);
-  const finalKeys = writeFixtures(container);
-  const stillAbsent = FIXTURE_KEYS.filter((key) => !finalKeys.includes(key));
-  log(`list A fixture values rewritten: ${finalKeys.join(', ') || 'none'}${stillAbsent.length ? `; not available: ${stillAbsent.join(', ')}` : ''}`);
-}
-log('done: run the list A journeys with E2E_LIST_A_JOURNEYS=true against this stack');
+// 6-7. Grants and the statement fixture.
+await finishGrantsAndObligations(stepup, stepupPassword, container, fixtureKeys);

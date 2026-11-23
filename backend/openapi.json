@@ -23499,44 +23499,6 @@
         ]
       }
     },
-    "/api/v1/security/sessions/{userId}/revoke-all": {
-      "post": {
-        "operationId": "SecurityWriteController_revokeAll",
-        "parameters": [
-          {
-            "name": "userId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Revoke all of a user’s sessions",
-        "tags": [
-          "Security"
-        ]
-      }
-    },
     "/api/v1/security/sessions/{sessionId}/activity": {
       "post": {
         "operationId": "SecurityWriteController_touchSession",
@@ -23770,6 +23732,76 @@
           }
         ],
         "summary": "Log a sensitive action for the audit trail",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/sessions/{userId}/revoke-all": {
+      "post": {
+        "operationId": "SecurityWriteController_revokeAll",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalSessionRevokeResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "User not found in tenant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke all of a user’s sessions",
         "tags": [
           "Security"
         ]
@@ -207819,6 +207851,19 @@
         "required": [
           "action_type",
           "entity_type"
+        ]
+      },
+      "PrincipalSessionRevokeResponseDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "example": 2,
+            "description": "Active sessions ended"
+          }
+        },
+        "required": [
+          "count"
         ]
       },
       "UpdateUserSecurityPreferencesDto": {

@@ -30,7 +30,7 @@ function Auth() {
   // US-05.4: a live session the server still holds at aal1 under require_mfa.
   const [mfaStep, setMfaStep] = useState(() => currentWebSessionPrincipal()?.mfaRequired === true);
   // The post-login redirect holds while the two-step sign-in is open.
-  const { showRedirectMessage } = useAuthRedirect(mfaStep);
+  const { showRedirectMessage, refreshUserData } = useAuthRedirect(mfaStep);
   const navigate = useNavigate();
   const { toast } = useToast();
   // Feature 42 FR-001: BFF mode sends an MFA_REQUIRED principal to /auth/mfa.
@@ -112,8 +112,12 @@ function Auth() {
         <Paper elevation={3} sx={{ width: "100%", maxWidth: 480, p: { xs: 3, sm: 4 }, borderRadius: 3 }}>
           <SignInMfaStep
             onElevated={() => {
-              setMfaStep(false);
-              toast({ title: "Welcome back!", description: "Logged in successfully" });
+              // Profile and roles were read at aal1 (403, settled empty): reload
+              // them before the redirect hold is released, never route on them.
+              void refreshUserData().catch(() => undefined).finally(() => {
+                setMfaStep(false);
+                toast({ title: "Welcome back!", description: "Logged in successfully" });
+              });
             }}
             onCancel={() => { void webSessionLogout().catch(() => undefined).finally(() => setMfaStep(false)); }}
           />

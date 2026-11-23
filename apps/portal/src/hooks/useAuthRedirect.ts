@@ -12,7 +12,7 @@ import { isMfaRequired } from "@/lib/web-session/mfa-requirement";
 
 /** @param holdForMfa US-05.4: no redirect while the two-step sign-in is open. */
 export function useAuthRedirect(holdForMfa = false) {
-  const { user, hasRole, isLoading, roles, profile } = useAuth();
+  const { user, hasRole, isLoading, roles, profile, refreshUserData } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -206,5 +206,6 @@ export function useAuthRedirect(holdForMfa = false) {
     }
   }, [holdForMfa, user, isLoading, roles, hasRole, navigate, location.state, toast, profile, profileWaitExpired]);
 
-  return { user, isLoading, showRedirectMessage };
+  // refreshUserData: the sign-in challenge reloads the aal1-refused profile/roles.
+  return { user, isLoading, showRedirectMessage, refreshUserData };
 }

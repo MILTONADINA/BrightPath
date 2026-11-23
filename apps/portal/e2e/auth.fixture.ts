@@ -88,13 +88,30 @@ export async function submitPasswordSignIn(page: Page, principal: AuthPrincipal)
   await submitBtn.click();
 }
 
-/** Enters a fresh code from the principal's enrolled factor into the sign-in challenge step. */
+/**
+ * A signed-in shell is mounted: both authenticated layouts (RoleBasedLayout's
+ * AppHeader and DashboardLayout) carry the notifications button; the public
+ * pages and the signed-out start screen at '/' do not.
+ */
+export const signedInShell = (page: Page) =>
+  page.getByRole('button', { name: /notification/i }).first();
+
+/**
+ * Enters a fresh code from the principal's enrolled factor into the sign-in
+ * challenge step, then waits for the post-MFA landing: off /auth* (the
+ * ceremony page reloads /auth, which forwards to the role home) AND a
+ * signed-in shell element. Returning on the click alone let a caller's next
+ * page.goto race the in-flight challenge and that reload (measured on local
+ * staging: it landed on '/').
+ */
 export async function answerSignInChallenge(page: Page, principal: AuthPrincipal) {
   const { totpSecret } = credentialsOf(principal);
   if (!totpSecret) throw new Error(`${principal} has no enrolled TOTP factor in the local accounts file.`);
   const step = signInMfaStep(page);
   await step.getByLabel('6-digit code from your authenticator app').fill(await freshTotp(totpSecret));
   await step.getByRole('button', { name: 'Verify code' }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 });
+  await signedInShell(page).waitFor({ state: 'visible', timeout: 30_000 });
 }
 
 async function loginViaUI(page: Page, principal: AuthPrincipal) {

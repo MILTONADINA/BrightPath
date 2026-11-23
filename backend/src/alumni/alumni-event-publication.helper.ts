@@ -268,7 +268,7 @@ export async function publishEventVersion(
  * query key (e.g. `?audience=ALL_ALUMNI`) is refused here with the same 400
  * before any domain read.
  */
-export function rejectClientAudienceQuery(query: Record<string, unknown> | undefined): void {
+export function rejectClientAudienceQuery(query: object | undefined): void {
   if (query && Object.keys(query).length > 0) {
     throw new DomainException(
       ErrorCode.VALIDATION_FIELD_INVALID,

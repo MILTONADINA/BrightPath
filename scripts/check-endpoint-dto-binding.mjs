@@ -418,13 +418,8 @@ const VIOLATION_VERDICTS = new Set([
 
 const REQUIRED_GLOBAL_PIPE_OPTIONS = ['whitelist', 'forbidNonWhitelisted', 'transform'];
 
-function validationPipeOptions(expression) {
-  if (!ts.isNewExpression(expression)) return null;
-  const callee = expression.expression;
-  const name = ts.isIdentifier(callee) ? callee.text : '';
-  if (name !== 'ValidationPipe') return null;
+function optionsFromLiteral(argument) {
   const options = new Map();
-  const argument = expression.arguments?.[0];
   if (argument && ts.isObjectLiteralExpression(argument)) {
     for (const property of argument.properties) {
       if (!ts.isPropertyAssignment(property) || !property.name) continue;
@@ -437,8 +432,62 @@ function validationPipeOptions(expression) {
   return options;
 }
 
+/**
+ * `class X extends ValidationPipe` whose constructor calls `super(OPTIONS)`:
+ * the options are read from the object literal OPTIONS names in the same file
+ * (or an inline literal). A subclass whose options cannot be read this way is
+ * not returned, so `new X()` is not a registration and the floor still fails.
+ */
+export function validationPipeSubclassesIn(sourceFile) {
+  const constants = new Map();
+  for (const statement of sourceFile.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (ts.isIdentifier(declaration.name) && declaration.initializer &&
+          ts.isObjectLiteralExpression(declaration.initializer)) {
+        constants.set(declaration.name.text, declaration.initializer);
+      }
+    }
+  }
+  const subclasses = new Map();
+  for (const statement of sourceFile.statements) {
+    if (!ts.isClassDeclaration(statement) || !statement.name) continue;
+    const extendsPipe = (statement.heritageClauses ?? []).some(
+      (clause) => clause.token === ts.SyntaxKind.ExtendsKeyword &&
+        clause.types.some((type) => ts.isIdentifier(type.expression) && type.expression.text === 'ValidationPipe'),
+    );
+    if (!extendsPipe) continue;
+    const constructor = statement.members.find((member) => ts.isConstructorDeclaration(member));
+    if (!constructor?.body) continue;
+    for (const bodyStatement of constructor.body.statements) {
+      if (!ts.isExpressionStatement(bodyStatement)) continue;
+      const call = bodyStatement.expression;
+      if (!ts.isCallExpression(call) || call.expression.kind !== ts.SyntaxKind.SuperKeyword) continue;
+      const argument = call.arguments[0];
+      const literal = argument && ts.isIdentifier(argument) ? constants.get(argument.text) : argument;
+      if (literal && ts.isObjectLiteralExpression(literal)) {
+        subclasses.set(statement.name.text, optionsFromLiteral(literal));
+      }
+    }
+  }
+  return subclasses;
+}
+
+function validationPipeOptions(expression, subclasses = new Map()) {
+  if (!ts.isNewExpression(expression)) return null;
+  const callee = expression.expression;
+  const name = ts.isIdentifier(callee) ? callee.text : '';
+  if (name === 'ValidationPipe') return optionsFromLiteral(expression.arguments?.[0]);
+  // A subclass constructed with arguments may override its own options; only
+  // the argument-free form is judged by the options its constructor fixes.
+  if (subclasses.has(name) && (expression.arguments?.length ?? 0) === 0) {
+    return subclasses.get(name);
+  }
+  return null;
+}
+
 /** Syntax-only, so the self-test can drive it with fixture source. */
-export function globalPipeFindingsIn(sourceFile) {
+export function globalPipeFindingsIn(sourceFile, subclasses = new Map()) {
   const findings = [];
   let registrations = 0;
   function visit(node) {
@@ -448,7 +497,7 @@ export function globalPipeFindingsIn(sourceFile) {
       node.expression.name.text === 'useGlobalPipes'
     ) {
       for (const argument of node.arguments) {
-        const options = validationPipeOptions(argument);
+        const options = validationPipeOptions(argument, subclasses);
         if (!options) continue;
         registrations += 1;
         const missing = REQUIRED_GLOBAL_PIPE_OPTIONS.filter((key) => options.get(key) !== true);
@@ -670,15 +719,18 @@ function scanGlobalPipe(program) {
   const findings = [];
   let registrations = 0;
   const root = path.resolve('backend', 'src') + path.sep;
-  for (const sourceFile of program.getSourceFiles()) {
+  const productFiles = program.getSourceFiles().filter((sourceFile) => {
     const resolved = path.resolve(sourceFile.fileName);
-    if (!resolved.startsWith(root) || !resolved.endsWith('.ts')) continue;
-    if (
-      resolved.endsWith('.spec.ts') ||
-      resolved.endsWith('.repo-contract.test.ts') ||
-      resolved.endsWith('.d.ts')
-    ) continue;
-    const result = globalPipeFindingsIn(sourceFile);
+    return resolved.startsWith(root) && resolved.endsWith('.ts') &&
+      !resolved.endsWith('.spec.ts') && !resolved.endsWith('.repo-contract.test.ts') &&
+      !resolved.endsWith('.d.ts');
+  });
+  const subclasses = new Map();
+  for (const sourceFile of productFiles) {
+    for (const [name, options] of validationPipeSubclassesIn(sourceFile)) subclasses.set(name, options);
+  }
+  for (const sourceFile of productFiles) {
+    const result = globalPipeFindingsIn(sourceFile, subclasses);
     registrations += result.registrations;
     findings.push(...result.findings.map((f) => ({ ...f, file: relative(sourceFile) })));
   }
@@ -890,8 +942,21 @@ export function selftest() {
     ['an options-free pipe defaults to no whitelist', 'app.useGlobalPipes(new ValidationPipe());', 1, 1],
     ['no registration at all is not a finding here, it is a floor breach', 'app.setGlobalPrefix("api/v1");', 0, 0],
   ];
+  const subclassBase = 'const OPTS = { whitelist: true, forbidNonWhitelisted: true, transform: true };\n' +
+    'class P extends ValidationPipe { constructor() { super(OPTS); } }\n';
+  pipeCases.push(
+    ['a subclass is judged by the options its constructor fixes', subclassBase + 'app.useGlobalPipes(new P());', 0, 1],
+    [
+      'a subclass that drops whitelist is reported',
+      'const OPTS = { forbidNonWhitelisted: true, transform: true };\nclass P extends ValidationPipe { constructor() { super(OPTS); } }\napp.useGlobalPipes(new P());',
+      1, 1,
+    ],
+    ['a subclass constructed with arguments is not a registration', subclassBase + 'app.useGlobalPipes(new P({ whitelist: false }));', 0, 0],
+    ['an unrelated class is not a registration', 'class Q { constructor() {} }\napp.useGlobalPipes(new Q());', 0, 0],
+  );
   for (const [name, source, wantFindings, wantRegistrations] of pipeCases) {
-    const { findings, registrations } = globalPipeFindingsIn(fixture(source));
+    const fixtureSource = fixture(source);
+    const { findings, registrations } = globalPipeFindingsIn(fixtureSource, validationPipeSubclassesIn(fixtureSource));
     if (findings.length !== wantFindings || registrations !== wantRegistrations) {
       failures.push(
         `${name}: expected ${wantFindings} finding(s)/${wantRegistrations} registration(s), got ${findings.length}/${registrations}`,

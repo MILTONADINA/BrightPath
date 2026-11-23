@@ -39,7 +39,7 @@ export function useCreateReferral() {
   return useMutation({
     mutationFn: ({ input, intentId }: { input: api.CreateReferralInput; intentId: string }) =>
       api.createReferral(input, intentId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['counseling', 'referrals'] }),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['counseling', 'referrals'] }); },
   });
 }
 
@@ -70,8 +70,7 @@ export function useAppendCaseNote(caseId: string) {
       input: { body: string; base_version?: number };
       intentId: string;
     }) => api.appendCaseNote(caseId, input, intentId),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ['counseling', 'case', caseId, 'notes'] }),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['counseling', 'case', caseId, 'notes'] }); },
   });
 }
 
@@ -165,8 +164,7 @@ export function usePlaceSafeguardingHold(caseId: string) {
       input: { purpose: string; retention_authority_ref: string; legal_hold?: boolean };
       intentId: string;
     }) => api.placeSafeguardingHold(caseId, input, intentId),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ['counseling', 'case', caseId, 'holds'] }),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['counseling', 'case', caseId, 'holds'] }); },
   });
 }
 
@@ -182,7 +180,6 @@ export function useReleaseSafeguardingHold(caseId: string) {
       authorityRef: string;
       intentId: string;
     }) => api.releaseSafeguardingHold(caseId, holdId, { authority_ref: authorityRef }, intentId),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ['counseling', 'case', caseId, 'holds'] }),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['counseling', 'case', caseId, 'holds'] }); },
   });
 }

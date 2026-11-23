@@ -29,17 +29,11 @@ import {
   fetchTransportTripManifest,
 } from '@/lib/api/transport/custody-actions';
 import { TransportManualProcedureNotice } from './TransportManualProcedureNotice';
+import { seatsText } from './seats-text';
 
 export interface AssignLearnerDialogProps {
   open: boolean;
   onClose: () => void;
-}
-
-/** Seats shown never exceed the vehicle capacity, whatever the count says. */
-export function seatsText(assigned: number | undefined, capacity: number | undefined): string | null {
-  if (typeof capacity !== 'number' || !Number.isFinite(capacity) || capacity < 0) return null;
-  const shown = Math.min(Math.max(0, assigned ?? 0), capacity);
-  return `${shown} of ${capacity} seats assigned`;
 }
 
 export function AssignLearnerDialog({ open, onClose }: AssignLearnerDialogProps) {
@@ -64,10 +58,10 @@ export function AssignLearnerDialog({ open, onClose }: AssignLearnerDialogProps)
 
   const assign = useMutation({
     mutationFn: () => assignLearnerToTripSeat({ studentId, tripId, consentRef, intentId }),
-    onSuccess: async (result) => {
+    onSuccess: (result) => {
       setConfirmed(result.assignment?.status === 'assigned');
       setIntentId(crypto.randomUUID());
-      await queryClient.invalidateQueries({ queryKey: manifestKey });
+      void queryClient.invalidateQueries({ queryKey: manifestKey });
     },
   });
 

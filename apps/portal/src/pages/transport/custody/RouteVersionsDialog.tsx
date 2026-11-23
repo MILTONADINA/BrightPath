@@ -68,9 +68,9 @@ export function RouteVersionsDialog({ routeId, routeName, open, onClose }: Route
   const [intentId, setIntentId] = useState(() => crypto.randomUUID());
   const publish = useMutation({
     mutationFn: () => publishRouteVersion(routeId, intentId),
-    onSuccess: async () => {
+    onSuccess: () => {
       setIntentId(crypto.randomUUID());
-      await queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey });
     },
   });
 
@@ -117,7 +117,7 @@ export function RouteVersionsDialog({ routeId, routeName, open, onClose }: Route
               Trips already assigned keep the version they were assigned.
             </Typography>
             {versions.hasNextPage && (
-              <Button onClick={() => versions.fetchNextPage()} disabled={versions.isFetchingNextPage}>
+              <Button onClick={() => { void versions.fetchNextPage(); }} disabled={versions.isFetchingNextPage}>
                 Show older versions
               </Button>
             )}

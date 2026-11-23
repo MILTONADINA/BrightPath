@@ -63,8 +63,6 @@ vi.mock('@/lib/api/platform', () => ({
   fetchTenantAnalyticsComparison: vi.fn().mockResolvedValue({ tenants: [] }),
   fetchTenantCRMData: vi.fn().mockResolvedValue([{ id: 't1', name: 'School A' }]),
   saveTenantCRMData: vi.fn().mockResolvedValue(undefined),
-  fetchAllTenantsList: vi.fn().mockResolvedValue([{ id: 't1', name: 'School A' }]),
-  fetchContractOverrides: vi.fn().mockResolvedValue([]),
   fetchPlanCatalog: vi.fn().mockResolvedValue([{ id: 'plan1', tier_name: 'basic', display_name: 'Basic' }]),
   fetchPlanFeatures: vi.fn().mockResolvedValue([{ id: 'pf1', plan_id: 'plan1', feature_key: 'sms', is_enabled: true }]),
   deletePlanCatalogItem: vi.fn().mockResolvedValue(undefined),
@@ -102,8 +100,12 @@ vi.mock('@/lib/api/platform', () => ({
   }),
 }));
 
-// useCreateContractOverride lazy-imports its writer from the contract-overrides module.
+// useAllTenantsList/useContractOverrides/useCreateContractOverride read and
+// write through the contract-overrides module (3128ee159c), not the platform
+// barrel, so the readers must live on this mock too.
 vi.mock('@/lib/api/contractOverrides', () => ({
+  fetchTenantsForAdmin: vi.fn().mockResolvedValue([{ id: 't1', name: 'School A' }]),
+  fetchContractOverrides: vi.fn().mockResolvedValue([]),
   createContractOverride: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -206,12 +208,14 @@ describe('usePlatformSettings hooks', () => {
     const { result } = renderHook(() => useAllTenantsList(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toHaveLength(1);
+    expect(contractOverridesApi.fetchTenantsForAdmin).toHaveBeenCalledTimes(1);
   });
 
   it('useContractOverrides fetches overrides', async () => {
     const { result } = renderHook(() => useContractOverrides('t1'), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual([]);
+    expect(contractOverridesApi.fetchContractOverrides).toHaveBeenCalledWith('t1');
   });
 
   it('usePlanCatalog fetches plans', async () => {

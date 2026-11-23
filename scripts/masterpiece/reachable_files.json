@@ -267,6 +267,7 @@
 "apps/flutter/lib/core/services/file_upload_reconciler.dart",
 "apps/flutter/lib/core/services/file_upload_retry_classifier.dart",
 "apps/flutter/lib/core/services/file_upload_service.dart",
+"apps/flutter/lib/core/services/file_upload_service_enqueue.dart",
 "apps/flutter/lib/core/services/file_upload_service_owner_scope.dart",
 "apps/flutter/lib/core/services/file_upload_service_provider.dart",
 "apps/flutter/lib/core/services/file_upload_service_transfer.dart",

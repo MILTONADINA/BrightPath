@@ -121,6 +121,7 @@ interface Where {
   organization_id?: { in?: string[] };
   student_id?: { in?: string[] };
   id?: { in?: string[]; gt?: string };
+  OR?: { student_id?: string; organization_id?: string }[];
 }
 type Args = { where?: Where };
 
@@ -143,6 +144,12 @@ function world(relationships: Rel[]) {
             (where?.organization_id?.in ?? []).includes(i.organization_id) &&
             (!where?.student_id?.in ||
               where.student_id.in.includes(i.student_id)) &&
+            (!where?.OR ||
+              where.OR.some(
+                (p) =>
+                  p.student_id === i.student_id &&
+                  p.organization_id === i.organization_id,
+              )) &&
             (!where?.id?.in || where.id.in.includes(i.id)) &&
             (!where?.id?.gt || i.id > where.id.gt),
         ),
@@ -268,9 +275,25 @@ describe('BP-PAYER-LINK-001 P-02 payer reads delegated obligations without a gua
       expect.objectContaining({
         tenant_id: T,
         organization_id: { in: [ORG_A, ORG_B] },
-        student_id: { in: [L1] },
+        OR: [{ student_id: L1, organization_id: ORG_A }],
       }),
     );
+    expect(first<Where>(w.invoices.findMany).student_id).toBeUndefined();
+  });
+
+  it('BP-PAYER-LINK-001 R14 P-02 PROVEN: list mode reads only delegated (learner, school) pairs, so an undelegated invoice id never reaches the response or the keyset cursor', async () => {
+    // Scope covers ORG_A and ORG_B; the payer relationship covers L1 at ORG_A only.
+    const w = world([rel()]);
+    const page = await readPayerSelfObligations(w, ctx, {}, ON, NOW);
+    const read = (await w.invoices.findMany.mock.results[0].value) as {
+      id: string;
+      organization_id: string;
+    }[];
+    expect(read.every((i) => i.organization_id === ORG_A)).toBe(true);
+    expect(read.map((i) => i.id)).not.toContain(INV2);
+    expect(read.map((i) => i.id)).not.toContain(INV3);
+    expect([page.next_cursor]).not.toContain(INV2);
+    expect([page.next_cursor]).not.toContain(INV3);
   });
 
   it('BP-PAYER-LINK-001 FR-005 P-02 PROVEN: flag OFF the operation is disabled before any read', async () => {

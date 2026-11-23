@@ -9,9 +9,7 @@ import {
   ASSET_MODEL_SIGNALS,
   recordAssetModelSignal,
 } from './asset-model-signals.helper';
-import {
-  purchaseValueByCurrency,
-} from './asset-money-totals.helper';
+import { purchaseValueByCurrency } from './asset-money-totals.helper';
 
 /**
  * Feature 59 FR-016 (features/feature-59-asset-stock-model.md): the eight owned

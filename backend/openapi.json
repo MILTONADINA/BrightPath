@@ -312464,6 +312464,11 @@
           "capability_ceiling_ref": {
             "type": "string",
             "description": "Opaque grant-ceiling reference within the inviter ceiling"
+          },
+          "relationship_id": {
+            "type": "string",
+            "description": "Guardian purpose (P3 G-10): the existing learner relationship at this school the invitation is bound to. Refused while OWNER-INVITE-001 is staff only and Q-08 is open.",
+            "format": "uuid"
           }
         },
         "required": [

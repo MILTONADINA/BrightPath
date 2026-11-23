@@ -1,5 +1,8 @@
 import type { Prisma } from '@prisma/client';
-import { scopeCoversOrganization } from '../common/organization-scope.helper';
+import {
+  scopeCoversOrganization,
+  requiredOrganizationRecordScopeWhere,
+} from '../common/organization-scope.helper';
 import {
   exitKindAfterAllegation,
   impliedDecisions,
@@ -39,7 +42,10 @@ export async function resolveEnrolmentExitCtx(
     where: {
       id: enrolmentId,
       tenant_id: actor.tenantId,
-      students: { tenant_id: actor.tenantId },
+      students: {
+        tenant_id: actor.tenantId,
+        ...requiredOrganizationRecordScopeWhere(actor.scope),
+      },
     },
     select: {
       id: true,
@@ -118,10 +124,15 @@ export const EXIT_SELECT = {
 
 /** Read the exit and its end events, both under tenant + leaf predicates. */
 export async function readEnrolmentExit(
-  prisma: Pick<Prisma.TransactionClient, 'enrolment_exits' | 'membership_end_events'>,
+  prisma: Pick<
+    Prisma.TransactionClient,
+    'enrolment_exits' | 'membership_end_events'
+  >,
   ctx: { tenantId: string; organizationId: string },
   where: { enrolment_id: string } | { intent_id: string },
-): Promise<(StoredExit & { request_digest: string; events: StoredEndEvent[] }) | null> {
+): Promise<
+  (StoredExit & { request_digest: string; events: StoredEndEvent[] }) | null
+> {
   const exit = await prisma.enrolment_exits.findFirst({
     where: {
       ...where,

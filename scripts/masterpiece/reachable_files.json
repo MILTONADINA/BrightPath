@@ -9504,6 +9504,7 @@
 "backend/src/platform/platform-tenants.service.ts",
 "backend/src/platform/platform-transfer-list.helper.ts",
 "backend/src/platform/platform-transfers.service.ts",
+"backend/src/platform/platform-webhook-signing-key.helper.ts",
 "backend/src/platform/platform-webhook-test.service.ts",
 "backend/src/platform/platform.controller.ts",
 "backend/src/platform/platform.module.ts",

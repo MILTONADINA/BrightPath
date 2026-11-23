@@ -54,7 +54,10 @@ export function readErrorCode(body: unknown): string | null {
 function kindFor(action: MfaAction, code: string | null): MfaErrorKind {
   if (code === null) return 'not-confirmed';
   // A refused challenge is a rejected (or replayed) code; elsewhere generic.
-  if (code === 'AUTH.CEREMONY.REFUSED') return action === 'challenge' ? 'code-rejected' : 'generic';
+  // The BFF answers a wrong or replayed code with AUTH.MFA.VERIFICATION_FAILED
+  // (bff-ceremonies-client maps the same code to code_invalid).
+  if (code === 'AUTH.CEREMONY.REFUSED' || code === 'AUTH.MFA.VERIFICATION_FAILED')
+    return action === 'challenge' ? 'code-rejected' : 'generic';
   return BY_CODE[code] ?? 'generic';
 }
 

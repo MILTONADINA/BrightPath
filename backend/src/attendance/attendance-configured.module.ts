@@ -7,6 +7,8 @@ import { AttendanceConfiguredCommitController } from './attendance-configured-co
 import { AttendanceConfiguredCommitService } from './attendance-configured-commit.service';
 import { AttendancePolicyController } from './attendance-policy.controller';
 import { AttendancePolicyService } from './attendance-policy.service';
+import { AttendanceCommitReadController } from './attendance-commit-read.controller';
+import { AttendanceCommitReadService } from './attendance-commit-read.service';
 
 /**
  * Record-boundary attendance layer (features/feature-31-record-boundaries.md):
@@ -19,8 +21,10 @@ import { AttendancePolicyService } from './attendance-policy.service';
     AttendanceConfiguredCommitController,
     AttendancePolicyController,
     AttendanceCorrectionController,
+    AttendanceCommitReadController,
   ],
   providers: [
+    AttendanceCommitReadService,
     AttendanceConfiguredSessionService,
     AttendanceConfiguredCommitService,
     AttendancePolicyService,

@@ -54,7 +54,6 @@ vi.mock("react-router-dom", async (importOriginal) => {
 });
 
 import IdentityAcceptInvitationPage from "@/pages/identity/IdentityAcceptInvitationPage";
-import { IDENTITY_INVITATION_REFUSAL_COPY } from "@/lib/api/identity/identity-error-map";
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 

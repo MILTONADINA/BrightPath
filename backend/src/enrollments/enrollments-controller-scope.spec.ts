@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
 import { ForbiddenException } from '@nestjs/common';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -59,6 +60,8 @@ describe('enrollment controllers derive scope from the request', () => {
         EnrolmentExitController,
       ],
       providers: [
+        // EnrolmentExitReadGuard (INV-AUTHZ-046, #688) injects PrismaService; the guard is not exercised here.
+        { provide: PrismaService, useValue: {} },
         { provide: EnrollmentsService, useValue: svc },
         { provide: EnrolmentExitService, useValue: exits },
       ],
@@ -127,17 +130,18 @@ describe('enrollment controllers derive scope from the request', () => {
     });
   });
 
-  it('EnrolmentExitController.withdraw applies EnrollmentWriteScopeGuard after the class RolesGuard', () => {
+  it('EnrolmentExitController.withdraw applies EnrollmentWriteScopeGuard after RolesGuard (moved from the class in #688)', () => {
+    // The class keeps only authentication; each route names its own authority so
+    // the exit read can use EnrolmentExitReadGuard (INV-AUTHZ-046).
     expect(Reflect.getMetadata('__guards__', EnrolmentExitController)).toEqual([
       SupabaseGuard,
-      RolesGuard,
     ]);
     expect(
       Reflect.getMetadata(
         '__guards__',
         EnrolmentExitController.prototype.withdraw,
       ),
-    ).toEqual([EnrollmentWriteScopeGuard]);
+    ).toEqual([RolesGuard, EnrollmentWriteScopeGuard]);
   });
 
   it('every write refuses a request with no tenant instead of passing an empty string', async () => {

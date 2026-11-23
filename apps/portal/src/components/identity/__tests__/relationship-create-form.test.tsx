@@ -114,6 +114,21 @@ describe("RelationshipCreateForm", () => {
     expect(screen.getByRole("button", { name: C.sending })).toBeDisabled();
   });
 
+  it("clears the fields after a relationship is created, ready for the next purpose", async () => {
+    const user = userEvent.setup();
+    const { rerender } = wrap(<RelationshipCreateForm {...base} />);
+    await fillValid(user);
+    rerender(
+      <ThemeProvider theme={createTheme()}>
+        <RelationshipCreateForm {...base} result={created} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByLabelText(new RegExp(`^${C.purpose}`))).toHaveValue("");
+    expect(screen.getByLabelText(new RegExp(`^${C.partyId}`))).toHaveValue("");
+    expect(screen.getByLabelText(new RegExp(`^${C.proofRef}`))).toHaveValue("");
+    expect(screen.getByLabelText(new RegExp(`^${C.purpose}`))).not.toHaveAttribute("aria-invalid", "true");
+  });
+
   it("announces a created relationship and shows a failure without server text", () => {
     const { rerender } = wrap(<RelationshipCreateForm {...base} result={created} />);
     expect(screen.getByTestId("identity-live-region")).toHaveTextContent(C.created);

@@ -66,6 +66,15 @@ export function RelationshipCreateForm({
 }: RelationshipCreateFormProps) {
   const [draft, setDraft] = useState<RelationshipCreateDraft>(EMPTY);
   const [attempted, setAttempted] = useState(false);
+  // A new created result clears the form for the next purpose (state adjusted during render).
+  const [seenResult, setSeenResult] = useState(result);
+  if (result !== seenResult) {
+    setSeenResult(result);
+    if (result?.kind === "created") {
+      setDraft(EMPTY);
+      setAttempted(false);
+    }
+  }
   const errors: RelationshipCreateErrors = attempted ? validateRelationshipDraft(draft) : {};
   const canSend = online && !submitting;
 

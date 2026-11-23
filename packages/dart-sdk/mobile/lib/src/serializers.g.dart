@@ -8,12 +8,30 @@ part of 'serializers.dart';
 
 Serializers _$serializers = (Serializers().toBuilder()
       ..add(AppRole.serializer)
+      ..add(AttendanceCommitReadControllerCommitted200Response.serializer)
       ..add(BrightPathResponseMeta.serializer)
+      ..add(CommitConfiguredSessionDto.serializer)
+      ..add(CommitMarkDto.serializer)
+      ..add(CommitMarkDtoStatusEnum.serializer)
+      ..add(CommittedMarkVersionDto.serializer)
+      ..add(CommittedMarkVersionDtoCommittedStatusEnum.serializer)
+      ..add(CommittedMarkVersionDtoCurrentStatusEnum.serializer)
+      ..add(CommittedMarkVersionPageDto.serializer)
+      ..add(CommittedSessionViewDto.serializer)
+      ..add(CommittedSessionViewDtoStatusEnum.serializer)
       ..add(CreateGradeDto.serializer)
       ..add(EventFeedItemDto.serializer)
       ..add(EventFeedItemDtoTypeEnum.serializer)
       ..add(EventFeedResponseDto.serializer)
       ..add(EventsControllerList200Response.serializer)
+      ..add(PageMetaDto.serializer)
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(CommitMarkDto)]),
+          () => ListBuilder<CommitMarkDto>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(CommittedMarkVersionDto)]),
+          () => ListBuilder<CommittedMarkVersionDto>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(EventFeedItemDto)]),
           () => ListBuilder<EventFeedItemDto>())

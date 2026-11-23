@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 volumes/db/data/
+volumes/db/data.prev-*/
 volumes/storage/
 backups/
 # Portal build copied from apps/portal/dist (README "Portal build"). A build output, never committed.

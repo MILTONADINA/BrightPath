@@ -191533,6 +191533,161 @@
         ]
       }
     },
+    "/api/v1/relationships/me/learners": {
+      "get": {
+        "operationId": "LearnerRelationshipsSelfController_myLearners",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous page",
+            "schema": {
+              "maxLength": 73,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IdentityGuardianSelfViewPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Operation disabled or not found (uniform)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List my live learners and relationship purposes per school (keyset, at most 100)",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
+    "/api/v1/relationships/me/obligations": {
+      "get": {
+        "operationId": "LearnerRelationshipsSelfController_myObligations",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous page (last obligation id)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IdentityPayerObligationPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Operation disabled or not found (uniform)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List my delegated payer obligations (live payer relationship only; keyset, at most 100)",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
     "/api/v1/privacy/rights-cases/{id}/verify": {
       "post": {
         "operationId": "RightsCasesController_verify",
@@ -312381,6 +312536,11 @@
           "capability_ceiling_ref": {
             "type": "string",
             "description": "Opaque grant-ceiling reference within the inviter ceiling"
+          },
+          "relationship_id": {
+            "type": "string",
+            "description": "Guardian purpose (P3 G-10): the existing learner relationship at this school the invitation is bound to. Refused while OWNER-INVITE-001 is staff only and Q-08 is open.",
+            "format": "uuid"
           }
         },
         "required": [
@@ -312699,6 +312859,152 @@
         },
         "required": [
           "items",
+          "next_cursor",
+          "complete"
+        ]
+      },
+      "IdentityGuardianSelfViewLearnerDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school the live relationships are held at"
+          },
+          "purposes": {
+            "type": "array",
+            "description": "Live, admitted relationship purposes at this school",
+            "items": {
+              "type": "string",
+              "enum": [
+                "guardian",
+                "payer",
+                "sponsor",
+                "pickup",
+                "emergency_contact",
+                "communication"
+              ]
+            }
+          }
+        },
+        "required": [
+          "learner_id",
+          "organization_id",
+          "purposes"
+        ]
+      },
+      "IdentityGuardianSelfViewPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentityGuardianSelfViewLearnerDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when no further page exists"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "complete"
+        ]
+      },
+      "IdentityPayerObligationItemDto": {
+        "type": "object",
+        "properties": {
+          "invoice_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoice_number": {
+            "type": "string"
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school of the obligation"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 code; never defaulted"
+          },
+          "total_amount": {
+            "type": "string",
+            "description": "Exact decimal string"
+          },
+          "amount_paid": {
+            "type": "string",
+            "nullable": true
+          },
+          "balance": {
+            "type": "string",
+            "nullable": true
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "invoice_id",
+          "invoice_number",
+          "learner_id",
+          "organization_id",
+          "currency",
+          "total_amount",
+          "amount_paid",
+          "balance",
+          "due_date",
+          "status"
+        ]
+      },
+      "IdentityPayerObligationPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentityPayerObligationItemDto"
+            }
+          },
+          "refusals": {
+            "description": "Delegated items that cannot be presented, each with a closed reason",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentityPayerItemRefusalDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when no further page exists"
+          }
+        },
+        "required": [
+          "items",
+          "refusals",
           "next_cursor",
           "complete"
         ]

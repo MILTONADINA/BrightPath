@@ -12,6 +12,7 @@ import { ReleaseAuthorityBootInstallationStore } from './release-authority-boot-
 import { ReleaseAuthorityGate } from './release-authority-gate.service';
 import { ReleaseAuthorityAdmissionStore } from './release-authority-admission.service';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
+import { ReleaseAuthorityProfileReader } from './release-authority-profile-read.service';
 
 /**
  * ADR-007 (Proposed) release-authority runtime: durable store, operation gate
@@ -38,6 +39,7 @@ import { ReleaseAuthorityStore } from './release-authority-store.service';
     },
     ReleaseAuthorityGate,
     { provide: RELEASE_AUTHORITY_GATE, useExisting: ReleaseAuthorityGate },
+    ReleaseAuthorityProfileReader,
     ReleaseAuthorityFenceInterceptor,
     { provide: APP_INTERCEPTOR, useExisting: ReleaseAuthorityFenceInterceptor },
   ],
@@ -46,6 +48,7 @@ import { ReleaseAuthorityStore } from './release-authority-store.service';
     ReleaseAuthorityGate,
     ReleaseAuthorityStore,
     ReleaseAuthorityAdmissionStore,
+    ReleaseAuthorityProfileReader,
   ],
 })
 export class ReleaseAuthorityModule {}

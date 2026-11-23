@@ -5,6 +5,63 @@ import {
   communicationRowActivatable,
   communicationRowCells,
 } from './communication-activation.register';
+import { evaluateActivationPreconditions } from '../release-control/release-activation-preconditions.helper';
+import { ReleaseControlService } from '../release-control/release-control.service';
+import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
+import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+
+async function expectActivationRefused(id: string, pending: readonly string[]) {
+  const pre = evaluateActivationPreconditions({
+    rows: [id],
+    tcb: {
+      established: true, faults: [], product_operations_available: true,
+      disable_path_available: true, reconciliation_available: true,
+    },
+  });
+  expect(pre.refusals).toContainEqual({
+    reason: 'COMMUNICATION_GLOBAL_AC_PENDING', row_id: id,
+    cells: pending.map((cell) => cell.replace('BP_GLOBAL_', '').replace('_', '-')),
+  });
+  expect(pre.controls.activate).toBe(false);
+
+  // Catalogue is a configuration boundary, not a mock of the activation code.
+  // These dormant bindings model a future compiled communication catalogue;
+  // nothing is added to the production catalogue or admitted by this test.
+  const entry = { ...RELEASE_CATALOGUE_ENTRIES[0], requirement_id: id };
+  const create = jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+    id: 'receipt', created_at: new Date('2026-11-22T00:00:00Z'), ...data,
+  }));
+  const prisma = {
+    release_profile_manifests: { findUnique: jest.fn(async () => ({
+      manifest_id: 'communication-profile', generation: 1, signer_set: [],
+      operation_ids: [entry.catalogue_operation_id],
+    })) },
+    release_control_state: {
+      findUnique: jest.fn(async () => ({ id: 1, active_generation: 0 })),
+      updateMany: jest.fn(),
+    },
+    release_admission_receipts: { findUnique: jest.fn(async () => null), create },
+    $transaction: jest.fn(),
+  };
+  const disable = new ReleaseDisableStateService(prisma as never);
+  const service = new ReleaseControlService(prisma as never, disable, [entry]);
+  for (const action of ['activate', 'rollback'] as const) {
+    await expect(service[action]({
+      manifest_id: 'communication-profile', expected_prior_generation: 0,
+      intent_id: `intent-${action}`,
+    }, 'operator')).rejects.toMatchObject({
+      response: expect.objectContaining({
+        details: expect.objectContaining({
+          result: 'DENIED',
+          reasons: expect.arrayContaining(['COMMUNICATION_GLOBAL_AC_PENDING']),
+        }),
+      }),
+    });
+  }
+  expect(create).toHaveBeenCalledTimes(2);
+  expect(prisma.release_control_state.updateMany).not.toHaveBeenCalled();
+  expect(prisma.$transaction).not.toHaveBeenCalled();
+}
 
 /**
  * features/feature-09 FR-026 (BP-GLOBAL-AC-013) over the real activation
@@ -12,7 +69,7 @@ import {
  * never read as satisfied.
  */
 describe('feature 09 FR-026 register row proof', () => {
-  it('BP-GLOBAL-AC-013 FR-026 NOT_PROVEN (the "a PENDING cell blocks activation of its row" clause has no runtime consumer: no release-activation path consults the register, so activation is only denied by the register helper itself): all 21 rows carry 13 explicit cells, the six atomic rows pending only AC-005/AC-006, the fifteen others pending AC-001..012, and every row is unactivatable', () => {
+  it('BP-GLOBAL-AC-013 FR-026: all 21 rows carry their exact applicability cells and PENDING blocks real activation and rollback with a durable refusal before any state change', async () => {
     const rows = Object.keys(COMMUNICATION_PENDING_CELLS);
     expect(rows).toHaveLength(21);
     const pilot = new Set<string>(COMMUNICATION_PILOT_ROWS);
@@ -36,6 +93,7 @@ describe('feature 09 FR-026 register row proof', () => {
         id,
         activatable: false,
       });
+      await expectActivationRefused(id, expectedPending);
     }
 
     // An unknown row is neither a wildcard nor activatable.

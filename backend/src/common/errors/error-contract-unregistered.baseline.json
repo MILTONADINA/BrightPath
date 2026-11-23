@@ -1,0 +1,6 @@
+{
+  "description": "BP-ERROR-CONTRACT-001 ratchet: ErrorCode values that resolve to no registry entry through registryEntryFor. May only go down; lower it in the same change that registers more codes.",
+  "measured_on": "2026-11-22",
+  "error_code_values": 1353,
+  "unregistered_error_codes": 1130
+}

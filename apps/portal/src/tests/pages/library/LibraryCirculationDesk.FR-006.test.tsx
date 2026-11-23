@@ -87,7 +87,7 @@ beforeEach(() => {
 });
 
 function find(section: HTMLElement, identifier: string) {
-  const lookup = within(section).getByRole('form', { name: 'Find a copy by its identifier' });
+  const lookup = within(section).getByRole('form', { name: /Find a copy by its identifier for (return|checkout)/ });
   fireEvent.change(within(lookup).getByLabelText('Copy identifier'), { target: { value: identifier } });
   fireEvent.click(within(lookup).getByRole('button', { name: 'Find' }));
 }

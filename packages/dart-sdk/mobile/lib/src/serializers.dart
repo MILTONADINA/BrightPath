@@ -15,21 +15,35 @@ import 'package:brightpath_mobile_api/src/date_serializer.dart';
 import 'package:brightpath_mobile_api/src/model/date.dart';
 
 import 'package:brightpath_mobile_api/src/model/app_role.dart';
+import 'package:brightpath_mobile_api/src/model/attendance_commit_read_controller_committed200_response.dart';
 import 'package:brightpath_mobile_api/src/model/bright_path_response_meta.dart';
+import 'package:brightpath_mobile_api/src/model/commit_configured_session_dto.dart';
+import 'package:brightpath_mobile_api/src/model/commit_mark_dto.dart';
+import 'package:brightpath_mobile_api/src/model/committed_mark_version_dto.dart';
+import 'package:brightpath_mobile_api/src/model/committed_mark_version_page_dto.dart';
+import 'package:brightpath_mobile_api/src/model/committed_session_view_dto.dart';
 import 'package:brightpath_mobile_api/src/model/create_grade_dto.dart';
 import 'package:brightpath_mobile_api/src/model/event_feed_item_dto.dart';
 import 'package:brightpath_mobile_api/src/model/event_feed_response_dto.dart';
 import 'package:brightpath_mobile_api/src/model/events_controller_list200_response.dart';
+import 'package:brightpath_mobile_api/src/model/page_meta_dto.dart';
 
 part 'serializers.g.dart';
 
 @SerializersFor([
   AppRole,
+  AttendanceCommitReadControllerCommitted200Response,
   BrightPathResponseMeta,
+  CommitConfiguredSessionDto,
+  CommitMarkDto,
+  CommittedMarkVersionDto,
+  CommittedMarkVersionPageDto,
+  CommittedSessionViewDto,
   CreateGradeDto,
   EventFeedItemDto,
   EventFeedResponseDto,
   EventsControllerList200Response,
+  PageMetaDto,
 ])
 Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(

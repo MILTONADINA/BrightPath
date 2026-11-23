@@ -128,10 +128,15 @@ describe(`${REQ} error contract rows`, () => {
     expect(Object.keys(openapi.paths)).toContain(
       '/api/v1/sync/native-offline/error-registry',
     );
-    const page = registryPage(undefined, 100);
-    expect(page.items.map((i) => i.code).sort()).toEqual(
-      ERROR_REGISTRY.map((e) => e.code).sort(),
-    );
+    // The registry is larger than one page (at most 100): walk every page.
+    const published: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = registryPage(cursor, 100);
+      published.push(...page.items.map((i) => i.code));
+      cursor = page.next_cursor ?? undefined;
+    } while (cursor);
+    expect(published.sort()).toEqual(ERROR_REGISTRY.map((e) => e.code).sort());
     const body = schemas.NativeOfflineJourneysErrorBodyDto;
     expect(body.properties.client_transition.enum).toEqual([
       ...ERROR_CLIENT_TRANSITIONS,

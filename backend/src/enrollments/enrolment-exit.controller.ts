@@ -24,6 +24,10 @@ import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
 import { rolesForDomainPersistenceCapability as rolesFor } from '../common/capabilities/domain-persistence.capabilities';
 import { domainPersistenceActor } from '../domain-persistence/domain-persistence-identity.helper';
 import { WITHDRAW_THROTTLE } from '../domain-persistence/domain-persistence-throttle';
@@ -44,14 +48,14 @@ import { EnrolmentExitService } from './enrolment-exit.service';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrollments')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class EnrolmentExitController {
   constructor(private readonly exits: EnrolmentExitService) {}
 
   @Post(':id/withdraw')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(EnrollmentWriteScopeGuard)
-  @Roles(...rolesFor('enrolment.withdraw'))
+  @UseGuards(SchoolCapabilityGuard, EnrollmentWriteScopeGuard)
+  @SchoolCapability('BP-PROGRESSION-WITHDRAW-001')
   @Throttle(WITHDRAW_THROTTLE)
   @ApiOperation({
     summary:
@@ -73,6 +77,7 @@ export class EnrolmentExitController {
   }
 
   @Get(':id/exit')
+  @UseGuards(RolesGuard)
   @Roles(...rolesFor('enrolment.read'))
   @ApiOperation({
     summary: 'Read the withdrawal exit recorded for an enrollment',

@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 import { EnrollmentsController } from './enrollments.controller';
@@ -67,6 +68,8 @@ describe('enrollment controllers derive scope from the request', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(SchoolCapabilityGuard)
+      .useValue({ canActivate: () => true })
       .overrideGuard(StudentSchoolScopeGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
@@ -127,17 +130,16 @@ describe('enrollment controllers derive scope from the request', () => {
     });
   });
 
-  it('EnrolmentExitController.withdraw applies EnrollmentWriteScopeGuard after the class RolesGuard', () => {
+  it('OWNER-GRANT-001 BP-PROGRESSION-WITHDRAW-001 withdraw applies EnrollmentWriteScopeGuard after SchoolCapabilityGuard', () => {
     expect(Reflect.getMetadata('__guards__', EnrolmentExitController)).toEqual([
       SupabaseGuard,
-      RolesGuard,
     ]);
     expect(
       Reflect.getMetadata(
         '__guards__',
         EnrolmentExitController.prototype.withdraw,
       ),
-    ).toEqual([EnrollmentWriteScopeGuard]);
+    ).toEqual([SchoolCapabilityGuard, EnrollmentWriteScopeGuard]);
   });
 
   it('every write refuses a request with no tenant instead of passing an empty string', async () => {

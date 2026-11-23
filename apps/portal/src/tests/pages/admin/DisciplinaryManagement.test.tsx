@@ -61,7 +61,7 @@ vi.mock('@/hooks/useDisciplinary', () => ({
 vi.mock('@/hooks/useStudents', () => ({ useStudents: () => ({ data: [], error: null, refetch: vi.fn() }) }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, action, ...p }: any) => <div data-testid="pageheader" {...p}>{children}{action}</div>,
+  PageHeader: ({ children, actions, ...p }: any) => <div data-testid="pageheader" {...p}>{children}{actions}</div>,
 }));
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...p }: any) => <div data-testid="card" {...p}>{children}</div>,

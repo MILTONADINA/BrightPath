@@ -83,15 +83,12 @@ describe('MFASettingsPage', () => {
     expect(container).toBeTruthy();
   });
 
-  it('lets a user with an existing verified factor prove the current session', () => {
+  it('does not reuse retired factor status as a current-session proof', () => {
     mfaFixture.settings = { enabled: true, verified: true, method: 'totp' };
-    const { getByLabelText, getByRole } = wrap(<MFASettingsPage />);
-
-    fireEvent.change(getByLabelText('session-authenticator-code'), { target: { value: '123456' } });
-    fireEvent.click(getByRole('button', { name: 'Verify current session' }));
-
-    expect(mfaFixture.verifyMFA).toHaveBeenCalledTimes(1);
-    expect(mfaFixture.verifyMFA).toHaveBeenCalledWith('123456');
+    wrap(<MFASettingsPage />);
+    expect(screen.queryByLabelText('session-authenticator-code')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Start replacement' })).toBeDisabled();
+    expect(mfaFixture.verifyMFA).not.toHaveBeenCalled();
   });
 
   it('does not offer a session challenge when MFA is disabled', () => {
@@ -101,58 +98,46 @@ describe('MFASettingsPage', () => {
     expect(queryByLabelText('session-authenticator-code')).toBeNull();
   });
 
-  it('renders an unavailable state and no mutations when status fails', () => {
+  it('keeps replacement non-actionable without an authoritative factor reference', () => {
     mfaFixture.isError = true;
     mfaFixture.isSuccess = false;
     mfaFixture.error = new Error('status-tagged-outage');
     wrap(<MFASettingsPage />);
 
-    expect(screen.getByText('MFA status unavailable')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start replacement' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Setup TOTP' })).toBeNull();
     expect(screen.queryByText('Unprotected')).toBeNull();
   });
 
-  it('shows the server-reported active method and prevents secret rotation', () => {
+  it('never treats legacy status as authority to rotate a secret', () => {
     mfaFixture.settings = { enabled: true, verified: true, method: 'totp' };
     wrap(<MFASettingsPage />);
 
-    const active = screen.getByRole('button', { name: 'Currently Active' });
+    const active = screen.getByRole('button', { name: 'Start replacement' });
     expect(active).toBeDisabled();
-    expect(screen.getAllByText('totp').length).toBeGreaterThan(0);
+    expect(screen.queryByText('totp')).toBeNull();
   });
 
-  it('offers only the implemented TOTP enrollment and preserves that path', () => {
+  it('offers no legacy enrollment or weaker fallback on the replacement page', () => {
     mfaFixture.settings = { enabled: false, verified: false, method: 'totp' };
     wrap(<MFASettingsPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Setup TOTP' }));
-    expect(mfaFixture.setupMFA).toHaveBeenCalledWith(
-      { method: 'totp' },
-      expect.objectContaining({ onSuccess: expect.any(Function) }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Start replacement' }));
+    expect(mfaFixture.setupMFA).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Setup SMS' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Setup Email' })).toBeNull();
   });
 
-  it('proves the current session before using the self-disable mutation', () => {
+  it('does not expose the retired backup-code self-disable path', () => {
     mfaFixture.settings = { enabled: true, verified: true, method: 'totp' };
     mfaFixture.verifyMFA.mockImplementationOnce((_proof, options) => options.onSuccess());
     mfaFixture.disableMFA.mockImplementationOnce((_variables, options) => options.onSuccess());
     wrap(<MFASettingsPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Disable MFA' }));
-    fireEvent.change(screen.getByLabelText('disable-mfa-code'), {
-      target: { value: 'backup-tagged-code' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Verify and disable' }));
-
-    expect(mfaFixture.verifyMFA).toHaveBeenCalledWith(
-      'backup-tagged-code',
-      expect.objectContaining({ onSuccess: expect.any(Function) }),
-    );
-    expect(mfaFixture.disableMFA).toHaveBeenCalledWith(
-      undefined,
-      expect.objectContaining({ onSuccess: expect.any(Function) }),
-    );
+    expect(screen.queryByRole('button', { name: 'Disable MFA' })).toBeNull();
+    expect(screen.queryByLabelText('disable-mfa-code')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Start replacement' })).toBeDisabled();
+    expect(mfaFixture.verifyMFA).not.toHaveBeenCalled();
+    expect(mfaFixture.disableMFA).not.toHaveBeenCalled();
   });
 });

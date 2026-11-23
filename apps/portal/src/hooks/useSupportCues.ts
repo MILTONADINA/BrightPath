@@ -34,6 +34,6 @@ export function useReviewSupportCue() {
       intentId?: string;
       note?: string;
     }) => reviewSupportCue(cueId, outcome, intentId, note),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [QUEUE_KEY] }),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: [QUEUE_KEY] }); },
   });
 }

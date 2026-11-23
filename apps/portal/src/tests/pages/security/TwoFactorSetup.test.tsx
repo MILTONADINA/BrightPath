@@ -1,5 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
+import { mockProviderMfa, startAuthenticator, verifyAuthenticator } from '../../helpers/provider-mfa';
+import { bffMfaTransport } from '@/components/auth-ceremonies/mfa/mfa-transport';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -65,7 +67,9 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TwoFactorSetup', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
   beforeEach(() => {
+    mockProviderMfa();
     setupMFA.mockReset();
     verifyMFA.mockReset();
     removeMFA.mockReset();
@@ -77,38 +81,42 @@ describe('TwoFactorSetup', () => {
     expect(container).toBeTruthy();
   });
 
-  it('shows the Disabled badge and an Enable button when no verified TOTP method exists', () => {
+  it('shows visit-scoped progress and a named authenticator setup action', () => {
     wrap(<TwoFactorSetup />);
-    expect(screen.getByText('Disabled')).toBeTruthy();
-    expect(screen.getByText('Enable 2FA')).toBeTruthy();
+    expect(screen.getByText('0 of 2 authenticators set up')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Set up authenticator app' })).toBeDisabled();
   });
 
-  it('clicking Enable 2FA drives the working setupMFA TOTP flow (not the dead /security/2fa/enable route)', () => {
+  it('sets up a provider-owned authenticator instead of invoking a retired legacy mutation', async () => {
     wrap(<TwoFactorSetup />);
-    fireEvent.click(screen.getByText('Enable 2FA'));
-    expect(setupMFA).toHaveBeenCalledTimes(1);
-    expect(setupMFA.mock.calls[0][0]).toEqual({ method: 'totp' });
+    await startAuthenticator();
+    expect(bffMfaTransport.enroll).toHaveBeenCalledTimes(1);
+    expect(bffMfaTransport.enroll).toHaveBeenCalledWith('Work phone', expect.any(String));
+    expect(setupMFA).not.toHaveBeenCalled();
   });
 
-  it('verifies a 6-digit code via the working verifyMFA flow once a method is pending', () => {
-    setupMFA.mockImplementation((_vars, opts) => {
-      opts?.onSuccess?.({ id: 'm1', method: 'totp', is_verified: false, secret: 'JBSWY3DP' });
-    });
+  it('verifies a six-digit code against the provider factor reference', async () => {
     wrap(<TwoFactorSetup />);
-    fireEvent.click(screen.getByText('Enable 2FA'));
-    // Secret surfaced for the authenticator app
-    expect(screen.getByText('JBSWY3DP')).toBeTruthy();
-    fireEvent.change(screen.getByPlaceholderText('Enter 6-digit code'), { target: { value: '123456' } });
-    fireEvent.click(screen.getByText('Verify & Activate'));
-    expect(verifyMFA).toHaveBeenCalledTimes(1);
-    expect(verifyMFA.mock.calls[0][0]).toEqual({ id: 'm1', code: '123456' });
+    const input = await startAuthenticator();
+    expect(screen.getByText('JBSW Y3DP EHPK 3PXP')).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify code' }));
+    await screen.findByText('Work phone');
+    expect(bffMfaTransport.challenge).toHaveBeenCalledTimes(1);
+    expect(bffMfaTransport.challenge).toHaveBeenCalledWith('factor-1', '123456', expect.any(String));
   });
 
-  it('shows Enabled and lets the user disable when a verified TOTP method exists', () => {
+  it('removes only a provider-verified factor after explicit confirmation, never a retired method record', async () => {
     mfaMethods = [{ id: 'm9', method: 'totp', is_verified: true }];
     wrap(<TwoFactorSetup />);
-    expect(screen.getByText('Enabled')).toBeTruthy();
-    fireEvent.click(screen.getByText('Disable 2FA'));
-    expect(removeMFA).toHaveBeenCalledWith('m9');
+    expect(screen.getByText('0 of 2 authenticators set up')).toBeInTheDocument();
+    await verifyAuthenticator();
+    expect(screen.getByText('1 of 2 authenticators set up')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Work phone' }));
+    expect(removeMFA).not.toHaveBeenCalled();
+    expect(bffMfaTransport.remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove and sign out' }));
+    await waitFor(() => expect(bffMfaTransport.remove).toHaveBeenCalledExactlyOnceWith('factor-1', expect.any(String)));
+    await waitFor(() => expect(screen.queryByText('Work phone')).toBeNull());
   });
 });

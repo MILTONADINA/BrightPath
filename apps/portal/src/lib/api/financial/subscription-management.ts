@@ -39,6 +39,9 @@ export interface SubscriptionAddon {
   description?: string;
   addon_type?: string;
   price: string;
+  // FR-009: the catalog has no currency column, so the backend returns null
+  // rather than a compiled-in denomination (open question F19-CUR-02).
+  currency: string | null;
   billing_cycle: 'monthly' | 'annually' | 'one_time';
 }
 

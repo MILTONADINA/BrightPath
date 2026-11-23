@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -18,6 +18,17 @@ const mtn = vi.hoisted(() => ({
   statusError: null as Error | null,
   refetchStatus: vi.fn(),
 }));
+
+const providerOutcome = vi.hoisted(() => ({
+  checkStatus: vi.fn(async () => 'CONFIRMED' as const),
+}));
+
+// FR-010: ProviderOutcomePanel reconciles through the backend by reference,
+// not through the page's status query, so pin that boundary for this test.
+vi.mock('@/components/ux/ux-provider-outcome', async () => {
+  const actual = await vi.importActual<typeof import('@/components/ux/ux-provider-outcome')>('@/components/ux/ux-provider-outcome');
+  return { ...actual, checkFinancePaymentStatus: providerOutcome.checkStatus };
+});
 
 const invoiceState = vi.hoisted(() => ({
   data: [
@@ -88,6 +99,8 @@ const wrap = (ui: React.ReactElement) => render(
 describe('MTNMobileMoneyPayments', () => {
   beforeEach(() => {
     mtn.statusError = null;
+    providerOutcome.checkStatus.mockClear();
+    providerOutcome.checkStatus.mockResolvedValue('CONFIRMED');
     invoiceState.data = [
       { id: 'inv-1', invoice_number: 'INV-001', total_amount: 1000, paid_amount: 200, currency: 'USD', status: 'partial' },
       { id: 'inv-2', invoice_number: 'INV-002', total_amount: 500, paid_amount: 500, currency: 'KES', status: 'paid' },
@@ -135,7 +148,7 @@ describe('MTNMobileMoneyPayments', () => {
     );
   });
 
-  it('surfaces a status outage after initiation instead of offering another charge', () => {
+  it('surfaces a status outage after initiation instead of offering another charge', async () => {
     mtn.statusError = new Error('status unavailable');
     mtn.refetchStatus.mockClear();
     mtn.initiateMutate.mockImplementationOnce((_variables, options) => {
@@ -149,10 +162,16 @@ describe('MTNMobileMoneyPayments', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Initiate Payment' }));
 
-    expect(screen.getByText('Payment status unavailable')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Initiate Payment' })).toBeNull();
-    fireEvent.click(screen.getByText('Retry status'));
-    expect(mtn.refetchStatus).toHaveBeenCalledTimes(1);
+    // FR-010: an unknown provider outcome offers reconciliation by the
+    // original reference only; the charge control stays locked.
+    expect(screen.getByRole('heading', { name: 'We could not confirm this yet' })).toBeTruthy();
+    expect(screen.getByText('pay-1')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Initiate Payment' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Check status' }));
+    await waitFor(() => expect(providerOutcome.checkStatus).toHaveBeenCalledWith('pay-1'));
+    await waitFor(() => expect(screen.getByText('Confirmed. This was recorded.')).toBeTruthy());
+    await waitFor(() => expect(mtn.refetchStatus).toHaveBeenCalledTimes(1));
     mtn.statusError = null;
   });
 

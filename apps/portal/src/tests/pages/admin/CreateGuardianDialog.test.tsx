@@ -96,13 +96,14 @@ describe('CreateGuardianDialog', () => {
         isPending={false}
       />
     );
-    expect(screen.getByText('Title')).toBeTruthy();
-    expect(screen.getByText('First Name')).toBeTruthy();
-    expect(screen.getByText('Last Name')).toBeTruthy();
-    expect(screen.getByText('Phone (Primary)')).toBeTruthy();
-    // Email appears as both label and input type — use label check
-    expect(screen.getAllByText('Email').length).toBeGreaterThan(0);
-    expect(screen.getByText('Preferred Contact Method')).toBeTruthy();
+    // FR-011: the required rule is stated in the label text itself, so it
+    // survives with colour removed. Optional fields say "(optional)".
+    expect(screen.getByText('Title (optional)', { selector: 'label' })).toBeTruthy();
+    expect(screen.getByText('Given name or names', { selector: 'label' })).toBeTruthy();
+    expect(screen.getByText('Family name (optional)', { selector: 'label' })).toBeTruthy();
+    expect(screen.getByText('Phone (Primary) (required)', { selector: 'label' })).toBeTruthy();
+    expect(screen.getByText('Guardian email (optional)', { selector: 'label' })).toBeTruthy();
+    expect(screen.getByText('Preferred Contact Method', { selector: 'label' })).toBeTruthy();
   });
 
   it('Add Guardian button is disabled when required fields are empty', () => {

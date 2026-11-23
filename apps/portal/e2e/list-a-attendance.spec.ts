@@ -1,3 +1,4 @@
+import { skipToursLikeAUser } from './list-a-tour';
 import { test, expect } from './auth.fixture';
 import { declareListAJourney } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
@@ -26,6 +27,7 @@ declareListAJourney('attendance', ['admin', 'teacher'], {}, () =>
     test('BP-ATTENDANCE-POLICY-001: admin drafts and publishes a policy; the published version reads back as current', async ({
       adminPage: page,
     }) => {
+      await skipToursLikeAUser(page);
       await page.goto('/attendance/policy', { waitUntil: 'domcontentloaded' });
       await expectAuthenticatedView(page, '/attendance/policy', /attendance policy/i);
 
@@ -61,6 +63,7 @@ declareListAJourney('attendance', ['admin', 'teacher'], {}, () =>
     test('BP-ATTENDANCE-SESSION-001 / BP-ATTENDANCE-CAPTURE-001 / BP-ATTENDANCE-COMMIT-001: teacher opens the configured session, marks every learner and commits once', async ({
       teacherPage: page,
     }) => {
+      await skipToursLikeAUser(page);
       await page.goto('/teacher/attendance/configured', { waitUntil: 'domcontentloaded' });
       await expectAuthenticatedView(page, '/teacher/attendance/configured', /mark attendance/i);
       await expect(page.getByTestId('no-policy')).toHaveCount(0);
@@ -68,7 +71,7 @@ declareListAJourney('attendance', ['admin', 'teacher'], {}, () =>
       await page.getByRole('combobox', { name: 'Class' }).click();
       await page.getByRole('option').first().click();
       await page.getByRole('combobox', { name: 'Session' }).click();
-      await page.getByRole('option', { name: SESSION_ID }).click();
+      await page.getByRole('option', { name: SESSION_ID, exact: true }).click();
       await page.getByRole('button', { name: 'Open session' }).click();
 
       const roster = page.getByRole('list', { name: 'Session roster' });
@@ -102,13 +105,14 @@ declareListAJourney('attendance', ['admin', 'teacher'], {}, () =>
     test('BP-ATTENDANCE-PROJECTION-001: the committed session reads back closed with the committed marks after a reload', async ({
       teacherPage: page,
     }) => {
+      await skipToursLikeAUser(page);
       await page.goto('/teacher/attendance/configured', { waitUntil: 'domcontentloaded' });
       await expectAuthenticatedView(page, '/teacher/attendance/configured', /mark attendance/i);
 
       await page.getByRole('combobox', { name: 'Class' }).click();
       await page.getByRole('option').first().click();
       await page.getByRole('combobox', { name: 'Session' }).click();
-      await page.getByRole('option', { name: SESSION_ID }).click();
+      await page.getByRole('option', { name: SESSION_ID, exact: true }).click();
       await page.getByRole('button', { name: 'Open session' }).click();
 
       // Re-opening returns the one existing aggregate; it is committed, so the
@@ -134,12 +138,13 @@ declareListAJourney('attendance', ['admin', 'teacher'], {}, () =>
     test('BP-ATTENDANCE-CORRECT-001: teacher corrects one committed mark with a reason; the server appends version 2 and the projection reads back the corrected status', async ({
       teacherPage: page,
     }) => {
+      await skipToursLikeAUser(page);
       await page.goto('/teacher/attendance/configured', { waitUntil: 'domcontentloaded' });
       await expectAuthenticatedView(page, '/teacher/attendance/configured', /mark attendance/i);
       await page.getByRole('combobox', { name: 'Class' }).click();
       await page.getByRole('option').first().click();
       await page.getByRole('combobox', { name: 'Session' }).click();
-      await page.getByRole('option', { name: CORRECTION_SESSION_ID }).click();
+      await page.getByRole('option', { name: CORRECTION_SESSION_ID, exact: true }).click();
       await page.getByRole('button', { name: 'Open session' }).click();
 
       const roster = page.getByRole('list', { name: 'Session roster' });
@@ -173,7 +178,7 @@ declareListAJourney('attendance', ['admin', 'teacher'], {}, () =>
       await page.getByRole('combobox', { name: 'Class' }).click();
       await page.getByRole('option').first().click();
       await page.getByRole('combobox', { name: 'Session' }).click();
-      await page.getByRole('option', { name: CORRECTION_SESSION_ID }).click();
+      await page.getByRole('option', { name: CORRECTION_SESSION_ID, exact: true }).click();
       await page.getByRole('button', { name: 'Open session' }).click();
       await expect(page.getByTestId('commit-closed')).toBeVisible({ timeout: 15_000 });
       await expect(

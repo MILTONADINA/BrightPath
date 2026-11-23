@@ -105,6 +105,9 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/teacher/assessments',
       '/academic/assessment-definitions',
       '/teacher/grade-entry',
+      // List A BP-GRADE-DRAFT-001 / BP-GRADE-SUBMIT-001: the versioned draft and
+      // submit screen (GradeLifecycleEntry), not the legacy in-place save.
+      '/grades/class-entry',
       '/teacher/materials',
       '/teacher/assignments',
       '/teacher/lms',

@@ -21,6 +21,8 @@ interface ProfileManagerCallbacks {
 
 export interface UserDataLoadOptions {
   bypassRolesCache?: boolean;
+  /** Explicit refresh: share only reads started at or after this instant. */
+  freshSince?: number;
   compareAuthority?: boolean;
   beforeAuthorityCommit?: (authorityVersion: string | null) => void;
 }
@@ -36,13 +38,14 @@ export interface UserDataLoadResult {
 async function fetchProfileWithRetry(
   userId: string,
   accessToken?: string,
+  freshSince?: number,
 ): Promise<{ data: Profile | null; error: Error | null }> {
   let profileData: Profile | null = null;
   let profileError: Error | null = null;
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      profileData = await fetchProfileForUser(userId, accessToken);
+      profileData = await fetchProfileForUser(userId, accessToken, { freshSince });
       profileError = null;
       break;
     } catch (err) {
@@ -122,7 +125,7 @@ export function useProfileManager({
 
         // --- Fetch profile ---
         const { data: profileData, error: profileError } =
-          await fetchProfileWithRetry(userId, accessToken);
+          await fetchProfileWithRetry(userId, accessToken, options.freshSince);
         if (!isCurrentRequest()) return;
         let nextProfile: Profile | null = null;
 
@@ -185,6 +188,7 @@ export function useProfileManager({
         } = await fetchRolesWithRetry(userId, accessToken, {
           bypassCache: options.bypassRolesCache,
           requireAuthorityVersion: options.compareAuthority,
+          freshSince: options.freshSince,
         });
         if (!isCurrentRequest()) return;
 

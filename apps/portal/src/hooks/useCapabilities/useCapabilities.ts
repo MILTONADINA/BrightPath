@@ -11,6 +11,8 @@ import { fetchHodCapabilities } from "@/lib/api/hod";
 import { useEntitlements } from "../useEntitlements";
 import type { RoleCapabilities } from "./types";
 import { capabilityRouteOwnsPath, isUniversalAuthenticatedRoute, ROLE_CAPABILITIES } from "./capability-route-policy";
+import { useCapabilityProjection } from "@/components/navigation/capability-projection/useCapabilityProjection";
+import { grantHomeRoute, routeAdmittedByGrant } from "@/components/navigation/capability-projection/grantRouting";
 
 export function useCapabilities() {
   const { roles, hasRole } = useAuth();
@@ -23,6 +25,11 @@ export function useCapabilities() {
     staleTime: 60_000,
     retry: false,
   });
+  // OWNER-GRANT-001 A: a principal with no legacy role may hold live access
+  // grants; only the capability projection (never a role label) admits its
+  // bound routes. Role holders read the shared store without fetching.
+  const grantOnly = roles.length === 0;
+  const projection = useCapabilityProjection(grantOnly);
 
   const capabilities = useMemo(() => {
     const userRoles = [...new Set(roles.map((r) => r.role))];
@@ -57,7 +64,8 @@ export function useCapabilities() {
 
   const canAccessRoute = (route: string): boolean => {
     if (isUniversalAuthenticatedRoute(route)) return true;
-    return capabilities.routes.some((allowedRoute) => capabilityRouteOwnsPath(allowedRoute, route));
+    if (capabilities.routes.some((allowedRoute) => capabilityRouteOwnsPath(allowedRoute, route))) return true;
+    return routeAdmittedByGrant(route, projection);
   };
 
   const canUseFeature = async (featureKey: string): Promise<boolean> => {
@@ -117,7 +125,7 @@ export function useCapabilities() {
     if (hasRole("parent")) return "/parent/home";
     if (hasRole("student")) return "/student/home";
 
-    return "/dashboard";
+    return grantHomeRoute(projection) ?? "/dashboard";
   };
 
   return {
@@ -126,6 +134,6 @@ export function useCapabilities() {
     canUseFeature,
     canPerformAction,
     getHomeRoute,
-    isCapabilityLoading: isTeacher && delegatedHod.isLoading,
+    isCapabilityLoading: (isTeacher && delegatedHod.isLoading) || (grantOnly && projection.status === "loading"),
   };
 }

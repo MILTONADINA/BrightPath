@@ -1,0 +1,90 @@
+import { test, expect } from './auth.fixture';
+import { declareListAJourney, listAFixture } from './list-a-gate';
+import { expectAuthenticatedView } from './authenticated-view';
+import type { Page } from '@playwright/test';
+
+/**
+ * FIRST_SCHOOL_PORTAL_V1 list A journeys of the teacher: versioned grade draft
+ * and submission (BP-GRADE-DRAFT-001, BP-GRADE-SUBMIT-001).
+ *
+ * Portal control: /grades/class-entry (GradeEntry -> GradeLifecycleEntry),
+ * now offered to the teacher role. Each learner's score is saved as a DRAFT
+ * version, then the whole cohort is submitted for review; nothing reads
+ * "published". The read-back reloads the page and reopens the assessment, so
+ * the states shown come from the server.
+ *
+ *   E2E_TEACHER_GRADE_ASSESSMENT_ID   an assessment of one of the teacher's
+ *                                     classes, maximum at least 1, with no
+ *                                     grade version yet (fresh for every run)
+ *
+ * Not a spec file: list-a-grades.spec.ts declares this journey FIRST and the
+ * grade review journey after it in one serial file, because the review
+ * consumes this submission.
+ */
+const ASSESSMENT_ID = listAFixture('E2E_TEACHER_GRADE_ASSESSMENT_ID');
+
+async function openAssessment(page: Page) {
+  await page.goto('/grades/class-entry', { waitUntil: 'domcontentloaded' });
+  await expectAuthenticatedView(page, '/grades/class-entry', /grade entry/i);
+  await page.getByLabel('Assessment ID').fill(ASSESSMENT_ID);
+  await page.getByRole('button', { name: 'Open assessment' }).click();
+  const table = page.getByRole('table', { name: 'Grade drafts' });
+  await expect(table, 'the seeded assessment must have a roster').toBeVisible({ timeout: 15_000 });
+  return table;
+}
+
+/** Declares the teacher draft and submission journey (called by list-a-grades.spec.ts before the review). */
+export function declareTeacherGradeJourney(): void {
+  declareListAJourney(
+    'teacher grade draft and submission',
+    ['teacher'],
+    { E2E_TEACHER_GRADE_ASSESSMENT_ID: ASSESSMENT_ID },
+    () =>
+      test.describe.serial('list A teacher grade draft and submission journeys', () => {
+        test('BP-GRADE-DRAFT-001: the teacher saves a draft score for every learner; each reads back as a pending draft', async ({
+          teacherPage: page,
+        }) => {
+          const table = await openAssessment(page);
+          const rows = table.getByRole('row').filter({ has: page.getByTestId('grade-state-chip') });
+          const learners = await rows.count();
+          expect(learners).toBeGreaterThan(0);
+          await expect(page.getByTestId('submit-readiness')).toContainText('Cannot submit yet');
+
+          for (let i = 0; i < learners; i += 1) {
+            const row = rows.nth(i);
+            await row.getByRole('textbox', { name: /^Score for / }).fill('1');
+            await row.getByRole('button', { name: /^Save draft for / }).click();
+            await expect(row.getByText('Draft saved · pending, not published')).toBeVisible({ timeout: 15_000 });
+          }
+
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          const reread = await openAssessment(page);
+          await expect(reread.getByTestId('grade-state-chip').filter({ hasText: 'Draft · pending, not published' })).toHaveCount(
+            learners,
+            { timeout: 15_000 }
+          );
+          await expect(page.getByTestId('submit-readiness')).toHaveText('All learners have a saved draft.');
+        });
+
+        test('BP-GRADE-SUBMIT-001: the teacher submits the drafts for review; every grade reads back submitted, not published', async ({
+          teacherPage: page,
+        }) => {
+          const table = await openAssessment(page);
+          const learners = await table.getByTestId('grade-state-chip').count();
+          expect(learners).toBeGreaterThan(0);
+          await page.getByRole('button', { name: 'Submit for review' }).click();
+          await expect(
+            page.getByRole('alert').filter({ hasText: `${learners} grade(s) submitted for review · pending, not published.` })
+          ).toBeVisible({ timeout: 15_000 });
+          await expect(page.getByTestId('submit-refusal')).toHaveCount(0);
+
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          const reread = await openAssessment(page);
+          await expect(
+            reread.getByTestId('grade-state-chip').filter({ hasText: 'Submitted · pending review, not published' })
+          ).toHaveCount(learners, { timeout: 15_000 });
+          await expect(reread.getByText('Published', { exact: true })).toHaveCount(0);
+        });
+      })
+  );
+}

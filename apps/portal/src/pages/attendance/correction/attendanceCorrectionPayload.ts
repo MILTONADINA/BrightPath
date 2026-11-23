@@ -20,12 +20,13 @@ import type { CorrectionPayload, CorrectionPriorVersion } from '@/components/cor
 export const ATTENDANCE_CORRECTION_AGGREGATE = 'attendance/commits';
 
 /**
- * Catalogue operation id of the attendance mark correction. DENY BY DEFAULT:
- * neither feature 41 nor BLUEPRINT.md names it and the ADR-007 catalogue is
- * not accepted, so it stays null and no screen renders the action until the
- * signed release catalogue publishes one.
+ * Catalogue operation id of the attendance mark correction: list A
+ * BP-ATTENDANCE-CORRECT-001 (backend first-school-role.catalogue.ts, held by
+ * the teacher; AttendanceCorrectionController `@SchoolCapability`). Binding the
+ * id is not admission: CorrectWithReason still renders nothing unless the
+ * caller's live capability projection admits it.
  */
-export const ATTENDANCE_MARK_CORRECTION_OPERATION_ID: string | null = null;
+export const ATTENDANCE_MARK_CORRECTION_OPERATION_ID: string | null = 'BP-ATTENDANCE-CORRECT-001';
 
 /** backend COMMIT_MARK_STATUSES (dto/attendance-configured-commit.dto.ts). */
 export const ATTENDANCE_CORRECTION_STATUSES = ['PRESENT', 'ABSENT', 'EXCUSED'] as const;

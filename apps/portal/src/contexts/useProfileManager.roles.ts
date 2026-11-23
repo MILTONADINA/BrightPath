@@ -1,6 +1,7 @@
 import { currentWebSessionPrincipal } from "@/lib/api/auth/web-session";
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
+import { readUserData, UserDataHttpError } from "@/lib/auth/user-data-reads";
 import { normalizeRoles } from "./auth-utils";
 import type { UserRole } from "./auth-types";
 
@@ -20,6 +21,8 @@ interface RolesCacheEntry {
 interface RolesFetchOptions {
   bypassCache?: boolean;
   requireAuthorityVersion?: boolean;
+  /** Explicit refresh: share only a roles read started at or after this instant. */
+  freshSince?: number;
 }
 
 interface RolesFetchResult {
@@ -126,14 +129,17 @@ export async function fetchRolesWithRetry(
       // which would resolve against the portal origin and hit the SPA
       // index.html rewrite instead of the API (audit F-013).
       const apiBase = (backendApi.defaults.baseURL ?? '/api/v1').replace(/\/$/, '');
-      const rolePromise = fetch(`${apiBase}/auth/roles`, {
+      // Single-flight: concurrent loads in one authority epoch share this read.
+      const rolePromise = readUserData('roles', () => fetch(`${apiBase}/auth/roles`, {
         credentials: 'include',
         headers: { Accept: 'application/json' },
       }).then(async (r) => {
-        if (!r.ok) throw new Error(`/auth/roles ${r.status}`);
+        if (!r.ok) {
+          throw new UserDataHttpError(`/auth/roles ${r.status}`, r.status, r.headers?.get('Retry-After') ?? null);
+        }
         const body = (await r.json()) as { data?: { roles: string[] } };
         return { data: body.data ?? body };
-      });
+      }), { freshSince: options.freshSince, subject: userId });
       const result = await Promise.race([
         rolePromise,
         new Promise<never>((_, reject) =>

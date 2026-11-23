@@ -4,6 +4,8 @@
  * from the published policy; the roster starts UNMARKED; every learner is
  * marked deliberately; one commit with a stable intent returns the server's
  * effect_id. Without a published policy no session can be opened (no default).
+ * After the commit, each committed mark offers "Correct with reason"
+ * (BP-ATTENDANCE-CORRECT-001), which appends a version and never edits it.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -25,6 +27,7 @@ import {
 import { SessionPicker, type CohortOption } from './configured/SessionPicker';
 import { RosterMarkList } from './configured/RosterMarkList';
 import { CommitPanel } from './configured/CommitPanel';
+import { CommittedMarksCorrection } from './configured/CommittedMarksCorrection';
 import { useConfiguredMarking } from './configured/useConfiguredMarking';
 
 type LoadState = 'loading' | 'ready' | 'failed';
@@ -125,6 +128,9 @@ export default function ConfiguredSessionMark() {
               onMark={setMark}
             />
             <CommitPanel state={state} onCommit={() => void commit()} onReload={() => void reload()} />
+            {state.phase === 'committed' && state.committed && (
+              <CommittedMarksCorrection commit={state.committed} learners={state.learners} marks={state.marks} />
+            )}
           </CardContent>
         </Card>
       )}

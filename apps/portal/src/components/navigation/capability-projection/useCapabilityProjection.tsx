@@ -57,8 +57,12 @@ const http: ProjectionHttp = {
   get: (url, config) => backendApi.get(url, config),
 };
 
-/** The projection as it must be rendered now (stale and absent fail closed). */
-export function useCapabilityProjection(): CapabilityProjection {
+/**
+ * The projection as it must be rendered now (stale and absent fail closed).
+ * `fetch = false` only reads the shared store (no request, no purge), for
+ * consumers that need the projection solely in some states.
+ */
+export function useCapabilityProjection(fetch = true): CapabilityProjection {
   const provided = useContext(ProjectionKeyContext);
   const fallback = useFallbackKey();
   const key = provided === undefined ? fallback : provided;
@@ -70,8 +74,8 @@ export function useCapabilityProjection(): CapabilityProjection {
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
-    ensureProjection(key, () => fetchCapabilityProjection(http));
-  }, [key, stored, tick]);
+    if (fetch) ensureProjection(key, () => fetchCapabilityProjection(http));
+  }, [fetch, key, stored, tick]);
 
   // Wake at the refresh point (re-fetch ahead of the bound), then at the
   // bound itself (fail closed if the refresh has not landed), and after a

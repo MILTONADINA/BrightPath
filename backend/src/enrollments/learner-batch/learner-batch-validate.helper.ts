@@ -143,6 +143,10 @@ async function loadValidTargets(
     where: {
       id: { in: sectionIds },
       tenant_id: scope.tenantId,
+      // INV-TENANCY-013: a section is this school's only through its class. A
+      // tenant-wide grade level must not admit a sibling school's section, and
+      // a section with no class belongs to no school and is refused.
+      classes: { tenant_id: scope.tenantId, organization_id: scope.organizationId },
       is_active: true,
       grade_level_id: { in: [...gradeSet] },
       OR: [

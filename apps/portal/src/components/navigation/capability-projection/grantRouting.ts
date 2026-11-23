@@ -42,15 +42,30 @@ export function grantHomeRoute(
   const admitted = admittedSet(projection, nowMs);
   if (!admitted) return null;
   for (const [route, operationId] of Object.entries(bindings)) {
-    if (admitted.has(operationId)) return route;
+    // A page about one record (a `:param` binding) is never a landing page.
+    if (admitted.has(operationId) && !isPattern(route)) return route;
   }
   return null;
 }
 
+const isPattern = (route: string) => route.split('/').some((segment) => segment.startsWith(':'));
+
+/**
+ * A plain binding owns its route and every child. A binding with `:param`
+ * segments (a page about one record, e.g. one enrolment's withdrawal) owns
+ * exactly that page: each `:param` matches one non-empty segment, the other
+ * segments must be equal and no child or sibling page is admitted.
+ */
 function routeOwns(root: string, path: string): boolean {
   const p = path.replace(/\/+$/, '') || '/';
   const r = root.replace(/\/+$/, '') || '/';
-  return p === r || p.startsWith(`${r}/`);
+  if (!isPattern(r)) return p === r || p.startsWith(`${r}/`);
+  const want = r.split('/');
+  const got = p.split('/');
+  return (
+    want.length === got.length &&
+    want.every((segment, i) => (segment.startsWith(':') ? got[i] !== '' : segment === got[i]))
+  );
 }
 
 /** Is `path` (or a child of) a bound route whose operation is admitted? */

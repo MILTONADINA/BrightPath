@@ -18,6 +18,7 @@ export const ROSTER_BATCH_STRINGS = {
   stepReview: 'Review outcomes',
   periodLabel: 'Academic period',
   periodRequired: 'Choose the academic period first.',
+  optionsTruncated: 'Some choices are not shown. Please contact support.',
   pasteLabel: 'Paste rows',
   pasteHelp:
     'One learner per line: learner number, first name, last name, class (name or code), status. Separate columns with a tab or comma.',

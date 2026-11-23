@@ -68,9 +68,9 @@ export function RouteVersionsDialog({ routeId, routeName, open, onClose }: Route
   const [intentId, setIntentId] = useState(() => crypto.randomUUID());
   const publish = useMutation({
     mutationFn: () => publishRouteVersion(routeId, intentId),
-    onSuccess: async () => {
+    onSuccess: () => {
       setIntentId(crypto.randomUUID());
-      await queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey });
     },
   });
 

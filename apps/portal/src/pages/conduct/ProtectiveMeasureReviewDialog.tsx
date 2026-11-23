@@ -77,8 +77,8 @@ export function ProtectiveMeasureReviewDialog({
 
   const mutation = useMutation({
     mutationFn: (input: MeasureReviewInput) => recordProtectiveMeasureReview(measureId, input),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['conduct', 'protective-measures', incidentId] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['conduct', 'protective-measures', incidentId] });
       onClose();
     },
   });

@@ -65,10 +65,10 @@ export default function LevelStructuresPage() {
 
   const create = useMutation({
     mutationFn: createLevelStructure,
-    onSuccess: async () => {
+    onSuccess: () => {
       setIntentId(newLocalePolicyIntentId());
       setLevelsText('');
-      await queryClient.invalidateQueries({ queryKey: ['locale-level-structures', organizationId] });
+      void queryClient.invalidateQueries({ queryKey: ['locale-level-structures', organizationId] });
     },
     onError: (error) => {
       setFormError(

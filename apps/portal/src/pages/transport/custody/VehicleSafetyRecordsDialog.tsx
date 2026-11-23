@@ -73,12 +73,12 @@ export function VehicleSafetyRecordsDialog({ vehicleId, registration, open, onCl
         [{ kind, reference: reference.trim(), ...(expiresAt ? { expires_at: expiresAt } : {}) }],
         intentId,
       ),
-    onSuccess: async () => {
+    onSuccess: () => {
       setKind('');
       setReference('');
       setExpiresAt('');
       resetIntent();
-      await queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey });
     },
   });
 

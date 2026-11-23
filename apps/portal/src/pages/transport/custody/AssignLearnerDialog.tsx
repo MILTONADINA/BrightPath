@@ -64,10 +64,10 @@ export function AssignLearnerDialog({ open, onClose }: AssignLearnerDialogProps)
 
   const assign = useMutation({
     mutationFn: () => assignLearnerToTripSeat({ studentId, tripId, consentRef, intentId }),
-    onSuccess: async (result) => {
+    onSuccess: (result) => {
       setConfirmed(result.assignment?.status === 'assigned');
       setIntentId(crypto.randomUUID());
-      await queryClient.invalidateQueries({ queryKey: manifestKey });
+      void queryClient.invalidateQueries({ queryKey: manifestKey });
     },
   });
 

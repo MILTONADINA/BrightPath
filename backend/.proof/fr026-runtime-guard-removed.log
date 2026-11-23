@@ -1,0 +1,54 @@
+FAIL src/communication/communication-activation.row-proof-w15-feature-09.spec.ts
+  ● feature 09 FR-026 register row proof › BP-GLOBAL-AC-013 FR-026: all 21 rows carry their exact applicability cells and PENDING blocks real activation and rollback with a durable refusal before any state change
+
+    expect(received).rejects.toMatchObject(expected)
+
+    - Expected  -  4
+    + Received  + 18
+
+      Object {
+    -   "response": ObjectContaining {
+    -     "details": ObjectContaining {
+    -       "reasons": ArrayContaining [
+    -         "COMMUNICATION_GLOBAL_AC_PENDING",
+    +   "response": Object {
+    +     "code": "RELEASE.AUTHORITY.UNAVAILABLE",
+    +     "details": Object {
+    +       "action": "ACTIVATE",
+    +       "created_at": "2026-11-22T00:00:00.000Z",
+    +       "intent_id": "intent-activate",
+    +       "manifest_id": "communication-profile",
+    +       "reasons": Array [
+    +         "ADR007_ADMISSION_NOT_ACCEPTED",
+    +         "GLOBAL_AC_PENDING",
+    +         "REHEARSAL_MISSING",
+    +         "TCB_FAULT",
+    +         "TCB_NOT_ESTABLISHED",
+    +         "KEY_REGISTRY_UNAVAILABLE",
+    +         "UNKNOWN_KEY",
+    +         "INSUFFICIENT_QUORUM",
+            ],
+    +       "receipt_id": "receipt",
+            "result": "DENIED",
+          },
+    +     "message": "Activation is not available.",
+        },
+      }
+
+      50 |       manifest_id: 'communication-profile', expected_prior_generation: 0,
+      51 |       intent_id: `intent-${action}`,
+    > 52 |     }, 'operator')).rejects.toMatchObject({
+         |                             ^
+      53 |       response: expect.objectContaining({
+      54 |         details: expect.objectContaining({
+      55 |           result: 'DENIED',
+
+      at Object.toMatchObject (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2155:20)
+      at expectActivationRefused (communication/communication-activation.row-proof-w15-feature-09.spec.ts:52:29)
+      at Object.<anonymous> (communication/communication-activation.row-proof-w15-feature-09.spec.ts:96:13)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 1 total
+Snapshots:   0 total
+Time:        0.657 s, estimated 1 s
+Ran all test suites within paths "src/communication/communication-activation.row-proof-w15-feature-09.spec.ts".

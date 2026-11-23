@@ -1,0 +1,62 @@
+src/auth/role-grants/platform-grant-revoke.helper.ts(163,11): error TS2322: Type 'null' is not assignable to type 'string | UuidFilter<"session_elevations"> | undefined'.
+src/auth/web-credentials/session-elevation.store.ts(48,11): error TS2322: Type 'string | null' is not assignable to type 'string | UuidFilter<"session_elevations"> | undefined'.
+  Type 'null' is not assignable to type 'string | UuidFilter<"session_elevations"> | undefined'.
+src/auth/web-credentials/session-elevation.store.ts(58,11): error TS2322: Type 'string | null' is not assignable to type 'string'.
+  Type 'null' is not assignable to type 'string'.
+src/auth/web-credentials/session-elevation.store.ts(94,11): error TS2322: Type 'string | null' is not assignable to type 'string | UuidFilter<"session_elevations"> | undefined'.
+  Type 'null' is not assignable to type 'string | UuidFilter<"session_elevations"> | undefined'.
+src/auth/web-credentials/session-elevation.store.ts(131,9): error TS2322: Type 'string | null' is not assignable to type 'string | UuidFilter<"session_elevations"> | undefined'.
+  Type 'null' is not assignable to type 'string | UuidFilter<"session_elevations"> | undefined'.
+src/auth/web-credentials/session-elevation.store.ts(153,11): error TS2322: Type 'string | null' is not assignable to type 'string | UuidFilter<"session_elevations"> | undefined'.
+  Type 'null' is not assignable to type 'string | UuidFilter<"session_elevations"> | undefined'.
+src/communication/email/email.module.ts(59,47): error TS2345: Argument of type 'PrismaService' is not assignable to parameter of type 'SystemEmailDatabase'.
+  Types of property '$transaction' are incompatible.
+    Type '{ <P extends Prisma.PrismaPromise<any>[]>(arg: [...P], options?: { maxWait?: number | undefined; timeout?: number | undefined; isolationLevel?: TransactionIsolationLevel | undefined; } | undefined): Promise<...>; <R>(fn: (prisma: Omit<...>) => Promise<...>, options?: { ...; } | undefined): Promise<...>; }' is not assignable to type '<T>(work: (tx: SystemEmailTransaction) => Promise<T>) => Promise<T>'.
+      Types of parameters 'arg' and 'work' are incompatible.
+        Type '(tx: SystemEmailTransaction) => Promise<any>' is not assignable to type 'any[]'.
+src/communication/email/system-email/system-email-boundary.service.ts(123,49): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/communication/email/system-email/system-email-boundary.service.ts(128,9): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/communication/email/system-email/system-email-boundary.service.ts(139,48): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/communication/email/system-email/system-email-issuance.store.ts(49,32): error TS18046: 'tx.system_email_issuances' is of type 'unknown'.
+src/communication/email/system-email/system-email-issuance.store.ts(59,30): error TS18046: 'tx.system_email_effects' is of type 'unknown'.
+src/communication/email/system-email/system-email-issuance.store.ts(74,32): error TS18046: 'tx.system_email_issuances' is of type 'unknown'.
+src/communication/email/system-email/system-email-issuance.store.ts(93,30): error TS18046: 'tx.system_email_effects' is of type 'unknown'.
+src/communication/email/system-email/system-email-issuance.store.ts(109,28): error TS18046: 'tx.system_email_effects' is of type 'unknown'.
+src/communication/email/system-email/system-email-issuance.store.ts(136,28): error TS18046: 'tx.system_email_effects' is of type 'unknown'.
+src/communication/email/system-email/system-email-issuance.store.ts(173,28): error TS18046: 'tx.system_email_effects' is of type 'unknown'.
+src/communication/email/system-email/system-email-issuance.store.ts(208,13): error TS18046: 'tx.system_email_audit' is of type 'unknown'.
+src/communication/email/system-email/system-email-issuance.store.ts(265,26): error TS18046: 'tx.system_email_effects' is of type 'unknown'.
+src/communication/email/system-email/system-email-issuance.store.ts(277,11): error TS18046: 'tx.system_email_audit' is of type 'unknown'.
+src/communication/email/system-email/system-email-issuance.types.ts(3,3): error TS2305: Module '"@prisma/client"' has no exported member 'system_email_effects'.
+src/communication/email/system-email/system-email-issuance.types.ts(4,3): error TS2305: Module '"@prisma/client"' has no exported member 'system_email_purpose'.
+src/communication/email/system-email/system-email-issuance.types.ts(20,3): error TS2344: Type '"$queryRaw" | "system_email_issuances" | "system_email_effects" | "system_email_audit"' does not satisfy the constraint 'symbol | "$executeRaw" | "$executeRawUnsafe" | "$queryRaw" | "$queryRawUnsafe" | "$transaction" | "audit_log_entries" | "auth_users" | "academic_departments" | "academic_programs" | ... 1265 more ... | "release_authority_cohort_assignments"'.
+  Type '"system_email_issuances"' is not assignable to type 'symbol | "$executeRaw" | "$executeRawUnsafe" | "$queryRaw" | "$queryRawUnsafe" | "$transaction" | "audit_log_entries" | "auth_users" | "academic_departments" | "academic_programs" | ... 1265 more ... | "release_authority_cohort_assignments"'.
+src/communication/moderation/comm-moderation-case.helper.ts(63,7): error TS2353: Object literal may only specify known properties, and 'named_version_ids' does not exist in type 'comm_moderation_stepsSelect<DefaultArgs>'.
+src/communication/moderation/comm-moderation-step.helper.ts(133,11): error TS2353: Object literal may only specify known properties, and 'named_version_ids' does not exist in type '((Without<comm_moderation_stepsCreateInput, comm_moderation_stepsUncheckedCreateInput> & comm_moderation_stepsUncheckedCreateInput) | (Without<...> & comm_moderation_stepsCreateInput)) & object'.
+src/health/health-profile-reads.helper.ts(24,7): error TS2353: Object literal may only specify known properties, and 'students' does not exist in type 'immunization_recordsWhereInput'.
+src/library/library-fine-correction.helper.ts(26,12): error TS2551: Property 'library_fine_obligation_corrections' does not exist on type 'TransactionClient'. Did you mean 'library_fine_obligations'?
+src/release-authority/release-authority-admission-write.helper.ts(110,38): error TS2344: Type '"release_authority_manifests" | "release_authority_key_revocations"' does not satisfy the constraint 'symbol | "$executeRaw" | "$executeRawUnsafe" | "$queryRaw" | "$queryRawUnsafe" | "$transaction" | "audit_log_entries" | "auth_users" | "academic_departments" | "academic_programs" | ... 1265 more ... | "release_authority_cohort_assignments"'.
+  Type '"release_authority_key_revocations"' is not assignable to type 'symbol | "$executeRaw" | "$executeRawUnsafe" | "$queryRaw" | "$queryRawUnsafe" | "$transaction" | "audit_log_entries" | "auth_users" | "academic_departments" | "academic_programs" | ... 1265 more ... | "release_authority_cohort_assignments"'. Did you mean '"release_authority_activations"'?
+src/release-authority/release-authority-admission.service.ts(53,47): error TS2345: Argument of type 'TransactionClient' is not assignable to parameter of type 'Pick<TransactionClient, "release_authority_manifests" | "release_authority_key_revocations">'.
+  Property 'release_authority_key_revocations' is missing in type 'TransactionClient' but required in type 'Pick<TransactionClient, "release_authority_manifests" | "release_authority_key_revocations">'.
+src/release-authority/release-authority-admission.service.ts(120,47): error TS2345: Argument of type 'TransactionClient' is not assignable to parameter of type 'Pick<TransactionClient, "release_authority_manifests" | "release_authority_key_revocations">'.
+  Property 'release_authority_key_revocations' is missing in type 'TransactionClient' but required in type 'Pick<TransactionClient, "release_authority_manifests" | "release_authority_key_revocations">'.
+src/release-authority/release-authority-boot-installation.service.ts(65,27): error TS2551: Property 'release_authority_boot_installations' does not exist on type 'Omit<PrismaClient<PrismaClientOptions, never, DefaultArgs>, "$on" | "$connect" | "$disconnect" | "$use" | "$extends">'. Did you mean 'release_authority_activations'?
+src/release-authority/release-authority-cohort-change.helper.ts(40,26): error TS2551: Property 'release_authority_cohort_revisions' does not exist on type 'TransactionClient'. Did you mean 'release_authority_cohort_assignments'?
+src/release-authority/release-authority-cohort-change.helper.ts(48,24): error TS2551: Property 'release_authority_cohort_revisions' does not exist on type 'TransactionClient'. Did you mean 'release_authority_cohort_assignments'?
+src/release-authority/release-authority-cohort-change.helper.ts(76,25): error TS2345: Argument of type 'TransactionClient' is not assignable to parameter of type 'Pick<TransactionClient, "release_authority_key_revocations">'.
+  Property 'release_authority_key_revocations' is missing in type 'TransactionClient' but required in type 'Pick<TransactionClient, "release_authority_key_revocations">'.
+src/release-authority/release-authority-cohort-change.helper.ts(85,12): error TS2551: Property 'release_authority_cohort_revisions' does not exist on type 'TransactionClient'. Did you mean 'release_authority_cohort_assignments'?
+src/release-authority/release-authority-revocation.helper.ts(47,38): error TS2344: Type '"release_authority_key_revocations"' does not satisfy the constraint 'symbol | "$executeRaw" | "$executeRawUnsafe" | "$queryRaw" | "$queryRawUnsafe" | "$transaction" | "audit_log_entries" | "auth_users" | "academic_departments" | "academic_programs" | ... 1265 more ... | "release_authority_cohort_assignments"'.
+src/release-authority/release-authority-revocation.helper.ts(49,22): error TS18046: 'tx.release_authority_key_revocations' is of type 'unknown'.
+src/release-authority/release-authority-revocation.helper.ts(53,28): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/release-authority/release-authority-revocation.helper.ts(66,43): error TS2551: Property 'release_authority_key_revocations' does not exist on type 'TransactionClient'. Did you mean 'release_authority_activations'?
+src/release-authority/release-authority-revocation.helper.ts(68,39): error TS2345: Argument of type 'TransactionClient' is not assignable to parameter of type 'Pick<TransactionClient, "release_authority_key_revocations">'.
+  Property 'release_authority_key_revocations' is missing in type 'TransactionClient' but required in type 'Pick<TransactionClient, "release_authority_key_revocations">'.
+src/release-authority/release-authority-revocation.helper.ts(104,12): error TS2551: Property 'release_authority_key_revocations' does not exist on type 'TransactionClient'. Did you mean 'release_authority_activations'?
+src/release-authority/release-authority-store-transition.helper.ts(64,39): error TS2345: Argument of type 'TransactionClient' is not assignable to parameter of type 'Pick<TransactionClient, "release_authority_key_revocations">'.
+  Property 'release_authority_key_revocations' is missing in type 'TransactionClient' but required in type 'Pick<TransactionClient, "release_authority_key_revocations">'.
+TYPECHECK_EXIT=2

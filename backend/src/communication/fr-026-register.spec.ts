@@ -68,7 +68,7 @@ function expectPilotCells(requirementId: string): void {
 }
 
 describe('feature-09 FR-026 register row proofs', () => {
-  it('BP-GLOBAL-AC-013 FR-026 NOT_PROVEN (row awaits the AC-013 blocks-activation proof): every one of the 21 rows carries all 13 explicit cells with the spec applicability, communicationRowActivatable() is false for a PENDING row and an unknown row (no runtime activation path consults it yet: the blocks-activation clause is NOT wired and stays a gap)', () => {
+  it('BP-GLOBAL-AC-013 FR-026 NOT_PROVEN (this register-only test does not exercise runtime activation; see communication-activation.row-proof-w15-feature-09.spec.ts): every one of the 21 rows carries all 13 explicit cells with the spec applicability and communicationRowActivatable() is false for a PENDING row and an unknown row', () => {
     const rows = Object.keys(COMMUNICATION_PENDING_CELLS);
     expect(rows).toHaveLength(21);
     expect(new Set(rows).size).toBe(21);

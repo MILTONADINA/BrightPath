@@ -41,6 +41,7 @@ export const ADMITTED_REHEARSAL_RECORDS: readonly RehearsalRecord[] = [];
 export type ActivationPreconditionReason =
   | 'ADR007_ADMISSION_NOT_ACCEPTED'
   | 'GLOBAL_AC_PENDING'
+  | 'COMMUNICATION_GLOBAL_AC_PENDING'
   | 'UNKNOWN_ROW'
   | 'REHEARSAL_MISSING'
   | 'SIGNAL_DEFECT'
@@ -75,7 +76,10 @@ export function evaluateActivationPreconditions(input: {
   for (const rowId of input.rows ?? TYPED_OFFLINE_BOUND_ROWS) {
     const blockers = rowActivationBlockers(rowId);
     if (blockers === 'UNKNOWN_ROW') refusals.push({ reason: 'UNKNOWN_ROW', row_id: rowId });
-    else if (blockers.length > 0) refusals.push({ reason: 'GLOBAL_AC_PENDING', row_id: rowId, cells: blockers });
+    else if (blockers.length > 0) refusals.push({
+      reason: rowId.startsWith('BP-COMMS-') ? 'COMMUNICATION_GLOBAL_AC_PENDING' : 'GLOBAL_AC_PENDING',
+      row_id: rowId, cells: blockers,
+    });
   }
   const missing = missingRehearsals(input.rehearsals ?? ADMITTED_REHEARSAL_RECORDS);
   if (missing.length > 0) refusals.push({ reason: 'REHEARSAL_MISSING', paths: missing });

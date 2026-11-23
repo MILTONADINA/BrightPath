@@ -28,8 +28,11 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { RolesGuard } from '../../auth/roles.guard';
-import { Roles, UserRole } from '../../auth/roles.decorator';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../../auth/role-grants/school-capability.guard';
+import { LEARNER_BATCH_CAPABILITY } from './learner-batch-scope.helper';
 import { Feature96LearnerBatchCreateDto } from './dto/learner-batch-create.dto';
 import {
   Feature96LearnerBatchCancelDto,
@@ -54,8 +57,8 @@ import { learnerBatchActorOf } from './learner-batch-actor.helper';
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @ApiConsumes('application/json')
 @Controller('enrollments/batches')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(UserRole.ADMIN)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+@SchoolCapability(LEARNER_BATCH_CAPABILITY)
 export class LearnerBatchController {
   constructor(private readonly batches: LearnerBatchService) {}
 
@@ -87,7 +90,11 @@ export class LearnerBatchController {
     @Param('batchId', ParseUUIDPipe) batchId: string,
     @Body() dto: Feature96LearnerBatchCommitDto,
   ) {
-    return this.batches.commit(learnerBatchActorOf(req), batchId, dto.intent_id);
+    return this.batches.commit(
+      learnerBatchActorOf(req),
+      batchId,
+      dto.intent_id,
+    );
   }
 
   @Get(':batchId')
@@ -120,6 +127,10 @@ export class LearnerBatchController {
     @Param('batchId', ParseUUIDPipe) batchId: string,
     @Body() dto: Feature96LearnerBatchCancelDto,
   ) {
-    return this.batches.cancel(learnerBatchActorOf(req), batchId, dto.intent_id);
+    return this.batches.cancel(
+      learnerBatchActorOf(req),
+      batchId,
+      dto.intent_id,
+    );
   }
 }

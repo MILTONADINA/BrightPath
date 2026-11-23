@@ -11,7 +11,9 @@ import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
 import Divider from "@mui/material/Divider";
-import { TimedOutView, NoRolesView } from "./SetupRequiredDiagnosisViews";
+import { TimedOutView, NoRolesView, GrantsWithoutScreenView } from "./SetupRequiredDiagnosisViews";
+import { useCapabilityProjection } from "@/components/navigation/capability-projection/useCapabilityProjection";
+import { grantHomeRoute, projectionHasGrantedOperations } from "@/components/navigation/capability-projection/grantRouting";
 import { toast } from "sonner";
 
 
@@ -22,12 +24,21 @@ import { toast } from "sonner";
  * - "has_tenant_no_roles"  -> admin issue: tenant exists but roles missing
  * - "no_tenant"            -> signup failed halfway: offer to complete setup
  * - "has_onboarding_state" -> incomplete onboarding: redirect to resume
+ * - "has_tenant_grants_no_screen" -> no legacy role, live access grants
+ *   (OWNER-GRANT-001 A) but no bound portal screen serves them: not "pending"
+ * - "grants_unverified"    -> no legacy role and the capability projection
+ *   could not be read: retryable, never diagnosed as "role pending"
  * - "checking"             -> still loading
+ *
+ * A tenant user with no legacy role whose projection binds a screen is sent
+ * to that grant home route instead.
  */
 type AccountDiagnosis =
   | "checking"
   | "has_tenant_and_roles"
   | "has_tenant_no_roles"
+  | "has_tenant_grants_no_screen"
+  | "grants_unverified"
   | "no_tenant"
   | "has_onboarding_state";
 
@@ -37,6 +48,7 @@ export default function SetupRequired() {
   const [diagnosis, setDiagnosis] = useState<AccountDiagnosis>("checking");
   const [checkTimedOut, setCheckTimedOut] = useState(false);
   const hasRedirected = useRef(false);
+  const projection = useCapabilityProjection(!roles || roles.length === 0);
 
   // If the user already has a tenant_id AND roles, they don't belong on this page.
   useEffect(() => {
@@ -84,6 +96,22 @@ export default function SetupRequired() {
       }
 
       if (hasTenantId && !hasUserRoles) {
+        // OWNER-GRANT-001 A: authority may be a live access grant, not a role.
+        if (projection.status === "loading") return;
+        const grantHome = grantHomeRoute(projection);
+        if (grantHome) {
+          hasRedirected.current = true;
+          void navigate(grantHome, { replace: true }); // void: router navigation does not reject unhandled
+          return;
+        }
+        if (projection.status === "unavailable") {
+          setDiagnosis("grants_unverified");
+          return;
+        }
+        if (projectionHasGrantedOperations(projection)) {
+          setDiagnosis("has_tenant_grants_no_screen");
+          return;
+        }
         prodConsole.log("[SetupRequired] Has tenant but no roles — admin issue");
         setDiagnosis("has_tenant_no_roles");
         return;
@@ -110,7 +138,7 @@ export default function SetupRequired() {
     }
 
     void checkOnboardingState(); // void: checkOnboardingState catches and logs its own errors
-  }, [user, profile, roles, navigate]);
+  }, [user, profile, roles, navigate, projection]);
 
   const handleLogout = async () => {
     try {
@@ -159,6 +187,26 @@ export default function SetupRequired() {
           </Box>
         </Paper>
       </Box>
+    );
+  }
+
+  if (diagnosis === "grants_unverified") {
+    return (
+      <TimedOutView
+        onCompleteSetup={handleCompleteSetup}
+        onContactSupport={handleContactSupport}
+        onLogout={() => { void handleLogout(); }}
+      />
+    );
+  }
+
+  if (diagnosis === "has_tenant_grants_no_screen") {
+    return (
+      <GrantsWithoutScreenView
+        onCompleteSetup={handleCompleteSetup}
+        onContactSupport={handleContactSupport}
+        onLogout={() => { void handleLogout(); }}
+      />
     );
   }
 

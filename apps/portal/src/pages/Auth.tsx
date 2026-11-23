@@ -23,18 +23,19 @@ import { preAuthFailureMessage, UX_NEXT_ACTION_COPY } from "@/components/ux/ux-f
 import { AuthFooterLinks } from "./AuthFooterLinks";
 import { SignInMfaStep } from "@/components/auth-ceremonies/mfa/SignInMfaStep";
 import { currentWebSessionPrincipal, webSessionLogout } from "@/lib/api/auth/web-session";
-import { useMfaCeremonyRedirect } from "./auth/mfa-ceremony-redirect.helper";
+import { clearMfaRequired, useMfaCeremonyRedirect } from "./auth/mfa-ceremony-redirect.helper";
 import { getPortalSessionMode } from "@/lib/web-session/session-mode";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 function Auth() {
   // US-05.4: a live session the server still holds at aal1 under require_mfa.
   const [mfaStep, setMfaStep] = useState(() => currentWebSessionPrincipal()?.mfaRequired === true);
   // The post-login redirect holds while the two-step sign-in is open.
-  const { showRedirectMessage } = useAuthRedirect(mfaStep);
+  const { showRedirectMessage, refreshUserData } = useAuthRedirect(mfaStep);
   const navigate = useNavigate();
   const { toast } = useToast();
-  // Feature 42 FR-001: BFF mode sends an MFA_REQUIRED principal to /auth/mfa.
-  useMfaCeremonyRedirect(getPortalSessionMode());
+  // Feature 42 FR-001: BFF mode sends an MFA_REQUIRED principal to /auth/mfa, unless this page's step is open.
+  useMfaCeremonyRedirect(getPortalSessionMode(), mfaStep);
 
   // Login state
   const [email, setEmail] = useState("");
@@ -44,6 +45,21 @@ function Auth() {
   const [resetEmail, setResetEmail] = useState("");
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  // A failed post-challenge reload keeps the redirect hold (never route on empty data).
+  const [reloadError, setReloadError] = useState<unknown>(null);
+
+  // Profile/roles were read at aal1 (403, empty): only a successful reload releases the hold.
+  const reloadThenRelease = () => {
+    setReloadError(null);
+    void refreshUserData().then(
+      () => {
+        clearMfaRequired(); // aal2 confirmed and live reads succeeded: the aal1 denial flag is stale
+        setMfaStep(false);
+        toast({ title: "Welcome back!", description: "Logged in successfully" });
+      },
+      (error: unknown) => setReloadError(error ?? new Error("reload failed")),
+    );
+  };
 
   const safeNavigate = (path: string) => {
     try {
@@ -110,13 +126,20 @@ function Auth() {
     return (
       <Box sx={{ display: "flex", minHeight: "100vh", alignItems: "center", justifyContent: "center", p: { xs: 2, sm: 3 } }}>
         <Paper elevation={3} sx={{ width: "100%", maxWidth: 480, p: { xs: 3, sm: 4 }, borderRadius: 3 }}>
-          <SignInMfaStep
-            onElevated={() => {
-              setMfaStep(false);
-              toast({ title: "Welcome back!", description: "Logged in successfully" });
-            }}
-            onCancel={() => { void webSessionLogout().catch(() => undefined).finally(() => setMfaStep(false)); }}
-          />
+          {reloadError ? (
+            <ErrorState
+              error={reloadError}
+              title="Unable to load your account"
+              message="You are signed in, but your account details could not be loaded. Try again in a moment."
+              retry={reloadThenRelease}
+              retryLabel="Try again"
+            />
+          ) : (
+            <SignInMfaStep
+              onElevated={reloadThenRelease}
+              onCancel={() => { void webSessionLogout().catch(() => undefined).finally(() => setMfaStep(false)); }}
+            />
+          )}
         </Paper>
       </Box>
     );

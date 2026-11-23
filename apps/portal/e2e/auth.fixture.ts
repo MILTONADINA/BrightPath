@@ -1,9 +1,15 @@
-import { test as base, type Page } from '@playwright/test';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test as base, type BrowserContext, type Page } from '@playwright/test';
 import {
+  parseSeedCredentials,
   requirementLabels,
   resolvePrincipalCredentials,
+  type AuthCredentials,
   type AuthPrincipal,
 } from './auth-principals';
+import { freshTotp } from './totp';
 
 /**
  * E2E auth fixtures sign in through the real portal form. This deliberately
@@ -20,7 +26,34 @@ import {
  * fallback: credentials must never live in the repo.
  */
 
-const PRINCIPAL_CREDENTIALS = resolvePrincipalCredentials(process.env);
+/**
+ * The gitignored local accounts file of the self-hosted staging stack (see
+ * auth-principals.ts). BP_SEED_CREDENTIALS names another path, as it does for
+ * the staging proofs. A missing file only leaves those principals unavailable.
+ */
+const SEED_CREDENTIALS_PATH =
+  process.env.BP_SEED_CREDENTIALS ??
+  resolve(dirname(fileURLToPath(import.meta.url)), '../../../deploy/selfhost/seed-credentials.local.env');
+const SEED_CREDENTIALS = existsSync(SEED_CREDENTIALS_PATH)
+  ? parseSeedCredentials(readFileSync(SEED_CREDENTIALS_PATH, 'utf8'))
+  : {};
+
+const PRINCIPAL_CREDENTIALS = resolvePrincipalCredentials(process.env, SEED_CREDENTIALS);
+
+/** The credentials of one principal, or a clear error naming where they come from. */
+export function credentialsOf(principal: AuthPrincipal): NonNullable<AuthCredentials> {
+  const pair = PRINCIPAL_CREDENTIALS[principal];
+  if (!pair) {
+    throw new Error(
+      `${requirementLabels[principal]} must be set with a dedicated test account; ` +
+        'never use the platform owner.',
+    );
+  }
+  return pair;
+}
+
+/** The portal sign-in challenge step (SignInMfaStep): heading "Two-step sign-in". */
+export const signInMfaStep = (page: Page) => page.getByRole('region', { name: 'Two-step sign-in' });
 
 export const authRequirements = Object.fromEntries(
   (Object.keys(PRINCIPAL_CREDENTIALS) as AuthPrincipal[]).map((principal) => [
@@ -41,14 +74,8 @@ export const authRequirements = Object.fromEntries(
  * injection would skip that lifecycle and the AuthContext would render
  * with `user=null` even though the storage adapter shows a hydrated key.
  */
-async function loginViaUI(page: Page, principal: AuthPrincipal) {
-  const pair = PRINCIPAL_CREDENTIALS[principal];
-  if (!pair) {
-    throw new Error(
-      `${requirementLabels[principal]} must be set with a dedicated test account; ` +
-        'never use the platform owner.',
-    );
-  }
+export async function submitPasswordSignIn(page: Page, principal: AuthPrincipal) {
+  const pair = credentialsOf(principal);
 
   await page.goto('/auth', { waitUntil: 'domcontentloaded' });
 
@@ -60,6 +87,49 @@ async function loginViaUI(page: Page, principal: AuthPrincipal) {
   await emailInput.fill(pair.email);
   await passwordInput.fill(pair.password);
   await submitBtn.click();
+}
+
+/**
+ * A signed-in shell is mounted: both authenticated layouts (RoleBasedLayout's
+ * AppHeader and DashboardLayout) carry the notifications button; the public
+ * pages and the signed-out start screen at '/' do not.
+ */
+export const signedInShell = (page: Page) =>
+  page.getByRole('button', { name: /notification/i }).first();
+
+/**
+ * Enters a fresh code from the principal's enrolled factor into the sign-in
+ * challenge step, then waits for the post-MFA landing: off /auth* (the
+ * ceremony page reloads /auth, which forwards to the role home) AND a
+ * signed-in shell element. Returning on the click alone let a caller's next
+ * page.goto race the in-flight challenge and that reload (measured on local
+ * staging: it landed on '/').
+ */
+export async function answerSignInChallenge(page: Page, principal: AuthPrincipal) {
+  const { totpSecret } = credentialsOf(principal);
+  if (!totpSecret) throw new Error(`${principal} has no enrolled TOTP factor in the local accounts file.`);
+  const step = signInMfaStep(page);
+  const codeInput = step.getByLabel('6-digit code from your authenticator app');
+  const verify = step.getByRole('button', { name: 'Verify code' });
+  const code = await freshTotp(totpSecret);
+  // The step can re-render once its challenge resolves and clear an early entry (measured on staging run-041550:
+  // empty field, disabled button, fixture timeout). Re-enter the same unspent code until the button accepts it.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await codeInput.fill(code);
+    if (await verify.isEnabled({ timeout: 5_000 }).catch(() => false)) break;
+  }
+  await verify.click();
+  await page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 });
+  await signedInShell(page).waitFor({ state: 'visible', timeout: 30_000 });
+}
+
+async function loginViaUI(page: Page, principal: AuthPrincipal) {
+  await submitPasswordSignIn(page, principal);
+  // A TOTP-enrolled principal (MFA population) answers the challenge step first.
+  if (credentialsOf(principal).totpSecret) {
+    await signInMfaStep(page).waitFor({ timeout: 30_000 });
+    await answerSignInChallenge(page, principal);
+  }
 
   // Wait until we leave /auth — successful sign-in triggers a route
   // change to either / or a role-based home (/dashboard, /admin, etc.).
@@ -75,36 +145,76 @@ type AuthFixtures = {
   parentPage: Page;
   studentPage: Page;
   financePage: Page;
+  stepupPage: Page;
+  operatorPage: Page;
 };
+
+/**
+ * One password sign-in per principal per worker. The backend charges a durable password-login budget
+ * (FR-002: 5 per identifier per 900 s, answering a generic 429), and a list-A run would otherwise sign the
+ * shared administrator in more often than that. Later journeys restore the session cookie into their own fresh
+ * context; the portal re-reads its in-memory CSRF proof from GET /auth/web-session/status on load
+ * (lib/web-session/csrf-proof.ts). Principals whose journeys elevate (step-up) always sign in fresh, so an
+ * elevation never carries from one journey into the next. A restored session that the server no longer accepts
+ * (revoked, expired) falls back to a fresh sign-in.
+ */
+const FRESH_SIGN_IN_PRINCIPALS: ReadonlySet<AuthPrincipal> = new Set<AuthPrincipal>(['stepup', 'operator']);
+type SessionCookies = Awaited<ReturnType<BrowserContext['cookies']>>;
+const sessionByPrincipal = new Map<AuthPrincipal, SessionCookies>();
+
+async function restoredSession(page: Page, principal: AuthPrincipal): Promise<boolean> {
+  const cookies = sessionByPrincipal.get(principal);
+  if (!cookies) return false;
+  await page.context().addCookies(cookies);
+  // /auth forwards a signed-in session to the role home (the same landing a fresh sign-in waits for); '/' does not.
+  await page.goto('/auth', { waitUntil: 'domcontentloaded' });
+  try {
+    await page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 15_000 });
+    await signedInShell(page).waitFor({ state: 'visible', timeout: 15_000 });
+  } catch {
+    // Evidence for the run log only: which principal and where the restore landed (no cookie, no credential).
+    console.warn(`session restore refused for ${principal}; landed on ${new URL(page.url()).pathname}`);
+    sessionByPrincipal.delete(principal);
+    await page.context().clearCookies();
+    return false;
+  }
+  return !new URL(page.url()).pathname.startsWith('/auth');
+}
 
 async function authenticatedPage(
   page: Page,
   use: (page: Page) => Promise<void>,
   principal: AuthPrincipal,
 ) {
-  await loginViaUI(page, principal);
+  const reuse = !FRESH_SIGN_IN_PRINCIPALS.has(principal);
+  if (!(reuse && (await restoredSession(page, principal)))) {
+    await loginViaUI(page, principal);
+    if (reuse) sessionByPrincipal.set(principal, await page.context().cookies());
+  }
   await use(page);
+  // The BFF may rotate the session cookie during a journey (refresh); keep the latest one for the next journey.
+  if (reuse && sessionByPrincipal.has(principal)) {
+    const latest = await page.context().cookies().catch(() => null);
+    if (latest && latest.length > 0) sessionByPrincipal.set(principal, latest);
+  }
 }
 
+/**
+ * A signed-in fixture has its own budget, separate from the test's. A principal with two-step sign-in waits for an
+ * unspent TOTP window (totp.ts, up to one 30 s step) because the provider refuses a replayed code, so serial
+ * journeys that sign the same principal in twice inside one window need sign-in time plus that wait.
+ */
+const SIGN_IN_FIXTURE_TIMEOUT_MS = 75_000;
+
 export const test = base.extend<AuthFixtures>({
-  authedPage: async ({ page }, use) => {
-    await authenticatedPage(page, use, 'default');
-  },
-  adminPage: async ({ page }, use) => {
-    await authenticatedPage(page, use, 'admin');
-  },
-  teacherPage: async ({ page }, use) => {
-    await authenticatedPage(page, use, 'teacher');
-  },
-  parentPage: async ({ page }, use) => {
-    await authenticatedPage(page, use, 'parent');
-  },
-  studentPage: async ({ page }, use) => {
-    await authenticatedPage(page, use, 'student');
-  },
-  financePage: async ({ page }, use) => {
-    await authenticatedPage(page, use, 'finance');
-  },
+  authedPage: [async ({ page }, use) => authenticatedPage(page, use, 'default'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  adminPage: [async ({ page }, use) => authenticatedPage(page, use, 'admin'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  teacherPage: [async ({ page }, use) => authenticatedPage(page, use, 'teacher'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  parentPage: [async ({ page }, use) => authenticatedPage(page, use, 'parent'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  studentPage: [async ({ page }, use) => authenticatedPage(page, use, 'student'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  financePage: [async ({ page }, use) => authenticatedPage(page, use, 'finance'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  stepupPage: [async ({ page }, use) => authenticatedPage(page, use, 'stepup'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  operatorPage: [async ({ page }, use) => authenticatedPage(page, use, 'operator'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
 });
 
 export { expect } from '@playwright/test';

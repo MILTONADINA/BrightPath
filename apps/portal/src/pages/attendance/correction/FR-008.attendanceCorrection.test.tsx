@@ -31,11 +31,17 @@ const mark = correctableMarkFrom(row, 'Amina K.')!;
 describe('FR-008 attendance correct with reason', () => {
   beforeEach(() => admitted.clear());
 
-  it('ships with no bound operation id, so nothing renders by default', () => {
-    expect(ATTENDANCE_MARK_CORRECTION_OPERATION_ID).toBeNull();
+  it('ships bound to list A BP-ATTENDANCE-CORRECT-001, so nothing renders until that id is admitted', () => {
+    expect(ATTENDANCE_MARK_CORRECTION_OPERATION_ID).toBe('BP-ATTENDANCE-CORRECT-001');
     admitted.add(OP);
     render(<AttendanceMarkCorrection mark={mark} />);
     expect(screen.queryByRole('button', { name: 'Correct with reason' })).toBeNull();
+  });
+
+  it('renders the default-bound action once the projection admits BP-ATTENDANCE-CORRECT-001', () => {
+    admitted.add('BP-ATTENDANCE-CORRECT-001');
+    render(<AttendanceMarkCorrection mark={mark} />);
+    expect(screen.getByRole('button', { name: 'Correct with reason' })).toBeTruthy();
   });
 
   it('is absent when the bound operation is not admitted', () => {

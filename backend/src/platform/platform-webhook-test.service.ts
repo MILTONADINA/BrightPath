@@ -1,6 +1,9 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { createHmac, randomUUID } from 'node:crypto';
 import { PlatformSettingsJsonService } from './platform-settings-json.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { EncryptionService } from '../common/encryption.service';
+import { currentWebhookSigningSecret } from './platform-webhook-signing-key.helper';
 import {
   pinnedHttpsPost,
   resolveAndVet,
@@ -13,6 +16,7 @@ interface WebhookConfig {
   name: string;
   url: string;
   events: string[];
+  /** Legacy plaintext field: never read. Migration step 2 relocates it. */
   secret?: string;
   is_active: boolean;
   last_triggered_at?: string;
@@ -55,7 +59,11 @@ const SETTINGS_KEY = 'webhooks';
 export class PlatformWebhookTestService {
   private readonly logger = new Logger(PlatformWebhookTestService.name);
 
-  constructor(private readonly settingsJson: PlatformSettingsJsonService) {}
+  constructor(
+    private readonly settingsJson: PlatformSettingsJsonService,
+    private readonly prisma: PrismaService,
+    private readonly encryption: EncryptionService,
+  ) {}
 
   /**
    * Test the webhook with the given id for the caller's tenant. The webhook is
@@ -77,7 +85,13 @@ export class PlatformWebhookTestService {
       throw new NotFoundException('Webhook not found');
     }
 
-    const result = await this.probe(webhook);
+    const secret = await currentWebhookSigningSecret(
+      this.prisma,
+      this.encryption,
+      tenantId,
+      webhook.url,
+    );
+    const result = await this.probe(webhook, secret);
     await this.persistOutcome(tenantId, webhooks, webhook.id, result);
     return result;
   }
@@ -89,9 +103,16 @@ export class PlatformWebhookTestService {
    * DNS-rebinding window); redirects are never followed. A timeout is
    * reported as indeterminate, not as a definite failure (FR-007).
    */
-  private async probe(webhook: WebhookConfig): Promise<WebhookTestResult> {
+  private async probe(
+    webhook: WebhookConfig,
+    secret: string | null,
+  ): Promise<WebhookTestResult> {
     const startedAt = Date.now();
-    const decision = await resolveAndVet(webhook.url, systemWebhookResolver, false);
+    const decision = await resolveAndVet(
+      webhook.url,
+      systemWebhookResolver,
+      false,
+    );
     if (!decision.allow) {
       this.logger.warn(
         `Webhook ${webhook.id} URL rejected (SSRF guard): ${decision.reason}`,
@@ -100,6 +121,15 @@ export class PlatformWebhookTestService {
         ok: false,
         latencyMs: Date.now() - startedAt,
         error: 'Blocked URL: not a public https endpoint',
+      };
+    }
+    if (!secret) {
+      // No CURRENT key row: the stored plaintext was not migrated (or was
+      // rotated away), and the probe never signs with the settings JSON.
+      return {
+        ok: false,
+        latencyMs: Date.now() - startedAt,
+        error: 'No signing key: migrate or rotate this webhook secret first',
       };
     }
 
@@ -114,10 +144,8 @@ export class PlatformWebhookTestService {
       'user-agent': 'BrightPath-Webhooks/1.0',
       'x-brightpath-event': 'webhook.test',
     };
-    if (webhook.secret) {
-      headers['x-brightpath-signature'] =
-        `sha256=${createHmac('sha256', webhook.secret).update(body).digest('hex')}`;
-    }
+    headers['x-brightpath-signature'] =
+      `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`;
 
     const result = await pinnedHttpsPost({
       url: new URL(webhook.url),

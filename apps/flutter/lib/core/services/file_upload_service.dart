@@ -39,6 +39,7 @@ export 'file_upload_reconciler.dart'
         FileUploadReconciler,
         FileUploadReconcileException;
 
+part 'file_upload_service_enqueue.dart';
 part 'file_upload_service_provider.dart';
 part 'file_upload_service_transfer.dart';
 part 'file_upload_service_owner_scope.dart';
@@ -76,6 +77,12 @@ class FileUploadService {
   /// Feature 27 FR-003: an offline upload is staged only when the release
   /// profile admits it; the default V1 boundary admits nothing.
   final void Function(String catalogueOperationId) _requireOfflineAdmission;
+
+  /// Feature 26 FR-012/FR-013: the signed capability of an operation's current
+  /// reservation. Process memory only — never serialized, never shared across
+  /// an account change, and empty after a restart so the next attempt
+  /// reacquires under current authority.
+  final Map<String, FileUploadCheckpoint> _liveReservations = {};
   FileUploadService({
     required ApiClient apiClient,
     required bool Function() isOnline,

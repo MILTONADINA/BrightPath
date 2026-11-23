@@ -17,6 +17,9 @@ extension _FileUploadServiceOwnerScope on FileUploadService {
     SyncOperation operation,
     _FileUploadOwnerChanged _,
   ) async {
+    // The capability belongs to the account that reserved it; drop it rather
+    // than leave a signed URL reachable after a tenant/user switch.
+    _liveReservations.remove(operation.id);
     await _syncQueue.touchAttempt(
       operation.id,
       'Upload paused because the signed-in account changed.',

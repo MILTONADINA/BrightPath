@@ -209,9 +209,12 @@ void main() {
       );
       expect(ctx.queue.pending, hasLength(1));
       final data = ctx.queue.pending.single.data;
-      expect(data['uploadedPath'], 'uploads/file-step2-fail.bin');
+      // Feature 26 FR-012: the capability and server-chosen key stay in memory.
+      expect(data.containsKey('uploadedPath'), isFalse);
+      expect(data.containsKey('uploadUrl'), isFalse);
+      expect(data.containsKey('uploadUrlExpiresAt'), isFalse);
       expect(data['uploadPutAcknowledged'], isFalse);
-      expect(data['uploadUrl'], 'http://127.0.0.1:1/refused');
+      expect(data['uploadSizeBytes'], greaterThan(0));
     });
   });
 }

@@ -701,7 +701,7 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'enrollments/learner-batch/learner-batch-options-helper.ts readLearnerBatchOptions (assertScopeCoversOrganization over the grant scope, then assertLearnerBatchAuthority re-derives the live BP-LEARNER-ONBOARD-BATCH-001 school grants; INV-AUTHZ-046)',
+        'enrollments/learner-batch/learner-batch-options-helper.ts readLearnerBatchOptions (assertLearnerBatchAuthority re-derives the live BP-LEARNER-ONBOARD-BATCH-001 grants and refuses a school outside them before any read; INV-AUTHZ-046)',
     },
   'export/dto/api-cohort-export.dto.ts::CohortExportRequestDto.organization_id':
     {

@@ -23,7 +23,7 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRouteProps) {
   const { user, profile, isLoading, hasRole, hasAnyRole } = useAuth();
-  const { canAccessRoute, getHomeRoute } = useCapabilities();
+  const { canAccessRoute, getHomeRoute, isCapabilityLoading } = useCapabilities();
   const {
     isLoading: onboardingLoading,
     shouldRedirect: shouldRedirectOnboarding,
@@ -100,7 +100,8 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
   // Removed: useEffect redirect logic to prevent double-redirect loops
   // Now using single JSX-level <Navigate> below for cleaner flow
 
-  if (isLoading || checkingPassword || onboardingLoading) {
+  // isCapabilityLoading: a grant-only principal's projection is not routed on until it settles.
+  if (isLoading || checkingPassword || onboardingLoading || isCapabilityLoading) {
     return (
       <Box
         sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}

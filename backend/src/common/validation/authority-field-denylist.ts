@@ -697,6 +697,12 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'enrollments/learner-batch/learner-batch-scope.helper.ts assertLearnerBatchAuthority (learnerBatchGrantScope: the live BP-LEARNER-ONBOARD-BATCH-001 school grants must cover the leaf)',
     },
+  'enrollments/learner-batch/dto/learner-batch-options.dto.ts::LearnerBatchOptionsQueryDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'enrollments/learner-batch/learner-batch-options-helper.ts readLearnerBatchOptions (assertScopeCoversOrganization over the grant scope, then assertLearnerBatchAuthority re-derives the live BP-LEARNER-ONBOARD-BATCH-001 school grants; INV-AUTHZ-046)',
+    },
   'export/dto/api-cohort-export.dto.ts::CohortExportRequestDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',

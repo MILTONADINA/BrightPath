@@ -1,4 +1,5 @@
 import { requestFixture } from '../../test/request-fixture';
+import { PrismaService } from '../prisma/prisma.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { EnrollmentsController } from './enrollments.controller';
 import { EnrollmentsClassQueriesController } from './enrollments-class-queries.controller';
@@ -116,6 +117,8 @@ describe('EnrollmentsController', () => {
         EnrolmentExitController,
       ],
       providers: [
+        // EnrolmentExitReadGuard (INV-AUTHZ-046, #688) injects PrismaService; the guard is not exercised here.
+        { provide: PrismaService, useValue: {} },
         { provide: EnrollmentsService, useValue: {} },
         { provide: EnrolmentExitService, useValue: exits },
       ],

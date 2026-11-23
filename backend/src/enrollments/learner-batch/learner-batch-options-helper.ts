@@ -41,13 +41,24 @@ export async function readLearnerBatchOptions(
       take: OPTION_LIMIT + 1,
     }),
     prisma.class_sections.findMany({
+      // Exactly the sections batch validation accepts (loadValidTargets):
+      // active, in this school, in the chosen period or period-independent.
       where: {
         tenant_id: actor.tenantId,
         classes: school,
+        is_active: true,
         ...(query.academic_year_id
-          ? { academic_year_id: query.academic_year_id }
+          ? {
+              OR: [
+                { academic_year_id: query.academic_year_id },
+                { academic_year_id: null },
+              ],
+            }
           : {}),
       },
+      ...(query.sections_after
+        ? { cursor: { id: query.sections_after }, skip: 1 }
+        : {}),
       select: {
         id: true,
         name: true,
@@ -61,7 +72,8 @@ export async function readLearnerBatchOptions(
   ]);
   return {
     academic_years_truncated: years.length > OPTION_LIMIT,
-    class_sections_truncated: sections.length > OPTION_LIMIT,
+    class_sections_next_cursor:
+      sections.length > OPTION_LIMIT ? sections[OPTION_LIMIT - 1].id : null,
     academic_years: years.slice(0, OPTION_LIMIT).map((year) => ({
       ...year,
       start_date: year.start_date.toISOString().slice(0, 10),

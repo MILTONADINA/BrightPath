@@ -92,6 +92,7 @@ it('INV-AUTHZ-046 grant school returns only scoped reference projections with te
       where: {
         tenant_id: TENANT_A,
         classes: { tenant_id: TENANT_A, organization_id: SCHOOL_A },
+        is_active: true,
       },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       take: 101,
@@ -165,7 +166,7 @@ it('INV-AUTHZ-046 reference lists are bounded at 100 even when more choices exis
     { organization_id: SCHOOL_A },
   );
   expect(result.class_sections).toHaveLength(100);
-  expect(result.class_sections_truncated).toBe(true);
+  expect(result.class_sections_next_cursor).toBe('section-99');
   expect(result.academic_years_truncated).toBe(false);
   expect(prisma.academic_years.findMany.mock.calls[0][0].take).toBe(101);
 });
@@ -179,9 +180,30 @@ it('INV-AUTHZ-046 academic_year_id narrows class sections to that period, still 
     req.organizationScope!,
     { organization_id: SCHOOL_A, academic_year_id: YEAR },
   );
+  // Same rule as batch validation: the chosen period OR period-independent.
   expect(prisma.class_sections.findMany.mock.calls[0][0].where).toEqual({
     tenant_id: TENANT_A,
     classes: { tenant_id: TENANT_A, organization_id: SCHOOL_A },
-    academic_year_id: YEAR,
+    is_active: true,
+    OR: [{ academic_year_id: YEAR }, { academic_year_id: null }],
   });
+});
+it('INV-AUTHZ-046 sections_after continues after the cursor; the last page has no cursor', async () => {
+  const { prisma, req, guard } = fixture();
+  await guard.canActivate(context(req));
+  const AFTER = '44444444-4444-4444-8444-444444444444';
+  const result = await readLearnerBatchOptions(
+    prisma as never,
+    { tenantId: TENANT_A, actorId: ADMIN },
+    req.organizationScope!,
+    { organization_id: SCHOOL_A, sections_after: AFTER },
+  );
+  const call = prisma.class_sections.findMany.mock.calls[0][0];
+  expect(call.cursor).toEqual({ id: AFTER });
+  expect(call.skip).toBe(1);
+  expect(call.where.classes).toEqual({
+    tenant_id: TENANT_A,
+    organization_id: SCHOOL_A,
+  });
+  expect(result.class_sections_next_cursor).toBeNull();
 });

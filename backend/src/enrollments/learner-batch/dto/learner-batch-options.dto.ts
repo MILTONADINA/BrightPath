@@ -11,6 +11,12 @@ export class LearnerBatchOptionsQueryDto {
   @IsOptional()
   @IsUUID()
   academic_year_id?: string;
+
+  /** Keyset cursor: the last section id of the previous page (sections ordered by name, id). */
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  sections_after?: string;
 }
 
 export class LearnerBatchAcademicYearOptionDto {
@@ -47,6 +53,7 @@ export class LearnerBatchOptionsDto {
   /** True when more than 100 rows matched: the list is incomplete, never silently. */
   @ApiProperty()
   academic_years_truncated!: boolean;
-  @ApiProperty()
-  class_sections_truncated!: boolean;
+  /** Pass as sections_after for the next page; null when no more sections match. */
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  class_sections_next_cursor!: string | null;
 }

@@ -27,7 +27,7 @@ vi.mock('@/lib/api/auth/web-session', () => ({
   currentWebSessionPrincipal: () => ({ mfaRequired: true }),
   webSessionLogout: vi.fn(() => Promise.resolve()),
 }));
-vi.mock('@/pages/auth/mfa-ceremony-redirect.helper', () => ({ useMfaCeremonyRedirect: vi.fn() }));
+vi.mock('@/pages/auth/mfa-ceremony-redirect.helper', () => ({ useMfaCeremonyRedirect: vi.fn(), clearMfaRequired: vi.fn() }));
 vi.mock('@/components/auth-ceremonies/mfa/SignInMfaStep', () => ({
   SignInMfaStep: ({ onElevated }: { onElevated: (p: unknown) => void }) => (
     <button type="button" onClick={() => onElevated({ assurance: 'aal2', mfaRequired: false })}>

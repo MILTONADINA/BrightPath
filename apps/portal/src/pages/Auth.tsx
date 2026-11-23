@@ -23,7 +23,7 @@ import { preAuthFailureMessage, UX_NEXT_ACTION_COPY } from "@/components/ux/ux-f
 import { AuthFooterLinks } from "./AuthFooterLinks";
 import { SignInMfaStep } from "@/components/auth-ceremonies/mfa/SignInMfaStep";
 import { currentWebSessionPrincipal, webSessionLogout } from "@/lib/api/auth/web-session";
-import { useMfaCeremonyRedirect } from "./auth/mfa-ceremony-redirect.helper";
+import { clearMfaRequired, useMfaCeremonyRedirect } from "./auth/mfa-ceremony-redirect.helper";
 import { getPortalSessionMode } from "@/lib/web-session/session-mode";
 import { ErrorState } from "@/components/shared/ErrorState";
 
@@ -34,8 +34,8 @@ function Auth() {
   const { showRedirectMessage, refreshUserData } = useAuthRedirect(mfaStep);
   const navigate = useNavigate();
   const { toast } = useToast();
-  // Feature 42 FR-001: BFF mode sends an MFA_REQUIRED principal to /auth/mfa.
-  useMfaCeremonyRedirect(getPortalSessionMode());
+  // Feature 42 FR-001: BFF mode sends an MFA_REQUIRED principal to /auth/mfa, unless this page's step is open.
+  useMfaCeremonyRedirect(getPortalSessionMode(), mfaStep);
 
   // Login state
   const [email, setEmail] = useState("");
@@ -53,6 +53,7 @@ function Auth() {
     setReloadError(null);
     void refreshUserData().then(
       () => {
+        clearMfaRequired(); // aal2 confirmed and live reads succeeded: the aal1 denial flag is stale
         setMfaStep(false);
         toast({ title: "Welcome back!", description: "Logged in successfully" });
       },

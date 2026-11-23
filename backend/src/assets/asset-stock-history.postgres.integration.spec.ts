@@ -115,7 +115,24 @@ INSERT INTO maintenance_acceptances
  VALUES (${q(1)}, ${q(2)}, ${q(20)}, ${q(4)}, ${q(9)}, 'inspection', 'good', 1, 1, ${q(21)}, repeat('c',64));
 `;
 
-describe('BP-BLUEPRINT-0754-001 BP-BLUEPRINT-0755-001 FR-017 database history', () => {
+if (!process.env.BP_ASSET_HISTORY_POSTGRES_URL) {
+  describe('asset-stock history PostgreSQL harness admission', () => {
+    it('requires an explicitly supplied runner-owned database, without ambient fallback', () => {
+      expect(ownedDatabaseUrl).toThrow(
+        'BP_ASSET_HISTORY_POSTGRES_URL is required',
+      );
+    });
+  });
+}
+
+// INV-VERIFY-014: behavioural cases register only against a real database; the
+// owning runner (scripts/test-asset-stock-history-postgres.js) floors their count
+// so a skip can never read as a pass.
+const describePg = process.env.BP_ASSET_HISTORY_POSTGRES_URL
+  ? describe
+  : (_name: string, _suite: () => void): void => undefined;
+
+describePg('BP-BLUEPRINT-0754-001 BP-BLUEPRINT-0755-001 FR-017 database history', () => {
   let pool: Pool;
   let db: PoolClient;
   beforeAll(async () => {

@@ -3,11 +3,15 @@
  * Supabase stack. The container has no host mounts and is removed in finally.
  */
 const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { Pool } = require('pg');
 
 const backend = path.resolve(__dirname, '..');
+// Behavioural FR-017 cases in the spec; raise this when cases are added.
+const MIN_BEHAVIOURAL_CASES = 29;
 const name = `bp-asset-history-${randomUUID()}`;
 const database = 'brightpath_asset_history_proof';
 function docker(args) {
@@ -53,6 +57,10 @@ async function main() {
       }
     }
     if (!ready) throw new Error('Owned PostgreSQL did not become ready');
+    const summaryPath = path.join(
+      os.tmpdir(),
+      `fr017-jest-${process.pid}-${Date.now()}.json`,
+    );
     const result = spawnSync(
       process.execPath,
       [
@@ -62,6 +70,8 @@ async function main() {
         '--maxWorkers=3',
         '--colors=false',
         '--verbose',
+        '--json',
+        `--outputFile=${summaryPath}`,
       ],
       {
         cwd: backend,
@@ -77,6 +87,18 @@ async function main() {
     );
     if (result.status !== 0)
       throw new Error(`FR-017 Jest failed with exit ${result.status}`);
+    // INV-VERIFY-014: the spec registers its behavioural cases only when the
+    // database URL is present, so a green exit alone cannot prove they ran.
+    const summary = JSON.parse(fs.readFileSync(summaryPath, 'utf8'));
+    fs.rmSync(summaryPath, { force: true });
+    if (
+      summary.numPassedTests < MIN_BEHAVIOURAL_CASES ||
+      summary.numPendingTests !== 0 ||
+      summary.numTodoTests !== 0
+    )
+      throw new Error(
+        `FR-017 ran ${summary.numPassedTests} passing cases (floor ${MIN_BEHAVIOURAL_CASES}), ${summary.numPendingTests} skipped`,
+      );
     console.log(
       'PASS: FR-017 real PostgreSQL append-only, client grants, RLS and reservation CAS proof',
     );

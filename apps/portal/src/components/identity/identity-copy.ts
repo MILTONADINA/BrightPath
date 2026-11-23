@@ -112,6 +112,30 @@ export const IDENTITY_COPY = {
     independentNote:
       "Each purpose is separate. Being a guardian does not give pickup or emergency-contact permission.",
   },
+  createRelationship: {
+    title: "Add a relationship",
+    intro: "Record one purpose at a time. Add another relationship for each other purpose.",
+    purpose: "Purpose",
+    purposeChoose: "Choose a purpose",
+    purposeRequired: "Choose the one purpose this relationship is for.",
+    partyType: "Record type",
+    partyTypeGuardian: "Guardian record",
+    partyTypePrincipal: "User account",
+    partyId: "Person ID",
+    partyIdHelp: "The ID of the guardian record or user account.",
+    partyIdInvalid: "Enter the ID in the format shown on the person's record.",
+    startDate: "Start date",
+    startDateRequired: "Choose the date this relationship starts.",
+    endDate: "End date",
+    endDateHelp: "Optional. Access ends at the start of this day, in the school time zone.",
+    endDateInvalid: "The end date must be after the start date.",
+    proofRef: "Proof reference",
+    proofRefHelp: "The reference of the document that proves this relationship.",
+    proofRefInvalid: "Enter a reference using letters, numbers, dots, colons, dashes or underscores.",
+    submit: "Add relationship",
+    sending: "Saving",
+    created: "The relationship was added.",
+  },
 } as const;
 
 /** Purpose labels: neutral, safeguarding-aware; no "parent" shortcut. */

@@ -1,3 +1,6 @@
+import 'package:brightpath_mobile_api/brightpath_mobile_api.dart'
+    show CommitMarkDtoStatusEnum;
+
 import 'native_operation_catalogue.dart';
 import 'sync_replay_actions.dart';
 
@@ -14,6 +17,10 @@ enum OfflineFieldKind {
 
   /// A string, number or flag (protocol checkpoints of a byte transfer).
   scalar,
+
+  /// Non-empty `[{learner_id, status}]` of the generated `CommitMarkDto`;
+  /// status must be a generated `CommitMarkDtoStatusEnum` wire value.
+  configuredCommitMarks,
 }
 
 /// The allowlisted fields of one catalogue operation's record.
@@ -141,6 +148,17 @@ const Map<String, OfflineRecordSchema> offlineRecordSchemas = {
       'content': _t,
     },
   ),
+  // Mirrors the generated CommitConfiguredSessionDto plus its session path
+  // id; replay re-checks the body through the generated serializer.
+  NativeCatalogueOperation.attendanceConfiguredCommit: OfflineRecordSchema(
+    required: {
+      'session_id': _t,
+      'intent_id': _t,
+      'base_roster_version': _i,
+      'policy_version_id': _t,
+      'marks': OfflineFieldKind.configuredCommitMarks,
+    },
+  ),
 };
 
 /// True when [value] is of [kind].
@@ -162,4 +180,18 @@ bool offlineFieldMatches(OfflineFieldKind kind, Object? value) =>
           ),
       OfflineFieldKind.scalar =>
         value is String || value is num || value is bool,
+      OfflineFieldKind.configuredCommitMarks => value is List &&
+          value.isNotEmpty &&
+          value.every(
+            (item) =>
+                item is Map &&
+                item.length == 2 &&
+                item['learner_id'] is String &&
+                _commitStatuses.contains(item['status']),
+          ),
     };
+
+/// Wire values of the generated commit mark status enum.
+final Set<String> _commitStatuses = {
+  for (final status in CommitMarkDtoStatusEnum.values) status.name,
+};

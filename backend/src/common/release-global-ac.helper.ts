@@ -9,6 +9,8 @@
  * signals with owner/threshold/runbook, AC-012 mutation-proof targets.
  */
 
+import { communicationRowCells } from '../communication/communication-activation.register';
+
 export type AcCell = 'APPLIES' | 'PENDING' | `N/A:${string}`;
 export type GlobalAc = `AC-${string}`;
 
@@ -36,6 +38,12 @@ export const TYPED_OFFLINE_REGISTER: Readonly<Record<string, Readonly<Record<Glo
 
 /** FR-014: a row may activate only when no cell is PENDING (or unknown). */
 export function rowActivationBlockers(rowId: string): GlobalAc[] | 'UNKNOWN_ROW' {
+  const communication = communicationRowCells(rowId);
+  if (communication) {
+    return range(1, 13).filter((a) =>
+      communication[`BP_GLOBAL_${a.replace('-', '_')}`] === 'PENDING',
+    );
+  }
   const row = TYPED_OFFLINE_REGISTER[rowId];
   if (!row) return 'UNKNOWN_ROW';
   return range(1, 13).filter((a) => {

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  DeliverySurface,
   PublishedOperation,
   ReleaseState,
 } from '../common/graph-ux-journeys-policy-helper';
@@ -18,16 +19,22 @@ export interface UxReleaseCatalogue {
 }
 
 export interface UxReleaseCataloguePort {
-  current(): Promise<UxReleaseCatalogue>;
+  /** `tenantId` is server-derived; profiles are selected per exact scope. */
+  current(tenantId: string): Promise<UxReleaseCatalogue>;
 }
 
-/** Live principal capabilities by catalogue operation id (server scope only). */
+/**
+ * Live principal capabilities by catalogue operation id (server scope only),
+ * already intersected with what the release profile admits for the exact
+ * scope and surface each capability is held in.
+ */
 export const UX_OPERATION_GRANTS = Symbol('UX_OPERATION_GRANTS');
 
 export interface UxOperationGrantPort {
   grantedOperations(
     tenantId: string,
     actorUserId: string,
+    surface: DeliverySurface,
   ): Promise<ReadonlySet<string>>;
 }
 

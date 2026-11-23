@@ -66,8 +66,8 @@ function parseCursor(cursor: string | undefined): [string, string] | null {
 const keyOf = (org: string, learner: string) => `${org}_${learner}`;
 
 /** The caller's leaf schools that really belong to the tenant. */
-async function scopedOrganizationIds(
-  reader: SelfViewReader,
+export async function scopedOrganizationIds(
+  reader: Pick<Prisma.TransactionClient, 'organizations'>,
   ctx: RelationshipActorContext,
 ): Promise<string[]> {
   if (!ctx.scope.tenantWide && ctx.scope.organizationIds.length === 0) {

@@ -11,16 +11,14 @@ import '../../features/messaging/data/message_replay.dart'
 import '../../features/security/data/observation_replay.dart'
     show SecurityObservationReplay, securityObservationReplayProvider;
 import '../services/file_upload_service.dart'
-    show
-        FileUploadReplay,
-        FileUploadNonRetryableException,
-        fileUploadServiceProvider;
+    show FileUploadReplay, fileUploadServiceProvider;
 import '../../offline/legacy_replay_gate.dart';
 import '../../offline/typed_outbox_drain.dart';
 import 'intent/intent_dispatcher.dart' show IntentDispatcher;
 import 'intent/intent_providers.dart' show intentDispatcherProvider;
 import 'sync_dio_failure_helper.dart';
 import 'sync_create_preflight.dart';
+import 'sync_replay_failure.dart';
 import 'offline_approval_draft.dart' show isApprovalDraft;
 import 'sync_queue.dart';
 import 'sync_replay_scope.dart';
@@ -175,16 +173,8 @@ class SyncService {
           processed++;
         } on DioException catch (e) {
           if (await handleSyncDioFailure(_queue, op, e)) break;
-        } on LegacyGenericReplayLocked catch (e) {
-          // Locked with recovery (copy/ask admin); kept, never silently dropped.
-          await _queue.markFailed(op.id, e.reason, permanent: true);
-        } on CreateReplayConflict catch (e) {
-          await _queue.markConflicted(op.id, e.message);
-        } on FileUploadNonRetryableException catch (e) {
-          // R4-44: source file gone — dead-letter (banner shows it), not drop.
-          await _queue.markFailed(op.id, e.message, permanent: true);
         } catch (e) {
-          await _queue.markFailed(op.id, e.toString());
+          await handleSyncReplayError(_queue, op, e); // typed, never dropped
         }
       }
       processed += await _typedDrain?.drain() ?? 0;

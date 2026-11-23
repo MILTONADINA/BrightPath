@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:055a5deb432969ab59961f0f549c511115658a0ecfca262d72e20db08bfebd2d",
-  "count": 3288,
+  "digest": "sha256:b7903c9c95c0f250322d802cc51e58f473a174a4d2c8e993252419c6b8e52a7b",
+  "count": 3289,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16429,6 +16429,20 @@
       "surface": "backend-http",
       "method": "GET",
       "path": "/api/v1/relationships/me/learners",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/learner-relationships-self.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/relationships/me/obligations",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/relationships/me/obligations",
       "owning_module": "identity",
       "auth_class": "supabase-session",
       "guards": [

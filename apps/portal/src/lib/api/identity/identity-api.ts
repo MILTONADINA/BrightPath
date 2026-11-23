@@ -26,6 +26,7 @@ import type {
   IdentityInvitationRevokeBody,
   IdentityLearnerRelationship,
   IdentityLearnerRelationshipPage,
+  IdentityRelationshipEstablishBody,
   IdentityRelationshipListQuery,
   IdentityRelationshipRevokeBody,
   IdentityRelationshipTransitionBody,
@@ -190,6 +191,16 @@ export function listLearnerRelationships(
       `/learners/${encodeURIComponent(learnerId)}/relationships`,
       { headers, params: { ...query, limit } },
     ),
+  );
+}
+
+/** US-21.8: establish one purpose-specific relationship (POST /relationships). */
+export function establishLearnerRelationship(
+  body: IdentityRelationshipEstablishBody,
+): Promise<IdentityLearnerRelationship> {
+  return call(
+    (headers) => backendApi.post<IdentityLearnerRelationship>("/relationships", body, { headers }),
+    body.intent_id,
   );
 }
 

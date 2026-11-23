@@ -123,7 +123,7 @@ describe('FR-011 portal web-session client', () => {
     await webSessionLogout();
     for (const call of calls) {
       expect(call.init.method).toBe('POST');
-      expect(headersOf(call)['X-BP-CSRF']).toBe(CSRF);
+      expect(new Headers(call.init.headers).get('X-BP-CSRF')).toBe(CSRF);
     }
   });
 

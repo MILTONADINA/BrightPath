@@ -51,7 +51,7 @@ import path from 'node:path';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
-const mockGetUser = vi.fn();
+const mockGetUserId = vi.fn();
 
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
@@ -60,10 +60,8 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-vi.mock('@/lib/auth/supabase-client', () => ({
-  supabase: {
-    auth: { getUser: (...args: unknown[]) => mockGetUser(...args) },
-  },
+vi.mock('@/lib/api/authenticated-user', () => ({
+  getAuthenticatedUserId: (...args: unknown[]) => mockGetUserId(...args),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -123,10 +121,7 @@ function postOrder(url: string): number {
 beforeEach(() => {
   vi.clearAllMocks();
 
-  mockGetUser.mockResolvedValue({
-    data: { user: { id: AUTH_USER } },
-    error: null,
-  });
+  mockGetUserId.mockResolvedValue(AUTH_USER);
 
   mockGet.mockImplementation(async (url: string) => {
     if (url === PROFILE_URL) {
@@ -181,7 +176,7 @@ describe('System Tests - Complete Workflows', () => {
     });
 
     it('refuses to start a mutation when nobody is signed in', async () => {
-      mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
+      mockGetUserId.mockResolvedValue(null);
 
       await expect(context()).rejects.toThrow('Not authenticated');
       expect(mockGet).not.toHaveBeenCalledWith(PROFILE_URL);

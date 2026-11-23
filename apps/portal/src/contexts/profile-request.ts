@@ -1,4 +1,4 @@
-import { backendApi } from "@/lib/api/backendApi";
+import { readOwnProfile, type UserDataReadOptions } from "@/lib/auth/user-data-reads";
 import type { Profile } from "./auth-types";
 
 export class ProfileIdentityMismatchError extends Error {
@@ -20,13 +20,17 @@ function assertMatchingProfile(
   return profile;
 }
 
-/** Cookie-only profile read. The deprecated event-token argument is ignored. */
+/**
+ * Cookie-only profile read. The deprecated event-token argument is ignored.
+ * Concurrent loads share one in-flight request (single-flight per epoch).
+ */
 export async function fetchProfileForUser(
   userId: string,
   _accessToken?: string,
+  readOptions: UserDataReadOptions = {},
 ): Promise<Profile | null> {
-  const result = await backendApi.get<Profile>("/users/me/profile");
-  return withSchoolScope(assertMatchingProfile(result.data, userId));
+  const profile = await readOwnProfile<Profile>({ ...readOptions, subject: userId });
+  return withSchoolScope(assertMatchingProfile(profile, userId));
 }
 
 /**

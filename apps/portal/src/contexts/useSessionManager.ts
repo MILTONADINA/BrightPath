@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/auth/web-session";
 import { principalToUser } from "./web-session-user";
 import { flushClientSessionData } from "./auth-helpers";
+import { resetUserDataReads } from "@/lib/auth/user-data-reads";
 import type { Profile, UserRole } from "./auth-types";
 import type {
   UserDataLoadOptions,
@@ -85,6 +86,7 @@ export function useSessionManager({
       if (shouldClearIdentity) {
         resetAuthorityVersion();
         invalidateUserData();
+        resetUserDataReads();
         setProfile(null);
         setRoles([]);
         if (nextUserId) setIsLoading(true);

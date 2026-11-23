@@ -1,9 +1,12 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_bootstrap_replays.dart';
 import 'core/api/api_client.dart';
+import 'core/auth/app_secure_storage.dart';
+import 'core/auth/install_marker.dart';
 import 'core/auth/native_custody_activation.dart';
 import 'core/auth/native_session_authority.dart';
 import 'core/auth/native_session_bootstrap.dart';
@@ -40,6 +43,13 @@ Future<void> initCritical() async {
   validateSupabaseBuildConfig(
     url: supabaseBuildUrl,
     publishableKey: supabaseBuildPublishableKey,
+  );
+  // ADR-012 section 3 / F9: uninstall removes this sandbox marker, but may
+  // leave Keychain entries. Purge before migration can adopt a leftover and
+  // before the provider SDK (even with custody disabled) is initialized.
+  await purgeSecureStorageOnReinstall(
+    storage: appSecureStorage,
+    marker: SandboxInstallMarker(getApplicationSupportDirectory),
   );
   // FR-022: the single native session authority owns the one secure adapter.
   final sessionStorage = NativeSessionAuthority.instance.localStorage();

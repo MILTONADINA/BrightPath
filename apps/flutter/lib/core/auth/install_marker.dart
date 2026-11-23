@@ -61,12 +61,18 @@ Future<bool> purgeSecureStorageOnReinstall({
   await storage.deleteAll(iOptions: legacyWhenUnlockedIOSOptions);
   final remaining = await storage.readAll();
   if (remaining.isNotEmpty) throw ReinstallPurgeIncomplete(remaining.length);
+  final legacyRemaining = await storage.readAll(
+    iOptions: legacyWhenUnlockedIOSOptions,
+  );
+  if (legacyRemaining.isNotEmpty) {
+    throw ReinstallPurgeIncomplete(legacyRemaining.length);
+  }
   await marker.write();
   return true;
 }
 
 /// Run the reinstall purge, then [admitAuth] (e.g. provider initialization).
-/// Bootstrap wiring is owned by the core slice.
+/// Production bootstrap runs the same purge before migration and provider init.
 Future<T> admitAuthAfterReinstallPurge<T>({
   required FlutterSecureStorage storage,
   required InstallMarker marker,

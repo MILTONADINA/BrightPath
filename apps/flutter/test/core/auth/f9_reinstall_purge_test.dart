@@ -22,6 +22,7 @@ Map<String, String> _leftovers() => {
 class _RecordingStorage extends FlutterSecureStorage {
   _RecordingStorage();
   final deletedWith = <AppleOptions?>[];
+  bool retainLegacy = false;
 
   @override
   Future<void> deleteAll({
@@ -43,7 +44,9 @@ class _RecordingStorage extends FlutterSecureStorage {
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
   }) async =>
-      const {};
+      retainLegacy && iOptions == legacyWhenUnlockedIOSOptions
+          ? _leftovers()
+          : const {};
 }
 
 void main() {
@@ -115,12 +118,30 @@ void main() {
   });
 
   test(
-      'F9 wiring NOT_PROVEN (bootstrap owned by core slice): app_bootstrap '
-      'does not yet run the install-marker purge before Supabase.initialize',
+      'F9 ADR-012-S3 bootstrap purges before migration and Supabase.initialize',
       () {
     final src = File('lib/app_bootstrap.dart').readAsStringSync();
     expect(src, contains('Supabase.initialize('));
-    expect(src, isNot(contains('admitAuthAfterReinstallPurge')));
-    expect(src, isNot(contains('purgeSecureStorageOnReinstall')));
+    expect(src, contains('SandboxInstallMarker(getApplicationSupportDirectory)'));
+    expect(src, contains('await purgeSecureStorageOnReinstall('));
+    final purge = src.indexOf('await purgeSecureStorageOnReinstall(');
+    expect(purge, lessThan(src.indexOf('await sessionStorage.initialize()')));
+    expect(purge, lessThan(src.indexOf('await Supabase.initialize(')));
+  });
+
+  test('F9 ADR-012-S3 legacy-policy leftovers block Auth and marker write',
+      () async {
+    final storage = _RecordingStorage()..retainLegacy = true;
+    var admitted = false;
+    await expectLater(
+      admitAuthAfterReinstallPurge(
+        storage: storage,
+        marker: marker,
+        admitAuth: () async => admitted = true,
+      ),
+      throwsA(isA<ReinstallPurgeIncomplete>()),
+    );
+    expect(admitted, isFalse);
+    expect(await marker.exists(), isFalse);
   });
 }

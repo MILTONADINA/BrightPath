@@ -9,6 +9,7 @@ import {
   hashInvitationToken,
 } from './identity-invitation-token.helper';
 import { tenantAcceptsInvitations } from './identity-invitation-tenant-open.helper';
+import { ensureAcceptedInviteeMirror } from './identity-invitation-accept-user-mirror.helper';
 import type { InvitationPolicyPorts } from './identity-invitation.ports';
 import type { IdentityInvitationAcceptDto } from './dto/identity-invitation.dto';
 
@@ -233,10 +234,15 @@ export async function acceptIdentityInvitation(
       // No grant for this ceiling (unknown role or a refused grant rule): roll
       // the consumption back, never a bare accept.
       if (!grantId) throw operationDisabled();
+      const auditActor = await ensureAcceptedInviteeMirror(
+        tx,
+        session.subjectId,
+        row.tenant_id,
+      );
       await tx.audit_logs.create({
         data: {
           tenant_id: row.tenant_id,
-          user_id: session.subjectId,
+          user_id: auditActor,
           action: 'identity.invitation.accepted',
           resource_type: 'identity_invitation',
           resource_id: row.id,

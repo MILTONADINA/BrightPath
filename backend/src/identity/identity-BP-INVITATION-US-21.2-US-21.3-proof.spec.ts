@@ -14,6 +14,7 @@ import {
   SCHOOL_A,
   SCHOOL_A2,
   seedGrant,
+  table,
   TENANT_A,
 } from '../auth/role-grants/role-grants.spec-helper';
 
@@ -46,6 +47,52 @@ afterEach(() => {
 });
 
 type Args = { where?: any; data?: any };
+const INVITEE_ID = 's-1';
+const INVITEE_EMAIL = INVITEE;
+
+/**
+ * The invitee's profile and the public.users mirror table, as the acceptance
+ * transaction sees them: one profile row for INVITEE_ID in the invited tenant,
+ * and public_users keyed by id with a unique email. createMany with
+ * skipDuplicates writes nothing (count 0) on an id or e-mail clash, like
+ * INSERT ... ON CONFLICT DO NOTHING; without it the clash is a P2002.
+ */
+function mirrorTables(tenantId: string | null, email = INVITEE_EMAIL) {
+  const publicUsers = table([], [['id'], ['email']]);
+  return {
+    profiles: table(
+      [
+        {
+          id: INVITEE_ID,
+          tenant_id: tenantId,
+          email,
+          full_name: 'Ama Kofi Mensah',
+          phone: null,
+        },
+      ],
+      [],
+    ),
+    public_users: Object.assign(publicUsers, {
+      createMany: jest.fn(
+        async (a: {
+          data: Record<string, unknown> | Record<string, unknown>[];
+          skipDuplicates?: boolean;
+        }) => {
+          let count = 0;
+          for (const data of [a.data].flat()) {
+            try {
+              await publicUsers.create({ data });
+              count += 1;
+            } catch (error) {
+              if (!a.skipDuplicates) throw error;
+            }
+          }
+          return { count };
+        },
+      ),
+    }),
+  };
+}
 
 function harness() {
   const store = grantStoreFake();
@@ -74,6 +121,7 @@ function harness() {
       updateMany: jest.fn(async (_args: Args) => ({ count: 1 })),
     },
     audit_logs: { create: jest.fn(async (_args: Args) => ({})) },
+    ...mirrorTables(TENANT_A),
     access_grants: store.access_grants,
     access_grant_revocations: store.access_grant_revocations,
     access_grant_events: store.access_grant_events,
@@ -342,6 +390,40 @@ describe('BP-INVITATION-ACCEPT-001 US-21.3 accept once, atomically', () => {
         (c) => c[0].data.action === 'identity.invitation.accepted',
       ),
     ).toHaveLength(1);
+    // The invitee's public.users mirror is created in the invited tenant from
+    // its own profile, and the audit fact names it as the actor.
+    expect(h.tx.public_users.rows).toEqual([
+      expect.objectContaining({
+        id: 's-1',
+        tenant_id: TENANT_A,
+        email: INVITEE,
+        first_name: 'Ama',
+        last_name: 'Kofi Mensah',
+      }),
+    ]);
+    const accepted = h.tx.audit_logs.create.mock.calls.find(
+      (c) => c[0].data.action === 'identity.invitation.accepted',
+    );
+    expect(accepted?.[0].data.user_id).toBe('s-1');
+  });
+
+  it('BP-INVITATION-ACCEPT-001 US-21.3: an e-mail already held by another identity is never merged; the acceptance still succeeds with a null audit actor', async () => {
+    const h = harness();
+    h.tx.public_users.rows.push({
+      id: 'someone-else',
+      tenant_id: TENANT_A,
+      email: INVITEE,
+    });
+    const out = await accept(h, pending());
+    expect(out.startsWith('ok')).toBe(true);
+    expect(h.tx.public_users.createMany).toHaveBeenCalledTimes(1);
+    expect(h.tx.public_users.rows).toEqual([
+      expect.objectContaining({ id: 'someone-else', email: INVITEE }),
+    ]);
+    const accepted = h.tx.audit_logs.create.mock.calls.find(
+      (c) => c[0].data.action === 'identity.invitation.accepted',
+    );
+    expect(accepted?.[0].data.user_id).toBeNull();
   });
 
   it('BP-INVITATION-ACCEPT-001 US-21.3: a narrowed inviter, expiry, revocation, wrong tenant and wrong subject give one generic refusal and nothing is created', async () => {
@@ -368,6 +450,7 @@ describe('BP-INVITATION-ACCEPT-001 US-21.3 accept once, atomically', () => {
       expect(
         h.store.access_grants.rows.filter((r) => r.principal_id === 's-1'),
       ).toHaveLength(0);
+      expect(h.tx.public_users.rows).toHaveLength(0);
     }
     expect(new Set(outcomes).size).toBe(1);
     expect(outcomes[0]).toContain(ErrorCode.IDENTITY_INVITATION_REFUSED);

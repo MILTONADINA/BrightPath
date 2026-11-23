@@ -41,3 +41,46 @@ describe('BP-UX-WORKFLOW-SURFACE-001 attendance policy route for a grant-only ad
     );
   });
 });
+
+describe('BP-UX-WORKFLOW-SURFACE-001 learner routes for a grant-only administrator (#678)', () => {
+  const WITHDRAW = '/academic/enrollments/11111111-1111-4111-8111-111111111111/withdraw';
+  // A :param binding (not shipped yet: the withdraw page's exit read has no catalogue capability, #678).
+  const PARAM = { '/academic/enrollments/:enrolmentId/withdraw': 'BP-PROGRESSION-WITHDRAW-001' } as const;
+
+  it('BP-UX-WORKFLOW-SURFACE-001 opens the roster page only when BP-LEARNER-ONBOARD-BATCH-001 is admitted', () => {
+    expect(routeAdmittedByGrant('/students/roster-batch', ready(['BP-LEARNER-ONBOARD-BATCH-001']), undefined, NOW)).toBe(true);
+    expect(routeAdmittedByGrant('/students/roster-batch', ready(['BP-ENROLMENT-CREATE-001']), undefined, NOW)).toBe(false);
+    // Binding the roster page never opens the student list above it.
+    expect(routeAdmittedByGrant('/students', ready(['BP-LEARNER-ONBOARD-BATCH-001']), undefined, NOW)).toBe(false);
+  });
+
+  it('BP-UX-WORKFLOW-SURFACE-001 opens exactly one enrolment withdrawal page when BP-PROGRESSION-WITHDRAW-001 is admitted', () => {
+    const withdraw = ready(['BP-PROGRESSION-WITHDRAW-001']);
+    expect(routeAdmittedByGrant(WITHDRAW, withdraw, PARAM, NOW)).toBe(true);
+    expect(routeAdmittedByGrant(`${WITHDRAW}/`, withdraw, PARAM, NOW)).toBe(true);
+    expect(routeAdmittedByGrant(WITHDRAW, ready(['BP-ENROLMENT-CREATE-001']), PARAM, NOW)).toBe(false);
+  });
+
+  it('BP-UX-WORKFLOW-SURFACE-001 a :param binding opens no sibling, child, parent or empty-segment page', () => {
+    const withdraw = ready(['BP-PROGRESSION-WITHDRAW-001']);
+    for (const path of [
+      '/academic/enrollments',
+      '/academic/enrollments/11111111-1111-4111-8111-111111111111',
+      '/academic/enrollments/11111111-1111-4111-8111-111111111111/edit',
+      `${WITHDRAW}/confirm`,
+      '/academic/enrollments//withdraw',
+    ]) {
+      expect(routeAdmittedByGrant(path, withdraw, PARAM, NOW)).toBe(false);
+    }
+  });
+
+  it('BP-UX-WORKFLOW-SURFACE-001 a :param page is never the landing route', () => {
+    expect(grantHomeRoute(ready(['BP-PROGRESSION-WITHDRAW-001']), PARAM, NOW)).toBeNull();
+    expect(
+      grantHomeRoute(ready(['BP-PROGRESSION-WITHDRAW-001', 'BP-LEARNER-ONBOARD-BATCH-001']), {
+        ...PARAM,
+        '/students/roster-batch': 'BP-LEARNER-ONBOARD-BATCH-001',
+      }, NOW),
+    ).toBe('/students/roster-batch');
+  });
+});

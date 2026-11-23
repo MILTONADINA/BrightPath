@@ -23,9 +23,11 @@ import Stepper from '@mui/material/Stepper';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useAuth } from '@/contexts/AuthContext';
-import { useAcademicYears } from '@/hooks/useAcademicData';
+import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
+import { soleGrantSchool } from '@/pages/admin/role-grants/grant-access';
+import { fetchGrants } from '@/pages/admin/role-grants/grants-api';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { fetchRosterCohorts, LEARNER_BATCH_MAX_ITEMS, type LearnerBatchItem } from '@/lib/api/learner-batches';
+import { fetchRosterOptions, LEARNER_BATCH_MAX_ITEMS, type LearnerBatchItem } from '@/lib/api/learner-batches';
 import { canUseRosterBatch } from './roster-batch-access';
 import { classifyLearnerBatchError } from './roster-batch-session';
 import { checkRosterRows, cohortsForPeriod, newRosterRow, rosterRowsOverLimit, type RosterDraftRow } from './roster-batch-model';
@@ -44,20 +46,28 @@ const errorCodeOf = (error: unknown) => classifyLearnerBatchError(error).code;
 
 export default function RosterBatchPage() {
   const t = useRosterBatchStrings();
-  const { hasRole, getCurrentOrganizationId } = useAuth();
-  const organizationId = getCurrentOrganizationId();
-  const allowed = canUseRosterBatch(hasRole);
+  const { profile, getCurrentOrganizationId } = useAuth();
+  const projection = useCapabilityProjection();
+  const allowed = canUseRosterBatch(projection);
+  const profileSchool = getCurrentOrganizationId();
+  const ownGrants = useQuery({
+    queryKey: ['grant-own-school', profile?.tenant_id, profile?.id],
+    queryFn: () => fetchGrants({ page: 1, limit: 100, principalId: profile?.id ?? '', status: 'active' }),
+    enabled: allowed && !profileSchool && !!profile?.id,
+    staleTime: 0,
+  });
+  const organizationId = profileSchool ?? (ownGrants.data ? soleGrantSchool(ownGrants.data.data) : null);
   const online = useOnlineStatus();
   const flow = useRosterBatchFlow(allowed ? organizationId : null, online);
-  const years = useAcademicYears();
-  const cohortsQuery = useQuery({
-    queryKey: ['feature96-roster-cohorts', organizationId],
-    queryFn: fetchRosterCohorts,
+  const [periodId, setPeriodId] = useState('');
+  const optionsQuery = useQuery({
+    queryKey: ['feature96-roster-options', organizationId, periodId],
+    queryFn: () => fetchRosterOptions(organizationId!, periodId || undefined),
     enabled: allowed && !!organizationId,
+    placeholderData: (previous, query) => query?.queryKey[1] === organizationId ? previous : undefined,
     staleTime: 60_000,
   });
 
-  const [periodId, setPeriodId] = useState('');
   const [rows, setRows] = useState<RosterDraftRow[]>([]);
   const [nextDraft, setNextDraft] = useState<RosterDraftRow[]>([]);
   const [notice, setNotice] = useState('');
@@ -69,14 +79,17 @@ export default function RosterBatchPage() {
   useEffect(() => {
     if (summary) setPeriodId(summary.academic_year_id);
     else if (!periodId) {
-      const current = years.data?.find((y) => y.is_current);
+      const current = optionsQuery.data?.academic_years.find((y) => y.is_current);
       if (current) setPeriodId(current.id);
     }
-  }, [periodId, summary, years.data]);
+  }, [periodId, summary, optionsQuery.data]);
 
   const periodCohorts = useMemo(
-    () => (periodId ? cohortsForPeriod(cohortsQuery.data ?? [], periodId) : []),
-    [cohortsQuery.data, periodId],
+    () => (periodId ? cohortsForPeriod(
+      (optionsQuery.isPlaceholderData ? [] : optionsQuery.data?.class_sections ?? [])
+        .map((section) => ({ ...section, class_name: null })), periodId,
+    ) : []),
+    [optionsQuery.data, optionsQuery.isPlaceholderData, periodId],
   );
   const findings = useMemo(() => checkRosterRows(rows, periodCohorts), [rows, periodCohorts]);
   const step = useRosterStep(summary?.state, flow.phase);
@@ -100,7 +113,7 @@ export default function RosterBatchPage() {
     );
   }
 
-  const loading = flow.phase === 'restoring' || years.isPending || cohortsQuery.isPending;
+  const loading = flow.phase === 'restoring' || optionsQuery.isPending;
   const busy = flow.phase === 'validating' || flow.phase === 'committing';
   const canValidate =
     online && !busy && !!periodId && rows.length > 0 && !tooMany && !findings.some((f) => f.blocking);
@@ -143,6 +156,9 @@ export default function RosterBatchPage() {
           ))}
         </Stepper>
         <RosterBatchStatus flow={flow} online={online} t={t} onCancelRequest={() => setConfirmCancel(true)} />
+        {(optionsQuery.data?.academic_years_truncated || optionsQuery.data?.class_sections_truncated) && (
+          <Alert severity="warning">{t('optionsTruncated')}</Alert>
+        )}
         {notice && (
           <Typography role="status" aria-live="polite" variant="body2">
             {notice}
@@ -192,18 +208,19 @@ export default function RosterBatchPage() {
                 helperText={periodId ? undefined : t('periodRequired')}
                 sx={{ maxInlineSize: 360, '& .MuiInputBase-root': targetSx }}
               >
-                {(years.data ?? []).map((y) => (
+                {(optionsQuery.data?.academic_years ?? []).map((y) => (
                   <MenuItem key={y.id} value={y.id}>
                     {y.name}
                   </MenuItem>
                 ))}
               </TextField>
-              {cohortsQuery.isError && (
+              {optionsQuery.isError && (
                 <Alert severity="error" role="alert">
-                  {t('errorTitle')}. {errorCodeOf(cohortsQuery.error) ? t('errorCode', { code: errorCodeOf(cohortsQuery.error) as string }) : null}
+                  {t('errorTitle')}. {errorCodeOf(optionsQuery.error) ? t('errorCode', { code: errorCodeOf(optionsQuery.error) as string }) : null}
                 </Alert>
               )}
-              <RosterBatchEntryGrid rows={rows} onRowsChange={setRows} cohorts={periodCohorts} disabled={busy || !periodId} t={t} />
+              <RosterBatchEntryGrid rows={rows} onRowsChange={setRows} cohorts={periodCohorts}
+                disabled={busy || !periodId || optionsQuery.isPlaceholderData || optionsQuery.isError} t={t} />
               {rows.length === 0 ? (
                 <Box sx={{ textAlign: 'center', py: 4 }}>
                   <Typography variant="h6" component="h2">

@@ -15,8 +15,8 @@
  * and each class is the binding the spec already settles for that product
  * state (FR-004), copied from the registered precedent named beside it:
  *
- *   validation    VALIDATION.FAILED: VALIDATION.FIELD_* (LB-11 reuse) or a
- *                 feature-40 reviewed CORRECT_FIELDS next action.
+ *   validation    VALIDATION.FAILED: a feature-40 reviewed CORRECT_FIELDS
+ *                 next action.
  *   sign_in       AUTH.SESSION.EXPIRED: AUTH.SESSION.REQUIRED (feature 41
  *                 FR-006 "sign in, keep the local draft") or a reviewed
  *                 SIGN_IN_AGAIN next action.
@@ -35,9 +35,12 @@
  *                 retried, read status by intent, `unavailable`, opaque. It
  *                 still gains its own message_key and allowlist.
  *
- * `details` lists only the keys the code's V1 throw sites pass literally;
- * redaction still runs on every value (FR-003). A code whose details are not
- * literal keeps none (fail closed).
+ * `details` lists the keys the code's throw sites pass literally (every site,
+ * since registration filters them all); redaction still runs on every value
+ * (FR-003) and keeps primitives only. A code whose details are not literal
+ * keeps none (fail closed). VALIDATION.FIELD_REQUIRED/FIELD_INVALID (typed
+ * `fields` issue objects of the feature-53 pipe) and GRADE.LOCKED stay
+ * unregistered: an allowlist cannot carry their current details honestly.
  *
  * SCREAMING_SNAKE codes are LB-11 working labels and cannot be rows here: the
  * registry's DOMAIN.CATEGORY.SPECIFIC shape refuses them and feature 53 owns
@@ -134,15 +137,23 @@ function v1(
 export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
   Object.freeze([
     // validation
-    v1(ErrorCode.ATTENDANCE_DATE_INVALID, 'validation'),
+    v1(ErrorCode.ATTENDANCE_DATE_INVALID, 'validation', [
+      'date',
+      'tenantToday',
+    ]),
     v1(ErrorCode.GRADE_OUT_OF_RANGE, 'validation', [
+      'marks',
       'marksObtained',
+      'marks_obtained',
       'maxMarks',
       'maxMarksExact',
+      'max_marks',
+      'studentId',
     ]),
-    v1(ErrorCode.PAYMENT_INVALID_AMOUNT, 'validation'),
-    v1(ErrorCode.VALIDATION_FIELD_INVALID, 'validation', ['reason']),
-    v1(ErrorCode.VALIDATION_FIELD_REQUIRED, 'validation'),
+    v1(ErrorCode.PAYMENT_INVALID_AMOUNT, 'validation', [
+      'balance',
+      'invoiceId',
+    ]),
     // sign_in
     v1(ErrorCode.AUTH_SESSION_REQUIRED, 'sign_in'),
     v1(ErrorCode.SYNC_TENANT_CONTEXT_MISMATCH, 'sign_in'),
@@ -152,14 +163,14 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'not_found'),
     v1(ErrorCode.ENROLMENT_BATCH_NOT_FOUND, 'not_found'),
     v1(ErrorCode.FINANCE_RESOURCE_NOT_FOUND, 'not_found'),
-    v1(ErrorCode.GRADE_ASSESSMENT_NOT_FOUND, 'not_found'),
+    v1(ErrorCode.GRADE_ASSESSMENT_NOT_FOUND, 'not_found', ['assessmentId']),
     v1(ErrorCode.GRADE_VERSION_NOT_FOUND, 'not_found'),
     v1(ErrorCode.IDENTITY_CONTEXT_DENIED, 'not_found'),
     v1(ErrorCode.LOCALE_NOT_FOUND, 'not_found'),
     v1(ErrorCode.OPS_SIGNAL_JOURNEY_NOT_FOUND, 'not_found'),
     v1(ErrorCode.PERSISTENCE_RESOURCE_NOT_FOUND, 'not_found'),
     v1(ErrorCode.RELATIONSHIP_NOT_FOUND, 'not_found'),
-    v1(ErrorCode.TENANT_NOT_FOUND, 'not_found'),
+    v1(ErrorCode.TENANT_NOT_FOUND, 'not_found', ['userId']),
     // stale_version
     v1(ErrorCode.ACCESS_GRANT_VERSION_CONFLICT, 'stale_version'),
     v1(ErrorCode.FINANCE_STALE_BASE, 'stale_version'),
@@ -171,7 +182,11 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
       'learner_id',
     ]),
     v1(ErrorCode.LOCALE_STALE_BASE_VERSION, 'stale_version'),
-    v1(ErrorCode.WORKFLOW_VERSION_STALE, 'stale_version'),
+    v1(ErrorCode.WORKFLOW_VERSION_STALE, 'stale_version', [
+      'currentAssignmentId',
+      'currentSchemaVersion',
+      'currentVersion',
+    ]),
     // rate_limit
     v1(ErrorCode.ABUSE_BUDGET_EXCEEDED, 'rate_limit'),
     v1(ErrorCode.AUTH_CEREMONY_BUDGET_EXHAUSTED, 'rate_limit'),
@@ -212,7 +227,7 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.AUTH_CEREMONY_ATTEMPT_INVALID, 'fail_safe'),
     v1(ErrorCode.AUTH_CEREMONY_CONFLICT, 'fail_safe'),
     v1(ErrorCode.AUTH_CEREMONY_LINK_INVALID, 'fail_safe'),
-    v1(ErrorCode.AUTH_CEREMONY_REFUSED, 'fail_safe'),
+    v1(ErrorCode.AUTH_CEREMONY_REFUSED, 'fail_safe', ['reason']),
     v1(ErrorCode.AUTH_CEREMONY_UNAVAILABLE, 'fail_safe'),
     v1(ErrorCode.AUTH_CREDENTIAL_CHANNEL_NOT_ADMITTED, 'fail_safe'),
     v1(ErrorCode.AUTH_CREDENTIAL_MIXED, 'fail_safe', ['retryable']),
@@ -242,7 +257,7 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.ENROLMENT_BATCH_NOT_COMMITTABLE, 'fail_safe'),
     v1(ErrorCode.ENROLMENT_BATCH_TARGET_INVALID, 'fail_safe'),
     v1(ErrorCode.ENROLMENT_EXIT_NOT_ACTIVE, 'fail_safe'),
-    v1(ErrorCode.ENTITLEMENT_OPERATION_SUSPENDED, 'fail_safe'),
+    v1(ErrorCode.ENTITLEMENT_OPERATION_SUSPENDED, 'fail_safe', ['boundary']),
     v1(ErrorCode.ENTITLEMENT_OPERATION_MAP_UNAVAILABLE, 'fail_safe', [
       'map_version',
       'missing_keys',
@@ -283,11 +298,10 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.GRADE_SELF_APPROVAL_FORBIDDEN, 'fail_safe'),
     v1(ErrorCode.GRADE_ASSIGNMENT_REQUIRED, 'fail_safe'),
     v1(ErrorCode.GRADE_LEARNER_NOT_ON_ROSTER, 'fail_safe'),
-    v1(ErrorCode.GRADE_LOCKED, 'fail_safe', ['assessmentId']),
     v1(ErrorCode.GRADE_NOT_APPROVED, 'fail_safe'),
     v1(ErrorCode.GRADE_REVIEWER_CONFLICT, 'fail_safe'),
     v1(ErrorCode.GRADE_DECISION_DUPLICATE, 'fail_safe'),
-    v1(ErrorCode.GRADE_SCALE_CHANGED, 'fail_safe'),
+    v1(ErrorCode.GRADE_SCALE_CHANGED, 'fail_safe', ['current_version']),
     v1(ErrorCode.GRADE_STAGE_DISABLED, 'fail_safe'),
     v1(ErrorCode.GRADE_SUBMISSION_INCOMPLETE, 'fail_safe', [
       'learner_id',
@@ -295,7 +309,10 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
       'unexpected_count',
     ]),
     v1(ErrorCode.GRADE_VALUE_OUT_OF_RANGE, 'fail_safe'),
-    v1(ErrorCode.GRADE_INVALID_TRANSITION, 'fail_safe', ['learner_id']),
+    v1(ErrorCode.GRADE_INVALID_TRANSITION, 'fail_safe', [
+      'current_version',
+      'learner_id',
+    ]),
     v1(ErrorCode.IDEMPOTENCY_EFFECT_DENIED, 'fail_safe'),
     v1(ErrorCode.IDEMPOTENCY_INTENT_REQUIRED, 'fail_safe', [
       'catalogue_operation_id',
@@ -314,7 +331,7 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.IDENTITY_INVITATION_REFUSED, 'fail_safe'),
     v1(ErrorCode.IDENTITY_STATUS_EDGE_FORBIDDEN, 'fail_safe'),
     v1(ErrorCode.INVITATION_NOT_REVOCABLE, 'fail_safe'),
-    v1(ErrorCode.LIFECYCLE_INTENT_CONFLICT, 'fail_safe'),
+    v1(ErrorCode.LIFECYCLE_INTENT_CONFLICT, 'fail_safe', ['counterKey']),
     v1(ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED, 'fail_safe', ['capability']),
     v1(ErrorCode.LIFECYCLE_STEP_UP_REQUIRED, 'fail_safe', ['capability']),
     v1(ErrorCode.LOCALE_CASE_NOT_READY, 'fail_safe'),
@@ -337,7 +354,16 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.LOCALE_SUBJECT_DUPLICATE, 'fail_safe'),
     v1(ErrorCode.LOCALE_VARIANT_UNAVAILABLE, 'fail_safe'),
     v1(ErrorCode.LOCALE_VERSION_NOT_CURRENT, 'fail_safe'),
-    v1(ErrorCode.OPERATION_NOT_PERMITTED, 'fail_safe', ['operation']),
+    v1(ErrorCode.OPERATION_NOT_PERMITTED, 'fail_safe', [
+      'capability',
+      'conversationId',
+      'failed',
+      'messageId',
+      'missing',
+      'operation',
+      'path',
+      'reasonClasses',
+    ]),
     v1(ErrorCode.OPS_SIGNAL_CARDINALITY_UNBOUNDED, 'fail_safe'),
     v1(ErrorCode.OPS_SIGNAL_FIELD_UNAPPROVED, 'fail_safe', ['name']),
     v1(ErrorCode.OPS_SIGNAL_INVENTORY_EXISTS, 'fail_safe'),
@@ -364,14 +390,14 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.TENANT_PROVISION_PROFILE_INVALID, 'fail_safe', ['field']),
     v1(ErrorCode.TENANT_PROVISION_SUBJECT_CONFLICT, 'fail_safe'),
     v1(ErrorCode.TENANT_PROVISION_VERIFIER_UNAVAILABLE, 'fail_safe'),
-    v1(ErrorCode.TENANT_RESTRICTED, 'fail_safe'),
+    v1(ErrorCode.TENANT_RESTRICTED, 'fail_safe', ['boundary']),
     v1(ErrorCode.TENANT_RESTRICTION_CONFLICT, 'fail_safe', [
       'restriction_id',
       'state',
     ]),
-    v1(ErrorCode.TENANT_SERVICE_CANCELLED, 'fail_safe'),
+    v1(ErrorCode.TENANT_SERVICE_CANCELLED, 'fail_safe', ['boundary']),
     v1(ErrorCode.TENANT_SUPPORT_OPERATION_REQUIRED, 'fail_safe'),
-    v1(ErrorCode.TENANT_SUSPENDED, 'fail_safe'),
+    v1(ErrorCode.TENANT_SUSPENDED, 'fail_safe', ['boundary']),
     v1(ErrorCode.WORKFLOW_STATE_UNKNOWN, 'fail_safe'),
     v1(ErrorCode.WORKFLOW_TRANSITION_NOT_ALLOWED, 'fail_safe'),
     v1(ErrorCode.WORKFLOW_TRANSITION_UNKNOWN, 'fail_safe'),

@@ -129,7 +129,6 @@ const FIRST_SCHOOL_PORTAL_V1_REACHABLE_CODES: readonly string[] = [
   'GRADE.ASSESSMENT.NOT_FOUND',
   'GRADE.ASSIGNMENT.REQUIRED',
   'GRADE.LEARNER.NOT_ON_ROSTER',
-  'GRADE.LOCKED',
   'GRADE.OUT_OF_RANGE',
   'GRADE.PUBLICATION.NOT_APPROVED',
   'GRADE.REVIEW.CONFLICT',
@@ -235,8 +234,6 @@ const FIRST_SCHOOL_PORTAL_V1_REACHABLE_CODES: readonly string[] = [
   'TENANT.SUSPENDED',
   'UX.OUTCOME.RECONCILE_REQUIRED',
   'VALIDATION.FAILED',
-  'VALIDATION.FIELD_INVALID',
-  'VALIDATION.FIELD_REQUIRED',
   'WORKFLOW.STATE.UNKNOWN',
   'WORKFLOW.TRANSITION.NOT_ALLOWED',
   'WORKFLOW.TRANSITION.UNKNOWN',
@@ -282,6 +279,20 @@ const FIRST_SCHOOL_PORTAL_V1_WORKING_LABELS_PENDING_LB11: readonly string[] = [
   'IDEMPOTENCY_KEY_REQUIRED',
 ];
 
+/**
+ * Traced V1 codes whose current details an allowlist cannot carry, so
+ * registering them would drop details a client or contract test reads:
+ * VALIDATION.FIELD_REQUIRED / FIELD_INVALID carry the feature-53 pipe's typed
+ * `fields` issue objects (redactDetails keeps primitives only), and
+ * common/response-format.spec.ts asserts GRADE.LOCKED passes a `lockedBy`
+ * detail no source emits. They stay unregistered until that is decided.
+ */
+const FIRST_SCHOOL_PORTAL_V1_PENDING_DETAIL_SHAPE: readonly string[] = [
+  'GRADE.LOCKED',
+  'VALIDATION.FIELD_INVALID',
+  'VALIDATION.FIELD_REQUIRED',
+];
+
 const REQ = 'BP-ERROR-CONTRACT-001';
 const ENUM_VALUES = new Set<string>(Object.values(ErrorCode));
 
@@ -297,6 +308,7 @@ describe(`${REQ} FIRST_SCHOOL_PORTAL_V1 reachable codes`, () => {
     const all = [
       ...FIRST_SCHOOL_PORTAL_V1_REACHABLE_CODES,
       ...FIRST_SCHOOL_PORTAL_V1_WORKING_LABELS_PENDING_LB11,
+      ...FIRST_SCHOOL_PORTAL_V1_PENDING_DETAIL_SHAPE,
     ];
     expect(all.filter((code) => !ENUM_VALUES.has(code))).toEqual([]);
     expect(new Set(all).size).toBe(all.length);
@@ -330,6 +342,12 @@ describe(`${REQ} FIRST_SCHOOL_PORTAL_V1 reachable codes`, () => {
     const shape = /^[A-Z][A-Z_]*(\.[A-Z][A-Z_]*){1,3}$/;
     for (const code of FIRST_SCHOOL_PORTAL_V1_WORKING_LABELS_PENDING_LB11) {
       expect(shape.test(code)).toBe(false);
+      expect(registryEntryFor(code)).toBeNull();
+    }
+  });
+
+  it(`${REQ} FR-003: codes pending a detail-shape decision are still unregistered`, () => {
+    for (const code of FIRST_SCHOOL_PORTAL_V1_PENDING_DETAIL_SHAPE) {
       expect(registryEntryFor(code)).toBeNull();
     }
   });

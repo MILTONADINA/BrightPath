@@ -12,7 +12,6 @@
  * replays, while a fresh call after progress gets a fresh key.
  */
 import { backendApi } from './backendApi';
-import { fetchAllRows } from './pagination';
 
 export const LEARNER_BATCH_MAX_ITEMS = 1500;
 export const LEARNER_BATCH_PAGE_SIZES = [25, 50, 100] as const;
@@ -230,27 +229,21 @@ export async function supersedeLearnerBatchItem(
   return data;
 }
 
-type SectionRow = {
-  id: string;
-  name: string;
-  grade_level_id?: string | null;
-  academic_year_id?: string | null;
-  classes?: { name?: string | null } | null;
-};
+export interface RosterOptions {
+  academic_years: { id: string; name: string; start_date: string; end_date: string; is_current: boolean }[];
+  class_sections: {
+    id: string; name: string; grade_level_id: string | null; academic_year_id: string | null; capacity: number | null;
+  }[];
+  academic_years_truncated: boolean;
+  class_sections_truncated: boolean;
+}
 
-/** Cohort choices (class sections, which carry their grade level). */
-export async function fetchRosterCohorts(): Promise<RosterCohortOption[]> {
-  const rows = await fetchAllRows<SectionRow>(
-    (after) => backendApi.get('/classes/sections', { params: { limit: 100, ...(after ? { after } : {}) } }),
-    { resource: 'Class sections' },
-  );
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    grade_level_id: row.grade_level_id ?? null,
-    academic_year_id: row.academic_year_id ?? null,
-    class_name: row.classes?.name ?? null,
-  }));
+/** Grant-scoped period and cohort choices for the resolved school. */
+export async function fetchRosterOptions(organizationId: string, academicYearId?: string): Promise<RosterOptions> {
+  const { data } = await backendApi.get<RosterOptions>(`${BASE}/options`, {
+    params: { organization_id: organizationId, ...(academicYearId ? { academic_year_id: academicYearId } : {}) },
+  });
+  return data;
 }
 
 // ── Batch verdict (FR-002) ───────────────────────────────────────────────────

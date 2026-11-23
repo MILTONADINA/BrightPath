@@ -1,5 +1,4 @@
 import '../../shared/utils/uuid_validation.dart';
-import '../api/api_client.dart';
 import 'sync_operation.dart';
 
 /// Server identity/version established by a successful online attendance batch.
@@ -103,18 +102,5 @@ SyncOperation attendanceConfiguredCommitOperation({
 bool isConfiguredCommit(SyncOperation op) =>
     op.table == attendanceConfiguredCommitTable;
 
-/// Replay a queued configured-session commit to its own session endpoint.
-Future<void> replayConfiguredCommit(
-  ApiClient api,
-  SyncOperation op,
-) async {
-  final sessionId = op.data['session_id']?.toString() ?? '';
-  if (!isUuid(sessionId)) {
-    throw StateError('Queued attendance commit has no session');
-  }
-  final body = Map<String, dynamic>.of(op.data)..remove('session_id');
-  await api.post<void>(
-    '/attendance/configured-sessions/$sessionId/commits',
-    data: body,
-  );
-}
+// Replay lives in configured_commit_replay.dart: it uses only the generated
+// commit and committed-read operations and never retires on HTTP status alone.

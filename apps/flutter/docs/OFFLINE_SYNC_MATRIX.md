@@ -69,42 +69,59 @@ aliases for configured-session attendance commit. They cannot silently replace
 that aggregate's protocol. This task does not claim any of them are generated
 or fully verified.
 
-## Canonical attendance projection added in this change
+## Canonical attendance projection
 
-`scripts/mobile-dart-sdk/extract-mobile-openapi.mjs` now projects only
-`AttendanceConfiguredCommitController_commit` at
-`/attendance/configured-sessions/{id}/commits`, with its transitive canonical
-request schemas and bearer security. The pinned generator produces
-`packages/dart-sdk/mobile/lib/src/api/attendance_api.dart:41` and
-`packages/dart-sdk/mobile/lib/src/model/commit_configured_session_dto.dart:20-42`.
-Extractor tests assert canonical-operation equality and refuse changed operation
-identity or removed authentication. No generated file is hand-edited.
+`scripts/mobile-dart-sdk/extract-mobile-openapi.mjs` projects
+`AttendanceConfiguredCommitController_commit`
+(`POST /attendance/configured-sessions/{id}/commits`) and the committed-effect
+read `AttendanceCommitReadController_committed`
+(`GET /attendance/configured-sessions/{id}/commit`, returning
+`CommittedSessionViewDto` with `intent_id` and `effect_id`), with their
+transitive canonical schemas and bearer security. The pinned generator emits
+both in `packages/dart-sdk/mobile/lib/src/api/attendance_api.dart`. Extractor
+tests assert canonical-operation equality and refuse changed identity, removed
+authentication or a missing receipt envelope. No generated file is hand-edited.
 
-## Blocking contract gap and open questions
+## Step 2: durable configured-session commit intent (implemented, disabled)
 
-1. The canonical attendance commit `201` has a description but no response
-   schema/content. Generation therefore returns `Future<Response<void>>` at
-   `packages/dart-sdk/mobile/lib/src/api/attendance_api.dart:41`. It cannot
-   expose a generated `effect_id`/committed-versus-indeterminate receipt. The
-   existing handwritten commit helper explicitly requires `effect_id`
-   (`attendance_configured_aggregate_commit.dart:98-112`). HTTP status alone
-   cannot retire an intent (`API_DESIGN_SPEC.md:487-492`). Which canonical
-   response DTO and reconciliation/status operation should be published?
-   Backend/OpenAPI source edits are outside this worker's allowed paths.
-2. The canonical operation declares no Idempotency-Key header parameter.
-   Which canonical generated header binding/retry policy is approved for this
-   aggregate? Passing arbitrary extra headers is not a generated policy.
-3. Which canonical operation catalogue ID binds the generated HTTP operation
-   to an admitted native offline profile? Existing working labels explicitly
-   await assignment; an OpenAPI operationId is not silently a product
-   catalogue identity.
-4. Which existing storage model is the approved destination for configured
-   aggregate commits, and how are its discard/quarantine rules bound to the
-   one sign-out flow without editing pending session custody? Current
-   architecture forbids creating a parallel sync engine to avoid this issue.
-5. Queue/cache bounds, retention and low-end-device/adverse-network evidence
-   must be supplied by an approved profile. This inventory supplies none and
-   does not enable offline attendance or claim release readiness.
+- Record: `NativeCatalogueOperation.attendanceConfiguredCommit`
+  (`apps/flutter/lib/core/offline/native_operation_catalogue.dart`) maps the
+  `attendance_configured_commits` record to an allowlist schema mirroring the
+  generated `CommitConfiguredSessionDto` plus its session path id
+  (`offline_record_schema.dart`). Mark statuses must be generated
+  `CommitMarkDtoStatusEnum` values. Rows are Drift `OfflineOperationRecords`.
+- Enqueue: `configured_commit_enqueue.dart` passes the one `OfflineQueueGate`
+  before the queue is touched. No shipped profile admits the operation, so it
+  refuses and nothing is written. Stored rows of an unadmitted operation load
+  as held attention, never replay.
+- Replay: `configured_commit_replay.dart` re-serializes the stored body through
+  the generated serializer (exact match or permanent invalid record), then
+  reconciles first with the generated committed read. Same `intent_id`:
+  committed/already committed, no resend. Different intent: conflict, authored
+  marks kept. `ATTENDANCE_COMMIT_NOT_FOUND`: send through the generated commit
+  operation, then confirm with the read. HTTP `201` without a matching read,
+  or a lost confirmation, is indeterminate (`attentionMarkerIndeterminate`,
+  "wait for reconciliation"); it is never saved or automatically resent. A
+  user retry reconciles through the read before any POST.
+- Tests: `apps/flutter/test/core/offline/configured_commit_replay_test.dart`,
+  `apps/flutter/test/core/offline/configured_commit_drift_test.dart`.
 
-Step 2 remains blocked on the generated receipt/reconciliation contract; no
-HTTP-success-only replay or guessed generated DTO is substituted.
+## Remaining open questions (deny-by-default until answered)
+
+1. The commit `201` still has no response schema; the committed read is the
+   only generated receipt. A published commit receipt DTO would let the first
+   reply retire the intent without the extra read. Backend change; out of scope.
+2. The canonical operation declares no Idempotency-Key header; replay
+   idempotency rests on the body `intent_id` (documented "idempotent by
+   intent_id"). No generated retry-policy descriptor exists yet.
+3. `attendance.configured_session.commit` is a working label. No catalogue id
+   or release profile admits it, so the path stays disabled.
+4. The attendance screen still refuses offline saves
+   (`attendance_save_service.dart`): no approved queued-state UX/wireframe or
+   profile exists. It is not wired to the enqueue path.
+5. Sign-out purge of these rows follows the existing owner-queue purge; custody
+   policy for indeterminate commit intents at logout is unchanged and still
+   needs an approved retention/recovery decision.
+6. Queue bounds, retention and low-end-device/adverse-network evidence must come
+   from an approved profile. Nothing here enables offline attendance or claims
+   release readiness.

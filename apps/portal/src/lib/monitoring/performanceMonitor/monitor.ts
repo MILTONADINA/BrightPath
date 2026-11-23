@@ -132,8 +132,10 @@ class PerformanceMonitor {
       const target = args[0];
       const url = typeof target === 'string' ? target : target instanceof URL ? target.href : target.url;
       try {
-        // Native browser fetch requires its Window receiver.
-        const response = await originalFetch.apply(window, args);
+        // Called without a receiver: WebIDL treats an undefined `this` on a global
+        // operation as the global object, and passing `window` as a value would
+        // breach the INV-SEC-047 global-object grammar.
+        const response = await originalFetch(...args);
         const duration = performance.now() - startTime;
         this.recordMetric({ name: 'api_response_time', value: duration, unit: 'ms', tags: { url: url.split('?')[0], status: response.status.toString(), method: args[1]?.method || 'GET' } });
         return response;

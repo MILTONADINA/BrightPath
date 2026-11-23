@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StepUpProvider } from '@/components/web-session/useStepUp';
 import { setCsrfProof } from '@/lib/web-session/csrf-proof';
 import { axe } from '@/tests/a11y/axe-helper';
-import RoleGrantsPage from './RoleGrantsPage';
+import RoleGrantsPage from '@/pages/admin/role-grants/RoleGrantsPage';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), fetch: vi.fn(), role: 'school_admin',
   admitted: ['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001'], school: '11111111-1111-4111-8111-111111111111' as string | null }));

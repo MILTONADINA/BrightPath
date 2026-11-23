@@ -1,8 +1,9 @@
 import { Test } from '@nestjs/testing';
+import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
+import { PrismaService } from '../prisma/prisma.service';
 import { ForbiddenException } from '@nestjs/common';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 import { EnrollmentsController } from './enrollments.controller';
@@ -60,6 +61,8 @@ describe('enrollment controllers derive scope from the request', () => {
         EnrolmentExitController,
       ],
       providers: [
+        // EnrolmentExitReadGuard (INV-AUTHZ-046, #688) injects PrismaService; the guard is not exercised here.
+        { provide: PrismaService, useValue: {} },
         { provide: EnrollmentsService, useValue: svc },
         { provide: EnrolmentExitService, useValue: exits },
       ],
@@ -67,8 +70,6 @@ describe('enrollment controllers derive scope from the request', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
-      .useValue({ canActivate: () => true })
-      .overrideGuard(SchoolCapabilityGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(StudentSchoolScopeGuard)
       .useValue({ canActivate: () => true })

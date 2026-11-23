@@ -1,7 +1,7 @@
 import { test, expect } from './auth.fixture';
 import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
-import { completeStepUp } from './list-a-step-up';
+import { completeStepUp, STEP_UP_JOURNEY_TIMEOUT_MS } from './list-a-step-up';
 import type { Page } from '@playwright/test';
 
 /**
@@ -61,6 +61,7 @@ async function openPlatformGrants(page: Page) {
 
 declareListAJourney('platform operator grants', ['operator'], { E2E_PLATFORM_GRANTEE_ID: GRANTEE }, () =>
   test.describe.serial('list A platform operator grant journeys', () => {
+    test.describe.configure({ timeout: STEP_UP_JOURNEY_TIMEOUT_MS });
     test('BP-GRANT-ISSUE-001 (operator scope): the operator grants platform access after a password + TOTP step-up; the server answers an ACTIVE grant', async ({
       operatorPage: page,
     }) => {

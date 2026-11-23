@@ -1,6 +1,6 @@
 import { test, expect, answerSignInChallenge, credentialsOf, signInMfaStep, submitPasswordSignIn } from './auth.fixture';
 import { declareListAJourney } from './list-a-gate';
-import { completeStepUp } from './list-a-step-up';
+import { completeStepUp, STEP_UP_JOURNEY_TIMEOUT_MS } from './list-a-step-up';
 import { expectAuthenticatedView } from './authenticated-view';
 import { wrongTotp } from './totp';
 import type { Page } from '@playwright/test';
@@ -45,6 +45,7 @@ async function granteeRows(page: Page, status: 'active' | 'revoked') {
 
 declareListAJourney('step-up principal: MFA, elevation and role grants', ['stepup'], {}, () =>
   test.describe.serial('list A MFA, step-up and role grant journeys', () => {
+    test.describe.configure({ timeout: STEP_UP_JOURNEY_TIMEOUT_MS });
     test('BP-IDENTITY-MFA-001: the enrolled administrator must answer the TOTP challenge; a wrong code is refused and a fresh one reaches the portal', async ({
       page,
     }) => {

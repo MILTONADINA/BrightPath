@@ -158,8 +158,10 @@ async function restoredSession(page: Page, principal: AuthPrincipal): Promise<bo
   const cookies = sessionByPrincipal.get(principal);
   if (!cookies) return false;
   await page.context().addCookies(cookies);
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  // /auth forwards a signed-in session to the role home (the same landing a fresh sign-in waits for); '/' does not.
+  await page.goto('/auth', { waitUntil: 'domcontentloaded' });
   try {
+    await page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 15_000 });
     await signedInShell(page).waitFor({ state: 'visible', timeout: 15_000 });
   } catch {
     // Evidence for the run log only: which principal and where the restore landed (no cookie, no credential).

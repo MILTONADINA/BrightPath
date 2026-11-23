@@ -40,3 +40,10 @@ export async function completeStepUp(
   await dialog.getByRole('button', { name: 'Confirm' }).click();
   await expect(dialog).toBeHidden({ timeout: 15_000 });
 }
+
+/**
+ * A step-up journey answers up to two fresh TOTP codes (a refused one, then the accepted one) after a sign-in that
+ * may have spent the current 30 s window, and totp.ts waits for an unspent window each time; so a step-up journey
+ * needs up to two windows on top of its own work.
+ */
+export const STEP_UP_JOURNEY_TIMEOUT_MS = 120_000;

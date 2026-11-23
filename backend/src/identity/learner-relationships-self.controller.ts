@@ -19,6 +19,11 @@ import {
 import { relationshipActorContext } from './learner-relationships-access.helper';
 import { RelationshipReleaseGate } from './learner-relationships-release.guard';
 import { readGuardianSelfView } from './learner-relationship-self-view.helper';
+import {
+  IdentityPayerObligationPageDto,
+  IdentityPayerObligationQueryDto,
+} from './dto/identity-payer-obligations.dto';
+import { readPayerSelfObligations } from './learner-relationship-payer-self.helper';
 
 /**
  * Feature 21 guardian/payer self-view ("The live learner set and purposes
@@ -59,6 +64,29 @@ export class LearnerRelationshipsSelfController {
       this.prisma,
       relationshipActorContext(req),
       this.release.admittedPurposes(),
+      query,
+    );
+  }
+
+  /**
+   * P3 step 5 (P-02): the payer's own delegated obligations. Authority is a
+   * live payer relationship only; no guardian link, no ParentChildGuard.
+   */
+  @Get('relationships/me/obligations')
+  @Roles(UserRole.PARENT)
+  @ApiOperation({
+    summary:
+      'List my delegated payer obligations (live payer relationship only; keyset, at most 100)',
+  })
+  @ProjectedResponse(IdentityPayerObligationPageDto)
+  async myObligations(
+    @Query() query: IdentityPayerObligationQueryDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<IdentityPayerObligationPageDto> {
+    this.release.purpose('payer');
+    return readPayerSelfObligations(
+      this.prisma,
+      relationshipActorContext(req),
       query,
     );
   }

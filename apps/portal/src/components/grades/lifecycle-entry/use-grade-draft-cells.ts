@@ -13,7 +13,7 @@
 import { useCallback, useRef, useState } from 'react';
 import {
   GRADE_ERROR,
-  fetchLatestGradeVersion,
+  fetchGradeDraftCohort,
   newGradeIntentId,
   readGradeFailure,
   saveGradeDraft,
@@ -141,7 +141,10 @@ export function useGradeDraftCells(args: UseGradeDraftCellsArgs) {
         if (CONFLICT_CODES.includes(code)) {
           let latest: GradeVersionView | null = null;
           try {
-            latest = await fetchLatestGradeVersion(assessmentId, learnerId);
+            // The cohort read (BP-GRADE-DRAFT-001) is the one version read a
+            // grant-only teacher holds; per-learner history is not theirs.
+            const cohort = await fetchGradeDraftCohort(assessmentId);
+            latest = cohort.latest_versions.find((v) => v.learner_id === learnerId) ?? null;
           } catch {
             latest = null;
           }

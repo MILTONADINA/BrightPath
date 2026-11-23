@@ -217,18 +217,6 @@ export async function confirmBulkGradeDraft(
   return data;
 }
 
-/** Newest authorized version of one learner's grade, or null when none exists. */
-export async function fetchLatestGradeVersion(
-  assessmentId: string,
-  learnerId: string,
-): Promise<GradeVersionView | null> {
-  const { data } = await backendApi.get<{ items?: GradeVersionView[] }>(
-    `/academic-publication/grades/history/${encodeURIComponent(learnerId)}`,
-    { params: { assessment_id: assessmentId, limit: 1 } },
-  );
-  return data?.items?.[0] ?? null;
-}
-
 /** One learner listed by the draft cohort read (BP-GRADE-DRAFT-001). */
 export interface GradeDraftCohortLearner {
   learner_id: string;

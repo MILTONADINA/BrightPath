@@ -198,10 +198,14 @@ async function postReview<T extends object>(
   const key = intentKey(versionId, action, payload);
   const intentId = intentFor(key);
   try {
-    const { data } = await backendApi.post<GradeVersionView>(
-      `${BASE}/${encodeURIComponent(versionId)}/${action}`,
-      { ...payload, intent_id: intentId },
-      { headers: { 'Idempotency-Key': intentId } },
+    // A short-window 429 is refused before any effect, and the retry carries the
+    // same intent and Idempotency-Key, so one retry can never record a second decision.
+    const { data } = await retryOnceWhenThrottled(() =>
+      backendApi.post<GradeVersionView>(
+        `${BASE}/${encodeURIComponent(versionId)}/${action}`,
+        { ...payload, intent_id: intentId },
+        { headers: { 'Idempotency-Key': intentId } },
+      ),
     );
     settleIntent(key);
     return data;

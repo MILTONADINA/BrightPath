@@ -90,7 +90,7 @@ function harness(rolesByCall: RoleRow[][] = [STAFF]) {
   const prisma = {
     user_roles: { findMany },
     file_records: { findFirst },
-  } as unknown as PrismaService;
+  } as never;
   const written: Buffer[] = [];
   const headers: Record<string, string> = {};
   const sink: ProxySink & {

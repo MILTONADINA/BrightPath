@@ -82,7 +82,7 @@ function throttler() {
   );
   const guard = new LmsOfflineRateLimitGuard(new Reflector(), {
     increment,
-  } as unknown as PostgresThrottlerStorage);
+  } as never);
   return { guard, increment, calls };
 }
 
@@ -102,7 +102,7 @@ function rateContext(
       getRequest: () => ({ user: { sub, tenant_id: TENANT }, body }),
       getResponse: () => ({ header }),
     }),
-  } as unknown as ExecutionContext;
+  } as never;
   return { ctx, header };
 }
 
@@ -187,11 +187,11 @@ function preloadHarness(
     maxLeaseSeconds: 7 * 24 * 3600,
   };
   const service = new LmsOfflinePreloadService(
-    prisma as unknown as PrismaService,
-    audit as unknown as AuditService,
+    prisma as never,
+    audit as never,
     {
       has: jest.fn().mockResolvedValue(true),
-    } as unknown as LmsOfflineCapabilityService,
+    } as never,
     profile,
   );
   return { service, tx, audit, aggWhere };
@@ -280,7 +280,7 @@ describe('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: preload
     };
     const guard = new LmsOfflineRateLimitGuard(
       new Reflector(),
-      failing as unknown as PostgresThrottlerStorage,
+      failing as never,
     );
     const context = rateContext('preload', { device_id: 'device-1' });
     const outage = (await refusal(
@@ -398,10 +398,10 @@ describe('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: authori
     const transfer = new LmsOfflineTransferService(
       {
         lms_transfer_limits: { findFirst: jest.fn(async () => null) },
-      } as unknown as PrismaService,
+      } as never,
       {
         has: jest.fn().mockResolvedValue(false),
-      } as unknown as LmsOfflineCapabilityService,
+      } as never,
       { ...FIRST_SCHOOL_PORTAL_V1_LMS_OFFLINE, id: 'TEST_PROFILE' },
       noStoragePolicySource,
     );

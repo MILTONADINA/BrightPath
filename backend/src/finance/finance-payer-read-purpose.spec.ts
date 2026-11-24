@@ -1,3 +1,4 @@
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import {
   ExecutionContext,
   ForbiddenException,
@@ -175,11 +176,9 @@ function contextFor(
   request.userRoles = [overrides.role ?? 'parent'];
   request.authorizedRoles = [overrides.role ?? 'parent'];
   request.params = { studentId: overrides.studentId ?? STUDENT_A };
-  return {
-    switchToHttp: () => ({ getRequest: () => request }),
-    getHandler: () => jest.fn(),
-    getClass: () => jest.fn(),
-  } as unknown as ExecutionContext;
+  // Handler and class carry no metadata here; the guard under test reads the
+  // purposes through its own reflector stub.
+  return new ExecutionContextHost([request, {}, {}], Object, () => undefined);
 }
 
 async function runGuard(

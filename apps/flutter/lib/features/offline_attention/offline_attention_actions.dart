@@ -52,6 +52,12 @@ class OfflineAttentionActions {
           ref,
           onlyOperationIds: {item.operationId},
         );
+      case AttentionNextAction.contactAdministrator:
+        // The school revoked this session's scope: reuse the shipped
+        // "Access removed" side state, whose one action hands the kept work to
+        // the administrator. Nothing is retried or deleted.
+        context.push(sideStatePath(NativeSideState.revoked));
+        return;
     }
   }
 

@@ -1,4 +1,7 @@
-import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
+import {
+  ROLE_CAPABILITIES,
+  type RoleCapability,
+} from '../auth/role-grants/first-school-role.catalogue';
 import {
   OPERATOR,
   TENANT_A,
@@ -88,6 +91,89 @@ describe('staging projection for a platform operator', () => {
     const grants = new StagingUxOperationGrants(asRoot(db), PROJECTION);
     await expect(
       grants.grantedOperations(TENANT_A, OPERATOR, 'native'),
+    ).resolves.toEqual(new Set());
+  });
+});
+
+/**
+ * GET /me/capabilities for a principal with NO tenant (the seeded platform
+ * operator has NULL tenant and organization). Before this branch existed the
+ * reader refused 'Tenant context required' and the operator could never read
+ * its own authority. The published set now comes from the installed release
+ * profiles, never from the whole closed catalogue (ADR-007).
+ */
+describe('PLATFORM scope projection for a tenant-less principal', () => {
+  const ALL_PLATFORM = new Set<string>(ROLE_CAPABILITIES.platform_operator);
+
+  it('BP-GRANT-ISSUE-001 / BP-GRANT-REVOKE-001 operator scope: exactly the published platform-operator operations of a live PLATFORM grant', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    await expect(
+      platformOperatorOperations(asRoot(db), {
+        principalId: OPERATOR,
+        published: ALL_PLATFORM,
+      }),
+    ).resolves.toEqual(ALL_PLATFORM);
+  });
+
+  it('a profile that publishes a subset projects only that subset', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    await expect(
+      platformOperatorOperations(asRoot(db), {
+        principalId: OPERATOR,
+        published: new Set(['BP-GRANT-ISSUE-001']),
+      }),
+    ).resolves.toEqual(new Set(['BP-GRANT-ISSUE-001']));
+  });
+
+  it('feature-30 LB-21: no school-content operation is ever in the platform projection', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    const ops = await platformOperatorOperations(asRoot(db), {
+      principalId: OPERATOR,
+      published: ALL_PLATFORM,
+    });
+    expect(ops.has('BP-ATTENDANCE-POLICY-001')).toBe(false);
+    expect(ops.has('BP-GRADE-PUBLISH-001')).toBe(false);
+    expect([...ops].every((id) => ALL_PLATFORM.has(id))).toBe(true);
+  });
+
+  it('a tenant-less principal with no live platform grant projects nothing', async () => {
+    await expect(
+      platformOperatorOperations(asRoot(db), {
+        principalId: OPERATOR,
+        published: ALL_PLATFORM,
+      }),
+    ).resolves.toEqual(new Set());
+  });
+
+  it('a revoked platform grant projects nothing', async () => {
+    const grant = seedOperator(db, { principal_id: OPERATOR });
+    db.platform_grant_revocations.rows.push({ grant_id: grant.id });
+    await expect(
+      platformOperatorOperations(asRoot(db), {
+        principalId: OPERATOR,
+        published: ALL_PLATFORM,
+      }),
+    ).resolves.toEqual(new Set());
+  });
+
+  it('the grants port publishes the platform scope on the portal only, bounded by the published set', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    const grants = new StagingUxOperationGrants(
+      asRoot(db),
+      new Set<RoleCapability>(),
+    );
+    await expect(
+      grants.grantedPlatformOperations(OPERATOR, 'portal', ALL_PLATFORM),
+    ).resolves.toEqual(ALL_PLATFORM);
+    await expect(
+      grants.grantedPlatformOperations(
+        OPERATOR,
+        'portal',
+        new Set(['BP-GRANT-ISSUE-001']),
+      ),
+    ).resolves.toEqual(new Set(['BP-GRANT-ISSUE-001']));
+    await expect(
+      grants.grantedPlatformOperations(OPERATOR, 'native', ALL_PLATFORM),
     ).resolves.toEqual(new Set());
   });
 });

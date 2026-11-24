@@ -7,16 +7,22 @@ import {
 } from './release-authority-gate.helper';
 import {
   admittedRequirements,
+  installedCandidates,
   isInstalledBootSource,
   tenantCandidates,
   type AdmittedProfileView,
   type AdmittedProfilesRead,
+  type ScopedCandidates,
 } from './release-authority-profile-read.helper';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
-import { trustedSelectable } from './release-authority-trust.helper';
+import {
+  trustedSelectable,
+  type BootTrust,
+} from './release-authority-trust.helper';
 import {
   deploymentTargetKey,
   type ReleaseAuthoritySnapshot,
+  type SelectableManifest,
 } from './release-authority.types';
 
 /**
@@ -46,6 +52,29 @@ export class ReleaseAuthorityProfileReader {
   }
 
   async admittedProfiles(tenantId: string): Promise<AdmittedProfilesRead> {
+    if (!tenantId) return this.refuse('TENANT_UNKNOWN');
+    return this.readGroups((trusted, trust) =>
+      tenantCandidates(trusted, trust, tenantId),
+    );
+  }
+
+  /**
+   * ADR-007 platform scope: the verified profiles installed on this deployment,
+   * across every tenant and school scope, each selected for its own exact scope
+   * exactly as admittedProfiles selects one tenant's. A principal with no tenant
+   * has no tenant profile, but the release authority still decides whether any
+   * profile is installed and what the installed ones publish on a surface.
+   */
+  async admittedInstalledProfiles(): Promise<AdmittedProfilesRead> {
+    return this.readGroups(installedCandidates);
+  }
+
+  private async readGroups(
+    groups: (
+      trusted: readonly SelectableManifest[],
+      trust: BootTrust,
+    ) => ScopedCandidates[],
+  ): Promise<AdmittedProfilesRead> {
     const { policy_bytes, anchor_digest, observation, catalogue, target } =
       this.boot;
     const artifact = this.boot.artifact_manifest_digest;
@@ -54,9 +83,8 @@ export class ReleaseAuthorityProfileReader {
       return this.refuse(verdict.findings[0] ?? 'BOOT_POLICY_INVALID');
     if (!catalogue || !target || !artifact)
       return this.refuse('DEPLOYMENT_IDENTITY_UNKNOWN');
-    if (!tenantId) return this.refuse('TENANT_UNKNOWN');
     const targetKey = deploymentTargetKey(target);
-    const trust = {
+    const trust: BootTrust = {
       policy: verdict.policy,
       policy_digest: verdict.policy_digest,
       artifact_manifest_digest: artifact,
@@ -65,7 +93,7 @@ export class ReleaseAuthorityProfileReader {
       const snapshot = await this.store.snapshot(targetKey);
       const trusted = trustedSelectable(snapshot.manifests, trust);
       const profiles: AdmittedProfileView[] = [];
-      for (const group of tenantCandidates(trusted, trust, tenantId)) {
+      for (const group of groups(trusted, trust)) {
         const selected = await this.select(targetKey, snapshot, group);
         if (!selected) continue;
         profiles.push({

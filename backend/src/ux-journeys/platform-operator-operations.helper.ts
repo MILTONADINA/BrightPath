@@ -6,6 +6,7 @@ import {
   livePlatformRoleGrants,
   type RoleGrantClient,
 } from '../auth/role-grants/role-grant.resolver';
+import type { PublishedOperation } from '../common/graph-ux-journeys-policy-helper';
 
 /**
  * INV-AUTHZ-044 / INV-AUTHZ-046: the operations a live platform-operator grant
@@ -38,4 +39,34 @@ export async function platformOperatorOperations(
     now: input.now ?? new Date(),
   });
   return grants.length === 0 ? new Set() : new Set(held);
+}
+
+/**
+ * The closed boundary of the PLATFORM-scope vocabulary: the operations a
+ * platform-operator grant can ever back. It is a boundary, not a publication —
+ * what the portal actually publishes for the scope is what the installed
+ * release profiles publish of it (UxReleaseCataloguePort.currentPlatform), and
+ * a row answers only while a live PLATFORM grant of the principal backs it
+ * (feature-30 FR-001, FR-002).
+ */
+export const PLATFORM_SCOPE_PUBLISHED: ReadonlySet<string> = Object.freeze(
+  new Set<string>(ROLE_CAPABILITIES.platform_operator),
+);
+
+/**
+ * The PLATFORM-scope published set of a caller-supplied vocabulary: the
+ * platform-operator operations among `operationIds`, as portal release-catalogue
+ * entries. The platform scope is closed, so nothing else can be published for it
+ * whatever a profile or projection names.
+ */
+export function platformPublished(
+  operationIds: Iterable<string>,
+): PublishedOperation[] {
+  return [...new Set(operationIds)]
+    .filter((id) => PLATFORM_SCOPE_PUBLISHED.has(id))
+    .sort()
+    .map((operationId): PublishedOperation => ({
+      operationId,
+      surfaces: ['portal'],
+    }));
 }

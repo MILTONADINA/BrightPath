@@ -4,7 +4,11 @@ import {
   type SchoolCapabilityClient,
 } from '../auth/role-grants/school-capability-grants.helper';
 import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
-import { platformOperatorOperations } from './platform-operator-operations.helper';
+import {
+  PLATFORM_SCOPE_PUBLISHED,
+  platformOperatorOperations,
+  platformPublished,
+} from './platform-operator-operations.helper';
 import type {
   UxOperationGrantPort,
   UxReleaseCatalogue,
@@ -29,6 +33,19 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
         operationId,
         surfaces: ['portal'],
       })),
+    });
+  }
+
+  /**
+   * The staging projection is the whole release authority of this stack, so the
+   * PLATFORM scope publishes only the platform-operator operations it actually
+   * names: a manifest that publishes none publishes none, never the whole
+   * closed catalogue.
+   */
+  currentPlatform(): Promise<UxReleaseCatalogue> {
+    return Promise.resolve({
+      releaseState: 'ADMITTED',
+      published: platformPublished([...this.projection]),
     });
   }
 }
@@ -67,5 +84,26 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       published: this.projection,
     });
     return new Set<string>([...admitted, ...platform]);
+  }
+
+  /**
+   * The platform scope has no tenant profile to name its rows, so only the
+   * platform-operator operations the staging projection names are published;
+   * `published` is that set, and the closed catalogue still bounds it. Only the
+   * portal surface publishes them: the operator's own pages are portal routes.
+   */
+  async grantedPlatformOperations(
+    actorUserId: string,
+    surface: DeliverySurface,
+    published: ReadonlySet<string>,
+  ): Promise<ReadonlySet<string>> {
+    if (surface !== 'portal') return new Set<string>();
+    const allowed = new Set(
+      [...published].filter((id) => PLATFORM_SCOPE_PUBLISHED.has(id)),
+    );
+    return platformOperatorOperations(this.prisma, {
+      principalId: actorUserId,
+      published: allowed,
+    });
   }
 }

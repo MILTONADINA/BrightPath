@@ -1,12 +1,14 @@
 // ADR-012 F7 — a stale session generation authorizes nothing
 // (NATIVE-SESSION-AC-003).
 //
-// The generation-specific claim cannot be proved: no session generation id
-// exists in the authority, codec or refresher (threat model G11), the
-// OfflineIntents table has no generation column, and neither the WorkManager
-// drain, push wake-up nor deep-link router checks one. What holds today is the
-// (principal, tenant, school) partition fence, proved here through the real
-// dispatcher, transport, interceptor and Drift store.
+// The typed-intent path still has no generation dimension: no session
+// generation id reaches the authority, codec or refresher here (threat model
+// G11), the OfflineIntents table has no generation column, and neither push
+// wake-up nor the deep-link router checks one. The legacy queued-operation
+// dispatch paths ARE generation-fenced (f7_dispatch_paths_test.dart, the
+// WorkManager drain and the foreground dispatcher); what this file proves for
+// typed intents is the (principal, tenant, school) partition fence, through
+// the real dispatcher, transport, interceptor and Drift store.
 
 import 'package:brightpath/core/offline/intent/intent_dispatcher.dart';
 import 'package:brightpath/core/offline/intent/intent_partition.dart';
@@ -54,11 +56,11 @@ void main() {
   });
 
   test(
-      'F7 NOT_PROVEN (interceptor owned by core slice; no session generation in NativeSessionAuthority / '
-      'refresh_only_session / native_session_refresh (TM G11), no generation '
-      'column on OfflineIntents (schema owned by lib/core/database), no '
-      'generation check in background_sync WorkManager drain, push wake-up or '
-      'deep-link router) — today a same-principal re-login dispatches intents '
+      'F7 NOT_PROVEN for typed intents (interceptor owned by core slice; no '
+      'session generation reaches NativeSessionAuthority / native_session_refresh '
+      '(TM G11), no generation column on OfflineIntents (schema owned by '
+      'lib/core/database), no generation check in push wake-up or the deep-link '
+      'router) — today a same-principal re-login dispatches typed intents '
       'captured under the earlier session', () async {
     final stack = CustodyStack();
     final before = await stack.capture();

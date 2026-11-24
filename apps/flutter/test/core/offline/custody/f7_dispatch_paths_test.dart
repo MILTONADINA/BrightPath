@@ -1,14 +1,19 @@
-// ADR-012 F7 — stale generation authorizes nothing (NATIVE-SESSION-AC-003):
-// the WorkManager dispatch path.
+// ADR-012 F7 — a stale session generation authorizes nothing
+// (NATIVE-SESSION-AC-003): the dispatch paths.
 //
-// f7_stale_generation_test.dart covers the foreground typed-intent dispatcher.
-// The CI-tier row also names "a WorkManager job ... from the old generation".
-// The WorkManager drain fences on sync_user_id/sync_tenant_id only
-// (core/offline/background_sync.dart:117-125) and never reads the session
-// entry's bp_generation, so after a same-principal re-login it still
-// dispatches work captured under the earlier session. The control case shows
-// the principal/tenant fence itself does work; what is missing is the
-// generation dimension, not the fence.
+// Every queued intent records the session generation it was captured under
+// (`SyncOperation.captureGeneration`, persisted in the OfflineOperationRecords
+// `capture_generation` column). A drain dispatches an intent only while that
+// generation equals the generation in the custody entry. After a
+// same-principal re-login the generation changes while the principal/tenant
+// fence keys stay identical, so the old intent moves to quarantine under its
+// owner: retained, never sent, never re-bound (O10). A legacy row with no
+// capture generation cannot prove which generation it belongs to, so it is
+// quarantined too (fail closed).
+//
+// Both dispatch paths are proved here: the WorkManager drain (`runQueueFlush`,
+// used by background_sync.dart) and the foreground dispatcher
+// (`SyncService.processQueue`).
 
 import 'dart:convert';
 
@@ -18,6 +23,7 @@ import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/offline/background_sync.dart';
 import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -44,11 +50,11 @@ class _RecordingApi extends ApiClient {
   }
 }
 
-String _sessionEntry(String refresh, String generation) => jsonEncode({
+String _sessionEntry(String refresh, String? generation) => jsonEncode({
       'access_token': refreshOnlyAccessPlaceholder,
       'refresh_token': refresh,
       'expires_at': 0,
-      'bp_generation': generation,
+      if (generation != null) 'bp_generation': generation,
     });
 
 SyncOperation _visitOp() => SyncFieldPayloads.clinicVisitOp(
@@ -70,16 +76,15 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
-      'ADR-012 F7 NOT_PROVEN (the WorkManager drain fences on '
-      'sync_user_id/sync_tenant_id only — background_sync.dart:117-125 reads '
-      'no session generation — so a job firing after a same-principal '
-      're-login dispatches intents captured under the earlier generation)',
-      () async {
+      'ADR-012 F7 the WorkManager drain does not dispatch, and quarantines, an '
+      'intent captured before a same-principal re-login', () async {
     final storage = FakeSecureStorage()
       ..seed(syncUserIdKey, 'teacher-a')
       ..seed(syncTenantIdKey, 'tenant-1')
       ..seed(nativeSessionPersistKey(), _sessionEntry('refresh-A', 'gen-A'));
     final queue = await _seededQueue(storage);
+    final queued = queue.pending.single;
+    expect(queued.captureGeneration, 'gen-A');
 
     // The same principal signs in again: new provider session, new generation,
     // identical fence keys.
@@ -91,11 +96,27 @@ void main() {
       queue: queue,
       currentUserId: () => storage.rawRead(syncUserIdKey),
       currentTenantId: () => storage.rawRead(syncTenantIdKey),
+      currentGeneration: () => persistedSessionGeneration(storage),
     );
 
-    expect(processed, 1);
-    expect(api.posts, ['/clinic-visits']);
+    expect(processed, 0);
+    expect(api.posts, isEmpty);
     expect(queue.pendingCount, 0);
+    // Retained under its owner, with the generation it was captured under: it
+    // is never dropped and never re-bound to the current one.
+    expect(queue.all, hasLength(1));
+    final kept = queue.quarantined.single;
+    expect(kept.id, queued.id);
+    expect(kept.captureGeneration, 'gen-A');
+    expect(kept.userId, 'teacher-a');
+    expect(kept.tenantId, 'tenant-1');
+    expect(kept.data, queued.data);
+
+    // The quarantine is durable, not an in-memory-only flag.
+    final reopened = SyncQueueManager(storage: storage);
+    await reopened.init();
+    expect(reopened.pendingCount, 0);
+    expect(reopened.quarantined.single.id, queued.id);
   });
 
   test(
@@ -113,10 +134,71 @@ void main() {
       queue: queue,
       currentUserId: () => storage.rawRead(syncUserIdKey),
       currentTenantId: () => storage.rawRead(syncTenantIdKey),
+      currentGeneration: () => persistedSessionGeneration(storage),
     );
 
     expect(processed, 0);
     expect(api.posts, isEmpty);
     expect(queue.pendingCount, 1);
+    expect(queue.quarantinedCount, 0);
+  });
+
+  test(
+      'ADR-012 F7 fail closed: a legacy row with no capture generation is '
+      'quarantined, never dispatched', () async {
+    // The intent is captured while the custody entry predates generations.
+    final storage = FakeSecureStorage()
+      ..seed(syncUserIdKey, 'teacher-a')
+      ..seed(syncTenantIdKey, 'tenant-1')
+      ..seed(nativeSessionPersistKey(), _sessionEntry('refresh-A', null));
+    final queue = await _seededQueue(storage);
+    expect(queue.pending.single.captureGeneration, isEmpty);
+
+    // The next sign-in writes a generation. The legacy row still cannot prove
+    // which generation it belongs to, so it may not dispatch.
+    storage.seed(nativeSessionPersistKey(), _sessionEntry('refresh-B', 'gen-B'));
+
+    final api = _RecordingApi();
+    final processed = await runQueueFlush(
+      api: api,
+      queue: queue,
+      currentUserId: () => storage.rawRead(syncUserIdKey),
+      currentTenantId: () => storage.rawRead(syncTenantIdKey),
+      currentGeneration: () => persistedSessionGeneration(storage),
+    );
+
+    expect(processed, 0);
+    expect(api.posts, isEmpty);
+    expect(queue.pendingCount, 0);
+    expect(queue.quarantined.single.captureGeneration, isEmpty);
+  });
+
+  test(
+      'ADR-012 F7 the foreground dispatcher (SyncService.processQueue) '
+      'quarantines an intent captured under the earlier generation', () async {
+    final storage = FakeSecureStorage()
+      ..seed(syncUserIdKey, 'teacher-a')
+      ..seed(syncTenantIdKey, 'tenant-1')
+      ..seed(nativeSessionPersistKey(), _sessionEntry('refresh-A', 'gen-A'));
+    final queue = await _seededQueue(storage);
+    final queued = queue.pending.single;
+
+    storage.seed(nativeSessionPersistKey(), _sessionEntry('refresh-B', 'gen-B'));
+
+    final api = _RecordingApi();
+    final service = SyncService(
+      api: api,
+      queue: queue,
+      currentUserId: () => storage.rawRead(syncUserIdKey),
+      currentTenantId: () => storage.rawRead(syncTenantIdKey),
+      currentGeneration: () => persistedSessionGeneration(storage),
+    );
+    final processed = await service.processQueue();
+    service.dispose();
+
+    expect(processed, 0);
+    expect(api.posts, isEmpty);
+    expect(queue.pendingCount, 0);
+    expect(queue.quarantined.single.id, queued.id);
   });
 }

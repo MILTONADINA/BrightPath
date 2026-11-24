@@ -16,6 +16,7 @@ Map<String, dynamic> _encodeSyncOperation(SyncOperation operation) => {
       'tenantId': operation.tenantId,
       'userId': operation.userId,
       'organizationId': operation.organizationId,
+      'captureGeneration': operation.captureGeneration,
       'lastError': operation.lastError,
       'lastAttemptAt': operation.lastAttemptAt,
       'connectivityRetryNotBeforeAt': operation.connectivityRetryNotBeforeAt,
@@ -42,6 +43,9 @@ SyncOperation _decodeSyncOperation(Map<String, dynamic> json) {
     tenantId: json['tenantId'] as String,
     userId: (json['userId'] as String?) ?? '',
     organizationId: (json['organizationId'] as String?) ?? '',
+    // A row captured before generations existed has no proof of the session it
+    // belongs to, so it decodes as "no capture generation" and fails closed.
+    captureGeneration: (json['captureGeneration'] as String?) ?? '',
     // A missing or retired strategy name decodes as manual (FR-020): a stored
     // label never selects a timestamp or server/client-wins resolution.
     conflictStrategy: ConflictStrategy.values.asNameMap()[

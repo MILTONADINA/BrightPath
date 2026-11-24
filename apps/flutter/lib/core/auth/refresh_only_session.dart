@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'app_secure_storage.dart';
+import 'native_session_generation.dart';
 import 'secure_supabase_local_storage.dart';
 import 'supabase_build_config.dart';
 
@@ -74,6 +75,25 @@ Map<String, dynamic>? persistedSessionMap(String? persisted) =>
 String? persistedRefreshToken(String? persisted) {
   final token = _decodeObject(persisted)?['refresh_token'];
   return token is String && token.isNotEmpty ? token : null;
+}
+
+/// The session generation currently stored with the custody entry, or null
+/// when the entry is absent, written before generations existed, or
+/// unreadable. The entry is the only generation authority (ADR-012 2/6): an
+/// enqueue records this value and a drain compares the current one with it.
+Future<String?> persistedSessionGeneration([
+  FlutterSecureStorage storage = appSecureStorage,
+]) async {
+  try {
+    final persisted = await storage.read(key: nativeSessionPersistKey());
+    return sessionGeneration(persisted);
+  } catch (_) {
+    // A locked, unavailable or unreadable keychain proves no generation: no
+    // exception class is trustworthy here. The intent is queued without one,
+    // and the drain quarantines it rather than dispatching work it cannot
+    // attribute to the current session.
+    return null;
+  }
 }
 
 /// True when a persisted value still carries a reusable access/provider token.

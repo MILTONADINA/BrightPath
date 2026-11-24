@@ -34,6 +34,9 @@ class UnsyncedIntentCount {
         case SyncStatus.pending:
         case SyncStatus.failed:
         case SyncStatus.conflicted:
+        // ADR-012 F7: quarantine keeps the work on this device; a purge
+        // destroys it, so the logout disclosure must count it.
+        case SyncStatus.quarantined:
           unsent++;
         case SyncStatus.syncing:
           sent++;

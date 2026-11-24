@@ -63,7 +63,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
   /// Increment with any table change and add a step in [migration].
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -96,6 +96,22 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(offlineIntents);
             await m.createTable(syncPullCheckpoints);
             await m.createTable(offlineDatasetDescriptors);
+          }
+          if (from < 9) {
+            // ADR-012 F7: queue rows record the session generation they were
+            // captured under and can be held as quarantined. Recreating the
+            // table adds the column and widens the `state` check together.
+            await m.alterTable(
+              TableMigration(
+                offlineOperationRecords,
+                // A stored row predates capture: it gets an empty generation,
+                // which the drain treats as unprovable (never dispatched).
+                columnTransformer: {
+                  offlineOperationRecords.captureGeneration:
+                      const Constant(''),
+                },
+              ),
+            );
           }
         },
       );

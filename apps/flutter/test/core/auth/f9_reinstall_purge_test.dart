@@ -9,6 +9,8 @@ import 'package:brightpath/core/auth/app_secure_storage.dart';
 import 'package:brightpath/core/auth/install_marker.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, String> _leftovers() => {
@@ -48,6 +50,17 @@ class _RecordingStorage extends FlutterSecureStorage {
       const {};
 }
 
+/// The app-support directory `initCritical` resolves for the install marker.
+class _SupportPathProvider extends PathProviderPlatform
+    with MockPlatformInterfaceMixin {
+  _SupportPathProvider(this.path);
+
+  final String path;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => path;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory dir;
@@ -56,6 +69,8 @@ void main() {
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('f9-');
     marker = SandboxInstallMarker(() async => dir);
+    // Bootstrap owns the production marker; in a test it must land in [dir].
+    PathProviderPlatform.instance = _SupportPathProvider(dir.path);
   });
   tearDown(() => dir.delete(recursive: true));
 
@@ -118,22 +133,23 @@ void main() {
   });
 
   test(
-      'F9 wiring NOT_PROVEN (bootstrap owned by core slice): app_bootstrap '
-      'does not yet run the install-marker purge before Supabase.initialize',
-      () {
+      'F9 wiring: app_bootstrap runs the install-marker purge before it '
+      'admits Auth', () {
     final src = File('lib/app_bootstrap.dart').readAsStringSync();
-    expect(src, contains('Supabase.initialize('));
-    expect(src, isNot(contains('admitAuthAfterReinstallPurge')));
-    expect(src, isNot(contains('purgeSecureStorageOnReinstall')));
+    final purge = src.indexOf('admitAuthAfterReinstallPurge');
+    final admission = src.indexOf('Supabase.initialize(');
+    expect(purge, isNonNegative);
+    expect(admission, isNonNegative);
+    expect(purge, lessThan(admission));
   });
 
   // The falsifier the ADR table names: fake Keychain with leftovers and no
   // install marker; fail if Auth is admitted before every entry is deleted.
-  // initCritical() is the real admission path. It is NOT wired to the purge
-  // yet, so this fails today and is recorded NOT_PROVEN rather than weakened.
+  // initCritical() is the real admission path, so this is what proves the
+  // bootstrap wiring rather than the helper alone.
   test(
-    'ADR-012 F9 NOT_PROVEN (apps/flutter/lib/app_bootstrap.dart:51 calls '
-    'Supabase.initialize without purgeSecureStorageOnReinstall) a fake '
+    'ADR-012 F9 (apps/flutter/lib/app_bootstrap.dart calls '
+    'admitAuthAfterReinstallPurge before Supabase.initialize) a fake '
     'Keychain with leftovers and no install marker is emptied before Auth is '
     'admitted',
     () async {
@@ -141,7 +157,7 @@ void main() {
       FlutterSecureStorage.setMockInitialValues(keychain);
       SharedPreferences.setMockInitialValues({});
       expect(
-        await SandboxInstallMarker(() async => dir).exists(),
+        await marker.exists(),
         isFalse,
         reason: 'fixture: no install marker, so a reinstall is simulated',
       );
@@ -151,10 +167,11 @@ void main() {
         isEmpty,
         reason: 'Auth was admitted while leftover custody entries remained',
       );
+      expect(
+        await marker.exists(),
+        isTrue,
+        reason: 'the purge must record the install for the next launch',
+      );
     },
-    skip: 'ADR-012 F9 NOT_PROVEN: apps/flutter/lib/app_bootstrap.dart:51 '
-        'admits Auth (Supabase.initialize) without '
-        'admitAuthAfterReinstallPurge; lib/core/auth/install_marker.dart is '
-        'unused in lib. Remove this skip when bootstrap purges before Auth.',
   );
 }

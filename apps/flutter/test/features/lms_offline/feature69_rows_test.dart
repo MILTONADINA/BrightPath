@@ -11,7 +11,10 @@ import 'package:brightpath/core/offline/pull/authorization_lease.dart';
 import 'package:brightpath/core/offline/pull/dataset_descriptor.dart';
 import 'package:brightpath/core/offline/pull/drift_pull_stores.dart';
 import 'package:brightpath/core/offline/pull/lease_holder.dart';
+import 'package:brightpath/core/offline/pull/preload_byte_budget.dart';
+import 'package:brightpath/core/offline/pull/pull_client.dart';
 import 'package:brightpath/core/offline/pull/pull_partition.dart';
+import 'package:brightpath/core/offline/pull/rate_limit_deferral.dart';
 import 'package:brightpath/core/offline/sync_operation.dart';
 import 'package:brightpath/features/lms_offline/data_cost_warning_gate.dart';
 import 'package:brightpath/features/lms_offline/lms_offline_notice.dart';
@@ -97,6 +100,7 @@ Map<String, dynamic> _descriptor({int? maxBytes}) {
 Map<String, dynamic> _page(
   Map<String, dynamic> dataset, {
   List<Map<String, dynamic>> students = const [],
+  String? nextCursor,
 }) =>
     {
       'success': true,
@@ -110,8 +114,36 @@ Map<String, dynamic> _page(
           'attendance': <Object>[],
           'messages': <Object>[],
         },
-        'next_cursor': null,
+        'next_cursor': nextCursor,
       },
+    };
+
+/// One NestJS throttler answer: 429 with the standard Retry-After header.
+DioException _limited(String path, int seconds) => DioException(
+      requestOptions: RequestOptions(path: path),
+      response: Response(
+        requestOptions: RequestOptions(path: path),
+        statusCode: 429,
+        headers: Headers.fromMap({
+          'retry-after': ['$seconds'],
+        }),
+        data: {
+          'success': false,
+          'error': {
+            'code': 'LMS_OFFLINE.RATE.LIMITED',
+            'message': 'Too many requests',
+          },
+        },
+      ),
+    );
+
+/// The active lease summary a successful renewal returns.
+Map<String, dynamic> _leaseJson(DateTime at) => {
+      'lease_id': 'l1',
+      'state': 'ACTIVE',
+      'issued_at': at.toIso8601String(),
+      'expires_at': at.add(const Duration(hours: 8)).toIso8601String(),
+      'token': 't',
     };
 
 /// Real Drift stores, the real preload repository and the real lease custody.
@@ -121,6 +153,7 @@ Map<String, dynamic> _page(
     _preload(
   AppDatabase db, {
   required Future<Response<dynamic>> Function(String path) answer,
+  RateLimitDeferral? rateLimits,
 }) {
   var calls = 0;
   final p = partition();
@@ -140,12 +173,14 @@ Map<String, dynamic> _page(
         fence: fence,
         profileEnabled: true,
         wallClock: () => _preloadNow,
+        rateLimits: rateLimits,
       ),
       transactions: DriftTransactionRunner(db),
       sink: FakeSink(world),
       fence: fence,
       profileEnabled: true,
       wallClock: () => _preloadNow,
+      rateLimits: rateLimits,
     ),
     world: world,
     calls: () => calls,
@@ -631,65 +666,236 @@ void main() {
   });
 
   test(
-      'BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012 NOT_PROVEN (the client enforces no per-principal or per-device rate limit and no per-partition storage bound; it renders the server 429 code and stores whatever the server sends): repeated preloads are never self-limited and a page above the descriptor byte bound is still stored',
+      'Feature 69 FR-012 (BP-BLUEPRINT-0672-001, BP-BLUEPRINT-0678-001): a 429 with Retry-After defers preload, renewal and pack download per verified principal and registered device, never hot-loops and never drops the lease',
       () async {
-    final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
-    final rows = [
-      for (var i = 0; i < 5; i++)
-        {'id': 'student-$i', 'name': 'x' * 200},
+    var now = _preloadNow;
+    final p = partition();
+    final world = FakeWorld();
+    final fence = PartitionFence()..activate(p);
+    final descriptors = FakeDescriptors(world);
+    final ledger = RateLimitDeferral(
+      deviceScope: 'device-1',
+      wallClock: () => now,
+    );
+    final sent = <String>[];
+    final renewIntents = <String?>[];
+    final renewKeys = <String?>[];
+    final seedRows = [
+      {'id': 's1'},
     ];
-    final run = _preload(
-      db,
-      answer: (path) async => ok(
-        _page(_descriptor(maxBytes: 10), students: rows),
-        path,
-      ),
-    );
+    Future<Response<dynamic>> Function(String path) answer =
+        (path) async => ok(_page(_descriptor(), students: seedRows), path);
 
-    // Twelve consecutive preloads each reach the network: there is no
-    // client-side hourly cap per principal or device.
-    for (var i = 0; i < 12; i++) {
-      expect(await run.repo.preload(partition()), isNull);
+    Future<Response<dynamic>> send(String path) {
+      sent.add(path);
+      return answer(path);
     }
-    expect(run.calls(), 12);
-    // The descriptor's per-partition byte bound is 10 bytes, yet every row is
-    // stored: the client enforces no storage bound of its own.
-    expect(run.world.rows[partition().key]?['students'], hasLength(5));
 
-    // The only rate-limit behaviour is reading the server's 429 code; the
-    // client does not retry it or apply a bucket of its own.
-    var limitedCalls = 0;
-    final limited = _preload(
-      db,
-      answer: (path) async {
-        limitedCalls++;
-        throw refusal(
-          path,
-          429,
-          'LMS_OFFLINE.RATE.LIMITED',
-          const {'retry_after': 120},
-        );
+    final leases = LeaseHolder(
+      store: descriptors,
+      post: (path, {data, options}) {
+        final body = data is Map ? data : const <String, dynamic>{};
+        renewIntents.add(body['intent_id'] as String?);
+        renewKeys.add(options?.headers?['Idempotency-Key'] as String?);
+        return send(path);
       },
+      fence: fence,
+      profileEnabled: true,
+      wallClock: () => now,
+      newIntentId: () => 'intent-1',
+      rateLimits: ledger,
     );
-    expect(
-      await limited.repo.preload(partition()),
-      'LMS_OFFLINE.RATE.LIMITED',
+    final repo = OfflinePreloadRepository(
+      get: (path, {queryParameters}) => send(path),
+      descriptors: descriptors,
+      leases: leases,
+      transactions: world,
+      sink: FakeSink(world),
+      fence: fence,
+      profileEnabled: true,
+      wallClock: () => now,
+      rateLimits: ledger,
     );
-    expect(limitedCalls, 1);
+    final pull = OfflinePullClient(
+      post: (path, {data}) => send(path),
+      fence: fence,
+      checkpoints: FakeCheckpoints(world),
+      descriptors: descriptors,
+      transactions: world,
+      sink: FakeSink(world),
+      profileEnabled: true,
+      rateLimits: ledger,
+    );
 
-    // The copy for that server code is honest and has a one-second floor.
+    // A successful preload establishes an admitted lease on this device.
+    expect(await repo.preload(p), isNull);
+    expect(world.datasets[p.key]!.isLocked, isFalse);
+    expect(sent, hasLength(1));
+
+    // The server refuses the next preload with 429 + Retry-After 120.
+    answer = (path) async => throw _limited(path, 120);
+    expect(await repo.preload(p), reasonRateLimitedDeferred);
+    expect(sent, hasLength(2));
+    expect(ledger.waitSeconds('user-a'), 120);
+
+    // Inside the window nothing is sent again (no hot loop), and the refusal
+    // never reads as lost authority: custody stays active and unlocked.
+    expect(await repo.preload(p), reasonRateLimitedDeferred);
+    expect(sent, hasLength(2));
+    expect(world.datasets[p.key]!.isLocked, isFalse);
+    expect(world.datasets[p.key]!.custody!.lease.state, LeaseState.active);
+
+    // A renewal inside the window is deferred without a request and cannot
+    // drop the lease.
+    expect(await leases.renew(p), RenewOutcome.deferred);
+    expect(sent, hasLength(2));
+    expect(world.datasets[p.key]!.isLocked, isFalse);
+
+    // A 429 on renewal itself is deferred too; the retry reuses the same
+    // intent and Idempotency-Key, so no second renewal intent is created.
+    now = now.add(const Duration(seconds: 121));
+    expect(await leases.renew(p), RenewOutcome.deferred);
+    expect(sent.last, startsWith('/sync/leases/'));
+    expect(renewIntents, ['intent-1']);
+    expect(renewKeys, ['intent-1']);
+    expect(world.datasets[p.key]!.isLocked, isFalse);
+    now = now.add(const Duration(seconds: 121));
+    answer =
+        (path) async => ok({'success': true, 'data': _leaseJson(now)}, path);
+    expect(await leases.renew(p), RenewOutcome.renewed);
+    expect(renewIntents, ['intent-1', 'intent-1']);
+    expect(renewKeys, ['intent-1', 'intent-1']);
+
+    // Package download: its 429 defers the pack pull, sends nothing while the
+    // window is open and leaves the checkpoint untouched.
+    answer = (path) async => throw _limited(path, 90);
+    final beforePull = sent.length;
+    expect(await pull.pullOnce(p, ['students']), PullOutcome.deferred);
+    expect(sent, hasLength(beforePull + 1));
+    expect(world.checkpoints[p.key], isNull);
+    expect(await pull.pullOnce(p, ['students']), PullOutcome.deferred);
+    expect(sent, hasLength(beforePull + 1));
+
+    // Scoped per verified principal: another principal on this device is not
+    // deferred by this principal's 429.
+    expect(ledger.waitSeconds('user-b'), isNull);
+    final otherPrincipal = partition(principal: 'user-b');
+    final otherRows = [
+      {'id': 'b1'},
+    ];
+    fence.activate(otherPrincipal);
+    answer = (path) async =>
+        ok(_page(_descriptor(), students: otherRows), path);
+    expect(await repo.preload(otherPrincipal), isNull);
+
+    // Scoped per registered device: another device registration carries no
+    // deadline, and clearing this pair drops it (sign-out / re-registration).
+    expect(
+      RateLimitDeferral(deviceScope: 'device-2', wallClock: () => now)
+          .waitSeconds('user-a'),
+      isNull,
+    );
+    expect(ledger.waitSeconds('user-a'), 90);
+    ledger.clear('user-a');
+    expect(ledger.waitSeconds('user-a'), isNull);
+
+    // The server's copy for the deferred state is honest about the wait.
     final out = lmsOfflineOutcomeFrom(
-      code: 'LMS_OFFLINE.RATE.LIMITED',
+      code: reasonRateLimitedDeferred,
       retryAfterSeconds: 120,
     )!;
     expect(out.kind, LmsOfflineOutcomeKind.rateLimited);
-    expect(out.retryAfterSeconds, 120);
     expect(out.recovery, 'Try again in 120 seconds.');
-    final floor = lmsOfflineOutcomeFrom(
-      code: 'LMS_OFFLINE.RATE.LIMITED',
-      retryAfterSeconds: 0,
-    )!;
-    expect(floor.retryAfterSeconds, 1);
+  });
+
+  test(
+      'Feature 69 FR-012 (BP-BLUEPRINT-0672-001, BP-BLUEPRINT-0678-001): preload stores no page above the partition byte bound, keeps committed content intact and still defers a 429 without Retry-After',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final p = partition();
+    final rows = [
+      for (var i = 0; i < 3; i++) {'id': 's$i', 'name': 'x' * 80},
+    ];
+    final pageBytes =
+        rows.map(PreloadByteBudget.bytesOf).reduce((a, b) => a + b);
+
+    // One byte below the page: refused as a whole, nothing stored, and the
+    // shortfall is reported instead of a partial package.
+    final tooSmall = _preload(
+      db,
+      answer: (path) async => ok(
+        _page(_descriptor(maxBytes: pageBytes - 1), students: rows),
+        path,
+      ),
+    );
+    expect(await tooSmall.repo.preload(p), reasonStorageBoundExceeded);
+    expect(tooSmall.world.rows[p.key], isNull);
+    expect(tooSmall.calls(), 1);
+
+    // Exactly the page fits and is stored.
+    final fits = _preload(
+      db,
+      answer: (path) async => ok(
+        _page(_descriptor(maxBytes: pageBytes), students: rows),
+        path,
+      ),
+    );
+    expect(await fits.repo.preload(p), isNull);
+    expect(fits.world.rows[p.key]?['students'], hasLength(3));
+    expect(
+      (await DriftDatasetDescriptorStore(db).read(p))?.descriptor?.maxBytes,
+      pageBytes,
+    );
+
+    // A second page that would cross the bound is refused before any write,
+    // so the committed first page stays intact.
+    final first = [
+      {'id': 'p1', 'name': 'y' * 80},
+    ];
+    final second = [
+      {'id': 'p2', 'name': 'z' * 80},
+    ];
+    final bound = PreloadByteBudget.bytesOf(first.single) + 1;
+    var page = 0;
+    final twoPages = _preload(
+      db,
+      answer: (path) async {
+        page++;
+        return page == 1
+            ? ok(
+                _page(
+                  _descriptor(maxBytes: bound),
+                  students: first,
+                  nextCursor: 'c2',
+                ),
+                path,
+              )
+            : ok(_page(_descriptor(maxBytes: bound), students: second), path);
+      },
+    );
+    expect(await twoPages.repo.preload(p), reasonStorageBoundExceeded);
+    expect(twoPages.calls(), 2);
+    expect(twoPages.world.rows[p.key]?['students']?.keys, ['p1']);
+
+    // A 429 without a usable Retry-After still refuses to retry immediately:
+    // the bounded fallback defers for 60 s, so a malformed limit answer cannot
+    // start a hot loop either.
+    final fallback = RateLimitDeferral(wallClock: () => _preloadNow);
+    final noHeader = _preload(
+      db,
+      rateLimits: fallback,
+      answer: (path) async => throw DioException(
+        requestOptions: RequestOptions(path: path),
+        response: Response(
+          requestOptions: RequestOptions(path: path),
+          statusCode: 429,
+        ),
+      ),
+    );
+    expect(await noHeader.repo.preload(p), reasonRateLimitedDeferred);
+    expect(fallback.waitSeconds(p.principalId), 60);
+    expect(await noHeader.repo.preload(p), reasonRateLimitedDeferred);
+    expect(noHeader.calls(), 1);
   });
 }

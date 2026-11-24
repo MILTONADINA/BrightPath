@@ -78,7 +78,11 @@ class _OfflinePreloadScreenState extends ConsumerState<OfflinePreloadScreen> {
     if (partition == null) return 'NO_AUTHORIZED_SCOPE';
     if (!ref.read(isOnlineProvider)) return 'Renewal needs a connection';
     final outcome = await ref.read(leaseHolderProvider).renew(partition);
-    return outcome == RenewOutcome.renewed ? null : 'Renewal: ${outcome.name}';
+    return switch (outcome) {
+      RenewOutcome.renewed => null,
+      RenewOutcome.deferred => 'Too many requests; wait a moment and try again',
+      _ => 'Renewal: ${outcome.name}',
+    };
   }
 
   Future<void> _openReport() async {

@@ -25,6 +25,8 @@ const reasonPartitionFenced = 'PARTITION_FENCED';
 const reasonClockRollback = 'CLOCK_ROLLBACK';
 const reasonJourneyNotAdmitted = 'JOURNEY_NOT_ADMITTED';
 const reasonPageOverBound = 'CAPACITY_CAP_REACHED';
+const reasonRateLimitedDeferred = 'RATE_LIMITED_DEFERRED';
+const reasonStorageBoundExceeded = 'STORAGE_BOUND_EXCEEDED';
 
 class LeaseSummary {
   const LeaseSummary({

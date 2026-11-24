@@ -11,6 +11,10 @@ String describeDatasetReason(String code) => switch (code) {
       'PARTIAL_PAGE' => 'Only part of the data was downloaded',
       'CURSOR_GAP' => 'The download lost continuity; download it again',
       'CAPACITY_CAP_REACHED' => 'Too much data for this device\'s limit',
+      'STORAGE_BOUND_EXCEEDED' =>
+        'This download is larger than the storage limit for this data',
+      'RATE_LIMITED_DEFERRED' =>
+        'Too many requests; wait a moment and try again',
       'EXPIRY_POLICY_UNSET' => 'No expiry has been set for this data yet',
       'NO_AUTHORIZED_SCOPE' => 'You have no access to this school\'s data',
       'SCOPE_REVOKED' ||

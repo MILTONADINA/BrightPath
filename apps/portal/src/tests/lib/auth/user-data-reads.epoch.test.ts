@@ -56,7 +56,7 @@ describe('user-data reads: superseded authority epoch', () => {
     const load = vi.fn()
       .mockReturnValueOnce(aal1.promise)
       .mockResolvedValueOnce({ roles: ['admin'] });
-    const pending = readUserData('roles', load);
+    const pending = readUserData('profile', load);
 
     fx.principal = { userId: 'u1', assurance: 'aal2' };
     aal1.reject(forbidden());
@@ -73,9 +73,14 @@ describe('user-data reads: superseded authority epoch', () => {
           ? aal1Profile.promise
           : Promise.resolve({ data: PROFILE });
       }
-      if (url === '/auth/roles') return Promise.resolve({ data: { roles: ['admin'] } });
       return Promise.resolve({ data: null });
     });
+    // The roles half of the check is the session-scoped cookie read.
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: { roles: ['admin'] } }),
+    }));
 
     const { result } = renderHook(() => useOnboardingStatus());
     expect(result.current.isLoading).toBe(true);

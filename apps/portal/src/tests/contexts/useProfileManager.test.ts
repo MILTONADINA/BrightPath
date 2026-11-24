@@ -62,6 +62,7 @@ vi.mock('@/contexts/auth-utils', () => ({
 
 import { useProfileManager } from '@/contexts/useProfileManager';
 import { backendApi } from '@/lib/api/backendApi';
+import { resetSessionRoles } from '@/lib/auth/session-roles';
 import { supabase } from '@/lib/auth/supabase-client';
 import { prodConsole } from '@/lib/production-logger';
 
@@ -104,6 +105,8 @@ describe('useProfileManager', () => {
     webSession.logout.mockReset();
     webSession.logout.mockResolvedValue(undefined);
     sessionStorage.clear();
+    // Roles live in one session-scoped shared read: each test starts a session.
+    resetSessionRoles();
   });
 
   afterEach(() => {
@@ -254,13 +257,18 @@ describe('useProfileManager', () => {
       );
     });
 
-    it('should use cached roles from sessionStorage', async () => {
-      const cachedRoles = {
-        roles: [{ role: 'teacher' }],
-        timestamp: Date.now(), // fresh cache
-      };
-      sessionStorage.setItem('authContext_roles_user1', JSON.stringify(cachedRoles));
-
+    it('reads roles from the live session read, never from a persisted entry', async () => {
+      // An earlier build wrote roles to sessionStorage. Nothing may read that:
+      // the session's roles are memory-only and server-read.
+      sessionStorage.setItem(
+        'authContext_roles_user1',
+        JSON.stringify({ roles: [{ role: 'teacher' }], timestamp: Date.now() }),
+      );
+      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { roles: ['admin'] } }),
+      } as Response);
       vi.mocked(backendApi.get)
         .mockResolvedValueOnce({ data: { id: 'user1', status: 'active' } } as any); // profile only
 
@@ -270,7 +278,13 @@ describe('useProfileManager', () => {
         await result.current.fetchUserData('user1', 'test@test.com');
       });
 
-      expect(mockSetRoles).toHaveBeenCalledWith([{ role: 'teacher' }]);
+      expect(fetchSpy).toHaveBeenCalledWith(
+        '/api/v1/auth/roles',
+        expect.objectContaining({ credentials: 'include' }),
+      );
+      expect(mockSetRoles).toHaveBeenCalledWith([{ role: 'admin' }]);
+      expect(mockSetRoles).not.toHaveBeenCalledWith([{ role: 'teacher' }]);
+      fetchSpy.mockRestore();
     });
 
     // R10-20: the portal must NOT trust client-writable user_metadata.role as a

@@ -34,8 +34,6 @@ function Auth() {
   const { showRedirectMessage, refreshUserData } = useAuthRedirect(mfaStep);
   const navigate = useNavigate();
   const { toast } = useToast();
-  // Feature 42 FR-001: BFF mode sends an MFA_REQUIRED principal to /auth/mfa, unless this page's step is open.
-  useMfaCeremonyRedirect(getPortalSessionMode(), mfaStep);
 
   // Login state
   const [email, setEmail] = useState("");
@@ -45,6 +43,8 @@ function Auth() {
   const [resetEmail, setResetEmail] = useState("");
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  // Feature 42 FR-001: BFF mode sends MFA_REQUIRED to /auth/mfa unless this page's step is open or its login is in flight.
+  useMfaCeremonyRedirect(getPortalSessionMode(), mfaStep || isSubmitting);
   // A failed post-challenge reload keeps the redirect hold (never route on empty data).
   const [reloadError, setReloadError] = useState<unknown>(null);
 

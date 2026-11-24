@@ -122,13 +122,12 @@ describe('sign-in challenge: user-data loads are single-flight per authority epo
     await waitFor(() => expect(onboarding[onboarding.length - 1]?.isLoading).toBe(false));
 
     // Profile: 1 — refreshUserData, both REFRESHED probes and every remounted
-    // onboarding check share the one aal2 read. Roles: 2 — one cookie read
-    // shared by refreshUserData and the probes (AuthContext), and one
-    // /auth/roles API read shared by the remounted onboarding checks; the two
-    // readers use different transports, so they cannot share one response.
-    // Both stay inside the throttle's 5-per-second budget with room to spare.
+    // onboarding check share the one aal2 read. Roles: 1 — the whole challenge
+    // (refreshUserData, both probes, the remounted onboarding checks) shares the
+    // ONE session-scoped /auth/roles read, whatever transport asked for it, so
+    // the burst that spent the backend short-window throttle cannot form.
     expect(profileCalls() - profileBefore).toBe(1);
-    expect(rolesCalls() - rolesBefore).toBe(2);
+    expect(rolesCalls() - rolesBefore).toBe(1);
     expect(auth?.roles).toEqual([{ role: 'admin' }]);
     expect(auth?.profile?.tenant_id).toBe('tenant-1');
     expect(onboarding[onboarding.length - 1]?.error).toBeUndefined();

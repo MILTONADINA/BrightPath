@@ -19,6 +19,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import TimerIcon from "@mui/icons-material/Timer";
 import TimerOffIcon from "@mui/icons-material/TimerOff";
 import { backendApi } from "@/lib/api/backendApi";
+import { invalidateSessionRoles } from "@/lib/auth/session-roles";
 import { notifyFinanceAuthorityChanged } from "@/lib/finance-authority-cache";
 import { subscribeSupportElevationExpired } from "@/lib/api/step-up-signal";
 
@@ -68,11 +69,15 @@ export function storeSupportElevation(data: SupportElevationStartResponse, targe
   } else {
     sessionStorage.removeItem(SUPPORT_ELEVATION_KEYS.expiresAt);
   }
+  // Impersonation start changes the effective principal: re-read the roles.
+  invalidateSessionRoles();
   notifyFinanceAuthorityChanged();
 }
 
 export function clearSupportElevation(): void {
   for (const key of Object.values(SUPPORT_ELEVATION_KEYS)) sessionStorage.removeItem(key);
+  // Impersonation end: the elevated roles must not linger in the session read.
+  invalidateSessionRoles();
   notifyFinanceAuthorityChanged();
 }
 

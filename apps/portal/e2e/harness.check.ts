@@ -240,9 +240,9 @@ describe('one sign-in per principal per run, and a TOTP window only when it was 
       assert.equal(usesSharedSession(role, false), false, `${role} never reuses a session`);
     }
   });
-  it('an unspent 30 s step is used at once and a spent one waits exactly one window', () => {
+  it('a known-unspent 30 s step is used at once; a spent or unknown one waits exactly one window', () => {
     const now = 100 * 30_000 + 1_000;
-    assert.equal(nextUnspentStep(now, undefined), 100, 'nothing spent yet: the live window is used now');
+    assert.equal(nextUnspentStep(now, undefined), 101, 'no memory in this process (e.g. a restarted worker): the live window may be spent, so the next one');
     assert.equal(nextUnspentStep(now, 99), 100, 'the last code came from an older window: use the live one');
     assert.equal(nextUnspentStep(now, 100), 101, 'the live window was already spent: the next one');
     assert.equal(nextUnspentStep(now + 30_000, 100), 101, 'the next window is reached without a fixed sleep');

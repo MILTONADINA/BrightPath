@@ -39,13 +39,18 @@ export function totpAt(secret: string, step: number): string {
 const currentStep = () => Math.floor(Date.now() / STEP_MS);
 
 /**
- * The step a code must be taken from: the current one, unless this run already spent it for this identity.
- * Waiting therefore happens only when a code was used inside the live window; an unspent current step is used
- * at once. (`lastStep` is the step the last code for this secret came from, if any.)
+ * The step a code must be taken from: the current one, unless it may already be spent for this identity.
+ * `lastStep` is the step the last code for this secret came from in THIS worker process. With no memory
+ * (`undefined`) the live window may already be spent: Playwright restarts its worker after any failed test,
+ * which drops this module's memory while the server still remembers the code an earlier journey used, and a
+ * replayed code is refused (list A run 080130: one failure made the next admin sign-in replay a window, then
+ * hit the per-identifier login budget). So a process's first code for a secret waits for the next window
+ * (at most one 30 s step); afterwards an unspent current step is used at once.
  */
 export function nextUnspentStep(now: number, lastStep: number | undefined): number {
   const current = Math.floor(now / STEP_MS);
-  return lastStep === undefined || current > lastStep ? current : lastStep + 1;
+  if (lastStep === undefined) return current + 1;
+  return current > lastStep ? current : lastStep + 1;
 }
 
 /** A fresh, never-spent code for this secret (waits up to one step for the next window). */

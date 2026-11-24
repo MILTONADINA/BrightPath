@@ -4,10 +4,12 @@
 // platform); the marker is a real file in a temp directory.
 import 'dart:io';
 
+import 'package:brightpath/app_bootstrap.dart';
 import 'package:brightpath/core/auth/app_secure_storage.dart';
 import 'package:brightpath/core/auth/install_marker.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, String> _leftovers() => {
       'sb-ref-auth-token': '{"refresh_token":"old"}',
@@ -47,6 +49,7 @@ class _RecordingStorage extends FlutterSecureStorage {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory dir;
   late SandboxInstallMarker marker;
 
@@ -123,4 +126,35 @@ void main() {
     expect(src, isNot(contains('admitAuthAfterReinstallPurge')));
     expect(src, isNot(contains('purgeSecureStorageOnReinstall')));
   });
+
+  // The falsifier the ADR table names: fake Keychain with leftovers and no
+  // install marker; fail if Auth is admitted before every entry is deleted.
+  // initCritical() is the real admission path. It is NOT wired to the purge
+  // yet, so this fails today and is recorded NOT_PROVEN rather than weakened.
+  test(
+    'ADR-012 F9 NOT_PROVEN (apps/flutter/lib/app_bootstrap.dart:51 calls '
+    'Supabase.initialize without purgeSecureStorageOnReinstall) a fake '
+    'Keychain with leftovers and no install marker is emptied before Auth is '
+    'admitted',
+    () async {
+      final keychain = _leftovers();
+      FlutterSecureStorage.setMockInitialValues(keychain);
+      SharedPreferences.setMockInitialValues({});
+      expect(
+        await SandboxInstallMarker(() async => dir).exists(),
+        isFalse,
+        reason: 'fixture: no install marker, so a reinstall is simulated',
+      );
+      await initCritical();
+      expect(
+        keychain,
+        isEmpty,
+        reason: 'Auth was admitted while leftover custody entries remained',
+      );
+    },
+    skip: 'ADR-012 F9 NOT_PROVEN: apps/flutter/lib/app_bootstrap.dart:51 '
+        'admits Auth (Supabase.initialize) without '
+        'admitAuthAfterReinstallPurge; lib/core/auth/install_marker.dart is '
+        'unused in lib. Remove this skip when bootstrap purges before Auth.',
+  );
 }

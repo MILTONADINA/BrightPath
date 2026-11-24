@@ -6,7 +6,6 @@ import { test } from 'node:test';
 
 import {
   APPROVED_NATIVE_ADAPTER,
-  KNOWN_AUTHORITY_NON_CONFORMANCES,
   KNOWN_NON_CONFORMANCES,
   NATIVE_AUTHORITY_FILE,
   scanAuthority,
@@ -305,14 +304,15 @@ test('F1 INV-SEC-077 the factories, a string mention and an unrelated key are no
   assert.deepEqual(scanAuthority(other, 'await storage.write(key: syncUserIdKey, value: id);\n'), []);
 });
 
-test('F1 NOT_PROVEN (the migration writer remains outside the authority): the real repository has one approved writer and reports the exact known non-conformance', async () => {
-  const r = await evaluateRepositoryStores(REPO_ROOT);
+test('F1 INV-SEC-077 the real repository has one authority and no persist-key writer outside it, even with no allowance', async () => {
+  // The FR-022 migration writer now routes through NativeSessionEntryWriter
+  // (refresh_only_session.dart), so the known non-conformance is gone. Scan
+  // with an EMPTY allowlist: a construction or a persist-key write anywhere
+  // outside the approved adapter fails here, whatever the scanner's
+  // KNOWN_AUTHORITY_NON_CONFORMANCES list says.
+  const r = await evaluateRepositoryStores(REPO_ROOT, { knownAuthority: [] });
   assert.equal(r.ok, true);
   assert.deepEqual(r.authorityViolations, []);
   assert.equal(r.authorityCount.native, 1);
-  assert.deepEqual(
-    r.knownAuthorityViolations.map((k) => [k.rule, k.location]),
-    KNOWN_AUTHORITY_NON_CONFORMANCES.map((k) => [k.rule, k.location]),
-  );
-  assert.ok(r.knownAuthorityViolations.every((k) => k.reason_text.length > 0));
+  assert.deepEqual(r.knownAuthorityViolations, []);
 });

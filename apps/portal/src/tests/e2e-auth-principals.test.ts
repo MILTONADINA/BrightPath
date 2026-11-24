@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { requirementLabels, resolvePrincipalCredentials } from '../../e2e/auth-principals';
+import {
+  answersSignInChallenge,
+  requirementLabels,
+  resolvePrincipalCredentials,
+  type AuthPrincipal,
+} from '../../e2e/auth-principals';
 
 /**
  * The teacher and finance principals of the list A journeys: seed.sh writes
@@ -85,5 +90,93 @@ describe('auth principals: seeded teacher and finance accounts', () => {
     expect(resolved.gradeApprover?.email).not.toBe(resolved.admin?.email);
     expect(resolvePrincipalCredentials(env, {}).gradeApprover).toBeNull();
     expect(requirementLabels.gradeApprover).toMatch(/SYNTH_GRADE_APPROVER_EMAIL/);
+  });
+});
+
+/**
+ * P3 matrix step 9 (G-04/G-06, P-02): the synthetic guardian and payer. Both are seeded with a factor
+ * (seed/e2e-principals.mjs enrols one for every synthetic principal it creates), and BOTH hold the `parent`
+ * label, which is outside the backend's MFA-required population - so neither is challenged at sign-in. That
+ * split is a policy of the product (backend/src/auth/mfa-required-principal.helper.ts), not of the seed, and
+ * the Playwright fixture relies on it: a recorded secret must never be read as "the challenge is coming".
+ * Synthetic placeholder values only.
+ */
+const p3Seed = {
+  SYNTH_GUARDIAN_EMAIL: 'synthetic.guardian@example.org',
+  SYNTH_GUARDIAN_PASSWORD: 'seed-guardian-password',
+  SYNTH_GUARDIAN_TOTP_SECRET: 'JBSWY3DPEHPK3PXP',
+  SYNTH_PAYER_EMAIL: 'synthetic.payer@example.org',
+  SYNTH_PAYER_PASSWORD: 'seed-payer-password',
+  SYNTH_PAYER_TOTP_SECRET: 'KRSXG5DSN5UXGIDB',
+};
+
+describe('auth principals: seeded P3 guardian and payer', () => {
+  it('maps both from their seeded triple, factor included', () => {
+    const resolved = resolvePrincipalCredentials({}, p3Seed);
+    expect(resolved.guardian).toEqual({
+      email: 'synthetic.guardian@example.org',
+      password: 'seed-guardian-password',
+      totpSecret: 'JBSWY3DPEHPK3PXP',
+    });
+    expect(resolved.payer).toEqual({
+      email: 'synthetic.payer@example.org',
+      password: 'seed-payer-password',
+      totpSecret: 'KRSXG5DSN5UXGIDB',
+    });
+  });
+
+  it('keeps E2E_* ahead of the seeded pair, and never borrows a seeded secret for another address', () => {
+    const overridden = resolvePrincipalCredentials(
+      {
+        E2E_GUARDIAN_EMAIL: 'guardian@example.test',
+        E2E_GUARDIAN_PASSWORD: 'env-guardian',
+        E2E_PAYER_EMAIL: 'payer@example.test',
+        E2E_PAYER_PASSWORD: 'env-payer',
+      },
+      p3Seed,
+    );
+    expect(overridden.guardian).toEqual({ email: 'guardian@example.test', password: 'env-guardian' });
+    expect(overridden.payer).toEqual({ email: 'payer@example.test', password: 'env-payer' });
+    const withSecret = resolvePrincipalCredentials(
+      { E2E_GUARDIAN_EMAIL: 'guardian@example.test', E2E_GUARDIAN_PASSWORD: 'env-guardian', E2E_GUARDIAN_TOTP_SECRET: 'MZXW6YTBOI======' },
+      p3Seed,
+    );
+    expect(withSecret.guardian).toEqual({
+      email: 'guardian@example.test',
+      password: 'env-guardian',
+      totpSecret: 'MZXW6YTBOI======',
+    });
+  });
+
+  it('stays unavailable without either source, and never mixes a half pair', () => {
+    const empty = resolvePrincipalCredentials({}, {});
+    expect(empty.guardian).toBeNull();
+    expect(empty.payer).toBeNull();
+    expect(resolvePrincipalCredentials({}, { SYNTH_GUARDIAN_EMAIL: 'synthetic.guardian@example.org' }).guardian).toBeNull();
+    expect(
+      resolvePrincipalCredentials({}, { ...p3Seed, SYNTH_PAYER_TOTP_SECRET: undefined }).payer,
+    ).toBeNull();
+  });
+
+  it('is password-only at sign-in even though a factor is recorded', () => {
+    // A factor without a challenge: the parent label is not in the MFA-required population.
+    expect(resolvePrincipalCredentials({}, p3Seed).guardian?.totpSecret).toBe('JBSWY3DPEHPK3PXP');
+    expect(answersSignInChallenge('guardian')).toBe(false);
+    expect(answersSignInChallenge('payer')).toBe(false);
+  });
+
+  it('still challenges every principal the backend puts in the MFA-required population', () => {
+    const challenged: AuthPrincipal[] = ['admin', 'stepup', 'operator', 'gradeApprover'];
+    expect(challenged.filter(answersSignInChallenge)).toEqual(challenged);
+    expect(answersSignInChallenge('teacher')).toBe(false);
+    expect(answersSignInChallenge('finance')).toBe(false);
+    expect(answersSignInChallenge('parent')).toBe(false);
+  });
+
+  it('names both sources in the requirement labels', () => {
+    expect(requirementLabels.guardian).toMatch(/E2E_GUARDIAN_EMAIL \/ E2E_GUARDIAN_PASSWORD/);
+    expect(requirementLabels.guardian).toMatch(/SYNTH_GUARDIAN_EMAIL/);
+    expect(requirementLabels.payer).toMatch(/E2E_PAYER_EMAIL \/ E2E_PAYER_PASSWORD/);
+    expect(requirementLabels.payer).toMatch(/SYNTH_PAYER_EMAIL/);
   });
 });

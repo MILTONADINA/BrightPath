@@ -25,6 +25,10 @@ export const LIST_A_FIXTURE_KEYS = [
   'E2E_SESSION_TARGET_NAME',
   'E2E_STATEMENT_ADMISSION_NUMBER',
   'E2E_TEACHER_GRADE_ASSESSMENT_ID',
+  'E2E_GUARDIAN_LEARNER_ID',
+  'E2E_PAYER_LEARNER_ID',
+  'E2E_SIBLING_LEAF_LEARNER_ID',
+  'E2E_CROSS_TENANT_LEARNER_ID',
 ] as const;
 
 export type ListAFixtureKey = (typeof LIST_A_FIXTURE_KEYS)[number];
@@ -44,6 +48,12 @@ const BOUND_TO_PRINCIPAL: Partial<Record<ListAFixtureKey, string>> = {
   E2E_GRADE_CORRECT_LEARNER_ID: 'E2E_TEACHER_EMAIL',
   E2E_GRADE_WITHDRAW_LEARNER_ID: 'E2E_TEACHER_EMAIL',
   E2E_STATEMENT_ADMISSION_NUMBER: 'E2E_FINANCE_EMAIL',
+  // P3: the learners a relationship names belong to the seeded principals that hold it, and the two unlinked
+  // learners only mean something next to that same seed (a sibling leaf and a second tenant of ITS tenant).
+  E2E_GUARDIAN_LEARNER_ID: 'E2E_GUARDIAN_EMAIL',
+  E2E_PAYER_LEARNER_ID: 'E2E_PAYER_EMAIL',
+  E2E_SIBLING_LEAF_LEARNER_ID: 'E2E_GUARDIAN_EMAIL',
+  E2E_CROSS_TENANT_LEARNER_ID: 'E2E_GUARDIAN_EMAIL',
 };
 
 export function resolveListAFixtures(environment: Values, seeded: Values = {}): Record<ListAFixtureKey, string> {

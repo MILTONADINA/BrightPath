@@ -7,7 +7,9 @@ export type AuthPrincipal =
   | 'finance'
   | 'stepup'
   | 'operator'
-  | 'gradeApprover';
+  | 'gradeApprover'
+  | 'guardian'
+  | 'payer';
 
 /**
  * `totpSecret` (base32) is present only for the TOTP-enrolled synthetic
@@ -57,6 +59,29 @@ export function usesSharedSession(principal: AuthPrincipal, journeySignsInFresh:
 }
 
 /**
+ * Principals the BACKEND challenges at a password sign-in, i.e. the ones whose recorded factor is spent during
+ * login (mfa-policy.guard.ts `mfaStillRequired` over `principalRequiresMfa`, plus a tenant's require_mfa).
+ *
+ * Today that is exactly the platform-operator and school-administrator population
+ * (backend/src/auth/mfa-required-principal.helper.ts: platform_admin, super_admin, admin/school_admin,
+ * principal, owner/school_owner, org_admin). A recorded `totpSecret` is NOT the same thing as a challenge:
+ * seed/e2e-principals.mjs enrols one factor for every synthetic principal it creates, including the P3 guardian
+ * and payer, whose `parent` label is outside that population. Journeys that treat a missing challenge as a
+ * pending ceremony therefore ask this set, never the presence of a secret.
+ */
+export const SIGN_IN_CHALLENGE_PRINCIPALS: ReadonlySet<AuthPrincipal> = new Set<AuthPrincipal>([
+  'admin',
+  'stepup',
+  'operator',
+  'gradeApprover',
+]);
+
+/** True when `principal` answers the portal's two-step sign-in step as part of signing in. */
+export function answersSignInChallenge(principal: AuthPrincipal): boolean {
+  return SIGN_IN_CHALLENGE_PRINCIPALS.has(principal);
+}
+
+/**
  * The shared school administrator. On the self-hosted staging stack it is in
  * the MFA-required population, so seed/e2e-principals.mjs records a synthetic
  * TOTP factor for seed.sh's administrator (SYNTH_ADMIN_TOTP_SECRET, local
@@ -92,6 +117,29 @@ function seededOrEnvironment(
   return (
     credentials(environment[`E2E_${role}_EMAIL`], environment[`E2E_${role}_PASSWORD`]) ??
     credentials(seed[`SYNTH_${seedPrefix}_EMAIL`], seed[`SYNTH_${seedPrefix}_PASSWORD`])
+  );
+}
+
+/**
+ * A P3 guardian or payer: E2E_<ROLE>_* wins (plus E2E_<ROLE>_TOTP_SECRET when that account has a factor);
+ * otherwise the seed's triple from the local accounts file. The seeded factor is never borrowed by another
+ * address, and a missing secret only means the sign-in expects no challenge (see answersSignInChallenge).
+ */
+function p3PrincipalCredentials(
+  environment: AuthEnvironment,
+  seed: AuthEnvironment,
+  role: 'GUARDIAN' | 'PAYER',
+  seedPrefix: 'GUARDIAN' | 'PAYER',
+): AuthCredentials {
+  const fromEnvironment = credentials(environment[`E2E_${role}_EMAIL`], environment[`E2E_${role}_PASSWORD`]);
+  if (fromEnvironment) {
+    const totpSecret = environment[`E2E_${role}_TOTP_SECRET`];
+    return totpSecret ? { ...fromEnvironment, totpSecret } : fromEnvironment;
+  }
+  return totpCredentials(
+    seed[`SYNTH_${seedPrefix}_EMAIL`],
+    seed[`SYNTH_${seedPrefix}_PASSWORD`],
+    seed[`SYNTH_${seedPrefix}_TOTP_SECRET`],
   );
 }
 
@@ -135,6 +183,10 @@ export function resolvePrincipalCredentials(
       seedCredentials.SYNTH_GRADE_APPROVER_PASSWORD,
       seedCredentials.SYNTH_GRADE_APPROVER_TOTP_SECRET,
     ),
+    // P3 matrix step 9 (G-04/G-06, P-02): the two synthetic guardian/payer accounts seed/e2e-principals.sql
+    // writes as TEST DATA (the guardian invitation ceremony is unbuilt, Q-08). They sign in as `parent`.
+    guardian: p3PrincipalCredentials(environment, seedCredentials, 'GUARDIAN', 'GUARDIAN'),
+    payer: p3PrincipalCredentials(environment, seedCredentials, 'PAYER', 'PAYER'),
   };
 }
 
@@ -161,4 +213,6 @@ export const requirementLabels: Record<AuthPrincipal, string> = {
   stepup: `SYNTH_STEPUP_EMAIL / SYNTH_STEPUP_PASSWORD / SYNTH_STEPUP_TOTP_SECRET in ${SEED_FILE}`,
   operator: `SYNTH_OPERATOR_EMAIL / SYNTH_OPERATOR_PASSWORD / SYNTH_OPERATOR_TOTP_SECRET in ${SEED_FILE}`,
   gradeApprover: `SYNTH_GRADE_APPROVER_EMAIL / SYNTH_GRADE_APPROVER_PASSWORD / SYNTH_GRADE_APPROVER_TOTP_SECRET in ${SEED_FILE}`,
+  guardian: `E2E_GUARDIAN_EMAIL / E2E_GUARDIAN_PASSWORD, or SYNTH_GUARDIAN_EMAIL / SYNTH_GUARDIAN_PASSWORD / SYNTH_GUARDIAN_TOTP_SECRET in ${SEED_FILE}`,
+  payer: `E2E_PAYER_EMAIL / E2E_PAYER_PASSWORD, or SYNTH_PAYER_EMAIL / SYNTH_PAYER_PASSWORD / SYNTH_PAYER_TOTP_SECRET in ${SEED_FILE}`,
 };

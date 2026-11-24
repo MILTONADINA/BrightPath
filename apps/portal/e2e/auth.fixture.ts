@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test as base, type BrowserContext, type Page } from '@playwright/test';
+import { test as base, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import {
+  answersSignInChallenge,
   parseSeedCredentials,
   requirementLabels,
   resolvePrincipalCredentials,
@@ -126,8 +127,9 @@ export async function answerSignInChallenge(page: Page, principal: AuthPrincipal
 
 async function loginViaUI(page: Page, principal: AuthPrincipal) {
   await submitPasswordSignIn(page, principal);
-  // A TOTP-enrolled principal (MFA population) answers the challenge step first.
-  if (credentialsOf(principal).totpSecret) {
+  // A principal the backend challenges answers the step first; a recorded factor alone is not a challenge
+  // (auth-principals.ts answersSignInChallenge: the P3 guardian/payer hold one but are password-only).
+  if (answersSignInChallenge(principal)) {
     await signInMfaStep(page).waitFor({ timeout: 30_000 });
     await answerSignInChallenge(page, principal);
   }
@@ -150,6 +152,15 @@ type AuthFixtures = {
   operatorPage: Page;
   /** FR-010: an independent approver in its own browser context, so the admin's session in `page` is untouched. */
   gradeApproverPage: Page;
+  /**
+   * The shared school administrator in its OWN browser context: a journey that drives another principal in the
+   * default `page` (P3 G-04 revoke: the guardian must stay signed in while staff revoke) needs both alive at once.
+   */
+  adminSeparatePage: Page;
+  /** P3 G-04/G-06: the synthetic guardian (one live GUARDIAN relationship), signed in as `parent`. */
+  guardianPage: Page;
+  /** P3 P-02: the synthetic payer (one live PAYER relationship, no guardian one), signed in as `parent`. */
+  payerPage: Page;
 };
 
 /**
@@ -223,6 +234,29 @@ async function authenticatedPage(
 const SIGN_IN_FIXTURE_TIMEOUT_MS = 75_000;
 
 /**
+ * A principal signed in on a page of its OWN browser context.
+ *
+ * The `page` fixture is one page per test, so two principal fixtures that take it (adminPage + guardianPage, say)
+ * would share one tab and the second sign-in would replace the first session. A journey that needs two principals
+ * alive at the same time asks for one of the separate-context fixtures instead. A manual context does not inherit
+ * the config's `use`; the staging TLS pin is a launch option, so it is shared.
+ */
+async function separateContextPage(
+  browser: Browser,
+  baseURL: string | undefined,
+  freshSignIn: boolean,
+  principal: AuthPrincipal,
+  use: (page: Page) => Promise<void>,
+): Promise<void> {
+  const context = await browser.newContext({ baseURL });
+  try {
+    await authenticatedPage(await context.newPage(), use, principal, freshSignIn);
+  } finally {
+    await context.close();
+  }
+}
+
+/**
  * `freshSignIn` opts one journey (or one describe) out of the shared session: it then signs in for itself and
  * never stores, replaces or ends the session the other journeys reuse. Journeys whose subject is the sign-in
  * ceremony declare it, e.g. `test.use({ freshSignIn: true })`.
@@ -239,16 +273,16 @@ export const test = base.extend<AuthFixtures & AuthOptions>({
   financePage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'finance', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   stepupPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'stepup', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   operatorPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'operator', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  guardianPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'guardian', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  payerPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'payer', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  adminSeparatePage: [
+    async ({ browser, baseURL, freshSignIn }, use) =>
+      separateContextPage(browser, baseURL, freshSignIn, 'admin', use),
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
   gradeApproverPage: [
-    async ({ browser, baseURL, freshSignIn }, use) => {
-      // A manual context does not inherit the config's `use`; the staging TLS pin is a launch option (shared).
-      const context = await browser.newContext({ baseURL });
-      try {
-        await authenticatedPage(await context.newPage(), use, 'gradeApprover', freshSignIn);
-      } finally {
-        await context.close();
-      }
-    },
+    async ({ browser, baseURL, freshSignIn }, use) =>
+      separateContextPage(browser, baseURL, freshSignIn, 'gradeApprover', use),
     { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
   ],
 });

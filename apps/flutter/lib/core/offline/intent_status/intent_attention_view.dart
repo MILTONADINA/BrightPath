@@ -28,6 +28,10 @@ IntentStatusKey? attentionStatusKey(IntentState state) => switch (state) {
 /// Renders the typed-intent attention list (`IntentStore.watchAttention`) so
 /// a rejected synced intent is visible with its loss boundary. Text plus icon,
 /// never colour alone; no record data is shown.
+///
+/// It carries its own [Material] surface and bounded height because the host
+/// ([SyncStatusBanner]) sits above the Navigator, where nothing else provides
+/// a Material ancestor for [ListTile].
 class IntentAttentionView extends StatelessWidget {
   final Stream<List<OfflineIntent>> attention;
 
@@ -43,16 +47,24 @@ class IntentAttentionView extends StatelessWidget {
             .whereType<IntentStatusKey>()
             .toList();
         if (keys.isEmpty) return const SizedBox.shrink();
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final key in keys)
-              ListTile(
-                leading: Icon(_iconFor(key)),
-                title: Text(statusText(key)),
-                subtitle: Text(boundaryText(key)),
-              ),
-          ],
+        return Material(
+          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.35,
+            ),
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final key in keys)
+                  ListTile(
+                    leading: Icon(_iconFor(key)),
+                    title: Text(statusText(key)),
+                    subtitle: Text(boundaryText(key)),
+                  ),
+              ],
+            ),
+          ),
         );
       },
     );

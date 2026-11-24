@@ -33,6 +33,8 @@ String reasonLabel(AttentionReason reason) {
       return 'Changed on the server too';
     case AttentionReason.authentication:
       return 'Sign-in needed';
+    case AttentionReason.accessConflict:
+      return 'Access removed';
     case AttentionReason.timeout:
       return 'Could not reach the server';
     case AttentionReason.retryBudgetExhausted:
@@ -52,6 +54,8 @@ IconData reasonIcon(AttentionReason reason) {
       return Icons.call_split;
     case AttentionReason.authentication:
       return Icons.lock_clock_outlined;
+    case AttentionReason.accessConflict:
+      return Icons.person_off_outlined;
     case AttentionReason.timeout:
       return Icons.cloud_off_outlined;
     case AttentionReason.retryBudgetExhausted:
@@ -81,6 +85,8 @@ String actionLabel(AttentionNextAction action) {
       return 'Update the app';
     case AttentionNextAction.contactSupport:
       return attentionCopyDetails;
+    case AttentionNextAction.contactAdministrator:
+      return 'Contact your administrator';
   }
 }
 
@@ -101,6 +107,9 @@ String actionHint(AttentionNextAction action) {
       return 'Your work stays on this phone and is sent after the update.';
     case AttentionNextAction.contactSupport:
       return 'Copy the details and share them with your school support.';
+    case AttentionNextAction.contactAdministrator:
+      return 'Your work stays on this phone. Your school can restore your '
+          'access.';
   }
 }
 

@@ -5,6 +5,8 @@ import '../../features/offline_outbox/offline_outbox_entry.dart';
 import '../../features/sync_repair/sync_failed_actions.dart';
 import '../../features/sync_repair/widgets/sync_status_strip.dart';
 import '../auth/auth_service.dart';
+import 'intent_status/intent_attention_provider.dart';
+import 'intent_status/intent_attention_view.dart';
 import 'intent_status/intent_status_panel.dart';
 import '../router/app_router.dart' show routerProvider;
 import '../../features/offline_attention/offline_attention_routes_paths.dart';
@@ -117,6 +119,9 @@ class SyncStatusBanner extends ConsumerWidget {
           padTop: !showBanner,
           onRetryFailed: () => retryFailedSyncOperations(ref),
         ),
+        // ADR-012 F15: a server-rejected typed intent is named here, above the
+        // content, for the signed-in owner. Nothing is hidden or auto-retried.
+        IntentAttentionView(attention: ref.watch(intentAttentionProvider)),
         Expanded(child: child),
       ],
     );

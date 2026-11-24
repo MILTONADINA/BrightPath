@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/sync_session_fence.dart';
+import '../sync_attention_state.dart' show attentionMarkerAccessConflict;
 import '../sync_operation.dart';
 import '../sync_service.dart' show syncQueueProvider;
 import 'intent_status_catalogue.dart';
@@ -51,6 +52,12 @@ IntentStatusKey restoredStatusKey(
 IntentStatusKey _statusKeyFor(SyncOperation operation) {
   switch (operation.status) {
     case SyncStatus.pending:
+      // A replay refused because the school removed this session's scope is a
+      // hold, not a send still waiting: it reads as quarantined, never as
+      // "waiting to sync".
+      if (operation.lastError == attentionMarkerAccessConflict) {
+        return IntentStatusKey.quarantined;
+      }
       // A reconciliation copy replays an intent whose first outcome is
       // unknown: it must read as indeterminate, never as a fresh send.
       return operation.indeterminateReconciliation

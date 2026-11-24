@@ -40,9 +40,13 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-// One linked child so a child is auto-selected and the cards render.
+// G-04: the home reads the server-derived live learner set (no parent id in
+// the request). Both purposes are held so the fee and attendance reads run.
+vi.mock('@/hooks/useParent/learners', () => ({
+  useMyLearners: () => ({ data: [{ learner_id: 'c1', organization_id: 'org-1', purposes: ['guardian', 'payer'] }], isLoading: false, error: null, refetch: vi.fn() }),
+}));
+
 vi.mock('@/hooks/useStudents', () => ({
-  useChildrenForParent: () => ({ data: [{ id: 'c1', admission_number: 'A1', profiles: { id: 'p1', full_name: 'Kid One' }, enrollments: [{ classes: { name: 'Grade 1' } }] }], isLoading: false, error: null, refetch: vi.fn() }),
   useStudentFeeSummaryDashboard: () => feeHook(),
 }));
 

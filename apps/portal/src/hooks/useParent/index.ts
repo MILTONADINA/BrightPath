@@ -20,6 +20,7 @@ export {
   useChildFeesDetails,
   useCurrentTerm,
 } from './children-academics';
+export { useMyLearners, LIVE_LEARNERS_QUERY_KEY } from './learners';
 
 export type {
   ParentProfileData,

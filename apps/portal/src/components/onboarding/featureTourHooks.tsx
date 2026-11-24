@@ -69,11 +69,9 @@ export function useParentTour() {
     },
     {
       title: "Academic Progress",
-      content: "Monitor your child's grades, attendance, and overall academic performance.",
-      action: {
-        label: "View Grades",
-        onClick: () => { void navigate('/parent/child-grades'); /* void: router navigation does not reject unhandled */ },
-      },
+      // Feature-01 FR-014: no guardian grades screen is reachable in the first
+      // profile, so this step describes progress without linking to one.
+      content: "Monitor your child's attendance and overall academic performance.",
     },
     {
       title: "Fee Management",

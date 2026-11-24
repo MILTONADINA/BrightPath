@@ -44,7 +44,7 @@ function recordedArgs(client: Record<string, any>) {
  * tenant and the school leaf. Only Prisma is doubled.
  */
 describe('feature 01 FR-016 row proof', () => {
-  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half has no school leaf: the live `grades` model has no organization_id column in backend/prisma/schema.prisma, so the legacy grade read predicate carries tenant_id and assessment_id only; adding the leaf is a supabase/migrations schema change outside backend/src): an attendance correction resolves commit, session, class, policy and mark inside the tenant and school, appends with both predicates, and consumes one frozen authorization snapshot', async () => {
+  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (grades and assessments now carry and enforce the school leaf; the attendance half of the row is not yet proven school-scoped): an attendance correction resolves commit, session, class, policy and mark inside the tenant and school, appends with both predicates, and consumes one frozen authorization snapshot', async () => {
     const prisma = {
       attendance_commits: {
         findFirst: jest
@@ -159,7 +159,8 @@ describe('feature 01 FR-016 row proof', () => {
     );
     const grades = schema.match(/model grades \{[^}]*\}/)?.[0] ?? '';
     expect(grades).toContain('tenant_id');
-    expect(grades).not.toContain('organization_id');
+    // The grades model now carries the school leaf (migration 20261123190000).
+    expect(grades).toContain('organization_id');
 
     // INV-AUTHZ-022: the attendance half consumes one frozen request snapshot.
     const snapshot = createAttendanceMarkAuthorization({

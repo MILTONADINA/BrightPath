@@ -2,18 +2,22 @@ import { Injectable, Inject, forwardRef } from '@nestjs/common';
 import { resolveCreateLetterGrade } from './grades-create-letter.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { UpdateGradeDto } from './dto/update-grade.dto';
 import { GradesUpsertService } from './grades-upsert.service';
 import { GradesOwnershipService } from './grades-ownership.service';
 import { scopeAndAuthorizeGradeWrites } from './grades-tenant-guard';
+import { resolveGradeRowOrganization } from './grades-row-organization.helper';
 import { assertGradeMarksWithinAssessmentMax } from './grades-marks-guard.helper';
 import { buildGradeUpdateData } from './grades-update-data.helper';
-import { publishGradeCas, publishGradesBulkCas } from './grades-publish.helper';
+import {
+  findScopedGradeOrThrow,
+  gradeWriteScopeWhere,
+  publishScopedGrade,
+  publishScopedGradesBulk,
+  softDeleteScopedGrade,
+} from './grades-scoped-write.helper';
 import { logGradeMutation } from './grade-audit.helper';
-import { assertGradeMutated } from './grade-lock.helper';
 import { updateGradeWithAssessmentLock } from './grade-update-locked.helper';
 import {
   type GradeRange,
@@ -70,6 +74,13 @@ export class GradesCrudService {
 
     const { grade, action } = await this.upsertService.createOrRestore({
       tenant_id: createDto.tenant_id,
+      // FR-016 (ADR-006): stamp the row with the school leaf of the class the
+      // request was authorized for. Unresolvable legacy classes stay NULL.
+      organization_id: await resolveGradeRowOrganization(
+        this.prisma,
+        createDto.tenant_id,
+        createDto.class_id,
+      ),
       student_id: createDto.student_id,
       subject_id: createDto.subject_id,
       assessment_id: createDto.assessment_id,
@@ -100,26 +111,19 @@ export class GradesCrudService {
     return grade;
   }
 
-  private async findGradeOrThrow(id: string, tenantId: string) {
-    const grade = await this.prisma.grades.findFirst({
-      where: { deleted_at: null, id, tenant_id: tenantId },
-    });
-    if (!grade)
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        `Grade with ID ${id} not found`,
-        { gradeId: id },
-      );
-    return grade;
-  }
-
   async update(
     id: string,
     tenantId: string,
     updateDto: UpdateGradeDto,
     userId?: string,
   ) {
-    const grade = await this.findGradeOrThrow(id, tenantId);
+    const scope = await gradeWriteScopeWhere(this.prisma, tenantId, userId);
+    const grade = await findScopedGradeOrThrow(
+      this.prisma,
+      id,
+      tenantId,
+      scope,
+    );
     // Bounds marks by max, persists the SERVER divisor (R106), recomputes letter.
     const data = await buildGradeUpdateData(
       this.prisma,
@@ -133,23 +137,28 @@ export class GradesCrudService {
       id,
       tenantId,
       assessmentId: grade.assessment_id,
+      organizationId: grade.organization_id,
       data,
     });
     logGradeMutation(this.auditService, tenantId, userId, 'UPDATE', id, {
       marksObtained: updateDto.marks_obtained,
       letterGrade: updateDto.letter_grade,
     });
-    return this.findGradeOrThrow(id, tenantId);
+    return findScopedGradeOrThrow(this.prisma, id, tenantId, scope);
   }
 
   async publish(id: string, tenantId: string, userId: string) {
-    await this.findGradeOrThrow(id, tenantId); // 404 if absent/deleted
-    await publishGradeCas(this.prisma, this.auditService, id, tenantId, userId);
-    return this.findGradeOrThrow(id, tenantId);
+    return publishScopedGrade(
+      this.prisma,
+      this.auditService,
+      id,
+      tenantId,
+      userId,
+    );
   }
 
   async publishBulk(ids: string[], tenantId: string, userId: string) {
-    return publishGradesBulkCas(
+    return publishScopedGradesBulk(
       this.prisma,
       this.auditService,
       ids,
@@ -159,16 +168,13 @@ export class GradesCrudService {
   }
 
   async remove(id: string, tenantId: string, userId?: string) {
-    await this.findGradeOrThrow(id, tenantId); // 404 if absent/already-deleted
-    // Compare-and-set: verified_at:null in the WHERE so a concurrent publish
-    // can't be raced past (a verified grade is immutable, delete included).
-    const res = await this.prisma.grades.updateMany({
-      where: { id, tenant_id: tenantId, deleted_at: null, verified_at: null },
-      data: { deleted_at: new Date() },
-    });
-    assertGradeMutated(res.count, id, 'deleted');
-    logGradeMutation(this.auditService, tenantId, userId, 'DELETE', id, {});
-    return res;
+    return softDeleteScopedGrade(
+      this.prisma,
+      this.auditService,
+      id,
+      tenantId,
+      userId,
+    );
   }
 
   async upsert(dto: CreateGradeDto, userId: string, roles?: string[]) {

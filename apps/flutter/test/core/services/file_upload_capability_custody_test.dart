@@ -3,14 +3,19 @@
 // A reserved upload may persist only a non-authorizing checkpoint. The signed
 // capability and the server-selected bucket path live in process memory for one
 // attempt; after a restart the client reacquires under current authority.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/database/app_database.dart'
+    hide FileUploadCheckpoint, SyncOperation;
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_queue_drift_store.dart';
 import 'package:brightpath/core/services/file_upload_service.dart';
+import 'package:drift/native.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 import '../offline/sync_service_test_helpers.dart' show InMemorySyncQueueLock;
@@ -113,6 +118,21 @@ String _fakeCapability(String id) =>
 String _uniqueId(String prefix) =>
     prefix + DateTime.now().microsecondsSinceEpoch.toString();
 
+/// The payload fields of the one durable Drift record of the queued upload,
+/// read back through SQL rather than through the queue's in-memory snapshot.
+Future<Map<String, Object?>> _storedPayloadFields(AppDatabase db) async {
+  final rows = await db
+      .customSelect(
+        'SELECT payload_fields FROM offline_operation_records',
+      )
+      .get();
+  expect(rows, hasLength(1));
+  final encoded = rows.single.data['payload_fields'] as String;
+  return Map<String, Object?>.from(
+    (jsonDecode(encoded) as Map).cast<String, Object?>(),
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -154,7 +174,7 @@ void main() {
       );
 
   test(
-      'BP-FILE-TRANSFER-001 NOT_PROVEN (a queue record written before this change keeps its legacy uploadUrl/uploadedPath until a scrub removes them) FR-012: a reservation persists no uploadUrl, expiry, '
+      'BP-FILE-TRANSFER-001 FR-012: a reservation persists no uploadUrl, expiry, '
       'bucket path or URL fragment', () async {
     final reservationId = _uniqueId('resv');
     final capability = _fakeCapability(reservationId);
@@ -206,7 +226,7 @@ void main() {
   });
 
   test(
-      'BP-FILE-TRANSFER-001 NOT_PROVEN (a queue record written before this change keeps its legacy uploadUrl/uploadedPath until a scrub removes them) FR-013: a restored checkpoint reacquires a '
+      'BP-FILE-TRANSFER-001 FR-013: a restored checkpoint reacquires a '
       'capability before any byte transfer and never reuses the old URL',
       () async {
     final firstId = _uniqueId('resv');
@@ -230,8 +250,7 @@ void main() {
     expect(operation.data.toString().contains(firstId), isFalse);
 
     // A new service models process restart: no in-memory capability survives.
-    await newService(queue: queue, protocol: protocol)
-        .replayQueued(operation);
+    await newService(queue: queue, protocol: protocol).replayQueued(operation);
 
     expect(protocol.reserveCalls, 2);
     expect(protocol.putUrls, [firstCapability, secondCapability]);
@@ -245,7 +264,7 @@ void main() {
   });
 
   test(
-      'BP-FILE-TRANSFER-001 NOT_PROVEN (a queue record written before this change keeps its legacy uploadUrl/uploadedPath until a scrub removes them) FR-013: a refused capability reacquisition leaves '
+      'BP-FILE-TRANSFER-001 FR-013: a refused capability reacquisition leaves '
       'the upload unconfirmed', () async {
     final capability = _fakeCapability(_uniqueId('resv'));
     final source = File('${sandbox.path}/refused.jpg')
@@ -292,7 +311,7 @@ void main() {
   });
 
   test(
-      'BP-FILE-TRANSFER-001 NOT_PROVEN (a queue record written before this change keeps its legacy uploadUrl/uploadedPath until a scrub removes them) FR-013: a legacy record carrying uploadUrl is never '
+      'BP-FILE-TRANSFER-001 FR-013: a legacy record carrying uploadUrl is never '
       'replayed from it', () async {
     final legacyId = _uniqueId('legacy');
     final legacyCapability = _fakeCapability(legacyId);
@@ -338,7 +357,121 @@ void main() {
   });
 
   test(
-      'BP-FILE-TRANSFER-001 NOT_PROVEN (a queue record written before this change keeps its legacy uploadUrl/uploadedPath until a scrub removes them) FR-013: a restored checkpoint whose staged bytes '
+      'BP-FILE-TRANSFER-001 FR-012: replaying a legacy record scrubs its '
+      'uploadUrl, uploadUrlExpiresAt and uploadedPath from the durable Drift '
+      'record', () async {
+    final legacyId = _uniqueId('legacy');
+    final legacyCapability = _fakeCapability(legacyId);
+    final freshCapability = _fakeCapability(_uniqueId('fresh'));
+    final source = File('${sandbox.path}/scrub.jpg')
+      ..writeAsBytesSync(const [3, 1, 4, 1]);
+
+    final operation = SyncOperation(
+      id: 'legacy-scrub-upload',
+      type: SyncOperationType.create,
+      table: 'file_uploads',
+      entityId: 'legacy-scrub-upload',
+      tenantId: 'tenant-1',
+      userId: 'user-1',
+      organizationId: 'org-1',
+      data: {
+        'filePath': source.path,
+        'uploadUrl': legacyCapability,
+        // Unexpired on purpose: the scrub must not depend on expiry.
+        'uploadUrlExpiresAt':
+            DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch,
+        'uploadedPath': 'tenant/uploads/legacy-object',
+        'uploadCategory': 'chat_attachment',
+        'uploadFileName': 'scrub.jpg',
+        'uploadMimeType': 'image/jpeg',
+        'uploadSizeBytes': 4,
+        'uploadPutAcknowledged': false,
+      },
+    );
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final queue = SyncQueueManager(
+      persistence: SyncQueueDriftStore(
+        database: db,
+        legacyStorage: FakeSecureStorage(),
+        mayReplay: (_) => true,
+      ),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    await queue.enqueue(operation);
+    final protocol = _RecordingProtocol(capabilities: [freshCapability]);
+
+    await newService(queue: queue, protocol: protocol)
+        .replayQueued(queue.pending.single);
+
+    // The device's own Drift row must not keep the legacy bearer, its expiry
+    // or the server-selected object key after the replay (FR-012).
+    final fields = await _storedPayloadFields(db);
+    for (final key in legacyUploadCapabilityKeys) {
+      expect(fields.containsKey(key), isFalse, reason: key);
+    }
+    expect(fields.toString().contains(legacyId), isFalse);
+    expect(fields['uploadPutAcknowledged'], isTrue);
+    expect(protocol.putUrls, [freshCapability]);
+  });
+
+  test(
+      'BP-FILE-TRANSFER-001 FR-012: a legacy record already confirmed '
+      '(confirmedFileId, so no reservation runs) is scrubbed too', () async {
+    final legacyId = _uniqueId('confirmed');
+    final source = File('${sandbox.path}/confirmed.jpg')
+      ..writeAsBytesSync(const [2, 7, 1, 8]);
+    final operation = SyncOperation(
+      id: 'legacy-confirmed-upload',
+      type: SyncOperationType.create,
+      table: 'file_uploads',
+      entityId: 'legacy-confirmed-upload',
+      tenantId: 'tenant-1',
+      userId: 'user-1',
+      organizationId: 'org-1',
+      data: {
+        'filePath': source.path,
+        'confirmedFileId': 'file-confirmed',
+        'uploadUrl': _fakeCapability(legacyId),
+        'uploadUrlExpiresAt':
+            DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch,
+        'uploadedPath': 'tenant/uploads/legacy-confirmed',
+        'uploadCategory': 'chat_attachment',
+        'uploadFileName': 'confirmed.jpg',
+        'uploadMimeType': 'image/jpeg',
+        'uploadSizeBytes': 4,
+        'uploadPutAcknowledged': true,
+      },
+    );
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final queue = SyncQueueManager(
+      persistence: SyncQueueDriftStore(
+        database: db,
+        legacyStorage: FakeSecureStorage(),
+        mayReplay: (_) => true,
+      ),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    await queue.enqueue(operation);
+    final protocol = _RecordingProtocol(capabilities: const []);
+
+    await newService(queue: queue, protocol: protocol)
+        .replayQueued(queue.pending.single);
+
+    expect(protocol.reserveCalls, 0);
+    expect(protocol.putUrls, isEmpty);
+    final fields = await _storedPayloadFields(db);
+    for (final key in legacyUploadCapabilityKeys) {
+      expect(fields.containsKey(key), isFalse, reason: key);
+    }
+    expect(fields.toString().contains(legacyId), isFalse);
+  });
+
+  test(
+      'BP-FILE-TRANSFER-001 FR-013: a restored checkpoint whose staged bytes '
       'changed is refused before any transfer', () async {
     final capability = _fakeCapability(_uniqueId('resv'));
     final source = File('${sandbox.path}/swapped.jpg')

@@ -335,14 +335,33 @@ describe('feature 76 migration step 2 plaintext webhook secret relocation', () =
     const name = files[0];
     const sql = readFileSync(join(migrationsDir, name), 'utf8');
 
-    // It is the latest migration, so it can never be replayed before the
-    // tables and settings rows it constrains exist.
+    // It sorts after every migration that creates a table it constrains, so
+    // it can never be replayed before those tables exist. (Later, unrelated
+    // migrations are allowed.)
     const ownTimestamp = Number(name.slice(0, 14));
+    const constrained = [
+      'system_settings',
+      'tenant_admin_settings',
+      'tenant_settings',
+    ];
+    let creators = 0;
     for (const other of readdirSync(migrationsDir)) {
       const prefix = other.slice(0, 14);
       if (!/^\d{14}$/.test(prefix) || other === name) continue;
-      expect(Number(prefix)).toBeLessThanOrEqual(ownTimestamp);
+      const otherSql = readFileSync(join(migrationsDir, other), 'utf8');
+      if (
+        constrained.some((t) =>
+          new RegExp(
+            `CREATE TABLE (IF NOT EXISTS )?(public\\.)?${t}\\b`,
+            'i',
+          ).test(otherSql),
+        )
+      ) {
+        creators += 1;
+        expect(Number(prefix)).toBeLessThan(ownTimestamp);
+      }
     }
+    expect(creators).toBeGreaterThan(0);
 
     // Contract only: a trigger that refuses any settings write carrying a
     // `secret` key, on the three JSON settings stores.

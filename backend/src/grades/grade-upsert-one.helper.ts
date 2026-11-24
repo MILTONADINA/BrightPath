@@ -30,18 +30,16 @@ export async function upsertOneGrade(
   dto: CreateGradeDto,
   userId: string,
   serverMax: number,
+  /** FR-016: the school leaf resolved from the caller's authorized class. */
+  organizationId: string | null = null,
 ) {
-  const lockedMax = await lockAssessmentsForGradeWrites(
-    tx,
-    dto.tenant_id,
-    [
-      {
-        assessmentId: dto.assessment_id,
-        marksObtained: dto.marks_obtained,
-        expectedMaxMarks: serverMax,
-      },
-    ],
-  );
+  const lockedMax = await lockAssessmentsForGradeWrites(tx, dto.tenant_id, [
+    {
+      assessmentId: dto.assessment_id,
+      marksObtained: dto.marks_obtained,
+      expectedMaxMarks: serverMax,
+    },
+  ]);
   const locked = lockedMax.get(dto.assessment_id);
   const lockedServerMax = locked?.legacy ?? serverMax;
   const lockedExact = locked?.exact ?? null;
@@ -96,6 +94,9 @@ export async function upsertOneGrade(
   const grade = await tx.grades.create({
     data: {
       tenant_id: dto.tenant_id,
+      // FR-016 (ADR-006): the row carries the school leaf of its owning class,
+      // so every later read/write can predicate tenant AND school.
+      organization_id: organizationId,
       student_id: dto.student_id,
       subject_id: dto.subject_id,
       assessment_id: dto.assessment_id,

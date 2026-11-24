@@ -9,6 +9,8 @@ export async function updateGradeWithAssessmentLock(
     id: string;
     tenantId: string;
     assessmentId: string;
+    /** FR-016: the row's own school leaf, pinned on the compare-and-set WHERE. */
+    organizationId?: string | null;
     data: Prisma.gradesUpdateManyMutationInput;
   },
 ): Promise<void> {
@@ -38,6 +40,11 @@ export async function updateGradeWithAssessmentLock(
         where: {
           id: args.id,
           tenant_id: args.tenantId,
+          // FR-016: the row read under the caller's school scope is the row
+          // written; a leaf that changed under us makes the CAS miss.
+          ...(args.organizationId
+            ? { organization_id: args.organizationId }
+            : {}),
           verified_at: null,
         },
         data: {

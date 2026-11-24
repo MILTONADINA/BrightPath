@@ -137,6 +137,16 @@ class SyncQueueStateMutations {
     if (i != -1) q[i].data.addAll(patch);
   }
 
+  /// Drops payload keys that may carry a URL or object key (FR-012).
+  static void removeDataKeys(
+    List<SyncOperation> q,
+    String id,
+    Iterable<String> keys,
+  ) {
+    final i = q.indexWhere((o) => o.id == id);
+    if (i != -1) q[i].data.removeWhere((key, _) => keys.contains(key));
+  }
+
   static void markConflicted(
     List<SyncOperation> q,
     String id,

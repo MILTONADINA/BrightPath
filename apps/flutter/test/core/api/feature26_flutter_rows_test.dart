@@ -31,13 +31,12 @@
 // ------------------
 // FR-012 and FR-013 are proved on the SHIPPED upload path, not on an unwired
 // helper: the durable queue row of a `file_uploads` operation is what the
-// device persists, so that row is what the row is about. The production
-// queue keeps the server-issued object path and the presigned capability in
-// the record's payload fields; the assertions below state exactly that and
-// claim no more than the device can do. The clause "business metadata and
-// client queues MUST NOT retain an authority-bearing URL" is therefore NOT
-// satisfied by the shipped queue: the exact missing behaviour is named in
-// the NOT_PROVEN title of the sibling file.
+// device persists, so that row is what the row is about. The shipped queue
+// never writes the server-issued object path or the presigned capability, and
+// a reservation also removes those keys from a record written before the
+// custody fix; the assertions below state exactly that and claim no more than
+// the device can do. The clause "business metadata and client queues MUST NOT
+// retain an authority-bearing URL" is proved for the device-held row here.
 //
 // FR-010: the NestJS-controlled proxy that revalidates at every request, range
 // and chunk boundary is a backend surface with no native reader (the native
@@ -357,11 +356,12 @@ void main() {
         // The durable record holds no capability at all: neither the dead
         // bearer nor the fresh one is written back (FR-012).
         final fields = await _storedPayloadFields(db);
-        // The fresh capability is never written back. A record written before
-        // the custody fix still carries its old (expired) bearer until the
-        // legacy scrub lands; that is why FR-012/FR-013 stay NOT_PROVEN.
-        expect(fields['uploadUrl'], isNot(fresh.capabilityUrl));
-        expect(fields['uploadUrl'], dead.capabilityUrl);
+        // The fresh capability is never written back, and the reservation
+        // scrubs the legacy URL, expiry and object key the record arrived with
+        // (FR-012).
+        expect(fields['uploadUrl'], isNull);
+        expect(fields['uploadUrlExpiresAt'], isNull);
+        expect(fields['uploadedPath'], isNull);
         expect(fields['uploadPutAcknowledged'], isTrue);
 
         // The shipped capability type never prints its URL, so it cannot

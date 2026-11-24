@@ -9,6 +9,10 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { studentOrganizationWhere } from './finance-organization-scope.helper';
+import {
+  decideRelationshipRead,
+  payerDelegatedInvoiceIds,
+} from '../common/guards/relationship-read-decision.helper';
 
 export const FINANCE_STUDENT_RECORD_ROLES = [
   APP_ROLES.ADMIN,
@@ -70,12 +74,33 @@ export class FinanceStudentRecordGuard implements CanActivate {
     const hasParentRole = targetRows.some(
       (row) => normalizeRole(row.role) === APP_ROLES.PARENT,
     );
-    if (
-      hasParentRole &&
-      (await this.isLinkedParent(userId, tenantId, studentId))
-    ) {
-      this.narrowScope(request, student.organization_id);
-      return true;
+    if (hasParentRole) {
+      // Feature 21 FR-012/FR-021 (P3 matrix P-02): the fee reads this guard
+      // protects admit a live guardian-purpose relationship (learner summary,
+      // unchanged) or a live payer-purpose relationship (delegated obligations
+      // only). A payer who is not a guardian is therefore admitted here and
+      // restricted downstream; flag OFF keeps the legacy guardian link.
+      const decision = await decideRelationshipRead(this.prisma, {
+        userId,
+        tenantId,
+        studentId,
+        purposes: ['guardian', 'payer'],
+      });
+      if (decision.audience === 'guardian' || decision.audience === 'payer') {
+        this.narrowScope(request, student.organization_id);
+        request.relationshipReadAudience = decision.audience;
+        if (decision.audience === 'payer') {
+          request.relationshipReadInvoiceIds = await payerDelegatedInvoiceIds(
+            this.prisma,
+            {
+              tenantId,
+              userId,
+              organizationId: decision.organizationId,
+            },
+          );
+        }
+        return true;
+      }
     }
 
     throw this.denied();
@@ -90,24 +115,6 @@ export class FinanceStudentRecordGuard implements CanActivate {
   private isStaffRole(role: string): boolean {
     const normalized = normalizeRole(role);
     return normalized !== null && FINANCE_STAFF_RECORD_ROLES.has(normalized);
-  }
-
-  private async isLinkedParent(
-    userId: string,
-    tenantId: string,
-    studentId: string,
-  ): Promise<boolean> {
-    const guardian = await this.prisma.guardians.findFirst({
-      where: {
-        user_id: userId,
-        tenant_id: tenantId,
-        student_guardians: {
-          some: { student_id: studentId, tenant_id: tenantId },
-        },
-      },
-      select: { id: true },
-    });
-    return guardian !== null;
   }
 
   private narrowScope(

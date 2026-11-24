@@ -4,7 +4,9 @@ import {
   ExecutionContext,
   ForbiddenException,
   Logger,
+  Optional,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../../prisma/prisma.service';
 import { type AppRole } from '../../auth/app-roles';
 import { LEARNER_ROLES } from '../../auth/role-sets';
@@ -12,6 +14,15 @@ import {
   GUARDIAN_PATH_PROJECTION,
   learnerPathAllowed,
 } from '../../identity/learner-relationship-path-narrowing.helper';
+import {
+  RELATIONSHIP_READ_PURPOSES_KEY,
+  type RelationshipReadAudience,
+  type RelationshipReadPurpose,
+} from './relationship-read-purposes.decorator';
+import {
+  decideRelationshipRead,
+  payerDelegatedInvoiceIds,
+} from './relationship-read-decision.helper';
 
 /**
  * FR-012/FR-017/FR-018: a legacy guardian link is necessary but, with
@@ -70,7 +81,10 @@ function liveGuardianPath(
 export class ParentChildGuard implements CanActivate {
   private readonly logger = new Logger(ParentChildGuard.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly reflector?: Reflector,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<{
@@ -80,6 +94,8 @@ export class ParentChildGuard implements CanActivate {
       params?: Record<string, string>;
       query?: Record<string, string>;
       body?: Record<string, unknown>;
+      relationshipReadAudience?: RelationshipReadAudience;
+      relationshipReadInvoiceIds?: string[];
     }>();
 
     const user = request.user;
@@ -125,6 +141,28 @@ export class ParentChildGuard implements CanActivate {
       );
     }
 
+    // Feature 21 FR-012/FR-021 (P3 matrix P-02): a route that declares the
+    // relationship purposes it accepts is decided by the live purpose set, so
+    // a payer who is not a guardian can read (and settle) only its delegated
+    // obligations, and a guardian keeps the learner summary it already had.
+    // No declaration => the legacy guardian-link path below is unchanged.
+    const purposes = this.reflector?.getAllAndOverride<
+      RelationshipReadPurpose[]
+    >(RELATIONSHIP_READ_PURPOSES_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (purposes && purposes.length > 0) {
+      await this.authorizeRelationshipRead(
+        request,
+        user.sub,
+        tenantId,
+        studentIds,
+        purposes,
+      );
+      return true;
+    }
+
     for (const studentId of studentIds) {
       // A student may always act on their OWN record: the students row whose
       // id == studentId must be owned by this auth user (profile_id == sub).
@@ -148,6 +186,58 @@ export class ParentChildGuard implements CanActivate {
     }
 
     return true;
+  }
+
+  /**
+   * Purpose-bound admission for a finance read route (FR-021, US-21.9). The
+   * learner record, the tenant and the leaf school all come from the server; a
+   * live relationship purpose admits the request and, for `payer`, attaches
+   * exactly the delegated invoice ids so the read can drop every other row.
+   */
+  private async authorizeRelationshipRead(
+    request: {
+      relationshipReadAudience?: RelationshipReadAudience;
+      relationshipReadInvoiceIds?: string[];
+    },
+    userId: string,
+    tenantId: string,
+    studentIds: string[],
+    purposes: RelationshipReadPurpose[],
+  ): Promise<void> {
+    // These reads address one learner record. More than one candidate id has no
+    // single audience, so it is refused rather than widened.
+    if (studentIds.length !== 1) {
+      this.logger.warn('Relationship read denied: ambiguous learner target');
+      throw new ForbiddenException(
+        "You can only access your own children's data",
+      );
+    }
+    const studentId = studentIds[0];
+    const decision = await decideRelationshipRead(this.prisma, {
+      userId,
+      tenantId,
+      studentId,
+      purposes,
+    });
+    if (!decision.audience) {
+      this.logger.warn(
+        'Relationship read denied: no live purpose for the requested learner',
+      );
+      throw new ForbiddenException(
+        "You can only access your own children's data",
+      );
+    }
+    request.relationshipReadAudience = decision.audience;
+    if (decision.audience === 'payer') {
+      request.relationshipReadInvoiceIds = await payerDelegatedInvoiceIds(
+        this.prisma,
+        {
+          tenantId,
+          userId,
+          organizationId: decision.organizationId,
+        },
+      );
+    }
   }
 
   /**

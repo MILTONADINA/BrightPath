@@ -16,6 +16,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { RelationshipReadPurposes } from '../common/guards/relationship-read-purposes.decorator';
+import {
+  assertPayerMayReadInvoice,
+  payerInvoiceScope,
+} from './finance-payer-read-filter.helper';
 import { FinancePaymentsExtraService } from './finance-payments-extra.service';
 import { FinancePdfService } from './finance-pdf.service';
 
@@ -32,6 +37,9 @@ const RECEIPT_ROLES = [
 @ApiBearerAuth('supabase-jwt')
 @Controller('finance/students/:studentId')
 @UseGuards(SupabaseGuard, RolesGuard, ParentChildGuard)
+// FR-021 (P3 matrix P-02): a guardian keeps the learner summary; a live payer
+// purpose is admitted for its delegated obligations only.
+@RelationshipReadPurposes('guardian', 'payer')
 export class FinanceParentReceiptsController {
   constructor(
     private readonly receipts: FinancePaymentsExtraService,
@@ -50,6 +58,7 @@ export class FinanceParentReceiptsController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Param('invoiceId', ParseUUIDPipe) invoiceId: string,
   ) {
+    assertPayerMayReadInvoice(req, invoiceId);
     return this.receipts.findReceiptsByStudentInvoice(
       req.user.sub,
       studentId,
@@ -75,6 +84,7 @@ export class FinanceParentReceiptsController {
       paymentId,
       req.organizationScope,
       studentId,
+      payerInvoiceScope(req),
     );
   }
 }

@@ -43,6 +43,13 @@ export const GUARDIAN_PATH_PROJECTION: RelationshipProjection =
   'learner_summary';
 /** Projection the pickup / handover release check requires (FR-022). */
 export const PICKUP_PATH_PROJECTION: RelationshipProjection = 'pickup_release';
+/**
+ * Projection a payer read requires (FR-021, US-21.9, P3 matrix P-02): a payer
+ * purpose owns delegated obligations and nothing else, so a guardian or
+ * sponsor relationship never satisfies a payer read.
+ */
+export const PAYER_PATH_PROJECTION: RelationshipProjection =
+  'delegated_obligations';
 
 type NarrowingReader = Pick<
   Prisma.TransactionClient,

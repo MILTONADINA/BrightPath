@@ -293,7 +293,9 @@ export const PROVIDER_SANDBOX_CASES: readonly SandboxCase[] = [
 
 /**
  * FR-011 cases that need state outside this pure matrix. Privacy deletion is
- * exercised by the real WebhookRetentionService in the spec; only the SQL
- * migration remains DB-only and is NOT_PROVEN in the in-mount suite.
+ * exercised by the real WebhookRetentionService in the spec. `migration` names
+ * the feature's migration step 2 (relocate the stored plaintext webhook `secret`
+ * into `webhook_signing_keys`); no such migration or backend backfill exists, so
+ * the case is listed as DB-only and is NOT_PROVEN in the in-mount suite.
  */
 export const PROVIDER_SANDBOX_DB_CASES = ['migration'] as const;

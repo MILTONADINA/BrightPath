@@ -6,10 +6,7 @@ import {
   livePlatformRoleGrants,
   type RoleGrantClient,
 } from '../auth/role-grants/role-grant.resolver';
-import type {
-  DeliverySurface,
-  PublishedOperation,
-} from '../common/graph-ux-journeys-policy-helper';
+import type { PublishedOperation } from '../common/graph-ux-journeys-policy-helper';
 
 /**
  * INV-AUTHZ-044 / INV-AUTHZ-046: the operations a live platform-operator grant
@@ -45,44 +42,31 @@ export async function platformOperatorOperations(
 }
 
 /**
- * The operation vocabulary the portal publishes for the PLATFORM scope. A
- * platform-operator grant carries no tenant, so no tenant release profile can
- * name its rows (ReleaseAuthorityProfileReader answers TENANT_UNKNOWN without
- * a tenant); the closed platform-operator catalogue entry is the scope's own
- * published set. It is still only a vocabulary: a row answers only while a
- * live PLATFORM grant of the principal backs it (feature-30 FR-001, FR-002).
+ * The closed boundary of the PLATFORM-scope vocabulary: the operations a
+ * platform-operator grant can ever back. It is a boundary, not a publication —
+ * what the portal actually publishes for the scope is what the installed
+ * release profiles publish of it (UxReleaseCataloguePort.currentPlatform), and
+ * a row answers only while a live PLATFORM grant of the principal backs it
+ * (feature-30 FR-001, FR-002).
  */
 export const PLATFORM_SCOPE_PUBLISHED: ReadonlySet<string> = Object.freeze(
   new Set<string>(ROLE_CAPABILITIES.platform_operator),
 );
 
-/** The same vocabulary as release-catalogue entries: portal surface only. */
-export const PLATFORM_SCOPE_PUBLISHED_OPERATIONS: readonly PublishedOperation[] =
-  Object.freeze(
-    [...PLATFORM_SCOPE_PUBLISHED]
-      .sort()
-      .map((operationId): PublishedOperation => ({
-        operationId,
-        surfaces: ['portal'] as DeliverySurface[],
-      })),
-  );
-
 /**
- * GET /me/capabilities for a principal with NO tenant: the PLATFORM-scope
- * projection. Exactly the platform-operator operations the scope publishes
- * and a live PLATFORM grant backs; a tenant- or school-scoped row can never
- * enter, because the published set is the closed platform catalogue and the
- * grant read carries no tenant predicate at all (feature-30 LB-21: the
- * operator holds no school-content capability and is never issued in a
- * school). No live platform grant answers the empty set, never a refusal.
+ * The PLATFORM-scope published set of a caller-supplied vocabulary: the
+ * platform-operator operations among `operationIds`, as portal release-catalogue
+ * entries. The platform scope is closed, so nothing else can be published for it
+ * whatever a profile or projection names.
  */
-export function platformScopeOperations(
-  client: RoleGrantClient,
-  input: { principalId: string; now?: Date },
-): Promise<ReadonlySet<RoleCapability>> {
-  return platformOperatorOperations(client, {
-    principalId: input.principalId,
-    published: PLATFORM_SCOPE_PUBLISHED,
-    now: input.now,
-  });
+export function platformPublished(
+  operationIds: Iterable<string>,
+): PublishedOperation[] {
+  return [...new Set(operationIds)]
+    .filter((id) => PLATFORM_SCOPE_PUBLISHED.has(id))
+    .sort()
+    .map((operationId): PublishedOperation => ({
+      operationId,
+      surfaces: ['portal'],
+    }));
 }

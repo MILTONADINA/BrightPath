@@ -76,6 +76,32 @@ export function tenantCandidates(
   return [...groups.values()];
 }
 
+/**
+ * Trusted manifests of one deployment grouped by exact (scope, surface_channel)
+ * across EVERY tenant and school scope, for a reader that carries no tenant.
+ * PUBLICATION scope is skipped exactly as tenantCandidates skips it: it has no
+ * cohort context to select under.
+ */
+export function installedCandidates(
+  trusted: readonly SelectableManifest[],
+  trust: BootTrust,
+): ScopedCandidates[] {
+  const groups = new Map<string, ScopedCandidates>();
+  for (const manifest of trusted) {
+    const body = verifiedBody(manifest, trust);
+    if (!body || body.scope.kind === 'PUBLICATION') continue;
+    const key = canonicalJson({ s: body.scope, c: body.surface_channel });
+    const group = groups.get(key) ?? {
+      scope: body.scope,
+      surface: body.surface_channel.surface,
+      manifests: [],
+    };
+    group.manifests.push(manifest);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
 /** Requirement ids admitted by one selected manifest (from its verified bytes). */
 export function admittedRequirements(
   manifest: SelectableManifest,

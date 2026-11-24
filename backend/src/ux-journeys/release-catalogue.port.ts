@@ -21,6 +21,15 @@ export interface UxReleaseCatalogue {
 export interface UxReleaseCataloguePort {
   /** `tenantId` is server-derived; profiles are selected per exact scope. */
   current(tenantId: string): Promise<UxReleaseCatalogue>;
+
+  /**
+   * The PLATFORM scope of a principal that carries no tenant (feature-30 line
+   * 153): no tenant profile can be selected for it, so the release authority is
+   * the installed profiles of the deployment itself. `published` is the closed
+   * platform-operator vocabulary those profiles publish on the portal surface;
+   * an unavailable authority publishes nothing and must not answer ADMITTED.
+   */
+  currentPlatform(): Promise<UxReleaseCatalogue>;
 }
 
 /**
@@ -39,13 +48,15 @@ export interface UxOperationGrantPort {
 
   /**
    * OWNER-GRANT-001 platform scope: the operations of the caller's live
-   * PLATFORM role grant, for a principal that carries no tenant. School and
-   * tenant rows never enter (the platform grant is not issued inside a
-   * school); no live platform grant answers the empty set.
+   * PLATFORM role grant, for a principal that carries no tenant, kept only for
+   * the `published` vocabulary the release catalogue answers for this scope.
+   * School and tenant rows never enter (the platform grant is not issued inside
+   * a school); no live platform grant answers the empty set.
    */
   grantedPlatformOperations(
     actorUserId: string,
     surface: DeliverySurface,
+    published: ReadonlySet<string>,
   ): Promise<ReadonlySet<string>>;
 }
 
@@ -56,6 +67,11 @@ export class UnsignedUxReleaseCatalogue implements UxReleaseCataloguePort {
       releaseState: 'AUTHORITY_UNAVAILABLE',
       published: [],
     });
+  }
+
+  /** No signed profile is installed, so the platform scope publishes nothing. */
+  currentPlatform(): Promise<UxReleaseCatalogue> {
+    return this.current();
   }
 }
 

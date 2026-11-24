@@ -7,6 +7,7 @@ import type { RoleCapability } from '../auth/role-grants/first-school-role.catal
 import {
   PLATFORM_SCOPE_PUBLISHED,
   platformOperatorOperations,
+  platformPublished,
 } from './platform-operator-operations.helper';
 import type {
   UxOperationGrantPort,
@@ -32,6 +33,19 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
         operationId,
         surfaces: ['portal'],
       })),
+    });
+  }
+
+  /**
+   * The staging projection is the whole release authority of this stack, so the
+   * PLATFORM scope publishes only the platform-operator operations it actually
+   * names: a manifest that publishes none publishes none, never the whole
+   * closed catalogue.
+   */
+  currentPlatform(): Promise<UxReleaseCatalogue> {
+    return Promise.resolve({
+      releaseState: 'ADMITTED',
+      published: platformPublished([...this.projection]),
     });
   }
 }
@@ -73,18 +87,23 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
   }
 
   /**
-   * The platform scope has no tenant profile to name its rows, so the closed
-   * platform-operator catalogue is the published set. Only the portal surface
-   * publishes them: the operator's own control-plane pages are portal routes.
+   * The platform scope has no tenant profile to name its rows, so only the
+   * platform-operator operations the staging projection names are published;
+   * `published` is that set, and the closed catalogue still bounds it. Only the
+   * portal surface publishes them: the operator's own pages are portal routes.
    */
   async grantedPlatformOperations(
     actorUserId: string,
     surface: DeliverySurface,
+    published: ReadonlySet<string>,
   ): Promise<ReadonlySet<string>> {
     if (surface !== 'portal') return new Set<string>();
+    const allowed = new Set(
+      [...published].filter((id) => PLATFORM_SCOPE_PUBLISHED.has(id)),
+    );
     return platformOperatorOperations(this.prisma, {
       principalId: actorUserId,
-      published: PLATFORM_SCOPE_PUBLISHED,
+      published: allowed,
     });
   }
 }

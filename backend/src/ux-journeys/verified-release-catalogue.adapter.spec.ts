@@ -421,11 +421,12 @@ describe('INV-AUTHZ-044 platform-operator projection (BP-GRANT-ISSUE-001 / BP-GR
 /**
  * GET /me/capabilities for the tenant-less platform operator: no tenant
  * release profile can be selected for it (admittedProfiles refuses
- * TENANT_UNKNOWN), so the answer must not depend on any installed profile.
+ * TENANT_UNKNOWN), so the release authority it obeys is what the installed
+ * profiles publish of the closed platform-operator vocabulary on the portal.
  */
 describe('PLATFORM scope for a tenant-less principal (BP-GRANT-ISSUE-001 operator scope)', () => {
-  async function platformProjection(actor = OPERATOR) {
-    const reader = await readerWith(PLATFORM_BOOT);
+  async function platformProjection(actor = OPERATOR, boot = PLATFORM_BOOT) {
+    const reader = await readerWith(boot);
     const svc = new UxJourneysCapabilitiesService(
       new VerifiedUxReleaseCatalogue(reader),
       new LiveUxOperationGrants(asRoot(db), reader),
@@ -433,33 +434,63 @@ describe('PLATFORM scope for a tenant-less principal (BP-GRANT-ISSUE-001 operato
     return svc.project(null, actor, { surface: 'portal' });
   }
 
-  it('answers the live platform-operator operations with no profile selected for any tenant', async () => {
+  it('answers only the platform-operator operations the installed profile publishes', async () => {
     seedOperator(db, { principal_id: OPERATOR });
-    state.manifests = [];
+    state.manifests = [profile({ enabled_operations: [OPS.platformIssue] })];
     const projection = await platformProjection();
     expect(projection.release_state).toBe('ADMITTED');
     expect(projection.items.map((i) => i.operation_id)).toEqual([
-      'BP-AUDIT-SEARCH-001',
       'BP-GRANT-ISSUE-001',
-      'BP-GRANT-REVOKE-001',
-      'BP-OPS-SIGNAL-001',
-      'BP-SAAS-ACTIVATE-001',
-      'BP-SESSION-REVOKE-001',
-      'BP-TENANT-PROVISION-001',
-      'BP-TENANT-RESTRICT-001',
     ]);
   });
 
-  it('feature-30 LB-21: never a school-content operation', async () => {
+  it('an installed profile that publishes no platform operation publishes none of them', async () => {
     seedOperator(db, { principal_id: OPERATOR });
+    state.manifests = [profile({ enabled_operations: [OPS.calendar] })];
+    const projection = await platformProjection();
+    expect(projection.release_state).toBe('ADMITTED');
+    expect(projection.items).toEqual([]);
+  });
+
+  it('ADR-007: with no installed profile the platform scope is unavailable, not ADMITTED', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    state.manifests = [];
+    await expect(platformProjection()).resolves.toEqual({
+      release_state: 'AUTHORITY_UNAVAILABLE',
+      reason_code: 'release_authority_unavailable',
+      surface: 'portal',
+      items: [],
+      meta: { limit: 25, has_more: false, next_cursor: null, complete: true },
+    });
+  });
+
+  it('a profile signed by a key outside the trust root is not an installed profile', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    state.manifests = [
+      profile({ enabled_operations: [OPS.platformIssue] }, rogue),
+    ];
+    const projection = await platformProjection();
+    expect(projection).toMatchObject({
+      release_state: 'AUTHORITY_UNAVAILABLE',
+      items: [],
+    });
+  });
+
+  it('feature-30 LB-21: never a school-content operation the same profile publishes', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    state.manifests = [
+      profile({ enabled_operations: [OPS.calendar, OPS.platformIssue] }),
+    ];
     const projection = await platformProjection();
     const ids = projection.items.map((i) => i.operation_id);
+    expect(ids).toEqual(['BP-GRANT-ISSUE-001']);
     expect(ids).not.toContain('BP-ACADEMIC-CALENDAR-001');
     expect(ids).not.toContain('BP-REPORT-VIEW-001');
     expect(ids).not.toContain('BP-GRADE-PUBLISH-001');
   });
 
   it('a tenant-less principal with no live platform grant reads an empty, complete projection', async () => {
+    state.manifests = [profile({ enabled_operations: [OPS.platformIssue] })];
     const projection = await platformProjection(ADMIN);
     expect(projection).toMatchObject({
       release_state: 'ADMITTED',

@@ -140,6 +140,50 @@ describe('ReleaseAuthorityProfileReader (ADR-007 read-only projection)', () => {
     });
   });
 
+  it('reports every installed scope when no tenant is named', async () => {
+    manifests = [
+      row(),
+      row({
+        profile_manifest_id: 'tenant-2',
+        scope: { kind: 'TENANT', tenant_id: 'tenant-2' },
+      }),
+      row({
+        profile_manifest_id: 'pub',
+        scope: { kind: 'PUBLICATION', publication_id: 'p' },
+      }),
+    ];
+    await expect(
+      (await reader(boot)).admittedInstalledProfiles(),
+    ).resolves.toEqual({
+      ok: true,
+      profiles: [
+        {
+          scope: { kind: 'TENANT', tenant_id: TENANT },
+          surface: 'PORTAL',
+          requirements: ['BP-WIDGET-001', 'BP-WIDGET-002'],
+        },
+        {
+          scope: { kind: 'TENANT', tenant_id: 'tenant-2' },
+          surface: 'PORTAL',
+          requirements: ['BP-WIDGET-001', 'BP-WIDGET-002'],
+        },
+      ],
+    });
+  });
+
+  it('reports no installed profile, and refuses an uninstalled source, without a tenant', async () => {
+    manifests = [];
+    await expect(
+      (await reader(boot)).admittedInstalledProfiles(),
+    ).resolves.toEqual({ ok: true, profiles: [] });
+    await expect(
+      (await reader(uninstalledBootSource({}))).admittedInstalledProfiles(),
+    ).resolves.toEqual({
+      ok: false,
+      reason: 'BOOT_POLICY_NOT_INSTALLED',
+    });
+  });
+
   it('skips publication, foreign-tenant and ambiguous profiles', async () => {
     manifests = [
       row({

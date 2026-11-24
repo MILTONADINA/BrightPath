@@ -268,6 +268,81 @@ function financeOperation(spec: FinanceOperationSpec): CatalogueEntry {
   };
 }
 
+// ---------------------------------------------------------------------------
+// ACADEMIC PUBLICATION STAFF READ-BACKS (feature 01, list A rows 30-35)
+//
+// INV-AUTHZ-046: the two staff read-backs of the grade lifecycle are supporting
+// reads of a write duty. `publication.grade.published.read` returns the
+// projection the publish duty published (module operation
+// `academic-publication.grade.published.read`); `publication.grade.history.read`
+// returns the versions the approve, correct and withdraw duties append (module
+// operation `academic-publication.grade.history.read`). The module operation ids
+// carry a hyphen, which validateCatalogueEntry's id pattern refuses, so the
+// catalogue id is the dotted release id of the same operation, never a second
+// semantic operation. The role-grant map in auth/role-grants/role-grant-module-adapters.ts admits a live
+// grant of publish for the first read and of approve, correct OR withdraw for
+// the second (never a draft). Listing is not enabling: each
+// binding is served only when the active manifest admits its exact operation id,
+// and a route not listed here stays UNMAPPED and answers 404
+// RELEASE.OPERATION.DISABLED in a release-restricted runtime.
+// ---------------------------------------------------------------------------
+
+const F01_READ_GATES: readonly string[] = [
+  'supabase-session',
+  'release-applicability',
+  'release-capability',
+  'read-only',
+  'tenant-school-predicate',
+  'manifest-admission',
+];
+
+interface AcademicPublicationReadSpec {
+  /** The module's own op id (common/capabilities/academic-publication.capabilities). */
+  readonly id: string;
+  readonly binding: string;
+  /** The register row of the duty that produces what this read returns. */
+  readonly requirement: string;
+  /** That row's acceptance ids, exactly as docs/product/PRODUCT_REQUIREMENT_REGISTER.csv records them. */
+  readonly acceptanceIds: readonly string[];
+  readonly purpose: string;
+  readonly resourceScope: string;
+  readonly dutySeparation: string;
+  readonly projection: string;
+}
+
+/**
+ * One ACADEMIC_PUBLICATION BUSINESS_HTTP read-back. Read-only, tenant and leaf
+ * school bound; it can never write, and it returns no rank, ability or risk field.
+ */
+function academicPublicationRead(
+  spec: AcademicPublicationReadSpec,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: spec.id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: spec.binding,
+    client_versions: [],
+    requirement_id: spec.requirement,
+    acceptance_ids: spec.acceptanceIds,
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: F01_READ_GATES,
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: spec.purpose,
+    resource_scope: spec.resourceScope,
+    duty_separation: spec.dutySeparation,
+    projection: spec.projection,
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${spec.id}`,
+  };
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // ------------------------------------------------------------ HEALTH (FR-012)
   {
@@ -1416,6 +1491,50 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     signal: 'finance_provider_callback_total',
     revalidation: ['PROVIDER_GATE', 'ENTITLEMENT', 'PROFILE'],
     providerCallback: true,
+  }),
+
+  // ------------------- ACADEMIC PUBLICATION READ-BACKS (feature 01, list A)
+  academicPublicationRead({
+    id: 'publication.grade.published.read',
+    binding: 'GET /api/v1/academic-publication/grades/published',
+    requirement: 'BP-GRADE-PUBLISH-001',
+    acceptanceIds: [
+      'BP-GRADE-PUBLISH-AC-001',
+      'BP-BLUEPRINT-0055-R05-AC-001',
+      'BP-BLUEPRINT-0177-R04-AC-001',
+      'BP-BLUEPRINT-0182-R01-AC-001',
+      'BP-BLUEPRINT-0317-R03-AC-001',
+      'BP-BLUEPRINT-0474-R05-AC-001',
+      'BP-BLUEPRINT-0659-R02-AC-001',
+    ],
+    purpose:
+      'read back the current published projection of one assessment the caller school published',
+    resourceScope:
+      'published version rows of one assessment inside the caller tenant and leaf school',
+    dutySeparation:
+      'read-only; only the publish duty changes what this read returns, and it never returns a draft',
+    projection:
+      'published version rows and their state only; no rank, ability or risk field',
+  }),
+  academicPublicationRead({
+    id: 'publication.grade.history.read',
+    binding: 'GET /api/v1/academic-publication/grades/history/:learnerId',
+    requirement: 'BP-GRADE-APPROVE-001',
+    acceptanceIds: [
+      'BP-GRADE-APPROVE-AC-001',
+      'BP-BLUEPRINT-0055-R04-AC-001',
+      'BP-BLUEPRINT-0177-R03-AC-001',
+      'BP-BLUEPRINT-0179-R01-AC-001',
+      'BP-BLUEPRINT-0474-R04-AC-001',
+    ],
+    purpose:
+      'read back the version history of one learner grade that the approve, correct and withdraw duties append',
+    resourceScope:
+      'version rows of one learner inside the caller tenant and leaf school',
+    dutySeparation:
+      'read-only; it appends no version — approve, correct and withdraw are separate catalogued operations',
+    projection:
+      'version rows newest first with their state and reason; no rank, ability or risk field',
   }),
 
   // ------------------------- legacy GENERIC_SYNC (FR-010): no profile admits

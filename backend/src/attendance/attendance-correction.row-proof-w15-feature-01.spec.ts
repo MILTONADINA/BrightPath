@@ -159,7 +159,8 @@ describe('feature 01 FR-016 row proof', () => {
     );
     const grades = schema.match(/model grades \{[^}]*\}/)?.[0] ?? '';
     expect(grades).toContain('tenant_id');
-    expect(grades).not.toContain('organization_id');
+    // The grades model now carries the school leaf (migration 20261123190000).
+    expect(grades).toContain('organization_id');
 
     // INV-AUTHZ-022: the attendance half consumes one frozen request snapshot.
     const snapshot = createAttendanceMarkAuthorization({

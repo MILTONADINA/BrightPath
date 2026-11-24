@@ -48,14 +48,14 @@ function recordedArgs(...clients: Record<string, any>[]) {
   return out;
 }
 
-describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot carry the school leaf: the live `grades` model has no organization_id column and adding it is a supabase/migrations schema change outside backend/src): configured attendance commit carries tenant and school leaf on every query and write', () => {
+describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (grades and assessments now carry and enforce the school leaf; the attendance half of the row is not yet proven school-scoped): configured attendance commit carries tenant and school leaf on every query and write', () => {
   const h = commitHarness();
   beforeEach(() => {
     h.reset();
     (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
   });
 
-  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot carry the school leaf: the live `grades` model has no organization_id column and adding it is a supabase/migrations schema change outside backend/src): every read and write after the session lookup predicates tenant_id and the school leaf organization_id', async () => {
+  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (grades and assessments now carry and enforce the school leaf; the attendance half of the row is not yet proven school-scoped): every read and write after the session lookup predicates tenant_id and the school leaf organization_id', async () => {
     const service = await h.build();
     await service.commit(ACTOR, TENANT, [], SESSION, commitDto());
     const calls = recordedArgs(h.prisma, h.tx).filter(
@@ -85,7 +85,7 @@ describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot
     }
   });
 
-  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot carry the school leaf: the live `grades` model has no organization_id column and adding it is a supabase/migrations schema change outside backend/src): a session whose school leaf differs from the actor grant is refused with no read or write inside that school', async () => {
+  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (grades and assessments now carry and enforce the school leaf; the attendance half of the row is not yet proven school-scoped): a session whose school leaf differs from the actor grant is refused with no read or write inside that school', async () => {
     (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(OTHER_ORG);
     const service = await h.build();
     await expect(
@@ -96,7 +96,7 @@ describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot
     expect(h.tx.attendance_commits.create).not.toHaveBeenCalled();
   });
 
-  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot carry the school leaf: the live `grades` model has no organization_id column and adding it is a supabase/migrations schema change outside backend/src): a client-supplied tenant or school in the commit body is rejected and never replaces the server-derived scope', async () => {
+  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (grades and assessments now carry and enforce the school leaf; the attendance half of the row is not yet proven school-scoped): a client-supplied tenant or school in the commit body is rejected and never replaces the server-derived scope', async () => {
     const { validate } = await import('class-validator');
     const errors = await validate(
       commitDto({ tenant_id: OTHER_ORG, organization_id: OTHER_ORG }),
@@ -109,8 +109,8 @@ describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot
   });
 });
 
-describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot carry the school leaf: the live `grades` model has no organization_id column and adding it is a supabase/migrations schema change outside backend/src): corrections and the authorization snapshot are scoped', () => {
-  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot carry the school leaf: the live `grades` model has no organization_id column and adding it is a supabase/migrations schema change outside backend/src): a correction resolves commit, session, mark and policy inside the commit school and appends with tenant and leaf', async () => {
+describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (grades and assessments now carry and enforce the school leaf; the attendance half of the row is not yet proven school-scoped): corrections and the authorization snapshot are scoped', () => {
+  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (grades and assessments now carry and enforce the school leaf; the attendance half of the row is not yet proven school-scoped): a correction resolves commit, session, mark and policy inside the commit school and appends with tenant and leaf', async () => {
     const prisma = {
       attendance_commits: {
         findFirst: jest
@@ -194,7 +194,7 @@ describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot
     });
   });
 
-  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot carry the school leaf: the live `grades` model has no organization_id column and adding it is a supabase/migrations schema change outside backend/src): one immutable authorization snapshot per request; a forged or mutated snapshot is refused', () => {
+  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (grades and assessments now carry and enforce the school leaf; the attendance half of the row is not yet proven school-scoped): one immutable authorization snapshot per request; a forged or mutated snapshot is refused', () => {
     const snapshot = createAttendanceMarkAuthorization({
       userId: ACTOR,
       tenantId: TENANT,
@@ -232,6 +232,7 @@ describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot
     );
     const grades = schema.match(/model grades \{[^}]*\}/)?.[0] ?? '';
     expect(grades).toContain('tenant_id');
-    expect(grades).not.toContain('organization_id');
+    // The grades model now carries the school leaf (migration 20261123190000).
+    expect(grades).toContain('organization_id');
   });
 });

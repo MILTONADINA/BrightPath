@@ -23,7 +23,7 @@ import { expectAuthenticatedView } from './authenticated-view';
  *   - the portal's own access control turns a learner-scoped URL it will not serve into a redirect away, and
  *   - the same signed-in browser session is refused (403) by the learner-scoped BFF reads the parent screens
  *     issue (fee summary/invoices, attendance stats, grade stats) for a learner the live set does not name.
- * The BFF reads are made with `page.request`, which carries the page's own `__Host-bp_session` cookie: no
+ * The BFF reads are made by a same-origin fetch inside the page, which carries the page's own `__Host-bp_session` cookie: no
  * credential is read, stored or replayed by the test.
  *
  * The file runs SERIAL because the revoke journey CONSUMES the guardian's one relationship: the "sees only their
@@ -42,16 +42,22 @@ const shortId = (learnerId: string) => learnerId.slice(0, 8);
 const learnerHeading = (learnerId: string) => `Learner ${shortId(learnerId)}`;
 const HOME = '/parent/home';
 
-/** One BFF read from the page's own session; the portal's base is same-origin /api/v1. */
+/**
+ * One BFF read from the page's own session; the portal's base is same-origin /api/v1. The read runs inside the
+ * browser (same-origin fetch, the session cookie the portal itself sends), so it trusts the staging certificate the
+ * browser was launched with; Playwright's Node-side request context does not, and refuses the local CA.
+ */
 async function bffGet(page: Page, path: string): Promise<{ status: number; json: unknown }> {
-  const response = await page.request.get(`/api/v1${path}`, { headers: { Accept: 'application/json' } });
-  let json: unknown = null;
-  try {
-    json = JSON.parse(await response.text());
-  } catch {
-    json = null;
-  }
-  return { status: response.status(), json };
+  return page.evaluate(async (url) => {
+    const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    let json: unknown = null;
+    try {
+      json = JSON.parse(await response.text());
+    } catch {
+      json = null;
+    }
+    return { status: response.status, json };
+  }, `/api/v1${path}`);
 }
 
 /** The rows of a paged BFF body (the backend may envelope the page once or twice). */

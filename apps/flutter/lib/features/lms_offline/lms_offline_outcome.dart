@@ -4,6 +4,9 @@
 /// Nothing here promises resumability, offline quizzes, print or SMS/USSD.
 library;
 
+import '../../core/offline/pull/dataset_descriptor.dart'
+    show reasonRateLimitedDeferred;
+
 enum LmsOfflineOutcomeKind {
   quizOnlineOnly,
   transferRefused,
@@ -79,6 +82,7 @@ LmsOfflineOutcome? lmsOfflineOutcomeFrom({
         recovery: kChannelDeniedRecovery,
       );
     case 'LMS_OFFLINE.RATE.LIMITED':
+    case reasonRateLimitedDeferred:
       final wait = (retryAfterSeconds ?? 0) < 1 ? 1 : retryAfterSeconds!;
       return LmsOfflineOutcome(
         kind: LmsOfflineOutcomeKind.rateLimited,

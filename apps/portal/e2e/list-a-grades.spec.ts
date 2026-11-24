@@ -102,6 +102,9 @@ async function approveAllPending(page: Page, label: string): Promise<number> {
   let approved = 0;
   // Each decision reloads the queue, so always act on the first remaining group.
   for (let guard = 0; guard < 100 && (await pending.count()) > 0; guard += 1) {
+    // `pending.first()` re-resolves to the next row once the queue reloads, so a
+    // decision is awaited as the queue shrinking by exactly one row.
+    const before = await pending.count();
     const group = pending.first();
     await expect(group.getByTestId('approval-blocked-reason')).toHaveCount(0);
     await group
@@ -110,7 +113,7 @@ async function approveAllPending(page: Page, label: string): Promise<number> {
     await group.getByLabel(/Reason \(required, staff only\)/).fill(`${label} ${RUN}`);
     const approve = group.getByRole('button', { name: 'Approve (does not publish)' });
     await approve.click();
-    await expect(approve).toHaveCount(0, { timeout: 15_000 });
+    await expect(pending).toHaveCount(before - 1, { timeout: 15_000 });
     approved += 1;
   }
   await expect(pending).toHaveCount(0);
@@ -165,6 +168,8 @@ declareListAJourney(
       test('BP-GRADE-APPROVE-001: admin approves the submitted grades under the configured policy; each reads back approved, not published', async ({
         adminPage: page,
       }) => {
+        // One reasoned decision per pending version (the seeded cohort has several), each a server round trip.
+        test.setTimeout(120_000);
         // Before review the configured policy holds publication: a SUBMITTED version offers no Publish.
         for (const learner of [CORRECT_LEARNER, WITHDRAW_LEARNER]) {
           const panel = await openHistory(page, learner);

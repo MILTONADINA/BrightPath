@@ -19,4 +19,13 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // scope="school") calls only GET /audit/search and POST /audit/search/snapshots,
   // both @SchoolCapability('BP-AUDIT-SEARCH-001') (audit-search-snapshot controller).
   '/admin/audit-search': 'BP-AUDIT-SEARCH-001',
+  // BP-UX-WORKFLOW-SURFACE-001 (feature 01 read-back, INV-AUTHZ-046): the grades
+  // manager (GradesManager -> GradeLifecycleWorkspace) reads back the published
+  // projection through GET /academic-publication/grades/published, which a live
+  // grant of BP-GRADE-PUBLISH-001 admits, so the publisher is not redirected away.
+  '/grades/manager': 'BP-GRADE-PUBLISH-001',
+  // The assessment detail page (AssessmentDetail -> GradeLifecycleReviewPanel)
+  // reads GET /academic-publication/grades/review-queue,
+  // @SchoolCapability('BP-GRADE-APPROVE-001'), and the history read-back.
+  '/grades/assessment/:id': 'BP-GRADE-APPROVE-001',
 });

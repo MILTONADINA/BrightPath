@@ -28,12 +28,17 @@ class OfflineOperationRecords extends Table {
   /// automatically.
   TextColumn get organizationId => text()();
 
+  /// ADR-012 section 6 / F7: the session generation the intent was captured
+  /// under. Empty only for a row written before capture existed; such a row
+  /// cannot prove its generation and never dispatches (fail closed).
+  TextColumn get captureGeneration => text().withDefault(const Constant(''))();
+
   TextColumn get catalogueOperationId => text()();
 
   /// Resource key used for ordering and same-entity supersession.
   TextColumn get entityId => text()();
 
-  /// queued | syncing | conflict | indeterminate | attention.
+  /// queued | syncing | conflict | indeterminate | attention | quarantine.
   TextColumn get state => text().check(
         state.isIn(const [
           'queued',
@@ -41,6 +46,7 @@ class OfflineOperationRecords extends Table {
           'conflict',
           'indeterminate',
           'attention',
+          'quarantine',
         ]),
       )();
 

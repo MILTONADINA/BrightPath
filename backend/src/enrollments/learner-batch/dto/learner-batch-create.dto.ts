@@ -25,11 +25,10 @@ const trim = ({ value }: { value: unknown }) =>
 /**
  * FR-006 minimum-data roster row: name, school learner number, period (on the
  * batch), cohort (grade level + section) and status. Date of birth and sex are
- * accepted only because the learner record requires them when a NEW learner is
- * created (LB-08 matrix pending); they are never required to reconcile an
- * existing learner. Any other property (history, national id, health, photo,
- * address, guardian/payer, login, notification) is refused by the global
- * ValidationPipe (forbidNonWhitelisted) before any effect.
+ * optional: the LB-08 legal matrix does not require them, so a new learner is
+ * created with both recorded as absent. Any other property (history, national
+ * id, health, photo, address, guardian/payer, login, notification) is refused
+ * by the global ValidationPipe (forbidNonWhitelisted) before any effect.
  */
 export class Feature96LearnerBatchItemDto {
   @ApiProperty({

@@ -26,6 +26,8 @@ interface ParentHomeStatCardsProps {
    */
   feeCurrency: FeeCurrencyResolution;
   feeAvailable: boolean;
+  /** False when the learner's live purposes do not project fees (P-02). */
+  feesPermitted?: boolean;
   /**
    * `grade` is the SCHOOL'S band label for the term average, or null when the
    * tenant has no configured scale (or the scale read failed). Null must print
@@ -33,6 +35,8 @@ interface ParentHomeStatCardsProps {
    */
   academicPerformance: { average: number; grade: string | null; termName?: string } | null | undefined;
   attendanceSummary: { present: number; absent: number; late: number; rate: number } | null;
+  /** False when the learner's live purposes do not project attendance (G-04). */
+  attendancePermitted?: boolean;
   unreadCount: number;
   onNavigate: (path: string) => void;
 }
@@ -41,8 +45,10 @@ export function ParentHomeStatCards({
   feeSummary,
   feeCurrency,
   feeAvailable,
+  feesPermitted = true,
   academicPerformance,
   attendanceSummary,
+  attendancePermitted = true,
   unreadCount,
   onNavigate,
 }: ParentHomeStatCardsProps) {
@@ -54,13 +60,18 @@ export function ParentHomeStatCards({
           <AttachMoneyIcon sx={{ height: 20, width: 20, color: !feeAvailable ? 'text.secondary' : compareExactMoney(feeSummary.balance, "0.00") === 1 ? 'error.main' : 'success.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-            {formatFeeAggregate(feeSummary?.balance ?? "0.00", feeCurrency)}
-          </Box>
-          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-            {/* INV-TRUTH-001: a failed fee read is not proof of a zero balance. */}
-            {!feeAvailable ? "Fee status unavailable" : compareExactMoney(feeSummary.balance, "0.00") === 0 ? "Fully paid" : "Outstanding balance"}
-          </Box>
+          {!feesPermitted ? (<>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>—</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Fees are not shared with you</Box>
+          </>) : (<>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
+              {formatFeeAggregate(feeSummary?.balance ?? "0.00", feeCurrency)}
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+              {/* INV-TRUTH-001: a failed fee read is not proof of a zero balance. */}
+              {!feeAvailable ? "Fee status unavailable" : compareExactMoney(feeSummary.balance, "0.00") === 0 ? "Fully paid" : "Outstanding balance"}
+            </Box>
+          </>)}
         </CardContent>
       </Card>
 
@@ -96,7 +107,10 @@ export function ParentHomeStatCards({
           <AssignmentTurnedInIcon sx={{ height: 20, width: 20, color: attendanceSummary ? 'success.main' : 'text.secondary' }} />
         </CardHeader>
         <CardContent>
-          {attendanceSummary ? (<>
+          {!attendancePermitted ? (<>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>—</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Attendance is not shared with you</Box>
+          </>) : attendanceSummary ? (<>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{attendanceSummary.rate}%</Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Present: {attendanceSummary.present} | Absent: {attendanceSummary.absent}

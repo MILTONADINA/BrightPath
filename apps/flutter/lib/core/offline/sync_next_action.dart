@@ -32,6 +32,9 @@ SyncNextAction typedNextAction(SyncOperation op) {
       return SyncNextAction.reconcileIndeterminate;
     case SyncStatus.failed:
       return SyncNextAction.copyThenDiscard;
+    case SyncStatus.quarantined:
+      // ADR-012 F7: never replayed automatically; only its owner can act.
+      return SyncNextAction.copyThenDiscard;
     case SyncStatus.pending:
       if (op.lastError == kAuthenticationRequiredNote) {
         return SyncNextAction.signInAgain;

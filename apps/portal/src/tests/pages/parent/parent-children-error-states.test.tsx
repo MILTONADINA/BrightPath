@@ -45,6 +45,26 @@ vi.mock('@/hooks/useStudents', () => ({
   useStudentFeeSummaryDashboard: () => ({ data: undefined, isLoading: false, error: null, refetch: vi.fn() }),
 }));
 
+// G-04: ParentHome reads the server-derived live learner set, which carries
+// learner ids and purposes only. The same refusal/empty rows drive it so the
+// INV-TRUTH-001 assertions below stay about the query's error, not an array.
+vi.mock('@/hooks/useParent/learners', () => ({
+  useMyLearners: () => ({
+    data: state.childrenError
+      ? undefined
+      : Array.isArray(state.childrenData)
+        ? state.childrenData.map((_: unknown, index: number) => ({
+            learner_id: `learner-${index}`,
+            organization_id: 'org-1',
+            purposes: ['guardian', 'payer'],
+          }))
+        : undefined,
+    isLoading: false,
+    error: state.childrenError,
+    refetch: state.refetchChildren,
+  }),
+}));
+
 vi.mock('@/hooks/useStudentStats', async (importOriginal) => {
   const mod = (await importOriginal()) as Record<string, unknown>;
   return { ...mod, useStudentStats: () => ({ data: undefined, isLoading: false, error: null, refetch: vi.fn() }) };

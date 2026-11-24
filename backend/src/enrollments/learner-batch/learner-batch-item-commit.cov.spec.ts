@@ -1,5 +1,12 @@
 import { commitLearnerBatchItem } from './learner-batch-item-commit.helper';
-import { GRADE, itemContext, itemTx, SCHOOL, SECTION, YEAR } from './learner-batch.spec-helper';
+import {
+  GRADE,
+  itemContext,
+  itemTx,
+  SCHOOL,
+  SECTION,
+  YEAR,
+} from './learner-batch.spec-helper';
 
 function pendingItem(over: Record<string, unknown> = {}) {
   return {
@@ -26,18 +33,35 @@ describe('learner batch item commit refusals', () => {
         deleted_at: null,
       },
     });
-    await expect(commitLearnerBatchItem(tx as never, itemContext(), 0)).resolves.toBe('conflicted');
-    expect(tx.learner_batch_items.updateMany.mock.calls[0][0].data.error_code).toBe(
-      'ENROLMENT.BATCH.LEARNER_CONFLICT',
-    );
+    await expect(
+      commitLearnerBatchItem(tx as never, itemContext(), 0),
+    ).resolves.toBe('conflicted');
+    expect(
+      tx.learner_batch_items.updateMany.mock.calls[0][0].data.error_code,
+    ).toBe('ENROLMENT.BATCH.LEARNER_CONFLICT');
   });
 
-  it('rejects a new learner who is missing date of birth or gender', async () => {
-    const tx = itemTx({ item: pendingItem({ date_of_birth: null, gender: null }) });
-    await expect(commitLearnerBatchItem(tx as never, itemContext(), 0)).resolves.toBe('rejected');
-    expect(tx.learner_batch_items.updateMany.mock.calls[0][0].data.error_code).toBe(
-      'ENROLMENT.BATCH.FIELDS_REQUIRED',
-    );
+  it('commits a new learner who is missing date of birth or gender with both null (FR-006)', async () => {
+    const tx = itemTx({
+      item: pendingItem({ date_of_birth: null, gender: null }),
+    });
+    await expect(
+      commitLearnerBatchItem(tx as never, itemContext(), 0),
+    ).resolves.toBe('committed');
+    expect(tx.students.create.mock.calls[0][0].data).toMatchObject({
+      date_of_birth: null,
+      gender: null,
+    });
+  });
+
+  it('rejects a new learner who is missing a name (FR-006 minimum identity)', async () => {
+    const tx = itemTx({ item: pendingItem({ first_name: '' }) });
+    await expect(
+      commitLearnerBatchItem(tx as never, itemContext(), 0),
+    ).resolves.toBe('rejected');
+    expect(
+      tx.learner_batch_items.updateMany.mock.calls[0][0].data.error_code,
+    ).toBe('ENROLMENT.BATCH.FIELDS_REQUIRED');
   });
 
   it('conflicts when the learner already has an enrolment in the year', async () => {
@@ -50,13 +74,18 @@ describe('learner batch item commit refusals', () => {
       },
       activeEnrollment: true,
     });
-    await expect(commitLearnerBatchItem(tx as never, itemContext(), 0)).resolves.toBe('conflicted');
-    expect(tx.learner_batch_items.updateMany.mock.calls[0][0].data.error_code).toBe(
-      'ENROLMENT.BATCH.ENROLMENT_EXISTS',
-    );
+    await expect(
+      commitLearnerBatchItem(tx as never, itemContext(), 0),
+    ).resolves.toBe('conflicted');
+    expect(
+      tx.learner_batch_items.updateMany.mock.calls[0][0].data.error_code,
+    ).toBe('ENROLMENT.BATCH.ENROLMENT_EXISTS');
     expect(tx.student_enrollments.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: itemContext().tenantId, student_id: 'student-1' }),
+        where: expect.objectContaining({
+          tenant_id: itemContext().tenantId,
+          student_id: 'student-1',
+        }),
       }),
     );
   });
@@ -72,7 +101,9 @@ describe('learner batch item commit refusals', () => {
         is_active: true,
       },
     ]);
-    await expect(commitLearnerBatchItem(tx as never, itemContext(), 0)).resolves.toBe('rejected');
+    await expect(
+      commitLearnerBatchItem(tx as never, itemContext(), 0),
+    ).resolves.toBe('rejected');
     expect(tx.grade_levels.findFirst).not.toHaveBeenCalled();
     expect(YEAR).not.toBe('year-other');
   });

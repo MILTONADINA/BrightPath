@@ -16,9 +16,9 @@ import {
 } from "@/lib/fee-currency";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
-import { alpha } from "@mui/material/styles";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { compareExactMoney } from "@/lib/exact-money";
+import { ParentHomeAttendanceSection } from "./ParentHomeAttendanceSection";
 
 interface FeeSummary {
   totalOwed: string;
@@ -72,8 +72,12 @@ interface ParentHomeDetailSectionsProps {
    * non-KES tenants and cross-currency ledgers.
    */
   feeCurrency: FeeCurrencyResolution;
+  /** False when the learner's live purposes do not project fees (P-02). */
+  feesPermitted?: boolean;
   academicPerformance: AcademicPerformance | null | undefined;
   attendanceSummary: AttendanceSummary | null;
+  /** False when the learner's live purposes do not project attendance (G-04). */
+  attendancePermitted?: boolean;
   recentCommunications: Communication[];
   upcomingEvents: UpcomingEvent[] | null | undefined;
   effectiveChildId: string | null;
@@ -83,8 +87,10 @@ interface ParentHomeDetailSectionsProps {
 export function ParentHomeDetailSections({
   feeSummary,
   feeCurrency,
+  feesPermitted = true,
   academicPerformance,
   attendanceSummary,
+  attendancePermitted = true,
   recentCommunications,
   upcomingEvents,
   effectiveChildId,
@@ -108,6 +114,9 @@ export function ParentHomeDetailSections({
           </Box>
         </CardHeader>
         <CardContent>
+          {!feesPermitted ? (
+            <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>Fees are not shared with you</Box>
+          ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Fees</Box>
@@ -133,6 +142,7 @@ export function ParentHomeDetailSections({
               </Button>
             )}
           </Box>
+          )}
         </CardContent>
       </Card>
 
@@ -193,45 +203,13 @@ export function ParentHomeDetailSections({
         </CardContent>
       </Card>
 
-      {/* Attendance Summary */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Attendance Summary</CardTitle>
-          <CardDescription>This term attendance overview</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {attendanceSummary ? <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ textAlign: 'center', p: 2, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.success.main, 0.1) }}>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{attendanceSummary.present}</Box>
-                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Present</Box>
-              </Box>
-              <Box sx={{ textAlign: 'center', p: 2, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.error.main, 0.1) }}>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{attendanceSummary.absent}</Box>
-                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Absent</Box>
-              </Box>
-              <Box sx={{ textAlign: 'center', p: 2, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.warning.main, 0.1) }}>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{attendanceSummary.late}</Box>
-                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Late</Box>
-              </Box>
-            </Box>
-            <Box sx={{ textAlign: 'center' }}>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Attendance Rate</Box>
-              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{attendanceSummary.rate}%</Box>
-            </Box>
-            <Button
-              variant="outline"
-              sx={{ width: '100%' }}
-              onClick={() => onNavigate(`/parent/child-attendance?child=${effectiveChildId}`)}
-            >
-              View Full Attendance History <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
-            </Button>
-          </Box> : (
-            // INV-TRUTH-001: a rejected stats read must not paint a zeroed register.
-            <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>Attendance could not be loaded</Box>
-          )}
-        </CardContent>
-      </Card>
+      {/* Attendance Summary — `guardian` purpose; see the section component. */}
+      <ParentHomeAttendanceSection
+        attendanceSummary={attendanceSummary}
+        attendancePermitted={attendancePermitted}
+        effectiveChildId={effectiveChildId}
+        onNavigate={onNavigate}
+      />
 
       {/* Recent Communications & Upcoming Events */}
       <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' }, display: 'grid', gap: 2 }}>

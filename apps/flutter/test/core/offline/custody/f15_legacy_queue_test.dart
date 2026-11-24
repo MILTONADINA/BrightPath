@@ -6,10 +6,12 @@
 // handleSyncDioFailure and the real attentionList that feeds the
 // offline_attention screen; only the HTTP response is fabricated.
 
+import 'package:brightpath/core/offline/intent_status/intent_status_copy.dart';
 import 'package:brightpath/core/offline/intent_status/intent_status_record.dart';
 import 'package:brightpath/core/offline/intent_status/intent_status_restore.dart';
 import 'package:brightpath/core/offline/sync_attention_state.dart';
 import 'package:brightpath/core/offline/sync_dio_failure_helper.dart';
+import 'package:brightpath/features/offline_attention/attention_copy.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -59,12 +61,9 @@ void main() {
   });
 
   test(
-      'F15 NOT_PROVEN (legacy queue has no access-removed attention reason: '
-      'handleTypedSyncOutcome only touchAttempts, so the item reads as '
-      '"other / contact support" in attention and "waiting to sync" in '
-      'IntentStatusPanel, and it is offered again on every drain; a new '
-      'AttentionReason needs the offline_attention feature UI outside this '
-      'slice) — today it is visible but not labelled as an access conflict',
+      'F15 BP-OFFLINE-REPAIR-001 legacy queue: an access_removed rejection is '
+      'listed as an access conflict with one administrator action, and the '
+      'intent reads as held (quarantined), never as "other / contact support"',
       () async {
     final queue = await makeQueue([makeOp(id: 'op-1')]);
     final op = queue.all.single;
@@ -75,12 +74,14 @@ void main() {
       _accessRemoved(RequestOptions(path: '/sync/record/grades')),
     );
     final kept = queue.all.single;
+    expect(kept.lastError, attentionMarkerAccessConflict);
     final item = attentionList(queue.all, maxRetries: 5).single;
-    expect(item.reason, AttentionReason.other);
-    expect(item.nextAction, AttentionNextAction.contactSupport);
-    expect(
-      intentStatusRecordFor(kept, coldStart: false).statusKey,
-      IntentStatusKey.pending,
-    );
+    expect(item.reason, AttentionReason.accessConflict);
+    expect(reasonLabel(item.reason), 'Access removed');
+    expect(item.nextAction, AttentionNextAction.contactAdministrator);
+    expect(actionLabel(item.nextAction), 'Contact your administrator');
+    final record = intentStatusRecordFor(kept, coldStart: false);
+    expect(record.statusKey, IntentStatusKey.quarantined);
+    expect(statusText(record.statusKey), 'Held on this device, access changed');
   });
 }

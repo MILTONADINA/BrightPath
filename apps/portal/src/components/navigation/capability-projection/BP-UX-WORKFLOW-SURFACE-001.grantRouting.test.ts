@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CapabilityProjection } from './capabilityProjection.types';
 import { grantHomeRoute, routeAdmittedByGrant } from './grantRouting';
+import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
 
 const NOW = 1_800_000_000_000;
 const ready = (ids: string[]): CapabilityProjection => ({
@@ -97,5 +98,37 @@ describe('BP-UX-WORKFLOW-SURFACE-001 school audit search route for a grant-only 
 
   it('BP-UX-WORKFLOW-SURFACE-001 audit search is never the landing route while school access is admitted', () => {
     expect(grantHomeRoute(ready(['BP-GRANT-REVOKE-001', 'BP-AUDIT-SEARCH-001']), undefined, NOW)).toBe('/admin/role-grants');
+  });
+});
+
+describe('BP-UX-WORKFLOW-SURFACE-001 feature 01 grade read-backs for a grant-only administrator', () => {
+  it('BP-UX-WORKFLOW-SURFACE-001 the two grade routes resolve to their read-back operations', () => {
+    expect(NAV_OPERATION_BINDINGS['/grades/manager']).toBe('BP-GRADE-PUBLISH-001');
+    expect(NAV_OPERATION_BINDINGS['/grades/assessment/:id']).toBe('BP-GRADE-APPROVE-001');
+  });
+
+  it('BP-UX-WORKFLOW-SURFACE-001 opens /grades/manager only when BP-GRADE-PUBLISH-001 is admitted', () => {
+    expect(routeAdmittedByGrant('/grades/manager', ready(['BP-GRADE-PUBLISH-001']), undefined, NOW)).toBe(true);
+    expect(routeAdmittedByGrant('/grades/manager', ready(['BP-GRADE-DRAFT-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/grades/manager', ready(['BP-GRADE-APPROVE-001']), undefined, NOW)).toBe(false);
+    // The route owns its children but never the /grades root above it.
+    expect(routeAdmittedByGrant('/grades/manager/history', ready(['BP-GRADE-PUBLISH-001']), undefined, NOW)).toBe(true);
+    expect(routeAdmittedByGrant('/grades', ready(['BP-GRADE-PUBLISH-001']), undefined, NOW)).toBe(false);
+  });
+
+  it('BP-UX-WORKFLOW-SURFACE-001 opens one /grades/assessment/:id page only when BP-GRADE-APPROVE-001 is admitted', () => {
+    const detail = ready(['BP-GRADE-APPROVE-001']);
+    expect(routeAdmittedByGrant('/grades/assessment/33333333-3333-4333-8333-333333333333', detail, undefined, NOW)).toBe(true);
+    expect(routeAdmittedByGrant('/grades/assessment/33333333-3333-4333-8333-333333333333', ready(['BP-GRADE-DRAFT-001']), undefined, NOW)).toBe(false);
+    // Binding one record page opens no sibling, parent or list page.
+    expect(routeAdmittedByGrant('/grades/assessment', detail, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/grades/assessment/33333333-3333-4333-8333-333333333333/edit', detail, undefined, NOW)).toBe(false);
+  });
+
+  it('BP-UX-WORKFLOW-SURFACE-001 the grades manager is the landing route only after the earlier bindings', () => {
+    expect(grantHomeRoute(ready(['BP-GRADE-PUBLISH-001']), undefined, NOW)).toBe('/grades/manager');
+    expect(grantHomeRoute(ready(['BP-GRADE-PUBLISH-001', 'BP-GRANT-REVOKE-001']), undefined, NOW)).toBe('/admin/role-grants');
+    // A :param page is never a landing page.
+    expect(grantHomeRoute(ready(['BP-GRADE-APPROVE-001']), undefined, NOW)).toBeNull();
   });
 });

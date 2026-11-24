@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../auth/app_secure_storage.dart';
+import '../auth/refresh_only_session.dart';
 import '../database/app_database.dart' show AppDatabase;
 import '../database/daos/offline_operation_records_dao.dart';
 import 'native_offline_boundary.dart';
@@ -153,4 +154,8 @@ SyncQueueManager driftSyncQueue(
         legacyStorage: legacyStorage,
       ),
       lock: SyncQueueLock(database: database),
+      // ADR-012 F7: enqueues record the generation in the same custody entry
+      // this store migrates from, so a background isolate reads it here too.
+      currentGeneration: () =>
+          persistedSessionGeneration(legacyStorage ?? appSecureStorage),
     );

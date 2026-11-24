@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../auth/app_secure_storage.dart';
+import '../auth/refresh_only_session.dart';
 import 'sync_connectivity_mutations.dart';
 import 'sync_failed_queue_mutations.dart';
 import 'sync_operation.dart';
+import 'sync_quarantine_mutations.dart';
 import 'sync_queue_conflict_mutations.dart';
 import 'sync_queue_lock.dart';
 import 'sync_queue_mutations.dart';
@@ -30,17 +32,21 @@ class SyncQueueManager extends ChangeNotifier {
 
   final SyncQueueStore _persistence;
   final SyncQueueLock _lock;
+  final Future<String?> Function() _currentGeneration;
   List<SyncOperation> _queue = [];
 
   SyncQueueManager({
     FlutterSecureStorage? storage,
     SyncQueueStore? persistence,
     SyncQueueLock? lock,
+    Future<String?> Function()? currentGeneration,
   })  : _persistence = persistence ??
             SyncQueuePersistence(
               storage: storage ?? appSecureStorage,
             ),
-        _lock = lock ?? SyncQueueLock();
+        _lock = lock ?? SyncQueueLock(),
+        _currentGeneration = currentGeneration ??
+            (() => persistedSessionGeneration(storage ?? appSecureStorage));
 
   Future<void> init() async {
     var changed = false;
@@ -80,8 +86,15 @@ class SyncQueueManager extends ChangeNotifier {
   List<SyncOperation> get failed =>
       _queue.where((op) => op.status == SyncStatus.failed).toList();
 
+  /// ADR-012 F7: retained intents that may never dispatch because the session
+  /// generation they were captured under is not the current one (or is
+  /// unknown). They stay durable under their owner, never dropped or re-bound.
+  List<SyncOperation> get quarantined =>
+      _queue.where((op) => op.status == SyncStatus.quarantined).toList();
+
   int get pendingCount => pending.length;
   int get failedCount => failed.length;
+  int get quarantinedCount => quarantined.length;
 
   /// Read-modify-write against DURABLE storage: re-load the persisted queue,
   /// apply [mutate] to THAT fresh list, then persist it.
@@ -106,13 +119,25 @@ class SyncQueueManager extends ChangeNotifier {
     return result;
   }
 
+  /// ADR-012 F7: record the session generation at enqueue, from the custody
+  /// entry. Every enqueue path goes through this, so a queued intent always
+  /// carries the generation it was captured under. A generation that cannot be
+  /// read stays empty, which the drain treats as unprovable (fail closed).
+  Future<SyncOperation> captureGenerationOf(SyncOperation operation) async {
+    if (operation.captureGeneration.isNotEmpty) return operation;
+    final generation = await _currentGeneration();
+    if (generation == null || generation.isEmpty) return operation;
+    return operation.copyWith(captureGeneration: generation);
+  }
+
   Future<void> enqueue(SyncOperation operation) async {
     // Dedup / capacity-guard logic lives in SyncQueueMutations; it runs against
     // the freshly re-loaded queue so cross-isolate merges are preserved.
+    final stamped = await captureGenerationOf(operation);
     await _mutate(
       (q) => SyncQueueMutations.enqueue(
         q,
-        operation,
+        stamped,
         maxQueueSize: maxQueueSize,
       ),
     );

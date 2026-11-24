@@ -115,8 +115,11 @@ extension _FileUploadServiceTransfer on FileUploadService {
       preserveDioException: true,
     );
     // The capability stays in memory for this attempt only; the durable patch
-    // carries file identity and progress, never the URL or the object key.
+    // carries file identity and progress, never the URL or the object key. A
+    // record written before the custody fix still holds them, and a merge-only
+    // patch cannot remove a key, so the reservation step scrubs them (FR-012).
     _liveReservations[operation.id] = checkpoint;
+    await _syncQueue.removeDataKeys(operation.id, legacyUploadCapabilityKeys);
     await _syncQueue.patchData(
       operation.id,
       checkpoint.toReservationPatch(),
@@ -183,17 +186,5 @@ extension _FileUploadServiceTransfer on FileUploadService {
     _liveReservations.remove(operation.id);
     await _syncQueue.markCompleted(operation.id);
     await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
-  }
-
-  String _friendlyDioMessage(DioException error) {
-    final path = error.requestOptions.path;
-    final prefix = path == '/files/upload-url'
-        ? 'Failed to get upload URL'
-        : path == '/files/confirm'
-            ? 'Failed to confirm upload'
-            : path.startsWith('/files/')
-                ? 'Failed to fetch file url'
-                : 'Failed to upload file to storage';
-    return '$prefix: ${error.message ?? error.type.name}';
   }
 }

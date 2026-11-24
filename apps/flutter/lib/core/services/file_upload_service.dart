@@ -29,7 +29,8 @@ export 'file_upload_models.dart'
         UploadProgress,
         FileUploadException,
         FileUploadOfflineException,
-        FileUploadNonRetryableException;
+        FileUploadNonRetryableException,
+        legacyUploadCapabilityKeys;
 export 'file_upload_outbox.dart' show FileUploadOutbox, UploadOutboxDirectory;
 export 'file_upload_protocol.dart'
     show FileUploadCheckpoint, FileUploadProtocol;
@@ -40,6 +41,7 @@ export 'file_upload_reconciler.dart'
         FileUploadReconcileException;
 
 part 'file_upload_service_enqueue.dart';
+part 'file_upload_service_failure_message.dart';
 part 'file_upload_service_provider.dart';
 part 'file_upload_service_transfer.dart';
 part 'file_upload_service_owner_scope.dart';

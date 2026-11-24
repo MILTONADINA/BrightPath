@@ -4,9 +4,11 @@ import '../../../core/offline/pull/dataset_descriptor.dart';
 import '../../../core/offline/pull/dataset_label.dart';
 import '../../../core/offline/pull/journey_descriptor.dart';
 import '../../../core/offline/pull/lease_holder.dart';
+import '../../../core/offline/pull/preload_byte_budget.dart';
 import '../../../core/offline/pull/pull_page.dart';
 import '../../../core/offline/pull/pull_partition.dart';
 import '../../../core/offline/pull/pull_stores.dart';
+import '../../../core/offline/pull/rate_limit_deferral.dart';
 import '../../../core/offline/pull/sync_api_error.dart';
 
 /// Hard ceiling on pages fetched in one preload run, whatever the descriptor
@@ -26,6 +28,7 @@ class OfflinePreloadRepository {
     required this.sink,
     required this.fence,
     required this.profileEnabled,
+    this.rateLimits,
     DateTime Function()? wallClock,
   }) : _wall = wallClock ?? DateTime.now;
 
@@ -39,6 +42,7 @@ class OfflinePreloadRepository {
   final PullPageSink sink;
   final PartitionFence fence;
   final bool profileEnabled;
+  final RateLimitDeferral? rateLimits;
   final DateTime Function() _wall;
 
   static const _collections = [
@@ -95,7 +99,11 @@ class OfflinePreloadRepository {
   Future<String?> preload(PullPartition partition) async {
     final refused = activationRefusal(partition);
     if (refused != null) return refused;
+    if (rateLimits?.waitSeconds(partition.principalId) != null) {
+      return reasonRateLimitedDeferred;
+    }
     final generation = fence.generation;
+    PreloadByteBudget? budget;
     String? cursor;
     for (var page = 1; page <= preloadMaxPages; page++) {
       final Response<dynamic> res;
@@ -109,6 +117,9 @@ class OfflinePreloadRepository {
           },
         );
       } on DioException catch (e) {
+        if (rateLimits?.recordFailure(partition.principalId, e) ?? false) {
+          return reasonRateLimitedDeferred;
+        }
         return _onError(partition, SyncApiError.fromDio(e), generation);
       }
       if (!fence.isActive(partition, atGeneration: generation)) {
@@ -121,20 +132,24 @@ class OfflinePreloadRepository {
       if (d.schemaVersion != journeyFor(partition.datasetId)?.schemaVersion) {
         return 'SCHEMA_INCOMPATIBLE';
       }
+      final pages = <String, List<Map<String, dynamic>>>{};
+      for (final name in _collections) {
+        final list = rows[name];
+        if (list is! List) continue;
+        pages[name] = list
+            .whereType<Map<dynamic, dynamic>>()
+            .map((r) => r.cast<String, dynamic>())
+            .toList();
+      }
+      budget ??= PreloadByteBudget(d.maxBytes);
+      if (!budget.admit(pages.values.expand((pageRows) => pageRows))) {
+        return reasonStorageBoundExceeded;
+      }
       final committed = await transactions.run(() async {
         if (!fence.isActive(partition, atGeneration: generation)) return false;
         if (page == 1) await sink.purgePartition(partition.key);
-        for (final name in _collections) {
-          final list = rows[name];
-          if (list is! List) continue;
-          await sink.upsert(
-            partition.key,
-            name,
-            list
-                .whereType<Map<dynamic, dynamic>>()
-                .map((r) => r.cast<String, dynamic>())
-                .toList(),
-          );
+        for (final entry in pages.entries) {
+          await sink.upsert(partition.key, entry.key, entry.value);
         }
         return true;
       });

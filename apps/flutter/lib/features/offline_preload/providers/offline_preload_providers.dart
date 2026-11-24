@@ -12,6 +12,7 @@ import '../../../core/offline/pull/pull_client.dart';
 import '../../../core/offline/pull/pull_page.dart';
 import '../../../core/offline/pull/pull_partition.dart';
 import '../../../core/offline/pull/pull_stores.dart';
+import '../../../core/offline/pull/rate_limit_deferral.dart';
 import '../../../core/offline/pull/retained_report_client.dart';
 import '../data/offline_preload_repository.dart';
 
@@ -37,6 +38,13 @@ final datasetDescriptorStoreProvider = Provider<DatasetDescriptorStore>(
 
 final localTransactionRunnerProvider = Provider<LocalTransactionRunner>(
   (ref) => DriftTransactionRunner(ref.watch(appDatabaseProvider)),
+);
+
+/// FR-012: the server's 429 + Retry-After window, remembered per verified
+/// principal on this registered device so no preload, renewal or pack pull
+/// retries inside it. One instance is one install; nothing is persisted.
+final rateLimitDeferralProvider = Provider<RateLimitDeferral>(
+  (ref) => RateLimitDeferral(),
 );
 
 /// The active preload partition derived from the authenticated session, or
@@ -81,6 +89,7 @@ final leaseHolderProvider = Provider<LeaseHolder>((ref) {
         dio.post<dynamic>(path, data: data, options: options),
     fence: ref.watch(partitionFenceProvider),
     profileEnabled: ref.watch(offlineProfileGateProvider),
+    rateLimits: ref.watch(rateLimitDeferralProvider),
   );
 });
 
@@ -96,6 +105,7 @@ final offlinePreloadRepositoryProvider =
     sink: ref.watch(pullPageSinkProvider),
     fence: ref.watch(partitionFenceProvider),
     profileEnabled: ref.watch(offlineProfileGateProvider),
+    rateLimits: ref.watch(rateLimitDeferralProvider),
   );
 });
 
@@ -109,6 +119,7 @@ final offlinePullClientProvider = Provider<OfflinePullClient>((ref) {
     transactions: ref.watch(localTransactionRunnerProvider),
     sink: ref.watch(pullPageSinkProvider),
     profileEnabled: ref.watch(offlineProfileGateProvider),
+    rateLimits: ref.watch(rateLimitDeferralProvider),
   );
 });
 

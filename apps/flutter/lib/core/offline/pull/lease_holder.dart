@@ -5,6 +5,7 @@ import 'authorization_lease.dart';
 import 'dataset_descriptor.dart';
 import 'pull_partition.dart';
 import 'pull_stores.dart';
+import 'rate_limit_deferral.dart';
 import 'sync_api_error.dart';
 
 /// Monotonic time source; a Stopwatch in production, fake in tests.
@@ -19,7 +20,17 @@ class StopwatchMonotonicClock implements MonotonicClock {
   Duration elapsed() => _watch.elapsed;
 }
 
-enum RenewOutcome { renewed, locked, offline, failed, disabled }
+enum RenewOutcome {
+  renewed,
+  locked,
+  offline,
+  failed,
+  disabled,
+
+  /// The server's 429 window for this principal is still open: nothing was
+  /// sent, the lease and its pending intent are unchanged.
+  deferred,
+}
 
 /// Holds the server-issued lease of each partition (FR-003). Content is shown
 /// only after [admit] persists the spent custody; [observe] and [renew] are
@@ -31,6 +42,7 @@ class LeaseHolder {
     required this.post,
     required this.fence,
     required this.profileEnabled,
+    this.rateLimits,
     MonotonicClock? monotonic,
     DateTime Function()? wallClock,
     String Function()? newIntentId,
@@ -46,6 +58,7 @@ class LeaseHolder {
   }) post;
   final PartitionFence fence;
   final bool profileEnabled;
+  final RateLimitDeferral? rateLimits;
   final MonotonicClock _monotonic;
   final DateTime Function() _wall;
   final String Function() _newIntentId;
@@ -110,6 +123,9 @@ class LeaseHolder {
       return RenewOutcome.disabled;
     }
     if (stored.isLocked) return RenewOutcome.locked;
+    if (rateLimits?.waitSeconds(partition.principalId) != null) {
+      return RenewOutcome.deferred;
+    }
     final generation = fence.generation;
     final intent = _pendingIntent.putIfAbsent(leaseId, _newIntentId);
     try {
@@ -130,6 +146,11 @@ class LeaseHolder {
     } on DioException catch (e) {
       final error = SyncApiError.fromDio(e);
       if (error.isConnectivity) return RenewOutcome.offline;
+      if (rateLimits?.recordFailure(partition.principalId, e) ?? false) {
+        // A 429 is not lost authority: keep the pending intent so the retry
+        // is the same request under the same Idempotency-Key, and never lock.
+        return RenewOutcome.deferred;
+      }
       _pendingIntent.remove(leaseId);
       if (error.locks && fence.isActive(partition, atGeneration: generation)) {
         await store.lock(partition, error.code ?? 'LEASE_REVOKED');

@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../api/api_client.dart';
+import 'device_token_registration.dart';
 import 'notification_router.dart';
 import 'push_background_handler.dart';
 import 'push_event_feed_wake.dart';
@@ -83,13 +84,9 @@ class PushNotificationService {
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null) {
         // POST /notifications/device-token — body matches RegisterDeviceTokenDto.
-        await api.post<void>(
-          '/notifications/device-token',
-          data: {
-            'token': token,
-            'platform': _platform,
-          },
-        );
+        // A revocation observed here fails the registration instead of claiming
+        // the device is bound to a session that no longer exists.
+        await registerDeviceToken(api, token: token, platform: _platform);
       }
     } catch (e) {
       // Push is optional — the app works without it — but log so a
@@ -102,13 +99,7 @@ class PushNotificationService {
     // Listen for token refresh
     FirebaseMessaging.instance.onTokenRefresh.listen((token) async {
       try {
-        await api.post<void>(
-          '/notifications/device-token',
-          data: {
-            'token': token,
-            'platform': _platform,
-          },
-        );
+        await registerDeviceToken(api, token: token, platform: _platform);
       } catch (e) {
         debugPrint(
           '[PushNotificationService] token-refresh register failed: $e',

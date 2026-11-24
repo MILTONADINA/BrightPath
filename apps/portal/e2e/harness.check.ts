@@ -4,9 +4,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { FRESH_SIGN_IN_PRINCIPALS, usesSharedSession } from './auth-principals.ts';
 import { runRoles, type RunDeps } from './run-roles.ts';
 import type { LocalEnv } from './seed/local-env.ts';
 import { portalServerEnv } from './seed/web-env.ts';
+import { nextUnspentStep } from './totp.ts';
 
 /**
  * The wiring around the role suite: the main Playwright config must leave it
@@ -222,5 +224,39 @@ describe('the logout proof keeps both of its checks, in order', () => {
   });
   it('the suite signs out through it', () => {
     assert.match(code('e2e/roles/suite.ts'), /await logoutAndAssertCleared\(page,/);
+  });
+});
+
+describe('one sign-in per principal per run, and a TOTP window only when it was spent', () => {
+  it('a role reuses the session its worker established unless the journey signs in itself', () => {
+    for (const role of ['default', 'admin', 'teacher', 'parent', 'student', 'finance'] as const) {
+      assert.equal(usesSharedSession(role, false), true, `${role} reuses the worker session`);
+      assert.equal(usesSharedSession(role, true), false, `${role} signs in fresh when the journey says so`);
+    }
+  });
+  it('the principals whose journeys elevate always sign in fresh, so no elevation carries', () => {
+    assert.deepEqual([...FRESH_SIGN_IN_PRINCIPALS].sort(), ['operator', 'stepup']);
+    for (const role of FRESH_SIGN_IN_PRINCIPALS) {
+      assert.equal(usesSharedSession(role, false), false, `${role} never reuses a session`);
+    }
+  });
+  it('an unspent 30 s step is used at once and a spent one waits exactly one window', () => {
+    const now = 100 * 30_000 + 1_000;
+    assert.equal(nextUnspentStep(now, undefined), 100, 'nothing spent yet: the live window is used now');
+    assert.equal(nextUnspentStep(now, 99), 100, 'the last code came from an older window: use the live one');
+    assert.equal(nextUnspentStep(now, 100), 101, 'the live window was already spent: the next one');
+    assert.equal(nextUnspentStep(now + 30_000, 100), 101, 'the next window is reached without a fixed sleep');
+  });
+  it('a journey that ends its own session signs in fresh and drops that session', () => {
+    assert.match(code('e2e/auth.spec.ts'), /authenticatedTest\.use\(\{ freshSignIn: true \}\)/);
+    const mfa = code('e2e/auth-mfa-totp.spec.ts');
+    assert.match(mfa, /test\.use\(\{ freshSignIn: true \}\)/);
+    assert.match(mfa, /forgetSession\('admin'\)/);
+    assert.match(code('e2e/list-a-sessions.spec.ts'), /forgetSession\('teacher'\)/);
+  });
+  it('the reused state stays in the worker memory: no storage-state file to leak or to delete', () => {
+    const fixture = code('e2e/auth.fixture.ts');
+    assert.doesNotMatch(fixture, /storageState|writeFileSync|appendFileSync/);
+    assert.match(fixture, /const sessionByPrincipal = new Map<AuthPrincipal, SessionCookies>\(\)/);
   });
 });

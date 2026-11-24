@@ -6,6 +6,7 @@ import {
   parseSeedCredentials,
   requirementLabels,
   resolvePrincipalCredentials,
+  usesSharedSession,
   type AuthCredentials,
   type AuthPrincipal,
 } from './auth-principals';
@@ -151,16 +152,29 @@ type AuthFixtures = {
 
 /**
  * One password sign-in per principal per worker. The backend charges a durable password-login budget
- * (FR-002: 5 per identifier per 900 s, answering a generic 429), and a list-A run would otherwise sign the
+ * (FR-002: 5 per identifier per 900 s, answering a generic 429), and a list A run would otherwise sign the
  * shared administrator in more often than that. Later journeys restore the session cookie into their own fresh
  * context; the portal re-reads its in-memory CSRF proof from GET /auth/web-session/status on load
- * (lib/web-session/csrf-proof.ts). Principals whose journeys elevate (step-up) always sign in fresh, so an
- * elevation never carries from one journey into the next. A restored session that the server no longer accepts
- * (revoked, expired) falls back to a fresh sign-in.
+ * (lib/web-session/csrf-proof.ts), which restoredSession() triggers the same way a user's own load does by
+ * navigating to /auth. The policy (which principals share, and which journeys opt out) lives in
+ * session-reuse.ts.
+ *
+ * The reused state is the browser's own cookie jar, held in this worker's memory: no credential, cookie or
+ * storage-state file is ever written to the repo, the output dir or a log, so teardown has nothing to delete.
+ * A restored session that the server no longer accepts (revoked, expired) falls back to a fresh sign-in.
  */
-const FRESH_SIGN_IN_PRINCIPALS: ReadonlySet<AuthPrincipal> = new Set<AuthPrincipal>(['stepup', 'operator']);
 type SessionCookies = Awaited<ReturnType<BrowserContext['cookies']>>;
 const sessionByPrincipal = new Map<AuthPrincipal, SessionCookies>();
+
+/**
+ * Drops the reused session of `principal`. A journey that ends that principal's sessions on the server (sign-out,
+ * factor removal, "sign a person out everywhere") calls this once the end is proven, so the next journey signs in
+ * fresh immediately instead of spending a restore attempt on a session the server has already ended.
+ */
+export function forgetSession(principal: AuthPrincipal): void {
+  sessionByPrincipal.delete(principal);
+}
+
 
 async function restoredSession(page: Page, principal: AuthPrincipal): Promise<boolean> {
   const cookies = sessionByPrincipal.get(principal);
@@ -185,8 +199,9 @@ async function authenticatedPage(
   page: Page,
   use: (page: Page) => Promise<void>,
   principal: AuthPrincipal,
+  journeySignsInFresh: boolean,
 ) {
-  const reuse = !FRESH_SIGN_IN_PRINCIPALS.has(principal);
+  const reuse = usesSharedSession(principal, journeySignsInFresh);
   if (!(reuse && (await restoredSession(page, principal)))) {
     await loginViaUI(page, principal);
     if (reuse) sessionByPrincipal.set(principal, await page.context().cookies());
@@ -206,15 +221,23 @@ async function authenticatedPage(
  */
 const SIGN_IN_FIXTURE_TIMEOUT_MS = 75_000;
 
-export const test = base.extend<AuthFixtures>({
-  authedPage: [async ({ page }, use) => authenticatedPage(page, use, 'default'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  adminPage: [async ({ page }, use) => authenticatedPage(page, use, 'admin'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  teacherPage: [async ({ page }, use) => authenticatedPage(page, use, 'teacher'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  parentPage: [async ({ page }, use) => authenticatedPage(page, use, 'parent'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  studentPage: [async ({ page }, use) => authenticatedPage(page, use, 'student'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  financePage: [async ({ page }, use) => authenticatedPage(page, use, 'finance'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  stepupPage: [async ({ page }, use) => authenticatedPage(page, use, 'stepup'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  operatorPage: [async ({ page }, use) => authenticatedPage(page, use, 'operator'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+/**
+ * `freshSignIn` opts one journey (or one describe) out of the shared session: it then signs in for itself and
+ * never stores, replaces or ends the session the other journeys reuse. Journeys whose subject is the sign-in
+ * ceremony declare it, e.g. `test.use({ freshSignIn: true })`.
+ */
+type AuthOptions = { freshSignIn: boolean };
+
+export const test = base.extend<AuthFixtures & AuthOptions>({
+  freshSignIn: [false, { option: true }],
+  authedPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'default', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  adminPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'admin', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  teacherPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'teacher', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  parentPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'parent', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  studentPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'student', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  financePage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'finance', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  stepupPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'stepup', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  operatorPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'operator', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
 });
 
 export { expect } from '@playwright/test';

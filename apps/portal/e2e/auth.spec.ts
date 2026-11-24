@@ -134,26 +134,32 @@ authenticatedTest.describe('Authenticated session journeys', () => {
     await expectAuthenticatedView(authedPage, '/profile', /my profile/i);
   });
 
-  authenticatedTest('AUTH-02 uses the product sign-out action and loses protected access', async ({ authedPage }) => {
-    await authedPage.goto('/profile', { waitUntil: 'domcontentloaded' });
-    await expectAuthenticatedView(authedPage, '/profile', /my profile/i);
+  // AUTH-02 signs out. The journey must not take the session the later journeys reuse: signing out ends the
+  // session it was given, so it signs in for itself (`freshSignIn`) and leaves the shared one alone.
+  authenticatedTest.describe('AUTH-02 sign-out', () => {
+    authenticatedTest.use({ freshSignIn: true });
 
-    const signOut = authedPage.getByRole('button', { name: /logout|sign out/i }).first();
-    await expect(signOut).toBeVisible();
-    await signOut.click();
-    await authedPage.waitForURL(/\/(?:auth|login|signin)(?:\/|\?|$)/, { timeout: 15_000 });
+    authenticatedTest('AUTH-02 uses the product sign-out action and loses protected access', async ({ authedPage }) => {
+      await authedPage.goto('/profile', { waitUntil: 'domcontentloaded' });
+      await expectAuthenticatedView(authedPage, '/profile', /my profile/i);
 
-    const persistedSessionKeys = await authedPage.evaluate(() =>
-      Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index))
-        .filter((key): key is string => key !== null)
-        .filter((key) =>
-          key.startsWith('sb-') || key.includes('supabase') || key.includes('auth-token'),
-        ),
-    );
-    expect(persistedSessionKeys).toEqual([]);
+      const signOut = authedPage.getByRole('button', { name: /logout|sign out/i }).first();
+      await expect(signOut).toBeVisible();
+      await signOut.click();
+      await authedPage.waitForURL(/\/(?:auth|login|signin)(?:\/|\?|$)/, { timeout: 15_000 });
 
-    await authedPage.goto('/profile', { waitUntil: 'domcontentloaded' });
-    await expect(authedPage).toHaveURL(/\/(?:auth|login|signin)(?:\/|\?|$)/);
+      const persistedSessionKeys = await authedPage.evaluate(() =>
+        Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index))
+          .filter((key): key is string => key !== null)
+          .filter((key) =>
+            key.startsWith('sb-') || key.includes('supabase') || key.includes('auth-token'),
+          ),
+      );
+      expect(persistedSessionKeys).toEqual([]);
+
+      await authedPage.goto('/profile', { waitUntil: 'domcontentloaded' });
+      await expect(authedPage).toHaveURL(/\/(?:auth|login|signin)(?:\/|\?|$)/);
+    });
   });
 
   authenticatedTest('AUTH-03 session survives public-route navigation', async ({ authedPage }) => {

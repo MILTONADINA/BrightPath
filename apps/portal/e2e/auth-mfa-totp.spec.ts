@@ -9,7 +9,7 @@
  * auth.fixture). Without one the journey is reported NOT VERIFIED, never green.
  */
 import type { Page, Request, Route } from '@playwright/test';
-import { authRequirements, expect, test } from './auth.fixture';
+import { authRequirements, expect, forgetSession, test } from './auth.fixture';
 
 const SECRET = 'E2ECANARYSECRETBASE32XYZ';
 const OTPAUTH = `otpauth://totp/BrightPath:e2e-admin?secret=${SECRET}&issuer=BrightPath`;
@@ -136,31 +136,40 @@ test.describe('BPA-AUTH-CEREMONIES D4', () => {
     await expect(page.getByRole('alert').filter({ hasText: /Only an authenticator app can be used/ })).toBeVisible();
   });
 
-  test('BP-BLUEPRINT-0150-R01-AC-001: MFA factor: Factor changes bind fresh intent to the current principal/session', async ({ adminPage: page }) => {
-    const rec = record(page);
-    await provider(page, { dropFirstRemove: true });
-    await page.goto('/security/mfa');
-    await enrol(page, 'Work phone');
-    await enrol(page, 'Backup tablet');
-    await expect(page.getByText(/Both authenticators are set up/)).toBeVisible();
+  // A factor removal signs the browser out ("every session has ended"), so this journey signs in for itself and
+  // then drops the administrator's shared session: the next journey signs in fresh instead of restoring an ended one.
+  test.describe('factor removal ends the browser session', () => {
+    test.use({ freshSignIn: true });
 
-    const remove = async () => {
-      await page.getByRole('button', { name: 'Remove Work phone' }).click();
-      await page.getByRole('dialog').getByRole('button', { name: /Remove and sign out/i }).click();
-    };
-    await remove();
-    await expect(page.getByRole('alert').filter({ hasText: /could not confirm/i })).toBeVisible();
-    await remove();
-    await expect(page.getByText(/every session has ended/i)).toBeVisible();
+    test('BP-BLUEPRINT-0150-R01-AC-001: MFA factor: Factor changes bind fresh intent to the current principal/session', async ({ adminPage: page }) => {
+      const rec = record(page);
+      await provider(page, { dropFirstRemove: true });
+      await page.goto('/security/mfa');
+      await enrol(page, 'Work phone');
+      await enrol(page, 'Backup tablet');
+      await expect(page.getByText(/Both authenticators are set up/)).toBeVisible();
 
-    const removes = rec.requests.filter((r) => r.url().endsWith('/auth/mfa/remove'));
-    expect(removes).toHaveLength(2);
-    const keys = await Promise.all(removes.map(async (r) => (await r.allHeaders())['x-idempotency-key']));
-    expect(keys[0]).toBe(keys[1]); // the lost response is retried with the same intent
+      const remove = async () => {
+        await page.getByRole('button', { name: 'Remove Work phone' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: /Remove and sign out/i }).click();
+      };
+      await remove();
+      await expect(page.getByRole('alert').filter({ hasText: /could not confirm/i })).toBeVisible();
+      await remove();
+      await expect(page.getByText(/every session has ended/i)).toBeVisible();
 
-    const enrolKeys = await Promise.all(
-      rec.requests.filter((r) => r.url().endsWith('/auth/mfa/enroll')).map(async (r) => (await r.allHeaders())['x-idempotency-key']),
-    );
-    expect(new Set(enrolKeys).size).toBe(enrolKeys.length); // each new factor change is a fresh intent
+      const removes = rec.requests.filter((r) => r.url().endsWith('/auth/mfa/remove'));
+      expect(removes).toHaveLength(2);
+      const keys = await Promise.all(removes.map(async (r) => (await r.allHeaders())['x-idempotency-key']));
+      expect(keys[0]).toBe(keys[1]); // the lost response is retried with the same intent
+
+      const enrolKeys = await Promise.all(
+        rec.requests.filter((r) => r.url().endsWith('/auth/mfa/enroll')).map(async (r) => (await r.allHeaders())['x-idempotency-key']),
+      );
+      expect(new Set(enrolKeys).size).toBe(enrolKeys.length); // each new factor change is a fresh intent
+
+      // The signed-out session is gone; the shared administrator session must not be offered to the next journey.
+      forgetSession('admin');
+    });
   });
 });

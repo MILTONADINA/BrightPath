@@ -1,4 +1,4 @@
-import { test, expect, submitPasswordSignIn } from './auth.fixture';
+import { test, expect, forgetSession, submitPasswordSignIn } from './auth.fixture';
 import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 
@@ -54,6 +54,9 @@ declareListAJourney(
             panel.getByRole('alert').filter({ hasText: `Sessions of ${TARGET_NAME} ended` })
           ).toBeVisible({ timeout: 15_000 });
           await expect(panel.getByText(/^Sessions were not confirmed as ended/)).toHaveCount(0);
+          // The server ended every session of the teacher, including the one other journeys reuse: drop it, so the
+          // next teacher journey signs in fresh instead of restoring a session the server has already refused.
+          forgetSession('teacher');
 
           // The teacher's existing session no longer opens a protected route.
           await teacher.goto('/teacher/home', { waitUntil: 'domcontentloaded' });

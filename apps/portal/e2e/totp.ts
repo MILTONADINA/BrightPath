@@ -38,11 +38,20 @@ export function totpAt(secret: string, step: number): string {
 
 const currentStep = () => Math.floor(Date.now() / STEP_MS);
 
+/**
+ * The step a code must be taken from: the current one, unless this run already spent it for this identity.
+ * Waiting therefore happens only when a code was used inside the live window; an unspent current step is used
+ * at once. (`lastStep` is the step the last code for this secret came from, if any.)
+ */
+export function nextUnspentStep(now: number, lastStep: number | undefined): number {
+  const current = Math.floor(now / STEP_MS);
+  return lastStep === undefined || current > lastStep ? current : lastStep + 1;
+}
+
 /** A fresh, never-spent code for this secret (waits up to one step for the next window). */
 export async function freshTotp(secret: string): Promise<string> {
-  const last = lastStepBySecret.get(secret) ?? currentStep() - 1;
-  while (currentStep() <= last) await new Promise((resolve) => setTimeout(resolve, 500));
-  const step = currentStep();
+  const step = nextUnspentStep(Date.now(), lastStepBySecret.get(secret));
+  while (Date.now() < step * STEP_MS) await new Promise((resolve) => setTimeout(resolve, 500));
   lastStepBySecret.set(secret, step);
   return totpAt(secret, step);
 }

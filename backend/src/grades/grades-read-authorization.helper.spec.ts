@@ -156,7 +156,9 @@ describe('grade read organization and relationship authorization', () => {
       tenant_id: TENANT,
       OR: [
         {
-          students: { organization_id: { in: ['school-a'] } },
+          // FR-016: the leadership scope is predicated on the grade ROW's own
+          // school leaf, not on the related student's.
+          organization_id: { in: ['school-a'] },
         },
         { class_section_id: 'section-b', subject_id: 'subject-b' },
       ],

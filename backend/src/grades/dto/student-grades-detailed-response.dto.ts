@@ -84,6 +84,14 @@ export class StudentGradeDetailedDto {
   @ApiProperty({ format: 'uuid' }) subject_id!: string;
   @ApiProperty({ format: 'uuid' }) assessment_id!: string;
   @ApiProperty({ format: 'uuid' }) class_section_id!: string;
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    type: String,
+    description:
+      'FR-016: the school leaf inherited from the grade row’s owning class; null for an unresolved legacy row.',
+  })
+  organization_id!: string | null;
   @ApiProperty({ format: 'uuid' }) term_id!: string;
   @ApiProperty({
     type: String,

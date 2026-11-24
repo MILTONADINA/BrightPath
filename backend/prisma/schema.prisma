@@ -3447,6 +3447,10 @@ model grades {
   users_grades_verified_byTousers public_users?  @relation("grades_verified_byTousers", fields: [verified_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   deleted_at                      DateTime?      @db.Timestamptz(6)
   withdrawn_at                    DateTime?      @db.Timestamptz(6)
+  /// FR-016: school leaf, mirrored from 20261123190000_01_grades_organization_scope.sql.
+  /// Backfilled only where the owning class resolves the leaf; NULL is never a wildcard.
+  organization_id                 String?        @db.Uuid
+  organizations                   organizations? @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "grades_organization_tenant_fk", onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([student_id, subject_id, assessment_id, term_id])
   @@index([assessment_id], map: "idx_grades_assessment")
@@ -3457,6 +3461,7 @@ model grades {
   @@index([student_id, subject_id], map: "idx_grades_student_subject")
   @@index([subject_id], map: "idx_grades_subject_id_fk")
   @@index([tenant_id], map: "idx_grades_tenant_id_fk")
+  @@index([tenant_id, organization_id], map: "idx_grades_tenant_organization")
   @@index([term_id], map: "idx_grades_term")
   @@index([verified_by], map: "idx_grades_verified_by_fk")
   @@schema("public")
@@ -4777,6 +4782,7 @@ model organizations {
   user_roles                  user_roles[]
 
   assessments                    assessments[]
+  grades                         grades[]
   grading_systems                grading_systems[]
   assessment_policy_versions     assessment_policy_versions[]
   assessment_definitions         assessment_definitions[]

@@ -11,6 +11,7 @@ import {
 import {
   authorizeAssessmentCreate,
   dedupeOrCreateAssessment,
+  resolveAssessmentOrganization,
 } from '../assessments/assessment-tenant-guard';
 import { assertAssessmentUpdatable } from './grades-assessment-update.guard';
 import { buildAssessmentUpdateData } from './grades-assessment-update-data.helper';
@@ -57,6 +58,12 @@ export class GradesAssessmentsService {
       tenantId,
       classSectionId,
       data,
+      undefined,
+      await resolveAssessmentOrganization(
+        this.prisma,
+        tenantId,
+        classSectionId,
+      ),
     );
   }
 

@@ -9,6 +9,7 @@ import { type AssessmentCaller } from './assessment-ownership';
 import {
   authorizeAssessmentCreate,
   dedupeOrCreateAssessment,
+  resolveAssessmentOrganization,
 } from './assessment-tenant-guard';
 import {
   AssessmentReadCaller,
@@ -71,6 +72,11 @@ export class AssessmentsService {
         status: createDto.status,
       },
       ASSESSMENT_INCLUDE,
+      await resolveAssessmentOrganization(
+        this.prisma,
+        tenantId,
+        classSectionId,
+      ),
     );
   }
 

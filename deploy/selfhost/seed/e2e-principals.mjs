@@ -67,6 +67,10 @@ const COOKIE = '__Host-bp_session';
 const TENANT_ID = '5e1f0001-0000-4000-8000-000000000001';
 const SCHOOL_ID = '5e1f0002-0000-4000-8000-000000000001';
 const STEPUP_EMAIL = 'synthetic.stepup@example.org';
+// FR-010 separation of duties: a grade correction re-enters approval and the administrator who made it may not decide
+// it, so list A needs a second, independent school administrator. Like the step-up principal it comes into existence
+// only through the operator's administrator invitation (FR-020 refuses one to an existing account).
+const GRADE_APPROVER_EMAIL = 'synthetic.grade-approver@example.org';
 const FIXTURES = process.env.BP_E2E_FIXTURES ?? join(SELFHOST, 'e2e-fixtures.local.env');
 // Released copy of the setup ceremony success body (backend ceremony-catalogue).
 const LINK_COMPLETED = 'Your password is set. Sign in with your new password.';
@@ -82,10 +86,6 @@ const SCHOOL_GRANTS = [
 // The one published fee-policy version of seed/synthetic-seed.sql (pg_temp.bp_uuid(11, 1)), from which the finance
 // preparer issues the school's obligations (invoices) through the product route.
 const FEE_POLICY_VERSION_ID = '5e1f000b-0000-4000-8000-000000000001';
-// FR-010 / separation of duties: a grade correction re-enters approval, and the administrator who made it may not
-// approve it. seed.sh's school administrator (a different person from the step-up principal) therefore holds its own
-// live school_administrator grant, issued by the platform operator (the only grantor of that role, ROLE_GRANTORS).
-const APPROVER_PRINCIPAL_ID = '5e1f000d-0000-4000-8000-000000000002';
 
 const log = (line) => process.stderr.write(`${new Date().toISOString()} e2e-principals: ${line}\n`);
 /** Set once the first factor is enrolled: from then on a failure leaves a factor whose secret nobody holds. */
@@ -291,13 +291,13 @@ function psql(container, input, args = []) {
   return res.stdout.trim();
 }
 
-/** Live school_administrator grants of the step-up account (no revocation fact, inside its window). Read-only. */
-function liveAdminGrants(container) {
+/** Live school_administrator grants of one invited account (no revocation fact, inside its window). Read-only. */
+function liveAdminGrants(container, email = STEPUP_EMAIL) {
   return Number(
     psql(
       container,
       `SELECT count(*) FROM public.access_grants g JOIN auth.users u ON u.id = g.principal_id
-        WHERE lower(u.email) = '${STEPUP_EMAIL}' AND g.role = 'school_administrator'
+        WHERE lower(u.email) = '${email}' AND g.role = 'school_administrator'
          AND g.status = 'ACTIVE' AND g.effective_from <= now() AND (g.effective_to IS NULL OR g.effective_to > now())
          AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r WHERE r.grant_id = g.id);`,
     ),
@@ -546,49 +546,6 @@ async function issueSchoolGrants(session, password) {
   return issued;
 }
 
-/** Live school_administrator grants of seed.sh's administrator at the seeded school. Read-only. */
-function liveApproverGrants(container) {
-  return Number(
-    psql(
-      container,
-      `SELECT count(*) FROM public.access_grants g
-        WHERE g.principal_id = '${APPROVER_PRINCIPAL_ID}'::uuid AND g.role = 'school_administrator'
-          AND g.organization_id = '${SCHOOL_ID}'::uuid
-          AND g.status = 'ACTIVE' AND g.effective_from <= now() AND (g.effective_to IS NULL OR g.effective_to > now())
-          AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r WHERE r.grant_id = g.id);`,
-    ),
-  );
-}
-
-/**
- * The platform operator (live PLATFORM grant, aal2) grants school_administrator at the seeded school to seed.sh's
- * administrator through POST /access/role-grants after a ROLE_GRANT step-up, so list A has an independent grade
- * approver (FR-010). Skipped when already live; a 201 that does not read back live fails the seed.
- */
-async function issueApproverGrant(operator, operatorPassword, container) {
-  if (liveApproverGrants(container) > 0) {
-    log('the independent approver grant is already live; skipped');
-    return;
-  }
-  await elevate(operator, 'ROLE_GRANT', operatorPassword);
-  const res = await request('POST', '/api/v1/access/role-grants', {
-    headers: operator.write(),
-    body: {
-      intent_id: randomUUID(),
-      principal_id: APPROVER_PRINCIPAL_ID,
-      role: 'school_administrator',
-      organization_id: SCHOOL_ID,
-    },
-  });
-  expectStatus(res, 201, 'independent approver role grant');
-  const view = res.json?.data ?? res.json;
-  if (view?.role !== 'school_administrator' || view?.state !== 'ACTIVE') {
-    fail('the independent approver grant answered 201 without an ACTIVE school_administrator grant');
-  }
-  if (liveApproverGrants(container) !== 1) fail('the independent approver grant does not read back live');
-  log('independent grade approver: the operator granted school_administrator to seed.sh\'s administrator');
-}
-
 // ---- obligations (invoices) issued by the finance preparer (product route only; never SQL) -----------------
 
 /**
@@ -715,7 +672,7 @@ async function challengeEnrolled(session, secret) {
   expectStatus(res, 200, 'mfa factors');
   const list = res.json?.data ?? res.json;
   const refs = Array.isArray(list) ? list.map((f) => f?.factor_ref).filter((r) => typeof r === 'string') : [];
-  if (refs.length !== 1) fail('resume expects exactly one enrolled factor for this principal');
+  if (refs.length !== 1) fail('resume expects exactly one enrolled factor for the step-up principal');
   const key = base32(secret);
   const step = await nextStep(currentStep());
   const challenge = await request('POST', '/api/v1/auth/web-session/mfa/challenge', {
@@ -749,6 +706,33 @@ async function finishGrantsAndObligations(stepup, stepupPassword, container, fix
   log('done: run the list A journeys with E2E_LIST_A_JOURNEYS=true against this stack');
 }
 
+/**
+ * The operator (aal2, PLATFORM_ROLE_GRANT elevation) invites one school administrator for the synthetic school; the
+ * captured token drives the setup ceremony and the acceptance, which must leave exactly one live school_administrator
+ * grant for that address. Returns the generated password (kept in memory, written only to the accounts file).
+ */
+async function inviteAdministrator(operator, email, prefix, container) {
+  const invite = await request('POST', `/api/v1/platform/tenants/${TENANT_ID}/administrator-invitations`, {
+    headers: operator.write(),
+    body: { intent_id: randomUUID(), leaf_school_id: SCHOOL_ID, contact_email: email },
+  });
+  expectStatus(invite, 201, `administrator invitation (${prefix.toLowerCase()})`);
+  const token = await invitationTokenFor(email, invite.json?.data?.id ?? invite.json?.id);
+  const password = `${prefix}-${randomBytes(18).toString('base64url')}!9a`;
+  await completeSetup(token, email, password);
+  const invitee = await signIn(email, password);
+  const accept = await request('POST', '/api/v1/identity/invitations/accept', {
+    headers: invitee.write(),
+    body: { intent_id: randomUUID(), token },
+  });
+  expectStatus(accept, 200, `invitation acceptance (${prefix.toLowerCase()})`);
+  if (typeof accept.json?.data?.grant_id !== 'string') fail(`the ${prefix.toLowerCase()} acceptance returned no grant`);
+  if (liveAdminGrants(container, email) !== 1) {
+    fail(`the ${prefix.toLowerCase()} acceptance answered 200 but that account holds no single live school_administrator grant`);
+  }
+  return password;
+}
+
 // ---- run ----------------------------------------------------------------------------------------------------
 
 const creds = readCredentials();
@@ -777,11 +761,6 @@ if (process.env.BP_SEED_RESUME === 'grants') {
   const stepup = await signIn(email, password);
   await challengeEnrolled(stepup, secret);
   secretsSaved = true; // nothing new was enrolled, so no secret can be stranded
-  const operatorSecret = creds.get('SYNTH_OPERATOR_TOTP_SECRET');
-  if (!operatorSecret) fail('resume needs a completed seed: the operator factor is missing from the accounts file');
-  const resumedOperator = await signIn(operatorEmail, operatorPassword);
-  await challengeEnrolled(resumedOperator, operatorSecret);
-  await issueApproverGrant(resumedOperator, operatorPassword, container);
   await finishGrantsAndObligations(stepup, password, container, fixtureKeys);
   process.exit(0);
 }
@@ -808,29 +787,19 @@ const admin = await signIn(adminEmail, adminPassword);
 const operatorSecret = await enrolTotp(operator, operatorPassword);
 await elevate(operator, 'PLATFORM_ROLE_GRANT', operatorPassword);
 
-// 3. Invitation, setup ceremony and acceptance: the only way the step-up account comes into existence.
-const invite = await request('POST', `/api/v1/platform/tenants/${TENANT_ID}/administrator-invitations`, {
-  headers: operator.write(),
-  body: { intent_id: randomUUID(), leaf_school_id: SCHOOL_ID, contact_email: STEPUP_EMAIL },
-});
-expectStatus(invite, 201, 'administrator invitation');
-const token = await invitationTokenFor(STEPUP_EMAIL, invite.json?.data?.id ?? invite.json?.id);
-const stepupPassword = `Stepup-${randomBytes(18).toString('base64url')}!9a`;
-await completeSetup(token, STEPUP_EMAIL, stepupPassword);
-const invitee = await signIn(STEPUP_EMAIL, stepupPassword);
-const accept = await request('POST', '/api/v1/identity/invitations/accept', {
-  headers: invitee.write(),
-  body: { intent_id: randomUUID(), token },
-});
-expectStatus(accept, 200, 'invitation acceptance');
-if (typeof accept.json?.data?.grant_id !== 'string') fail('the acceptance returned no grant');
-if (liveAdminGrants(container) !== 1) fail('the acceptance answered 200 but the step-up account holds no single live school_administrator grant');
+// 3. Invitation, setup ceremony and acceptance: the only way the step-up account and the independent grade approver
+//    come into existence (one PLATFORM_ROLE_GRANT elevation covers both invitations).
+const stepupPassword = await inviteAdministrator(operator, STEPUP_EMAIL, 'Stepup', container);
 log('the step-up principal was invited, set its password through the setup ceremony and holds a live school_administrator grant');
+const approverPassword = await inviteAdministrator(operator, GRADE_APPROVER_EMAIL, 'Approver', container);
+log('the independent grade approver was invited the same way and holds a live school_administrator grant');
 
 // 4. The remaining factors, on a fresh step-up session that carries the accepted tenant membership.
 const adminSecret = await enrolTotp(admin, adminPassword);
 const stepup = await signIn(STEPUP_EMAIL, stepupPassword);
 const stepupSecret = await enrolTotp(stepup, stepupPassword);
+const approverSession = await signIn(GRADE_APPROVER_EMAIL, approverPassword);
+const approverSecret = await enrolTotp(approverSession, approverPassword);
 
 // 5. One write of the accounts file, right after the last factor: a later failure never strands a secret.
 writeCredentials({
@@ -839,10 +808,12 @@ writeCredentials({
   SYNTH_STEPUP_EMAIL: STEPUP_EMAIL,
   SYNTH_STEPUP_PASSWORD: stepupPassword,
   SYNTH_STEPUP_TOTP_SECRET: stepupSecret,
+  SYNTH_GRADE_APPROVER_EMAIL: GRADE_APPROVER_EMAIL,
+  SYNTH_GRADE_APPROVER_PASSWORD: approverPassword,
+  SYNTH_GRADE_APPROVER_TOTP_SECRET: approverSecret,
 });
 secretsSaved = true;
-log('TOTP factors enrolled for the operator, the school administrator and the step-up principal; accounts file updated (values not printed)');
+log('TOTP factors enrolled for the operator, the school administrator, the step-up principal and the grade approver; accounts file updated (values not printed)');
 
-// 6-7. The independent approver, then the school grants and the statement fixture.
-await issueApproverGrant(operator, operatorPassword, container);
+// 6-7. Grants and the statement fixture.
 await finishGrantsAndObligations(stepup, stepupPassword, container, fixtureKeys);

@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { createHmac } from 'node:crypto';
 import { PlatformWebhookTestService } from './platform-webhook-test.service';
 import { PlatformSettingsJsonService } from './platform-settings-json.service';
 import * as transport from '../queues/provider-webhook-delivery.helper';
@@ -9,9 +10,17 @@ jest.mock('../queues/provider-webhook-delivery.helper', () => ({
   systemWebhookResolver: jest.fn(),
 }));
 
+const KEY_SECRET = 'whsec-test-' + 'probe-key';
+const LEGACY_SETTINGS_SECRET = 'whsec-test-' + 'leftover-settings';
+
 describe('PlatformWebhookTestService', () => {
   let service: PlatformWebhookTestService;
   let settingsJson: { getValue: jest.Mock; setValue: jest.Mock };
+  let prisma: {
+    webhook_subscriptions: { findFirst: jest.Mock };
+    webhook_signing_keys: { findFirst: jest.Mock };
+  };
+  let encryption: { decrypt: jest.Mock };
   const resolveAndVet = transport.resolveAndVet as jest.Mock;
   const fetchMock = transport.pinnedHttpsPost as jest.Mock;
 
@@ -20,7 +29,7 @@ describe('PlatformWebhookTestService', () => {
     name: 'Slack',
     url: 'https://hooks.example.com/abc',
     events: ['student.created'],
-    secret: 'shh',
+    secret: LEGACY_SETTINGS_SECRET,
     is_active: true,
     failure_count: 0,
     created_at: '2026-01-01T00:00:00.000Z',
@@ -28,8 +37,25 @@ describe('PlatformWebhookTestService', () => {
 
   beforeEach(() => {
     settingsJson = { getValue: jest.fn(), setValue: jest.fn() };
+    prisma = {
+      webhook_subscriptions: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'sub-1', organization_id: 'org-1' }),
+      },
+      webhook_signing_keys: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ secret_encrypted: `enc(${KEY_SECRET})` }),
+      },
+    };
+    encryption = {
+      decrypt: jest.fn((value: string) => value.replace(/^enc\((.*)\)$/, '$1')),
+    };
     service = new PlatformWebhookTestService(
       settingsJson as unknown as PlatformSettingsJsonService,
+      prisma as never,
+      encryption as never,
     );
     resolveAndVet.mockReset().mockResolvedValue({
       allow: true,
@@ -63,11 +89,21 @@ describe('PlatformWebhookTestService', () => {
 
     expect(result.ok).toBe(true);
     expect(result.status).toBe(200);
-    expect(resolveAndVet).toHaveBeenCalledWith(webhook.url, expect.any(Function), false);
+    expect(resolveAndVet).toHaveBeenCalledWith(
+      webhook.url,
+      expect.any(Function),
+      false,
+    );
     const [init] = fetchMock.mock.calls[0];
     // Feature 76 FR-004: the connection is pinned to the address vetted for this probe.
     expect(init.vettedAddress).toBe('93.184.216.34');
     expect(init.headers['x-brightpath-signature']).toMatch(/^sha256=/);
+    // Migration step 2: the signature comes from the decrypted key row; a
+    // leftover plaintext `secret` in the settings JSON is never used.
+    const fromKey = `sha256=${createHmac('sha256', KEY_SECRET).update(String(init.body)).digest('hex')}`;
+    const fromSettings = `sha256=${createHmac('sha256', LEGACY_SETTINGS_SECRET).update(String(init.body)).digest('hex')}`;
+    expect(init.headers['x-brightpath-signature']).toBe(fromKey);
+    expect(init.headers['x-brightpath-signature']).not.toBe(fromSettings);
     // persisted outcome resets failure_count and records success
     const [, , saved] = settingsJson.setValue.mock.calls[0];
     expect(saved[0].last_status).toBe('success');
@@ -75,14 +111,17 @@ describe('PlatformWebhookTestService', () => {
     expect(saved[0].last_triggered_at).toBeDefined();
   });
 
-  it('omits the signature header when no secret is configured', async () => {
-    settingsJson.getValue.mockResolvedValue([
-      { ...webhook, secret: undefined },
-    ]);
+  it('refuses to probe, and never signs, when there is no CURRENT key row', async () => {
+    settingsJson.getValue.mockResolvedValue([webhook]);
+    prisma.webhook_signing_keys.findFirst.mockResolvedValue(null);
     fetchMock.mockResolvedValue({ kind: 'response', status: 204 });
-    await service.testWebhook('t-1', 'wh-1');
-    const [init] = fetchMock.mock.calls[0];
-    expect(init.headers['x-brightpath-signature']).toBeUndefined();
+
+    const result = await service.testWebhook('t-1', 'wh-1');
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('No signing key');
+    expect(encryption.decrypt).not.toHaveBeenCalled();
   });
 
   it('reports a non-2xx response as failure and bumps failure_count', async () => {
@@ -101,7 +140,10 @@ describe('PlatformWebhookTestService', () => {
 
   it('does NOT call fetch when the SSRF guard rejects the URL', async () => {
     settingsJson.getValue.mockResolvedValue([webhook]);
-    resolveAndVet.mockResolvedValue({ allow: false, reason: 'non_public_address' });
+    resolveAndVet.mockResolvedValue({
+      allow: false,
+      reason: 'non_public_address',
+    });
 
     const result = await service.testWebhook('t-1', 'wh-1');
 

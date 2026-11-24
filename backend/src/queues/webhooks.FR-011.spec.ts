@@ -41,21 +41,21 @@ describe('FR-011 pre-activation matrix covers every listed boundary case', () =>
   ]);
 
   it.each(Object.entries(FR_011))(
-    'FR-011 BP-BLUEPRINT-0462-001 NOT_PROVEN (no plaintext-secret relocation migration exists, so the migration case cannot be exercised): %s is covered',
+    'FR-011 BP-BLUEPRINT-0462-001: %s is covered',
     (_item, caseIds) => {
       for (const id of caseIds) expect(ids.has(id)).toBe(true);
     },
   );
 
-  it('FR-011 NOT_PROVEN (no plaintext-secret relocation migration or backfill path exists for feature-76 migration step 2) BP-BLUEPRINT-0462-001: only the SQL migration remains DB-only', () => {
+  it('FR-011 BP-BLUEPRINT-0462-001: the plaintext-secret backfill half of the migration is proved in-mount; only the SQL contract DDL is DB-only', () => {
     expect([...PROVIDER_SANDBOX_DB_CASES]).toEqual(['migration']);
   });
 
-  it('FR-011 NOT_PROVEN (no plaintext-secret relocation migration or backfill path exists for feature-76 migration step 2) BP-BLUEPRINT-0462-001: NOT_PROVEN migration (no secret-relocation backfill exists to run; it needs a new supabase/migrations file outside backend/src/**)', () => {
+  it('FR-011 BP-BLUEPRINT-0462-001 migration: before/after, rerun and tenant isolation are covered by webhook-secret-migration.FR-011.spec.ts; the SQL contract needs a real database', () => {
     expect(PROVIDER_SANDBOX_DB_CASES).toContain('migration');
   });
 
-  it('FR-011 NOT_PROVEN (no plaintext-secret relocation migration or backfill path exists for feature-76 migration step 2) BP-BLUEPRINT-0462-001: privacy deletion purges payloads, history and key secrets scoped by tenant', async () => {
+  it('FR-011 NOT_PROVEN (migration half is DB-only) BP-BLUEPRINT-0462-001: privacy deletion purges payloads, history and key secrets scoped by tenant', async () => {
     const prisma = makeWebhookPrisma();
     await new WebhookRetentionService(prisma as never).purgeTenant(TENANT);
     const scope = { where: { tenant_id: TENANT } };
@@ -81,7 +81,7 @@ describe('FR-011 pre-activation matrix covers every listed boundary case', () =>
     );
   });
 
-  it('FR-011 NOT_PROVEN (no plaintext-secret relocation migration or backfill path exists for feature-76 migration step 2) BP-BLUEPRINT-0462-001: classifyAttempt policy is pinned (timeout INDETERMINATE, 503 RETRY, 2xx DELIVERED)', () => {
+  it('FR-011 NOT_PROVEN (migration half is DB-only) BP-BLUEPRINT-0462-001: classifyAttempt policy is pinned (timeout INDETERMINATE, 503 RETRY, 2xx DELIVERED)', () => {
     expect(classifyAttempt({ kind: 'timeout' })).toBe('INDETERMINATE');
     expect(classifyAttempt({ kind: 'response', status: 503 })).toBe('RETRY');
     expect(classifyAttempt({ kind: 'response', status: 200 })).toBe(
@@ -89,13 +89,13 @@ describe('FR-011 pre-activation matrix covers every listed boundary case', () =>
     );
   });
 
-  it('FR-011 NOT_PROVEN (no plaintext-secret relocation migration or backfill path exists for feature-76 migration step 2) BP-BLUEPRINT-0462-001: partial batch retries exactly 1 of 2', () => {
+  it('FR-011 NOT_PROVEN (migration half is DB-only) BP-BLUEPRINT-0462-001: partial batch retries exactly 1 of 2', () => {
     const c = PROVIDER_SANDBOX_CASES.find((x) => x.id === 'partial_batch')!;
     expect(c.run().reason).toBe('retry_1_of_2');
   });
 
   it.each(PROVIDER_SANDBOX_CASES.map((c) => [c.id, c]))(
-    'FR-011 BP-BLUEPRINT-0462-001 NOT_PROVEN (no plaintext-secret relocation migration exists, so the migration case cannot be exercised): %s yields its expected outcome',
+    'FR-011 BP-BLUEPRINT-0462-001: %s yields its expected outcome',
     (_id, c) => {
       const observed = c.run();
       expect(observed.outcome).toBe(c.expected);

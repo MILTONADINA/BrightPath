@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { WebhookRetentionService } from './webhook-retention.service';
 import {
   makeWebhookPrisma,
@@ -26,11 +24,9 @@ import { ErrorCode } from '../common/errors/error-codes';
  * recovery. The in-mount matrix exercises all of them against fixtures and pure
  * policy and the real recorder stores one row per case with its expected and
  * observed outcome, so no case can vanish and no real provider effect is
- * possible. The `migration` case names the feature's migration step 2 (move the
- * stored plaintext `secret` out of the settings JSON into
- * `webhook_signing_keys`); that migration, and any backend backfill path, does
- * not exist in the tree, so the case cannot be exercised and the row stays
- * NOT_PROVEN. The scan below keeps that reason true.
+ * possible. Feature 76 migration step 2's backfill half is proved in-mount by
+ * webhook-secret-migration.FR-011.spec.ts; the SQL contract DDL still needs a
+ * real database, which is outside this backend mount.
  */
 
 /** The FR-011 list, mapped to the case ids that exercise each named family. */
@@ -61,7 +57,7 @@ const FR_011_FAMILIES: Record<string, string[]> = {
 };
 
 describe('feature 76 provider webhook delivery row proof (W15)', () => {
-  it('BP-BLUEPRINT-0462-001 FR-011 NOT_PROVEN (the migration case has no implementation: no supabase/migrations file or backend path moves the stored plaintext webhook secret into webhook_signing_keys, and adding one is outside backend/src/**): every other named sandbox case is covered and recorded as its expected denial or reconciliation with zero real effects', async () => {
+  it('BP-BLUEPRINT-0462-001 FR-011 migration (backfill proved in-mount, SQL contract DDL needs a real database): every other named sandbox case is covered and recorded as its expected denial or reconciliation with zero real effects', async () => {
     const prisma = makeWebhookPrisma();
     const recorder = new ProviderSandboxRecorderService(prisma as never);
 
@@ -82,29 +78,6 @@ describe('feature 76 provider webhook delivery row proof (W15)', () => {
       }).toEqual({ family, covered: true });
     }
     expect([...PROVIDER_SANDBOX_DB_CASES]).toEqual(['migration']);
-
-    // Why that single case is unprovable rather than merely DB-only: the
-    // feature-76 migration step 2 (relocate the plaintext `secret` from the
-    // stored settings JSON into the encrypted signing-key table) has no SQL and
-    // no backend backfill, so there is no before/after migration to run.
-    const migrationsDir =
-      process.env.MIGRATIONS_DIR ??
-      join(__dirname, '../../../supabase/migrations');
-    const sqlFiles = readdirSync(migrationsDir).filter((name) =>
-      name.endsWith('.sql'),
-    );
-    const touchingKeys = sqlFiles.filter((name) =>
-      readFileSync(join(migrationsDir, name), 'utf8').includes(
-        'webhook_signing_keys',
-      ),
-    );
-    expect(touchingKeys.length).toBeGreaterThan(0);
-    const backfills = touchingKeys.filter((name) =>
-      /(INSERT\s+INTO|UPDATE)\s+public\.webhook_signing_keys/i.test(
-        readFileSync(join(migrationsDir, name), 'utf8'),
-      ),
-    );
-    expect(backfills).toEqual([]);
 
     // Each case yields exactly the denial or reconciliation it declares.
     for (const sandboxCase of PROVIDER_SANDBOX_CASES) {

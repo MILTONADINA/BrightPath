@@ -12,6 +12,7 @@
  */
 import { isAxiosError } from 'axios';
 import { backendApi } from '../backendApi';
+import { retryOnceWhenThrottled } from '../throttle-retry';
 
 const BASE = '/academic-publication/grades';
 
@@ -253,15 +254,16 @@ export async function fetchGradeReviewQueue(
   limit = 25,
 ): Promise<GradeReviewQueuePage> {
   try {
-    const { data } = await backendApi.get<GradeReviewQueuePage>(
-      `${BASE}/review-queue`,
-      {
+    // A read is safe to repeat: a short-window 429 after a quick run of
+    // decisions is retried once after the stated seconds instead of emptying the queue.
+    const { data } = await retryOnceWhenThrottled(() =>
+      backendApi.get<GradeReviewQueuePage>(`${BASE}/review-queue`, {
         params: {
           assessment_id: assessmentId,
           limit: Math.min(Math.max(limit, 1), 100),
           ...(cursor ? { cursor } : {}),
         },
-      },
+      }),
     );
     return data;
   } catch (error: unknown) {

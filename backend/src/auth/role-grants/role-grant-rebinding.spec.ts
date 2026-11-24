@@ -221,6 +221,36 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
     const gated = files
       .filter((f) => f.rel.endsWith('.controller.ts'))
       .filter((f) => {
+        if (f.rel === 'students/students.controller.ts') {
+          // The learner list read keeps its label path and ADDS the
+          // roster-batch grant holder's read-back (INV-AUTHZ-046). Only the
+          // list read is additive; no other student route is widened.
+          const { StudentsController } =
+            require('../../students/students.controller') as typeof import('../../students/students.controller');
+          const { StudentsListReadGuard } =
+            require('../../students/students-list-read.guard') as typeof import('../../students/students-list-read.guard');
+          const controller = StudentsController;
+          expect(
+            Reflect.getMetadata('__guards__', controller.prototype.findAll),
+          ).toEqual([StudentsListReadGuard]);
+          expect(
+            Reflect.getMetadata(
+              'schoolGrantCapability',
+              controller.prototype.findAll,
+            ),
+          ).toEqual(['BP-LEARNER-ONBOARD-BATCH-001']);
+          for (const handler of [
+            'create',
+            'getStats',
+            'countStudents',
+            'findOne',
+          ] as const) {
+            expect(
+              Reflect.getMetadata('__guards__', controller.prototype[handler]),
+            ).not.toContain(StudentsListReadGuard);
+          }
+          return false;
+        }
         if (f.rel !== 'enrollments/enrolment-exit.controller.ts') return true;
         // The list A writer is grant-only. The exit read keeps its label path and
         // adds the withdraw grant holder's read-back (INV-AUTHZ-046, #688).

@@ -1,4 +1,3 @@
-import { studentListReader } from '../common/student-list-scope.helper';
 import {
   Controller,
   Get,
@@ -45,22 +44,23 @@ import {
   requiresWardenStudentIdentity,
   STUDENT_LIST_ROLES,
   STUDENT_STATS_ROLES,
+  studentsReader,
 } from './students-read.roles';
-
-/** The list reader, which carries the tenant the request authenticated in (the service compares it). */
-const studentsReader = (req: RoleScopedRequest) => ({
-  ...studentListReader(req),
-  tenantId: requireTenantId(req.user?.tenant_id),
-});
+import { SchoolCapability } from '../auth/role-grants/school-capability.guard';
+import {
+  StudentsListReadGuard,
+  type StudentsListReadRequest,
+} from './students-list-read.guard';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
 @Controller('students')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class StudentsController {
   constructor(private readonly studentsService: StudentsService) {}
 
   @Post()
+  @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create a new student' })
   @ApiResponse({ status: 201, description: 'Student created successfully' })
@@ -72,13 +72,15 @@ export class StudentsController {
   }
 
   @Get()
+  @UseGuards(StudentsListReadGuard)
+  @SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001')
   @Roles(...STUDENT_LIST_ROLES)
   @ApiOperation({ summary: 'List all students with optional filters' })
   @ApiStudentListOk()
   @ApiBadRequestUnauthorized()
   @ApiForbiddenRole()
   async findAll(
-    @Request() req: RoleScopedRequest,
+    @Request() req: StudentsListReadRequest,
     @Query() query: ListStudentsQueryDto,
   ) {
     const result = await this.studentsService.findAll({
@@ -91,12 +93,14 @@ export class StudentsController {
       limit: query.limit ?? 25,
       organizationScope: requestSchoolScope(req),
       authorizedRoleRows: req.authorizedRoleRows,
+      grantedSchoolIds: req.studentsListGrantSchools,
       identityOnly: requiresWardenStudentIdentity(req.authorizedRoles),
     });
     return { success: true, data: result.data, meta: result.meta };
   }
 
   @Get('stats')
+  @UseGuards(RolesGuard)
   @Roles(...STUDENT_STATS_ROLES)
   @ApiOperation({ summary: 'Get student statistics' })
   @ApiStudentStatsOk()
@@ -107,6 +111,7 @@ export class StudentsController {
   }
 
   @Get('count')
+  @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Count students (optionally by enrollment status)' })
   @ApiStudentCountOk()
@@ -124,8 +129,8 @@ export class StudentsController {
   }
 
   @Get(':id')
+  @UseGuards(RolesGuard, StudentSchoolScopeGuard, ParentChildGuard)
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
-  @UseGuards(StudentSchoolScopeGuard, ParentChildGuard)
   @ApiOperation({ summary: 'Get a student by ID' })
   @ApiStudentDetailOk()
   @ApiBadRequestUnauthorized()

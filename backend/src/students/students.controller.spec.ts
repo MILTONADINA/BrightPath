@@ -4,6 +4,7 @@ import { StudentsLifecycleController } from './students-lifecycle.controller';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { PrismaService } from '../prisma/prisma.service';
 import {
   StudentSchoolScopeGuard,
   studentReadScopeWhere,
@@ -45,7 +46,11 @@ describe('StudentsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [StudentsController, StudentsLifecycleController],
-      providers: [{ provide: StudentsService, useValue: mockStudentsService }],
+      providers: [
+        // StudentsListReadGuard (INV-AUTHZ-046) injects PrismaService; the guard is not exercised here.
+        { provide: PrismaService, useValue: {} },
+        { provide: StudentsService, useValue: mockStudentsService },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

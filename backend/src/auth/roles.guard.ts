@@ -25,6 +25,7 @@ import {
   type CrossTenantResourceTargetMetadata,
 } from './cross-tenant-resource-target.decorator';
 import { RELATIONSHIP_AUTHORIZED_ORGANIZATION_PARAMS_KEY } from './relationship-authorized-organization.decorator';
+import type { RelationshipReadAudience } from '../common/guards/relationship-read-purposes.decorator';
 import {
   type RequestAuthorizationSnapshot,
   assertSnapshotCoversNamedOrganizations,
@@ -60,6 +61,18 @@ export interface RoleScopedRequest extends AuthenticatedRequest {
   authorizedRoleRows?: ActorRoleRow[];
   /** The schools the route-authorizing rows grant authority in. */
   organizationScope?: ActorOrganizationScope;
+  /**
+   * Feature 21 FR-021 (P3 matrix P-02): what admitted a purpose-bound finance
+   * read (`guardian`, `payer` or the learner's own `self` record). Absent on
+   * every route that did not opt in, which keeps the legacy behaviour.
+   */
+  relationshipReadAudience?: RelationshipReadAudience;
+  /**
+   * For a `payer` audience only: the exact invoice ids of that payer's
+   * delegated obligations for this learner. Consumers must drop every other
+   * row; an empty list means nothing is delegated.
+   */
+  relationshipReadInvoiceIds?: string[];
   /** FR-008: the one frozen per-request authorization snapshot (read-only). */
   readonly authorizationSnapshot?: RequestAuthorizationSnapshot;
 }
@@ -296,10 +309,14 @@ export class RolesGuard implements CanActivate {
     } catch (error) {
       if (!(error instanceof SnapshotUnavailableError)) throw error;
       if (error.reason === 'subject_mismatch') {
-        this.logger.warn('Access denied: authorization snapshot subject mismatch');
+        this.logger.warn(
+          'Access denied: authorization snapshot subject mismatch',
+        );
         throw new ForbiddenException('Unable to verify permissions');
       }
-      this.logger.error(`Role authorization snapshot unavailable: ${error.reason}`);
+      this.logger.error(
+        `Role authorization snapshot unavailable: ${error.reason}`,
+      );
       throw new ServiceUnavailableException({
         statusCode: 503,
         error: 'Service Unavailable',
@@ -311,7 +328,9 @@ export class RolesGuard implements CanActivate {
     // user differ from the authenticated subject; that is denied, never
     // resolved by reading a second subject's authority.
     if (!snapshot || snapshot.subjectId !== userId) {
-      this.logger.warn('Access denied: authorization snapshot subject mismatch');
+      this.logger.warn(
+        'Access denied: authorization snapshot subject mismatch',
+      );
       throw new ForbiddenException('Unable to verify permissions');
     }
     const failure = principalLivenessFailure(snapshot);

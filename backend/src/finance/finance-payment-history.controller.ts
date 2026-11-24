@@ -13,6 +13,8 @@ import { Prisma } from '@prisma/client';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { RelationshipReadPurposes } from '../common/guards/relationship-read-purposes.decorator';
+import { payerAwarePaymentHistory } from './finance-payer-read-filter.helper';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -45,6 +47,8 @@ export class FinancePaymentHistoryController {
 
   @Get('students/:studentId/payments')
   @UseGuards(ParentChildGuard)
+  // FR-021 (P3 P-02): a live payer purpose sees only its delegated settlements.
+  @RelationshipReadPurposes('guardian', 'payer')
   @ApiOperation({ summary: 'Payment-history timeline for a student' })
   @Roles(
     UserRole.ADMIN,
@@ -105,7 +109,10 @@ export class FinancePaymentHistoryController {
         timeout: 10_000,
       },
     );
-    const page = toCursorPage(rows, limit, total);
+    const page = payerAwarePaymentHistory(
+      toCursorPage(rows, limit, total),
+      req,
+    );
     return {
       success: true,
       data: page.data.map(toPaymentHistoryItem),

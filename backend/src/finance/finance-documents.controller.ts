@@ -30,6 +30,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { RelationshipReadPurposes } from '../common/guards/relationship-read-purposes.decorator';
+import { assertPayerMayReadInvoice } from './finance-payer-read-filter.helper';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireSubscriptionInvoiceResendKey } from './subscription-invoice-resend.helper';
 import { requireActorId } from '../common/require-actor-id';
@@ -72,6 +74,8 @@ export class FinanceDocumentsController {
 
   @Get('students/:studentId/invoices/:invoiceId/pdf')
   @UseGuards(ParentChildGuard)
+  // FR-021 (P3 P-02): a live payer purpose admits its delegated invoice only.
+  @RelationshipReadPurposes('guardian', 'payer')
   @Roles(...FIN_ROLES, UserRole.STUDENT, UserRole.PARENT)
   @ApiOperation({
     summary: 'Download an invoice PDF for a student (parent/student-scoped)',
@@ -83,6 +87,7 @@ export class FinanceDocumentsController {
     @Param('studentId', new ParseUUIDPipe()) studentId: string,
     @Param('invoiceId', new ParseUUIDPipe()) invoiceId: string,
   ) {
+    assertPayerMayReadInvoice(req, invoiceId);
     return this.pdf.invoicePdf(
       this.sub(req),
       invoiceId,

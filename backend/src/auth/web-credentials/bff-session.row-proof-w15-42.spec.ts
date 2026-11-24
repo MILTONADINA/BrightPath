@@ -106,8 +106,8 @@ describe('BP-BLUEPRINT-0112-001 FR-002 browser credential custody', () => {
   });
 });
 
-describe('BP-SESSION-REVOKE-001 FR-015 durable session revocation', () => {
-  it('BP-SESSION-REVOKE-001 FR-015 NOT_PROVEN (event-feed poll and push-registration denial need the runner-owned PostgreSQL two-instance harness, and the provider liveness adapter is DISABLED/UNKNOWN, so provider-outage logout reconciliation is not exercised)', async () => {
+describe('durable browser-session revocation observed on two instances (supporting evidence for the feature-42 session-revocation row)', () => {
+  it('a durable revoke-all on instance A denies instance B at its next boundary, a lost epoch acknowledgement refuses rather than succeeding, and a tenant revocation is terminal', async () => {
     // One durable store shared by two disposable instances; revocation on A is
     // observed by B at its next protected boundary.
     const keys = [

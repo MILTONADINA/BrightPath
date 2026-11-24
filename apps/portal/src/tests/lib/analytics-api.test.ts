@@ -9,7 +9,14 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
+// Role names are read for the signed-in principal only (the session-scoped
+// shared read keys on it); every other analytics call is transport-only.
+vi.mock('@/lib/api/auth/web-session', () => ({
+  currentWebSessionPrincipal: () => ({ userId: 'u1', assurance: 'aal1' }),
+}));
+
 import { backendApi } from '@/lib/api/backendApi';
+import { resetSessionRoles } from '@/lib/auth/session-roles';
 import {
   getDashboardStats,
   decodeDashboardStats,
@@ -638,17 +645,35 @@ describe('Analytics API', () => {
   });
 
   describe('fetchUserRoles', () => {
+    // One session-scoped read per principal: each test starts a new session.
+    beforeEach(() => resetSessionRoles());
+
+    function rolesFetch(body: unknown) {
+      const spy = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => body,
+      });
+      vi.stubGlobal('fetch', spy);
+      return spy;
+    }
+
     it('should fetch user roles', async () => {
-      mockGet.mockResolvedValue({ data: { roles: ['admin', 'teacher'] } } as never);
+      const spy = rolesFetch({ data: { roles: ['admin', 'teacher'] } });
       const result = await fetchUserRoles('u1');
-      expect(mockGet).toHaveBeenCalledWith('/auth/roles');
+      expect(spy).toHaveBeenCalledWith(
+        '/api/v1/auth/roles',
+        expect.objectContaining({ credentials: 'include' }),
+      );
       expect(result).toEqual(['admin', 'teacher']);
+      vi.unstubAllGlobals();
     });
 
     it('should return empty array when roles is undefined', async () => {
-      mockGet.mockResolvedValue({ data: {} } as never);
+      rolesFetch({ data: {} });
       const result = await fetchUserRoles();
       expect(result).toEqual([]);
+      vi.unstubAllGlobals();
     });
   });
 

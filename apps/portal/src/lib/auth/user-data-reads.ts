@@ -1,5 +1,5 @@
 /**
- * Single-flight reads of the signed-in user's own profile and roles.
+ * Single-flight reads of the signed-in user's own profile.
  *
  * List A run-5 (local staging): after the sign-in MFA challenge the portal
  * sent GET /users/me/profile and /auth/roles about six times within one
@@ -23,13 +23,19 @@
  *   a load for another identity never receives this identity's answer.
  * - A response that belongs to a superseded epoch is discarded and the reader
  *   is answered by a read of the current epoch (never an error state).
- * - One transient 429 is retried once after its Retry-After (or 1 s) before
- *   the failure reaches any reader; a second 429 is surfaced as is.
+ * - One transient 429 is retried once after its Retry-After-short (or 1 s)
+ *   before the failure reaches any reader; a second 429 is surfaced as is.
+ *
+ * Roles are NOT read here: every /auth/roles consumer shares the one
+ * session-scoped read in `lib/auth/session-roles` (see that module's comment
+ * for the burst it fixed).
  */
 import { currentWebSessionPrincipal } from "@/lib/api/auth/web-session";
 import { backendApi } from "@/lib/api/backendApi";
+import { retryOnceWhenThrottled } from "@/lib/api/throttle-retry";
+import { resetSessionRoles, readSessionRoles } from "@/lib/auth/session-roles";
 
-export type UserDataResource = "profile" | "roles" | "roles-api";
+export type UserDataResource = "profile";
 
 export interface UserDataReadOptions {
   /** Share only a request started at or after this epoch-ms instant. */
@@ -44,53 +50,6 @@ export interface UserDataReadOptions {
 export const PASSIVE_REUSE_MS = 1000;
 /** Bound on re-reads when the epoch keeps moving while a read is in flight. */
 const MAX_EPOCH_REISSUES = 2;
-/** A 429 without a usable Retry-After is retried after one throttle window. */
-const DEFAULT_RETRY_AFTER_MS = 1000;
-/** A longer server-requested wait is not retried early: the error is honest. */
-const MAX_RETRY_AFTER_MS = 4000;
-
-/** A non-2xx fetch() answer that keeps its status and Retry-After header. */
-export class UserDataHttpError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly retryAfter: string | null,
-  ) {
-    super(message);
-    this.name = "UserDataHttpError";
-  }
-}
-
-interface HttpLikeError {
-  status?: unknown;
-  retryAfter?: unknown;
-  response?: { status?: unknown; headers?: Record<string, unknown> };
-}
-
-/** ms to wait before retrying a 429 once; null when it must not be retried. */
-export function throttleRetryDelayMs(error: unknown, nowMs: number = Date.now()): number | null {
-  if (typeof error !== "object" || error === null) return null;
-  const http = error as HttpLikeError;
-  if ((http.response?.status ?? http.status) !== 429) return null;
-  const header = http.response?.headers?.["retry-after"] ?? http.retryAfter;
-  if (typeof header !== "string" || header.trim() === "") return DEFAULT_RETRY_AFTER_MS;
-  const seconds = Number(header);
-  const at = Date.parse(header);
-  const delay = Number.isFinite(seconds) ? seconds * 1000 : Number.isNaN(at) ? DEFAULT_RETRY_AFTER_MS : at - nowMs;
-  return delay > MAX_RETRY_AFTER_MS ? null : Math.max(0, delay);
-}
-
-/** One transient 429 is retried once after its Retry-After (or 1 s). */
-async function withOneThrottleRetry<T>(load: () => Promise<T>): Promise<T> {
-  try {
-    return await load();
-  } catch (error) {
-    const delay = throttleRetryDelayMs(error);
-    if (delay === null) throw error;
-    await new Promise((resolve) => setTimeout(resolve, delay));
-    return load();
-  }
-}
 
 interface Entry {
   epoch: string;
@@ -110,6 +69,7 @@ export function authorityEpoch(): string {
 /** Drop every shared read (identity change, sign-out, tests). */
 export function resetUserDataReads(): void {
   entries.clear();
+  resetSessionRoles();
 }
 
 function reusable(entry: Entry | undefined, epoch: string, options: UserDataReadOptions): entry is Entry {
@@ -121,7 +81,7 @@ function reusable(entry: Entry | undefined, epoch: string, options: UserDataRead
 
 function start(resource: UserDataResource, epoch: string, load: () => Promise<unknown>): Entry {
   const entry: Entry = { epoch, startedAt: Date.now(), settledAt: null, promise: Promise.resolve() };
-  entry.promise = withOneThrottleRetry(load).then(
+  entry.promise = retryOnceWhenThrottled(load).then(
     (value) => {
       entry.settledAt = Date.now();
       return value;
@@ -173,14 +133,19 @@ export function readUserData<T>(
   return readInEpoch(resource, load, options, 0);
 }
 
-/** GET /auth/roles role names (analytics API surface), single-flight per epoch. */
-export async function fetchUserRoles(
-  userId?: string,
-  readOptions: UserDataReadOptions = {},
-): Promise<string[]> {
-  const read = async () => (await backendApi.get<{ roles: string[] }>("/auth/roles")).data;
-  const data = await readUserData("roles-api", read, { ...readOptions, subject: userId });
-  return data.roles || [];
+/**
+ * GET /auth/roles role names through the one session-scoped shared read, so an
+ * analytics/onboarding consumer never adds a second concurrent request. The
+ * store owns the request (one cookie transport for every consumer), so a
+ * remounted onboarding check joins the read the profile manager already made.
+ */
+export async function fetchUserRoles(userId?: string): Promise<string[]> {
+  const principalId = currentWebSessionPrincipal()?.userId ?? null;
+  // Asking for another identity's roles is answered with nothing, never with
+  // this session's roles under that label.
+  if (userId !== undefined && userId !== principalId) return [];
+  const snapshot = await readSessionRoles();
+  return snapshot.roles;
 }
 
 /** GET /users/me/profile (raw payload), shared by AuthContext and onboarding. */

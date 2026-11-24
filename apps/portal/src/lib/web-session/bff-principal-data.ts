@@ -1,9 +1,15 @@
 /**
  * Feature 42 US-42.3 (AC BP-BLUEPRINT-0107-R01-AC-001): in BFF mode the
- * profile and roles are re-read from live server state on every session
- * transition, through the same-origin cookie transport. There is no client
- * role cache, so a role, tenant or elevation narrowed between login and the
- * first request is never rendered from stale data.
+ * profile and roles are re-read through the same-origin cookie transport on
+ * every session transition, so a role, tenant or elevation narrowed between
+ * login and the first request is never rendered from stale data.
+ *
+ * The roles half goes through the one session-scoped shared read
+ * (`lib/auth/session-roles`): it is still a live server read on the transition
+ * that created the principal, but it is not repeated by every other portal
+ * consumer in the same session — that repetition was the /auth/roles burst
+ * that spent the backend short-window throttle. Sign-in, sign-out, a principal
+ * change or an explicit invalidation still forces a fresh read.
  *
  * Both reads are safe (GET) cookie requests: no Authorization header and no
  * provider token. A 401/403 is surfaced as `denied` so the caller locks
@@ -11,6 +17,12 @@
  */
 import type { Profile, UserRole } from "@/contexts/auth-types";
 import { normalizeRoles } from "@/contexts/auth-utils";
+import { retryAfterHeaderOf } from "@/lib/api/throttle-retry";
+import {
+  readSessionRoles,
+  SessionRolesHttpError,
+  type SessionRoles,
+} from "@/lib/auth/session-roles";
 import type { FetchLike } from "./bff-session-http";
 
 export type PrincipalDataResult =
@@ -22,7 +34,14 @@ export type PrincipalDataResult =
 
 const API_BASE = "/api/v1";
 
-async function getJson(fetcher: FetchLike, path: string): Promise<{ status: number; body: unknown }> {
+interface JsonAnswer {
+  status: number;
+  body: unknown;
+  /** The tier-named Retry-After header (e.g. `Retry-After-short`), if any. */
+  retryAfter: string | null;
+}
+
+async function getJson(fetcher: FetchLike, path: string): Promise<JsonAnswer> {
   try {
     const response = await fetcher(`${API_BASE}${path}`, {
       method: "GET",
@@ -37,9 +56,13 @@ async function getJson(fetcher: FetchLike, path: string): Promise<{ status: numb
     } catch {
       body = null;
     }
-    return { status: response.status, body };
+    return {
+      status: response.status,
+      body,
+      retryAfter: retryAfterHeaderOf(response.headers),
+    };
   } catch {
-    return { status: 0, body: null };
+    return { status: 0, body: null, retryAfter: null };
   }
 }
 
@@ -55,14 +78,6 @@ function isMfaRequired(body: unknown): boolean {
   return typeof error === "object" && error !== null && error.code === "MFA_REQUIRED";
 }
 
-function parseRoles(body: unknown): UserRole[] {
-  const raw = unwrap(body);
-  if (Array.isArray(raw)) return normalizeRoles(raw as { role?: string }[]);
-  const names = (raw as { roles?: unknown } | null)?.roles;
-  if (!Array.isArray(names)) return [];
-  return normalizeRoles(names.filter((n): n is string => typeof n === "string").map((role) => ({ role })));
-}
-
 function parseProfile(body: unknown, userId: string): Profile | null | "mismatch" {
   const raw = unwrap(body) as Profile | null;
   if (!raw || typeof raw !== "object") return null;
@@ -71,21 +86,56 @@ function parseProfile(body: unknown, userId: string): Profile | null | "mismatch
   return raw;
 }
 
+/**
+ * Roles go through the ONE session-scoped shared read, so this provider adds
+ * no second concurrent `/auth/roles` request. A refusal keeps its status (and
+ * MFA code) so the caller still distinguishes denied / mfa_required.
+ */
+async function readRoles(fetcher: FetchLike): Promise<unknown> {
+  const response = await getJson(fetcher, "/auth/roles");
+  if (response.status === 401 || response.status === 403) {
+    throw new SessionRolesHttpError(
+      response.status,
+      isMfaRequired(response.body) ? "MFA_REQUIRED" : null,
+      response.retryAfter,
+    );
+  }
+  if (response.status !== 200) {
+    throw new SessionRolesHttpError(response.status, null, response.retryAfter);
+  }
+  return response.body;
+}
+
+function rolesOf(snapshot: SessionRoles): UserRole[] {
+  return normalizeRoles(snapshot.roles.map((role) => ({ role })));
+}
+
+/** What a refused or unavailable roles read means for this provider. */
+function refusalOf(error: unknown): PrincipalDataResult | null {
+  if (!(error instanceof SessionRolesHttpError)) return null;
+  if (error.code === "MFA_REQUIRED") return { kind: "mfa_required" };
+  if (error.status === 401 || error.status === 403) return { kind: "denied" };
+  return { kind: "unavailable" };
+}
+
 export async function loadPrincipalData(
   userId: string,
   fetcher: FetchLike = (input, init) => globalThis.fetch(input, init),
 ): Promise<PrincipalDataResult> {
-  const [profileRes, rolesRes] = await Promise.all([
+  const [profileRes, rolesResult] = await Promise.all([
     getJson(fetcher, "/users/me/profile"),
-    getJson(fetcher, "/auth/roles"),
+    readSessionRoles(() => readRoles(fetcher), { subject: userId }).then(
+      (snapshot) => ({ kind: "roles" as const, roles: rolesOf(snapshot) }),
+      (error: unknown) => ({ kind: "error" as const, error }),
+    ),
   ]);
-  for (const res of [profileRes, rolesRes]) {
-    // MFA in BFF mode runs only through the NestJS MFA ceremony (FR-001 /
-    // FR-010, /auth/mfa page); never a provider MFA call. Matched by code.
-    if (isMfaRequired(res.body)) return { kind: "mfa_required" };
-    if (res.status === 401 || res.status === 403) return { kind: "denied" };
+  // MFA in BFF mode runs only through the NestJS MFA ceremony (FR-001 /
+  // FR-010, /auth/mfa page); never a provider MFA call. Matched by code.
+  if (isMfaRequired(profileRes.body)) return { kind: "mfa_required" };
+  if (profileRes.status === 401 || profileRes.status === 403) return { kind: "denied" };
+  if (rolesResult.kind === "error") {
+    return refusalOf(rolesResult.error) ?? { kind: "unavailable" };
   }
-  if (rolesRes.status !== 200) return { kind: "unavailable" };
   let profile: Profile | null = null;
   if (profileRes.status === 200) {
     const parsed = parseProfile(profileRes.body, userId);
@@ -94,5 +144,5 @@ export async function loadPrincipalData(
   } else if (profileRes.status !== 404) {
     return { kind: "unavailable" };
   }
-  return { kind: "ok", profile, roles: parseRoles(rolesRes.body) };
+  return { kind: "ok", profile, roles: rolesResult.roles };
 }

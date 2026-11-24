@@ -49,7 +49,7 @@ describe('user-data reads: one transient 429 is retried once', () => {
   it('retries a 429 without Retry-After after 1 s, not before', async () => {
     vi.useFakeTimers();
     const load = vi.fn().mockRejectedValueOnce(throttled()).mockResolvedValueOnce({ roles: ['admin'] });
-    const read = readUserData('roles-api', load);
+    const read = readUserData('profile', load);
 
     await vi.advanceTimersByTimeAsync(999);
     expect(load).toHaveBeenCalledTimes(1);
@@ -61,7 +61,7 @@ describe('user-data reads: one transient 429 is retried once', () => {
   it('a second 429 is not retried again: the error reaches the caller', async () => {
     vi.useFakeTimers();
     const load = vi.fn().mockRejectedValue(throttled('1'));
-    const read = readUserData('roles-api', load);
+    const read = readUserData('profile', load);
     const outcome = expect(read).rejects.toMatchObject({ response: { status: 429 } });
     await vi.advanceTimersByTimeAsync(5000);
     await outcome;
@@ -92,9 +92,15 @@ describe('user-data reads: one transient 429 is retried once', () => {
         profileReads += 1;
         return profileReads === 1 ? Promise.reject(throttled()) : Promise.resolve({ data: PROFILE });
       }
-      if (url === '/auth/roles') return Promise.resolve({ data: { roles: ['admin'] } });
       return Promise.resolve({ data: null });
     });
+    // Roles go through the session-scoped cookie read, not backendApi.
+    const rolesFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: { roles: ['admin'] } }),
+    });
+    vi.stubGlobal('fetch', rolesFetch);
 
     const { result } = renderHook(() => useOnboardingStatus());
     await act(async () => {
@@ -104,5 +110,7 @@ describe('user-data reads: one transient 429 is retried once', () => {
     expect(result.current.error).toBeUndefined();
     expect(result.current.isComplete).toBe(true);
     expect(profileReads).toBe(2);
+    expect(rolesFetch).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 });

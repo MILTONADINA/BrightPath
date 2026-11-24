@@ -20,6 +20,7 @@ import { checkHasAnyRole, checkHasPermission, checkHasRole } from "@/contexts/au
 import { getBffSessionClient, type BffSessionClient } from "./bff-session-client";
 import { BFF_COPY, loginFailureCopy, type BffPrincipal } from "./bff-session-types";
 import { loadPrincipalData } from "./bff-principal-data";
+import { invalidateSessionRoles } from "@/lib/auth/session-roles";
 import { clearMfaRequired, markMfaRequired } from "./mfa-requirement";
 import { purgeLegacyProviderSession } from "./local-private-state";
 import { useBffSessionState } from "./use-bff-session";
@@ -124,6 +125,9 @@ export function BffAuthProvider({ children, disabled = false, client: injected }
   // A reload that did not read live profile and roles (429, outage, denial)
   // rejects, so a caller holding a redirect never routes on the emptied state.
   const refreshUserData = useCallback(async () => {
+    // An explicit reload is an invalidation: it must observe a role, tenant or
+    // elevation change made since the session's shared read settled.
+    invalidateSessionRoles();
     if (principalId && (await loadData(principalId)) === "failed") {
       throw new Error("Account details could not be reloaded");
     }

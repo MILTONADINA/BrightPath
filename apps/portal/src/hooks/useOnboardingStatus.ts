@@ -105,8 +105,10 @@ export function useOnboardingStatus() {
       }
 
       // BLUEPRINT section 4.2: Only school_owner/school_admin need onboarding
-      // Teachers, parents, students are "invited" users who skip onboarding
-      const roles = await analyticsApi.fetchUserRoles(userId, MOUNT_READ);
+      // Teachers, parents, students are "invited" users who skip onboarding.
+      // This is the session's one shared roles read: a remounted check joins it
+      // instead of issuing another /auth/roles request.
+      const roles = await analyticsApi.fetchUserRoles(userId);
 
       // Check if user has a role that requires onboarding
       const rolesNeedingOnboarding = ['school_owner', 'school_admin'];

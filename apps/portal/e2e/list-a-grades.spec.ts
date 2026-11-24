@@ -133,7 +133,9 @@ async function publishCurrent(page: Page, learnerId: string): Promise<string | n
     "This school's authorized staff only"
   );
   await dialog.getByTestId('publish-confirm').click();
-  const refusal = dialog.getByRole('alert');
+  // MUI renders every Alert (including the info audience notice) with role=alert,
+  // so the server's refusal is read only from the lifecycle error alert.
+  const refusal = dialog.getByTestId(/^lifecycle-error-/);
   await expect(async () => {
     expect((await dialog.isHidden()) || (await refusal.isVisible())).toBe(true);
   }).toPass({ timeout: 15_000 });

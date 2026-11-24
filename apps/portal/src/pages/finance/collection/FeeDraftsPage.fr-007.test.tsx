@@ -1,7 +1,8 @@
 /**
  * FR-007 (BP-GLOBAL-AC-008/009): every collection screen has loading, empty,
  * error-with-request-id, offline, denied/disabled and conflict states, is
- * keyboard operable and names its controls for screen readers.
+ * keyboard operable and names its controls for screen readers. The fixtures
+ * are the declared fee-policy row and page (`data` / `meta`).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
@@ -14,8 +15,8 @@ const online = { value: true };
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
 
 const api = vi.hoisted(() => ({
-  listFeeDrafts: vi.fn(),
-  listDraftVersions: vi.fn(),
+  listFeePolicies: vi.fn(),
+  listPublishedVersions: vi.fn(),
   publishFeeDraft: vi.fn(),
   createFeeDraft: vi.fn(),
   updateFeeDraft: vi.fn(),
@@ -26,13 +27,34 @@ import FeeDraftsPage from './FeeDraftsPage';
 
 const draft = {
   id: 'd1',
+  tenant_id: 't1',
+  policy_id: 'd1',
+  status: 'draft' as const,
+  revision: 3,
+  version_no: null,
+  organization_id: 'Leaf School',
+  academic_year_id: 'ay-2026',
   name: 'Tuition',
-  version: 3,
-  scope: { school_name: 'Leaf School', period: 'Term 1', cohort: 'Grade 4', currency: 'KES', due_rule: 'Calendar day 10' },
-  amount: { amount: '15000.00', currency: 'KES' },
-  ambiguities: [] as string[],
+  cohort_grade_level_id: null,
+  cohort_all_grades: true,
+  currency: 'KES',
+  due_rule: 'day_of_month' as const,
+  due_offset: 10,
+  discount_precedence: ['sibling'],
+  fee_structure_ids: ['fs-1'],
+  lines: [],
+  created_by: 'u1',
+  updated_by: 'u1',
+  published_by: null,
+  published_at: null,
+  created_at: '2026-11-01T00:00:00Z',
   updated_at: '2026-11-01T00:00:00Z',
 };
+
+const page = (rows: unknown[]) => ({
+  data: rows,
+  meta: { total: rows.length, limit: 25, hasMore: false, nextCursor: null },
+});
 
 const httpError = (status: number, code: string, requestId = 'req-123') => ({
   response: { status, data: { error: { code } }, headers: { 'x-request-id': requestId } },
@@ -50,21 +72,21 @@ function wrap(ui: ReactNode) {
 beforeEach(() => {
   online.value = true;
   Object.values(api).forEach((fn) => fn.mockReset());
-  api.listDraftVersions.mockResolvedValue({ items: [], next_cursor: null, complete: true });
+  api.listPublishedVersions.mockResolvedValue(page([]));
 });
 
 describe('FR-007 FeeDraftsPage states', () => {
   it('shows a named loading state, then an empty state', async () => {
     let resolve!: (v: unknown) => void;
-    api.listFeeDrafts.mockReturnValue(new Promise((r) => (resolve = r)));
+    api.listFeePolicies.mockReturnValue(new Promise((r) => (resolve = r)));
     wrap(<FeeDraftsPage />);
     expect(screen.getByRole('status', { name: 'Loading fee drafts' })).toBeInTheDocument();
-    resolve({ items: [], next_cursor: null, complete: true });
+    resolve(page([]));
     expect(await screen.findByText('No fee drafts yet')).toBeInTheDocument();
   });
 
   it('shows an error with the request id for support', async () => {
-    api.listFeeDrafts.mockRejectedValue(httpError(500, 'INTERNAL', 'req-abc'));
+    api.listFeePolicies.mockRejectedValue(httpError(500, 'INTERNAL', 'req-abc'));
     wrap(<FeeDraftsPage />);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Could not load');
@@ -72,20 +94,20 @@ describe('FR-007 FeeDraftsPage states', () => {
   });
 
   it('shows denied and disabled states without a retry action', async () => {
-    api.listFeeDrafts.mockRejectedValue(httpError(403, 'FORBIDDEN'));
+    api.listFeePolicies.mockRejectedValue(httpError(403, 'FORBIDDEN'));
     const { unmount } = wrap(<FeeDraftsPage />);
     const denied = await screen.findByRole('alert');
     expect(denied).toHaveTextContent('Not permitted');
     expect(within(denied).queryByRole('button')).toBeNull();
     unmount();
-    api.listFeeDrafts.mockRejectedValue(httpError(503, 'RELEASE_AUTHORITY_UNAVAILABLE'));
+    api.listFeePolicies.mockRejectedValue(httpError(503, 'RELEASE_AUTHORITY_UNAVAILABLE'));
     wrap(<FeeDraftsPage />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Not enabled');
   });
 
   it('shows the offline banner and disables every action; nothing is sent', async () => {
     online.value = false;
-    api.listFeeDrafts.mockResolvedValue({ items: [draft], next_cursor: null, complete: true });
+    api.listFeePolicies.mockResolvedValue(page([draft]));
     wrap(<FeeDraftsPage />);
     expect(screen.getByText('You are offline')).toBeInTheDocument();
     expect(screen.getByText(/Nothing is saved, queued or sent/)).toBeInTheDocument();
@@ -95,21 +117,22 @@ describe('FR-007 FeeDraftsPage states', () => {
     expect(api.publishFeeDraft).not.toHaveBeenCalled();
   });
 
-  it('shows the scope summary with currency and the freeze warning in the publish dialog', async () => {
-    api.listFeeDrafts.mockResolvedValue({ items: [draft], next_cursor: null, complete: true });
+  it('shows the declared scope summary and the freeze warning in the publish dialog', async () => {
+    api.listFeePolicies.mockResolvedValue(page([draft]));
     wrap(<FeeDraftsPage />);
     await userEvent.click(await screen.findByRole('button', { name: /Tuition/ }));
-    expect(screen.getByText('Term 1')).toBeInTheDocument();
-    expect(screen.getByLabelText('15000.00 K E S')).toHaveTextContent(/^KES 15.000.00$/);
+    expect(screen.getAllByText('Draft revision 3').length).toBeGreaterThan(0);
+    expect(screen.getByText('All grade levels')).toBeInTheDocument();
+    expect(screen.getByText('Day of month: 10')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Publish version' }));
     const dialog = await screen.findByRole('dialog', { name: 'Publish this fee version?' });
-    expect(dialog).toHaveTextContent('Publishing freezes this fee for Term 1.');
+    expect(dialog).toHaveTextContent('Publishing freezes Tuition for the ay-2026 academic year.');
     expect(dialog).toHaveTextContent('This version will be frozen');
     expect(dialog).toHaveTextContent('Existing invoices do not change.');
   });
 
   it('shows the conflict state when another session already published', async () => {
-    api.listFeeDrafts.mockResolvedValue({ items: [draft], next_cursor: null, complete: true });
+    api.listFeePolicies.mockResolvedValue(page([draft]));
     api.publishFeeDraft.mockRejectedValue(httpError(409, 'FINANCE.FEE.PUBLISH_CONFLICT', 'req-409'));
     wrap(<FeeDraftsPage />);
     await userEvent.click(await screen.findByRole('button', { name: /Tuition/ }));
@@ -121,20 +144,19 @@ describe('FR-007 FeeDraftsPage states', () => {
     expect(screen.getByRole('button', { name: 'Publish and freeze' })).toBeDisabled();
   });
 
-  it('blocks publication while the server reports an ambiguity', async () => {
-    api.listFeeDrafts.mockResolvedValue({
-      items: [{ ...draft, ambiguities: ['Choose which discount applies first.'] }],
-      next_cursor: null,
-      complete: true,
-    });
+  it('blocks publication and editing when the row is already a published version', async () => {
+    api.listFeePolicies.mockResolvedValue(
+      page([{ ...draft, status: 'published', version_no: 1, published_at: '2026-11-02T00:00:00Z' }]),
+    );
     wrap(<FeeDraftsPage />);
     await userEvent.click(await screen.findByRole('button', { name: /Tuition/ }));
-    expect(screen.getByText('Choose which discount applies first.')).toBeInTheDocument();
+    expect(screen.getAllByText('Published version 1').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Publish version' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit draft' })).toBeDisabled();
   });
 
   it('is operable by keyboard alone', async () => {
-    api.listFeeDrafts.mockResolvedValue({ items: [draft], next_cursor: null, complete: true });
+    api.listFeePolicies.mockResolvedValue(page([draft]));
     wrap(<FeeDraftsPage />);
     await screen.findByRole('button', { name: /Tuition/ });
     const user = userEvent.setup();
@@ -147,12 +169,15 @@ describe('FR-007 FeeDraftsPage states', () => {
   });
 
   it('validates the editor without defaulting any scope field', async () => {
-    api.listFeeDrafts.mockResolvedValue({ items: [], next_cursor: null, complete: true });
+    api.listFeePolicies.mockResolvedValue(page([]));
     wrap(<FeeDraftsPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'New fee draft' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(screen.getByText('Fee name is required.')).toBeInTheDocument();
+    expect(screen.getByText('Academic year is required.')).toBeInTheDocument();
     expect(screen.getByText('Currency code (3 letters) is required.')).toBeInTheDocument();
-    expect(screen.getByText('Learner group is required.')).toBeInTheDocument();
+    expect(screen.getByText('List the discount order.')).toBeInTheDocument();
+    expect(screen.getByText('List at least one fee structure.')).toBeInTheDocument();
     expect(api.createFeeDraft).not.toHaveBeenCalled();
   });
 });

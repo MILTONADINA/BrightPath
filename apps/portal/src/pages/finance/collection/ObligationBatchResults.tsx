@@ -1,7 +1,8 @@
 /**
- * Per-item results of one cohort issuance: issued, refused (with reason) or
- * unfinished. "Resume unfinished items" re-sends the batch's own intent_id,
- * so the server continues the frozen cohort and version and never issues an
+ * Per-item results of one cohort issuance: issued, refused (with its declared
+ * reason) or pending. The batch row carries the counts; learners come from the
+ * separate item page. "Resume unfinished items" is its own route under a new
+ * client intent, so the server continues the frozen cohort and never issues an
  * item twice (BP-BLUEPRINT-0254).
  */
 import Alert from '@mui/material/Alert';
@@ -13,35 +14,41 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
-import { issueObligationBatch } from './collection-api';
-import type { ObligationBatch } from './collection-types';
-import { CollectionEmpty, CollectionFailureNotice, MoneyText, TARGET_SX } from './CollectionStates';
+import { resumeObligationBatch } from './collection-api';
+import type { ObligationBatch, ObligationItemPage } from './collection-types';
+import { CollectionEmpty, CollectionFailureNotice, TARGET_SX } from './CollectionStates';
 import { batchStatusText, obligationItemText } from './obligation-refusals';
 import { useCollectionAction } from './use-collection-action';
 
 export function ObligationBatchResults({
   batch,
+  items,
   onChanged,
   onNextPage,
 }: {
   batch: ObligationBatch;
+  items: ObligationItemPage;
   onChanged: () => void;
   onNextPage?: () => void;
 }) {
-  // The batch's own intent, not a new one: resumption is the same operation.
-  const resume = useCollectionAction(() => issueObligationBatch(batch.intent_id, batch.fee_version_id));
-  const severity = batch.status === 'complete' ? 'success' : 'warning';
+  const resume = useCollectionAction((intentId) =>
+    resumeObligationBatch(intentId, batch.id),
+  );
+  const severity = batch.counts.pending === 0 ? 'success' : 'warning';
 
   return (
     <Box component="section" aria-labelledby="batch-results-title">
       <Typography id="batch-results-title" variant="h6" component="h2">
-        Issuance results for fee version {batch.fee_version_number}
+        Issuance results for fee version {batch.fee_policy_version_id}
       </Typography>
       <Alert severity={severity} role="status" aria-live="polite" sx={{ my: 1 }}>
-        {batchStatusText(batch.status, batch.resumed)}
+        {batchStatusText(batch.status)}
         <Box component="span" sx={{ display: 'block' }}>
-          Learners in list: {batch.cohort_size}. Issued: {batch.issued_count}. Not issued:{' '}
-          {batch.refused_count}. Not finished: {batch.unfinished_count}.
+          Learners in list: {batch.item_count}. Issued: {batch.counts.issued}. Not issued:{' '}
+          {batch.counts.refused}. Not finished: {batch.counts.pending}.
+        </Box>
+        <Box component="span" sx={{ display: 'block' }}>
+          Issued {batch.issue_date}, due {batch.due_date}.
         </Box>
       </Alert>
       {resume.failure && (
@@ -50,17 +57,17 @@ export function ObligationBatchResults({
           onRetry={resume.failure.kind === 'indeterminate' ? () => void resume.execute().then(onChanged) : undefined}
         />
       )}
-      {batch.unfinished_count > 0 && batch.status !== 'running' && (
+      {batch.counts.pending > 0 && (
         <Button
           variant="contained"
           disabled={!resume.online || resume.phase === 'running'}
           onClick={() => void resume.execute().then((r) => r && onChanged())}
           sx={{ ...TARGET_SX, mb: 2 }}
         >
-          {resume.phase === 'running' ? 'Resuming…' : `Resume ${batch.unfinished_count} unfinished items`}
+          {resume.phase === 'running' ? 'Resuming…' : `Resume ${batch.counts.pending} unfinished items`}
         </Button>
       )}
-      {batch.items.items.length === 0 ? (
+      {items.data.length === 0 ? (
         <CollectionEmpty title="No learner results yet" />
       ) : (
         <Table size="small" aria-label="Issuance result for each learner">
@@ -72,11 +79,13 @@ export function ObligationBatchResults({
             </TableRow>
           </TableHead>
           <TableBody>
-            {batch.items.items.map((item) => (
-              <TableRow key={item.item_intent_id}>
-                <TableCell>{item.learner_display_name}</TableCell>
+            {items.data.map((item) => (
+              <TableRow key={item.id}>
+                <TableCell>{item.student_id}</TableCell>
                 <TableCell>
-                  {item.amount ? <MoneyText money={item.amount} variant="body2" /> : 'No amount'}
+                  {item.amount && item.currency
+                    ? `${item.currency} ${item.amount}`
+                    : 'No amount'}
                 </TableCell>
                 <TableCell>{obligationItemText(item)}</TableCell>
               </TableRow>
@@ -84,7 +93,7 @@ export function ObligationBatchResults({
           </TableBody>
         </Table>
       )}
-      {!batch.items.complete && batch.items.next_cursor && onNextPage && (
+      {!items.complete && items.next_cursor !== null && onNextPage && (
         <Button onClick={onNextPage} sx={{ ...TARGET_SX, mt: 1 }}>
           Show next learners
         </Button>

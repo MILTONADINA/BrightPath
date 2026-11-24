@@ -46,19 +46,33 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const ALLOCATION = { obligation_id: 'o1', amount: '10.00', currency: 'GHS' };
-const DRAFT = { name: 'n', period: 'p', cohort: 'c', currency: 'GHS', amount: '1.00', due_rule: 'r' };
+const UUID = '3f1c9a2e-8b4d-4f6a-9c1e-2d5b7a8c0e11';
+const ALLOCATION = { currency: 'GHS', lines: [{ obligation_id: UUID, amount: '10.00' }] };
+const DRAFT = {
+  name: 'n',
+  academic_year_id: UUID,
+  cohort_all_grades: true,
+  currency: 'GHS',
+  due_rule: 'day_of_month' as const,
+  due_offset: 5,
+  discount_precedence: ['sibling'],
+  fee_structure_ids: [UUID],
+};
+const DRAFT_EDIT = { name: 'n', currency: 'GHS' };
 
 const everyCall: Array<[string, () => Promise<unknown>]> = [
-  ['listFeeDrafts', () => api.listFeeDrafts(null)],
+  ['listFeePolicies', () => api.listFeePolicies(null)],
+  ['listPublishedVersions', () => api.listPublishedVersions(UUID, null)],
   ['createFeeDraft', () => api.createFeeDraft('i', DRAFT)],
-  ['updateFeeDraft', () => api.updateFeeDraft('i', 'd', 1, DRAFT)],
+  ['updateFeeDraft', () => api.updateFeeDraft('i', 'd', 1, DRAFT_EDIT)],
   ['publishFeeDraft', () => api.publishFeeDraft('i', 'd', 1)],
-  ['listDraftVersions', () => api.listDraftVersions('d', null)],
-  ['getFeeVersion', () => api.getFeeVersion('v')],
+  ['getFeePolicy', () => api.getFeePolicy('v')],
   ['issueObligationBatch', () => api.issueObligationBatch('i', 'v')],
-  ['getObligationBatch', () => api.getObligationBatch('b', null)],
+  ['resumeObligationBatch', () => api.resumeObligationBatch('i', 'b')],
+  ['getObligationBatch', () => api.getObligationBatch('b')],
+  ['listObligationItems', () => api.listObligationItems('b', null)],
   ['getSettlement', () => api.getSettlement('s')],
+  ['listSettlementAllocations', () => api.listSettlementAllocations('s', null)],
   ['allocateSettlement', () => api.allocateSettlement('i', 's', ALLOCATION)],
   ['listIndeterminateIntents', () => api.listIndeterminateIntents(null)],
   ['reconcileIntent', () => api.reconcileIntent('i', 'p')],

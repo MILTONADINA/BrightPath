@@ -15,7 +15,17 @@ extension NativeSessionRestore on NativeSessionAuthority {
   Future<Session?> restoredSession() async {
     if (!_activation.enabled) return null;
     await _migrateOnce();
-    final decoded = persistedSessionMap(await _writer.read());
+    final String? persisted;
+    try {
+      persisted = await _writer.read();
+    } on PlatformException {
+      // ADR-012 6/8: an entry the platform refuses to read restores no
+      // principal and is never deleted for the read failure (F11).
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+    final decoded = persistedSessionMap(persisted);
     if (decoded == null) return null;
     try {
       return Session.fromJson(decoded);

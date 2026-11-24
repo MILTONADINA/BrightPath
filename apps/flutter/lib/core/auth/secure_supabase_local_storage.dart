@@ -164,7 +164,9 @@ class SecureSupabaseLocalStorage extends LocalStorage {
     await _migrateLegacyPlaintextSession();
     // One-time FR-022 cleanup of the retired duplicate token keys and an
     // FR-023 rewrite of any session persisted before the refresh-only form.
-    await migrateToSingleCustody(_storage, persistSessionKey);
+    // ADR-012 6/F11: an unreadable session entry defers these (nothing is
+    // deleted, the database still opens on the ADR-011 key alone).
+    await migrateOnAdapterInitialize(_storage, persistSessionKey);
     _initialized = true;
   }
 

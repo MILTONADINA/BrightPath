@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradesAssessmentsService } from './grades-assessments.service';
 import {
-  assertAssessmentReadable,
+  assertAssessmentDetailReadable,
   type AssessmentReadCaller,
 } from '../assessments/assessment-read.helper';
 
@@ -23,17 +23,22 @@ export class GradesAssessmentDetailService {
    * Returns the assessment row plus class_name/subject_name/term_name and
    * grade_count/average_score. Throws GRADE_ASSESSMENT_NOT_FOUND (via the
    * assessments service) when the id/tenant pair has no match.
+   *
+   * INV-AUTHZ-046: the admission returns the exact where-clause of the row it
+   * checked, so the grant-only publication caller reads the same row that was
+   * proven to be in its granted schools (explicit tenant and school
+   * predicates); a label caller keeps assertAssessmentReadable's scope.
    */
   async getAssessmentDetailWithStats(
     id: string,
     tenantId: string,
     caller?: AssessmentReadCaller,
   ) {
-    if (caller) {
-      await assertAssessmentReadable(this.prisma, id, tenantId, caller);
-    }
+    const where = caller
+      ? await assertAssessmentDetailReadable(this.prisma, id, tenantId, caller)
+      : { id, tenant_id: tenantId };
     const assessment = await this.prisma.assessments.findFirst({
-      where: { id, tenant_id: tenantId },
+      where,
       include: {
         classes: { select: { name: true } },
         subjects: { select: { name: true } },

@@ -3642,7 +3642,12 @@ refused), and
 assessment list the publication duties pick from: approve, publish, correct and
 withdraw admit it, a live grant admits only the assessments of its own granted
 schools under explicit tenant and school predicates, at most 100 with the
-remainder reported, impersonation refused).
+remainder reported, impersonation refused), and
+`backend/src/grades/grades-assessment-detail-read.INV-AUTHZ-046.spec.ts` (the
+publication review workspace's assessment detail read-back: the same four duties
+admit it, a live grant admits only the detail of an assessment whose parent class
+is in its own granted schools under explicit tenant and school predicates, the
+label caller's own scope is unchanged, impersonation refused).
 
 ### INV-AUTHZ-045 — A staging boot policy MUST be environment-bound and refused by every release-restricted runtime
 

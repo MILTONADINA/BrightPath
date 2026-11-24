@@ -11,6 +11,7 @@ import {
   authorizedAssessmentRoles,
 } from './grades-assessment-route-caller.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { type GradeAssessmentDetailReadRequest } from './grades-assessment-detail-read.guard';
 
 /**
  * Request→service argument shaping for the grade-verification routes.
@@ -110,9 +111,14 @@ export function dispatchAssessmentDetail(
   id: string,
   req: AuthenticatedRequest,
 ) {
+  // INV-AUTHZ-046: set only when the additive detail guard admitted a live
+  // publication-duty grant; the caller's read is then bound to those schools.
+  const grantedSchoolIds = (
+    req as AuthenticatedRequest & GradeAssessmentDetailReadRequest
+  ).gradesAssessmentDetailGrantSchools;
   return assessmentDetail.getAssessmentDetailWithStats(
     id,
     requireTenantId(req.user.tenant_id),
-    assessmentRouteCaller(req),
+    assessmentRouteCaller(req, grantedSchoolIds),
   );
 }

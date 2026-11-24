@@ -12,6 +12,10 @@ extension _FileUploadServiceTransfer on FileUploadService {
     void Function(UploadProgress)? onProgress,
     required bool preserveDioException,
   }) async {
+    // A record written before the custody fix may still hold a signed
+    // capability or object key; a merge-only patch cannot remove a key, so
+    // every replay path scrubs them first (feature 26 FR-012).
+    await _syncQueue.removeDataKeys(operation.id, legacyUploadCapabilityKeys);
     var fileId = operation.data['confirmedFileId'] as String?;
     if (fileId == null) {
       final cached = _liveReservations[operation.id];
@@ -115,11 +119,8 @@ extension _FileUploadServiceTransfer on FileUploadService {
       preserveDioException: true,
     );
     // The capability stays in memory for this attempt only; the durable patch
-    // carries file identity and progress, never the URL or the object key. A
-    // record written before the custody fix still holds them, and a merge-only
-    // patch cannot remove a key, so the reservation step scrubs them (FR-012).
+    // carries file identity and progress, never the URL or the object key.
     _liveReservations[operation.id] = checkpoint;
-    await _syncQueue.removeDataKeys(operation.id, legacyUploadCapabilityKeys);
     await _syncQueue.patchData(
       operation.id,
       checkpoint.toReservationPatch(),

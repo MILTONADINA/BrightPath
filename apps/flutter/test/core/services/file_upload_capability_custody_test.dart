@@ -250,8 +250,7 @@ void main() {
     expect(operation.data.toString().contains(firstId), isFalse);
 
     // A new service models process restart: no in-memory capability survives.
-    await newService(queue: queue, protocol: protocol)
-        .replayQueued(operation);
+    await newService(queue: queue, protocol: protocol).replayQueued(operation);
 
     expect(protocol.reserveCalls, 2);
     expect(protocol.putUrls, [firstCapability, secondCapability]);
@@ -415,6 +414,60 @@ void main() {
     expect(fields.toString().contains(legacyId), isFalse);
     expect(fields['uploadPutAcknowledged'], isTrue);
     expect(protocol.putUrls, [freshCapability]);
+  });
+
+  test(
+      'BP-FILE-TRANSFER-001 FR-012: a legacy record already confirmed '
+      '(confirmedFileId, so no reservation runs) is scrubbed too', () async {
+    final legacyId = _uniqueId('confirmed');
+    final source = File('${sandbox.path}/confirmed.jpg')
+      ..writeAsBytesSync(const [2, 7, 1, 8]);
+    final operation = SyncOperation(
+      id: 'legacy-confirmed-upload',
+      type: SyncOperationType.create,
+      table: 'file_uploads',
+      entityId: 'legacy-confirmed-upload',
+      tenantId: 'tenant-1',
+      userId: 'user-1',
+      organizationId: 'org-1',
+      data: {
+        'filePath': source.path,
+        'confirmedFileId': 'file-confirmed',
+        'uploadUrl': _fakeCapability(legacyId),
+        'uploadUrlExpiresAt':
+            DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch,
+        'uploadedPath': 'tenant/uploads/legacy-confirmed',
+        'uploadCategory': 'chat_attachment',
+        'uploadFileName': 'confirmed.jpg',
+        'uploadMimeType': 'image/jpeg',
+        'uploadSizeBytes': 4,
+        'uploadPutAcknowledged': true,
+      },
+    );
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final queue = SyncQueueManager(
+      persistence: SyncQueueDriftStore(
+        database: db,
+        legacyStorage: FakeSecureStorage(),
+        mayReplay: (_) => true,
+      ),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    await queue.enqueue(operation);
+    final protocol = _RecordingProtocol(capabilities: const []);
+
+    await newService(queue: queue, protocol: protocol)
+        .replayQueued(queue.pending.single);
+
+    expect(protocol.reserveCalls, 0);
+    expect(protocol.putUrls, isEmpty);
+    final fields = await _storedPayloadFields(db);
+    for (final key in legacyUploadCapabilityKeys) {
+      expect(fields.containsKey(key), isFalse, reason: key);
+    }
+    expect(fields.toString().contains(legacyId), isFalse);
   });
 
   test(

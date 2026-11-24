@@ -18,6 +18,7 @@ export 'sync_operation.dart'
 export 'sync_queue_persistence.dart'
     show SyncQueuePersistence, SyncQueueLoad, SyncQueueStore;
 
+part 'sync_queue_payload_ops.dart';
 part 'sync_queue_scoped_ops.dart';
 
 /// Offline queue over a [SyncQueueStore]. Production uses the Drift
@@ -126,56 +127,6 @@ class SyncQueueManager extends ChangeNotifier {
       SyncRateLimitMutations.rebaseClockRollback(q, now);
       return SyncQueueStateMutations.claim(q, id, now);
     });
-  }
-
-  /// Record a failed drain attempt. [permanent] (R4-44) sends a non-retryable op
-  /// straight to `failed` so a lost upload surfaces, not drops.
-  Future<void> markFailed(
-    String id,
-    String error, {
-    bool permanent = false,
-  }) async {
-    final now = DateTime.now().millisecondsSinceEpoch;
-    await _mutate(
-      (q) => SyncQueueStateMutations.markFailed(
-        q,
-        id,
-        error,
-        maxRetries: maxRetries,
-        permanent: permanent,
-        now: now,
-      ),
-    );
-  }
-
-  /// R68: durable replay CHECKPOINT — merge [patch] into a queued op's `data` so
-  /// the upload replay resumes from the confirmed fileId instead of re-uploading.
-  Future<void> patchData(String id, Map<String, dynamic> patch) async {
-    await _mutate((q) => SyncQueueStateMutations.patchData(q, id, patch));
-  }
-
-  Future<void> markConflicted(
-    String id,
-    String reason, {
-    Map<String, dynamic> dataPatch = const {},
-  }) async {
-    await _mutate(
-      (q) => SyncQueueStateMutations.markConflicted(
-        q,
-        id,
-        reason,
-        dataPatch: dataPatch,
-      ),
-    );
-  }
-
-  /// F-007: record a connectivity-failure attempt that did NOT consume the retry
-  /// budget. Reverts syncing→pending and re-anchors backoff without a retry bump.
-  Future<void> touchAttempt(String id, [String? note]) async {
-    final now = DateTime.now().millisecondsSinceEpoch;
-    await _mutate(
-      (q) => SyncQueueStateMutations.touchAttempt(q, id, now, note),
-    );
   }
 
   /// All ops regardless of status — diagnostics / fencing (F-008).

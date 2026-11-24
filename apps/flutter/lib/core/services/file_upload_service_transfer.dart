@@ -12,6 +12,10 @@ extension _FileUploadServiceTransfer on FileUploadService {
     void Function(UploadProgress)? onProgress,
     required bool preserveDioException,
   }) async {
+    // A record written before the custody fix may still hold a signed
+    // capability or object key; a merge-only patch cannot remove a key, so
+    // every replay path scrubs them first (feature 26 FR-012).
+    await _syncQueue.removeDataKeys(operation.id, legacyUploadCapabilityKeys);
     var fileId = operation.data['confirmedFileId'] as String?;
     if (fileId == null) {
       final cached = _liveReservations[operation.id];
@@ -183,17 +187,5 @@ extension _FileUploadServiceTransfer on FileUploadService {
     _liveReservations.remove(operation.id);
     await _syncQueue.markCompleted(operation.id);
     await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
-  }
-
-  String _friendlyDioMessage(DioException error) {
-    final path = error.requestOptions.path;
-    final prefix = path == '/files/upload-url'
-        ? 'Failed to get upload URL'
-        : path == '/files/confirm'
-            ? 'Failed to confirm upload'
-            : path.startsWith('/files/')
-                ? 'Failed to fetch file url'
-                : 'Failed to upload file to storage';
-    return '$prefix: ${error.message ?? error.type.name}';
   }
 }

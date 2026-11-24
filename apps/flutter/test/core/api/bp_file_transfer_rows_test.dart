@@ -1,8 +1,9 @@
 // Credited client proofs for BP-FILE-REVOCATION-BOUNDARY-001 and
 // BP-FILE-TRANSFER-001 (feature 26). One title per row.
 // TransferCapability/TransferCheckpoint/deliveredBytesNotice are not yet wired
-// into production (FileUploadCheckpoint.toReservationPatch still persists
-// uploadUrl; no screen shows the notice), so those rows are NOT_PROVEN.
+// into production (the live checkpoint now persists no capability, but those
+// helpers are unused and no screen shows the notice), so those rows are
+// NOT_PROVEN.
 import 'dart:io';
 
 import 'package:brightpath/core/api/file_transfer_capability.dart';
@@ -45,7 +46,7 @@ void main() {
 
   group('BP-FILE-TRANSFER-001 client', () {
     test(
-      'BP-FILE-TRANSFER-001 FR-012 NOT_PROVEN: client queue still persists uploadUrl; helper-only: the persistable checkpoint drops every authority-bearing key and refuses a URL or path as its reference',
+      'BP-FILE-TRANSFER-001 FR-012 NOT_PROVEN: client queue now persists no uploadUrl; helper-only: the persistable checkpoint drops every authority-bearing key and refuses a URL or path as its reference',
       () {
         final ok = TransferCheckpoint.fromJson({
           'reservationRef': 'resv_abcdefgh',
@@ -74,7 +75,7 @@ void main() {
     );
 
     test(
-      'BP-FILE-TRANSFER-001 FR-013 NOT_PROVEN: client queue still persists uploadUrl; helper-only: an impossible offset or a client claim never advances the checkpoint and a swapped reference never resumes',
+      'BP-FILE-TRANSFER-001 FR-013 NOT_PROVEN: client queue now persists no uploadUrl; helper-only: an impossible offset or a client claim never advances the checkpoint and a swapped reference never resumes',
       () {
         final c = TransferCheckpoint.fromJson({
           'reservationRef': 'resv_abcdefgh',
@@ -124,7 +125,7 @@ void main() {
     );
 
     test(
-      'BP-FILE-TRANSFER-001 US-26.6 NOT_PROVEN: client queue still persists uploadUrl; helper-only: capability expiry, non-recall copy and the reserve-confirm checkpoint all hold together',
+      'BP-FILE-TRANSFER-001 US-26.6 NOT_PROVEN: client queue now persists no uploadUrl; helper-only: capability expiry, non-recall copy and the reserve-confirm checkpoint all hold together',
       () {
         final cap = TransferCapability(url: _signed, expiresAt: DateTime.utc(2026, 1, 1, 0, 0, 30));
         expect(cap.usableAt(DateTime.utc(2026, 1, 1, 0, 0, 31)), isFalse);

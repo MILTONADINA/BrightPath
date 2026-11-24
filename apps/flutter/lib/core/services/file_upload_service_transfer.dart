@@ -1,8 +1,12 @@
 part of 'file_upload_service.dart';
 
 extension _FileUploadServiceTransfer on FileUploadService {
-  /// The full presigned upload, shared by [upload] and [replayQueued]. Every
-  /// irreversible boundary is patched into the durable queue before advancing.
+  /// The full presigned upload, shared by [upload] and [replayQueued].
+  ///
+  /// Only the non-authorizing checkpoint is durable. The signed capability is
+  /// held in memory for the current attempt; when it is missing (process
+  /// restart) or expired, a fresh capability is acquired under current
+  /// authority before any byte is sent (feature 26 FR-012/FR-013).
   Future<UploadResult> _runQueuedOperation(
     SyncOperation operation, {
     void Function(UploadProgress)? onProgress,
@@ -10,48 +14,30 @@ extension _FileUploadServiceTransfer on FileUploadService {
   }) async {
     var fileId = operation.data['confirmedFileId'] as String?;
     if (fileId == null) {
-      var checkpoint = FileUploadCheckpoint.fromData(operation.data);
-      if (checkpoint == null) {
-        final file = _outbox.replaySource(operation);
-        checkpoint = await _reserveAndPersist(
-          operation,
-          file,
+      final cached = _liveReservations[operation.id];
+      final FileUploadCheckpoint checkpoint;
+      final bool resumed;
+      if (cached != null &&
+          cached.hasUsableCapability(DateTime.now().millisecondsSinceEpoch)) {
+        checkpoint = cached;
+        resumed = true;
+      } else {
+        final source = _outbox.replaySource(operation);
+        _requireSameBytes(
+          FileUploadCheckpoint.fromData(operation.data),
+          await source.length(),
         );
-        await _putAndCheckpoint(
-          operation,
-          file,
-          checkpoint,
-          onProgress: onProgress,
-          preserveDioException: preserveDioException,
-        );
-      } else if (!FileUploadCheckpoint.putWasAcknowledged(operation.data)) {
-        // The prior PUT may have committed even though its response was lost.
-        // Confirm the stable path before considering another byte transfer.
-        try {
-          fileId = await _protocol.confirm(
-            checkpoint,
-            preserveDioException: preserveDioException,
-          );
-        } on DioException catch (error) {
-          if (!isUncommittedUpload(error)) rethrow;
-          final file = _outbox.replaySource(operation);
-          if (!checkpoint
-              .hasUsableUploadUrl(DateTime.now().millisecondsSinceEpoch)) {
-            checkpoint = await _reserveAndPersist(operation, file);
-          }
-          checkpoint = await _putUncommittedReservation(
-            operation,
-            file,
-            checkpoint,
-            onProgress: onProgress,
-            preserveDioException: preserveDioException,
-          );
-        }
+        checkpoint = await _reserveAndPersist(operation, source);
+        resumed = false;
       }
-      fileId ??= await _protocol.confirm(
+      fileId = await _confirmOrTransfer(
+        operation,
         checkpoint,
+        resumed: resumed,
+        onProgress: onProgress,
         preserveDioException: preserveDioException,
       );
+      _liveReservations.remove(operation.id);
       await _syncQueue.patchData(
         operation.id,
         {'confirmedFileId': fileId},
@@ -69,6 +55,56 @@ extension _FileUploadServiceTransfer on FileUploadService {
     return UploadResult(fileUrl: fileUrl, fileId: fileId);
   }
 
+  /// Confirms the reservation this attempt already transferred, or moves the
+  /// bytes to the reservation's capability and confirms them.
+  ///
+  /// A resumed attempt may only probe confirm for bytes this process already
+  /// PUT; an arbitrary confirm failure is not permission to transfer again. A
+  /// refused capability acquisition propagates, so the operation is never
+  /// reported as confirmed.
+  Future<String> _confirmOrTransfer(
+    SyncOperation operation,
+    FileUploadCheckpoint checkpoint, {
+    required bool resumed,
+    void Function(UploadProgress)? onProgress,
+    required bool preserveDioException,
+  }) async {
+    if (resumed) {
+      try {
+        return await _protocol.confirm(
+          checkpoint,
+          preserveDioException: preserveDioException,
+        );
+      } on DioException catch (error) {
+        // Only the backend's exact "these bytes do not exist" answer may
+        // authorize another PUT to the same reservation.
+        if (!isUncommittedUpload(error)) rethrow;
+      }
+    }
+    final transferred = await _putWithRenewal(
+      operation,
+      _outbox.replaySource(operation),
+      checkpoint,
+      onProgress: onProgress,
+      preserveDioException: preserveDioException,
+    );
+    _liveReservations[operation.id] = transferred;
+    return _protocol.confirm(
+      transferred,
+      preserveDioException: preserveDioException,
+    );
+  }
+
+  /// A queued record's identity must still describe the staged bytes; a swap
+  /// must never become a new transfer target (FR-013 byte/range mismatch).
+  void _requireSameBytes(FileUploadCheckpoint? restored, int sizeBytes) {
+    if (restored != null && restored.sizeBytes != sizeBytes) {
+      throw const FileUploadNonRetryableException(
+        'Staged upload bytes no longer match the queued checkpoint.',
+      );
+    }
+  }
+
   Future<FileUploadCheckpoint> _reserveAndPersist(
     SyncOperation operation,
     File file,
@@ -78,8 +114,9 @@ extension _FileUploadServiceTransfer on FileUploadService {
       context: operation.data['context'] as String?,
       preserveDioException: true,
     );
-    // This durable write happens before any bytes leave the device. A crash or
-    // lost PUT response can therefore probe this exact path on replay.
+    // The capability stays in memory for this attempt only; the durable patch
+    // carries file identity and progress, never the URL or the object key.
+    _liveReservations[operation.id] = checkpoint;
     await _syncQueue.patchData(
       operation.id,
       checkpoint.toReservationPatch(),
@@ -103,7 +140,7 @@ extension _FileUploadServiceTransfer on FileUploadService {
     await _syncQueue.patchData(operation.id, checkpoint.toUploadedPatch());
   }
 
-  Future<FileUploadCheckpoint> _putUncommittedReservation(
+  Future<FileUploadCheckpoint> _putWithRenewal(
     SyncOperation operation,
     File file,
     FileUploadCheckpoint checkpoint, {
@@ -143,46 +180,9 @@ extension _FileUploadServiceTransfer on FileUploadService {
   }
 
   Future<void> _discardQueued(SyncOperation operation) async {
+    _liveReservations.remove(operation.id);
     await _syncQueue.markCompleted(operation.id);
     await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
-  }
-
-  /// Queue an upload; [reconcile] carries ids needed for replay write-back.
-  Future<SyncOperation> _stageAndEnqueue(
-    File file, {
-    required bool claimed,
-    String? context,
-    Map<String, dynamic>? reconcile,
-  }) async {
-    final owner = SyncOwnerScope.require(
-      tenantId: _currentTenantId?.call(),
-      userId: _currentUserId?.call(),
-    );
-    final staged = await _outbox.stage(file);
-    final operation = FileUploadQueueOperation.build(
-      filePath: staged.path,
-      tenantId: owner.tenantId,
-      userId: owner.userId,
-      context: context,
-      reconcile: reconcile,
-    );
-    var deferred = false;
-    try {
-      if (claimed) {
-        deferred = !await _syncQueue.enqueueClaimed(operation);
-      } else {
-        await _syncQueue.enqueue(operation);
-      }
-    } catch (_) {
-      await _outbox.deleteIfOwned(staged.path);
-      rethrow;
-    }
-    if (deferred) {
-      throw const FileUploadOfflineException(
-        'Upload paused by a server rate limit — queued for automatic retry.',
-      );
-    }
-    return operation;
   }
 
   String _friendlyDioMessage(DioException error) {

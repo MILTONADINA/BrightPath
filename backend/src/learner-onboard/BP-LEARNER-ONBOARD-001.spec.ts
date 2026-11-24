@@ -354,13 +354,21 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
       expect(undeclaredResponseKeys(LearnerOnboardResultDto, outcome)).toEqual(
         [],
       );
-      expect(projectResponse(LearnerOnboardResultDto, outcome)).toEqual(outcome);
+      expect(projectResponse(LearnerOnboardResultDto, outcome)).toEqual(
+        outcome,
+      );
     }
   });
 
   it('writes only its declared surface and never a guardian, payer, invoice, placement, email, marketing consent or role', async () => {
     const h = harness(seed());
-    await h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], SCHOOL_A, dto());
+    await h.service.onboard(
+      TENANT_A,
+      ADMIN,
+      [grantAt(SCHOOL_A)],
+      SCHOOL_A,
+      dto(),
+    );
     const allowed = LEARNER_ONBOARD_WRITE_SURFACE.map(([d, m]) => `${d}.${m}`);
     for (const [d, m] of h.writes) expect(allowed).toContain(`${d}.${m}`);
   });
@@ -455,13 +463,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
   it('refuses a school outside the caller grant before any read (cross-school)', async () => {
     const h = harness(seed());
     await expect(
-      h.service.onboard(
-        TENANT_A,
-        ADMIN,
-        [grantAt(SCHOOL_A)],
-        SCHOOL_B,
-        dto(),
-      ),
+      h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], SCHOOL_B, dto()),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(h.prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -628,6 +630,15 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
     expect(() =>
       reconcileDecision(
         learner({ organization_id: SCHOOL_B }) as never,
+        input(),
+      ),
+    ).toThrow(ConflictException);
+  });
+
+  it('a learner recorded without a date of birth or sex never reconciles on name alone (FR-006 minimum data)', () => {
+    expect(() =>
+      reconcileDecision(
+        learner({ date_of_birth: null, gender: null }) as never,
         input(),
       ),
     ).toThrow(ConflictException);

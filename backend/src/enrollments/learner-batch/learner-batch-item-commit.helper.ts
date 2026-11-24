@@ -127,7 +127,10 @@ async function decideItem(
   ) {
     return refuse(CONFLICTED, LEARNER_BATCH_ITEM_CODES.LEARNER_CONFLICT);
   }
-  if (!learner && (!item.date_of_birth || !item.gender)) {
+  // FR-006: a new learner record needs only identity minimum (learner number
+  // and a name). Date of birth and sex are optional under LB-08, so they are
+  // stored as NULL when the row did not carry them — never fabricated.
+  if (!learner && !hasMinimumIdentity(item)) {
     return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.FIELDS_REQUIRED);
   }
   if (learner) {
@@ -176,8 +179,8 @@ async function decideItem(
           admission_number: item.learner_number,
           first_name: item.first_name,
           last_name: item.last_name,
-          date_of_birth: item.date_of_birth as Date,
-          gender: item.gender as string,
+          date_of_birth: item.date_of_birth ?? null,
+          gender: item.gender ?? null,
           current_status: 'active',
           enrollment_date: ctx.enrollmentDate,
         },
@@ -204,6 +207,16 @@ async function decideItem(
     student_id: studentId,
     enrollment_id: enrollment.id,
   };
+}
+
+/**
+ * FR-006 minimum identity for a student record that must be created: the
+ * school learner number and a name. Date of birth and sex are not part of it.
+ */
+function hasMinimumIdentity(item: ItemRow): boolean {
+  return [item.learner_number, item.first_name, item.last_name].every(
+    (value) => typeof value === 'string' && value.trim() !== '',
+  );
 }
 
 /**

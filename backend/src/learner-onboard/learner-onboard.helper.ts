@@ -104,8 +104,9 @@ interface StoredLearner {
   first_name: string;
   middle_name: string | null;
   last_name: string;
-  date_of_birth: Date;
-  gender: string;
+  // FR-006: a learner created from the roster batch may carry neither.
+  date_of_birth: Date | null;
+  gender: string | null;
   current_status: string;
   deleted_at: Date | null;
 }
@@ -130,7 +131,7 @@ export function reconcileDecision(
     normalizeName(stored.first_name) === normalizeName(dto.first_name) &&
     normalizeName(stored.middle_name) === normalizeName(dto.middle_name) &&
     normalizeName(stored.last_name) === normalizeName(dto.last_name) &&
-    stored.date_of_birth.toISOString().slice(0, 10) === dto.date_of_birth &&
+    stored.date_of_birth?.toISOString().slice(0, 10) === dto.date_of_birth &&
     stored.gender === dto.gender;
   if (!same) throw learnerNumberConflict();
   if (stored.current_status !== ENROLLABLE_LEARNER_STATUS) {

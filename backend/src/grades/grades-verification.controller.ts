@@ -39,7 +39,7 @@ import { GradeAssessmentDetailRead } from './grades-assessment-route-caller.help
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
 @Controller('grades')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class GradesVerificationController {
   constructor(
     private readonly gradesService: GradesService,
@@ -47,6 +47,7 @@ export class GradesVerificationController {
   ) {}
 
   @Post('assessments/:id/verify-hod')
+  @UseGuards(RolesGuard)
   @Roles(
     UserRole.HOD,
     UserRole.ADMIN,
@@ -64,6 +65,7 @@ export class GradesVerificationController {
   }
 
   @Post('assessments/:id/verify-exam-officer')
+  @UseGuards(RolesGuard)
   @Roles(UserRole.EXAM_OFFICER, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: "Exam officer verifies an assessment's grades" })
   @ApiParam({ name: 'id', format: 'uuid' })
@@ -76,6 +78,7 @@ export class GradesVerificationController {
   }
 
   @Post('assessments/:id/release')
+  @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Release grades to students and parents' })
   @ApiParam({ name: 'id', format: 'uuid' })
@@ -87,6 +90,7 @@ export class GradesVerificationController {
   }
 
   @Post('assessments/:id/reject')
+  @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   @ApiOperation({ summary: 'Reject an assessment back to the teacher' })
   @ApiParam({ name: 'id', format: 'uuid' })
@@ -99,6 +103,7 @@ export class GradesVerificationController {
   }
 
   @Post('assessments/:id/import')
+  @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Import grades for an assessment from bulk data' })
   @ApiParam({ name: 'id', description: 'Assessment ID', format: 'uuid' })

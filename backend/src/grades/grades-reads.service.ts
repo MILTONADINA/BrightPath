@@ -12,6 +12,7 @@ import {
 import { exhaustIdCursorPages } from './grades-complete-read.helper';
 import {
   assertStudentGradeAccess,
+  assertStudentGradeAccessScoped,
   gradeReadScopeWhere,
   type GradeReadCaller,
 } from './grades-read-authorization.helper';
@@ -108,12 +109,21 @@ export class GradesReadsService {
     pagination: StudentGradesPageQuery = {},
     caller?: GradeReadCaller,
   ) {
+    let organizationId: string | null = null;
     if (caller) {
-      await assertStudentGradeAccess(this.prisma, tenantId, studentId, caller);
+      ({ organizationId } = await assertStudentGradeAccessScoped(
+        this.prisma,
+        tenantId,
+        studentId,
+        caller,
+      ));
     }
     const where: Prisma.gradesWhereInput = {
       student_id: studentId,
       tenant_id: tenantId,
+      // FR-016: the grade ROW's own school leaf is predicated too, so a row
+      // stamped with another school can never ride along on the relationship.
+      ...(organizationId ? { organization_id: organizationId } : {}),
       deleted_at: null,
       ...learnerGradeVisibilityWhere(learnerOnly),
     };

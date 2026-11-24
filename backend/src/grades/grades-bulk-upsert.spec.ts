@@ -24,8 +24,7 @@ jest.mock('./grades-assessment-write-lock.helper', () => ({
   ),
   // FR-006: write paths read the locked exact maximum through this export.
   lockAssessmentsForGradeWrites: jest.fn(
-    async () =>
-      new Map<string, { exact: unknown; legacy: number }>(),
+    async () => new Map<string, { exact: unknown; legacy: number }>(),
   ),
 }));
 jest.mock('./grades-marks-guard.helper', () => ({
@@ -121,9 +120,19 @@ function makeDb(seed: { grades?: Row[]; grading_systems?: Row[] }) {
       systems.find((r) => matches(r, where)) ?? null,
   };
 
+  // FR-016: the write resolves each row's school leaf from its owning class.
+  const classSectionsModel = {
+    findFirst: async ({ where }: { where: Where }) => ({
+      id: where.id,
+      classes: { organization_id: 'school-fixture' },
+      programs: null,
+    }),
+  };
+
   const client = {
     grades: gradesModel,
     grading_systems: gradingSystemsModel,
+    class_sections: classSectionsModel,
     $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(client),
   };
   return { prisma: client as unknown as PrismaService, grades };

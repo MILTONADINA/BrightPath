@@ -47,6 +47,8 @@ export function upsertBulkGradeRow(
     maxMarks: number;
     /** FR-006: the locked assessment's exact maximum (authority); null for an ad-hoc maximum. */
     maxMarksExact?: Prisma.Decimal | null;
+    /** FR-016: the school leaf of this row's owning class (null when unresolvable). */
+    organizationId?: string | null;
     ranges: GradeRange[] | null;
   },
 ) {
@@ -78,6 +80,8 @@ export function upsertBulkGradeRow(
     },
     create: {
       tenant_id: dto.tenant_id,
+      // FR-016: the created row carries its owning class's school leaf.
+      organization_id: opts.organizationId ?? null,
       student_id: dto.student_id,
       subject_id: dto.subject_id,
       assessment_id: dto.assessment_id,

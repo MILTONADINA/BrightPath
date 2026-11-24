@@ -135,13 +135,16 @@ async function hasTeachingRelationship(
 /**
  * Bind one student-grade read to the caller's same-row school capability and,
  * for teachers, to a server-observed class/subject relationship.
+ *
+ * Returns the student's school leaf so the caller can predicate the grade ROW
+ * on it as well (FR-016), instead of trusting the relationship alone.
  */
-export async function assertStudentGradeAccess(
+export async function assertStudentGradeAccessScoped(
   prisma: PrismaService,
   tenantId: string,
   studentId: string,
   caller: GradeReadCaller,
-): Promise<void> {
+): Promise<{ organizationId: string | null }> {
   if (!tenantId || !caller.userId || !caller.roles?.length) {
     throw new ForbiddenException('Missing grade-read authority');
   }
@@ -162,10 +165,11 @@ export async function assertStudentGradeAccess(
       'No role row authorizes this student in their school',
     );
   }
-  if (includesAny(effective, LEADERSHIP_ROLES)) return;
+  const allowed = { organizationId: student.organization_id };
+  if (includesAny(effective, LEADERSHIP_ROLES)) return allowed;
 
   if (includesAny(effective, LEARNER_ROLES)) {
-    if (student.profile_id === caller.userId) return;
+    if (student.profile_id === caller.userId) return allowed;
     const guardian = await prisma.guardians.findFirst({
       where: {
         tenant_id: tenantId,
@@ -189,7 +193,7 @@ export async function assertStudentGradeAccess(
         GUARDIAN_PATH_PROJECTION,
       ))
     ) {
-      return;
+      return allowed;
     }
   }
 
@@ -197,14 +201,42 @@ export async function assertStudentGradeAccess(
     includesAny(effective, TEACHING_ROLES) &&
     (await hasTeachingRelationship(prisma, tenantId, studentId, caller.userId))
   ) {
-    return;
+    return allowed;
   }
   throw new ForbiddenException(
     'You can only read grades for students you teach or are linked to',
   );
 }
 
+/** The boolean-shaped compatibility surface for callers that need no leaf. */
+export async function assertStudentGradeAccess(
+  prisma: PrismaService,
+  tenantId: string,
+  studentId: string,
+  caller: GradeReadCaller,
+): Promise<void> {
+  await assertStudentGradeAccessScoped(prisma, tenantId, studentId, caller);
+}
+
+/**
+ * FR-016 (ADR-006): the school predicate on the grade ROW's own leaf. A row
+ * stamped with another school is never returned to this caller, even inside
+ * the same tenant. A NULL (unresolved legacy) leaf is not a wildcard.
+ */
 function organizationGradeWhere(
+  scope: ActorOrganizationScope,
+): Prisma.gradesWhereInput {
+  return scope.tenantWide
+    ? {}
+    : { organization_id: { in: scope.organizationIds } };
+}
+
+/**
+ * School predicate on the related STUDENT's leaf, for reads that scope a
+ * student relation (program enrolments, transcript requests) rather than the
+ * grade row itself.
+ */
+function organizationStudentWhere(
   scope: ActorOrganizationScope,
 ): Prisma.gradesWhereInput {
   return scope.tenantWide
@@ -317,15 +349,15 @@ async function linkedLearnerStudentIds(
 }
 
 /**
- * School predicate for a staff grade read keyed by a student id (INV-TENANCY-013,
- * ADR-006 leaf scope). Only staff role rows contribute: a guardian or student row
- * is decided by its relationship, so it can never widen a staff school scope.
+ * Staff role rows only: a guardian or student row is decided by its
+ * relationship, so it can never widen a staff school scope (INV-TENANCY-013).
  */
-export async function gradeStaffSchoolWhere(
+async function staffGradeOrganizationScope(
   prisma: PrismaService,
   tenantId: string,
   userId: string,
-): Promise<Prisma.gradesWhereInput> {
+  purpose: 'read' | 'write',
+): Promise<ActorOrganizationScope> {
   const staffRows = (
     await resolveActorRoleRows(prisma, tenantId, userId)
   ).filter(
@@ -336,10 +368,42 @@ export async function gradeStaffSchoolWhere(
   );
   if (!staffRows.length) {
     throw new ForbiddenException(
-      'No staff role authorizes this school-scoped grade read',
+      purpose === 'read'
+        ? 'No staff role authorizes this school-scoped grade read'
+        : 'No staff role authorizes this school-scoped grade write',
     );
   }
-  return organizationGradeWhere(scopeFromRoleRows(staffRows));
+  return scopeFromRoleRows(staffRows);
+}
+
+/**
+ * School predicate for a staff grade read keyed by a student id (INV-TENANCY-013,
+ * ADR-006 leaf scope). Only staff role rows contribute: a guardian or student row
+ * is decided by its relationship, so it can never widen a staff school scope.
+ */
+export async function gradeStaffSchoolWhere(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+): Promise<Prisma.gradesWhereInput> {
+  return organizationStudentWhere(
+    await staffGradeOrganizationScope(prisma, tenantId, userId, 'read'),
+  );
+}
+
+/**
+ * FR-016: the same staff school scope, pinned to the grade ROW's leaf. Used by
+ * update/delete/publish so a write authorized for school A cannot reach a row
+ * stamped school B inside the same tenant.
+ */
+export async function gradeRowSchoolWhere(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+): Promise<Prisma.gradesWhereInput> {
+  return organizationGradeWhere(
+    await staffGradeOrganizationScope(prisma, tenantId, userId, 'write'),
+  );
 }
 
 /** Organization- and relationship-scoped predicate for grade list/aggregate reads. */

@@ -70,6 +70,14 @@ describe('FR-010 prototype modules stay absent', () => {
       // grant; GradeLifecycleReviewPanel reads the BP-GRADE-APPROVE-001 review queue.
       ['/grades/manager', 'BP-GRADE-PUBLISH-001'],
       ['/grades/assessment/:id', 'BP-GRADE-APPROVE-001'],
+      // Reviewed (feature 96 roster read-back, INV-AUTHZ-046): the committed learner
+      // reads back on Students.tsx, the effect of BP-LEARNER-ONBOARD-BATCH-001
+      // (learner-batch controllers) — list A row 51.
+      ['/students', 'BP-LEARNER-ONBOARD-BATCH-001'],
+      // Reviewed (feature 14 withdrawal, INV-AUTHZ-046): WithdrawLearnerPanel reads
+      // GET /enrollments/:id/exit, @SchoolCapability('BP-PROGRESSION-WITHDRAW-001')
+      // behind EnrolmentExitReadGuard — list A row 22.
+      ['/academic/enrollments/:enrolmentId/withdraw', 'BP-PROGRESSION-WITHDRAW-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

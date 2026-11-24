@@ -23,7 +23,6 @@ import {
 } from '../common/custody/file-proxy-revalidation.policy';
 import { FileCustodyState } from '../common/custody/file-custody-state';
 import { ErrorCode } from '../common/errors/error-codes';
-import type { PrismaService } from '../prisma/prisma.service';
 import {
   FileProxyProfile,
   FileProxyProfileSource,

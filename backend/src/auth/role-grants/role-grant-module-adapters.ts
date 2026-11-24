@@ -84,6 +84,29 @@ export function academicPublicationListACapabilities(
 }
 
 /**
+ * INV-AUTHZ-046: the assessment LIST (GET /assessments) is the input reference
+ * of the publication duties — the administrator picks the assessment whose
+ * publication they manage, from the approval worklist through publish, correct
+ * and withdraw. A live grant of any ONE of those duties admits the list, in the
+ * schools of that grant and no other. The set is derived from the closed
+ * operation map above, never written out again.
+ */
+export const ASSESSMENT_LIST_READ_CAPABILITIES: readonly ListAOperationId[] =
+  Object.freeze([
+    ...new Set([
+      ...academicPublicationListACapabilities(
+        'academic-publication.grade.review-queue.read',
+      ),
+      ...academicPublicationListACapabilities(
+        'academic-publication.grade.published.read',
+      ),
+      ...academicPublicationListACapabilities(
+        'academic-publication.grade.history.read',
+      ),
+    ]),
+  ]);
+
+/**
  * Finance collection (feature 19): list A rows 36, 37, 39 and 42, plus the two
  * rows the owner added to the operation set: BP-FEE-POLICY-PUBLISH-001
  * (LB-06-F06) and BP-PAYMENT-REVERSAL-001 (LB-06-F04). Waivers, disputes,

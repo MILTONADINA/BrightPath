@@ -6,6 +6,7 @@ import { AssessmentsReadController } from './assessments-read.controller';
 import { AssessmentsService } from './assessments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { PrismaService } from '../prisma/prisma.service';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { ForbiddenException } from '@nestjs/common';
 
@@ -23,6 +24,8 @@ describe('AssessmentsReadController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AssessmentsReadController],
       providers: [
+        // AssessmentListReadGuard (INV-AUTHZ-046) injects PrismaService; the guard is not exercised here.
+        { provide: PrismaService, useValue: {} },
         { provide: AssessmentsService, useValue: mockAssessmentsService },
       ],
     })

@@ -154,7 +154,7 @@ void main() {
       );
 
   test(
-      'BP-FILE-TRANSFER-001 FR-012: a reservation persists no uploadUrl, expiry, '
+      'BP-FILE-TRANSFER-001 NOT_PROVEN (a queue record written before this change keeps its legacy uploadUrl/uploadedPath until a scrub removes them) FR-012: a reservation persists no uploadUrl, expiry, '
       'bucket path or URL fragment', () async {
     final reservationId = _uniqueId('resv');
     final capability = _fakeCapability(reservationId);
@@ -206,7 +206,7 @@ void main() {
   });
 
   test(
-      'BP-FILE-TRANSFER-001 FR-013: a restored checkpoint reacquires a '
+      'BP-FILE-TRANSFER-001 NOT_PROVEN (a queue record written before this change keeps its legacy uploadUrl/uploadedPath until a scrub removes them) FR-013: a restored checkpoint reacquires a '
       'capability before any byte transfer and never reuses the old URL',
       () async {
     final firstId = _uniqueId('resv');
@@ -245,7 +245,7 @@ void main() {
   });
 
   test(
-      'BP-FILE-TRANSFER-001 FR-013: a refused capability reacquisition leaves '
+      'BP-FILE-TRANSFER-001 NOT_PROVEN (a queue record written before this change keeps its legacy uploadUrl/uploadedPath until a scrub removes them) FR-013: a refused capability reacquisition leaves '
       'the upload unconfirmed', () async {
     final capability = _fakeCapability(_uniqueId('resv'));
     final source = File('${sandbox.path}/refused.jpg')
@@ -292,7 +292,7 @@ void main() {
   });
 
   test(
-      'BP-FILE-TRANSFER-001 FR-013: a legacy record carrying uploadUrl is never '
+      'BP-FILE-TRANSFER-001 NOT_PROVEN (a queue record written before this change keeps its legacy uploadUrl/uploadedPath until a scrub removes them) FR-013: a legacy record carrying uploadUrl is never '
       'replayed from it', () async {
     final legacyId = _uniqueId('legacy');
     final legacyCapability = _fakeCapability(legacyId);
@@ -338,7 +338,7 @@ void main() {
   });
 
   test(
-      'BP-FILE-TRANSFER-001 FR-013: a restored checkpoint whose staged bytes '
+      'BP-FILE-TRANSFER-001 NOT_PROVEN (a queue record written before this change keeps its legacy uploadUrl/uploadedPath until a scrub removes them) FR-013: a restored checkpoint whose staged bytes '
       'changed is refused before any transfer', () async {
     final capability = _fakeCapability(_uniqueId('resv'));
     final source = File('${sandbox.path}/swapped.jpg')

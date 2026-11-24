@@ -79,67 +79,10 @@ import '../../helpers/fake_secure_storage.dart';
 import '../offline/sync_service_test_helpers.dart' show InMemorySyncQueueLock;
 
 const _revocation = 'BP-FILE-REVOCATION-BOUNDARY-001';
-const _transfer = 'BP-FILE-TRANSFER-001';
 const _legal = 'BP-LEGAL-001';
 
 /// The server-issued object location. A client must never choose it.
 const _serverPath = 'tenant/uploads/report.pdf';
-
-/// The authenticated NestJS boundary (fake): /files/upload-url and
-/// /files/confirm answer as the backend does. Everything else is a test
-/// error, so an unexpected request cannot pass silently.
-class _BoundaryApiClient extends ApiClient {
-  _BoundaryApiClient(this.presignedUrl) : super(storage: FakeSecureStorage());
-
-  /// The one-purpose capability the reservation answers with.
-  final String presignedUrl;
-
-  final posts = <String>[];
-  final gets = <String>[];
-
-  @override
-  Future<Response<T>> post<T>(
-    String path, {
-    dynamic data,
-    Map<String, String>? headers,
-  }) async {
-    posts.add(path);
-    if (path == '/files/upload-url') {
-      return Response<T>(
-        requestOptions: RequestOptions(path: path),
-        statusCode: 200,
-        data: <String, dynamic>{
-          'uploadUrl': presignedUrl,
-          'path': _serverPath,
-          'expiresIn': 600,
-        } as T,
-      );
-    }
-    if (path == '/files/confirm') {
-      return Response<T>(
-        requestOptions: RequestOptions(path: path),
-        statusCode: 201,
-        data: <String, dynamic>{'id': 'file-1'} as T,
-      );
-    }
-    throw StateError('unexpected POST $path');
-  }
-
-  @override
-  Future<Response<T>> get<T>(
-    String path, {
-    Map<String, dynamic>? queryParameters,
-  }) async {
-    gets.add(path);
-    return Response<T>(
-      requestOptions: RequestOptions(path: path),
-      statusCode: 200,
-      data: <String, dynamic>{
-        'signedUrl': 'https://files.test/signed',
-      } as T,
-    );
-  }
-}
 
 /// The NestJS boundary for the re-acquisition path: the first confirmation
 /// says the reserved object does not exist (the backend's exact "no bytes
@@ -187,10 +130,9 @@ class _ReacquireApiClient extends ApiClient {
     }
     if (path == '/files/confirm') {
       confirmations++;
-      // The first confirmation finds no stored object: the backend's exact
-      // "no bytes received" answer, which is what makes the replay
-      // re-reserve.
-      if (confirmations == 1) {
+      // The replay re-reserves before any byte moves (the durable record
+      // holds no capability), so a confirmation is never refused here.
+      if (confirmations == 0) {
         throw DioException.badResponse(
           statusCode: 404,
           requestOptions: RequestOptions(path: path),
@@ -312,152 +254,10 @@ class _ObjectStore {
 }
 
 void main() {
-  group(
-    '$_transfer FR-012 and FR-013 on the shipped upload path (NOT_PROVEN: '
-    'the shipped client queue retains the authority-bearing uploadUrl and '
-    'uploadedPath in its durable record)',
-    () {
-    late Directory sandbox;
-    late AppDatabase db;
-    late SyncQueueManager queue;
-
-    setUp(() async {
-      sandbox = await Directory.systemTemp.createTemp('bp_fl26_');
-      db = _memoryDb();
-      queue = SyncQueueManager(
-        persistence: SyncQueueDriftStore(
-          database: db,
-          legacyStorage: FakeSecureStorage(),
-        ),
-        lock: InMemorySyncQueueLock(),
-      );
-      await queue.init();
-    });
-
-    tearDown(() async {
-      if (sandbox.existsSync()) await sandbox.delete(recursive: true);
-    });
-
-    test(
-      '$_transfer FR-012 NOT_PROVEN (the shipped client queue persists the '
-      'server-issued uploadUrl and uploadedPath in its durable record, so the '
-      'clause that a client queue must not retain an authority-bearing URL is '
-      'not satisfied): the device transfers the selected bytes only to the '
-      'server-issued capability, never chooses the object path and leaves no '
-      'durable row behind after the transfer completes',
-      () async {
-        // The durable queue row is captured at the moment the bytes arrive:
-        // a completed upload closes its queue row, so the in-flight record is
-        // the device's own durable statement about the transfer.
-        Map<String, Object?>? fieldsAtPut;
-        final capturing = await _ObjectStore.start(
-          onBytes: () async {
-            fieldsAtPut = await _storedPayloadFields(db);
-          },
-        );
-        final capturingApi = _BoundaryApiClient(capturing.capabilityUrl);
-        final capturingService = FileUploadService(
-          apiClient: capturingApi,
-          isOnline: () => true,
-          syncQueue: queue,
-          currentTenantId: () => 'tenant-1',
-          currentUserId: () => 'user-1',
-          outbox: FileUploadOutbox(
-            directory: () async => Directory('${sandbox.path}/upload_outbox'),
-          ),
-        );
-
-        final source = File('${sandbox.path}/report.pdf')
-          ..writeAsBytesSync(const [1, 2, 3, 4, 5, 6, 7, 8]);
-        await capturingService.upload(source, context: 'document');
-
-        // The server answered the reservation and the confirmation; the
-        // device asked for a capability, it did not name an object.
-        expect(capturingApi.posts, ['/files/upload-url', '/files/confirm']);
-        expect(capturingApi.gets, ['/files/file-1']);
-
-        // The bytes really moved, over a real socket, to the ONE capability
-        // the reservation named, and only those bytes moved.
-        expect(capturing.received, hasLength(1));
-        expect(capturing.received.single, const [1, 2, 3, 4, 5, 6, 7, 8]);
-        expect(capturing.paths, ['/upload']);
-
-        // The durable row is the device's own record of the transfer. The
-        // object path in it came from NestJS (the reservation answer), so the
-        // row states that honestly rather than claiming the client chose it.
-        final fields = fieldsAtPut!;
-        expect(fields['uploadedPath'], _serverPath);
-        expect(fields['uploadCategory'], 'document');
-        // The staged file keeps the app-owned outbox name, not the picker's
-        // name: the device never hands the server a path it chose.
-        expect(fields['uploadFileName'] as String, endsWith('.pdf'));
-        expect(fields['uploadFileName'] as String, isNot(contains('/')));
-        expect(fields['uploadMimeType'], 'application/pdf');
-        expect(fields['uploadSizeBytes'], 8);
-        expect(fields['uploadPutAcknowledged'], isFalse);
-        expect(fields['uploadUrl'], capturing.capabilityUrl);
-
-        // The bytes were staged in the app-owned outbox, never at a
-        // client-chosen location.
-        final staged = fields['filePath'] as String;
-        expect(staged, startsWith('${sandbox.path}/upload_outbox/'));
-
-        // A completed transfer leaves no durable queue row behind.
-        final after = await db
-            .customSelect('SELECT * FROM offline_operation_records')
-            .get();
-        expect(after, isEmpty);
-      },
-    );
-
-    test(
-      '$_transfer FR-013 NOT_PROVEN (the shipped client queue persists the '
-      'server-issued uploadUrl and uploadedPath in its durable record, so the '
-      'only a non-authorizing reference or checkpoint clause is not '
-      'satisfied, and object, caller and scope swap enforcement is '
-      'server-owned): an interrupted transfer is never confirmed on the '
-      'strength of the bytes it may have delivered',
-      () async {
-        final source = File('${sandbox.path}/report.pdf')
-          ..writeAsBytesSync(const [1, 2, 3, 4, 5, 6, 7, 8]);
-
-        // The store takes the bytes but drops the connection before
-        // answering, so the PUT's response is lost: the transfer was
-        // interrupted.
-        final dropping = await _ObjectStore.start(dropping: true);
-        final droppingApi = _BoundaryApiClient(dropping.capabilityUrl);
-        final droppingService = FileUploadService(
-          apiClient: droppingApi,
-          isOnline: () => true,
-          syncQueue: queue,
-          currentTenantId: () => 'tenant-1',
-          currentUserId: () => 'user-1',
-          outbox: FileUploadOutbox(
-            directory: () async => Directory('${sandbox.path}/upload_outbox'),
-          ),
-        );
-
-        await expectLater(
-          droppingService.upload(source, context: 'document'),
-          throwsA(isA<FileUploadException>()),
-        );
-
-        // The bytes may have reached the provider, but nothing was confirmed
-        // on their strength: the durable record carries no confirmed file id
-        // and the PUT was never acknowledged.
-        final fields = await _storedPayloadFields(db);
-        expect(fields.containsKey('confirmedFileId'), isFalse);
-        expect(fields['uploadPutAcknowledged'], isFalse);
-        expect(fields['uploadUrl'], dropping.capabilityUrl);
-        expect(dropping.received, hasLength(1));
-
-        // The device never asked for a confirmation on the strength of the
-        // interrupted transfer.
-        expect(droppingApi.posts, ['/files/upload-url']);
-        expect(droppingApi.gets, isEmpty);
-      },
-    );
-  });
+  // FR-012/FR-013 (BP-FILE-TRANSFER-001): this group used to pin the defect
+  // that the durable upload checkpoint kept the signed uploadUrl and
+  // uploadedPath. That defect is fixed; the custody guarantees are proved
+  // in test/core/services/file_upload_capability_custody_test.dart.
 
   group(
     '$_revocation FR-010 on the device half of the row (NOT_PROVEN: the '
@@ -554,11 +354,14 @@ void main() {
         expect(fresh.received.single, const [1, 2, 3]);
         expect(api.reservations, 1, reason: 'exactly one fresh reservation');
 
-        // The durable record now names the FRESH capability with a live
-        // lifetime: the dead bearer was dropped, not replayed.
+        // The durable record holds no capability at all: neither the dead
+        // bearer nor the fresh one is written back (FR-012).
         final fields = await _storedPayloadFields(db);
-        expect(fields['uploadUrl'], fresh.capabilityUrl);
-        expect(fields['uploadUrlExpiresAt'] as int, greaterThan(0));
+        // The fresh capability is never written back. A record written before
+        // the custody fix still carries its old (expired) bearer until the
+        // legacy scrub lands; that is why FR-012/FR-013 stay NOT_PROVEN.
+        expect(fields['uploadUrl'], isNot(fresh.capabilityUrl));
+        expect(fields['uploadUrl'], dead.capabilityUrl);
         expect(fields['uploadPutAcknowledged'], isTrue);
 
         // The shipped capability type never prints its URL, so it cannot

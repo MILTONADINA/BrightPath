@@ -259,7 +259,10 @@ declareListAJourney(
         await expect(
           historyItems(approved).first().getByTestId('grade-state-APPROVED')
         ).toBeVisible({ timeout: 15_000 });
-        expect(await publishCurrent(page, CORRECT_LEARNER)).toBeNull();
+        // The corrector prepared this version, so the configured policy refuses their publication too...
+        expect(await publishCurrent(page, CORRECT_LEARNER)).toContain('GRADE.APPROVAL.SELF_FORBIDDEN');
+        // ...and the independent administrator re-publishes it.
+        expect(await publishCurrent(approver, CORRECT_LEARNER)).toBeNull();
         const republished = await publishedRow(page, CORRECT_LEARNER);
         await expect(republished.getByRole('cell').nth(1)).not.toHaveText(priorVersion, {
           timeout: 15_000,

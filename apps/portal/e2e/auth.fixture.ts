@@ -148,6 +148,8 @@ type AuthFixtures = {
   financePage: Page;
   stepupPage: Page;
   operatorPage: Page;
+  /** FR-010: an independent approver in its own browser context, so the admin's session in `page` is untouched. */
+  gradeApproverPage: Page;
 };
 
 /**
@@ -237,6 +239,18 @@ export const test = base.extend<AuthFixtures & AuthOptions>({
   financePage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'finance', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   stepupPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'stepup', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   operatorPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'operator', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  gradeApproverPage: [
+    async ({ browser, baseURL, freshSignIn }, use) => {
+      // A manual context does not inherit the config's `use`; the staging TLS pin is a launch option (shared).
+      const context = await browser.newContext({ baseURL });
+      try {
+        await authenticatedPage(await context.newPage(), use, 'gradeApprover', freshSignIn);
+      } finally {
+        await context.close();
+      }
+    },
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
 });
 
 export { expect } from '@playwright/test';

@@ -11,6 +11,13 @@ enum SyncStatus {
   conflicted,
   committed,
   indeterminate,
+
+  /// ADR-012 section 6 / F7: retained under its owner but never dispatched
+  /// because it was captured under a session generation that is no longer
+  /// current (or it carries no capture generation at all). It is never
+  /// dropped, never re-bound and never retried automatically; only its owner's
+  /// explicit repair can clear it.
+  quarantined,
 }
 
 /// LEGACY queue label only (file uploads, chat messages). FR-020 retires the
@@ -53,6 +60,14 @@ class SyncOperation {
   /// 27 FR-005. Empty only for records that predate the binding, which are
   /// never replayed automatically (they move to attention).
   final String organizationId;
+
+  /// ADR-012 section 6 / F7: the session generation this intent was captured
+  /// under, read from the custody entry at enqueue (the entry's `bp_generation`
+  /// is the fencing key). A queued intent dispatches only while this equals the
+  /// current generation; a different generation quarantines it and never
+  /// re-binds it (O10). Empty means no capture generation: a legacy row that
+  /// cannot prove which generation it belongs to, so it fails closed.
+  final String captureGeneration;
 
   String? lastError;
 
@@ -100,6 +115,7 @@ class SyncOperation {
     required this.tenantId,
     this.userId = '',
     this.organizationId = '',
+    this.captureGeneration = '',
     this.conflictStrategy = ConflictStrategy.manual,
     this.retries = 0,
     this.status = SyncStatus.pending,
@@ -132,6 +148,7 @@ class SyncOperation {
     String? tenantId,
     String? userId,
     String? organizationId,
+    String? captureGeneration,
     String? lastError,
     int? lastAttemptAt,
     int? connectivityRetryNotBeforeAt,
@@ -149,6 +166,7 @@ class SyncOperation {
       tenantId: tenantId ?? this.tenantId,
       userId: userId ?? this.userId,
       organizationId: organizationId ?? this.organizationId,
+      captureGeneration: captureGeneration ?? this.captureGeneration,
       conflictStrategy: conflictStrategy ?? this.conflictStrategy,
       retries: retries ?? this.retries,
       status: status ?? this.status,

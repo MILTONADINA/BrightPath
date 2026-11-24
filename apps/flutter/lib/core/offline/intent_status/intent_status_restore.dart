@@ -66,6 +66,9 @@ IntentStatusKey _statusKeyFor(SyncOperation operation) {
       return IntentStatusKey.committed;
     case SyncStatus.indeterminate:
       return IntentStatusKey.indeterminate;
+    case SyncStatus.quarantined:
+      // ADR-012 F7: retained under its owner, never sent, needs a person.
+      return IntentStatusKey.quarantined;
   }
 }
 

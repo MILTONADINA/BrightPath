@@ -10,7 +10,17 @@ import 'sync_replay_actions.dart';
 part 'offline_operation_record_builder.dart';
 
 /// Device-side state of one offline operation record (feature 27 FR-005).
-enum OfflineRecordState { queued, syncing, conflict, indeterminate, attention }
+enum OfflineRecordState {
+  queued,
+  syncing,
+  conflict,
+  indeterminate,
+  attention,
+
+  /// ADR-012 F7: retained under its owner, never dispatched, because the
+  /// session generation it was captured under is no longer current.
+  quarantined,
+}
 
 /// Thrown when a record would carry an operation outside the catalogue or a
 /// field outside its operation's allowlist. Nothing is written.
@@ -70,6 +80,7 @@ class OfflineOperationRecord {
     required this.ownerPrincipal,
     required this.tenantId,
     required this.organizationId,
+    required this.captureGeneration,
     required this.catalogueOperationId,
     required this.table,
     required this.type,
@@ -88,6 +99,10 @@ class OfflineOperationRecord {
 
   /// ADR-006 leaf school; empty only for a pre-binding legacy record.
   final String organizationId;
+
+  /// ADR-012 F7: session generation captured with the intent at enqueue.
+  /// Empty only for a record that predates capture (never dispatched).
+  final String captureGeneration;
   final String catalogueOperationId;
   final String table;
   final SyncOperationType type;
@@ -110,6 +125,7 @@ class OfflineOperationRecord {
         tenantId: tenantId,
         userId: ownerPrincipal,
         organizationId: organizationId,
+        captureGeneration: captureGeneration,
         conflictStrategy: meta.conflictStrategy,
         retries: meta.attemptCount,
         status: syncStatusOf(state, acknowledged: meta.acknowledged),
@@ -135,6 +151,7 @@ OfflineRecordState recordStateOf(SyncStatus status) => switch (status) {
       SyncStatus.conflicted => OfflineRecordState.conflict,
       SyncStatus.indeterminate => OfflineRecordState.indeterminate,
       SyncStatus.failed => OfflineRecordState.attention,
+      SyncStatus.quarantined => OfflineRecordState.quarantined,
     };
 
 /// Record state back to queue status.
@@ -149,6 +166,7 @@ SyncStatus syncStatusOf(
       OfflineRecordState.conflict => SyncStatus.conflicted,
       OfflineRecordState.indeterminate => SyncStatus.indeterminate,
       OfflineRecordState.attention => SyncStatus.failed,
+      OfflineRecordState.quarantined => SyncStatus.quarantined,
     };
 
 Map<String, dynamic> _deepCopy(Map<String, Object?> source) => {

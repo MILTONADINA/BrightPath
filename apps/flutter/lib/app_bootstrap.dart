@@ -1,9 +1,12 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_bootstrap_replays.dart';
 import 'core/api/api_client.dart';
+import 'core/auth/app_secure_storage.dart';
+import 'core/auth/install_marker.dart';
 import 'core/auth/native_custody_activation.dart';
 import 'core/auth/native_session_authority.dart';
 import 'core/auth/native_session_bootstrap.dart';
@@ -43,29 +46,44 @@ Future<void> initCritical() async {
   );
   // FR-022: the single native session authority owns the one secure adapter.
   final sessionStorage = NativeSessionAuthority.instance.localStorage();
-  // Finish migration before the SDK constructs a client or reads credentials
-  // (INV-SEC-024) — also when the kill switch hands the SDK memory only.
-  // Its second initialize call is idempotent after this successful preflight.
-  await sessionStorage.initialize();
-  try {
-    await Supabase.initialize(
-      url: supabaseBuildUrl,
-      // F-056: anonKey is deprecated in supabase_flutter; publishableKey is the
-      // replacement (same value source — the project's publishable/anon key).
-      publishableKey: supabaseBuildPublishableKey,
-      // F4 / ADR-012 4.5: no approved custody profile -> SDK memory only.
-      // Backup and device-compromise properties still need device evidence.
-      authOptions: nativeAuthClientOptions(
-        activation: NativeCustodyActivation.current,
-        secureAdapter: sessionStorage,
-      ),
-    );
-  } catch (_) {
-    // SDK initialization marks its singleton initialized before storage reads.
-    // Retrying must not silently reuse a partially initialized client.
-    await Supabase.instance.dispose();
-    rethrow;
-  }
+  // ADR-012 section 3 (F9): a missing install marker means fresh install or
+  // reinstall. iOS Keychain items survive an uninstall, so every leftover
+  // entry (credential, identity, fence, quarantine, database key, revocation
+  // capability) is deleted BEFORE Auth is admitted. A purge that throws keeps
+  // the app unadmitted so the next launch retries instead of signing in over
+  // a previous principal's custody.
+  await admitAuthAfterReinstallPurge(
+    storage: appSecureStorage,
+    marker: SandboxInstallMarker(getApplicationSupportDirectory),
+    admitAuth: () async {
+      // Finish migration before the SDK constructs a client or reads
+      // credentials (INV-SEC-024) — also when the kill switch hands the SDK
+      // memory only. Its second initialize call is idempotent after this
+      // successful preflight.
+      await sessionStorage.initialize();
+      try {
+        await Supabase.initialize(
+          url: supabaseBuildUrl,
+          // F-056: anonKey is deprecated in supabase_flutter; publishableKey is
+          // the replacement (same value source — the project's publishable/anon
+          // key).
+          publishableKey: supabaseBuildPublishableKey,
+          // F4 / ADR-012 4.5: no approved custody profile -> SDK memory only.
+          // Backup and device-compromise properties still need device evidence.
+          authOptions: nativeAuthClientOptions(
+            activation: NativeCustodyActivation.current,
+            secureAdapter: sessionStorage,
+          ),
+        );
+      } catch (_) {
+        // SDK initialization marks its singleton initialized before storage
+        // reads. Retrying must not silently reuse a partially initialized
+        // client.
+        await Supabase.instance.dispose();
+        rethrow;
+      }
+    },
+  );
 }
 
 /// Initialise services that are NOT required for the first rendered frame.

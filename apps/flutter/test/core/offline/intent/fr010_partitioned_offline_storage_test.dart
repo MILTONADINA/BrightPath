@@ -10,9 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'intent_test_support.dart';
 
 void main() {
-  test('schema version 8 registers the partitioned tables', () async {
+  test('schema version 9 registers the partitioned tables', () async {
     final db = memoryDb();
-    expect(db.schemaVersion, 8);
+    expect(db.schemaVersion, 9);
     expect(
       db.allTables.map((t) => t.actualTableName),
       containsAll([

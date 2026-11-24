@@ -5,16 +5,17 @@ extension SyncQueueScopedOps on SyncQueueManager {
   /// Persist and claim a foreground transfer in one RMW. Returns false only
   /// when an inherited Retry-After keeps it durably pending for later replay,
   /// so a background drain can never race a foreground byte transfer.
-  Future<bool> enqueueClaimed(SyncOperation operation) {
+  Future<bool> enqueueClaimed(SyncOperation operation) async {
+    final stamped = await captureGenerationOf(operation);
     final now = DateTime.now().millisecondsSinceEpoch;
     return _mutate((q) {
       SyncQueueMutations.enqueue(
         q,
-        operation,
+        stamped,
         maxQueueSize: SyncQueueManager.maxQueueSize,
       );
       SyncRateLimitMutations.rebaseClockRollback(q, now);
-      return SyncQueueStateMutations.claim(q, operation.id, now);
+      return SyncQueueStateMutations.claim(q, stamped.id, now);
     });
   }
 
@@ -22,14 +23,23 @@ extension SyncQueueScopedOps on SyncQueueManager {
   /// leaves the entire batch unpersisted instead of committing a prefix.
   Future<void> enqueueBatch(List<SyncOperation> operations) async {
     if (operations.isEmpty) return;
+    final stamped = [
+      for (final operation in operations) await captureGenerationOf(operation),
+    ];
     await _mutate(
       (q) => SyncQueueMutations.enqueueBatch(
         q,
-        operations,
+        stamped,
         maxQueueSize: SyncQueueManager.maxQueueSize,
       ),
     );
   }
+
+  /// ADR-012 F7: hold one intent in quarantine under its owner. The row keeps
+  /// its payload, owner and identity; it is never dispatched again and never
+  /// re-bound to another generation (O10).
+  Future<bool> quarantine(String id) =>
+      _mutate((q) => quarantineOperation(q, id));
 
   /// Reconsider expired claims on every drain, not only at process startup.
   /// Otherwise a relaunch inside the five-minute safety lease leaves the op

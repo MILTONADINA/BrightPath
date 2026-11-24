@@ -30,6 +30,32 @@ function totpCredentials(
 }
 
 /**
+ * Principals whose every journey is about the ceremony itself: they always sign in afresh, so an elevation
+ * answered by one journey never carries into the next. `stepup` answers the sign-in challenge and elevates
+ * (BP-IDENTITY-MFA-001, BP-SESSION-ELEVATE-001); `operator` elevates a platform grant issue and removal.
+ */
+export const FRESH_SIGN_IN_PRINCIPALS: ReadonlySet<AuthPrincipal> = new Set<AuthPrincipal>([
+  'stepup',
+  'operator',
+]);
+
+/**
+ * Whether a journey may reuse the session its worker already established for `principal`, instead of signing
+ * that principal in again.
+ *
+ * The backend charges a durable password-login budget (FR-002: 5 sign-ins per identity per 900 s, answering a
+ * generic 429) and a TOTP code cannot be replayed inside its 30 s step, so signing a shared principal in once
+ * per journey exhausts the budget and fails later journeys at "Two-step sign-in" or with 429 on
+ * /auth/web-session/login. Reuse is therefore the default. `journeySignsInFresh` is the `freshSignIn` fixture
+ * option: a journey that tests signing in, MFA, a step-up, a session revocation the principal suffers or a
+ * sign-out must never take the shared session, because the session it ends would be the one the next journey
+ * tries to restore.
+ */
+export function usesSharedSession(principal: AuthPrincipal, journeySignsInFresh: boolean): boolean {
+  return !journeySignsInFresh && !FRESH_SIGN_IN_PRINCIPALS.has(principal);
+}
+
+/**
  * The shared school administrator. On the self-hosted staging stack it is in
  * the MFA-required population, so seed/e2e-principals.mjs records a synthetic
  * TOTP factor for seed.sh's administrator (SYNTH_ADMIN_TOTP_SECRET, local

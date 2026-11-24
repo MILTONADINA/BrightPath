@@ -65,6 +65,11 @@ describe('FR-010 prototype modules stay absent', () => {
       // POST /audit/search/snapshots are @SchoolCapability('BP-AUDIT-SEARCH-001'), and the
       // first-school catalogue grants it to school_administrator.
       ['/admin/audit-search', 'BP-AUDIT-SEARCH-001'],
+      // Reviewed (feature 01 read-back, INV-AUTHZ-046): GradeLifecycleWorkspace reads
+      // GET /academic-publication/grades/published, admitted by a live BP-GRADE-PUBLISH-001
+      // grant; GradeLifecycleReviewPanel reads the BP-GRADE-APPROVE-001 review queue.
+      ['/grades/manager', 'BP-GRADE-PUBLISH-001'],
+      ['/grades/assessment/:id', 'BP-GRADE-APPROVE-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

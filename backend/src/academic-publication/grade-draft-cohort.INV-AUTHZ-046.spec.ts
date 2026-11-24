@@ -9,7 +9,10 @@
  */
 import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { ACADEMIC_PUBLICATION_LIST_A } from '../auth/role-grants/role-grant-module-adapters';
+import {
+  ACADEMIC_PUBLICATION_LIST_A,
+  academicPublicationListACapabilities,
+} from '../auth/role-grants/role-grant-module-adapters';
 import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
 import { DomainException } from '../common/errors';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -77,11 +80,14 @@ const request = (user: Record<string, unknown> = {}) =>
 describe('INV-AUTHZ-046 grade draft cohort read: admission', () => {
   it('INV-AUTHZ-046 the cohort read is bound to BP-GRADE-DRAFT-001 and nothing else', () => {
     expect(ACADEMIC_PUBLICATION_LIST_A[COHORT]).toBe('BP-GRADE-DRAFT-001');
-    // The draft grant admits no other read: history and the published projection stay unmapped here.
-    expect(ACADEMIC_PUBLICATION_LIST_A[OPS.GRADE_HISTORY_READ]).toBeUndefined();
+    // The draft grant admits no other read: the history and published read-backs
+    // are bound to the duties that produce their rows, never to the draft.
     expect(
-      ACADEMIC_PUBLICATION_LIST_A[OPS.GRADE_PUBLISHED_READ],
-    ).toBeUndefined();
+      academicPublicationListACapabilities(OPS.GRADE_HISTORY_READ),
+    ).not.toContain('BP-GRADE-DRAFT-001');
+    expect(
+      academicPublicationListACapabilities(OPS.GRADE_PUBLISHED_READ),
+    ).not.toContain('BP-GRADE-DRAFT-001');
   });
 
   it('INV-AUTHZ-046 a live teacher grant (holds BP-GRADE-DRAFT-001) is admitted in its school only', async () => {

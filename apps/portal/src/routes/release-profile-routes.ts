@@ -17,10 +17,28 @@ export const PORTAL_RELEASE_PROFILE_ID = "FIRST_SCHOOL_PORTAL_V1";
 
 export type PortalRouteReleaseState = "ABSENT" | "ENABLED";
 
+/**
+ * Feature 21 FR-005 / X-01 (matrix row X-01): no guardian or learner journey
+ * is in the first release profile. Every `/parent/*` screen is ABSENT in a
+ * release build, so a route, a role label or a client flag can never open one;
+ * development and test builds keep them to stay verifiable against the
+ * backend. `/parent/child-grades` is listed here AND unmounted in
+ * `parent.routes.tsx`: feature-01 FR-014 says no guardian sees publication
+ * through BrightPath in the first profile, whatever the build.
+ */
 export const PORTAL_RELEASE_PROFILE_ROUTES: Readonly<
   Record<string, PortalRouteReleaseState>
 > = Object.freeze({
   "/departments": "ABSENT",
+  "/parent/home": "ABSENT",
+  "/parent/dashboard": "ABSENT",
+  "/parent/child-grades": "ABSENT",
+  "/parent/child-attendance": "ABSENT",
+  "/parent/child-fees": "ABSENT",
+  "/parent/messages": "ABSENT",
+  "/parent/profile": "ABSENT",
+  "/parent/consent": "ABSENT",
+  "/parent/links": "ABSENT",
 });
 
 const NON_RELEASE_BUILD_MODES: ReadonlySet<string> = new Set([

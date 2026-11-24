@@ -56,7 +56,6 @@ const getMenuItems = (): Array<{
 
     // Parent
     { title: "Parent Home", url: "/parent/home", icon: HomeIcon },
-    { title: "Child Grades", url: "/parent/child-grades", icon: MenuBookIcon },
     { title: "Fees & Payment", url: "/parent/child-fees", icon: CreditCardIcon },
 
     // Student

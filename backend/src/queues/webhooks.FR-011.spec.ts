@@ -41,17 +41,17 @@ describe('FR-011 pre-activation matrix covers every listed boundary case', () =>
   ]);
 
   it.each(Object.entries(FR_011))(
-    'FR-011 BP-BLUEPRINT-0462-001: %s is covered',
+    'FR-011 BP-BLUEPRINT-0462-001 NOT_PROVEN (the contract trigger rejecting a settings secret is not yet executed against a real PostgreSQL): %s is covered',
     (_item, caseIds) => {
       for (const id of caseIds) expect(ids.has(id)).toBe(true);
     },
   );
 
-  it('FR-011 BP-BLUEPRINT-0462-001: the plaintext-secret backfill half of the migration is proved in-mount; only the SQL contract DDL is DB-only', () => {
+  it('FR-011 BP-BLUEPRINT-0462-001 NOT_PROVEN (the contract trigger rejecting a settings secret is not yet executed against a real PostgreSQL): the plaintext-secret backfill half of the migration is proved in-mount; only the SQL contract DDL is DB-only', () => {
     expect([...PROVIDER_SANDBOX_DB_CASES]).toEqual(['migration']);
   });
 
-  it('FR-011 BP-BLUEPRINT-0462-001 migration: before/after, rerun and tenant isolation are covered by webhook-secret-migration.FR-011.spec.ts; the SQL contract needs a real database', () => {
+  it('FR-011 BP-BLUEPRINT-0462-001 NOT_PROVEN (the contract trigger rejecting a settings secret is not yet executed against a real PostgreSQL) migration: before/after, rerun and tenant isolation are covered by webhook-secret-migration.FR-011.spec.ts; the SQL contract needs a real database', () => {
     expect(PROVIDER_SANDBOX_DB_CASES).toContain('migration');
   });
 
@@ -95,7 +95,7 @@ describe('FR-011 pre-activation matrix covers every listed boundary case', () =>
   });
 
   it.each(PROVIDER_SANDBOX_CASES.map((c) => [c.id, c]))(
-    'FR-011 BP-BLUEPRINT-0462-001: %s yields its expected outcome',
+    'FR-011 BP-BLUEPRINT-0462-001 NOT_PROVEN (the contract trigger rejecting a settings secret is not yet executed against a real PostgreSQL): %s yields its expected outcome',
     (_id, c) => {
       const observed = c.run();
       expect(observed.outcome).toBe(c.expected);

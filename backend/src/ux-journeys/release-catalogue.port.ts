@@ -36,6 +36,17 @@ export interface UxOperationGrantPort {
     actorUserId: string,
     surface: DeliverySurface,
   ): Promise<ReadonlySet<string>>;
+
+  /**
+   * OWNER-GRANT-001 platform scope: the operations of the caller's live
+   * PLATFORM role grant, for a principal that carries no tenant. School and
+   * tenant rows never enter (the platform grant is not issued inside a
+   * school); no live platform grant answers the empty set.
+   */
+  grantedPlatformOperations(
+    actorUserId: string,
+    surface: DeliverySurface,
+  ): Promise<ReadonlySet<string>>;
 }
 
 @Injectable()
@@ -51,6 +62,10 @@ export class UnsignedUxReleaseCatalogue implements UxReleaseCataloguePort {
 @Injectable()
 export class DenyAllUxOperationGrants implements UxOperationGrantPort {
   grantedOperations(): Promise<ReadonlySet<string>> {
+    return Promise.resolve(new Set<string>());
+  }
+
+  grantedPlatformOperations(): Promise<ReadonlySet<string>> {
     return Promise.resolve(new Set<string>());
   }
 }

@@ -11,7 +11,28 @@ const USER = '33333333-3333-4333-8333-333333333333';
 function service(catalogue: UxReleaseCatalogue, granted: string[]) {
   return new UxJourneysCapabilitiesService(
     { current: () => Promise.resolve(catalogue) },
-    { grantedOperations: () => Promise.resolve(new Set(granted)) },
+    {
+      grantedOperations: () => Promise.resolve(new Set(granted)),
+      grantedPlatformOperations: () => Promise.resolve(new Set()),
+    },
+  );
+}
+
+/** A tenant-less principal: the tenant catalogue must never be read for it. */
+function platformService(platformGranted: string[]) {
+  return new UxJourneysCapabilitiesService(
+    {
+      current: () => {
+        throw new Error('the platform scope has no tenant release profile');
+      },
+    },
+    {
+      grantedOperations: () => {
+        throw new Error('no tenant grant read exists without a tenant');
+      },
+      grantedPlatformOperations: () =>
+        Promise.resolve(new Set(platformGranted)),
+    },
   );
 }
 
@@ -79,5 +100,58 @@ describe('UxJourneysCapabilitiesService', () => {
       after: 'OP_2',
     });
     expect(second.items.map((i) => i.operation_id)).toEqual(['OP_3']);
+  });
+
+  it('BP-GRANT-ISSUE-001 / BP-GRANT-REVOKE-001 operator scope: a tenant-less operator projects exactly its live platform-operator operations', async () => {
+    const svc = platformService(['BP-GRANT-REVOKE-001', 'BP-GRANT-ISSUE-001']);
+    await expect(
+      svc.project(null, USER, { surface: 'portal' }),
+    ).resolves.toEqual({
+      release_state: 'ADMITTED',
+      reason_code: 'admitted',
+      surface: 'portal',
+      items: [
+        {
+          operation_id: 'BP-GRANT-ISSUE-001',
+          release_state: 'ADMITTED',
+          reason_code: 'admitted',
+        },
+        {
+          operation_id: 'BP-GRANT-REVOKE-001',
+          release_state: 'ADMITTED',
+          reason_code: 'admitted',
+        },
+      ],
+      meta: { limit: 25, has_more: false, next_cursor: null, complete: true },
+    });
+  });
+
+  it('BP-GRANT-ISSUE-001 operator scope: a tenant-less principal without a live platform grant reads an empty complete projection, never a refusal', async () => {
+    const projection = await platformService([]).project(null, USER, {
+      surface: 'portal',
+    });
+    expect(projection).toMatchObject({
+      release_state: 'ADMITTED',
+      items: [],
+      meta: { has_more: false, complete: true },
+    });
+  });
+
+  it('feature-30 LB-21: the platform projection never admits a school-content operation', async () => {
+    const svc = platformService([
+      'BP-GRANT-ISSUE-001',
+      'BP-ATTENDANCE-POLICY-001',
+    ]);
+    const projection = await svc.project(null, USER, { surface: 'portal' });
+    expect(projection.items.map((i) => i.operation_id)).toEqual([
+      'BP-GRANT-ISSUE-001',
+    ]);
+  });
+
+  it('the platform operations are portal-only: no other surface publishes them', async () => {
+    const svc = platformService(['BP-GRANT-ISSUE-001']);
+    await expect(
+      svc.project(null, USER, { surface: 'native' }),
+    ).resolves.toMatchObject({ items: [] });
   });
 });

@@ -82589,7 +82589,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Tenant context required"
+            "description": "Forbidden"
           },
           "429": {
             "description": "Too many requests"

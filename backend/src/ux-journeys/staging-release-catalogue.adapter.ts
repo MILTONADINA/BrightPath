@@ -4,7 +4,10 @@ import {
   type SchoolCapabilityClient,
 } from '../auth/role-grants/school-capability-grants.helper';
 import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
-import { platformOperatorOperations } from './platform-operator-operations.helper';
+import {
+  PLATFORM_SCOPE_PUBLISHED,
+  platformOperatorOperations,
+} from './platform-operator-operations.helper';
 import type {
   UxOperationGrantPort,
   UxReleaseCatalogue,
@@ -67,5 +70,21 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       published: this.projection,
     });
     return new Set<string>([...admitted, ...platform]);
+  }
+
+  /**
+   * The platform scope has no tenant profile to name its rows, so the closed
+   * platform-operator catalogue is the published set. Only the portal surface
+   * publishes them: the operator's own control-plane pages are portal routes.
+   */
+  async grantedPlatformOperations(
+    actorUserId: string,
+    surface: DeliverySurface,
+  ): Promise<ReadonlySet<string>> {
+    if (surface !== 'portal') return new Set<string>();
+    return platformOperatorOperations(this.prisma, {
+      principalId: actorUserId,
+      published: PLATFORM_SCOPE_PUBLISHED,
+    });
   }
 }

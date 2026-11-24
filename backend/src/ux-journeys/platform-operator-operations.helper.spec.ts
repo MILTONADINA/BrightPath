@@ -1,4 +1,7 @@
-import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
+import {
+  ROLE_CAPABILITIES,
+  type RoleCapability,
+} from '../auth/role-grants/first-school-role.catalogue';
 import {
   OPERATOR,
   TENANT_A,
@@ -7,7 +10,10 @@ import {
   seedOperator,
   type GrantStoreFake,
 } from '../auth/role-grants/role-grants.spec-helper';
-import { platformOperatorOperations } from './platform-operator-operations.helper';
+import {
+  platformOperatorOperations,
+  platformScopeOperations,
+} from './platform-operator-operations.helper';
 import { StagingUxOperationGrants } from './staging-release-catalogue.adapter';
 
 /**
@@ -88,6 +94,61 @@ describe('staging projection for a platform operator', () => {
     const grants = new StagingUxOperationGrants(asRoot(db), PROJECTION);
     await expect(
       grants.grantedOperations(TENANT_A, OPERATOR, 'native'),
+    ).resolves.toEqual(new Set());
+  });
+});
+
+/**
+ * GET /me/capabilities for a principal with NO tenant (the seeded platform
+ * operator has NULL tenant and organization). Before this branch existed the
+ * reader refused 'Tenant context required' and the operator could never read
+ * its own authority.
+ */
+describe('PLATFORM scope projection for a tenant-less principal', () => {
+  const ALL_PLATFORM = new Set<string>(ROLE_CAPABILITIES.platform_operator);
+
+  it('BP-GRANT-ISSUE-001 / BP-GRANT-REVOKE-001 operator scope: exactly the published platform-operator operations of a live PLATFORM grant', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    await expect(
+      platformScopeOperations(asRoot(db), { principalId: OPERATOR }),
+    ).resolves.toEqual(ALL_PLATFORM);
+  });
+
+  it('feature-30 LB-21: no school-content operation is ever in the platform projection', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    const ops = await platformScopeOperations(asRoot(db), {
+      principalId: OPERATOR,
+    });
+    expect(ops.has('BP-ATTENDANCE-POLICY-001')).toBe(false);
+    expect(ops.has('BP-GRADE-PUBLISH-001')).toBe(false);
+    expect([...ops].every((id) => ALL_PLATFORM.has(id))).toBe(true);
+  });
+
+  it('a tenant-less principal with no live platform grant projects nothing', async () => {
+    await expect(
+      platformScopeOperations(asRoot(db), { principalId: OPERATOR }),
+    ).resolves.toEqual(new Set());
+  });
+
+  it('a revoked platform grant projects nothing', async () => {
+    const grant = seedOperator(db, { principal_id: OPERATOR });
+    db.platform_grant_revocations.rows.push({ grant_id: grant.id });
+    await expect(
+      platformScopeOperations(asRoot(db), { principalId: OPERATOR }),
+    ).resolves.toEqual(new Set());
+  });
+
+  it('the grants port publishes the platform scope on the portal only', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    const grants = new StagingUxOperationGrants(
+      asRoot(db),
+      new Set<RoleCapability>(),
+    );
+    await expect(
+      grants.grantedPlatformOperations(OPERATOR, 'portal'),
+    ).resolves.toEqual(ALL_PLATFORM);
+    await expect(
+      grants.grantedPlatformOperations(OPERATOR, 'native'),
     ).resolves.toEqual(new Set());
   });
 });

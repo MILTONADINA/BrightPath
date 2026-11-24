@@ -22,7 +22,10 @@ import {
   StagingUxOperationGrants,
   StagingUxReleaseCatalogue,
 } from './staging-release-catalogue.adapter';
-import { platformOperatorOperations } from './platform-operator-operations.helper';
+import {
+  PLATFORM_SCOPE_PUBLISHED,
+  platformOperatorOperations,
+} from './platform-operator-operations.helper';
 import {
   DenyAllUxOperationGrants,
   UnsignedUxReleaseCatalogue,
@@ -145,6 +148,24 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
       .filter((g) => admittedAt.get(g.organizationId)?.has(g.capability))
       .map((g) => g.capability);
     return new Set<string>([...school, ...platform]);
+  }
+
+  /**
+   * A principal with no tenant has no installed profile scope to read, so the
+   * platform scope's published vocabulary is the closed platform-operator
+   * catalogue (PLATFORM_SCOPE_PUBLISHED); the answer is still only the rows a
+   * live PLATFORM grant backs. Portal only: the operator's control-plane
+   * pages are portal routes, and no school row can enter this set.
+   */
+  async grantedPlatformOperations(
+    actorUserId: string,
+    surface: DeliverySurface,
+  ): Promise<ReadonlySet<string>> {
+    if (surface !== 'portal') return new Set<string>();
+    return platformOperatorOperations(this.prisma, {
+      principalId: actorUserId,
+      published: PLATFORM_SCOPE_PUBLISHED,
+    });
   }
 }
 

@@ -15,8 +15,8 @@ import { RoleGrantResolver } from './role-grant.resolver';
 /**
  * Grant sources of modules whose operations are in FIRST_SCHOOL_PORTAL_V1
  * list A, rebound from their DenyAll* default to the role-grant resolver.
- * Each module capability maps to exactly one list A operation id; a
- * capability missing from these closed maps stays denied. Every other
+ * Each module capability maps to the list A operation id(s) that admit it;
+ * a capability missing from these closed maps stays denied. Every other
  * DenyAll* source in the backend stays bound (role-grant-rebinding spec).
  */
 export const TENANCY_LIFECYCLE_LIST_A: Readonly<
@@ -36,11 +36,21 @@ export const COHORT_PROFILES_LIST_A: Readonly<
 /**
  * Grades (feature 01 academic publication): list A rows 30-35. The review
  * queue is the approval worklist, so it needs the approve capability.
- * Moderation, appeals, bulk drafts and the published/history reads are not in
- * list A and stay denied.
+ * Moderation, appeals and bulk drafts are not in list A and stay denied.
+ *
+ * The two staff read-backs are supporting reads of a write duty
+ * (INV-AUTHZ-046): the published projection is admitted by a live grant of
+ * BP-GRADE-PUBLISH-001, and a learner's version history by a live grant of
+ * approve, correct OR withdraw — the duties that produce the versions it
+ * returns. A draft grant (BP-GRADE-DRAFT-001) alone admits neither.
  */
 export const ACADEMIC_PUBLICATION_LIST_A: Readonly<
-  Partial<Record<AcademicPublicationOperation, ListAOperationId>>
+  Partial<
+    Record<
+      AcademicPublicationOperation,
+      ListAOperationId | readonly ListAOperationId[]
+    >
+  >
 > = Object.freeze({
   'academic-publication.grade.draft.save': 'BP-GRADE-DRAFT-001',
   // INV-AUTHZ-046: the draft operation's supporting read (roster + latest versions).
@@ -49,9 +59,29 @@ export const ACADEMIC_PUBLICATION_LIST_A: Readonly<
   'academic-publication.grade.decide': 'BP-GRADE-APPROVE-001',
   'academic-publication.grade.review-queue.read': 'BP-GRADE-APPROVE-001',
   'academic-publication.grade.publish': 'BP-GRADE-PUBLISH-001',
+  // INV-AUTHZ-046: the publisher reads back the projection it published.
+  'academic-publication.grade.published.read': 'BP-GRADE-PUBLISH-001',
   'academic-publication.grade.correct': 'BP-GRADE-CORRECT-001',
   'academic-publication.grade.withdraw': 'BP-GRADE-WITHDRAW-001',
+  // INV-AUTHZ-046: every duty that appends a version reads that history back.
+  'academic-publication.grade.history.read': [
+    'BP-GRADE-APPROVE-001',
+    'BP-GRADE-CORRECT-001',
+    'BP-GRADE-WITHDRAW-001',
+  ] as const,
 });
+
+/**
+ * The list A capabilities that admit one academic-publication operation; any
+ * one live grant of them is enough. An unmapped operation answers [].
+ */
+export function academicPublicationListACapabilities(
+  operation: AcademicPublicationOperation,
+): readonly ListAOperationId[] {
+  const bound = ACADEMIC_PUBLICATION_LIST_A[operation];
+  if (!bound) return [];
+  return typeof bound === 'string' ? [bound] : bound;
+}
 
 /**
  * Finance collection (feature 19): list A rows 36, 37, 39 and 42, plus the two

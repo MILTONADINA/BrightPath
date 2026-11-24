@@ -28,4 +28,16 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // reads GET /academic-publication/grades/review-queue,
   // @SchoolCapability('BP-GRADE-APPROVE-001'), and the history read-back.
   '/grades/assessment/:id': 'BP-GRADE-APPROVE-001',
+  // INV-AUTHZ-046 roster read-back (feature 96, list A row 51): the committed
+  // learner reads back on the student list, which is the effect of
+  // BP-LEARNER-ONBOARD-BATCH-001 (composite with row 21 BP-ENROLMENT-CREATE-001,
+  // FIRST_SCHOOL_PORTAL_V1_LIST_A_JOURNEY_MATRIX.md rows 51/21 and
+  // features/feature-96-workflow-identity-enrolment.md). Without the binding
+  // the administrator who just committed is redirected away from the record.
+  '/students': 'BP-LEARNER-ONBOARD-BATCH-001',
+  // INV-AUTHZ-046 withdrawal page (list A row 22): WithdrawLearnerPanel reads
+  // GET /enrollments/:id/exit, @SchoolCapability('BP-PROGRESSION-WITHDRAW-001')
+  // behind EnrolmentExitReadGuard (enrolment-exit.controller.ts), and the POST
+  // it confirms is that same operation.
+  '/academic/enrollments/:enrolmentId/withdraw': 'BP-PROGRESSION-WITHDRAW-001',
 });

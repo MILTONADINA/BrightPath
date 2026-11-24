@@ -51,8 +51,16 @@ describe('BP-UX-WORKFLOW-SURFACE-001 learner routes for a grant-only administrat
   it('BP-UX-WORKFLOW-SURFACE-001 opens the roster page only when BP-LEARNER-ONBOARD-BATCH-001 is admitted', () => {
     expect(routeAdmittedByGrant('/students/roster-batch', ready(['BP-LEARNER-ONBOARD-BATCH-001']), undefined, NOW)).toBe(true);
     expect(routeAdmittedByGrant('/students/roster-batch', ready(['BP-ENROLMENT-CREATE-001']), undefined, NOW)).toBe(false);
-    // Binding the roster page never opens the student list above it.
-    expect(routeAdmittedByGrant('/students', ready(['BP-LEARNER-ONBOARD-BATCH-001']), undefined, NOW)).toBe(false);
+    // A child binding never opens the student list above it: the roster page's
+    // own operation admits /students only through the separate list binding.
+    expect(
+      routeAdmittedByGrant(
+        '/students',
+        ready(['BP-LEARNER-ONBOARD-BATCH-001']),
+        { '/students/roster-batch': 'BP-LEARNER-ONBOARD-BATCH-001' },
+        NOW,
+      ),
+    ).toBe(false);
   });
 
   it('BP-UX-WORKFLOW-SURFACE-001 opens exactly one enrolment withdrawal page when BP-PROGRESSION-WITHDRAW-001 is admitted', () => {
@@ -98,6 +106,60 @@ describe('BP-UX-WORKFLOW-SURFACE-001 school audit search route for a grant-only 
 
   it('BP-UX-WORKFLOW-SURFACE-001 audit search is never the landing route while school access is admitted', () => {
     expect(grantHomeRoute(ready(['BP-GRANT-REVOKE-001', 'BP-AUDIT-SEARCH-001']), undefined, NOW)).toBe('/admin/role-grants');
+  });
+});
+
+describe('BP-UX-WORKFLOW-SURFACE-001 learner list read-back and withdrawal page (INV-AUTHZ-046)', () => {
+  const ENROLMENT = '22222222-2222-4222-8222-222222222222';
+  const WITHDRAW = `/academic/enrollments/${ENROLMENT}/withdraw`;
+
+  it('BP-UX-WORKFLOW-SURFACE-001 binds the student list to the roster batch and the withdrawal page to its own operation', () => {
+    expect(NAV_OPERATION_BINDINGS['/students']).toBe('BP-LEARNER-ONBOARD-BATCH-001');
+    expect(NAV_OPERATION_BINDINGS['/academic/enrollments/:enrolmentId/withdraw']).toBe(
+      'BP-PROGRESSION-WITHDRAW-001',
+    );
+  });
+
+  it('BP-UX-WORKFLOW-SURFACE-001 opens /students only when BP-LEARNER-ONBOARD-BATCH-001 is admitted', () => {
+    expect(routeAdmittedByGrant('/students', ready(['BP-LEARNER-ONBOARD-BATCH-001']), undefined, NOW)).toBe(true);
+    expect(routeAdmittedByGrant('/students', ready(['BP-ENROLMENT-CREATE-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/students', ready(['BP-GRANT-REVOKE-001']), undefined, NOW)).toBe(false);
+    // The list owns the roster screen below it, but never another module's page.
+    expect(
+      routeAdmittedByGrant('/students/roster-batch', ready(['BP-LEARNER-ONBOARD-BATCH-001']), undefined, NOW),
+    ).toBe(true);
+    expect(routeAdmittedByGrant(WITHDRAW, ready(['BP-LEARNER-ONBOARD-BATCH-001']), undefined, NOW)).toBe(false);
+  });
+
+  it('BP-UX-WORKFLOW-SURFACE-001 opens exactly one withdrawal page when BP-PROGRESSION-WITHDRAW-001 is admitted', () => {
+    const withdraw = ready(['BP-PROGRESSION-WITHDRAW-001']);
+    expect(routeAdmittedByGrant(WITHDRAW, withdraw, undefined, NOW)).toBe(true);
+    expect(routeAdmittedByGrant(`${WITHDRAW}/`, withdraw, undefined, NOW)).toBe(true);
+    expect(routeAdmittedByGrant(WITHDRAW, ready(['BP-LEARNER-ONBOARD-BATCH-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant(WITHDRAW, ready(['BP-ENROLMENT-CREATE-001']), undefined, NOW)).toBe(false);
+    for (const path of [
+      '/academic/enrollments',
+      `/academic/enrollments/${ENROLMENT}`,
+      `${WITHDRAW}/confirm`,
+      '/academic/enrollments//withdraw',
+    ]) {
+      expect(routeAdmittedByGrant(path, withdraw, undefined, NOW)).toBe(false);
+    }
+  });
+
+  it('BP-UX-WORKFLOW-SURFACE-001 neither read-back route can displace school access as the landing route', () => {
+    expect(
+      grantHomeRoute(
+        ready(['BP-LEARNER-ONBOARD-BATCH-001', 'BP-PROGRESSION-WITHDRAW-001', 'BP-GRANT-REVOKE-001']),
+        undefined,
+        NOW,
+      ),
+    ).toBe('/admin/role-grants');
+    // The list is offered before the withdrawal :param page, never instead of it.
+    expect(grantHomeRoute(ready(['BP-LEARNER-ONBOARD-BATCH-001', 'BP-PROGRESSION-WITHDRAW-001']), undefined, NOW)).toBe(
+      '/students/roster-batch',
+    );
+    expect(grantHomeRoute(ready(['BP-PROGRESSION-WITHDRAW-001']), undefined, NOW)).toBeNull();
   });
 });
 

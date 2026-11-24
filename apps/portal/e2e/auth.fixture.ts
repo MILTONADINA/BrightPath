@@ -157,7 +157,7 @@ type AuthFixtures = {
  * context; the portal re-reads its in-memory CSRF proof from GET /auth/web-session/status on load
  * (lib/web-session/csrf-proof.ts), which restoredSession() triggers the same way a user's own load does by
  * navigating to /auth. The policy (which principals share, and which journeys opt out) lives in
- * session-reuse.ts.
+ * auth-principals.ts (usesSharedSession).
  *
  * The reused state is the browser's own cookie jar, held in this worker's memory: no credential, cookie or
  * storage-state file is ever written to the repo, the output dir or a log, so teardown has nothing to delete.
@@ -174,7 +174,6 @@ const sessionByPrincipal = new Map<AuthPrincipal, SessionCookies>();
 export function forgetSession(principal: AuthPrincipal): void {
   sessionByPrincipal.delete(principal);
 }
-
 
 async function restoredSession(page: Page, principal: AuthPrincipal): Promise<boolean> {
   const cookies = sessionByPrincipal.get(principal);

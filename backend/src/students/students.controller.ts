@@ -42,15 +42,13 @@ import {
 } from '../common/decorators/api-student-scope-responses.decorator';
 import {
   requiresWardenStudentIdentity,
-  STUDENT_LIST_ROLES,
-  STUDENT_STATS_ROLES,
   studentsReader,
 } from './students-read.roles';
-import { SchoolCapability } from '../auth/role-grants/school-capability.guard';
 import {
-  StudentsListReadGuard,
-  type StudentsListReadRequest,
-} from './students-list-read.guard';
+  StudentListRead,
+  StudentStatsRead,
+} from './students-list-read.decorator';
+import type { StudentsListReadRequest } from './students-list-read.guard';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -72,9 +70,7 @@ export class StudentsController {
   }
 
   @Get()
-  @UseGuards(StudentsListReadGuard)
-  @SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001')
-  @Roles(...STUDENT_LIST_ROLES)
+  @StudentListRead()
   @ApiOperation({ summary: 'List all students with optional filters' })
   @ApiStudentListOk()
   @ApiBadRequestUnauthorized()
@@ -100,8 +96,7 @@ export class StudentsController {
   }
 
   @Get('stats')
-  @UseGuards(RolesGuard)
-  @Roles(...STUDENT_STATS_ROLES)
+  @StudentStatsRead()
   @ApiOperation({ summary: 'Get student statistics' })
   @ApiStudentStatsOk()
   @ApiUnauthorized()

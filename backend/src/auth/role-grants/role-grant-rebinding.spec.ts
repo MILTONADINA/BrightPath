@@ -239,9 +239,15 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
               controller.prototype.findAll,
             ),
           ).toEqual(['BP-LEARNER-ONBOARD-BATCH-001']);
+          // The page's own aggregate is the same read-back of the batch.
+          expect(
+            Reflect.getMetadata(
+              'schoolGrantCapability',
+              controller.prototype.getStats,
+            ),
+          ).toEqual(['BP-LEARNER-ONBOARD-BATCH-001']);
           for (const handler of [
             'create',
-            'getStats',
             'countStudents',
             'findOne',
           ] as const) {

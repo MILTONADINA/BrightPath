@@ -1,7 +1,7 @@
 import { APP_ROLES, type AppRole } from '../auth/app-roles';
-import type { RoleScopedRequest } from '../auth/roles.guard';
 import { studentListReader } from '../common/student-list-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import type { StudentsListReadRequest } from './students-list-read.guard';
 
 /**
  * Roles admitted to the student LIST read (GET /students).
@@ -56,10 +56,12 @@ export const STUDENT_STATS_ROLES: AppRole[] = [
 
 /**
  * The list reader of an authenticated request, carrying the tenant the request
- * authenticated in (the service compares it). Lives here so the student
- * controller stays inside its 150-line cap.
+ * authenticated in (the service compares it) and, on the grant path only, the
+ * schools of the live operation grant that admitted the read-back. Lives here
+ * so the student controller stays inside its 150-line cap.
  */
-export const studentsReader = (req: RoleScopedRequest) => ({
+export const studentsReader = (req: StudentsListReadRequest) => ({
   ...studentListReader(req),
   tenantId: requireTenantId(req.user?.tenant_id),
+  grantedSchoolIds: req.studentsListGrantSchools,
 });

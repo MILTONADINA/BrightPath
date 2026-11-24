@@ -28,6 +28,7 @@ import {
 import { ListStudentsQueryDto } from './dto/list-students-query.dto';
 import { StudentsCoreService } from './students-core.service';
 import { StudentsController } from './students.controller';
+import { STUDENT_LIST_READ_CAPABILITY } from './students-list-read.decorator';
 import { StudentsListReadGuard } from './students-list-read.guard';
 import { StudentsService } from './students.service';
 
@@ -96,6 +97,7 @@ function fixture({
   const delegate = studentsDelegate([...rows, ...students]);
   const prisma = Object.assign(db, {
     students: delegate,
+    tenants: { findUnique: jest.fn(async () => ({ timezone: 'UTC' })) },
     $transaction: jest.fn(async (fn: (tx: unknown) => unknown) =>
       fn({ students: delegate }),
     ),
@@ -152,7 +154,8 @@ function fixture({
     {} as never,
     {} as never,
   );
-  return { db, prisma, req, context, guard, service };
+  const controller = new StudentsController(service);
+  return { db, prisma, req, context, guard, service, controller };
 }
 
 /** The single students query the service issued. */
@@ -257,19 +260,22 @@ describe('INV-AUTHZ-046 student list: additive read-back admission', () => {
     expect(db.access_grant_events.create).not.toHaveBeenCalled();
   });
 
-  it('INV-AUTHZ-046 the additive guard is wired only to the student list read', () => {
-    expect(
-      Reflect.getMetadata(
-        GUARDS_METADATA,
-        StudentsController.prototype.findAll,
-      ),
-    ).toContain(StudentsListReadGuard);
-    for (const handler of [
-      'getStats',
-      'countStudents',
-      'findOne',
-      'create',
-    ] as const) {
+  it('INV-AUTHZ-046 the additive guard is wired only to the student list and its aggregate', () => {
+    for (const handler of ['findAll', 'getStats'] as const) {
+      expect(
+        Reflect.getMetadata(
+          GUARDS_METADATA,
+          StudentsController.prototype[handler],
+        ),
+      ).toContain(StudentsListReadGuard);
+      expect(
+        Reflect.getMetadata(
+          'schoolGrantCapability',
+          StudentsController.prototype[handler],
+        ),
+      ).toEqual([STUDENT_LIST_READ_CAPABILITY]);
+    }
+    for (const handler of ['countStudents', 'findOne', 'create'] as const) {
       expect(
         Reflect.getMetadata(
           GUARDS_METADATA,
@@ -277,6 +283,33 @@ describe('INV-AUTHZ-046 student list: additive read-back admission', () => {
         ),
       ).not.toContain(StudentsListReadGuard);
     }
+  });
+
+  it('INV-AUTHZ-046 the page aggregate of a grant-only caller counts its own school only', async () => {
+    const { req, context, guard, controller } = fixture();
+    await guard.canActivate(context);
+    const stats = await controller.getStats(req);
+    expect(stats.total).toBe(1);
+  });
+
+  it('INV-AUTHZ-046 the controller carries the granted schools into the list and the aggregate', async () => {
+    const { req, context, guard, controller, service, prisma } = fixture();
+    await guard.canActivate(context);
+    const spy = jest.spyOn(service, 'findAll');
+    await controller.findAll(req, query());
+    expect(spy).toHaveBeenCalledWith(
+      expect.objectContaining({ grantedSchoolIds: [SCHOOL_A] }),
+    );
+    await controller.getStats(req);
+    expect(prisma.students.count).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenant_id: TENANT_A,
+          deleted_at: null,
+          organization_id: { in: [SCHOOL_A] },
+        },
+      }),
+    );
   });
 });
 

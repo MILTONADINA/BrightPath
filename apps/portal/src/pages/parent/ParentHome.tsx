@@ -57,6 +57,10 @@ export default function ParentHome() {
   // projection the learner has not delegated and discarding the refusal.
   const attendanceLearnerId = capabilities.canViewAttendance ? learnerId : "";
   const feesLearnerId = capabilities.canViewFees ? learnerId : "";
+  // FR-014: no guardian or payer sees grades in the first profile, so the
+  // grade-stats read is never issued (a payer was refused it and the whole
+  // dashboard failed).
+  const gradesLearnerId = capabilities.canViewGrades ? learnerId : "";
 
   // Get current term for academic performance
   const { data: currentTerm } = useQuery({
@@ -75,7 +79,7 @@ export default function ParentHome() {
     error: feeSummaryError,
     refetch: refetchFeeSummary,
   } = useStudentFeeSummaryDashboard(feesLearnerId);
-  const { data: statsData, error: statsError, refetch: refetchStats } = useStudentStats(learnerId, undefined, currentTerm?.id || undefined);
+  const { data: statsData, error: statsError, refetch: refetchStats } = useStudentStats(gradesLearnerId, undefined, currentTerm?.id || undefined);
   const {
     data: attendanceStats,
     error: attendanceError,

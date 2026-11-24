@@ -215,6 +215,7 @@ declareListAJourney(
 
       test('BP-GRADE-CORRECT-001: a reasoned correction re-enters the configured review, keeps the prior version, and is re-published only after approval', async ({
         adminPage: page,
+        gradeApproverPage: approver,
       }) => {
         const priorRow = await publishedRow(page, CORRECT_LEARNER);
         await expect(priorRow).toBeVisible({ timeout: 15_000 });
@@ -246,8 +247,14 @@ declareListAJourney(
         await expect(unchanged.getByRole('cell').nth(1)).toHaveText(priorVersion);
 
         // The correction waits in the configured review queue; approval then allows re-publication.
+        // FR-010 separation of duties: the administrator who corrected it may not decide it...
         await openReviewQueue(page);
-        expect(await approveAllPending(page, 'E2E correction approval')).toBe(1);
+        const own = page.getByRole('group', { name: /^Approval decision for grade version / });
+        await expect(own).toHaveCount(1, { timeout: 15_000 });
+        await expect(own.first().getByTestId('approval-blocked-reason')).toBeVisible();
+        // ...so an independent school administrator approves it.
+        await openReviewQueue(approver);
+        expect(await approveAllPending(approver, 'E2E correction approval')).toBe(1);
         const approved = await openHistory(page, CORRECT_LEARNER);
         await expect(
           historyItems(approved).first().getByTestId('grade-state-APPROVED')

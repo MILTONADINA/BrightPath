@@ -68,4 +68,22 @@ describe('auth principals: seeded teacher and finance accounts', () => {
     expect(requirementLabels.finance).toMatch(/E2E_FINANCE_EMAIL \/ E2E_FINANCE_PASSWORD/);
     expect(requirementLabels.finance).toMatch(/SYNTH_PREPARER_EMAIL \/ SYNTH_PREPARER_PASSWORD/);
   });
+
+  it('FR-010: the grade approver is always seed.sh\'s administrator, never the E2E_ADMIN_* list A admin', () => {
+    const adminSeed = {
+      SYNTH_ADMIN_EMAIL: 'synthetic.admin@example.org',
+      SYNTH_ADMIN_PASSWORD: 'seed-admin-password',
+      SYNTH_ADMIN_TOTP_SECRET: 'JBSWY3DPEHPK3PXP',
+    };
+    const env = { E2E_ADMIN_EMAIL: 'synthetic.stepup@example.org', E2E_ADMIN_PASSWORD: 'stepup-password' };
+    const resolved = resolvePrincipalCredentials(env, adminSeed);
+    expect(resolved.gradeApprover).toEqual({
+      email: 'synthetic.admin@example.org',
+      password: 'seed-admin-password',
+      totpSecret: 'JBSWY3DPEHPK3PXP',
+    });
+    expect(resolved.gradeApprover?.email).not.toBe(resolved.admin?.email);
+    expect(resolvePrincipalCredentials(env, {}).gradeApprover).toBeNull();
+    expect(requirementLabels.gradeApprover).toMatch(/SYNTH_ADMIN_EMAIL/);
+  });
 });

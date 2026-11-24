@@ -6,7 +6,8 @@ export type AuthPrincipal =
   | 'student'
   | 'finance'
   | 'stepup'
-  | 'operator';
+  | 'operator'
+  | 'gradeApprover';
 
 /**
  * `totpSecret` (base32) is present only for the TOTP-enrolled synthetic
@@ -127,6 +128,13 @@ export function resolvePrincipalCredentials(
       seedCredentials.SYNTH_OPERATOR_PASSWORD,
       seedCredentials.SYNTH_OPERATOR_TOTP_SECRET,
     ),
+    // FR-010 separation of duties: seed.sh's administrator, a different person from the list A admin, with its own
+    // live school_administrator grant (seed/e2e-principals.mjs). Always the seeded account, never E2E_ADMIN_*.
+    gradeApprover: totpCredentials(
+      seedCredentials.SYNTH_ADMIN_EMAIL,
+      seedCredentials.SYNTH_ADMIN_PASSWORD,
+      seedCredentials.SYNTH_ADMIN_TOTP_SECRET,
+    ),
   };
 }
 
@@ -152,4 +160,5 @@ export const requirementLabels: Record<AuthPrincipal, string> = {
   finance: `E2E_FINANCE_EMAIL / E2E_FINANCE_PASSWORD, or SYNTH_PREPARER_EMAIL / SYNTH_PREPARER_PASSWORD in ${SEED_FILE}`,
   stepup: `SYNTH_STEPUP_EMAIL / SYNTH_STEPUP_PASSWORD / SYNTH_STEPUP_TOTP_SECRET in ${SEED_FILE}`,
   operator: `SYNTH_OPERATOR_EMAIL / SYNTH_OPERATOR_PASSWORD / SYNTH_OPERATOR_TOTP_SECRET in ${SEED_FILE}`,
+  gradeApprover: `SYNTH_ADMIN_EMAIL / SYNTH_ADMIN_PASSWORD / SYNTH_ADMIN_TOTP_SECRET in ${SEED_FILE}`,
 };

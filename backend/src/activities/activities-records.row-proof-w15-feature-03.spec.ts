@@ -1,5 +1,5 @@
 import { readFileSync } from 'fs';
-import { resolve } from 'path';
+import { join, resolve } from 'path';
 import { Test } from '@nestjs/testing';
 import { ActivitiesRecordsService } from './activities-records.service';
 import { ACTIVITY_FACTS_PORT } from './activities-facts.port';
@@ -42,7 +42,7 @@ async function build(prisma: ReturnType<typeof mockPrisma>) {
  * real withdrawal write. Only Prisma is faked.
  */
 describe('feature 03 FR-009 row proof', () => {
-  it('INV-CONC-008 FR-009 NOT_PROVEN (the replay identity is not bound to the catalogue_operation_id: activity rows carry intent_id/withdraw_intent_id but no operation column, so the same intent value is not distinguishable across two different activity operations and binding it needs a new column in supabase/migrations, outside backend/**): every mutating activity route declares ZERO_OR_ONE, and the withdrawal intent is bound to the actor, scope and guarded single-winner write', async () => {
+  it('INV-CONC-002 INV-CONC-008 FR-009 NOT_PROVEN (no activity handler declares the catalogue_operation_id contract: the shared IdempotencyInterceptor binds the key to tenant, method+path, actor/scope and the body digest but the catalogue operation id facet is added only by @DurableMutation, which no activity handler uses, and no activity operation is admitted by the release catalogue or profile, so the required catalogue_operation_id binding is a release-catalogue/profile decision): every mutating activity route declares ZERO_OR_ONE, and the withdrawal intent is bound to the actor, scope and guarded single-winner write', async () => {
     for (const controller of [
       ActivitiesRecordsController,
       ActivitiesEventScheduleController,
@@ -118,6 +118,18 @@ describe('feature 03 FR-009 row proof', () => {
     expect(write.data.withdraw_intent_id).toBe(WITHDRAW_INTENT);
     // ...and it names no catalogue operation, which is the unproven binding.
     expect(Object.keys(write.data)).not.toContain('operation_id');
+    // No activity write handler declares the @DurableMutation contract, so the
+    // idempotency key is never bound to a catalogue_operation_id.
+    for (const file of [
+      'activities-records.controller.ts',
+      'activities-event-schedule.controller.ts',
+      'activities-session-actions.controller.ts',
+      'activities-sports-writes.controller.ts',
+    ]) {
+      expect(readFileSync(join(__dirname, file), 'utf8')).not.toContain(
+        'DurableMutation',
+      );
+    }
 
     // A second, different intent on the withdrawn row is refused, not replayed.
     prisma.activity_participation_records.findFirst.mockResolvedValueOnce({

@@ -1,4 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { AttendanceCorrectionService } from './attendance-correction.service';
@@ -46,14 +48,14 @@ function recordedArgs(...clients: Record<string, any>[]) {
   return out;
 }
 
-describe('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-001 configured attendance commit carries tenant and school leaf on every query and write', () => {
+describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot carry the school leaf: the live `grades` model has no organization_id column and adding it is a supabase/migrations schema change outside backend/src): configured attendance commit carries tenant and school leaf on every query and write', () => {
   const h = commitHarness();
   beforeEach(() => {
     h.reset();
     (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
   });
 
-  it('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-001: every read and write after the session lookup predicates tenant_id and the school leaf organization_id', async () => {
+  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot carry the school leaf: the live `grades` model has no organization_id column and adding it is a supabase/migrations schema change outside backend/src): every read and write after the session lookup predicates tenant_id and the school leaf organization_id', async () => {
     const service = await h.build();
     await service.commit(ACTOR, TENANT, [], SESSION, commitDto());
     const calls = recordedArgs(h.prisma, h.tx).filter(
@@ -83,7 +85,7 @@ describe('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-
     }
   });
 
-  it('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-001: a session whose school leaf differs from the actor grant is refused with no read or write inside that school', async () => {
+  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot carry the school leaf: the live `grades` model has no organization_id column and adding it is a supabase/migrations schema change outside backend/src): a session whose school leaf differs from the actor grant is refused with no read or write inside that school', async () => {
     (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(OTHER_ORG);
     const service = await h.build();
     await expect(
@@ -94,7 +96,7 @@ describe('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-
     expect(h.tx.attendance_commits.create).not.toHaveBeenCalled();
   });
 
-  it('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-001: a client-supplied tenant or school in the commit body is rejected and never replaces the server-derived scope', async () => {
+  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot carry the school leaf: the live `grades` model has no organization_id column and adding it is a supabase/migrations schema change outside backend/src): a client-supplied tenant or school in the commit body is rejected and never replaces the server-derived scope', async () => {
     const { validate } = await import('class-validator');
     const errors = await validate(
       commitDto({ tenant_id: OTHER_ORG, organization_id: OTHER_ORG }),
@@ -107,8 +109,8 @@ describe('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-
   });
 });
 
-describe('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-001 corrections and the authorization snapshot are scoped', () => {
-  it('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-001: a correction resolves commit, session, mark and policy inside the commit school and appends with tenant and leaf', async () => {
+describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot carry the school leaf: the live `grades` model has no organization_id column and adding it is a supabase/migrations schema change outside backend/src): corrections and the authorization snapshot are scoped', () => {
+  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot carry the school leaf: the live `grades` model has no organization_id column and adding it is a supabase/migrations schema change outside backend/src): a correction resolves commit, session, mark and policy inside the commit school and appends with tenant and leaf', async () => {
     const prisma = {
       attendance_commits: {
         findFirst: jest
@@ -192,7 +194,7 @@ describe('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-
     });
   });
 
-  it('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-001: one immutable authorization snapshot per request; a forged or mutated snapshot is refused', () => {
+  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half cannot carry the school leaf: the live `grades` model has no organization_id column and adding it is a supabase/migrations schema change outside backend/src): one immutable authorization snapshot per request; a forged or mutated snapshot is refused', () => {
     const snapshot = createAttendanceMarkAuthorization({
       userId: ACTOR,
       tenantId: TENANT,
@@ -216,10 +218,20 @@ describe('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-
     ).toThrow(TypeError);
   });
 
-  it('FR-016 INV-AUTHZ-022 INV-TENANCY-001: NOT_PROVEN grade half: grade queries/writes carry no school leaf (schema lacks organization_id on grades/assessments); only tenant_id and assessment_id predicate shown', () => {
+  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (the live grades model has no organization_id column in backend/prisma/schema.prisma, so the legacy grade predicate carries tenant_id and assessment_id only; adding the leaf is a supabase/migrations schema change outside backend/src): the grade read predicate is shown without a school leaf', () => {
     expect(currentAssessmentGradeWhere(SESSION, TENANT)).toMatchObject({
       tenant_id: TENANT,
       assessment_id: SESSION,
     });
+    expect(
+      Object.keys(currentAssessmentGradeWhere(SESSION, TENANT)),
+    ).not.toContain('organization_id');
+    const schema = readFileSync(
+      join(__dirname, '../../prisma/schema.prisma'),
+      'utf8',
+    );
+    const grades = schema.match(/model grades \{[^}]*\}/)?.[0] ?? '';
+    expect(grades).toContain('tenant_id');
+    expect(grades).not.toContain('organization_id');
   });
 });

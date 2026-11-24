@@ -14,14 +14,16 @@ import 'core/auth/supabase_build_config.dart';
 import 'core/auth/sync_session_fence.dart';
 import 'core/notifications/push_notification_service.dart';
 import 'core/offline/sync_queue.dart';
-import 'core/offline/sync_service.dart';
 import 'core/offline/background_sync.dart';
 import 'core/performance/performance_monitor.dart';
 import 'offline/envelope_bootstrap.dart';
 
 // Keep the testing/public import surface after extracting standalone replays.
 export 'app_bootstrap_replays.dart'
-    show bootstrapMessageReplay, bootstrapUploadReplay;
+    show
+        bootstrapMessageReplay,
+        bootstrapStartupSyncService,
+        bootstrapUploadReplay;
 
 /// Critical initialization that must complete before the first frame is
 /// rendered. Keeps main.dart small by centralising the Supabase boot-up
@@ -105,20 +107,14 @@ Future<void> deferredInit(SyncQueueManager syncQueue) async {
   // instance that was already initialised and injected into ProviderScope.
   try {
     final api = ApiClient();
-    final syncService = SyncService(
+    // ADR-012 section 6 / F7: the startup foreground drain is fenced on the
+    // session generation, so a 30-second timer firing after a re-login never
+    // dispatches work captured under the earlier generation.
+    final syncService = bootstrapStartupSyncService(
       api: api,
       queue: syncQueue,
       currentUserId: currentUserId,
       currentTenantId: currentTenantId,
-      // Empty legacy ownership cannot be guessed safely on a shared device.
-      allowLegacyUnownedOperations: false,
-      // R6-02: wire the upload replay so a queued `file_uploads` op replays the
-      // real presigned protocol instead of null-crashing on `_uploadReplay!`
-      // and being burned to permanent `failed` by this foreground drain.
-      uploadReplay: bootstrapUploadReplay(api, syncQueue),
-      // Queued chat sends require their real POST /messages replay too; leaving
-      // this null burns an offline message to failed on the foreground timer.
-      messageReplay: bootstrapMessageReplay(api),
     );
     syncService.startPeriodicSync();
   } catch (e) {

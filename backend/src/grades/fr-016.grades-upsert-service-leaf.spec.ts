@@ -104,10 +104,10 @@ const dto = (classId: string): CreateGradeDto =>
 const upsertOne = jest.mocked(upsertOneGrade);
 const upsertRow = jest.mocked(upsertBulkGradeRow);
 
-describe('INV-TENANCY-001 FR-016 grade write services record the school leaf', () => {
+describe('INV-TENANCY-001 FR-016 NOT_PROVEN (grades now carry and enforce the school leaf; the attendance half of the row is not yet school-scoped) grade write services record the school leaf', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('INV-TENANCY-001 FR-016: a single upsert records the class school, and the program school when the section has no class', async () => {
+  it('INV-TENANCY-001 FR-016 NOT_PROVEN (grades now carry and enforce the school leaf; the attendance half of the row is not yet school-scoped): a single upsert records the class school, and the program school when the section has no class', async () => {
     const { service, findFirst } = build();
     await service.upsert(dto('sec-a'), 'user-1');
     await service.upsert(dto('sec-b'), 'user-1');
@@ -117,13 +117,13 @@ describe('INV-TENANCY-001 FR-016 grade write services record the school leaf', (
     }
   });
 
-  it('INV-TENANCY-001 FR-016: a section from another tenant never lends its school (the row is written with no leaf)', async () => {
+  it('INV-TENANCY-001 FR-016 NOT_PROVEN (grades now carry and enforce the school leaf; the attendance half of the row is not yet school-scoped): a section from another tenant never lends its school (the row is written with no leaf)', async () => {
     const { service } = build();
     await service.upsert(dto('sec-x'), 'user-1');
     expect(upsertOne.mock.calls[0][4]).toBeNull();
   });
 
-  it('INV-TENANCY-001 FR-016: a bulk upsert records each row under its own section school', async () => {
+  it('INV-TENANCY-001 FR-016 NOT_PROVEN (grades now carry and enforce the school leaf; the attendance half of the row is not yet school-scoped): a bulk upsert records each row under its own section school', async () => {
     const { service, findFirst } = build();
     await service.bulkUpsert(
       [dto('sec-a'), dto('sec-b'), dto('sec-a'), dto('sec-x')],

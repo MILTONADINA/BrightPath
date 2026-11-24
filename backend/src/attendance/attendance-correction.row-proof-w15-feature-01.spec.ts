@@ -38,7 +38,7 @@ function recordedArgs(client: Record<string, any>) {
  * tenant and the school leaf. Only Prisma is doubled.
  */
 describe('feature 01 FR-016 row proof', () => {
-  it('INV-TENANCY-001 FR-016 NOT_PROVEN (the grade half has no school leaf: grades and assessments carry no organization_id column, so "the live grade tables need the leaf before new operations are enabled" is undecided without a schema change in supabase/migrations, outside backend/**): an attendance correction resolves commit, session, class, policy and mark inside the tenant and school, and appends with both predicates', async () => {
+  it('INV-TENANCY-001 FR-016 NOT_PROVEN (grades and assessments now carry and enforce the school leaf; the attendance half of the row is not yet proven school-scoped): an attendance correction resolves commit, session, class, policy and mark inside the tenant and school, and appends with both predicates', async () => {
     const prisma = {
       attendance_commits: {
         findFirst: jest

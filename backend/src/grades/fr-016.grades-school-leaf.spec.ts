@@ -16,7 +16,7 @@ import { GradesReadsService } from './grades-reads.service';
  * part of FR-016 is still unscoped, so the row is NOT_PROVEN — attendance slice
  * pending.
  */
-describe('INV-TENANCY-001 FR-016 grade rows carry the school leaf (attendance slice pending)', () => {
+describe('INV-TENANCY-001 FR-016 NOT_PROVEN (grades now carry and enforce the school leaf; the attendance half of the row is not yet school-scoped) grade rows carry the school leaf', () => {
   const TENANT = 'tenant-1';
   const SCHOOL_A = 'school-a';
   const SCHOOL_B = 'school-b';

@@ -41,8 +41,10 @@ function renderEntry(latest: GradeVersionView | null = null) {
         assessmentName="Term 1 Maths"
         maxValue="50"
         learners={[{ learnerId: L1, label: 'Ama Mensah' }]}
+        latestVersions={latest ? [latest] : []}
         bulkAvailability={{ enabled: false, reason: 'off' }}
         onReloadScale={vi.fn()}
+        onReloadCohort={vi.fn()}
       />
     </QueryClientProvider>,
   );
@@ -129,7 +131,14 @@ describe('FR-004 grade draft (portal)', () => {
     const user = userEvent.setup();
     renderEntry(version());
     const input = await scoreInput();
-    api.get.mockResolvedValue({ data: { items: [version({ version: 3, value: '35' })] } });
+    api.get.mockReset();
+    api.get.mockResolvedValue({
+      data: {
+        assessment_id: A, max_value: '50', truncated: false,
+        learners: [{ learner_id: L1, label: 'Ama Mensah' }],
+        latest_versions: [version({ version: 3, value: '35' })],
+      },
+    });
     api.put.mockRejectedValue(refusal(409, 'GRADE.VERSION.STALE_BASE', { current_version: 3 }));
     await user.clear(input);
     await user.type(input, '44');
@@ -140,6 +149,10 @@ describe('FR-004 grade draft (portal)', () => {
     const current = screen.getByTestId('conflict-current');
     expect(current).toHaveTextContent('35');
     expect(current).toHaveTextContent('Version: 3');
+    // BP-GRADE-DRAFT-001: the current version comes from the cohort read, never per-learner history.
+    const paths = api.get.mock.calls.map((c) => String(c[0]));
+    expect(paths).toContain(`/academic-publication/grades/drafts/${A}/cohort`);
+    expect(paths.some((p) => p.includes('/grades/history/'))).toBe(false);
   });
 
   it('conflicts on a changed scale without rounding the entry', async () => {

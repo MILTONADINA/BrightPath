@@ -5,10 +5,13 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { GradeVersionView } from '@/lib/api/academic-publication/grade-drafts';
 import { saveGradeDraft } from '@/lib/api/academic-publication/grade-drafts';
 import { GradeLifecycleEntry } from '@/components/grades/lifecycle-entry/GradeLifecycleEntry';
+import GradeEntry from '@/pages/grades/GradeEntry';
 import {
   compareDecimalStrings,
   displayScore,
@@ -20,6 +23,10 @@ import {
 
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
+vi.mock('@/lib/api/grades/assessments', () => ({
+  fetchAssessmentById: () =>
+    Promise.resolve({ id: '11111111-1111-4111-8111-111111111111', name: 'Term 1 Maths' }),
+}));
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ title }: { title?: string }) => <div data-testid="read-error">{title}</div>,
 }));
@@ -36,7 +43,7 @@ function version(over: Partial<GradeVersionView> = {}): GradeVersionView {
   };
 }
 
-function renderEntry() {
+function renderEntry(latestVersions: readonly GradeVersionView[] = []) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -45,8 +52,10 @@ function renderEntry() {
         assessmentName="Term 1 Maths"
         maxValue="50"
         learners={[{ learnerId: L1, label: 'Ama Mensah' }]}
+        latestVersions={latestVersions}
         bulkAvailability={{ enabled: false, reason: 'off' }}
         onReloadScale={vi.fn()}
+        onReloadCohort={vi.fn()}
       />
     </QueryClientProvider>,
   );
@@ -82,8 +91,7 @@ describe('FR-018 unknown state is never zero or published', () => {
   });
 
   it('renders an unentered draft row as Not entered and not published', async () => {
-    api.get.mockResolvedValue({ data: { items: [version()] } });
-    renderEntry();
+    renderEntry([version()]);
     const row = await screen.findByTestId(`grade-row-${L1}`);
     const chip = within(row).getByTestId('grade-state-chip');
     expect(chip).toHaveTextContent('Not entered');
@@ -91,9 +99,21 @@ describe('FR-018 unknown state is never zero or published', () => {
     expect(within(row).getByLabelText('Score for Ama Mensah')).toHaveValue('');
   });
 
-  it('shows a failed grade read as an error, never as Not entered', async () => {
-    api.get.mockRejectedValue({ response: { status: 500, data: {} } });
-    renderEntry();
+  it('shows a failed cohort read as an error, never as Not entered', async () => {
+    const user = userEvent.setup();
+    api.get.mockImplementation((url: string) =>
+      url.includes('/cohort')
+        ? Promise.reject({ response: { status: 500, data: {} } })
+        : Promise.resolve({ data: { id: A, name: 'Term 1 Maths' } }),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter><GradeEntry /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await user.type(screen.getByLabelText('Assessment ID'), A);
+    await user.click(screen.getByRole('button', { name: 'Open assessment' }));
     expect(await screen.findByTestId('read-error')).toBeInTheDocument();
     expect(screen.queryByText('Not entered')).not.toBeInTheDocument();
     expect(screen.queryByTestId('grade-state-chip')).not.toBeInTheDocument();

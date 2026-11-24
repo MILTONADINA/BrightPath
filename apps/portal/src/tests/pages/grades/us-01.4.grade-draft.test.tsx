@@ -29,11 +29,6 @@ function version(over: Partial<GradeVersionView> = {}): GradeVersionView {
 }
 
 function renderEntry(latest: Record<string, GradeVersionView | null>) {
-  api.get.mockImplementation((url: string) => {
-    const learner = url.split('/').pop() ?? '';
-    const v = latest[learner];
-    return Promise.resolve({ data: { items: v ? [v] : [] } });
-  });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -42,8 +37,10 @@ function renderEntry(latest: Record<string, GradeVersionView | null>) {
         assessmentName="Term 1 Maths"
         maxValue="50"
         learners={[{ learnerId: L1, label: 'Ama Mensah' }, { learnerId: L2, label: 'Kofi Boateng' }]}
+        latestVersions={Object.values(latest).filter((v): v is GradeVersionView => v !== null)}
         bulkAvailability={{ enabled: false, reason: 'off' }}
         onReloadScale={vi.fn()}
+        onReloadCohort={vi.fn()}
       />
     </QueryClientProvider>,
   );

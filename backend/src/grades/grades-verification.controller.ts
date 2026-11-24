@@ -34,7 +34,7 @@ import {
   dispatchImportGrades,
   dispatchAssessmentDetail,
 } from './grades-verification-dispatch.helper';
-import { GRADES_ASSESSMENT_READ_ROLES } from './grades-assessment-route-caller.helper';
+import { GradeAssessmentDetailRead } from './grades-assessment-route-caller.helper';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
@@ -112,7 +112,7 @@ export class GradesVerificationController {
   }
 
   @Get('assessments/:id/detail')
-  @Roles(...GRADES_ASSESSMENT_READ_ROLES)
+  @GradeAssessmentDetailRead()
   @ApiOperation({
     summary: 'Get detailed assessment info with grade statistics',
   })

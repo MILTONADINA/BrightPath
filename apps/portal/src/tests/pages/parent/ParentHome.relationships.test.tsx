@@ -49,7 +49,7 @@ vi.mock('@/hooks/useStudents', () => ({
   useStudentFeeSummaryDashboard: (learnerId: string) => h.fee(learnerId),
 }));
 
-vi.mock('@/hooks/useStudentStats', () => ({ useStudentStats: () => h.stats() }));
+vi.mock('@/hooks/useStudentStats', () => ({ useStudentStats: (...args: unknown[]) => h.stats(...args) }));
 vi.mock('@/hooks/useCommunication', () => ({ useUnreadMessages: () => h.unread() }));
 vi.mock('@/hooks/useCalendarEvents', () => ({ useStudentUpcomingEvents: () => h.upcoming() }));
 vi.mock('@/hooks/useAttendanceStats', () => ({
@@ -145,6 +145,17 @@ describe('ParentHome on live relationships (G-04, P-02)', () => {
 
     expect(h.attendance).toHaveBeenCalledWith(LEARNER_A);
     expect(h.fee).toHaveBeenCalledWith(LEARNER_A);
+  });
+
+  it('FR-014 / P-02: no purpose issues the grade-stats read, so a payer dashboard is not refused', () => {
+    h.learners.mockReturnValue(page([
+      { learner_id: LEARNER_A, organization_id: 'aaaa1111-1111-4111-8111-111111111111', purposes: ['guardian', 'payer'] },
+    ]));
+
+    wrap(<ParentHome />);
+
+    expect(h.stats).toHaveBeenCalled();
+    for (const call of h.stats.mock.calls) expect(call[0]).toBe('');
   });
 
   it('G-05: a refused learner read is an error, not "no children linked"', () => {

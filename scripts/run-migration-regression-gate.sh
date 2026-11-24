@@ -27,6 +27,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/bpa_transport.postgres.test.mjs
   supabase/migrations/tests/bpa_transport.test.mjs
   supabase/migrations/tests/fee_policy_versions.test.mjs
+  supabase/migrations/tests/fr016_grades_organization_scope.test.mjs
   supabase/migrations/tests/grade_revisions_truncate_guard.test.mjs
   supabase/migrations/tests/grade_revisions_withdrawal_assertions.test.mjs
   supabase/migrations/tests/grade_revisions_withdrawal_lock.test.mjs

@@ -29,6 +29,15 @@ const ASSESSMENT_WITHOUT_ORG = '60000000-0000-0000-0000-000000000602';
 const GRADE_BACKFILLED = '50000000-0000-0000-0000-000000000601';
 const GRADE_FROM_ASSESSMENT = '50000000-0000-0000-0000-000000000602';
 const GRADE_UNRESOLVED = '50000000-0000-0000-0000-000000000603';
+// Legacy cross-tenant links: a T1 section whose class belongs to T2, and a T1
+// grade pointing at a T2 assessment. Neither may lend T2's school to a T1 row.
+const CLASS_OTHER_TENANT = '30000000-0000-0000-0000-000000000602';
+const SECTION_FOREIGN_CLASS = '40000000-0000-0000-0000-000000000603';
+const ASSESSMENT_OTHER_TENANT = '60000000-0000-0000-0000-000000000603';
+const GRADE_FOREIGN_CLASS = '50000000-0000-0000-0000-000000000604';
+const GRADE_FOREIGN_ASSESSMENT = '50000000-0000-0000-0000-000000000605';
+const SECTION_OTHER_TENANT = '40000000-0000-0000-0000-000000000604';
+const GRADE_FOREIGN_SECTION = '50000000-0000-0000-0000-000000000606';
 
 async function setupDatabase() {
   const database = new PGlite();
@@ -65,17 +74,24 @@ async function setupDatabase() {
     INSERT INTO organizations (id, tenant_id)
     VALUES ('${ORG_A}', '${T1}'), ('${ORG_OTHER_TENANT}', '${T2}');
     INSERT INTO classes (id, tenant_id, organization_id)
-    VALUES ('${CLASS_A}', '${T1}', '${ORG_A}');
+    VALUES ('${CLASS_A}', '${T1}', '${ORG_A}'),
+           ('${CLASS_OTHER_TENANT}', '${T2}', '${ORG_OTHER_TENANT}');
     INSERT INTO assessments (id, tenant_id, organization_id)
     VALUES ('${ASSESSMENT_WITH_ORG}', '${T1}', '${ORG_A}'),
-           ('${ASSESSMENT_WITHOUT_ORG}', '${T1}', NULL);
+           ('${ASSESSMENT_WITHOUT_ORG}', '${T1}', NULL),
+           ('${ASSESSMENT_OTHER_TENANT}', '${T2}', '${ORG_OTHER_TENANT}');
     INSERT INTO class_sections (id, tenant_id, class_id)
     VALUES ('${SECTION_A}', '${T1}', '${CLASS_A}'),
-           ('${SECTION_NO_CLASS}', '${T1}', NULL);
+           ('${SECTION_NO_CLASS}', '${T1}', NULL),
+           ('${SECTION_FOREIGN_CLASS}', '${T1}', '${CLASS_OTHER_TENANT}'),
+           ('${SECTION_OTHER_TENANT}', '${T2}', '${CLASS_OTHER_TENANT}');
     INSERT INTO grades (id, tenant_id, class_section_id, assessment_id)
     VALUES ('${GRADE_BACKFILLED}', '${T1}', '${SECTION_A}', '${ASSESSMENT_WITHOUT_ORG}'),
            ('${GRADE_FROM_ASSESSMENT}', '${T1}', '${SECTION_NO_CLASS}', '${ASSESSMENT_WITH_ORG}'),
-           ('${GRADE_UNRESOLVED}', '${T1}', '${SECTION_NO_CLASS}', '${ASSESSMENT_WITHOUT_ORG}');
+           ('${GRADE_UNRESOLVED}', '${T1}', '${SECTION_NO_CLASS}', '${ASSESSMENT_WITHOUT_ORG}'),
+           ('${GRADE_FOREIGN_CLASS}', '${T1}', '${SECTION_FOREIGN_CLASS}', '${ASSESSMENT_WITHOUT_ORG}'),
+           ('${GRADE_FOREIGN_ASSESSMENT}', '${T1}', '${SECTION_NO_CLASS}', '${ASSESSMENT_OTHER_TENANT}'),
+           ('${GRADE_FOREIGN_SECTION}', '${T1}', '${SECTION_OTHER_TENANT}', '${ASSESSMENT_WITHOUT_ORG}');
   `);
   const sql = await readFile(join(migrationsDirectory, migrationName), 'utf8');
   await database.exec(sql);
@@ -96,6 +112,10 @@ test('FR-016 expand adds grades.organization_id and backfills from the owning cl
   assert.equal(byId.get(GRADE_FROM_ASSESSMENT), ORG_A);
   // Neither relation resolves a leaf: NULL, never a wildcard.
   assert.equal(byId.get(GRADE_UNRESOLVED), null);
+  // A class or assessment from another tenant never lends its school.
+  assert.equal(byId.get(GRADE_FOREIGN_CLASS), null);
+  assert.equal(byId.get(GRADE_FOREIGN_ASSESSMENT), null);
+  assert.equal(byId.get(GRADE_FOREIGN_SECTION), null);
 
   const scope = await database.query(`
     SELECT indexname FROM pg_indexes

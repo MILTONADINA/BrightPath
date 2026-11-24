@@ -16,14 +16,22 @@
 //     ROLE_GRANT step-up (never SQL); a grant already live (GET /api/v1/access/role-grants) is skipped;
 //   - the school's obligations (invoices), issued by that finance preparer from the seeded published fee-policy
 //     version through POST /api/v1/finance/obligation-batches (never SQL), unless an issued invoice already exists;
-//     a server refusal leaves only the statement fixture missing.
+//     a server refusal leaves only the statement fixture missing;
+//   - OPT-IN ONLY (E2E_SIGN_SYNTHETIC_ASSESSMENT_POLICY=true): one SIGNED synthetic assessment publication policy
+//     for the seeded school, created and signed by that step-up principal through
+//     POST /api/v1/academic-publication/policy/drafts and POST /api/v1/academic-publication/policy/drafts/:id/sign
+//     (never SQL). Without the opt-in every grade journey of list A is refused ACADEMIC.POLICY.NOT_SIGNED, because
+//     a real policy's content is a school decision this seed must not invent; what it does sign is the smallest
+//     content the v1 contract accepts, labelled "SYNTHETIC STAGING POLICY - not a school decision" (see
+//     signSyntheticPolicy). A signed version already present is skipped, so a rerun never signs twice.
 //
 // Order, so that a failure leaves as little unrecoverable state as possible: every precondition first (accounts
 // file, SQL refusals, grant targets present, mail sink, operator and administrator sign-in), then the operator's
 // factor (the invitation endpoint requires an aal2, recently re-authenticated operator, so this one factor cannot
 // come later), then the invitation, setup and acceptance, then the administrator's and step-up principal's factors,
 // then ONE write of the accounts file, and only then the role grants (they need the step-up principal's factor for
-// the ROLE_GRANT step-up). No auth state is ever changed by SQL; a stack with an existing factor, step-up
+// the ROLE_GRANT step-up) and, when opted in, the synthetic policy signature (it needs the same principal's
+// administrator grant). No auth state is ever changed by SQL; a stack with an existing factor, step-up
 // account or pending administrator invitation is refused (seed a fresh stack), never repaired.
 //
 // The step-up password and the three TOTP secrets go ONLY to the git-ignored local accounts file
@@ -37,8 +45,10 @@
 //
 // Usage (from deploy/selfhost, the staging stack up, seed.sh done):
 //   node seed/e2e-principals.mjs
+//   E2E_SIGN_SYNTHETIC_ASSESSMENT_POLICY=true node seed/e2e-principals.mjs   # also signs the synthetic policy
 // Environment: BP_STAGING_ORIGIN (default https://bp-staging.localhost:18443), BP_SEED_CREDENTIALS,
-// BP_BACKEND_CONTAINER, BP_INVITATION_CAPTURE_FILE, BP_DB_CONTAINER (see lib-db.sh), BP_DB_ADMIN.
+// BP_BACKEND_CONTAINER, BP_INVITATION_CAPTURE_FILE, BP_DB_CONTAINER (see lib-db.sh), BP_DB_ADMIN,
+// E2E_SIGN_SYNTHETIC_ASSESSMENT_POLICY (opt-in, default off; only "true" enables it).
 import { spawnSync } from 'node:child_process';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -145,7 +155,8 @@ function writeCredentials(entries) {
 // Left out (it needs state this seed must not invent): E2E_OPS_SIGNAL_JOURNEY (an APPROVED signal inventory: the
 // route POST /api/v1/ops/signal-inventories exists, but its content - journey, signal, retention class and days,
 // alert owner, runbook - is an owner decision no spec settles). The grade journeys also need the school's SIGNED
-// assessment publication policy; this seed does not sign one (its content is a school decision).
+// assessment publication policy; a real one is a school decision, so this seed signs only the OPT-IN synthetic
+// policy (signSyntheticPolicy, E2E_SIGN_SYNTHETIC_ASSESSMENT_POLICY=true, content labelled synthetic).
 const FIXTURE_KEYS = [
   'E2E_ROSTER_PERIOD',
   'E2E_ROSTER_CLASS',
@@ -565,7 +576,88 @@ async function issueObligations(email, password) {
   return batch?.status === 'completed';
 }
 
-// ---- steps 6 and 7, shared by a full run and BP_SEED_RESUME=grants ------------------------------------------
+// ---- synthetic assessment publication policy (opt-in; product routes only, never SQL) -----------------------
+
+// A school's assessment publication policy is the school's own written decision (LB-07 Option A), so this seed
+// never invents a real one; without a signed version every dependent grade operation is refused
+// ACADEMIC.POLICY.NOT_SIGNED (backend/src/academic-publication/academic-publication-policy.helper.ts). The opt-in
+// below exists for LOCAL STAGING ONLY, and every log line that names what it signs carries this label: the row it
+// creates is synthetic fixture state, never a school decision.
+const SYNTHETIC_POLICY_LABEL = 'SYNTHETIC STAGING POLICY - not a school decision';
+// The smallest content the v1 contract accepts (AcademicPublicationPolicyDraftDto: every value explicit, D3/LB-07
+// applies no server default). Moderation and appeal cannot be turned on at all in v1 - the contract refuses
+// ACADEMIC.POLICY.STAGE_UNAVAILABLE_V1 (O-7) - so the honest synthetic policy is the all-false shape
+// GET /api/v1/academic-publication/policy/template prefills. It enables the grade draft and submit stages; it
+// enables no moderation or appeal stage, because v1 has none to enable.
+const SYNTHETIC_POLICY = Object.freeze({
+  moderation_required: false,
+  appeal_enabled: false,
+  appeal_window_days: null,
+  appeal_evidence_minimum: null,
+  bulk_attendance_enabled: false,
+  bulk_grade_draft_enabled: false,
+});
+
+/** The opt-in predicate: only the exact string "true" enables the step, so an empty or other value stays off. */
+const syntheticPolicyOptedIn = () => process.env.E2E_SIGN_SYNTHETIC_ASSESSMENT_POLICY === 'true';
+
+/** Precondition (read-only): the seeded school already holds a signed policy version. */
+function signedPolicyExists(container) {
+  return (
+    Number(
+      psql(
+        container,
+        `SELECT count(*) FROM public.academic_publication_policies p
+          WHERE p.tenant_id = '${TENANT_ID}' AND p.organization_id = '${SCHOOL_ID}'
+            AND p.signed_at IS NOT NULL;`,
+      ),
+    ) > 0
+  );
+}
+
+/**
+ * The opt-in step, through the product routes only: the step-up principal (live school_administrator, whose
+ * closed catalogue grant holds BP-ASSESSMENT-POLICY-001, backend/src/auth/role-grants/first-school-role.catalogue.ts)
+ * records the draft with POST /api/v1/academic-publication/policy/drafts and signs it with
+ * POST /api/v1/academic-publication/policy/drafts/:id/sign. Neither route asks for a step-up elevation
+ * (backend/src/auth/web-credentials/elevation-purpose-routes.ts maps no academic route), so no fresh ROLE_GRANT
+ * elevation is spent here. A signed version already present is skipped. Returns the signed version, or null when
+ * the step is off or already done.
+ */
+async function signSyntheticPolicy(session, container) {
+  if (!syntheticPolicyOptedIn()) {
+    log('E2E_SIGN_SYNTHETIC_ASSESSMENT_POLICY is not true; no synthetic assessment policy signed (grade journeys stay refused ACADEMIC.POLICY.NOT_SIGNED)');
+    return null;
+  }
+  if (signedPolicyExists(container)) {
+    log(`${SYNTHETIC_POLICY_LABEL}: a signed version already exists at this school; nothing signed`);
+    return null;
+  }
+  const draft = await request('POST', '/api/v1/academic-publication/policy/drafts', {
+    headers: session.write(),
+    body: SYNTHETIC_POLICY,
+  });
+  expectStatus(draft, 201, 'synthetic assessment policy draft');
+  const unsigned = draft.json?.data ?? draft.json;
+  if (typeof unsigned?.id !== 'string' || unsigned?.signed_at !== null || unsigned?.superseded_at !== null) {
+    fail('the synthetic assessment policy draft answered 201 without exactly one unsigned version');
+  }
+  const sign = await request('POST', `/api/v1/academic-publication/policy/drafts/${unsigned.id}/sign`, {
+    headers: session.write(),
+    body: {},
+  });
+  expectStatus(sign, 201, 'synthetic assessment policy sign');
+  const signed = sign.json?.data ?? sign.json;
+  if (signed?.id !== unsigned.id || typeof signed?.signed_at !== 'string' || signed?.superseded_at !== null) {
+    fail('the synthetic assessment policy sign answered 201 without the same version signed and current');
+  }
+  // Read back (read-only): the school now holds a signed version, which is what the grade routes load.
+  if (!signedPolicyExists(container)) fail('the signed synthetic assessment policy does not read back as signed at this school');
+  log(`${SYNTHETIC_POLICY_LABEL}: signed synthetic assessment policy version ${signed.version} through the product routes (v1 moderation/appeal stages stay off)`);
+  return signed;
+}
+
+// ---- steps 6-8, shared by a full run and BP_SEED_RESUME=grants ----------------------------------------------
 
 /**
  * Factor challenge for an account whose single TOTP factor was enrolled by an earlier run of this script (resume
@@ -593,7 +685,11 @@ async function finishGrantsAndObligations(stepup, stepupPassword, container, fix
   const issuedGrants = await issueSchoolGrants(stepup, stepupPassword);
   log(`school role grants issued through the product route: ${issuedGrants.join(', ') || 'none (all already live)'}`);
 
-  // 7. The statement fixture: an issued invoice, issued only by the finance preparer through the obligation route,
+  // 7. The opt-in synthetic assessment policy (see signSyntheticPolicy): the step-up principal creates and signs
+  //    it through the product routes only, and only when E2E_SIGN_SYNTHETIC_ASSESSMENT_POLICY=true.
+  await signSyntheticPolicy(stepup, container);
+
+  // 8. The statement fixture: an issued invoice, issued only by the finance preparer through the obligation route,
   //    then the fixtures file is rewritten so E2E_STATEMENT_ADMISSION_NUMBER is read back (read-only) from it.
   if (fixtureKeys.includes('E2E_STATEMENT_ADMISSION_NUMBER')) {
     log('an issued invoice already exists; no obligation batch issued');

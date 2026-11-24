@@ -33,9 +33,11 @@ async function build() {
 const refusal = (token: string) => new Error(`ERROR: ${token}`);
 const input = { intent_id: INTENT, base_version: 1 };
 
-/** Real service contracts; database constraint/concurrency evidence is separate. */
+/** Real service contracts; the SQL half of both rows is proved by
+ * timetable-versions-db.repo-contract.test.ts, which applies the checked-in
+ * feature-89 migrations to PGlite (gate [84], INV-VERIFY-097). */
 describe('feature 89 publication and withdrawal backend boundary', () => {
-  it('BP-TIMETABLE-WITHDRAW-001 FR-017 NOT_PROVEN (SQL withdraw/supersede bypass refusals not exercised (queryRaw mocked); mapping independence unasserted): withdrawal cannot promote a draft and supersession exposes validation refusals', async () => {
+  it('BP-TIMETABLE-WITHDRAW-001 FR-017: withdrawal cannot promote a draft and supersession exposes validation refusals', async () => {
     const { prisma, publish, withdraw } = await build();
     prisma.$queryRaw.mockResolvedValueOnce([{ id: 'withdrawal-fact' }]);
     prisma.timetable_withdrawals.findFirst.mockResolvedValue({
@@ -89,7 +91,7 @@ describe('feature 89 publication and withdrawal backend boundary', () => {
     expect(prisma.timetable_versions.findFirstOrThrow).not.toHaveBeenCalled();
   });
 
-  it('BP-BLUEPRINT-0516-001 US-89.3 NOT_PROVEN (single-publisher atomicity and stale-utilisation labelling unasserted): resource conflicts expose the resource and corrected publication has independent delivery states', async () => {
+  it('BP-BLUEPRINT-0516-001 US-89.3 NOT_PROVEN (live exclusion_violation -> TIMETABLE.RESOURCE_CONFLICT mapping needs two concurrent sessions, and utilization completeness labelling is not exercised here; the reservation constraint and supersede retention are proved at the database layer): resource conflicts expose the resource and corrected publication has independent delivery states', async () => {
     const { prisma, publish } = await build();
     const resource = '00000000-0000-4000-8000-000000000701';
     for (const kind of ['room', 'staff', 'cohort']) {

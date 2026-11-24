@@ -12,7 +12,6 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Alert, Box, Button, Skeleton, Stack, TextField, Typography } from '@mui/material';
-import { useAuth } from '@/contexts/AuthContext';
 import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { useStepUp } from '@/components/web-session/useStepUp';
 import { newIntentId } from '@/lib/domain-persistence/intent-id';
@@ -22,9 +21,8 @@ import { platformGrantAdmission, sendPlatformGrantRequest, type PlatformGrantReq
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function PlatformGrantsPage() {
-  const { roles } = useAuth();
   const projection = useCapabilityProjection();
-  const access = platformGrantAdmission(roles, projection);
+  const access = platformGrantAdmission(projection);
   const { runWithStepUp } = useStepUp();
   const [principal, setPrincipal] = useState('');
   const [issueReason, setIssueReason] = useState('');

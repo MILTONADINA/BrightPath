@@ -1,8 +1,10 @@
 /**
  * List A BP-GRANT-ISSUE-001 / BP-GRANT-REVOKE-001, platform operator scope:
  * POST /access/role-grants/platform and /platform/:id/revocations behind a
- * PLATFORM_ROLE_GRANT step-up. Absent for non-operators and unadmitted
- * operations; the retry after step-up re-sends the identical intent.
+ * PLATFORM_ROLE_GRANT step-up. The page gates on the capability projection's
+ * operations only (feature-30 FR-001: a label grants nothing); unadmitted
+ * operations hide the form whatever the role label says; the retry after
+ * step-up re-sends the identical intent.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -13,10 +15,9 @@ import PlatformGrantsPage from './PlatformGrantsPage';
 import { platformGrantAdmission } from './platform-grants-api';
 
 const mocks = vi.hoisted(() => ({
-  post: vi.fn(), fetch: vi.fn(), role: 'platform_admin', admitted: ['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001'],
+  post: vi.fn(), fetch: vi.fn(), admitted: ['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001'],
 }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get: vi.fn(), post: mocks.post } }));
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ roles: [{ role: mocks.role }] }) }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useCapabilityProjection: () => ({ status: 'ready', fetchedAtMs: Date.now(), admitted: new Set(mocks.admitted) }),
 }));
@@ -37,7 +38,6 @@ function mount() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.role = 'platform_admin';
   mocks.admitted = ['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001'];
   vi.stubEnv('VITE_PORTAL_SESSION_MODE', 'bff');
   vi.stubGlobal('fetch', mocks.fetch); setCsrfProof('a'.repeat(43));
@@ -48,18 +48,25 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); setCsrfProof(null); });
 
 describe('platform grants page', () => {
-  it('admits only a platform operator whose fresh projection admits each operation', () => {
+  it('admits each operation from the fresh projection alone; a label is not an input', () => {
     const ready = { status: 'ready' as const, fetchedAtMs: Date.now(), admitted: new Set(['BP-GRANT-ISSUE-001']) };
-    expect(platformGrantAdmission([{ role: 'platform_admin' }], ready)).toEqual({ issue: true, revoke: false });
-    expect(platformGrantAdmission([{ role: 'admin' }], ready)).toEqual({ issue: false, revoke: false });
-    expect(platformGrantAdmission([{ role: 'platform_admin' }], { ...ready, fetchedAtMs: 0 })).toEqual({ issue: false, revoke: false });
+    expect(platformGrantAdmission(ready)).toEqual({ issue: true, revoke: false });
+    expect(platformGrantAdmission({ ...ready, admitted: new Set<string>() })).toEqual({ issue: false, revoke: false });
+    expect(platformGrantAdmission({ ...ready, fetchedAtMs: 0 })).toEqual({ issue: false, revoke: false });
   });
 
-  it('shows no control to a school administrator', () => {
-    mocks.role = 'admin';
+  it('refuses a platform label that carries no admitted operation', () => {
+    mocks.admitted = [];
     mount();
     expect(screen.getByText('Platform access management is not available for this account.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Grant platform access' })).toBeNull();
+  });
+
+  it('admits the operations a grant backs whatever the role label says', () => {
+    mocks.admitted = ['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001'];
+    mount();
+    expect(screen.queryByText('Platform access management is not available for this account.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remove platform access' })).toBeTruthy();
   });
 
   it('issues after a PLATFORM_ROLE_GRANT step-up, re-sending the identical intent, then offers revocation of that grant', async () => {

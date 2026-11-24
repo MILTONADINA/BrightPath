@@ -27,7 +27,6 @@ function version(over: Partial<GradeVersionView> = {}): GradeVersionView {
 }
 
 function renderEntry() {
-  api.get.mockResolvedValue({ data: { items: [version()] } });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -36,8 +35,10 @@ function renderEntry() {
         assessmentName="Term 1 Maths"
         maxValue="50"
         learners={[{ learnerId: L1, label: 'Ama Mensah' }]}
+        latestVersions={[version()]}
         bulkAvailability={{ enabled: false, reason: 'off' }}
         onReloadScale={vi.fn()}
+        onReloadCohort={vi.fn()}
       />
     </QueryClientProvider>,
   );

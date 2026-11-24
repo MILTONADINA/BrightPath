@@ -47,11 +47,11 @@ describe('FR-011 pre-activation matrix covers every listed boundary case', () =>
     },
   );
 
-  it('FR-011 NOT_PROVEN (migration half is DB-only) BP-BLUEPRINT-0462-001: only the SQL migration remains DB-only', () => {
+  it('FR-011 BP-BLUEPRINT-0462-001: the plaintext-secret backfill half of the migration is proved in-mount; only the SQL contract DDL is DB-only', () => {
     expect([...PROVIDER_SANDBOX_DB_CASES]).toEqual(['migration']);
   });
 
-  it('FR-011 NOT_PROVEN (migration half is DB-only) BP-BLUEPRINT-0462-001: NOT_PROVEN migration (SQL backfill needs a real database, outside the backend mount)', () => {
+  it('FR-011 BP-BLUEPRINT-0462-001 migration: before/after, rerun and tenant isolation are covered by webhook-secret-migration.FR-011.spec.ts; the SQL contract triggers run against a real PostgreSQL in fr-011-webhook-secret-contract.repo-contract.test.ts', () => {
     expect(PROVIDER_SANDBOX_DB_CASES).toContain('migration');
   });
 

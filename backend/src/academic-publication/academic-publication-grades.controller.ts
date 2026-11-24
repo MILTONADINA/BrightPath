@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Param,
   ParseUUIDPipe,
   Post,
@@ -23,18 +24,19 @@ import {
 } from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  ACADEMIC_PUBLICATION_THROTTLES,
-} from './academic-publication-access';
+import { ACADEMIC_PUBLICATION_THROTTLES } from './academic-publication-access';
 import {
   admitAcademicOperation,
   type AcademicPublicationRequest,
 } from './academic-publication-actor.helper';
+import { readGradeDraftCohort } from './grade-draft-cohort.helper';
 import { GradeDraftService } from './grade-draft.service';
 import { GradeSubmissionService } from './grade-submission.service';
 import { AcademicPublicationSaveGradeDraftDto } from './dto/academic-publication-grade-draft.dto';
 import { AcademicPublicationSubmitGradesDto } from './dto/academic-publication-grade-submit.dto';
+import { AcademicPublicationGradeCohortDto } from './dto/academic-publication-grade-cohort.dto';
 
 /** Draft, submit, moderate and decide grade versions (feature 01). */
 @ApiTags('Academic Publication')
@@ -51,6 +53,29 @@ export class AcademicPublicationGradesController {
     private readonly drafts: GradeDraftService,
     private readonly submissions: GradeSubmissionService,
   ) {}
+
+  @Get('drafts/:assessmentId/cohort')
+  @SchoolCapability('BP-GRADE-DRAFT-001')
+  @ApiOperation({
+    summary:
+      'Roster and newest version per learner for one assessment (BP-GRADE-DRAFT-001 supporting read, INV-AUTHZ-046)',
+  })
+  @ProjectedResponse(AcademicPublicationGradeCohortDto, {
+    description:
+      "At most 100 learners (truncated: true when the roster is larger), the exact maximum and each listed learner's newest version",
+  })
+  @ApiResponse({ status: 404, description: 'GRADE.ASSESSMENT.NOT_FOUND' })
+  async draftCohort(
+    @Req() req: AcademicPublicationRequest,
+    @Param('assessmentId', ParseUUIDPipe) assessmentId: string,
+  ) {
+    const actor = await admitAcademicOperation(
+      this.prisma,
+      req,
+      OPS.GRADE_DRAFT_COHORT_READ,
+    );
+    return readGradeDraftCohort(this.prisma, actor, assessmentId);
+  }
 
   @Put('drafts/:assessmentId/:learnerId')
   @SchoolCapability('BP-GRADE-DRAFT-001')

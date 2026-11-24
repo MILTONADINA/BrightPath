@@ -95,7 +95,7 @@ export async function loadScopedAssessment(
   };
 }
 
-function rosterWhere(
+export function rosterWhere(
   actor: AcademicActor,
   assessment: GradeAssessmentTarget,
 ): Prisma.student_enrollmentsWhereInput {

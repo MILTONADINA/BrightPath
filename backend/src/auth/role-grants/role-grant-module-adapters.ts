@@ -43,6 +43,8 @@ export const ACADEMIC_PUBLICATION_LIST_A: Readonly<
   Partial<Record<AcademicPublicationOperation, ListAOperationId>>
 > = Object.freeze({
   'academic-publication.grade.draft.save': 'BP-GRADE-DRAFT-001',
+  // INV-AUTHZ-046: the draft operation's supporting read (roster + latest versions).
+  'academic-publication.grade.draft.cohort.read': 'BP-GRADE-DRAFT-001',
   'academic-publication.grade.submit': 'BP-GRADE-SUBMIT-001',
   'academic-publication.grade.decide': 'BP-GRADE-APPROVE-001',
   'academic-publication.grade.review-queue.read': 'BP-GRADE-APPROVE-001',

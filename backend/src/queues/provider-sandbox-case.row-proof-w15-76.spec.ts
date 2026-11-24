@@ -24,8 +24,9 @@ import { ErrorCode } from '../common/errors/error-codes';
  * recovery. The in-mount matrix exercises all of them against fixtures and pure
  * policy and the real recorder stores one row per case with its expected and
  * observed outcome, so no case can vanish and no real provider effect is
- * possible. The migration case itself needs a real database, which is outside
- * this backend mount, so that single case stays NOT_PROVEN.
+ * possible. Feature 76 migration step 2's backfill half is proved in-mount by
+ * webhook-secret-migration.FR-011.spec.ts; the SQL contract DDL still needs a
+ * real database, which is outside this backend mount.
  */
 
 /** The FR-011 list, mapped to the case ids that exercise each named family. */
@@ -56,7 +57,7 @@ const FR_011_FAMILIES: Record<string, string[]> = {
 };
 
 describe('feature 76 provider webhook delivery row proof (W15)', () => {
-  it('BP-BLUEPRINT-0462-001 FR-011 NOT_PROVEN (the sandbox migration case needs a real database, outside the backend mount): every other named sandbox case is covered and recorded as its expected denial or reconciliation with zero real effects', async () => {
+  it('BP-BLUEPRINT-0462-001 FR-011 migration (backfill proved in-mount, SQL contract DDL needs a real database): every other named sandbox case is covered and recorded as its expected denial or reconciliation with zero real effects', async () => {
     const prisma = makeWebhookPrisma();
     const recorder = new ProviderSandboxRecorderService(prisma as never);
 

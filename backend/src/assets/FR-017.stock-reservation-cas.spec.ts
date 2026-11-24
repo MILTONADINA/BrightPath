@@ -107,7 +107,7 @@ const call = (
 
 const STALE = { response: { code: 'STOCK.RESERVATION.STALE' } };
 
-describe('FR-017 NOT_PROVEN (append-only trigger half is SQL outside the mount) (BP-BLUEPRINT-0754-001|0755-001) reservation compare-and-set', () => {
+describe('BP-BLUEPRINT-0754-001 BP-BLUEPRINT-0755-001 FR-017 reservation compare-and-set in the real helper', () => {
   beforeEach(() => {
     (stockBalance as jest.Mock).mockResolvedValue({
       on_hand: new Prisma.Decimal('10'),
@@ -173,8 +173,9 @@ describe('FR-017 NOT_PROVEN (append-only trigger half is SQL outside the mount) 
     );
   });
 
-  it('NOT_PROVEN: append-only trigger and no UPDATE/DELETE grant live in supabase/ migrations, outside the backend mount', () => {
-    // Out-of-band proof required; this jest case asserts nothing about the DB trigger or grants.
-    expect(true).toBe(true);
-  });
+  // The append-only trigger and the UPDATE/DELETE grant revocation are SQL, so
+  // they are proved where the repository files are present:
+  // fr-017-append-only-db.repo-contract.test.ts applies the checked-in
+  // migrations to an in-process PostgreSQL and watches UPDATE, DELETE and
+  // TRUNCATE refuse.
 });

@@ -3631,7 +3631,23 @@ the journey without turning one capability into a general read authority.
 and `backend/src/academic-publication/grade-draft-cohort.INV-AUTHZ-046.spec.ts`
 (the BP-GRADE-DRAFT-001 roster and newest-version read: the draft write's own
 school and live-assignment checks first, at most 100 learners with truncation
-reported, impersonation refused).
+reported, impersonation refused), and
+`backend/src/students/students-list-read.INV-AUTHZ-046.spec.ts` (the
+BP-LEARNER-ONBOARD-BATCH-001 learner list read-back and the page's own
+aggregate: the label path keeps exactly its own scope, a live grant of that one
+operation admits only its granted schools under explicit tenant and school
+predicates, at most 100 per page with the remainder reported, impersonation
+refused), and
+`backend/src/assessments/assessments-list-read.INV-AUTHZ-046.spec.ts` (the
+assessment list the publication duties pick from: approve, publish, correct and
+withdraw admit it, a live grant admits only the assessments of its own granted
+schools under explicit tenant and school predicates, at most 100 with the
+remainder reported, impersonation refused), and
+`backend/src/grades/grades-assessment-detail-read.INV-AUTHZ-046.spec.ts` (the
+publication review workspace's assessment detail read-back: the same four duties
+admit it, a live grant admits only the detail of an assessment whose parent class
+is in its own granted schools under explicit tenant and school predicates, the
+label caller's own scope is unchanged, impersonation refused).
 
 ### INV-AUTHZ-045 — A staging boot policy MUST be environment-bound and refused by every release-restricted runtime
 

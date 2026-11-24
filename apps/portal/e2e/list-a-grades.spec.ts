@@ -102,6 +102,9 @@ async function approveAllPending(page: Page, label: string): Promise<number> {
   let approved = 0;
   // Each decision reloads the queue, so always act on the first remaining group.
   for (let guard = 0; guard < 100 && (await pending.count()) > 0; guard += 1) {
+    // `pending.first()` re-resolves to the next row once the queue reloads, so a
+    // decision is awaited as the queue shrinking by exactly one row.
+    const before = await pending.count();
     const group = pending.first();
     await expect(group.getByTestId('approval-blocked-reason')).toHaveCount(0);
     await group
@@ -110,7 +113,7 @@ async function approveAllPending(page: Page, label: string): Promise<number> {
     await group.getByLabel(/Reason \(required, staff only\)/).fill(`${label} ${RUN}`);
     const approve = group.getByRole('button', { name: 'Approve (does not publish)' });
     await approve.click();
-    await expect(approve).toHaveCount(0, { timeout: 15_000 });
+    await expect(pending).toHaveCount(before - 1, { timeout: 15_000 });
     approved += 1;
   }
   await expect(pending).toHaveCount(0);
@@ -130,7 +133,9 @@ async function publishCurrent(page: Page, learnerId: string): Promise<string | n
     "This school's authorized staff only"
   );
   await dialog.getByTestId('publish-confirm').click();
-  const refusal = dialog.getByRole('alert');
+  // MUI renders every Alert (including the info audience notice) with role=alert,
+  // so the server's refusal is read only from the lifecycle error alert.
+  const refusal = dialog.getByTestId(/^lifecycle-error-/);
   await expect(async () => {
     expect((await dialog.isHidden()) || (await refusal.isVisible())).toBe(true);
   }).toPass({ timeout: 15_000 });
@@ -165,6 +170,8 @@ declareListAJourney(
       test('BP-GRADE-APPROVE-001: admin approves the submitted grades under the configured policy; each reads back approved, not published', async ({
         adminPage: page,
       }) => {
+        // One reasoned decision per pending version (the seeded cohort has several), each a server round trip.
+        test.setTimeout(120_000);
         // Before review the configured policy holds publication: a SUBMITTED version offers no Publish.
         for (const learner of [CORRECT_LEARNER, WITHDRAW_LEARNER]) {
           const panel = await openHistory(page, learner);
@@ -208,6 +215,7 @@ declareListAJourney(
 
       test('BP-GRADE-CORRECT-001: a reasoned correction re-enters the configured review, keeps the prior version, and is re-published only after approval', async ({
         adminPage: page,
+        gradeApproverPage: approver,
       }) => {
         const priorRow = await publishedRow(page, CORRECT_LEARNER);
         await expect(priorRow).toBeVisible({ timeout: 15_000 });
@@ -239,13 +247,22 @@ declareListAJourney(
         await expect(unchanged.getByRole('cell').nth(1)).toHaveText(priorVersion);
 
         // The correction waits in the configured review queue; approval then allows re-publication.
+        // FR-010 separation of duties: the administrator who corrected it may not decide it...
         await openReviewQueue(page);
-        expect(await approveAllPending(page, 'E2E correction approval')).toBe(1);
+        const own = page.getByRole('group', { name: /^Approval decision for grade version / });
+        await expect(own).toHaveCount(1, { timeout: 15_000 });
+        await expect(own.first().getByTestId('approval-blocked-reason')).toBeVisible();
+        // ...so an independent school administrator approves it.
+        await openReviewQueue(approver);
+        expect(await approveAllPending(approver, 'E2E correction approval')).toBe(1);
         const approved = await openHistory(page, CORRECT_LEARNER);
         await expect(
           historyItems(approved).first().getByTestId('grade-state-APPROVED')
         ).toBeVisible({ timeout: 15_000 });
-        expect(await publishCurrent(page, CORRECT_LEARNER)).toBeNull();
+        // The corrector prepared this version, so the configured policy refuses their publication too...
+        expect(await publishCurrent(page, CORRECT_LEARNER)).toContain('GRADE.APPROVAL.SELF_FORBIDDEN');
+        // ...and the independent administrator re-publishes it.
+        expect(await publishCurrent(approver, CORRECT_LEARNER)).toBeNull();
         const republished = await publishedRow(page, CORRECT_LEARNER);
         await expect(republished.getByRole('cell').nth(1)).not.toHaveText(priorVersion, {
           timeout: 15_000,

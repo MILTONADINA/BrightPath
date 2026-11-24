@@ -45,12 +45,18 @@ export function CapabilityProjectionProvider({ contextKey, children }: Capabilit
   return <ProjectionKeyContext.Provider value={contextKey}>{children}</ProjectionKeyContext.Provider>;
 }
 
-/** Fallback key when no provider is mounted. */
+/**
+ * Fallback key when no provider is mounted. A platform operator carries no
+ * tenant (its live grant is PLATFORM scope), and GET /me/capabilities answers
+ * its PLATFORM-scope projection, so the key names the platform scope instead
+ * of refusing to fetch: without this the operator's projection stayed
+ * `no_context` and its own list A pages refused it.
+ */
 function useFallbackKey(): string | null {
   const { profile } = useAuth();
   const id = profile?.id ?? null;
-  const tenant = profile?.tenant_id ?? null;
-  return id && tenant ? `${id}:${tenant}` : null;
+  if (!id) return null;
+  return `${id}:${profile?.tenant_id ?? 'platform'}`;
 }
 
 const http: ProjectionHttp = {

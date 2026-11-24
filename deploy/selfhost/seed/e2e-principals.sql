@@ -139,8 +139,8 @@ BEGIN
    WHERE user_id IN (pg_temp.bp_uuid(13, 1), pg_temp.bp_uuid(13, 2));
   IF got <> 0 THEN RAISE EXCEPTION 'e2e principals: % factor(s) already enrolled for the operator/administrator; run on a freshly seeded stack, before any MFA staging proof (auth state is never repaired by SQL)', got; END IF;
   SELECT count(*) INTO got FROM auth.users
-   WHERE lower(email) = 'synthetic.stepup@example.org' OR id = pg_temp.bp_uuid(13, 6);
-  IF got <> 0 THEN RAISE EXCEPTION 'e2e principals: an account for the step-up address already exists, so the administrator invitation would be refused (FR-020); run on a freshly seeded stack (auth state is never repaired by SQL)'; END IF;
+   WHERE lower(email) IN ('synthetic.stepup@example.org', 'synthetic.grade-approver@example.org') OR id = pg_temp.bp_uuid(13, 6);
+  IF got <> 0 THEN RAISE EXCEPTION 'e2e principals: an account for the step-up or grade-approver address already exists, so the administrator invitation would be refused (FR-020); run on a freshly seeded stack (auth state is never repaired by SQL)'; END IF;
   SELECT count(*) INTO got FROM public.identity_invitations
    WHERE tenant_id = pg_temp.bp_uuid(1, 1) AND organization_id = pg_temp.bp_uuid(2, 1) AND state = 'pending'
      AND capability_ceiling_ref = 'ceiling:school_administrator' AND expires_at > now();

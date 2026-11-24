@@ -6,7 +6,8 @@ export type AuthPrincipal =
   | 'student'
   | 'finance'
   | 'stepup'
-  | 'operator';
+  | 'operator'
+  | 'gradeApprover';
 
 /**
  * `totpSecret` (base32) is present only for the TOTP-enrolled synthetic
@@ -27,6 +28,32 @@ function totpCredentials(
   totpSecret: string | undefined,
 ): AuthCredentials {
   return email && password && totpSecret ? { email, password, totpSecret } : null;
+}
+
+/**
+ * Principals whose every journey is about the ceremony itself: they always sign in afresh, so an elevation
+ * answered by one journey never carries into the next. `stepup` answers the sign-in challenge and elevates
+ * (BP-IDENTITY-MFA-001, BP-SESSION-ELEVATE-001); `operator` elevates a platform grant issue and removal.
+ */
+export const FRESH_SIGN_IN_PRINCIPALS: ReadonlySet<AuthPrincipal> = new Set<AuthPrincipal>([
+  'stepup',
+  'operator',
+]);
+
+/**
+ * Whether a journey may reuse the session its worker already established for `principal`, instead of signing
+ * that principal in again.
+ *
+ * The backend charges a durable password-login budget (FR-002: 5 sign-ins per identity per 900 s, answering a
+ * generic 429) and a TOTP code cannot be replayed inside its 30 s step, so signing a shared principal in once
+ * per journey exhausts the budget and fails later journeys at "Two-step sign-in" or with 429 on
+ * /auth/web-session/login. Reuse is therefore the default. `journeySignsInFresh` is the `freshSignIn` fixture
+ * option: a journey that tests signing in, MFA, a step-up, a session revocation the principal suffers or a
+ * sign-out must never take the shared session, because the session it ends would be the one the next journey
+ * tries to restore.
+ */
+export function usesSharedSession(principal: AuthPrincipal, journeySignsInFresh: boolean): boolean {
+  return !journeySignsInFresh && !FRESH_SIGN_IN_PRINCIPALS.has(principal);
 }
 
 /**
@@ -101,6 +128,13 @@ export function resolvePrincipalCredentials(
       seedCredentials.SYNTH_OPERATOR_PASSWORD,
       seedCredentials.SYNTH_OPERATOR_TOTP_SECRET,
     ),
+    // FR-010 separation of duties: a second school administrator, invited by the operator in
+    // seed/e2e-principals.mjs and a different person from the list A admin. Only the seeded account.
+    gradeApprover: totpCredentials(
+      seedCredentials.SYNTH_GRADE_APPROVER_EMAIL,
+      seedCredentials.SYNTH_GRADE_APPROVER_PASSWORD,
+      seedCredentials.SYNTH_GRADE_APPROVER_TOTP_SECRET,
+    ),
   };
 }
 
@@ -126,4 +160,5 @@ export const requirementLabels: Record<AuthPrincipal, string> = {
   finance: `E2E_FINANCE_EMAIL / E2E_FINANCE_PASSWORD, or SYNTH_PREPARER_EMAIL / SYNTH_PREPARER_PASSWORD in ${SEED_FILE}`,
   stepup: `SYNTH_STEPUP_EMAIL / SYNTH_STEPUP_PASSWORD / SYNTH_STEPUP_TOTP_SECRET in ${SEED_FILE}`,
   operator: `SYNTH_OPERATOR_EMAIL / SYNTH_OPERATOR_PASSWORD / SYNTH_OPERATOR_TOTP_SECRET in ${SEED_FILE}`,
+  gradeApprover: `SYNTH_GRADE_APPROVER_EMAIL / SYNTH_GRADE_APPROVER_PASSWORD / SYNTH_GRADE_APPROVER_TOTP_SECRET in ${SEED_FILE}`,
 };

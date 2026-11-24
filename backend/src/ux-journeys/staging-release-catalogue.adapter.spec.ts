@@ -86,6 +86,33 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     });
   });
 
+  it('INV-AUTHZ-045 the staging platform scope publishes only the platform-operator operations its projection names', async () => {
+    await expect(
+      new StagingUxReleaseCatalogue(projection).currentPlatform(),
+    ).resolves.toEqual({ releaseState: 'ADMITTED', published: [] });
+    const withOperator = new StagingUxReleaseCatalogue(
+      new Set<RoleCapability>([
+        'BP-ATTENDANCE-POLICY-001',
+        'BP-GRANT-ISSUE-001',
+      ]),
+    );
+    await expect(withOperator.currentPlatform()).resolves.toEqual({
+      releaseState: 'ADMITTED',
+      published: [{ operationId: 'BP-GRANT-ISSUE-001', surfaces: ['portal'] }],
+    });
+  });
+
+  it('INV-AUTHZ-045 the staging platform grants answer nothing its projection does not publish', async () => {
+    const grants = new StagingUxOperationGrants(prisma, projection);
+    await expect(
+      grants.grantedPlatformOperations(
+        'u1',
+        'portal',
+        new Set(['BP-ATTENDANCE-POLICY-001']),
+      ),
+    ).resolves.toEqual(new Set());
+  });
+
   it('INV-AUTHZ-045 a staging projection grants nothing on a non-portal surface and reads nothing when empty', async () => {
     await expect(
       new StagingUxOperationGrants(prisma, projection).grantedOperations(

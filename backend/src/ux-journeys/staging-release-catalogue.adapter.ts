@@ -4,6 +4,11 @@ import {
   type SchoolCapabilityClient,
 } from '../auth/role-grants/school-capability-grants.helper';
 import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
+import {
+  PLATFORM_SCOPE_PUBLISHED,
+  platformOperatorOperations,
+  platformPublished,
+} from './platform-operator-operations.helper';
 import type {
   UxOperationGrantPort,
   UxReleaseCatalogue,
@@ -30,12 +35,28 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
       })),
     });
   }
+
+  /**
+   * The staging projection is the whole release authority of this stack, so the
+   * PLATFORM scope publishes only the platform-operator operations it actually
+   * names: a manifest that publishes none publishes none, never the whole
+   * closed catalogue.
+   */
+  currentPlatform(): Promise<UxReleaseCatalogue> {
+    return Promise.resolve({
+      releaseState: 'ADMITTED',
+      published: platformPublished([...this.projection]),
+    });
+  }
 }
 
 /**
  * The caller's live OWNER-GRANT-001 school grants (the store and rule the
  * list-A guards use), kept only when the signed staging manifest names the
- * capability and only for the portal surface.
+ * capability and only for the portal surface. A PLATFORM-scope operator grant
+ * is not a school grant, so its own published operations are added separately
+ * (platform-operator-operations.helper.ts): the operator is never told that
+ * platform grant issue/revoke is unavailable for its own account.
  */
 export class StagingUxOperationGrants implements UxOperationGrantPort {
   constructor(
@@ -55,10 +76,34 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       principalId: actorUserId,
       capabilities: [...this.projection],
     });
-    return new Set(
-      grants
-        .filter((g) => this.projection.has(g.capability))
-        .map((g) => g.capability),
+    const admitted = grants
+      .filter((g) => this.projection.has(g.capability))
+      .map((g) => g.capability);
+    const platform = await platformOperatorOperations(this.prisma, {
+      principalId: actorUserId,
+      published: this.projection,
+    });
+    return new Set<string>([...admitted, ...platform]);
+  }
+
+  /**
+   * The platform scope has no tenant profile to name its rows, so only the
+   * platform-operator operations the staging projection names are published;
+   * `published` is that set, and the closed catalogue still bounds it. Only the
+   * portal surface publishes them: the operator's own pages are portal routes.
+   */
+  async grantedPlatformOperations(
+    actorUserId: string,
+    surface: DeliverySurface,
+    published: ReadonlySet<string>,
+  ): Promise<ReadonlySet<string>> {
+    if (surface !== 'portal') return new Set<string>();
+    const allowed = new Set(
+      [...published].filter((id) => PLATFORM_SCOPE_PUBLISHED.has(id)),
     );
+    return platformOperatorOperations(this.prisma, {
+      principalId: actorUserId,
+      published: allowed,
+    });
   }
 }

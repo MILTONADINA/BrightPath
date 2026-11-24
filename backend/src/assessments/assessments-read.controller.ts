@@ -20,11 +20,13 @@ import {
 import { AssessmentsService } from './assessments.service';
 import { AssessmentStatisticsResponseDto } from './dto/assessment-statistics-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { requireTenantId } from '../common/require-tenant-id';
-import { ASSESSMENT_READ_ROLES } from './assessment-read-roles';
+import {
+  AssessmentListRead,
+  AssessmentReadRoles,
+} from './assessments-read-route.decorator';
+import type { AssessmentListReadRequest } from './assessments-list-read.guard';
 import { ApiAssessmentUnavailable } from './assessment-delete-responses.decorator';
 
 @ApiTags('Assessments')
@@ -33,11 +35,11 @@ import { ApiAssessmentUnavailable } from './assessment-delete-responses.decorato
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('assessments')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class AssessmentsReadController {
   constructor(private readonly assessmentsService: AssessmentsService) {}
   @Get()
-  @Roles(...ASSESSMENT_READ_ROLES)
+  @AssessmentListRead()
   @ApiOperation({ summary: 'List all assessments with optional filters' })
   @ApiResponse({
     status: 200,
@@ -58,25 +60,23 @@ export class AssessmentsReadController {
     @Query('type') type: string,
     @Query('limit', new DefaultValuePipe(100), ParseIntPipe) limit: number,
     @Query('after') after: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AssessmentListReadRequest,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
+    // INV-AUTHZ-046: the granted schools ride along ONLY on the grant path, so
+    // the label caller's scope is the caller object it always was.
+    const caller = {
+      ...this.caller(req),
+      grantedSchoolIds: req.assessmentsListGrantSchools,
+    };
     return this.assessmentsService.findAll(
       tenantId,
-      {
-        classId,
-        termId,
-        subjectId,
-        status,
-        type,
-        limit,
-        after,
-      },
-      this.caller(req),
+      { classId, termId, subjectId, status, type, limit, after },
+      caller,
     );
   }
   @Get(':id')
-  @Roles(...ASSESSMENT_READ_ROLES)
+  @AssessmentReadRoles()
   @ApiOperation({ summary: 'Get a single assessment by ID' })
   @ApiResponse({ status: 200, description: 'Assessment returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -90,7 +90,7 @@ export class AssessmentsReadController {
   }
 
   @Get(':id/statistics')
-  @Roles(...ASSESSMENT_READ_ROLES)
+  @AssessmentReadRoles()
   @ApiOperation({ summary: 'Get assessment statistics' })
   @ApiResponse({
     status: 200,
@@ -112,7 +112,7 @@ export class AssessmentsReadController {
   }
 
   @Get(':id/grades')
-  @Roles(...ASSESSMENT_READ_ROLES)
+  @AssessmentReadRoles()
   @ApiOperation({ summary: 'Get grades for an assessment' })
   @ApiResponse({
     status: 200,

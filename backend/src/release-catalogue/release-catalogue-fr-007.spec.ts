@@ -94,6 +94,12 @@ const PINNED: Record<string, string> = {
   'finance.due_policy.record': 'POST /api/v1/finance/due-policies',
   'finance.provider.callback':
     'POST /api/v1/payments/providers/:operationId/callbacks',
+  // Academic publication staff read-backs (feature 01, list A rows 30-35):
+  // supporting reads of a write duty, listed for the operation gate only.
+  'publication.grade.published.read':
+    'GET /api/v1/academic-publication/grades/published',
+  'publication.grade.history.read':
+    'GET /api/v1/academic-publication/grades/history/:learnerId',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

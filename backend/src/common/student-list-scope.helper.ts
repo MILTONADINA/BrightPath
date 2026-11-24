@@ -34,6 +34,13 @@ export interface StudentListCaller {
   authorizedRoleRows?: ActorRoleRow[];
   /** Informational: the list scope is decided by `authorizedRoleRows` alone. */
   organizationScope?: ActorOrganizationScope;
+  /**
+   * INV-AUTHZ-046: the schools of the ONE live operation grant that admitted
+   * this read-back (a grant-only caller has no `user_roles` row at all). Set
+   * only by the additive read guard's grant path; a label caller never carries
+   * it, so a label caller's scope stays exactly `authorizedRoleRows`.
+   */
+  grantedSchoolIds?: readonly string[];
 }
 
 export interface StudentListReader extends StudentListCaller {
@@ -58,6 +65,7 @@ export function listReaderOf(
     userId,
     organizationScope: caller.organizationScope,
     authorizedRoleRows: caller.authorizedRoleRows,
+    grantedSchoolIds: caller.grantedSchoolIds,
   };
 }
 
@@ -94,6 +102,15 @@ export async function studentListScopeWhere(
   const rows = reader.authorizedRoleRows ?? [];
   const teacherRows = rows.filter(isTeacherBound);
   if (teacherRows.length === 0) {
+    // INV-AUTHZ-046: a grant-only caller holds NO user_roles row, so it has no
+    // role-derived scope at all. It is admitted only by a live grant for the
+    // one operation whose read-back this is, whose schools the guard published;
+    // nothing outside them is read. A label caller never carries
+    // `grantedSchoolIds`, so its scope below is unchanged.
+    const granted = reader.grantedSchoolIds ?? [];
+    if (rows.length === 0 && granted.length > 0) {
+      return { organization_id: { in: [...granted].sort() } };
+    }
     // No published role rows: nothing proves the reader is not a teacher, so
     // a bare `organizationScope` never stands in for them (fail closed).
     return requiredOrganizationRecordScopeWhere(

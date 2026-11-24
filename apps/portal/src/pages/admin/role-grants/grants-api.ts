@@ -1,4 +1,5 @@
 import { backendApi } from '@/lib/api/backend-api-client';
+import { retryOnceWhenThrottled } from '@/lib/api/throttle-retry';
 import type { GrantStaff } from './grant-staff';
 
 // Local projection of role-grants.dto.ts; generated clients are not modified.
@@ -86,8 +87,9 @@ export interface GrantList {
   data: GrantListItem[];
   meta: { total: number; page: number; limit: number; hasMore: boolean };
 }
+/** A read: one short-window 429 is retried after the stated wait instead of emptying the table (list A run 080130). */
 export async function fetchGrants(params: { page: number; limit: number; principalId?: string; status: string }) {
-  return (await backendApi.get<GrantList>('/access/role-grants', { params })).data;
+  return (await retryOnceWhenThrottled(() => backendApi.get<GrantList>('/access/role-grants', { params }))).data;
 }
 
 export async function fetchGrantCandidates(params: { schoolId: string; q?: string; page: number; limit: number }) {

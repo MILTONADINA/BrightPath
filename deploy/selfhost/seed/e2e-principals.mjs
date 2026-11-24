@@ -67,6 +67,10 @@ const COOKIE = '__Host-bp_session';
 const TENANT_ID = '5e1f0001-0000-4000-8000-000000000001';
 const SCHOOL_ID = '5e1f0002-0000-4000-8000-000000000001';
 const STEPUP_EMAIL = 'synthetic.stepup@example.org';
+// FR-010 separation of duties: a grade correction re-enters approval and the administrator who made it may not decide
+// it, so list A needs a second, independent school administrator. Like the step-up principal it comes into existence
+// only through the operator's administrator invitation (FR-020 refuses one to an existing account).
+const GRADE_APPROVER_EMAIL = 'synthetic.grade-approver@example.org';
 const FIXTURES = process.env.BP_E2E_FIXTURES ?? join(SELFHOST, 'e2e-fixtures.local.env');
 // Released copy of the setup ceremony success body (backend ceremony-catalogue).
 const LINK_COMPLETED = 'Your password is set. Sign in with your new password.';
@@ -287,13 +291,13 @@ function psql(container, input, args = []) {
   return res.stdout.trim();
 }
 
-/** Live school_administrator grants of the step-up account (no revocation fact, inside its window). Read-only. */
-function liveAdminGrants(container) {
+/** Live school_administrator grants of one invited account (no revocation fact, inside its window). Read-only. */
+function liveAdminGrants(container, email = STEPUP_EMAIL) {
   return Number(
     psql(
       container,
       `SELECT count(*) FROM public.access_grants g JOIN auth.users u ON u.id = g.principal_id
-        WHERE lower(u.email) = '${STEPUP_EMAIL}' AND g.role = 'school_administrator'
+        WHERE lower(u.email) = '${email}' AND g.role = 'school_administrator'
          AND g.status = 'ACTIVE' AND g.effective_from <= now() AND (g.effective_to IS NULL OR g.effective_to > now())
          AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r WHERE r.grant_id = g.id);`,
     ),
@@ -702,6 +706,33 @@ async function finishGrantsAndObligations(stepup, stepupPassword, container, fix
   log('done: run the list A journeys with E2E_LIST_A_JOURNEYS=true against this stack');
 }
 
+/**
+ * The operator (aal2, PLATFORM_ROLE_GRANT elevation) invites one school administrator for the synthetic school; the
+ * captured token drives the setup ceremony and the acceptance, which must leave exactly one live school_administrator
+ * grant for that address. Returns the generated password (kept in memory, written only to the accounts file).
+ */
+async function inviteAdministrator(operator, email, prefix, container) {
+  const invite = await request('POST', `/api/v1/platform/tenants/${TENANT_ID}/administrator-invitations`, {
+    headers: operator.write(),
+    body: { intent_id: randomUUID(), leaf_school_id: SCHOOL_ID, contact_email: email },
+  });
+  expectStatus(invite, 201, `administrator invitation (${prefix.toLowerCase()})`);
+  const token = await invitationTokenFor(email, invite.json?.data?.id ?? invite.json?.id);
+  const password = `${prefix}-${randomBytes(18).toString('base64url')}!9a`;
+  await completeSetup(token, email, password);
+  const invitee = await signIn(email, password);
+  const accept = await request('POST', '/api/v1/identity/invitations/accept', {
+    headers: invitee.write(),
+    body: { intent_id: randomUUID(), token },
+  });
+  expectStatus(accept, 200, `invitation acceptance (${prefix.toLowerCase()})`);
+  if (typeof accept.json?.data?.grant_id !== 'string') fail(`the ${prefix.toLowerCase()} acceptance returned no grant`);
+  if (liveAdminGrants(container, email) !== 1) {
+    fail(`the ${prefix.toLowerCase()} acceptance answered 200 but that account holds no single live school_administrator grant`);
+  }
+  return password;
+}
+
 // ---- run ----------------------------------------------------------------------------------------------------
 
 const creds = readCredentials();
@@ -756,29 +787,19 @@ const admin = await signIn(adminEmail, adminPassword);
 const operatorSecret = await enrolTotp(operator, operatorPassword);
 await elevate(operator, 'PLATFORM_ROLE_GRANT', operatorPassword);
 
-// 3. Invitation, setup ceremony and acceptance: the only way the step-up account comes into existence.
-const invite = await request('POST', `/api/v1/platform/tenants/${TENANT_ID}/administrator-invitations`, {
-  headers: operator.write(),
-  body: { intent_id: randomUUID(), leaf_school_id: SCHOOL_ID, contact_email: STEPUP_EMAIL },
-});
-expectStatus(invite, 201, 'administrator invitation');
-const token = await invitationTokenFor(STEPUP_EMAIL, invite.json?.data?.id ?? invite.json?.id);
-const stepupPassword = `Stepup-${randomBytes(18).toString('base64url')}!9a`;
-await completeSetup(token, STEPUP_EMAIL, stepupPassword);
-const invitee = await signIn(STEPUP_EMAIL, stepupPassword);
-const accept = await request('POST', '/api/v1/identity/invitations/accept', {
-  headers: invitee.write(),
-  body: { intent_id: randomUUID(), token },
-});
-expectStatus(accept, 200, 'invitation acceptance');
-if (typeof accept.json?.data?.grant_id !== 'string') fail('the acceptance returned no grant');
-if (liveAdminGrants(container) !== 1) fail('the acceptance answered 200 but the step-up account holds no single live school_administrator grant');
+// 3. Invitation, setup ceremony and acceptance: the only way the step-up account and the independent grade approver
+//    come into existence (one PLATFORM_ROLE_GRANT elevation covers both invitations).
+const stepupPassword = await inviteAdministrator(operator, STEPUP_EMAIL, 'Stepup', container);
 log('the step-up principal was invited, set its password through the setup ceremony and holds a live school_administrator grant');
+const approverPassword = await inviteAdministrator(operator, GRADE_APPROVER_EMAIL, 'Approver', container);
+log('the independent grade approver was invited the same way and holds a live school_administrator grant');
 
 // 4. The remaining factors, on a fresh step-up session that carries the accepted tenant membership.
 const adminSecret = await enrolTotp(admin, adminPassword);
 const stepup = await signIn(STEPUP_EMAIL, stepupPassword);
 const stepupSecret = await enrolTotp(stepup, stepupPassword);
+const approverSession = await signIn(GRADE_APPROVER_EMAIL, approverPassword);
+const approverSecret = await enrolTotp(approverSession, approverPassword);
 
 // 5. One write of the accounts file, right after the last factor: a later failure never strands a secret.
 writeCredentials({
@@ -787,9 +808,12 @@ writeCredentials({
   SYNTH_STEPUP_EMAIL: STEPUP_EMAIL,
   SYNTH_STEPUP_PASSWORD: stepupPassword,
   SYNTH_STEPUP_TOTP_SECRET: stepupSecret,
+  SYNTH_GRADE_APPROVER_EMAIL: GRADE_APPROVER_EMAIL,
+  SYNTH_GRADE_APPROVER_PASSWORD: approverPassword,
+  SYNTH_GRADE_APPROVER_TOTP_SECRET: approverSecret,
 });
 secretsSaved = true;
-log('TOTP factors enrolled for the operator, the school administrator and the step-up principal; accounts file updated (values not printed)');
+log('TOTP factors enrolled for the operator, the school administrator, the step-up principal and the grade approver; accounts file updated (values not printed)');
 
 // 6-7. Grants and the statement fixture.
 await finishGrantsAndObligations(stepup, stepupPassword, container, fixtureKeys);

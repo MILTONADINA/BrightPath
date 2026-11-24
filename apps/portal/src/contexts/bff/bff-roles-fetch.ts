@@ -7,9 +7,13 @@
  * To keep the cross-user cache-poisoning defence, the live web-session
  * principal must match `userId` before the read; otherwise nothing is fetched
  * (and nothing is cached) so the next identity change re-reads.
+ *
+ * The read itself is the portal's ONE session-scoped roles read
+ * (`lib/auth/session-roles`), so holding this helper as well as the profile
+ * manager never doubles the `/auth/roles` traffic.
  */
+import { readSessionRoles } from "@/lib/auth/session-roles";
 import { getBffAuthAdapter, type BffAuthAdapter } from "@/lib/bff/web-session/auth-adapter";
-import { BFF_SAME_ORIGIN_API_BASE } from "@/lib/bff/bff-transport";
 
 export class BffRolesPrincipalMismatchError extends Error {
   constructor() {
@@ -27,13 +31,6 @@ export async function assertBffPrincipalIs(
 }
 
 export async function fetchBffRoles(): Promise<{ data: unknown }> {
-  const response = await fetch(`${BFF_SAME_ORIGIN_API_BASE}/auth/roles`, {
-    method: "GET",
-    credentials: "include",
-    cache: "no-store",
-    headers: { Accept: "application/json" },
-  });
-  if (!response.ok) throw new Error(`/auth/roles ${response.status}`);
-  const body = (await response.json()) as { data?: { roles: string[] } };
-  return { data: body.data ?? body };
+  const snapshot = await readSessionRoles();
+  return { data: { roles: snapshot.roles, authorityVersion: snapshot.authorityVersion } };
 }

@@ -5,6 +5,7 @@
 
 import { backendApi } from "@/lib/api/backendApi";
 import { withStepUp } from "@/lib/web-session/step-up-broker";
+import { invalidateSessionRoles } from "@/lib/auth/session-roles";
 
 export interface RoleContext {
   id: string;
@@ -68,6 +69,8 @@ export async function createRoleContext(
 ): Promise<{ success: boolean; roleContext?: RoleContext; error?: string }> {
   try {
     const { data } = await withStepUp('ROLE_GRANT', () => backendApi.post<RoleContext>('/auth/roles/contexts', roleData));
+    // A role grant changed authority: the session's shared roles read is stale.
+    invalidateSessionRoles();
     return { success: true, roleContext: data };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -85,6 +88,7 @@ export async function updateRoleContext(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await withStepUp('ROLE_GRANT', () => backendApi.patch(`/auth/roles/contexts/${roleContextId}`, updates));
+    invalidateSessionRoles();
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -113,6 +117,7 @@ export async function deleteRoleContext(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await withStepUp('ROLE_GRANT', () => backendApi.delete(`/auth/roles/contexts/${roleContextId}`));
+    invalidateSessionRoles();
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");

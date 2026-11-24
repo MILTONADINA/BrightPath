@@ -23,6 +23,10 @@ import {
   StagingUxReleaseCatalogue,
 } from './staging-release-catalogue.adapter';
 import {
+  platformOperatorOperations,
+  platformPublished,
+} from './platform-operator-operations.helper';
+import {
   DenyAllUxOperationGrants,
   UnsignedUxReleaseCatalogue,
   type UxOperationGrantPort,
@@ -90,6 +94,27 @@ export class VerifiedUxReleaseCatalogue implements UxReleaseCataloguePort {
       }));
     return { releaseState: 'ADMITTED', published };
   }
+
+  /**
+   * ADR-007 platform scope: the verified profiles installed on this deployment
+   * are the only release authority a tenant-less principal has. The published
+   * vocabulary is exactly the platform-operator operations those selected
+   * profiles require on the portal surface, and none at all when no profile is
+   * installed (the release authority is then unavailable, never ADMITTED).
+   */
+  async currentPlatform(): Promise<UxReleaseCatalogue> {
+    const read = await this.reader.admittedInstalledProfiles();
+    if (!read.ok || read.profiles.length === 0)
+      return new UnsignedUxReleaseCatalogue().current();
+    return {
+      releaseState: 'ADMITTED',
+      published: platformPublished(
+        read.profiles
+          .filter((profile) => deliverySurfaceOf(profile.surface) === 'portal')
+          .flatMap((profile) => profile.requirements),
+      ),
+    };
+  }
 }
 
 /**
@@ -117,25 +142,52 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
     // unavailable response, never an empty-but-complete projection.
     if (!read.ok) throw releaseAuthorityUnavailable();
     const admittedAt = new Map<string, Set<string>>();
+    // Operations the requested surface publishes, whatever the profile's scope:
+    // a platform-operator grant is tenant- and school-less, so its own list A
+    // rows are admitted by the same published set, never by a school profile.
+    const publishedForSurface = new Set<string>();
     for (const profile of read.profiles) {
-      if (profile.scope.kind !== 'SCHOOL') continue;
       if (deliverySurfaceOf(profile.surface) !== surface) continue;
+      for (const id of profile.requirements) publishedForSurface.add(id);
+      if (profile.scope.kind !== 'SCHOOL') continue;
       const school = profile.scope.leaf_school_id;
       const set = admittedAt.get(school) ?? new Set<string>();
       for (const id of profile.requirements) set.add(id);
       admittedAt.set(school, set);
     }
-    if (admittedAt.size === 0) return new Set<string>();
+    const platform = await platformOperatorOperations(this.prisma, {
+      principalId: actorUserId,
+      published: publishedForSurface,
+    });
+    if (admittedAt.size === 0) return platform;
     const grants = await schoolCapabilityGrants(this.prisma, {
       tenantId,
       principalId: actorUserId,
       capabilities: SCHOOL_CAPABILITIES,
     });
-    return new Set(
-      grants
-        .filter((g) => admittedAt.get(g.organizationId)?.has(g.capability))
-        .map((g) => g.capability),
-    );
+    const school = grants
+      .filter((g) => admittedAt.get(g.organizationId)?.has(g.capability))
+      .map((g) => g.capability);
+    return new Set<string>([...school, ...platform]);
+  }
+
+  /**
+   * A principal with no tenant has no installed profile scope of its own, so the
+   * vocabulary it may advertise is what the release catalogue answered for the
+   * PLATFORM scope (`published`, never the whole catalogue). The answer is still
+   * only the rows a live PLATFORM grant backs. Portal only: the operator's
+   * control-plane pages are portal routes, and no school row can enter this set.
+   */
+  async grantedPlatformOperations(
+    actorUserId: string,
+    surface: DeliverySurface,
+    published: ReadonlySet<string>,
+  ): Promise<ReadonlySet<string>> {
+    if (surface !== 'portal') return new Set<string>();
+    return platformOperatorOperations(this.prisma, {
+      principalId: actorUserId,
+      published,
+    });
   }
 }
 

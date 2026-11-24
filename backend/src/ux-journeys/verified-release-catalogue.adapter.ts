@@ -22,6 +22,7 @@ import {
   StagingUxOperationGrants,
   StagingUxReleaseCatalogue,
 } from './staging-release-catalogue.adapter';
+import { platformOperatorOperations } from './platform-operator-operations.helper';
 import {
   DenyAllUxOperationGrants,
   UnsignedUxReleaseCatalogue,
@@ -117,25 +118,33 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
     // unavailable response, never an empty-but-complete projection.
     if (!read.ok) throw releaseAuthorityUnavailable();
     const admittedAt = new Map<string, Set<string>>();
+    // Operations the requested surface publishes, whatever the profile's scope:
+    // a platform-operator grant is tenant- and school-less, so its own list A
+    // rows are admitted by the same published set, never by a school profile.
+    const publishedForSurface = new Set<string>();
     for (const profile of read.profiles) {
-      if (profile.scope.kind !== 'SCHOOL') continue;
       if (deliverySurfaceOf(profile.surface) !== surface) continue;
+      for (const id of profile.requirements) publishedForSurface.add(id);
+      if (profile.scope.kind !== 'SCHOOL') continue;
       const school = profile.scope.leaf_school_id;
       const set = admittedAt.get(school) ?? new Set<string>();
       for (const id of profile.requirements) set.add(id);
       admittedAt.set(school, set);
     }
-    if (admittedAt.size === 0) return new Set<string>();
+    const platform = await platformOperatorOperations(this.prisma, {
+      principalId: actorUserId,
+      published: publishedForSurface,
+    });
+    if (admittedAt.size === 0) return platform;
     const grants = await schoolCapabilityGrants(this.prisma, {
       tenantId,
       principalId: actorUserId,
       capabilities: SCHOOL_CAPABILITIES,
     });
-    return new Set(
-      grants
-        .filter((g) => admittedAt.get(g.organizationId)?.has(g.capability))
-        .map((g) => g.capability),
-    );
+    const school = grants
+      .filter((g) => admittedAt.get(g.organizationId)?.has(g.capability))
+      .map((g) => g.capability);
+    return new Set<string>([...school, ...platform]);
   }
 }
 

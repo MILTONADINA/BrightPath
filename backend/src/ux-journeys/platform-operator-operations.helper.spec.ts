@@ -1,0 +1,93 @@
+import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
+import {
+  OPERATOR,
+  TENANT_A,
+  asRoot,
+  grantStoreFake,
+  seedOperator,
+  type GrantStoreFake,
+} from '../auth/role-grants/role-grants.spec-helper';
+import { platformOperatorOperations } from './platform-operator-operations.helper';
+import { StagingUxOperationGrants } from './staging-release-catalogue.adapter';
+
+/**
+ * INV-AUTHZ-044 / INV-AUTHZ-046: a platform-operator grant is PLATFORM scope
+ * (no tenant, no organization), so the school-grant read can never answer it.
+ * Before this mapping existed, /me/capabilities was empty for the seeded
+ * operator and /platform-admin/platform-grants refused the one principal that
+ * holds BP-GRANT-ISSUE-001 in operator scope.
+ */
+const PROJECTION: ReadonlySet<RoleCapability> = Object.freeze(
+  new Set<RoleCapability>([
+    'BP-GRANT-ISSUE-001',
+    'BP-GRANT-REVOKE-001',
+    'BP-ATTENDANCE-POLICY-001',
+  ]),
+);
+const PUBLISHED = new Set<string>(PROJECTION);
+
+let db: GrantStoreFake;
+
+beforeEach(() => {
+  db = grantStoreFake();
+});
+
+describe('platform operator operations', () => {
+  it('INV-AUTHZ-044 projects the published operations of a live platform-operator grant', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    await expect(
+      platformOperatorOperations(asRoot(db), {
+        principalId: OPERATOR,
+        published: PUBLISHED,
+      }),
+    ).resolves.toEqual(new Set(['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001']));
+  });
+
+  it('INV-AUTHZ-044 a principal with no live platform-operator grant is refused every platform operation', async () => {
+    await expect(
+      platformOperatorOperations(asRoot(db), {
+        principalId: OPERATOR,
+        published: PUBLISHED,
+      }),
+    ).resolves.toEqual(new Set());
+  });
+
+  it('INV-AUTHZ-044 a revoked platform-operator grant projects nothing', async () => {
+    const grant = seedOperator(db, { principal_id: OPERATOR });
+    db.platform_grant_revocations.rows.push({ grant_id: grant.id });
+    await expect(
+      platformOperatorOperations(asRoot(db), {
+        principalId: OPERATOR,
+        published: PUBLISHED,
+      }),
+    ).resolves.toEqual(new Set());
+  });
+
+  it('INV-AUTHZ-044 an operation the surface does not publish is never projected', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    await expect(
+      platformOperatorOperations(asRoot(db), {
+        principalId: OPERATOR,
+        published: new Set(['BP-ATTENDANCE-POLICY-001']),
+      }),
+    ).resolves.toEqual(new Set());
+  });
+});
+
+describe('staging projection for a platform operator', () => {
+  it('INV-AUTHZ-044 the operator projects its platform grant issue/revoke on the portal', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    const grants = new StagingUxOperationGrants(asRoot(db), PROJECTION);
+    await expect(
+      grants.grantedOperations(TENANT_A, OPERATOR, 'portal'),
+    ).resolves.toEqual(new Set(['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001']));
+  });
+
+  it('INV-AUTHZ-044 no platform operation is projected on a non-portal surface', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    const grants = new StagingUxOperationGrants(asRoot(db), PROJECTION);
+    await expect(
+      grants.grantedOperations(TENANT_A, OPERATOR, 'native'),
+    ).resolves.toEqual(new Set());
+  });
+});

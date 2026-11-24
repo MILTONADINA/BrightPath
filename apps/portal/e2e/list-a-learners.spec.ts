@@ -51,7 +51,7 @@ declareListAJourney(
         await expect(page.getByText('1 ready to save, 0 need attention.')).toBeVisible();
 
         await page.getByRole('button', { name: 'Commit', exact: true }).click();
-        await expect(page.getByText('All 1 learners were saved.')).toBeVisible({ timeout: 60_000 });
+        await expect(page.getByText('1 learner was saved.')).toBeVisible({ timeout: 60_000 });
         const outcome = page.getByTestId('roster-outcome-row-0');
         await expect(outcome).toContainText(learnerNumber);
         await expect(outcome).toContainText('Committed');

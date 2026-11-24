@@ -175,21 +175,27 @@ final class _RecordingApi extends ApiClient {
   }) async {
     requests.add('POST $path');
     return Response<T>(
-        requestOptions: RequestOptions(path: path), statusCode: 200);
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+    );
   }
 
   @override
   Future<Response<T>> patch<T>(String path, {dynamic data}) async {
     requests.add('PATCH $path');
     return Response<T>(
-        requestOptions: RequestOptions(path: path), statusCode: 200);
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+    );
   }
 
   @override
   Future<Response<T>> delete<T>(String path, {Object? data}) async {
     requests.add('DELETE $path');
     return Response<T>(
-        requestOptions: RequestOptions(path: path), statusCode: 200);
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+    );
   }
 
   @override
@@ -322,8 +328,11 @@ Future<void> _deepLink(_Env env, _Kind kind) async {
     'bp_generation': _genB,
     'tenant_id': _tenant,
   });
-  expect(destination, isNotNull,
-      reason: 'the deep-link destination must resolve');
+  expect(
+    destination,
+    isNotNull,
+    reason: 'the deep-link destination must resolve',
+  );
   await _startupDrain(env);
 }
 
@@ -350,8 +359,11 @@ void _expectFenced(_Env env, _Kind kind, String entryPoint) {
     reason:
         '$entryPoint replayed the ${kind.name} intent captured under $_genA',
   );
-  expect(env.queue.pendingCount, 0,
-      reason: '$entryPoint retired the stale row');
+  expect(
+    env.queue.pendingCount,
+    0,
+    reason: '$entryPoint retired the stale row',
+  );
   final kept = env.queue.quarantined.single;
   expect(kept.captureGeneration, _genA);
   expect(kept.userId, _principal);

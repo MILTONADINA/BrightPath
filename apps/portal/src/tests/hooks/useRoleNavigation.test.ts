@@ -329,7 +329,9 @@ describe('useRoleNavigation', () => {
       const { result } = renderHook(() => useRoleNavigation());
       const labels = result.current.navigationItems.map(i => i.label);
       expect(labels).toContain('Parent');
-      expect(labels).toContain('Grades');
+      // Feature-01 FR-014: no guardian sees grade publication in the first
+      // profile, so the parent menu carries no Grades entry.
+      expect(labels).not.toContain('Grades');
       expect(labels).toContain('Attendance');
       expect(labels).toContain('Fees');
       expect(labels).toContain('Messages');

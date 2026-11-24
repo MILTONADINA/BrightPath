@@ -213,6 +213,8 @@ describe('AssessmentsReadController', () => {
  * and asserts every sentence of its Gherkin scenario.
  */
 describe('BPB-LMS-QUIZ-MODEL D4 joined journey', () => {
-  it('BP-BLUEPRINT-0645-AC-001: Inspect every learner API, source map, cache and offline package with answer-key canaries', () => ac0645(controllerDriver));
-  it('BP-BLUEPRINT-0646-AC-001: Submit a quiz while explanations are unpublished', () => ac0646(controllerDriver));
+  it('BP-BLUEPRINT-0645-AC-001: Inspect every learner API, source map, cache and offline package with answer-key canaries', () =>
+    ac0645(controllerDriver));
+  it('BP-BLUEPRINT-0646-AC-001: Submit a quiz while explanations are unpublished', () =>
+    ac0646(controllerDriver));
 });

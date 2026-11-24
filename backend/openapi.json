@@ -231801,6 +231801,12 @@
             "type": "string",
             "format": "uuid"
           },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "FR-016: the school leaf inherited from the grade row’s owning class; null for an unresolved legacy row."
+          },
           "term_id": {
             "type": "string",
             "format": "uuid"

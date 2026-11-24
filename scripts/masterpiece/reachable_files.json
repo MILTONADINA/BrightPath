@@ -106,6 +106,7 @@
 "apps/flutter/lib/core/monitoring/sentry_scrub_transaction.dart",
 "apps/flutter/lib/core/monitoring/sentry_service.dart",
 "apps/flutter/lib/core/monitoring/sentry_user.dart",
+"apps/flutter/lib/core/notifications/device_token_registration.dart",
 "apps/flutter/lib/core/notifications/notification_router.dart",
 "apps/flutter/lib/core/notifications/push_background_handler.dart",
 "apps/flutter/lib/core/notifications/push_event_feed_wake.dart",

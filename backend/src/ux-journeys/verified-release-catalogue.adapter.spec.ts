@@ -418,6 +418,57 @@ describe('INV-AUTHZ-044 platform-operator projection (BP-GRANT-ISSUE-001 / BP-GR
   });
 });
 
+/**
+ * GET /me/capabilities for the tenant-less platform operator: no tenant
+ * release profile can be selected for it (admittedProfiles refuses
+ * TENANT_UNKNOWN), so the answer must not depend on any installed profile.
+ */
+describe('PLATFORM scope for a tenant-less principal (BP-GRANT-ISSUE-001 operator scope)', () => {
+  async function platformProjection(actor = OPERATOR) {
+    const reader = await readerWith(PLATFORM_BOOT);
+    const svc = new UxJourneysCapabilitiesService(
+      new VerifiedUxReleaseCatalogue(reader),
+      new LiveUxOperationGrants(asRoot(db), reader),
+    );
+    return svc.project(null, actor, { surface: 'portal' });
+  }
+
+  it('answers the live platform-operator operations with no profile selected for any tenant', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    state.manifests = [];
+    const projection = await platformProjection();
+    expect(projection.release_state).toBe('ADMITTED');
+    expect(projection.items.map((i) => i.operation_id)).toEqual([
+      'BP-AUDIT-SEARCH-001',
+      'BP-GRANT-ISSUE-001',
+      'BP-GRANT-REVOKE-001',
+      'BP-OPS-SIGNAL-001',
+      'BP-SAAS-ACTIVATE-001',
+      'BP-SESSION-REVOKE-001',
+      'BP-TENANT-PROVISION-001',
+      'BP-TENANT-RESTRICT-001',
+    ]);
+  });
+
+  it('feature-30 LB-21: never a school-content operation', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    const projection = await platformProjection();
+    const ids = projection.items.map((i) => i.operation_id);
+    expect(ids).not.toContain('BP-ACADEMIC-CALENDAR-001');
+    expect(ids).not.toContain('BP-REPORT-VIEW-001');
+    expect(ids).not.toContain('BP-GRADE-PUBLISH-001');
+  });
+
+  it('a tenant-less principal with no live platform grant reads an empty, complete projection', async () => {
+    const projection = await platformProjection(ADMIN);
+    expect(projection).toMatchObject({
+      release_state: 'ADMITTED',
+      items: [],
+      meta: { has_more: false, complete: true },
+    });
+  });
+});
+
 describe('every verification failure is exactly the unsigned projection', () => {
   beforeEach(() => {
     seedGrant(db, { principal_id: ADMIN, role: 'school_administrator' });

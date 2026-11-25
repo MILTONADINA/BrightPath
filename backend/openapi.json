@@ -28305,9 +28305,6 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -31413,9 +31410,6 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -34636,9 +34630,6 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -35944,9 +35935,6 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -37908,9 +37896,6 @@
         "operationId": "FinanceReconciliationController_autoMatchPayments",
         "parameters": [],
         "responses": {
-          "201": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
-          },
           "401": {
             "description": "Unauthorized"
           },

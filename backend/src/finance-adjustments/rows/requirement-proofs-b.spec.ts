@@ -549,11 +549,11 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
     expect(matrixComplete(oneMissing)).toBe(false);
   });
 
-  it('BP-FIN-MANUAL-SETTLEMENT-001 BP-FIN-CORRECTION-001 FR-028: legacy money writers are inventoried, the guard denies DISABLED and unlisted routes at the server, and no ledger operation is admitted while a writer is LIVE', () => {
+  it('BP-FIN-MANUAL-SETTLEMENT-001 BP-FIN-CORRECTION-001 FR-028: legacy money writers are inventoried, the guard denies DISABLED and unlisted routes at the server, and no ledger operation is admitted by the no-profile catalogue once every writer is disposed', () => {
     expect(LEGACY_FINANCE_WRITERS.some((w) => w.disposition === 'LIVE')).toBe(
-      true,
+      false,
     );
-    expect(legacyFinanceWritersDisposed()).toBe(false);
+    expect(legacyFinanceWritersDisposed()).toBe(true);
     for (const op of FINANCE_ADJUSTMENTS_OPERATIONS) {
       expect(
         isFinanceAdjustmentsOperationAdmitted(

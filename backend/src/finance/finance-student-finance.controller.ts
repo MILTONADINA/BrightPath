@@ -130,7 +130,7 @@ export class FinanceStudentFinanceController {
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Create a payment plan' })
   @Roles(UserRole.ADMIN, UserRole.BURSAR, UserRole.PARENT)
-  @LegacyFinanceWriterRoute(201)
+  @LegacyFinanceWriterRoute()
   async createPaymentPlan(
     @Body() dto: CreatePaymentPlanDto,
     @Request() req: RoleScopedRequest,

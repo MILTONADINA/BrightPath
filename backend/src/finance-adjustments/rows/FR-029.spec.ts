@@ -164,16 +164,16 @@ describe('FR-029 the seven refund writers have the specified disposition', () =>
     }
   });
 
-  it('no refund row stays LIVE, and the ledger stays unadmitted on the other writers', () => {
+  it('no refund row stays LIVE, and every FR-028 legacy writer is disposed', () => {
     const refundKeys = new Set(REFUND_ROWS.map((r) => `${r.method} ${r.path}`));
     const remainingLive = LEGACY_FINANCE_WRITERS.filter(
       (w) =>
         w.disposition === 'LIVE' && refundKeys.has(`${w.method} ${w.path}`),
     );
     expect(remainingLive).toEqual([]);
-    // Other FR-028 writers (reconciliation, credit notes, payment plans …) are
-    // still LIVE, so `disposed` stays false and the feature-18 admission guard
-    // still refuses every ledger operation.
-    expect(legacyFinanceWritersDisposed()).toBe(false);
+    // FR-028 R4 disposed the remaining fee writers (reconciliation, credit
+    // notes, payment plans …), so the inventory no longer blocks the ledger;
+    // admission is still decided by the signed profile and acceptance cells.
+    expect(legacyFinanceWritersDisposed()).toBe(true);
   });
 });

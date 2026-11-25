@@ -90,7 +90,7 @@ export class PaymentsGatewayController {
   @ApiOperation({
     summary: 'Record a pending bank-transfer payment for an invoice',
   })
-  @LegacyFinanceWriterRoute(201)
+  @LegacyFinanceWriterRoute()
   bankInitiate(@Body() dto: BankInitiateDto, @Req() req: RoleScopedRequest) {
     return this.bank.bankInitiate(
       req.user.sub,

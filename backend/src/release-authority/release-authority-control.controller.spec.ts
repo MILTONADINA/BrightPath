@@ -304,10 +304,12 @@ describe('ADR-007 control-plane transport (T3)', () => {
     expect(outcome).toEqual({
       outcome: 'COMMITTED',
       state: 'STAGED',
-      generation: 2n,
+      generation: 2,
       effect_id: expect.any(String),
     });
     expect(write).toHaveBeenCalledTimes(1);
+    // The success body must survive JSON serialisation (bigint would throw).
+    expect(JSON.parse(JSON.stringify(outcome))).toMatchObject({ generation: 2 });
   });
 
   it('a stale expected_row_version is a compare-and-set refusal that writes nothing', async () => {
@@ -341,7 +343,7 @@ describe('ADR-007 control-plane transport (T3)', () => {
     expect(outcome).toEqual({
       outcome: 'COMMITTED',
       state: 'REVOKED',
-      generation: 2n,
+      generation: 2,
       effect_id: expect.any(String),
     });
   });
@@ -382,7 +384,7 @@ describe('ADR-007 control-plane transport (T3)', () => {
     expect(outcome).toEqual({
       outcome: 'COMMITTED',
       state: 'SUSPENDED',
-      generation: 2n,
+      generation: 2,
       effect_id: expect.any(String),
     });
   });

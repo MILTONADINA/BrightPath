@@ -133,7 +133,28 @@ export function controlEffect<T>(outcome: T): T {
     throw refusal(code);
   }
   if (name === 'UNAVAILABLE') throw unavailable();
-  return outcome;
+  return wireSafe(outcome);
+}
+
+/**
+ * Prisma returns Postgres bigint counters (fence generation) as JS bigint, which
+ * JSON.stringify cannot serialise: a committed effect would surface as a 500.
+ * Counters are small, so a safe integer becomes a number; anything else is
+ * refused as unavailable rather than silently truncated.
+ */
+function wireSafe<T>(value: T): T {
+  if (typeof value === 'bigint') {
+    const asNumber = Number(value);
+    if (!Number.isSafeInteger(asNumber)) throw unavailable();
+    return asNumber as T;
+  }
+  if (Array.isArray(value)) return value.map((item) => wireSafe(item)) as T;
+  if (isPlainObject(value)) {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) out[key] = wireSafe(item);
+    return out as T;
+  }
+  return value;
 }
 
 function refusal(code: string): Error {

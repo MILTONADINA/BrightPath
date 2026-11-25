@@ -6,58 +6,66 @@
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'approve_refund_dto.g.dart';
+part 'grant_principal_dto.g.dart';
 
-/// ApproveRefundDto
+/// GrantPrincipalDto
 ///
 /// Properties:
-/// * [notes] - Optional notes for approval or rejection
+/// * [id]
+/// * [displayName]
 @BuiltValue()
-abstract class ApproveRefundDto
-    implements Built<ApproveRefundDto, ApproveRefundDtoBuilder> {
-  /// Optional notes for approval or rejection
-  @BuiltValueField(wireName: r'notes')
-  String? get notes;
+abstract class GrantPrincipalDto
+    implements Built<GrantPrincipalDto, GrantPrincipalDtoBuilder> {
+  @BuiltValueField(wireName: r'id')
+  String get id;
 
-  ApproveRefundDto._();
+  @BuiltValueField(wireName: r'display_name')
+  String? get displayName;
 
-  factory ApproveRefundDto([void updates(ApproveRefundDtoBuilder b)]) =
-      _$ApproveRefundDto;
+  GrantPrincipalDto._();
+
+  factory GrantPrincipalDto([void updates(GrantPrincipalDtoBuilder b)]) =
+      _$GrantPrincipalDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(ApproveRefundDtoBuilder b) => b;
+  static void _defaults(GrantPrincipalDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<ApproveRefundDto> get serializer =>
-      _$ApproveRefundDtoSerializer();
+  static Serializer<GrantPrincipalDto> get serializer =>
+      _$GrantPrincipalDtoSerializer();
 }
 
-class _$ApproveRefundDtoSerializer
-    implements PrimitiveSerializer<ApproveRefundDto> {
+class _$GrantPrincipalDtoSerializer
+    implements PrimitiveSerializer<GrantPrincipalDto> {
   @override
-  final Iterable<Type> types = const [ApproveRefundDto, _$ApproveRefundDto];
+  final Iterable<Type> types = const [GrantPrincipalDto, _$GrantPrincipalDto];
 
   @override
-  final String wireName = r'ApproveRefundDto';
+  final String wireName = r'GrantPrincipalDto';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    ApproveRefundDto object, {
+    GrantPrincipalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.notes != null) {
-      yield r'notes';
-      yield serializers.serialize(
-        object.notes,
-        specifiedType: const FullType(String),
-      );
-    }
+    yield r'id';
+    yield serializers.serialize(
+      object.id,
+      specifiedType: const FullType(String),
+    );
+    yield r'display_name';
+    yield object.displayName == null
+        ? null
+        : serializers.serialize(
+            object.displayName,
+            specifiedType: const FullType.nullable(String),
+          );
   }
 
   @override
   Object serialize(
     Serializers serializers,
-    ApproveRefundDto object, {
+    GrantPrincipalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -72,19 +80,27 @@ class _$ApproveRefundDtoSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required ApproveRefundDtoBuilder result,
+    required GrantPrincipalDtoBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'notes':
+        case r'id':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.notes = valueDes;
+          result.id = valueDes;
+          break;
+        case r'display_name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.displayName = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -95,12 +111,12 @@ class _$ApproveRefundDtoSerializer
   }
 
   @override
-  ApproveRefundDto deserialize(
+  GrantPrincipalDto deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = ApproveRefundDtoBuilder();
+    final result = GrantPrincipalDtoBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

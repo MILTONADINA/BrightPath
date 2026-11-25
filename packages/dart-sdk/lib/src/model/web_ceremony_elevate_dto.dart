@@ -21,7 +21,7 @@ abstract class WebCeremonyElevateDto
     implements Built<WebCeremonyElevateDto, WebCeremonyElevateDtoBuilder> {
   @BuiltValueField(wireName: r'purpose')
   WebCeremonyElevateDtoPurposeEnum get purpose;
-  // enum purposeEnum {  ROLE_GRANT,  FACTOR_CHANGE,  TENANT_LIFECYCLE,  };
+  // enum purposeEnum {  ROLE_GRANT,  FACTOR_CHANGE,  TENANT_LIFECYCLE,  PLATFORM_ROLE_GRANT,  PLATFORM_TENANT_LIFECYCLE,  };
 
   @BuiltValueField(wireName: r'password')
   String get password;
@@ -177,6 +177,12 @@ class WebCeremonyElevateDtoPurposeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'TENANT_LIFECYCLE')
   static const WebCeremonyElevateDtoPurposeEnum TENANT_LIFECYCLE =
       _$webCeremonyElevateDtoPurposeEnum_TENANT_LIFECYCLE;
+  @BuiltValueEnumConst(wireName: r'PLATFORM_ROLE_GRANT')
+  static const WebCeremonyElevateDtoPurposeEnum PLATFORM_ROLE_GRANT =
+      _$webCeremonyElevateDtoPurposeEnum_PLATFORM_ROLE_GRANT;
+  @BuiltValueEnumConst(wireName: r'PLATFORM_TENANT_LIFECYCLE')
+  static const WebCeremonyElevateDtoPurposeEnum PLATFORM_TENANT_LIFECYCLE =
+      _$webCeremonyElevateDtoPurposeEnum_PLATFORM_TENANT_LIFECYCLE;
 
   static Serializer<WebCeremonyElevateDtoPurposeEnum> get serializer =>
       _$webCeremonyElevateDtoPurposeEnumSerializer;

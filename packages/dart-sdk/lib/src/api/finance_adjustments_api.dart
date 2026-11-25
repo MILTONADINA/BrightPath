@@ -24,11 +24,11 @@ import 'package:brightpath_api/src/model/finance_corrections_controller_list200_
 import 'package:brightpath_api/src/model/finance_ledger_reports_controller_generate201_response.dart';
 import 'package:brightpath_api/src/model/finance_ledger_reports_controller_retrieve200_response.dart';
 import 'package:brightpath_api/src/model/finance_ledger_reports_controller_view200_response.dart';
+import 'package:brightpath_api/src/model/finance_payments_controller_create_payment201_response.dart';
+import 'package:brightpath_api/src/model/finance_payments_extra_controller_update_payment200_response.dart';
 import 'package:brightpath_api/src/model/finance_policies_controller_prepare_approval201_response.dart';
 import 'package:brightpath_api/src/model/finance_policies_controller_prepare_collection201_response.dart';
 import 'package:brightpath_api/src/model/finance_policies_controller_propose201_response.dart';
-import 'package:brightpath_api/src/model/finance_settlements_controller_prepare201_response.dart';
-import 'package:brightpath_api/src/model/finance_settlements_controller_record201_response.dart';
 
 class FinanceAdjustmentsApi {
   final Dio _dio;
@@ -1433,9 +1433,9 @@ class FinanceAdjustmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [FinanceSettlementsControllerPrepare201Response] as data
+  /// Returns a [Future] containing a [Response] with a [FinancePaymentsExtraControllerUpdatePayment200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<FinanceSettlementsControllerPrepare201Response>>
+  Future<Response<FinancePaymentsExtraControllerUpdatePayment200Response>>
   financeSettlementsControllerDecide({
     required String id,
     required String idempotencyKey,
@@ -1496,7 +1496,7 @@ class FinanceAdjustmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    FinanceSettlementsControllerPrepare201Response? _responseData;
+    FinancePaymentsExtraControllerUpdatePayment200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1505,9 +1505,9 @@ class FinanceAdjustmentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                FinanceSettlementsControllerPrepare201Response,
+                FinancePaymentsExtraControllerUpdatePayment200Response,
               ),
-            ) as FinanceSettlementsControllerPrepare201Response;
+            ) as FinancePaymentsExtraControllerUpdatePayment200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1518,7 +1518,7 @@ class FinanceAdjustmentsApi {
       );
     }
 
-    return Response<FinanceSettlementsControllerPrepare201Response>(
+    return Response<FinancePaymentsExtraControllerUpdatePayment200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1542,9 +1542,9 @@ class FinanceAdjustmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [FinanceSettlementsControllerRecord201Response] as data
+  /// Returns a [Future] containing a [Response] with a [FinancePaymentsControllerCreatePayment201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<FinanceSettlementsControllerRecord201Response>>
+  Future<Response<FinancePaymentsControllerCreatePayment201Response>>
   financeSettlementsControllerGet({
     required String id,
     CancelToken? cancelToken,
@@ -1580,7 +1580,7 @@ class FinanceAdjustmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    FinanceSettlementsControllerRecord201Response? _responseData;
+    FinancePaymentsControllerCreatePayment201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1589,9 +1589,9 @@ class FinanceAdjustmentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                FinanceSettlementsControllerRecord201Response,
+                FinancePaymentsControllerCreatePayment201Response,
               ),
-            ) as FinanceSettlementsControllerRecord201Response;
+            ) as FinancePaymentsControllerCreatePayment201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1602,7 +1602,7 @@ class FinanceAdjustmentsApi {
       );
     }
 
-    return Response<FinanceSettlementsControllerRecord201Response>(
+    return Response<FinancePaymentsControllerCreatePayment201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1627,9 +1627,9 @@ class FinanceAdjustmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [FinanceSettlementsControllerPrepare201Response] as data
+  /// Returns a [Future] containing a [Response] with a [FinancePaymentsExtraControllerUpdatePayment200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<FinanceSettlementsControllerPrepare201Response>>
+  Future<Response<FinancePaymentsExtraControllerUpdatePayment200Response>>
   financeSettlementsControllerPrepare({
     required String idempotencyKey,
     required FinanceAdjustmentsPrepareCorrectionDto
@@ -1684,7 +1684,7 @@ class FinanceAdjustmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    FinanceSettlementsControllerPrepare201Response? _responseData;
+    FinancePaymentsExtraControllerUpdatePayment200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1693,9 +1693,9 @@ class FinanceAdjustmentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                FinanceSettlementsControllerPrepare201Response,
+                FinancePaymentsExtraControllerUpdatePayment200Response,
               ),
-            ) as FinanceSettlementsControllerPrepare201Response;
+            ) as FinancePaymentsExtraControllerUpdatePayment200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1706,7 +1706,7 @@ class FinanceAdjustmentsApi {
       );
     }
 
-    return Response<FinanceSettlementsControllerPrepare201Response>(
+    return Response<FinancePaymentsExtraControllerUpdatePayment200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1731,9 +1731,9 @@ class FinanceAdjustmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [FinanceSettlementsControllerRecord201Response] as data
+  /// Returns a [Future] containing a [Response] with a [FinancePaymentsControllerCreatePayment201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<FinanceSettlementsControllerRecord201Response>>
+  Future<Response<FinancePaymentsControllerCreatePayment201Response>>
   financeSettlementsControllerRecord({
     required String idempotencyKey,
     required FinanceAdjustmentsRecordSettlementDto
@@ -1788,7 +1788,7 @@ class FinanceAdjustmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    FinanceSettlementsControllerRecord201Response? _responseData;
+    FinancePaymentsControllerCreatePayment201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1797,9 +1797,9 @@ class FinanceAdjustmentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                FinanceSettlementsControllerRecord201Response,
+                FinancePaymentsControllerCreatePayment201Response,
               ),
-            ) as FinanceSettlementsControllerRecord201Response;
+            ) as FinancePaymentsControllerCreatePayment201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1810,7 +1810,7 @@ class FinanceAdjustmentsApi {
       );
     }
 
-    return Response<FinanceSettlementsControllerRecord201Response>(
+    return Response<FinancePaymentsControllerCreatePayment201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

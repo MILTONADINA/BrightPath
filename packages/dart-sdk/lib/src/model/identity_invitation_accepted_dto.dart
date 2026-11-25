@@ -12,7 +12,7 @@ part 'identity_invitation_accepted_dto.g.dart';
 ///
 /// Properties:
 /// * [invitationId]
-/// * [grantId] - Opaque grant reference issued by the grant port
+/// * [grantId] - Opaque grant reference issued by the grant port; for a guardian invitation (P3 G-10) the learner relationship whose party binding acceptance granted
 @BuiltValue()
 abstract class IdentityInvitationAcceptedDto
     implements
@@ -23,7 +23,7 @@ abstract class IdentityInvitationAcceptedDto
   @BuiltValueField(wireName: r'invitation_id')
   String get invitationId;
 
-  /// Opaque grant reference issued by the grant port
+  /// Opaque grant reference issued by the grant port; for a guardian invitation (P3 G-10) the learner relationship whose party binding acceptance granted
   @BuiltValueField(wireName: r'grant_id')
   String get grantId;
 

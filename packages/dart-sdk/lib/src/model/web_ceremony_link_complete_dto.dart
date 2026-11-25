@@ -11,16 +11,21 @@ part 'web_ceremony_link_complete_dto.g.dart';
 /// WebCeremonyLinkCompleteDto
 ///
 /// Properties:
-/// * [token] - Single-use link token from the emailed link fragment.
+/// * [token] - Single-use token from the emailed link fragment: the ceremony link token, or the invitation token an account-setup link carries.
+/// * [contactEmail] - Address the invitation was delivered to (required with an invitation token)
 /// * [newPassword]
 /// * [intentId] - Client intent; a replay of the completed intent returns the first outcome.
 @BuiltValue()
 abstract class WebCeremonyLinkCompleteDto
     implements
         Built<WebCeremonyLinkCompleteDto, WebCeremonyLinkCompleteDtoBuilder> {
-  /// Single-use link token from the emailed link fragment.
+  /// Single-use token from the emailed link fragment: the ceremony link token, or the invitation token an account-setup link carries.
   @BuiltValueField(wireName: r'token')
   String get token;
+
+  /// Address the invitation was delivered to (required with an invitation token)
+  @BuiltValueField(wireName: r'contact_email')
+  String? get contactEmail;
 
   @BuiltValueField(wireName: r'new_password')
   String get newPassword;
@@ -64,6 +69,13 @@ class _$WebCeremonyLinkCompleteDtoSerializer
       object.token,
       specifiedType: const FullType(String),
     );
+    if (object.contactEmail != null) {
+      yield r'contact_email';
+      yield serializers.serialize(
+        object.contactEmail,
+        specifiedType: const FullType(String),
+      );
+    }
     yield r'new_password';
     yield serializers.serialize(
       object.newPassword,
@@ -107,6 +119,13 @@ class _$WebCeremonyLinkCompleteDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.token = valueDes;
+          break;
+        case r'contact_email':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.contactEmail = valueDes;
           break;
         case r'new_password':
           final valueDes = serializers.deserialize(

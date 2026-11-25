@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/finance_adjustments_settlement_response_dto.dart';
+import 'package:brightpath_api/src/model/academic_publication_policy_template_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'finance_settlements_controller_record201_response.g.dart';
+part 'academic_publication_policy_controller_template200_response.g.dart';
 
-/// FinanceSettlementsControllerRecord201Response
+/// AcademicPublicationPolicyControllerTemplate200Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'finance_settlements_controller_record201_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class FinanceSettlementsControllerRecord201Response
+abstract class AcademicPublicationPolicyControllerTemplate200Response
     implements
         Built<
-          FinanceSettlementsControllerRecord201Response,
-          FinanceSettlementsControllerRecord201ResponseBuilder
+          AcademicPublicationPolicyControllerTemplate200Response,
+          AcademicPublicationPolicyControllerTemplate200ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  FinanceAdjustmentsSettlementResponseDto get data;
+  AcademicPublicationPolicyTemplateDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,37 +36,43 @@ abstract class FinanceSettlementsControllerRecord201Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  FinanceSettlementsControllerRecord201Response._();
+  AcademicPublicationPolicyControllerTemplate200Response._();
 
-  factory FinanceSettlementsControllerRecord201Response([
-    void updates(FinanceSettlementsControllerRecord201ResponseBuilder b),
-  ]) = _$FinanceSettlementsControllerRecord201Response;
+  factory AcademicPublicationPolicyControllerTemplate200Response([
+    void updates(
+      AcademicPublicationPolicyControllerTemplate200ResponseBuilder b,
+    ),
+  ]) = _$AcademicPublicationPolicyControllerTemplate200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceSettlementsControllerRecord201ResponseBuilder b,
+    AcademicPublicationPolicyControllerTemplate200ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<FinanceSettlementsControllerRecord201Response>
-  get serializer => _$FinanceSettlementsControllerRecord201ResponseSerializer();
+  static Serializer<AcademicPublicationPolicyControllerTemplate200Response>
+  get serializer =>
+      _$AcademicPublicationPolicyControllerTemplate200ResponseSerializer();
 }
 
-class _$FinanceSettlementsControllerRecord201ResponseSerializer
+class _$AcademicPublicationPolicyControllerTemplate200ResponseSerializer
     implements
-        PrimitiveSerializer<FinanceSettlementsControllerRecord201Response> {
+        PrimitiveSerializer<
+          AcademicPublicationPolicyControllerTemplate200Response
+        > {
   @override
   final Iterable<Type> types = const [
-    FinanceSettlementsControllerRecord201Response,
-    _$FinanceSettlementsControllerRecord201Response,
+    AcademicPublicationPolicyControllerTemplate200Response,
+    _$AcademicPublicationPolicyControllerTemplate200Response,
   ];
 
   @override
-  final String wireName = r'FinanceSettlementsControllerRecord201Response';
+  final String wireName =
+      r'AcademicPublicationPolicyControllerTemplate200Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    FinanceSettlementsControllerRecord201Response object, {
+    AcademicPublicationPolicyControllerTemplate200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -77,7 +83,7 @@ class _$FinanceSettlementsControllerRecord201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(FinanceAdjustmentsSettlementResponseDto),
+      specifiedType: const FullType(AcademicPublicationPolicyTemplateDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -98,7 +104,7 @@ class _$FinanceSettlementsControllerRecord201ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    FinanceSettlementsControllerRecord201Response object, {
+    AcademicPublicationPolicyControllerTemplate200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -113,7 +119,8 @@ class _$FinanceSettlementsControllerRecord201ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required FinanceSettlementsControllerRecord201ResponseBuilder result,
+    required AcademicPublicationPolicyControllerTemplate200ResponseBuilder
+    result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -130,10 +137,8 @@ class _$FinanceSettlementsControllerRecord201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsSettlementResponseDto,
-            ),
-          ) as FinanceAdjustmentsSettlementResponseDto;
+            specifiedType: const FullType(AcademicPublicationPolicyTemplateDto),
+          ) as AcademicPublicationPolicyTemplateDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -159,12 +164,13 @@ class _$FinanceSettlementsControllerRecord201ResponseSerializer
   }
 
   @override
-  FinanceSettlementsControllerRecord201Response deserialize(
+  AcademicPublicationPolicyControllerTemplate200Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = FinanceSettlementsControllerRecord201ResponseBuilder();
+    final result =
+        AcademicPublicationPolicyControllerTemplate200ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

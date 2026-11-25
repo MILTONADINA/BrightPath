@@ -637,6 +637,7 @@ class AdminApi {
   ///
   /// Parameters:
   /// * [id]
+  /// * [tenantId] - Tenant that owns the addressed contract override
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -648,6 +649,7 @@ class AdminApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> miscAdminControllerRemoveOverride({
     required String id,
+    required String tenantId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -673,9 +675,18 @@ class AdminApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      r'tenantId': encodeQueryParameter(
+        _serializers,
+        tenantId,
+        const FullType(String),
+      ),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -741,6 +752,7 @@ class AdminApi {
   ///
   /// Parameters:
   /// * [id]
+  /// * [tenantId] - Tenant that owns the addressed contract override
   /// * [updateContractOverrideDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -753,6 +765,7 @@ class AdminApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> miscAdminControllerUpdateOverride({
     required String id,
+    required String tenantId,
     required UpdateContractOverrideDto updateContractOverrideDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -780,6 +793,14 @@ class AdminApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      r'tenantId': encodeQueryParameter(
+        _serializers,
+        tenantId,
+        const FullType(String),
+      ),
+    };
+
     dynamic _bodyData;
 
     try {
@@ -790,7 +811,11 @@ class AdminApi {
       );
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+          queryParameters: _queryParameters,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -801,6 +826,7 @@ class AdminApi {
       _path,
       data: _bodyData,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,

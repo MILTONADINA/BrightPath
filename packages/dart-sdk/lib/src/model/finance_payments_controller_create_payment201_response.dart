@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/finance_adjustments_correction_response_dto.dart';
+import 'package:brightpath_api/src/model/finance_adjustments_settlement_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'finance_settlements_controller_prepare201_response.g.dart';
+part 'finance_payments_controller_create_payment201_response.g.dart';
 
-/// FinanceSettlementsControllerPrepare201Response
+/// FinancePaymentsControllerCreatePayment201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'finance_settlements_controller_prepare201_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class FinanceSettlementsControllerPrepare201Response
+abstract class FinancePaymentsControllerCreatePayment201Response
     implements
         Built<
-          FinanceSettlementsControllerPrepare201Response,
-          FinanceSettlementsControllerPrepare201ResponseBuilder
+          FinancePaymentsControllerCreatePayment201Response,
+          FinancePaymentsControllerCreatePayment201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  FinanceAdjustmentsCorrectionResponseDto get data;
+  FinanceAdjustmentsSettlementResponseDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,38 +36,38 @@ abstract class FinanceSettlementsControllerPrepare201Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  FinanceSettlementsControllerPrepare201Response._();
+  FinancePaymentsControllerCreatePayment201Response._();
 
-  factory FinanceSettlementsControllerPrepare201Response([
-    void updates(FinanceSettlementsControllerPrepare201ResponseBuilder b),
-  ]) = _$FinanceSettlementsControllerPrepare201Response;
+  factory FinancePaymentsControllerCreatePayment201Response([
+    void updates(FinancePaymentsControllerCreatePayment201ResponseBuilder b),
+  ]) = _$FinancePaymentsControllerCreatePayment201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceSettlementsControllerPrepare201ResponseBuilder b,
+    FinancePaymentsControllerCreatePayment201ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<FinanceSettlementsControllerPrepare201Response>
+  static Serializer<FinancePaymentsControllerCreatePayment201Response>
   get serializer =>
-      _$FinanceSettlementsControllerPrepare201ResponseSerializer();
+      _$FinancePaymentsControllerCreatePayment201ResponseSerializer();
 }
 
-class _$FinanceSettlementsControllerPrepare201ResponseSerializer
+class _$FinancePaymentsControllerCreatePayment201ResponseSerializer
     implements
-        PrimitiveSerializer<FinanceSettlementsControllerPrepare201Response> {
+        PrimitiveSerializer<FinancePaymentsControllerCreatePayment201Response> {
   @override
   final Iterable<Type> types = const [
-    FinanceSettlementsControllerPrepare201Response,
-    _$FinanceSettlementsControllerPrepare201Response,
+    FinancePaymentsControllerCreatePayment201Response,
+    _$FinancePaymentsControllerCreatePayment201Response,
   ];
 
   @override
-  final String wireName = r'FinanceSettlementsControllerPrepare201Response';
+  final String wireName = r'FinancePaymentsControllerCreatePayment201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    FinanceSettlementsControllerPrepare201Response object, {
+    FinancePaymentsControllerCreatePayment201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -78,7 +78,7 @@ class _$FinanceSettlementsControllerPrepare201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(FinanceAdjustmentsCorrectionResponseDto),
+      specifiedType: const FullType(FinanceAdjustmentsSettlementResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -99,7 +99,7 @@ class _$FinanceSettlementsControllerPrepare201ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    FinanceSettlementsControllerPrepare201Response object, {
+    FinancePaymentsControllerCreatePayment201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -114,7 +114,7 @@ class _$FinanceSettlementsControllerPrepare201ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required FinanceSettlementsControllerPrepare201ResponseBuilder result,
+    required FinancePaymentsControllerCreatePayment201ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -132,9 +132,9 @@ class _$FinanceSettlementsControllerPrepare201ResponseSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinanceAdjustmentsCorrectionResponseDto,
+              FinanceAdjustmentsSettlementResponseDto,
             ),
-          ) as FinanceAdjustmentsCorrectionResponseDto;
+          ) as FinanceAdjustmentsSettlementResponseDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -160,12 +160,12 @@ class _$FinanceSettlementsControllerPrepare201ResponseSerializer
   }
 
   @override
-  FinanceSettlementsControllerPrepare201Response deserialize(
+  FinancePaymentsControllerCreatePayment201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = FinanceSettlementsControllerPrepare201ResponseBuilder();
+    final result = FinancePaymentsControllerCreatePayment201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

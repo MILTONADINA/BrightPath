@@ -4,7 +4,9 @@ import { NATIVE_CAPABILITY_PATTERN } from '../native-capability-helper';
 
 /** Empty bind input; unknown fields are forbidden by the route validation pipe. */
 export class NativeBindDto {
-  @ApiProperty({ enum: [1], required: false, default: 1 })
+  // No `default` here: openapi-generator renders a numeric enum default as
+  // valueOf(1), which does not compile in the generated Dart model.
+  @ApiProperty({ enum: [1], required: false })
   @IsOptional()
   @Equals(1)
   protocolVersion?: number;

@@ -7,9 +7,16 @@ import { semanticDigest } from '../finance-collection/finance-collection-intent.
 import { ledgerPageLimit } from '../finance-collection/ledger/ledger.constants';
 import {
   ledgerOrganizationWhere,
+  loadLedgerSettlement,
+  parseUnwindPlan,
   type LedgerUnwindLine,
 } from '../finance-collection/ledger/ledger-headroom.helper';
+import {
+  appendReversalUnwinds,
+  assertReversalConserves,
+} from '../finance-collection/ledger/ledger-reversal.helper';
 import type { FinanceAdjustmentsPrincipal } from './finance-adjustments-admission.guard';
+import { writeFinanceAdjustmentsAudit } from './finance-adjustments-intent.helper';
 import {
   REFUND_DESTINATIONS,
   type FinanceLedgerRefundPageDto,
@@ -198,6 +205,79 @@ export function toRefundResponse(row: {
     version: row.version,
     is_payment: false,
   };
+}
+
+/** One audit fact inside the refund's transaction (FR-004, INV-MONEY-018). */
+export async function writeRefundAudit(
+  tx: Prisma.TransactionClient,
+  fact: {
+    tenantId: string;
+    organizationId: string;
+    actorId: string;
+    operationId: string;
+    action: string;
+    resourceId: string;
+    intentId: string;
+  },
+): Promise<void> {
+  await writeFinanceAdjustmentsAudit(
+    tx,
+    refundAuditPrincipal({
+      tenantId: fact.tenantId,
+      organizationId: fact.organizationId,
+      actorId: fact.actorId,
+      operationId: fact.operationId,
+    }),
+    fact.action,
+    'ledger_refund',
+    fact.resourceId,
+    fact.intentId,
+  );
+}
+
+/**
+ * Applied decision: the settlement is re-read without this refund, the planned
+ * unwinds must still conserve, and they are appended in the caller's
+ * transaction before the status transition commits.
+ */
+export async function applyRefundDecision(
+  tx: Prisma.TransactionClient,
+  args: {
+    tenantId: string;
+    scope: ActorOrganizationScope;
+    refund: {
+      id: string;
+      settlement_id: string | null;
+      amount: Prisma.Decimal.Value;
+      unwind_plan: unknown;
+    };
+    actorId: string;
+    decisionIntentId: string;
+    decisionDigest: string;
+  },
+): Promise<void> {
+  const settlement = await loadLedgerSettlement(tx, {
+    tenantId: args.tenantId,
+    settlementId: args.refund.settlement_id ?? '',
+    scope: args.scope,
+    excludeAdjustmentId: args.refund.id,
+  });
+  const plan = parseUnwindPlan(args.refund.unwind_plan);
+  await assertReversalConserves(tx, {
+    tenantId: args.tenantId,
+    settlement,
+    amount: new Prisma.Decimal(args.refund.amount),
+    plan,
+  });
+  await appendReversalUnwinds(tx, {
+    tenantId: args.tenantId,
+    settlement,
+    reversalId: args.refund.id,
+    decisionIntentId: args.decisionIntentId,
+    decisionDigest: args.decisionDigest,
+    actorId: args.actorId,
+    plan,
+  });
 }
 
 /**

@@ -48,29 +48,23 @@ import { FinanceRefundsLedgerService } from './finance-refunds-ledger.service';
 const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 
 /**
- * FR-029 / BP-PAYMENT-REFUND-001 at the paths the requirement names:
- * `POST /finance/refunds` requests, `POST /finance/refunds/:id/decision`
- * applies or rejects, `GET /finance/refunds` lists. The route stack is the
- * ledger one every exact-money mutation in this family uses, so the refund
- * cannot bypass a gate its sibling transitions pass:
- * - the operation-contract guard refuses a route whose contract is not
- *   IMPLEMENTED (fail closed until the catalogue change lands);
- * - the applicability guard refuses a requirement row the signed release
- *   admission set does not admit, before any domain read;
- * - the capability guard admits `finance.refund.request` for the request, the
- *   APPROVE duty of `finance.refund.approve` for the decision (recording
- *   authority alone can never decide) and `finance.adjustment.read` for the
- *   list, resolving the caller's schools from the role-grant store.
- * `DELETE /finance/refunds/:id` is deliberately absent: a refund is rejected,
- * never deleted (append-only fact).
+ * FR-029 / BP-PAYMENT-REFUND-001 at the paths it names: POST /finance/refunds
+ * requests, POST /finance/refunds/:id/decision applies or rejects, GET
+ * /finance/refunds lists. The guard stack is the one every exact-money ledger
+ * mutation uses, so a refund cannot bypass a gate its siblings pass: the
+ * operation contract must be IMPLEMENTED, the signed release admission set must
+ * admit the row before any domain read, and the caller must hold
+ * `finance.refund.request`, the APPROVE duty of `finance.refund.approve`
+ * (recording authority alone can never decide) or `finance.adjustment.read`.
+ * DELETE /finance/refunds/:id is deliberately absent: a refund is rejected,
+ * never deleted.
  */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Finance capability missing' })
 @ApiNotFoundResponse({
-  description:
-    'RELEASE.OPERATION.DISABLED, or uniform not-found for out-of-scope ids',
+  description: 'RELEASE.OPERATION.DISABLED, or not found in scope',
 })
 @Controller('finance/refunds')
 @FinanceCollectionRequirement('BP-PAYMENT-REFUND-001')
@@ -120,9 +114,7 @@ export class FinanceRefundsLedgerController {
       'Apply (unwinding planned allocations) or reject one requested refund',
   })
   @ApiOkResponse({ type: FinanceLedgerRefundResponseDto })
-  @ApiForbiddenResponse({
-    description: 'Requester cannot decide their own refund',
-  })
+  @ApiForbiddenResponse({ description: 'Requester cannot decide' })
   @ApiConflictResponse({
     description: 'Already decided, headroom, unwind plan or intent conflict',
   })

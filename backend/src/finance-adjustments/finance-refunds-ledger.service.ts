@@ -1,5 +1,4 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { lockFinanceTenantWriter } from '../finance/finance-exact-relation-guard.helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -17,11 +16,9 @@ import {
 import {
   assertConclusiveSettlement,
   loadLedgerSettlement,
-  parseUnwindPlan,
   rethrowLedgerConstraint,
 } from '../finance-collection/ledger/ledger-headroom.helper';
 import {
-  appendReversalUnwinds,
   assertReversalConserves,
   normalizeUnwindPlan,
 } from '../finance-collection/ledger/ledger-reversal.helper';
@@ -32,16 +29,16 @@ import type {
   FinanceLedgerRefundRequestDto,
   FinanceLedgerRefundResponseDto,
 } from './dto/finance-refunds-ledger.dto';
-import { writeFinanceAdjustmentsAudit } from './finance-adjustments-intent.helper';
 import {
+  applyRefundDecision,
   assertManualRefundSource,
   assertRefundDestination,
   listRefundFacts,
   manualRefundData,
-  refundAuditPrincipal,
   refundDecisionDigest,
   refundDigest,
   toRefundResponse,
+  writeRefundAudit,
 } from './finance-refunds-ledger.helper';
 
 /**
@@ -57,16 +54,15 @@ import {
  *   amount above what remains is refused, never clamped.
  * - A refund that consumes already-allocated value must name the allocations
  *   it releases; approval appends exactly those unwind facts in the same
- *   transaction (`assertReversalConserves`, `appendReversalUnwinds`).
+ *   transaction.
  * - The requester and the decider are different actors; no amount threshold,
  *   role label or split request waives that (FR-024, BLUEPRINT 9.5).
  * - The settlement, allocation, obligation and every prior refund are only
- *   read, never edited or deleted. The fact's single decision transition, its
- *   frozen destination columns and its append-only rule are enforced again by
+ *   read, never edited or deleted; the fact's single decision transition, its
+ *   frozen destination columns and its append-only rule are also enforced by
  *   the database trigger.
  * - A provider-settled capture is refused here: only an admitted provider
- *   refund operation with its own reservation and indeterminate state may
- *   refund it, so a manual refund never carries a provider success state.
+ *   refund operation may refund it.
  */
 @Injectable()
 export class FinanceRefundsLedgerService {
@@ -120,16 +116,15 @@ export class FinanceRefundsLedgerService {
             actorId,
           }),
         });
-        await this.audit(
-          tx,
+        await writeRefundAudit(tx, {
           tenantId,
-          row.organization_id,
+          organizationId: row.organization_id,
           actorId,
-          'finance.refund.request',
-          'finance.refund.requested',
-          row.id,
-          dto.intent_id,
-        );
+          operationId: 'finance.refund.request',
+          action: 'finance.refund.requested',
+          resourceId: row.id,
+          intentId: dto.intent_id,
+        });
         return toRefundResponse(row);
       });
     } catch (error) {
@@ -159,27 +154,13 @@ export class FinanceRefundsLedgerService {
         assertDistinctActor(refund.requested_by ?? '', actorId);
         const status = dto.decision === 'apply' ? 'applied' : 'rejected';
         if (status === 'applied') {
-          const settlement = await loadLedgerSettlement(tx, {
+          await applyRefundDecision(tx, {
             tenantId,
-            settlementId: refund.settlement_id ?? '',
             scope,
-            excludeAdjustmentId: refund.id,
-          });
-          const plan = parseUnwindPlan(refund.unwind_plan);
-          await assertReversalConserves(tx, {
-            tenantId,
-            settlement,
-            amount: new Prisma.Decimal(refund.amount),
-            plan,
-          });
-          await appendReversalUnwinds(tx, {
-            tenantId,
-            settlement,
-            reversalId: refund.id,
+            refund,
+            actorId,
             decisionIntentId: dto.intent_id,
             decisionDigest: digest,
-            actorId,
-            plan,
           });
         }
         const decided = await claimAdjustmentDecision(tx, refund, {
@@ -188,16 +169,15 @@ export class FinanceRefundsLedgerService {
           decisionIntentId: dto.intent_id,
           decisionDigest: digest,
         });
-        await this.audit(
-          tx,
+        await writeRefundAudit(tx, {
           tenantId,
-          refund.organization_id,
+          organizationId: refund.organization_id,
           actorId,
-          'finance.refund.approve',
-          `finance.refund.${status}`,
-          refund.id,
-          dto.intent_id,
-        );
+          operationId: 'finance.refund.approve',
+          action: `finance.refund.${status}`,
+          resourceId: refund.id,
+          intentId: dto.intent_id,
+        });
         return toRefundResponse(decided);
       });
     } catch (error) {
@@ -211,26 +191,5 @@ export class FinanceRefundsLedgerService {
     query: FinanceLedgerRefundListQueryDto,
   ): Promise<FinanceLedgerRefundPageDto> {
     return listRefundFacts(this.prisma, tenantId, scope, query);
-  }
-
-  /** The one audit fact, on the refund's own transaction (FR-004, INV-MONEY-018). */
-  private audit(
-    tx: Prisma.TransactionClient,
-    tenantId: string,
-    organizationId: string,
-    actorId: string,
-    operationId: string,
-    action: string,
-    resourceId: string,
-    intentId: string,
-  ): Promise<void> {
-    return writeFinanceAdjustmentsAudit(
-      tx,
-      refundAuditPrincipal({ tenantId, organizationId, actorId, operationId }),
-      action,
-      'ledger_refund',
-      resourceId,
-      intentId,
-    );
   }
 }

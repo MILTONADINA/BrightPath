@@ -38,10 +38,19 @@ export interface ReleaseAuthorityAdmission {
  * so the fence interceptor cannot recheck before its first byte. Read from
  * Nest's route-argument metadata (RouteParamtypes RESPONSE=1, NEXT=2).
  */
-export function usesRawResponse(controller: object | undefined, handler: Function | undefined): boolean {
+export function usesRawResponse(
+  controller: object | undefined,
+  handler: { readonly name: string } | undefined,
+): boolean {
   if (!controller || !handler) return false;
-  const args = (Reflect.getMetadata('__routeArguments__', controller, handler.name) ?? {}) as Record<string, unknown>;
-  return Object.keys(args).some((k) => k.startsWith('1:') || k.startsWith('2:'));
+  const args = (Reflect.getMetadata(
+    '__routeArguments__',
+    controller,
+    handler.name,
+  ) ?? {}) as Record<string, unknown>;
+  return Object.keys(args).some(
+    (k) => k.startsWith('1:') || k.startsWith('2:'),
+  );
 }
 
 /**
@@ -105,7 +114,10 @@ export function deploymentTargetFromEnvironment(
 }
 
 /** `backend:<METHOD> <route template>` exactly as the build catalogue names it. */
-export function catalogueOperationIdForRoute(method: unknown, routePath: unknown): string | null {
+export function catalogueOperationIdForRoute(
+  method: unknown,
+  routePath: unknown,
+): string | null {
   if (typeof method !== 'string' || typeof routePath !== 'string') return null;
   if (!/^[A-Z]+$/.test(method) || !routePath.startsWith('/')) return null;
   return `backend:${method} ${routePath}`;

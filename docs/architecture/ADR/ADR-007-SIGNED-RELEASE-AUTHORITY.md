@@ -16,10 +16,17 @@
   (`docs/product/owner-decisions/ADR007_TRUST_R1_RECEIPT.md`, RC-8); delegated
   policy is still not an owner signature. Single-human signing does not defend
   against owner malice or takeover of the owner's accounts plus token (RC-8).
-  - The boot-installation receipt schema for a root threshold above 1 (BR-2,
-    BR-12) stays unratified: a root threshold other than exactly 1 is refused
-    with `QUORUM_POLICY_INVALID` until the owner admits a receipt-schema version
-    that names the permitted key set (RC-2, D10-1).
+  - A root threshold above 1 installs only through the new boot-policy version
+    that a second trusted human triggers (RC-2, O §1, D10-1). Until such a
+    version exists a root threshold other than exactly 1 is refused with
+    `QUORUM_POLICY_INVALID`, and that same boot-policy version admits the
+    receipt-schema version naming the permitted key set, so no separate owner
+    act stands between the second human and the 2-of-N install (BR-2, BR-12).
+  - No ratified clause grants a staging manifest authority to publish
+    school-scoped capability data, a reconciliation or cleanup operation
+    authority to delete or retain the provider object, or a compensation
+    effect's approving authority. Each is refused by default until an owner
+    decision grants it (§8, §9, §2a).
 
 The owner-directed full shipping target and engineering order are recorded in
 [`SHIPPING_SCOPE_DECISION.md`](../../product/SHIPPING_SCOPE_DECISION.md).
@@ -75,8 +82,10 @@ local evidence satisfies RELEASE-AUTH-AC-012.
 Status: Proposed; this section is not an owner receipt. AC-012 remains open and
 TRUST-R1 is ratified (RC-8). The table is a proposed closed semantic catalogue,
 not evidence of implemented endpoints or approval to install a boot policy.
-New identifiers below are proposed spellings; the governing sources require the
-effects, not these spellings. Authentication details not settled by those
+The identifiers below are the one exact closed list bound in the boot policy
+(A §2, D-CP-1); no other spelling, alias or additional id may be bound, and
+`CONTROL_PLANE_LIST_NOT_EXACT` refuses any deviation.
+Authentication details not settled by those
 sources remain blocked by the decision list below, not defaulted to an operator
 session.
 
@@ -90,11 +99,11 @@ Submitting already signed evidence is not signing it or permission to promote.
 | --- | --- | --- | --- | --- | --- |
 | `backend:GET /api/v1/health` | Tenant-data-free liveness | Probe caller; liveness is public and tenant-free (D-CP-6) | Probe publication class, not owner signature; public and tenant-free (D-CP-6) | No tenant data or effects; no widening without owner authority | A §2: “8. tenant-data-free liveness/readiness probes.” |
 | `backend:GET /api/v1/health/detailed` | Tenant-data-free readiness | Probe caller; detailed readiness is operator-only (D-CP-6) | Probe publication class; operator session required (D-CP-6) | No tenant data or effects; no widening without owner authority | A §2: “8. tenant-data-free liveness/readiness probes.” |
-| `control-plane:release-authority.admit-artifact` | Admit exact artifact evidence, never activate | Owner supplies signatures; submitter also holds an authenticated MFA-stepped-up operator session (D-CP-2) | Owner-signed artifact evidence, single human signer, plus an authenticated operator session for ingress accountability (D-CP-2) | No activation, CI signing, or widening without owner authority | A §5: “immutable admission receipt proving schema, signature, provenance, catalogue,” |
-| `control-plane:release-authority.admit-profile` | Admit profile initially DISABLED | Owner supplies signatures; submitter also holds an authenticated MFA-stepped-up operator session (D-CP-2) | Owner-signed profile evidence, single human signer, plus an authenticated operator session for ingress accountability (D-CP-2) | No implicit activation or widening without owner authority | A §5: “runtime life as `DISABLED`.” |
-| `control-plane:release-authority.transition` | Activate/stage; suspend/disable; revoke/expire/supersede, only along §5 edges | Owner for widening; owner, the owner's T4 emergency-suspend key or a named stop-only backup-contact emergency-suspend key for `STAGED → DISABLED` and `ENABLED → SUSPENDED` only, or a manifest-bound abort signal for disable; expiry and supersession only by server clock and admitted successor (D-CP-3, D10-6) | Owner-signed receipt for widening/live activation; owner with root key for re-enable; owner disable needs an MFA stepped-up session and no fresh signature (D-CP-3, O §3); bound automated disable-only signal needs no fresh signature | No forbidden edge, terminal resurrection, or widening without owner authority; automation never re-enables and never widens | O §3: “Re-enabling, recovery to a successor manifest and any widening of authority” |
+| `control-plane:release-authority.admit-artifact` | Admit exact artifact evidence, never activate | Release-approver signer class only, the owner under Q-A (D10-1); submitter also holds an authenticated MFA-stepped-up operator session (D-CP-2) | Release-approver owner-signed artifact evidence, single human signer, plus an authenticated operator session for ingress accountability (D-CP-2, D10-1) | No activation, CI signing, or widening without owner authority | A §5: “immutable admission receipt proving schema, signature, provenance, catalogue,” |
+| `control-plane:release-authority.admit-profile` | Admit profile initially DISABLED | Release-approver signer class only, the owner under Q-A (D10-1); submitter also holds an authenticated MFA-stepped-up operator session (D-CP-2) | Release-approver owner-signed profile evidence, single human signer, plus an authenticated operator session for ingress accountability (D-CP-2, D10-1) | No implicit activation or widening without owner authority | A §5: “runtime life as `DISABLED`.” |
+| `control-plane:release-authority.transition` | Activate/stage; suspend/disable; revoke/expire/supersede, only along §5 edges | Owner for widening and recovery; the owner's T4 emergency-disable signer for `STAGED → DISABLED`, `ENABLED → SUSPENDED`, `→ REVOKED` and cohort removal; a named stop-only backup-contact emergency-suspend key for `STAGED → DISABLED` and `ENABLED → SUSPENDED` only; or a manifest-bound abort signal for disable; expiry and supersession only by server clock and admitted successor (D-CP-3, D10-1, D10-6) | Owner-signed receipt for widening/live activation; owner with root key for re-enable and recovery; the two stop edges accept either the owner's MFA stepped-up session with no fresh signature or the owner's T4 emergency-disable signature, one owner act read one way (D-CP-3, D10-6, O §3); a cohort removal or `→ REVOKED` transition needs the emergency-disable signature (D10-3, D10-6); bound automated disable-only signal needs no fresh signature | No forbidden edge, terminal resurrection, or widening without owner authority; automation never re-enables and never widens | O §3: “Re-enabling, recovery to a successor manifest and any widening of authority” |
 | `control-plane:release-authority.exclude-selector` | Enforce exclusion during selectable-state CAS | Transition engine only, inheriting authorized transition; internal step, never separately invocable and not in the boot-policy list | Same authenticated transition, not independent operator authority | No overlap, union of profiles, or widening without owner authority | A §6: “concurrent transitions cannot create overlapping selectable manifests. A staged” |
-| `control-plane:release-authority.change-cohort` | Record server-owned cohort revision/effective interval | Owner records actual identities through an authenticated operator session (D-CP-2) | Root-class signed receipt for widening (D-CP-4, D-CP-8); narrowing or removal needs no fresh signature (O §3) | No caller-chosen membership or widening without owner authority; removing a staged member must not expose a wider baseline | O §7: “records the list at activation time.” |
+| `control-plane:release-authority.change-cohort` | Record server-owned cohort revision/effective interval | Owner records actual identities through an authenticated operator session (D-CP-2) | Root-class signed receipt for widening (D-CP-4, D-CP-8); a narrowing profile transition needs no fresh signature (O §3); a cohort removal needs the emergency-disable signature (D10-3, D10-6) | No caller-chosen membership or widening without owner authority; removing a staged member must not expose a wider baseline | O §7: “records the list at activation time.” |
 | `control-plane:release-authority.fence` | Monotonic fence increment atomic with transition | Transaction engine only; internal step, never separately invocable and not in the boot-policy list | Inherits authorized mutation; no standalone operator session | No fence rollback, independent grant, or widening without owner authority | A §5: “state, monotonic fence and append-only audit/outbox receipt in one transaction.” |
 | `control-plane:release-authority.audit` | Append immutable control-plane audit/outbox | Transaction engine only; internal step, never separately invocable and not in the boot-policy list | Inherits authenticated admission/transition; no standalone operator session | No audit replacement, signing, or widening without owner authority | A §5: “state, monotonic fence and append-only audit/outbox receipt in one transaction.” |
 | `control-plane:release-authority.revoke-key` | Revoke affected key via recovery root; disable dependent profiles | Owner through recovery root; automatic dependent disable only under bound abort policy | Root-authorized owner authority via the `brightpath.release-key-revocation.v1` document (D-CP-7), never an ordinary operator session alone | No key registration, unrevocation, or widening without owner authority; automation never re-enables and never widens | O §4: “whose admission depends on the key; (b) revoke the key through the recovery” |
@@ -105,10 +114,23 @@ Automation never re-enables and never widens. Automation may disable only under
 the abort signals bound in the exact manifest; it cannot hold signing material.
 An operator session alone never authorizes widening, re-enabling, recovery, key
 registration or production promotion. No widening without owner authority.
-The emergency-suspend key that may sign `STAGED → DISABLED` and
-`ENABLED → SUSPENDED` is the owner's T4 role or, when the owner names a backup
-contact, that contact's single stop-only key; neither holds REVOKE, promotion,
-cohort-change or widening authority (D10-6).
+D10-6 decides the T4 role, and the ADR takes it as written: “The
+emergency-suspend key may sign the first two; emergency-disable may also REVOKE
+(terminal; a successor manifest and anti-rollback approval restore service) and
+remove cohort members. The owner holds emergency-disable (T4).” The owner's T4
+token is therefore the emergency-disable signer: it may sign `STAGED → DISABLED`
+and `ENABLED → SUSPENDED`, `→ REVOKED` — terminal, so a successor manifest and
+anti-rollback approval restore service — and cohort removal. Only when the owner
+names a backup contact does that contact hold a separate stop-only
+emergency-suspend key, which may sign `STAGED → DISABLED` and
+`ENABLED → SUSPENDED` and never REVOKE, promotion, cohort change or widening
+(D10-6, J-C15; D10-1). A cohort removal uses the emergency-disable signature
+(D10-3), not an operator session and not a manifest-bound abort signal. The two
+stop edges have one reading: the owner may act through an MFA stepped-up session
+with no fresh signature (O §3) or through the T4 emergency-disable signature
+(D10-6). Both are the same single owner's narrowing act, so neither reading
+widens authority, and the signature is required where the effect is terminal or
+changes cohort membership.
 The continuation of O §3 is “require the owner with the root key (§10).”;
 O §1 states “automated process ever holds signing material or signs. The quorum rule”.
 The reconciled contract above supersedes CI signing, admission dwell and notice
@@ -151,8 +173,11 @@ readings existed, the more restrictive one was chosen.
 
 - D-CP-1 Granularity: exclusion, fence and audit are internal transactional
   steps of `release-authority.transition` (and of admission), never separately
-  invocable or separately catalogued. They are never gated independently, so
-  A §3 does not require distinct nodes. The externally invocable control-plane
+  invocable or separately catalogued. A §3 requires a stable
+  `catalogue_operation_id` for every independently authorizable effect; these
+  three are not independently authorizable, so the `transition` node's own gate
+  and identifier cover them, and any of them found independently executable
+  needs its own identifier and gate. The externally invocable control-plane
   list is therefore the two probes plus `admit-artifact`, `admit-profile`,
   `transition`, `change-cohort`, `revoke-key`, `recover` and `lookup`, in that
   order (nine ids).
@@ -163,7 +188,9 @@ readings existed, the more restrictive one was chosen.
   submission without an operator session is refused. A session alone never
   authorizes widening, re-enable, recovery or key registration.
 - D-CP-3 Owner disable and abort signals: an owner disable needs an MFA
-  stepped-up owner operator session and no fresh signature (O §3). An automated
+  stepped-up owner operator session and no fresh signature (O §3), and the
+  owner's T4 emergency-disable signature is the other accepted form of the same
+  two stop edges — one owner act, one reading (D10-6). An automated
   abort is accepted only as a server-observed signal named in the exact
   admitted manifest. Its provenance is the server's own measurement, never a
   caller-supplied flag, and a replay of the same signal id is a no-op. Expiry
@@ -195,10 +222,12 @@ readings existed, the more restrictive one was chosen.
   effective authority needs a root-class signature (D-CP-4) on a
   `brightpath.release-cohort-change.v1` document naming the target key, the
   cohort id, the expected and new revision and the digest of the new
-  membership. Narrowing and disable remove authority and need no fresh
-  signature (O §3): the owner's MFA stepped-up operator session, or the abort
-  signal bound in the exact manifest, is enough, exactly as D-CP-3 records.
-  Removals are the emergency-disable path (D10-3). The server, never the
+  membership. Narrowing and disable of a profile transition remove authority and
+  need no fresh signature (O §3): the owner's MFA stepped-up operator session,
+  or the abort signal bound in the exact manifest, is enough, exactly as D-CP-3
+  records. A cohort removal is not narrowing of a profile transition: D10-3
+  gives removals the emergency-disable signature, so an operator session or an
+  abort signal never removes a cohort member. The server, never the
   document, classifies the change by D-CP-5 effective authority. The revision,
   the fence and exclusion update atomically, and a stale expected revision is
   refused.
@@ -222,14 +251,16 @@ the closed record, not as choices an implementer may still take.
   ingress accountability; a relayed machine submission without an operator
   session is refused.
 - Owner disable — settled by D-CP-3 and O §3: an MFA stepped-up owner operator
-  session and no fresh signature, while expiry and supersession happen only by
+  session and no fresh signature, or the owner's T4 emergency-disable signature
+  for the same two stop edges, while expiry and supersession happen only by
   server clock and admitted successor.
 - Root versus online roles — settled by D-CP-4: widening, re-enable, recovery,
   cohort widening and key revocation require the root key; an online key signs
   only narrowing transitions and disable receipts.
 - Cohort narrowing versus widening — settled by D-CP-5: classification uses the
-  resulting effective authority, not list size; removals are the
-  emergency-disable path and need no fresh signature (D-CP-8, O §3).
+  resulting effective authority, not list size; a profile narrowing needs no
+  fresh signature (D-CP-8, O §3), while a cohort removal uses the
+  emergency-disable signature (D10-3, D10-6).
 - Read/status scope and probe disclosure — settled by D-CP-6: liveness is public
   and tenant-free; detailed readiness and `lookup` are operator-only, and no
   source grants arbitrary audit browsing.
@@ -298,6 +329,35 @@ Its exact bytes and digest bind:
 - the key-registry/revocation root and recovery-root identity;
 - the exact Vercel project/environment identities to which it applies; and
 - the closed list of trusted control-plane `catalogue_operation_id` values.
+
+Every bullet above is read under OWNER-RELEASE-001's Basis rule: “wherever
+ADR-007 says "Vercel project/environment identity", read "the exact
+deployment-target identity (Vercel project/environment, or the self-hosted
+instance identity under ADR-009)"”. The Vercel project/environment bullet is
+therefore one form of a single host-neutral deployment-target identity; under
+ADR-009 the self-hosted instance identity binds with the same force
+(OWNER-RELEASE-001 Basis).
+
+**Signer roles and quorum (D10-1).** The boot policy fixes one signer class per
+action, and no role is a rank that implies another. D10-1 assigns the boot-root
+role as "signs boot-policy versions, registry revocations and recovery only,
+never a profile or transition", assigns admission and the promotion edges to the
+release-approver, and holds the emergency-disable role for the owner.
+
+| role | key | may sign | may never sign |
+| --- | --- | --- | --- |
+| boot-root | T1 primary and T2 sealed at a separate location, both registered 1-of-2 | boot-policy versions, registry revocations and recovery | a profile manifest or a state transition |
+| release-approver | T3, the owner under Q-A | admission, `DISABLED → STAGED`, `STAGED → ENABLED`, `SUSPENDED → ENABLED`, cohort additions (a widening addition needs the root-class key, D-CP-4) | `→ REVOKED`, a cohort removal, boot-policy installation, a boot-root act |
+| emergency-suspend | the backup contact's single stop-only token, only when the owner names one | `STAGED → DISABLED` and `ENABLED → SUSPENDED` | REVOKE, promotion, cohort change, widening |
+| emergency-disable | T4, held by the owner | the two stop edges, `→ REVOKED` (terminal) and cohort removal | admission, promotion, widening, boot-policy installation |
+| build-attester | superseded by RC-1 | nothing | any signature |
+
+Admission therefore requires the release-approver signature: a boot-root key that
+signs an admission or a transition is refused as `SIGNER_UNAUTHORIZED`, and a
+boot-root signature accepted at runtime can only revoke (D10-1). Two keys held
+by one person are never two approvals, so under Q-A the release-approver
+threshold is exactly 1 until a new boot-policy version raises it (O §1, RC-2,
+D10-1).
 
 Every trusted key ID is environment-separated: it is registered for exactly one
 environment and appears in only that environment's boot policy, so a staging
@@ -373,14 +433,17 @@ separate boot policy, never a weaker path through the production one:
   resulting admission set is immutable after startup, and a restricted runtime
   offered any staging release variable (policy, digest, manifest or
   environment identity) refuses to become ready.
-- amendment 2026-11-23: the signed staging manifest may also name school
-  capabilities for the feature-41 navigation projection only
-  (`staging-projection-admission.helper.ts`, `staging-release-catalogue.adapter.ts`).
-  The set is the closed first-school school-role catalogue intersected with the
-  signed request; it admits no operation, publishes on the portal surface only,
-  and an installed production boot source always takes precedence. Without it, a
-  grant-only (invited) administrator on local staging has no navigation, because
-  the verified projection is reachable only through the production AC-012 path.
+- amendment 2026-11-23 (narrowed): no ratified clause grants a staging manifest
+  authority to publish school-scoped capability data. A staging manifest that
+  names school capabilities, and any staging projection that would publish them
+  on the portal surface (`staging-projection-admission.helper.ts`,
+  `staging-release-catalogue.adapter.ts`), is therefore refused by default and
+  recorded as an owner decision still required at the top of this ADR; it is not
+  a local implementation permission. Without that decision a grant-only
+  (invited) administrator on local staging has no feature-41 navigation, because
+  the verified projection is reachable only through the production AC-012 path;
+  that gap is an accepted staging limitation, not a reason to widen the staging
+  manifest.
 
 ### 3. Build-time operation catalogue and artifact manifest
 
@@ -423,7 +486,10 @@ compiled, not registered, not published and not in the executable catalogue.
 Runtime denial of a compiled-but-not-enabled operation is permitted only as
 defence in depth after that build-time absence, never as its substitute; an
 artifact that satisfies the allowlist by denying compiled routes at runtime
-fails the release gate (LB-06-F15).
+fails the release gate (LB-06-F15). Staging uses the identical build-time
+absence mechanism, because a rehearsal must run what production runs, so the
+F15 rule is never downgraded to runtime denial in either environment
+(LB-06-F15).
 
 The signed artifact manifest binds the complete immutable deployable set:
 backend functions/build/runtime configuration, portal/PWA and marketing assets,
@@ -510,10 +576,16 @@ that transition is the go-live on real data (D10-8(b)). The receipt names the
 transition, the environment and deployment target, the manifest digest, the
 artifact-set digest, the unsigned build-provenance reference that CI produces
 and the owner reviews (RC-1; never a signed CI attestation), the cohort id and
-revision, the observation evidence stated honestly (including an empty staged
-window), the LB-06 approval receipt for every enabled row, every relied-on
-`N/A:<receipt>` and the `staging rehearsal` or `production` label, and its
-digest is stored in the append-only transition log. Its form is an
+revision and, for any cohort-free promotion, the tenant census (D10-8), the
+observation evidence stated honestly (including an empty staged window), the
+revocation SLO re-measured on that exact real deployment target before the
+activation (O §5), the LB-06 approval receipt for every enabled row, every
+relied-on `N/A:<receipt>` and the `staging rehearsal` or `production` label, and
+its digest is stored in the append-only transition log. In production the
+receipt is also refused unless `git rev-parse <staged>^{tree}` equals
+`<main merge>^{tree}`, checked before the activation receipt is accepted, and
+unless the D10-7 compromise game-day receipt exists; if that game day cannot
+pass, production activation does not proceed. Its form is an
 owner-authored Verified signed commit (OWNER-DOC-001 Q2, D10-8): agents may
 draft the receipt, never sign it. Each `STAGED → ENABLED` still needs its own
 receipt; there is no standing activation permission (RC-7).
@@ -546,9 +618,11 @@ up by the same intent/effect identity; it is not repeated as a new decision.
 Every catalogue entry declares one tagged `profile_scope_kind`. Null never means
 global. The gate derives one selection context from trusted server state:
 
-- the exact deployment project ID and its `VERCEL_ENV`, the exact commit SHA,
-  the deployed artifact-set digest and the catalogue digest; previews and any
-  other project never match (D10-3);
+- the exact deployment-target identity — on Vercel the exact deployment project
+  ID and its `VERCEL_ENV`, under ADR-009 the self-hosted instance identity —
+  with the exact commit SHA, the deployed artifact-set digest and the catalogue
+  digest; previews and any other deployment target never match (D10-3;
+  OWNER-RELEASE-001 Basis);
 - an explicit `PUBLICATION`, `TENANT(tenant_id)` or
   `SCHOOL(tenant_id, leaf_school_id)` scope;
 - the `credential_channel` in `{BFF_SESSION, BEARER}` that the authentication
@@ -582,7 +656,12 @@ publication-host or publication-channel selector: A6 is not adopted and the
 manifest schema gains no such field (A6 non-adoption; D10-9 option (a)). Its
 production enablement has one precondition (D10-9): every legacy account is
 disabled or restricted, because the baseline is public to every tenant in the
-deployment.
+deployment. Its membership constraints are binding too (D10-9): the baseline
+reads no tenant data, answers no enumeration question because its responses are
+opaque, is rate-limited, and carries its declared effect and idempotency
+contract. An operation that fails any of those constraints is refused admission
+to the baseline, and the refused set is exactly username lookup, passkey flows,
+contact or lead capture and any `TENANT` or `SCHOOL` operation (D10-9).
 
 A provider callback is first cryptographically authenticated under the
 catalogue entry's provider class. Its configured merchant/account/key identity
@@ -630,6 +709,17 @@ machine, provider-callback, control-plane and reconciliation classes do not all
 require or trust the same kind of principal. All still receive the declared
 rate-limit, scope and abuse controls.
 
+`PRE_PRINCIPAL` is a first-class authentication class inside `PUBLICATION` scope
+for exactly recovery request and complete, setup complete, invitation preview
+and accept, plus sign-in, refresh, revoke and version check (J-C11, D10-9). No
+caller-supplied tenant, school, grant or account identifier selects anything in
+it: the tenant or grant effect derives only from the server-held single-use
+token, a keyed hash bound to email, tenant, school and grant. Its responses are
+opaque, per-identifier plus coarse per-address budgets apply, and it offers no
+list or search (J-C11). An operation outside that closed list is not
+`PRE_PRINCIPAL`, and a `PRE_PRINCIPAL` operation that accepts a caller-supplied
+scope identifier fails admission.
+
 The authoritative durable activation row lives in shared storage, never only in
 Vercel process memory. A transition increments a monotonic profile generation
 and commits its revocation fence. For V1 no positive authorization decision is
@@ -639,8 +729,10 @@ The revocation SLO is a measured value — fence commit to the last admitted sta
 of a protected response, reservation, enqueue or effect, plus the declared
 in-flight byte bounds — never an invented number and never a cache-coherency
 design; permitting any bounded positive cache is a widening that needs its own
-owner decision outside this ADR (O §5, D10-4; RC-6). Negative cache entries may
-reduce load but cannot widen authority.
+owner decision outside this ADR (O §5, D10-4; RC-6). The measured value is
+re-measured on the real deployment target before any activation, and that
+re-measurement is a named field of the activation receipt (§5; O §5). Negative
+cache entries may reduce load but cannot widen authority.
 
 A profile suspension does not end sessions (D10-4, D10-6): the emergency stop
 pairs `STAGED → DISABLED` and `ENABLED → SUSPENDED` with revoking all sessions,
@@ -683,8 +775,11 @@ external storage URL consult the BrightPath manifest. Until that URL expires,
 the provider may still accept an authorized upload; those bytes remain
 quarantined, unlinked and unreadable. Normal confirm/attach is denied after its
 operation or reservation is revoked. A separately catalogued reconciliation or
-cleanup operation may inspect, quarantine, retain or delete the object without
-making it a usable attachment.
+cleanup operation may inspect and quarantine the object without making it a
+usable attachment. It may not delete the object, and it may not retain it beyond
+the declared exposure bound: no ratified clause grants a reconciliation
+operation delete or retention authority (AC-008), so both effects are refused by
+default until an owner decision grants them ("Owner decisions still required").
 
 Confirmation binds the observed size, detected type/signature, digest and any
 provider version identity. A replay or overwrite of the staging key can never
@@ -706,10 +801,12 @@ already buffered or in flight remain a declared bounded exposure, not an
 Suspension/revocation prevents new reads, reservations and effects but cannot
 erase external reality. A separately catalogued least-privilege reconciliation
 operation may authenticate a late callback, query provider status, record the
-one factual outcome, release/retain a reservation, notify the incident path or
-perform an explicitly approved compensation for an `effect_id` whose durable
-admission predates the fence. It cannot initiate an unrelated charge, message,
-export or grant user access.
+one factual outcome, release a reservation or notify the incident path. It
+cannot initiate an unrelated charge, message, export or grant user access, and
+no ratified clause grants it a compensation effect: a compensation for an
+`effect_id` whose durable admission predates the fence is a new provider effect,
+so it is refused by default until an owner decision names the approving
+authority (AC-009; "Owner decisions still required").
 
 Database/store failure before any reservation or effect could commit returns a
 typed unavailable/refused result without inventing an `effect_id` or
@@ -743,6 +840,20 @@ it is re-admitted under the new key, preserving evidence while preventing
 affected new admissions (O §4; BR-20 applies the same cutoff to the
 boot-installation receipt).
 
+D10-7 adds the three cases this contract originally left out. A lost token is
+treated as compromised unless a PIN lock-out is evidenced. Takeover of the
+Vercel, GitHub, AWS, Supabase or owner email account is boot-root-class, because
+the boot policy is installed through the owner's Vercel configuration: pause the
+project, rotate credentials and revoke sessions. Any suspected personal-data
+exposure starts the LB-08 incident procedure. A suspected boot-root compromise
+is handled separately from the online keys: stop everything with the separate
+emergency key, roll back only at or above the floor, revoke the suspect key with
+the other boot-root key and re-key through a separately authenticated boot-policy
+deployment with an owner receipt. The compromise game day on staging with
+staging keys, covering the three scenarios and measuring time to stop and time
+to a re-signed successor, is a precondition of production activation: if it
+cannot pass, production activation does not proceed (D10-7, R073-R076).
+
 Break-glass recovery is bounded by the rollback floor and the fallback manifest
 (D10-6). A break-glass deployment rollback is permitted only to a deployment at
 or above the rollback floor — the first guarded production deployment, recorded
@@ -750,11 +861,15 @@ in the release receipt, with every earlier production backend deployment deleted
 or blocked (OPS-ROLLBACK-001 Option A) — and only to a commit that has a
 selectable manifest; otherwise it contains rather than restores, it does nothing
 for Edge, and it never goes below the floor. Until the floor exists only the
-emergency stop applies. Because a suspension is whole-manifest, one read-only
-fallback manifest per environment is admitted and kept `DISABLED` at the staging
-rehearsal, with an operation set that is a strict subset of the cohort
-manifest's list-A set drawn from operations LB-06 already classifies as
-read-only with no effect, so a partial recovery is one signature (D10-6).
+emergency stop applies. A stop that needs no signature is also available:
+“pause the backend Vercel project (dashboard or vercel project pause),
+rehearsed on staging before it is relied on” (D10-6(3)); it is the answer to a
+lost or locked token and needs no key at all. Because a suspension is
+whole-manifest, one read-only fallback manifest per environment is admitted and
+kept `DISABLED` at the staging rehearsal, with an operation set that is a strict
+subset of the cohort manifest's list-A set drawn from operations LB-06 already
+classifies as read-only with no effect, so a partial recovery is one signature
+(D10-6).
 
 ## Failure behavior
 
@@ -881,9 +996,10 @@ installed boot source, the finding code for each failure, and how a receipt
 is superseded or revoked. It derives only from this ADR (the reconciled
 contract RC-1..4, the control-plane contract, D-CP-1..9 and AC-012) and
 OWNER-RELEASE-001. D-CP-7..9 (commit `2567542f5d`, also an ancestor of this
-branch's HEAD) are defined in this ADR and are binding here: D-CP-7 governs
-key revocation, D-CP-8 cohort change receipts and D-CP-9 recovery-operator
-lookup.
+branch's HEAD) are CTO decisions under the owner's delegation, recorded in this
+ADR and binding on local implementation only; they are not owner receipts and
+confer no owner authority here. D-CP-7 governs key revocation, D-CP-8 cohort
+change receipts and D-CP-9 recovery-operator lookup.
 
 Citation format: each bracketed citation starts with A (this ADR, outside this
 section) or O (OWNER-RELEASE-001), then a locator, then one whole source line
@@ -918,7 +1034,7 @@ control-plane operations. Those come only from the verified policy bytes.
 ### Signer
 
 - BR-1 No automated signer: no agent session, CI job, worker or automated process holds signing material for this receipt or signs it. CI may only produce unsigned digest and provenance evidence for the owner to review. [O §1: “automated process ever holds signing material or signs. The quorum rule”] [A RC-1: “No automated process holds signing material or signs.”]
-- BR-2 Single human signer: exactly one signature, by the owner, with a key of the root class (`RECOVERY_ROOT`), threshold exactly 1. This scopes the current single-human policy, which is the only installable one. Two keys held by one person are not two approvals, so under it a second signature never adds authority and is refused. A second trusted human triggers 2-of-N only through a new boot-policy version (BR-5), which may raise the root threshold; the receipt then accepts exactly the policy threshold, never one signature under a 2-of-N policy and never two under a threshold of 1. Because `root_key_id` names one key, that receipt schema also stays an open owner decision until its own admitted version names the permitted key set (RC-2, D10-1). [O §1: “stated as a single-signer policy, not presented as a quorum (two keys held by”] [A RC-2: “Single human signer, not a compensated/time-limited quorum.”]
+- BR-2 Single human signer: exactly one signature, by the owner, with a key of the root class (`RECOVERY_ROOT`), threshold exactly 1. This scopes the current single-human policy, which is the only installable one. Two keys held by one person are not two approvals, so under it a second signature never adds authority and is refused. A second trusted human triggers 2-of-N only through a new boot-policy version (BR-5), which may raise the root threshold; the receipt then accepts exactly the policy threshold, never one signature under a 2-of-N policy and never two under a threshold of 1. Because `root_key_id` names one key, a threshold above 1 needs a receipt schema that names the permitted key set, and the same new boot-policy version that raises the threshold admits that schema version, so no separate owner act stands between the second human and 2-of-N (RC-2, D10-1). [O §1: “stated as a single-signer policy, not presented as a quorum (two keys held by”] [A RC-2: “Single human signer, not a compensated/time-limited quorum.”]
 - BR-3 The signing key is the root key, not an online owner key. Installing or replacing a boot policy widens what can be trusted, and widening requires the root key. [A reconciled: “with the root key under OWNER-RELEASE-001 §3, never autonomous signing. Automation”] [O §3: “require the owner with the root key (§10).”]
 - BR-4 An operator session or a relayed submission alone never installs a boot policy. The signature carries the authority. [A control-plane: “An operator session alone never authorizes widening, re-enabling, recovery, key”]
 - BR-5 A second trusted human changes the threshold only through a new boot-policy version and a new receipt. Dates, tenant counts and profile counts never do. [O §1: “becomes 2-of-N automatically when a second trusted human is added, through a”]
@@ -938,7 +1054,7 @@ decision.
 - BR-9 `boot_policy_digest` must equal both the anchor and the `policy_digest` returned by `verifyBootPolicy`. Otherwise → `BOOT_POLICY_ANCHOR_MISMATCH`. A receipt for other policy bytes installs nothing. [A §2: “The boot-policy digest and root verification material are installed through an”]
 - BR-10 `verifier_digest` must equal the policy and observed verifier digests. Otherwise → `VERIFIER_DIGEST_MISMATCH`. If `build_provenance_digest` is not a digest, or does not equal the independently observed build provenance → `PROVENANCE_DIGEST_INVALID`. If no build-provenance observation exists → `PRODUCTION_BOOT_OBSERVATION_UNAVAILABLE`. [A §2: “against the reviewed source/build receipt before readiness. Neither an artifact”]
 - BR-11 `target_key` must equal the observed deployment target's key. Otherwise → `OWNER_RECEIPT_WRONG_TARGET`. If the target is unknown → `DEPLOYMENT_TARGET_UNKNOWN`. [A §2: “- the exact Vercel project/environment identities to which it applies; and”]
-- BR-12 Signature: under the current single-human policy the envelope must hold exactly one well-formed signature, over the canonical signing payload for this schema, made by the key named in `root_key_id`. A malformed signature → `SIGNATURE_MALFORMED:<i>`. An unknown key → `SIGNER_UNKNOWN:<id>`. A revoked key → `SIGNER_REVOKED:<id>`. A key without `RECOVERY_ROOT`, or a key id different from `root_key_id` → `SIGNER_UNAUTHORIZED:<id>`. An algorithm that is not Ed25519 → `SIGNATURE_ALGORITHM_MISMATCH:<id>`. A bad signature → `SIGNATURE_INVALID:<id>`. Zero valid signatures → `QUORUM_INSUFFICIENT`. More than one signature → `SIGNATURES_INVALID`. A policy whose root threshold is not exactly 1 → `QUORUM_POLICY_INVALID`, which is also what refuses a 2-of-N policy until its own receipt-schema version is admitted; that version must accept exactly the policy threshold (BR-2). [A D-CP-4: “recovery, cohort widening and key revocation require a receipt verifiable”]
+- BR-12 Signature: under the current single-human policy the envelope must hold exactly one well-formed signature, over the canonical signing payload for this schema, made by the key named in `root_key_id`. A malformed signature → `SIGNATURE_MALFORMED:<i>`. An unknown key → `SIGNER_UNKNOWN:<id>`. A revoked key → `SIGNER_REVOKED:<id>`. A key without `RECOVERY_ROOT`, or a key id different from `root_key_id` → `SIGNER_UNAUTHORIZED:<id>`. An algorithm that is not Ed25519 → `SIGNATURE_ALGORITHM_MISMATCH:<id>`. A bad signature → `SIGNATURE_INVALID:<id>`. Zero valid signatures → `QUORUM_INSUFFICIENT`. More than one signature → `SIGNATURES_INVALID`. A policy whose root threshold is not exactly 1 → `QUORUM_POLICY_INVALID`, which is also what refuses a 2-of-N policy until the receipt-schema version admitted by the same new boot-policy version exists; that version must accept exactly the policy threshold (BR-2). [A D-CP-4: “recovery, cohort widening and key revocation require a receipt verifiable”]
 - BR-13 `owner_ref` must be a valid identifier that is not any key id in the policy. Otherwise → `IDENTIFIER_INVALID`. [O §1: “stated as a single-signer policy, not presented as a quorum (two keys held by”]
 - BR-14 `issued_at` that is unparseable → `OWNER_RECEIPT_WINDOW_INVALID`. If it is later than the authoritative clock plus the policy's skew → `OWNER_RECEIPT_OUTSIDE_WINDOW`. If the clock is unreadable → `CLOCK_UNAVAILABLE`. [A Failure behavior: “- Boot-policy, verifier, key-registry, clock, fence-store or audit inconsistency”]
 - BR-15 `anti_rollback_version` not equal to `policy_version` → `POLICY_VERSION_INVALID`. A version that is not strictly greater than the highest durably recorded installation for the target → `SEQUENCE_NOT_MONOTONIC`, so an equal version is refused and is never a fresh installation. The one exception is a replay of the exact same receipt document digest, which is a no-op that installs nothing, records nothing and changes no durable row; a different document under the same idempotency key is a conflict (D-AC12-8). If the durable record is unreadable → `PRODUCTION_BOOT_OBSERVATION_UNAVAILABLE`. A replay of an older receipt and policy pair therefore installs nothing. [A §10: “Clock rollback, replay and sequence downgrade are rejected using shared durable”]
@@ -949,7 +1065,7 @@ decision.
 
 - BR-18 Supersession: a new boot policy can be installed only by its own content-addressed deployment and a new receipt with a higher `anti_rollback_version`. The older receipt then fails BR-9 and BR-15 and is never resurrected. [A §2: “boot policy requires a separately authenticated, content-addressed deployment”]
 - BR-19 Revocation without replacement: removing the protected receipt or policy inputs leaves the target refusing (`BOOT_POLICY_NOT_INSTALLED` or `OWNER_RECEIPT_MISSING`). Removing authority never needs a fresh signature. [O §3: “3. **Emergency disable and recovery authority.** Disabling removes authority, so”]
-- BR-20 Root-key compromise: the receipt's key is treated under the compromise policy. Every receipt signed after the suspected compromise time is untrusted until it is re-signed under a newly registered root, and root registration stays a protected owner act, not a runtime grant. [O §4: “4. **Compromise policy.** On suspected key compromise: (a) disable every profile”] [A reconciled: “profile/entitlement limits. Root registration remains owner-protected; runtime”]
+- BR-20 Root-key compromise: the receipt's key is treated under the compromise policy. Every receipt signed after the suspected compromise time is untrusted until it is re-signed under a newly registered root, and root registration stays a protected owner act, not a runtime grant. A suspected boot-root compromise stops everything with the separate emergency key, revokes the suspect key with the other boot-root key and re-keys through a separately authenticated boot-policy deployment with an owner receipt (D10-7). [O §4: “4. **Compromise policy.** On suspected key compromise: (a) disable every profile”] [A reconciled: “profile/entitlement limits. Root registration remains owner-protected; runtime”]
 - BR-21 Runtime may reduce authority only. No runtime or control-plane operation may write, replace or extend an installation receipt. [A reconciled: “registry changes may only reduce authority. Recovery/widening requires the owner”]
 
 ### Owner acts (never performed in any session)

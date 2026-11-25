@@ -17,8 +17,8 @@ const online = vi.hoisted(() => ({ value: true }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
 
 const api = vi.hoisted(() => ({
-  listFeeDrafts: vi.fn(),
-  listDraftVersions: vi.fn(),
+  listFeePolicies: vi.fn(),
+  listPublishedVersions: vi.fn(),
   publishFeeDraft: vi.fn(),
   createFeeDraft: vi.fn(),
   updateFeeDraft: vi.fn(),
@@ -47,13 +47,33 @@ import ProviderOperationsPage from './ProviderOperationsPage';
 
 const draft = {
   id: 'd1',
+  tenant_id: 't1',
+  policy_id: 'd1',
+  status: 'draft' as const,
+  revision: 3,
+  version_no: null,
+  organization_id: 'Leaf School',
+  academic_year_id: 'ay-2026',
   name: 'Tuition',
-  version: 3,
-  scope: { school_name: 'Leaf School', period: 'Term 1', cohort: 'Grade 4', currency: 'KES', due_rule: 'Calendar day 10' },
-  amount: { amount: '15000.00', currency: 'KES' },
-  ambiguities: [] as string[],
+  cohort_grade_level_id: null,
+  cohort_all_grades: true,
+  currency: 'KES',
+  due_rule: 'day_of_month' as const,
+  due_offset: 10,
+  discount_precedence: ['sibling'],
+  fee_structure_ids: ['fs-1'],
+  lines: [],
+  created_by: 'u1',
+  updated_by: 'u1',
+  published_by: null,
+  published_at: null,
+  created_at: '2026-11-01T00:00:00Z',
   updated_at: '2026-11-01T00:00:00Z',
 };
+const feePage = (rows: unknown[]) => ({
+  data: rows,
+  meta: { total: rows.length, limit: 25, hasMore: false, nextCursor: null },
+});
 const intent = {
   id: 'intent-0000-1111-2222-abcdef12',
   effect_id: 'eff-1',
@@ -87,8 +107,8 @@ const violations = (container: HTMLElement): Promise<{ violations: AxeViolation[
 beforeEach(() => {
   online.value = true;
   Object.values(api).forEach((fn) => fn.mockReset());
-  api.listFeeDrafts.mockResolvedValue({ items: [draft], next_cursor: null, complete: true });
-  api.listDraftVersions.mockResolvedValue({ items: [], next_cursor: null, complete: true });
+  api.listFeePolicies.mockResolvedValue(feePage([draft]));
+  api.listPublishedVersions.mockResolvedValue(feePage([]));
   api.listIndeterminateIntents.mockResolvedValue({ items: [intent], next_cursor: null, complete: true });
 });
 
@@ -99,7 +119,7 @@ describe('FR-007 collection screens pass axe (WCAG 2.2 AA tags)', () => {
     expect(await violations(loaded.container)).toHaveNoViolations();
     loaded.unmount();
 
-    api.listFeeDrafts.mockResolvedValue({ items: [], next_cursor: null, complete: true });
+    api.listFeePolicies.mockResolvedValue(feePage([]));
     const empty = wrap(<FeeDraftsPage />);
     expect(await screen.findByText('No fee drafts yet')).toBeInTheDocument();
     expect(await violations(empty.container)).toHaveNoViolations();

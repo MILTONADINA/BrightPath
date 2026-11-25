@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { ModuleRef } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
 import { mapPrismaError } from '../common/filters/prisma-error.mapper';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
@@ -17,6 +18,10 @@ import { paymentOrganizationSql } from './finance-organization-scope.helper';
 import { loadUserScopedReconciliationPayment } from './reconciliation-user-payment.helper';
 import { loadAutoMatchPaymentIds } from './reconciliation-auto-match-cohort.helper';
 import { assertAutomaticAllocationPolicy } from '../finance-collection/ledger/ledger.constants';
+import {
+  delegateLegacyAllocation,
+  type LegacyAllocationRequest,
+} from './legacy-reconciliation-allocation.helper';
 
 @Injectable()
 export class ReconciliationService {
@@ -27,6 +32,7 @@ export class ReconciliationService {
     private matching: ReconciliationMatchingService,
     private credit: ReconciliationCreditService,
     private engine: ReconciliationEngineService,
+    private moduleRef: ModuleRef,
   ) {}
 
   async reconcilePayment(
@@ -96,6 +102,15 @@ export class ReconciliationService {
       tenantId,
       actorScope,
     );
+  }
+
+  /**
+   * FR-028: the explicit reconcile/match routes delegate to the ledger
+   * allocation contract instead of writing invoice money. Without a linked
+   * settlement the helper answers the registered disabled response.
+   */
+  delegateLegacyAllocation(request: LegacyAllocationRequest) {
+    return delegateLegacyAllocation(this.prisma, this.moduleRef, request);
   }
 
   async createCreditNote(

@@ -34,6 +34,7 @@ import {
 } from './dto/credit-note-redemption.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
+import { disabledOperation } from '../finance-adjustments/legacy/legacy-finance-writer.guard';
 
 const RECONCILIATION_ROLES = [
   UserRole.ADMIN,
@@ -105,6 +106,7 @@ export class FinanceReconciliationController {
       req.organizationScope,
     );
   }
+  // FR-028: both legacy explicit writers delegate to the ledger allocation.
   @Post('reconciliation')
   @ApiOperation({ summary: 'Manually reconcile a payment to an invoice' })
   @Roles(...RECONCILIATION_ROLES)
@@ -113,25 +115,22 @@ export class FinanceReconciliationController {
     @Request() req: RoleScopedRequest,
     @Body() dto: ReconcilePaymentDto,
   ) {
-    return this.reconciliationService.applyPaymentToInvoice(
-      dto.paymentId,
-      dto.invoiceId,
-      dto.amount,
-      requireTenantId(req.user.tenant_id),
-      req.organizationScope,
-    );
+    return this.reconciliationService.delegateLegacyAllocation({
+      tenantId: requireTenantId(req.user.tenant_id),
+      actorId: req.user.sub,
+      paymentId: dto.paymentId,
+      obligationId: dto.invoiceId,
+      amount: dto.amount,
+    });
   }
   @Post('reconciliation/auto-match')
   @ApiOperation({ summary: 'Auto-match unreconciled payments' })
   @Roles(...RECONCILIATION_ROLES)
   @LegacyFinanceWriterRoute(201)
-  autoMatchPayments(@Request() req: RoleScopedRequest) {
-    return this.reconciliationService.autoMatchAll(
-      requireTenantId(req.user.tenant_id),
-      req.organizationScope,
-    );
+  autoMatchPayments(): never {
+    // FR-022/FR-028: no approved allocation policy exists; answer the 404.
+    throw disabledOperation();
   }
-
   @Post('reconciliation/match')
   @ApiOperation({ summary: 'Match a payment to an invoice (full amount)' })
   @Roles(...RECONCILIATION_ROLES)
@@ -140,11 +139,11 @@ export class FinanceReconciliationController {
     @Request() req: RoleScopedRequest,
     @Body() dto: MatchPaymentDto,
   ) {
-    return this.reconciliationService.matchPaymentToInvoice(
-      req.user.sub,
-      dto.paymentId,
-      dto.invoiceId,
-      req.organizationScope,
-    );
+    return this.reconciliationService.delegateLegacyAllocation({
+      tenantId: requireTenantId(req.user.tenant_id),
+      actorId: req.user.sub,
+      paymentId: dto.paymentId,
+      obligationId: dto.invoiceId,
+    });
   }
 }

@@ -25,6 +25,13 @@ export type PortalRouteReleaseState = "ABSENT" | "ENABLED";
  * backend. `/parent/child-grades` is listed here AND unmounted in
  * `parent.routes.tsx`: feature-01 FR-014 says no guardian sees publication
  * through BrightPath in the first profile, whatever the build.
+ *
+ * Same rule for the learner (matrix rows S-01/S-02, "Ordered build plan" step 8):
+ * Q-07 (2026-11-24) left the learner self-access requirement open, so no learner
+ * route is in FIRST_SCHOOL_PORTAL_V1 either. The seed's learner principal is
+ * local-staging TEST DATA, and every `/student/*` screen is ABSENT in a release
+ * build; `/student/grades` additionally stays out until Q-06 settles the
+ * publication audience, like the guardian's child-grades screen.
  */
 export const PORTAL_RELEASE_PROFILE_ROUTES: Readonly<
   Record<string, PortalRouteReleaseState>
@@ -39,6 +46,22 @@ export const PORTAL_RELEASE_PROFILE_ROUTES: Readonly<
   "/parent/profile": "ABSENT",
   "/parent/consent": "ABSENT",
   "/parent/links": "ABSENT",
+  "/student/home": "ABSENT",
+  "/student/grades": "ABSENT",
+  "/student/attendance": "ABSENT",
+  "/student/timetable": "ABSENT",
+  "/student/materials": "ABSENT",
+  "/student/fees": "ABSENT",
+  "/student/announcements": "ABSENT",
+  "/student/counseling": "ABSENT",
+  "/student/stats": "ABSENT",
+  "/student/guardians": "ABSENT",
+  "/student/disciplinary": "ABSENT",
+  "/student/services": "ABSENT",
+  "/student/assignments": "ABSENT",
+  "/student/assignments/:assignmentId": "ABSENT",
+  "/student/lms/quizzes/:quizId": "ABSENT",
+  "/student/lms/materials/:materialId/transcript": "ABSENT",
 });
 
 const NON_RELEASE_BUILD_MODES: ReadonlySet<string> = new Set([

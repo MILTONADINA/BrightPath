@@ -12,6 +12,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { ledgerHeadroomMocks } from './ledger-obligation.spec-helper';
 import * as ledgerConstants from '../finance-collection/ledger/ledger.constants';
+import { FinanceCollectionCapabilityService } from '../finance-collection/finance-collection-capability.service';
+import { FinanceLedgerAllocationService } from '../finance-collection/ledger/ledger-allocation.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 const coherentRelationQuery = (query: { strings?: string[] }) => {
   const sql = query.strings?.join('') ?? '';
@@ -93,6 +97,99 @@ describe('ReconciliationService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  describe('delegateLegacyAllocation — FR-028 reconciliation delegation', () => {
+    const ledgerRequest = {
+      tenantId: 'tenant-1',
+      actorId: 'actor-1',
+      paymentId: 'pay-1',
+      obligationId: 'inv-1',
+      amount: '10.00',
+    };
+
+    const delegatingService = async (
+      findFirst: jest.Mock,
+      allocate: jest.Mock,
+    ) => {
+      const module: TestingModule = await Test.createTestingModule({
+        providers: [
+          ReconciliationService,
+          ReconciliationEngineService,
+          ReconciliationMatchingService,
+          ReconciliationCreditService,
+          {
+            provide: PrismaService,
+            useValue: { collection_settlements: { findFirst } },
+          },
+          {
+            provide: FinanceCollectionCapabilityService,
+            useValue: {
+              organizationsWith: jest.fn().mockResolvedValue(['school-1']),
+            },
+          },
+          { provide: FinanceLedgerAllocationService, useValue: { allocate } },
+        ],
+      }).compile();
+      return module.get<ReconciliationService>(ReconciliationService);
+    };
+
+    it('fails closed when no ledger capability store is in the graph', async () => {
+      await expect(
+        service.delegateLegacyAllocation(ledgerRequest),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('delegates to the resolved ledger allocation service', async () => {
+      const findFirst = jest.fn().mockResolvedValue({
+        id: 'settle-1',
+        amount: new Prisma.Decimal('10.00'),
+        currency: 'KES',
+      });
+      const allocate = jest.fn().mockResolvedValue({
+        allocations: [],
+        settlement: { settlement_id: 'settle-1' },
+        replayed: false,
+      });
+      const delegating = await delegatingService(findFirst, allocate);
+
+      await expect(
+        delegating.delegateLegacyAllocation(ledgerRequest),
+      ).resolves.toEqual({
+        allocations: [],
+        settlement: { settlement_id: 'settle-1' },
+        replayed: false,
+      });
+      expect(allocate).toHaveBeenCalledWith(
+        'settle-1',
+        'tenant-1',
+        { tenantWide: false, organizationIds: ['school-1'] },
+        'actor-1',
+        expect.objectContaining({
+          currency: 'KES',
+          lines: [{ obligation_id: 'inv-1', amount: '10.00' }],
+        }),
+      );
+    });
+
+    it('answers the registered disabled response without a linked settlement', async () => {
+      const findFirst = jest.fn().mockResolvedValue(null);
+      const allocate = jest.fn();
+      const delegating = await delegatingService(findFirst, allocate);
+
+      let caught: unknown;
+      try {
+        await delegating.delegateLegacyAllocation(ledgerRequest);
+      } catch (e) {
+        caught = e;
+      }
+      expect(caught).toBeInstanceOf(DomainException);
+      expect((caught as DomainException).code).toBe(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
+      );
+      expect((caught as DomainException).getStatus()).toBe(404);
+      expect(allocate).not.toHaveBeenCalled();
+    });
   });
 
   describe('matchPaymentToInvoice', () => {
@@ -525,7 +622,8 @@ describe('ReconciliationService', () => {
         'cn-1',
         'inv-1',
         80,
-        'tenant-1', ACTOR,
+        'tenant-1',
+        ACTOR,
       );
 
       expect(result.success).toBe(true);
@@ -690,7 +788,8 @@ describe('ReconciliationService', () => {
         'cn-1',
         'inv-1',
         80,
-        'tenant-1', ACTOR,
+        'tenant-1',
+        ACTOR,
       );
 
       expect(result.success).toBe(true);
@@ -726,7 +825,8 @@ describe('ReconciliationService', () => {
         'cn-1',
         'inv-1',
         50,
-        'tenant-1', ACTOR,
+        'tenant-1',
+        ACTOR,
       );
 
       expect(result.success).toBe(true);
@@ -763,7 +863,13 @@ describe('ReconciliationService', () => {
       };
 
       await expect(
-        service.applyCreditNote('cn-nonexistent', 'inv-1', 50, 'tenant-1', ACTOR),
+        service.applyCreditNote(
+          'cn-nonexistent',
+          'inv-1',
+          50,
+          'tenant-1',
+          ACTOR,
+        ),
       ).rejects.toThrow('Credit note cn-nonexistent not found');
     });
 
@@ -1051,7 +1157,12 @@ describe('ReconciliationService', () => {
           tenant_id: 'tenant-1',
         })
         // applyPaymentToInvoice calls (x2)
-        .mockResolvedValue({ id: 'pay-1', currency: 'KES', tenant_id: 'tenant-1', amount: 150 });
+        .mockResolvedValue({
+          id: 'pay-1',
+          currency: 'KES',
+          tenant_id: 'tenant-1',
+          amount: 150,
+        });
 
       // R13-02: the allocator sizes against the remaining balance
       // (total_amount - amount_paid), so unpaid candidates carry amount_paid: 0.
@@ -1111,7 +1222,12 @@ describe('ReconciliationService', () => {
           student_id: 's1',
           tenant_id: 'tenant-1',
         })
-        .mockResolvedValue({ id: 'pay-1', currency: 'KES', tenant_id: 'tenant-1', amount: 500 });
+        .mockResolvedValue({
+          id: 'pay-1',
+          currency: 'KES',
+          tenant_id: 'tenant-1',
+          amount: 500,
+        });
 
       // Candidate invoices that don't match exactly, and payment > all
       mockPrismaService.invoices.findMany.mockResolvedValue([
@@ -1173,7 +1289,12 @@ describe('ReconciliationService', () => {
           student_id: 's1',
           tenant_id: 'tenant-1',
         })
-        .mockResolvedValue({ id: 'pay-1', currency: 'KES', tenant_id: 'tenant-1', amount: 50 });
+        .mockResolvedValue({
+          id: 'pay-1',
+          currency: 'KES',
+          tenant_id: 'tenant-1',
+          amount: 50,
+        });
 
       mockPrismaService.invoices.findMany.mockResolvedValue([
         { id: 'inv-1', total_amount: 200, currency: 'KES' },
@@ -1351,7 +1472,12 @@ describe('ReconciliationService', () => {
           student_id: 's1',
           tenant_id: 'tenant-1',
         })
-        .mockResolvedValue({ id: 'pay-1', currency: 'KES', tenant_id: 'tenant-1', amount: 50 });
+        .mockResolvedValue({
+          id: 'pay-1',
+          currency: 'KES',
+          tenant_id: 'tenant-1',
+          amount: 50,
+        });
 
       // Candidate invoice is larger than payment, no exact match (different currency or amount)
       mockPrismaService.invoices.findMany.mockResolvedValue([
@@ -1390,7 +1516,12 @@ describe('ReconciliationService', () => {
           student_id: 's1',
           tenant_id: 'tenant-1',
         })
-        .mockResolvedValue({ id: 'pay-1', currency: 'KES', tenant_id: 'tenant-1', amount: 100 });
+        .mockResolvedValue({
+          id: 'pay-1',
+          currency: 'KES',
+          tenant_id: 'tenant-1',
+          amount: 100,
+        });
 
       // Sum of invoices (20 + 15 = 35) < payment (100)
       // multi-match: consumes 20+15=35, remaining=65 (>0.01) → null
@@ -2017,10 +2148,12 @@ describe('ReconciliationService', () => {
         create: jest.fn().mockResolvedValue({}),
       };
       // The unrecorded unit is refused (422), never read as KES.
-      await expect(service.reconcilePayment('p1', 'tn1')).rejects.toMatchObject({
-        code: 'FINANCE.CURRENCY.UNRESOLVED',
-        status: 422,
-      });
+      await expect(service.reconcilePayment('p1', 'tn1')).rejects.toMatchObject(
+        {
+          code: 'FINANCE.CURRENCY.UNRESOLVED',
+          status: 422,
+        },
+      );
       expect(
         (mockPrismaService as any).payment_allocations.create,
       ).not.toHaveBeenCalled();
@@ -2254,9 +2387,12 @@ describe('ReconciliationService', () => {
         update: jest.fn().mockResolvedValue({}),
       };
       mockPrismaService.invoices = {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'inv1', currency: 'KES', total_amount: 100, amount_paid: 0 }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'inv1',
+          currency: 'KES',
+          total_amount: 100,
+          amount_paid: 0,
+        }),
         update: jest.fn().mockResolvedValue({}),
       };
       mockPrismaService.reconciliation_records = {

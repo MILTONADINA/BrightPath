@@ -1,14 +1,15 @@
 /**
  * Payment Plans Hook
  * Manages installment payment plans for students
+ *
+ * Read-only: plan creation and installment marking are gone from the portal
+ * because FR-028 disposes POST /finance/payment-plans and
+ * PATCH /finance/payment-plans/:planId/installments/:installmentId as DISABLED.
  */
 
-import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as financialApi from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "@/hooks/useToast";
-import { requirePermission } from "@/lib/authorization/checkPermissions";
-import { logAuditEvent } from "@/lib/audit/auditLogger";
 import {
   classifyInfiniteFinanceFailure,
   financeNextPageParam,
@@ -21,7 +22,6 @@ export type { PaymentPlan } from "@/lib/api/financial";
 
 export function usePaymentPlans(studentId?: string) {
   const { profile, roles, user } = useAuth();
-  const { toast } = useToast();
   const queryClient = useQueryClient();
   const authority = financeQueryAuthority({ profile, roles, user });
   const detailedQueryKey = ["payment-plans", "detailed", authority] as const;
@@ -59,47 +59,6 @@ export function usePaymentPlans(studentId?: string) {
   });
   const snapshotConflict = failure.snapshotConflict || continuation.snapshotConflict;
 
-  const createMutation = useMutation({
-    // Aligned to CreatePaymentPlanInput (camelCase) — the backend
-    // CreatePaymentPlanDto rejects snake_case/unknown keys under the global
-    // ValidationPipe (whitelist + forbidNonWhitelisted), and tenant_id is
-    // resolved server-side from req.user, never sent by the portal.
-    mutationFn: async (planData: financialApi.CreatePaymentPlanInput) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      // Authorization check
-      await requirePermission(profile.id, "create", "payments");
-
-      const result = await financialApi.createPaymentPlan(planData);
-
-      // Audit log
-      await logAuditEvent({
-        userId: profile.id,
-        tenantId: profile.tenant_id,
-        action: "payment_plan.created",
-        entityType: "payment_plan",
-        entityId: result?.id,
-        details: { studentId: planData.studentId, totalAmount: planData.totalAmount, numInstallments: planData.installmentsCount },
-      });
-
-      return result;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["payment-plans"] });
-      toast({
-        title: "Payment plan created",
-        description: "Installment schedule has been set up successfully.",
-      });
-    },
-    onError: (error: unknown) => {
-      toast({
-        title: "Failed to create payment plan",
-        description: (error instanceof Error ? error.message : String(error)),
-        variant: "destructive",
-      });
-    },
-  });
-
   return {
     plans: studentId
       ? studentPlans.data ?? []
@@ -128,7 +87,5 @@ export function usePaymentPlans(studentId?: string) {
       : failure.suppressQueryError
         ? null
         : detailedPlans.error,
-    createPlan: createMutation.mutate,
-    isCreating: createMutation.isPending,
   };
 }

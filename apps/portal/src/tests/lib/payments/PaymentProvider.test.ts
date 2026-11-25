@@ -8,10 +8,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   MPesaProvider,
   MTNMoMoProvider,
-  CardProvider,
-  BankProvider,
   PaymentManager,
 } from "@/lib/payments/PaymentProvider";
+import * as providerModule from "@/lib/payments/PaymentProvider";
 
 // Shared mock functions for backendApi calls
 const mockPost = vi.fn();
@@ -180,77 +179,13 @@ describe("Payment Providers", () => {
     });
   });
 
-  describe("CardProvider", () => {
-    const provider = new CardProvider();
-
-    it("is gated: card initiation fails fast and never calls a payments route", async () => {
-      // The generic CardProvider.initiate is intentionally gated. The live card
-      // flow runs through POST /finance/stripe/create-intent (StripeGateway),
-      // which takes { invoiceId, amount } — not this provider's
-      // { reference, email, currency } shape. There is no /payments/card/initiate
-      // backend route, so this returns a structured failure instead of firing a
-      // doomed 404.
-      const result = await provider.initiate({
-        amount: '5000.00',
-        currency: "USD",
-        email: "test@example.com",
-        reference: "INV-003",
-      });
-
-      expect(result.success).toBe(false);
-      expect(result.provider).toBe("card");
-      expect(result.error).toContain("finance gateway");
-      expect(mockPost).not.toHaveBeenCalled();
-    });
-
-    it("should verify Stripe webhook", async () => {
-      const payload = {
-        type: "payment_intent.succeeded",
-        data: {
-          object: {
-            id: "pi_test123",
-            amount: 500000,
-            currency: "usd",
-            status: "succeeded",
-            metadata: {
-              invoice_number: "INV-003",
-            },
-          },
-        },
-      };
-
-      const result = await provider.verifyWebhook(payload, "test-signature");
-
-      expect(result).not.toBeNull();
-      expect(result?.status).toBe("success");
-      expect(result?.amount).toBe('5000.00'); // provider minor units become an exact major-unit string
-    });
-  });
-
-  describe("BankProvider", () => {
-    const provider = new BankProvider();
-
-    it("should create pending bank transfer record", async () => {
-      mockPost.mockResolvedValue({
-        data: {
-          id: "bank-123",
-          payment_reference: "test-transaction-id",
-          status: "pending",
-        },
-        status: 201,
-      });
-
-      const result = await provider.initiate({
-        amount: '100000.00',
-        currency: "USD",
-        reference: "INV-004",
-        description: "Bank transfer payment",
-        metadata: { tenant_id: "test-tenant" },
-      });
-
-      expect(result.success).toBe(true);
-      expect(result.provider).toBe("bank");
-    });
+  // FR-028 R6: the bank/card provider module had no production importer and
+  // its BankProvider called POST /payments/bank/initiate, a route the profile
+  // disables (DISABLE-SPEC). The module is deleted; a restored export — and so
+  // a restored portal caller of that route — must fail this spec.
+  it("exposes no bank or card provider", () => {
+    expect("CardProvider" in providerModule).toBe(false);
+    expect("BankProvider" in providerModule).toBe(false);
   });
 
   describe("PaymentManager", () => {

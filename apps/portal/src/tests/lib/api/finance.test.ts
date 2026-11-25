@@ -41,11 +41,10 @@ import {
   recordPayment,
   fetchPayments,
   fetchPaymentById,
-  processRefund,
   fetchRefunds,
   fetchUnpaidInvoicesForReconciliation,
-  autoMatchPayments,
 } from '@/lib/api/finance';
+import * as financeApi from '@/lib/api/finance';
 
 describe('Finance API Service', () => {
   beforeEach(() => {
@@ -348,31 +347,13 @@ describe('Finance API Service', () => {
 
   // ============ Refunds ============
 
-  describe('processRefund', () => {
-    it('calls POST /finance/refunds with an exact decimal STRING amount', async () => {
-      const input = { payment_id: 'p1', amount: '1000.00', reason: 'Overpayment' };
-      mockPost.mockResolvedValueOnce({ data: { id: 'ref1', ...input } });
-      const result = await processRefund(input);
-      expect(mockPost).toHaveBeenCalledWith('/finance/refunds', input);
-      // CreateRefundDto.amount is @IsExactMoney: a JSON number is a 400.
-      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
-      expect(typeof body.amount).toBe('string');
-      expect(result.id).toBe('ref1');
-    });
-
-    it('normalises a number that slipped past the type and refuses an inexact one', async () => {
-      mockPost.mockResolvedValueOnce({ data: { id: 'ref2' } });
-      await processRefund({
-        payment_id: 'p1',
-        amount: 1000 as unknown as string,
-        reason: 'Overpayment',
-      });
-      expect(mockPost).toHaveBeenCalledWith('/finance/refunds', {
-        payment_id: 'p1', amount: '1000.00', reason: 'Overpayment',
-      });
-      await expect(
-        processRefund({ payment_id: 'p1', amount: '10.005', reason: 'Overpayment' })
-      ).rejects.toThrow();
+  describe('processRefund (removed)', () => {
+    // FR-028 R6: POST /finance/refunds is one of the seven legacy refund routes
+    // held LIVE only on OWNER-FINANCE-001, and no portal screen used this
+    // wrapper. Re-adding a refund writer here must fail this spec.
+    it('exposes no refund writer on the legacy finance CRUD module', () => {
+      expect('processRefund' in financeApi).toBe(false);
+      expect(mockPost).not.toHaveBeenCalledWith('/finance/refunds', expect.anything());
     });
   });
 
@@ -411,12 +392,13 @@ describe('Finance API Service', () => {
     });
   });
 
-  describe('autoMatchPayments', () => {
-    it('calls POST /finance/reconciliation/auto-match', async () => {
-      mockPost.mockResolvedValueOnce({ data: { matched: 5, unmatched: 2 } });
-      const result = await autoMatchPayments();
-      expect(mockPost).toHaveBeenCalledWith('/finance/reconciliation/auto-match');
-      expect(result).toEqual({ matched: 5, unmatched: 2 });
+  describe('autoMatchPayments (removed)', () => {
+    // FR-028 R6: POST /finance/reconciliation/auto-match is DISABLE-SPEC
+    // (automatic allocation is off by default, FR-013). A re-added caller must
+    // fail this spec rather than ship a portal path to a disabled route.
+    it('exposes no auto-match writer on the finance API', () => {
+      expect('autoMatchPayments' in financeApi).toBe(false);
+      expect(mockPost).not.toHaveBeenCalledWith('/finance/reconciliation/auto-match');
     });
   });
 });

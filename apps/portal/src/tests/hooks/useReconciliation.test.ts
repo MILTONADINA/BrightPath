@@ -26,7 +26,6 @@ const {
   mockFetchUnpaidInvoices,
   mockFetchStudentInvoices,
   mockMatchPaymentToInvoice,
-  mockAutoMatchPayments,
 } = vi.hoisted(() => ({
   mockFetchUnmatchedPayments: vi.fn().mockResolvedValue([
     { id: 'p1', amount: '5000.00', reference: 'REF001' },
@@ -38,7 +37,6 @@ const {
     { id: 'inv2', amount: '3000.00' },
   ]),
   mockMatchPaymentToInvoice: vi.fn().mockResolvedValue({ matched: true }),
-  mockAutoMatchPayments: vi.fn().mockResolvedValue({ matched: 3, unmatched: 1 }),
 }));
 
 vi.mock('@/lib/api/finance', () => ({
@@ -46,7 +44,6 @@ vi.mock('@/lib/api/finance', () => ({
   fetchUnpaidInvoicesForReconciliation: mockFetchUnpaidInvoices,
   fetchStudentInvoicesForMatch: mockFetchStudentInvoices,
   matchPaymentToInvoice: mockMatchPaymentToInvoice,
-  autoMatchPayments: mockAutoMatchPayments,
 }));
 
 import {
@@ -54,8 +51,8 @@ import {
   useUnpaidInvoices,
   useStudentInvoicesForMatch,
   useMatchPayment,
-  useAutoMatchPayments,
 } from '@/hooks/useReconciliation';
+import * as reconciliationHooks from '@/hooks/useReconciliation';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 
@@ -80,7 +77,6 @@ describe('useReconciliation hooks', () => {
     ]);
     mockFetchStudentInvoices.mockResolvedValue([{ id: 'inv2', amount: '3000.00' }]);
     mockMatchPaymentToInvoice.mockResolvedValue({ matched: true });
-    mockAutoMatchPayments.mockResolvedValue({ matched: 3, unmatched: 1 });
   });
 
   // =========================================================================
@@ -235,48 +231,15 @@ describe('useReconciliation hooks', () => {
   });
 
   // =========================================================================
-  // useAutoMatchPayments
+  // useAutoMatchPayments (removed)
   // =========================================================================
-  describe('useAutoMatchPayments', () => {
-    it('returns mutate function', () => {
-      const { result } = renderHook(() => useAutoMatchPayments(), {
-        wrapper: makeWrapper(),
-      });
-
-      expect(result.current.mutate).toBeTypeOf('function');
-    });
-
-    it('shows success toast with the backend matched count', async () => {
-      // POST /finance/reconciliation/auto-match answers AutoMatchResult
-      // ({ matched, unmatched }); the hook reports result.matched.
-      mockAutoMatchPayments.mockResolvedValue({ matched: 3, unmatched: 1 });
-
-      const { result } = renderHook(() => useAutoMatchPayments(), {
-        wrapper: makeWrapper(),
-      });
-
-      await act(async () => {
-        result.current.mutate({ unmatchedPayments: [], unpaidInvoices: [] });
-      });
-
-      await act(async () => {});
-      expect(mockAutoMatchPayments).toHaveBeenCalledTimes(1);
-      expect(toast.success).toHaveBeenCalledWith('Auto-matched 3 payment(s)');
-    });
-
-    it('shows error toast when not authenticated', async () => {
-      vi.mocked(useAuth).mockReturnValue({ profile: null } as never);
-
-      const { result } = renderHook(() => useAutoMatchPayments(), {
-        wrapper: makeWrapper(),
-      });
-
-      await act(async () => {
-        result.current.mutate({ unmatchedPayments: [], unpaidInvoices: [] });
-      });
-
-      await act(async () => {});
-      expect(toast.error).toHaveBeenCalled();
+  // FR-028 R6: POST /finance/reconciliation/auto-match is DISABLE-SPEC
+  // (automatic allocation is off by default, FR-013). The portal hook is gone;
+  // re-adding a caller must fail this spec.
+  describe('useAutoMatchPayments (removed)', () => {
+    it('exports no auto-match mutation from the reconciliation hooks', () => {
+      expect('useAutoMatchPayments' in reconciliationHooks).toBe(false);
+      expect('autoMatchPayments' in reconciliationHooks).toBe(false);
     });
   });
 });

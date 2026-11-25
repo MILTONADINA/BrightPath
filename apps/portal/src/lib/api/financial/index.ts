@@ -6,7 +6,6 @@ export * from './invoices';
 export * from './invoice-list-pages';
 export * from './invoice-documents';
 export * from './payments';
-export * from './payment-installments';
 export * from './refunds';
 export * from './credit-notes';
 export * from './subscriptions';

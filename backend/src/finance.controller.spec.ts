@@ -16,6 +16,7 @@ import { FinanceStudentsService } from './finance/finance-students.service';
 import { ReconciliationService } from './finance/reconciliation.service';
 import { ReconciliationCreditService } from './finance/reconciliation-credit.service';
 import { RefundsService } from './finance/refunds.service';
+import { LegacySettlementDelegationService } from './finance/legacy-settlement-delegation.service';
 import { PrismaService } from './prisma/prisma.service';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
@@ -73,9 +74,7 @@ describe('FinanceController', () => {
 
   const mockReconciliationService = {
     getHistory: jest.fn(),
-    applyPaymentToInvoice: jest.fn(),
-    autoMatchAll: jest.fn(),
-    matchPaymentToInvoice: jest.fn(),
+    delegateLegacyAllocation: jest.fn(),
   };
 
   const mockReconciliationCreditService = {
@@ -91,6 +90,12 @@ describe('FinanceController', () => {
     reject: jest.fn(),
     process: jest.fn(),
     softDelete: jest.fn(),
+  };
+
+  // FR-028 R1: POST /finance/payments records a feature-18 manual settlement.
+  const mockSettlements = {
+    recordCreatePayment: jest.fn(),
+    recordFinancialPayment: jest.fn(),
   };
 
   const mockPrisma = {
@@ -152,6 +157,10 @@ describe('FinanceController', () => {
           useValue: mockReconciliationCreditService,
         },
         { provide: RefundsService, useValue: mockRefundsService },
+        {
+          provide: LegacySettlementDelegationService,
+          useValue: mockSettlements,
+        },
         { provide: PrismaService, useValue: mockPrisma },
       ],
     })
@@ -425,16 +434,21 @@ describe('FinanceController', () => {
   // ── Payments ────────────────────────────────────────────────────────
 
   describe('createPayment', () => {
-    it('should call paymentService.create with user sub and dto', () => {
+    it('delegates to the manual settlement instead of writing the legacy payment row', async () => {
       const dto = { amount: 1000, student_id: 's-1' } as any;
-      mockPaymentService.create.mockResolvedValue({ id: 'pay-1' });
-      const result = controller.createPayment(mockReq, dto);
-      expect(mockPaymentService.create).toHaveBeenCalledWith(
-        'user-1',
-        expect.objectContaining({ amount: 1000 }),
-        organizationScope,
+      mockSettlements.recordCreatePayment.mockResolvedValue({
+        id: 'settlement-1',
+      });
+      const result = await controller.createPayment(mockReq, dto);
+      // FR-028 R1: the route hands the server-derived caller and the body to
+      // the ledger delegation; the legacy `payments` writer is never reached.
+      // The boundary derives the caller from the verified JWT, never the body.
+      expect(mockSettlements.recordCreatePayment).toHaveBeenCalledWith(
+        { user: { sub: 'user-1', tenant_id: 'tenant-1' } },
+        dto,
       );
-      return expect(result).resolves.toEqual({ id: 'pay-1' });
+      expect(mockPaymentService.create).not.toHaveBeenCalled();
+      expect(result).toEqual({ id: 'settlement-1' });
     });
   });
 
@@ -547,38 +561,34 @@ describe('FinanceController', () => {
   });
 
   describe('reconcilePaymentManual', () => {
-    it('should call reconciliationService.applyPaymentToInvoice', () => {
+    it('should delegate to the ledger allocation contract', () => {
       const dto = {
         paymentId: 'pay-1',
         invoiceId: 'inv-1',
-        amount: 500,
-      } as any;
-      mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({
+        amount: '500.00',
+      };
+      mockReconciliationService.delegateLegacyAllocation.mockResolvedValue({
         success: true,
       });
       const result = controller.reconcilePaymentManual(mockReq, dto);
       expect(
-        mockReconciliationService.applyPaymentToInvoice,
-      ).toHaveBeenCalledWith(
-        'pay-1',
-        'inv-1',
-        500,
-        'tenant-1',
-        organizationScope,
-      );
+        mockReconciliationService.delegateLegacyAllocation,
+      ).toHaveBeenCalledWith({
+        tenantId: 'tenant-1',
+        actorId: 'user-1',
+        paymentId: 'pay-1',
+        obligationId: 'inv-1',
+        amount: '500.00',
+      });
       return expect(result).resolves.toEqual({ success: true });
     });
   });
 
   describe('autoMatchPayments', () => {
-    it('should call reconciliationService.autoMatchAll with tenant_id', () => {
-      mockReconciliationService.autoMatchAll.mockResolvedValue({ matched: 5 });
-      const result = controller.autoMatchPayments(mockReq);
-      expect(mockReconciliationService.autoMatchAll).toHaveBeenCalledWith(
-        'tenant-1',
-        organizationScope,
+    it('answers the standard disabled response and never reconciles', () => {
+      expect(() => controller.autoMatchPayments()).toThrow(
+        'This operation is not enabled',
       );
-      return expect(result).resolves.toEqual({ matched: 5 });
     });
   });
 
@@ -1096,27 +1106,28 @@ describe('FinanceController', () => {
 
   describe('branch: reconcilePaymentManual with no tenant_id', () => {
     it('is refused with 403', async () => {
-      mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({});
+      mockReconciliationService.delegateLegacyAllocation.mockResolvedValue({});
       expect(() =>
         controller.reconcilePaymentManual(noTenantReqObj, {
           paymentId: 'p1',
           invoiceId: 'i1',
-          amount: 100,
+          amount: '100.00',
         }),
       ).toThrow(ForbiddenException);
       expect(
-        mockReconciliationService.applyPaymentToInvoice,
+        mockReconciliationService.delegateLegacyAllocation,
       ).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: autoMatchPayments with no tenant_id', () => {
-    it('is refused with 403', async () => {
-      mockReconciliationService.autoMatchAll.mockResolvedValue({});
-      expect(() => controller.autoMatchPayments(noTenantReqObj)).toThrow(
-        ForbiddenException,
+    it('answers the disabled response before reading any caller scope', async () => {
+      expect(() => controller.autoMatchPayments()).toThrow(
+        'This operation is not enabled',
       );
-      expect(mockReconciliationService.autoMatchAll).not.toHaveBeenCalled();
+      expect(
+        mockReconciliationService.delegateLegacyAllocation,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -1298,25 +1309,26 @@ describe('FinanceController', () => {
     });
 
     it('reconcilePaymentManual with empty tenant_id is refused with 403', async () => {
-      mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({});
+      mockReconciliationService.delegateLegacyAllocation.mockResolvedValue({});
       expect(() =>
         controller.reconcilePaymentManual(mockReqNoTenant, {
           paymentId: 'p1',
           invoiceId: 'i1',
-          amount: 100,
+          amount: '100.00',
         }),
       ).toThrow(ForbiddenException);
       expect(
-        mockReconciliationService.applyPaymentToInvoice,
+        mockReconciliationService.delegateLegacyAllocation,
       ).not.toHaveBeenCalled();
     });
 
-    it('autoMatchPayments with empty tenant_id is refused with 403', async () => {
-      mockReconciliationService.autoMatchAll.mockResolvedValue({});
-      expect(() => controller.autoMatchPayments(mockReqNoTenant)).toThrow(
-        ForbiddenException,
+    it('autoMatchPayments answers the disabled response regardless of tenant', async () => {
+      expect(() => controller.autoMatchPayments()).toThrow(
+        'This operation is not enabled',
       );
-      expect(mockReconciliationService.autoMatchAll).not.toHaveBeenCalled();
+      expect(
+        mockReconciliationService.delegateLegacyAllocation,
+      ).not.toHaveBeenCalled();
     });
 
     it('verifyReceiptUniqueness with empty tenant_id is refused with 403', async () => {
@@ -2643,8 +2655,8 @@ describe('FinanceController', () => {
       expect(res).toEqual({ totalRevenue: 0 });
     });
 
-    it('matchPayment delegates to reconciliation.matchPaymentToInvoice with sub', async () => {
-      mockReconciliationService.matchPaymentToInvoice.mockResolvedValue(
+    it('matchPayment delegates the full-amount match to the ledger allocation contract', async () => {
+      mockReconciliationService.delegateLegacyAllocation.mockResolvedValue(
         undefined,
       );
       await controller.matchPayment(mockReq, {
@@ -2652,8 +2664,13 @@ describe('FinanceController', () => {
         invoiceId: 'inv-1',
       });
       expect(
-        mockReconciliationService.matchPaymentToInvoice,
-      ).toHaveBeenCalledWith('user-1', 'pay-1', 'inv-1', organizationScope);
+        mockReconciliationService.delegateLegacyAllocation,
+      ).toHaveBeenCalledWith({
+        tenantId: 'tenant-1',
+        actorId: 'user-1',
+        paymentId: 'pay-1',
+        obligationId: 'inv-1',
+      });
     });
   });
 });

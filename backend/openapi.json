@@ -28426,7 +28426,36 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceAdjustmentsCorrectionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -30705,7 +30734,36 @@
         },
         "responses": {
           "201": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceAdjustmentsSettlementResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -158997,7 +159055,36 @@
         },
         "responses": {
           "201": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceAdjustmentsSettlementResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -210978,6 +211065,122 @@
           }
         }
       },
+      "FinanceAdjustmentsMoneyDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "example": "1500.00"
+          },
+          "amount_minor": {
+            "type": "string",
+            "example": "150000"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          },
+          "exponent": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "amount",
+          "amount_minor",
+          "currency",
+          "exponent"
+        ]
+      },
+      "FinanceAdjustmentsLedgerEntryDto": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string",
+            "example": "-10000"
+          }
+        },
+        "required": [
+          "account",
+          "amount_minor"
+        ]
+      },
+      "FinanceAdjustmentsCorrectionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prior_correction_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "reversal",
+              "refund",
+              "credit",
+              "waiver",
+              "write_off"
+            ]
+          },
+          "money": {
+            "$ref": "#/components/schemas/FinanceAdjustmentsMoneyDto"
+          },
+          "base_version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending_approval",
+              "approved",
+              "refused"
+            ]
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinanceAdjustmentsLedgerEntryDto"
+            }
+          },
+          "prepared_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decided_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "source_id",
+          "prior_correction_id",
+          "kind",
+          "money",
+          "base_version",
+          "state",
+          "entries",
+          "prepared_by",
+          "decided_by",
+          "replayed"
+        ]
+      },
       "RestrictedFundAllocationCreateDto": {
         "type": "object",
         "properties": {
@@ -212460,6 +212663,80 @@
           "amount",
           "payment_method",
           "payment_date"
+        ]
+      },
+      "FinanceAdjustmentsSettlementResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "bank"
+            ]
+          },
+          "reference_namespace": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payer_ref": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "captured_on": {
+            "type": "string"
+          },
+          "money": {
+            "$ref": "#/components/schemas/FinanceAdjustmentsMoneyDto"
+          },
+          "proposed_obligation_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "unallocated": {
+            "description": "Settled value not yet explicitly allocated",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FinanceAdjustmentsMoneyDto"
+              }
+            ]
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "reference_namespace",
+          "reference",
+          "student_id",
+          "payer_ref",
+          "captured_on",
+          "money",
+          "proposed_obligation_id",
+          "unallocated",
+          "intent_id",
+          "replayed",
+          "created_at"
         ]
       },
       "ReconcileWithReceiptDto": {
@@ -217166,107 +217443,6 @@
           "custody_holder_id"
         ]
       },
-      "FinanceAdjustmentsMoneyDto": {
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": "string",
-            "example": "1500.00"
-          },
-          "amount_minor": {
-            "type": "string",
-            "example": "150000"
-          },
-          "currency": {
-            "type": "string",
-            "example": "KES"
-          },
-          "exponent": {
-            "type": "number",
-            "example": 2
-          }
-        },
-        "required": [
-          "amount",
-          "amount_minor",
-          "currency",
-          "exponent"
-        ]
-      },
-      "FinanceAdjustmentsSettlementResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "cash",
-              "bank"
-            ]
-          },
-          "reference_namespace": {
-            "type": "string"
-          },
-          "reference": {
-            "type": "string"
-          },
-          "student_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "payer_ref": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "captured_on": {
-            "type": "string"
-          },
-          "money": {
-            "$ref": "#/components/schemas/FinanceAdjustmentsMoneyDto"
-          },
-          "proposed_obligation_id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "unallocated": {
-            "description": "Settled value not yet explicitly allocated",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/FinanceAdjustmentsMoneyDto"
-              }
-            ]
-          },
-          "intent_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "replayed": {
-            "type": "boolean"
-          },
-          "created_at": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "reference_namespace",
-          "reference",
-          "student_id",
-          "payer_ref",
-          "captured_on",
-          "money",
-          "proposed_obligation_id",
-          "unallocated",
-          "intent_id",
-          "replayed",
-          "created_at"
-        ]
-      },
       "FinanceAdjustmentsPrepareCorrectionDto": {
         "type": "object",
         "properties": {
@@ -217380,95 +217556,6 @@
           "base_version",
           "reason",
           "evidence_ref"
-        ]
-      },
-      "FinanceAdjustmentsLedgerEntryDto": {
-        "type": "object",
-        "properties": {
-          "account": {
-            "type": "string"
-          },
-          "amount_minor": {
-            "type": "string",
-            "example": "-10000"
-          }
-        },
-        "required": [
-          "account",
-          "amount_minor"
-        ]
-      },
-      "FinanceAdjustmentsCorrectionResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "source_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "prior_correction_id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "reversal",
-              "refund",
-              "credit",
-              "waiver",
-              "write_off"
-            ]
-          },
-          "money": {
-            "$ref": "#/components/schemas/FinanceAdjustmentsMoneyDto"
-          },
-          "base_version": {
-            "type": "number"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "pending_approval",
-              "approved",
-              "refused"
-            ]
-          },
-          "entries": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FinanceAdjustmentsLedgerEntryDto"
-            }
-          },
-          "prepared_by": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "decided_by": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "replayed": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "source_id",
-          "prior_correction_id",
-          "kind",
-          "money",
-          "base_version",
-          "state",
-          "entries",
-          "prepared_by",
-          "decided_by",
-          "replayed"
         ]
       },
       "FinanceAdjustmentsDecideCorrectionDto": {

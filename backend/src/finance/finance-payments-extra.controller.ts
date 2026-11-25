@@ -17,7 +17,6 @@ import {
   ApiParam,
   ApiQuery,
   ApiOkResponse,
-  ApiResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
@@ -26,14 +25,18 @@ import { FinancePaymentsExtraService } from './finance-payments-extra.service';
 import { CreatePendingPaymentDto } from './dto/create-pending-payment.dto';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
-import { paymentUpdateData } from './finance-payment-update-data.helper';
+import { FinanceAdjustmentsCorrectionResponseDto } from '../finance-adjustments/dto/finance-adjustments-correction.dto';
+import {
+  LegacyPaymentEditDisposition,
+  LegacyPaymentEditDocs,
+} from './payment-edit-disposition.helper';
 import { PaymentsExportQueryDto } from './dto/payments-export-query.dto';
 import { PaymentsExportQueryService } from './payments-export-query.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PaymentExportPageResponseDto } from './dto/finance-paged-response.dto';
-import { actorId, tenantArg } from './finance-route-args.helper';
+import { actorId, actorTenant, tenantArg } from './finance-route-args.helper';
 import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 @ApiTags('Finance')
@@ -47,6 +50,7 @@ export class FinancePaymentsExtraController {
     private readonly payments: PaymentsService,
     private readonly extra: FinancePaymentsExtraService,
     private readonly paymentExports: PaymentsExportQueryService,
+    private readonly paymentEdits: LegacyPaymentEditDisposition,
   ) {}
   @Get('payments/unreconciled')
   @Roles(...FIN_ROLES)
@@ -130,21 +134,14 @@ export class FinancePaymentsExtraController {
   }
   @Patch('payments/:id')
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  @ApiOperation({ summary: 'Update a payment' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiOkResponse()
-  @ApiResponse({ status: 409, description: 'Live or applied payment reversal' })
+  @LegacyPaymentEditDocs()
+  @ApiOkResponse({ type: FinanceAdjustmentsCorrectionResponseDto })
   @LegacyFinanceWriterRoute()
   updatePayment(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePaymentDto,
   ) {
-    return this.payments.update(
-      actorId(req),
-      id,
-      paymentUpdateData(dto),
-      req.organizationScope,
-    );
+    return this.paymentEdits.dispose(actorTenant(req), id, dto);
   }
 }

@@ -45,33 +45,111 @@ const disabled = (
 ): LegacyFinanceWriter =>
   Object.freeze({ method, path, controller, disposition: 'DISABLED' as const });
 
+const delegated = (
+  method: LegacyFinanceWriter['method'],
+  path: string,
+  controller: string,
+): LegacyFinanceWriter =>
+  Object.freeze({
+    method,
+    path,
+    controller,
+    disposition: 'DELEGATED' as const,
+  });
+
 export const LEGACY_FINANCE_WRITERS: readonly LegacyFinanceWriter[] =
   Object.freeze([
-    live('POST', '/finance/payments', 'finance-payments.controller.ts'),
-    live('POST', '/financial/payments', 'financial.controller.ts'),
-    live('POST', '/finance/payments/pending', 'finance-payments-extra.controller.ts'),
-    live('PATCH', '/finance/payments/:id', 'finance-payments-extra.controller.ts'),
-    live('POST', '/finance/payments/:id/reconcile', 'finance-payments.controller.ts'),
-    live('POST', '/finance/reconciliation', 'finance-reconciliation.controller.ts'),
-    live('POST', '/finance/reconciliation/auto-match', 'finance-reconciliation.controller.ts'),
-    live('POST', '/finance/reconciliation/match', 'finance-reconciliation.controller.ts'),
-    live('POST', '/finance/credit-notes/:creditNoteId/apply', 'finance-reconciliation.controller.ts'),
+    // FR-028 R1: both legacy record-payment routes now record a feature-18
+    // manual settlement (no `payments` insert, no invoice balance write).
+    delegated('POST', '/finance/payments', 'finance-payments.controller.ts'),
+    delegated('POST', '/financial/payments', 'financial.controller.ts'),
+    live(
+      'POST',
+      '/finance/payments/pending',
+      'finance-payments-extra.controller.ts',
+    ),
+    live(
+      'PATCH',
+      '/finance/payments/:id',
+      'finance-payments-extra.controller.ts',
+    ),
+    live(
+      'POST',
+      '/finance/payments/:id/reconcile',
+      'finance-payments.controller.ts',
+    ),
+    live(
+      'POST',
+      '/finance/reconciliation',
+      'finance-reconciliation.controller.ts',
+    ),
+    live(
+      'POST',
+      '/finance/reconciliation/auto-match',
+      'finance-reconciliation.controller.ts',
+    ),
+    live(
+      'POST',
+      '/finance/reconciliation/match',
+      'finance-reconciliation.controller.ts',
+    ),
+    live(
+      'POST',
+      '/finance/credit-notes/:creditNoteId/apply',
+      'finance-reconciliation.controller.ts',
+    ),
     live('POST', '/finance/refunds', 'finance-refunds.controller.ts'),
     live('POST', '/finance/refunds/full', 'finance-refunds.controller.ts'),
-    live('POST', '/finance/refunds/:id/approve', 'finance-refunds-workflow.controller.ts'),
-    live('POST', '/finance/refunds/:id/reject', 'finance-refunds-workflow.controller.ts'),
-    live('POST', '/finance/refunds/:id/process', 'finance-refunds-workflow.controller.ts'),
-    live('DELETE', '/finance/refunds/:id', 'finance-refunds-workflow.controller.ts'),
-    live('POST', '/finance/payment-plans', 'finance-student-finance.controller.ts'),
-    live('PATCH', '/finance/payment-plans/:planId/installments/:installmentId', 'finance-dashboard.controller.ts'),
+    live(
+      'POST',
+      '/finance/refunds/:id/approve',
+      'finance-refunds-workflow.controller.ts',
+    ),
+    live(
+      'POST',
+      '/finance/refunds/:id/reject',
+      'finance-refunds-workflow.controller.ts',
+    ),
+    live(
+      'POST',
+      '/finance/refunds/:id/process',
+      'finance-refunds-workflow.controller.ts',
+    ),
+    live(
+      'DELETE',
+      '/finance/refunds/:id',
+      'finance-refunds-workflow.controller.ts',
+    ),
+    live(
+      'POST',
+      '/finance/payment-plans',
+      'finance-student-finance.controller.ts',
+    ),
+    live(
+      'PATCH',
+      '/finance/payment-plans/:planId/installments/:installmentId',
+      'finance-dashboard.controller.ts',
+    ),
     // `/payments/*` portal gateway aliases: a second path to `payments` and
     // `refunds` (FR-028 "no second path"), held to the same disposition.
     live('POST', '/payments/bank/initiate', 'payments-gateway.controller.ts'),
     live('POST', '/payments/stripe/refund', 'payments-gateway.controller.ts'),
     // Provider initiation stays disabled with Feature 19 regardless of ledger state.
-    disabled('POST', '/finance/payments/mtn/initiate', 'finance-gateway-payments.controller.ts'),
-    disabled('POST', '/finance/payments/airtel/initiate', 'finance-gateway-payments.controller.ts'),
-    disabled('POST', '/payments/airtel/initiate', 'payments-gateway.controller.ts'),
+    disabled(
+      'POST',
+      '/finance/payments/mtn/initiate',
+      'finance-gateway-payments.controller.ts',
+    ),
+    disabled(
+      'POST',
+      '/finance/payments/airtel/initiate',
+      'finance-gateway-payments.controller.ts',
+    ),
+    disabled(
+      'POST',
+      '/payments/airtel/initiate',
+      'payments-gateway.controller.ts',
+    ),
   ]);
 
 export function legacyFinanceWritersDisposed(

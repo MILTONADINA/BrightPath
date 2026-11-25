@@ -19,6 +19,7 @@ import {
 import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import type { Response } from 'express';
+import { response as expressResponse } from 'express';
 import { HealthController } from './health.controller';
 import {
   measureReleaseAuthorityInstallation,
@@ -210,8 +211,14 @@ function restore(saved: NodeJS.ProcessEnv): void {
 }
 
 function makeRes(): Response & { status: jest.Mock } {
-  const res = { status: jest.fn(() => res) };
-  return res as unknown as Response & { status: jest.Mock };
+  // A real Express response prototype, so no cast is needed; only status() is observed.
+  const status = jest.fn();
+  const res: Response & { status: jest.Mock } = Object.assign(
+    Object.create(expressResponse),
+    { status },
+  );
+  status.mockReturnValue(res);
+  return res;
 }
 
 describe('RELEASE-AUTH-AC-005 readiness reports the installed release authority', () => {

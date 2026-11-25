@@ -20,8 +20,14 @@
  *     openapi,          // the emitted OpenAPI document ({openapi, paths})
  *     artifact_member,  // optional, defaults to "backend"
  *   }
+ * A module may export a thenable instead, because the release artifact builds
+ * its OpenAPI document from a Nest application; it is awaited before any set is
+ * measured.
  * Route identity is derived with the same helpers the release gate uses
  * (handlerBindings), so the observation cannot drift from the admitted bindings.
+ * The published OpenAPI document names a parameter `{id}` where the release
+ * identity uses `:id`, so published paths are normalised to the release form
+ * before the two sets are compared.
  *
  * The allowlist is explicit and required: --allowlist-file or
  * RELEASE_BUILD_ALLOWLIST_JSON. There is no default, no wildcard and no
@@ -57,6 +63,7 @@ export const OPENAPI_METHODS = [
   'trace',
 ];
 const HTTP_BINDING = /^[A-Z]+ \//;
+const OPENAPI_PARAMETER = /\{([^}/]+)\}/g;
 
 let cachedHelpers;
 
@@ -121,6 +128,11 @@ export function releaseRouteExpectation(entries, allowlist) {
   return { routes, findings };
 }
 
+/** Release route identity: OpenAPI names a parameter `{id}`, Express `:id`. */
+export function releaseRoutePath(path) {
+  return path.replace(OPENAPI_PARAMETER, ':$1');
+}
+
 /** Flatten a published OpenAPI document into `METHOD /path` bindings. */
 export function openapiPathBindings(document) {
   const paths = document && document.paths;
@@ -134,7 +146,7 @@ export function openapiPathBindings(document) {
     }
     for (const method of Object.keys(operations ?? {})) {
       if (!OPENAPI_METHODS.includes(method)) continue;
-      bindings.push(`${method.toUpperCase()} ${path}`);
+      bindings.push(`${method.toUpperCase()} ${releaseRoutePath(path)}`);
     }
   }
   return bindings.sort();
@@ -273,11 +285,13 @@ function resolveAllowlist(args) {
   };
 }
 
-export function main(argv = process.argv.slice(2)) {
+export async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   const { allowlist, allowlistSource } = resolveAllowlist(args);
   const artifactPath = resolve(args.artifact);
-  const artifact = createRequire(import.meta.url)(artifactPath);
+  const artifact = await Promise.resolve(
+    createRequire(import.meta.url)(artifactPath),
+  );
   const observation = buildReleaseObservation({
     artifact,
     artifactPath,
@@ -302,13 +316,17 @@ export function main(argv = process.argv.slice(2)) {
   return observation.admitted ? 0 : 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  try {
-    process.exitCode = main();
-  } catch (error) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href
+) {
+  const fail = (error) => {
     process.stderr.write(
       `release-artifact-observation: ERROR ${error instanceof Error ? error.message : String(error)}\n`,
     );
     process.exitCode = 1;
-  }
+  };
+  main().then((code) => {
+    process.exitCode = code;
+  }, fail);
 }

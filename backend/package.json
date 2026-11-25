@@ -28,6 +28,7 @@
     "seed": "ts-node prisma/seed.ts",
     "workflow-contract:export": "ts-node -T scripts/export-workflow-contract.ts",
     "swagger:export": "npm run build && SWAGGER_EXPORT=true node dist/main",
+    "release:observe": "node scripts/release-observe.mjs",
     "api-inventory:report": "ts-node --transpile-only scripts/api-authority-inventory-report.ts"
   },
   "dependencies": {

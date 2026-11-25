@@ -9,6 +9,7 @@ import {
   BACKEND_ROOT,
   buildReleaseObservation,
   parseReleaseAllowlist,
+  releaseRoutePath,
 } from './emit-release-artifact-observation.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
@@ -153,6 +154,75 @@ test('the CLI emits the observation and exits non-zero on a route difference', (
     assert.equal(refused.admitted, false);
   } finally {
     for (const file of [artifact, entries, allowlist, observation]) {
+      if (existsSync(file)) unlinkSync(file);
+    }
+    rmdirSync(directory);
+  }
+});
+
+test('LB-06-F15 published OpenAPI parameters are compared in release route identity', () => {
+  assert.equal(
+    releaseRoutePath('/api/v1/things/{id}/parts/{partId}'),
+    '/api/v1/things/:id/parts/:partId',
+  );
+  class ParameterProbe {
+    read() {
+      return 'ok';
+    }
+  }
+  Controller()(ParameterProbe);
+  Get('things/:id')(
+    ParameterProbe.prototype,
+    'read',
+    Object.getOwnPropertyDescriptor(ParameterProbe.prototype, 'read'),
+  );
+  const observation = buildReleaseObservation({
+    artifact: {
+      controllers: [ParameterProbe],
+      openapi: { openapi: '3.1.0', paths: { '/api/v1/things/{id}': { get: {} } } },
+    },
+    allowlist: ['meta.things.read'],
+    allowlistSource: 'test',
+    entries: [
+      {
+        catalogue_operation_id: 'meta.things.read',
+        binding: 'GET /api/v1/things/:id',
+      },
+    ],
+  });
+  assert.deepEqual(observation.findings, []);
+  assert.deepEqual(observation.openapi_paths, ['GET /api/v1/things/:id']);
+});
+
+test('LB-06-F15 the CLI measures a built artifact module that exports a thenable', () => {
+  const directory = mkdtempSync(resolve(SCRIPT_DIR, 'release-observation-'));
+  const artifact = resolve(directory, 'artifact.cjs');
+  const entries = resolve(directory, 'entries.ts');
+  const allowlist = resolve(directory, 'allowlist.json');
+  try {
+    writeFileSync(
+      entries,
+      `export const RELEASE_CATALOGUE_ENTRIES = [
+  { catalogue_operation_id: 'meta.health.liveness', binding: 'GET /api/v1/health' },
+];
+`,
+    );
+    writeFileSync(allowlist, JSON.stringify(ALLOWLIST));
+    // The release artifact exports a promise: its OpenAPI document can only be
+    // built from a Nest application, so the emitter awaits the module.
+    writeFileSync(
+      artifact,
+      ARTIFACT_EQUAL.replace('module.exports =', 'module.exports = Promise.resolve(').replace(/;\n$/, ');\n'),
+    );
+    const result = spawnSync(
+      process.execPath,
+      [SCRIPT, '--artifact', artifact, '--allowlist-file', allowlist, '--entries', entries],
+      { cwd: BACKEND_ROOT, encoding: 'utf8' },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /"admitted": true/);
+  } finally {
+    for (const file of [artifact, entries, allowlist]) {
       if (existsSync(file)) unlinkSync(file);
     }
     rmdirSync(directory);

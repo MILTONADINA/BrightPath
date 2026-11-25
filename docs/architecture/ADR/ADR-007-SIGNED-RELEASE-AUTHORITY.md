@@ -8,14 +8,21 @@
 - **Product requirements:** `BP-RELEASE-ACTIVATION-001` through
   `BP-RELEASE-RECOVERY-001`
 - **Owner decisions still required:** TRUST-R2 acceptance of this reviewed ADR
-  edit (RC-8) and, separately, the owner acts OWNER-RELEASE-001 §§6-8 reserve:
-  the actual root and online key custody ceremonies, the exact staged
-  deployment selectors/cohort, each live activation approval, and the
-  first-production-exposure receipt of D10-8(b). The reconciled policy text is
-  already ratified by TRUST-R1
+  edit (RC-8). When given, R2 accepts this ADR's full text,
+  including the two sections marked “proposed 2026-11-22” — “Control-plane
+  operation contract (proposed 2026-11-22)” and “Boot-installation receipt
+  contract (proposed 2026-11-22)” — with OD-1..OD-8 accepted as the settled
+  D-AC12-1..8 answers for local implementation. Separately, the owner acts
+  OWNER-RELEASE-001 §§6-8 reserve: the actual root and online key custody
+  ceremonies, the exact staged deployment selectors/cohort, each live activation
+  approval, and the first-production-exposure receipt of D10-8(b). The
+  reconciled policy text is already ratified by TRUST-R1
   (`docs/product/owner-decisions/ADR007_TRUST_R1_RECEIPT.md`, RC-8); delegated
   policy is still not an owner signature. Single-human signing does not defend
   against owner malice or takeover of the owner's accounts plus token (RC-8).
+  - TRUST-R2 acceptance confirms whether RC-1's no-automated-holder rule extends
+    to disposable staging test keys; until accepted, staging signing is test
+    evidence only and never satisfies AC-012.
   - A root threshold above 1 installs only through the new boot-policy version
     that a second trusted human triggers (RC-2, O §1, D10-1). Until such a
     version exists a root threshold other than exactly 1 is refused with
@@ -414,7 +421,10 @@ journeys can be exercised before production trust decisions exist. It is a
 separate boot policy, never a weaker path through the production one:
 
 - its bytes, digest and signing key live outside the repository on the staging
-  host only; the repository holds neither the private key nor a default policy;
+  host only; the repository holds neither the private key nor a default policy.
+  The signing key is a disposable test key: generated for staging only, trusted
+  by no production or pilot boot policy, never registered as release-authority
+  signing material, and destroyed when the staging stack is torn down;
 - it binds exactly one explicit development/test environment identity, and the
   runtime classifier that decides release restriction
   (`isReleaseRestrictedRuntime`) is the only gate; a release-restricted runtime
@@ -910,20 +920,47 @@ classifies as read-only with no effect, so a partial recovery is one signature
 - **RELEASE-AUTH-AC-004 — Deterministic selection:** tests cover overlapping
   selectors, concurrent activation, staged replacement versus enabled baseline,
   tenant/school switching, resource movement, cohort revision, credential-channel
-  mismatch and caller-supplied selector attempts. Ambiguity always denies.
+  mismatch and caller-supplied selector attempts. Ambiguity always denies. The
+  failing observation is concrete and names the component: the
+  `release-authority` selection engine (§6) refuses with a typed
+  `SELECTION_AMBIGUOUS:<tier>` finding when two manifests match one selection
+  context at either tier, with `SELECTION_NO_MATCH` when none matches, and with
+  `SELECTION_CALLER_SUPPLIED` for a caller-supplied selector, while the profile
+  state, monotonic fence and audit/outbox rows stay unchanged. An ambiguity that
+  resolves to one manifest, or a refusal that changes state before denying, does
+  not pass.
 - **RELEASE-AUTH-AC-005 — Fixed TCB:** removing/corrupting each of the eight TCB
   components—including clock denial, rollback and boundary skew—fails safely;
   attempts to add an exempt operation, perform a tenant effect, widen scope or
   let the TCB authorize itself fail mutation/adversarial tests and boot-policy
-  verification.
+  verification. The failing observation is concrete and names the component:
+  with one component removed or corrupted, readiness reports `down` with
+  `TCB_COMPONENT_UNAVAILABLE:<component>` — the verifier
+  (`...:verifier`), the boot-policy/clock reader (`...:boot-policy-reader`), the
+  artifact/catalogue identity probe (`...:catalogue-probe`), the admission
+  compare-and-swap engine (`...:admission-cas`), the profile-generation/fence
+  reader (`...:fence-reader`), the audit/outbox writer (`...:audit-writer`), the
+  disable-only recovery path (`...:disable-only-recovery`) or the
+  liveness/readiness probes (`...:liveness-probes`) — and no profile, fence or
+  audit/outbox row changes. An attempt to add a ninth exempt or control-plane
+  operation is refused by `CONTROL_PLANE_LIST_NOT_EXACT`, an attempt by the TCB
+  to authorize itself or to sign an admission is refused by
+  `SIGNER_UNAUTHORIZED`, and a tenant effect or widened scope from a TCB path is
+  refused with `TCB_SCOPE_VIOLATION` before any handler runs. A component whose
+  failure is only logged while traffic continues does not pass.
 - **RELEASE-AUTH-AC-006 — Full execution envelope:** direct HTTP, same-origin
   BFF, native Bearer, sync, event, push, cron, queue, public/pre-auth,
   control-plane, reconciliation, provider callback and outbound-provider paths
   enforce their declared class and the per-operation `credential_channel`
   (A7(i)): a Bearer-authenticated request to an operation that names only
-  `BFF_SESSION` is denied at stage two with the registered 503, a request
-  carrying both cookie and Bearer stays rejected as ambiguous (ADR-005), and a
-  disabled operation is denied.
+  `BFF_SESSION` is denied at stage two with the registered 503, and a request
+  carrying both cookie and Bearer stays rejected as ambiguous (ADR-005). The
+  criterion also carries the LB-06-F15 build-time equality: in the deployed
+  artifact the registered route set and the OpenAPI path set equal the release
+  allowlist exactly. The failing observation is concrete: the deployed
+  artifact's registered route set or OpenAPI path set differs from the release
+  allowlist, and a runtime 503 for a compiled-but-not-enabled operation, without
+  that build-time equality, does not pass it.
 - **RELEASE-AUTH-AC-007 — Cross-instance revocation:** adversarial Vercel-instance
   tests revoke between read admission, database read, serialization, first byte,
   chunk/range boundaries and last byte. A warm stale process cannot begin a new
@@ -984,8 +1021,9 @@ classifies as read-only with no effect, so a partial recovery is one signature
 Status: Proposed; nothing here is a receipt or installation. RELEASE-AUTH-AC-012
 remains open and TRUST-R1 is recorded as signed, no key is trusted by this
 text, and the production boot loader keeps refusing with
-`OWNER_BOOT_RECEIPT_CONTRACT_UNSPECIFIED` until the owner ratifies this
-contract and a later backend change implements it under its own gates.
+`OWNER_BOOT_RECEIPT_CONTRACT_UNSPECIFIED` until TRUST-R2 accepts this contract
+as part of this ADR's text (RC-8) and a later backend change implements it under
+its own gates.
 
 Scope. The production loader (`production-boot-policy.loader.ts`, introduced
 by commit `916cd35be5`, which is an ancestor of this branch's HEAD) verifies the
@@ -1072,7 +1110,7 @@ decision.
 
 - BR-22 The root/online key custody ceremony and backup. Private material never passes through an engineering session, the repository, CI, logs or runtime configuration. [O §6: “ceremony; private material never passes through an engineering session, the”]
 - BR-23 The real deployment-target identities and the protected installation of the public root material, the policy digest and the receipt. [A §2: “generation, custody evidence and protected installation remain owner acts.”]
-- BR-24 TRUST-R1 is already recorded as signed; TRUST-R2 acceptance of this ADR edit and signing the actual AC-012 boot-installation receipt remain owner acts, and this document does not ratify its own contract. [A D-CP still-owner: “TRUST-R2 acceptance (RC-8) and the AC-012 boot-installation receipt.”] [O §8: “key/cohort ceremonies and each live activation remain separate owner acts.”]
+- BR-24 TRUST-R1 is already recorded as signed. TRUST-R2 acceptance is the owner act that accepts this contract's schema, signer and loader-verification rules as part of this ADR's full text, with OD-1..OD-8 as the settled D-AC12-1..8 answers; it is not performed here, and signing the actual AC-012 boot-installation receipt remains a separate owner act. [A D-CP still-owner: “TRUST-R2 acceptance (RC-8) and the AC-012 boot-installation receipt.”] [O §8: “key/cohort ceremonies and each live activation remain separate owner acts.”]
 
 ### CTO decisions on the boot-installation receipt (2026-11-22)
 
@@ -1110,16 +1148,56 @@ owner acts.
   digest, consistent with D-CP-7. Replaying the same digest is a no-op; a
   different document with the same key is a conflict.
 
+### Recorded boot-receipt decision inputs (settled by D-AC12-1..8)
+
+OD-1 to OD-8 were open alternatives when this contract was drafted. The CTO
+decisions D-AC12-1 to D-AC12-8 above settle every one of them for local
+implementation, choosing the more restrictive reading where two existed, so they
+are recorded here as the closed record, not as choices an implementer may still
+take.
+
+- OD-1 Root material input — settled by D-AC12-1: the receipt is verified
+  against a root public key installed as its own separate protected input, never
+  only against a `RECOVERY_ROOT` key listed inside the policy it installs, so a
+  policy never authenticates itself. Source: “The design must have an external
+  boot trust root rather than letting a manifest” (A Context).
+- OD-2 Root identity — settled by D-AC12-2: `root_key_id` must equal both the
+  separately installed root key and the policy's `recovery_root` identifier; any
+  other `RECOVERY_ROOT`-role key is refused. Source: “- the key-registry/revocation root and recovery-root identity;” (A §2).
+- OD-3 Expiry — settled by D-AC12-3: there is no `expires_at`, so a lapsed date
+  can never take production down; a receipt ends only when superseded by a
+  strictly higher `anti_rollback_version` or when its root key is revoked
+  (D-CP-7). The validity caps are manifest caps, not boot-receipt caps (A §4).
+- OD-4 Build-provenance observation — settled by D-AC12-4: the identity probe
+  gains a build-provenance digest that is compared exactly, in addition to
+  `verifier_digest`; that is a refinement of TCB component 3, not a ninth
+  component.
+- OD-5 Durable anti-rollback record — settled by D-AC12-5: the highest installed
+  version per target is a durable row in the release-authority store, read before
+  readiness and updated in the same serializable transaction as installation,
+  starting at genesis value 0, so a first installation needs no separate genesis
+  act.
+- OD-6 De-installation record — settled by D-AC12-6: owner removal of the
+  protected inputs is enough, because disabling needs no fresh signature under
+  O §3, and reinstalling needs a new receipt with a higher version. No signed
+  de-installation receipt is required, and no reading lets automation install or
+  re-install.
+- OD-7 Finding codes — settled by D-AC12-7: failures use the dedicated
+  `BOOT_RECEIPT_*` finding family, so receipt faults are distinguishable in
+  audit from policy faults. `OWNER_BOOT_RECEIPT_CONTRACT_UNSPECIFIED` stays the
+  loader's residual result until this contract is accepted and implemented.
+- OD-8 D-CP-7..9 alignment — settled by D-AC12-8: the receipt carries an
+  idempotency key bound to its document digest, like the D-CP-7 revocation
+  envelope. Replaying the exact same digest is a no-op and a different document
+  under the same key is a conflict.
+
 ### Open for owner decision
 
-- OD-1 Root material input: (a) the receipt is verified against a root public key installed as its own protected input and also listed in the policy, which is more independent; or (b) it is verified only against the `RECOVERY_ROOT` key listed in the policy it installs, which is simpler but self-referential within one document. Source: “The design must have an external boot trust root rather than letting a manifest” (A Context) versus the loader's two-input installation.
-- OD-2 Root identity: (a) `root_key_id` must equal the policy's `recovery_root` identifier; or (b) `recovery_root` names a separate revocation-root identity and any `RECOVERY_ROOT`-role key may sign. The sources bind “- the key-registry/revocation root and recovery-root identity;” (A §2) without settling which.
-- OD-3 Expiry: (a) no `expires_at`, so the receipt is superseded only by a higher version, which avoids a timed production outage; or (b) a validity cap like the WIDEN/ANTI_ROLLBACK owner receipt. The sources keep “manifest validity caps” for manifests, not for boot receipts.
-- OD-4 Build-provenance observation: the current `BootObservation` has no build-provenance field. Decide whether the identity probe gains one (a TCB component 3 refinement, not a ninth component) or whether provenance is bound through `verifier_digest` alone, which is weaker.
-- OD-5 Durable anti-rollback record: where the highest installed version per target is stored and read before readiness (shared store versus protected deployment configuration), and whether the first installation for a target needs an explicit genesis value.
-- OD-6 De-installation record: (a) owner removal of the protected inputs is enough, because disabling needs no fresh signature under O §3; or (b) a signed de-installation receipt is also required, for a stronger audit trail. Neither reading lets automation install or re-install.
-- OD-7 Finding codes: this mapping reuses existing codes. A dedicated `BOOT_RECEIPT_*` family would make diagnostics clearer, at the cost of new codes. `OWNER_BOOT_RECEIPT_CONTRACT_UNSPECIFIED` stays the residual result until the owner adopts this contract.
-- OD-8 D-CP-7..9 alignment: the revocation and cohort envelopes on another branch follow the same pattern (root-class signature, server-recorded time). Decide whether this receipt must also carry an idempotency key bound to its digest.
+No boot-receipt design item in OD-1..OD-8 remains open; D-AC12-1..8 settle them
+for local implementation. What remains is not an engineering choice: TRUST-R2
+acceptance of this ADR edit (RC-8), which accepts this contract with OD-1..OD-8
+as the settled answers, and the owner's signature on the actual AC-012
+boot-installation receipt (BR-23, BR-24). Neither is performed here.
 
 ## Consequences
 

@@ -11,7 +11,10 @@ jest.mock('./boot-policy-verifier.helper', () => ({
 const verify = verifyBootPolicy as jest.Mock;
 const KEY = RELEASE_AUTHORITY_ADMISSION as never;
 
-function gate(store: Record<string, jest.Mock>, boot: Record<string, unknown> = {}) {
+function gate(
+  store: Record<string, jest.Mock>,
+  boot: Record<string, unknown> = {},
+) {
   return new ReleaseAuthorityGate(
     store as never,
     {
@@ -46,7 +49,9 @@ describe('ReleaseAuthorityGate failure branches', () => {
 
   it('does nothing on recheck when no admission was recorded', async () => {
     const store = { generation: jest.fn() };
-    await expect(gate(store).recheckBeforeFirstByte({})).resolves.toBeUndefined();
+    await expect(
+      gate(store).recheckBeforeFirstByte({}),
+    ).resolves.toBeUndefined();
     expect(store.generation).not.toHaveBeenCalled();
   });
 
@@ -115,6 +120,19 @@ describe('ReleaseAuthorityGate failure branches', () => {
     );
   });
 
+  it('records an unresolved execution identity as its own reason exactly once', async () => {
+    const store = { snapshot: jest.fn(), generation: jest.fn() };
+    const req = { [KEY]: { manifest_digest: null, operation_id: 'op.read' } };
+    await expect(
+      gate(store).completeAdmission(httpContext(req)),
+    ).rejects.toMatchObject({ status: 503 });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      'release_authority_denied_total{reason=EXECUTION_IDENTITY_UNRESOLVED}',
+    );
+    expect(store.snapshot).not.toHaveBeenCalled();
+  });
+
   it('denies when the cohort assignments cannot be read after authentication', async () => {
     verify.mockReturnValue({ ok: true, policy: {}, policy_digest: 'pd' });
     const store = {
@@ -128,16 +146,26 @@ describe('ReleaseAuthorityGate failure branches', () => {
       [KEY]: { manifest_digest: null, operation_id: 'op.read' },
     };
     const definition: ExecutionBoundaryDefinition = {
-      operation_id: 'op.read', kind: 'HTTP', scope_kind: 'SCHOOL',
-      authentication: 'USER', dependencies: [],
+      operation_id: 'op.read',
+      kind: 'HTTP',
+      scope_kind: 'SCHOOL',
+      authentication: 'USER',
+      dependencies: [],
       resolve: async () => ({
-        scope: { kind: 'SCHOOL', tenant_id: 'tenant-1', leaf_school_id: 'school-1' },
+        scope: {
+          kind: 'SCHOOL',
+          tenant_id: 'tenant-1',
+          leaf_school_id: 'school-1',
+        },
         surface_channel: { surface: 'PORTAL', channel: 'web-production' },
-        authentication: 'USER', checks: 'PERMITTED',
+        authentication: 'USER',
+        checks: 'PERMITTED',
       }),
     };
     await expect(
-      gate(store, { execution: { definitions: new Map([[handler, definition]]) } }).completeAdmission(httpContext(req)),
+      gate(store, {
+        execution: { definitions: new Map([[handler, definition]]) },
+      }).completeAdmission(httpContext(req)),
     ).rejects.toThrow();
     expect(store.cohortAssignments).toHaveBeenCalledWith(
       expect.any(String),

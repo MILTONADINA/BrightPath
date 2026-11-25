@@ -9883,6 +9883,7 @@
 "backend/src/release-authority/release-authority-control.providers.ts",
 "backend/src/release-authority/release-authority-control.service.ts",
 "backend/src/release-authority/release-authority-control.transport.helper.ts",
+"backend/src/release-authority/release-authority-decision.helper.ts",
 "backend/src/release-authority/release-authority-execution-boundary.helper.ts",
 "backend/src/release-authority/release-authority-execution-registry.helper.ts",
 "backend/src/release-authority/release-authority-fence.interceptor.ts",

@@ -20007,6 +20007,11 @@ model ledger_adjustments {
   reason             String
   correction_of      String?   @db.VarChar(120)
   evidence_ref       String?   @db.VarChar(200)
+  /// feature-18 FR-029 refund destination (cash | bank). A cash refund also
+  /// carries its payout custody evidence; no other kind carries a destination.
+  destination_kind   String?   @db.VarChar(20)
+  destination_ref    String?   @db.VarChar(200)
+  custody_evidence_ref String? @db.VarChar(200)
   headroom_ref       String    @db.VarChar(80)
   unwind_plan        Json?
   intent_id          String    @db.Uuid

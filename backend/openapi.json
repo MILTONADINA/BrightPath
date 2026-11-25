@@ -35974,31 +35974,8 @@
     "/api/v1/payments/stripe/refund": {
       "post": {
         "operationId": "PaymentsGatewayController_stripeRefund",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Client-generated UUID retained across retries of one refund",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StripeRefundDto"
-              }
-            }
-          }
-        },
+        "parameters": [],
         "responses": {
-          "201": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -36017,7 +35994,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Refund a Stripe payment",
+        "summary": "Refund a Stripe payment (disabled: no provider refund operation)",
         "tags": [
           "Finance"
         ]
@@ -36765,14 +36742,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateFullRefundDto"
+                "$ref": "#/components/schemas/LegacyFullRefundRequestDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Refund request created",
+            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -36789,7 +36766,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/RefundMutationResponseDto"
+                      "$ref": "#/components/schemas/FinanceLedgerRefundResponseDto"
                     },
                     "message": {
                       "type": "string"
@@ -36803,9 +36780,6 @@
               }
             }
           },
-          "400": {
-            "description": "Payment has no refundable headroom"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -36813,7 +36787,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled\n\nPayment not found"
+            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -36824,7 +36798,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Request a full refund using current refundable headroom",
+        "summary": "Request a full ledger refund using remaining headroom",
         "tags": [
           "Finance"
         ]
@@ -36849,17 +36823,43 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateRefundDto"
+                "$ref": "#/components/schemas/LegacyRefundRequestDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Refund request created"
-          },
-          "400": {
-            "description": "Invalid refund amount or payment"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceLedgerRefundResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -36868,7 +36868,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled\n\nPayment not found"
+            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -36879,7 +36879,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Request a refund for a payment",
+        "summary": "Request a ledger refund for a payment",
         "tags": [
           "Finance"
         ]
@@ -37019,14 +37019,11 @@
             "required": true,
             "in": "path",
             "schema": {
-              "type": "string"
+              "format": "uuid"
             }
           }
         ],
         "responses": {
-          "200": {
-            "description": "Refund deleted"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -37034,7 +37031,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled\n\nRefund not found"
+            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled\n\nRELEASE.OPERATION.DISABLED: this operation is not enabled"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -37045,7 +37042,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Soft-delete a refund",
+        "summary": "Withdraw a refund (disabled: reject instead)",
         "tags": [
           "Finance"
         ]
@@ -37064,22 +37061,38 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApproveRefundDto"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
-            "description": "Refund approved"
-          },
-          "400": {
-            "description": "Refund is not in pending status"
+            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceLedgerRefundResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -37088,7 +37101,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled\n\nRefund not found"
+            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -37099,7 +37112,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Approve a pending refund",
+        "summary": "Approve a requested ledger refund",
         "tags": [
           "Finance"
         ]
@@ -37118,22 +37131,38 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApproveRefundDto"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
-            "description": "Refund rejected"
-          },
-          "400": {
-            "description": "Refund is not in pending status"
+            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceLedgerRefundResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -37142,7 +37171,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled\n\nRefund not found"
+            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -37153,7 +37182,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Reject a pending refund",
+        "summary": "Reject a requested ledger refund",
         "tags": [
           "Finance"
         ]
@@ -37174,10 +37203,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Refund processed"
-          },
-          "400": {
-            "description": "Refund is not in approved status"
+            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceLedgerRefundResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -37186,7 +37241,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled\n\nRefund not found"
+            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -37197,7 +37252,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Process an approved refund",
+        "summary": "Confirm an applied ledger refund",
         "tags": [
           "Finance"
         ]
@@ -215238,27 +215293,6 @@
           "payment_method"
         ]
       },
-      "StripeRefundDto": {
-        "type": "object",
-        "properties": {
-          "transactionId": {
-            "type": "string",
-            "description": "The payments row id to refund"
-          },
-          "payment_intent_id": {
-            "type": "string",
-            "description": "Stripe PaymentIntent id (pi_…)"
-          },
-          "amount": {
-            "type": "string",
-            "example": "5000.00",
-            "description": "Exact decimal major-unit refund amount"
-          }
-        },
-        "required": [
-          "transactionId"
-        ]
-      },
       "InvoicePdfDto": {
         "type": "object",
         "properties": {
@@ -215413,20 +215447,49 @@
           "tenantId"
         ]
       },
-      "CreateFullRefundDto": {
+      "LegacyFullRefundRequestDto": {
         "type": "object",
         "properties": {
           "payment_id": {
             "type": "string",
-            "description": "UUID of the payment to refund in full",
-            "example": "b1c2d3e4-f5a6-7890-abcd-ef1234567890"
+            "format": "uuid",
+            "description": "UUID of the legacy payment"
           },
           "reason": {
             "type": "string",
-            "description": "Reason for the refund",
-            "example": "Student withdrew from the program",
             "minLength": 5,
             "maxLength": 500
+          },
+          "refund_method": {
+            "type": "string",
+            "enum": [
+              "mpesa",
+              "bank_transfer",
+              "cash",
+              "credit_note"
+            ],
+            "description": "Legacy refund rail; defaults to the source payment method. Only cash and bank_transfer are admitted destinations"
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3,
+            "description": "Optional client currency; refused when it is not the source settlement currency"
+          },
+          "destination_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Bank destination reference; required for a bank refund"
+          },
+          "custody_evidence_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Cash payout custody evidence; required for a cash refund"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Supporting evidence reference held by the school"
           }
         },
         "required": [
@@ -215434,18 +215497,26 @@
           "reason"
         ]
       },
-      "RefundMutationResponseDto": {
+      "FinanceLedgerRefundResponseDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "tenant_id": {
+          "kind": {
             "type": "string",
-            "format": "uuid"
+            "enum": [
+              "refund"
+            ]
           },
-          "payment_id": {
+          "origin": {
+            "type": "string",
+            "enum": [
+              "manual"
+            ]
+          },
+          "settlement_id": {
             "type": "string",
             "format": "uuid"
           },
@@ -215455,29 +215526,34 @@
           },
           "amount": {
             "type": "string",
-            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$"
+            "example": "120.00"
           },
           "currency": {
             "type": "string",
-            "minLength": 3,
-            "maxLength": 3
-          },
-          "reason": {
-            "type": "string",
-            "nullable": true
-          },
-          "refund_method": {
-            "type": "string",
-            "nullable": true
+            "example": "KES"
           },
           "status": {
             "type": "string",
             "enum": [
-              "pending",
-              "approved",
-              "processed",
+              "requested",
+              "applied",
               "rejected"
             ]
+          },
+          "destination_kind": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "bank"
+            ]
+          },
+          "destination_ref": {
+            "type": "string",
+            "nullable": true
+          },
+          "custody_evidence_ref": {
+            "type": "string",
+            "nullable": true
           },
           "requested_by": {
             "type": "string",
@@ -215489,73 +215565,79 @@
             "format": "uuid",
             "nullable": true
           },
-          "processed_date": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
+          "version": {
+            "type": "number"
           },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "deleted_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
+          "is_payment": {
+            "type": "boolean",
+            "description": "Always false: a refund is never cash or provider settlement"
           }
         },
         "required": [
           "id",
-          "tenant_id",
-          "payment_id",
+          "kind",
+          "origin",
+          "settlement_id",
           "student_id",
           "amount",
           "currency",
-          "reason",
-          "refund_method",
           "status",
+          "destination_kind",
+          "destination_ref",
+          "custody_evidence_ref",
           "requested_by",
           "approved_by",
-          "processed_date",
-          "created_at",
-          "updated_at",
-          "deleted_at"
+          "version",
+          "is_payment"
         ]
       },
-      "CreateRefundDto": {
+      "LegacyRefundRequestDto": {
         "type": "object",
         "properties": {
           "payment_id": {
             "type": "string",
-            "description": "UUID of the payment to refund",
-            "example": "b1c2d3e4-f5a6-7890-abcd-ef1234567890"
+            "format": "uuid",
+            "description": "UUID of the legacy payment"
           },
           "amount": {
             "type": "string",
-            "description": "Refund amount (minimum 0.01, maximum 10,000,000)",
             "example": "5000.00"
           },
           "reason": {
             "type": "string",
-            "description": "Reason for the refund",
-            "example": "Student withdrew from the program",
             "minLength": 5,
             "maxLength": 500
           },
           "refund_method": {
             "type": "string",
-            "description": "Refund method",
-            "example": "mpesa",
             "enum": [
               "mpesa",
               "bank_transfer",
               "cash",
               "credit_note"
-            ]
+            ],
+            "description": "Legacy refund rail; defaults to the source payment method. Only cash and bank_transfer are admitted destinations"
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3,
+            "description": "Optional client currency; refused when it is not the source settlement currency"
+          },
+          "destination_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Bank destination reference; required for a bank refund"
+          },
+          "custody_evidence_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Cash payout custody evidence; required for a cash refund"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Supporting evidence reference held by the school"
           }
         },
         "required": [
@@ -215744,17 +215826,6 @@
           "data",
           "meta"
         ]
-      },
-      "ApproveRefundDto": {
-        "type": "object",
-        "properties": {
-          "notes": {
-            "type": "string",
-            "description": "Optional notes for approval or rejection",
-            "example": "Verified withdrawal documentation",
-            "maxLength": 500
-          }
-        }
       },
       "RequestPaymentReversalDto": {
         "type": "object",

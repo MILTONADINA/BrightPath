@@ -10,13 +10,14 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
-  ApiTags,
-  ApiOperation,
-  ApiOkResponse,
-  ApiResponse,
   ApiBearerAuth,
-  ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -83,6 +84,7 @@ export class FinanceRefundsWorkflowController {
   // FR-029 CTO-DEFAULT-2026-11-25: append-only; there is no withdraw or delete.
   @Delete('refunds/:id')
   @ApiOperation({ summary: 'Withdraw a refund (disabled: reject instead)' })
+  @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 404,
     description: 'RELEASE.OPERATION.DISABLED: this operation is not enabled',

@@ -1,7 +1,7 @@
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { AttendanceRecord } from "@/lib/api/student-portal";
+import type { StudentAttendanceWireRow } from "./StudentAttendance.records";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { attendanceStatusLabel, getStatusIcon } from "./AttendanceCalendar.helpers";
@@ -10,7 +10,7 @@ import { dbDateLabel, localDateLabel } from "@/lib/db-calendar-date";
 interface AttendanceCalendarProps {
   selectedMonth: Date;
   calendarDays: Date[];
-  attendanceRecords: AttendanceRecord[] | undefined;
+  attendanceRecords: StudentAttendanceWireRow[] | undefined;
 }
 
 export function AttendanceCalendar({
@@ -18,7 +18,7 @@ export function AttendanceCalendar({
   calendarDays,
   attendanceRecords,
 }: AttendanceCalendarProps) {
-  const getAttendanceForDate = (date: Date): AttendanceRecord | undefined => {
+  const getAttendanceForDate = (date: Date): StudentAttendanceWireRow | undefined => {
     return attendanceRecords?.find(r => dbDateLabel(r.date) === localDateLabel(date));
   };
 

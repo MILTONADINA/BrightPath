@@ -100,6 +100,11 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/academic-publication/grades/published',
   'publication.grade.history.read':
     'GET /api/v1/academic-publication/grades/history/:learnerId',
+  'publication.grade.draft.cohort.read':
+    'GET /api/v1/academic-publication/grades/drafts/:assessmentId/cohort',
+  // Learner batch input reference read (feature 96, INV-AUTHZ-046):
+  // supporting read of the BP-LEARNER-ONBOARD-BATCH-001 create duty.
+  'enrolment.batch.options.read': 'GET /api/v1/enrollments/batches/options',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

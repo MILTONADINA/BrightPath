@@ -148,7 +148,10 @@ function wireSafe<T>(value: T): T {
     if (!Number.isSafeInteger(asNumber)) throw unavailable();
     return asNumber as T;
   }
-  if (Array.isArray(value)) return value.map((item) => wireSafe(item)) as T;
+  if (Array.isArray(value)) {
+    const items: readonly unknown[] = value;
+    return items.map((item) => wireSafe(item)) as T;
+  }
   if (isPlainObject(value)) {
     const out: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value)) out[key] = wireSafe(item);

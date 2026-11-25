@@ -309,7 +309,9 @@ describe('ADR-007 control-plane transport (T3)', () => {
     });
     expect(write).toHaveBeenCalledTimes(1);
     // The success body must survive JSON serialisation (bigint would throw).
-    expect(JSON.parse(JSON.stringify(outcome))).toMatchObject({ generation: 2 });
+    expect(JSON.parse(JSON.stringify(outcome))).toMatchObject({
+      generation: 2,
+    });
   });
 
   it('a stale expected_row_version is a compare-and-set refusal that writes nothing', async () => {

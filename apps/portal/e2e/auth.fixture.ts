@@ -175,6 +175,12 @@ type AuthFixtures = {
  * The reused state is the browser's own cookie jar, held in this worker's memory: no credential, cookie or
  * storage-state file is ever written to the repo, the output dir or a log, so teardown has nothing to delete.
  * A restored session that the server no longer accepts (revoked, expired) falls back to a fresh sign-in.
+ *
+ * One worker is one spec file, so the count that matters is the number of FILES that use a principal, not the
+ * number of journeys: a list A run that gave every journey its own file would spend one sign-in per file and
+ * exhaust the budget. That is why a principal's list A journeys are grouped into few files (list-a-audit.ts
+ * and list-a-sessions.ts are declared by list-a-attendance.spec.ts and list-a-learners.spec.ts), and why
+ * `harness.check.ts` fails when a fourth file starts signing the shared administrator in.
  */
 type SessionCookies = Awaited<ReturnType<BrowserContext['cookies']>>;
 const sessionByPrincipal = new Map<AuthPrincipal, SessionCookies>();

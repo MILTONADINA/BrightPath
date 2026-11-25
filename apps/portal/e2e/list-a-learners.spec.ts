@@ -1,6 +1,7 @@
 import { test, expect } from './auth.fixture';
 import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
+import { declareSessionRevocationJourney } from './list-a-sessions';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A journeys: learner records (LB-06-F01 Path 1
@@ -14,6 +15,12 @@ import { expectAuthenticatedView } from './authenticated-view';
  *
  * The portal has no navigation into the withdraw screen; it is reached by its
  * route with the enrolment id, exactly as a deep link would.
+ *
+ * This file also declares the named-principal session revocation journey
+ * (list-a-sessions.ts) after its own: one worker process is one browser and one
+ * sign-in per principal, and the administrator's sign-in budget (FR-002/FR-006,
+ * 5 per identifier per 900 s) has no room for a spec file per administrator
+ * journey. Both journeys administer one person's record, so they share it.
  */
 const PERIOD = listAFixture('E2E_ROSTER_PERIOD');
 const CLASS = listAFixture('E2E_ROSTER_CLASS');
@@ -97,3 +104,6 @@ declareListAJourney('withdrawal', ['admin'], { E2E_WITHDRAW_ENROLMENT_ID: ENROLM
     });
   })
 );
+
+// The administrator's named-principal session revocation journey, in the sign-in this file already made.
+declareSessionRevocationJourney();

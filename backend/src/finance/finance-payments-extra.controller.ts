@@ -25,6 +25,7 @@ import { FinancePaymentsExtraService } from './finance-payments-extra.service';
 import { CreatePendingPaymentDto } from './dto/create-pending-payment.dto';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
+import { FinanceAdjustmentsCorrectionResponseDto } from '../finance-adjustments/dto/finance-adjustments-correction.dto';
 import {
   LegacyPaymentEditDisposition,
   LegacyPaymentEditDocs,
@@ -134,6 +135,7 @@ export class FinancePaymentsExtraController {
   @Patch('payments/:id')
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   @LegacyPaymentEditDocs()
+  @ApiOkResponse({ type: FinanceAdjustmentsCorrectionResponseDto })
   @LegacyFinanceWriterRoute()
   updatePayment(
     @Req() req: RoleScopedRequest,

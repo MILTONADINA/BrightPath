@@ -1,10 +1,5 @@
 import { Injectable, applyDecorators } from '@nestjs/common';
-import {
-  ApiOkResponse,
-  ApiOperation,
-  ApiParam,
-  ApiResponse,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -252,7 +247,6 @@ export const LegacyPaymentEditDocs = () =>
       status: 409,
       description: 'Live or applied payment reversal',
     }),
-    ApiOkResponse(),
     ApiParam({ name: 'id', format: 'uuid' }),
     ApiOperation({ summary: 'Update a payment' }),
   );

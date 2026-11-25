@@ -37,7 +37,9 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
     full_name: member.profiles?.full_name || 'Unknown',
     username: member.staff_number || '—',
     email: member.users?.email || 'No Email',
-    phone: member.phone || '—',
+    // feature-17 FR-017 (BP-EMPLOYMENT-DATA-PURPOSE-001): the staff directory
+    // projection never selects a personal phone (staff-directory-select.ts), so
+    // this table must not offer one as if it were returned.
     roles: [member.designation || 'staff'], // Using designation as role proxy or fetch roles separately
     isPending: member.employment_status === 'on_leave', // Example logic or false
     created_at: member.created_at,
@@ -52,9 +54,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       return (
-        member.full_name.toLowerCase().includes(q) ||
-        member.email.toLowerCase().includes(q) ||
-        (member.phone || '').toLowerCase().includes(q)
+        member.full_name.toLowerCase().includes(q) || member.email.toLowerCase().includes(q)
       );
     }
     return true;
@@ -149,7 +149,6 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                 <TableHead scope="col">Name</TableHead>
                 <TableHead scope="col">Username</TableHead>
                 <TableHead scope="col">Email</TableHead>
-                <TableHead scope="col">Phone</TableHead>
                 <TableHead scope="col">Roles</TableHead>
                 <TableHead scope="col" sx={{ textAlign: 'right' }}>
                   Actions
@@ -178,7 +177,6 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                   </TableCell>
                   <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{member.username || '—'}</TableCell>
                   <TableCell>{member.email}</TableCell>
-                  <TableCell>{member.phone || '—'}</TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
                       {(member.roles as string[]).map((role: string) => (

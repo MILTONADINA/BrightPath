@@ -98,24 +98,29 @@ export const LEGACY_FINANCE_WRITERS: readonly LegacyFinanceWriter[] =
       '/finance/credit-notes/:creditNoteId/apply',
       'finance-reconciliation.controller.ts',
     ),
-    live('POST', '/finance/refunds', 'finance-refunds.controller.ts'),
-    live('POST', '/finance/refunds/full', 'finance-refunds.controller.ts'),
-    live(
+    // FR-029: the five refund transitions delegate to the ledger refund
+    // operation (one appended `ledger_adjustments` fact, its capability,
+    // idempotency contract and audit write). The withdraw/delete route and the
+    // provider refund stay DISABLED: the ledger admits no delete and no
+    // provider refund operation is admitted (CTO-DEFAULT-2026-11-25).
+    delegated('POST', '/finance/refunds', 'finance-refunds.controller.ts'),
+    delegated('POST', '/finance/refunds/full', 'finance-refunds.controller.ts'),
+    delegated(
       'POST',
       '/finance/refunds/:id/approve',
       'finance-refunds-workflow.controller.ts',
     ),
-    live(
+    delegated(
       'POST',
       '/finance/refunds/:id/reject',
       'finance-refunds-workflow.controller.ts',
     ),
-    live(
+    delegated(
       'POST',
       '/finance/refunds/:id/process',
       'finance-refunds-workflow.controller.ts',
     ),
-    live(
+    disabled(
       'DELETE',
       '/finance/refunds/:id',
       'finance-refunds-workflow.controller.ts',
@@ -133,7 +138,12 @@ export const LEGACY_FINANCE_WRITERS: readonly LegacyFinanceWriter[] =
     // `/payments/*` portal gateway aliases: a second path to `payments` and
     // `refunds` (FR-028 "no second path"), held to the same disposition.
     live('POST', '/payments/bank/initiate', 'payments-gateway.controller.ts'),
-    live('POST', '/payments/stripe/refund', 'payments-gateway.controller.ts'),
+    // FR-029: no provider refund operation is admitted.
+    disabled(
+      'POST',
+      '/payments/stripe/refund',
+      'payments-gateway.controller.ts',
+    ),
     // Provider initiation stays disabled with Feature 19 regardless of ledger state.
     disabled(
       'POST',

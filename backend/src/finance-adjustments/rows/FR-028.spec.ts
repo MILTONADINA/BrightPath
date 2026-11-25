@@ -1,7 +1,14 @@
 import 'reflect-metadata';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { Controller, Delete, Logger, Patch, Post, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Logger,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import type { ExecutionContext } from '@nestjs/common';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -27,12 +34,18 @@ const DECORATOR = '@LegacyFinanceWriterRoute()';
 function controllers(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const full = path.join(dir, name);
-    if (statSync(full).isDirectory()) return name === 'finance-adjustments' ? [] : controllers(full);
+    if (statSync(full).isDirectory())
+      return name === 'finance-adjustments' ? [] : controllers(full);
     return name.endsWith('.controller.ts') ? [full] : [];
   });
 }
 
-type Handler = { controller: string; method: string; route: string; decorated: boolean };
+type Handler = {
+  controller: string;
+  method: string;
+  route: string;
+  decorated: boolean;
+};
 
 /** Every POST/PATCH/DELETE handler in the legacy finance controllers. */
 function writeHandlers(): Handler[] {
@@ -41,7 +54,9 @@ function writeHandlers(): Handler[] {
     for (const file of controllers(path.join(srcRoot, dir))) {
       const text = readFileSync(file, 'utf8');
       const classPath = /@Controller\(\s*'([^']*)'\s*\)/.exec(text)?.[1] ?? '';
-      for (const m of text.matchAll(/@(Post|Patch|Delete)\(\s*'([^']*)'\s*\)/g)) {
+      for (const m of text.matchAll(
+        /@(Post|Patch|Delete)\(\s*'([^']*)'\s*\)/g,
+      )) {
         // The decorator block runs from the HTTP decorator to the method line.
         const rest = text.slice((m.index ?? 0) + m[0].length);
         const sig = /\n {2}(?:async )?[A-Za-z_]\w*\s*\(/.exec(rest);
@@ -59,7 +74,8 @@ function writeHandlers(): Handler[] {
   return out;
 }
 
-const MONEY_ROUTE = /payments|refunds|reconciliation|reconcile|credit-notes|payment-plans/;
+const MONEY_ROUTE =
+  /payments|refunds|reconciliation|reconcile|credit-notes|payment-plans/;
 
 /**
  * Write handlers that match MONEY_ROUTE but are deliberately not school-fee
@@ -67,12 +83,18 @@ const MONEY_ROUTE = /payments|refunds|reconciliation|reconcile|credit-notes|paym
  * money-shaped handler that is neither here nor inventoried fails the test.
  */
 const NOT_INVENTORIED: Record<string, string> = {
-  'POST /finance/payments/verify-receipt': 'read-only receipt-number uniqueness check (spec inventory, no write)',
-  'POST /finance/invoices/:id/payments': 'platform subscription invoice, not school-fee money',
-  'POST /internal/stripe/reconcile-subscription': 'platform subscription settlement, not school-fee money',
-  'POST /finance/payments/:id/reversals': 'school-fee writer missing from the spec inventory: OQ-S18-LEGACY-002',
-  'POST /finance/subscription-payments/stripe/intent': 'platform subscription payment initiation, not school-fee money',
-  'POST /finance/subscription-payments/mpesa/initiate': 'platform subscription payment initiation, not school-fee money',
+  'POST /finance/payments/verify-receipt':
+    'read-only receipt-number uniqueness check (spec inventory, no write)',
+  'POST /finance/invoices/:id/payments':
+    'platform subscription invoice, not school-fee money',
+  'POST /internal/stripe/reconcile-subscription':
+    'platform subscription settlement, not school-fee money',
+  'POST /finance/payments/:id/reversals':
+    'school-fee writer missing from the spec inventory: OQ-S18-LEGACY-002',
+  'POST /finance/subscription-payments/stripe/intent':
+    'platform subscription payment initiation, not school-fee money',
+  'POST /finance/subscription-payments/mpesa/initiate':
+    'platform subscription payment initiation, not school-fee money',
   'POST /finance/operations/:id/reconcile':
     'feature 75 provider-operation status query: transitions provider_operation state only, never writes payments, invoices, refunds or credit_notes',
 };
@@ -130,7 +152,9 @@ function expectDisabled(run: () => unknown): void {
     caught = e;
   }
   expect(caught).toBeInstanceOf(DomainException);
-  expect((caught as DomainException).code).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
+  expect((caught as DomainException).code).toBe(
+    ErrorCode.RELEASE_OPERATION_DISABLED,
+  );
   expect((caught as DomainException).getStatus()).toBe(404);
 }
 
@@ -138,12 +162,17 @@ describe('FR-028 ledger is the only school-fee money write contract', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('is not disposed while any legacy writer is LIVE, so no ledger op is admitted', () => {
-    expect(LEGACY_FINANCE_WRITERS.some((w) => w.disposition === 'LIVE')).toBe(true);
+    expect(LEGACY_FINANCE_WRITERS.some((w) => w.disposition === 'LIVE')).toBe(
+      true,
+    );
     expect(legacyFinanceWritersDisposed()).toBe(false);
   });
 
   it('provider initiation (MTN, Airtel) is DISABLED with Feature 19', () => {
-    for (const p of ['/finance/payments/mtn/initiate', '/finance/payments/airtel/initiate']) {
+    for (const p of [
+      '/finance/payments/mtn/initiate',
+      '/finance/payments/airtel/initiate',
+    ]) {
       expect(findLegacyFinanceWriter('POST', p)?.disposition).toBe('DISABLED');
     }
   });
@@ -154,7 +183,9 @@ describe('FR-028 ledger is the only school-fee money write contract', () => {
   });
 
   it('every money-writing finance handler is on the inventory by method and path', () => {
-    const inventory = new Set(LEGACY_FINANCE_WRITERS.map((w) => `${w.method} ${w.path}`));
+    const inventory = new Set(
+      LEGACY_FINANCE_WRITERS.map((w) => `${w.method} ${w.path}`),
+    );
     const missing = writeHandlers()
       .filter((h) => MONEY_ROUTE.test(h.route))
       .map((h) => `${h.method} ${h.route}`)
@@ -165,9 +196,12 @@ describe('FR-028 ledger is the only school-fee money write contract', () => {
   it('every inventoried route exists in its named controller and carries the decorator', () => {
     const handlers = writeHandlers();
     const problems = LEGACY_FINANCE_WRITERS.flatMap((w) => {
-      const h = handlers.find((x) => x.method === w.method && x.route === w.path);
+      const h = handlers.find(
+        (x) => x.method === w.method && x.route === w.path,
+      );
       if (!h) return [`${w.method} ${w.path}: no handler`];
-      if (h.controller !== w.controller) return [`${w.method} ${w.path}: in ${h.controller}`];
+      if (h.controller !== w.controller)
+        return [`${w.method} ${w.path}: in ${h.controller}`];
       return h.decorated ? [] : [`${w.method} ${w.path}: decorator missing`];
     });
     expect(problems).toEqual([]);
@@ -181,39 +215,81 @@ describe('FR-028 ledger is the only school-fee money write contract', () => {
   });
 
   it('resolves the route identity from Nest metadata, not the request', () => {
-    expect(resolveLegacyFinanceRoute(ProbeController, ProbeController.prototype.update)).toEqual({
+    expect(
+      resolveLegacyFinanceRoute(
+        ProbeController,
+        ProbeController.prototype.update,
+      ),
+    ).toEqual({
       method: 'PATCH',
       path: '/finance/payments/:id',
     });
-    expect(Reflect.getMetadata(LEGACY_FINANCE_WRITER_KEY, ProbeController.prototype.mtn)).toBe(true);
+    expect(
+      Reflect.getMetadata(
+        LEGACY_FINANCE_WRITER_KEY,
+        ProbeController.prototype.mtn,
+      ),
+    ).toBe(true);
   });
 
   it('the guard denies DISABLED routes with the registered disabled response', () => {
     const guard = new LegacyFinanceWriterGuard();
-    expectDisabled(() => guard.canActivate(context(ProbeController, ProbeController.prototype.mtn)));
-    expectDisabled(() => guard.canActivate(context(ProbeController, ProbeController.prototype.airtel)));
+    expectDisabled(() =>
+      guard.canActivate(
+        context(ProbeController, ProbeController.prototype.mtn),
+      ),
+    );
+    expectDisabled(() =>
+      guard.canActivate(
+        context(ProbeController, ProbeController.prototype.airtel),
+      ),
+    );
+    // FR-029: the withdraw/delete route is DISABLED (append-only, reject instead).
+    expectDisabled(() =>
+      guard.canActivate(
+        context(ProbeController, ProbeController.prototype.remove),
+      ),
+    );
   });
 
   it('the guard passes LIVE routes through to their existing guards', () => {
     const guard = new LegacyFinanceWriterGuard();
-    expect(guard.canActivate(context(ProbeController, ProbeController.prototype.update))).toBe(true);
-    expect(guard.canActivate(context(ProbeController, ProbeController.prototype.remove))).toBe(true);
+    expect(
+      guard.canActivate(
+        context(ProbeController, ProbeController.prototype.update),
+      ),
+    ).toBe(true);
   });
 
   it('a decorated handler with no inventory entry fails closed', () => {
     const guard = new LegacyFinanceWriterGuard();
-    expectDisabled(() => guard.canActivate(context(ProbeController, ProbeController.prototype.stray)));
+    expectDisabled(() =>
+      guard.canActivate(
+        context(ProbeController, ProbeController.prototype.stray),
+      ),
+    );
     class Bare {
       handler() {}
     }
-    expectDisabled(() => guard.canActivate(context(Bare, Bare.prototype.handler)));
+    expectDisabled(() =>
+      guard.canActivate(context(Bare, Bare.prototype.handler)),
+    );
   });
 
   it('the denial log carries only the route template and a reason code', () => {
-    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
     const guard = new LegacyFinanceWriterGuard();
-    expect(() => guard.canActivate(context(ProbeController, ProbeController.prototype.mtn))).toThrow();
-    const entry = JSON.parse(String(warn.mock.calls[0][0])) as Record<string, unknown>;
+    expect(() =>
+      guard.canActivate(
+        context(ProbeController, ProbeController.prototype.mtn),
+      ),
+    ).toThrow();
+    const entry = JSON.parse(String(warn.mock.calls[0][0])) as Record<
+      string,
+      unknown
+    >;
     expect(entry).toEqual({
       event: 'finance.access.denied',
       operationId: 'legacy:POST /finance/payments/mtn/initiate',
@@ -222,7 +298,10 @@ describe('FR-028 ledger is the only school-fee money write contract', () => {
   });
 
   it('placed last, the decorator registers its guard before other method guards', () => {
-    const guards = Reflect.getMetadata(GUARDS_METADATA, OrderProbeController.prototype.mtn) as unknown[];
+    const guards = Reflect.getMetadata(
+      GUARDS_METADATA,
+      OrderProbeController.prototype.mtn,
+    ) as unknown[];
     expect(guards[0]).toBe(LegacyFinanceWriterGuard);
     expect(guards).toContain(FirstGuardProbe);
   });
@@ -239,15 +318,25 @@ describe('FR-028 ledger is the only school-fee money write contract', () => {
       off(): void {}
     }
     const responses = (name: 'live' | 'off') =>
-      Object.keys(Reflect.getMetadata('swagger/apiResponse', LiveProbeController.prototype[name]) ?? {});
+      Object.keys(
+        Reflect.getMetadata(
+          'swagger/apiResponse',
+          LiveProbeController.prototype[name],
+        ) ?? {},
+      );
     expect(responses('live').sort()).toEqual(['201', '404']);
     expect(responses('off')).toEqual(['404']);
   });
 
   it('the real provider-initiation handlers place the decorator last (guard runs first)', () => {
-    const file = readFileSync(path.join(srcRoot, 'finance/finance-gateway-payments.controller.ts'), 'utf8');
+    const file = readFileSync(
+      path.join(srcRoot, 'finance/finance-gateway-payments.controller.ts'),
+      'utf8',
+    );
     for (const name of ['mtn', 'airtel']) {
-      expect(file).toMatch(new RegExp(`${DECORATOR.replace(/[()]/g, '\\$&')}\\n {2}${name}\\(`));
+      expect(file).toMatch(
+        new RegExp(`${DECORATOR.replace(/[()]/g, '\\$&')}\\n {2}${name}\\(`),
+      );
     }
   });
 });

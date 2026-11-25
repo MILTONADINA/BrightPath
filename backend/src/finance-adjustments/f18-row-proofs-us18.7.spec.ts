@@ -1,0 +1,537 @@
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { AidIntakeService } from './aid-intake.service';
+import { AidAwardsService } from './aid-awards.service';
+import { AidAppealsService } from './aid-appeals.service';
+import { FINANCE_ADJUSTMENTS_OPERATIONS } from './finance-adjustments.catalogue';
+import {
+  APPLICATION,
+  APPEAL,
+  CONFLICTED,
+  DECISION,
+  POLICY,
+  THIRD,
+  applicationRow,
+  decisionRow,
+  policyRow,
+} from './rows/aid-fixtures';
+import {
+  APPROVER,
+  INVOICE,
+  INTENT,
+  PREPARER,
+  SCHOOL,
+  STUDENT,
+  TENANT,
+  principal,
+  prismaMock,
+  type PrismaMock,
+} from './rows/row-fixtures';
+
+/**
+ * US-18.7 row proof: aid runs as separate policy, application, decision,
+ * award-credit and appeal states (BP-AID-POLICY-001, BP-AID-APPLICATION-001,
+ * BP-AID-DECISION-001, BP-AID-CREDIT-001, BP-AID-APPEAL-001).
+ *
+ * Sensitive evidence never creates an award, an award credit is its own exact
+ * ledger fact and never an invoice-balance edit, and an appeal appends a new
+ * decision fact while the original decision row is never rewritten.
+ */
+
+const INTENTS = {
+  application: 'b1111111-1111-4111-8111-111111111111',
+  decision: 'b2222222-2222-4222-8222-222222222222',
+  credit: 'b3333333-3333-4333-8333-333333333333',
+  appeal: 'b4444444-4444-4444-8444-444444444444',
+  appealDecision: 'b5555555-5555-4555-8555-555555555555',
+};
+
+function policyDto(overrides: Record<string, unknown> = {}) {
+  return {
+    intent_id: INTENT,
+    name: 'Term hardship fund',
+    eligibility_ref: 'eligibility-v1',
+    prohibited_proxies: ['model_score', 'disability'],
+    appeal_policy_ref: 'appeal-v1',
+    appeal_window_days: 14,
+    currency: 'KES',
+    budget: '1000.00',
+    applications_open_from: '2026-01-01T00:00:00.000Z',
+    applications_close_at: '2026-12-31T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+function applicationDto(overrides: Record<string, unknown> = {}) {
+  return {
+    intent_id: INTENTS.application,
+    policy_id: POLICY,
+    student_id: STUDENT,
+    evidence_refs: ['disability-certificate-1', 'bereavement-letter-1'],
+    conflicted_reviewer_ids: [CONFLICTED],
+    ...overrides,
+  };
+}
+
+function decisionDto(overrides: Record<string, unknown> = {}) {
+  return {
+    intent_id: INTENTS.decision,
+    application_id: APPLICATION,
+    outcome: 'award' as const,
+    award: '500.00',
+    reason: 'Household income meets the published eligibility rule',
+    notice_ref: 'notice-1',
+    ...overrides,
+  };
+}
+
+function creditDto(overrides: Record<string, unknown> = {}) {
+  return {
+    intent_id: INTENTS.credit,
+    decision_id: DECISION,
+    obligation_id: INVOICE,
+    amount: '100.00',
+    currency: 'KES',
+    ...overrides,
+  };
+}
+
+function appealDto(overrides: Record<string, unknown> = {}) {
+  return {
+    intent_id: INTENTS.appeal,
+    decision_id: DECISION,
+    grounds: 'The income evidence was assessed against the wrong term',
+    evidence_refs: ['payslip-1'],
+    ...overrides,
+  };
+}
+
+function refusal(run: () => Promise<unknown>): Promise<unknown> {
+  return run().then(
+    () => {
+      throw new Error('expected a refusal, but the call resolved');
+    },
+    (error: unknown) => error,
+  );
+}
+
+function expectCode(error: unknown, code: ErrorCode): void {
+  expect(error).toBeInstanceOf(DomainException);
+  expect((error as DomainException).code).toBe(code);
+}
+
+/** The locked-decision and locked-policy row reads return the row. */
+function withLockedRows(prisma: PrismaMock, id: string): void {
+  prisma.$queryRaw.mockResolvedValue([{ id }]);
+}
+
+describe('US-18.7 aid is separate evidence, decision, award and appeal states', () => {
+  it('every aid state is its own catalogue operation and none can be switched on by a profile cell or a role', () => {
+    const aid = FINANCE_ADJUSTMENTS_OPERATIONS.filter((op) =>
+      op.id.startsWith('aid.'),
+    );
+    expect(aid.map((op) => op.id)).toEqual([
+      'aid.policy.publish',
+      'aid.application.submit',
+      'aid.decision.record',
+      'aid.credit.apply',
+      'aid.appeal.submit',
+      'aid.appeal.decide',
+    ]);
+    for (const op of aid) {
+      expect(op.release).toBe('DISABLED');
+    }
+  });
+
+  it('a policy is published as a new version only under a complete eligibility, appeal and budget contract', async () => {
+    const prisma = prismaMock();
+    prisma.aid_policies.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(policyRow())
+      .mockResolvedValueOnce(null);
+    prisma.aid_policies.create.mockImplementation(
+      ({ data }: { data: Record<string, unknown> }) => ({
+        id: POLICY,
+        ...data,
+      }),
+    );
+    const published = await new AidIntakeService(prisma as never).publishPolicy(
+      principal({ operationId: 'aid.policy.publish' }),
+      policyDto({ supersedes_id: POLICY }),
+    );
+    expect(published).toMatchObject({ record: 'policy', state: 'published' });
+    // A superseding publication is the next version and carries the exact
+    // budget, currency and prohibited proxies of the reviewed text.
+    expect(prisma.aid_policies.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      version: 2,
+      supersedes_id: POLICY,
+      currency: 'KES',
+      budget_minor: 100000n,
+      prohibited_proxies: ['model_score', 'disability'],
+      published_by: PREPARER,
+    });
+    expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: 'aid.policy.published' }),
+    });
+
+    // An empty application window is refused before any policy exists.
+    const emptyPrisma = prismaMock();
+    const empty = await refusal(() =>
+      new AidIntakeService(emptyPrisma as never).publishPolicy(
+        principal({ operationId: 'aid.policy.publish' }),
+        policyDto({ applications_close_at: '2025-12-31T00:00:00.000Z' }),
+      ),
+    );
+    expectCode(empty, ErrorCode.FINANCE_POLICY_REQUIRED);
+    expect(emptyPrisma.aid_policies.create).not.toHaveBeenCalled();
+  });
+
+  it('an application under sensitive evidence creates no award, and a closed window or superseded policy is refused', async () => {
+    const prisma = prismaMock();
+    prisma.aid_policies.findFirst
+      .mockResolvedValueOnce(policyRow())
+      .mockResolvedValueOnce(null);
+    prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
+    prisma.aid_applications.create.mockImplementation(
+      ({ data }: { data: Record<string, unknown> }) => ({
+        id: APPLICATION,
+        ...data,
+      }),
+    );
+
+    const intake = new AidIntakeService(prisma as never);
+    const submitted = await intake.submitApplication(
+      principal({ operationId: 'aid.application.submit' }),
+      applicationDto(),
+      new Date('2026-11-01T00:00:00.000Z'),
+    );
+    expect(submitted.record).toBe('application');
+    expect(submitted.state).toBe('submitted');
+    // The evidence is stored as opaque references and nothing else: no
+    // decision, no award and no eligibility inference is created.
+    expect(prisma.aid_decisions.create).not.toHaveBeenCalled();
+    expect(prisma.aid_credits.create).not.toHaveBeenCalled();
+    expect(prisma.aid_applications.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      policy_id: POLICY,
+      student_id: STUDENT,
+      submitted_by: PREPARER,
+    });
+    expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: 'aid.application.submitted' }),
+    });
+
+    // A closed application window is refused before any application exists.
+    const closedPrisma = prismaMock();
+    closedPrisma.aid_policies.findFirst
+      .mockResolvedValueOnce(policyRow())
+      .mockResolvedValueOnce(null);
+    closedPrisma.students.findFirst.mockResolvedValue({ id: STUDENT });
+    const closed = await refusal(() =>
+      new AidIntakeService(closedPrisma as never).submitApplication(
+        principal({ operationId: 'aid.application.submit' }),
+        applicationDto(),
+        new Date('2027-01-15T00:00:00.000Z'),
+      ),
+    );
+    expectCode(closed, ErrorCode.FINANCE_STATE_INVALID);
+    expect(closedPrisma.aid_applications.create).not.toHaveBeenCalled();
+
+    // A superseded policy is a stale base: the application cannot be created.
+    const stalePrisma = prismaMock();
+    stalePrisma.aid_policies.findFirst
+      .mockResolvedValueOnce(policyRow())
+      .mockResolvedValueOnce({ id: 'successor' });
+    const stale = await refusal(() =>
+      new AidIntakeService(stalePrisma as never).submitApplication(
+        principal({ operationId: 'aid.application.submit' }),
+        applicationDto(),
+        new Date('2026-11-01T00:00:00.000Z'),
+      ),
+    );
+    expectCode(stale, ErrorCode.FINANCE_STALE_BASE);
+    expect(stalePrisma.aid_applications.create).not.toHaveBeenCalled();
+  });
+
+  it('a decision refuses a conflicted reviewer, an award/outcome mismatch and an award above the remaining budget', async () => {
+    const conflictedPrisma = prismaMock();
+    conflictedPrisma.aid_applications.findFirst.mockResolvedValue(
+      applicationRow(),
+    );
+    const conflicted = await refusal(() =>
+      new AidAwardsService(conflictedPrisma as never).decide(
+        principal({
+          operationId: 'aid.decision.record',
+          actorId: CONFLICTED,
+        }),
+        decisionDto(),
+      ),
+    );
+    expectCode(conflicted, ErrorCode.AID_REVIEWER_CONFLICT);
+    expect(conflictedPrisma.aid_decisions.create).not.toHaveBeenCalled();
+
+    const mismatchPrisma = prismaMock();
+    mismatchPrisma.aid_applications.findFirst.mockResolvedValue(
+      applicationRow(),
+    );
+    mismatchPrisma.aid_policies.findFirst
+      .mockResolvedValueOnce(policyRow())
+      .mockResolvedValueOnce(null);
+    const mismatch = await refusal(() =>
+      new AidAwardsService(mismatchPrisma as never).decide(
+        principal({ operationId: 'aid.decision.record', actorId: THIRD }),
+        decisionDto({ outcome: 'decline', award: '1.00' }),
+      ),
+    );
+    expectCode(mismatch, ErrorCode.FINANCE_STATE_INVALID);
+
+    const budgetPrisma = prismaMock();
+    budgetPrisma.aid_applications.findFirst.mockResolvedValue(applicationRow());
+    budgetPrisma.aid_policies.findFirst
+      .mockResolvedValueOnce(policyRow())
+      .mockResolvedValueOnce(null);
+    budgetPrisma.aid_decisions.aggregate.mockResolvedValue({
+      _sum: { award_minor: 90000n },
+    });
+    withLockedRows(budgetPrisma, POLICY);
+    const overBudget = await refusal(() =>
+      new AidAwardsService(budgetPrisma as never).decide(
+        principal({ operationId: 'aid.decision.record', actorId: THIRD }),
+        decisionDto(),
+      ),
+    );
+    expectCode(overBudget, ErrorCode.FINANCE_HEADROOM_EXCEEDED);
+    expect(budgetPrisma.aid_decisions.create).not.toHaveBeenCalled();
+  });
+
+  it('an approved award credit is its own exact ledger fact and never edits an invoice balance', async () => {
+    const prisma = prismaMock();
+    prisma.aid_decisions.findFirst.mockResolvedValue(
+      decisionRow({
+        award_minor: 50000n,
+        application: { student_id: STUDENT },
+      }),
+    );
+    prisma.invoices.findFirst.mockResolvedValue({
+      student_id: STUDENT,
+      currency: 'KES',
+      status: 'issued',
+    });
+    prisma.aid_credits.aggregate.mockResolvedValue({
+      _sum: { amount_minor: 45000n },
+    });
+    withLockedRows(prisma, DECISION);
+    prisma.aid_credits.create.mockImplementation(
+      ({ data }: { data: Record<string, unknown> }) => ({
+        id: 'aid-credit-1',
+        ...data,
+      }),
+    );
+
+    // A credit above the award's remaining headroom is refused, never clamped.
+    const overAward = await refusal(() =>
+      new AidAwardsService(prisma as never).applyCredit(
+        principal({ operationId: 'aid.credit.apply' }),
+        creditDto(),
+      ),
+    );
+    expectCode(overAward, ErrorCode.FINANCE_HEADROOM_EXCEEDED);
+    expect(prisma.aid_credits.create).not.toHaveBeenCalled();
+
+    // The same award with no redeemed credit admits the credit.
+    prisma.aid_credits.aggregate.mockResolvedValue({
+      _sum: { amount_minor: 0n },
+    });
+
+    const succeeded = await new AidAwardsService(prisma as never).applyCredit(
+      principal({ operationId: 'aid.credit.apply' }),
+      creditDto(),
+    );
+    expect(succeeded).toMatchObject({ record: 'credit', state: 'applied' });
+    expect(prisma.aid_credits.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      decision_id: DECISION,
+      obligation_id: INVOICE,
+      amount_minor: 10000n,
+      currency: 'KES',
+      applied_by: PREPARER,
+    });
+    // The award is an appended credit; no invoice balance or paid total moves.
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: 'aid.credit.applied' }),
+    });
+
+    // A credit on a decision that carries no award is refused.
+    const declinedPrisma = prismaMock();
+    declinedPrisma.aid_decisions.findFirst.mockResolvedValue(
+      decisionRow({
+        outcome: 'decline',
+        award_minor: 0n,
+        application: { student_id: STUDENT },
+      }),
+    );
+    withLockedRows(declinedPrisma, DECISION);
+    const declined = await refusal(() =>
+      new AidAwardsService(declinedPrisma as never).applyCredit(
+        principal({ operationId: 'aid.credit.apply' }),
+        creditDto(),
+      ),
+    );
+    expectCode(declined, ErrorCode.FINANCE_STATE_INVALID);
+
+    // A credit in another currency never converts into the award's currency.
+    const currencyPrisma = prismaMock();
+    currencyPrisma.aid_decisions.findFirst.mockResolvedValue(
+      decisionRow({
+        award_minor: 50000n,
+        application: { student_id: STUDENT },
+      }),
+    );
+    withLockedRows(currencyPrisma, DECISION);
+    const wrongCurrency = await refusal(() =>
+      new AidAwardsService(currencyPrisma as never).applyCredit(
+        principal({ operationId: 'aid.credit.apply' }),
+        creditDto({ currency: 'USD' }),
+      ),
+    );
+    expectCode(wrongCurrency, ErrorCode.FINANCE_CURRENCY_MISMATCH);
+  });
+
+  it('an appeal preserves the original decision, admits only the applicant inside the window, and is decided by a separate reviewer', async () => {
+    // Only the applicant may appeal.
+    const strangerPrisma = prismaMock();
+    strangerPrisma.aid_decisions.findFirst.mockResolvedValue(decisionRow());
+    const stranger = await refusal(() =>
+      new AidAppealsService(strangerPrisma as never).submit(
+        principal({ operationId: 'aid.appeal.submit', actorId: APPROVER }),
+        appealDto(),
+        new Date('2026-11-10T00:00:00.000Z'),
+      ),
+    );
+    expectCode(stranger, ErrorCode.FINANCE_SAME_ACTOR);
+    expect(strangerPrisma.aid_appeals.create).not.toHaveBeenCalled();
+
+    // The policy's appeal window closes the appeal.
+    const latePrisma = prismaMock();
+    latePrisma.aid_decisions.findFirst.mockResolvedValue(decisionRow());
+    const late = await refusal(() =>
+      new AidAppealsService(latePrisma as never).submit(
+        principal({ operationId: 'aid.appeal.submit' }),
+        appealDto(),
+        new Date('2026-12-01T00:00:00.000Z'),
+      ),
+    );
+    expectCode(late, ErrorCode.FINANCE_STATE_INVALID);
+
+    // A valid appeal appends its own record and writes no decision row.
+    const prisma = prismaMock();
+    prisma.aid_decisions.findFirst.mockResolvedValue(decisionRow());
+    prisma.aid_appeals.create.mockImplementation(
+      ({ data }: { data: Record<string, unknown> }) => ({
+        id: APPEAL,
+        ...data,
+      }),
+    );
+    const submitted = await new AidAppealsService(prisma as never).submit(
+      principal({ operationId: 'aid.appeal.submit' }),
+      appealDto(),
+      new Date('2026-11-10T00:00:00.000Z'),
+    );
+    expect(submitted).toMatchObject({ record: 'appeal', state: 'submitted' });
+    expect(prisma.aid_appeals.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      decision_id: DECISION,
+      submitted_by: PREPARER,
+    });
+    expect(prisma.aid_decisions.updateMany).not.toHaveBeenCalled();
+
+    // The original decider cannot decide the appeal, nor can the appellant.
+    const appealRow = {
+      id: APPEAL,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      decision: decisionRow(),
+      outcome: null,
+      intent_id: INTENTS.appeal,
+      request_digest: 'x',
+    };
+    const deciderPrisma = prismaMock();
+    deciderPrisma.aid_appeals.findFirst.mockResolvedValue(appealRow);
+    const selfDecided = await refusal(() =>
+      new AidAppealsService(deciderPrisma as never).decide(
+        principal({ operationId: 'aid.appeal.decide', actorId: APPROVER }),
+        APPEAL,
+        {
+          intent_id: INTENTS.appealDecision,
+          outcome: 'upheld',
+          reason: 'Reviewed the original evidence and the policy again',
+        },
+      ),
+    );
+    expectCode(selfDecided, ErrorCode.AID_REVIEWER_CONFLICT);
+
+    // A separate reviewer appends the appeal outcome; the original decision
+    // row keeps its identity and is never updated or deleted.
+    const closerPrisma = prismaMock();
+    closerPrisma.aid_appeals.findFirst.mockResolvedValue(appealRow);
+    closerPrisma.aid_appeal_decisions.create.mockImplementation(
+      ({ data }: { data: Record<string, unknown> }) => ({
+        id: 'appeal-decision-1',
+        appeal_id: APPEAL,
+        ...data,
+      }),
+    );
+    const decided = await new AidAppealsService(closerPrisma as never).decide(
+      principal({ operationId: 'aid.appeal.decide', actorId: THIRD }),
+      APPEAL,
+      {
+        intent_id: INTENTS.appealDecision,
+        outcome: 'overturned',
+        reason: 'The income evidence was assessed against the wrong term',
+      },
+    );
+    expect(decided).toMatchObject({ record: 'appeal', state: 'overturned' });
+    expect(
+      closerPrisma.aid_appeal_decisions.create.mock.calls[0][0].data,
+    ).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      appeal_id: APPEAL,
+      outcome: 'overturned',
+      decided_by: THIRD,
+    });
+    expect(closerPrisma.aid_decisions.updateMany).not.toHaveBeenCalled();
+    expect(closerPrisma.audit_logs.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: 'aid.appeal.decided' }),
+    });
+
+    // One outcome per appeal: a second decision is refused.
+    const twicePrisma = prismaMock();
+    twicePrisma.aid_appeals.findFirst.mockResolvedValue({
+      ...appealRow,
+      outcome: { id: 'appeal-decision-1' },
+    });
+    const twice = await refusal(() =>
+      new AidAppealsService(twicePrisma as never).decide(
+        principal({ operationId: 'aid.appeal.decide', actorId: THIRD }),
+        APPEAL,
+        {
+          intent_id: INTENTS.appealDecision,
+          outcome: 'upheld',
+          reason: 'A second outcome must never overwrite the first one',
+        },
+      ),
+    );
+    expectCode(twice, ErrorCode.FINANCE_STATE_INVALID);
+  });
+
+  it.todo(
+    'NOT_PROVEN US-18.7: no sponsor-facing read path exists, so FR-016\'s "a sponsor cannot read family or academic details by funding it" — and the minimum disclosure of a funded credit — cannot be observed in this backend',
+  );
+});

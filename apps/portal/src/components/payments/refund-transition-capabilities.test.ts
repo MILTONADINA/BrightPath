@@ -11,9 +11,10 @@ describe('canRunRefundTransition', () => {
     expect(canRunRefundTransition('reject', holding('teacher'))).toBe(false);
   });
 
-  it('lets only admin or finance process a refund payout', () => {
-    expect(canRunRefundTransition('process', holding('finance'))).toBe(true);
-    expect(canRunRefundTransition('process', holding('principal'))).toBe(false);
-    expect(canRunRefundTransition('process', holding())).toBe(false);
+  it('lets only admin or finance confirm an applied refund', () => {
+    expect(canRunRefundTransition('confirm', holding('finance'))).toBe(true);
+    expect(canRunRefundTransition('confirm', holding('admin'))).toBe(true);
+    expect(canRunRefundTransition('confirm', holding('principal'))).toBe(false);
+    expect(canRunRefundTransition('confirm', holding())).toBe(false);
   });
 });

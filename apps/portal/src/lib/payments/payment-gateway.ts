@@ -60,6 +60,10 @@ export interface RefundResponse {
     refundId: string;
     amount: string;
     status: 'pending' | 'completed' | 'failed';
+    /** Stable reason code, e.g. RELEASE.OPERATION.DISABLED. */
+    code?: string;
+    /** Clear message a screen can render; never a provider payload. */
+    message?: string;
 }
 
 /**

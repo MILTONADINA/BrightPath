@@ -21,9 +21,10 @@ vi.mock('@/lib/api/backend-api-client', () => ({
 import {
   fetchRefunds,
   refundPayment,
+  requestMeasuredRefund,
   approveRefund,
   rejectRefund,
-  processApprovedRefund,
+  confirmAppliedRefund,
   fetchOverduePayments,
   getPaymentStats,
   fetchTenantPayments,
@@ -35,6 +36,36 @@ const TENANT_ID = '22222222-2222-2222-2222-222222222222';
 const PAYMENT_ID = '33333333-3333-3333-3333-333333333333';
 const STUDENT_ID = '44444444-4444-4444-4444-444444444444';
 const ACTOR_ID = '55555555-5555-5555-5555-555555555555';
+const SETTLEMENT_ID = '77777777-7777-4777-8777-777777777777';
+
+function ledgerRefund(overrides: Record<string, unknown> = {}) {
+  return {
+    id: REFUND_ID,
+    kind: 'refund',
+    origin: 'manual',
+    settlement_id: SETTLEMENT_ID,
+    student_id: STUDENT_ID,
+    amount: '150.50',
+    currency: 'KES',
+    status: 'requested',
+    destination_kind: 'cash',
+    destination_ref: null,
+    custody_evidence_ref: 'CUSTODY-2026-001',
+    requested_by: ACTOR_ID,
+    approved_by: null,
+    version: 1,
+    is_payment: false,
+    ...overrides,
+  };
+}
+
+const refundRequest = {
+  paymentId: PAYMENT_ID,
+  reason: 'Cancelled enrolment',
+  destinationKind: 'cash' as const,
+  custodyEvidenceRef: 'CUSTODY-2026-001',
+  operationId: 'op-1',
+};
 
 function refundRow(overrides: Record<string, unknown> = {}) {
   return {
@@ -117,7 +148,7 @@ describe('api/financial/refunds', () => {
     mockGet.mockResolvedValue({
       data: { data: [], meta: { total: 0, limit: 25, hasMore: false, nextCursor: null, generation: '00000000000000000000000000000000' } },
     });
-    mockPost.mockResolvedValue({ data: {} });
+    mockPost.mockResolvedValue({ data: ledgerRefund() });
   });
 
   it('fetchRefunds maps the joined backend row into the UI shape', async () => {
@@ -311,38 +342,95 @@ describe('api/financial/refunds', () => {
   });
 
   it('refundPayment delegates full-headroom derivation to the backend', async () => {
-    await refundPayment('pay1', 'Cancelled enrolment');
+    await refundPayment(refundRequest);
     expect(mockGet).not.toHaveBeenCalled();
     expect(mockPost).toHaveBeenCalledWith('/finance/refunds/full', {
-      payment_id: 'pay1',
+      payment_id: PAYMENT_ID,
       reason: 'Cancelled enrolment',
-    }, { headers: { 'idempotency-key': 'refund:pay1:full' } });
+      refund_method: 'cash',
+      custody_evidence_ref: 'CUSTODY-2026-001',
+    }, { headers: { 'idempotency-key': `refund:${PAYMENT_ID}:op-1` } });
   });
 
   it('does not send a client-derived gross amount for a full refund', async () => {
-    await refundPayment('pay1', 'Duplicate charge');
+    await refundPayment({ ...refundRequest, reason: 'Duplicate charge' });
     const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
     expect(body).not.toHaveProperty('amount');
   });
 
+  it('requestMeasuredRefund sends the exact amount and the bank destination', async () => {
+    mockPost.mockResolvedValue({
+      data: ledgerRefund({
+        status: 'applied',
+        destination_kind: 'bank',
+        custody_evidence_ref: null,
+        destination_ref: 'BANK-REF-77',
+        approved_by: ACTOR_ID,
+        version: 2,
+      }),
+    });
+    const result = await requestMeasuredRefund(
+      {
+        ...refundRequest,
+        destinationKind: 'bank',
+        destinationRef: 'BANK-REF-77',
+        custodyEvidenceRef: undefined,
+      },
+      '150.50',
+    );
+    expect(mockPost).toHaveBeenCalledWith('/finance/refunds', {
+      payment_id: PAYMENT_ID,
+      reason: 'Cancelled enrolment',
+      refund_method: 'bank_transfer',
+      destination_ref: 'BANK-REF-77',
+      amount: '150.50',
+    }, { headers: { 'idempotency-key': `refund:${PAYMENT_ID}:op-1` } });
+    expect(result.amount).toBe('150.50');
+    expect(result.status).toBe('applied');
+    expect(result.destination_kind).toBe('bank');
+  });
+
+  it('refuses a cash refund with no custody evidence before sending anything', async () => {
+    await expect(
+      refundPayment({ ...refundRequest, custodyEvidenceRef: '   ' }),
+    ).rejects.toThrow('A cash refund needs the custody evidence reference for the payout.');
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
   it('approveRefund posts to the approve route WITHOUT any client actor id', async () => {
-    await approveRefund('ref1');
-    expect(mockPost).toHaveBeenCalledWith('/finance/refunds/ref1/approve', {});
+    mockPost.mockResolvedValue({
+      data: ledgerRefund({ status: 'applied', approved_by: ACTOR_ID, version: 2 }),
+    });
+    const result = await approveRefund(REFUND_ID);
+    expect(mockPost).toHaveBeenCalledWith(`/finance/refunds/${REFUND_ID}/approve`, {});
     // Guard: the body must not smuggle an approved_by / actor id.
     const body = mockPost.mock.calls[0][1];
     expect(body).toEqual({});
+    expect(result.status).toBe('applied');
+    expect(result.approved_by).toBe(ACTOR_ID);
   });
 
-  it('rejectRefund posts to the reject route', async () => {
-    await rejectRefund('ref1');
-    expect(mockPost).toHaveBeenCalledWith('/finance/refunds/ref1/reject', {});
+  it('rejectRefund posts to the reject route and reads the rejected status', async () => {
+    mockPost.mockResolvedValue({ data: ledgerRefund({ status: 'rejected', version: 2 }) });
+    const result = await rejectRefund(REFUND_ID);
+    expect(mockPost).toHaveBeenCalledWith(`/finance/refunds/${REFUND_ID}/reject`, {});
+    expect(result.status).toBe('rejected');
   });
 
-  it('processApprovedRefund posts to the accounting transition route', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'ref-approved', status: 'processed', amount: '731.25' } });
-    const result = await processApprovedRefund('ref-approved');
-    expect(mockPost).toHaveBeenCalledWith('/finance/refunds/ref-approved/process', {});
-    expect(result).toEqual({ id: 'ref-approved', status: 'processed', amount: '731.25' });
+  it('confirmAppliedRefund only confirms the applied ledger fact', async () => {
+    mockPost.mockResolvedValue({
+      data: ledgerRefund({ status: 'applied', approved_by: ACTOR_ID, version: 2 }),
+    });
+    const result = await confirmAppliedRefund(REFUND_ID);
+    expect(mockPost).toHaveBeenCalledWith(`/finance/refunds/${REFUND_ID}/process`, {});
+    expect(result.status).toBe('applied');
+  });
+
+  it('refuses a legacy "processed" status instead of renaming it', async () => {
+    mockPost.mockResolvedValue({ data: ledgerRefund({ status: 'processed' }) });
+    await expect(confirmAppliedRefund(REFUND_ID)).rejects.toThrow(
+      'Ledger refund response field "status" does not match the FR-029 contract',
+    );
   });
 
   it('fetchOverduePayments hits the overdue-fees endpoint', async () => {

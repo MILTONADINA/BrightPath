@@ -1,7 +1,13 @@
 import { Module } from '@nestjs/common';
-import { APP_INTERCEPTOR } from '@nestjs/core';
+import {
+  APP_INTERCEPTOR,
+  DiscoveryModule,
+  DiscoveryService,
+} from '@nestjs/core';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
+import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
+import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { ReleaseAuthorityFenceInterceptor } from './release-authority-fence.interceptor';
 import {
   RELEASE_AUTHORITY_BOOT,
@@ -24,18 +30,40 @@ import { ReleaseAuthorityProfileReader } from './release-authority-profile-read.
  * denied.
  */
 @Module({
-  imports: [PrismaModule],
+  imports: [DiscoveryModule, PrismaModule],
   providers: [
     ReleaseAuthorityStore,
     ReleaseAuthorityAdmissionStore,
     ReleaseAuthorityBootInstallationStore,
     {
       provide: RELEASE_AUTHORITY_BOOT,
-      inject: [PrismaService, ReleaseAuthorityBootInstallationStore],
+      inject: [
+        PrismaService,
+        ReleaseAuthorityBootInstallationStore,
+        DiscoveryService,
+      ],
       useFactory: (
         prisma: PrismaService,
         store: ReleaseAuthorityBootInstallationStore,
-      ) => bootReleaseAuthority(prisma, store),
+        discovery: DiscoveryService,
+      ) =>
+        bootReleaseAuthority(
+          prisma,
+          store,
+          process.env,
+          {},
+          {
+            entries: RELEASE_CATALOGUE_ENTRIES,
+            controllers: () =>
+              discoverReleaseControllers(
+                discovery
+                  .getControllers()
+                  .flatMap(({ metatype }) =>
+                    metatype?.prototype ? [metatype] : [],
+                  ),
+              ),
+          },
+        ),
     },
     ReleaseAuthorityGate,
     { provide: RELEASE_AUTHORITY_GATE, useExisting: ReleaseAuthorityGate },

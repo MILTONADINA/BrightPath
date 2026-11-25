@@ -1,5 +1,5 @@
 import { requestFixture } from '../../test/request-fixture';
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
 import { FinancePaymentsExtraService } from './finance-payments-extra.service';
@@ -7,6 +7,7 @@ import { PaymentsService } from './payments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { PaymentsExportQueryService } from './payments-export-query.service';
+import { LegacyPaymentEditDisposition } from './payment-edit-disposition.helper';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 
 const organizationScope = {
@@ -15,6 +16,7 @@ const organizationScope = {
 };
 const req = {
   user: { sub: 'u-1' },
+  tenantId: 'tenant-1',
   organizationScope,
 } as unknown as RoleScopedRequest;
 
@@ -23,6 +25,7 @@ describe('FinancePaymentsExtraController', () => {
   let payments: jest.Mocked<PaymentsService>;
   let extra: jest.Mocked<FinancePaymentsExtraService>;
   let paymentExports: jest.Mocked<PaymentsExportQueryService>;
+  let paymentEdits: jest.Mocked<LegacyPaymentEditDisposition>;
 
   beforeEach(async () => {
     payments = {
@@ -42,12 +45,19 @@ describe('FinancePaymentsExtraController', () => {
       }),
     } as unknown as jest.Mocked<PaymentsExportQueryService>;
 
+    paymentEdits = {
+      dispose: jest
+        .fn()
+        .mockResolvedValue({ id: 'correction-1', state: 'pending_approval' }),
+    } as unknown as jest.Mocked<LegacyPaymentEditDisposition>;
+
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinancePaymentsExtraController],
       providers: [
         { provide: PaymentsService, useValue: payments },
         { provide: FinancePaymentsExtraService, useValue: extra },
         { provide: PaymentsExportQueryService, useValue: paymentExports },
+        { provide: LegacyPaymentEditDisposition, useValue: paymentEdits },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -86,6 +96,7 @@ describe('FinancePaymentsExtraController', () => {
       'u-1',
       query,
       organizationScope,
+      'tenant-1',
     );
   });
 
@@ -127,23 +138,54 @@ describe('FinancePaymentsExtraController', () => {
     );
   });
 
-  it('updatePayment leaves payment_date for the shared normalizer', async () => {
-    await controller.updatePayment(req, 'p-1', {
-      amount: 100,
+  it('updatePayment hands the body to the FR-028 split, never an in-place write', async () => {
+    const dto = {
+      amount: '100.00',
       status: 'completed',
       payment_date: '2026-06-05',
+    };
+    await expect(controller.updatePayment(req, 'p-1', dto)).resolves.toEqual({
+      id: 'correction-1',
+      state: 'pending_approval',
     });
-    const [uid, id, data] = payments.update.mock.calls[0];
-    expect(uid).toBe('u-1');
-    expect(id).toBe('p-1');
-    expect(data.amount).toBe(100);
-    expect(data.status).toBe('completed');
-    expect(data.payment_date).toBe('2026-06-05');
+    expect(paymentEdits.dispose).toHaveBeenCalledWith(
+      { actorId: 'u-1', tenantId: 'tenant-1' },
+      'p-1',
+      dto,
+    );
+    expect(payments.update).not.toHaveBeenCalled();
   });
 
-  it('updatePayment omits payment_date when not provided', async () => {
-    await controller.updatePayment(req, 'p-1', { status: 'failed' });
-    expect(payments.update.mock.calls[0][2]).not.toHaveProperty('payment_date');
+  it('updatePayment delegates a status-only body to the same disposition', async () => {
+    await controller.updatePayment(req, 'p-1', { status: 'cancelled' });
+    expect(paymentEdits.dispose).toHaveBeenLastCalledWith(
+      { actorId: 'u-1', tenantId: 'tenant-1' },
+      'p-1',
+      { status: 'cancelled' },
+    );
+    expect(payments.update).not.toHaveBeenCalled();
+  });
+
+  it('updatePayment answers 401 without an actor before the disposition', async () => {
+    await expect(async () =>
+      controller.updatePayment(
+        { user: {}, tenantId: 'tenant-1' } as unknown as RoleScopedRequest,
+        'p-1',
+        { status: 'cancelled' },
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(paymentEdits.dispose).not.toHaveBeenCalled();
+  });
+
+  it('updatePayment answers 403 without a tenant before the disposition', async () => {
+    await expect(async () =>
+      controller.updatePayment(
+        { user: { sub: 'u-1' } } as unknown as RoleScopedRequest,
+        'p-1',
+        { status: 'cancelled' },
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(paymentEdits.dispose).not.toHaveBeenCalled();
   });
 
   it('refuses with 401 when the JWT has no sub', async () => {

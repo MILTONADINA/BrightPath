@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { useRefunds, useApproveRefund, useRejectRefund, useProcessRefund } from '@/hooks/queries/usePayments';
+import { useRefunds, useApproveRefund, useRejectRefund, useConfirmRefund } from '@/hooks/queries/usePayments';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/contexts/AuthContext';
 import { Box } from "@mui/material";
@@ -41,10 +41,10 @@ export function RefundsManager() {
     const loaded = Array.isArray(refunds);
     const approveMutation = useApproveRefund();
     const rejectMutation = useRejectRefund();
-    const processMutation = useProcessRefund();
+    const confirmMutation = useConfirmRefund();
     const { hasRole } = useAuth();
     const canApproveRefund = canRunRefundTransition("approve", hasRole);
-    const canProcessRefund = canRunRefundTransition("process", hasRole);
+    const canConfirmRefund = canRunRefundTransition("confirm", hasRole);
 
     const approveRefund = {
         mutate: (id: string) => approveMutation.mutate(id),
@@ -60,6 +60,8 @@ export function RefundsManager() {
         const variants: Record<string, { variant: 'secondary' | 'default' | 'destructive' | 'outline'; icon: typeof AccessTimeIcon; label: string }> = {
             pending: { variant: 'secondary', icon: AccessTimeIcon, label: 'Pending' },
             approved: { variant: 'default', icon: CheckCircleIcon, label: 'Approved' },
+            requested: { variant: 'secondary', icon: AccessTimeIcon, label: 'Requested' },
+            applied: { variant: 'default', icon: CheckCircleIcon, label: 'Applied' },
             processing: { variant: 'default', icon: AccessTimeIcon, label: 'Processing' },
             processed: { variant: 'default', icon: CheckCircleIcon, label: 'Processed' },
             completed: { variant: 'default', icon: CheckCircleIcon, label: 'Completed' },
@@ -82,7 +84,7 @@ export function RefundsManager() {
             <Card>
                 <CardHeader>
                     <CardTitle>Refund Management</CardTitle>
-                    <CardDescription>Process and track refund requests</CardDescription>
+                    <CardDescription>Request, review and confirm ledger refunds</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {snapshotConflict ? (
@@ -158,21 +160,26 @@ export function RefundsManager() {
                                                         </Button>
                                                     </Box>
                                                 )}
-                                                {refund.status === 'pending' && !canApproveRefund && canProcessRefund && (
+                                                {refund.status === 'pending' && !canApproveRefund && canConfirmRefund && (
                                                     <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                                         Awaiting approval by an administrator or principal
                                                     </Box>
                                                 )}
-                                                {refund.status === 'approved' && canProcessRefund && (
-                                                    <Button
-                                                        size="sm"
-                                                        variant="default"
-                                                        onClick={() => processMutation.mutate(refund.id)}
-                                                        disabled={processMutation.isPending}
-                                                    >
-                                                        <AttachMoneyIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
-                                                        Process
-                                                    </Button>
+                                                {refund.status === 'approved' && canConfirmRefund && (
+                                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() => confirmMutation.mutate(refund.id)}
+                                                            disabled={confirmMutation.isPending}
+                                                        >
+                                                            <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
+                                                            Confirm applied
+                                                        </Button>
+                                                        <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                                                            Confirms only a refund the ledger already applied; it cannot approve one.
+                                                        </Box>
+                                                    </Box>
                                                 )}
                                             </TableCell>
                                         </TableRow>

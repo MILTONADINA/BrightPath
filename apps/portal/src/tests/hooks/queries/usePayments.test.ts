@@ -13,14 +13,15 @@ vi.mock('@/lib/api/financial', () => ({
   fetchOverduePayments: vi.fn().mockResolvedValue([{ id: 'pay2', status: 'overdue' }]),
   getPaymentStats: vi.fn().mockResolvedValue({ total: 10000, collected: 8000 }),
   recordPayment: vi.fn().mockResolvedValue({ id: 'pay1', amount: '500.00' }),
-  refundPayment: vi.fn().mockResolvedValue({ id: 'pay1', status: 'refunded' }),
+  refundPayment: vi.fn().mockResolvedValue({ id: 'ref1', status: 'requested' }),
+  requestMeasuredRefund: vi.fn().mockResolvedValue({ id: 'ref1', status: 'requested' }),
   fetchRefunds: vi.fn().mockResolvedValue({
     data: [{ id: 'ref1' }],
     meta: { total: 1, limit: 25, hasMore: false, nextCursor: null, generation: 'g1' },
   }),
   approveRefund: vi.fn().mockResolvedValue(undefined),
   rejectRefund: vi.fn().mockResolvedValue(undefined),
-  processApprovedRefund: vi.fn().mockResolvedValue({ id: 'ref1', status: 'processed', amount: '731.25' }),
+  confirmAppliedRefund: vi.fn().mockResolvedValue({ id: 'ref1', status: 'applied', amount: '731.25' }),
   fetchTenantPayments: vi.fn().mockResolvedValue([{ id: 'tp1' }]),
   fetchPaymentHistory: vi.fn().mockResolvedValue([{ id: 'pay3' }]),
 }));
@@ -64,7 +65,7 @@ import {
   useRefunds,
   useApproveRefund,
   useRejectRefund,
-  useProcessRefund,
+  useConfirmRefund,
   useTenantPayments,
   usePaymentHistory,
 } from '@/hooks/queries/usePayments';
@@ -185,14 +186,30 @@ describe('usePayments hooks', () => {
     });
   });
 
-  describe('useRefundPayment', () => {
-    it('refunds a payment', async () => {
+  describe('useRefundPayment (FR-029)', () => {
+    it('requests one measured ledger refund with its destination and amount', async () => {
       const { result } = renderHook(() => useRefundPayment(), { wrapper });
       await act(async () => {
-        result.current.mutate({ paymentId: 'pay1', reason: 'Overpayment' });
+        result.current.mutate({
+          paymentId: 'pay1',
+          reason: 'Overpayment',
+          destinationKind: 'cash',
+          custodyEvidenceRef: 'CUSTODY-1',
+          operationId: 'op-1',
+          amount: '250.00',
+        });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(financialApi.refundPayment).toHaveBeenCalledWith('pay1', 'Overpayment');
+      expect(financialApi.requestMeasuredRefund).toHaveBeenCalledWith(
+        {
+          paymentId: 'pay1',
+          reason: 'Overpayment',
+          destinationKind: 'cash',
+          custodyEvidenceRef: 'CUSTODY-1',
+          operationId: 'op-1',
+        },
+        '250.00',
+      );
     });
   });
 
@@ -258,17 +275,17 @@ describe('usePayments hooks', () => {
     });
   });
 
-  describe('useProcessRefund', () => {
-    it('processes one approved refund and invalidates every changed ledger', async () => {
+  describe('useConfirmRefund (FR-029)', () => {
+    it('confirms an applied refund and invalidates every changed ledger', async () => {
       const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-      const { result } = renderHook(() => useProcessRefund(), { wrapper });
+      const { result } = renderHook(() => useConfirmRefund(), { wrapper });
       await act(async () => {
         result.current.mutate('ref1');
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-      expect(financialApi.processApprovedRefund).toHaveBeenCalledTimes(1);
-      expect(financialApi.processApprovedRefund).toHaveBeenCalledWith('ref1');
+      expect(financialApi.confirmAppliedRefund).toHaveBeenCalledTimes(1);
+      expect(financialApi.confirmAppliedRefund).toHaveBeenCalledWith('ref1');
       expect(invalidate.mock.calls.map(([arg]) => arg)).toEqual([
         { queryKey: ['refunds'] },
         { queryKey: ['payments'] },

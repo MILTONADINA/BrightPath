@@ -9,9 +9,12 @@ import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import TimelapseIcon from "@mui/icons-material/Timelapse";
-import type { AttendanceStatus } from "@/lib/api/student-portal";
-
-export function getStatusIcon(status: AttendanceStatus) {
+/**
+ * `status` is the backend's wire string, not this build's enum: a status a newer
+ * backend writes renders with its raw label and no icon instead of hiding the
+ * day (tests/pages/attendance-excused-and-unknown.test.tsx).
+ */
+export function getStatusIcon(status: string) {
   switch (status) {
     case "present":
       return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
@@ -28,11 +31,11 @@ export function getStatusIcon(status: AttendanceStatus) {
   }
 }
 
-export function attendanceStatusLabel(status: AttendanceStatus): string {
+export function attendanceStatusLabel(status: string): string {
   return status === "half_day" ? "Half day" : status;
 }
 
-export function attendanceBadgeVariant(status: AttendanceStatus) {
+export function attendanceBadgeVariant(status: string) {
   if (status === "present") return "default";
   if (status === "absent") return "destructive";
   if (status === "late" || status === "half_day") return "secondary";

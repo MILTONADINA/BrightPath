@@ -19,6 +19,16 @@ import type {
 type Tx = Prisma.TransactionClient;
 const ZERO = new Prisma.Decimal(0);
 
+/**
+ * The stored JSON form of an unwind plan. Each line is copied into a plain
+ * object so the value is a Prisma JSON array without any type assertion.
+ */
+export function unwindPlanJson(
+  plan: LedgerUnwindLine[],
+): Prisma.InputJsonArray {
+  return plan.map(({ obligation_id, amount }) => ({ obligation_id, amount }));
+}
+
 /** Canonical, de-duplicated, sorted unwind plan with exact money. */
 export function normalizeUnwindPlan(
   lines: FinanceLedgerUnwindLineDto[] | LedgerUnwindLine[] | undefined,
@@ -57,7 +67,9 @@ export function reversalDigest(fields: {
     reason: fields.reason,
     origin: fields.origin,
     evidence_ref: fields.evidence_ref ?? null,
-    unwind: JSON.stringify(fields.unwind.map((l) => [l.obligation_id, l.amount])),
+    unwind: JSON.stringify(
+      fields.unwind.map((l) => [l.obligation_id, l.amount]),
+    ),
   });
 }
 
@@ -185,7 +197,7 @@ export function manualReversalData(args: {
     status: 'requested',
     reason: args.dto.reason,
     headroom_ref: `settlement:${s.id}`,
-    unwind_plan: args.plan as unknown as Prisma.InputJsonValue,
+    unwind_plan: unwindPlanJson(args.plan),
     intent_id: args.dto.intent_id,
     semantic_digest: args.digest,
     requested_by: args.actorId,

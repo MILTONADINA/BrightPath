@@ -17,6 +17,7 @@ import { FinancePlanAgreementsService } from './finance-plan-agreements.service'
 import { AidIntakeService } from './aid-intake.service';
 import { AidAwardsService } from './aid-awards.service';
 import { AidAppealsService } from './aid-appeals.service';
+import { FinanceRefundsLedgerService } from './finance-refunds-ledger.service';
 
 /**
  * Feature 18 finance adjustments. Every route is dark: the admission guard
@@ -45,6 +46,7 @@ import { AidAppealsService } from './aid-appeals.service';
     AidIntakeService,
     AidAwardsService,
     AidAppealsService,
+    FinanceRefundsLedgerService,
   ],
 })
 export class FinanceAdjustmentsModule {}

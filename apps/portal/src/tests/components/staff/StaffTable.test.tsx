@@ -156,11 +156,12 @@ describe('StaffTable', () => {
     expect(container).toBeTruthy();
   });
 
-  it('resolves staff name and phone from staff.profiles (sibling of users)', () => {
-    // Regression: the table read staff.users.profiles.full_name / .phone (wrong
-    // nesting) which is always undefined → "Unknown" / "—". The real backend row
-    // nests `profiles` as a SIBLING of `users` (Prisma include { users, profiles }),
-    // so the resolved name and phone must render in the desktop table.
+  it('resolves the staff name from staff.profiles and shows no personal phone', () => {
+    // Regression: the table read staff.users.profiles.full_name (wrong nesting)
+    // which is always undefined → "Unknown". The backend row nests `profiles` as
+    // a SIBLING of `users` (Prisma include { users, profiles }), so the resolved
+    // name must render. feature-17 FR-017: that projection never selects the
+    // personal phone, so a row that carried one must still not display it.
     mobileState.value = false; // desktop table path renders the mapped fields directly
     staffState.value = {
       data: [
@@ -185,7 +186,10 @@ describe('StaffTable', () => {
     wrap(<StaffTable searchQuery="" roleFilter="all" />);
 
     expect(screen.getByText('Grace Mwangi')).toBeInTheDocument();
-    expect(screen.getByText('+254700111222')).toBeInTheDocument();
+    // feature-17 FR-017: the directory projection carries no personal phone, so
+    // neither a phone value nor a Phone column may be offered here.
+    expect(screen.queryByText('+254700111222')).toBeNull();
+    expect(screen.queryByText('Phone')).toBeNull();
     // The broken-nesting fallback must NOT appear for a row that has a profile.
     expect(screen.queryByText('Unknown')).not.toBeInTheDocument();
     expect(screen.queryByText('Password')).not.toBeInTheDocument();

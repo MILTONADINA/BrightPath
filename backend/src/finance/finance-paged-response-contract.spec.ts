@@ -4,7 +4,6 @@ import { FinanceFeeRemindersController } from './finance-fee-reminders.controlle
 import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
 import { FinanceReconciliationController } from './finance-reconciliation.controller';
 import { FinanceRefundsController } from './finance-refunds.controller';
-import { LegacyRefundDelegationService } from './legacy-refund-delegation.service';
 import { FinanceReportsController } from './finance-reports.controller';
 import {
   CreditNotePageResponseDto,
@@ -26,7 +25,6 @@ import {
   PAYMENT_RESPONSE_STATUSES,
   REFUND_RESPONSE_STATUSES,
 } from './dto/payment-response-vocabulary';
-import type { RefundsService } from './refunds.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 
 function expectRequiredNullableProperty(dto: object, field: string) {
@@ -163,11 +161,11 @@ describe('finance paged response contracts', () => {
     it('requires a tenant and delegates with the payment-bound key', async () => {
       const requestFull = jest.fn().mockResolvedValue({ id: 'refund-1' });
       const controller = new FinanceRefundsController(
-        {} as unknown as RefundsService,
+        {} as never,
         {
           requestFull,
           requestAmount: jest.fn(),
-        } as unknown as LegacyRefundDelegationService,
+        } as never,
       );
 
       await expect(
@@ -186,11 +184,11 @@ describe('finance paged response contracts', () => {
 
     it('fails closed when the request has no tenant', async () => {
       const controller = new FinanceRefundsController(
-        {} as unknown as RefundsService,
+        {} as never,
         {
           requestFull: jest.fn(),
           requestAmount: jest.fn(),
-        } as unknown as LegacyRefundDelegationService,
+        } as never,
       );
 
       await expect(

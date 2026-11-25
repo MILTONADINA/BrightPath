@@ -4,7 +4,6 @@ import {
   ParentChildGuard,
   validateParentChildAccess,
 } from '../common/guards/parent-child.guard';
-import type { PrismaService } from '../prisma/prisma.service';
 import { assertStudentClassInfoAccess } from '../parents/parents-access-scope.helper';
 import {
   mayWithdraw,
@@ -108,7 +107,9 @@ function classWorld(relationships: Rel[]) {
     student_enrollments: { findFirst: jest.fn(async () => null) },
     timetable_entries: { findFirst: jest.fn(async () => null) },
     // Ignores `where`: every predicate must be re-checked by the helper.
-    learner_relationships: { findMany: jest.fn(async () => relationships) },
+    learner_relationships: {
+      findMany: jest.fn(async (_args?: Args) => relationships),
+    },
   };
 }
 
@@ -123,7 +124,9 @@ function consentDb(relationships: Rel[]) {
     organizations: {
       findMany: jest.fn(async () => [{ id: ORG_A }, { id: ORG_B }]),
     },
-    learner_relationships: { findMany: jest.fn(async () => relationships) },
+    learner_relationships: {
+      findMany: jest.fn(async (_args?: Args) => relationships),
+    },
   };
 }
 
@@ -153,7 +156,9 @@ function guardWorld(relationships: Rel[], legacyLink = true) {
         args.where?.tenant_id === T ? [{ id: ORG_A }, { id: ORG_B }] : [],
       ),
     },
-    learner_relationships: { findMany: jest.fn(async () => relationships) },
+    learner_relationships: {
+      findMany: jest.fn(async (_args?: Args) => relationships),
+    },
   };
 }
 
@@ -171,11 +176,10 @@ function guardContext(studentId = LEARNER): ExecutionContext {
     switchToHttp: () => ({ getRequest: () => request }),
     getHandler: () => ({}),
     getClass: () => ({}),
-  } as unknown as ExecutionContext;
+  } as ExecutionContext;
 }
 
-const guardFor = (p: GuardWorld) =>
-  new ParentChildGuard(p as unknown as PrismaService);
+const guardFor = (p: GuardWorld) => new ParentChildGuard(p as never);
 
 const admits = (p: GuardWorld, studentId = LEARNER) =>
   guardFor(p)
@@ -249,8 +253,7 @@ describe('P3 step 2: guardian disclosure paths decide from the live relationship
     it('G-05 scopes the live read to the tenant and the learner school', async () => {
       const p = classWorld([rel()]);
       await assertStudentClassInfoAccess(p as never, PARENT, T, LEARNER);
-      const [args] = p.learner_relationships.findMany.mock
-        .calls[0] as unknown as [Args];
+      const [args] = p.learner_relationships.findMany.mock.calls[0];
       expect(args.where?.tenant_id).toBe(T);
       expect(args.where?.organization_id).toEqual({ in: [ORG_A] });
     });
@@ -304,8 +307,7 @@ describe('P3 step 2: guardian disclosure paths decide from the live relationship
     it('G-09 scopes the live read to the tenant and the learner school', async () => {
       const p = consentDb([rel()]);
       await current(p);
-      const [args] = p.learner_relationships.findMany.mock
-        .calls[0] as unknown as [Args];
+      const [args] = p.learner_relationships.findMany.mock.calls[0];
       expect(args.where?.tenant_id).toBe(T);
       expect(args.where?.organization_id).toEqual({ in: [ORG_A] });
     });
@@ -344,8 +346,7 @@ describe('P3 step 2: guardian disclosure paths decide from the live relationship
     it('R6 narrows the live read to the learner own school inside the tenant', async () => {
       const p = guardWorld([rel()]);
       expect(await admits(p)).toBe(true);
-      const [args] = p.learner_relationships.findMany.mock
-        .calls[0] as unknown as [Args];
+      const [args] = p.learner_relationships.findMany.mock.calls[0];
       expect(args.where?.tenant_id).toBe(T);
       expect(args.where?.organization_id).toEqual({ in: [ORG_A] });
     });

@@ -97,6 +97,7 @@
 "apps/flutter/lib/core/monitoring/crash_inventory_gate.dart",
 "apps/flutter/lib/core/monitoring/error_handlers.dart",
 "apps/flutter/lib/core/monitoring/sentry_bootstrap.dart",
+"apps/flutter/lib/core/monitoring/sentry_init_state.dart",
 "apps/flutter/lib/core/monitoring/sentry_privacy.dart",
 "apps/flutter/lib/core/monitoring/sentry_scrub.dart",
 "apps/flutter/lib/core/monitoring/sentry_scrub_contexts.dart",

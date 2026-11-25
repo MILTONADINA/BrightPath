@@ -126,7 +126,7 @@ export class FinanceReconciliationController {
   @Post('reconciliation/auto-match')
   @ApiOperation({ summary: 'Auto-match unreconciled payments' })
   @Roles(...RECONCILIATION_ROLES)
-  @LegacyFinanceWriterRoute(201)
+  @LegacyFinanceWriterRoute()
   autoMatchPayments(): never {
     // FR-022/FR-028: no approved allocation policy exists; answer the 404.
     throw disabledOperation();

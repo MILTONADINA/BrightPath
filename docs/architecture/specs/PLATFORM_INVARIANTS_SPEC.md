@@ -3694,6 +3694,42 @@ admit it, a live grant admits only the detail of an assessment whose parent clas
 is in its own granted schools under explicit tenant and school predicates, the
 label caller's own scope is unchanged, impersonation refused).
 
+### INV-AUTHZ-047 — A release build MUST measure its own built artifact against the release allowlist
+
+**Applies to:** the backend release build and the ADR-007 LB-06-F15 release
+gate (`scripts/check-release-catalogue.mjs --release-build`).
+
+**Normative:** The release build MUST derive the registered route set, the
+non-HTTP executable registrations and the OpenAPI path set from the BUILT
+backend artifact (the module graph `nest build` compiled), never from the
+development inventory or a hand-written list. It MUST compare them with an
+explicit release allowlist and fail on any extra, missing or duplicate route
+or OpenAPI path. The allowlist MUST be supplied; a missing or empty allowlist
+MUST fail closed, never default to the whole catalogue. The artifact entry,
+which loads the module graph without reading environment files or secrets,
+MUST NOT be imported by any application source, so it can never run inside
+the serving process.
+
+**Falsified by:** a controller registered by the application module but absent
+from the built artifact; an allowlist difference (extra or missing route,
+extra or missing OpenAPI path) that exits 0; a release-build run without an
+allowlist that exits 0; or an application source that imports the release
+artifact entry or builder.
+
+**Why:** the LB-06-F15 observation existed (`emit-release-artifact-observation.mjs`)
+but nothing produced the artifact it measures, so the "registered route set and
+OpenAPI path set equal the allowlist" rule could only be checked on fixtures.
+Measuring the inventory instead of the built artifact would certify a build that
+registers routes the inventory does not list.
+
+**Enforced by:** `scripts/release-artifact-build.test.mjs` (built-entry
+controller contract, ROUTE:MISSING / ROUTE:EXTRA, missing allowlist), gate `[6]`;
+`backend/src/release-artifact/release-artifact-graph.spec.ts` and
+`backend/src/release-artifact/release-artifact.builder.spec.ts` (module-graph
+and OpenAPI document pinned against `backend/openapi.json`); and
+`backend/src/release-artifact/release-artifact-isolation.spec.ts` (no
+application source imports the entry or builder).
+
 ### INV-AUTHZ-045 — A staging boot policy MUST be environment-bound and refused by every release-restricted runtime
 
 **Applies to:** local development/test staging identity admission, boot policies,

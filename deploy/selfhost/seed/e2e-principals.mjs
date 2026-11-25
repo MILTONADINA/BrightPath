@@ -35,6 +35,15 @@
 //     relationship or legacy link is ever written by SQL, and a refusal is logged and left missing rather than
 //     repaired. The sibling-leaf learner and the cross-tenant learner that seed/e2e-principals.sql also seeds stay
 //     unlinked, so a journey that reaches one has failed.
+//   - the P3 learner principal (matrix "Ordered build plan" step 8, S-01/S-02): ONE account,
+//     synthetic.learner@example.org, created by seed/e2e-principals.sql as TEST DATA ONLY (Q-07 delegates the
+//     age/shared-device policy out of this build, and the learner invitation ceremony is unbuilt), bound to
+//     seed.sh's first learner of leaf school A exactly as the backend resolves learner identity -
+//     `students.profile_id = <that auth user id>` - and to nothing else. It holds one TOTP factor enrolled here
+//     (a `student` label is outside the MFA-required population, so its sign-in stays password-only, exactly
+//     like the guardian's and payer's), a leaf-scoped `student` label that grants no authority of its own, and
+//     NO learner_relationships row: its attendance and fee reads are its own record, not a delegation. Nothing
+//     here makes it a guardian, a payer or staff.
 //
 // Order, so that a failure leaves as little unrecoverable state as possible: every precondition first (accounts
 // file, SQL refusals, grant targets present, mail sink, operator and administrator sign-in), then the operator's
@@ -88,6 +97,14 @@ const GRADE_APPROVER_EMAIL = 'synthetic.grade-approver@example.org';
 // to learners through the product route.
 const GUARDIAN_EMAIL = 'synthetic.guardian@example.org';
 const PAYER_EMAIL = 'synthetic.payer@example.org';
+/**
+ * P3 matrix step 8 (S-01/S-02): the synthetic learner principal. Its account is TEST DATA written by
+ * seed/e2e-principals.sql, bound to the learner row below through `students.profile_id` - the binding the
+ * backend's self reads compare the session subject against (parent-child.guard.ts isStudentSelf,
+ * finance-student-record.guard.ts). Q-07 (2026-11-24) delegates the age/shared-device policy, so this is a
+ * local-staging principal only and never a release-path ceremony.
+ */
+const LEARNER_EMAIL = 'synthetic.learner@example.org';
 /** seed/synthetic-seed.sql's first learner ("SYN-0001", leaf school A) - the one learner both relationships name. */
 const P3_LEARNER_ID = '5e1f0007-0000-4000-8000-000000000001';
 /** The fixture lies outside seed/synthetic-seed.sql's kinds (1-21), so it has its own translator. */
@@ -99,9 +116,11 @@ const SIBLING_LEAF_LEARNER_ID = p3Uuid(26, 1);
 /** e2e-principals.sql kinds 28-35: a second tenant with one learner - a stranger to this tenant. */
 const OTHER_TENANT_ID = p3Uuid(28, 1);
 const CROSS_TENANT_LEARNER_ID = p3Uuid(34, 1);
-/** Profile ids of the two P3 principals (kind 13, n = 8 and 9), the party a relationship names. */
+/** Profile ids of the three P3 principals (kind 13, n = 8, 9 and 10), the party a relationship names. */
 const GUARDIAN_PRINCIPAL_ID = p3Uuid(13, 8);
 const PAYER_PRINCIPAL_ID = p3Uuid(13, 9);
+/** e2e-principals.sql kind 13, n = 10: the learner principal `students.profile_id` is bound to (S-01/S-02). */
+const LEARNER_PRINCIPAL_ID = p3Uuid(13, 10);
 /**
  * e2e-principals.sql kind 36: the guardian RECORD bound to the guardian account. The relationship's party is the
  * principal (the target model); this record exists only because two disclosure paths still read the legacy
@@ -229,6 +248,7 @@ const FIXTURE_KEYS = [
   'E2E_SESSION_TARGET_NAME',
   'E2E_PLATFORM_GRANTEE_ID',
   'E2E_STATEMENT_ADMISSION_NUMBER',
+  'E2E_STUDENT_LEARNER_ID',
   'E2E_GUARDIAN_LEARNER_ID',
   'E2E_PAYER_LEARNER_ID',
   'E2E_SIBLING_LEAF_LEARNER_ID',
@@ -309,6 +329,17 @@ UNION ALL
                    AND i.deleted_at IS NULL AND i.status = 'pending' AND i.issued_date IS NOT NULL
                    AND COALESCE(i.balance, i.total_amount) > 0)
   ORDER BY st.admission_number LIMIT 1)
+UNION ALL
+-- P3 S-01/S-02: the learner the learner principal resolves to - students.profile_id, inside leaf school A
+-- of the synthetic tenant, alive and enrolled. Nothing else may be bound to that principal (the seed's closing
+-- checks prove it), so this value is the ONE learner a self read can return.
+(SELECT 'E2E_STUDENT_LEARNER_ID=' || st.id FROM ids JOIN public.students st
+   ON st.tenant_id = ids.t AND st.organization_id = ids.s AND st.deleted_at IS NULL
+  AND st.profile_id = '${LEARNER_PRINCIPAL_ID}'::uuid
+  WHERE EXISTS (SELECT 1 FROM public.student_enrollments e
+                 WHERE e.student_id = st.id AND e.tenant_id = ids.t AND e.status = 'enrolled'
+                   AND e.deleted_at IS NULL)
+  ORDER BY st.id LIMIT 1)
 UNION ALL
 -- P3 G-04/G-06: the guardian's ONE live relationship, which exists only after the product route accepted it.
 (SELECT 'E2E_GUARDIAN_LEARNER_ID=' || r.learner_id FROM ids JOIN public.learner_relationships r
@@ -1012,13 +1043,15 @@ if (process.env.BP_SEED_RESUME === 'grants') {
 const container = dbContainer();
 const guardianPassword = randomBytes(16).toString('hex');
 const payerPassword = randomBytes(16).toString('hex');
+const learnerPassword = randomBytes(16).toString('hex');
 psql(
   container,
   `\\set bp_p3_guardian_password '${guardianPassword}'
 \\set bp_p3_payer_password '${payerPassword}'
+\\set bp_p3_learner_password '${learnerPassword}'
 ${readFileSync(SQL_FILE, 'utf8')}`,
 );
-log('synthetic grantee, P3 guardian/payer accounts and scope fixtures written; preconditions hold (no factor, no step-up account, no pending administrator invitation)');
+log('synthetic grantee, P3 guardian/payer/learner accounts and scope fixtures written; preconditions hold (no factor, no step-up account, no pending administrator invitation)');
 if (!grantTargetsPresent(container)) fail('the seeded teacher, finance preparer or finance approver profile is missing or inactive; run seed.sh first');
 if (!feeVersionPublished(container)) fail('the seeded fee-policy version is missing or not published; run seed.sh first');
 // Non-secret journey values: written now, independent of the auth steps below.
@@ -1043,7 +1076,7 @@ const approverPassword = await inviteAdministrator(operator, GRADE_APPROVER_EMAI
 log('the independent grade approver was invited the same way and holds a live school_administrator grant');
 
 // 4. The remaining factors, on a fresh step-up session that carries the accepted tenant membership. The P3
-//    guardian and payer accounts are outside the MFA-required population (mfa-required-principal.helper.ts:
+//    guardian, payer and learner accounts are outside the MFA-required population (mfa-required-principal.helper.ts:
 //    only operator and school-administrator labels), so their sign-in is password-only; the factor is enrolled
 //    and recorded all the same, so the accounts match every other synthetic principal and a tenant that turns on
 //    require_mfa can still sign them in. `answersSignInChallenge` in apps/portal/e2e/auth-principals.ts records
@@ -1057,6 +1090,8 @@ const guardianSession = await signIn(GUARDIAN_EMAIL, guardianPassword);
 const guardianSecret = await enrolTotp(guardianSession, guardianPassword);
 const payerSession = await signIn(PAYER_EMAIL, payerPassword);
 const payerSecret = await enrolTotp(payerSession, payerPassword);
+const learnerSession = await signIn(LEARNER_EMAIL, learnerPassword);
+const learnerSecret = await enrolTotp(learnerSession, learnerPassword);
 
 // 5. One write of the accounts file, right after the last factor: a later failure never strands a secret.
 writeCredentials({
@@ -1074,9 +1109,12 @@ writeCredentials({
   SYNTH_PAYER_EMAIL: PAYER_EMAIL,
   SYNTH_PAYER_PASSWORD: payerPassword,
   SYNTH_PAYER_TOTP_SECRET: payerSecret,
+  SYNTH_LEARNER_EMAIL: LEARNER_EMAIL,
+  SYNTH_LEARNER_PASSWORD: learnerPassword,
+  SYNTH_LEARNER_TOTP_SECRET: learnerSecret,
 });
 secretsSaved = true;
-log('TOTP factors enrolled for the operator, the school administrator, the step-up principal, the grade approver, the guardian and the payer; accounts file updated (values not printed)');
+log('TOTP factors enrolled for the operator, the school administrator, the step-up principal, the grade approver, the guardian, the payer and the learner; accounts file updated (values not printed)');
 
 // 6-9. Grants, the opt-in policy, the statement fixture and the P3 relationships (the last as the administrator).
 await finishGrantsAndObligations(stepup, stepupPassword, container, fixtureKeys, admin);

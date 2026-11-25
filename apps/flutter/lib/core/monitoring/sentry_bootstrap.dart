@@ -6,71 +6,12 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'crash_canary_denial.dart';
 import 'crash_inventory_gate.dart';
+import 'sentry_init_state.dart';
 import 'sentry_privacy.dart';
 
-/// Why Sentry is, or is not, active (INV-SEC-045). Resolved once at start-up
-/// and logged through the injected sink.
-enum SentryInitState {
-  /// No DSN, debug/profile build: expected during development.
-  disabledDebug,
-
-  /// No DSN in a release build: reporting is OFF and this is logged loudly.
-  disabledMissingDsnRelease,
-
-  /// DSN present without an approved CRASH inventory (FR-010/FR-011): OFF.
-  disabledCrashInventory,
-
-  /// DSN present and the CRASH inventory admitted: reporting is configured.
-  enabled,
-
-  /// DSN present but the SDK failed to start (e.g. malformed DSN): reporting
-  /// is OFF, the app still starts.
-  disabledInitFailed,
-}
-
-/// Maps the DSN and build mode to an explicit [SentryInitState].
-SentryInitState resolveSentryInitState({
-  required String dsn,
-  required bool isReleaseBuild,
-  CrashInventoryAdmission? crash,
-}) {
-  if (dsn.isNotEmpty) {
-    return (crash ?? resolveCrashAdmission(dsn: dsn)).admitted
-        ? SentryInitState.enabled
-        : SentryInitState.disabledCrashInventory;
-  }
-  return isReleaseBuild
-      ? SentryInitState.disabledMissingDsnRelease
-      : SentryInitState.disabledDebug;
-}
-
-/// Log line for a [state]; the release-without-DSN case is explicit.
-String sentryInitMessage(SentryInitState state) {
-  switch (state) {
-    case SentryInitState.disabledMissingDsnRelease:
-      return '[SentryService] ERROR: release build without SENTRY_DSN — '
-          'crash reporting is DISABLED.';
-    case SentryInitState.disabledDebug:
-      return '[SentryService] No SENTRY_DSN configured — crash reporting '
-          'disabled (debug). Set --dart-define=SENTRY_DSN=... to enable.';
-    case SentryInitState.disabledInitFailed:
-      return '[SentryService] ERROR: Sentry failed to initialise (check '
-          'SENTRY_DSN) — crash reporting is DISABLED.';
-    case SentryInitState.disabledCrashInventory:
-      return crashInventoryDisabledMessage;
-    case SentryInitState.enabled:
-      return '[SentryService] Sentry enabled (Dart errors only: native '
-          'crashes are NOT reported, enableNativeCrashHandling is off).';
-  }
-}
-
-/// Environments that sample every transaction and log verbosely; anything
-/// else (including a misspelt `production`) is treated as production.
-const Set<String> sentryNonProductionEnvironments = {
-  'development',
-  'staging',
-  'test',
-};
+// The init-state vocabulary is part of this file's public surface; it lives in
+// `sentry_init_state.dart` only to keep this file under the line cap.
+export 'sentry_init_state.dart';
 
 /// Applies every option Sentry runs with. Extracted from the init call so the
 /// wiring (privacy options, scrub hook, debug drop) is unit-testable.
@@ -83,6 +24,11 @@ void configureSentryOptions(
 }) {
   options.dsn = dsn;
   options.environment = environment;
+  // 10.x streams spans as their own envelope items, which no scrubber here
+  // validates and which the envelope scrub therefore drops. Static keeps the
+  // transaction pipeline the scrubbers cover (beforeSendTransaction plus the
+  // envelope scrub), as in 8.x (INV-SEC-045).
+  options.traceLifecycle = SentryTraceLifecycle.static;
   // Sample 100 % of transactions only in the closed set of non-production
   // environments; production and any unrecognised name get 20 %.
   final nonProduction = sentryNonProductionEnvironments.contains(environment);
@@ -106,10 +52,18 @@ void configureSentryOptions(
   // the source as well (INV-SEC-045).
   options.beforeBreadcrumb =
       (Breadcrumb? b, Hint h) => filterSentryBreadcrumb(b, dropAll: dropAll);
+  // 10.x removed `enableLogs`: structured logs are always on. The app never
+  // emits one and no scrubber validates a log payload, so every log is
+  // dropped before send, which is the 10.x form of the old off switch
+  // (INV-SEC-045).
+  options.beforeSendLog = (SentryLog l, Hint h) => null;
   // Without this a transaction falls through to beforeSend, whose plain-event
   // result the SDK then casts to SentryTransaction (INV-SEC-045).
   options.beforeSendTransaction =
-      (SentryTransaction t) => filterSentryTransaction(t, dropAll: dropAll);
+      (SentryTransaction t, Hint _) => filterSentryTransaction(
+            t,
+            dropAll: dropAll,
+          );
   // Canary denial, minimal fields, withdrawal gate, no offline cache (FR-010).
   applyCrashCollectionPolicy(options);
 }

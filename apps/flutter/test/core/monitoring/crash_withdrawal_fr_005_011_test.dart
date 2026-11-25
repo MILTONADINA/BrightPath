@@ -82,12 +82,15 @@ void main() {
       applyCrashCollectionPolicy(o, queue: queue);
       final event = SentryEvent(
         eventId: SentryId.newId(),
-        exceptions: [const SentryException(type: 'StateError', value: '')],
+        exceptions: [SentryException(type: 'StateError', value: '')],
       );
       expect(await o.beforeSend!(event, Hint()), isNotNull);
       await queue.withdraw();
       expect(await o.beforeSend!(event, Hint()), isNull);
-      expect(await o.beforeSendTransaction!(_FakeTransaction()), isNull);
+      expect(
+        await o.beforeSendTransaction!(_FakeTransaction(), Hint()),
+        isNull,
+      );
       expect(o.maxCacheItems, 0);
     },
   );

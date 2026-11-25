@@ -18,13 +18,13 @@ export 'sentry_user.dart';
 /// native crash handling, native scope sync (user, tags, contexts, extras and
 /// breadcrumbs mirrored to the native layer) and native breadcrumbs all send
 /// events that never pass the Dart scrubbers, so they stay off until a
-/// native-side scrub is designed. `attachViewHierarchy` is marked experimental
-/// in the SDK, so a typed assignment would need a lint suppression this repo
-/// does not allow; it is set through a dynamic reference instead (the tests
-/// read it back). If an SDK upgrade removes that member the assignment is
-/// skipped (and logged) rather than aborting start-up, and every other member
-/// is still pinned; tests flip each starting value and cover the fallback
-/// through [looseOptions]. The envelope scrub removes every attachment anyway.
+/// native-side scrub is designed. `attachViewHierarchy` and the replay sample
+/// rates are pinned through [looseOptions]-guarded assignments so that a member
+/// a future SDK removes is skipped (and logged) rather than aborting start-up,
+/// and every other member is still pinned; tests flip each starting value and
+/// cover the fallback. SDK profiling was removed in 10.0, so there is no
+/// profiling member left to pin. The envelope scrub removes every attachment
+/// anyway.
 void applySentryPrivacyOptions(
   SentryFlutterOptions options, {
   dynamic looseOptions,
@@ -47,14 +47,13 @@ void applySentryPrivacyOptions(
   // One guard per member: a removed member must not skip the others.
   final dynamic loose = looseOptions ?? options;
   _pin('attachViewHierarchy', () => loose.attachViewHierarchy = false);
-  _pin('profilesSampleRate', () => loose.profilesSampleRate = null);
   _pin(
     'replay.sessionSampleRate',
-    () => loose.experimental.replay.sessionSampleRate = 0.0,
+    () => loose.replay.sessionSampleRate = 0.0,
   );
   _pin(
     'replay.onErrorSampleRate',
-    () => loose.experimental.replay.onErrorSampleRate = 0.0,
+    () => loose.replay.onErrorSampleRate = 0.0,
   );
 }
 

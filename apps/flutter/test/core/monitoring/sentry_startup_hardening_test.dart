@@ -50,26 +50,31 @@ class _LooseOptions {
 
 void main() {
   group('pins are proven from a flipped starting value', () {
-    test('threads, profiling and replay rates are switched off', () {
-      final o = SentryFlutterOptions()..attachThreads = true;
-      final dynamic loose = o;
-      loose.profilesSampleRate = 1.0;
-      loose.experimental.replay.sessionSampleRate = 1.0;
-      loose.experimental.replay.onErrorSampleRate = 1.0;
-      loose.attachViewHierarchy = true;
+    test('threads, view hierarchy and replay rates are switched off', () {
+      final o = SentryFlutterOptions()
+        ..attachThreads = true
+        ..attachViewHierarchy = true;
+      o.replay
+        ..sessionSampleRate = 1.0
+        ..onErrorSampleRate = 1.0;
       applySentryPrivacyOptions(o);
       expect(o.attachThreads, isFalse);
-      expect(loose.profilesSampleRate, isNull);
-      expect(loose.experimental.replay.sessionSampleRate, 0.0);
-      expect(loose.experimental.replay.onErrorSampleRate, 0.0);
-      expect(loose.attachViewHierarchy, isFalse);
+      expect(o.attachViewHierarchy, isFalse);
+      expect(o.replay.sessionSampleRate, 0.0);
+      expect(o.replay.onErrorSampleRate, 0.0);
+    });
+
+    test('profiling cannot be enabled: 10.x removed the option', () {
+      // 10.0 removed SDK profiling, so there is no rate left to pin; the
+      // privacy property is that no such member exists (INV-SEC-045).
+      final dynamic loose = SentryFlutterOptions();
+      expect(() => loose.profilesSampleRate = 1.0, throwsNoSuchMethodError);
     });
 
     test('a member removed by the SDK does not skip the others', () {
       final fake = _LooseOptions({'attachViewHierarchy'});
       applySentryPrivacyOptions(SentryFlutterOptions(), looseOptions: fake);
       expect(fake.assigned, [
-        'profilesSampleRate',
         'sessionSampleRate',
         'onErrorSampleRate',
       ]);
@@ -80,7 +85,6 @@ void main() {
       applySentryPrivacyOptions(SentryFlutterOptions(), looseOptions: fake);
       expect(fake.assigned, [
         'attachViewHierarchy',
-        'profilesSampleRate',
         'onErrorSampleRate',
       ]);
     });
@@ -179,10 +183,10 @@ void main() {
       final o = _configured();
       expect(o.attachThreads, isFalse);
       expect(o.captureFailedRequests, isFalse);
+      expect(o.replay.sessionSampleRate, 0.0);
+      expect(o.replay.onErrorSampleRate, 0.0);
       final dynamic loose = o;
-      expect(loose.experimental.replay.sessionSampleRate, 0.0);
-      expect(loose.experimental.replay.onErrorSampleRate, 0.0);
-      expect(loose.profilesSampleRate, isNull);
+      expect(() => loose.profilesSampleRate = 1.0, throwsNoSuchMethodError);
     });
 
     test('user interaction tracing is an explicit choice', () {

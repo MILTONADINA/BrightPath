@@ -62,7 +62,7 @@ export async function loadAdjustment(
   tenantId: string,
   scope: ActorOrganizationScope,
   id: string,
-  kind: 'credit' | 'reversal',
+  kind: 'credit' | 'refund' | 'reversal',
 ): Promise<AdjustmentRow> {
   const row = await tx.ledger_adjustments.findFirst({
     where: { id, tenant_id: tenantId, kind, ...ledgerOrganizationWhere(scope) },

@@ -73,9 +73,7 @@ describe('FinanceController', () => {
 
   const mockReconciliationService = {
     getHistory: jest.fn(),
-    applyPaymentToInvoice: jest.fn(),
-    autoMatchAll: jest.fn(),
-    matchPaymentToInvoice: jest.fn(),
+    delegateLegacyAllocation: jest.fn(),
   };
 
   const mockReconciliationCreditService = {
@@ -547,38 +545,34 @@ describe('FinanceController', () => {
   });
 
   describe('reconcilePaymentManual', () => {
-    it('should call reconciliationService.applyPaymentToInvoice', () => {
+    it('should delegate to the ledger allocation contract', () => {
       const dto = {
         paymentId: 'pay-1',
         invoiceId: 'inv-1',
-        amount: 500,
-      } as any;
-      mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({
+        amount: '500.00',
+      };
+      mockReconciliationService.delegateLegacyAllocation.mockResolvedValue({
         success: true,
       });
       const result = controller.reconcilePaymentManual(mockReq, dto);
       expect(
-        mockReconciliationService.applyPaymentToInvoice,
-      ).toHaveBeenCalledWith(
-        'pay-1',
-        'inv-1',
-        500,
-        'tenant-1',
-        organizationScope,
-      );
+        mockReconciliationService.delegateLegacyAllocation,
+      ).toHaveBeenCalledWith({
+        tenantId: 'tenant-1',
+        actorId: 'user-1',
+        paymentId: 'pay-1',
+        obligationId: 'inv-1',
+        amount: '500.00',
+      });
       return expect(result).resolves.toEqual({ success: true });
     });
   });
 
   describe('autoMatchPayments', () => {
-    it('should call reconciliationService.autoMatchAll with tenant_id', () => {
-      mockReconciliationService.autoMatchAll.mockResolvedValue({ matched: 5 });
-      const result = controller.autoMatchPayments(mockReq);
-      expect(mockReconciliationService.autoMatchAll).toHaveBeenCalledWith(
-        'tenant-1',
-        organizationScope,
+    it('answers the standard disabled response and never reconciles', () => {
+      expect(() => controller.autoMatchPayments()).toThrow(
+        'This operation is not enabled',
       );
-      return expect(result).resolves.toEqual({ matched: 5 });
     });
   });
 
@@ -1096,27 +1090,28 @@ describe('FinanceController', () => {
 
   describe('branch: reconcilePaymentManual with no tenant_id', () => {
     it('is refused with 403', async () => {
-      mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({});
+      mockReconciliationService.delegateLegacyAllocation.mockResolvedValue({});
       expect(() =>
         controller.reconcilePaymentManual(noTenantReqObj, {
           paymentId: 'p1',
           invoiceId: 'i1',
-          amount: 100,
+          amount: '100.00',
         }),
       ).toThrow(ForbiddenException);
       expect(
-        mockReconciliationService.applyPaymentToInvoice,
+        mockReconciliationService.delegateLegacyAllocation,
       ).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: autoMatchPayments with no tenant_id', () => {
-    it('is refused with 403', async () => {
-      mockReconciliationService.autoMatchAll.mockResolvedValue({});
-      expect(() => controller.autoMatchPayments(noTenantReqObj)).toThrow(
-        ForbiddenException,
+    it('answers the disabled response before reading any caller scope', async () => {
+      expect(() => controller.autoMatchPayments()).toThrow(
+        'This operation is not enabled',
       );
-      expect(mockReconciliationService.autoMatchAll).not.toHaveBeenCalled();
+      expect(
+        mockReconciliationService.delegateLegacyAllocation,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -1298,25 +1293,26 @@ describe('FinanceController', () => {
     });
 
     it('reconcilePaymentManual with empty tenant_id is refused with 403', async () => {
-      mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({});
+      mockReconciliationService.delegateLegacyAllocation.mockResolvedValue({});
       expect(() =>
         controller.reconcilePaymentManual(mockReqNoTenant, {
           paymentId: 'p1',
           invoiceId: 'i1',
-          amount: 100,
+          amount: '100.00',
         }),
       ).toThrow(ForbiddenException);
       expect(
-        mockReconciliationService.applyPaymentToInvoice,
+        mockReconciliationService.delegateLegacyAllocation,
       ).not.toHaveBeenCalled();
     });
 
-    it('autoMatchPayments with empty tenant_id is refused with 403', async () => {
-      mockReconciliationService.autoMatchAll.mockResolvedValue({});
-      expect(() => controller.autoMatchPayments(mockReqNoTenant)).toThrow(
-        ForbiddenException,
+    it('autoMatchPayments answers the disabled response regardless of tenant', async () => {
+      expect(() => controller.autoMatchPayments()).toThrow(
+        'This operation is not enabled',
       );
-      expect(mockReconciliationService.autoMatchAll).not.toHaveBeenCalled();
+      expect(
+        mockReconciliationService.delegateLegacyAllocation,
+      ).not.toHaveBeenCalled();
     });
 
     it('verifyReceiptUniqueness with empty tenant_id is refused with 403', async () => {
@@ -2643,8 +2639,8 @@ describe('FinanceController', () => {
       expect(res).toEqual({ totalRevenue: 0 });
     });
 
-    it('matchPayment delegates to reconciliation.matchPaymentToInvoice with sub', async () => {
-      mockReconciliationService.matchPaymentToInvoice.mockResolvedValue(
+    it('matchPayment delegates the full-amount match to the ledger allocation contract', async () => {
+      mockReconciliationService.delegateLegacyAllocation.mockResolvedValue(
         undefined,
       );
       await controller.matchPayment(mockReq, {
@@ -2652,8 +2648,13 @@ describe('FinanceController', () => {
         invoiceId: 'inv-1',
       });
       expect(
-        mockReconciliationService.matchPaymentToInvoice,
-      ).toHaveBeenCalledWith('user-1', 'pay-1', 'inv-1', organizationScope);
+        mockReconciliationService.delegateLegacyAllocation,
+      ).toHaveBeenCalledWith({
+        tenantId: 'tenant-1',
+        actorId: 'user-1',
+        paymentId: 'pay-1',
+        obligationId: 'inv-1',
+      });
     });
   });
 });

@@ -13,6 +13,7 @@ import { FinanceFeeStructuresController } from './finance-fee-structures.control
 import { FinanceRefundsController } from './finance-refunds.controller';
 import { FeeStructuresService } from './fee-structures.service';
 import { RefundsService } from './refunds.service';
+import { LegacyRefundDelegationService } from './legacy-refund-delegation.service';
 
 const ACADEMIC_YEAR_ID = '11111111-1111-4111-8111-111111111111';
 const TEACHER_ID = '22222222-2222-4222-8222-222222222222';
@@ -30,6 +31,12 @@ const classesService = {
 };
 const feeStructuresService = { findAll: jest.fn().mockResolvedValue([]) };
 const refundsService = { findAll: jest.fn().mockResolvedValue([]) };
+const refundDelegation = {
+  requestAmount: jest.fn(),
+  requestFull: jest.fn(),
+  decide: jest.fn(),
+  confirm: jest.fn(),
+};
 
 const setUser = {
   canActivate(context: ExecutionContext) {
@@ -56,6 +63,7 @@ describe('advertised list filters under the global ValidationPipe', () => {
         { provide: ClassesService, useValue: classesService },
         { provide: FeeStructuresService, useValue: feeStructuresService },
         { provide: RefundsService, useValue: refundsService },
+        { provide: LegacyRefundDelegationService, useValue: refundDelegation },
       ],
     })
       .overrideGuard(SupabaseGuard)

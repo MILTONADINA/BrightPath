@@ -9,6 +9,8 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
 import { LegacyPromptAdmissionGuard } from './legacy-prompt-admission.guard';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 const REFUND_OPERATION = '22222222-2222-4222-8222-222222222222';
 const organizationScope = {
@@ -102,60 +104,20 @@ describe('PaymentsGatewayController', () => {
     expect(service.airtelInitiate).toHaveBeenCalledWith('u-1', dto, ['admin']);
   });
 
-  it('stripeRefund delegates with sub and dto', async () => {
-    const dto = {
-      transactionId: 'pay-1',
-      payment_intent_id: 'pi_1',
-      amount: 100,
-    };
-    await controller.stripeRefund(dto, req);
-    expect(service.stripeRefund).toHaveBeenCalledWith(
-      'u-1',
-      dto,
-      REFUND_OPERATION,
-      organizationScope,
+  it('stripeRefund answers the registered disabled response and never reaches the provider money service', () => {
+    // FR-028/FR-029: no provider refund operation is admitted, so the route
+    // must refuse before a provider refund is started or a legacy row written.
+    let caught: unknown;
+    try {
+      controller.stripeRefund();
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(DomainException);
+    expect((caught as DomainException).code).toBe(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
     );
-  });
-
-  it('stripeRefund prefers an explicit idempotency key over the trace id', async () => {
-    const dto = { transactionId: 'pay-1', amount: 100 };
-    await controller.stripeRefund(dto, {
-      user: { sub: 'u-1' },
-      headers: {
-        'idempotency-key': '33333333-3333-4333-8333-333333333333',
-        'x-request-id': 'trace-only-9',
-      },
-    } as unknown as RoleScopedRequest);
-
-    expect(service.stripeRefund).toHaveBeenCalledWith(
-      'u-1',
-      dto,
-      '33333333-3333-4333-8333-333333333333',
-      undefined,
-    );
-  });
-
-  it('stripeRefund rejects a changing trace id when no logical idempotency key exists', () => {
-    const dto = { transactionId: 'pay-1', amount: 100 };
-
-    expect(() =>
-      controller.stripeRefund(dto, {
-        user: { sub: 'u-1' },
-        headers: { 'x-request-id': 'fresh-trace-per-request' },
-      } as unknown as RoleScopedRequest),
-    ).toThrow('Idempotency-Key must be a client-generated UUID v4');
-    expect(service.stripeRefund).not.toHaveBeenCalled();
-  });
-
-  it('stripeRefund rejects a malformed logical key before the money service', () => {
-    const dto = { transactionId: 'pay-1', amount: 100 };
-
-    expect(() =>
-      controller.stripeRefund(dto, {
-        user: { sub: 'u-1' },
-        headers: { 'idempotency-key': 'not-a-refund-uuid' },
-      } as unknown as RoleScopedRequest),
-    ).toThrow('Idempotency-Key must be a client-generated UUID v4');
+    expect((caught as DomainException).getStatus()).toBe(404);
     expect(service.stripeRefund).not.toHaveBeenCalled();
   });
 

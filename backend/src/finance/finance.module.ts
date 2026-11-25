@@ -124,6 +124,12 @@ import { SubscriptionPaymentInitiationController } from './subscription-payment-
 import { SubscriptionStripePaymentService } from './subscription-stripe-payment.service';
 import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.service';
 import { FinanceCollectionModule } from '../finance-collection/finance-collection.module';
+import { FinanceCollectionCapabilityService } from '../finance-collection/finance-collection-capability.service';
+import { FinanceRefundsLedgerService } from '../finance-adjustments/finance-refunds-ledger.service';
+import {
+  LEGACY_REFUND_CAPABILITY,
+  LegacyRefundDelegationService,
+} from './legacy-refund-delegation.service';
 
 import { RestrictedFundAllocationsController } from './restricted-fund-allocations.controller';
 import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
@@ -273,6 +279,14 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     // settlement through the ledger service, in-process for the same reason.
     FinanceSettlementsService,
     LegacySettlementDelegationService,
+    // FR-029 part B: the five delegated legacy refund routes reach the ledger
+    // refund operation in-process (no circular module import).
+    FinanceRefundsLedgerService,
+    LegacyRefundDelegationService,
+    {
+      provide: LEGACY_REFUND_CAPABILITY,
+      useExisting: FinanceCollectionCapabilityService,
+    },
   ],
   exports: [
     FeeStructuresService,

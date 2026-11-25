@@ -35,10 +35,7 @@ import {
 import { LearnerRelationshipsService } from './learner-relationships.service';
 import { relationshipActorContext } from './learner-relationships-access.helper';
 import { RelationshipReleaseGate } from './learner-relationships-release.guard';
-import {
-  assertIdentityCapability,
-  relationshipWriteCapability,
-} from '../common/capabilities/identity.capabilities';
+import { relationshipWriteCapability } from '../common/capabilities/identity.capabilities';
 import type { RelationshipPurpose } from './learner-relationship.rules';
 
 /**
@@ -74,7 +71,7 @@ export class LearnerRelationshipsController {
     @Req() req: RoleScopedRequest,
   ) {
     this.release.purpose(body.purpose);
-    assertIdentityCapability(
+    this.release.capability(
       req.authorizedRoles ?? [],
       relationshipWriteCapability(body.purpose),
     );
@@ -117,7 +114,7 @@ export class LearnerRelationshipsController {
     const ctx = relationshipActorContext(req);
     const current = await this.relationships.read(ctx, id);
     this.release.purpose(current.purpose);
-    assertIdentityCapability(
+    this.release.capability(
       req.authorizedRoles ?? [],
       relationshipWriteCapability(current.purpose as RelationshipPurpose),
     );
@@ -136,7 +133,7 @@ export class LearnerRelationshipsController {
     @Req() req: RoleScopedRequest,
   ) {
     this.release.any();
-    assertIdentityCapability(req.authorizedRoles ?? [], 'relationship.read');
+    this.release.capability(req.authorizedRoles ?? [], 'relationship.read');
     return this.relationships.list(
       relationshipActorContext(req),
       learnerId,

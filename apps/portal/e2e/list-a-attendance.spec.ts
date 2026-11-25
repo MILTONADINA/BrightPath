@@ -1,4 +1,5 @@
 import { skipToursLikeAUser } from './list-a-tour';
+import { declareAuditSearchJourney } from './list-a-audit';
 import { test, expect } from './auth.fixture';
 import { declareListAJourney } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
@@ -14,8 +15,15 @@ import { expectAuthenticatedView } from './authenticated-view';
  *
  * Preconditions on the local staging seed: the admin principal holds
  * BP-ATTENDANCE-POLICY-001 and the teacher principal holds the attendance
- * capabilities (first-school-role.catalogue.ts) for at least one cohort with at
- * least one enrolled learner.
+ * capabilities (first-school-role.catalogue.ts) for at least one cohort with
+ * at least one enrolled learner.
+ *
+ * This file also declares the school audit search journey (list-a-audit.ts)
+ * after its own: the backend charges a password-login budget per SUBMITTED
+ * identifier (FR-002/FR-006, 5 per 900 s) and every spec file is a fresh worker
+ * process with a fresh browser, so one file per journey group would sign the
+ * administrator in once per file. Both journeys drive the administrator's
+ * attendance policy, so they share this file's single sign-in.
  */
 const SESSION_ID = `e2e-${Date.now().toString(36)}`;
 /** A second configured session of the same policy, committed and then corrected (BP-ATTENDANCE-CORRECT-001). */
@@ -189,3 +197,6 @@ declareListAJourney('attendance', ['admin', 'teacher'], {}, () =>
     });
   })
 );
+
+// The administrator's audit search journey, in the sign-in this file already made (see the file docblock).
+declareAuditSearchJourney();

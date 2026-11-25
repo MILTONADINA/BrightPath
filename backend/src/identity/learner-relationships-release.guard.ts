@@ -10,6 +10,12 @@ import {
   assertRelationshipPurposeAdmitted,
 } from './learner-relationships-access.helper';
 import type { RelationshipPurpose } from './learner-relationship.rules';
+import {
+  IDENTITY_CAPABILITY_GRANTS,
+  rolesGrantIdentityCapability,
+  type IdentityCapability,
+} from '../common/capabilities/identity.capabilities';
+import { ForbiddenException } from '@nestjs/common';
 
 /** Singleton admission snapshot shared by relationship entry points. */
 @Injectable()
@@ -41,5 +47,23 @@ export class RelationshipReleaseGate {
       this.release.admitted,
       this.release.cellOverrides,
     );
+  }
+
+  /**
+   * Identity capability check: the production grants (empty until
+   * OWNER-GRANT-001) or the staging-only grants this admission set carries.
+   */
+  capability(roles: readonly string[], capability: IdentityCapability): void {
+    const staging = this.release.identityGrants ?? {};
+    if (
+      rolesGrantIdentityCapability(
+        roles,
+        capability,
+        IDENTITY_CAPABILITY_GRANTS,
+      ) ||
+      rolesGrantIdentityCapability(roles, capability, staging)
+    )
+      return;
+    throw new ForbiddenException('This action is not permitted.');
   }
 }

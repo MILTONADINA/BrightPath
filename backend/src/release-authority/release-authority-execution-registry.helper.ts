@@ -11,7 +11,12 @@ import {
   snapshotVerdict,
   type RequestAuthorizationSnapshot,
 } from '../auth/authorization-snapshot.helper';
+import { readSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import { deriveCredentialChannel } from '../auth/web-credentials/credential-channel';
+import {
+  type ActorOrganizationScope,
+  scopeCoversOrganization,
+} from '../common/organization-scope.helper';
 import {
   handlerBindings,
   type DiscoveredController,
@@ -60,7 +65,10 @@ const INSTALLED_SURFACE_CHANNELS: Readonly<
 
 interface AttestedRequest {
   user?: unknown;
+  /** RolesGuard's target snapshot, when that guard ran: a check, never a scope source. */
   authorizationSnapshot?: RequestAuthorizationSnapshot;
+  /** The route guard's resolved school scope, when one ran: must cover the leaf. */
+  organizationScope?: ActorOrganizationScope;
 }
 
 /** The operation id every gate decision uses for one compiled HTTP binding. */
@@ -82,13 +90,21 @@ function resolveAttestedHttpIdentity(
 ): ExecutionIdentity | null {
   const request = input as AttestedRequest;
   if (!request.user) return null;
-  const snapshot = request.authorizationSnapshot;
-  if (!snapshot) return null;
+  // ADR-006/ADR-007 §6, INV-AUTHZ-043: scope comes only from the
+  // authentication-boundary snapshot the global MfaPolicyGuard attached for
+  // this principal. Params, query, body and headers never select it.
+  const principal = readSnapshot(request);
+  if (!principal || !principal.userActive || !principal.tenantActive) {
+    return null;
+  }
+  if (principal.revoked) return null;
+  const tenantId = principal.tenantId;
+  if (!tenantId) return null;
+  const roles = request.authorizationSnapshot;
+  if (roles && roles.authority.tenantId !== tenantId) return null;
   const channel = deriveCredentialChannel(request);
   const surfaceChannel = channel ? INSTALLED_SURFACE_CHANNELS[channel] : null;
   if (!surfaceChannel) return null;
-  const tenantId = snapshot.authority.tenantId;
-  if (!tenantId) return null;
   const identity = {
     surface_channel: { ...surfaceChannel },
     authentication: 'USER',
@@ -97,17 +113,26 @@ function resolveAttestedHttpIdentity(
   if (scopeKind === 'TENANT') {
     return { ...identity, scope: { kind: 'TENANT', tenant_id: tenantId } };
   }
-  const authorized = snapshot.target.namedOrganizationIds.filter(
-    (id) => snapshotVerdict(snapshot, id, snapshot.authority.takenAt).allowed,
-  );
-  if (authorized.length !== 1) return null;
+  const leaf = principal.leafSchoolId;
+  if (!leaf) return null;
+  if (roles) {
+    // A named school may only confirm the leaf, never choose another one.
+    if (roles.target.namedOrganizationIds.some((id) => id !== leaf)) {
+      return null;
+    }
+    if (!snapshotVerdict(roles, leaf, roles.authority.takenAt).allowed) {
+      return null;
+    }
+  }
+  if (
+    request.organizationScope &&
+    !scopeCoversOrganization(request.organizationScope, leaf)
+  ) {
+    return null;
+  }
   return {
     ...identity,
-    scope: {
-      kind: 'SCHOOL',
-      tenant_id: tenantId,
-      leaf_school_id: authorized[0],
-    },
+    scope: { kind: 'SCHOOL', tenant_id: tenantId, leaf_school_id: leaf },
   };
 }
 

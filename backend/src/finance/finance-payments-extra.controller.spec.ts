@@ -25,7 +25,7 @@ describe('FinancePaymentsExtraController', () => {
   let payments: jest.Mocked<PaymentsService>;
   let extra: jest.Mocked<FinancePaymentsExtraService>;
   let paymentExports: jest.Mocked<PaymentsExportQueryService>;
-  let paymentEdits: jest.Mocked<LegacyPaymentEditDisposition>;
+  let paymentEdits: { dispose: jest.Mock };
 
   beforeEach(async () => {
     payments = {
@@ -49,7 +49,7 @@ describe('FinancePaymentsExtraController', () => {
       dispose: jest
         .fn()
         .mockResolvedValue({ id: 'correction-1', state: 'pending_approval' }),
-    } as unknown as jest.Mocked<LegacyPaymentEditDisposition>;
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinancePaymentsExtraController],
@@ -169,7 +169,7 @@ describe('FinancePaymentsExtraController', () => {
   it('updatePayment answers 401 without an actor before the disposition', async () => {
     await expect(async () =>
       controller.updatePayment(
-        { user: {}, tenantId: 'tenant-1' } as unknown as RoleScopedRequest,
+        { ...req, user: { ...req.user, sub: '' } },
         'p-1',
         { status: 'cancelled' },
       ),
@@ -179,11 +179,9 @@ describe('FinancePaymentsExtraController', () => {
 
   it('updatePayment answers 403 without a tenant before the disposition', async () => {
     await expect(async () =>
-      controller.updatePayment(
-        { user: { sub: 'u-1' } } as unknown as RoleScopedRequest,
-        'p-1',
-        { status: 'cancelled' },
-      ),
+      controller.updatePayment({ ...req, tenantId: undefined }, 'p-1', {
+        status: 'cancelled',
+      }),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(paymentEdits.dispose).not.toHaveBeenCalled();
   });

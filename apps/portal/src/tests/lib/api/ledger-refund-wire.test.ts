@@ -173,7 +173,7 @@ describe('ledger refund request (FR-029)', () => {
   it('never accepts float-shaped or zero amounts, or a short reason', () => {
     const issues = validateLedgerRefundRequest(
       { ...request, paymentId: 'pay1', reason: 'no' },
-      { amount: 12.5 as unknown as string },
+      { amount: 12.5 as never },
     );
     expect(issues.map((issue) => issue.field)).toEqual([
       'paymentId',

@@ -257,7 +257,7 @@ describe('RefundsManager', () => {
   it('lets finance confirm an already applied refund exactly once', () => {
     const mockMutate = vi.fn();
     auth.roles = ['finance'];
-    vi.mocked(useConfirmRefund).mockReturnValueOnce({ mutate: mockMutate, isPending: false } as any);
+    vi.mocked(useConfirmRefund).mockReturnValueOnce({ mutate: mockMutate, isPending: false } as never);
     vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[1]], isLoading: false } as any);
     wrap(<RefundsManager />);
 

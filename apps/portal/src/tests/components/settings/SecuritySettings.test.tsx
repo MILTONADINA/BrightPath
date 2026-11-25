@@ -207,10 +207,17 @@ describe('SecuritySettings', () => {
     expect(container).toBeTruthy();
   });
 
-  it('derives the displayed MFA state from the verified enrollment record', () => {
+  it('states the authenticator policy without inventing a verified factor status', () => {
     const { container } = wrap(<SecuritySettings />);
 
-    expect(container.textContent).toContain('MFA is active and verified');
+    // feature-05 FR-004 / US-05.4 (d7ccb71ef6): factor state is provider-owned
+    // and the BFF exposes no factor-status read yet (O-05-MFA-LIST), so the
+    // card states the rule and links to the ceremony instead of claiming a
+    // status it cannot verify. Mirrors SecuritySettingsPage.test.tsx.
+    expect(container.textContent).toContain(
+      'Set up two authenticator apps or devices. If you lose one, you can still sign in with the other.'
+    );
+    expect(container.textContent).not.toContain('MFA is active and verified');
     expect(container.textContent).not.toContain('Enable 2FA');
   });
 

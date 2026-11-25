@@ -25,7 +25,10 @@ export function useBackendHealth() {
         queryKey: ['backend-health'],
         queryFn: async (): Promise<HealthStatus> => {
             try {
-                const response = await fetch('/api/v1/health');
+                // Member call: native fetch needs its Window receiver, and the
+                // performance monitor's wrapper forwards it (bare fetch() would
+                // forward `undefined`).
+                const response = await window.fetch('/api/v1/health');
                 if (!response.ok) throw new Error('Backend unhealthy');
                 const json = await response.json();
                 return json.data || json;
@@ -47,7 +50,7 @@ export function useBackendVersion() {
         queryKey: ['backend-version'],
         queryFn: async () => {
             try {
-                const response = await fetch('/api/v1/version');
+                const response = await window.fetch('/api/v1/version');
                 if (!response.ok) return { version: 'unknown' };
                 return response.json();
             } catch {

@@ -12,7 +12,6 @@ import { CoursesTab } from '@/components/academic/CoursesTab';
 import { ProgramsTab } from '@/components/academic/ProgramsTab';
 import { AcademicYearsTab } from '@/components/academic/AcademicYearsTab';
 import { TermsTab } from '@/components/academic/TermsTab';
-import { StaffDirectoryTab } from '@/components/staff/StaffDirectoryTab';
 import { TeacherAssignmentsTab } from '@/components/staff/TeacherAssignmentsTab';
 import { ManageSlotsTab } from '@/components/timetable/ManageSlotsTab';
 import AssetManagementPage from '@/pages/admin/AssetManagement';
@@ -101,7 +100,9 @@ const CALLERS: Array<[string, () => ReactElement]> = [
   ['components/academic/ProgramsTab.tsx', () => createElement(ProgramsTab)],
   ['components/academic/AcademicYearsTab.tsx', () => createElement(AcademicYearsTab)],
   ['components/academic/TermsTab.tsx', () => createElement(TermsTab)],
-  ['components/staff/StaffDirectoryTab.tsx', () => createElement(StaffDirectoryTab)],
+  // components/staff/StaffDirectoryTab.tsx no longer renders a ConfirmationDialog:
+  // DELETE /staff/:id is contained by feature-16 FR-001, so the delete confirm was
+  // removed with the route in 32d1915c4a and there is no errorReported to wire.
   ['components/staff/TeacherAssignmentsTab.tsx', () => createElement(TeacherAssignmentsTab)],
   ['components/timetable/ManageSlotsTab.tsx', () => createElement(ManageSlotsTab)],
   ['pages/admin/AssetManagement.tsx', () => createElement(AssetManagementPage)],

@@ -3681,6 +3681,14 @@ first-school school-role catalogue intersected with the signed request, MUST
 admit no operation (the backend guards stay the only authority), MUST publish on
 the portal surface only, and MUST yield to an installed production boot source;
 with no signed projection the projection stays Unsigned/DenyAll.
+A resolved staging admission set MAY also carry the closed staging identity
+grant map (amendment 2026-11-24, P3 matrix Q-09, delegated decision): the school
+administrator (`admin`) holds `relationship.guardian.write`,
+`relationship.payer.write` and `relationship.read`, and nothing else. It MUST
+be a fixed constant (never manifest- or caller-chosen), MUST be absent from the
+frozen empty default and from every release-restricted runtime, MUST NOT widen
+the production `IDENTITY_CAPABILITY_GRANTS` map, and still requires the
+relationship purpose to be admitted by the same manifest.
 
 **Falsified by:** a staging policy or manifest admitted with a changed byte,
 an unpinned digest, an unknown key id, an expired `not_after`, or an environment
@@ -3692,7 +3700,9 @@ a release-restricted runtime that becomes ready while any staging release
 variable is set; a staging projection that contains an id outside the school-role
 catalogue, publishes on a non-portal surface, projects a capability the caller
 holds no live school grant for, or is selected while a production boot source
-is installed.
+is installed; a staging identity grant reachable without a resolved staging
+admission set, granting a purpose or role outside the fixed map, or present in
+the production grant map.
 
 **Why:** local staging needs signed admission to exercise the staff journeys
 before ADR-007 is accepted. Without a fence, a staging root would become a
@@ -3704,6 +3714,7 @@ silent production trust path, the shortcut ADR-005 and ADR-007 forbid.
 `backend/src/finance-collection/applicability/finance-collection-release-admission.spec.ts`,
 `backend/src/finance-adjustments/rows/FR-005.profile-admission.spec.ts`,
 `backend/src/ux-journeys/staging-release-catalogue.adapter.spec.ts` (the 2a navigation projection), and
+`backend/src/identity/learner-relationships-staging-grants.spec.ts` (the Q-09 staging identity grants), and
 `deploy/selfhost/tests/staging-release-root.test.mjs`.
 
 ### INV-AUTHZ-028 — Release admission MUST fail closed until total operation authority is proven

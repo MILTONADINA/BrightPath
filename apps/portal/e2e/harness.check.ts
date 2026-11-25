@@ -252,7 +252,19 @@ describe('one sign-in per principal per run, and a TOTP window only when it was 
     const mfa = code('e2e/auth-mfa-totp.spec.ts');
     assert.match(mfa, /test\.use\(\{ freshSignIn: true \}\)/);
     assert.match(mfa, /forgetSession\('admin'\)/);
-    assert.match(code('e2e/list-a-sessions.spec.ts'), /forgetSession\('teacher'\)/);
+    assert.match(code('e2e/list-a-sessions.ts'), /forgetSession\('teacher'\)/);
+  });
+  it('list A signs the shared administrator in no more often than its budget allows', () => {
+    // The backend charges a durable password-login budget per SUBMITTED identifier (FR-002/FR-006: 5 per
+    // 900 s) and Playwright starts a fresh worker process — hence a fresh browser and a fresh sign-in — for
+    // every spec file. A list A run therefore spends one administrator sign-in per spec file that uses the
+    // administrator, never one per journey, so the count is what has to stay inside the budget.
+    const listA = readdirSync(e2eDir).filter((name) => /^list-a-.*\.spec\.ts$/.test(name));
+    const signsAdminIn = listA.filter((name) => /adminPage|adminSeparatePage/.test(code(`e2e/${name}`)));
+    assert.ok(
+      signsAdminIn.length <= 3,
+      `at most three list A spec files sign the shared administrator in; found ${signsAdminIn.length}: ${signsAdminIn.join(', ')}`,
+    );
   });
   it('the reused state stays in the worker memory: no storage-state file to leak or to delete', () => {
     const fixture = code('e2e/auth.fixture.ts');

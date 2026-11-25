@@ -9885,6 +9885,7 @@
 "backend/src/release-authority/release-authority.module.ts",
 "backend/src/release-authority/release-authority.types.ts",
 "backend/src/release-authority/staging-boot-policy.loader.ts",
+"backend/src/release-authority/staging-identity-grants.helper.ts",
 "backend/src/release-authority/staging-projection-admission.helper.ts",
 "backend/src/release-catalogue/adr007-release-exclusion.helper.ts",
 "backend/src/release-catalogue/adr007-release-inventory.helper.ts",

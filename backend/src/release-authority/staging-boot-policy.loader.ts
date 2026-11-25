@@ -20,6 +20,11 @@ import {
   buildProjectionAdmission,
   EMPTY_PROJECTION_ADMISSION,
 } from './staging-projection-admission.helper';
+import {
+  EMPTY_IDENTITY_CAPABILITY_GRANTS,
+  STAGING_IDENTITY_CAPABILITY_GRANTS,
+  type IdentityCapabilityGrants,
+} from './staging-identity-grants.helper';
 
 export interface ReleaseAdmissionSet {
   admitted: ReadonlySet<IdentityRequirementId>;
@@ -28,12 +33,15 @@ export interface ReleaseAdmissionSet {
   finance: FinanceCollectionReleaseAdmission;
   /** ADR-007 2a: school capabilities named for the navigation projection only. */
   projection: ReadonlySet<RoleCapability>;
+  /** Staging-only identity capability grants (Q-09); empty outside staging. */
+  identityGrants?: IdentityCapabilityGrants;
 }
 export const EMPTY_RELEASE_ADMISSION: ReleaseAdmissionSet = Object.freeze({
   admitted: SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
   cellOverrides: Object.freeze({}),
   finance: EMPTY_FINANCE_RELEASE_ADMISSION,
   projection: EMPTY_PROJECTION_ADMISSION,
+  identityGrants: EMPTY_IDENTITY_CAPABILITY_GRANTS,
 });
 
 /** Sorted object keys, preserved array order, no insignificant whitespace. */
@@ -196,6 +204,7 @@ export function resolveStagingReleaseAdmission(
       cellOverrides: Object.freeze(overrides),
       finance,
       projection: buildProjectionAdmission(requested),
+      identityGrants: STAGING_IDENTITY_CAPABILITY_GRANTS,
     });
   } catch {
     throw new Error('Invalid staging release authority configuration');

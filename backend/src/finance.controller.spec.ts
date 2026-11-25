@@ -16,6 +16,7 @@ import { FinanceStudentsService } from './finance/finance-students.service';
 import { ReconciliationService } from './finance/reconciliation.service';
 import { ReconciliationCreditService } from './finance/reconciliation-credit.service';
 import { RefundsService } from './finance/refunds.service';
+import { LegacySettlementDelegationService } from './finance/legacy-settlement-delegation.service';
 import { PrismaService } from './prisma/prisma.service';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
@@ -91,6 +92,12 @@ describe('FinanceController', () => {
     softDelete: jest.fn(),
   };
 
+  // FR-028 R1: POST /finance/payments records a feature-18 manual settlement.
+  const mockSettlements = {
+    recordCreatePayment: jest.fn(),
+    recordFinancialPayment: jest.fn(),
+  };
+
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
     tenants: {
@@ -150,6 +157,10 @@ describe('FinanceController', () => {
           useValue: mockReconciliationCreditService,
         },
         { provide: RefundsService, useValue: mockRefundsService },
+        {
+          provide: LegacySettlementDelegationService,
+          useValue: mockSettlements,
+        },
         { provide: PrismaService, useValue: mockPrisma },
       ],
     })
@@ -423,16 +434,21 @@ describe('FinanceController', () => {
   // ── Payments ────────────────────────────────────────────────────────
 
   describe('createPayment', () => {
-    it('should call paymentService.create with user sub and dto', () => {
+    it('delegates to the manual settlement instead of writing the legacy payment row', async () => {
       const dto = { amount: 1000, student_id: 's-1' } as any;
-      mockPaymentService.create.mockResolvedValue({ id: 'pay-1' });
-      const result = controller.createPayment(mockReq, dto);
-      expect(mockPaymentService.create).toHaveBeenCalledWith(
-        'user-1',
-        expect.objectContaining({ amount: 1000 }),
-        organizationScope,
+      mockSettlements.recordCreatePayment.mockResolvedValue({
+        id: 'settlement-1',
+      });
+      const result = await controller.createPayment(mockReq, dto);
+      // FR-028 R1: the route hands the server-derived caller and the body to
+      // the ledger delegation; the legacy `payments` writer is never reached.
+      // The boundary derives the caller from the verified JWT, never the body.
+      expect(mockSettlements.recordCreatePayment).toHaveBeenCalledWith(
+        { user: { sub: 'user-1', tenant_id: 'tenant-1' } },
+        dto,
       );
-      return expect(result).resolves.toEqual({ id: 'pay-1' });
+      expect(mockPaymentService.create).not.toHaveBeenCalled();
+      expect(result).toEqual({ id: 'settlement-1' });
     });
   });
 

@@ -32,6 +32,8 @@ import { FinanceReconciliationCandidatesController } from './finance-reconciliat
 import { FinancePaymentsExtraService } from './finance-payments-extra.service';
 import { LegacyPaymentEditDisposition } from './payment-edit-disposition.helper';
 import { FinanceCorrectionsService } from '../finance-adjustments/finance-corrections.service';
+import { FinanceSettlementsService } from '../finance-adjustments/finance-settlements.service';
+import { LegacySettlementDelegationService } from './legacy-settlement-delegation.service';
 import { FinanceAnalyticsController } from './finance-analytics.controller';
 import { FinanceAnalyticsService } from './finance-analytics.service';
 import { FinanceHouseholdsController } from './finance-households.controller';
@@ -267,6 +269,10 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     // so the service is provided here as well as in FinanceAdjustmentsModule.
     FinanceCorrectionsService,
     LegacyPaymentEditDisposition,
+    // FR-028 R1: POST /finance/payments delegates to the feature-18 manual
+    // settlement through the ledger service, in-process for the same reason.
+    FinanceSettlementsService,
+    LegacySettlementDelegationService,
   ],
   exports: [
     FeeStructuresService,
@@ -275,6 +281,8 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     FinanceGatewaySettingsService,
     ReconciliationService,
     RefundsService,
+    // Consumed by FinancialModule for POST /financial/payments (FR-028 R1).
+    LegacySettlementDelegationService,
   ],
 })
 export class FinanceModule {}

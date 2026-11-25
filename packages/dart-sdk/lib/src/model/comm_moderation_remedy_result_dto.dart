@@ -26,7 +26,7 @@ abstract class CommModerationRemedyResultDto
         > {
   @BuiltValueField(wireName: r'kind')
   CommModerationRemedyResultDtoKindEnum get kind;
-  // enum kindEnum {  participant_access,  message_visibility,  file_access,  recipient_relationship,  };
+  // enum kindEnum {  participant_access,  message_visibility,  file_access,  recipient_relationship,  message_version,  };
 
   @BuiltValueField(wireName: r'target_ref')
   String get targetRef;
@@ -37,7 +37,7 @@ abstract class CommModerationRemedyResultDto
 
   @BuiltValueField(wireName: r'result')
   CommModerationRemedyResultDtoResultEnum get result;
-  // enum resultEnum {  restored,  not_restored_access_revoked,  not_restored_not_in_case,  };
+  // enum resultEnum {  restored,  not_restored_access_revoked,  not_restored_not_in_case,  not_restored_version_not_named,  };
 
   @BuiltValueField(wireName: r'checked_at')
   DateTime get checkedAt;
@@ -212,6 +212,9 @@ class CommModerationRemedyResultDtoKindEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'recipient_relationship')
   static const CommModerationRemedyResultDtoKindEnum recipientRelationship =
       _$commModerationRemedyResultDtoKindEnum_recipientRelationship;
+  @BuiltValueEnumConst(wireName: r'message_version')
+  static const CommModerationRemedyResultDtoKindEnum messageVersion =
+      _$commModerationRemedyResultDtoKindEnum_messageVersion;
 
   static Serializer<CommModerationRemedyResultDtoKindEnum> get serializer =>
       _$commModerationRemedyResultDtoKindEnumSerializer;
@@ -260,6 +263,10 @@ class CommModerationRemedyResultDtoResultEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'not_restored_not_in_case')
   static const CommModerationRemedyResultDtoResultEnum notRestoredNotInCase =
       _$commModerationRemedyResultDtoResultEnum_notRestoredNotInCase;
+  @BuiltValueEnumConst(wireName: r'not_restored_version_not_named')
+  static const CommModerationRemedyResultDtoResultEnum
+  notRestoredVersionNotNamed =
+      _$commModerationRemedyResultDtoResultEnum_notRestoredVersionNotNamed;
 
   static Serializer<CommModerationRemedyResultDtoResultEnum> get serializer =>
       _$commModerationRemedyResultDtoResultEnumSerializer;

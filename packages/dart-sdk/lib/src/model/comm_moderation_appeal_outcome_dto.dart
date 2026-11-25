@@ -15,6 +15,7 @@ part 'comm_moderation_appeal_outcome_dto.g.dart';
 /// * [intentId] - Idempotency key for this step
 /// * [reasons] - Plain-language reasons recorded with the step
 /// * [outcome]
+/// * [namedVersionIds] - Message versions this outcome names. On an upheld appeal, a restoration restores only the most recent of them (BP-BLUEPRINT-0296-R02-AC-001).
 @BuiltValue()
 abstract class CommModerationAppealOutcomeDto
     implements
@@ -33,6 +34,10 @@ abstract class CommModerationAppealOutcomeDto
   @BuiltValueField(wireName: r'outcome')
   CommModerationAppealOutcomeDtoOutcomeEnum get outcome;
   // enum outcomeEnum {  upheld,  overturned,  };
+
+  /// Message versions this outcome names. On an upheld appeal, a restoration restores only the most recent of them (BP-BLUEPRINT-0296-R02-AC-001).
+  @BuiltValueField(wireName: r'named_version_ids')
+  BuiltList<String>? get namedVersionIds;
 
   CommModerationAppealOutcomeDto._();
 
@@ -79,6 +84,13 @@ class _$CommModerationAppealOutcomeDtoSerializer
       object.outcome,
       specifiedType: const FullType(CommModerationAppealOutcomeDtoOutcomeEnum),
     );
+    if (object.namedVersionIds != null) {
+      yield r'named_version_ids';
+      yield serializers.serialize(
+        object.namedVersionIds,
+        specifiedType: const FullType(BuiltList, [FullType(String)]),
+      );
+    }
   }
 
   @override
@@ -128,6 +140,13 @@ class _$CommModerationAppealOutcomeDtoSerializer
             ),
           ) as CommModerationAppealOutcomeDtoOutcomeEnum;
           result.outcome = valueDes;
+          break;
+        case r'named_version_ids':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.namedVersionIds.replace(valueDes);
           break;
         default:
           unhandled.add(key);

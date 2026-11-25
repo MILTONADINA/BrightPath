@@ -12,12 +12,17 @@ part 'review_transfer_request_dto.g.dart';
 /// ReviewTransferRequestDto
 ///
 /// Properties:
+/// * [tenantId] - Tenant that owns the addressed transfer request
 /// * [action] - Action to take on the transfer request
 /// * [reason] - Reason for the decision
 @BuiltValue()
 abstract class ReviewTransferRequestDto
     implements
         Built<ReviewTransferRequestDto, ReviewTransferRequestDtoBuilder> {
+  /// Tenant that owns the addressed transfer request
+  @BuiltValueField(wireName: r'tenant_id')
+  String get tenantId;
+
   /// Action to take on the transfer request
   @BuiltValueField(wireName: r'action')
   ReviewTransferRequestDtoActionEnum get action;
@@ -57,6 +62,11 @@ class _$ReviewTransferRequestDtoSerializer
     ReviewTransferRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'tenant_id';
+    yield serializers.serialize(
+      object.tenantId,
+      specifiedType: const FullType(String),
+    );
     yield r'action';
     yield serializers.serialize(
       object.action,
@@ -96,6 +106,13 @@ class _$ReviewTransferRequestDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'tenant_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.tenantId = valueDes;
+          break;
         case r'action':
           final valueDes = serializers.deserialize(
             value,

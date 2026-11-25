@@ -1671,6 +1671,51 @@ could persist with no audit row and an audit failure was silently dropped.
 `backend/src/finance/refunds-workflow.service.spec.ts` and
 `backend/src/finance/refunds.service.spec.ts`.
 
+### INV-MONEY-019 — A refund MUST spend the one settlement headroom under a distinct approver
+
+**Applies to:** backend and edge refund writers, migrations, and the admission
+of every legacy refund route
+
+**Normative:** A refund MUST be one appended fact against exactly one
+conclusively settled source, in that source's currency and in the same tenant
+and organization scope, and it MUST NOT be updated or deleted; the only
+permitted mutation is its single `requested` -> `applied` or `rejected`
+decision transition. Every refund MUST spend ONE headroom equation that counts
+every refund AND every reversal against that settlement — applied and
+requested alike — and a writer MUST NOT introduce or read a second
+headroom model that counts only one kind. A refund above the remaining headroom
+MUST fail closed; no writer may cap, clamp or silently discard the excess, and
+a rejected request MUST release exactly its own reservation so replays and
+different arrival orders converge to the same constituent identities and
+headroom. Every applied refund MUST name a decider who is not its requester,
+and no amount threshold, role label, absent policy or split request may waive
+that separation. A refund against a provider-settled capture MUST be written
+only by the admitted provider refund operation, and a manual refund MUST NOT
+carry a provider-success state.
+
+**Falsified by:** approving a refund whose headroom counts only approved
+corrections while a reversal is already applied to the same settlement;
+deleting or editing a refund row instead of deciding it; applying a refund
+whose decider is its requester; releasing a rejected request's reservation
+twice when the rejection is replayed.
+
+**Why:** the 2026-11-25 ledger refund design found two divergent settlement
+headroom computations in the tree — feature-18's correction headroom counts
+only approved corrections while the ledger trigger counts refunds and
+reversals — so two writers could each spend the same value, and the live
+`refunds` table additionally carries a soft-delete route that an append-only
+fact retires.
+
+**Enforced by:** the deferred `ledger_assert_headroom` constraint trigger, the
+`ledger_adjustments_guard_transition` append-only and one-decision trigger and
+the `ledger_adjustments_decision_shape` separation-of-duties constraint in
+`supabase/migrations/20261110124523_19_finance_collection_fees_ledger_provider.sql`,
+run by gate `[17]`; behavioural and mutation coverage in
+`backend/src/finance-collection/ledger/refund-reversal-dispute-race.us-19.9.spec.ts`
+and `backend/src/finance-collection/ledger/ledger-headroom.helper.cov.spec.ts`.
+The ledger refund service and its refusal specs, named in feature-18 FR-029,
+extend the same enforcement when that operation lands.
+
 ---
 
 ## INV-TIME — calendar days, instants, timezones

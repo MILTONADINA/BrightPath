@@ -1,5 +1,4 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
 import { APP_ROLES } from '../../auth/app-roles';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';

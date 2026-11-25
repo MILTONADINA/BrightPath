@@ -20,12 +20,12 @@ void main() {
           name: 'sentry.dart.flutter',
           version: '8.14.2',
           integrations: ['jane-integration'],
-          packages: [const SentryPackage('jane-package', '1')],
+          packages: [SentryPackage('jane-package', '1')],
         ),
         debugMeta: DebugMeta(
-          sdk: const SdkInfo(sdkName: 'jane-sdk'),
+          sdk: SdkInfo(sdkName: 'jane-sdk'),
           images: [
-            const DebugImage(
+            DebugImage(
               type: 'macho',
               debugId: 'abc-123',
               codeId: 'code-1',

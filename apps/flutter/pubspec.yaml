@@ -61,7 +61,7 @@ dependencies:
   url_launcher: ^6.3.3
   crypto: ^3.0.6
   pointycastle: ^4.0.0
-  sentry_flutter: ^8.14.2
+  sentry_flutter: ^10.6.0
   # Offline database — Drift (SQLite) for structured offline storage and sync queue
   drift: ^2.34.3
   # The native SQLite build is supplied by package:sqlite3 3.x build hooks; ADR-011

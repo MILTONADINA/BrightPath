@@ -38,10 +38,12 @@ SentryEvent _canaryEvent({
   List<SentryStackFrame>? frames,
 }) {
   final base = _baseEvent(tags: tags, frames: frames);
-  return SentryEvent.fromJson({
+  // 10.x replaced `copyWith` with mutable protocol classes.
+  final event = SentryEvent.fromJson({
     ...base.toJson(),
     'extra': extra ?? {'note': 'lesson content $_canary'},
-  }).copyWith(contexts: base.contexts);
+  });
+  return event..contexts = base.contexts;
 }
 
 SentryEvent _baseEvent({
@@ -50,7 +52,7 @@ SentryEvent _baseEvent({
 }) =>
     SentryEvent(
       eventId: SentryId.newId(),
-      message: const SentryMessage('password=$_canary token=$_canary'),
+      message: SentryMessage('password=$_canary token=$_canary'),
       exceptions: [
         SentryException(
           type: 'StateError',
@@ -81,8 +83,8 @@ SentryEvent _baseEvent({
         Breadcrumb(message: _canary, data: {'k': _canary}),
       ],
       contexts: Contexts(
-        device: const SentryDevice(model: _canary, name: _canary),
-        operatingSystem: const SentryOperatingSystem(rooted: true),
+        device: SentryDevice(model: _canary, name: _canary),
+        operatingSystem: SentryOperatingSystem(rooted: true),
       ),
     );
 
@@ -232,9 +234,8 @@ void main() {
     }
 
     test('a source-map debug image drops the event', () {
-      final e = _canaryEvent().copyWith(
-        debugMeta: DebugMeta(images: [const DebugImage(type: 'sourcemap')]),
-      );
+      final e = _canaryEvent()
+        ..debugMeta = DebugMeta(images: [DebugImage(type: 'sourcemap')]);
       expect(crashEventDenied(e), isTrue);
       expect(_send(e), isNull);
     });

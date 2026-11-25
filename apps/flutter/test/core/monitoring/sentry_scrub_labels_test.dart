@@ -47,9 +47,9 @@ Future<SentryTransaction> _rawTransaction(
 ) async {
   SentryTransaction? raw;
   final inner = options.beforeSendTransaction;
-  options.beforeSendTransaction = (t) async {
+  options.beforeSendTransaction = (t, hint) async {
     raw = t;
-    return inner == null ? t : await inner(t);
+    return inner == null ? t : await inner(t, hint);
   };
   final tx = hub.startTransaction(
     '/students/12345/grades',
@@ -301,6 +301,7 @@ void main() {
       final capture = _Capture();
       final options = SentryFlutterOptions(dsn: 'https://k@o.ingest/1')
         ..tracesSampleRate = 1.0
+        ..traceLifecycle = SentryTraceLifecycle.static
         ..transport = capture;
       options.sdk.addIntegration(_pii);
       options.sdk.addPackage(_pii, '1.0.0');
@@ -321,7 +322,7 @@ void main() {
           ),
         );
         await s.setContexts('culture', {'tz': 'Jane'});
-        await s.setContexts('device', const SentryDevice(name: 'Jane phone'));
+        await s.setContexts('device', SentryDevice(name: 'Jane phone'));
         await s.addBreadcrumb(
           Breadcrumb(message: 'Jane', category: _pii, data: {'a': 'Jane'}),
         );
@@ -389,6 +390,7 @@ void main() {
         o
           ..dsn = fo.dsn
           ..tracesSampleRate = 1.0
+          ..traceLifecycle = SentryTraceLifecycle.static
           ..beforeSend = fo.beforeSend
           ..beforeSendTransaction = fo.beforeSendTransaction
           ..release = _pii
@@ -479,6 +481,7 @@ void main() {
     test('filterSentryTransaction: dropAll, scrub, and fail closed', () async {
       final options = SentryFlutterOptions(dsn: 'https://k@o.ingest/1')
         ..tracesSampleRate = 1.0
+        ..traceLifecycle = SentryTraceLifecycle.static
         ..transport = _Capture();
       final hub = Hub(options)..bindClient(SentryClient(options));
       final raw = await _rawTransaction(hub, options, (_) async {});
@@ -550,12 +553,12 @@ void main() {
             bootTime: DateTime.utc(2026),
             deviceType: 'jane',
           )
-          ..['os'] = const SentryOperatingSystem(
+          ..['os'] = SentryOperatingSystem(
             name: 'Android',
             version: '14',
             rawDescription: 'Jane-MBP kernel',
           )
-          ..['app'] = const SentryApp(
+          ..['app'] = SentryApp(
             name: 'BrightPath',
             version: '1.0.0',
             deviceAppHash: 'jane-hash',

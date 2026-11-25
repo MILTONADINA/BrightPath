@@ -14,8 +14,9 @@ import { Throttle } from '@nestjs/throttler';
 import {
   ApiTags,
   ApiOperation,
-  ApiResponse,
+  ApiCreatedResponse,
   ApiOkResponse,
+  ApiResponse,
   ApiBearerAuth,
   ApiHeader,
   ApiUnauthorizedResponse,
@@ -26,16 +27,25 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateRefundDto } from './dto/create-refund.dto';
-import { CreateFullRefundDto } from './dto/create-full-refund.dto';
 import { RefundsQueryDto } from './dto/finance-list-query.dto';
+import { RefundPageResponseDto } from './dto/finance-paged-response.dto';
 import {
-  RefundMutationResponseDto,
-  RefundPageResponseDto,
-} from './dto/finance-paged-response.dto';
+  LegacyFullRefundRequestDto,
+  LegacyRefundRequestDto,
+} from './dto/legacy-refund-request.dto';
+import { FinanceLedgerRefundResponseDto } from '../finance-adjustments/dto/finance-refunds-ledger.dto';
+import { LegacyRefundDelegationService } from './legacy-refund-delegation.service';
 import { requireRefundIdempotencyKey } from './refund-idempotency.helper';
+import { settlementCallerArg } from './finance-route-args.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
+
+const REFUND_ROLES = [
+  UserRole.ADMIN,
+  UserRole.FINANCE,
+  UserRole.BURSAR,
+] as const;
+
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -43,79 +53,61 @@ import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-f
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceRefundsController {
-  constructor(private readonly refundsService: RefundsService) {}
+  constructor(
+    private readonly refundsService: RefundsService,
+    private readonly ledgerRefunds: LegacyRefundDelegationService,
+  ) {}
 
+  // FR-029: the amount is the ledger's remaining headroom, never a client value.
   @Post('refunds/full')
   @Throttle({ long: { ttl: 60000, limit: 3 } })
   @ApiOperation({
-    summary: 'Request a full refund using current refundable headroom',
+    summary: 'Request a full ledger refund using remaining headroom',
   })
   @ApiHeader({
     name: 'idempotency-key',
     required: true,
     description: 'Stable key in the form refund:<payment UUID>:<operation id>',
   })
-  @ApiResponse({
-    status: 201,
-    description: 'Refund request created',
-    type: RefundMutationResponseDto,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Payment has no refundable headroom',
-  })
-  @ApiResponse({ status: 404, description: 'Payment not found' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  @ApiCreatedResponse({ type: FinanceLedgerRefundResponseDto })
+  @Roles(...REFUND_ROLES)
   @LegacyFinanceWriterRoute()
   async createFullRefund(
     @Request() req: RoleScopedRequest,
-    @Body() dto: CreateFullRefundDto,
+    @Body() dto: LegacyFullRefundRequestDto,
     @Headers('idempotency-key') operationKey?: string,
   ) {
-    const tenantId = requireTenantId(req.user.tenant_id);
+    const caller = settlementCallerArg(req);
     const key = requireRefundIdempotencyKey(dto.payment_id, operationKey);
-    return this.refundsService.createFull(
-      tenantId,
-      req.user.sub,
-      dto,
-      req.organizationScope,
-      key,
-    );
+    return this.ledgerRefunds.requestFull(caller, dto, key);
   }
 
+  // FR-029: one measured ledger refund request of one settlement.
   @Post('refunds')
   @Throttle({ long: { ttl: 60000, limit: 3 } })
-  @ApiOperation({ summary: 'Request a refund for a payment' })
+  @ApiOperation({ summary: 'Request a ledger refund for a payment' })
   @ApiHeader({
     name: 'idempotency-key',
     required: true,
     description: 'Stable key in the form refund:<payment UUID>:<operation id>',
   })
-  @ApiResponse({ status: 201, description: 'Refund request created' })
-  @ApiResponse({ status: 400, description: 'Invalid refund amount or payment' })
-  @ApiResponse({ status: 404, description: 'Payment not found' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  @ApiCreatedResponse({ type: FinanceLedgerRefundResponseDto })
+  @Roles(...REFUND_ROLES)
   @LegacyFinanceWriterRoute()
   async createRefund(
     @Request() req: RoleScopedRequest,
-    @Body() dto: CreateRefundDto,
+    @Body() dto: LegacyRefundRequestDto,
     @Headers('idempotency-key') operationKey?: string,
   ) {
-    const tenantId = requireTenantId(req.user.tenant_id);
+    const caller = settlementCallerArg(req);
     const key = requireRefundIdempotencyKey(dto.payment_id, operationKey);
-    return this.refundsService.create(
-      tenantId,
-      req.user.sub,
-      dto,
-      req.organizationScope,
-      key,
-    );
+    return this.ledgerRefunds.requestAmount(caller, dto, key);
   }
 
   @Get('refunds')
   @ApiOperation({ summary: 'List refunds' })
   @ApiOkResponse({ type: RefundPageResponseDto })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  @Roles(...REFUND_ROLES)
   async findAllRefunds(
     @Request() req: RoleScopedRequest,
     @Query() query: RefundsQueryDto,
@@ -137,7 +129,7 @@ export class FinanceRefundsController {
   @ApiOperation({ summary: 'Get a refund by ID' })
   @ApiResponse({ status: 200, description: 'Refund details' })
   @ApiResponse({ status: 404, description: 'Refund not found' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  @Roles(...REFUND_ROLES)
   async findOneRefund(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,

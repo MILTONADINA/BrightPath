@@ -4,6 +4,7 @@ import { FinanceFeeRemindersController } from './finance-fee-reminders.controlle
 import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
 import { FinanceReconciliationController } from './finance-reconciliation.controller';
 import { FinanceRefundsController } from './finance-refunds.controller';
+import { LegacyRefundDelegationService } from './legacy-refund-delegation.service';
 import { FinanceReportsController } from './finance-reports.controller';
 import {
   CreditNotePageResponseDto,
@@ -160,10 +161,14 @@ describe('finance paged response contracts', () => {
     } as RoleScopedRequest;
 
     it('requires a tenant and delegates with the payment-bound key', async () => {
-      const createFull = jest.fn().mockResolvedValue({ id: 'refund-1' });
-      const controller = new FinanceRefundsController({
-        createFull,
-      } as unknown as RefundsService);
+      const requestFull = jest.fn().mockResolvedValue({ id: 'refund-1' });
+      const controller = new FinanceRefundsController(
+        {} as unknown as RefundsService,
+        {
+          requestFull,
+          requestAmount: jest.fn(),
+        } as unknown as LegacyRefundDelegationService,
+      );
 
       await expect(
         controller.createFullRefund(
@@ -172,19 +177,21 @@ describe('finance paged response contracts', () => {
           `refund:${paymentId}:operation1`,
         ),
       ).resolves.toEqual({ id: 'refund-1' });
-      expect(createFull).toHaveBeenCalledWith(
-        'tenant-1',
-        'user-1',
+      expect(requestFull).toHaveBeenCalledWith(
+        { user: { sub: 'user-1', tenant_id: 'tenant-1' } },
         dto,
-        request.organizationScope,
         `refund:${paymentId}:operation1`,
       );
     });
 
     it('fails closed when the request has no tenant', async () => {
-      const controller = new FinanceRefundsController({
-        createFull: jest.fn(),
-      } as unknown as RefundsService);
+      const controller = new FinanceRefundsController(
+        {} as unknown as RefundsService,
+        {
+          requestFull: jest.fn(),
+          requestAmount: jest.fn(),
+        } as unknown as LegacyRefundDelegationService,
+      );
 
       await expect(
         controller.createFullRefund(

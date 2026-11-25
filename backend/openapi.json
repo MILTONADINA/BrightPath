@@ -82910,7 +82910,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlAdmissionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -82927,7 +82956,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Admit signed artifact evidence; never activates (D-CP-2)",
+        "summary": "Admit signed artifact evidence; never activates",
         "tags": [
           "Release Authority"
         ]
@@ -82949,7 +82978,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlAdmissionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -82966,7 +83024,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Admit signed profile evidence as DISABLED (D-CP-2)",
+        "summary": "Admit signed profile evidence as DISABLED",
         "tags": [
           "Release Authority"
         ]
@@ -82988,7 +83046,36 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlTransitionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -83005,7 +83092,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Move one activation along an ADR-007 section 5 edge",
+        "summary": "Move one activation along an ADR-007 edge",
         "tags": [
           "Release Authority"
         ]
@@ -83027,7 +83114,36 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlTransitionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -83044,7 +83160,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Recover to an admitted successor (root key, anti-rollback)",
+        "summary": "Recover to an admitted successor (anti-rollback)",
         "tags": [
           "Release Authority"
         ]
@@ -83066,7 +83182,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlIntentResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -83083,7 +83228,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Resolve one intent receipt for its original principal (D-CP-6)",
+        "summary": "Resolve one intent receipt for its principal",
         "tags": [
           "Release Authority"
         ]
@@ -246170,6 +246315,44 @@
           "document"
         ]
       },
+      "ControlAdmissionResponseDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "ADMITTED",
+              "REPLAYED",
+              "INDETERMINATE"
+            ],
+            "description": "ADMITTED: the verified manifest was written; REPLAYED: this intent already produced that effect; INDETERMINATE: a commit may have happened and could not be proven, so resolve it by intent."
+          },
+          "manifest_digest": {
+            "type": "string",
+            "description": "ADMITTED and REPLAYED: digest of the admitted manifest."
+          },
+          "receipt_digest": {
+            "type": "string",
+            "description": "ADMITTED: digest of the verified receipt stored with the manifest."
+          },
+          "effect_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "REPLAYED: effect id of the original admission audit row."
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "INDETERMINATE: the intent to resolve through GET intents/:intentId."
+          },
+          "evidence_digest": {
+            "type": "string",
+            "description": "INDETERMINATE from the durable effect store: digest of the exact document whose commit could not be proven. Not produced by this operation today; declared so the allow-list already covers the typed uncertain outcome."
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
       "ControlTransitionDto": {
         "type": "object",
         "properties": {
@@ -246253,6 +246436,94 @@
           "to",
           "expected_row_version",
           "owner_act"
+        ]
+      },
+      "ControlTransitionResponseDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "COMMITTED",
+              "REPLAYED",
+              "INDETERMINATE"
+            ],
+            "description": "COMMITTED: the edge was applied; REPLAYED: this intent already committed it; INDETERMINATE: a commit may have happened and could not be proven, so resolve it by intent."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DISABLED",
+              "STAGED",
+              "ENABLED",
+              "SUSPENDED",
+              "REVOKED",
+              "EXPIRED",
+              "SUPERSEDED"
+            ],
+            "description": "COMMITTED and REPLAYED: the activation state the edge reached."
+          },
+          "generation": {
+            "type": "number",
+            "description": "Durable monotonic fence generation of the target after the effect; it advances by exactly one per committed write."
+          },
+          "effect_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "COMMITTED and REPLAYED: effect id of the audit row."
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "INDETERMINATE: the intent to resolve through GET intents/:intentId."
+          },
+          "evidence_digest": {
+            "type": "string",
+            "description": "INDETERMINATE from the durable effect store: digest of the exact document whose commit could not be proven. Not produced by this operation today; declared so the allow-list already covers the typed uncertain outcome."
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "ControlIntentResponseDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "REPLAYED"
+            ],
+            "description": "The intent resolved to the effect it originally committed; an inaccessible or unknown intent is a 404/403 refusal, never an empty body."
+          },
+          "effect_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Effect id written by the intent, for reconciliation."
+          },
+          "generation": {
+            "type": "number",
+            "description": "Durable monotonic fence generation of the target after the effect; it advances by exactly one per committed write."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DISABLED",
+              "STAGED",
+              "ENABLED",
+              "SUSPENDED",
+              "REVOKED",
+              "EXPIRED",
+              "SUPERSEDED",
+              "ADMITTED"
+            ],
+            "description": "Audit to_state of the intent: an activation state, or ADMITTED for an admission intent."
+          }
+        },
+        "required": [
+          "outcome",
+          "effect_id",
+          "generation",
+          "state"
         ]
       },
       "RecordSourceClaimDto": {

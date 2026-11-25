@@ -15,6 +15,14 @@ export const RELEASE_AUTHORITY_BOOT = Symbol('RELEASE_AUTHORITY_BOOT');
 /** Request property carrying the admission generation to the first-byte recheck. */
 export const RELEASE_AUTHORITY_ADMISSION = 'releaseAuthorityAdmission';
 
+/**
+ * Stage-two denial reason: no execution identity could be resolved from the
+ * installed adapters and current durable relationships, so the handler has no
+ * admitted execution envelope. It is recorded in place of the stage-one
+ * COHORT_UNRESOLVED of the provisional admission, which must never mask it.
+ */
+export const EXECUTION_IDENTITY_UNRESOLVED = 'EXECUTION_IDENTITY_UNRESOLVED';
+
 export interface ReleaseAuthorityAdmission {
   target_key: string;
   /** null while the cohort is pending post-authentication resolution (F8). */
@@ -30,10 +38,19 @@ export interface ReleaseAuthorityAdmission {
  * so the fence interceptor cannot recheck before its first byte. Read from
  * Nest's route-argument metadata (RouteParamtypes RESPONSE=1, NEXT=2).
  */
-export function usesRawResponse(controller: object | undefined, handler: Function | undefined): boolean {
+export function usesRawResponse(
+  controller: object | undefined,
+  handler: { readonly name: string } | undefined,
+): boolean {
   if (!controller || !handler) return false;
-  const args = (Reflect.getMetadata('__routeArguments__', controller, handler.name) ?? {}) as Record<string, unknown>;
-  return Object.keys(args).some((k) => k.startsWith('1:') || k.startsWith('2:'));
+  const args = (Reflect.getMetadata(
+    '__routeArguments__',
+    controller,
+    handler.name,
+  ) ?? {}) as Record<string, unknown>;
+  return Object.keys(args).some(
+    (k) => k.startsWith('1:') || k.startsWith('2:'),
+  );
 }
 
 /**
@@ -97,7 +114,10 @@ export function deploymentTargetFromEnvironment(
 }
 
 /** `backend:<METHOD> <route template>` exactly as the build catalogue names it. */
-export function catalogueOperationIdForRoute(method: unknown, routePath: unknown): string | null {
+export function catalogueOperationIdForRoute(
+  method: unknown,
+  routePath: unknown,
+): string | null {
   if (typeof method !== 'string' || typeof routePath !== 'string') return null;
   if (!/^[A-Z]+$/.test(method) || !routePath.startsWith('/')) return null;
   return `backend:${method} ${routePath}`;

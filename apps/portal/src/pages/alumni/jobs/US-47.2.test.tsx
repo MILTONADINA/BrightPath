@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { AlumniJobsPanel } from './index';
 import { HANDOFF_NOTICE_COPY } from './HandoffNoticeDialog';
-import { LISTING, NOTICE, POSTING_ID, SCHOOL, apiError, UUID_RE } from './jobs-test-fixtures';
+import { LISTING, NOTICE, POSTING_ID, QUEUE_PAGE, REPORTS_PAGE, SCHOOL, apiError, UUID_RE } from './jobs-test-fixtures';
 
 // US-47.2 (AC BP-BLUEPRINT-0721-AC-001): Apply through a reviewed external
 // hand-off. Apply opens a focus-trapped, keyboard-dismissible notice naming
@@ -28,9 +28,14 @@ const ISSUED = {
 };
 
 async function openNotice() {
-  get.mockImplementation((url: string) =>
-    Promise.resolve({ data: url.endsWith('/handoff-notice') ? NOTICE : { items: [LISTING], next_cursor: null } }),
-  );
+  // Each read answers with its own DTO page: a discovery listing is not a
+  // moderation-queue item (its `destination` is required).
+  get.mockImplementation((url: string) => {
+    if (url.endsWith('/handoff-notice')) return Promise.resolve({ data: NOTICE });
+    if (url === '/alumni/jobs/moderation-queue') return Promise.resolve({ data: QUEUE_PAGE });
+    if (url.endsWith('/reports')) return Promise.resolve({ data: REPORTS_PAGE });
+    return Promise.resolve({ data: { items: [LISTING], next_cursor: null } });
+  });
   render(<AlumniJobsPanel />);
   fireEvent.click(await screen.findByText(LISTING.title));
   const apply = screen.getByRole('button', { name: /apply \(opens external site\)/i });

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { AlumniJobsPanel } from './index';
-import { LISTING, NOTICE, POSTING_ID, SCHOOL, apiError } from './jobs-test-fixtures';
+import { LISTING, NOTICE, POSTING_ID, QUEUE_PAGE, REPORTS_PAGE, SCHOOL, apiError } from './jobs-test-fixtures';
 import * as jobsApi from '@/lib/api/alumni-jobs';
 
 // Row FR-004 (BP-BLUEPRINT-0721-001). BrightPath collects no CV or application
@@ -36,6 +36,20 @@ function assertBodiesCarryNoApplicationKeys() {
   }
 }
 
+/**
+ * Each read answers with its own DTO page: the hand-off notice, the moderation
+ * queue (AlumniJobQueueItem, whose `destination` is required) and abuse
+ * reports. Only the discovery list answers with listings.
+ */
+function routeGets() {
+  get.mockImplementation((url: string) => {
+    if (url.endsWith('/handoff-notice')) return Promise.resolve({ data: NOTICE });
+    if (url === '/alumni/jobs/moderation-queue') return Promise.resolve({ data: QUEUE_PAGE });
+    if (url.endsWith('/reports')) return Promise.resolve({ data: REPORTS_PAGE });
+    return Promise.resolve({ data: { items: [LISTING], next_cursor: null } });
+  });
+}
+
 describe('FR-004 no CV, application data or application status', () => {
   beforeEach(() => {
     get.mockReset();
@@ -48,9 +62,7 @@ describe('FR-004 no CV, application data or application status', () => {
   });
 
   it('offers no upload, CV, application or status control on the list, detail, notice or forms', async () => {
-    get.mockImplementation((url: string) =>
-      Promise.resolve({ data: url.endsWith('/handoff-notice') ? NOTICE : { items: [LISTING], next_cursor: null } }),
-    );
+    routeGets();
     const { container } = render(<AlumniJobsPanel />);
     fireEvent.click(await screen.findByText(LISTING.title));
     assertNoApplicationControls(container);
@@ -67,13 +79,14 @@ describe('FR-004 no CV, application data or application status', () => {
     fireEvent.click(screen.getByRole('tab', { name: /draft a posting/i }));
     assertNoApplicationControls(container);
     fireEvent.click(screen.getByRole('tab', { name: /moderation queue/i }));
+    // The queue card renders the DTO's required destination validation result;
+    // a listing-shaped queue page would crash here instead of rendering it.
+    expect(await screen.findByText(/employer link check: passed/i)).toBeInTheDocument();
     assertNoApplicationControls(container);
   });
 
   it('issues the hand-off with only an intent and never a CV or application payload', async () => {
-    get.mockImplementation((url: string) =>
-      Promise.resolve({ data: url.endsWith('/handoff-notice') ? NOTICE : { items: [LISTING], next_cursor: null } }),
-    );
+    routeGets();
     post.mockResolvedValueOnce({
       data: { handoff_id: 'h1', token: 't', expires_at: '2099-01-01T00:00:00Z', notice_version: NOTICE.notice.version, destination_url: 'https://careers.acme.example/jobs/1', replayed: false },
     });
@@ -90,9 +103,7 @@ describe('FR-004 no CV, application data or application status', () => {
   });
 
   it('shows the hosted-application refusal by its code without claiming an application', async () => {
-    get.mockImplementation((url: string) =>
-      Promise.resolve({ data: url.endsWith('/handoff-notice') ? NOTICE : { items: [LISTING], next_cursor: null } }),
-    );
+    routeGets();
     post.mockRejectedValueOnce(apiError('ALUMNI.APPLICATION.UNSUPPORTED'));
     render(<AlumniJobsPanel />);
     fireEvent.click(await screen.findByText(LISTING.title));

@@ -228,7 +228,8 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
     }).toEqual({
       list: 200,
       create: 201,
-      reconcile: 201,
+      // FR-028 R4: reconciliation of a legacy pending payment is DISABLED.
+      reconcile: 404,
       invoicePayments: 200,
     });
     expect(list.body).toEqual({
@@ -250,11 +251,13 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
       }),
       expect.objectContaining({ payment_method: 'cash', amount: '725.50' }),
     );
-    expect(reconcile.body).toEqual({
-      tag: `payment-reconciled-by-${userId}`,
-      id: paymentId,
-      status: 'completed',
+    // FR-028 R4: the DISABLED writer answers the registered 404 before any
+    // domain read, so the legacy reconcile never runs.
+    expect(reconcile.body).toMatchObject({
+      code: 'RELEASE.OPERATION.DISABLED',
+      message: 'This operation is not enabled',
     });
+    expect(paymentService.reconcile).not.toHaveBeenCalled();
     expect(invoicePayments.body).toEqual({
       tag: `invoice-payments-read-by-${userId}`,
       invoice_id: paymentId,

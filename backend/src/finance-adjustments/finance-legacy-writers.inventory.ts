@@ -14,10 +14,15 @@
  * handler that has no entry here.
  *
  * Provider initiation (MTN, Airtel) is DISABLED with Feature 19 (FR-028).
- * Every other writer is still LIVE pending an owner decision on disabling the
- * legacy portal flows (OQ-S18-LEGACY-001), so `legacyFinanceWritersDisposed()`
- * is false and the ledger stays unadmitted by
- * `isFinanceAdjustmentsOperationAdmitted`.
+ * The ten legacy fee writers below were the remainder of
+ * OQ-S18-LEGACY-001: three now DELEGATE to the feature-18 ledger contract
+ * (`PATCH /finance/payments/:id` prepares an appended correction, both legacy
+ * explicit reconciliation writers append a ledger allocation), and seven answer
+ * the standard disabled response. With no row LIVE,
+ * `legacyFinanceWritersDisposed()` is true, so `isFinanceAdjustmentsOperationAdmitted`
+ * no longer refuses every ledger operation for FR-028's reason; the signed
+ * release profile and the PENDING global-acceptance cells still decide
+ * admission.
  *
  * The route-inventory spec enumerates finance controllers and fails on any
  * money-writing handler that is absent from this list or lacks the decorator.
@@ -30,13 +35,6 @@ export interface LegacyFinanceWriter {
   readonly controller: string;
   readonly disposition: LegacyWriterDisposition;
 }
-
-const live = (
-  method: LegacyFinanceWriter['method'],
-  path: string,
-  controller: string,
-): LegacyFinanceWriter =>
-  Object.freeze({ method, path, controller, disposition: 'LIVE' as const });
 
 const disabled = (
   method: LegacyFinanceWriter['method'],
@@ -63,37 +61,54 @@ export const LEGACY_FINANCE_WRITERS: readonly LegacyFinanceWriter[] =
     // manual settlement (no `payments` insert, no invoice balance write).
     delegated('POST', '/finance/payments', 'finance-payments.controller.ts'),
     delegated('POST', '/financial/payments', 'financial.controller.ts'),
-    live(
+    // FR-028 R4: the online-intent placeholder still inserts into `payments`
+    // (pending-payment-create.helper.ts), and no ledger operation records a
+    // pending provider placeholder. Fail closed until Feature 19 owns it.
+    disabled(
       'POST',
       '/finance/payments/pending',
       'finance-payments-extra.controller.ts',
     ),
-    live(
+    // FR-028 R2/R4: a status-only edit prepares one appended ledger correction
+    // and every money/identity edit answers the disabled response
+    // (payment-edit-disposition.helper.ts); no `payments` write remains.
+    delegated(
       'PATCH',
       '/finance/payments/:id',
       'finance-payments-extra.controller.ts',
     ),
-    live(
+    // FR-028 R4: reconciliation stages `payments` and increments the invoice's
+    // paid total and stored balance (payment-reconcile-write.helper.ts); the
+    // provider-settlement replacement belongs to Feature 19.
+    disabled(
       'POST',
       '/finance/payments/:id/reconcile',
       'finance-payments.controller.ts',
     ),
-    live(
+    // FR-028 R3: both explicit writers append a ledger allocation through
+    // `finance.settlement.allocate` (legacy-reconciliation-allocation.helper.ts).
+    delegated(
       'POST',
       '/finance/reconciliation',
       'finance-reconciliation.controller.ts',
     ),
-    live(
+    // FR-028 R6: no approved auto-match allocation policy exists; the handler
+    // answers the registered disabled response itself.
+    disabled(
       'POST',
       '/finance/reconciliation/auto-match',
       'finance-reconciliation.controller.ts',
     ),
-    live(
+    delegated(
       'POST',
       '/finance/reconciliation/match',
       'finance-reconciliation.controller.ts',
     ),
-    live(
+    // FR-028 R4: redemption still decrements `credit_notes.remaining_balance`
+    // in place (credit-note-redemption.helper.ts). Credits stay disabled and
+    // go through BP-FIN-CORRECTION-001, so this fails closed (see
+    // fr028-r4.md).
+    disabled(
       'POST',
       '/finance/credit-notes/:creditNoteId/apply',
       'finance-reconciliation.controller.ts',
@@ -125,19 +140,32 @@ export const LEGACY_FINANCE_WRITERS: readonly LegacyFinanceWriter[] =
       '/finance/refunds/:id',
       'finance-refunds-workflow.controller.ts',
     ),
-    live(
+    // FR-028 R4: the legacy plan writers store `payment_plans` /
+    // `payment_installments` outside the feature-18 plan-agreement contract
+    // (finance-plan-agreements.service.ts), which no approved profile admits;
+    // fail closed (see fr028-r4.md).
+    disabled(
       'POST',
       '/finance/payment-plans',
       'finance-student-finance.controller.ts',
     ),
-    live(
+    // FR-028 R4: "mark paid" inserts a completed `payments` row and credits the
+    // invoice (payment-installment-settlement.helper.ts); no ledger operation
+    // records an installment settlement.
+    disabled(
       'PATCH',
       '/finance/payment-plans/:planId/installments/:installmentId',
       'finance-dashboard.controller.ts',
     ),
     // `/payments/*` portal gateway aliases: a second path to `payments` and
     // `refunds` (FR-028 "no second path"), held to the same disposition.
-    live('POST', '/payments/bank/initiate', 'payments-gateway.controller.ts'),
+    // FR-028 R4: the alias still inserts a pending `payments` row
+    // (finance-bank.service.ts); fail closed with provider initiation.
+    disabled(
+      'POST',
+      '/payments/bank/initiate',
+      'payments-gateway.controller.ts',
+    ),
     // FR-029: no provider refund operation is admitted.
     disabled(
       'POST',

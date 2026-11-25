@@ -32,7 +32,6 @@ import {
   fetchRecentPayments,
   fetchPayments,
   createPayment,
-  reconcilePayment,
   fetchOutstandingAccounts,
   fetchInvoices,
   fetchInvoiceById,
@@ -40,6 +39,7 @@ import {
   updateInvoice,
   getStudentFinancialSummary,
 } from '@/lib/api/bursar';
+import * as bursarApi from '@/lib/api/bursar';
 import {
   summaryInvoice,
   summaryStudentId,
@@ -289,13 +289,15 @@ describe('api/bursar', () => {
     expect(result.id).toBe('p2');
   });
 
-  it('reconcilePayment calls POST /finance/payments/:id/reconcile', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'p1', status: 'reconciled' } });
-    const result = await reconcilePayment('p1', 'RCT-001');
-    expect(mockPost).toHaveBeenCalledWith('/finance/payments/p1/reconcile', {
-      receiptNumber: 'RCT-001',
-    });
-    expect(result.id).toBe('p1');
+  // FR-028 R6: POST /finance/payments/:id/reconcile is DISABLE-SPEC (provider
+  // reconciliation is list C disabled, BP-PAYMENT-RECONCILE-001). The portal
+  // write is removed; re-adding it must fail this spec.
+  it('exposes no M-Pesa reconcile writer on the bursar API', () => {
+    expect('reconcilePayment' in bursarApi).toBe(false);
+    expect(mockPost).not.toHaveBeenCalledWith(
+      '/finance/payments/p1/reconcile',
+      expect.anything()
+    );
   });
 
   // ---- Invoices ----

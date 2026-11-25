@@ -158,15 +158,9 @@ export async function createPayment(
   return data;
 }
 
-/**
- * Reconcile a payment.
- */
-export async function reconcilePayment(paymentId: string, receiptNumber: string): Promise<Payment> {
-  const { data } = await backendApi.post<Payment>(`/finance/payments/${paymentId}/reconcile`, {
-    receiptNumber,
-  });
-  return data;
-}
+// The M-Pesa reconcile write was removed with the FR-028 disposition of
+// POST /finance/payments/:id/reconcile (provider reconciliation is list C
+// disabled, BP-PAYMENT-RECONCILE-001). Payment reads stay on this module.
 
 // ============================================================================
 // INVOICES

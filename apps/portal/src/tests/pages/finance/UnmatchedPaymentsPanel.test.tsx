@@ -9,10 +9,6 @@ vi.mock('@/components/ui/button', () => ({
   Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>,
 }));
 
-vi.mock('@/components/ui/input', () => ({
-  Input: (props: any) => <input data-testid="input" {...props} />,
-}));
-
 vi.mock('@/components/ui/badge', () => ({
   Badge: ({ children, ...props }: any) => <span data-testid="badge" {...props}>{children}</span>,
 }));
@@ -37,10 +33,6 @@ const baseProps = {
   isLoading: false,
   isError: false,
   onRetry: vi.fn(),
-  receiptNumbers: {},
-  onReceiptChange: vi.fn(),
-  onReconcile: vi.fn(),
-  isReconciling: false,
 };
 
 describe('UnmatchedPaymentsPanel', () => {
@@ -85,49 +77,66 @@ describe('UnmatchedPaymentsPanel', () => {
     expect(queryByText(/KES/)).toBeNull();
   });
 
-  // PRESERVATION (F0174): a genuinely reconcilable `pending` row keeps its
-  // receipt input and its enabled Reconcile button.
-  it('offers a working Reconcile control for a pending payment', () => {
-    const { getByTestId, getByText, queryByText } = render(
+  // FR-028 R6: POST /finance/payments/:id/reconcile is DISABLE-SPEC (provider
+  // reconciliation is list C disabled, BP-PAYMENT-RECONCILE-001) and a manual
+  // settlement cannot impersonate an M-Pesa receipt (FR-021). The pending row
+  // stays VISIBLE but offers no write: no receipt input, no Reconcile control
+  // and no Action column. Restoring any of them must fail this spec.
+  it('keeps a pending payment visible but offers no receipt input or Reconcile control', () => {
+    const { getByText, queryByText, queryByTestId, queryAllByTestId } = render(
       <UnmatchedPaymentsPanel
         {...baseProps}
-        receiptNumbers={{ 'pay-pending': 'RCT-PENDING-1' }}
         payments={[{ id: 'pay-pending', status: 'pending', amount: '500.00' }]}
       />,
     );
-    expect(getByText('Reconcile')).toBeTruthy();
-    expect((getByTestId('button') as HTMLButtonElement).disabled).toBe(false);
-    expect(getByTestId('input')).toBeTruthy();
-    expect(queryByText('Not yet reconcilable')).toBeNull();
+    expect(getByText('Currency unavailable')).toBeTruthy();
+    expect(getByText('pending')).toBeTruthy();
+    expect(queryByTestId('input')).toBeNull();
+    expect(queryByText('Reconcile')).toBeNull();
+    expect(queryByText('Action')).toBeNull();
+    // The only buttons a read-only panel may render are error-state controls.
+    expect(queryAllByTestId('button')).toHaveLength(0);
   });
 
-  // REGRESSION (F0174): the canonical POST /finance/payments/:id/reconcile
-  // accepts ONLY `pending`. Pre-fix a `processing` row rendered an enabled
-  // Reconcile button whose generic-PATCH transport would promote an in-flight
-  // STK push straight to `completed`.
-  it('does not offer a Reconcile control for a processing payment the server would reject', () => {
-    const { queryByText, queryByTestId, getByText } = render(
+  it('offers the same read-only row for a non-pending status and for a missing status', () => {
+    const processing = render(
       <UnmatchedPaymentsPanel
         {...baseProps}
-        receiptNumbers={{ 'pay-processing': 'RCT-PROCESSING-1' }}
         payments={[{ id: 'pay-processing', status: 'processing', amount: '700.00' }]}
       />,
     );
-    // The row is still visible (visibility is not the defect)...
-    expect(getByText('processing')).toBeTruthy();
-    // ...but there is no Reconcile control and no receipt input to submit.
-    expect(queryByText('Reconcile')).toBeNull();
-    expect(queryByTestId('input')).toBeNull();
-    expect(getByText('Not yet reconcilable')).toBeTruthy();
-  });
+    expect(processing.getByText('processing')).toBeTruthy();
+    expect(processing.queryByTestId('input')).toBeNull();
+    expect(processing.queryByText('Reconcile')).toBeNull();
+    processing.unmount();
 
-  // REGRESSION (F0174): fail closed when the server sent no status at all.
-  it('fails closed and offers no Reconcile control when status is missing', () => {
-    const { queryByText, getByText } = render(
+    const missing = render(
       <UnmatchedPaymentsPanel {...baseProps} payments={[{ id: 'pay-nostatus', amount: '900.00' }]} />,
     );
-    expect(queryByText('Reconcile')).toBeNull();
-    expect(getByText('Not yet reconcilable')).toBeTruthy();
+    expect(missing.getAllByText('N/A').length).toBeGreaterThan(0);
+    expect(missing.queryByTestId('input')).toBeNull();
+    expect(missing.queryByText('Reconcile')).toBeNull();
+  });
+
+  it('shows the M-Pesa receipt the server already holds, read-only', () => {
+    const { getByText } = render(
+      <UnmatchedPaymentsPanel
+        {...baseProps}
+        payments={[{ id: 'pay-ref', status: 'pending', amount: '100.00', payment_reference: 'RCT-4242' }]}
+      />,
+    );
+    expect(getByText('RCT-4242')).toBeTruthy();
+  });
+
+  it('states that no receipt has arrived instead of prompting for one', () => {
+    const { getByText } = render(
+      <UnmatchedPaymentsPanel
+        {...baseProps}
+        payments={[{ id: 'pay-noref', status: 'pending', amount: '100.00', payment_reference: null }]}
+      />,
+    );
+    expect(getByText('Awaiting M-Pesa confirmation')).toBeTruthy();
+    expect(getByText('pending')).toBeTruthy();
   });
 
   // PRESERVATION: a genuinely empty list still renders the empty state, and an

@@ -51,23 +51,14 @@ vi.mock('@/lib/api/financial', () => ({
   fetchPaymentsPage: (...args: unknown[]) => mockFetchPaymentsPage(...args),
 }));
 
-// F0174: the canonical reconcile transition lives on the bursar API module
-// (POST /finance/payments/:id/reconcile). Mock it separately from the generic
-// PATCH so a test can prove WHICH transport the hook picked.
-const mockReconcilePaymentApi = vi.fn();
-
-vi.mock('@/lib/api/bursar', () => ({
-  reconcilePayment: (...args: unknown[]) => mockReconcilePaymentApi(...args),
-}));
-
 import {
   useFinanceStats,
   useRecentInvoices,
   useRecentPayments,
-  useReconcilePayment,
   usePayments,
   financeDateRange,
 } from '@/hooks/useFinance';
+import * as useFinanceModule from '@/hooks/useFinance';
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -150,82 +141,14 @@ describe('useFinance hooks', () => {
     });
   });
 
-  describe('useReconcilePayment', () => {
-    // REGRESSION (F0174). Pre-fix the hook called the generic
-    // PATCH /finance/payments/:id (Roles ADMIN,FINANCE) which 403s the bursar /
-    // university_bursar staff this page is granted to, bypasses the pending-only
-    // state guard, and has no compare-and-set so a late writer overwrites the
-    // winning receipt. Distinct fixture values ('BURSAR-CANONICAL-RECEIPT') make
-    // a wrong-transport pass impossible.
-    it('reconciles through the canonical reconcile transition, never the generic payment PATCH', async () => {
-      mockReconcilePaymentApi.mockResolvedValue({
-        id: 'p1',
-        status: 'completed',
-        payment_reference: 'BURSAR-CANONICAL-RECEIPT',
-      });
-      mockUpdatePayment.mockResolvedValue({ id: 'p1', status: 'completed' });
-
-      const { result } = renderHook(() => useReconcilePayment(), {
-        wrapper: createWrapper(),
-      });
-
-      result.current.mutate({
-        paymentId: 'p1',
-        receiptNumber: 'BURSAR-CANONICAL-RECEIPT',
-      });
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(mockReconcilePaymentApi).toHaveBeenCalledTimes(1);
-      expect(mockReconcilePaymentApi).toHaveBeenCalledWith(
-        'p1',
-        'BURSAR-CANONICAL-RECEIPT',
-      );
-      // The generic PATCH must not be used at all — it is the defect.
+  describe('useReconcilePayment (removed)', () => {
+    // FR-028 R6: POST /finance/payments/:id/reconcile is DISABLE-SPEC (provider
+    // reconciliation is list C disabled, BP-PAYMENT-RECONCILE-001), so the
+    // portal write hook is gone. Re-adding a reconcile mutation — which would
+    // reach a route the backend refuses — must fail this spec.
+    it('exports no reconcile mutation from the finance hooks', () => {
+      expect('useReconcilePayment' in useFinanceModule).toBe(false);
       expect(mockUpdatePayment).not.toHaveBeenCalled();
-    });
-
-    // PRESERVATION: the legitimate happy path still resolves with the server's
-    // reconcile result (not a fabricated one) and reports success.
-    it('returns the reconcile response and reports success', async () => {
-      const serverResult = {
-        id: 'p1',
-        status: 'completed',
-        payment_reference: 'BURSAR-CANONICAL-RECEIPT',
-      };
-      mockReconcilePaymentApi.mockResolvedValue(serverResult);
-
-      const { result } = renderHook(() => useReconcilePayment(), {
-        wrapper: createWrapper(),
-      });
-
-      result.current.mutate({
-        paymentId: 'p1',
-        receiptNumber: 'BURSAR-CANONICAL-RECEIPT',
-      });
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(result.current.data).toEqual(serverResult);
-    });
-
-    // PRESERVATION: a server refusal (e.g. the pending-only state guard rejecting
-    // a `processing` payment) must surface as an ERROR, never as a success.
-    it('surfaces a rejected transition as an error, not a silent success', async () => {
-      mockReconcilePaymentApi.mockRejectedValue(
-        new Error("Payment with status 'processing' cannot be reconciled"),
-      );
-
-      const { result } = renderHook(() => useReconcilePayment(), {
-        wrapper: createWrapper(),
-      });
-
-      result.current.mutate({
-        paymentId: 'p9',
-        receiptNumber: 'REC-PROCESSING',
-      });
-
-      await waitFor(() => expect(result.current.isError).toBe(true));
-      expect(result.current.error?.message).toContain('cannot be reconciled');
-      expect(result.current.isSuccess).toBe(false);
     });
   });
 

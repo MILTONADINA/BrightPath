@@ -21,6 +21,8 @@ import {
   acceptIdentityInvitation,
   type InvitationAcceptSession,
 } from './identity-invitation-accept.helper';
+import { RelationshipReleaseGate } from './learner-relationships-release.guard';
+import { guardianInvitationAdmitted } from './identity-guardian-invitation-gate.helper';
 import type {
   IdentityInvitationAcceptDto,
   IdentityInvitationIssueDto,
@@ -36,12 +38,15 @@ import type {
 @Injectable()
 export class IdentityInvitationsService {
   private readonly ports: InvitationPolicyPorts;
+  private readonly relationships: RelationshipReleaseGate;
 
   constructor(
     private readonly prisma: PrismaService,
     @Optional() @Inject(INVITATION_POLICY_PORTS) ports?: InvitationPolicyPorts,
+    @Optional() relationships?: RelationshipReleaseGate,
   ) {
     this.ports = ports ?? UNCONFIGURED_INVITATION_PORTS;
+    this.relationships = relationships ?? new RelationshipReleaseGate();
   }
 
   issue(ctx: InvitationIssueContext, body: IdentityInvitationIssueDto) {
@@ -68,7 +73,12 @@ export class IdentityInvitationsService {
 
   accept(session: InvitationAcceptSession, body: IdentityInvitationAcceptDto) {
     return acceptIdentityInvitation(
-      { prisma: this.prisma, ports: this.ports },
+      {
+        prisma: this.prisma,
+        ports: this.ports,
+        guardianPurposeAdmitted: () =>
+          guardianInvitationAdmitted(this.relationships),
+      },
       session,
       body,
     );

@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsEmail,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -20,6 +21,14 @@ import {
  */
 
 const OPAQUE_REF = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+
+/**
+ * P3 matrix G-10: the staff ceremony gains a guardian purpose. `staff` is the
+ * OWNER-INVITE-001 Option A invitation; `guardian` is bound to exactly one
+ * existing live learner_relationships row instead of a role ceiling.
+ */
+export const INVITATION_PURPOSES = ['staff', 'guardian'] as const;
+export type InvitationPurpose = (typeof INVITATION_PURPOSES)[number];
 
 export class IdentityInvitationIssueDto {
   @ApiProperty({ format: 'uuid' })
@@ -52,7 +61,17 @@ export class IdentityInvitationIssueDto {
 
   @ApiPropertyOptional({
     description:
-      'Guardian purpose (P3 G-10): the existing learner relationship at this school the invitation is bound to. Refused while OWNER-INVITE-001 is staff only and Q-08 is open.',
+      'Ceremony purpose (P3 matrix G-10). staff (default) issues an OWNER-INVITE-001 staff invitation. guardian names one existing live guardian learner relationship whose party is not yet bound; acceptance binds that party and grants nothing else.',
+    enum: INVITATION_PURPOSES,
+    default: 'staff',
+  })
+  @IsOptional()
+  @IsIn([...INVITATION_PURPOSES])
+  purpose?: InvitationPurpose;
+
+  @ApiPropertyOptional({
+    description:
+      'P3 G-10 guardian purpose only: the existing learner relationship at this school the invitation is bound to. Required with purpose guardian and refused for a staff invitation.',
     format: 'uuid',
   })
   @IsOptional()
@@ -94,6 +113,9 @@ export class IdentityInvitationIssuedDto {
 /** 200 response of POST /identity/invitations/accept: the consumed invitation and its grant. */
 export class IdentityInvitationAcceptedDto {
   @ApiProperty({ format: 'uuid' }) invitation_id!: string;
-  @ApiProperty({ description: 'Opaque grant reference issued by the grant port' })
+  @ApiProperty({
+    description:
+      'Opaque grant reference issued by the grant port; for a guardian invitation (P3 G-10) the learner relationship whose party binding acceptance granted',
+  })
   grant_id!: string;
 }

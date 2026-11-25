@@ -6,6 +6,7 @@ import type {
   AlumniJobQueueItem,
   AlumniJobReportItem,
   AlumniJobStaffRow,
+  KeysetPage,
 } from '@/lib/api/alumni-jobs';
 
 export const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -72,6 +73,17 @@ export const REPORT_ITEM: AlumniJobReportItem = {
   reason: 'The employer link asks for a bank login',
   reported_at: '2026-11-05T08:30:00.000Z',
 };
+
+/**
+ * Pages keyed to their own endpoint's DTO. A discovery page (AlumniJobListing)
+ * is not a moderation-queue page: the queue item's `destination` is required by
+ * backend/src/alumni/dto/alumni-job-moderation-queue.dto.ts, so serving a
+ * listing to GET /alumni/jobs/moderation-queue is a wrong fixture, not a
+ * missing field.
+ */
+export const QUEUE_PAGE: KeysetPage<AlumniJobQueueItem> = { items: [QUEUE_ITEM], next_cursor: null };
+
+export const REPORTS_PAGE: KeysetPage<AlumniJobReportItem> = { items: [REPORT_ITEM], next_cursor: null };
 
 export const NOTICE: AlumniJobHandoffNotice = {
   posting_id: POSTING_ID,

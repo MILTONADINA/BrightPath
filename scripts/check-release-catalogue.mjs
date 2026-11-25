@@ -19,12 +19,23 @@
 // The startup check (release-catalogue-startup.service.ts) applies the full
 // validateCatalogue rules to the bindings compiled into the running process.
 //
+// The release build measures its own artifact. `--release-build --artifact`
+// hands the built module to backend/scripts/emit-release-artifact-observation.mjs
+// (LB-06-F15) so the registered route set and the OpenAPI path set must equal
+// the release allowlist exactly; any difference fails the build. A caller
+// supplied observation file is still accepted for retained-evidence reruns.
+//
 // Usage:
 //   node scripts/check-release-catalogue.mjs
 //   node scripts/check-release-catalogue.mjs --entries <ts> --inventory <json> [--json]
+//   node scripts/check-release-catalogue.mjs --release-build <artifact-observation.json>
+//   node scripts/check-release-catalogue.mjs --release-build --artifact <built-artifact.cjs>
+//     [--allowlist-file <json>] [--entries <ts>]
 
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
@@ -33,6 +44,10 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = resolve(SCRIPT_DIR, '..');
 export const ENTRIES_RELATIVE_PATH = 'backend/src/release-catalogue/release-catalogue.entries.ts';
 export const INVENTORY_RELATIVE_PATH = 'backend/operation-catalogue.json';
+export const OBSERVATION_RELATIVE_PATH = 'backend/scripts/emit-release-artifact-observation.mjs';
+export const RELEASE_BUILD_USAGE =
+  'usage: --release-build <artifact-observation.json> | ' +
+  '--release-build --artifact <built-artifact.cjs> [--allowlist-file <json>] [--entries <ts>]';
 
 // Mirrors BOOT_ROUTE_KINDS in backend/src/common/release-operation-catalogue.helper.ts.
 export const BOOT_ROUTE_KINDS = [
@@ -140,18 +155,95 @@ function parseArgs(argv) {
   return args;
 }
 
+/**
+ * Parse `--release-build` arguments. A bare path is a retained observation
+ * file; `--artifact` measures a freshly built module instead.
+ */
+export function parseReleaseBuildArgs(argv) {
+  const valueFlags = {
+    '--artifact': 'artifact',
+    '--allowlist-file': 'allowlistFile',
+    '--entries': 'entries',
+  };
+  const args = {};
+  for (let index = 0; index < argv.length; index += 1) {
+    const flag = argv[index];
+    const key = valueFlags[flag];
+    if (key) {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith('--')) {
+        throw new Error(`missing value for ${flag}`);
+      }
+      args[key] = value;
+      index += 1;
+    } else if (flag.startsWith('--')) {
+      throw new Error(`unknown argument: ${flag}`);
+    } else if (args.observation === undefined) {
+      args.observation = flag;
+    } else {
+      throw new Error(RELEASE_BUILD_USAGE);
+    }
+  }
+  if ((args.observation === undefined) === (args.artifact === undefined)) {
+    throw new Error(RELEASE_BUILD_USAGE);
+  }
+  return args;
+}
+
+/**
+ * Measure the built artifact with the LB-06-F15 emitter and fail the build on
+ * any registered route or OpenAPI path outside/below the release allowlist.
+ * The emitter runs as its own process because it imports this module for the
+ * catalogue loader; a nested ESM import would deadlock that cycle.
+ */
+function checkReleaseArtifactObservation(args) {
+  const directory = mkdtempSync(join(tmpdir(), 'brightpath-release-observation-'));
+  const observationPath = join(directory, 'observation.json');
+  const emitterArgs = [
+    resolve(DEFAULT_ROOT, OBSERVATION_RELATIVE_PATH),
+    '--artifact',
+    resolve(args.artifact),
+    '--out',
+    observationPath,
+  ];
+  if (args.allowlistFile) emitterArgs.push('--allowlist-file', resolve(args.allowlistFile));
+  if (args.entries) emitterArgs.push('--entries', resolve(args.entries));
+  try {
+    const emitter = spawnSync(process.execPath, emitterArgs, {
+      cwd: DEFAULT_ROOT,
+      encoding: 'utf8',
+    });
+    if (emitter.stderr) process.stderr.write(emitter.stderr);
+    if (!existsSync(observationPath)) {
+      process.stdout.write(`release-build: findings=unmeasured\n`);
+      return 1;
+    }
+    const observation = JSON.parse(readFileSync(observationPath, 'utf8'));
+    process.stdout.write(
+      `release-build: findings=${observation.findings.length} ` +
+        `registered_routes=${observation.registered_routes.length} ` +
+        `openapi_paths=${observation.openapi_paths.length}\n`,
+    );
+    return emitter.status === 0 && observation.admitted === true ? 0 : 1;
+  } finally {
+    if (existsSync(observationPath)) unlinkSync(observationPath);
+    rmdirSync(directory);
+  }
+}
+
 export function main(argv = process.argv.slice(2)) {
   // Release artifacts require independently measured router, discovery and
   // published sets. Never interpret the development inventory as that proof.
   if (argv[0] === '--release-build') {
-    if (argv.length !== 2) throw new Error('usage: --release-build <artifact-observation.json>');
+    const args = parseReleaseBuildArgs(argv.slice(1));
+    if (args.artifact !== undefined) return checkReleaseArtifactObservation(args);
     const req = createRequire(join(DEFAULT_ROOT, 'backend', 'package.json'));
     req('ts-node').register({
       transpileOnly: true,
       project: join(DEFAULT_ROOT, 'backend', 'tsconfig.json'),
     });
     const { checkReleaseBuildFile } = req(join(DEFAULT_ROOT, 'backend/scripts/adr007-release-build.ts'));
-    const findings = checkReleaseBuildFile(resolve(argv[1]));
+    const findings = checkReleaseBuildFile(resolve(args.observation));
     for (const finding of findings) process.stderr.write(`release-build: ${finding}\n`);
     process.stdout.write(`release-build: findings=${findings.length}\n`);
     return findings.length === 0 ? 0 : 1;

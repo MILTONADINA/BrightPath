@@ -14,6 +14,7 @@ import {
 import {
   appendReversalUnwinds,
   assertReversalConserves,
+  unwindPlanJson,
 } from '../finance-collection/ledger/ledger-reversal.helper';
 import type { FinanceAdjustmentsPrincipal } from './finance-adjustments-admission.guard';
 import { writeFinanceAdjustmentsAudit } from './finance-adjustments-intent.helper';
@@ -147,7 +148,7 @@ export function manualRefundData(args: {
     destination_ref: args.dto.destination_ref ?? null,
     custody_evidence_ref: args.dto.custody_evidence_ref ?? null,
     headroom_ref: `settlement:${s.id}`,
-    unwind_plan: args.plan as unknown as Prisma.InputJsonValue,
+    unwind_plan: unwindPlanJson(args.plan),
     intent_id: args.dto.intent_id,
     semantic_digest: args.digest,
     requested_by: args.actorId,

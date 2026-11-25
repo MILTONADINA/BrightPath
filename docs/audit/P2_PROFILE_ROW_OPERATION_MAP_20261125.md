@@ -1,0 +1,136 @@
+# P2 — PROFILE-R1 row → catalogue operation → route map (2026-11-25)
+
+Read-only mapping on branch `feature/w-p2-map-20261125` (base `9a386a125e`,
+`origin/dev`). One report file was written; no source file was edited.
+
+## Inputs and method
+
+- **Rows**: the 55 list A rows of the amended profile. The amendment
+  `docs/product/pending-bound-edits/FIRST_SCHOOL_PORTAL_V1_AMENDMENT_2026-11-25.patch`
+  was read from `origin/docs/profile-r1-receipt-20261120`
+  (`git show origin/docs/profile-r1-receipt-20261120:docs/product/pending-bound-edits/FIRST_SCHOOL_PORTAL_V1_AMENDMENT_2026-11-25.patch`),
+  applied with `patch -p1` to that branch's
+  `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` in a scratch tree,
+  and the renumbered `### A. Proposed ENABLED (55)` table extracted
+  (`grep -c '^| [0-9]'` on the patched file returns `55`).
+- **Catalogue evaluation, not regex**: `RELEASE_CATALOGUE_ENTRIES` was loaded by
+  running node on the entries file through the repository's own evaluator
+  (`loadCatalogueEntries` from `scripts/check-release-catalogue.mjs`, which
+  transpiles `backend/src/release-catalogue/release-catalogue.entries.ts` and
+  evaluates it in an isolated vm context). The load yields **68 entries**,
+  matching `node scripts/check-release-catalogue.mjs`:
+  `release-catalogue: entries=68 failures=0 catalogue_unmapped_binding_total=3144`.
+- **Row → operation join**: an entry maps to a profile row when the row id
+  equals the entry's `requirement_id` (no entry lists a `BP-…` profile row in
+  its `acceptance_ids` other than via requirement_id). The 54
+  `LIST_A_OPERATION_IDS` in
+  `backend/src/auth/role-grants/first-school-role.catalogue.ts:25-87` equal
+  amended-profile rows 1-54 in order (row 55 is `UNASSIGNED`); rows 47-54 of
+  the amended list are the eight owner-added rows.
+- **Operation → route**: each entry's `binding` is one exact
+  `METHOD /api/v1/<path>` from the same file's `binding:` field; the controller
+  path comes from `backend/operation-catalogue.json` (`source` for the matching
+  `backend:<binding>` id) and the handler line was located in that controller
+  source by its route decorator.
+
+## Result
+
+Only the finance (features 18/19) and academic-publication read-back (feature
+39) catalogues exist today. None of the identity, academic-core, attendance,
+enrolment, audit, telemetry or ceremony rows has a catalogue entry, so the
+global `ReleaseOperationGuard` answers 404 RELEASE.OPERATION.DISABLED for them
+in a release-restricted runtime (entries-file header comment, lines 5-11).
+The learner-onboarding batch row has one catalogued sibling read
+(`enrolment.batch.options.read`, `backend/src/release-catalogue/release-catalogue.entries.ts:1580`,
+bound to register row `BP-BLUEPRINT-0472-001`, `backend/src/enrollments/learner-batch/learner-batch.controller.ts:99`),
+but the batch contract itself carries no profile-row id — entries.ts:1570-1574
+says the profile rows for this batch "are not register rows yet" — so it is
+recorded as NONE for row 51.
+
+`controller` = file:line of the route decorator (`@Controller` prefix at the
+line shown in parentheses where the decorator is relative).
+
+| # | Profile row | catalogue_operation_id | HTTP binding | controller |
+| --- | --- | --- | --- | --- |
+| 1 | `BP-TENANT-PROVISION-001` | NONE | — | — |
+| 2 | `BP-TENANT-RESTRICT-001` | NONE | — | — |
+| 3 | `BP-SAAS-ACTIVATE-001` | NONE | — | — |
+| 4 | `BP-PRINCIPAL-BIND-001` | NONE | — | — |
+| 5 | `BP-IDENTITY-PASSWORD-001` | NONE | — | — |
+| 6 | `BP-IDENTITY-RECOVERY-001` | NONE | — | — |
+| 7 | `BP-SESSION-CREATE-001` | NONE | — | — |
+| 8 | `BP-SESSION-REFRESH-001` | NONE | — | — |
+| 9 | `BP-SESSION-REVOKE-001` | NONE | — | — |
+| 10 | `BP-INVITATION-ISSUE-001` | NONE | — | — |
+| 11 | `BP-INVITATION-ACCEPT-001` | NONE | — | — |
+| 12 | `BP-INVITATION-REVOKE-001` | NONE | — | — |
+| 13 | `BP-GRANT-ISSUE-001` | NONE | — | — |
+| 14 | `BP-GRANT-REVOKE-001` | NONE | — | — |
+| 15 | `BP-ACADEMIC-CALENDAR-001` | NONE | — | — |
+| 16 | `BP-ACADEMIC-LEVEL-001` | NONE | — | — |
+| 17 | `BP-ACADEMIC-SUBJECT-001` | NONE | — | — |
+| 18 | `BP-ACADEMIC-COHORT-001` | NONE | — | — |
+| 19 | `BP-ACADEMIC-ASSIGNMENT-001` | NONE | — | — |
+| 20 | `BP-ASSESSMENT-POLICY-001` | NONE | — | — |
+| 21 | `BP-ENROLMENT-CREATE-001` | NONE | — | — |
+| 22 | `BP-PROGRESSION-WITHDRAW-001` | NONE | — | — |
+| 23 | `BP-ATTENDANCE-POLICY-001` | NONE | — | — |
+| 24 | `BP-ATTENDANCE-SESSION-001` | NONE | — | — |
+| 25 | `BP-ATTENDANCE-CAPTURE-001` | NONE | — | — |
+| 26 | `BP-ATTENDANCE-COMMIT-001` | NONE | — | — |
+| 27 | `BP-ATTENDANCE-CORRECT-001` | NONE | — | — |
+| 28 | `BP-ATTENDANCE-PROJECTION-001` | NONE | — | — |
+| 29 | `BP-ASSESSMENT-DEFINE-001` | NONE | — | — |
+| 30 | `BP-GRADE-DRAFT-001` | `publication.grade.draft.cohort.read` | GET /api/v1/academic-publication/grades/drafts/:assessmentId/cohort | `backend/src/academic-publication/academic-publication-grades.controller.ts:57` (`@Controller` :48) |
+| 31 | `BP-GRADE-SUBMIT-001` | NONE | — | — |
+| 32 | `BP-GRADE-APPROVE-001` | `publication.grade.history.read` | GET /api/v1/academic-publication/grades/history/:learnerId | `backend/src/academic-publication/academic-publication-reads.controller.ts:93` (`@Controller` :46) |
+| 33 | `BP-GRADE-PUBLISH-001` | `publication.grade.published.read` | GET /api/v1/academic-publication/grades/published | `backend/src/academic-publication/academic-publication-reads.controller.ts:75` (`@Controller` :46) |
+| 34 | `BP-GRADE-CORRECT-001` | NONE | — | — |
+| 35 | `BP-GRADE-WITHDRAW-001` | NONE | — | — |
+| 36 | `BP-FEE-ITEM-001` | `finance.fee_item.create`; `finance.fee_item.supersede` | POST /api/v1/finance/fee-items · POST /api/v1/finance/fee-items/:id/supersede | `backend/src/finance-collection/fee-policy/finance-fee-item.controller.ts:68` · `:88` (`@Controller('finance/fee-items')` :57) |
+| 37 | `BP-INVOICE-ISSUE-001` | `finance.obligation.batch.create`; `finance.obligation.batch.resume` | POST /api/v1/finance/obligation-batches · POST /api/v1/finance/obligation-batches/:id/resume | `backend/src/finance-collection/obligations/finance-obligation-batch.controller.ts:69` · `:95` (`@Controller('finance/obligation-batches')` :57) |
+| 38 | `BP-FIN-MANUAL-SETTLEMENT-001` | `finance.settlement.record_manual`; `finance.settlement.get` | POST /api/v1/finance/settlements/manual · GET /api/v1/finance/settlements/:id | `backend/src/finance-adjustments/finance-settlements.controller.ts:29` · `:42` (`@Controller('finance')` :22) |
+| 39 | `BP-PAYMENT-ALLOCATE-001` | `finance.settlement.allocate` | POST /api/v1/finance/settlements/:id/allocations | `backend/src/finance-collection/ledger/ledger-allocation.controller.ts:66` (`@Controller('finance/settlements')` :55) |
+| 40 | `BP-FIN-CORRECTION-001` | `finance.correction.prepare`; `finance.correction.approve`; `finance.correction.list`; `finance.correction.get` | POST /api/v1/finance/corrections · POST /api/v1/finance/corrections/:id/approve · GET /api/v1/finance/corrections · GET /api/v1/finance/corrections/:id | `backend/src/finance-adjustments/finance-settlements.controller.ts:54` · `:67`; `backend/src/finance-adjustments/finance-corrections.controller.ts:26` · `:38` (`@Controller('finance')` :22) |
+| 41 | `BP-STATEMENT-VIEW-001` | NONE | — | — |
+| 42 | `BP-FIN-VIEW-001` | `finance.report.view` | GET /api/v1/finance/ledger-reports/:kind | `backend/src/finance-adjustments/finance-ledger-reports.controller.ts:29` (`@Controller('finance')` :22) |
+| 43 | `BP-REPORT-VIEW-001` | NONE | — | — |
+| 44 | `BP-AUDIT-WRITE-001` | NONE | — | — |
+| 45 | `BP-AUDIT-SEARCH-001` | NONE | — | — |
+| 46 | `BP-OPS-SIGNAL-001` | NONE | — | — |
+| 47 | `BP-PAYMENT-REVERSAL-001` | `finance.reversal.record`; `finance.reversal.decide` | POST /api/v1/finance/reversals · POST /api/v1/finance/reversals/:id/decision | `backend/src/finance-collection/ledger/ledger-reversal.controller.ts:70` · `:95` (`@Controller('finance/reversals')` :59) |
+| 48 | `BP-FEE-POLICY-DRAFT-001` | `finance.fee_policy_draft.create`; `finance.fee_policy_draft.revise` | POST /api/v1/finance/fee-policy-drafts · PATCH /api/v1/finance/fee-policy-drafts/:id | `backend/src/finance/finance-fee-policy.controller.ts:47` · `:97` (`@Controller('finance')` :39) |
+| 49 | `BP-FEE-POLICY-PUBLISH-001` | `finance.fee_policy.publish` | POST /api/v1/finance/fee-policy-drafts/:id/publish | `backend/src/finance/finance-fee-policy.controller.ts:119` (`@Controller('finance')` :39) |
+| 50 | `BP-LEARNER-ONBOARD-001` | NONE | — | — |
+| 51 | `BP-LEARNER-ONBOARD-BATCH-001` | NONE (sibling read `enrolment.batch.options.read` is bound to `BP-BLUEPRINT-0472-001`, not this row) | — | — |
+| 52 | `BP-IDENTITY-MFA-001` | NONE | — | — |
+| 53 | `BP-SESSION-ELEVATE-001` | NONE | — | — |
+| 54 | `BP-CRASH-EVENT-001` | NONE | — | — |
+| 55 | `UNASSIGNED` | NONE (the amendment forbids inventing its operation ID) | — | — |
+
+## Summary
+
+MAPPED=12 UNMAPPED=BP-TENANT-PROVISION-001,BP-TENANT-RESTRICT-001,BP-SAAS-ACTIVATE-001,BP-PRINCIPAL-BIND-001,BP-IDENTITY-PASSWORD-001,BP-IDENTITY-RECOVERY-001,BP-SESSION-CREATE-001,BP-SESSION-REFRESH-001,BP-SESSION-REVOKE-001,BP-INVITATION-ISSUE-001,BP-INVITATION-ACCEPT-001,BP-INVITATION-REVOKE-001,BP-GRANT-ISSUE-001,BP-GRANT-REVOKE-001,BP-ACADEMIC-CALENDAR-001,BP-ACADEMIC-LEVEL-001,BP-ACADEMIC-SUBJECT-001,BP-ACADEMIC-COHORT-001,BP-ACADEMIC-ASSIGNMENT-001,BP-ASSESSMENT-POLICY-001,BP-ENROLMENT-CREATE-001,BP-PROGRESSION-WITHDRAW-001,BP-ATTENDANCE-POLICY-001,BP-ATTENDANCE-SESSION-001,BP-ATTENDANCE-CAPTURE-001,BP-ATTENDANCE-COMMIT-001,BP-ATTENDANCE-CORRECT-001,BP-ATTENDANCE-PROJECTION-001,BP-ASSESSMENT-DEFINE-001,BP-GRADE-SUBMIT-001,BP-GRADE-CORRECT-001,BP-GRADE-WITHDRAW-001,BP-STATEMENT-VIEW-001,BP-REPORT-VIEW-001,BP-AUDIT-WRITE-001,BP-AUDIT-SEARCH-001,BP-OPS-SIGNAL-001,BP-LEARNER-ONBOARD-001,BP-LEARNER-ONBOARD-BATCH-001,BP-IDENTITY-MFA-001,BP-SESSION-ELEVATE-001,BP-CRASH-EVENT-001,UNASSIGNED
+
+12 of 55 amended rows map; 43 do not. The 20 mapped catalogue entries carry 20
+distinct HTTP bindings, and every one of those bindings is present in the
+generated route inventory `backend/operation-catalogue.json` (the build check
+reports `failures=0`, which is exactly the UNRECOGNIZED_BINDING condition being
+empty). The BFF session operations, health and release-control entries all
+carry `requirement_id: BP-RELEASE-TCB-001` / `BP-RELEASE-OPERATIONS-001`, not a
+profile row id, so they contribute no mapped rows here — consistent with
+`docs/audit/P2_ABSENCE_MEASUREMENT_20261125.md` §1.2 (the "catalogue" candidate
+is 68 entries) and §1.3 (ceremony routes are not catalogued).
+
+## Commands run
+
+```
+git show origin/docs/profile-r1-receipt-20261120:docs/product/pending-bound-edits/FIRST_SCHOOL_PORTAL_V1_AMENDMENT_2026-11-25.patch
+patch -p1 < docs/product/pending-bound-edits/FIRST_SCHOOL_PORTAL_V1_AMENDMENT_2026-11-25.patch   # scratch tree
+grep -c '^| [0-9]' docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md                        # → 55
+node --input-type=module -e "… loadCatalogueEntries('backend/src/release-catalogue/release-catalogue.entries.ts') …"
+  # → PROFILE_ROWS=55 / MAPPED=12 UNMAPPED=43 / UNMAPPED_IDS=…
+node scripts/check-release-catalogue.mjs
+  # → release-catalogue: entries=68 failures=0 catalogue_unmapped_binding_total=3144 …
+grep -n "@Controller\|@Get(\|@Post(\|@Patch(" <10 controller files>                                # decorator lines
+```

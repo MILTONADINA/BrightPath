@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:b7903c9c95c0f250322d802cc51e58f473a174a4d2c8e993252419c6b8e52a7b",
-  "count": 3289,
+  "digest": "sha256:319be72fc14bfe9751eebcad200586042212fc28c80a17644bb38d31992c6b5b",
+  "count": 3291,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1538,6 +1538,20 @@
       "source": "backend/src/app.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/academic-publication/grades/drafts/:assessmentId/cohort",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic-publication/grades/drafts/:assessmentId/cohort",
+      "owning_module": "academic-publication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-publication/academic-publication-grades.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/academic-publication/grades/history/:learnerId",
       "surface": "backend-http",
       "method": "GET",
@@ -1545,7 +1559,6 @@
       "owning_module": "academic-publication",
       "auth_class": "supabase-session",
       "guards": [
-        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -1559,7 +1572,6 @@
       "owning_module": "academic-publication",
       "auth_class": "supabase-session",
       "guards": [
-        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -3918,7 +3930,6 @@
       "owning_module": "assessments",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -3932,7 +3943,6 @@
       "owning_module": "assessments",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -3946,7 +3956,6 @@
       "owning_module": "assessments",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -3960,7 +3969,6 @@
       "owning_module": "assessments",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -5001,7 +5009,7 @@
       "owning_module": "audit",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "AuditSearchAuthorityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -7145,7 +7153,7 @@
       "owning_module": "enrollments",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "EnrolmentExitReadGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -7173,7 +7181,7 @@
       "owning_module": "enrollments",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -7187,7 +7195,21 @@
       "owning_module": "enrollments",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrollments/learner-batch/learner-batch.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/enrollments/batches/options",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/enrollments/batches/options",
+      "owning_module": "enrollments",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -9855,7 +9877,6 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -17912,7 +17933,6 @@
       "owning_module": "students",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -18137,7 +18157,6 @@
       "owning_module": "students",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -27389,7 +27408,7 @@
       "owning_module": "audit",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "AuditSearchAuthorityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -30226,7 +30245,7 @@
       "owning_module": "enrollments",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -30256,7 +30275,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "EnrollmentWriteScopeGuard",
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -30315,7 +30334,7 @@
       "owning_module": "enrollments",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -30329,7 +30348,7 @@
       "owning_module": "enrollments",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -30343,7 +30362,7 @@
       "owning_module": "enrollments",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -30357,7 +30376,7 @@
       "owning_module": "enrollments",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -30417,7 +30436,7 @@
       "owning_module": "enrolment-create",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -30459,7 +30478,7 @@
       "owning_module": "enrolment-create",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -39620,11 +39639,11 @@
       "owning_module": "security",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/security/security-write.controller.ts"
+      "source": "backend/src/security/principal-session-revoke.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/security/sessions/:userId/sign-out-all",

@@ -14,6 +14,10 @@ import {
   type ProductionProbeOptions,
 } from './production-boot-probe.helper';
 import type { BootInstallationRecorder } from './release-authority-boot-installation.service';
+import {
+  installExecutionRegistry,
+  type ExecutionRegistryWiring,
+} from './release-authority-execution-registry.helper';
 import type { ReleaseAuthorityBootSource } from './release-authority-gate.helper';
 
 const logger = new Logger('ReleaseAuthorityBoot');
@@ -23,6 +27,7 @@ export async function bootReleaseAuthority(
   recorder: BootInstallationRecorder,
   env: Readonly<Record<string, string | undefined>> = process.env,
   options: ProductionProbeOptions = {},
+  execution?: ExecutionRegistryWiring,
 ): Promise<ReleaseAuthorityBootSource> {
   const probe = await createProductionBootProbe(env, prisma, options);
   const { source, findings } = await installProductionBoot(
@@ -30,6 +35,10 @@ export async function bootReleaseAuthority(
     probe,
     recorder,
   );
+  // Stage two exists only for a fully verified installation. An uninstalled
+  // source keeps no handler declarations, so every product operation refuses.
+  if (findings.length === 0 && execution)
+    installExecutionRegistry(source, execution.entries, execution.controllers);
   // Finding codes only; never paths, digests or key material.
   if (findings.length > 0)
     logger.log(

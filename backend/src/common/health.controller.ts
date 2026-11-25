@@ -14,6 +14,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 import { buildDatabaseHealthReport } from './health-database.helper';
+import { measureReleaseAuthorityInstallation } from './health-release-authority.helper';
 import { ReleaseAuthorityProbe } from './decorators/release-authority-probe.decorator';
 import { isReleaseRestrictedRuntime } from './guards/release-admission.guard';
 import { deploymentIdentity } from './health-deployment.helper';
@@ -53,7 +54,8 @@ export class HealthController {
   @ApiResponse({ status: 503, description: 'One or more services degraded' })
   @ProjectResponseOnto(R.ApiDtoErrorsDetailedHealthResponseDto)
   async getDetailedHealth(@Res({ passthrough: true }) res: Response) {
-    const checks: Record<string, { status: 'up' | 'down' }> = {};
+    const checks: Record<string, { status: 'up' | 'down'; finding?: string }> =
+      {};
     const deployment = deploymentIdentity();
 
     try {
@@ -75,13 +77,19 @@ export class HealthController {
     // it is not release-verifiable. Fail detailed readiness closed while the
     // basic liveness endpoint remains available for diagnosis.
     checks.artifact = { status: deployment.valid ? 'up' : 'down' };
-    // INV-AUTHZ-028: until the signed operation-level runtime envelope and an
-    // owner-approved profile exist, a deployed/production process is alive but
-    // deliberately not ready for product traffic. Never let dependency health
-    // misrepresent that containment state as release readiness.
-    checks.releaseAuthority = {
-      status: isReleaseRestrictedRuntime(process.env) ? 'down' : 'up',
-    };
+    // INV-AUTHZ-028 / RELEASE-AUTH-AC-005: containment reports what it
+    // actually holds. The boot verifier re-measures the pinned policy, the
+    // eight TCB components, the installation receipt, the build identity and
+    // the durable record, and only that fully installed authority is ready; an
+    // unavailable component is named by its mapped readiness code. A runtime
+    // that installs nothing is alive but not ready for product traffic.
+    const authority = await measureReleaseAuthorityInstallation(this.prisma);
+    checks.releaseAuthority = authority.installed
+      ? { status: 'up' }
+      : {
+          status: isReleaseRestrictedRuntime(process.env) ? 'down' : 'up',
+          finding: authority.finding,
+        };
 
     const allUp = Object.values(checks).every((c) => c.status === 'up');
     const availabilityChecks = [checks.database, checks.cache];

@@ -35,7 +35,7 @@ type Client = {
   organizations: { findMany: jest.Mock };
   payments: { findFirst: jest.Mock };
   ledger_settlements: { findMany: jest.Mock };
-  ledger_corrections: { findMany: jest.Mock };
+  ledger_corrections: { findMany: jest.Mock; findFirst: jest.Mock };
   $transaction: jest.Mock;
 };
 
@@ -80,7 +80,10 @@ function client(
           { id: SETTLEMENT, amount_minor: 150000n, currency: 'KES' },
         ]),
     },
-    ledger_corrections: { findMany: jest.fn().mockResolvedValue([]) },
+    ledger_corrections: {
+      findMany: jest.fn().mockResolvedValue([]),
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     $transaction: jest.fn(),
   };
 }
@@ -130,19 +133,33 @@ describe('payment edit classification', () => {
     expect(correctionKindForStatus(undefined)).toBeNull();
   });
 
-  it('derives one stable intent per tenant, payment and status', () => {
-    const first = paymentStatusCorrectionIntent(TENANT, PAYMENT, 'cancelled');
+  it('derives one stable intent per tenant, payment, status and attempt', () => {
+    const first = paymentStatusCorrectionIntent(
+      TENANT,
+      PAYMENT,
+      'cancelled',
+      null,
+    );
     expect(first).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
-    expect(paymentStatusCorrectionIntent(TENANT, PAYMENT, 'cancelled')).toBe(
-      first,
-    );
-    expect(paymentStatusCorrectionIntent(TENANT, PAYMENT, 'failed')).not.toBe(
-      first,
-    );
     expect(
-      paymentStatusCorrectionIntent(OTHER_TENANT, PAYMENT, 'cancelled'),
+      paymentStatusCorrectionIntent(TENANT, PAYMENT, 'cancelled', null),
+    ).toBe(first);
+    expect(
+      paymentStatusCorrectionIntent(TENANT, PAYMENT, 'failed', null),
+    ).not.toBe(first);
+    expect(
+      paymentStatusCorrectionIntent(OTHER_TENANT, PAYMENT, 'cancelled', null),
+    ).not.toBe(first);
+    // A refused correction opens the next attempt at the same edit.
+    expect(
+      paymentStatusCorrectionIntent(
+        TENANT,
+        PAYMENT,
+        'cancelled',
+        CORRECTION.id,
+      ),
     ).not.toBe(first);
   });
 });
@@ -234,7 +251,12 @@ describe('LegacyPaymentEditDisposition', () => {
         operationId: 'finance.correction.prepare',
       },
       {
-        intent_id: paymentStatusCorrectionIntent(TENANT, PAYMENT, 'cancelled'),
+        intent_id: paymentStatusCorrectionIntent(
+          TENANT,
+          PAYMENT,
+          'cancelled',
+          null,
+        ),
         source_id: SETTLEMENT,
         kind: 'reversal',
         amount: '1500.00',
@@ -243,6 +265,40 @@ describe('LegacyPaymentEditDisposition', () => {
         reason: 'Legacy payment status changed to cancelled',
         evidence_ref: `legacy-payment-status:${PAYMENT}`,
       },
+    );
+  });
+
+  it('scopes the correction attempt by the latest refused correction on the settlement', async () => {
+    const prisma = client();
+    const refused = { id: 'cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd' };
+    prisma.ledger_corrections.findFirst.mockResolvedValue(refused);
+    const { subject, corrections } = build(prisma);
+
+    await subject.dispose(IDENTITY, PAYMENT, { status: 'cancelled' });
+
+    // Tenant and leaf school are both in the predicate: Prisma runs as
+    // service_role and bypasses RLS.
+    expect(prisma.ledger_corrections.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        source_kind: 'settlement',
+        source_id: SETTLEMENT,
+        decision: { is: { decision: 'refused' } },
+      },
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      select: { id: true },
+    });
+    expect(corrections.prepare).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        intent_id: paymentStatusCorrectionIntent(
+          TENANT,
+          PAYMENT,
+          'cancelled',
+          refused.id,
+        ),
+      }),
     );
   });
 

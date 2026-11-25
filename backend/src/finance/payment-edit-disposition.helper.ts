@@ -100,19 +100,30 @@ export function correctionKindForStatus(
 }
 
 /**
- * Idempotency by intent: one status change of one payment is one intent, so a
+ * Idempotency by intent: one status change of one payment is one attempt, so a
  * retry of the same request replays the prepared correction instead of
  * appending a second one. RFC 4122 UUIDv5 (SHA-1 over a fixed namespace) keeps
  * the value stable across processes and restarts.
+ *
+ * The attempt is scoped by the latest REFUSED correction on the payment's
+ * settlement (`null` = none). A retry before any decision therefore replays the
+ * pending correction, a refusal starts a new attempt (the retry prepares a new
+ * pending correction instead of handing back the refused one), and an approval
+ * leaves the attempt untouched so the retry still replays the applied
+ * correction. A decided correction is never rewritten or appended to: only a
+ * refusal, which moved no money, opens the next attempt.
  */
 export function paymentStatusCorrectionIntent(
   tenantId: string,
   paymentId: string,
   status: string,
+  refusedCorrectionId: string | null,
 ): string {
   const namespace = Buffer.from(INTENT_NAMESPACE.replace(/-/g, ''), 'hex');
   const name = Buffer.from(
-    `legacy-payment-status:${tenantId}:${paymentId}:${status}`,
+    `legacy-payment-status:${tenantId}:${paymentId}:${status}:${
+      refusedCorrectionId ?? 'none'
+    }`,
     'utf8',
   );
   const bytes = createHash('sha1')
@@ -211,6 +222,33 @@ async function loadLinkedSettlement(
   return rows.length === 1 ? rows[0] : null;
 }
 
+/**
+ * The latest correction on this settlement that an approver REFUSED, or null
+ * when none was refused. A refusal moved no money, so it is what opens the next
+ * attempt at the same edit; an approval (or a still-pending correction) must
+ * leave the attempt alone or the retry would stop replaying the applied fact.
+ * Tenant and leaf predicates are explicit on the query (service_role bypasses
+ * RLS).
+ */
+async function latestRefusedCorrectionId(
+  prisma: PrismaService,
+  principal: FinanceAdjustmentsPrincipal,
+  settlementId: string,
+): Promise<string | null> {
+  const row = await prisma.ledger_corrections.findFirst({
+    where: {
+      tenant_id: principal.tenantId,
+      organization_id: principal.organizationId,
+      source_kind: 'settlement',
+      source_id: settlementId,
+      decision: { is: { decision: 'refused' } },
+    },
+    orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+    select: { id: true },
+  });
+  return row?.id ?? null;
+}
+
 /** The appended correction request for one legacy status change. */
 function statusCorrection(
   tenantId: string,
@@ -219,6 +257,7 @@ function statusCorrection(
   settlement: { id: string; amount_minor: bigint; currency: string },
   kind: 'reversal',
   baseVersion: number,
+  refusedCorrectionId: string | null,
 ): FinanceAdjustmentsPrepareCorrectionDto {
   const currency = settlement.currency.trim();
   if (!LEDGER_CURRENCIES.includes(currency)) throw disabledOperation();
@@ -229,7 +268,12 @@ function statusCorrection(
     throw disabledOperation();
   }
   return {
-    intent_id: paymentStatusCorrectionIntent(tenantId, payment.id, status),
+    intent_id: paymentStatusCorrectionIntent(
+      tenantId,
+      payment.id,
+      status,
+      refusedCorrectionId,
+    ),
     source_id: settlement.id,
     kind,
     amount: fromMinorUnits(settlement.amount_minor, currency),
@@ -283,6 +327,11 @@ export class LegacyPaymentEditDisposition {
     );
     if (!settlement) throw disabledOperation();
     const head = await settlementHeadroom(this.prisma, principal, settlement);
+    const refusedCorrectionId = await latestRefusedCorrectionId(
+      this.prisma,
+      principal,
+      settlement.id,
+    );
     const request = statusCorrection(
       tenantId,
       payment,
@@ -290,6 +339,7 @@ export class LegacyPaymentEditDisposition {
       settlement,
       kind,
       head.version,
+      refusedCorrectionId,
     );
     return this.corrections.prepare(principal, request);
   }

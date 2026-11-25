@@ -3,7 +3,6 @@ import type { Prisma } from '@prisma/client';
 import { invitationNotIssued } from './identity-invitation-issue-policy.helper';
 import {
   isRelationshipLive,
-  type RelationshipPartyType,
   type RelationshipState,
 } from './learner-relationship.rules';
 
@@ -17,31 +16,25 @@ import {
  * sibling leaf). A disputed, revoked, ended or future relationship binds
  * nothing (FR-018, BP-GUARDIAN-LINK-AC-001).
  *
- * Deny by default. OWNER-INVITE-001 Option A limits invitations to staff
- * (no guardian or student invitations until LB-04 Option B and LB-08), and
- * Q-08 (how a guardian invitation binds to the verified relationship and what
- * proof of guardianship is acceptable) is open. So every relationship-bound
- * issue is refused, bound or not, with the single FR-020 neutral refusal and
- * before any invitation row, notification or grant exists. Only the redacted
- * reason class is logged; no identifier is.
+ * The relationship's party is a guardian record that is NOT yet bound to a
+ * provider subject (`guardians.user_id IS NULL`). Acceptance binds exactly
+ * that record once (PRINCIPAL-BIND-001); a relationship whose party already
+ * has a subject refuses acceptance, so one relationship yields at most one
+ * principal. Contact equality is never used to find either record (FR-010).
  */
-export const GUARDIAN_INVITATION_DECISIONS = Object.freeze({
-  'OWNER-INVITE-001': 'STAFF_ONLY',
-  'Q-08': 'OPEN',
-} as const);
-
 const LIVE_STATES: RelationshipState[] = ['active', 'narrowed'];
 const logger = new Logger('GuardianInvitationBinding');
 
 export type GuardianBindingReader = Pick<
   Prisma.TransactionClient,
-  'learner_relationships' | 'students'
+  'learner_relationships' | 'students' | 'guardians'
 >;
 
 export interface GuardianBindingRequest {
   tenantId: string;
   organizationId: string;
-  relationshipId: string;
+  /** Null when a caller names no relationship: it resolves to nothing. */
+  relationshipId: string | null;
   now: Date;
 }
 
@@ -49,13 +42,16 @@ export interface GuardianBinding {
   relationshipId: string;
   organizationId: string;
   learnerId: string;
+  /** The unbound guardian record acceptance links to one subject. */
+  guardianId: string;
 }
 
-/** The live guardian relationship at the named leaf, or null. */
+/** The live, not-yet-bound guardian relationship at the named leaf, or null. */
 export async function resolveGuardianInvitationBinding(
   reader: GuardianBindingReader,
   req: GuardianBindingRequest,
 ): Promise<GuardianBinding | null> {
+  if (!req.relationshipId) return null;
   const row = await reader.learner_relationships.findFirst({
     where: {
       id: req.relationshipId,
@@ -85,10 +81,11 @@ export async function resolveGuardianInvitationBinding(
     row.tenant_id !== req.tenantId ||
     row.organization_id !== req.organizationId ||
     row.purpose !== 'guardian' ||
+    row.party_type !== 'guardian' ||
     !isRelationshipLive(
       {
         learner_id: row.learner_id,
-        party_type: row.party_type as RelationshipPartyType,
+        party_type: row.party_type,
         party_id: row.party_id,
         purpose: row.purpose,
         state: row.state as RelationshipState,
@@ -110,28 +107,74 @@ export async function resolveGuardianInvitationBinding(
     select: { id: true },
   });
   if (!learner) return null;
+  const guardian = await reader.guardians.findFirst({
+    where: { id: row.party_id, tenant_id: req.tenantId, user_id: null },
+    select: { id: true },
+  });
+  if (!guardian) return null;
   return {
     relationshipId: row.id,
     organizationId: row.organization_id,
     learnerId: row.learner_id,
+    guardianId: guardian.id,
   };
 }
 
 /**
- * Called by the issue path for a relationship-bound invitation. Always throws
- * the FR-020 neutral refusal while OWNER-INVITE-001 is staff-only and Q-08 is
- * open; the binding is still resolved first so an unbound request and a bound
- * one are indistinguishable to the caller.
+ * Issue path: the binding or the one neutral FR-020 refusal, before any
+ * invitation row, notification or grant exists. Only the reason class is
+ * logged; no identifier is.
  */
-export async function refuseGuardianInvitation(
+export async function requireGuardianInvitationBinding(
   reader: GuardianBindingReader,
   req: GuardianBindingRequest,
-): Promise<never> {
+): Promise<GuardianBinding> {
   const binding = await resolveGuardianInvitationBinding(reader, req);
-  logger.warn(
-    binding
-      ? 'Guardian invitation refused: DECISION OWNER-INVITE-001 staff only, Q-08 open'
-      : 'Guardian invitation refused: no live guardian relationship at the named school',
-  );
-  throw invitationNotIssued();
+  if (!binding) {
+    logger.warn(
+      'Guardian invitation refused: no live guardian relationship with an unbound party at the named school',
+    );
+    throw invitationNotIssued();
+  }
+  return binding;
+}
+
+/**
+ * Acceptance path: atomically bind the accepting subject to the relationship's
+ * party. 'not_live' means the relationship is gone (revoked, disputed, ended,
+ * superseded or at another leaf); 'already_bound' means another acceptance won
+ * the party. Both roll the whole acceptance back.
+ */
+export type GuardianBindingOutcome =
+  | { bound: true; binding: GuardianBinding }
+  | { bound: false; reason: 'not_live' | 'already_bound' };
+
+export async function bindGuardianInvitationParty(
+  tx: GuardianBindingReader,
+  args: {
+    tenantId: string;
+    organizationId: string;
+    relationshipId: string | null;
+    subjectId: string;
+    now: Date;
+  },
+): Promise<GuardianBindingOutcome> {
+  if (!args.relationshipId) return { bound: false, reason: 'not_live' };
+  const binding = await resolveGuardianInvitationBinding(tx, {
+    tenantId: args.tenantId,
+    organizationId: args.organizationId,
+    relationshipId: args.relationshipId,
+    now: args.now,
+  });
+  if (!binding) return { bound: false, reason: 'not_live' };
+  const bound = await tx.guardians.updateMany({
+    where: {
+      id: binding.guardianId,
+      tenant_id: args.tenantId,
+      user_id: null,
+    },
+    data: { user_id: args.subjectId, updated_at: args.now },
+  });
+  if (bound.count !== 1) return { bound: false, reason: 'already_bound' };
+  return { bound: true, binding };
 }

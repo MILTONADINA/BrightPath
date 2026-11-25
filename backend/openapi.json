@@ -312981,9 +312981,18 @@
             "type": "string",
             "description": "Opaque grant-ceiling reference within the inviter ceiling"
           },
+          "purpose": {
+            "type": "string",
+            "description": "Ceremony purpose (P3 matrix G-10). staff (default) issues an OWNER-INVITE-001 staff invitation. guardian names one existing live guardian learner relationship whose party is not yet bound; acceptance binds that party and grants nothing else.",
+            "enum": [
+              "staff",
+              "guardian"
+            ],
+            "default": "staff"
+          },
           "relationship_id": {
             "type": "string",
-            "description": "Guardian purpose (P3 G-10): the existing learner relationship at this school the invitation is bound to. Refused while OWNER-INVITE-001 is staff only and Q-08 is open.",
+            "description": "P3 G-10 guardian purpose only: the existing learner relationship at this school the invitation is bound to. Required with purpose guardian and refused for a staff invitation.",
             "format": "uuid"
           }
         },
@@ -313044,7 +313053,7 @@
           },
           "grant_id": {
             "type": "string",
-            "description": "Opaque grant reference issued by the grant port"
+            "description": "Opaque grant reference issued by the grant port; for a guardian invitation (P3 G-10) the learner relationship whose party binding acceptance granted"
           }
         },
         "required": [

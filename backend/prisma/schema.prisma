@@ -20186,6 +20186,10 @@ model identity_invitations {
   token_hash              String    @unique(map: "identity_invitations_token_hash_key") @db.Text
   intended_contact_digest String    @db.Text
   capability_ceiling_ref  String    @db.Text
+  /// P3 G-10: 'staff' (OWNER-INVITE-001) or 'guardian' (bound to one live
+  /// learner relationship; migration 20261124203000).
+  purpose                 String    @default("staff") @db.Text
+  relationship_id         String?   @db.Uuid
   state                   String    @db.Text
   expires_at              DateTime  @db.Timestamptz(6)
   issued_by               String    @db.Uuid

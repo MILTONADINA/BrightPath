@@ -15,6 +15,14 @@ export const RELEASE_AUTHORITY_BOOT = Symbol('RELEASE_AUTHORITY_BOOT');
 /** Request property carrying the admission generation to the first-byte recheck. */
 export const RELEASE_AUTHORITY_ADMISSION = 'releaseAuthorityAdmission';
 
+/**
+ * Stage-two denial reason: no execution identity could be resolved from the
+ * installed adapters and current durable relationships, so the handler has no
+ * admitted execution envelope. It is recorded in place of the stage-one
+ * COHORT_UNRESOLVED of the provisional admission, which must never mask it.
+ */
+export const EXECUTION_IDENTITY_UNRESOLVED = 'EXECUTION_IDENTITY_UNRESOLVED';
+
 export interface ReleaseAuthorityAdmission {
   target_key: string;
   /** null while the cohort is pending post-authentication resolution (F8). */

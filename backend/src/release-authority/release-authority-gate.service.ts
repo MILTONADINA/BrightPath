@@ -14,6 +14,7 @@ import { trustedSelectable } from './release-authority-trust.helper';
 import {
   RELEASE_AUTHORITY_ADMISSION,
   RELEASE_AUTHORITY_BOOT,
+  EXECUTION_IDENTITY_UNRESOLVED,
   catalogueOperationIdForRoute,
   usesRawResponse,
   type ReleaseAuthorityAdmission,
@@ -82,7 +83,11 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
       return this.deny('ADMISSION_MISSING');
     }
     const rawResponse = usesRawResponse(context.getClass(), context.getHandler());
-    const execution = await resolveExecutionBoundary(this.boot.execution, context.getHandler(), request);
+    const execution = await resolveExecutionBoundary(
+      this.boot.execution,
+      context.getHandler(),
+      request,
+    ).catch(() => this.deny(EXECUTION_IDENTITY_UNRESOLVED));
     if (execution.definition.kind !== 'HTTP' || execution.definition.operation_id !== admission.operation_id) this.deny('BINDING_MISMATCH');
     request[RELEASE_AUTHORITY_ADMISSION] = await this.decide(admission.operation_id, rawResponse, execution);
   }

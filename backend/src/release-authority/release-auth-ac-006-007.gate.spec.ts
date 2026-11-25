@@ -7,7 +7,7 @@
  */
 import { Readable } from 'stream';
 import {
-  Controller, Get, Post, Res, StreamableFile, UseGuards,
+  Controller, Get, Logger, Post, Res, StreamableFile, UseGuards,
   type CanActivate, type ExecutionContext, type INestApplication,
 } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
@@ -356,6 +356,42 @@ describe('RELEASE-AUTH-AC-006/007 global gate wiring (local HTTP)', () => {
     expect((await request(installed.getHttpServer()).get('/api/v1/widgets/fail')).status).toBe(500);
     state.advanceDuringHandler = true;
     expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets/fail'));
+  });
+
+  it('RA-P2-mask a stage-two identity refusal records its own reason once, never COHORT_UNRESOLVED', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const denials = () =>
+      warn.mock.calls
+        .map(([line]) => String(line))
+        .filter((line) => line.startsWith('release_authority_denied_total'));
+    try {
+      state.manifests = [enabled()];
+      // Stage one admits the catalogued operation; stage two cannot resolve the
+      // handler's execution identity because no authenticator stamped a principal.
+      expectDenied(
+        await request(installed.getHttpServer())
+          .get('/api/v1/widgets')
+          .set('x-test-unauthenticated', 'true'),
+      );
+      expect(denials()).toEqual([
+        'release_authority_denied_total{reason=EXECUTION_IDENTITY_UNRESOLVED}',
+      ]);
+      // The same refusal when no execution adapter is installed at all.
+      const noRegistry = await appWith({
+        ...installedBoot,
+        execution: undefined,
+      });
+      expectDenied(
+        await request(noRegistry.getHttpServer()).get('/api/v1/widgets'),
+      );
+      await noRegistry.close();
+      expect(denials()).toEqual([
+        'release_authority_denied_total{reason=EXECUTION_IDENTITY_UNRESOLVED}',
+        'release_authority_denied_total{reason=EXECUTION_IDENTITY_UNRESOLVED}',
+      ]);
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('caller-supplied selectors cannot admit a disabled operation', async () => {

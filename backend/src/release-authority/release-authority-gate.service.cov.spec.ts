@@ -115,6 +115,19 @@ describe('ReleaseAuthorityGate failure branches', () => {
     );
   });
 
+  it('records an unresolved execution identity as its own reason exactly once', async () => {
+    const store = { snapshot: jest.fn(), generation: jest.fn() };
+    const req = { [KEY]: { manifest_digest: null, operation_id: 'op.read' } };
+    await expect(
+      gate(store).completeAdmission(httpContext(req)),
+    ).rejects.toMatchObject({ status: 503 });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      'release_authority_denied_total{reason=EXECUTION_IDENTITY_UNRESOLVED}',
+    );
+    expect(store.snapshot).not.toHaveBeenCalled();
+  });
+
   it('denies when the cohort assignments cannot be read after authentication', async () => {
     verify.mockReturnValue({ ok: true, policy: {}, policy_digest: 'pd' });
     const store = {

@@ -16,8 +16,11 @@ import { ReleaseAuthorityGate } from './release-authority-gate.service';
  *  - each emitted value is processed in order (concatMap, never reordered)
  *    and, for safe methods, the durable fence is rechecked before the first
  *    byte; a newer generation discards the result;
- *  - a thrown error is rechecked too, so an error body never escapes a
- *    fence that advanced;
+ *  - a thrown error after the handler started is rechecked too, so an error
+ *    body never escapes a fence that advanced; a stage-two refusal happens
+ *    before the handler starts, already recorded its own reason and is
+ *    rethrown as-is (rechecking its provisional admission would only relabel
+ *    it COHORT_UNRESOLVED);
  *  - raw output and streams without measured interval evidence remain denied;
  *  - encoded non-streamed output requires the operation's declared byte bound.
  * Mutations are fenced inside their own transaction (admitEffectOnFence).
@@ -30,17 +33,38 @@ export class ReleaseAuthorityFenceInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (context.getType() !== 'http') return next.handle();
     const request = context.switchToHttp().getRequest();
-    return defer(() => from(this.gate.completeAdmission(context))).pipe(
-      concatMap(() => {
-        if (request[RELEASE_AUTHORITY_ADMISSION] && usesRawResponse(context.getClass(), context.getHandler())) {
-          this.gate.deny('RAW_RESPONSE_UNFENCED');
-        }
-        return next.handle();
-      }),
-      concatMap(async (value: unknown) => this.release(request, value)),
-      catchError((error: unknown) =>
-        defer(() => from(this.recheck(request))).pipe(concatMap(() => throwError(() => error))),
-      ),
+    // One flag per subscription: stage two is the authoritative admission, so
+    // only an error thrown after the handler starts is a handler error.
+    return defer(() => {
+      let handlerStarted = false;
+      return from(this.gate.completeAdmission(context)).pipe(
+        concatMap(() => {
+          if (
+            request[RELEASE_AUTHORITY_ADMISSION] &&
+            usesRawResponse(context.getClass(), context.getHandler())
+          ) {
+            this.gate.deny('RAW_RESPONSE_UNFENCED');
+          }
+          handlerStarted = true;
+          return next.handle();
+        }),
+        concatMap(async (value: unknown) => this.release(request, value)),
+        catchError((error: unknown) =>
+          handlerStarted
+            ? this.recheckThenRethrow(request, error)
+            : throwError(() => error),
+        ),
+      );
+    });
+  }
+
+  /** A handler error never escapes a fence that advanced; otherwise it stands. */
+  private recheckThenRethrow(
+    request: Record<string, unknown>,
+    error: unknown,
+  ): Observable<never> {
+    return defer(() => from(this.recheck(request))).pipe(
+      concatMap(() => throwError(() => error)),
     );
   }
 

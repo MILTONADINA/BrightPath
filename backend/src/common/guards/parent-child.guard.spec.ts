@@ -243,6 +243,15 @@ describe('ParentChildGuard', () => {
     (
       prisma as Record<string, unknown>
     ).organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
+    // The live path resolves the learner's own school inside the tenant; the
+    // self lookup (which filters on profile_id) still finds nothing.
+    prisma.students.findFirst.mockImplementation(
+      async (args: unknown): Promise<unknown> => {
+        const where = (args as { where?: { profile_id?: string } }).where;
+        if (where?.profile_id !== undefined) return null;
+        return { id: 'student-1', organization_id: 'org-1' };
+      },
+    );
     (
       prisma as Record<string, unknown>
     ).learner_relationships.findMany.mockResolvedValue([

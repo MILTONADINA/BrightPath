@@ -179,9 +179,9 @@ void applyCrashCollectionPolicy(
   options.beforeSend = (SentryEvent e, Hint h) =>
       crashCanaryBeforeSend(e, h, inner: inner, queue: queue);
   final innerTx = options.beforeSendTransaction;
-  options.beforeSendTransaction = (SentryTransaction t) =>
+  options.beforeSendTransaction = (SentryTransaction t, Hint h) =>
       (queue ?? CrashConsentQueue.instance).captureAllowed
-          ? (innerTx == null ? t : innerTx(t))
+          ? (innerTx == null ? t : innerTx(t, h))
           : null;
   applyCrashOfflinePolicy(options, queue: queue);
 }

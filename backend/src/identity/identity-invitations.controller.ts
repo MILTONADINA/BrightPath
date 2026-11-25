@@ -30,7 +30,6 @@ import {
   SchoolCapability,
   SchoolCapabilityGuard,
 } from '../auth/role-grants/school-capability.guard';
-import { requireTenantId } from '../common/require-tenant-id';
 import { assertRequirementAdmitted } from './identity-requirement-gate';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
 import {
@@ -42,7 +41,9 @@ import {
   InvitationRevokeGate,
 } from './identity-invitation-gates.guard';
 import { IdentityInvitationsService } from './identity-invitations.service';
-import type { InvitationIssueContext } from './identity-invitation-issue.helper';
+import { RelationshipReleaseGate } from './learner-relationships-release.guard';
+import { authorizeGuardianInvitationIssue } from './identity-guardian-invitation-gate.helper';
+import { invitationIssuerContext } from './identity-invitation-issuer-context.helper';
 import {
   IdentityInvitationAcceptDto,
   IdentityInvitationIssueDto,
@@ -56,7 +57,9 @@ import {
  * gate (FR-005), then the role-grant capability at the named school
  * (OWNER-GRANT-001 Option A; never a user_roles label), then the
  * purpose-bound fresh re-authentication for authority-widening or revoking
- * operations (FR-025, RecentReauthGuard), before any domain read.
+ * operations (FR-025, RecentReauthGuard), before any domain read. A guardian
+ * invitation (P3 matrix G-10) additionally answers the guardian purpose row and
+ * `relationship.guardian.write` before the relationship is read.
  */
 @ApiTags('Identity')
 @ApiBearerAuth('supabase-jwt')
@@ -73,6 +76,8 @@ export class IdentityInvitationsController {
     @Optional()
     @Inject(RELEASE_ADMISSION_SET)
     private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
+    @Optional()
+    private readonly relationships: RelationshipReleaseGate = new RelationshipReleaseGate(),
   ) {}
 
   @Post()
@@ -86,7 +91,13 @@ export class IdentityInvitationsController {
     @Body() body: IdentityInvitationIssueDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.invitations.issue(issuerContext(req), body);
+    if (body.purpose === 'guardian') {
+      authorizeGuardianInvitationIssue(
+        this.relationships,
+        req.authorizedRoles ?? [],
+      );
+    }
+    return this.invitations.issue(invitationIssuerContext(req), body);
   }
 
   @Post('accept')
@@ -131,20 +142,6 @@ export class IdentityInvitationsController {
     @Body() body: IdentityInvitationRevokeDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.invitations.revoke(issuerContext(req), id, body);
+    return this.invitations.revoke(invitationIssuerContext(req), id, body);
   }
-}
-
-function issuerContext(req: RoleScopedRequest): InvitationIssueContext {
-  const tenantId = requireTenantId(req.user?.tenant_id);
-  const actorUserId = req.user?.sub ?? req.user?.userId ?? null;
-  if (!actorUserId || !req.organizationScope) {
-    throw new ForbiddenException('This action is not permitted.');
-  }
-  return {
-    tenantId,
-    actorUserId,
-    scope: req.organizationScope,
-    now: new Date(),
-  };
 }

@@ -17,9 +17,9 @@ void main() {
     test('FR-006 typed os/device/app contexts drop rooted, simulator and build type', () {
       final out = scrubSentryContexts(
         _contexts({
-          'device': const SentryDevice(model: 'Pixel 7', simulator: true),
-          'os': const SentryOperatingSystem(name: 'Android', rooted: true),
-          'app': const SentryApp(name: 'BrightPath', buildType: 'debug'),
+          'device': SentryDevice(model: 'Pixel 7', simulator: true),
+          'os': SentryOperatingSystem(name: 'Android', rooted: true),
+          'app': SentryApp(name: 'BrightPath', buildType: 'debug'),
         }),
       );
       final os = (out['os'] as SentryOperatingSystem).toJson();

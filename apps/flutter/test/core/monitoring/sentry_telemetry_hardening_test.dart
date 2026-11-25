@@ -80,21 +80,21 @@ void main() {
     test('typed device, os and app drop hostile strings', () {
       final out = scrubSentryContexts(
         _contexts({
-          'device': const SentryDevice(
+          'device': SentryDevice(
             brand: _pii,
             manufacturer: _name,
             family: _pii,
             model: _pii,
             arch: _name,
           ),
-          'os': const SentryOperatingSystem(
+          'os': SentryOperatingSystem(
             name: _pii,
             version: _name,
             build: _name,
             kernelVersion: _pii,
             theme: _name,
           ),
-          'app': const SentryApp(
+          'app': SentryApp(
             name: _name,
             version: _pii,
             identifier: _name,
@@ -129,14 +129,14 @@ void main() {
       final out = scrubSentryContexts(
         Contexts()
           ..runtimes = [
-            const SentryRuntime(
+            SentryRuntime(
               key: _name,
               name: 'Dart',
               version: '3.5.0 (stable) on "macos_arm64"',
               compiler: _pii,
               build: _name,
             ),
-            const SentryRuntime(name: _name, version: _pii),
+            SentryRuntime(name: _name, version: _pii),
           ],
       );
       final json = jsonEncode([for (final r in out.runtimes) r.toJson()]);

@@ -154,7 +154,7 @@ const reflector = {
         ]
       : undefined,
   ),
-} as unknown as Reflector;
+} as never;
 
 /** One signed-in learner request; `studentId` is exactly what a client could put in the URL. */
 function learnerRequest(studentId: string) {

@@ -85,8 +85,10 @@ import 'package:brightpath_api/src/model/finance_obligation_batch_create_dto.dar
 import 'package:brightpath_api/src/model/finance_obligation_batch_resume_dto.dart';
 import 'package:brightpath_api/src/model/finance_payment_gateways_controller_list_gateways200_response.dart';
 import 'package:brightpath_api/src/model/finance_payment_reversals_controller_request_reversal201_response.dart';
+import 'package:brightpath_api/src/model/finance_payments_controller_create_payment201_response.dart';
 import 'package:brightpath_api/src/model/finance_payments_controller_find_all_payments200_response.dart';
 import 'package:brightpath_api/src/model/finance_payments_extra_controller_export_payments_page200_response.dart';
+import 'package:brightpath_api/src/model/finance_payments_extra_controller_update_payment200_response.dart';
 import 'package:brightpath_api/src/model/finance_platform_invoices_controller_list_all200_response.dart';
 import 'package:brightpath_api/src/model/finance_procurement_controller_list_requisitions200_response.dart';
 import 'package:brightpath_api/src/model/finance_reconciliation_candidates_controller_quarantine_page200_response.dart';
@@ -9762,9 +9764,10 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [FinancePaymentsControllerCreatePayment201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> financePaymentsControllerCreatePayment({
+  Future<Response<FinancePaymentsControllerCreatePayment201Response>>
+  financePaymentsControllerCreatePayment({
     required CreatePaymentDto createPaymentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -9813,7 +9816,38 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    FinancePaymentsControllerCreatePayment201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePaymentsControllerCreatePayment201Response,
+              ),
+            ) as FinancePaymentsControllerCreatePayment201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<FinancePaymentsControllerCreatePayment201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List all payments
@@ -10722,9 +10756,10 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [FinancePaymentsExtraControllerUpdatePayment200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> financePaymentsExtraControllerUpdatePayment({
+  Future<Response<FinancePaymentsExtraControllerUpdatePayment200Response>>
+  financePaymentsExtraControllerUpdatePayment({
     required String id,
     required UpdatePaymentDto updatePaymentDto,
     CancelToken? cancelToken,
@@ -10779,7 +10814,38 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    FinancePaymentsExtraControllerUpdatePayment200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePaymentsExtraControllerUpdatePayment200Response,
+              ),
+            ) as FinancePaymentsExtraControllerUpdatePayment200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<FinancePaymentsExtraControllerUpdatePayment200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Plan instances across all tenants

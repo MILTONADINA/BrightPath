@@ -1671,7 +1671,7 @@ could persist with no audit row and an audit failure was silently dropped.
 `backend/src/finance/refunds-workflow.service.spec.ts` and
 `backend/src/finance/refunds.service.spec.ts`.
 
-### INV-MONEY-019 — A refund MUST spend the one settlement headroom under a distinct approver
+### INV-MONEY-023 — A refund MUST spend the one settlement headroom under a distinct approver
 
 **Applies to:** backend and edge refund writers, migrations, and the admission
 of every legacy refund route

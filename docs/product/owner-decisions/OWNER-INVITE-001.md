@@ -67,3 +67,39 @@ OWNER-PROVIDER-001 (OPEN), a launch-packet item. Local staging uses a loopback
 mail catcher and needs no provider. If the owner prefers Option B (7-day
 expiry), only the configured lifetime changes.
 
+## Amendment 2026-11-24 (delegated advisor decision, Q-08)
+
+Q-08 (how a guardian invitation binds to the verified relationship and what
+counts as proof of guardianship) is answered for build step 4 of the P3
+guardian/student/payer matrix (row G-10), under the same standing delegation as
+the 2026-11-21 record. This is not an owner signature and the owner may reverse
+it.
+
+- The staff invitation ceremony (`POST /identity/invitations`) gains a
+  `guardian` purpose. A `staff` invitation is unchanged and stays the
+  OWNER-INVITE-001 Option A ceremony.
+- A guardian invitation names exactly ONE existing `learner_relationships` row
+  of purpose `guardian` in the inviter's leaf school, in a live state and
+  effective interval, whose party is a guardian record not yet bound to any
+  provider subject (`guardians.user_id IS NULL`). It grants no role and names
+  no role ceiling.
+- Issuing requires the release gate to admit the guardian relationship row
+  (`BP-GUARDIAN-LINK-001`) and the inviter to hold
+  `relationship.guardian.write` (OWNER-GRANT-001; staging-only under Q-09). A
+  role label, rank or wildcard never creates that authority.
+- Acceptance binds the verified accepting subject as that relationship's party
+  once (PRINCIPAL-BIND-001) and grants nothing else. A revoked, disputed,
+  ended, superseded or future relationship, an already-bound party, a replay,
+  or a withdrawn guardian release row refuses with the same generic refusal as
+  every other unusable invitation (FR-019, FR-020, FR-026). The hashed
+  single-use token, the 72-hour expiry and the delivery-failure withdrawal are
+  unchanged for both purposes.
+- Proof of guardianship is the evidence recorded when the relationship itself
+  was established (`proof_ref`, BP-GUARDIAN-LINK-001); this ceremony trusts an
+  existing live relationship and adds no second evidence step, no contact
+  equality check (FR-010) and no new relationship. Which evidence may establish
+  a guardian relationship, and any custody or consent restriction, remain under
+  FR-018 and LB-08.
+- The legacy parent OTP verification ceremony is not reused or extended; it
+  stays disabled.
+

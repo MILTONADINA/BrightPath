@@ -10,6 +10,7 @@ import {
 } from './identity-invitation-token.helper';
 import { tenantAcceptsInvitations } from './identity-invitation-tenant-open.helper';
 import { ensureAcceptedInviteeMirror } from './identity-invitation-accept-user-mirror.helper';
+import { bindGuardianInvitationParty } from './identity-invitation-guardian-binding.helper';
 import type { InvitationPolicyPorts } from './identity-invitation.ports';
 import type { IdentityInvitationAcceptDto } from './dto/identity-invitation.dto';
 
@@ -24,6 +25,11 @@ import type { IdentityInvitationAcceptDto } from './dto/identity-invitation.dto'
  * in the same transaction through the grant port (OWNER-GRANT-001 role-grant
  * template); a ceiling naming no first-school role, or a refused grant rule,
  * writes nothing and the whole acceptance rolls back.
+ *
+ * P3 matrix G-10: a guardian invitation grants no role. It binds the accepting
+ * subject to the relationship's unbound guardian party in the same
+ * transaction (PRINCIPAL-BIND-001) and writes nothing else; a relationship
+ * that is no longer live, or a party already bound, refuses and rolls back.
  */
 export interface InvitationAcceptSession {
   /** Verified provider subject from the session (never from the body). */
@@ -38,6 +44,13 @@ export interface InvitationAcceptSession {
 export interface InvitationAcceptDeps {
   prisma: PrismaService;
   ports: InvitationPolicyPorts;
+  /**
+   * P3 G-10: true only while the guardian purpose row is admitted. A guardian
+   * invitation whose purpose is no longer admitted refuses like any other
+   * unusable invitation; it is evaluated for every resolved row so the lookup
+   * work does not depend on the purpose.
+   */
+  guardianPurposeAdmitted?: () => boolean;
   /**
    * FR-026: minimum elapsed time of every refusal, measured from before the
    * token-hash lookup. Defaults to INVITATION_REFUSAL_FLOOR_MS; tests inject a
@@ -89,6 +102,8 @@ interface PendingRow {
   issued_by: string;
   intended_contact_digest: string;
   capability_ceiling_ref: string;
+  purpose: string;
+  relationship_id: string | null;
   consumed_by_subject: string | null;
   version: number;
 }
@@ -125,6 +140,16 @@ export function acceptanceRefusalReason(
 /** Rolls the acceptance transaction back when the tenant bind loses a race. */
 class TenantMembershipLost extends Error {}
 
+/**
+ * Rolls the acceptance back when the guardian relationship is no longer live
+ * ('not_live') or its party was bound by another acceptance ('already_bound').
+ */
+class GuardianBindingLost extends Error {
+  constructor(readonly cause: 'not_live' | 'already_bound') {
+    super(cause);
+  }
+}
+
 export async function acceptIdentityInvitation(
   deps: InvitationAcceptDeps,
   session: InvitationAcceptSession,
@@ -157,6 +182,8 @@ export async function acceptIdentityInvitation(
         issued_by: true,
         intended_contact_digest: true,
         capability_ceiling_ref: true,
+        purpose: true,
+        relationship_id: true,
         consumed_by_subject: true,
         version: true,
       },
@@ -174,6 +201,9 @@ export async function acceptIdentityInvitation(
   // the earlier checks found, so a resolved refusal always does the same
   // lookup, the same ceiling read and the same audit write.
   const reason = acceptanceRefusalReason(row, session);
+  // P3 G-10: evaluated for every resolved row so a guardian refusal does no
+  // more or less work than a staff one. The gate never throws outward here.
+  const guardianAdmitted = deps.guardianPurposeAdmitted?.() ?? false;
   // A failing ceiling read fails closed into the generic refusal instead of
   // a distinguishable 500.
   const inviterStillAuthorized = await deps.ports
@@ -186,6 +216,9 @@ export async function acceptIdentityInvitation(
     .catch(() => false);
   if (reason) return refuse(reason);
   if (!inviterStillAuthorized) return refuse('inviter_narrowed');
+  // A withdrawn guardian release row makes the invitation unusable: the same
+  // generic refusal, labelled 'revoked' internally (the authority is gone).
+  if (row.purpose === 'guardian' && !guardianAdmitted) return refuse('revoked');
 
   const outcome = await deps.prisma
     .$transaction(async (tx) => {
@@ -223,17 +256,35 @@ export async function acceptIdentityInvitation(
         });
         if (bound.count !== 1) throw new TenantMembershipLost();
       }
-      const grantId = await deps.ports.grantOnAcceptance(tx, {
-        tenantId: row.tenant_id,
-        organizationId: row.organization_id,
-        subjectId: session.subjectId,
-        capabilityCeilingRef: row.capability_ceiling_ref,
-        inviterId: row.issued_by,
-        invitationId: row.id,
-      });
-      // No grant for this ceiling (unknown role or a refused grant rule): roll
-      // the consumption back, never a bare accept.
-      if (!grantId) throw operationDisabled();
+      const isGuardian = row.purpose === 'guardian';
+      // P3 G-10: a guardian invitation binds exactly one unbound guardian
+      // party and issues no role grant. A relationship that is no longer live,
+      // or a party already bound, rolls the consumption back.
+      let grantId: string;
+      if (isGuardian) {
+        const binding = await bindGuardianInvitationParty(tx, {
+          tenantId: row.tenant_id,
+          organizationId: row.organization_id,
+          relationshipId: row.relationship_id,
+          subjectId: session.subjectId,
+          now: session.now,
+        });
+        if (!binding.bound) throw new GuardianBindingLost(binding.reason);
+        grantId = binding.binding.relationshipId;
+      } else {
+        const granted = await deps.ports.grantOnAcceptance(tx, {
+          tenantId: row.tenant_id,
+          organizationId: row.organization_id,
+          subjectId: session.subjectId,
+          capabilityCeilingRef: row.capability_ceiling_ref,
+          inviterId: row.issued_by,
+          invitationId: row.id,
+        });
+        // No grant for this ceiling (unknown role or a refused grant rule):
+        // roll the consumption back, never a bare accept.
+        if (!granted) throw operationDisabled();
+        grantId = granted;
+      }
       const auditActor = await ensureAcceptedInviteeMirror(
         tx,
         session.subjectId,
@@ -259,10 +310,17 @@ export async function acceptIdentityInvitation(
     .catch((error: unknown) => {
       if (error instanceof TenantMembershipLost)
         return { wrongTenant: true as const };
+      if (error instanceof GuardianBindingLost)
+        return { guardianLost: error.cause };
       throw error;
     });
   if ('wrongTenant' in outcome) return refuse('wrong_tenant');
   if ('unavailable' in outcome) return refuse('inviter_narrowed');
+  if ('guardianLost' in outcome) {
+    // The relationship is gone (revoked/disputed/ended/superseded) or another
+    // acceptance already bound the party: one generic refusal either way.
+    return refuse(outcome.guardianLost === 'not_live' ? 'revoked' : 'consumed');
+  }
   if (outcome.lost) return refuse('consumed');
   return { invitation_id: row.id, grant_id: outcome.grantId };
 }

@@ -146,6 +146,7 @@ The same addendum table (E:29) names a second one-line receipt, the backup-conta
 | RG-C6 native controls (BP-NATIVE-TRANSPORT-TRUST-001, BP-NATIVE-LOCAL-AUTH-001, BP-NATIVE-DISTRIBUTION-001) | N/A, worded to ADR-007-A7(i): a Bearer-authenticated request is denied at stage two and tested in LB-34. O-11: N/A for 24 PENDING cells; the 15 inherited cells (AC-007, AC-010 to AC-013) stay APPLIES | E:110, E:116, K14-decisions O-11 |
 | `BP-LEGACY-CREDENTIAL-RETIREMENT-001` | N/A by construction (J-C05); `BP-BLUEPRINT-0381-BFF-001` kept | K14-decisions O-10 |
 | Case exclusions and MISFIT removals (LB-06-F03) | **Do not stand yet.** Binding only where both independent records classify the acceptance ID PARTIAL/MISFIT; O-9 requires a per-ID classification by an independent second classifier before any exclusion receipt; offline and native exclusions void until LB-18 and RG-C6 conditions are evidenced | E:119-127, K14-decisions O-9 |
+| O-9 second classification (2026-11-25) | Run: `docs/audit/PROFILE_R1_O9_CLASSIFICATION_20261125.md` classified 407 subject acceptance IDs. **96** are PARTIAL/MISFIT in both the first record and the second classifier, so only those are eligible for an exclusion receipt. The **97** IDs listed on that file's last line are disagreements, and no exclusion stands for them. Offline and native exclusions stay void until LB-18 and RG-C6 are evidenced. | K14-decisions O-9, LB-06-F03 |
 | Offline: portal queue disabled and purged, PWA/offline env flags false, retirement worker only | Online-only | E:224 |
 | Payments | Manual reversal only; card and provider dispute wording removed | K14-decisions O-6 |
 | Tenant restriction lift | In BP-TENANT-RESTRICT-001's AC as a second transition; no new row | K14-decisions O-4, E:170 |
@@ -177,6 +178,8 @@ edits; they do not themselves issue any receipt").
 | Legal matrix, agreement (LB-08), commercial terms | **Not covered** | P:302-331 item 2 |
 | Portal transitional Supabase browser session | Known release blocker, not an accepted design | CLAUDE.md rule 3, P:199 |
 | Sections 10 items 3-7 of the profile (catalogue, BFF switch, journey evidence, UX, hosting, runbook) | **Not covered**: evidence work, not approval | P:302-331 |
+
+**C-8 drift disclosure (2026-11-25).** `docs/audit/PROFILE_R1_C8_DELTA_REVIEW_20261125.md` reviewed the `PRODUCT_SPEC.md` changes between the reviewed bytes (`fd62df7961`, sha256 `34bd6adf…`) and dev (`04193ec0…`). Its verdict is `NO_VERDICT_AFFECTED`. One cited criterion widened: `BP-BLUEPRINT-0154-R01-AC-001` (BP-SESSION-REVOKE-001, row 9) now lets a separately authorized security actor revoke. Row 9 stays ACCEPT_WITH_CHANGES, and that actor's revoke is not an enabled operation unless section 2 lists it. The `BLUEPRINT_RECONCILIATION.json` change is a digest rebind only.
 
 ## 5. PROFILE-R2
 

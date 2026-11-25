@@ -28,10 +28,33 @@ import 'package:brightpath/core/offline/sync_queue_drift_store.dart';
 import 'package:brightpath/core/offline/sync_queue_lock.dart';
 import 'package:brightpath/features/offline/presentation/screens/offline_section_entries.dart';
 import 'package:brightpath/features/offline/presentation/screens/offline_section_screen.dart';
+import 'package:brightpath/offline/offline_envelope_contract.dart';
 
 import 'helpers/fake_secure_storage.dart';
 
 const _attendance = NativeCatalogueOperation.attendanceCommit;
+
+/// Feature 39 FR-002: an operation is offline-admitted only inside an admitted
+/// offline envelope, so the device profiles below declare the attendance one.
+const _attendanceEnvelope = OfflineEnvelope(
+  journeyId: 'attendance.capture',
+  preloadAuthorityOperationId: 'attendance.roster.preload',
+  partition: OfflinePartition(
+    principalId: 'p1',
+    tenantId: 't1',
+    schoolId: 's1',
+    schemaProfileVersion: 'v1',
+  ),
+  datasetVersion: 'd1',
+  maxItems: 500,
+  maxBytes: 1000000,
+  maxAgeSeconds: 3600,
+  custodyKeyRef: 'platform-keystore',
+  logoutRecovery: 'purge',
+  deviceLossRpoStatement:
+      'Unsynced attendance on a lost device is not recoverable.',
+  offlineOperations: [_attendance],
+);
 
 /// A profile whose exact evidence proves attendance capture and commit
 /// offline and admits no payment settlement.
@@ -44,6 +67,7 @@ const _attendanceOnly = NativeOfflineBoundary(
       effectfulProvider: false,
     ),
   ],
+  envelopes: [_attendanceEnvelope],
 );
 
 /// The same profile with a separately admitted settlement operation.
@@ -61,6 +85,7 @@ const _attendanceAndSettlement = NativeOfflineBoundary(
       effectfulProvider: true,
     ),
   ],
+  envelopes: [_attendanceEnvelope],
 );
 
 /// The Offline section and the settlement gate side by side, as a device
@@ -70,7 +95,10 @@ Widget _device(
   required bool online,
   Map<String, OfflineOperationCounts> counts = const {},
 }) {
+  // A fresh container per render: Riverpod keeps a rebuilt scope's container,
+  // so a function override would otherwise keep serving the earlier counts.
   return ProviderScope(
+    key: UniqueKey(),
     overrides: [
       nativeOfflineBoundaryProvider.overrideWithValue(boundary),
       isOnlineProvider.overrideWithValue(online),

@@ -26,7 +26,8 @@
   - A root threshold above 1 installs only through the new boot-policy version
     that a second trusted human triggers (RC-2, O §1, D10-1). Until such a
     version exists a root threshold other than exactly 1 is refused with
-    `QUORUM_POLICY_INVALID`, and that same boot-policy version admits the
+    `QUORUM_UNSATISFIABLE:<action>` (`MAX_THRESHOLD = 1`,
+    `boot-policy-verifier.helper.ts`), and that same boot-policy version admits the
     receipt-schema version naming the permitted key set, so no separate owner
     act stands between the second human and the 2-of-N install (BR-2, BR-12).
   - No ratified clause grants a staging manifest authority to publish
@@ -1102,7 +1103,7 @@ decision.
 ### Supersession and revocation
 
 - BR-18 Supersession: a new boot policy can be installed only by its own content-addressed deployment and a new receipt with a higher `anti_rollback_version`. The older receipt then fails BR-9 and BR-15 and is never resurrected. [A §2: “boot policy requires a separately authenticated, content-addressed deployment”]
-- BR-19 Revocation without replacement: removing the protected receipt or policy inputs leaves the target refusing (`BOOT_POLICY_NOT_INSTALLED` or `OWNER_RECEIPT_MISSING`). Removing authority never needs a fresh signature. [O §3: “3. **Emergency disable and recovery authority.** Disabling removes authority, so”]
+- BR-19 Revocation without replacement: removing the protected receipt or policy inputs leaves the target refusing (`BOOT_POLICY_NOT_INSTALLED` or `BOOT_RECEIPT_MISSING`, `boot-installation-inputs.helper.ts`). Removing authority never needs a fresh signature. [O §3: “3. **Emergency disable and recovery authority.** Disabling removes authority, so”]
 - BR-20 Root-key compromise: the receipt's key is treated under the compromise policy. Every receipt signed after the suspected compromise time is untrusted until it is re-signed under a newly registered root, and root registration stays a protected owner act, not a runtime grant. A suspected boot-root compromise stops everything with the separate emergency key, revokes the suspect key with the other boot-root key and re-keys through a separately authenticated boot-policy deployment with an owner receipt (D10-7). [O §4: “4. **Compromise policy.** On suspected key compromise: (a) disable every profile”] [A reconciled: “profile/entitlement limits. Root registration remains owner-protected; runtime”]
 - BR-21 Runtime may reduce authority only. No runtime or control-plane operation may write, replace or extend an installation receipt. [A reconciled: “registry changes may only reduce authority. Recovery/widening requires the owner”]
 

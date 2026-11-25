@@ -21,6 +21,7 @@ import { isLegacyCredentialKey } from "@/lib/bff/legacy-session-purge";
 import { prodConsole } from "@/lib/production-logger";
 import { deleteLegacyOfflineDatabases, LEGACY_OFFLINE_STORAGE_PREFIXES } from "@/lib/offline/offline-purge";
 import { clearCsrfProof } from "./csrf-proof";
+import { purgeAllCacheStorage } from "@/lib/legacy-sw-cache-purge";
 import {
   isCustodyIndexedDb,
   isCustodyStorageKey,
@@ -120,16 +121,8 @@ async function purgeIndexedDb(deleted: string[]): Promise<void> {
 }
 
 async function purgeCaches(deleted: string[]): Promise<void> {
-  try {
-    const storage = (globalThis as { caches?: CacheStorage }).caches;
-    if (!storage) return;
-    const keys = await storage.keys();
-    for (const key of keys) {
-      if (await storage.delete(key)) deleted.push(key);
-    }
-  } catch (error: unknown) {
-    prodConsole.warn("[web-session] Cache Storage purge failed", error);
-  }
+  // INV-SEC-047: Cache Storage is reached only through the purge module.
+  deleted.push(...(await purgeAllCacheStorage()));
 }
 
 async function resolveQueryClient(explicit?: { clear(): void }): Promise<{ clear(): void } | null> {

@@ -19,7 +19,11 @@ const NEW_TABLES = [
 ];
 
 function featureMigration() {
-  const file = readdirSync(MIGRATIONS).find((name) => /_14_domain_persistence\.sql$/.test(name));
+  const migrations = readdirSync(MIGRATIONS);
+  // INV-VERIFY-002: an empty or renamed migrations tree must fail here, not
+  // read as "feature 14 migration missing" only when a name search finds one.
+  if (migrations.length < 1) throw new Error(`scanned only ${migrations.length} migrations in ${MIGRATIONS}`);
+  const file = migrations.find((name) => /_14_domain_persistence\.sql$/.test(name));
   if (!file) throw new Error('feature 14 migration missing');
   return readFileSync(join(MIGRATIONS, file), 'utf8');
 }

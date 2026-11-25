@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  DeliverySurface,
   PublishedOperation,
   ReleaseState,
 } from '../common/graph-ux-journeys-policy-helper';
@@ -18,16 +19,44 @@ export interface UxReleaseCatalogue {
 }
 
 export interface UxReleaseCataloguePort {
-  current(): Promise<UxReleaseCatalogue>;
+  /** `tenantId` is server-derived; profiles are selected per exact scope. */
+  current(tenantId: string): Promise<UxReleaseCatalogue>;
+
+  /**
+   * The PLATFORM scope of a principal that carries no tenant (feature-30 line
+   * 153): no tenant profile can be selected for it, so the release authority is
+   * the installed profiles of the deployment itself. `published` is the closed
+   * platform-operator vocabulary those profiles publish on the portal surface;
+   * an unavailable authority publishes nothing and must not answer ADMITTED.
+   */
+  currentPlatform(): Promise<UxReleaseCatalogue>;
 }
 
-/** Live principal capabilities by catalogue operation id (server scope only). */
+/**
+ * Live principal capabilities by catalogue operation id (server scope only),
+ * already intersected with what the release profile admits for the exact
+ * scope and surface each capability is held in.
+ */
 export const UX_OPERATION_GRANTS = Symbol('UX_OPERATION_GRANTS');
 
 export interface UxOperationGrantPort {
   grantedOperations(
     tenantId: string,
     actorUserId: string,
+    surface: DeliverySurface,
+  ): Promise<ReadonlySet<string>>;
+
+  /**
+   * OWNER-GRANT-001 platform scope: the operations of the caller's live
+   * PLATFORM role grant, for a principal that carries no tenant, kept only for
+   * the `published` vocabulary the release catalogue answers for this scope.
+   * School and tenant rows never enter (the platform grant is not issued inside
+   * a school); no live platform grant answers the empty set.
+   */
+  grantedPlatformOperations(
+    actorUserId: string,
+    surface: DeliverySurface,
+    published: ReadonlySet<string>,
   ): Promise<ReadonlySet<string>>;
 }
 
@@ -39,11 +68,20 @@ export class UnsignedUxReleaseCatalogue implements UxReleaseCataloguePort {
       published: [],
     });
   }
+
+  /** No signed profile is installed, so the platform scope publishes nothing. */
+  currentPlatform(): Promise<UxReleaseCatalogue> {
+    return this.current();
+  }
 }
 
 @Injectable()
 export class DenyAllUxOperationGrants implements UxOperationGrantPort {
   grantedOperations(): Promise<ReadonlySet<string>> {
+    return Promise.resolve(new Set<string>());
+  }
+
+  grantedPlatformOperations(): Promise<ReadonlySet<string>> {
     return Promise.resolve(new Set<string>());
   }
 }

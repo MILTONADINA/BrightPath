@@ -27,7 +27,6 @@ import { validateSync } from 'class-validator';
 
 const INTENT_A = '8c000000-0000-4000-8000-000000000501';
 const INTENT_B = '8c000000-0000-4000-8000-000000000502';
-const INTENT_C = '8c000000-0000-4000-8000-000000000503';
 const INTENT_PUBLISH = '8c000000-0000-4000-8000-000000000511';
 
 async function refusal(promise: Promise<unknown>) {
@@ -155,6 +154,78 @@ describe('FR-015 fine assessment binds policy, currency, source and headroom and
     expect(fine).toMatchObject({ source_kind: 'loss', source_id: LOSS });
     expect(fake.fines).toHaveLength(1);
     expect(fake.lossFacts[0]).toMatchObject({ version: 1, event: 'recorded' });
+  });
+
+  it('BP-LIBRARY-FINE-ASSESS-001 FR-015 no policy, a currency mismatch and an exhausted headroom are each HTTP 422 and write no fine, obligation or loan change', async () => {
+    const loanBefore = JSON.stringify(fake.loans);
+    const base = { loan_id: LOAN, intent_id: INTENT_A };
+
+    fake.policies.splice(0);
+    const noPolicy = await refusal(
+      service.assess(
+        { ...base, amount: '5.00', currency: 'KES' },
+        TENANT,
+        ASSESSOR,
+      ),
+    );
+    expect((noPolicy as DomainException).getStatus()).toBe(422);
+
+    fake.policies.push({
+      id: 'policy-fr015',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      version: 1,
+      currency: 'KES',
+      max_amount_per_source: new Prisma.Decimal('10.00'),
+      appeal_window_days: 14,
+      late_appeal_rule: 'refuse',
+    });
+    const mismatch = await refusal(
+      service.assess(
+        { ...base, amount: '5.00', currency: 'USD' },
+        TENANT,
+        ASSESSOR,
+      ),
+    );
+    expect((mismatch as DomainException).getStatus()).toBe(422);
+    expect(codeOf(mismatch)).toBe(ErrorCode.LIBRARY_FINE_CURRENCY_MISMATCH);
+
+    const overHeadroom = await refusal(
+      service.assess(
+        { ...base, amount: '10.01', currency: 'KES' },
+        TENANT,
+        ASSESSOR,
+      ),
+    );
+    expect((overHeadroom as DomainException).getStatus()).toBe(422);
+    expect(codeOf(overHeadroom)).toBe(ErrorCode.LIBRARY_FINE_HEADROOM_EXCEEDED);
+
+    expect(fake.fines).toHaveLength(0);
+    expect(fake.obligations).toHaveLength(0);
+    expect(JSON.stringify(fake.loans)).toBe(loanBefore);
+  });
+
+  it('BP-LIBRARY-FINE-ASSESS-001 US-23.8 a recorded loss is not mutated by assessment: exactly one pending fine and one obligation appear and the loan stays open to return', async () => {
+    const lossBefore = JSON.stringify(fake.lossFacts);
+    const loanBefore = JSON.stringify(fake.loans);
+
+    const fine = await service.assess(
+      { loss_id: LOSS, amount: '60.00', currency: 'KES', intent_id: INTENT_A },
+      TENANT,
+      ASSESSOR,
+    );
+
+    expect(fine).toMatchObject({
+      status: 'pending',
+      source_kind: 'loss',
+      source_id: LOSS,
+      currency: 'KES',
+      policy_version_id: fake.policies[0].id,
+    });
+    expect(fake.fines).toHaveLength(1);
+    expect(fake.obligations).toHaveLength(1);
+    expect(JSON.stringify(fake.lossFacts)).toBe(lossBefore);
+    expect(JSON.stringify(fake.loans)).toBe(loanBefore);
   });
 
   it('FR-015 a staff borrower is refused as an ineligible source and writes nothing', async () => {

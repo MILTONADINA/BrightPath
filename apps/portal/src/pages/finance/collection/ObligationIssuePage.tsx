@@ -1,9 +1,9 @@
 /**
  * Issue obligations (feature 19 Screen Requirements, FR-007, US-19.3 portal
- * half). Shows the frozen fee version that will be used, starts one cohort
- * issuance under one intent, then shows per-item results with refusals and a
- * resume action. Only a published version can issue; the server freezes the
- * cohort at capture and a retry never recaptures a different one.
+ * half). Reads the selected version through the declared fee-policy read,
+ * starts one cohort issuance from a published version, then shows the batch's
+ * declared counts with the separate per-learner item page. Only a published
+ * version can issue; the server freezes the cohort at capture.
  */
 import { useState } from 'react';
 import Box from '@mui/material/Box';
@@ -13,8 +13,9 @@ import Typography from '@mui/material/Typography';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { getFeeVersion, getObligationBatch, issueObligationBatch } from './collection-api';
+import { getFeePolicy, getObligationBatch, issueObligationBatch, listObligationItems } from './collection-api';
 import { classifyCollectionError } from './collection-errors';
+import type { FeePolicyVersion } from './collection-types';
 import {
   CollectionEmpty,
   CollectionFailureNotice,
@@ -25,11 +26,16 @@ import {
 import { ObligationBatchResults } from './ObligationBatchResults';
 import { useCollectionAction } from './use-collection-action';
 
+const cohortText = (version: FeePolicyVersion): string =>
+  version.cohort_all_grades
+    ? 'All grade levels'
+    : version.cohort_grade_level_id ?? 'Not set';
+
 function VersionPreview({ versionId, onIssued }: { versionId: string; onIssued: (batchId: string) => void }) {
   const online = useOnlineStatus();
   const version = useQuery({
-    queryKey: ['finance-collection', 'fee-version', versionId],
-    queryFn: () => getFeeVersion(versionId),
+    queryKey: ['finance-collection', 'fee-policy', versionId],
+    queryFn: () => getFeePolicy(versionId),
     retry: false,
   });
   const issue = useCollectionAction((intentId) => issueObligationBatch(intentId, versionId));
@@ -44,6 +50,7 @@ function VersionPreview({ versionId, onIssued }: { versionId: string; onIssued: 
     );
   }
   const v = version.data;
+  const published = v.status === 'published';
   const start = async () => {
     const batch = await issue.execute();
     if (batch) onIssued(batch.id);
@@ -51,16 +58,21 @@ function VersionPreview({ versionId, onIssued }: { versionId: string; onIssued: 
   return (
     <Box component="section" aria-labelledby="issue-preview-title">
       <Typography id="issue-preview-title" variant="h6" component="h2">
-        Fee version {v.version} (frozen)
+        {published ? `Fee version ${v.version_no ?? '—'} (frozen)` : 'Draft fee revision'}
       </Typography>
       <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 2, m: 0, mb: 2 }}>
-        <Typography component="dt" sx={{ fontWeight: 600 }}>Period</Typography>
-        <Typography component="dd" sx={{ m: 0 }}>{v.period ?? 'Not set'}</Typography>
+        <Typography component="dt" sx={{ fontWeight: 600 }}>Fee</Typography>
+        <Typography component="dd" sx={{ m: 0 }}>{v.name}</Typography>
         <Typography component="dt" sx={{ fontWeight: 600 }}>Learner group</Typography>
-        <Typography component="dd" sx={{ m: 0 }}>{v.cohort ?? 'Not set'}</Typography>
+        <Typography component="dd" sx={{ m: 0 }}>{cohortText(v)}</Typography>
         <Typography component="dt" sx={{ fontWeight: 600 }}>Currency</Typography>
         <Typography component="dd" sx={{ m: 0 }}>{v.currency ?? 'Not set'}</Typography>
       </Box>
+      {!published && (
+        <Typography role="status" color="text.secondary" sx={{ mb: 2 }}>
+          This fee is still a draft revision. Publish it before issuing invoices.
+        </Typography>
+      )}
       <Typography color="text.secondary" sx={{ mb: 2 }}>
         The learner list is taken once when issuing starts. Later enrolment changes do not alter
         this run; a new run sees them. Each learner gets at most one invoice from this run.
@@ -74,7 +86,7 @@ function VersionPreview({ versionId, onIssued }: { versionId: string; onIssued: 
       )}
       <Button
         variant="contained"
-        disabled={!online || issue.phase === 'running' || !v.currency}
+        disabled={!online || !published || issue.phase === 'running' || !v.currency}
         onClick={() => void start()}
         sx={TARGET_SX}
       >
@@ -87,13 +99,20 @@ function VersionPreview({ versionId, onIssued }: { versionId: string; onIssued: 
 function BatchView({ batchId }: { batchId: string }) {
   const online = useOnlineStatus();
   const queryClient = useQueryClient();
-  const [cursor, setCursor] = useState<string | null>(null);
+  const [cursor, setCursor] = useState<number | null>(null);
   const batch = useQuery({
-    queryKey: ['finance-collection', 'obligation-batch', batchId, cursor],
-    queryFn: () => getObligationBatch(batchId, cursor),
+    queryKey: ['finance-collection', 'obligation-batch', batchId],
+    queryFn: () => getObligationBatch(batchId),
     retry: false,
   });
-  if (batch.isPending) return <CollectionLoading label="Loading issuance results" rows={5} />;
+  const items = useQuery({
+    queryKey: ['finance-collection', 'obligation-batch', batchId, 'items', cursor],
+    queryFn: () => listObligationItems(batchId, cursor),
+    retry: false,
+  });
+  if (batch.isPending || items.isPending) {
+    return <CollectionLoading label="Loading issuance results" rows={5} />;
+  }
   if (batch.isError) {
     return (
       <CollectionFailureNotice
@@ -102,13 +121,22 @@ function BatchView({ batchId }: { batchId: string }) {
       />
     );
   }
+  if (items.isError) {
+    return (
+      <CollectionFailureNotice
+        failure={classifyCollectionError(items.error, { mutation: false, online })}
+        onRetry={() => void items.refetch()}
+      />
+    );
+  }
   return (
     <ObligationBatchResults
       batch={batch.data}
+      items={items.data}
       onChanged={() =>
         void queryClient.invalidateQueries({ queryKey: ['finance-collection', 'obligation-batch', batchId] })
       }
-      onNextPage={() => setCursor(batch.data.items.next_cursor)}
+      onNextPage={() => setCursor(items.data.next_cursor)}
     />
   );
 }

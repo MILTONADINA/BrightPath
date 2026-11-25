@@ -24,6 +24,8 @@ interface FindAllOptions {
   tenantId: string;
   organizationScope?: ActorOrganizationScope;
   authorizedRoleRows?: RoleScopedRequest['authorizedRoleRows'];
+  /** INV-AUTHZ-046: granted schools of the admitting operation (grant path only). */
+  grantedSchoolIds?: readonly string[];
   search?: string;
   status?: string;
   classId?: string;

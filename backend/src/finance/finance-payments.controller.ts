@@ -8,12 +8,14 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
-import { isUUID } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { Prisma } from '@prisma/client';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiCreatedResponse,
+} from '@nestjs/swagger';
 import { PaymentsService } from './payments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -24,27 +26,30 @@ import { PaymentsQueryDto } from './dto/payments-query.dto';
 import { ApiFinancePaymentList } from './finance-list-docs.decorator';
 import { ApiReconcilePayment } from './finance-reconcile-docs.decorator';
 import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
+import { LegacySettlementDelegationService } from './legacy-settlement-delegation.service';
+import { FinanceAdjustmentsSettlementResponseDto } from '../finance-adjustments/dto/finance-adjustments-settlement.dto';
+import { settlementCallerArg, uuidListArg } from './finance-route-args.helper';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinancePaymentsController {
-  constructor(private readonly paymentService: PaymentsService) {}
+  constructor(
+    private readonly paymentService: PaymentsService,
+    private readonly settlements: LegacySettlementDelegationService,
+  ) {}
   @Post('payments')
   @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Record a payment' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
-  @LegacyFinanceWriterRoute(201)
+  @ApiCreatedResponse({ type: FinanceAdjustmentsSettlementResponseDto })
+  @LegacyFinanceWriterRoute()
   createPayment(
     @Request() req: RoleScopedRequest,
     @Body() data: CreatePaymentDto,
-  ) {
-    return this.paymentService.create(
-      req.user.sub,
-      data as unknown as Prisma.paymentsUncheckedCreateInput,
-      req.organizationScope,
-    );
+  ): Promise<FinanceAdjustmentsSettlementResponseDto> {
+    return this.settlements.recordCreatePayment(settlementCallerArg(req), data);
   }
   @Post('payments/:id/reconcile')
   @ApiReconcilePayment()
@@ -110,16 +115,9 @@ export class FinancePaymentsController {
     @Request() req: RoleScopedRequest,
     @Query('invoiceIds') invoiceIds?: string,
   ) {
-    const ids = (invoiceIds ?? '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (ids.some((id) => !isUUID(id))) {
-      throw new BadRequestException('invoiceIds must be a list of UUIDs');
-    }
     return this.paymentService.findByInvoiceIds(
       req.user.sub,
-      ids,
+      uuidListArg(invoiceIds),
       req.authorizedRoles ?? req.userRoles ?? [],
       req.organizationScope,
     );

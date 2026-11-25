@@ -32,9 +32,15 @@ void main() {
           );
           final spec = sideStateSpecs[state]!;
           titles.add(spec.title);
-          expect(find.text(spec.title), findsOneWidget);
-          expect(find.textContaining('not yet saved on the server'), findsOneWidget);
-          final button = find.byKey(ValueKey('side-state-action-${spec.action.name}'));
+          // The unsupported-version title and its action share the same words
+          // ("Update the app"), so the title is located by its own key.
+          final title = find.byKey(ValueKey('side-state-title-${state.name}'));
+          expect(title, findsOneWidget);
+          expect((tester.widget(title) as Text).data, spec.title);
+          expect(find.textContaining('not yet saved on the server'),
+              findsOneWidget);
+          final button =
+              find.byKey(ValueKey('side-state-action-${spec.action.name}'));
           expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
           await tester.tap(button);
         }

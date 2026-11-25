@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/comm_outbox_item_dto.dart';
 import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/comm_outbox_audience_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -15,6 +16,7 @@ part 'comm_outbox_enqueue_response_dto.g.dart';
 /// Properties:
 /// * [intentId]
 /// * [replayed]
+/// * [audience]
 /// * [queued]
 /// * [reservedSegments]
 /// * [items]
@@ -30,6 +32,9 @@ abstract class CommOutboxEnqueueResponseDto
 
   @BuiltValueField(wireName: r'replayed')
   bool get replayed;
+
+  @BuiltValueField(wireName: r'audience')
+  CommOutboxAudienceDto get audience;
 
   @BuiltValueField(wireName: r'queued')
   num get queued;
@@ -79,6 +84,11 @@ class _$CommOutboxEnqueueResponseDtoSerializer
     yield serializers.serialize(
       object.replayed,
       specifiedType: const FullType(bool),
+    );
+    yield r'audience';
+    yield serializers.serialize(
+      object.audience,
+      specifiedType: const FullType(CommOutboxAudienceDto),
     );
     yield r'queued';
     yield serializers.serialize(
@@ -135,6 +145,13 @@ class _$CommOutboxEnqueueResponseDtoSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.replayed = valueDes;
+          break;
+        case r'audience':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CommOutboxAudienceDto),
+          ) as CommOutboxAudienceDto;
+          result.audience.replace(valueDes);
           break;
         case r'queued':
           final valueDes = serializers.deserialize(

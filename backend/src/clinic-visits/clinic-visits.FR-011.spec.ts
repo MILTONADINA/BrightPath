@@ -243,7 +243,12 @@ describe('FR-011 legacy clinic-visit intent binding', () => {
     await service.remove(TENANT, VISIT, INTENT, SCOPE_A, ACTOR);
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(prisma.clinic_visits.updateMany).toHaveBeenCalledWith({
-      where: { id: VISIT, tenant_id: TENANT, deleted_at: null },
+      where: {
+        id: VISIT,
+        tenant_id: TENANT,
+        organization_id: SCHOOL_A,
+        deleted_at: null,
+      },
       data: { deleted_at: expect.any(Date) },
     });
     expect(storedLedger(prisma)).toMatchObject({

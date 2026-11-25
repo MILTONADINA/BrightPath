@@ -290,6 +290,25 @@ export function findDuplicateAssessment(
 }
 
 /**
+ * FR-016 (INV-TENANCY-001, ADR-006): the school leaf of the assessment's parent
+ * class. assessments.class_section_id is a classes.id; that class's
+ * organization_id is the leaf. A missing class or a class without a leaf
+ * (legacy) yields null, never a wildcard.
+ */
+export async function resolveAssessmentOrganization(
+  prisma: PrismaService,
+  tenantId: string,
+  classId: string | null | undefined,
+): Promise<string | null> {
+  if (!classId) return null;
+  const klass = await prisma.classes.findFirst({
+    where: { id: classId, tenant_id: tenantId },
+    select: { organization_id: true },
+  });
+  return klass?.organization_id ?? null;
+}
+
+/**
  * Atomic idempotent create shared by both public assessment-create paths.
  * The advisory lock and lookup/insert live in one transaction, so overlapping
  * requests cannot both observe a miss.
@@ -313,6 +332,8 @@ export async function dedupeOrCreateAssessment(
     course_id?: string | null;
   },
   include?: Prisma.assessmentsInclude,
+  /** FR-016: the school leaf resolved from the parent class by the caller. */
+  organizationId?: string | null,
 ) {
   const naturalKey = {
     tenantId,
@@ -357,6 +378,9 @@ export async function dedupeOrCreateAssessment(
     return tx.assessments.create({
       data: {
         tenant_id: tenantId,
+        // FR-016 (ADR-006): the created assessment carries its class's school
+        // leaf so school-scoped reads and writes can predicate it.
+        organization_id: organizationId ?? null,
         name: data.name,
         description: data.description,
         type: data.type ?? 'exam',

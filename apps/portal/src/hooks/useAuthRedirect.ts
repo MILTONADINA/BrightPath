@@ -9,16 +9,22 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/useToast";
 import { prodConsole } from "@/lib/production-logger";
 import { isMfaRequired } from "@/lib/web-session/mfa-requirement";
+import { useCapabilityProjection } from "@/components/navigation/capability-projection/useCapabilityProjection";
+import { grantHomeRoute } from "@/components/navigation/capability-projection/grantRouting";
 
 /** @param holdForMfa US-05.4: no redirect while the two-step sign-in is open. */
 export function useAuthRedirect(holdForMfa = false) {
-  const { user, hasRole, isLoading, roles, profile } = useAuth();
+  const { user, hasRole, isLoading, roles, profile, refreshUserData } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
   const [showRedirectMessage, setShowRedirectMessage] = useState(false);
   // Track how long we've been waiting for profile/roles to settle
   const [profileWaitExpired, setProfileWaitExpired] = useState(false);
+  // OWNER-GRANT-001 A: with no legacy role, live access grants (projected by
+  // GET /me/capabilities, never a role label) decide the landing route.
+  const noLegacyRoles = !roles || roles.length === 0;
+  const projection = useCapabilityProjection(noLegacyRoles);
 
   // Give profile + roles up to 6 seconds to load before we make redirect decisions
   // with incomplete data. This prevents premature /setup-required redirects.
@@ -65,6 +71,13 @@ export function useAuthRedirect(holdForMfa = false) {
     const hasNoRolesYet = !roles || roles.length === 0;
 
     if ((isOnboardingComplete || hasTenantId) && hasNoRolesYet) {
+      if (projection.status === "loading") return; // grants not known yet
+      const grantHome = grantHomeRoute(projection);
+      if (grantHome) {
+        setShowRedirectMessage(true);
+        void navigate(grantHome, { replace: true }); // void: router navigation does not reject unhandled
+        return;
+      }
       prodConsole.warn(
         "[Auth] Role loading settled empty for a tenant user; opening account diagnosis"
       );
@@ -204,7 +217,8 @@ export function useAuthRedirect(holdForMfa = false) {
         });
       }, 0);
     }
-  }, [holdForMfa, user, isLoading, roles, hasRole, navigate, location.state, toast, profile, profileWaitExpired]);
+  }, [holdForMfa, user, isLoading, roles, hasRole, navigate, location.state, toast, profile, profileWaitExpired, projection]);
 
-  return { user, isLoading, showRedirectMessage };
+  // refreshUserData: the sign-in challenge reloads the aal1-refused profile/roles.
+  return { user, isLoading, showRedirectMessage, refreshUserData };
 }

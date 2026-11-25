@@ -28,6 +28,7 @@ describe('US-23.1 title records are independent of copies, licences and loans (B
   let touched: string[];
   let titleExists: boolean;
   let txTitleFindFirst: jest.Mock;
+  let txTitleUpdateMany: jest.Mock;
 
   const untouchable = (name: string) =>
     new Proxy(
@@ -101,6 +102,7 @@ describe('US-23.1 title records are independent of copies, licences and loans (B
       },
     };
     txTitleFindFirst = tx.library_titles.findFirst;
+    txTitleUpdateMany = tx.library_titles.updateMany;
     mockPrisma.$transaction.mockImplementation(
       async (cb: (t: typeof tx) => unknown) => cb(tx),
     );
@@ -207,6 +209,68 @@ describe('US-23.1 title records are independent of copies, licences and loans (B
     expect(mockPrisma.$transaction).toHaveBeenCalled();
     expect(auditWrites).toEqual([]);
     expect(touched).toEqual([]);
+  });
+
+  it('BP-LIBRARY-CATALOGUE-001 US-23.1 a revision predicates tenant and school and patches bibliographic fields only', async () => {
+    await service.updateTitle(
+      'title-us231',
+      'tenant-us231',
+      'librarian-us231',
+      {
+        intent_id: 'intent-us231-update-02',
+        title: 'Atlas of Rivers, Third Edition',
+        publisher: 'River Press',
+      },
+    );
+
+    expect(txTitleUpdateMany).toHaveBeenCalledTimes(1);
+    const { where, data } = (
+      txTitleUpdateMany.mock.calls[0] as unknown as [
+        { where: Record<string, unknown>; data: Record<string, unknown> },
+      ]
+    )[0];
+    expect(where).toEqual({
+      id: 'title-us231',
+      tenant_id: 'tenant-us231',
+      organization_id: 'org-s1',
+    });
+    expect(Object.keys(data).sort()).toEqual(
+      ['publisher', 'title', 'updated_at'].sort(),
+    );
+    expect(data).not.toHaveProperty('intent_id');
+    expect(titleRow.id).toBe('title-us231');
+    expect(touched).toEqual([]);
+  });
+
+  it('BP-LIBRARY-CATALOGUE-001 FR-011 two revisions and a create touch no copy, loan, reservation or licence row and keep one title id', async () => {
+    const first = await service.updateTitle(
+      'title-us231',
+      'tenant-us231',
+      'librarian-us231',
+      { intent_id: 'intent-fr011-update-01', title: 'Revision A' },
+    );
+    const second = await service.updateTitle(
+      'title-us231',
+      'tenant-us231',
+      'librarian-us231',
+      { intent_id: 'intent-fr011-update-02', language: 'fr' },
+    );
+
+    expect(first.id).toBe('title-us231');
+    expect(second).toEqual(
+      expect.objectContaining({
+        id: 'title-us231',
+        title: 'Revision A',
+        language: 'fr',
+      }),
+    );
+    expect(touched).toEqual([]);
+    expect(auditWrites.map((a) => a.action)).toEqual(['UPDATE', 'UPDATE']);
+    const patchKeys = txTitleUpdateMany.mock.calls.flatMap((c) =>
+      Object.keys((c[0] as { data: object }).data),
+    );
+    expect(patchKeys).not.toEqual(expect.arrayContaining(['total_copies']));
+    expect(patchKeys).not.toEqual(expect.arrayContaining(['available_copies']));
   });
 
   it('US-23.1 rejects copy-count and availability keys on the title request (validated DTO)', () => {

@@ -127,3 +127,69 @@ describe('FR-010 deny without weaker fallback; enrolment bound to exact session'
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });
+
+describe('BP-SESSION-ELEVATE-001 FR-010 no weaker fallback', () => {
+  it('BP-SESSION-ELEVATE-001 FR-010: unavailable factor is denied, enrolment binds to the exact session and local biometric never elevates', async () => {
+    const ask = (over: object = {}) =>
+      resolveElevationPath({
+        purpose: 'ROLE_GRANT',
+        principalId: 'u1',
+        risk: 'HIGH',
+        strongFactorAvailable: false,
+        ...over,
+      });
+    expect(ask()).toEqual({
+      outcome: 'DENY',
+      reason: 'STRONG_FACTOR_UNAVAILABLE',
+    });
+    for (const path of [
+      'SMS_OTP',
+      'EMAIL_OTP',
+      'NOTIFICATION_ACCEPT',
+      'BIOMETRIC_LOCAL',
+    ]) {
+      expect(
+        ask({
+          approved: [
+            { purpose: 'ROLE_GRANT', principalId: 'u1', risk: 'HIGH', path },
+          ],
+        }),
+      ).toMatchObject({ outcome: 'DENY' });
+    }
+    const started: FactorEnrolmentBinding = {
+      userId: 'u1',
+      tenantId: 't1',
+      sessionId: 's1',
+      sessionGeneration: 1,
+      handleDigest: 'k1:d-a',
+    };
+    expect(
+      checkFactorEnrolmentBinding(started, {
+        ...started,
+        handleDigest: 'k1:d-b',
+      }),
+    ).toEqual({ bound: false, reason: 'BROWSER_SWAPPED' });
+    expect(
+      checkFactorEnrolmentBinding(started, { ...started, userId: 'u2' }),
+    ).toEqual({ bound: false, reason: 'SUBJECT_SWAPPED' });
+    expect(
+      checkFactorEnrolmentBinding(started, {
+        ...started,
+        sessionGeneration: 2,
+      }),
+    ).toEqual({ bound: false, reason: 'STALE_SESSION' });
+    expect(checkFactorEnrolmentBinding(started, { ...started })).toEqual({
+      bound: true,
+    });
+    const prisma = { $transaction: jest.fn() };
+    await expect(
+      new SessionElevationStore(prisma as never).grant(
+        { tenantId: 't1', userId: 'u1', sessionId: 's1', sessionGeneration: 1 },
+        'ROLE_GRANT',
+        { id: 'f1', version: 1 },
+        'BIOMETRIC_LOCAL',
+      ),
+    ).rejects.toThrow();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+});

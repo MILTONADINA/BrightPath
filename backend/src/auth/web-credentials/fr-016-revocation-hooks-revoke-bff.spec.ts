@@ -84,3 +84,57 @@ describe('FR-016 suspension, offboarding, lockout and reset revoke BFF sessions 
     ).resolves.toEqual({ count: 1 });
   });
 });
+
+describe('BP-SESSION-REVOKE-001 FR-016 recovery and suspension revoke sessions', () => {
+  it('BP-SESSION-REVOKE-001 FR-016: identity and tenant revocation fence BFF sessions, delete no history, replay safely and fail whole on a bad acknowledgement', async () => {
+    const all = fakeTx();
+    all.$queryRaw
+      .mockResolvedValueOnce([{ installed: true }])
+      .mockResolvedValueOnce([{ epoch: 5 }]);
+    await revokeAllUserSessions(all as never, USER, {
+      transactionClient: true,
+    });
+    expect(
+      statements(all.$queryRaw).some((s) =>
+        s.includes('public.bff_revoke_all('),
+      ),
+    ).toBe(true);
+
+    const tenant = fakeTx();
+    tenant.$queryRaw.mockResolvedValueOnce([{ installed: true }]);
+    await revokeAllUserSessions(tenant as never, USER, {
+      tenantId: TENANT,
+      transactionClient: true,
+    });
+    const sql = statements(tenant.$executeRaw).find((s) =>
+      s.includes('public.bff_sessions'),
+    );
+    expect(sql).toContain("scope = 'tenant' AND tenant_id =");
+    for (const s of [
+      ...statements(all.$executeRaw),
+      ...statements(all.$queryRaw),
+      ...statements(tenant.$executeRaw),
+    ]) {
+      expect(s.toUpperCase()).not.toMatch(/\bDELETE\b/);
+    }
+    const replay = fakeTx();
+    replay.$queryRaw
+      .mockResolvedValueOnce([{ installed: true }])
+      .mockResolvedValueOnce([{ epoch: 6 }])
+      .mockResolvedValueOnce([{ installed: true }])
+      .mockResolvedValueOnce([{ epoch: 7 }]);
+    await revokeAllUserSessions(replay as never, USER, {
+      transactionClient: true,
+    });
+    await expect(
+      revokeAllUserSessions(replay as never, USER, { transactionClient: true }),
+    ).resolves.toEqual({ count: 1 });
+    const bad = fakeTx();
+    bad.$queryRaw
+      .mockResolvedValueOnce([{ installed: true }])
+      .mockResolvedValueOnce([{ epoch: 0 }]);
+    await expect(
+      revokeAllUserSessions(bad as never, USER, { transactionClient: true }),
+    ).rejects.toThrow();
+  });
+});

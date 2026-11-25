@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('@/lib/utils/download', () => ({
   downloadText: vi.fn(),
+  downloadDayLabel: () => '2026-11-20',
 }));
 
 vi.mock('@/lib/api/analytics', () => ({

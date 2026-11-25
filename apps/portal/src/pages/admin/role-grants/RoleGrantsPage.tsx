@@ -7,25 +7,39 @@ import { useCapabilityProjection } from '@/components/navigation/capability-proj
 import { useStepUp } from '@/components/web-session/useStepUp';
 
 import { newIntentId } from '@/lib/domain-persistence/intent-id';
-import { grantAdmission } from './grant-access';
-import { fetchGrantCandidates, grantError, isDefiniteGrantRefusal, sendGrantRequest, type GrantRequest, type IssueBody } from './grants-api';
+import { grantAdmission, soleGrantSchool } from './grant-access';
+import { fetchGrantCandidates, fetchGrants, grantError, isDefiniteGrantRefusal, sendGrantRequest, type GrantRequest, type IssueBody } from './grants-api';
 import { GrantListPanel } from './GrantListPanel';
 import { GrantIssueDialog } from './GrantIssueDialog';
+import { PrincipalSessionRevokePanel } from './PrincipalSessionRevokePanel';
+import { sessionRevokeAdmitted } from './session-revoke-api';
 
 export default function RoleGrantsPage() {
-  const { roles, profile, getCurrentOrganizationId } = useAuth();
+  const { profile, getCurrentOrganizationId } = useAuth();
   const projection = useCapabilityProjection();
-  const access = grantAdmission(roles, projection);
-  const school = getCurrentOrganizationId();
-  if (projection.status === 'loading') return <Skeleton aria-label="Loading access" />;
-  if ((!access.issue && !access.revoke) || !school) {
+  const access = grantAdmission(projection);
+  const profileSchool = getCurrentOrganizationId();
+  const admitted = access.issue || access.revoke;
+  // An invited administrator's profile names no school: read the caller's own ACTIVE grants (guarded) instead.
+  const ownGrants = useQuery({
+    queryKey: ['grant-own-school', profile?.tenant_id, profile?.id],
+    queryFn: () => fetchGrants({ page: 1, limit: 100, principalId: profile?.id ?? '', status: 'active' }),
+    enabled: admitted && !profileSchool && !!profile?.id,
+    staleTime: 0,
+  });
+  const school = profileSchool ?? (ownGrants.data ? soleGrantSchool(ownGrants.data.data) : null);
+  if (projection.status === 'loading' || (admitted && !profileSchool && ownGrants.isLoading)) {
+    return <Skeleton aria-label="Loading access" />;
+  }
+  if (!admitted || !school) {
     return <Alert severity="warning">School access management is not available for this account or school.</Alert>;
   }
   // Context changes unmount all in-memory staff, grants and retry details.
-  return <GrantWorkspace key={`${profile?.id}:${profile?.tenant_id}:${school}`} school={school} access={access} />;
+  return <GrantWorkspace key={`${profile?.id}:${profile?.tenant_id}:${school}`} school={school} access={access}
+    sessionRevoke={sessionRevokeAdmitted(projection)} />;
 }
 
-function GrantWorkspace({ school, access }: { school: string; access: { issue: boolean; revoke: boolean } }) {
+function GrantWorkspace({ school, access, sessionRevoke }: { school: string; access: { issue: boolean; revoke: boolean }; sessionRevoke: boolean }) {
   const { profile } = useAuth();
   const { runWithStepUp } = useStepUp();
   const queryClient = useQueryClient();
@@ -120,7 +134,7 @@ function GrantWorkspace({ school, access }: { school: string; access: { issue: b
         <DialogActions><Button autoFocus onClick={() => setRevokeOpen(false)}>Cancel</Button>
           <Button color="error" onClick={() => submit({ kind: 'revoke', id: grantId.trim(), body: { intent_id: newIntentId(), ...(reason ? { reason } : {}) } })}>Confirm revocation</Button></DialogActions>
       </Dialog>
-
+      {sessionRevoke && <PrincipalSessionRevokePanel school={school} />}
     </Stack>
   </Box>;
 }

@@ -121,22 +121,36 @@ describe('api/contractOverrides', () => {
   it('updateContractOverride calls PATCH /admin/contract-overrides/:id', async () => {
     const updated = { ...sampleOverride, override_value: 750 };
     mockPatch.mockResolvedValue({ data: updated });
-    const result = await updateContractOverride('co1', { override_value: 750 });
-    expect(mockPatch).toHaveBeenCalledWith('/admin/contract-overrides/co1', {
+    const result = await updateContractOverride('co1', sampleOverride.tenant_id, {
       override_value: 750,
     });
+    // The backend route is tenant-predicated: the patch must name the tenant on
+    // the override row being edited, or it answers 400/404 instead of updating.
+    expect(mockPatch).toHaveBeenCalledWith(
+      '/admin/contract-overrides/co1',
+      { override_value: 750 },
+      { params: { tenantId: 't1' } }
+    );
     expect(result.override_value).toBe(750);
   });
 
   it('updateContractOverride can disable an override', async () => {
     mockPatch.mockResolvedValue({ data: { ...sampleOverride, is_enabled: false } });
-    const result = await updateContractOverride('co1', { is_enabled: false });
-    expect(mockPatch).toHaveBeenCalledWith('/admin/contract-overrides/co1', { is_enabled: false });
+    const result = await updateContractOverride('co1', sampleOverride.tenant_id, {
+      is_enabled: false,
+    });
+    expect(mockPatch).toHaveBeenCalledWith(
+      '/admin/contract-overrides/co1',
+      { is_enabled: false },
+      { params: { tenantId: 't1' } }
+    );
     expect(result.is_enabled).toBe(false);
   });
 
   it('deleteContractOverride calls DELETE /admin/contract-overrides/:id', async () => {
-    await deleteContractOverride('co1');
-    expect(mockDelete).toHaveBeenCalledWith('/admin/contract-overrides/co1');
+    await deleteContractOverride('co1', sampleOverride.tenant_id);
+    expect(mockDelete).toHaveBeenCalledWith('/admin/contract-overrides/co1', {
+      params: { tenantId: 't1' },
+    });
   });
 });

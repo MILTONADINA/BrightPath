@@ -33,15 +33,9 @@ import {
   IdentityLearnerRelationshipTransitionDto,
 } from './dto/identity-learner-relationship.dto';
 import { LearnerRelationshipsService } from './learner-relationships.service';
-import {
-  assertAnyRelationshipPurposeAdmitted,
-  assertRelationshipPurposeAdmitted,
-  relationshipActorContext,
-} from './learner-relationships-access.helper';
-import {
-  assertIdentityCapability,
-  relationshipWriteCapability,
-} from '../common/capabilities/identity.capabilities';
+import { relationshipActorContext } from './learner-relationships-access.helper';
+import { RelationshipReleaseGate } from './learner-relationships-release.guard';
+import { relationshipWriteCapability } from '../common/capabilities/identity.capabilities';
 import type { RelationshipPurpose } from './learner-relationship.rules';
 
 /**
@@ -60,7 +54,10 @@ import type { RelationshipPurpose } from './learner-relationship.rules';
 @Controller()
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LearnerRelationshipsController {
-  constructor(private readonly relationships: LearnerRelationshipsService) {}
+  constructor(
+    private readonly relationships: LearnerRelationshipsService,
+    private readonly release: RelationshipReleaseGate = new RelationshipReleaseGate(),
+  ) {}
 
   @Post('relationships')
   @HttpCode(HttpStatus.CREATED)
@@ -73,8 +70,8 @@ export class LearnerRelationshipsController {
     @Body() body: IdentityLearnerRelationshipEstablishDto,
     @Req() req: RoleScopedRequest,
   ) {
-    assertRelationshipPurposeAdmitted(body.purpose);
-    assertIdentityCapability(
+    this.release.purpose(body.purpose);
+    this.release.capability(
       req.authorizedRoles ?? [],
       relationshipWriteCapability(body.purpose),
     );
@@ -113,11 +110,11 @@ export class LearnerRelationshipsController {
     body: IdentityLearnerRelationshipTransitionDto,
     req: RoleScopedRequest,
   ) {
-    assertAnyRelationshipPurposeAdmitted();
+    this.release.any();
     const ctx = relationshipActorContext(req);
     const current = await this.relationships.read(ctx, id);
-    assertRelationshipPurposeAdmitted(current.purpose);
-    assertIdentityCapability(
+    this.release.purpose(current.purpose);
+    this.release.capability(
       req.authorizedRoles ?? [],
       relationshipWriteCapability(current.purpose as RelationshipPurpose),
     );
@@ -135,8 +132,8 @@ export class LearnerRelationshipsController {
     @Query() query: IdentityLearnerRelationshipListQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    assertAnyRelationshipPurposeAdmitted();
-    assertIdentityCapability(req.authorizedRoles ?? [], 'relationship.read');
+    this.release.any();
+    this.release.capability(req.authorizedRoles ?? [], 'relationship.read');
     return this.relationships.list(
       relationshipActorContext(req),
       learnerId,

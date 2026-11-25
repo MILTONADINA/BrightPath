@@ -3,6 +3,7 @@ import { persistJobCompletion } from './job-completion';
 import { operationPolicyFor } from './job-operation-policy';
 import { fencedJobUpdate, RELEASED_LEASE } from './job-lease.helper';
 import { admitTenantProviderEffect } from '../domain-persistence/tenant-archive-admission.helper';
+import { refuseUnmodelledExecution } from '../release-authority/release-authority-execution-boundary.helper';
 
 interface ExternalEffectJob {
   id: string;
@@ -27,6 +28,7 @@ export async function dispatchExternalDeliveryOnce(
   dispatch: () => Promise<unknown>,
   reportUncertain: (stage: 'dispatch' | 'completion') => void,
 ): Promise<'done' | 'failed'> {
+  await refuseUnmodelledExecution(dispatchExternalDeliveryOnce, job);
   // FR-011: an archived tenant starts no new outbound provider effect; the
   // denial precedes the marker, so nothing is left `dispatching`.
   await admitTenantProviderEffect(prisma, job);

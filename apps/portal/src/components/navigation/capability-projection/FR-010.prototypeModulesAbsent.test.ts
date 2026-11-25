@@ -51,8 +51,37 @@ describe('FR-010 prototype modules stay absent', () => {
     );
   });
 
-  it('ships an empty binding registry, so no unbound portal entry is admitted', () => {
-    expect(Object.keys(NAV_OPERATION_BINDINGS)).toHaveLength(0);
+  it('ships exactly the reviewed list A bindings, so no unbound portal entry is admitted', () => {
+    // Each pair is admitted only after the page header and the backend guard
+    // name the same school-catalogue operation (BP-UX-WORKFLOW-SURFACE-001).
+    // Adding a route here without that review fails this exact snapshot.
+    expect(Object.entries(NAV_OPERATION_BINDINGS)).toEqual([
+      ['/admin/role-grants', 'BP-GRANT-REVOKE-001'],
+      ['/attendance/policy', 'BP-ATTENDANCE-POLICY-001'],
+      // Reviewed #678: roster-batch-access.ts names the operation; the learner-batch
+      // controllers are @SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001') (#683).
+      ['/students/roster-batch', 'BP-LEARNER-ONBOARD-BATCH-001'],
+      // Reviewed: pages/admin/AuditSearch.tsx names the operation; GET /audit/search and
+      // POST /audit/search/snapshots are @SchoolCapability('BP-AUDIT-SEARCH-001'), and the
+      // first-school catalogue grants it to school_administrator.
+      ['/admin/audit-search', 'BP-AUDIT-SEARCH-001'],
+      // Reviewed (feature 01 read-back, INV-AUTHZ-046): GradeLifecycleWorkspace reads
+      // GET /academic-publication/grades/published, admitted by a live BP-GRADE-PUBLISH-001
+      // grant; GradeLifecycleReviewPanel reads the BP-GRADE-APPROVE-001 review queue.
+      ['/grades/manager', 'BP-GRADE-PUBLISH-001'],
+      ['/grades/assessment/:id', 'BP-GRADE-APPROVE-001'],
+      // Reviewed (feature 96 roster read-back, INV-AUTHZ-046): the committed learner
+      // reads back on Students.tsx, the effect of BP-LEARNER-ONBOARD-BATCH-001
+      // (learner-batch controllers) — list A row 51.
+      ['/students', 'BP-LEARNER-ONBOARD-BATCH-001'],
+      // Reviewed (feature 14 withdrawal, INV-AUTHZ-046): WithdrawLearnerPanel reads
+      // GET /enrollments/:id/exit, @SchoolCapability('BP-PROGRESSION-WITHDRAW-001')
+      // behind EnrolmentExitReadGuard — list A row 22.
+      ['/academic/enrollments/:enrolmentId/withdraw', 'BP-PROGRESSION-WITHDRAW-001'],
+    ]);
+    for (const item of prototypeItems) {
+      expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);
+    }
   });
 
   it('drops every prototype entry for a generic admin role when its operation is not admitted', () => {

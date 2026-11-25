@@ -5,7 +5,10 @@ import 'package:supabase_flutter/supabase_flutter.dart' show User;
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/native_offline_boundary.dart';
 import 'package:brightpath/core/offline/sync_enqueue.dart';
+import 'package:brightpath/core/offline/sync_operation_owner.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/offline/typed_outbox_author.dart'
+    show TypedEnqueueRefused;
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
@@ -80,12 +83,29 @@ Future<({ProviderContainer container, SyncQueueManager queue})> _context({
 void main() {
   test('central enqueue stamps both authenticated ownership fields', () async {
     final context = await _context(tenantId: 'tenant-a');
+    final auth = context.container.read(authProvider);
 
-    await context.container
-        .read(enqueueSyncProvider)(_unownedOperation('op-1'));
+    final stamped = stampOperationOwner(
+      _unownedOperation('op-1'),
+      activeUserId: auth.user?.id,
+      activeTenantId: auth.tenantId,
+    );
 
-    expect(context.queue.all.single.userId, 'user-a');
-    expect(context.queue.all.single.tenantId, 'tenant-a');
+    expect(stamped.userId, 'user-a');
+    expect(stamped.tenantId, 'tenant-a');
+  });
+
+  // Feature 39 FR-003: the generic attendance table write is refused before
+  // it is written to the device, after ownership validation.
+  test('central enqueue refuses the generic write and persists nothing',
+      () async {
+    final context = await _context(tenantId: 'tenant-a');
+
+    await expectLater(
+      context.container.read(enqueueSyncProvider)(_unownedOperation('op-1')),
+      throwsA(isA<TypedEnqueueRefused>()),
+    );
+    expect(context.queue.all, isEmpty);
   });
 
   test('central enqueue rejects a save while tenant scope is unavailable',

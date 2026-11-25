@@ -34,6 +34,7 @@ void main() {
 
       final replayed = <SyncOperation>[];
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         uploadReplay: (op) async => replayed.add(op),
@@ -61,6 +62,7 @@ void main() {
       final queue = await makeQueue([_uploadOp()]);
 
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         uploadReplay: (op) async => throw Exception('storage 500'),
@@ -83,6 +85,7 @@ void main() {
       final queue = await makeQueue([_uploadOp()]);
 
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         uploadReplay: (op) async => throw const FileUploadNonRetryableException(
@@ -113,6 +116,7 @@ void main() {
       final api = RecordingApiClient();
       final queue = await makeQueue([_uploadOp()]);
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         uploadReplay: (op) async => throw const FileUploadNonRetryableException(
@@ -132,7 +136,8 @@ void main() {
 
     test(
         'R74: a replay whose RECONCILE fails non-retryably (entity unreachable) '
-        'DEAD-LETTERS the op — the server URL is not silently dropped', () async {
+        'DEAD-LETTERS the op — the server URL is not silently dropped',
+        () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([_uploadOp()]);
 
@@ -140,6 +145,7 @@ void main() {
       // message) could not be located → FileUploadReconcileException, which is a
       // FileUploadNonRetryableException → the drain dead-letters it (R4-44).
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         uploadReplay: (op) async => throw const FileUploadReconcileException(
@@ -166,6 +172,7 @@ void main() {
       // op stays queued so the write-back is retried (not double-applied: the
       // backend dedupes the resend on clientMessageId).
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         uploadReplay: (op) async => throw Exception('reconcile 500'),
@@ -186,6 +193,7 @@ void main() {
 
       var replayCalled = false;
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         uploadReplay: (op) async => replayCalled = true,

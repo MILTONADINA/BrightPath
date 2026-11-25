@@ -131,6 +131,13 @@ export class FinancePdfService {
     paymentId: string,
     actorScope?: ActorOrganizationScope,
     studentId?: string,
+    /**
+     * FR-021 / US-21.9: a payer audience passes its delegated invoice ids, so a
+     * receipt for an obligation that is not delegated answers `null` exactly
+     * like an unknown payment (no disclosure oracle). Absent for staff,
+     * guardians and the learner's own record.
+     */
+    allowedInvoiceIds?: readonly string[],
   ) {
     const t = await financePdfTenantId(this.prisma, userId);
     if (!t) return null;
@@ -142,6 +149,12 @@ export class FinancePdfService {
       actorScope,
     );
     if (!pay) return null;
+    if (
+      allowedInvoiceIds &&
+      (!pay.invoice_id || !allowedInvoiceIds.includes(pay.invoice_id))
+    ) {
+      return null;
+    }
     const buf = await renderFinancePdf((doc) => {
       doc.fontSize(20).text('PAYMENT RECEIPT', { align: 'center' });
       doc.moveDown();

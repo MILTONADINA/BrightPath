@@ -31,12 +31,13 @@ export async function assertHealthStudentAccess(
   tenantId: string,
   studentId: string,
   scope: ActorOrganizationScope | undefined,
-): Promise<void> {
+): Promise<{ organizationId: string }> {
   const student = await prisma.students.findFirst({
     where: { id: studentId, ...healthStudentWhere(tenantId, scope) },
-    select: { id: true },
+    select: { id: true, organization_id: true },
   });
   if (!student) throw new NotFoundException('Student not found');
+  return { organizationId: student.organization_id };
 }
 
 export function healthOrganizationSql(

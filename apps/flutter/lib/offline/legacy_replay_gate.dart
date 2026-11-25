@@ -1,4 +1,5 @@
 import '../core/api/api_client.dart';
+import '../core/offline/configured_commit_replay.dart';
 import '../core/offline/sync_attendance_commit.dart';
 import '../core/offline/sync_queue.dart';
 import '../core/services/file_upload_service.dart' show FileUploadReplay;
@@ -71,7 +72,11 @@ Future<void> executeLegacyOperation(
   if (op.table == SecurityObservationOperation.table) {
     return observationReplay!(op); // FR-012: never via /sync/record
   }
-  if (isConfiguredCommit(op)) return replayConfiguredCommit(api, op);
+  if (isConfiguredCommit(op)) {
+    // Generated commit + committed read only; HTTP status never retires it.
+    await replayConfiguredCommit(ApiConfiguredCommitPort(api), op);
+    return;
+  }
   if (_isTypedLegacyPath(op)) {
     await api.post<void>('/clinic-visits', data: op.data);
     return;

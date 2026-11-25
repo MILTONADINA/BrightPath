@@ -1,35 +1,36 @@
-import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
+import BlockIcon from "@mui/icons-material/Block";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import ReceiptIcon from "@mui/icons-material/Receipt";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { usePayments, useReconcilePayment } from "@/hooks/useFinance";
+import { usePayments } from "@/hooks/useFinance";
 import Box from "@mui/material/Box";
 import { visuallyHidden } from "@mui/utils";
 import { RecentReconciledTable } from "./RecentReconciledTable";
 import { UnmatchedPaymentsPanel } from "./UnmatchedPaymentsPanel";
 import { PaymentContinuationControls } from "@/components/finance/PaymentContinuationControls";
 
+/**
+ * Payments & receipts.
+ *
+ * The M-Pesa reconcile action was removed with the FR-028 disposition of
+ * POST /finance/payments/:id/reconcile (provider reconciliation is list C
+ * disabled, BP-PAYMENT-RECONCILE-001): the backend route is going away, so the
+ * portal must not offer a receipt-entry write that can only be refused. The
+ * read views — pending M-Pesa payments and recently reconciled payments —
+ * remain on the page.
+ */
 const PaymentsReceipts = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [showReconcileDialog, setShowReconcileDialog] = useState(false);
-  const [receiptNumbers, setReceiptNumbers] = useState<Record<string, string>>({});
-  const [isReconciling, setIsReconciling] = useState(false);
 
   // Fetch unmatched M-Pesa payments (status 'pending'; the payments DTO has no 'processing' status)
   const {
@@ -61,41 +62,9 @@ const PaymentsReceipts = () => {
   });
   const recentPayments = recentPaymentsData?.slice(0, 10) || [];
 
-  const reconcileMutation = useReconcilePayment();
-
   const handleRecordPayment = () => {
     void navigate("/finance/invoices"); // navigate result is handled by the router
     toast.info("Select an invoice to record payment");
-  };
-
-  const handleReconcileMpesa = () => {
-    setShowReconcileDialog(true);
-  };
-
-  const handleManualReconcile = async (paymentId: string) => {
-    const receiptNumber = receiptNumbers[paymentId]?.trim();
-    if (!receiptNumber) {
-      toast.error("Please enter M-Pesa receipt number");
-      return;
-    }
-
-    setIsReconciling(true);
-    try {
-      await reconcileMutation.mutateAsync({
-        paymentId,
-        receiptNumber,
-      });
-      // Clear input after success
-      setReceiptNumbers((prev) => {
-        const updated = { ...prev };
-        delete updated[paymentId];
-        return updated;
-      });
-    } catch {
-      // useReconcilePayment onError already toasts the failure
-    } finally {
-      setIsReconciling(false);
-    }
   };
 
   const handleRefresh = () => {
@@ -140,70 +109,53 @@ const PaymentsReceipts = () => {
             <CardHeader>
               <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <SmartphoneIcon sx={{ height: 20, width: 20 }} />
-                M-Pesa Reconciliation
+                M-Pesa Payments
               </CardTitle>
-              <CardDescription>Match mobile money transactions</CardDescription>
+              <CardDescription>Pending and recently reconciled mobile money payments</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button variant="outline" sx={{ width: '100%' }} onClick={handleReconcileMpesa}>
-                Reconcile M-Pesa
+              <Button variant="outline" sx={{ width: '100%' }} onClick={handleRefresh}>
+                <RefreshIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                Refresh M-Pesa payments
               </Button>
             </CardContent>
           </Card>
         </Box>
       </section>
 
-      {/* M-Pesa Reconciliation Dialog */}
-      <Dialog open={showReconcileDialog} onOpenChange={setShowReconcileDialog}>
-        <DialogContent sx={{ maxWidth: { sm: '900px' }, maxHeight: '90vh', overflowY: 'auto' }}>
-          <DialogHeader>
-            <DialogTitle>M-Pesa Reconciliation</DialogTitle>
-            <DialogDescription>
-              Match M-Pesa transactions with pending payments. Enter M-Pesa receipt numbers to reconcile payments.
-            </DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
-            {/* Unmatched Payments */}
-            {!unmatchedSnapshotConflict && <UnmatchedPaymentsPanel
-              payments={unmatchedPayments}
-              isLoading={isLoadingUnmatched}
-              isError={isUnmatchedError}
-              onRetry={() => { void refetchUnmatched(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }}
-              receiptNumbers={receiptNumbers}
-              onReceiptChange={(id, value) =>
-                setReceiptNumbers((prev) => ({ ...prev, [id]: value }))
-              }
-              onReconcile={(a0) => { void handleManualReconcile(a0); /* handleManualReconcile swallows the rejection; useReconcilePayment onError toasts it */ }}
-              isReconciling={isReconciling || reconcileMutation.isPending}
-            />}
-            {!isUnmatchedError && <PaymentContinuationControls fetchNextPage={fetchMoreUnmatched} hasNextPage={hasMoreUnmatched} isFetchingNextPage={isLoadingMoreUnmatched} loadMoreError={unmatchedLoadMoreError} loadButtonLabel="Load older pending payments" loadingButtonLabel="Loading older pending payments…" restartFromFirstPage={restartUnmatchedFromFirstPage} snapshotConflict={unmatchedSnapshotConflict} />}
+      <section aria-labelledby="mpesa-payments-heading">
+        <Box component="h2" id="mpesa-payments-heading" sx={{ fontSize: '1.25rem', fontWeight: 600, mb: 1.5 }}>
+          M-Pesa payments
+        </Box>
+        <Alert severity="info" icon={<BlockIcon />} sx={{ mb: 2 }}>
+          <AlertTitle>M-Pesa reconciliation is not part of this release</AlertTitle>
+          Provider reconciliation is disabled for this release, so pending M-Pesa payments and
+          recently reconciled payments are shown read-only. Recording an M-Pesa receipt here is
+          not available.
+        </Alert>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          {!unmatchedSnapshotConflict && <UnmatchedPaymentsPanel
+            payments={unmatchedPayments}
+            isLoading={isLoadingUnmatched}
+            isError={isUnmatchedError}
+            onRetry={() => { void refetchUnmatched(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }}
+          />}
+          {!isUnmatchedError && <PaymentContinuationControls fetchNextPage={fetchMoreUnmatched} hasNextPage={hasMoreUnmatched} isFetchingNextPage={isLoadingMoreUnmatched} loadMoreError={unmatchedLoadMoreError} loadButtonLabel="Load older pending payments" loadingButtonLabel="Loading older pending payments…" restartFromFirstPage={restartUnmatchedFromFirstPage} snapshotConflict={unmatchedSnapshotConflict} />}
 
-            {/* Recent Reconciled Payments */}
-            {isRecentError ? (
-              <Box sx={{ textAlign: 'center', py: 3, color: 'error.main' }}>
-                <ErrorOutlineIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 0.5 }} />
-                <p>Couldn't load recently reconciled payments.</p>
-                <Button variant="outline" size="sm" sx={{ mt: 1 }} onClick={() => { void refetchRecent(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }}>
-                  Retry
-                </Button>
-              </Box>
-            ) : (
-              <RecentReconciledTable payments={recentPayments} />
-            )}
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowReconcileDialog(false)}>
-              Close
-            </Button>
-            <Button
-              onClick={handleRefresh}
-            >
-              <RefreshIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              Refresh
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          {/* Recent Reconciled Payments */}
+          {isRecentError ? (
+            <Box sx={{ textAlign: 'center', py: 3, color: 'error.main' }}>
+              <ErrorOutlineIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 0.5 }} />
+              <p>Couldn't load recently reconciled payments.</p>
+              <Button variant="outline" size="sm" sx={{ mt: 1 }} onClick={() => { void refetchRecent(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }}>
+                Retry
+              </Button>
+            </Box>
+          ) : (
+            <RecentReconciledTable payments={recentPayments} />
+          )}
+        </Box>
+      </section>
     </Box>
   );
 };

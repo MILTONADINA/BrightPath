@@ -9,8 +9,8 @@ import { linkAward } from '../alumni-award-links.helper';
 import { putContactPoint } from '../alumni-contact-points.helper';
 import { readProfileHistory } from '../alumni-profile-history.helper';
 
-describe('FR-014 identity, awards, contacts and visibility version separately', () => {
-  it('FR-014 linking two awards and revising a contact leave identity and graduation untouched', async () => {
+describe('BP-BLUEPRINT-0694-001 FR-014 identity, awards, contacts and visibility version separately', () => {
+  it('BP-BLUEPRINT-0694-001 FR-014 linking two awards and revising a contact leave identity and graduation untouched', async () => {
     const { db, deps, subject, staff, grantField } = await buildConsentWorld();
     deps.ports.awardFacts.mockImplementation(
       async (_t: string, ref: string) => ({

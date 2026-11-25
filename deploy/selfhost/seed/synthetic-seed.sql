@@ -20,9 +20,23 @@ AS $$
   SELECT ('5e1f' || lpad(to_hex(kind), 4, '0') || '-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid
 $$;
 
+-- The academic calendar is relative to the day the seed runs, so today always falls inside the current academic
+-- year and term. The attendance and grade journeys act on "today", and the product refuses future session dates,
+-- so a fixed calendar that has not started (or has ended) would leave every roster empty. Shape: the year starts
+-- 60 days ago and ends in 260 days; term 1 runs from the year start to 60 days ahead; the CAT and the end-term
+-- exam fall 40 and 10 days ago; enrolment starts on the first day of the year.
+CREATE OR REPLACE FUNCTION pg_temp.bp_day(offset_days integer)
+RETURNS date
+LANGUAGE sql
+STABLE
+AS $$
+  SELECT current_date + offset_days
+$$;
+
 -- Kinds: 1 tenant, 2 organization (= school), 3 academic year, 4 grade level, 5 class, 6 class section,
 -- 7 learner, 8 enrolment, 9 guardian, 10 learner-guardian link, 11 fee version, 12 fee policy id,
--- 13 auth user and profile, 14 user role, 15 staff, 16 fee structure.
+-- 13 auth user and profile, 14 user role, 15 staff, 16 fee structure, 17 plan catalog and tenant
+-- subscription, 18 term, 19 subject, 20 class subject, 21 assessment.
 
 CREATE TEMP TABLE bp_accounts (
   n integer PRIMARY KEY,
@@ -103,9 +117,10 @@ VALUES (pg_temp.bp_uuid(2, 1), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1), 'Sy
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, is_active = true, updated_at = now();
 
 INSERT INTO public.academic_years (id, tenant_id, name, start_date, end_date, is_current, status)
-VALUES (pg_temp.bp_uuid(3, 1), pg_temp.bp_uuid(1, 1), 'Synthetic Academic Year 2027',
-        '2027-01-11', '2027-11-26', true, 'active')
-ON CONFLICT (id) DO UPDATE SET is_current = true, status = 'active', updated_at = now();
+VALUES (pg_temp.bp_uuid(3, 1), pg_temp.bp_uuid(1, 1), 'Synthetic Academic Year',
+        pg_temp.bp_day(-60), pg_temp.bp_day(260), true, 'active')
+ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date,
+  is_current = true, status = 'active', updated_at = now();
 
 INSERT INTO public.grade_levels (id, tenant_id, organization_id, name, code, level, education_level, is_active)
 VALUES (pg_temp.bp_uuid(4, 1), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1), 'Synthetic Grade 7', 'G7', 7,
@@ -174,6 +189,55 @@ SELECT pg_temp.bp_uuid(6, c.n), pg_temp.bp_uuid(1, 1), 'Synthetic Grade 7 ' || c
 FROM (VALUES (1, 'A'), (2, 'B'), (3, 'C')) AS c(n, letter)
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, is_active = true, updated_at = now();
 
+-- 5b. Academic term, subjects, class-subject assignments and draft assessments. The gradebook shows
+--     assessments per class+subject, so each of the three seeded sections gets the same three subjects
+--     (Mathematics, English, Kiswahili), taught by the seeded teacher, with two draft assessments each
+--     (one CAT, one end-term exam). No grades are entered here: a teacher enters them in the portal.
+INSERT INTO public.terms (id, tenant_id, academic_year_id, name, number, start_date, end_date, is_current)
+VALUES (pg_temp.bp_uuid(18, 1), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(3, 1),
+        'Synthetic Term 1', 1, pg_temp.bp_day(-60), pg_temp.bp_day(60), true)
+ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date,
+  is_current = true;
+
+INSERT INTO public.subjects (id, tenant_id, name, code, category, is_active)
+VALUES
+  (pg_temp.bp_uuid(19, 1), pg_temp.bp_uuid(1, 1), 'Mathematics', 'MATH', 'core', true),
+  (pg_temp.bp_uuid(19, 2), pg_temp.bp_uuid(1, 1), 'English', 'ENG', 'core', true),
+  (pg_temp.bp_uuid(19, 3), pg_temp.bp_uuid(1, 1), 'Kiswahili', 'KIS', 'core', true)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.class_subjects (id, tenant_id, class_section_id, subject_id, teacher_id)
+SELECT pg_temp.bp_uuid(20, (c.n - 1) * 3 + s.n), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(6, c.n),
+       pg_temp.bp_uuid(19, s.n), pg_temp.bp_uuid(13, 3)
+FROM (VALUES (1, 'A'), (2, 'B'), (3, 'C')) AS c(n, letter)
+CROSS JOIN (VALUES (1, 'Mathematics'), (2, 'English'), (3, 'Kiswahili')) AS s(n, name)
+ON CONFLICT (id) DO NOTHING;
+
+-- assessments.class_section_id FKs to classes.id (the parent class), not class_sections.id: the backend
+-- resolves a submitted section id to its parent class before persisting (assessment-tenant-guard.ts).
+INSERT INTO public.assessments (
+  id, tenant_id, organization_id, term_id, name, type, weight, max_marks, max_marks_exact,
+  passing_marks, due_date, is_published, status, workflow_status, class_section_id, subject_id, date
+)
+SELECT
+  pg_temp.bp_uuid(21, ((c.n - 1) * 3 + (s.n - 1)) * 2 + a.k),
+  pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1), pg_temp.bp_uuid(18, 1),
+  'Synthetic Grade 7' || c.letter || ' ' || s.name || ' ' ||
+    (CASE WHEN a.k = 1 THEN 'CAT 1' ELSE 'End-Term Exam' END),
+  CASE WHEN a.k = 1 THEN 'cat' ELSE 'exam' END,
+  CASE WHEN a.k = 1 THEN 30.00 ELSE 70.00 END,
+  CASE WHEN a.k = 1 THEN 30 ELSE 100 END,
+  CASE WHEN a.k = 1 THEN 30.0000 ELSE 100.0000 END,
+  CASE WHEN a.k = 1 THEN 15.00 ELSE 40.00 END,
+  CASE WHEN a.k = 1 THEN pg_temp.bp_day(-40) ELSE pg_temp.bp_day(-10) END,
+  false, 'draft', 'draft',
+  pg_temp.bp_uuid(5, c.n), pg_temp.bp_uuid(19, s.n),
+  CASE WHEN a.k = 1 THEN pg_temp.bp_day(-40) ELSE pg_temp.bp_day(-10) END
+FROM (VALUES (1, 'A'), (2, 'B'), (3, 'C')) AS c(n, letter)
+CROSS JOIN (VALUES (1, 'Mathematics'), (2, 'English'), (3, 'Kiswahili')) AS s(n, name)
+CROSS JOIN (VALUES (1), (2)) AS a(k)
+ON CONFLICT (id) DO NOTHING;
+
 -- 6. Sixty learners, twenty per class. Names are invented from fixed lists; dates are synthetic.
 INSERT INTO public.students (id, tenant_id, organization_id, admission_number, first_name, last_name,
                              date_of_birth, gender, enrollment_date, current_status)
@@ -183,10 +247,10 @@ SELECT pg_temp.bp_uuid(7, s.n), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1),
        (ARRAY['Achieng','Bello','Chanda','Dube','Eze','Fofana','Gathoni','Kamau','Lungu','Mensah','Ndlovu','Otieno'])[((s.n * 7 - 1) % 12) + 1],
        date '2014-01-01' + ((s.n * 37) % 365),
        CASE WHEN s.n % 2 = 0 THEN 'female' ELSE 'male' END,
-       date '2027-01-11', 'active'
+       pg_temp.bp_day(-60), 'active'
 FROM generate_series(1, 60) AS s(n)
 ON CONFLICT (id) DO UPDATE SET first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name,
-  current_status = 'active', deleted_at = NULL, updated_at = now();
+  enrollment_date = EXCLUDED.enrollment_date, current_status = 'active', deleted_at = NULL, updated_at = now();
 
 -- Three more learners on school records but NOT enrolled in any academic year: the roster batch screen
 -- (which enrols learners already on school records) needs them to save. No student_enrollments rows.
@@ -194,21 +258,21 @@ INSERT INTO public.students (id, tenant_id, organization_id, admission_number, f
                              date_of_birth, gender, enrollment_date, current_status)
 VALUES
   (pg_temp.bp_uuid(7, 61), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1), 'SYN-0061', 'Amara', 'Unenrolled',
-   date '2014-02-01', 'female', date '2027-01-11', 'active'),
+   date '2014-02-01', 'female', pg_temp.bp_day(-60), 'active'),
   (pg_temp.bp_uuid(7, 62), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1), 'SYN-0062', 'Brian', 'Unenrolled',
-   date '2014-03-01', 'male', date '2027-01-11', 'active'),
+   date '2014-03-01', 'male', pg_temp.bp_day(-60), 'active'),
   (pg_temp.bp_uuid(7, 63), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1), 'SYN-0063', 'Chipo', 'Unenrolled',
-   date '2014-04-01', 'female', date '2027-01-11', 'active')
+   date '2014-04-01', 'female', pg_temp.bp_day(-60), 'active')
 ON CONFLICT (id) DO UPDATE SET first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name,
-  current_status = 'active', deleted_at = NULL, updated_at = now();
+  enrollment_date = EXCLUDED.enrollment_date, current_status = 'active', deleted_at = NULL, updated_at = now();
 
 INSERT INTO public.student_enrollments (id, tenant_id, student_id, academic_year_id, grade_level_id,
                                         class_section_id, status, enrollment_date)
 SELECT pg_temp.bp_uuid(8, s.n), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(7, s.n), pg_temp.bp_uuid(3, 1),
-       pg_temp.bp_uuid(4, 1), pg_temp.bp_uuid(6, ((s.n - 1) / 20) + 1), 'enrolled', date '2027-01-11'
+       pg_temp.bp_uuid(4, 1), pg_temp.bp_uuid(6, ((s.n - 1) / 20) + 1), 'enrolled', pg_temp.bp_day(-60)
 FROM generate_series(1, 60) AS s(n)
 ON CONFLICT (id) DO UPDATE SET class_section_id = EXCLUDED.class_section_id, status = 'enrolled',
-  deleted_at = NULL, updated_at = now();
+  enrollment_date = EXCLUDED.enrollment_date, deleted_at = NULL, updated_at = now();
 
 -- 7. Guardians are records only: user_id stays NULL, so no guardian can sign in.
 INSERT INTO public.guardians (id, tenant_id, user_id, first_name, last_name, phone_primary, email,
@@ -298,6 +362,14 @@ BEGIN
   IF got <> 60 THEN RAISE EXCEPTION 'seed check: guardian records=% want 60', got; END IF;
   SELECT count(*) INTO got FROM public.fee_policy_versions WHERE tenant_id = t AND status = 'published';
   IF got <> 1 THEN RAISE EXCEPTION 'seed check: published fee versions=% want 1', got; END IF;
+  SELECT count(*) INTO got FROM public.terms WHERE tenant_id = t;
+  IF got <> 1 THEN RAISE EXCEPTION 'seed check: terms=% want 1', got; END IF;
+  SELECT count(*) INTO got FROM public.subjects WHERE tenant_id = t;
+  IF got <> 3 THEN RAISE EXCEPTION 'seed check: subjects=% want 3', got; END IF;
+  SELECT count(*) INTO got FROM public.class_subjects WHERE tenant_id = t;
+  IF got <> 9 THEN RAISE EXCEPTION 'seed check: class_subjects=% want 9', got; END IF;
+  SELECT count(*) INTO got FROM public.assessments WHERE tenant_id = t AND status = 'draft' AND is_published = false;
+  IF got <> 18 THEN RAISE EXCEPTION 'seed check: draft assessments=% want 18', got; END IF;
   SELECT count(*) INTO got FROM public.user_roles r JOIN bp_accounts a ON r.user_id = pg_temp.bp_uuid(13, a.n)
    WHERE r.role = a.role_label;
   IF got <> 5 THEN RAISE EXCEPTION 'seed check: role grants=% want 5', got; END IF;

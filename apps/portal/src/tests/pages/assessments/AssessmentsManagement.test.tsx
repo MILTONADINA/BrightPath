@@ -31,7 +31,7 @@ vi.mock('@/components/ui/input', () => ({
   Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/assessments/AssessmentsTable', () => ({ default: ({ children, ...props }: any) => <div data-testid="assessmentstable" {...props}>{children}</div> }));
+vi.mock('@/components/assessments/AssessmentsTable', () => ({ AssessmentsTable: () => <div data-testid="assessmentstable" /> }));
 
 vi.mock('@/components/assessments/GradesTable', () => ({ default: ({ children, ...props }: any) => <div data-testid="gradestable" {...props}>{children}</div> }));
 

@@ -1,7 +1,13 @@
 import { Inject, Injectable, Logger, NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
-import { ACTIVE_RELEASE_PROFILE, ActiveReleaseProfile } from './active-release-profile';
-import { assertFamilyRouteAdmitted, resolveRouteFamily } from './family-route-admission.helper';
+import {
+  ACTIVE_RELEASE_PROFILE,
+  ActiveReleaseProfile,
+} from './active-release-profile';
+import {
+  assertFamilyRouteAdmitted,
+  resolveRouteFamily,
+} from './family-route-admission.helper';
 
 /**
  * Feature 61 FR-003 / US-61.1: family admission in front of every route of a
@@ -17,7 +23,8 @@ export class FamilyRouteAdmissionMiddleware implements NestMiddleware {
   private readonly logger = new Logger('FamilyRouteAdmission');
 
   constructor(
-    @Inject(ACTIVE_RELEASE_PROFILE) private readonly profile: ActiveReleaseProfile,
+    @Inject(ACTIVE_RELEASE_PROFILE)
+    private readonly profile: ActiveReleaseProfile,
   ) {}
 
   use(req: Request, _res: Response, next: NextFunction): void {

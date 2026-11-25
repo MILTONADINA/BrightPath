@@ -16,9 +16,21 @@ type Db = Pick<PrismaService, '$transaction' | 'bff_ceremony_links'>;
 type Tx = Prisma.TransactionClient;
 
 export type LinkClaim =
-  | { readonly outcome: 'CLAIMED'; readonly linkId: string; readonly userId: string }
-  | { readonly outcome: 'REPLAYED'; readonly linkId: string }
-  | { readonly outcome: 'INVALID'; readonly linkId?: string; readonly reason: string };
+  | {
+      readonly outcome: 'CLAIMED';
+      readonly linkId: string;
+      readonly userId: string;
+    }
+  | {
+      readonly outcome: 'REPLAYED';
+      readonly linkId: string;
+      readonly userId: string;
+    }
+  | {
+      readonly outcome: 'INVALID';
+      readonly linkId?: string;
+      readonly reason: string;
+    };
 
 /**
  * Feature 42 recovery/setup links (`bff_ceremony_links`, closed class
@@ -54,13 +66,20 @@ export class CeremonyLinkStore {
           where: {
             user_id: userId,
             purpose,
-            created_at: { gte: new Date(nowMs - CEREMONY_LIMITS.issueWindowMs) },
+            created_at: {
+              gte: new Date(nowMs - CEREMONY_LIMITS.issueWindowMs),
+            },
           },
         });
         if (recent >= CEREMONY_LIMITS.issueLimit) return null;
         // One live link per account and purpose: a new link retires the old.
         await tx.bff_ceremony_links.updateMany({
-          where: { user_id: userId, purpose, consumed_at: null, invalidated_at: null },
+          where: {
+            user_id: userId,
+            purpose,
+            consumed_at: null,
+            invalidated_at: null,
+          },
           data: { invalidated_at: now },
         });
         const row = await tx.bff_ceremony_links.create({
@@ -102,18 +121,21 @@ export class CeremonyLinkStore {
     } catch {
       throw ceremonyUnavailable();
     }
-    if (!row || row.purpose !== purpose) return { outcome: 'INVALID', reason: 'UNKNOWN_LINK' };
+    if (!row || row.purpose !== purpose)
+      return { outcome: 'INVALID', reason: 'UNKNOWN_LINK' };
     if (row.consumed_at !== null) {
       return row.completed_intent_id === intentId
-        ? { outcome: 'REPLAYED', linkId: row.id }
+        ? { outcome: 'REPLAYED', linkId: row.id, userId: row.user_id }
         : { outcome: 'INVALID', linkId: row.id, reason: 'ALREADY_USED' };
     }
     if (row.origin !== origin) {
       await this.invalidate(row.id, nowMs);
       return { outcome: 'INVALID', linkId: row.id, reason: 'ORIGIN_MISMATCH' };
     }
-    if (row.invalidated_at !== null) return { outcome: 'INVALID', linkId: row.id, reason: 'INVALIDATED' };
-    if (row.expires_at.getTime() <= nowMs) return { outcome: 'INVALID', linkId: row.id, reason: 'EXPIRED' };
+    if (row.invalidated_at !== null)
+      return { outcome: 'INVALID', linkId: row.id, reason: 'INVALIDATED' };
+    if (row.expires_at.getTime() <= nowMs)
+      return { outcome: 'INVALID', linkId: row.id, reason: 'EXPIRED' };
     // One in-flight claim: another intent may take over only after the lease.
     const linkId = row.id;
     const reserved = await this.cas(() =>
@@ -139,7 +161,12 @@ export class CeremonyLinkStore {
     );
     if (!reserved) {
       const live = row.claim_attempts + 1 < CEREMONY_LIMITS.claimAttempts;
-      if (live) return { outcome: 'INVALID', linkId: row.id, reason: 'CONCURRENT_CLAIM' };
+      if (live)
+        return {
+          outcome: 'INVALID',
+          linkId: row.id,
+          reason: 'CONCURRENT_CLAIM',
+        };
       await this.invalidate(row.id, nowMs);
       return { outcome: 'INVALID', linkId: row.id, reason: 'CLAIMS_EXHAUSTED' };
     }
@@ -147,7 +174,11 @@ export class CeremonyLinkStore {
   }
 
   /** Consume exactly once; a concurrent completion loses. */
-  async complete(linkId: string, intentId: string, nowMs: number): Promise<boolean> {
+  async complete(
+    linkId: string,
+    intentId: string,
+    nowMs: number,
+  ): Promise<boolean> {
     return this.cas(() =>
       this.db.bff_ceremony_links.updateMany({
         where: {

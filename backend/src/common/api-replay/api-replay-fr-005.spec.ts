@@ -27,7 +27,7 @@ const binding = {
 };
 
 describe('FR-005 an expired pending reservation becomes INDETERMINATE', () => {
-  it('does not take the reservation over as proof the effect did not run', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-005 does not take the reservation over as proof the effect did not run', async () => {
     const db = new FakeReplayDb();
     const key = apiReplayStorageKey(T, 'k1');
     db.rows.set(key, {
@@ -56,7 +56,7 @@ describe('FR-005 an expired pending reservation becomes INDETERMINATE', () => {
     expect(db.businessIntents.size).toBe(0);
   });
 
-  it('a pending reservation that has not expired stays in progress', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-005 a pending reservation that has not expired stays in progress', async () => {
     const db = new FakeReplayDb();
     const key = apiReplayStorageKey(T, 'k1');
     db.rows.set(key, {

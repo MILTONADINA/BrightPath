@@ -3,6 +3,7 @@
  */
 
 import { DAYS_OF_WEEK } from "@/types/timetable";
+import { downloadDayLabel } from "@/lib/utils/download";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 export interface TimetableSlot {
@@ -106,7 +107,7 @@ export function exportTimetableToCSV(
   link.setAttribute("href", url);
   link.setAttribute(
     "download",
-    `${className.replace(/[^a-zA-Z0-9]/g, "_")}_Timetable_${new Date().toISOString().split("T")[0]}.csv`
+    `${className.replace(/[^a-zA-Z0-9]/g, "_")}_Timetable_${downloadDayLabel()}.csv`
   );
   link.style.visibility = "hidden";
   document.body.appendChild(link);

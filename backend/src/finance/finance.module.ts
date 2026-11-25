@@ -30,6 +30,10 @@ import { FinanceStudentsController } from './finance-students.controller';
 import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
 import { FinanceReconciliationCandidatesController } from './finance-reconciliation-candidates.controller';
 import { FinancePaymentsExtraService } from './finance-payments-extra.service';
+import { LegacyPaymentEditDisposition } from './payment-edit-disposition.helper';
+import { FinanceCorrectionsService } from '../finance-adjustments/finance-corrections.service';
+import { FinanceSettlementsService } from '../finance-adjustments/finance-settlements.service';
+import { LegacySettlementDelegationService } from './legacy-settlement-delegation.service';
 import { FinanceAnalyticsController } from './finance-analytics.controller';
 import { FinanceAnalyticsService } from './finance-analytics.service';
 import { FinanceHouseholdsController } from './finance-households.controller';
@@ -120,6 +124,12 @@ import { SubscriptionPaymentInitiationController } from './subscription-payment-
 import { SubscriptionStripePaymentService } from './subscription-stripe-payment.service';
 import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.service';
 import { FinanceCollectionModule } from '../finance-collection/finance-collection.module';
+import { FinanceCollectionCapabilityService } from '../finance-collection/finance-collection-capability.service';
+import { FinanceRefundsLedgerService } from '../finance-adjustments/finance-refunds-ledger.service';
+import {
+  LEGACY_REFUND_CAPABILITY,
+  LegacyRefundDelegationService,
+} from './legacy-refund-delegation.service';
 
 import { RestrictedFundAllocationsController } from './restricted-fund-allocations.controller';
 import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
@@ -259,6 +269,24 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     FinanceQuarantineService,
     SubscriptionStripePaymentService,
     SubscriptionMpesaPaymentService,
+    // FR-028 R2: the legacy PATCH /finance/payments/:id handler records a
+    // status correction through the feature-18 corrections service in-process
+    // (its own HTTP routes stay dark behind FinanceAdjustmentsAdmissionGuard),
+    // so the service is provided here as well as in FinanceAdjustmentsModule.
+    FinanceCorrectionsService,
+    LegacyPaymentEditDisposition,
+    // FR-028 R1: POST /finance/payments delegates to the feature-18 manual
+    // settlement through the ledger service, in-process for the same reason.
+    FinanceSettlementsService,
+    LegacySettlementDelegationService,
+    // FR-029 part B: the five delegated legacy refund routes reach the ledger
+    // refund operation in-process (no circular module import).
+    FinanceRefundsLedgerService,
+    LegacyRefundDelegationService,
+    {
+      provide: LEGACY_REFUND_CAPABILITY,
+      useExisting: FinanceCollectionCapabilityService,
+    },
   ],
   exports: [
     FeeStructuresService,
@@ -267,6 +295,8 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     FinanceGatewaySettingsService,
     ReconciliationService,
     RefundsService,
+    // Consumed by FinancialModule for POST /financial/payments (FR-028 R1).
+    LegacySettlementDelegationService,
   ],
 })
 export class FinanceModule {}

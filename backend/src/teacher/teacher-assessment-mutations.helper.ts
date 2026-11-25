@@ -4,6 +4,7 @@ import { assertCallerCanMutateAssessment } from '../assessments/assessment-owner
 import { deleteAssessmentWithoutGrades } from '../assessments/assessment-delete-guard';
 import {
   dedupeOrCreateAssessment,
+  resolveAssessmentOrganization,
   resolveSectionToClass,
 } from '../assessments/assessment-tenant-guard';
 import { PrismaService } from '../prisma/prisma.service';
@@ -41,14 +42,21 @@ export async function createTeacherAssessment(
     data.class_id,
     data.tenant_id,
   );
-  return dedupeOrCreateAssessment(prisma, data.tenant_id, classSectionId, {
-    name: data.title,
-    type: data.type,
-    subject_id: data.subject_id,
-    due_date: data.date,
-    max_marks: data.max_marks,
-    term_id: data.term_id,
-  });
+  return dedupeOrCreateAssessment(
+    prisma,
+    data.tenant_id,
+    classSectionId,
+    {
+      name: data.title,
+      type: data.type,
+      subject_id: data.subject_id,
+      due_date: data.date,
+      max_marks: data.max_marks,
+      term_id: data.term_id,
+    },
+    undefined,
+    await resolveAssessmentOrganization(prisma, data.tenant_id, classSectionId),
+  );
 }
 
 export async function deleteTeacherAssessment(

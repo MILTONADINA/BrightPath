@@ -62,6 +62,7 @@ vi.mock('@/contexts/auth-utils', () => ({
 
 import { useProfileManager } from '@/contexts/useProfileManager';
 import { backendApi } from '@/lib/api/backendApi';
+import { resetSessionRoles } from '@/lib/auth/session-roles';
 import { supabase } from '@/lib/auth/supabase-client';
 import { prodConsole } from '@/lib/production-logger';
 
@@ -104,6 +105,8 @@ describe('useProfileManager', () => {
     webSession.logout.mockReset();
     webSession.logout.mockResolvedValue(undefined);
     sessionStorage.clear();
+    // Roles live in one session-scoped shared read: each test starts a session.
+    resetSessionRoles();
   });
 
   afterEach(() => {
@@ -254,13 +257,18 @@ describe('useProfileManager', () => {
       );
     });
 
-    it('should use cached roles from sessionStorage', async () => {
-      const cachedRoles = {
-        roles: [{ role: 'teacher' }],
-        timestamp: Date.now(), // fresh cache
-      };
-      sessionStorage.setItem('authContext_roles_user1', JSON.stringify(cachedRoles));
-
+    it('reads roles from the live session read, never from a persisted entry', async () => {
+      // An earlier build wrote roles to sessionStorage. Nothing may read that:
+      // the session's roles are memory-only and server-read.
+      sessionStorage.setItem(
+        'authContext_roles_user1',
+        JSON.stringify({ roles: [{ role: 'teacher' }], timestamp: Date.now() }),
+      );
+      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { roles: ['admin'] } }),
+      } as Response);
       vi.mocked(backendApi.get)
         .mockResolvedValueOnce({ data: { id: 'user1', status: 'active' } } as any); // profile only
 
@@ -270,7 +278,13 @@ describe('useProfileManager', () => {
         await result.current.fetchUserData('user1', 'test@test.com');
       });
 
-      expect(mockSetRoles).toHaveBeenCalledWith([{ role: 'teacher' }]);
+      expect(fetchSpy).toHaveBeenCalledWith(
+        '/api/v1/auth/roles',
+        expect.objectContaining({ credentials: 'include' }),
+      );
+      expect(mockSetRoles).toHaveBeenCalledWith([{ role: 'admin' }]);
+      expect(mockSetRoles).not.toHaveBeenCalledWith([{ role: 'teacher' }]);
+      fetchSpy.mockRestore();
     });
 
     // R10-20: the portal must NOT trust client-writable user_metadata.role as a
@@ -399,21 +413,14 @@ describe('useProfileManager', () => {
         status: 200,
         json: async () => ({ data }),
       } as Response);
-      let resolveProfileA!: (value: Response) => void;
-      const pendingProfileA = new Promise<Response>((resolve) => {
+      let resolveProfileA!: (value: { data: typeof profileA }) => void;
+      const pendingProfileA = new Promise<{ data: typeof profileA }>((resolve) => {
         resolveProfileA = resolve;
       });
-      let profileRequestCount = 0;
-      const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async (input) => {
-        const url = String(input);
-        if (url.endsWith('/users/me/profile')) {
-          profileRequestCount += 1;
-          return profileRequestCount === 1
-            ? pendingProfileA
-            : responseFor(profileB);
-        }
-        return responseFor({ roles: [] });
-      });
+      vi.mocked(backendApi.get)
+        .mockImplementationOnce(() => pendingProfileA)
+        .mockResolvedValueOnce({ data: profileB });
+      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue(responseFor({ roles: [] }));
 
       const { result, rerender } = renderHook(
         ({ user }) => useProfileManager({ ...defaultCallbacks, user }),
@@ -426,12 +433,13 @@ describe('useProfileManager', () => {
       });
 
       rerender({ user: { ...defaultCallbacks.user, id: 'user2', email: 'b@example.test' } });
+      webSession.principal = { ...webSession.principal!, userId: 'user2' };
       await act(async () => {
         await result.current.fetchUserData('user2', 'b@example.test', 'token-b');
       });
 
       await act(async () => {
-        resolveProfileA(responseFor(profileA));
+        resolveProfileA({ data: profileA });
         await firstRequest;
       });
 
@@ -439,20 +447,20 @@ describe('useProfileManager', () => {
       expect(mockSetProfile).not.toHaveBeenCalledWith(profileA);
       expect(mockSetIsLoading).toHaveBeenCalledTimes(1);
       expect(supabase.auth.signOut).not.toHaveBeenCalled();
-      const profileCalls = fetchSpy.mock.calls.filter(([input]) =>
-        String(input).endsWith('/users/me/profile')
-      );
-      expect(profileCalls[0]?.[1]).toMatchObject({
-        headers: { Authorization: 'Bearer token-a' },
-      });
-      expect(profileCalls[1]?.[1]).toMatchObject({
-        headers: { Authorization: 'Bearer token-b' },
-      });
+      expect(webSession.logout).not.toHaveBeenCalled();
+      expect(backendApi.get).toHaveBeenNthCalledWith(1, '/users/me/profile');
+      expect(backendApi.get).toHaveBeenNthCalledWith(2, '/users/me/profile');
+      for (const [, init] of fetchSpy.mock.calls) {
+        expect(new Headers(init?.headers).has('Authorization')).toBe(false);
+        expect(init?.credentials).toBe('include');
+      }
       fetchSpy.mockRestore();
     });
 
     it('rejects a profile response belonging to a different authenticated user', async () => {
       const profileA = { id: 'user1', tenant_id: 'tenant-a', status: 'active' };
+      vi.mocked(backendApi.get).mockResolvedValueOnce({ data: profileA });
+      webSession.principal = { ...webSession.principal!, userId: 'user2' };
       const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async (input) => ({
         ok: true,
         status: 200,
@@ -472,6 +480,7 @@ describe('useProfileManager', () => {
       expect(mockSetProfile).toHaveBeenCalledWith(null);
       expect(mockSetProfile).not.toHaveBeenCalledWith(profileA);
       expect(supabase.auth.signOut).not.toHaveBeenCalled();
+      expect(backendApi.get).toHaveBeenCalledExactlyOnceWith('/users/me/profile');
       fetchSpy.mockRestore();
     });
   });

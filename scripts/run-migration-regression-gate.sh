@@ -27,6 +27,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/bpa_transport.postgres.test.mjs
   supabase/migrations/tests/bpa_transport.test.mjs
   supabase/migrations/tests/fee_policy_versions.test.mjs
+  supabase/migrations/tests/fr016_grades_organization_scope.test.mjs
   supabase/migrations/tests/grade_revisions_truncate_guard.test.mjs
   supabase/migrations/tests/grade_revisions_withdrawal_assertions.test.mjs
   supabase/migrations/tests/grade_revisions_withdrawal_lock.test.mjs
@@ -69,6 +70,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/r93_migrations.test.mjs
   supabase/migrations/tests/r99_late_fee_overcredit.test.mjs
   supabase/migrations/tests/risk_alerts_updated_at_replay_parity.test.mjs
+  supabase/migrations/tests/students_minimum_learner_data.test.mjs
   supabase/migrations/tests/w003_contract_override_actor.test.mjs
   supabase/migrations/tests/w003_department_postgrest_boundary.test.mjs
   supabase/migrations/tests/w003_file_path_claims.test.mjs

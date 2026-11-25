@@ -1,5 +1,7 @@
 import {
   Body,
+  Inject,
+  Optional,
   Controller,
   ForbiddenException,
   HttpCode,
@@ -22,17 +24,26 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { RecentReauthGuard } from '../auth/recent-reauth.guard';
-import { requireTenantId } from '../common/require-tenant-id';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
 import { assertRequirementAdmitted } from './identity-requirement-gate';
+import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
+import {
+  EMPTY_RELEASE_ADMISSION,
+  type ReleaseAdmissionSet,
+} from '../release-authority/staging-boot-policy.loader';
 import {
   InvitationIssueGate,
   InvitationRevokeGate,
 } from './identity-invitation-gates.guard';
 import { IdentityInvitationsService } from './identity-invitations.service';
-import type { InvitationIssueContext } from './identity-invitation-issue.helper';
+import { RelationshipReleaseGate } from './learner-relationships-release.guard';
+import { authorizeGuardianInvitationIssue } from './identity-guardian-invitation-gate.helper';
+import { invitationIssuerContext } from './identity-invitation-issuer-context.helper';
 import {
   IdentityInvitationAcceptDto,
   IdentityInvitationIssueDto,
@@ -43,9 +54,12 @@ import {
 
 /**
  * Feature 21 invitations (US-21.2, US-21.3). Order on every route: release
- * gate (FR-005), then capability (deny-by-default, OWNER-GRANT-001), then the
+ * gate (FR-005), then the role-grant capability at the named school
+ * (OWNER-GRANT-001 Option A; never a user_roles label), then the
  * purpose-bound fresh re-authentication for authority-widening or revoking
- * operations (FR-025, RecentReauthGuard), before any domain read.
+ * operations (FR-025, RecentReauthGuard), before any domain read. A guardian
+ * invitation (P3 matrix G-10) additionally answers the guardian purpose row and
+ * `relationship.guardian.write` before the relationship is read.
  */
 @ApiTags('Identity')
 @ApiBearerAuth('supabase-jwt')
@@ -57,19 +71,33 @@ import {
 @Controller('identity/invitations')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class IdentityInvitationsController {
-  constructor(private readonly invitations: IdentityInvitationsService) {}
+  constructor(
+    private readonly invitations: IdentityInvitationsService,
+    @Optional()
+    @Inject(RELEASE_ADMISSION_SET)
+    private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
+    @Optional()
+    private readonly relationships: RelationshipReleaseGate = new RelationshipReleaseGate(),
+  ) {}
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @UseGuards(InvitationIssueGate, RecentReauthGuard)
+  @SkipRoles() // Authority is the role grant, checked by SchoolCapabilityGuard.
+  @SchoolCapability('BP-INVITATION-ISSUE-001')
+  @UseGuards(InvitationIssueGate, SchoolCapabilityGuard, RecentReauthGuard)
   @ApiOperation({ summary: 'Issue one hashed, scope-bound pending invitation' })
   @ApiCreatedResponse({ type: IdentityInvitationIssuedDto })
   issue(
     @Body() body: IdentityInvitationIssueDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.invitations.issue(issuerContext(req), body);
+    if (body.purpose === 'guardian') {
+      authorizeGuardianInvitationIssue(
+        this.relationships,
+        req.authorizedRoles ?? [],
+      );
+    }
+    return this.invitations.issue(invitationIssuerContext(req), body);
   }
 
   @Post('accept')
@@ -83,7 +111,11 @@ export class IdentityInvitationsController {
     @Body() body: IdentityInvitationAcceptDto,
     @Req() req: RoleScopedRequest,
   ): Promise<IdentityInvitationAcceptedDto> {
-    assertRequirementAdmitted('BP-INVITATION-ACCEPT-001');
+    assertRequirementAdmitted(
+      'BP-INVITATION-ACCEPT-001',
+      this.release.admitted,
+      this.release.cellOverrides,
+    );
     const subjectId = req.user?.sub;
     if (!subjectId)
       throw new ForbiddenException('This action is not permitted.');
@@ -100,8 +132,9 @@ export class IdentityInvitationsController {
 
   @Post(':id/revoke')
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @UseGuards(InvitationRevokeGate, RecentReauthGuard)
+  @SkipRoles() // Authority is the role grant, checked by SchoolCapabilityGuard.
+  @SchoolCapability('BP-INVITATION-REVOKE-001')
+  @UseGuards(InvitationRevokeGate, SchoolCapabilityGuard, RecentReauthGuard)
   @ApiOperation({ summary: 'Revoke one pending invitation (compare-and-set)' })
   @ApiOkResponse({ type: IdentityInvitationIssuedDto })
   revoke(
@@ -109,20 +142,6 @@ export class IdentityInvitationsController {
     @Body() body: IdentityInvitationRevokeDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.invitations.revoke(issuerContext(req), id, body);
+    return this.invitations.revoke(invitationIssuerContext(req), id, body);
   }
-}
-
-function issuerContext(req: RoleScopedRequest): InvitationIssueContext {
-  const tenantId = requireTenantId(req.user?.tenant_id);
-  const actorUserId = req.user?.sub ?? req.user?.userId ?? null;
-  if (!actorUserId || !req.organizationScope) {
-    throw new ForbiddenException('This action is not permitted.');
-  }
-  return {
-    tenantId,
-    actorUserId,
-    scope: req.organizationScope,
-    now: new Date(),
-  };
 }

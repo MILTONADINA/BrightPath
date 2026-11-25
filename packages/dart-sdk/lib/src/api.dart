@@ -156,6 +156,7 @@ import 'package:brightpath_api/src/api/real_time_messages_api.dart';
 import 'package:brightpath_api/src/api/recognition_api.dart';
 import 'package:brightpath_api/src/api/record_boundaries_messages_api.dart';
 import 'package:brightpath_api/src/api/recruitment_api.dart';
+import 'package:brightpath_api/src/api/release_authority_api.dart';
 import 'package:brightpath_api/src/api/release_control_api.dart';
 import 'package:brightpath_api/src/api/report_card_issues_api.dart';
 import 'package:brightpath_api/src/api/report_cards_api.dart';
@@ -1148,6 +1149,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   RecruitmentApi getRecruitmentApi() {
     return RecruitmentApi(dio, serializers);
+  }
+
+  /// Get ReleaseAuthorityApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  ReleaseAuthorityApi getReleaseAuthorityApi() {
+    return ReleaseAuthorityApi(dio, serializers);
   }
 
   /// Get ReleaseControlApi instance, base route and serializer can be overridden by a given but be careful,

@@ -4,13 +4,27 @@ import { isProjectionStale } from '@/components/navigation/capability-projection
 export const GRANTS_PATH = '/admin/role-grants';
 export const ISSUE_OPERATION = 'BP-GRANT-ISSUE-001';
 export const REVOKE_OPERATION = 'BP-GRANT-REVOKE-001';
-export function isSchoolAdministrator(roles: readonly { role: string }[]): boolean {
-  return roles.some(({ role }) => ['admin', 'school_admin', 'school_administrator'].includes(role));
+
+/** A ready, fresh projection (GET /me/capabilities) that admits `operation`. */
+export function projectionAdmits(projection: CapabilityProjection, operation: string): boolean {
+  return projection.status === 'ready' && !isProjectionStale(projection, Date.now()) && projection.admitted.has(operation);
 }
-export function grantAdmission(roles: readonly { role: string }[], projection: CapabilityProjection) {
-  const ready = isSchoolAdministrator(roles) && projection.status === 'ready' && !isProjectionStale(projection, Date.now());
-  return {
-    issue: ready && projection.status === 'ready' && projection.admitted.has(ISSUE_OPERATION),
-    revoke: ready && projection.status === 'ready' && projection.admitted.has(REVOKE_OPERATION),
-  };
+
+/**
+ * OWNER-GRANT-001: the live projection is the only presentation input. A role label neither admits nor hides an
+ * action (an invited administrator holds a live school grant and no user_roles row); the backend authorizes
+ * every call.
+ */
+export function grantAdmission(projection: CapabilityProjection) {
+  return { issue: projectionAdmits(projection, ISSUE_OPERATION), revoke: projectionAdmits(projection, REVOKE_OPERATION) };
+}
+
+/**
+ * The school this page acts in: the profile's school, else the single school of the caller's own ACTIVE grants
+ * (a server-authorized read, the same rule the backend applies when a profile names no school). Zero or several
+ * schools fail closed: choosing among several is the feature-41 context switch.
+ */
+export function soleGrantSchool(grants: readonly { school_id: string | null; state: string }[]): string | null {
+  const schools = new Set(grants.filter((g) => g.state === 'ACTIVE' && g.school_id).map((g) => g.school_id as string));
+  return schools.size === 1 ? [...schools][0] : null;
 }

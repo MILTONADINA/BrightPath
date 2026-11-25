@@ -38,7 +38,11 @@ void main() {
         ..shouldThrow = true
         ..conflictStatusCode = 401;
       final queue = await makeQueue([makeOp(id: 'op-401')]);
-      await SyncService(api: api, queue: queue).processQueue();
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue)
+          .processQueue();
 
       final op = queue.all.single;
       expect(op.id, 'op-401');
@@ -52,7 +56,11 @@ void main() {
         ..shouldThrow = true
         ..conflictStatusCode = 409;
       final queue = await makeQueue([makeOp(id: 'op-409')]);
-      await SyncService(api: api, queue: queue).processQueue();
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue)
+          .processQueue();
 
       final op = queue.all.single;
       expect(op.status, SyncStatus.conflicted);
@@ -62,7 +70,10 @@ void main() {
     test('timeout defers the intent for retry when online and keeps it',
         () async {
       final queue = await makeQueue([makeOp(id: 'op-timeout')]);
-      await SyncService(api: _TimeoutApiClient(), queue: queue)
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: _TimeoutApiClient(),
+              queue: queue)
           .processQueue(force: true);
 
       final op = queue.all.single;

@@ -1,4 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { logGradeMutation } from './grade-audit.helper';
 
@@ -21,9 +22,17 @@ export async function publishGradeCas(
   id: string,
   tenantId: string,
   userId: string,
+  /** FR-016: caller's school scope, applied to the grade row itself. */
+  scope: Prisma.gradesWhereInput = {},
 ): Promise<void> {
   const res = await prisma.grades.updateMany({
-    where: { id, tenant_id: tenantId, deleted_at: null, verified_at: null },
+    where: {
+      id,
+      tenant_id: tenantId,
+      ...scope,
+      deleted_at: null,
+      verified_at: null,
+    },
     data: verifyData(userId),
   });
   if (res.count > 0) {
@@ -45,11 +54,14 @@ export async function publishGradesBulkCas(
   ids: string[],
   tenantId: string,
   userId: string,
+  /** FR-016: caller's school scope, applied to every grade row in the batch. */
+  scope: Prisma.gradesWhereInput = {},
 ) {
   const res = await prisma.grades.updateMany({
     where: {
       id: { in: ids },
       tenant_id: tenantId,
+      ...scope,
       deleted_at: null,
       verified_at: null,
     },

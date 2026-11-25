@@ -11,7 +11,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { uxJourneysActorOf } from './ux-journeys-actor.helper';
+import { uxJourneysViewerOf } from './ux-journeys-actor.helper';
 import {
   UxJourneysCapabilitiesQueryDto,
   UxJourneysCapabilityProjectionDto,
@@ -28,6 +28,8 @@ export class UxJourneysCapabilitiesController {
   @Get('capabilities')
   // Every authenticated principal may read its OWN projection; the answer is
   // derived from the signed profile and live grants, never from a role label.
+  // A principal with no tenant reads the PLATFORM-scope projection (feature-30
+  // line 153): no tenant is required to learn one's own authority.
   @SkipRoles()
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
   @ApiOperation({
@@ -36,13 +38,12 @@ export class UxJourneysCapabilitiesController {
   })
   @ApiOkResponse({ type: UxJourneysCapabilityProjectionDto })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Tenant context required' })
   @ApiResponse({ status: 429, description: 'Too many requests' })
   project(
     @Query() query: UxJourneysCapabilitiesQueryDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<UxJourneysCapabilityProjectionDto> {
-    const { tenantId, userId } = uxJourneysActorOf(req);
+    const { tenantId, userId } = uxJourneysViewerOf(req);
     return this.capabilities.project(tenantId, userId, query);
   }
 }

@@ -109,6 +109,7 @@ export class CommModerationService {
       reasons: dto.reasons,
       intentId: dto.intent_id,
       capability: 'communication.moderation.appeal.resolve',
+      namedVersionIds: dto.named_version_ids,
     });
   }
 

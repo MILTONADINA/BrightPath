@@ -14,7 +14,7 @@ const full = (): ExchangeConnectionFact => ({
   ),
 });
 
-describe('FR-001 connections stay candidates until evidence exists', () => {
+describe('BP-BLUEPRINT-0457-001 FR-001 connections stay candidates until evidence exists', () => {
   it('has the ten evidence items named by the spec', () => {
     expect(EXCHANGE_EVIDENCE_KEYS).toHaveLength(10);
   });

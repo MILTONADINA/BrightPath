@@ -101,6 +101,8 @@ import { MiscAuthOtpController } from './misc-auth-otp.controller';
 export class MiscModule implements NestModule {
   /** Feature 61 FR-003 / US-61.1: BP-TERTIARY family admission, every route and method, fail-closed. */
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(FamilyRouteAdmissionMiddleware).forRoutes(MiscTvetEquipmentController);
+    consumer
+      .apply(FamilyRouteAdmissionMiddleware)
+      .forRoutes(MiscTvetEquipmentController);
   }
 }

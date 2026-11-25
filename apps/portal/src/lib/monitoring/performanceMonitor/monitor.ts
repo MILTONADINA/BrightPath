@@ -127,19 +127,26 @@ class PerformanceMonitor {
 
   private monitorAPIPerformance(): void {
     const originalFetch = window.fetch;
-    window.fetch = async (...args) => {
+    // The wrapper below needs the instance, and its own `this` is the caller's
+    // receiver, so capture the recording path in a closure.
+    const record = (metric: Omit<PerformanceMetric, 'timestamp'>): void => this.recordMetric(metric);
+    // A normal function, not an arrow: it must forward the receiver the caller
+    // used. Native fetch is a Window operation, so it throws an Illegal
+    // invocation TypeError when `this` is not the Window; the wrapper keeps
+    // whatever `window.fetch(...)` supplies (INV-SEC-047 forbids naming a global
+    // object as a value, so `this` is the only way to carry it).
+    window.fetch = async function (this: unknown, ...args: Parameters<typeof fetch>) {
       const startTime = performance.now();
       const target = args[0];
       const url = typeof target === 'string' ? target : target instanceof URL ? target.href : target.url;
       try {
-        // Native browser fetch requires its Window receiver.
-        const response = await originalFetch.apply(window, args);
+        const response: Response = await originalFetch.call(this, ...args);
         const duration = performance.now() - startTime;
-        this.recordMetric({ name: 'api_response_time', value: duration, unit: 'ms', tags: { url: url.split('?')[0], status: response.status.toString(), method: args[1]?.method || 'GET' } });
+        record({ name: 'api_response_time', value: duration, unit: 'ms', tags: { url: url.split('?')[0], status: response.status.toString(), method: args[1]?.method || 'GET' } });
         return response;
       } catch (error) {
         const duration = performance.now() - startTime;
-        this.recordMetric({ name: 'api_error', value: duration, unit: 'ms', tags: { url: url.split('?')[0], error: 'network_error' } });
+        record({ name: 'api_error', value: duration, unit: 'ms', tags: { url: url.split('?')[0], error: 'network_error' } });
         throw error;
       }
     };

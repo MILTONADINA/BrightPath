@@ -77,7 +77,7 @@ export class SessionElevationStore {
     nowMs = Date.now(),
   ): Promise<ElevationDecision> {
     let row: {
-      tenant_id: string;
+      tenant_id: string | null;
       user_id: string;
       session_id: string;
       session_generation: number;
@@ -143,7 +143,7 @@ export class SessionElevationStore {
    * principal in one transaction.
    */
   async endAssuranceOnFactorChange(
-    principal: { tenantId: string; userId: string },
+    principal: { tenantId: string | null; userId: string },
     nowMs = Date.now(),
   ): Promise<void> {
     const now = new Date(nowMs);
@@ -156,8 +156,8 @@ export class SessionElevationStore {
         },
         data: { revoked_at: now },
       });
-      await revokeAllUserSessions(tx as never, principal.userId, {
-        tenantId: principal.tenantId,
+      await revokeAllUserSessions(tx, principal.userId, {
+        tenantId: principal.tenantId ?? undefined,
         now,
         transactionClient: true,
       });

@@ -147,10 +147,10 @@ export class UsersService {
     scope?: ActorOrganizationScope,
   ) {
     await this.verifyProfileOwnership(id, tenantId, scope);
-    // Archive + revoke roles + end sessions (see users-deprovision.helper.ts):
-    // a hard profile delete left the auth user, their user_roles and their live
-    // sessions intact, so a "deleted" user kept authenticating with their roles.
-    return deprovisionProfile(this.prisma, tenantId, id, actorUserId);
+    // Tenant revoke + identity-lifecycle decision, uniform response
+    // (INV-TENANCY-001): see users-deprovision.helper.ts.
+    const db = this.prisma;
+    return deprovisionProfile(db, this.supabase, tenantId, id, actorUserId);
   }
 
   // ── Delegated to UsersProfileService ──

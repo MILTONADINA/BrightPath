@@ -1,7 +1,16 @@
 import { BffMfaCustody } from './bff-mfa-custody.helper';
-import { GoTrueMfaProvider, type MfaTokenValidator } from './gotrue-mfa-provider.helper';
+import {
+  GoTrueMfaProvider,
+  type MfaTokenValidator,
+} from './gotrue-mfa-provider.helper';
+import { GoTrueCeremonyProvider } from './gotrue-ceremony-provider.helper';
+import type { CeremonyLinkMailPort } from './ceremony-link-mailer.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
-import { loadBffConfig, resolveBffKeyVersions, BffConfigError } from '../bff-config.helper';
+import {
+  loadBffConfig,
+  resolveBffKeyVersions,
+  BffConfigError,
+} from '../bff-config.helper';
 import type { BffHttpPolicy } from '../bff-http-policy.helper';
 import { BffSessionCrypto } from '../bff-session-crypto.helper';
 import { BffSessionStore } from '../bff-session.store';
@@ -16,12 +25,18 @@ import {
   DisabledWebCeremonyProvider,
   type WebCeremonyProviderPort,
 } from './ceremony-provider.port';
-import { LoggerCeremonySignalSink, type CeremonySignalSink } from './ceremony-signals.helper';
+import {
+  LoggerCeremonySignalSink,
+  type CeremonySignalSink,
+} from './ceremony-signals.helper';
 import { ElevationProofCeremony } from './elevation-proof.helper';
+import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
+import { livePlatformRoleGrants } from '../role-grants/role-grant.resolver';
 import { MfaBindingStore } from './mfa-binding.store';
 import { MfaCeremony } from './mfa-ceremony.helper';
 import { ProviderAttemptStore } from './provider-attempt.store';
 import { ProviderCeremonyFlow } from './provider-ceremony.helper';
+import { InvitationSetupCeremony } from './invitation-setup.helper';
 import { RecoveryCeremony } from './recovery-ceremony.helper';
 import { SessionCreationGate } from './session-creation.gate';
 
@@ -32,6 +47,8 @@ export interface WebCeremoniesRuntime {
   readonly policy: BffHttpPolicy;
   readonly context: CeremonyContextDeps;
   readonly recovery: RecoveryCeremony;
+  /** OWNER-INVITE-001: the setup step of an invitation (its own token). */
+  readonly invitationSetup: InvitationSetupCeremony;
   readonly mfa: MfaCeremony;
   readonly elevation: ElevationProofCeremony;
   /** FR-009: live purpose-bound elevation check for the elevation guards. */
@@ -46,10 +63,13 @@ type Env = Record<string, string | undefined>;
 /**
  * Composes the ceremony building blocks on top of the existing BFF runtime.
  * Returns null (no route, no cookie, nothing read) when either switch is off.
- * The production factory supplies the token validator and binds session-bound
- * GoTrue TOTP. Without a validator the default remains disabled; unsupported
- * recovery/setup operations still answer the generic 503. Provider start/callback ceremonies get no adapter at all,
- * so they always answer the disabled-operation response (OWNER-IDENTITY-001).
+ * The production factory supplies the token validator, binds session-bound
+ * GoTrue TOTP, and — when the mail operation and the service-role key are
+ * configured — binds the link ceremonies (recovery and initial password) to
+ * GoTrue. Without a validator the default remains disabled: every operation
+ * answers the generic 503. Provider start/callback ceremonies get no adapter at
+ * all, so they always answer the disabled-operation response
+ * (OWNER-IDENTITY-001).
  */
 export function createWebCeremoniesRuntime(
   env: Env,
@@ -57,6 +77,7 @@ export function createWebCeremoniesRuntime(
   prisma: PrismaService,
   provider?: WebCeremonyProviderPort,
   validator?: MfaTokenValidator,
+  mailer?: CeremonyLinkMailPort,
 ): WebCeremoniesRuntime | null {
   if (!bff || !webCeremoniesRegistered(env)) return null;
   const config = loadBffConfig(env);
@@ -65,11 +86,38 @@ export function createWebCeremoniesRuntime(
     config.keys.activeKeyId,
     resolveBffKeyVersions(config, env),
   );
-  provider ??= validator ? new GoTrueMfaProvider(env.SUPABASE_URL ?? '', env.SUPABASE_ANON_KEY ?? '',
-    new BffMfaCustody(prisma, crypto, resolveBffKeyVersions(config, env)), validator) : new DisabledWebCeremonyProvider();
+  const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY ?? '';
+  const custody = new BffMfaCustody(
+    prisma,
+    crypto,
+    resolveBffKeyVersions(config, env),
+  );
+  provider ??= !validator
+    ? new DisabledWebCeremonyProvider()
+    : mailer && serviceRoleKey
+      ? new GoTrueCeremonyProvider(
+          env.SUPABASE_URL ?? '',
+          env.SUPABASE_ANON_KEY ?? '',
+          custody,
+          validator,
+          { serviceRoleKey, mail: mailer },
+        )
+      : new GoTrueMfaProvider(
+          env.SUPABASE_URL ?? '',
+          env.SUPABASE_ANON_KEY ?? '',
+          custody,
+          validator,
+        );
   const origin = env.BFF_PORTAL_ORIGIN ?? '';
   const sessions = new BffSessionStore(prisma, crypto);
   const signals = new LoggerCeremonySignalSink();
+  const platformOperator = async (userId: string, nowMs: number) =>
+    (
+      await livePlatformRoleGrants(prisma, {
+        principalId: userId,
+        now: new Date(nowMs),
+      })
+    ).length > 0;
   const bindings = new MfaBindingStore(prisma);
   const budget = new CeremonyBudgetStore(prisma);
   const elevations = new SessionElevationStore(prisma);
@@ -84,9 +132,33 @@ export function createWebCeremoniesRuntime(
       signals,
       origin,
     }),
-    mfa: new MfaCeremony({ bindings, budget, provider, elevations, sessions, signals }),
-    elevation: new ElevationProofCeremony({ bindings, budget, provider, elevations, signals }),
-    purposeElevation: new PurposeElevationVerifier({ bindings, elevations }),
+    invitationSetup: new InvitationSetupCeremony({
+      db: prisma,
+      provider,
+      signals,
+    }),
+    mfa: new MfaCeremony({
+      bindings,
+      budget,
+      provider,
+      elevations,
+      sessions,
+      signals,
+    }),
+    elevation: new ElevationProofCeremony({
+      bindings,
+      budget,
+      provider,
+      elevations,
+      signals,
+      platformOperator,
+      platformAudit: (fact) => writeControlAudit(prisma, fact),
+    }),
+    purposeElevation: new PurposeElevationVerifier({
+      bindings,
+      elevations,
+      platformOperator,
+    }),
     providerFlow: new ProviderCeremonyFlow({
       attempts: new ProviderAttemptStore(prisma),
       signals,

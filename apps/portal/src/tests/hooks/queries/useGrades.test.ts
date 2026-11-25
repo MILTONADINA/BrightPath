@@ -217,7 +217,7 @@ describe('useGrades Hooks', () => {
       const { result } = renderHook(() => useAssessmentGrades('a1'), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(gradesApi.fetchAssessmentGrades).toHaveBeenCalledWith('a1', 'tenant1');
+      expect(gradesApi.fetchAssessmentGrades).toHaveBeenCalledWith('a1');
     });
 
     it('should not fetch when assessmentId is empty', () => {
@@ -255,7 +255,7 @@ describe('useGrades Hooks', () => {
       const { result } = renderHook(() => useAssessment('a1'), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(gradesApi.fetchAssessmentById).toHaveBeenCalledWith('a1', 'tenant1');
+      expect(gradesApi.fetchAssessmentById).toHaveBeenCalledWith('a1');
     });
 
     it('should not fetch when id is empty', () => {
@@ -269,7 +269,7 @@ describe('useGrades Hooks', () => {
       const { result } = renderHook(() => useAssessmentStats('a1'), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(gradesApi.getAssessmentStatistics).toHaveBeenCalledWith('a1', 'tenant1');
+      expect(gradesApi.getAssessmentStatistics).toHaveBeenCalledWith('a1');
     });
 
     it('should not fetch when assessmentId is empty', () => {
@@ -299,7 +299,7 @@ describe('useGrades Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(gradesApi.enterGrade).toHaveBeenCalledWith(input, 'user1');
+      expect(gradesApi.enterGrade).toHaveBeenCalledWith(input);
     });
   });
 
@@ -317,7 +317,7 @@ describe('useGrades Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(gradesApi.bulkEnterGrades).toHaveBeenCalledWith(grades, 'user1');
+      expect(gradesApi.bulkEnterGrades).toHaveBeenCalledWith(grades);
     });
   });
 
@@ -353,10 +353,7 @@ describe('useGrades Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(gradesApi.upsertGrade).toHaveBeenCalledWith(
-        { ...input, tenant_id: 'tenant1' },
-        'user1'
-      );
+      expect(gradesApi.upsertGrade).toHaveBeenCalledWith({ ...input, tenant_id: 'tenant1' });
     });
   });
 
@@ -374,8 +371,7 @@ describe('useGrades Hooks', () => {
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(gradesApi.bulkUpsertGrades).toHaveBeenCalledWith(
-        grades.map(g => ({ ...g, tenant_id: 'tenant1' })),
-        'user1'
+        grades.map(g => ({ ...g, tenant_id: 'tenant1' }))
       );
     });
   });
@@ -389,7 +385,7 @@ describe('useGrades Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(gradesApi.verifyGrade).toHaveBeenCalledWith('g1', 'tenant1', 'user1');
+      expect(gradesApi.verifyGrade).toHaveBeenCalledWith('g1');
     });
   });
 
@@ -402,7 +398,7 @@ describe('useGrades Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(gradesApi.deleteGrade).toHaveBeenCalledWith('g1', 'tenant1');
+      expect(gradesApi.deleteGrade).toHaveBeenCalledWith('g1');
     });
   });
 

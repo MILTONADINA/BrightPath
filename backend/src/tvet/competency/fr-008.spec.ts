@@ -9,7 +9,7 @@ import {
 } from './tvet-competency-fixtures.spec-helper';
 
 describe('FR-008 server-side derivation records the rule version; clients cannot submit results', () => {
-  it('the derivation names the rule version and the component outcomes it used', () => {
+  it('BP-BLUEPRINT-0613-001 FR-008 the derivation names the rule version and the component outcomes it used', () => {
     const d = deriveTvetCompetency(tvetRuleFixture(), [
       o('theory', 'C'),
       o('practical', 'NYC'),
@@ -24,7 +24,7 @@ describe('FR-008 server-side derivation records the rule version; clients cannot
       'theory-C-a1',
     ]);
   });
-  it('a client-submitted overall result or assessor identity is rejected by the DTO', () => {
+  it('BP-BLUEPRINT-0613-001 FR-008 a client-submitted overall result or assessor identity is rejected by the DTO', () => {
     const body = {
       organization_id: '00000000-0000-4000-8000-000000000001',
       intent_id: '00000000-0000-4000-8000-000000000002',

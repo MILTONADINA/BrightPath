@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -29,8 +30,10 @@ import {
 } from './dto/update-tenant.dto';
 import { PlatformPaginationQueryDto } from './dto/platform-tenants-query.dto';
 import { TransferRequestsQueryDto } from './dto/transfer-requests-query.dto';
+import { PlatformTransferRequestPageResponseDto } from './dto/transfer-request-response.dto';
 import { SupportTicketsQueryDto } from './dto/support-tickets-query.dto';
 import { requireActorId } from '../common/require-actor-id';
+import { CrossTenantResourceTarget } from '../auth/cross-tenant-resource-target.decorator';
 import { AuditDisclosureGuard, AuditDisclosureRoute } from '../audit/audit-disclosure.guard';
 
 @ApiTags('Platform Admin')
@@ -113,6 +116,7 @@ export class PlatformAdminController {
 
   @Get('transfer-requests')
   @ApiOperation({ summary: 'List principal transfer requests' })
+  @ApiOkResponse({ type: PlatformTransferRequestPageResponseDto })
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.VENDOR)
   async getTransferRequests(@Query() query: TransferRequestsQueryDto) {
     return this.platformService.getTransferRequests(query);
@@ -121,6 +125,7 @@ export class PlatformAdminController {
   @Post('transfer-requests/:id/review')
   @ApiOperation({ summary: 'Review a transfer request' })
   @Roles(UserRole.PLATFORM_ADMIN)
+  @CrossTenantResourceTarget({ body: ['tenant_id'] })
   async reviewTransferRequest(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ReviewTransferRequestDto,
@@ -129,6 +134,7 @@ export class PlatformAdminController {
     const reviewerId = requireActorId(req.user?.sub);
     return this.platformService.reviewTransferRequest(
       id,
+      dto.tenant_id,
       dto.action,
       reviewerId,
       dto.reason,

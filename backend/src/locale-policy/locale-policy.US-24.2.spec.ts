@@ -17,7 +17,7 @@ import { LocalePolicySubjectService } from './locale-policy-subject.service';
  * with grades keeps references readable; a sibling school is independent.
  */
 describe('US-24.2 school-scoped, versioned subjects', () => {
-  it('the same code twice in one school is refused', async () => {
+  it('[BP-ACADEMIC-SUBJECT-001 US-24.2] the same code twice in one school is refused', async () => {
     const db = mockPrisma();
     withSchoolAndVariant(db);
     db.academic_subject_versions.findFirst.mockResolvedValue({ id: SUBJECT });
@@ -39,7 +39,7 @@ describe('US-24.2 school-scoped, versioned subjects', () => {
     );
   });
 
-  it('archiving a subject in use keeps the row (and so every grade reference) readable', async () => {
+  it('[BP-ACADEMIC-SUBJECT-001 US-24.2] archiving a subject in use keeps the row (and so every grade reference) readable', async () => {
     const db = mockPrisma();
     db.academic_subject_versions.findFirst
       .mockResolvedValueOnce(subjectRow())
@@ -62,7 +62,7 @@ describe('US-24.2 school-scoped, versioned subjects', () => {
     );
   });
 
-  it('a curriculum variant for another institution type cannot define a subject', async () => {
+  it('[BP-ACADEMIC-SUBJECT-001 US-24.2] a curriculum variant for another institution type cannot define a subject', async () => {
     const db = mockPrisma();
     withSchoolAndVariant(db, 'university', ['primary_school']);
     const service = new LocalePolicySubjectService(

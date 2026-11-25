@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
+import { SystemEmailCodeCustody } from '../communication/email/system-email/system-email-code-custody.helper';
 import { OnboardingOtpService } from './onboarding-otp.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
@@ -37,6 +38,9 @@ function rowMatches(row: Row, where: Where): boolean {
 }
 
 const EMAIL = 'a@x.com';
+/** The custody/issuance anchor of one challenge; real ids are UUIDs. */
+const CHALLENGE = '11111111-1111-4111-8111-111111111111';
+const CHALLENGE_B = '22222222-2222-4222-8222-222222222222';
 const actor = { userId: 'user-1', email: EMAIL };
 
 describe('OnboardingOtpService (regression)', () => {
@@ -78,6 +82,7 @@ describe('OnboardingOtpService (regression)', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         OnboardingOtpService,
+        SystemEmailCodeCustody,
         { provide: PrismaService, useValue: prisma },
         { provide: EmailService, useValue: email },
         { provide: RateLimitService, useValue: rateLimit },
@@ -96,7 +101,7 @@ describe('OnboardingOtpService (regression)', () => {
       const t0 = new Date('2026-11-08T12:00:00Z');
       jest.useFakeTimers({ now: t0 });
       store = {
-        id: 'v-1',
+        id: CHALLENGE,
         // Storage key used by resolveOnboardingOtpOwnership (onboarding-otp-ownership.helper.ts).
         identifier: `onboarding-otp:${actor.userId}:${EMAIL}`,
         code: hashOnboardingOtpCode('123456'),
@@ -130,7 +135,7 @@ describe('OnboardingOtpService (regression)', () => {
       });
 
       const result = await service
-        .verifyOtp('v-1', '123456', EMAIL, actor)
+        .verifyOtp(CHALLENGE, '123456', EMAIL, actor)
         .catch(() => ({ success: false as const, error: 'threw' }));
 
       // Guard against a vacuous pass: the challenge must have been located, so the
@@ -138,7 +143,7 @@ describe('OnboardingOtpService (regression)', () => {
       expect(result.error).not.toBe('Invalid verification ID');
       expect(verificationCodes.update).toHaveBeenCalledWith({
         where: {
-          id: 'v-1',
+          id: CHALLENGE,
           verified: false,
           expires_at: { gt: expect.any(Date) },
         },
@@ -152,7 +157,7 @@ describe('OnboardingOtpService (regression)', () => {
   describe('M: one-time code storage (INV-SEC-062)', () => {
     it('does not store the emailed one-time code in plaintext', async () => {
       verificationCodes.create.mockImplementation(
-        async ({ data }: { data: Row }) => ({ id: 'v-1', ...data }),
+        async ({ data }: { data: Row }) => ({ id: CHALLENGE, ...data }),
       );
 
       await service.sendOtp(EMAIL, actor);
@@ -172,7 +177,7 @@ describe('OnboardingOtpService (regression)', () => {
       const t0 = new Date('2026-11-08T12:00:00Z');
       jest.useFakeTimers({ now: t0 });
       verificationCodes.create.mockImplementation(
-        async ({ data }: { data: Row }) => ({ id: 'v-2', ...data }),
+        async ({ data }: { data: Row }) => ({ id: CHALLENGE_B, ...data }),
       );
       await service.sendOtp(EMAIL, actor);
       const html = (email.sendEmail.mock.calls[0][0] as { html: string }).html;
@@ -180,7 +185,7 @@ describe('OnboardingOtpService (regression)', () => {
       const created = (
         verificationCodes.create.mock.calls[0][0] as { data: Row }
       ).data;
-      store = { id: 'v-2', ...created, verified: false };
+      store = { id: CHALLENGE_B, ...created, verified: false };
       verificationCodes.findFirst.mockImplementation(
         async ({ where }: { where: Where }) =>
           rowMatches(store, where) ? { ...store } : null,
@@ -193,7 +198,12 @@ describe('OnboardingOtpService (regression)', () => {
         },
       );
 
-      const result = await service.verifyOtp('v-2', emailedCode, EMAIL, actor);
+      const result = await service.verifyOtp(
+        CHALLENGE_B,
+        emailedCode,
+        EMAIL,
+        actor,
+      );
 
       expect(result).toEqual({ success: true });
       expect(store.verified).toBe(true);

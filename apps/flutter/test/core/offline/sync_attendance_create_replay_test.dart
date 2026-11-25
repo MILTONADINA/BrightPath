@@ -114,7 +114,10 @@ void main() {
       userId: 'teacher-1',
     );
     final queue = await makeQueue([operation]);
-    final service = SyncService(api: api, queue: queue);
+    final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue);
 
     expect(await service.processQueue(), 1);
 
@@ -156,7 +159,13 @@ void main() {
     );
     final queue = await makeQueue([operation]);
 
-    expect(await SyncService(api: api, queue: queue).processQueue(), 0);
+    expect(
+        await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue)
+            .processQueue(),
+        0);
 
     expect(api.calls, ['GET /attendance/records/record-1']);
     expect(queue.all, hasLength(1));
@@ -202,7 +211,13 @@ void main() {
     );
     final queue = await makeQueue([operation]);
 
-    expect(await SyncService(api: api, queue: queue).processQueue(), 1);
+    expect(
+        await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue)
+            .processQueue(),
+        1);
     expect(api.calls, [
       'GET /attendance/records/record-1',
       'POST /sync/record/attendance_records',
@@ -255,7 +270,13 @@ void main() {
     );
     expect(queue.pending.single.conflictStrategy, ConflictStrategy.clientWins);
 
-    expect(await SyncService(api: api, queue: queue).processQueue(), 1);
+    expect(
+        await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue)
+            .processQueue(),
+        1);
     expect(api.calls, [
       'GET /attendance/records/record-1',
       'POST /sync/record/attendance_records',
@@ -277,7 +298,13 @@ void main() {
     );
     final queue = await makeQueue([operation]);
 
-    expect(await SyncService(api: api, queue: queue).processQueue(), 1);
+    expect(
+        await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue)
+            .processQueue(),
+        1);
 
     expect(api.calls, [
       'GET /attendance/records/record-1',
@@ -307,7 +334,13 @@ void main() {
     );
     final queue = await makeQueue([operation]);
 
-    expect(await SyncService(api: api, queue: queue).processQueue(), 0);
+    expect(
+        await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue)
+            .processQueue(),
+        0);
     expect(api.calls, isNotEmpty);
     expect(api.calls, [
       'GET /attendance/records/stable-client-id',
@@ -352,7 +385,13 @@ void main() {
     );
     final queue = await makeQueue([operation]);
 
-    expect(await SyncService(api: api, queue: queue).processQueue(), 1);
+    expect(
+        await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue)
+            .processQueue(),
+        1);
     expect(api.calls, isNotEmpty);
     expect(api.calls, [
       'GET /attendance/records/stable-client-id',
@@ -389,7 +428,13 @@ void main() {
     );
     final queue = await makeQueue([operation]);
 
-    expect(await SyncService(api: api, queue: queue).processQueue(), 1);
+    expect(
+        await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue)
+            .processQueue(),
+        1);
     expect(api.calls, [
       'GET /attendance/records/stable-client-id',
       'GET /attendance/records',
@@ -427,7 +472,13 @@ void main() {
     );
     final queue = await makeQueue([operation]);
 
-    expect(await SyncService(api: api, queue: queue).processQueue(), 1);
+    expect(
+        await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue)
+            .processQueue(),
+        1);
     expect(api.calls, [
       'GET /attendance/records/stable-client-id',
       'GET /attendance/records',
@@ -461,7 +512,13 @@ void main() {
     );
     final queue = await makeQueue([operation]);
 
-    expect(await SyncService(api: api, queue: queue).processQueue(), 0);
+    expect(
+        await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue)
+            .processQueue(),
+        0);
     expect(
       api.calls.where((c) => c == 'POST /sync/record/attendance_records'),
       isEmpty,
@@ -489,7 +546,13 @@ void main() {
     );
     final queue = await makeQueue([operation]);
 
-    expect(await SyncService(api: api, queue: queue).processQueue(), 1);
+    expect(
+        await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue)
+            .processQueue(),
+        1);
     expect(api.calls, isNotEmpty);
     expect(api.calls, [
       'GET /attendance/records/stable-client-id',

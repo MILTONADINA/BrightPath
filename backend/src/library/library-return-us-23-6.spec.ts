@@ -175,4 +175,38 @@ describe('US-23.6 library return independent of fines (BP-LIBRARY-RETURN-AC-001)
       }),
     ).toHaveLength(0);
   });
+
+  it('BP-LIBRARY-RETURN-001 US-23.6 a borrower with an unpaid fine returns the copy, submitting the same return twice keeps one return and the dispute stays a separate fact', async () => {
+    const first = await service.returnBook(
+      'bor-1',
+      'tenant-1',
+      'librarian-1',
+      true,
+    );
+    const second = await service.returnBook(
+      'bor-1',
+      'tenant-1',
+      'librarian-2',
+      false,
+    );
+
+    expect(first.returned_date).toBeDefined();
+    expect(second).toEqual(first);
+    expect(second.conditionDisputed).toBe(true);
+    // One closing transition, one fact, and the second actor changed nothing.
+    expect(
+      (tx.library_borrowings as { updateMany: jest.Mock }).updateMany,
+    ).toHaveBeenCalledTimes(1);
+    expect(state.facts).toEqual([
+      expect.objectContaining({
+        condition_disputed: true,
+        recorded_by: 'librarian-1',
+      }),
+    ]);
+    expect(state.borrowing.fine_amount).toBeNull();
+    expect(mockPrisma.library_fines.create).not.toHaveBeenCalled();
+    expect(
+      (tx.library_fines as { create: jest.Mock }).create,
+    ).not.toHaveBeenCalled();
+  });
 });

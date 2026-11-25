@@ -6,12 +6,25 @@ import {
 } from '../web-ceremonies/ceremony-context.helper';
 import { elevationRequired } from '../web-ceremonies/ceremony-errors.helper';
 import type { MfaBindingStore } from '../web-ceremonies/mfa-binding.store';
-import type { ElevationPurpose } from './session-elevation.policy';
+import {
+  PLATFORM_ELEVATION_PURPOSES,
+  purposeScopeMatches,
+  type ElevationPurpose,
+} from './session-elevation.policy';
 import type { SessionElevationStore } from './session-elevation.store';
 
 export interface PurposeElevationDeps {
   readonly bindings: Pick<MfaBindingStore, 'active'>;
   readonly elevations: Pick<SessionElevationStore, 'decide'>;
+  /**
+   * INV-AUTHZ-044: re-read at USE time for a platform purpose. True only while
+   * the principal still holds a live platform-operator grant (and live
+   * profile). Absent = a platform elevation is never honoured.
+   */
+  readonly platformOperator?: (
+    userId: string,
+    nowMs: number,
+  ) => Promise<boolean>;
   readonly now?: () => number;
 }
 
@@ -23,7 +36,8 @@ export interface PurposeElevationDeps {
  * The grant must match one of the principal's CURRENT active factors, so a
  * removed or replaced factor ends it; a refreshed (rotated) session has a new
  * generation, so a grant made before rotation is SESSION_ROTATED. A tenantless
- * (identity-scope) session can never hold elevation.
+ * session holds elevation only for a platform purpose and a tenant session
+ * only for a tenant purpose (INV-AUTHZ-044); neither satisfies the other.
  */
 export class PurposeElevationVerifier {
   private readonly now: () => number;
@@ -32,8 +46,16 @@ export class PurposeElevationVerifier {
     this.now = deps.now ?? Date.now;
   }
 
-  async isElevated(ctx: CeremonyContext, purpose: ElevationPurpose): Promise<boolean> {
-    if (ctx.tenantId === null) return false;
+  async isElevated(
+    ctx: CeremonyContext,
+    purpose: ElevationPurpose,
+  ): Promise<boolean> {
+    if (!purposeScopeMatches(purpose, ctx.tenantId)) return false;
+    if (
+      PLATFORM_ELEVATION_PURPOSES.includes(purpose) &&
+      !(await this.deps.platformOperator?.(ctx.userId, this.now()))
+    )
+      return false;
     const actives = await this.deps.bindings.active(ctx.userId);
     for (const factor of actives) {
       const decision = await this.deps.elevations.decide(
@@ -43,7 +65,10 @@ export class PurposeElevationVerifier {
           sessionId: ctx.sessionId,
           sessionGeneration: ctx.generation,
           purpose,
-          currentFactor: { id: factor.providerFactorId, version: factor.factorVersion },
+          currentFactor: {
+            id: factor.providerFactorId,
+            version: factor.factorVersion,
+          },
         },
         this.now(),
       );
@@ -77,5 +102,6 @@ export async function requirePurposeElevation(
   } catch {
     throw elevationRequired();
   }
-  if (!(await runtime.purposeElevation.isElevated(ctx, purpose))) throw elevationRequired();
+  if (!(await runtime.purposeElevation.isElevated(ctx, purpose)))
+    throw elevationRequired();
 }

@@ -88,7 +88,9 @@ describe('FR-012 media publishes only approved fields, version and audience with
     await fillDraft();
     await userEvent.click(screen.getByRole('button', { name: 'Save media draft' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Publish media version 1' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/consent or grant is missing or was withdrawn/);
+    const refusal = await screen.findByText(/consent or grant is missing or was withdrawn/);
+    expect(refusal.closest('[role="alert"]')).toHaveTextContent('Nothing was published, collected or sent.');
+    expect(refusal.closest('[role="alert"]')).toHaveFocus();
     expect(screen.queryByText(/is published/)).not.toBeInTheDocument();
   });
 });

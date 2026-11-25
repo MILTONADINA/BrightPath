@@ -245,6 +245,30 @@
     "INV-AUTHZ-039": [
       "c2"
     ],
+    "INV-AUTHZ-040": [
+      "c2"
+    ],
+    "INV-AUTHZ-041": [
+      "c2"
+    ],
+    "INV-AUTHZ-042": [
+      "c2"
+    ],
+    "INV-AUTHZ-043": [
+      "c2"
+    ],
+    "INV-AUTHZ-044": [
+      "c2"
+    ],
+    "INV-AUTHZ-045": [
+      "c2"
+    ],
+    "INV-AUTHZ-046": [
+      "c2"
+    ],
+    "INV-AUTHZ-047": [
+      "c2"
+    ],
     "INV-CONC-001": [
       "c3"
     ],
@@ -473,6 +497,12 @@
     "INV-DATA-011": [
       "c9"
     ],
+    "INV-DATA-012": [
+      "c9"
+    ],
+    "INV-DATA-013": [
+      "c9"
+    ],
     "INV-MONEY-001": [
       "c1"
     ],
@@ -526,6 +556,24 @@
     ],
     "INV-MONEY-018": [
       "c1"
+    ],
+    "INV-MONEY-023": [
+      "c1"
+    ],
+    "INV-SCALE-001": [
+      "c9"
+    ],
+    "INV-SCALE-002": [
+      "c9"
+    ],
+    "INV-SCALE-003": [
+      "c9"
+    ],
+    "INV-SCALE-004": [
+      "c9"
+    ],
+    "INV-SCALE-005": [
+      "c9"
     ],
     "INV-SEC-001": [
       "c2"
@@ -588,6 +636,12 @@
       "c2"
     ],
     "INV-SEC-021": [
+      "c2"
+    ],
+    "INV-SEC-022": [
+      "c2"
+    ],
+    "INV-SEC-023": [
       "c2"
     ],
     "INV-SEC-024": [
@@ -678,6 +732,48 @@
       "c2"
     ],
     "INV-SEC-063": [
+      "c2"
+    ],
+    "INV-SEC-065": [
+      "c2"
+    ],
+    "INV-SEC-066": [
+      "c2"
+    ],
+    "INV-SEC-067": [
+      "c2"
+    ],
+    "INV-SEC-068": [
+      "c2"
+    ],
+    "INV-SEC-069": [
+      "c2"
+    ],
+    "INV-SEC-070": [
+      "c2"
+    ],
+    "INV-SEC-071": [
+      "c2"
+    ],
+    "INV-SEC-073": [
+      "c2"
+    ],
+    "INV-SEC-074": [
+      "c2"
+    ],
+    "INV-SEC-075": [
+      "c2"
+    ],
+    "INV-SEC-076": [
+      "c2"
+    ],
+    "INV-SEC-077": [
+      "c2"
+    ],
+    "INV-SEC-078": [
+      "c2"
+    ],
+    "INV-SEC-080": [
       "c2"
     ],
     "INV-STORAGE-001": [
@@ -783,6 +879,15 @@
       "c2"
     ],
     "INV-TENANCY-027": [
+      "c2"
+    ],
+    "INV-TENANCY-029": [
+      "c2"
+    ],
+    "INV-TENANCY-030": [
+      "c2"
+    ],
+    "INV-TENANCY-031": [
       "c2"
     ],
     "INV-TIME-001": [
@@ -1162,9 +1267,30 @@
     ],
     "INV-VERIFY-090": [
       "c9"
+    ],
+    "INV-VERIFY-091": [
+      "c9"
+    ],
+    "INV-VERIFY-092": [
+      "c9"
+    ],
+    "INV-VERIFY-093": [
+      "c9"
+    ],
+    "INV-VERIFY-094": [
+      "c9"
+    ],
+    "INV-VERIFY-095": [
+      "c9"
+    ],
+    "INV-VERIFY-097": [
+      "c9"
+    ],
+    "INV-VERIFY-098": [
+      "c9"
     ]
   },
-  "contract_id": "b2d25f19d1ca461dd5c7787e02102f9e54d90772972dd6f8f1525feee986a520",
+  "contract_id": "b1a98e772ae0cd779de02a3f7ea6ca9f3871700cffb3d961ab938019de3c82f2",
   "historical_entries": [
     {
       "authoritative_successors": [
@@ -1214,7 +1340,7 @@
         },
         {
           "path": "docs/deployment/DEPLOYMENT_GUIDE.md",
-          "sha256": "6a7c6318782f1669acbba85c458ece96eb9cee32dab5032075acc5961a8ce7e8"
+          "sha256": "e9a3b8760cc5fb34b31199d04248a4cc8d8d6eff01653e2cccfcd864ba66557b"
         }
       ],
       "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
@@ -1499,25 +1625,25 @@
       "historical-control": 9,
       "mechanically-derived": 6,
       "opaque": 43,
-      "semantic": 16005
+      "semantic": 31221
     },
-    "classified_sha256": "36c7e5117b167dfd8394f13ff0245499ad7c4bd9f29a9e4b7d6126b71cbffaea",
-    "count": 16063,
+    "classified_sha256": "11d1713984a32a18b01bc1dd35a12ffa6f757eef38a1e5a5dcd186a923b2da9e",
+    "count": 31279,
     "lens_counts": {
-      "c1": 1546,
-      "c2": 545,
-      "c3": 173,
-      "c4": 462,
-      "c5": 5197,
-      "c6": 4316,
-      "c7": 1895,
-      "c8": 629,
-      "c9": 1242
+      "c1": 1814,
+      "c2": 1324,
+      "c3": 460,
+      "c4": 465,
+      "c5": 7645,
+      "c6": 12198,
+      "c7": 4925,
+      "c8": 958,
+      "c9": 1432
     },
-    "paths_sha256": "07445bb8ddf56e84cc5ef8eb0fd674e9dd4d04744918a90bb2c0b78da33a41b0"
+    "paths_sha256": "b5676e67c54c1738bcae3d9638d3685c431d20f0e5a0f41a970c0276da0fd8a8"
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-    "sha256": "19129ae44af5d76fa5b3fd6b7a95aae2138ad8d8147d2470246913f3aef5c414"
+    "sha256": "0ae4f6b03a9399ce8c12aec0fdfde19e3504cea8ec040d1d826fb52decd58777"
   }
 }

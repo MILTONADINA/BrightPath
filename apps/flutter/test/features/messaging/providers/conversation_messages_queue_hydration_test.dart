@@ -2,6 +2,7 @@ import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart' show AppDatabase;
 import 'package:brightpath/core/database/database_provider.dart';
+import 'package:brightpath/core/offline/native_offline_admission.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/messaging/providers/messages_providers.dart';
@@ -14,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 import '../../../core/offline/sync_service_test_helpers.dart';
 import '../../../helpers/async_wait.dart';
 import '../../../helpers/fake_secure_storage.dart';
+import '../../../helpers/offline_admission_fixtures.dart';
 
 class _MessagingAuth extends AuthNotifier {
   @override
@@ -27,6 +29,7 @@ class _MessagingAuth extends AuthNotifier {
           createdAt: '2026-07-31T00:00:00Z',
         ),
         tenantId: 'tenant-1',
+        organizationId: 'org-1',
         // tenantClockProvider fails closed for a signed-in tenant with no zone
         tenantTimezone: 'Africa/Nairobi',
         roles: ['teacher'],
@@ -138,6 +141,12 @@ void main() {
         authProvider.overrideWith(_MessagingAuth.new),
         syncQueueProvider.overrideWithValue(queue),
         appDatabaseProvider.overrideWithValue(db),
+        offlineQueueGateProvider.overrideWithValue(
+          OfflineQueueGate(
+            admitAllCatalogueBoundary,
+            organizationId: () => 'org-1',
+          ),
+        ),
       ],
     );
     addTearDown(container.dispose);
@@ -252,6 +261,12 @@ void main() {
         authProvider.overrideWith(_MessagingAuth.new),
         syncQueueProvider.overrideWithValue(queue),
         appDatabaseProvider.overrideWithValue(db),
+        offlineQueueGateProvider.overrideWithValue(
+          OfflineQueueGate(
+            admitAllCatalogueBoundary,
+            organizationId: () => 'org-1',
+          ),
+        ),
       ],
     );
     addTearDown(container.dispose);
@@ -310,6 +325,12 @@ void main() {
         authProvider.overrideWith(_MessagingAuth.new),
         syncQueueProvider.overrideWithValue(queue),
         appDatabaseProvider.overrideWithValue(db),
+        offlineQueueGateProvider.overrideWithValue(
+          OfflineQueueGate(
+            admitAllCatalogueBoundary,
+            organizationId: () => 'org-1',
+          ),
+        ),
       ],
     );
     addTearDown(container.dispose);
@@ -380,6 +401,12 @@ void main() {
         authProvider.overrideWith(_MessagingAuth.new),
         syncQueueProvider.overrideWithValue(queue),
         appDatabaseProvider.overrideWithValue(db),
+        offlineQueueGateProvider.overrideWithValue(
+          OfflineQueueGate(
+            admitAllCatalogueBoundary,
+            organizationId: () => 'org-1',
+          ),
+        ),
       ],
     );
     addTearDown(container.dispose);

@@ -323,6 +323,115 @@ describe('BPA-TRANSPORT D3 [PENDING MIGRATION — NOT DEPLOYED: transport_trip_a
       outbound.forEach((spy) => spy.mockRestore());
     }
   });
+
+  const reportOf = (
+    service: TransportIncidentsService,
+    extra: Row = {},
+    user = 'u-driver',
+  ) =>
+    service.record(as(user), {
+      id: uid(1),
+      trip_id: TRIP,
+      kind: 'breakdown',
+      summary: 'Engine stopped near the main gate',
+      captured_at: at,
+      location_present: true,
+      stop_label: 'Main gate',
+      ...extra,
+    });
+
+  it('BP-TRANSPORT-INCIDENT-001 FR-009: an incident is a minimal report, never a finding; escalation is a separate authorized human act', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    const first = await reportOf(service);
+    expect(first.incident).toMatchObject({
+      recordKind: 'report',
+      isFinding: false,
+      safetyStatus: 'unconfirmed',
+      escalationState: 'none',
+    });
+    const stored = db.transport_incidents.create.mock.calls[0][0].data;
+    expect(stored).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      escalation_state: 'none',
+      location_present: true,
+      stop_label: 'Main gate',
+    });
+    // Minimum location and child data: a label only, no coordinates or trail.
+    expect(Object.keys(stored)).not.toEqual(
+      expect.arrayContaining(['latitude', 'longitude', 'address']),
+    );
+    expect(findForbiddenFields(stored)).toEqual([]);
+    expect(db.escalations).toHaveLength(0);
+
+    // Recording never escalates: the report stays "none" until a human acts.
+    const input = {
+      intent_id: uid(60),
+      authority_class: 'emergency_services',
+      reason: 'Child unwell',
+    };
+    const recorderAlone: any = await service
+      .escalate(as('u-driver'), uid(1), input)
+      .catch((e) => e);
+    expect(recorderAlone).toBeInstanceOf(ForbiddenException);
+    expect(db.escalations).toHaveLength(0);
+    const escalated = await service.escalate(as('u-officer'), uid(1), input);
+    expect(escalated).toMatchObject({
+      duplicate: false,
+      incident: { escalationState: 'escalated' },
+      escalation: { authorityClass: 'emergency_services' },
+    });
+    expect(db.escalations).toHaveLength(1);
+    expect(
+      db.transport_incident_escalations.create.mock.calls[0][0].data,
+    ).toMatchObject({ escalated_by: 'u-officer', tenant_id: TENANT });
+  });
+
+  it('BP-TRANSPORT-INCIDENT-001 FR-010: recording and escalating make no outbound contact; an outage shows the physical process and stores nothing', async () => {
+    const inert = () =>
+      ({
+        on: () => undefined,
+        end: () => undefined,
+        write: () => undefined,
+      }) as never;
+    const outbound = [
+      jest.spyOn(globalThis, 'fetch').mockResolvedValue({} as Response),
+      jest.spyOn(http, 'request').mockImplementation(inert),
+      jest.spyOn(https, 'request').mockImplementation(inert),
+    ];
+    try {
+      const db = makeDb();
+      const service = serviceFor(db);
+      await reportOf(service);
+      await service.escalate(as('u-officer'), uid(1), {
+        intent_id: uid(61),
+        authority_class: 'emergency_services',
+        reason: 'Breakdown beside a busy road',
+      });
+      db.transport_incidents.create.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError(
+          "Can't reach database server",
+          {
+            code: 'P1001',
+            clientVersion: 'test',
+          },
+        ),
+      );
+      const outage: any = await reportOf(service, { id: uid(2) }).catch(
+        (e) => e,
+      );
+      expect(outage).toBeInstanceOf(ServiceUnavailableException);
+      expect(outage.getResponse()).toEqual({
+        code: 'TRANSPORT.OUTAGE.MANUAL_PROCEDURE',
+        message: TRANSPORT_COPY.emergencyProcess,
+      });
+      expect(db.incidents.some((i: Row) => i.id === uid(2))).toBe(false);
+      for (const spy of outbound) expect(spy).not.toHaveBeenCalled();
+    } finally {
+      outbound.forEach((spy) => spy.mockRestore());
+    }
+  });
 });
 
 describe('TransportIncidentsService (access, listing and edge cases)', () => {

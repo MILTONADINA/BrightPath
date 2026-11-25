@@ -33,6 +33,16 @@ type Row = Record<string, unknown>;
 type Where = Record<string, unknown>;
 
 /** Scalar-column match: relation objects in `where` are not evaluated by this stub. */
+/** Prisma `{ not: x }` scalar filter (e.g. teacher_id: { not: null }). */
+function isNotFilter(value: unknown): value is { not: unknown } {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    Object.keys(value).length === 1 &&
+    'not' in value
+  );
+}
+
 function matches(row: Row, where: Where | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, value]) => {
@@ -44,6 +54,7 @@ function matches(row: Row, where: Where | undefined): boolean {
     ) {
       return ((value as { in: unknown[] }).in).includes(row[key]);
     }
+    if (isNotFilter(value)) return row[key] !== value.not;
     if (value !== null && typeof value === 'object') {
       // A relation filter matches the nested row; a compound unique key matches its columns.
       const nested = row[key];
@@ -698,5 +709,86 @@ describe('FR-001 legacy schools without a published policy (migration steps 3-6)
       message: expect.any(String),
     });
     expect(seed.policies).toHaveLength(0);
+  });
+});
+
+/**
+ * Row 29 (BP-ASSESSMENT-DEFINE-001, feature-02 FR-002 and the line-155 predicate): the
+ * define/change routes admit only the BP-ASSESSMENT-DEFINE-001 grant, which the closed
+ * catalogue gives to the school administrator alone. The administrator teaches nothing,
+ * so the commit checks that the subject/cohort/period itself has a live holder in the
+ * school, never that the definer teaches it.
+ */
+describe('BP-ASSESSMENT-DEFINE-001 administrator definer', () => {
+  const ADMIN = '40000000-0000-4000-8000-0000000000ad';
+
+  it('an administrator who holds no teaching assignment defines for a live school pair', async () => {
+    const seed = seedWorld();
+    const tx = makeTx(seed);
+    const result = await defineDefinition(
+      tx as never,
+      ADMIN,
+      defineDto(),
+      scope,
+      TENANT,
+      IDEM,
+    );
+    expect(result).toMatchObject({ version: 1 });
+    expect(tx.assessment_definitions.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          tenant_id: TENANT,
+          organization_id: ORG,
+        }),
+      }),
+    );
+  });
+
+  it('a pair with no live holder in the school is refused NO_ASSIGNMENT and nothing is written', async () => {
+    const seed = seedWorld();
+    seed.class_subjects = seed.class_subjects.map((row) => ({
+      ...row,
+      teacher_id: null,
+    }));
+    const tx = makeTx(seed);
+    const body = await notFoundOrRefusal(
+      defineDefinition(tx as never, ADMIN, defineDto(), scope, TENANT, IDEM),
+    );
+    expect(body).toMatchObject({ code: 'NO_ASSIGNMENT' });
+    expect(tx.assessment_definitions.create).not.toHaveBeenCalled();
+  });
+
+  it('a holder of the pair in a sibling school never satisfies the definition school', async () => {
+    const seed = seedWorld();
+    seed.class_subjects = seed.class_subjects.map((row) => ({
+      ...row,
+      class_sections: {
+        ...(row.class_sections as Row),
+        classes: {
+          ...((row.class_sections as Row).classes as Row),
+          organization_id: SIBLING_ORG,
+        },
+      },
+    }));
+    const tx = makeTx(seed);
+    const body = await notFoundOrRefusal(
+      defineDefinition(tx as never, ADMIN, defineDto(), scope, TENANT, IDEM),
+    );
+    expect(body).toMatchObject({ code: 'NO_ASSIGNMENT' });
+    expect(tx.assessment_definitions.create).not.toHaveBeenCalled();
+  });
+
+  it('a holder of the pair in another tenant never satisfies the definition tenant', async () => {
+    const seed = seedWorld();
+    seed.class_subjects = seed.class_subjects.map((row) => ({
+      ...row,
+      tenant_id: '10000000-0000-4000-8000-0000000000ff',
+    }));
+    const tx = makeTx(seed);
+    const body = await notFoundOrRefusal(
+      defineDefinition(tx as never, ADMIN, defineDto(), scope, TENANT, IDEM),
+    );
+    expect(body).toMatchObject({ code: 'NO_ASSIGNMENT' });
+    expect(tx.assessment_definitions.create).not.toHaveBeenCalled();
   });
 });

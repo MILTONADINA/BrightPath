@@ -20,12 +20,28 @@ export interface TransitionAuthority {
   max_enabled_sequence: bigint;
 }
 
+/** D-CP-5: server-derived exact scope/operation/channel/policy grant tuples.
+ * Null is unresolved selection, never an empty authority set. */
+export function classifyCohortAuthority(
+  before: ReadonlyMap<string, ReadonlySet<string> | null>,
+  after: ReadonlyMap<string, ReadonlySet<string> | null>,
+): 'WIDENING' | 'NARROWING_OR_EQUAL' | 'INDETERMINATE' {
+  if ([...before.values(), ...after.values()].some((grants) => grants === null)) return 'INDETERMINATE';
+  for (const [principal, grants] of after) {
+    const prior = before.get(principal);
+    if (grants && [...grants].some((grant) => !prior?.has(grant))) return 'WIDENING';
+  }
+  return 'NARROWING_OR_EQUAL';
+}
+
 export function authorizeTransition(
   req: TransitionRequest,
   policy: BootPolicy | null,
   durable: { manifest_sequence: bigint | null; max_enabled_sequence: bigint; now: Date },
 ): TransitionAuthority {
   let max = durable.max_enabled_sequence;
+  if (req.recovery && (req.from !== 'DISABLED' || req.to !== 'STAGED'))
+    throw new TransitionRefused('FORBIDDEN_EDGE');
   if (!requiresOwnerReceipt(req.from, req.to)) {
     return { owner_receipt_digest: null, anti_rollback_approved: false, max_enabled_sequence: max };
   }
@@ -37,14 +53,26 @@ export function authorizeTransition(
     intent_id: req.intent_id,
     now: durable.now,
   };
-  const widen = verifyOwnerReceipt(req.owner_receipt, policy, expected);
+  // D-CP-4: the legacy receipt verifier's OWNER_APPROVER role is not enough.
+  // Intersect its trusted key set with the independently installed root class;
+  // never promote an online key or alter the installed quorum rule.
+  const rootPolicy = policy && {
+    ...policy,
+    keys: policy.keys.filter((key) => key.roles.includes('RECOVERY_ROOT')),
+  };
+  const widen = verifyOwnerReceipt(req.owner_receipt, rootPolicy, expected);
   if (!widen.ok || widen.action !== 'WIDEN') throw new TransitionRefused('OWNER_RECEIPT_REQUIRED');
   let antiRollback = false;
+  if (req.recovery) {
+    const approval = verifyOwnerReceipt(req.anti_rollback_receipt, rootPolicy, expected);
+    if (!approval.ok || approval.action !== 'ANTI_ROLLBACK') throw new TransitionRefused('SEQUENCE_ROLLBACK');
+    antiRollback = true;
+  }
   if (req.to === 'ENABLED') {
     const sequence = durable.manifest_sequence;
     if (sequence === null) throw new TransitionRefused('NOT_ADMITTED');
     if (sequence < max) {
-      const approval = verifyOwnerReceipt(req.anti_rollback_receipt, policy, expected);
+      const approval = verifyOwnerReceipt(req.anti_rollback_receipt, rootPolicy, expected);
       if (!approval.ok || approval.action !== 'ANTI_ROLLBACK') throw new TransitionRefused('SEQUENCE_ROLLBACK');
       antiRollback = true;
     } else {

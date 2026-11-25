@@ -6,6 +6,14 @@
  * routes; the legacy in-place grade writes and the ungated bulk entry sheet
  * are not reachable from this page. No average, total or pass rate is
  * computed here: unentered grades are shown as "Not entered", never as zero.
+ *
+ * The roster, the exact maximum and the current versions all come from the
+ * single supporting cohort read (BP-GRADE-DRAFT-001, INV-AUTHZ-046). It is the
+ * only read a grant-only teacher can make, so this page never calls the
+ * class-roster or per-learner history routes. A roster larger than the read
+ * cap is refused, never silently shortened: a submission needs the complete
+ * cohort. The assessment read only supplies the display name, and its failure
+ * never blocks entry.
  */
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -18,8 +26,7 @@ import Typography from '@mui/material/Typography';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { fetchAssessmentById } from '@/lib/api/grades/assessments';
-import { teacherPortalService } from '@/lib/api/teacher-portal';
-import { GRADE_COHORT_MAX } from '@/lib/api/academic-publication/grade-drafts';
+import { fetchGradeDraftCohort } from '@/lib/api/academic-publication/grade-drafts';
 import { GradeLifecycleEntry } from '@/components/grades/lifecycle-entry/GradeLifecycleEntry';
 import { resolveBulkDraftAvailability } from '@/components/grades/lifecycle-entry/bulk-draft-availability';
 import { toExactMaximum, type LifecycleLearner } from '@/components/grades/lifecycle-entry/grade-entry-model';
@@ -36,22 +43,24 @@ export default function GradeEntry() {
     queryFn: () => fetchAssessmentById(assessmentId),
     enabled: assessmentId !== '',
   });
-  const classRef = assessment.data?.class_section_id ?? assessment.data?.class_id ?? '';
-  const roster = useQuery({
-    queryKey: ['academic-publication', 'grade-entry-roster', classRef],
-    queryFn: () => teacherPortalService.getClassRoster(classRef, ''),
-    enabled: classRef !== '',
+  const cohort = useQuery({
+    queryKey: ['academic-publication', 'grade-draft-cohort', assessmentId],
+    queryFn: () => fetchGradeDraftCohort(assessmentId),
+    enabled: assessmentId !== '',
   });
+  const reloadCohort = () => {
+    void cohort.refetch();
+  };
 
   const learners = useMemo<LifecycleLearner[]>(
     () =>
-      (roster.data ?? []).map((student) => ({
-        learnerId: student.id,
-        label: student.profiles?.full_name?.trim() || student.admission_number || 'Unnamed learner',
+      (cohort.data?.learners ?? []).map((learner) => ({
+        learnerId: learner.learner_id,
+        label: learner.label,
       })),
-    [roster.data],
+    [cohort.data],
   );
-  const maxValue = toExactMaximum(assessment.data?.max_marks);
+  const maxValue = toExactMaximum(cohort.data?.max_value);
   const bulkAvailability = resolveBulkDraftAvailability(null);
 
   const body = () => {
@@ -65,31 +74,31 @@ export default function GradeEntry() {
         </Paper>
       );
     }
-    const readError = assessment.error ?? roster.error;
-    if (readError) {
+    if (cohort.error) {
       return (
         <ErrorState
-          error={readError as Error}
-          title="The assessment or roster could not be loaded"
-          retry={() => { void assessment.refetch(); void roster.refetch(); }}
+          error={cohort.error}
+          title="The assessment roster could not be loaded"
+          retry={reloadCohort}
         />
       );
     }
-    if (assessment.isLoading || (classRef !== '' && roster.isLoading)) {
+    if (cohort.isLoading) {
       return (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
           <CircularProgress size={32} aria-label="Loading assessment" />
         </Box>
       );
     }
-    if (!classRef) {
-      return <Typography role="alert">This assessment is not linked to a class, so grades cannot be entered.</Typography>;
+    if (cohort.data?.truncated) {
+      return (
+        <Typography role="alert">
+          This roster has more than 100 learners, so it cannot be entered here.
+        </Typography>
+      );
     }
     if (learners.length === 0) {
       return <Typography>No learners are on this assessment's roster.</Typography>;
-    }
-    if (learners.length > GRADE_COHORT_MAX) {
-      return <Typography role="alert">This roster is larger than the supported cohort size ({GRADE_COHORT_MAX}).</Typography>;
     }
     return (
       <GradeLifecycleEntry
@@ -98,8 +107,10 @@ export default function GradeEntry() {
         assessmentName={assessment.data?.name ?? 'Assessment'}
         maxValue={maxValue}
         learners={learners}
+        latestVersions={cohort.data?.latest_versions ?? []}
         bulkAvailability={bulkAvailability}
-        onReloadScale={() => { void assessment.refetch(); }}
+        onReloadScale={reloadCohort}
+        onReloadCohort={reloadCohort}
       />
     );
   };

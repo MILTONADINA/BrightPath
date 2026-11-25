@@ -1,15 +1,45 @@
 import { Prisma } from '@prisma/client';
 
+/**
+ * Revoke processing consent for one identity.
+ *
+ * INV-TENANCY-001 (class IDENTITY_LIFECYCLE): the returned count is the number
+ * of rows revoked in the caller's TENANT, and that is the only part of the
+ * revocation this flow reports. When the caller has proved the identity keeps
+ * no grant anywhere (`alsoOtherTenants`), the remaining tenants' rows and the
+ * global (tenant-less) rows are revoked in a second, deliberately uncounted
+ * pass — the tenant receipt must not change with that answer.
+ */
 export async function revokeStructuredConsents(
   tx: Prisma.TransactionClient,
   userId: string,
   tenantId: string,
-  global: boolean,
+  alsoOtherTenants: boolean,
   now: Date,
 ): Promise<number> {
-  const tenantFilter = global
-    ? Prisma.empty
-    : Prisma.sql`AND tenant_id = ${tenantId}::uuid`;
+  const tenantRevoked = await revokeConsentRows(
+    tx,
+    userId,
+    Prisma.sql`AND tenant_id = ${tenantId}::uuid`,
+    now,
+  );
+  if (alsoOtherTenants) {
+    await revokeConsentRows(
+      tx,
+      userId,
+      Prisma.sql`AND tenant_id IS DISTINCT FROM ${tenantId}::uuid`,
+      now,
+    );
+  }
+  return tenantRevoked;
+}
+
+async function revokeConsentRows(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  tenantFilter: Prisma.Sql,
+  now: Date,
+): Promise<number> {
   const processing = await tx.$executeRaw(Prisma.sql`
     UPDATE data_processing_consents
        SET granted = false, revoked_at = ${now}

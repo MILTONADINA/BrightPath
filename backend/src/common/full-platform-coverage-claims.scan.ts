@@ -16,7 +16,10 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { ActiveReleaseProfile, admittedLevelsOf } from './active-release-profile';
+import {
+  ActiveReleaseProfile,
+  admittedLevelsOf,
+} from './active-release-profile';
 import type { InstitutionSchoolLevel } from './full-platform-coverage-census.catalogue';
 import {
   AvailabilityClaimFinding,
@@ -32,7 +35,10 @@ import {
  * missing file makes a loader throw (a vacuous empty scan is never a pass).
  */
 export const CLAIM_SCAN_BACKEND_ROOT = resolve(__dirname, '..', '..');
-export const CLAIM_SCAN_DEFAULT_REPO_ROOT = resolve(CLAIM_SCAN_BACKEND_ROOT, '..');
+export const CLAIM_SCAN_DEFAULT_REPO_ROOT = resolve(
+  CLAIM_SCAN_BACKEND_ROOT,
+  '..',
+);
 
 /** Source label of the OpenAPI document; read as `openapi.json` under the backend root. */
 export const CLAIM_SCAN_OPENAPI_PATH = 'backend/openapi.json';
@@ -52,10 +58,20 @@ export const CLAIM_SCAN_DOC_PATHS: readonly string[] = Object.freeze([
  * (`apps/portal/src/i18n/config.ts`): 7 languages x 5 namespaces.
  */
 export const CLAIM_SCAN_PORTAL_LANGUAGES: readonly string[] = Object.freeze([
-  'en', 'fr', 'sw', 'ar', 'ha', 'yo', 'am',
+  'en',
+  'fr',
+  'sw',
+  'ar',
+  'ha',
+  'yo',
+  'am',
 ]);
 export const CLAIM_SCAN_PORTAL_NAMESPACES: readonly string[] = Object.freeze([
-  'common', 'onboarding', 'payments', 'errors', 'pages',
+  'common',
+  'onboarding',
+  'payments',
+  'errors',
+  'pages',
 ]);
 
 export function portalStringPaths(): readonly string[] {
@@ -72,20 +88,25 @@ export function portalStringPaths(): readonly string[] {
 const MAX_LEAF_DEPTH = 32;
 const MAX_LEAVES = 200_000;
 
-const LEVEL_TERM: Readonly<Record<InstitutionSchoolLevel, string>> = Object.freeze({
-  PRE_PRIMARY: 'pre-primary',
-  PRIMARY: 'primary',
-  JUNIOR_SECONDARY: 'junior secondary',
-  SECONDARY: 'secondary',
-});
+const LEVEL_TERM: Readonly<Record<InstitutionSchoolLevel, string>> =
+  Object.freeze({
+    PRE_PRIMARY: 'pre-primary',
+    PRIMARY: 'primary',
+    JUNIOR_SECONDARY: 'junior secondary',
+    SECONDARY: 'secondary',
+  });
 
 /**
  * The exact census terms the active profile enables. Only a signed profile
  * admits a level; the profile shape carries no country rows, so no country is
  * ever enabled here (fail closed until a signed profile names one).
  */
-export function enabledClaimTermsOf(profile: ActiveReleaseProfile): readonly string[] {
-  return [...admittedLevelsOf(profile)].map((level) => LEVEL_TERM[level]).sort();
+export function enabledClaimTermsOf(
+  profile: ActiveReleaseProfile,
+): readonly string[] {
+  return [...admittedLevelsOf(profile)]
+    .map((level) => LEVEL_TERM[level])
+    .sort();
 }
 
 /** FR-004: every unsupported availability claim in `sources` under `profile`. */
@@ -93,7 +114,10 @@ export function scanAvailabilityClaims(
   profile: ActiveReleaseProfile,
   sources: readonly ClaimSource[],
 ): AvailabilityClaimFinding[] {
-  return findUnsupportedAvailabilityClaims(sources, enabledClaimTermsOf(profile));
+  return findUnsupportedAvailabilityClaims(
+    sources,
+    enabledClaimTermsOf(profile),
+  );
 }
 
 /** Every string leaf of a JSON-shaped value, addressed by its path. */
@@ -123,7 +147,9 @@ function readRepoFile(root: string, relPath: string): string {
 export function loadOpenApiClaimSources(
   backendRoot: string = CLAIM_SCAN_BACKEND_ROOT,
 ): ClaimSource[] {
-  const doc: unknown = JSON.parse(readRepoFile(backendRoot, OPENAPI_FILE_IN_BACKEND));
+  const doc: unknown = JSON.parse(
+    readRepoFile(backendRoot, OPENAPI_FILE_IN_BACKEND),
+  );
   return collectOpenApiDescriptions(doc, CLAIM_SCAN_OPENAPI_PATH);
 }
 
@@ -131,7 +157,10 @@ export function loadOpenApiClaimSources(
 export function loadDocClaimSources(
   repoRoot: string = CLAIM_SCAN_DEFAULT_REPO_ROOT,
 ): ClaimSource[] {
-  return CLAIM_SCAN_DOC_PATHS.map((p) => ({ source: p, text: readRepoFile(repoRoot, p) }));
+  return CLAIM_SCAN_DOC_PATHS.map((p) => ({
+    source: p,
+    text: readRepoFile(repoRoot, p),
+  }));
 }
 
 /** (c) Every string of the portal i18n namespaces, addressed `file#key.path`. */

@@ -32,13 +32,25 @@ export interface GradeLifecycleEntryProps {
   /** Exact server maximum as a decimal string; null blocks saving. */
   maxValue: string | null;
   learners: readonly LifecycleLearner[];
+  /** Newest version per listed learner, from the draft cohort read. */
+  latestVersions: readonly GradeVersionView[];
   bulkAvailability: BulkDraftAvailability;
   onReloadScale: () => void;
+  onReloadCohort: () => void;
 }
 
 export function GradeLifecycleEntry(props: GradeLifecycleEntryProps) {
-  const { assessmentId, assessmentName, maxValue, learners, bulkAvailability, onReloadScale } = props;
-  const cohort = useGradeCohort(assessmentId, learners);
+  const {
+    assessmentId,
+    assessmentName,
+    maxValue,
+    learners,
+    latestVersions,
+    bulkAvailability,
+    onReloadScale,
+    onReloadCohort,
+  } = props;
+  const cohort = useGradeCohort(assessmentId, learners, latestVersions, onReloadCohort);
   const [assignmentLost, setAssignmentLost] = useState(false);
   const loseAssignment = useCallback(() => setAssignmentLost(true), []);
 

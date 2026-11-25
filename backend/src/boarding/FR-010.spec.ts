@@ -19,6 +19,11 @@ import {
 } from './boarding-release-inventory.helper';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../common/decorators/release-authority-probe.decorator';
+import {
+  PROFILE_ENABLED_OPERATIONS,
+  RELEASE_OPERATION_CATALOGUE,
+} from '../cohort-profiles/release-operation-admission.service';
+import { catalogueOperationIdForRoute } from '../release-authority/release-authority-gate.helper';
 
 /**
  * FR-010 (BP-RELEASE-AC-001, SC-006): while FIRST_SCHOOL_PORTAL_V1 enables no
@@ -67,8 +72,7 @@ function discoverRoutes(): DiscoveredRoute[] {
       const fn = prototype[handler];
       if (typeof fn !== 'function') continue;
       const methodValue = Reflect.getMetadata(METHOD_METADATA, fn) as
-        | RequestMethod
-        | undefined;
+        RequestMethod | undefined;
       if (methodValue === undefined) continue;
       const method = RequestMethod[methodValue] as BoardingReleaseHttpMethod;
       for (const prefix of prefixes) {
@@ -88,18 +92,25 @@ function discoverRoutes(): DiscoveredRoute[] {
   return routes;
 }
 
-function contextFor(route: DiscoveredRoute): ExecutionContext {
+function contextFor(
+  route: DiscoveredRoute,
+  scope: { tenantWide: boolean; organizationIds: string[] } = {
+    tenantWide: false,
+    organizationIds: ['org-a'],
+  },
+): ExecutionContext {
+  const request = {
+    method: route.method,
+    url: `/${route.path}`,
+    user: { tenant_id: TENANT, sub: 'actor-1' },
+    organizationScope: scope,
+  };
   return {
     getHandler: () => route.fn,
     getClass: () => route.controllerClass,
     getType: () => 'http',
     switchToHttp: () => ({
-      getRequest: () => ({
-        method: route.method,
-        url: `/${route.path}`,
-        user: { tenant_id: TENANT, sub: 'actor-1' },
-        organizationScope: { tenantWide: false, organizationIds: ['org-a'] },
-      }),
+      getRequest: () => request,
       getResponse: () => ({}),
       getNext: () => undefined,
     }),
@@ -205,6 +216,84 @@ describe('FR-010 boarding release inventory and denial proof', () => {
       }
     },
   );
+
+  it('BP-RELEASE-AC-001 leaves every boarding operation, legacy /boarding/** included, with no reachable success path: no operation id is in the release catalogue or the enabled profile, and the server answers the registered denial', () => {
+    // ADR-007 gate inputs: an operation the catalogue does not name is
+    // NOT_CATALOGUED, and one the profile does not enable is never enabled.
+    expect(RELEASE_OPERATION_CATALOGUE.size).toBe(0);
+    expect(PROFILE_ENABLED_OPERATIONS.size).toBe(0);
+
+    process.env = { ...originalEnvironment, NODE_ENV: 'production' };
+    delete process.env.VERCEL_ENV;
+    delete process.env.VERCEL;
+    const guard = new ReleaseAdmissionGuard(new Reflector());
+    const legacy =
+      /^boarding\/(dormitories|rooms|allocations|hostels|mess-bills|catering|warden|houses|attendance)/;
+    let legacyDenials = 0;
+
+    for (const route of routes) {
+      const operationId = catalogueOperationIdForRoute(
+        route.method,
+        `/${route.path}`,
+      );
+      expect(operationId).toBe(`backend:${route.method} /${route.path}`);
+      expect(RELEASE_OPERATION_CATALOGUE.has(operationId as string)).toBe(
+        false,
+      );
+      expect(PROFILE_ENABLED_OPERATIONS.has(operationId as string)).toBe(false);
+
+      const thrown = (() => {
+        try {
+          guard.canActivate(contextFor(route));
+        } catch (error) {
+          return error;
+        }
+        return undefined;
+      })();
+      expect(thrown).toBeInstanceOf(ServiceUnavailableException);
+      expect(
+        (thrown as ServiceUnavailableException).getResponse(),
+      ).toMatchObject({ code: 'RELEASE_AUTHORITY_UNAVAILABLE' });
+      if (legacy.test(route.path)) legacyDenials += 1;
+    }
+
+    // The legacy /boarding/** surface is part of the denied set, not exempt.
+    expect(legacyDenials).toBeGreaterThan(0);
+  });
+
+  it('FR-010 BP-RELEASE-AC-001: on a Vercel production runtime every boarding route answers the typed 503 denial, even for a tenant-wide actor, and none is on the probe allowlist', () => {
+    process.env = {
+      ...originalEnvironment,
+      VERCEL: '1',
+      VERCEL_ENV: 'production',
+    };
+    const guard = new ReleaseAdmissionGuard(new Reflector());
+    expect(routes.length).toBeGreaterThan(0);
+    for (const route of routes) {
+      expect(
+        Reflect.getMetadata(RELEASE_AUTHORITY_PROBE_KEY, route.fn),
+      ).toBeUndefined();
+      expect(
+        Reflect.getMetadata(RELEASE_AUTHORITY_PROBE_KEY, route.controllerClass),
+      ).toBeUndefined();
+      const ctx = contextFor(route, { tenantWide: true, organizationIds: [] });
+      expect(
+        (ctx.switchToHttp().getRequest() as { organizationScope: unknown })
+          .organizationScope,
+      ).toEqual({ tenantWide: true, organizationIds: [] });
+      let thrown: unknown;
+      try {
+        expect(guard.canActivate(ctx)).toBe(true);
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toBeInstanceOf(ServiceUnavailableException);
+      expect((thrown as ServiceUnavailableException).getStatus()).toBe(503);
+      expect(
+        (thrown as ServiceUnavailableException).getResponse(),
+      ).toMatchObject({ code: 'RELEASE_AUTHORITY_UNAVAILABLE' });
+    }
+  });
 
   it('exposes no field or function that could admit an operation', () => {
     for (const operation of BOARDING_RELEASE_INVENTORY) {

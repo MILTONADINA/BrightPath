@@ -37,7 +37,7 @@ describe('FR-013 an award needs a recorded human decision; corrections supersede
   };
   const ctx = { latestDecisionId: null, assessorIdsOfRecord: ['a1'] };
 
-  it('records rule version and evidence set with the decision', () => {
+  it('BP-BLUEPRINT-0616-001 FR-013: records rule version and evidence set with the decision', () => {
     const plan = planTvetAwardDecision(rule, elig, input, ctx);
     expect(plan).toMatchObject({
       decision: 'award',
@@ -46,7 +46,7 @@ describe('FR-013 an award needs a recorded human decision; corrections supersede
     });
     expect(plan.evidenceOutcomeIds.length).toBeGreaterThan(0);
   });
-  it('a withdrawal appends a record superseding the prior decision', () => {
+  it('BP-BLUEPRINT-0616-001 FR-013: a withdrawal appends a record superseding the prior decision', () => {
     const plan = planTvetAwardDecision(
       rule,
       elig,
@@ -55,7 +55,7 @@ describe('FR-013 an award needs a recorded human decision; corrections supersede
     );
     expect(plan.supersedes).toBe('d1');
   });
-  it('a stale base, a stale rule, a non-separate decider and no rule are refused', () => {
+  it('BP-BLUEPRINT-0616-001 FR-013: a stale base, a stale rule, a non-separate decider and no rule are refused', () => {
     expect(
       code(() =>
         planTvetAwardDecision(rule, elig, input, {

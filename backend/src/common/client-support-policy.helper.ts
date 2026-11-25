@@ -189,13 +189,17 @@ function parseEntry(raw: unknown): ClientSupportPolicyEntry | null {
   if (dep !== undefined && (!isBuild(dep) || dep < min || dep > latest))
     return null;
   const since =
-    raw.deprecated_since === undefined ? undefined : isoDate(raw.deprecated_since);
-  const sunset = raw.sunset_at === undefined ? undefined : isoDate(raw.sunset_at);
+    raw.deprecated_since === undefined
+      ? undefined
+      : isoDate(raw.deprecated_since);
+  const sunset =
+    raw.sunset_at === undefined ? undefined : isoDate(raw.sunset_at);
   if (since === null || sunset === null) return null;
   const guide = raw.migration_guide_url;
   if (
     guide !== undefined &&
-    (typeof guide !== 'string' || !(isSameOriginPath(guide) || isHttpsOn(guide)))
+    (typeof guide !== 'string' ||
+      !(isSameOriginPath(guide) || isHttpsOn(guide)))
   )
     return null;
   return {
@@ -204,11 +208,11 @@ function parseEntry(raw: unknown): ClientSupportPolicyEntry | null {
     channel,
     minSupportedBuild: min,
     latestBuild: latest,
-    updateTarget: raw.update_target as string,
+    updateTarget: raw.update_target,
     ...(dep !== undefined && { deprecatedBelowBuild: dep }),
     ...(since && { deprecatedSince: since }),
     ...(sunset && { sunsetAt: sunset }),
-    ...(guide !== undefined && { migrationGuideUrl: guide as string }),
+    ...(guide !== undefined && { migrationGuideUrl: guide }),
   };
 }
 
@@ -276,7 +280,8 @@ export function readClientIdentity(
   if (!platform || !channel || !buildText) return null;
   if (!CHANNEL_RE.test(channel) || !/^\d{1,9}$/.test(buildText)) return null;
   const build = Number(buildText);
-  if (bffSessionVerified) return { kind: 'web', platform: 'web', channel, build };
+  if (bffSessionVerified)
+    return { kind: 'web', platform: 'web', channel, build };
   if (platform === 'web') return { kind: 'web', platform, channel, build };
   if (PLATFORMS.native.includes(platform))
     return { kind: 'native', platform, channel, build };
@@ -322,7 +327,10 @@ export function decideClientVersion(
 ): ClientVersionDecision {
   if (!identity) return { action: 'pass' };
   if (load.state === 'absent') {
-    return { action: 'pass', report: { verified: false, reason: 'policy_absent' } };
+    return {
+      action: 'pass',
+      report: { verified: false, reason: 'policy_absent' },
+    };
   }
   if (load.state === 'unverified') {
     const outcome = load.candidate
@@ -347,13 +355,21 @@ export function decideClientVersion(
   if (identity.kind === 'native') {
     return {
       action: 'pass',
-      report: { verified: true, reason: 'native_log_only', outcome: 'unsupported' },
+      report: {
+        verified: true,
+        reason: 'native_log_only',
+        outcome: 'unsupported',
+      },
     };
   }
   if (!refusable) {
     return {
       action: 'pass',
-      report: { verified: true, reason: 'exempt_route', outcome: 'unsupported' },
+      report: {
+        verified: true,
+        reason: 'exempt_route',
+        outcome: 'unsupported',
+      },
     };
   }
   return {

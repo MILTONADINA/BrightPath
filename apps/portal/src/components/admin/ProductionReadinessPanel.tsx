@@ -16,7 +16,7 @@ import { validator, ValidationResult } from '@/lib/productionValidation';
 import { useToast } from '@/hooks/useToast';
 import { DeploymentReadinessPanel } from './DeploymentReadinessPanel';
 import { getErrorMessage } from '@/lib/error-utils';
-import { downloadBlob } from '@/lib/utils/download';
+import { downloadBlob, downloadDayLabel } from '@/lib/utils/download';
 import RocketLaunchIcon from '@mui/icons-material/RocketLaunch';
 import { Box } from '@mui/material';
 
@@ -81,7 +81,7 @@ function QuickValidationPanel() {
   const downloadReport = () => {
     const report = validator.generateReport();
     const blob = new Blob([report], { type: 'text/markdown' });
-    downloadBlob(blob, `production-readiness-${new Date().toISOString().split('T')[0]}.md`);
+    downloadBlob(blob, `production-readiness-${downloadDayLabel()}.md`);
   };
 
   const getStatusIcon = (status: ValidationResult['status']) => {

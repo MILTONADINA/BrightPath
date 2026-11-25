@@ -11,6 +11,7 @@
  *   one (the backend honours an inbound id, logging.interceptor.ts).
  */
 import { backendApi } from "@/lib/api/backendApi";
+import { assertWithinMaterializationLimit } from "@/lib/api/pagination";
 import type {
   IdentityContactChange,
   IdentityContactChangeBody,
@@ -26,9 +27,12 @@ import type {
   IdentityInvitationRevokeBody,
   IdentityLearnerRelationship,
   IdentityLearnerRelationshipPage,
+  IdentityRelationshipEstablishBody,
   IdentityRelationshipListQuery,
   IdentityRelationshipRevokeBody,
   IdentityRelationshipTransitionBody,
+  IdentitySelfViewLearner,
+  IdentitySelfViewPage,
 } from "./identity-api-types";
 
 /** Carries the original transport error plus the request id this client sent. */
@@ -190,6 +194,49 @@ export function listLearnerRelationships(
       `/learners/${encodeURIComponent(learnerId)}/relationships`,
       { headers, params: { ...query, limit } },
     ),
+  );
+}
+
+/**
+ * G-04 / FR-018: the caller's live learner set with the purposes held at each
+ * school. The route takes no parent id (the server derives the party from the
+ * session), so a revoked relationship leaves the next read (FR-012). Walks the
+ * keyset until the server says the page set is complete; a cursor that does not
+ * advance fails loudly instead of truncating the learner silently.
+ */
+export async function listMyLearners(): Promise<IdentitySelfViewLearner[]> {
+  const learners: IdentitySelfViewLearner[] = [];
+  const seenCursors = new Set<string>();
+  let cursor: string | undefined;
+  for (;;) {
+    const params = cursor ? { cursor, limit: 100 } : { limit: 100 };
+    const page = await call((headers) =>
+      backendApi.get<IdentitySelfViewPage>("/relationships/me/learners", {
+        headers,
+        params,
+      }),
+    );
+    learners.push(...page.items);
+    assertWithinMaterializationLimit(learners.length, {
+      resource: "Guardian learner self-view",
+    });
+    if (page.complete) return learners;
+    const next = page.next_cursor;
+    if (!next || next === cursor || seenCursors.has(next)) {
+      throw new Error("Guardian learner self-view did not advance its cursor");
+    }
+    seenCursors.add(next);
+    cursor = next;
+  }
+}
+
+/** US-21.8: establish one purpose-specific relationship (POST /relationships). */
+export function establishLearnerRelationship(
+  body: IdentityRelationshipEstablishBody,
+): Promise<IdentityLearnerRelationship> {
+  return call(
+    (headers) => backendApi.post<IdentityLearnerRelationship>("/relationships", body, { headers }),
+    body.intent_id,
   );
 }
 

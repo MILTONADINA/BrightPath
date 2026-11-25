@@ -577,3 +577,173 @@ describe('BPA-RECRUITMENT requisitions (features/feature-32-recruitment.md)', ()
     });
   });
 });
+
+describe('BP-RECRUITMENT-CRITERIA-001 requisition proof rows (features/feature-32-recruitment.md)', () => {
+  const publishedRow = () =>
+    completeRequisition({
+      status: 'published',
+      published_by_user_id: ACTOR,
+      published_at: new Date('2026-10-01T00:00:00.000Z'),
+    });
+
+  it('BP-RECRUITMENT-CRITERIA-001 FR-007: each missing required element refuses publication and the complete versioned record publishes', async () => {
+    const gaps: Array<Partial<Row>> = [
+      { purpose: null },
+      { essential_criteria: [] },
+      { location: null },
+      { terms_ref: null },
+      { compensation_max: null },
+      { currency: null },
+      { reviewer_ids: [] },
+      { outreach_channels: [] },
+    ];
+    for (const gap of gaps) {
+      const { service, store, actor } = setup({
+        requisitions: [completeRequisition(gap)],
+      });
+      const code = await codeOf(
+        service.publish(actor, REQUISITION, {
+          intent_id: PUBLISH_INTENT,
+          reviewed_revision: 1,
+        }),
+      );
+      expect(code).toBe(ErrorCode.RECRUITMENT_REQUISITION_INCOMPLETE);
+      expect(store.requisitions()[0].status).toBe('draft');
+    }
+
+    const { service, actor } = setup();
+    const published = await service.publish(actor, REQUISITION, {
+      intent_id: PUBLISH_INTENT,
+      reviewed_revision: 1,
+    });
+    expect(published).toMatchObject({
+      status: 'published',
+      version_no: 1,
+      purpose: 'Form teacher for grade 4',
+      essential_criteria: ['Teaching certificate'],
+      compensation_min: '1200.00',
+      compensation_max: '1500.00',
+      outreach_channels: ['school-website'],
+    });
+  });
+
+  it('BP-RECRUITMENT-CRITERIA-001 FR-008: an actor outside the employer school cannot publish or supersede; the in-scope actor publishes once with attribution and replay resolves to it', async () => {
+    const outsider = {
+      tenantId: TENANT,
+      userId: ACTOR,
+      scope: { tenantWide: false, organizationIds: [SCHOOL_B] },
+    };
+    const draft = setup();
+    expect(
+      await codeOf(
+        draft.service.publish(outsider, REQUISITION, {
+          intent_id: PUBLISH_INTENT,
+          reviewed_revision: 1,
+        }),
+      ),
+    ).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+    expect(draft.store.requisitions()[0].status).toBe('draft');
+    expect(draft.store.intents()).toHaveLength(0);
+
+    const live = setup({ requisitions: [publishedRow()] });
+    expect(
+      await codeOf(
+        live.service.supersede(outsider, REQUISITION, {
+          intent_id: SUPERSEDE_INTENT,
+        }),
+      ),
+    ).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+    expect(live.store.requisitions()).toHaveLength(1);
+
+    const first = await draft.service.publish(draft.actor, REQUISITION, {
+      intent_id: PUBLISH_INTENT,
+      reviewed_revision: 1,
+    });
+    const replay = await draft.service.publish(draft.actor, REQUISITION, {
+      intent_id: PUBLISH_INTENT,
+      reviewed_revision: 1,
+    });
+    expect(replay.id).toBe(first.id);
+    expect(replay.published_by_user_id).toBe(ACTOR);
+    expect(draft.store.intents()).toHaveLength(1);
+    expect(draft.audit.logAwait).toHaveBeenCalledTimes(1);
+  });
+
+  it('BP-RECRUITMENT-CRITERIA-001 FR-009: an edit bumps the revision and stales the earlier review; a conflicted actor and a newer policy both refuse before publication', async () => {
+    const edited = setup();
+    const after = await edited.service.edit(edited.actor, REQUISITION, {
+      intent_id: EDIT_INTENT,
+      expected_revision: 1,
+      terms_ref: 'terms-2026-v2',
+    });
+    expect(after.revision).toBe(2);
+    expect(
+      await codeOf(
+        edited.service.publish(edited.actor, REQUISITION, {
+          intent_id: PUBLISH_INTENT,
+          reviewed_revision: 1,
+        }),
+      ),
+    ).toBe(ErrorCode.RECRUITMENT_REQUISITION_STALE_DRAFT);
+    expect(edited.store.requisitions()[0].status).toBe('draft');
+
+    const conflicted = setup({
+      requisitions: [completeRequisition({ conflict_declarations: [ACTOR] })],
+    });
+    expect(
+      await codeOf(
+        conflicted.service.publish(conflicted.actor, REQUISITION, {
+          intent_id: PUBLISH_INTENT,
+          reviewed_revision: 1,
+        }),
+      ),
+    ).toBe(ErrorCode.RECRUITMENT_REQUISITION_ACTOR_CONFLICTED);
+
+    const stalePolicy = setup({
+      policies: [
+        {
+          tenant_id: TENANT,
+          organization_id: SCHOOL_A,
+          version_no: 8,
+          status: 'published',
+        },
+      ],
+    });
+    expect(
+      await codeOf(
+        stalePolicy.service.publish(stalePolicy.actor, REQUISITION, {
+          intent_id: PUBLISH_INTENT,
+          reviewed_revision: 1,
+        }),
+      ),
+    ).toBe(ErrorCode.RECRUITMENT_REQUISITION_STALE_DRAFT);
+    expect(stalePolicy.store.requisitions()[0].status).toBe('draft');
+  });
+
+  it('BP-RECRUITMENT-CRITERIA-001 FR-010: supersession keeps the prior version and writes only requisition rows, with no applications, decisions or outreach', async () => {
+    const { service, store, audit, actor } = setup({
+      requisitions: [publishedRow()],
+    });
+    const successor = await service.supersede(actor, REQUISITION, {
+      intent_id: SUPERSEDE_INTENT,
+      compensation_max: '1800.00',
+    });
+
+    const [prior, next] = store.requisitions();
+    expect(prior).toMatchObject({
+      status: 'superseded',
+      compensation_max: '1500.00',
+    });
+    expect(next).toMatchObject({ status: 'published', version_no: 2 });
+    expect(successor.compensation_max).toBe('1800.00');
+    expect(SUPERSESSION_SIDE_EFFECTS).toEqual({
+      submitsApplications: false,
+      decidesApplicants: false,
+      dispatchesOutreach: false,
+    });
+    const resources = audit.logAwait.mock.calls.map(
+      (call) => (call[0] as { resourceType: string }).resourceType,
+    );
+    expect(new Set(resources)).toEqual(new Set(['recruitment_requisition']));
+  });
+});

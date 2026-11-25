@@ -8,7 +8,7 @@ import {
 
 describe('US-91.1 unassessed, missing, pending, conflicted and invalidated stay distinct', () => {
   const rule = tvetRuleFixture();
-  it('Scenario: missing, pending and invalidated evidence is never counted Not Yet Competent', () => {
+  it('BP-BLUEPRINT-0610-001 US-91.1: Scenario: missing, pending and invalidated evidence is never counted Not Yet Competent', () => {
     const rows = [
       deriveTvetCompetency(rule, [o('theory', 'C')], { practical: 'missing' }),
       deriveTvetCompetency(rule, [o('theory', 'C')], { practical: 'pending' }),
@@ -26,7 +26,7 @@ describe('US-91.1 unassessed, missing, pending, conflicted and invalidated stay 
     expect(s.counts).toMatchObject({ missing: 1, pending: 1, invalidated: 1 });
     for (const r of rows) expect(r.derivation.result).toBeNull();
   });
-  it('Scenario: creating an assessment record does not default to failure', () => {
+  it('BP-BLUEPRINT-0610-001 US-91.1: Scenario: creating an assessment record does not default to failure', () => {
     expect(legacyTvetStoredOverallResult(undefined, undefined)).toBe(
       'unassessed',
     );

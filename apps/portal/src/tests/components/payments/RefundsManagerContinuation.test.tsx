@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const financialApi = vi.hoisted(() => ({
   approveRefund: vi.fn(),
   fetchRefunds: vi.fn(),
-  processApprovedRefund: vi.fn(),
+  confirmAppliedRefund: vi.fn(),
   rejectRefund: vi.fn(),
 }));
 

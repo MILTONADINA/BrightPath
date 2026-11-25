@@ -12,7 +12,6 @@ import {
   fetchUnpaidInvoicesForReconciliation,
   fetchStudentInvoicesForMatch,
   matchPaymentToInvoice,
-  autoMatchPayments,
   type UnmatchedPayment,
   type UnpaidInvoice,
   type StudentInvoiceForMatch,
@@ -108,49 +107,6 @@ export function useMatchPayment() {
     },
     onError: (err: Error) => {
       toast.error(`Match failed: ${err.message}`);
-    },
-  });
-}
-
-/**
- * Hook to auto-match payments
- */
-export function useAutoMatchPayments() {
-  const { profile } = useAuth();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({
-      unmatchedPayments,
-      unpaidInvoices,
-    }: {
-      unmatchedPayments: UnmatchedPayment[];
-      unpaidInvoices: UnpaidInvoice[];
-    }) => {
-      if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-
-      await requirePermission(profile.id, "create", "payment_match"); // Bulk match
-
-      // The backend selects and matches candidates itself; the caller's lists are context only.
-      const result = await autoMatchPayments();
-
-       await logAuditEvent({
-        userId: profile.id,
-        tenantId: profile.tenant_id,
-        action: "finance.auto_matched",
-        entityType: "payment_match_batch",
-        entityId: "batch",
-        details: { matched: result.matched, unmatched: result.unmatched, candidatePayments: unmatchedPayments.length, candidateInvoices: unpaidInvoices.length }
-      });
-      return result;
-    },
-    onSuccess: ({ matched: matchedCount }) => {
-      void queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
-      void queryClient.invalidateQueries({ queryKey: ["unpaid-invoices"] });
-      toast.success(`Auto-matched ${matchedCount} payment(s)`);
-    },
-    onError: (err: Error) => {
-      toast.error(`Auto-match failed: ${err.message}`);
     },
   });
 }

@@ -1,23 +1,25 @@
 /**
  * Fee drafts and versions (feature 19 Screen Requirements, FR-007, US-19.1/2
- * portal half). Lists drafts, shows the selected draft's scope summary,
- * edits it as a new draft version, publishes it as a frozen version and shows
- * its version history. Online-only: nothing is queued, cached to storage or
- * replayed; the server decides publication, scope and conflicts.
+ * portal half). Lists the declared fee-policy page (`data` + `meta`), shows the
+ * selected row's declared scope, edits a draft as a new revision, publishes it
+ * as a frozen version and shows the academic year's published versions.
+ * Online-only: nothing is queued, cached to storage or replayed; the server
+ * decides publication, scope and conflicts.
  */
 import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { listFeeDrafts } from './collection-api';
+import { listFeePolicies } from './collection-api';
 import { classifyCollectionError } from './collection-errors';
-import type { FeeDraftSummary } from './collection-types';
+import type { FeePolicyVersion } from './collection-types';
 import {
   CollectionEmpty,
   CollectionFailureNotice,
@@ -34,6 +36,11 @@ const DRAFTS_KEY = ['finance-collection', 'fee-drafts'] as const;
 
 type Mode = { kind: 'view' } | { kind: 'edit' } | { kind: 'create' };
 
+const rowSecondary = (row: FeePolicyVersion): string =>
+  row.status === 'published'
+    ? `Published version ${row.version_no ?? '—'}`
+    : `Draft revision ${row.revision}`;
+
 export default function FeeDraftsPage() {
   const online = useOnlineStatus();
   const queryClient = useQueryClient();
@@ -44,21 +51,23 @@ export default function FeeDraftsPage() {
 
   const drafts = useInfiniteQuery({
     queryKey: DRAFTS_KEY,
-    queryFn: ({ pageParam }) => listFeeDrafts(pageParam),
+    queryFn: ({ pageParam }) => listFeePolicies(pageParam),
     initialPageParam: null as string | null,
-    getNextPageParam: (last) => last.next_cursor,
+    getNextPageParam: (last) => (last.meta.hasMore ? last.meta.nextCursor : null),
     retry: false,
   });
 
-  const rows = drafts.data?.pages.flatMap((p) => p.items) ?? [];
+  const rows = drafts.data?.pages.flatMap((p) => p.data) ?? [];
   const selected = rows.find((d) => d.id === selectedId) ?? null;
+  // Editing is only possible on a draft; any other row keeps the read view.
+  const editing = mode.kind === 'edit' && selected !== null && selected.status === 'draft';
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['finance-collection'] });
 
-  const onSaved = (saved: FeeDraftSummary) => {
+  const onSaved = (saved: FeePolicyVersion) => {
     setSelectedId(saved.id);
     setMode({ kind: 'view' });
-    setNotice(`Draft saved as version ${saved.version}.`);
+    setNotice(`Draft saved as revision ${saved.revision}.`);
     refresh();
   };
 
@@ -102,8 +111,8 @@ export default function FeeDraftsPage() {
             {rows.length > 0 && (
               <List dense>
                 {rows.map((d) => (
+                  <ListItem key={d.id} disablePadding>
                   <ListItemButton
-                    key={d.id}
                     selected={d.id === selectedId}
                     aria-current={d.id === selectedId ? 'true' : undefined}
                     onClick={() => {
@@ -113,11 +122,9 @@ export default function FeeDraftsPage() {
                     }}
                     sx={{ minHeight: 48 }}
                   >
-                    <ListItemText
-                      primary={d.name}
-                      secondary={`Draft version ${d.version}${d.ambiguities.length ? ' · needs details' : ''}`}
-                    />
+                    <ListItemText primary={d.name} secondary={rowSecondary(d)} />
                   </ListItemButton>
+                  </ListItem>
                 ))}
               </List>
             )}
@@ -137,36 +144,41 @@ export default function FeeDraftsPage() {
             {mode.kind === 'create' && (
               <FeeDraftEditor draft={null} onSaved={onSaved} onCancel={() => setMode({ kind: 'view' })} />
             )}
-            {mode.kind === 'edit' && selected && (
+            {editing && (
               <FeeDraftEditor
-                key={`${selected.id}:${selected.version}`}
+                key={`${selected?.id}:${selected?.revision}`}
                 draft={selected}
                 onSaved={onSaved}
                 onCancel={() => setMode({ kind: 'view' })}
               />
             )}
-            {mode.kind === 'view' && !selected && (
+            {mode.kind !== 'create' && !editing && selected === null && (
               <CollectionEmpty title="Choose a draft">Select a fee draft to see its scope and versions.</CollectionEmpty>
             )}
-            {mode.kind === 'view' && selected && (
+            {mode.kind !== 'create' && !editing && selected !== null && (
               <>
                 <FeeDraftScopeSummary draft={selected} />
                 <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                  <Button variant="outlined" disabled={!online} onClick={() => setMode({ kind: 'edit' })} sx={TARGET_SX}>
+                  <Button
+                    variant="outlined"
+                    disabled={!online || selected.status !== 'draft'}
+                    onClick={() => setMode({ kind: 'edit' })}
+                    sx={TARGET_SX}
+                  >
                     Edit draft
                   </Button>
                   <Button
                     variant="contained"
-                    disabled={!online || selected.ambiguities.length > 0}
+                    disabled={!online || selected.status !== 'draft'}
                     onClick={() => setPublishOpen(true)}
                     sx={TARGET_SX}
                   >
                     Publish version
                   </Button>
                 </Box>
-                <FeeVersionHistory draftId={selected.id} />
+                <FeeVersionHistory draft={selected} />
                 <FeePublishDialog
-                  key={`${selected.id}:${selected.version}`}
+                  key={`${selected.id}:${selected.revision}`}
                   draft={selected}
                   open={publishOpen}
                   onClose={() => {
@@ -175,7 +187,7 @@ export default function FeeDraftsPage() {
                   }}
                   onPublished={(version) => {
                     setPublishOpen(false);
-                    setNotice(`Version ${version.version} published and frozen.`);
+                    setNotice(`Version ${version.version_no ?? '—'} published and frozen.`);
                     refresh();
                   }}
                 />

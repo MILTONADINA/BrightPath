@@ -10,7 +10,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 describe('FR-013 legacy collection controls default to disabled at the database', () => {
     const migrations = path.resolve(__dirname, '../../../../supabase/migrations');
-    const file = readdirSync(migrations).find((n) => /^\d{14}_18_finance_legacy_defaults\.sql$/.test(n));
+    const files = readdirSync(migrations);
+    // INV-VERIFY-002: an empty or renamed migrations tree must fail here, not
+    // pass the assertions below against an empty statement list.
+    if (files.length === 0) throw new Error(`scanned only 0 migrations in ${migrations}`);
+    const file = files.find((n) => /^\d{14}_18_finance_legacy_defaults\.sql$/.test(n));
     const sql = file ? readFileSync(path.join(migrations, file), 'utf8') : '';
     const statements = sql
         .split('\n')

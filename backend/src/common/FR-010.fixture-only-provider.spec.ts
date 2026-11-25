@@ -20,7 +20,10 @@ import https from 'node:https';
 import net from 'node:net';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from './encryption.service';
-import { FixtureProvider, approvingFixtureEntitlements } from './fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from './fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -73,7 +76,10 @@ const uuid = (): string => {
   return `fafafafa-fafa-4afa-8afa-${seq.toString(16).padStart(12, 'f')}`;
 };
 
-function seedDecision(db: ProviderOperationFakePrisma, operation: MoneyOperation): void {
+function seedDecision(
+  db: ProviderOperationFakePrisma,
+  operation: MoneyOperation,
+): void {
   db.provider_operation_decisions.rows.push({
     id: `dec-${operation}-${uuid()}`,
     tenant_id: T,
@@ -118,8 +124,19 @@ function setup(adapter: ProviderOperationAdapter) {
   const prisma = db as unknown as PrismaService;
   return {
     db,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, adapter, GRANTS, approvingFixtureEntitlements()),
-    reads: new ProviderOperationsReadService(prisma, encryption, adapter, GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(
+      prisma,
+      encryption,
+      adapter,
+      GRANTS,
+      approvingFixtureEntitlements(),
+    ),
+    reads: new ProviderOperationsReadService(
+      prisma,
+      encryption,
+      adapter,
+      GRANTS,
+    ),
   };
 }
 
@@ -153,7 +170,9 @@ async function run(
         currency: 'KES',
         recipient_ref: 'rcpt-1',
       });
-      return service.approvePayout(APPROVER, requested.id, { intent_id: uuid() });
+      return service.approvePayout(APPROVER, requested.id, {
+        intent_id: uuid(),
+      });
     }
     case 'PROMPT':
       return service.createPrompt(PREPARER, {
@@ -164,14 +183,19 @@ async function run(
         obligation_ref: INVOICE,
       });
     default:
-      return service.startTokenization(PREPARER, { ...base(), payer_id: PAYER });
+      return service.startTokenization(PREPARER, {
+        ...base(),
+        payer_id: PAYER,
+      });
   }
 }
 
 /** Every outbound network primitive a provider client could use. */
 function spyOnNetwork() {
   const refuse = (): never => {
-    throw new Error('FR-010: a provider-operation path attempted a network call');
+    throw new Error(
+      'FR-010: a provider-operation path attempted a network call',
+    );
   };
   const spies = [
     jest.spyOn(globalThis, 'fetch').mockImplementation(refuse),
@@ -188,7 +212,7 @@ function spyOnNetwork() {
   };
 }
 
-describe('FR-010 fixture-only provider: no real provider call and no real money effect', () => {
+describe('FR-010 (BP-BLUEPRINT-0450-PROMPT-001, BP-BLUEPRINT-0450-TOKENIZE-001) fixture-only provider: no real provider call and no real money effect', () => {
   let network: ReturnType<typeof spyOnNetwork>;
   beforeEach(() => {
     network = spyOnNetwork();
@@ -213,7 +237,9 @@ describe('FR-010 fixture-only provider: no real provider call and no real money 
       const reconciled = await reads.reconcile(APPROVER, sent.id);
       expect(reconciled.state).toBe('SUCCEEDED');
 
-      const recorded = fixture.calls.filter((c) => c.request.operation === operation);
+      const recorded = fixture.calls.filter(
+        (c) => c.request.operation === operation,
+      );
       expect(recorded.map((c) => c.kind)).toEqual(['dispatch', 'query']);
       for (const call of recorded) {
         expect(call.request).toMatchObject({
@@ -267,10 +293,14 @@ describe('FR-010 fixture-only provider: no real provider call and no real money 
     expect(db.operation_intents.rows.map((r) => r.state)).toEqual(
       SEPARATED_OPERATIONS.map(() => 'FAILED'),
     );
-    expect(db.operation_effects.rows.every((r) => r.provider_ref === null)).toBe(true);
-    expect(db.operation_effect_transitions.rows.some((r) => r.to_state === 'SUCCEEDED')).toBe(
-      false,
-    );
+    expect(
+      db.operation_effects.rows.every((r) => r.provider_ref === null),
+    ).toBe(true);
+    expect(
+      db.operation_effect_transitions.rows.some(
+        (r) => r.to_state === 'SUCCEEDED',
+      ),
+    ).toBe(false);
     expect(db.payment_methods_tokens.rows).toHaveLength(0);
     expect(db.mandates.rows.map((r) => r.status)).toEqual(['FAILED']);
     expect(db.payouts.rows.map((r) => r.status)).toEqual(['FAILED']);

@@ -144,7 +144,13 @@ export class GoTrueMfaProvider extends DisabledWebCeremonyProvider {
         );
         return checked.userId === ctx.userId;
       } finally {
-        await this.request('/logout?scope=local', login.accessToken);
+        // Releasing the throwaway proof session is hygiene, not part of the proof
+        // (INV-AUTHZ-044). GoTrue answers 403 session_not_found when the session
+        // is already gone, e.g. after the concurrent TOTP verify; a failed release
+        // must not turn a valid password proof into a refusal.
+        await this.request('/logout?scope=local', login.accessToken).catch(
+          () => undefined,
+        );
       }
     } catch {
       return false;

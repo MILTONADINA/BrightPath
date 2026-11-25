@@ -12,8 +12,8 @@ import type { Feature96LearnerBatchItemDto } from './dto/learner-batch-create.dt
  *  - a later repeat of a learner number inside the batch is skipped_duplicate
  *    (first occurrence proceeds; a name-only match NEVER merges — FR-001);
  *  - a target (section/grade/year) outside the tenant + school is rejected;
- *  - an existing learner whose status forbids a membership is conflicted;
- *  - a new learner without the record's mandatory fields is rejected.
+ *  - an item without the minimum identity data (a school learner number and a
+ *    name) is rejected; date of birth and sex are NOT required (FR-006, LB-08).
  * Every other item stays `pending` and is re-evaluated at its own commit.
  */
 export interface LearnerBatchItemFinding {
@@ -55,6 +55,14 @@ export async function validateLearnerBatchItems(
 
   return items.map((item, index) => {
     const key = learnerNumberKey(item.learner_number);
+    if (!hasMinimumIdentity(item)) {
+      return finding(
+        index,
+        null,
+        LEARNER_BATCH_OUTCOMES.REJECTED,
+        LEARNER_BATCH_ITEM_CODES.FIELDS_REQUIRED,
+      );
+    }
     const first = firstIndexByNumber.get(key);
     if (first !== undefined) {
       return finding(
@@ -84,16 +92,19 @@ export async function validateLearnerBatchItems(
             LEARNER_BATCH_ITEM_CODES.LEARNER_CONFLICT,
           );
     }
-    if (!item.date_of_birth || !item.gender) {
-      return finding(
-        index,
-        null,
-        LEARNER_BATCH_OUTCOMES.REJECTED,
-        LEARNER_BATCH_ITEM_CODES.FIELDS_REQUIRED,
-      );
-    }
     return finding(index, null, LEARNER_BATCH_OUTCOMES.PENDING, null);
   });
+}
+
+/**
+ * FR-006 minimum identity: a school learner number and a name. Date of birth
+ * and sex are recorded only when they were supplied; the LB-08 matrix does not
+ * require them, so their absence never refuses an item.
+ */
+function hasMinimumIdentity(item: Feature96LearnerBatchItemDto): boolean {
+  return [item.learner_number, item.first_name, item.last_name].every(
+    (value) => typeof value === 'string' && value.trim() !== '',
+  );
 }
 
 function finding(
@@ -133,7 +144,10 @@ async function loadValidTargets(
     where: {
       id: { in: gradeIds },
       tenant_id: scope.tenantId,
-      OR: [{ organization_id: scope.organizationId }, { organization_id: null }],
+      OR: [
+        { organization_id: scope.organizationId },
+        { organization_id: null },
+      ],
     },
     select: { id: true },
     take: gradeIds.length,
@@ -143,6 +157,13 @@ async function loadValidTargets(
     where: {
       id: { in: sectionIds },
       tenant_id: scope.tenantId,
+      // INV-TENANCY-013: a section is this school's only through its class. A
+      // tenant-wide grade level must not admit a sibling school's section, and
+      // a section with no class belongs to no school and is refused.
+      classes: {
+        tenant_id: scope.tenantId,
+        organization_id: scope.organizationId,
+      },
       is_active: true,
       grade_level_id: { in: [...gradeSet] },
       OR: [
@@ -168,7 +189,9 @@ async function loadExistingLearners(
   scope: LearnerBatchValidationScope,
   items: Feature96LearnerBatchItemDto[],
 ): Promise<Map<string, string>> {
-  const numbers = [...new Set(items.map((i) => learnerNumberKey(i.learner_number)))];
+  const numbers = [
+    ...new Set(items.map((i) => learnerNumberKey(i.learner_number))),
+  ];
   const rows = await prisma.students.findMany({
     where: { tenant_id: scope.tenantId, admission_number: { in: numbers } },
     select: {

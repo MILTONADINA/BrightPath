@@ -28,6 +28,6 @@ export function useContestParticipationIndicator() {
   return useMutation({
     mutationFn: ({ valueId, reason, intentId }: { valueId: string; reason: string; intentId: string }) =>
       contestParticipationIndicator(valueId, reason, intentId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [INDICATORS_KEY] }),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: [INDICATORS_KEY] }); },
   });
 }

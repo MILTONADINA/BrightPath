@@ -13,29 +13,30 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
-  ApiForbiddenResponse,
-  ApiNotFoundResponse,
+  ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiServiceUnavailableResponse,
   ApiTags,
-  ApiCreatedResponse,
 } from '@nestjs/swagger';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { AcademicCatalogueOperation } from './academic-catalogue-operation.decorator';
+import { AssessmentPolicyRouteRefusals } from './academic-assessment-policy-api.decorator';
 import { AcademicCatalogueOperationGuard } from './academic-catalogue-operation.guard';
 import {
   PublishAssessmentPolicyApi,
   SupersedeAssessmentPolicyApi,
 } from './academic-assessment-throttle.decorator';
 import { AssessmentPolicyVersionsService } from './assessment-policy-versions.service';
+import { POLICY_READ_CAPABILITIES } from './assessment-read-actor.helper';
 import {
-  ACADEMIC_DEFINE_ROLES,
-  ACADEMIC_POLICY_ROLES,
   type AcademicRequest,
   requireAcademicIdempotencyKey,
 } from './academic-structure.helper';
@@ -46,30 +47,30 @@ import {
   SupersedeAssessmentPolicyDto,
 } from './dto/academic-structure.dto';
 
-const READ_ROLES = [...ACADEMIC_POLICY_ROLES, ...ACADEMIC_DEFINE_ROLES];
-
 /**
- * BP-ASSESSMENT-POLICY-001 routes (US-02.1, FR-001), relative to /api/v1. Publishing and
- * superseding are the policy capability only and share one per-actor rate-limit bucket
- * (academic-assessment-throttle.decorator.ts); reads are open to staff of the school.
+ * BP-ASSESSMENT-POLICY-001 routes (US-02.1, FR-001). Admission is feature-02's catalogue grant
+ * (lines 147, 148, 149, 153), never a role label (OWNER-GRANT-001, CLAUDE.md rule 10): publish
+ * and supersede are the policy capability only and share one per-actor rate-limit bucket
+ * (academic-assessment-throttle.decorator.ts); the reads also admit the teacher grant for
+ * line 122's staff read of the school's policy versions (assessment-read-actor.helper.ts).
  */
 @ApiTags('Academic Structure')
 @ApiBearerAuth('supabase-jwt')
-@ApiForbiddenResponse({ description: 'No capability for this school' })
-@ApiNotFoundResponse({
-  description: 'Unknown, foreign or out-of-scope record (identical body)',
-})
+@AssessmentPolicyRouteRefusals()
 @Controller('academic')
-@ApiServiceUnavailableResponse({
-  description: 'RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile',
-})
-@UseGuards(AcademicCatalogueOperationGuard, SupabaseGuard, RolesGuard)
+@UseGuards(
+  AcademicCatalogueOperationGuard,
+  SupabaseGuard,
+  SchoolCapabilityGuard,
+  RolesGuard,
+)
 export class AcademicAssessmentPolicyController {
   constructor(private readonly policies: AssessmentPolicyVersionsService) {}
 
   @Post('assessment-policies')
   @AcademicCatalogueOperation('academic.assessment_policy.publish')
-  @Roles(...ACADEMIC_POLICY_ROLES)
+  @SkipRoles()
+  @SchoolCapability('BP-ASSESSMENT-POLICY-001')
   @PublishAssessmentPolicyApi()
   @ApiCreatedResponse({ type: AssessmentPolicyVersionDto })
   publish(
@@ -88,7 +89,8 @@ export class AcademicAssessmentPolicyController {
 
   @Post('assessment-policies/:id/supersede')
   @AcademicCatalogueOperation('academic.assessment_policy.supersede')
-  @Roles(...ACADEMIC_POLICY_ROLES)
+  @SkipRoles()
+  @SchoolCapability('BP-ASSESSMENT-POLICY-001')
   @SupersedeAssessmentPolicyApi()
   @ApiCreatedResponse({ type: AssessmentPolicyVersionDto })
   supersede(
@@ -109,7 +111,8 @@ export class AcademicAssessmentPolicyController {
 
   @Get('assessment-policies')
   @AcademicCatalogueOperation('academic.assessment_policy.list')
-  @Roles(...READ_ROLES)
+  @SkipRoles()
+  @SchoolCapability(...POLICY_READ_CAPABILITIES)
   @ApiOperation({
     summary: 'List policy versions of a school (keyset, limit <= 100)',
   })
@@ -128,7 +131,8 @@ export class AcademicAssessmentPolicyController {
 
   @Get('assessment-policies/:id')
   @AcademicCatalogueOperation('academic.assessment_policy.get')
-  @Roles(...READ_ROLES)
+  @SkipRoles()
+  @SchoolCapability(...POLICY_READ_CAPABILITIES)
   @ApiOperation({ summary: 'Read one policy version with its effective range' })
   @ApiOkResponse({ type: AssessmentPolicyVersionDto })
   getPolicy(

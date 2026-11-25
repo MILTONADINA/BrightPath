@@ -40,6 +40,7 @@ export {
   __resetWebSessionForTests,
 } from './web-session-core';
 import { currentCsrfToken } from './web-session-core';
+import { retryOnceWhenThrottled } from '../throttle-retry';
 /** Identity-opaque: the same 202 whether or not the mailbox has an account. */
 export async function requestRecovery(email: string): Promise<void> {
   await webSessionRequest<unknown>({ method: 'POST', path: '/auth/recovery/request', body: { email }, csrf: currentCsrfToken() });
@@ -106,9 +107,13 @@ export const webSessionMfa = {
   // Sign-in (INV-SEC-075): the cookie-session MFA routes, reachable before the
   // second factor. /auth/mfa/* is the native bearer ceremony and is not
   // admitted for the portal.
+  // A read: one short-window 429 is retried after the stated wait instead of
+  // leaving the sign-in step on "unavailable" (list A run 071846).
   factors: async (): Promise<MfaFactorSummary[]> =>
     projectFactors(
-      await webSessionRequest<unknown>({ method: 'GET', path: '/auth/web-session/mfa/factors', csrf: null }),
+      await retryOnceWhenThrottled(() =>
+        webSessionRequest<unknown>({ method: 'GET', path: '/auth/web-session/mfa/factors', csrf: null }),
+      ),
     ),
   enroll: (friendlyName: string, intentId = newIntentId()) =>
     mfa<MfaEnrolment>('enroll', { factor_type: 'totp', friendly_name: friendlyName }, intentId),

@@ -801,6 +801,181 @@ describe('BPA-RECRUITMENT offers and hiring conversion (features/feature-32-recr
   });
 });
 
+describe('BP-EMPLOYMENT-OFFER-001 and BP-EMPLOYMENT-CONVERSION-001 proof rows (features/feature-32-recruitment.md)', () => {
+  it('BP-EMPLOYMENT-OFFER-001 FR-003: terms are digest-bound and immutable, acceptance is idempotent, a correction is a new version, and the prior version is retained', async () => {
+    const { offers, store, actor } = setup();
+    const offer = await issuedOffer(offers, actor);
+    expect(offer.digest).toMatch(/^[0-9a-f]{64}$/);
+    const termsBefore = structuredClone(store.offers()[0]);
+
+    expect(
+      await codeOf(offers.accept(actor, offer.id, acceptBody('f'.repeat(64)))),
+    ).toBe(ErrorCode.RECRUITMENT_OFFER_TERMS_MISMATCH);
+    expect(store.offers()[0]).toEqual(termsBefore);
+
+    const first = await offers.accept(
+      actor,
+      offer.id,
+      acceptBody(offer.digest),
+    );
+    const replay = await offers.accept(
+      actor,
+      offer.id,
+      acceptBody(offer.digest),
+    );
+    expect(replay).toEqual(first);
+    expect(first.state).toBe('accepted');
+    expect(store.offers()[0].terms_digest).toBe(termsBefore.terms_digest);
+
+    const other = setup();
+    const v1 = await issuedOffer(other.offers, other.actor);
+    await other.offers.withdraw(other.actor, v1.id, {
+      intent_id: WITHDRAW_INTENT,
+    });
+    const v2 = await other.offers.issue(other.actor, {
+      intent_id: SECOND_ISSUE_INTENT,
+      ...ISSUE_BODY,
+      compensation_max: '1600.00',
+    });
+    expect(v2).toMatchObject({ version_no: 2, supersedes_offer_id: v1.id });
+    expect(v2.terms_digest).not.toBe(v1.digest);
+    expect(other.store.offers()[0]).toMatchObject({
+      state: 'withdrawn',
+      compensation_max: '1500.00',
+    });
+  });
+
+  it('BP-EMPLOYMENT-OFFER-001 FR-004: after accept, reject and withdraw refuse; a withdrawn offer cannot be accepted or rejected; a lost response reconciles by intent to the single outcome', async () => {
+    const accepted = setup();
+    const offer = await issuedOffer(accepted.offers, accepted.actor);
+    await accepted.offers.accept(
+      accepted.actor,
+      offer.id,
+      acceptBody(offer.digest),
+    );
+    for (const attempt of [
+      accepted.offers.reject(accepted.actor, offer.id, {
+        intent_id: REJECT_INTENT,
+      }),
+      accepted.offers.withdraw(accepted.actor, offer.id, {
+        intent_id: WITHDRAW_INTENT,
+      }),
+    ]) {
+      expect(await codeOf(attempt)).toBe(
+        ErrorCode.RECRUITMENT_OFFER_STATE_CONFLICT,
+      );
+    }
+    expect(accepted.store.offers()[0].state).toBe('accepted');
+    const found = await accepted.reads.reconcile(
+      accepted.actor,
+      ACCEPT_INTENT,
+      {
+        operation: 'offer.accept',
+      },
+    );
+    expect(found.offer).toMatchObject({ id: offer.id, state: 'accepted' });
+
+    const withdrawn = setup();
+    const second = await issuedOffer(withdrawn.offers, withdrawn.actor);
+    await withdrawn.offers.withdraw(withdrawn.actor, second.id, {
+      intent_id: WITHDRAW_INTENT,
+    });
+    expect(
+      await codeOf(
+        withdrawn.offers.accept(
+          withdrawn.actor,
+          second.id,
+          acceptBody(second.digest),
+        ),
+      ),
+    ).toBe(ErrorCode.RECRUITMENT_OFFER_STATE_CONFLICT);
+    expect(
+      await codeOf(
+        withdrawn.offers.reject(withdrawn.actor, second.id, {
+          intent_id: REJECT_INTENT,
+        }),
+      ),
+    ).toBe(ErrorCode.RECRUITMENT_OFFER_STATE_CONFLICT);
+    expect(withdrawn.store.offers()[0].state).toBe('withdrawn');
+  });
+
+  it('BP-EMPLOYMENT-CONVERSION-001 FR-001: conversion creates one employment, a retry or differently keyed attempt never duplicates it, and an unauthorized or out-of-scope approver creates nothing', async () => {
+    const { offers, conversions, store, actor } = setup();
+    const offer = await issuedOffer(offers, actor);
+    await offers.accept(actor, offer.id, acceptBody(offer.digest));
+
+    const first = await conversions.complete(actor, offer.id, {
+      intent_id: COMPLETE_INTENT,
+    });
+    const retry = await conversions.complete(actor, offer.id, {
+      intent_id: COMPLETE_INTENT,
+    });
+    expect(retry).toEqual(first);
+    expect(
+      await codeOf(
+        conversions.complete(actor, offer.id, { intent_id: OTHER_INTENT }),
+      ),
+    ).toBe(ErrorCode.RECRUITMENT_CONVERSION_ALREADY_COMPLETED);
+    expect(store.employments()).toHaveLength(1);
+    expect(store.employments()[0]).toMatchObject({
+      offer_id: offer.id,
+      organization_id: SCHOOL_A,
+      tenant_id: TENANT,
+    });
+
+    const lost = {
+      ...actor,
+      scope: { tenantWide: false, organizationIds: [SCHOOL_B] },
+    };
+    expect(
+      await codeOf(
+        conversions.complete(lost, offer.id, { intent_id: ABANDON_INTENT }),
+      ),
+    ).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+
+    const denied = setup(undefined, {}, { granted: false });
+    const o2 = await issuedOffer(denied.offers, denied.actor);
+    await denied.offers.accept(denied.actor, o2.id, acceptBody(o2.digest));
+    expect(
+      await codeOf(
+        denied.conversions.complete(denied.actor, o2.id, {
+          intent_id: COMPLETE_INTENT,
+        }),
+      ),
+    ).toBe(ErrorCode.RECRUITMENT_CONVERSION_APPROVER_NOT_AUTHORIZED);
+    expect(denied.store.employments()).toHaveLength(0);
+  });
+
+  it('BP-EMPLOYMENT-CONVERSION-001 FR-002: conversion grants no role, session, account or payee, and an abandoned conversion is explicit and recoverable to one employment', async () => {
+    const { offers, conversions, store, actor } = setup();
+    const offer = await issuedOffer(offers, actor);
+    await offers.accept(actor, offer.id, acceptBody(offer.digest));
+
+    const abandoned = await conversions.abandon(actor, offer.id, {
+      intent_id: ABANDON_INTENT,
+    });
+    expect(abandoned.state).toBe('abandoned');
+    expect(store.employments()).toHaveLength(0);
+
+    const done = await conversions.complete(actor, offer.id, {
+      intent_id: COMPLETE_INTENT,
+    });
+    expect(done.state).toBe('completed');
+    expect(done.side_effects).toEqual({
+      roleGrants: 0,
+      sessions: 0,
+      accounts: 0,
+      payees: 0,
+    });
+    expect(store.employments()).toHaveLength(1);
+    expect(
+      Object.keys(store.employments()[0]).filter((key) =>
+        /role|grant|session|account|payee|user_id/.test(key),
+      ),
+    ).toEqual([]);
+  });
+});
+
 /** The offer terms as the service digests them (the body without intent_id). */
 function issueTerms() {
   return {

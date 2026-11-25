@@ -2,7 +2,6 @@
 
 import { backendApi } from "../backend-api-client";
 import axios from "axios";
-import { toExactMoneyString } from "@/lib/exact-money";
 import type {
   Payment,
   RecordPaymentInput,
@@ -98,19 +97,6 @@ export async function getPaymentsByInvoice(invoiceId: string) {
     `/finance/invoices/${invoiceId}/payments`,
   );
   return data;
-}
-
-export async function createPendingPayment(input: {
-  invoiceId: string;
-  /** CreatePendingPaymentDto.amount is @IsExactMoney — exact decimal string. */
-  amount: string;
-  paymentIntentId: string;
-}): Promise<string> {
-  const { data } = await backendApi.post<{ paymentId: string }>(
-    "/finance/payments/pending",
-    input,
-  );
-  return data.paymentId;
 }
 
 // PDF & Email
@@ -218,44 +204,9 @@ export async function fetchPaymentPlans(
   return decodePaymentPlanSummaries(data, studentId);
 }
 
-// Aligned to CreatePaymentPlanDto (backend/src/finance/dto/create-payment-plan.dto.ts):
-// camelCase keys only, no `status` (server-derived). tenant_id is resolved
-// server-side from req.user — never sent by the portal.
-// INV-MONEY-002: `totalAmount` is @IsExactMoney — an exact decimal STRING. It
-// feeds the backend's installment cents-math, so a float that cannot be carried
-// exactly must fail here, not be rounded into a schedule.
-export interface CreatePaymentPlanInput {
-  studentId: string;
-  totalAmount: string;
-  installmentsCount: number;
-  frequency: string;
-  startDate: string;
-  currency: string;
-}
-
-export async function createPaymentPlan(
-  plan: CreatePaymentPlanInput,
-): Promise<{ id: string }> {
-  const { data } = await backendApi.post<{ id: string }>(
-    "/finance/payment-plans",
-    {
-      ...plan,
-      totalAmount: toExactMoneyString(plan.totalAmount, "totalAmount"),
-    },
-  );
-  return data;
-}
-
-export async function updatePaymentPlanProgress(
-  planId: string,
-  installmentIndex: number,
-  status: "paid",
-): Promise<{ id: string }> {
-  const { data } = await backendApi.patch<{ id: string }>(
-    `/finance/payment-plans/${planId}/installments/${installmentIndex}`,
-    { status },
-  );
-  return data;
-}
-
+// Payment-plan writes are not offered by the portal. POST /finance/payment-plans
+// and PATCH /finance/payment-plans/:planId/installments/:installmentId are
+// legacy writers that FR-028 disposes as DISABLED (FR-013, BP-RELEASE-AC-001),
+// so the client has no create/installment-mark caller left; /finance/payment-plans
+// renders the disabled-area notice. The read paths above remain.
 export * from "./payment-analytics";

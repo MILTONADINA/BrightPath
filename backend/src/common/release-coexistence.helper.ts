@@ -135,6 +135,68 @@ export function evaluateClientCompatibility(
 export const CLIENT_VERSION_UNSUPPORTED =
   SURFACE_CONTRACT_REFUSALS.client_version_unsupported;
 
+// ------------------------------------------------------- version bounds
+
+export type VersionComponent =
+  'server' | 'web' | 'native' | 'api' | 'sdk' | 'database' | 'manifest';
+
+export const VERSION_COMPONENTS: readonly VersionComponent[] = [
+  'server',
+  'web',
+  'native',
+  'api',
+  'sdk',
+  'database',
+  'manifest',
+];
+
+export interface VersionBound {
+  readonly min: string; // dotted numeric version, inclusive
+  readonly max: string; // inclusive
+}
+
+export type VersionBounds = Readonly<Record<VersionComponent, VersionBound>>;
+export type VersionSet = Readonly<Record<VersionComponent, string>>;
+
+const parseVersion = (v: string): number[] | null =>
+  /^\d+(\.\d+){0,3}$/.test(v) ? v.split('.').map(Number) : null;
+
+function compareVersions(a: number[], b: number[]): number {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const d = (a[i] ?? 0) - (b[i] ?? 0);
+    if (d !== 0) return d < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
+/**
+ * FR-016: every one of the seven components must lie within its declared
+ * inclusive [min, max]; a malformed bound, inverted range, missing component
+ * or malformed observed version fails closed.
+ */
+export function evaluateVersionBounds(
+  bounds: VersionBounds,
+  actual: VersionSet,
+): { compatible: boolean; findings: SurfaceContractFinding[] } {
+  const out: SurfaceContractFinding[] = [];
+  for (const c of VERSION_COMPONENTS) {
+    const b = bounds[c];
+    const lo = b ? parseVersion(b.min) : null;
+    const hi = b ? parseVersion(b.max) : null;
+    const v = parseVersion(actual[c] ?? '');
+    if (!lo || !hi || compareVersions(lo, hi) > 0) {
+      out.push(finding('compat_combination_unproven', `${c}:bounds-invalid`));
+    } else if (!v) {
+      out.push(finding('compat_combination_unproven', `${c}:version-invalid`));
+    } else if (compareVersions(v, lo) < 0) {
+      out.push(finding('compat_combination_unproven', `${c}:below-min`));
+    } else if (compareVersions(v, hi) > 0) {
+      out.push(finding('compat_combination_unproven', `${c}:above-max`));
+    }
+  }
+  return { compatible: out.length === 0, findings: out };
+}
+
 // ------------------------------------------------------------- matrix
 
 export type SchemaState =

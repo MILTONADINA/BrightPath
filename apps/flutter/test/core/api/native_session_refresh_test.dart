@@ -301,8 +301,17 @@ void main() {
       final refresh = NativeSessionRefresh(storage, authClient: () => auth);
       if (currentOwner == 'owner') {
         expect(await refresh.refresh(), 'new-access');
-        // The SDK persists through the adapter; this worker writes no second key.
-        _preserved(storage);
+        // ADR-012 4.4: the rotated chain is persisted (refresh-only, verified
+        // by read-back) inside the locked refresh, not left to the SDK's
+        // unawaited persist; still no second key and no reusable token.
+        final persisted = storage.rawRead(nativeSessionPersistKey());
+        expect(persistedRefreshToken(persisted), 'new-refresh');
+        expect(carriesReusableAccessToken(persisted), isFalse);
+        expect(persisted, isNot(contains('new-access')));
+        expect(storage.rawRead(legacyAccessTokenKey), isNull);
+        expect(storage.rawRead(legacyRefreshTokenKey), isNull);
+        expect(storage.rawRead(syncUserIdKey), 'owner');
+        expect(storage.rawRead(syncTenantIdKey), 'school');
       } else {
         await expectLater(
           refresh.refresh(),

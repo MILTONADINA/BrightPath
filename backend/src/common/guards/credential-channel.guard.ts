@@ -29,9 +29,7 @@ export function presentedCredentials(request: ChannelRequest): {
   const cookie = request.headers.cookie;
   const sessionCookiePresent =
     typeof cookie === 'string' &&
-    cookie
-      .split(';')
-      .some((part) => part.split('=')[0]?.trim() === BFF_COOKIE);
+    cookie.split(';').some((part) => part.split('=')[0]?.trim() === BFF_COOKIE);
   // Any Authorization header is non-cookie credential material (Bearer path).
   const bearerPresent = request.headers.authorization !== undefined;
   return { sessionCookiePresent, bearerPresent };

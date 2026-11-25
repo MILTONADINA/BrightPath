@@ -67,8 +67,10 @@ describe('payroll calculation result is immutable, content-addressed and provena
           },
         ],
       });
-      const a = (await f.controller.calculate(f.req(PREPARER), halfEven.runId)).result;
-      const b = (await g.controller.calculate(g.req(PREPARER), halfUp.runId)).result;
+      const a = (await f.controller.calculate(f.req(PREPARER), halfEven.runId))
+        .result;
+      const b = (await g.controller.calculate(g.req(PREPARER), halfUp.runId))
+        .result;
       expect(b.policy.roundingMode).toBe('HALF_UP');
       expect(b.contentDigest).not.toBe(a.contentDigest);
     } finally {
@@ -78,7 +80,8 @@ describe('payroll calculation result is immutable, content-addressed and provena
 
   it('FR-010: a linked source version calculates under its own cohort version and a new digest', async () => {
     const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
-    const before = (await f.controller.calculate(f.req(PREPARER), run.runId)).result;
+    const before = (await f.controller.calculate(f.req(PREPARER), run.runId))
+      .result;
     const members = createRunDto().members;
     members[0].base.amount = '1100.00';
     const change = await f.controller.sourceChange(f.req(PREPARER), run.runId, {
@@ -86,9 +89,113 @@ describe('payroll calculation result is immutable, content-addressed and provena
     });
     const successorId = change.run?.runId;
     if (!successorId) throw new Error('expected a linked successor version');
-    const after = (await f.controller.calculate(f.req(PREPARER), successorId)).result;
+    const after = (await f.controller.calculate(f.req(PREPARER), successorId))
+      .result;
     expect(before.cohortVersion).toBe(1);
     expect(after.cohortVersion).toBe(2);
     expect(after.contentDigest).not.toBe(before.contentDigest);
+  });
+
+  it('BP-PAYROLL-EXACT-LINE-001 returns every earning, contribution, deduction, tax and net as a provenance-bearing currency decimal', async () => {
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    const { result } = await f.controller.calculate(f.req(PREPARER), run.runId);
+
+    expect(result).toMatchObject({
+      cohortDigest: run.cohortDigest,
+      cohortVersion: 1,
+      ruleSetId: 'rs-za-2026',
+      provenanceRef: 'authority:sandbox-fixture@v1',
+      currency: 'ZAR',
+      policy: {
+        minorUnits: 2,
+        roundingMode: 'HALF_EVEN',
+        effectiveFrom: '2026-01-01',
+        effectiveTo: '2026-12-31',
+      },
+    });
+
+    // Every line of both employees, with its exact decimal amount, rule and source.
+    expect(result.lines).toEqual([
+      {
+        employeeId: 'emp-1',
+        kind: 'DEDUCTION',
+        amount: '5.00',
+        currency: 'ZAR',
+        ruleId: 'ded-1',
+        sourceRef: 'rule:ded-1',
+      },
+      {
+        employeeId: 'emp-1',
+        kind: 'EARNING',
+        amount: '1000.00',
+        currency: 'ZAR',
+        ruleId: null,
+        sourceRef: 'member:emp-1:base',
+      },
+      {
+        employeeId: 'emp-1',
+        kind: 'EMPLOYER_CONTRIBUTION',
+        amount: '50.00',
+        currency: 'ZAR',
+        ruleId: 'con-1',
+        sourceRef: 'rule:con-1',
+      },
+      {
+        employeeId: 'emp-1',
+        kind: 'NET',
+        amount: '895.00',
+        currency: 'ZAR',
+        ruleId: null,
+        sourceRef: 'member:emp-1:net',
+      },
+      {
+        employeeId: 'emp-1',
+        kind: 'TAX',
+        amount: '100.00',
+        currency: 'ZAR',
+        ruleId: 'tax-1',
+        sourceRef: 'rule:tax-1',
+      },
+      {
+        employeeId: 'emp-2',
+        kind: 'DEDUCTION',
+        amount: '5.00',
+        currency: 'ZAR',
+        ruleId: 'ded-1',
+        sourceRef: 'rule:ded-1',
+      },
+      {
+        employeeId: 'emp-2',
+        kind: 'EARNING',
+        amount: '2000.00',
+        currency: 'ZAR',
+        ruleId: null,
+        sourceRef: 'member:emp-2:base',
+      },
+      {
+        employeeId: 'emp-2',
+        kind: 'EMPLOYER_CONTRIBUTION',
+        amount: '100.00',
+        currency: 'ZAR',
+        ruleId: 'con-1',
+        sourceRef: 'rule:con-1',
+      },
+      {
+        employeeId: 'emp-2',
+        kind: 'NET',
+        amount: '1795.00',
+        currency: 'ZAR',
+        ruleId: null,
+        sourceRef: 'member:emp-2:net',
+      },
+      {
+        employeeId: 'emp-2',
+        kind: 'TAX',
+        amount: '200.00',
+        currency: 'ZAR',
+        ruleId: 'tax-1',
+        sourceRef: 'rule:tax-1',
+      },
+    ]);
   });
 });

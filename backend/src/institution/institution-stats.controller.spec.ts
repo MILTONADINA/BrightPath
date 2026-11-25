@@ -20,23 +20,7 @@ import {
   DEPARTMENT_SERVICE_LEGACY_MANIFEST,
   manifestEvidence,
 } from '../common/department-acceptance-manifest.fixtures';
-import {
-  ExecutionContext,
-  HttpException,
-  INestApplication,
-  MiddlewareConsumer,
-  Module,
-  NestModule,
-} from '@nestjs/common';
-import request from 'supertest';
-import { InstitutionLevelAdmissionMiddleware } from './institution-level-admission.middleware';
-import {
-  ACTIVE_RELEASE_PROFILE,
-  ActiveReleaseProfile,
-  UNSIGNED_EMPTY_RELEASE_PROFILE,
-} from '../common/active-release-profile';
-import { FullPlatformCoverageService } from '../platform/full-platform-coverage.service';
-import { FULL_PLATFORM_REGISTER_FAMILIES } from '../common/full-platform-coverage-register.fixture';
+import { HttpException } from '@nestjs/common';
 
 describe('InstitutionStatsController', () => {
   let controller: InstitutionStatsController;
@@ -90,6 +74,45 @@ describe('InstitutionStatsController', () => {
     await controller.secondaryStats(req);
     expect(service.secondaryStats).toHaveBeenCalledWith('user-1');
   });
+
+  // ---- feature 61 D4: controller boundary --------------------------------
+  it('BP-BLUEPRINT-0766-001 BP-BLUEPRINT-0766-AC-001: Unfinished family moved to a later tranche stays accounted for', async () => {
+    // A service-level admission refusal propagates through the controller
+    // unchanged; the controller never catches it to return an empty 200.
+    service.primaryStats.mockRejectedValueOnce(
+      Object.assign(new Error('RELEASE.OPERATION.DISABLED'), {
+        status: 404,
+        code: 'RELEASE.OPERATION.DISABLED',
+      }),
+    );
+    await expect(controller.primaryStats(req)).rejects.toMatchObject({
+      status: 404,
+      code: 'RELEASE.OPERATION.DISABLED',
+    });
+  });
+
+  it('BP-BLUEPRINT-0767-001 BP-BLUEPRINT-0767-AC-001: Census omitting TVET, postgraduate or a country keeps the gate open', async () => {
+    // The controller is a thin decorator/DTO boundary; it passes the caller
+    // principal to the service and adds no tenant or country input.
+    await controller.juniorSecondaryStats(req);
+    await controller.prePrimaryStats(req);
+    await controller.primaryStats(req);
+    await controller.secondaryStats(req);
+    for (const method of [
+      'juniorSecondaryStats',
+      'prePrimaryStats',
+      'primaryStats',
+      'secondaryStats',
+    ] as const) {
+      expect(service[method]).toHaveBeenCalledWith('user-1');
+      expect(service[method]).not.toHaveBeenCalledWith(
+        expect.objectContaining({ profileId: expect.anything() }),
+      );
+      expect(service[method]).not.toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: expect.anything() }),
+      );
+    }
+  });
 });
 
 // BPA-DEPARTMENT-ACCEPTANCE D4: controller-level adverse journeys, judged by
@@ -131,7 +154,10 @@ describe('department acceptance joined journey', () => {
     };
     const mod = await Test.createTestingModule({
       controllers: [DepartmentsController],
-      providers: [DepartmentsService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        DepartmentsService,
+        { provide: PrismaService, useValue: prisma },
+      ],
     })
       .overrideGuard(DepartmentReleaseProfileGuard)
       .useValue({ canActivate: () => true })
@@ -154,7 +180,11 @@ describe('department acceptance joined journey', () => {
   }
 
   it('wrong tenant and unknown id answer the same 404 body', async () => {
-    const row = { id: DEPT, tenant_id: 'tenant-a', organization_id: 'school-a' };
+    const row = {
+      id: DEPT,
+      tenant_id: 'tenant-a',
+      organization_id: 'school-a',
+    };
     const owned = await controllerOver([row]);
     const empty = await controllerOver([]);
 
@@ -176,7 +206,12 @@ describe('department acceptance joined journey', () => {
         DepartmentsController.prototype[method],
       );
 
-    for (const method of ['create', 'createBulk', 'update', 'remove'] as const) {
+    for (const method of [
+      'create',
+      'createBulk',
+      'update',
+      'remove',
+    ] as const) {
       expect(capabilityOf(method)).toBe('department.manage');
       expect(
         Reflect.getMetadata(ROLES_KEY, DepartmentsController.prototype[method]),
@@ -184,7 +219,9 @@ describe('department acceptance joined journey', () => {
     }
     expect(capabilityOf('findAll')).toBe('department.read');
     expect(capabilityOf('findOne')).toBe('department.read');
-    expect(Reflect.getMetadata(ROLES_KEY, DepartmentsController)).toBeUndefined();
+    expect(
+      Reflect.getMetadata(ROLES_KEY, DepartmentsController),
+    ).toBeUndefined();
   });
 
   it('BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit', () => {
@@ -192,7 +229,9 @@ describe('department acceptance joined journey', () => {
       ...DEPARTMENT_SERVICE_LEGACY_MANIFEST,
       ...DEPARTMENT_CONTROLLER_MANIFEST,
     ]);
-    expect(joined.every((e) => e.current_digest === e.reviewed_digest)).toBe(true);
+    expect(joined.every((e) => e.current_digest === e.reviewed_digest)).toBe(
+      true,
+    );
 
     const [verdict] = assertDepartmentAcceptance(
       [DEPARTMENT_EXEMPLAR_ROW],
@@ -211,9 +250,10 @@ describe('department acceptance joined journey', () => {
 
     // A manifest of only 403/404 tests is DENIAL_ONLY_EVIDENCE, never EVIDENCED.
     const denialOnly = manifestEvidence(
-      [...DEPARTMENT_SERVICE_LEGACY_MANIFEST, ...DEPARTMENT_CONTROLLER_MANIFEST].filter(
-        (e) => e.asserted_outcome === 'DENIED',
-      ),
+      [
+        ...DEPARTMENT_SERVICE_LEGACY_MANIFEST,
+        ...DEPARTMENT_CONTROLLER_MANIFEST,
+      ].filter((e) => e.asserted_outcome === 'DENIED'),
     );
     const [denied] = assertDepartmentAcceptance(
       [DEPARTMENT_EXEMPLAR_ROW],

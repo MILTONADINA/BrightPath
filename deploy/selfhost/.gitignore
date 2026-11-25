@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 volumes/db/data/
+volumes/db/data.prev-*/
 volumes/storage/
 backups/
 # Portal build copied from apps/portal/dist (README "Portal build"). A build output, never committed.
@@ -24,5 +25,11 @@ staging/*.env
 
 # Synthetic test-account passwords written by seed.sh, plus its temp files. Local only: never committed, never printed.
 seed-credentials*
+# Non-secret list A journey values (ids, names) written by seed/e2e-principals.mjs. Local stack state, never committed.
+e2e-fixtures.local.env
+e2e-fixtures.local.env.*.tmp
 .seed-credentials.*
 .seed-errors.*
+
+# Local staging release-root overlay (absolute host paths + staging policy digest). Generated per host, never committed.
+docker-compose.release-local.yml

@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
+import '../auth/refresh_only_session.dart';
 import '../auth/sync_session_fence.dart';
 import '../domain_persistence/reconnect_authority_gate.dart';
 import '../../features/messaging/data/message_replay.dart'
@@ -11,17 +12,16 @@ import '../../features/messaging/data/message_replay.dart'
 import '../../features/security/data/observation_replay.dart'
     show SecurityObservationReplay, securityObservationReplayProvider;
 import '../services/file_upload_service.dart'
-    show
-        FileUploadReplay,
-        FileUploadNonRetryableException,
-        fileUploadServiceProvider;
+    show FileUploadReplay, fileUploadServiceProvider;
 import '../../offline/legacy_replay_gate.dart';
 import '../../offline/typed_outbox_drain.dart';
 import 'intent/intent_dispatcher.dart' show IntentDispatcher;
 import 'intent/intent_providers.dart' show intentDispatcherProvider;
 import 'sync_dio_failure_helper.dart';
 import 'sync_create_preflight.dart';
+import 'sync_replay_failure.dart';
 import 'offline_approval_draft.dart' show isApprovalDraft;
+import 'session_generation_fence.dart';
 import 'sync_queue.dart';
 import 'sync_replay_scope.dart';
 import 'sync_read_model_handoff.dart';
@@ -41,6 +41,7 @@ class SyncService {
   /// Production supplies both resolvers so foreign/signed-out work never drains.
   final CurrentUserIdProvider? _currentUserId;
   final CurrentTenantIdProvider? _currentTenantId;
+  final CurrentGenerationProvider? _currentGeneration;
   final bool _allowLegacyUnownedOperations;
   final FileUploadReplay? _uploadReplay; // R4-05: replays queued file uploads
   final MessageReplay? _messageReplay; // replays queued offline chat messages
@@ -59,6 +60,7 @@ class SyncService {
     required SyncQueueManager queue,
     CurrentUserIdProvider? currentUserId,
     CurrentTenantIdProvider? currentTenantId,
+    CurrentGenerationProvider? currentGeneration,
     bool allowLegacyUnownedOperations = true,
     FileUploadReplay? uploadReplay,
     MessageReplay? messageReplay,
@@ -72,6 +74,7 @@ class SyncService {
         _queue = queue,
         _currentUserId = currentUserId,
         _currentTenantId = currentTenantId,
+        _currentGeneration = currentGeneration,
         _allowLegacyUnownedOperations = allowLegacyUnownedOperations,
         _uploadReplay = uploadReplay,
         _messageReplay = messageReplay,
@@ -121,6 +124,7 @@ class SyncService {
       final sessionTenant = _currentTenantId?.call();
       if (fencing && sessionUser == null) return processed; // logged out
       if (tenantFencing && sessionTenant == null) return processed;
+      final generation = await _currentGeneration?.call();
 
       for (final op in pending) {
         if (isApprovalDraft(op)) continue; // FR-022: drafts are never replayed
@@ -132,6 +136,10 @@ class SyncService {
         if (tenantFencing &&
             ((op.tenantId.isEmpty && !_allowLegacyUnownedOperations) ||
                 (op.tenantId.isNotEmpty && op.tenantId != sessionTenant))) {
+          continue;
+        }
+        if (!queuedIntentMayDispatch(op, generation)) {
+          await _queue.quarantine(op.id); // retained under its owner
           continue;
         }
         final backoffMs = SyncRetryPolicy.backoffDelay(op.retries);
@@ -175,16 +183,8 @@ class SyncService {
           processed++;
         } on DioException catch (e) {
           if (await handleSyncDioFailure(_queue, op, e)) break;
-        } on LegacyGenericReplayLocked catch (e) {
-          // Locked with recovery (copy/ask admin); kept, never silently dropped.
-          await _queue.markFailed(op.id, e.reason, permanent: true);
-        } on CreateReplayConflict catch (e) {
-          await _queue.markConflicted(op.id, e.message);
-        } on FileUploadNonRetryableException catch (e) {
-          // R4-44: source file gone — dead-letter (banner shows it), not drop.
-          await _queue.markFailed(op.id, e.message, permanent: true);
         } catch (e) {
-          await _queue.markFailed(op.id, e.toString());
+          await handleSyncReplayError(_queue, op, e); // typed, never dropped
         }
       }
       processed += await _typedDrain?.drain() ?? 0;

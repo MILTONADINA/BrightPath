@@ -44,8 +44,13 @@ export class StudentsCoreService {
         ErrorCode.TENANT_NOT_FOUND,
         'User tenant not found',
       );
-    const { userId, organizationScope, authorizedRoleRows, ...filters } =
-      options;
+    const {
+      userId,
+      organizationScope,
+      authorizedRoleRows,
+      grantedSchoolIds,
+      ...filters
+    } = options;
     const tenantId = await this.listTenantId(userId, options);
     const readScope = await studentListScopeWhere(
       this.prisma,
@@ -53,6 +58,7 @@ export class StudentsCoreService {
       listReaderOf(userId, {
         organizationScope,
         authorizedRoleRows,
+        grantedSchoolIds,
       }),
     );
     return listStudentsPage(this.prisma, tenantId, filters, readScope);

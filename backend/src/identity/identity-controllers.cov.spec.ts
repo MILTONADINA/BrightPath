@@ -1,6 +1,9 @@
 import { ForbiddenException } from '@nestjs/common';
 import { IdentityInvitationsController } from './identity-invitations.controller';
 import { LearnerRelationshipsController } from './learner-relationships.controller';
+import { RelationshipReleaseGate } from './learner-relationships-release.guard';
+import { EMPTY_RELEASE_ADMISSION } from '../release-authority/staging-boot-policy.loader';
+import { STAGING_IDENTITY_CAPABILITY_GRANTS } from '../release-authority/staging-identity-grants.helper';
 import {
   InvitationIssueGate,
   InvitationRevokeGate,
@@ -116,14 +119,15 @@ describe('IdentityInvitationsController', () => {
     );
   });
 
-  it('issue and revoke gates admit only the matching capability', () => {
+  it('issue and revoke gates are release-only: a user_roles label neither admits nor refuses', () => {
     expect(new InvitationIssueGate().canActivate(ctxFor(req()))).toBe(true);
     expect(new InvitationRevokeGate().canActivate(ctxFor(req()))).toBe(true);
-    expect(() =>
+    // The capability is the role grant (SchoolCapabilityGuard, OWNER-GRANT-001).
+    expect(
       new InvitationIssueGate().canActivate(
         ctxFor(req({ authorizedRoles: undefined })),
       ),
-    ).toThrow();
+    ).toBe(true);
   });
 });
 
@@ -134,7 +138,14 @@ describe('LearnerRelationshipsController', () => {
     transition: jest.fn().mockResolvedValue('tr'),
     list: jest.fn().mockResolvedValue('lst'),
   };
-  const c = new LearnerRelationshipsController(svc as any);
+  // Q-09 staging grants: admin holds guardian/payer write + read only here.
+  const c = new LearnerRelationshipsController(
+    svc as any,
+    new RelationshipReleaseGate({
+      ...EMPTY_RELEASE_ADMISSION,
+      identityGrants: STAGING_IDENTITY_CAPABILITY_GRANTS,
+    }),
+  );
   const r = () => req({ authorizedRoles: ['admin', 'principal'] });
   beforeEach(() => jest.clearAllMocks());
 

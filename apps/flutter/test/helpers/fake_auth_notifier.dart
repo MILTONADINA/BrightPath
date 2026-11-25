@@ -11,6 +11,9 @@ class FakeAuthNotifier extends AuthNotifier {
   final List<String> fakeRoles;
   final String? fakeUserId;
 
+  /// The leaf school the signed-in user is bound to, when a test needs one.
+  final String? fakeOrganizationId;
+
   /// Feeds `tenantClockProvider`. Every school-day calculation is derived from
   /// the tenant's IANA zone (never the device zone), so a signed-in screen test
   /// must supply one; the default is a real African school zone so a UTC test
@@ -21,6 +24,7 @@ class FakeAuthNotifier extends AuthNotifier {
     this.fakeTenantId = 'tenant-1',
     this.fakeRoles = const ['nurse'],
     this.fakeUserId,
+    this.fakeOrganizationId,
     this.fakeTenantTimezone = 'Africa/Nairobi',
   });
 
@@ -29,6 +33,7 @@ class FakeAuthNotifier extends AuthNotifier {
         status: AuthStatus.authenticated,
         roles: fakeRoles,
         tenantId: fakeTenantId,
+        organizationId: fakeOrganizationId,
         tenantTimezone: fakeTenantTimezone,
         user: fakeUserId == null
             ? null

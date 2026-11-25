@@ -59,7 +59,13 @@ test('migration fails closed instead of silently deleting legacy conflicts', asy
   await db.close();
 });
 
-test('service uses the matching atomic ON CONFLICT target', async () => {
+test('service keeps the removed in-place attendance overwrite out of the legacy read path', async () => {
+  // US-06.4 / FR-004 (BP-BOARDING-ROLL-CALL-001): the legacy POST /boarding/attendance
+  // was removed because its ON CONFLICT DO UPDATE on (tenant_id, student_id, date)
+  // silently replaced an earlier mark for the day. The roll call is now the only
+  // per-learner mark, so the warden dashboard helper must stay a scoped read: the
+  // natural-key arbiter from 20260822140000 still protects the legacy rows, but no
+  // service may resurrect the overwriting upsert against it.
   const source = await readFile(
     join(
       here,
@@ -73,7 +79,8 @@ test('service uses the matching atomic ON CONFLICT target', async () => {
     ),
     'utf8',
   );
-  assert.match(source, /ON CONFLICT \(tenant_id, student_id, date\)/);
-  assert.match(source, /DO UPDATE SET status = EXCLUDED\.status/);
+  assert.match(source, /FROM public\.hostel_attendance/);
+  assert.doesNotMatch(source, /ON CONFLICT \(tenant_id, student_id, date\)/);
+  assert.doesNotMatch(source, /DO UPDATE SET status = EXCLUDED\.status/);
   assert.doesNotMatch(source, /SELECT id FROM public\.hostel_attendance/);
 });

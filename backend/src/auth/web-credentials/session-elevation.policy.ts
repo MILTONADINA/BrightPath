@@ -14,8 +14,30 @@ export const ELEVATION_PURPOSES = [
   'ROLE_GRANT',
   'FACTOR_CHANGE',
   'TENANT_LIFECYCLE',
+  'PLATFORM_ROLE_GRANT',
+  'PLATFORM_TENANT_LIFECYCLE',
 ] as const;
 export type ElevationPurpose = (typeof ELEVATION_PURPOSES)[number];
+
+/**
+ * INV-AUTHZ-044: purposes of the platform control plane. Their elevation is
+ * bound to tenant = null and only a tenant-less principal holding a live platform
+ * operator grant (grant store, never a role label) may hold one; every other purpose is tenant-bound and needs a tenant.
+ */
+export const PLATFORM_ELEVATION_PURPOSES: readonly ElevationPurpose[] = [
+  'PLATFORM_ROLE_GRANT',
+  'PLATFORM_TENANT_LIFECYCLE',
+];
+
+/** True when the purpose is platform scope and the tenant is null, or both are tenant scope. */
+export function purposeScopeMatches(
+  purpose: ElevationPurpose,
+  tenantId: string | null,
+): boolean {
+  return PLATFORM_ELEVATION_PURPOSES.includes(purpose)
+    ? tenantId === null
+    : tenantId !== null;
+}
 
 export const ELEVATION_WINDOW_MS = 15 * 60 * 1000;
 
@@ -29,7 +51,6 @@ export type ElevationProofMethod =
   | 'EMAIL_OTP'
   | 'PASSWORD_ONLY';
 
-
 /** Only a fresh password + TOTP ceremony may create elevation. */
 export function proofMethodCreatesElevation(
   method: ElevationProofMethod,
@@ -38,7 +59,8 @@ export function proofMethodCreatesElevation(
 }
 
 export interface ElevationScope {
-  readonly tenantId: string;
+  /** null only for a platform-scope elevation (PLATFORM_ELEVATION_PURPOSES). */
+  readonly tenantId: string | null;
   readonly userId: string;
   readonly sessionId: string;
   readonly sessionGeneration: number;
@@ -91,6 +113,8 @@ export function evaluateElevation(
   });
   if (!record) return deny('NONE');
   if (record.revokedAt !== null) return deny('REVOKED');
+  if (!purposeScopeMatches(request.purpose, request.tenantId))
+    return deny('SCOPE_MISMATCH');
   if (
     record.tenantId !== request.tenantId ||
     record.userId !== request.userId ||

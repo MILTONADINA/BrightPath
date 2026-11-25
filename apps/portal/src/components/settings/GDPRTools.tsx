@@ -30,7 +30,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { downloadBlob } from "@/lib/utils/download";
+import { downloadBlob, downloadDayLabel } from "@/lib/utils/download";
 
 /**
  * Admin-only, TENANT-WIDE data-privacy tools (mounted behind
@@ -64,7 +64,7 @@ export function GDPRTools() {
       });
       downloadBlob(
         blob,
-        `data-export-${new Date().toISOString().split("T")[0]}.json`
+        `data-export-${downloadDayLabel()}.json`
       );
       toast.success("Data exported successfully");
     },

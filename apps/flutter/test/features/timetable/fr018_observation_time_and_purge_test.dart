@@ -51,8 +51,11 @@ class _TeacherAuth extends AuthNotifier {
 /// Answers the teacher schedule with [statusCode], or with no answer at all
 /// (a connectivity failure) when it is null.
 class _ScheduleApi extends MapApiClient {
-  _ScheduleApi(this.statusCode) : super(const {});
+  _ScheduleApi(this.statusCode, {this.code}) : super(const {});
   final int? statusCode;
+
+  /// Registered error code of the answer (backend error envelope), if any.
+  final String? code;
 
   @override
   Future<Response<T>> get<T>(
@@ -71,6 +74,13 @@ class _ScheduleApi extends MapApiClient {
           : Response<dynamic>(
               requestOptions: RequestOptions(path: path),
               statusCode: status,
+              data: code == null
+                  ? null
+                  : {
+                      'success': false,
+                      'data': null,
+                      'error': {'code': code},
+                    },
             ),
     );
   }
@@ -239,10 +249,11 @@ void main() {
       final db = _db();
       await _seed(db);
 
-      await expectLater(
-        _readFeed(_ScheduleApi(403), db),
-        throwsA(isA<DioException>()),
+      final answered = await _readFeed(
+        _ScheduleApi(403, code: 'TIMETABLE.CAPABILITY_DENIED'),
+        db,
       );
+      expect(answered.status, TimetableFeedStatus.locked);
       await expectLater(
         _readFeed(_ScheduleApi(null), db),
         throwsA(isA<DioException>()),
@@ -250,7 +261,9 @@ void main() {
       );
     });
 
-    test('FR-018 after a 401 expiry the next offline load is locked too',
+    test(
+        'FR-014 an uncoded 401 is not an observation of revocation: it surfaces '
+        'as an error and the cache is still served offline, labelled as cached',
         () async {
       final db = _db();
       await _seed(db);
@@ -259,10 +272,9 @@ void main() {
         _readFeed(_ScheduleApi(401), db),
         throwsA(isA<DioException>()),
       );
-      await expectLater(
-        _readFeed(_ScheduleApi(null), db),
-        throwsA(isA<DioException>()),
-      );
+      final offline = await _readFeed(_ScheduleApi(null), db);
+      expect(offline.isFromCache, isTrue);
+      expect(offline.rows.single['id'], 'slot-1');
     });
   });
 

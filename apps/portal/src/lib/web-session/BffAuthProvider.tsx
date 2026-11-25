@@ -20,6 +20,7 @@ import { checkHasAnyRole, checkHasPermission, checkHasRole } from "@/contexts/au
 import { getBffSessionClient, type BffSessionClient } from "./bff-session-client";
 import { BFF_COPY, loginFailureCopy, type BffPrincipal } from "./bff-session-types";
 import { loadPrincipalData } from "./bff-principal-data";
+import { invalidateSessionRoles } from "@/lib/auth/session-roles";
 import { clearMfaRequired, markMfaRequired } from "./mfa-requirement";
 import { purgeLegacyProviderSession } from "./local-private-state";
 import { useBffSessionState } from "./use-bff-session";
@@ -65,11 +66,12 @@ export function BffAuthProvider({ children, disabled = false, client: injected }
     void client.bootstrap();
   }, [client, disabled]);
 
+  /** "ok": live profile/roles committed; "failed": refused or unavailable; "superseded": a newer load won. */
   const loadData = useCallback(
-    async (userId: string) => {
+    async (userId: string): Promise<"ok" | "failed" | "superseded"> => {
       const revision = ++loadRevision.current;
       const result = await loadPrincipalData(userId);
-      if (revision !== loadRevision.current) return;
+      if (revision !== loadRevision.current) return "superseded";
       if (result.kind === "ok") {
         setProfile(result.profile);
         setRoles(result.roles);
@@ -80,6 +82,7 @@ export function BffAuthProvider({ children, disabled = false, client: injected }
         if (result.kind === "mfa_required") markMfaRequired();
       }
       setLoadedFor(userId);
+      return result.kind === "ok" ? "ok" : "failed";
     },
     [client],
   );
@@ -119,8 +122,15 @@ export function BffAuthProvider({ children, disabled = false, client: injected }
     await client.refresh();
   }, [client, disabled]);
 
+  // A reload that did not read live profile and roles (429, outage, denial)
+  // rejects, so a caller holding a redirect never routes on the emptied state.
   const refreshUserData = useCallback(async () => {
-    if (principalId) await loadData(principalId);
+    // An explicit reload is an invalidation: it must observe a role, tenant or
+    // elevation change made since the session's shared read settled.
+    invalidateSessionRoles();
+    if (principalId && (await loadData(principalId)) === "failed") {
+      throw new Error("Account details could not be reloaded");
+    }
   }, [principalId, loadData]);
 
   const value = useMemo<AuthContextType>(

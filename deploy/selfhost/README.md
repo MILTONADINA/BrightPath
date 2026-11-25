@@ -21,6 +21,8 @@ Status labels: [V] = run locally in this repository state (see Verified below). 
 - backup/: hourly pg_dump, offsite copy, restore, restore drill, and WAL-G template (not wired in).
 - tests/regression.sh: regression checks for the config and backup fixes. It runs with docker and stubs
   rclone and docker for the backup script. Run it as: bash tests/regression.sh all
+- tests/backup-restore.test.mjs: backup -> fresh-restore proof against the running local stack
+  (node --test tests/backup-restore.test.mjs). Skips with a reason when Docker or the stack is not up.
 
 Routing: /auth/v1 and /storage/v1 go to the Supabase gateway. /api goes to the BrightPath API. Everything else
 is the portal SPA, served by Caddy from portal-dist (mounted read-only). API, auth and SPA share one public
@@ -44,20 +46,88 @@ Business data goes through NestJS.
 
 The portal is built on the Mac, like the images. The VM never builds it. Caddy serves the copy in
 deploy/selfhost/portal-dist, read-only, and the directory is git-ignored. Build with the public origin baked in,
-so the SPA calls /api/v1 and /auth/v1 on the same origin:
+so the SPA calls /api/v1 on the same origin:
 
-  VITE_API_URL=/api/v1 VITE_SUPABASE_URL=https://API_EXTERNAL_URL VITE_SUPABASE_PUBLISHABLE_KEY=<public anon key> \
+  VITE_API_URL=/api/v1 VITE_STORAGE_ENCRYPTION_KEY=<at least 32 characters> \
     pnpm --filter @brightpath/portal build
   rsync -a --delete apps/portal/dist/ deploy/selfhost/portal-dist/
 
-Transitional, staging only: baking VITE_SUPABASE_URL and the publishable key means the browser runs the
-Supabase client with a persisted session and calls /auth/v1 itself. ADR-005 records this as a migration-only
-non-conformance and a release blocker; the production portal must use the same-origin BFF cookie session
-instead. Do not treat this build as release-conformant.
+VITE_STORAGE_ENCRYPTION_KEY is required, not optional: a production build that omits it, or passes fewer than 32
+characters, fails environment validation at runtime (apps/portal/src/lib/env/schema.ts) and the page shows only
+"could not load". `openssl rand -base64 32` gives a local value. It protects what the portal keeps in browser
+storage, so treat it as a per-surface secret, not a placeholder.
+
+No Supabase client variables are needed, and none should be baked in. The portal is BFF-only (ADR-005): the
+browser carries the backend's opaque HttpOnly session cookie, so it calls /api on the same origin and never holds
+a provider session or calls /auth/v1 itself. VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY are optional in
+the schema only so that a build without them still starts; passing them is what puts a provider session back in
+the browser, which ADR-005 forbids and marks a release blocker.
 
 Copy again after each portal release. Caddy reads the files on each request, so no restart is needed.
 If portal-dist is missing or empty, Compose creates an empty directory and the portal returns 404.
 Run that rsync before "docker compose up -d caddy". [U]
+
+## Local staging signed release admission
+
+This is local development/test authority only (ADR-007 section 2a,
+INV-AUTHZ-045), not production approval. Choose an explicit output directory
+outside the git tree; no default directory or checked-in key is provided:
+
+    bash deploy/selfhost/staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY ENVIRONMENT_ID BP-INVITATION-ISSUE-001
+
+The request list accepts the identity rows and, for the local FIRST_SCHOOL_PORTAL_V1
+exercise, the finance rows BP-FEE-ITEM-001, BP-FEE-POLICY-DRAFT-001,
+BP-FEE-POLICY-PUBLISH-001, BP-INVOICE-ISSUE-001, BP-PAYMENT-ALLOCATE-001,
+BP-PAYMENT-REVERSAL-001, BP-FIN-MANUAL-SETTLEMENT-001, BP-FIN-CORRECTION-001,
+BP-FIN-VIEW-001 and BP-STATEMENT-VIEW-001. Naming the profile expands to both
+groups; naming any other id is refused:
+
+    bash deploy/selfhost/staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY ENVIRONMENT_ID FIRST_SCHOOL_PORTAL_V1
+
+The generator creates an Ed25519 keypair, boot policy and signed profile manifest
+with directory mode 0700 and file mode 0600. It refuses repository paths,
+symlinks into the repository, unknown requirement ids and overwrites. It prints
+paths and the exact-byte policy SHA-256 only. Keep the private signing key on the
+local staging host; do not mount it into the backend or commit it.
+
+Re-check a root before booting it with the printed digest. The verifier refuses a
+changed boot-policy byte, a manifest whose signature no longer verifies, an
+expired manifest and any admitted id outside the request catalogue:
+
+    bash deploy/selfhost/staging/gen-staging-release-root.sh --verify OUTSIDE_GIT_DIRECTORY RELEASE_BOOT_POLICY_SHA256
+
+Set these four variables explicitly on the local backend before startup:
+
+- RELEASE_BOOT_POLICY_FILE: absolute runtime path to boot-policy.json.
+- RELEASE_BOOT_POLICY_SHA256: printed SHA-256 of the exact boot policy bytes.
+- RELEASE_PROFILE_MANIFEST_FILE: absolute runtime path to profile-manifest.json.
+- RELEASE_ENVIRONMENT_ID: exact environment identity given to the generator.
+
+docker-compose.staging.yml already does this for the backend container: it binds
+the generated root at /run/bp-release read-only (create_host_path is false, so a
+missing root is an error, not an empty directory), sets the two file variables to
+/run/bp-release/boot-policy.json and /run/bp-release/profile-manifest.json, and
+requires three operator values when the file is used:
+
+    export BP_STAGING_RELEASE_ROOT=OUTSIDE_GIT_DIRECTORY
+    export RELEASE_BOOT_POLICY_SHA256=<printed digest>
+    export RELEASE_ENVIRONMENT_ID=<environment identity>
+    docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d backend
+
+Compose interpolation stops with an error when any of the three is unset; the
+backend aborts bootstrap on a partial or invalid release configuration. No
+production compose file sets these variables.
+
+Mount only the policy and manifest read-only if using a container, and use
+absolute paths inside that container. NODE_ENV must be development or test,
+with neither VERCEL=1 nor any VERCEL_ENV. Never change the production compose
+runtime to admit this policy. Restricted runtimes reject any of the three
+file/hash variables at startup, even when empty. With none configured, the
+existing empty admission default remains. Partial or invalid configuration
+aborts bootstrap; there is no unsigned fallback. The generator marks every
+global criterion APPLIES for the explicitly requested local exercise rows;
+these signed local overrides are not product approval or production evidence.
+Restart to load a new manifest: admission resolves once per Nest startup.
 
 ## Bring-up [U]
 
@@ -66,6 +136,12 @@ Run that rsync before "docker compose up -d caddy". [U]
    API_PUBLIC_URL to your domain. Fill CLOUDFLARE_TUNNEL_TOKEN, SMTP_PASS and, if R2 is used,
    S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY. Public sign-up is off (DISABLE_SIGNUP=true); see
    .env.example before enabling it.
+   generate-secrets.sh also reports three settings it does not fill because backend/src gives them no
+   default: BP_API_REPLAY_RETENTION_MS, TRANSCRIPT_RETENTION_MS and TRANSCRIPT_RETRIEVAL_TTL_MS. They are
+   owner values (positive integers of milliseconds; the replay retention strictly longer than the replay
+   window, which defaults to 24 h), and they stay UNSET rather than guessed. Unset, idempotent writes refuse
+   503 IDEMPOTENCY.WINDOW.NOT_CONFIGURED and transcript issue/retrieval refuses 422
+   TRANSCRIPT.TTL.NOT_CONFIGURED, so set them before those journeys are used.
 3. Start the core and wait until it is healthy:
    docker compose up -d db auth rest storage api-gw
    docker compose ps
@@ -138,6 +214,18 @@ to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypa
   "nightly backup FAILED" line to the log. The offsite rules of pg-dump-hourly.sh still apply. Schedule:
   backup/crontab.nightly.example, which reads its environment from an env file, as crontab.example does.
   [U] Not installed on any host.
+- Network: the dump runs inside the database container (`lib-db.sh` `db_exec`), never over TCP to a host
+  name. The `db` service is on the internal `data` network only, so a client pointed at `db:5432`, or at a
+  stale hosted `DATABASE_URL`, fails with `ENOTFOUND` / "could not translate host name" instead of
+  connecting (roadmap P6). The container is resolved with `docker compose ps -q db`; a stopped or absent
+  service fails at once with the command that starts it, before any archive work. A nightly run waits up
+  to `BP_DB_WAIT_SECONDS` (default 120) for the database to answer, so cron firing during a boot waits
+  instead of failing the night.
+- Restore proof: `node --test tests/backup-restore.test.mjs` (or `BP_BACKUP_TEST_DB_CONTAINER=<name>` to
+  name the container) creates a throwaway database in the running stack, dumps it with the nightly flags,
+  restores into a second throwaway database, compares per-table row counts and drops both. Synthetic data
+  only; it never writes to the stack's own databases and skips with a printed reason when Docker or the
+  stack is not running.
 - backup-drill.sh seeds synthetic rows (drill_* tables, known counts) into a throwaway container, runs
   pg-dump-hourly.sh against it, restores into a second, fresh container with restore.sh --force, and compares
   per-table row counts with the seed. It prints the table and a PASS or FAIL line, and exits non-zero on any
@@ -171,6 +259,21 @@ Each password is generated at seed time (32 hex characters). They go only to see
 stdin. A failed run rolls back and writes no file. A rerun updates the same rows and rotates the passwords.
 Names are invented. Addresses use example.org and phone numbers use 555.
 
+After the SQL commit, seed.sh bootstraps the seeded platform operator's live PLATFORM grant. The SQL seed writes
+public.user_roles, which is a label; the backend authorizes from access_grants, so without the grant every
+platform elevation refuses AUTH.ELEVATION.REQUIRED. Grants come only from product paths, so this runs the product
+CLI inside the backend container:
+
+  node dist/cli/bootstrap-platform-operator.js --principal <the seeded operator's id> --reason "selfhost synthetic seed" \
+    --i-understand-local-only          # BRIGHTPATH_ALLOW_BOOTSTRAP_HOST=db, for the compose database host
+
+seed.sh reads the operator id back from the seeded account row (it hard-codes no identifier), and skips the step
+when a live PLATFORM grant already exists, so a rerun neither fails nor duplicates. Two prerequisites: the
+backend container must be up, and it must run NODE_ENV=development or test (the CLI refuses a release runtime,
+backend/src/cli/bootstrap-platform-operator.ts). The local staging overlay satisfies both. A production-mode
+backend such as the base stack is release-restricted, so seed.sh reports the skip and continues. Nothing here
+writes access_grants, academic policy or auth rows by SQL.
+
 Accounts, with the role label the backend reads today:
 - synthetic.operator@example.org: platform_admin (global grant, no school)
 - synthetic.admin@example.org: admin
@@ -189,26 +292,107 @@ Bring-up notes found while running this seed on a clean first boot (all in the r
 
 ## Local staging BFF proof [V]
 
+Development/local staging only: set INVITATION_CAPTURE_ENABLED=true and INVITATION_CAPTURE_FILE to an absolute, backend-writable file path to capture invitation credentials as append-only JSON lines (mode 0600), without an email provider. Only explicit development/test runtimes admitted by the release guard can enable capture; restricted runtimes refuse to boot when enabled. Missing/relative paths or write failures leave delivery failed. Treat the file as credentials, keep it private and outside source control, and never enable this in production.
+
 Local only, on this Mac. Own compose project (COMPOSE_PROJECT_NAME=bp-par-v1synth); never the bp-m3-staging stack.
 docker-compose.staging.yml overlays the base file. It adds a private-CA TLS terminator (staging/Caddyfile.staging on
 127.0.0.1:18443, origin https://bp-staging.localhost:18443), runs the backend in NODE_ENV=development (the only mode the
 release guard lets serve product routes; P2 / ADR-007 lifts it), adds Meilisearch, and enables the BFF from a generated config.
 
+Three things the bring-up needs that the base .env does not supply by itself (all documented above in this file):
+
+- staging/gen-staging-bff-env.sh writes BFF_WEB_SESSION_ENABLED=true and BFF_CEREMONIES_ENABLED=true. Both are
+  required: with the ceremony switch off, /auth/web-session/mfa/* is not registered (404), so a seeded admin or
+  operator can never enrol MFA and never reaches a dashboard, and elevation refuses (ceremony-config.helper.ts).
+  It also writes the AUTH-CEREMONY-LIFETIMES values the invitation routes read
+  (BFF_INVITATION_EXPIRY_SECONDS/BFF_SETUP_LINK_SECONDS 259200, BFF_CEREMONY_ISSUE_LIMIT 3,
+  BFF_CEREMONY_ISSUE_WINDOW_SECONDS 3600, BFF_CEREMONY_CLAIM_ATTEMPTS 3, BFF_VERIFICATION_LIMIT 3,
+  BFF_VERIFICATION_WINDOW_SECONDS 900). Backend code has no defaults for them: unset, issuing an
+  invitation answers 503 IDENTITY.CONFIG.UNAVAILABLE (identity-ceremony.config.ts).
+- .env: BP_API_REPLAY_RETENTION_MS, TRANSCRIPT_RETENTION_MS and TRANSCRIPT_RETRIEVAL_TTL_MS have no default in
+  backend/src and this directory ships no numbers for them; generate-secrets.sh names them and leaves the value to
+  you. Each is a positive integer of milliseconds (the replay retention strictly longer than the replay window,
+  which defaults to its 24 h floor). Unset, an idempotent write refuses 503 IDEMPOTENCY.WINDOW.NOT_CONFIGURED and
+  transcript issue/retrieval refuses 422 TRANSCRIPT.TTL.NOT_CONFIGURED.
+- The portal build needs VITE_STORAGE_ENCRYPTION_KEY of at least 32 characters ("Portal build" above). No Supabase
+  client variables are needed: the SPA is BFF-only.
+
   cd deploy/selfhost
   bash staging/gen-staging-certs.sh     # private CA + leaf (refuses to overwrite)
-  bash staging/gen-staging-bff-env.sh   # BFF keys, mode 600 (refuses to overwrite)
+  bash staging/gen-staging-bff-env.sh   # BFF keys and both flags, mode 600 (refuses to overwrite)
   export COMPOSE_PROJECT_NAME=bp-par-v1synth
   F="-f docker-compose.yml -f docker-compose.staging.yml"
-  docker compose $F up -d db auth rest storage api-gw && ./migrate.sh && ./seed.sh
-  docker compose $F up -d --build backend meilisearch caddy
+  docker compose $F up -d db auth rest storage api-gw && ./migrate.sh
+  docker compose $F up -d --build backend meilisearch mailpit caddy   # backend first: seed.sh runs its product CLI
+  ./seed.sh                                                   # SQL seed, then the operator grant bootstrap
   node --test --test-concurrency=1 staging-proofs/bff-login.test.mjs
   docker compose $F down                # tear down; keeps volumes/db/data (git-ignored)
 
 The test signs in each seeded account through the BFF, reads /api/v1/auth/roles with the session cookie only, checks the
 cookie principal, logs out, and confirms the revoked cookie gets 401. Credentials stay in memory and are never printed.
+No step here needs a hand edit of the database or of staging/bff.env: seed.sh finishes by bootstrapping the seeded
+platform operator's live PLATFORM grant through the product CLI in the backend container (see "Synthetic seed").
 
-Not in this proof: the portal SPA is not built or served (portal-dist needs the publishable key from .env, and the
-portal has no BFF client wiring yet). The BFF principal.role is the JWT claim, not the business role.
+Not in this proof: the portal SPA is not built or served (portal-dist needs VITE_STORAGE_ENCRYPTION_KEY from the
+build), so the proofs drive the same BFF routes the portal calls rather than the rendered pages. The BFF
+principal.role is the JWT claim, not the business role.
+
+### Password recovery proof
+
+Feature 42 / US-05.3: recovery is enabled by OWNER-IDENTITY-001 Option A and runs entirely through the ADR-005
+web-session ceremonies (`/api/v1/auth/web-session/recovery/start|complete`). The overlay's `mailpit` service catches
+every message the backend's single email operation sends (`MAIL_SINK_ENABLED=true`; a release-restricted runtime
+refuses to boot with it). This matters because a recovery link exists nowhere else: the database stores only its
+digest, so the local sink is the only way to read one. Its HTTP API/UI is published on
+http://127.0.0.1:8025 only; the SMTP port stays on the compose network. The backend reads the GoTrue service-role key
+it already has (`SUPABASE_SERVICE_ROLE_KEY`) to set the password through the provider admin API, and mails the link
+through the one email operation — never Supabase's hosted mailer.
+
+  ./seed.sh                                                    # fresh passwords: this proof changes one
+  node --test --test-concurrency=1 staging-proofs/bff-recovery.test.mjs
+  open http://127.0.0.1:8025                                   # inspect the delivered message
+
+The test requests recovery for the seeded TEACHER account (BP_RECOVERY_ACCOUNT overrides), reads the single-use link
+from Mailpit, completes it, proves the previous password is refused, signs in with the new password, reads
+`/api/v1/auth/web-session/status` with the live HttpOnly cookie, logs out with the CSRF value, and proves the spent
+link is refused on replay. A second test proves a non-existing address gets an identical 202 envelope and no mail.
+Nothing prints an address, password or token. Re-run `./seed.sh` before a second run: the proof rotates the account's
+password, and link issuance is budgeted at 3 per account per hour.
+
+### Staff invitation proof
+
+Feature 21 US-21.2/US-21.3 / OWNER-INVITE-001 Option A: issuing an invitation creates no provider user and no
+role. It stores the hashed single-use invitation (72 h) and emails ONE ACCOUNT_SETUP link through the same email
+operation, carrying the invitation's own token (`/accept#t=<token>&purpose=setup`). The setup step
+(`POST /api/v1/auth/web-session/setup/complete` with the typed address) creates the invited subject on the
+provider when none exists, with the password set in the same call; when a subject already exists it sets nothing
+and answers the same body. Acceptance then binds the signed-in subject, revalidates the inviter's live ceiling,
+grants the role atomically, and the portal refreshes the session's roles before the dashboard.
+
+  cd deploy/selfhost
+  bash staging/gen-staging-certs.sh
+  bash staging/gen-staging-bff-env.sh
+  bash staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY local-test FIRST_SCHOOL_PORTAL_V1
+  # docker-compose.staging.yml mounts the root read-only and passes RELEASE_*: export
+  # BP_STAGING_RELEASE_ROOT (the output directory), RELEASE_BOOT_POLICY_SHA256 (the printed line) and
+  # RELEASE_ENVIRONMENT_ID=local-test before "up".
+  # Run on a fresh database (move volumes/db/data aside) and do not run bff-login first: both enrol TOTP.
+  export COMPOSE_PROJECT_NAME=bp-par-v1synth
+  F="-f docker-compose.yml -f docker-compose.staging.yml"
+  docker compose $F up -d db auth rest storage api-gw && ./migrate.sh
+  docker compose $F up -d --build backend meilisearch mailpit caddy
+  ./seed.sh
+  node --test --test-concurrency=1 staging-proofs/bff-invitation.test.mjs
+  open http://127.0.0.1:8025
+
+The proof chains the first-administrator path: the seeded platform operator signs in with TOTP step-up and
+invites the seeded admin as the leaf school's administrator; the admin accepts, steps up, and issues a TEACHER
+invitation for a fresh synthetic address; the invitee's setup link is read from Mailpit, the setup step creates
+the subject, the invitee signs in through the BFF and accepts, and `GET /api/v1/auth/roles` carries `teacher`.
+The spent setup link answers 400 AUTH.CEREMONY.LINK_INVALID and the spent invitation answers 409
+IDENTITY.INVITATION.REFUSED. A second test invites an address that already has an account and proves the setup
+answer is byte-identical and that the existing password still signs in. Nothing prints an address, password,
+TOTP secret or token. Run it on a freshly seeded stack: it enrols TOTP factors and spends invitation budgets.
 
 ## Verified locally [V]
 

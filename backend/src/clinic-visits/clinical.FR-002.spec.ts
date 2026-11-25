@@ -175,7 +175,11 @@ describe('FR-002 clinical encounter create (BP-HEALTH-ENCOUNTER-001)', () => {
       }),
     });
     expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
-    expect(out).toMatchObject({ id: ENCOUNTER, version_no: 1, replayed: false });
+    expect(out).toMatchObject({
+      id: ENCOUNTER,
+      version_no: 1,
+      replayed: false,
+    });
   });
 
   it('keeps one encounter identity when the same intent is replayed', async () => {
@@ -318,5 +322,15 @@ describe('FR-002 clinical encounter create (BP-HEALTH-ENCOUNTER-001)', () => {
     expect(body).not.toContain(DIAGNOSIS);
     expect(body).not.toContain(NOTES);
     expect(body).not.toContain('COMPLAINT-SENTINEL');
+  });
+
+  it('BP-HEALTH-ENCOUNTER-001 refuses to record an encounter without a published consent policy', async () => {
+    const { prisma, tx } = makePrisma({ policy: null });
+    const err = await serviceOf(prisma)
+      .create(TENANT, ACTOR, SCOPE_A, dto())
+      .catch((e: unknown) => e);
+    expect((err as HttpException).getStatus()).toBe(422);
+    expect(codeOf(err).code).toBe(ErrorCode.CLINICAL_CONSENT_POLICY_MISSING);
+    expect(tx.clinic_visits.create).not.toHaveBeenCalled();
   });
 });

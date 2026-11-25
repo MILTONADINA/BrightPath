@@ -295,3 +295,145 @@ describe('FR-016 route wiring', () => {
     expect(spy).toHaveBeenCalledWith(REQUEST, TENANT, USER, expect.any(Object));
   });
 });
+
+describe('BP-BLUEPRINT-0587-001 FR-016 purpose, recipient and type are selected under per-recipient authority', () => {
+  /** A grant ledger where only school-B holds a current grant for "transfer". */
+  const perRecipientGrants = (f: ReturnType<typeof fixtures>) => {
+    f.tx.transcript_disclosure_grants.findFirst.mockImplementation(
+      ({ where }: { where: { purpose_code: string; recipient_id: string } }) =>
+        Promise.resolve(
+          where.purpose_code === 'transfer' && where.recipient_id === 'school-B'
+            ? { status: 'granted' }
+            : null,
+        ),
+    );
+    return f;
+  };
+
+  it('BP-BLUEPRINT-0587-001 FR-016 swapping the recipient on a second selection is re-authorized for the new recipient and refused without its own grant', async () => {
+    const f = perRecipientGrants(fixtures());
+    await f.disclosure.selectForRequest(REQUEST, TENANT, USER, selectBody());
+    expect(f.tx.transcript_request_selections.create).toHaveBeenCalledTimes(1);
+
+    await expect(
+      f.disclosure.selectForRequest(
+        REQUEST,
+        TENANT,
+        USER,
+        selectBody({
+          intent_id: '1b2c3d4e-5f60-4a71-8b82-93a4b5c6d7e8',
+          recipient_id: 'school-C',
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(f.tx.transcript_request_selections.create).toHaveBeenCalledTimes(1);
+    expect(
+      f.tx.transcript_disclosure_grants.findFirst,
+    ).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ recipient_id: 'school-C' }),
+      }),
+    );
+  });
+
+  it('BP-BLUEPRINT-0587-001 FR-016 the same recipient under a different purpose is not covered by the existing grant', async () => {
+    const f = perRecipientGrants(fixtures());
+    await expect(
+      f.disclosure.selectForRequest(
+        REQUEST,
+        TENANT,
+        USER,
+        selectBody({ purpose_code: 'scholarship' }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(f.tx.transcript_request_selections.create).not.toHaveBeenCalled();
+  });
+
+  it('BP-BLUEPRINT-0587-001 FR-016 a delivery to the substituted recipient needs that recipient to be selected again, and the selected pair delivers', async () => {
+    const f = perRecipientGrants(fixtures());
+    f.tx.transcript_request_selections.findFirst.mockResolvedValue({
+      purpose_code: 'transfer',
+      recipient_id: 'school-B',
+    });
+    await expect(
+      f.delivery.recordDelivery(
+        REQUEST,
+        TENANT,
+        USER,
+        deliveryBody({ recipient_id: 'school-C' }),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'DISCLOSURE.RESELECTION_REQUIRED' },
+    });
+    expect(f.tx.transcript_delivery_records.create).not.toHaveBeenCalled();
+    await f.delivery.recordDelivery(REQUEST, TENANT, USER, deliveryBody());
+    expect(f.tx.transcript_delivery_records.create).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('BP-BLUEPRINT-0587-001 US-90.9 purpose and recipient are re-authorized, never assumed from the use case', () => {
+  it('BP-BLUEPRINT-0587-001 US-90.9 choosing scholarship alone grants nothing, a substituted recipient is refused, and the delivery that follows is stored as delivery only', async () => {
+    const f = fixtures();
+    // Only school-B holds a current grant, and only for the scholarship purpose.
+    f.tx.transcript_disclosure_grants.findFirst.mockImplementation(
+      ({ where }: { where: { purpose_code: string; recipient_id: string } }) =>
+        Promise.resolve(
+          where.purpose_code === 'scholarship' &&
+            where.recipient_id === 'school-B'
+            ? { status: 'granted' }
+            : null,
+        ),
+    );
+    // Purpose alone, for a recipient with no grant: refused, nothing selected.
+    await expect(
+      f.disclosure.selectForRequest(
+        REQUEST,
+        TENANT,
+        USER,
+        selectBody({ purpose_code: 'scholarship', recipient_id: 'school-X' }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(f.tx.transcript_request_selections.create).not.toHaveBeenCalled();
+
+    await f.disclosure.selectForRequest(
+      REQUEST,
+      TENANT,
+      USER,
+      selectBody({ purpose_code: 'scholarship' }),
+    );
+    expect(f.tx.transcript_request_selections.create).toHaveBeenCalledTimes(1);
+    // Substituting the recipient re-runs authorization for the new recipient.
+    await expect(
+      f.disclosure.selectForRequest(
+        REQUEST,
+        TENANT,
+        USER,
+        selectBody({
+          intent_id: '2c3d4e5f-6071-4a82-9c93-a4b5c6d7e8f9',
+          purpose_code: 'scholarship',
+          recipient_id: 'school-C',
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(f.tx.transcript_request_selections.create).toHaveBeenCalledTimes(1);
+
+    f.tx.transcript_request_selections.findFirst.mockResolvedValue({
+      purpose_code: 'scholarship',
+      recipient_id: 'school-B',
+    });
+    await f.delivery.recordDelivery(
+      REQUEST,
+      TENANT,
+      USER,
+      deliveryBody({ purpose_code: 'scholarship' }),
+    );
+    const data = f.tx.transcript_delivery_records.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({
+      claim: 'delivery_only',
+      purpose_code: 'scholarship',
+      recipient_id: 'school-B',
+      tenant_id: TENANT,
+    });
+    expect(JSON.stringify(data)).not.toMatch(/accepted|recogni[sz]ed|relied/i);
+  });
+});

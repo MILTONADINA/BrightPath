@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { resolveE2ESupabaseTarget } from './e2e/supabase-target.ts';
+import { stagingTlsLaunchArgs } from './e2e/staging-tls.ts';
 
 const serviceWorkerRequired = process.env.E2E_REQUIRE_SERVICE_WORKER === 'true';
 const productionBuildRequired = serviceWorkerRequired || process.env.E2E_SERVE_BUILD === 'true';
@@ -46,7 +47,11 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        // Pins the local staging leaf only (e2e/staging-tls.ts); empty for every other target.
+        launchOptions: { args: stagingTlsLaunchArgs(process.env) },
+      },
     },
   ],
 });

@@ -31,8 +31,10 @@ function renderEntry(enabled: boolean) {
         assessmentName="Term 1 Maths"
         maxValue="50"
         learners={[{ learnerId: L1, label: 'Ama Mensah' }]}
+        latestVersions={[]}
         bulkAvailability={{ enabled, reason: 'test' }}
         onReloadScale={vi.fn()}
+        onReloadCohort={vi.fn()}
       />
     </QueryClientProvider>,
   );

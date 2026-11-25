@@ -2,11 +2,8 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
-import {
-  assertScopeCoversOrganization,
-  resolveActorCapabilityOrganizationScope,
-} from '../common/organization-scope.helper';
-import { ACADEMIC_ENROLLMENT_WRITE_ROLES } from '../academic/academic-enrollment-policy.roles';
+import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
+import { enrolmentGrantScope } from './enrolment-grant-scope.helper';
 import { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.dto';
 import {
   EnrolmentTx,
@@ -40,12 +37,7 @@ export class EnrolmentCreateService {
     actorId: string,
     dto: CreateEnrolmentMembershipDto,
   ) {
-    const scope = await resolveActorCapabilityOrganizationScope(
-      this.prisma,
-      tenantId,
-      actorId,
-      ACADEMIC_ENROLLMENT_WRITE_ROLES,
-    );
+    const scope = await enrolmentGrantScope(this.prisma, tenantId, actorId);
     assertScopeCoversOrganization(
       scope,
       dto.organization_id,
@@ -173,7 +165,7 @@ async function consumePrerequisite(
  * capacity guard (20261110124411_31_academic_version_intents.sql) refuses the last
  * seat taken by a concurrent enrolment or a cohort superseded mid-request.
  */
-function mapConcurrentWriteError(error: unknown): unknown {
+export function mapConcurrentWriteError(error: unknown): unknown {
   const message = error instanceof Error ? error.message : '';
   if (message.includes('academic.cohort_capacity_full')) {
     return new ConflictException({

@@ -5,6 +5,7 @@ import 'journey_descriptor.dart';
 import 'pull_page.dart';
 import 'pull_partition.dart';
 import 'pull_stores.dart';
+import 'rate_limit_deferral.dart';
 import 'sync_api_error.dart';
 
 enum PullOutcome {
@@ -31,6 +32,9 @@ enum PullOutcome {
 
   /// No server answer; checkpoint unchanged.
   offline,
+
+  /// The server's 429 window is still open: nothing sent, nothing changed.
+  deferred,
 }
 
 /// Cursor pull over POST /sync/offline-pack (FR-016, FR-017, US-57.4).
@@ -48,6 +52,7 @@ class OfflinePullClient {
     required this.transactions,
     required this.sink,
     required this.profileEnabled,
+    this.rateLimits,
     this.journey = offlinePackPullJourney,
   });
 
@@ -59,6 +64,7 @@ class OfflinePullClient {
   final LocalTransactionRunner transactions;
   final PullPageSink sink;
   final bool profileEnabled;
+  final RateLimitDeferral? rateLimits;
   final OfflineJourneyDescriptor? journey;
 
   Future<PullOutcome> pullOnce(
@@ -83,6 +89,9 @@ class OfflinePullClient {
     }
     final stored = await descriptors.read(partition);
     if (stored?.isLocked ?? false) return PullOutcome.locked;
+    if (rateLimits?.waitSeconds(partition.principalId) != null) {
+      return PullOutcome.deferred;
+    }
 
     final checkpoint = await checkpoints.read(partition);
     final cursor = checkpoint == null || checkpoint.resyncRequired
@@ -101,6 +110,9 @@ class OfflinePullClient {
         },
       );
     } on DioException catch (e) {
+      if (rateLimits?.recordFailure(partition.principalId, e) ?? false) {
+        return PullOutcome.deferred;
+      }
       return _onError(partition, SyncApiError.fromDio(e), generation);
     }
 

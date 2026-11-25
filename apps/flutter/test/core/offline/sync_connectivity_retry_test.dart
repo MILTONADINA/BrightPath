@@ -82,7 +82,11 @@ void main() {
         makeOp(id: 'op-3'),
       ]);
 
-      await SyncService(api: api, queue: queue).processQueue();
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue)
+          .processQueue();
 
       expect(api.calls, 1, reason: 'a shared network outage ends this drain');
       expect(queue.pendingCount, 3);
@@ -94,13 +98,19 @@ void main() {
         () async {
       final api = _FlappingApiClient();
       final queue = await makeQueue([makeOp(id: 'op-1')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
 
       await service.processQueue();
       await service.processQueue();
 
-      expect(api.calls, 1,
-          reason: 'the second drain is inside network backoff',);
+      expect(
+        api.calls,
+        1,
+        reason: 'the second drain is inside network backoff',
+      );
       expect(queue.all.single.retries, 0);
       expect(queue.all.single.status, SyncStatus.pending);
 
@@ -115,7 +125,10 @@ void main() {
     test('5 offline drains leave the op pending (retries stay 0)', () async {
       final api = _ThrowingApiClient(_connectionError);
       final queue = await makeQueue([makeOp(id: 'op-1')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
 
       for (var i = 0; i < 5; i++) {
         await service.processQueue();
@@ -125,14 +138,20 @@ void main() {
       expect(queue.pendingCount, 1, reason: 'op must remain replayable');
       expect(queue.failedCount, 0, reason: 'connectivity is not an op failure');
       expect(queue.all.single.retries, 0);
-      expect(api.calls, 1,
-          reason: 'network backoff suppresses busy-loop probes',);
+      expect(
+        api.calls,
+        1,
+        reason: 'network backoff suppresses busy-loop probes',
+      );
     });
 
     test('a REAL server error (500) DOES consume the retry budget', () async {
       final api = _ThrowingApiClient(_serverError);
       final queue = await makeQueue([makeOp(id: 'op-1')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
 
       await service.processQueue();
       // retries incremented → now 1, still pending (< maxRetries)
@@ -146,7 +165,10 @@ void main() {
       final queue = SyncQueueManager(storage: storage);
       await queue.init();
       await queue.enqueue(makeOp(id: 'op-1'));
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
 
       for (var i = 0; i < 5; i++) {
         await service.processQueue();
@@ -196,7 +218,10 @@ void main() {
       expect(queue.failedCount, 1);
 
       // processQueue alone is a no-op for failed ops...
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
       expect(await service.processQueue(), 0);
       expect(queue.failedCount, 1);
 

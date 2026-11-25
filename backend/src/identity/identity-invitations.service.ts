@@ -13,9 +13,16 @@ import {
   type InvitationIssueContext,
 } from './identity-invitation-issue.helper';
 import {
+  issuePlatformAdministratorInvitation,
+  type PlatformInvitationActor,
+} from './platform-administrator-invitation.helper';
+import type { PlatformAdministratorInvitationIssueDto } from './dto/platform-administrator-invitation.dto';
+import {
   acceptIdentityInvitation,
   type InvitationAcceptSession,
 } from './identity-invitation-accept.helper';
+import { RelationshipReleaseGate } from './learner-relationships-release.guard';
+import { guardianInvitationAdmitted } from './identity-guardian-invitation-gate.helper';
 import type {
   IdentityInvitationAcceptDto,
   IdentityInvitationIssueDto,
@@ -31,12 +38,15 @@ import type {
 @Injectable()
 export class IdentityInvitationsService {
   private readonly ports: InvitationPolicyPorts;
+  private readonly relationships: RelationshipReleaseGate;
 
   constructor(
     private readonly prisma: PrismaService,
     @Optional() @Inject(INVITATION_POLICY_PORTS) ports?: InvitationPolicyPorts,
+    @Optional() relationships?: RelationshipReleaseGate,
   ) {
     this.ports = ports ?? UNCONFIGURED_INVITATION_PORTS;
+    this.relationships = relationships ?? new RelationshipReleaseGate();
   }
 
   issue(ctx: InvitationIssueContext, body: IdentityInvitationIssueDto) {
@@ -47,9 +57,28 @@ export class IdentityInvitationsService {
     );
   }
 
+  /** Platform-scope: an operator invites the first school administrator. */
+  issuePlatformAdministrator(
+    actor: PlatformInvitationActor,
+    tenantId: string,
+    body: PlatformAdministratorInvitationIssueDto,
+  ) {
+    return issuePlatformAdministratorInvitation(
+      { prisma: this.prisma, ports: this.ports },
+      actor,
+      tenantId,
+      body,
+    );
+  }
+
   accept(session: InvitationAcceptSession, body: IdentityInvitationAcceptDto) {
     return acceptIdentityInvitation(
-      { prisma: this.prisma, ports: this.ports },
+      {
+        prisma: this.prisma,
+        ports: this.ports,
+        guardianPurposeAdmitted: () =>
+          guardianInvitationAdmitted(this.relationships),
+      },
       session,
       body,
     );

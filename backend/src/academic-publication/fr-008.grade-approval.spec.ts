@@ -75,4 +75,63 @@ describe('FR-008 grade approval', () => {
       code: 'GRADE.VERSION.INVALID_TRANSITION',
     });
   });
+
+  it('BP-GRADE-APPROVE-001 FR-008: a preparer holding another reviewing role is still refused self-approval and no decision is written', async () => {
+    const ids = await driveLifecycle(db, 'SUBMITTED');
+    const multiRole = Object.freeze({
+      ...actorFor(TEACHER, OPS.GRADE_DECIDE),
+      roles: Object.freeze(['teacher', 'principal', 'reviewer']),
+    });
+    await expect(
+      service.decide(multiRole, ids[LEARNER_A], {
+        intent_id: uuid(),
+        decision: 'APPROVE',
+        reason: 'ok',
+        conflict_declared: false,
+      } as never),
+    ).rejects.toMatchObject({ code: 'GRADE.APPROVAL.SELF_FORBIDDEN' });
+    expect(db.rows('grade_reviews')).toHaveLength(0);
+    expect(
+      db.rows('grade_versions').filter((v) => v.state === 'APPROVED'),
+    ).toHaveLength(0);
+  });
+
+  it('BP-GRADE-APPROVE-001 FR-008: omitting the configured moderation stage never auto-approves a submitted version', async () => {
+    db.tables.academic_publication_policies[0].moderation_required = true;
+    const ids = await driveLifecycle(db, 'SUBMITTED');
+    await expect(decide(REVIEWER, ids[LEARNER_A])).rejects.toMatchObject({
+      code: 'GRADE.VERSION.INVALID_TRANSITION',
+    });
+    expect(db.rows('grade_reviews')).toHaveLength(0);
+    const moderated = await service.moderate(
+      actorFor(REVIEWER, OPS.GRADE_MODERATE),
+      ids[LEARNER_A],
+      {
+        intent_id: uuid(),
+        outcome: 'CONFIRMED',
+        conflict_declared: false,
+      } as never,
+    );
+    expect(moderated.state).toBe('MODERATED');
+    const approved = await decide(PUBLISHER, moderated.id);
+    expect(approved.state).toBe('APPROVED');
+    expect(db.rows('grade_publications')).toHaveLength(0);
+  });
+
+  it('BP-GRADE-APPROVE-001 FR-008: a replayed approval creates one outcome and a conflicting second decision is refused as a duplicate (stale-moderation and revoked-authority clauses NOT_PROVEN here)', async () => {
+    const ids = await driveLifecycle(db, 'SUBMITTED');
+    const intent = uuid();
+    const first = await decide(REVIEWER, ids[LEARNER_A], {
+      intent_id: intent,
+    });
+    const replay = await decide(REVIEWER, ids[LEARNER_A], {
+      intent_id: intent,
+    });
+    expect(replay.id).toBe(first.id);
+    expect(db.rows('grade_reviews')).toHaveLength(1);
+    await expect(
+      decide(PUBLISHER, ids[LEARNER_A], { decision: 'REJECT' }),
+    ).rejects.toMatchObject({ code: 'GRADE.REVIEW.DUPLICATE' });
+    expect(db.rows('grade_reviews')).toHaveLength(1);
+  });
 });

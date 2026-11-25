@@ -4,10 +4,38 @@ import { PrismaService } from '../prisma/prisma.service';
 import { withUserRoleMembershipTransaction } from './user-role-membership-transaction.helper';
 
 describe('withUserRoleMembershipTransaction (INV-CONC-001)', () => {
+  it('never enters a membership decision before a delayed database lock succeeds', async () => {
+    let rejectLock!: (error: Error) => void;
+    const lock = new Promise<void>((_resolve, reject) => {
+      rejectLock = reject;
+    });
+    const tx = { $executeRaw: jest.fn(() => lock) };
+    const prisma = {
+      $transaction: jest.fn(
+        async (work: (client: typeof tx) => Promise<unknown>) => work(tx),
+      ),
+    };
+    const decision = jest.fn();
+    const result = withUserRoleMembershipTransaction(
+      prisma as never,
+      'tenant-a',
+      'user-a',
+      decision,
+    );
+    await Promise.resolve();
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(decision).not.toHaveBeenCalled();
+    const failure = new Error('database lock unavailable');
+    const rejected = expect(result).rejects.toBe(failure);
+    rejectLock(failure);
+    await rejected;
+    expect(decision).not.toHaveBeenCalled();
+  });
+
   it('takes the tenant/user advisory lock before the membership decision', async () => {
     const order: string[] = [];
     const tx = {
-      $executeRaw: jest.fn(async () => order.push('lock')),
+      $executeRaw: jest.fn(async (_sql: Prisma.Sql) => order.push('lock')),
     };
     const transaction = jest.fn(
       async (work: (client: typeof tx) => Promise<unknown>) => work(tx),
@@ -30,10 +58,7 @@ describe('withUserRoleMembershipTransaction (INV-CONC-001)', () => {
     expect(transaction).toHaveBeenCalledWith(expect.any(Function), {
       isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
     });
-    const sql = tx.$executeRaw.mock.calls[0][0] as unknown as {
-      strings: readonly string[];
-      values: unknown[];
-    };
+    const sql = tx.$executeRaw.mock.calls[0][0];
     expect(sql.strings.join('')).toContain('pg_advisory_xact_lock');
     expect(sql.strings.join('')).toContain('brightpath-user-role-membership');
     expect(sql.values).toContain('tenant-a:user-a');

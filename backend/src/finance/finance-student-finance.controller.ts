@@ -37,6 +37,10 @@ import { FinancePaginationQueryDto } from './dto/finance-student-pagination-quer
 import { StudentFinancialSummaryResponseDto } from './dto/student-statement-response.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
+import {
+  payerAwareFinancialSummary,
+  payerAwareInvoicePage,
+} from './finance-payer-read-filter.helper';
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -65,29 +69,19 @@ export class FinanceStudentFinanceController {
       studentId,
       req.organizationScope,
     );
-    return {
-      invoices: stmt.invoices,
-      payments: stmt.payments,
-      summary: {
-        totalInvoiced: stmt.summary.totalInvoiced,
-        totalPaid: stmt.summary.totalPaid,
-        balance: stmt.summary.totalOutstanding,
-        // Preserve the per-currency truth for mixed-denomination ledgers.
-        currencies: stmt.summary.currencies,
-        byCurrency: stmt.summary.byCurrency,
-      },
-    };
+    // FR-021: a payer audience answers only its delegated obligations.
+    return payerAwareFinancialSummary(stmt, req);
   }
   @Get('students/:studentId/invoices')
   @UseGuards(FinanceStudentRecordGuard)
   @ApiOperation({ summary: 'Invoices for a student' })
   @Roles(...FINANCE_STUDENT_RECORD_ROLES)
-  getStudentInvoices(
+  async getStudentInvoices(
     @Request() req: RoleScopedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query() query: FinancePaginationQueryDto,
   ) {
-    return this.invoiceService.findAll(
+    const page = await this.invoiceService.findAll(
       req.user.sub,
       studentId,
       undefined,
@@ -98,6 +92,7 @@ export class FinanceStudentFinanceController {
       },
       req.organizationScope,
     );
+    return payerAwareInvoicePage(page, req);
   }
   @Get('students/:studentId/invoices/unpaid')
   @ApiOperation({ summary: 'Outstanding invoices for a student' })
@@ -135,7 +130,7 @@ export class FinanceStudentFinanceController {
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Create a payment plan' })
   @Roles(UserRole.ADMIN, UserRole.BURSAR, UserRole.PARENT)
-  @LegacyFinanceWriterRoute(201)
+  @LegacyFinanceWriterRoute()
   async createPaymentPlan(
     @Body() dto: CreatePaymentPlanDto,
     @Request() req: RoleScopedRequest,

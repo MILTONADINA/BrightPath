@@ -23,6 +23,11 @@ CREATE ROLE supabase_auth_admin NOLOGIN;
 CREATE ROLE supabase_storage_admin NOLOGIN;
 ALTER ROLE service_role BYPASSRLS;
 
+-- Supabase creates the extensions schema in every deployed project, and the
+-- ledger installs btree_gist/pg_trgm into it (20261110124404, 20261118150000).
+-- A plain PostgreSQL cluster must provide it before the replay.
+CREATE SCHEMA IF NOT EXISTS extensions;
+
 CREATE SCHEMA auth;
 CREATE FUNCTION auth.uid() RETURNS uuid
 LANGUAGE sql STABLE AS $$SELECT NULL::uuid$$;

@@ -12,6 +12,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -32,6 +33,9 @@ import { FinancialPaymentListQueryDto } from './financial-list-query.dto';
 import { FinancialPaymentPageResponseDto } from './financial-ledger-response.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
+import { LegacySettlementDelegationService } from '../finance/legacy-settlement-delegation.service';
+import { settlementCallerArg } from '../finance/finance-route-args.helper';
+import { FinanceAdjustmentsSettlementResponseDto } from '../finance-adjustments/dto/finance-adjustments-settlement.dto';
 
 export { RecordPaymentDto } from './record-payment.dto';
 export { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
@@ -43,7 +47,10 @@ export { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
 @Controller('financial')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinancialController {
-  constructor(private readonly financialService: FinancialService) {}
+  constructor(
+    private readonly financialService: FinancialService,
+    private readonly settlements: LegacySettlementDelegationService,
+  ) {}
 
   // ---- Stats ----
   @Get('stats')
@@ -59,24 +66,19 @@ export class FinancialController {
     );
   }
 
-  // ============================================================================
-  // PAYMENTS
-  // ============================================================================
-
   @Post('payments')
   @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Record a payment' })
   @Roles('admin', 'bursar')
-  @LegacyFinanceWriterRoute(201)
+  @ApiCreatedResponse({ type: FinanceAdjustmentsSettlementResponseDto })
+  @LegacyFinanceWriterRoute()
   recordPayment(
     @Request() req: RoleScopedRequest,
     @Body() body: RecordPaymentDto,
-  ) {
-    return this.financialService.recordPayment(
-      requireTenantId(req.user.tenant_id),
-      req.user.sub,
+  ): Promise<FinanceAdjustmentsSettlementResponseDto> {
+    return this.settlements.recordFinancialPayment(
+      settlementCallerArg(req),
       body,
-      req.organizationScope,
     );
   }
 
@@ -110,10 +112,6 @@ export class FinancialController {
       req.organizationScope,
     );
   }
-
-  // ============================================================================
-  // M-PESA
-  // ============================================================================
 
   @Post('mpesa/stk-push')
   @RequireMobileMoney()

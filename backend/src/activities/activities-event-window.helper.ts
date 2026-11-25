@@ -41,10 +41,15 @@ export function replayEventVersion(
     starts_at: Date;
     ends_at: Date;
     location: string | null;
+    created_by: string;
   },
   window: { starts: Date; ends: Date; location: string | null },
+  actorUserId: string,
+  eventId: string | null = null,
 ) {
   const same =
+    row.created_by === actorUserId &&
+    (eventId === null || row.event_id === eventId) &&
     row.starts_at.getTime() === window.starts.getTime() &&
     row.ends_at.getTime() === window.ends.getTime() &&
     row.location === window.location;

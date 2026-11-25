@@ -181,7 +181,6 @@ import {
   getPaymentsByInvoice,
   createStripePaymentIntent,
   getInvoiceTenantId,
-  createPendingPayment,
   fetchMonthlyRevenueTrend,
   fetchMRR,
   fetchAvgInvoice,
@@ -1677,24 +1676,9 @@ describe('Financial API Service', () => {
     });
   });
 
-  describe('createPendingPayment', () => {
-    it('should return paymentId', async () => {
-      mockPost.mockResolvedValue({ data: { paymentId: 'pay1' } });
-      const result = await createPendingPayment({
-        invoiceId: 'inv1',
-        // CreatePendingPaymentDto.amount is @IsExactMoney — an exact string.
-        amount: '1000.00',
-        paymentIntentId: 'pi_test',
-      });
-      expect(mockPost).toHaveBeenCalledWith('/finance/payments/pending', {
-        invoiceId: 'inv1',
-        amount: '1000.00',
-        paymentIntentId: 'pi_test',
-      });
-      expect(typeof mockPost.mock.calls[0][1].amount).toBe('string');
-      expect(result).toBe('pay1');
-    });
-  });
+  // POST /finance/payments/pending is a legacy provider-intent writer that
+  // FR-028 disposes as DISABLED; the portal no longer offers a caller for it,
+  // so there is no client function to assert here.
 
   // ========== ANALYTICS ==========
 

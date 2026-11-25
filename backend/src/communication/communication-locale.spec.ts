@@ -1,4 +1,7 @@
-import { fakeCommIntents, nextIntent } from './comm-mutation-intent.spec-helper';
+import {
+  fakeCommIntents,
+  nextIntent,
+} from './comm-mutation-intent.spec-helper';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { CommunicationLocaleService } from './communication-locale.service';
 import { CommunicationLocaleController } from './communication-locale.controller';
@@ -322,5 +325,123 @@ describe('BP-COMMS-LOCALIZATION-AC-001: an enabled RTL language has reviewed cri
       controller.activateLanguage(req, activation('ar')),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(activateSpy).toHaveBeenCalledWith(TENANT, USER, activation('ar'));
+  });
+});
+
+describe('feature-09 localisation row proofs', () => {
+  it('BP-COMMS-LOCALIZATION-001 FR-005: activation needs every reviewed critical and recovery template, each one missing alone refuses it, and missing text is the honest fallback', async () => {
+    for (const absent of CRITICAL_RECOVERY_TEMPLATE_KEYS) {
+      const { activations, service } = buildHarness();
+      for (const key of CRITICAL_RECOVERY_TEMPLATE_KEYS) {
+        if (key === absent) continue;
+        await service.recordReviewedTemplate(
+          TENANT,
+          USER,
+          template({ template_key: key }),
+        );
+      }
+      const failure = await service
+        .activateLanguage(TENANT, USER, activation('ar'))
+        .catch((err: unknown) => err);
+      expect(failure).toBeInstanceOf(BadRequestException);
+      expect(
+        (
+          (failure as BadRequestException).getResponse() as {
+            missing_template_keys: string[];
+          }
+        ).missing_template_keys,
+      ).toEqual([absent]);
+      expect(activations).toHaveLength(0);
+
+      // Contrast: supplying that single reviewed text lets the same activation commit.
+      await service.recordReviewedTemplate(
+        TENANT,
+        USER,
+        template({ template_key: absent }),
+      );
+      await expect(
+        service.activateLanguage(TENANT, USER, activation('ar')),
+      ).resolves.toMatchObject({ direction: 'rtl', replayed: false });
+      expect(activations).toHaveLength(1);
+    }
+
+    // Missing text is never filled from another language: an English text for the same
+    // key does not stand in for the absent Arabic one.
+    const { service } = buildHarness();
+    await service.recordReviewedTemplate(
+      TENANT,
+      USER,
+      template({
+        language_code: 'en',
+        template_key: 'password_recovery',
+        body_text: 'Reset your password',
+      }),
+    );
+    const fallback = await service.renderTemplate(
+      TENANT,
+      'ar',
+      'password_recovery',
+    );
+    expect(fallback).toMatchObject({
+      status: 'fallback',
+      body: null,
+      fallback: { code: 'TEMPLATE_NOT_AVAILABLE_IN_LANGUAGE' },
+    });
+    expect(JSON.stringify(fallback)).not.toContain('Reset your password');
+  });
+
+  it('BP-COMMS-LOCALIZATION-AC-001 FR-005: an enabled RTL language renders every critical and recovery template with isolated Latin runs and answers a missing template with the fallback', async () => {
+    const { service } = buildHarness();
+    for (const key of CRITICAL_RECOVERY_TEMPLATE_KEYS) {
+      await service.recordReviewedTemplate(
+        TENANT,
+        USER,
+        template({
+          template_key: key,
+          body_text: `تنبيه ${key}: راسل help@school.example أو اتصل 112`,
+        }),
+      );
+    }
+    await service.activateLanguage(TENANT, USER, activation('ar'));
+
+    for (const key of CRITICAL_RECOVERY_TEMPLATE_KEYS) {
+      const rendered = await service.renderTemplate(TENANT, 'ar', key);
+      expect(rendered).toMatchObject({
+        status: 'reviewed',
+        direction: 'rtl',
+        fallback: null,
+      });
+      // Each Latin or digit run is wrapped in an isolate so its own order survives.
+      expect(rendered.body).toContain('⁦help@school.example⁩');
+      expect(rendered.body).toContain('⁦112⁩');
+      expect(rendered.body).toContain(`⁦${key}`);
+      expect(rendered.body!.startsWith('تنبيه')).toBe(true);
+    }
+
+    // One template outside the reviewed set is missing: honest fallback, no guess.
+    const missing = await service.renderTemplate(TENANT, 'ar', 'fee_reminder');
+    expect(missing).toEqual({
+      status: 'fallback',
+      language_code: 'ar',
+      direction: 'rtl',
+      body: null,
+      fallback: { ...TEMPLATE_UNAVAILABLE_FALLBACK },
+    });
+    // The same key in a left-to-right language is untouched by isolation marks.
+    await service.recordReviewedTemplate(
+      TENANT,
+      USER,
+      template({
+        language_code: 'en',
+        template_key: 'account_locked',
+        body_text: 'Account locked. Call 112',
+      }),
+    );
+    const english = await service.renderTemplate(
+      TENANT,
+      'en',
+      'account_locked',
+    );
+    expect(english.body).toBe('Account locked. Call 112');
   });
 });

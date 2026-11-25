@@ -1,89 +1,62 @@
 /**
- * Creates a fee-policy draft or saves a new version of one. Every scope field
- * is explicit: there is no default school, cohort, currency or due rule, and
- * a fee never applies to "all students" by omission. The client checks only
- * for UX; the server decides (422 ambiguity, 409 stale version).
+ * Creates a fee-policy draft or saves a new revision of one (FR-015). Every
+ * field here exists in the declared DTO: `name` and `academic_year_id` on
+ * create, the editable draft columns on both, and the editor's current
+ * `revision` as the compare-and-set on an edit. There is no default school,
+ * cohort, currency or due rule, and no amount or period field: fee amounts
+ * live in the fee structures the policy references. The client checks only
+ * for UX; the server decides (400 shape, 409 stale revision, 422 ambiguity).
  */
 import { useState, type FormEvent } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { createFeeDraft, updateFeeDraft } from './collection-api';
-import { isCurrencyCode, isExactDecimal } from './collection-money';
-import type { FeeDraftInput, FeeDraftSummary } from './collection-types';
+import type { FeePolicyDueRule, FeePolicyVersion } from './collection-types';
+import {
+  initialFeeDraftForm,
+  toCreateInput,
+  toUpdateInput,
+  validateFeeDraftForm,
+  type FeeDraftForm,
+} from './fee-policy-form';
 import { CollectionFailureNotice, TARGET_SX } from './CollectionStates';
 import { useCollectionAction } from './use-collection-action';
 
-type Field = keyof FeeDraftInput;
-
-const LABELS: Record<Field, string> = {
-  name: 'Fee name',
-  period: 'Period',
-  cohort: 'Learner group',
-  currency: 'Currency code (3 letters)',
-  amount: 'Amount',
-  due_rule: 'Due rule',
-};
-
-const ORDER: Field[] = ['name', 'period', 'cohort', 'currency', 'amount', 'due_rule'];
-
-function initial(draft: FeeDraftSummary | null): FeeDraftInput {
-  return {
-    name: draft?.name ?? '',
-    period: draft?.scope.period ?? '',
-    cohort: draft?.scope.cohort ?? '',
-    currency: draft?.amount?.currency ?? draft?.scope.currency ?? '',
-    amount: draft?.amount?.amount ?? '',
-    due_rule: draft?.scope.due_rule ?? '',
-  };
-}
-
-export function validateDraftInput(input: FeeDraftInput): Partial<Record<Field, string>> {
-  const errors: Partial<Record<Field, string>> = {};
-  for (const field of ORDER) {
-    if (!input[field].trim()) errors[field] = `${LABELS[field]} is required.`;
-  }
-  if (input.currency && !isCurrencyCode(input.currency.trim())) {
-    errors.currency = 'Enter a 3-letter currency code in capitals.';
-  }
-  if (input.amount && !isExactDecimal(input.amount)) {
-    errors.amount = 'Enter the amount using digits, with an optional decimal part.';
-  }
-  return errors;
-}
+const DUE_RULES: { value: FeePolicyDueRule; label: string }[] = [
+  { value: 'day_of_month', label: 'Day of the month (1-31)' },
+  { value: 'days_after_issue', label: 'Days after the issue date (1-366)' },
+];
 
 export function FeeDraftEditor({
   draft,
   onSaved,
   onCancel,
 }: {
-  draft: FeeDraftSummary | null;
-  onSaved: (saved: FeeDraftSummary) => void;
+  draft: FeePolicyVersion | null;
+  onSaved: (saved: FeePolicyVersion) => void;
   onCancel: () => void;
 }) {
-  const [values, setValues] = useState<FeeDraftInput>(() => initial(draft));
-  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
-  const trimmed = (): FeeDraftInput => ({
-    ...values,
-    currency: values.currency.trim(),
-    amount: values.amount.trim(),
-  });
+  const [form, setForm] = useState<FeeDraftForm>(() => initialFeeDraftForm(draft));
+  const [errors, setErrors] = useState<Partial<Record<keyof FeeDraftForm, string>>>({});
+  const creating = draft === null;
   const action = useCollectionAction((intentId) =>
     draft
-      ? updateFeeDraft(intentId, draft.id, draft.version, trimmed())
-      : createFeeDraft(intentId, trimmed()),
+      ? updateFeeDraft(intentId, draft.id, draft.revision, toUpdateInput(form))
+      : createFeeDraft(intentId, toCreateInput(form)),
   );
 
-  const change = (field: Field, value: string) => {
+  const change = <K extends keyof FeeDraftForm>(field: K, value: FeeDraftForm[K]) => {
     // Changed input is a different request: drop any kept intent.
     if (action.phase === 'failed') action.abandon();
-    setValues((prev) => ({ ...prev, [field]: value }));
+    setForm((prev) => ({ ...prev, [field]: value }));
   };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const found = validateDraftInput(values);
+    const found = validateFeeDraftForm(form, { creating });
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     const saved = await action.execute();
@@ -92,15 +65,15 @@ export function FeeDraftEditor({
 
   const heading = draft ? `Edit draft: ${draft.name}` : 'New fee draft';
   return (
-    <Box component="form" noValidate onSubmit={submit} aria-labelledby="fee-draft-editor-title">
+    <Box component="form" noValidate onSubmit={(event) => { void submit(event); }} aria-labelledby="fee-draft-editor-title">
       <Typography id="fee-draft-editor-title" variant="h6" component="h3" sx={{ mb: 1 }}>
         {heading}
       </Typography>
-      {draft && (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Saving creates a new draft version. Published versions and issued invoices do not change.
-        </Typography>
-      )}
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        {draft
+          ? 'Saving creates a new draft revision. Published versions and issued invoices do not change.'
+          : 'The academic year and school scope are fixed when the draft is created.'}
+      </Typography>
       {action.failure && (
         <CollectionFailureNotice
           failure={action.failure}
@@ -108,22 +81,106 @@ export function FeeDraftEditor({
         />
       )}
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
-        {ORDER.map((field) => (
-          <TextField
-            key={field}
-            id={`fee-draft-${field}`}
-            label={LABELS[field]}
-            value={values[field]}
-            onChange={(e) => change(field, e.target.value)}
-            error={Boolean(errors[field])}
-            helperText={errors[field] ?? (field === 'due_rule' ? 'For example: due on a named date in the school calendar.' : ' ')}
-            required
-            inputProps={{
-              maxLength: field === 'currency' ? 3 : 200,
-              ...(field === 'amount' ? { inputMode: 'decimal' as const } : {}),
-            }}
-          />
-        ))}
+        <TextField
+          id="fee-draft-name"
+          label="Fee name"
+          value={form.name}
+          onChange={(e) => change('name', e.target.value)}
+          error={Boolean(errors.name)}
+          helperText={errors.name ?? ' '}
+          required
+          inputProps={{ maxLength: 255 }}
+        />
+        <TextField
+          id="fee-draft-academic-year"
+          label="Academic year (UUID)"
+          value={form.academic_year_id}
+          onChange={(e) => change('academic_year_id', e.target.value)}
+          error={Boolean(errors.academic_year_id)}
+          helperText={
+            errors.academic_year_id ??
+            (creating ? ' ' : 'Fixed when the draft was created; not editable.')
+          }
+          required={creating}
+          disabled={!creating}
+          inputProps={{ maxLength: 36 }}
+        />
+        <TextField
+          select
+          id="fee-draft-cohort-kind"
+          label="Learner group"
+          value={form.cohort}
+          onChange={(e) => change('cohort', e.target.value as FeeDraftForm['cohort'])}
+          helperText="Choose all grade levels or exactly one grade level."
+        >
+          <MenuItem value="all_grades" sx={{ minHeight: 48 }}>All grade levels</MenuItem>
+          <MenuItem value="grade_level" sx={{ minHeight: 48 }}>One grade level</MenuItem>
+        </TextField>
+        <TextField
+          id="fee-draft-cohort-grade-level"
+          label="Grade level (UUID)"
+          value={form.cohort_grade_level_id}
+          onChange={(e) => change('cohort_grade_level_id', e.target.value)}
+          error={Boolean(errors.cohort_grade_level_id)}
+          helperText={errors.cohort_grade_level_id ?? ' '}
+          required={form.cohort === 'grade_level'}
+          disabled={form.cohort !== 'grade_level'}
+          inputProps={{ maxLength: 36 }}
+        />
+        <TextField
+          id="fee-draft-currency"
+          label="Currency code (3 letters)"
+          value={form.currency}
+          onChange={(e) => change('currency', e.target.value)}
+          error={Boolean(errors.currency)}
+          helperText={errors.currency ?? ' '}
+          required
+          inputProps={{ maxLength: 3 }}
+        />
+        <TextField
+          select
+          id="fee-draft-due-rule"
+          label="Due rule"
+          value={form.due_rule}
+          onChange={(e) => change('due_rule', e.target.value as FeeDraftForm['due_rule'])}
+          helperText="Set the rule and its offset together."
+        >
+          <MenuItem value="" sx={{ minHeight: 48 }}>Not set</MenuItem>
+          {DUE_RULES.map((rule) => (
+            <MenuItem key={rule.value} value={rule.value} sx={{ minHeight: 48 }}>
+              {rule.label}
+            </MenuItem>
+          ))}
+        </TextField>
+        <TextField
+          id="fee-draft-due-offset"
+          label="Due offset"
+          value={form.due_offset}
+          onChange={(e) => change('due_offset', e.target.value)}
+          error={Boolean(errors.due_offset)}
+          helperText={errors.due_offset ?? ' '}
+          inputProps={{ inputMode: 'numeric', maxLength: 3 }}
+        />
+        <TextField
+          id="fee-draft-discount-precedence"
+          label="Discount order"
+          value={form.discount_precedence}
+          onChange={(e) => change('discount_precedence', e.target.value)}
+          error={Boolean(errors.discount_precedence)}
+          helperText={errors.discount_precedence ?? 'Highest first, separated by commas.'}
+          required
+          inputProps={{ maxLength: 600 }}
+        />
+        <TextField
+          id="fee-draft-fee-structures"
+          label="Fee structure IDs"
+          value={form.fee_structure_ids}
+          onChange={(e) => change('fee_structure_ids', e.target.value)}
+          error={Boolean(errors.fee_structure_ids)}
+          helperText={errors.fee_structure_ids ?? 'One or more UUIDs, separated by commas.'}
+          required
+          inputProps={{ maxLength: 3700 }}
+        />
       </Box>
       <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
         <Button

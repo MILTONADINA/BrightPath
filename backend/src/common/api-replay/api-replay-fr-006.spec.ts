@@ -11,7 +11,7 @@ import { EmailSandboxTransport } from '../../communication/email/email-sandbox-t
 import { deliverEmailThroughEffectBoundary } from '../../communication/email/email-effect-delivery.helper';
 
 describe('FR-006 external effects reserve headroom and a durable audit fact before initiation', () => {
-  it('reserve writes the RESERVED effect and its audit fact; nothing is sent yet', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-006 reserve writes the RESERVED effect and its audit fact; nothing is sent yet', async () => {
     const h = effectHarness();
     const id = await h.service.reserve(h.prisma as never, h.scope, h.intent);
     expect(h.effects[0]).toMatchObject({
@@ -25,7 +25,7 @@ describe('FR-006 external effects reserve headroom and a durable audit fact befo
     expect(h.provider.initiate).not.toHaveBeenCalled();
   });
 
-  it('refuses the effect when no provider headroom can be reserved', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-006 refuses the effect when no provider headroom can be reserved', async () => {
     const h = effectHarness({ headroom: null });
     const err = await h.service
       .reserve(h.prisma as never, h.scope, h.intent)
@@ -36,7 +36,7 @@ describe('FR-006 external effects reserve headroom and a durable audit fact befo
     expect(h.effects).toHaveLength(0);
   });
 
-  it('marks the effect INDETERMINATE before calling the provider and keeps it so until reconciliation', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-006 marks the effect INDETERMINATE before calling the provider and keeps it so until reconciliation', async () => {
     const h = effectHarness();
     const id = await h.service.reserve(h.prisma as never, h.scope, h.intent);
     h.provider.initiate.mockImplementationOnce(async () => {
@@ -53,7 +53,7 @@ describe('FR-006 external effects reserve headroom and a durable audit fact befo
     ]);
   });
 
-  it('rechecks the release profile at effect time, not only at request time', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-006 rechecks the release profile at effect time, not only at request time', async () => {
     const h = effectHarness({ profile: false });
     const id = await h.service.reserve(h.prisma as never, h.scope, h.intent);
     const err = await h.service.initiate(h.scope, id).catch((e: unknown) => e);
@@ -66,7 +66,7 @@ describe('FR-006 external effects reserve headroom and a durable audit fact befo
     expect(h.provider.initiate).not.toHaveBeenCalled();
   });
 
-  it('a retry of an initiated effect is answered with the reconciliation identity, never a resend', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-006 a retry of an initiated effect is answered with the reconciliation identity, never a resend', async () => {
     const h = effectHarness();
     const id = await h.service.reserve(h.prisma as never, h.scope, h.intent);
     await h.service.initiate(h.scope, id);
@@ -99,7 +99,7 @@ describe('FR-006 email (the one V1 external effect) goes through the reserve-fir
 
   const message = { to: 'parent@x.test', subject: 'Reminder', text: 'Owed' };
 
-  it('reserves headroom and the audit fact before the sandbox adapter is reached, then stays INDETERMINATE', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-006 reserves headroom and the audit fact before the sandbox adapter is reached, then stays INDETERMINATE', async () => {
     process.env.NODE_ENV = 'test';
     const { h, service, send } = emailBoundary();
     const effect = { scope: h.scope, intentId: h.intent.intentId };
@@ -134,7 +134,7 @@ describe('FR-006 email (the one V1 external effect) goes through the reserve-fir
     );
   });
 
-  it('no headroom => nothing reserved, nothing sent', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-006 no headroom => nothing reserved, nothing sent', async () => {
     process.env.NODE_ENV = 'test';
     const { h, service, send } = emailBoundary({ headroom: null });
     const result = await deliverEmailThroughEffectBoundary(
@@ -148,7 +148,7 @@ describe('FR-006 email (the one V1 external effect) goes through the reserve-fir
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('the profile is rechecked at the effect boundary: disabled => denied, row retained RESERVED', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-006 the profile is rechecked at the effect boundary: disabled => denied, row retained RESERVED', async () => {
     process.env.NODE_ENV = 'test';
     const { h, service, send } = emailBoundary();
     h.profile.isOperationEnabled.mockResolvedValue(false);
@@ -168,12 +168,15 @@ describe('FR-006 email (the one V1 external effect) goes through the reserve-fir
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('an incomplete scope (no school or actor) is refused before any reservation', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-006 an incomplete scope (no school or actor) is refused before any reservation', async () => {
     const { h, service } = emailBoundary();
     const result = await deliverEmailThroughEffectBoundary(
       service,
       h.prisma as never,
-      { scope: { ...h.scope, organizationId: '' }, intentId: h.intent.intentId },
+      {
+        scope: { ...h.scope, organizationId: '' },
+        intentId: h.intent.intentId,
+      },
       message,
     );
     expect(result).toEqual({
@@ -183,7 +186,7 @@ describe('FR-006 email (the one V1 external effect) goes through the reserve-fir
     expect(h.headroom.reserve).not.toHaveBeenCalled();
   });
 
-  it('the sandbox adapter refuses outside development/test, leaving the effect INDETERMINATE', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-006 the sandbox adapter refuses outside development/test, leaving the effect INDETERMINATE', async () => {
     process.env.NODE_ENV = 'production';
     const { h, service } = emailBoundary();
     const result = await deliverEmailThroughEffectBoundary(
@@ -200,7 +203,7 @@ describe('FR-006 email (the one V1 external effect) goes through the reserve-fir
     expect(h.effects[0].provider_reference).toBeNull();
   });
 
-  it('the default module binding keeps the profile port fail-closed', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-006 the default module binding keeps the profile port fail-closed', async () => {
     await expect(
       new NoSignedReleaseProfile().isOperationEnabled(),
     ).resolves.toBe(false);

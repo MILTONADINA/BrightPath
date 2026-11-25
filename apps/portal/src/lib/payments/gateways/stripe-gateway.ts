@@ -6,10 +6,6 @@ import {
     RefundResponse,
 } from '../payment-gateway';
 import { backendApi } from '@/lib/api/backendApi';
-import {
-    completeStripeRefundOperation,
-    stripeRefundOperationId,
-} from '../stripe-refund-operation';
 import { toExactMoneyString } from '@/lib/exact-money';
 
 /**
@@ -109,88 +105,24 @@ export class StripeGateway implements PaymentGateway {
     }
 
     /**
-     * Request a refund for a Stripe payment
-     * Updates payment status and can be processed via webhook or manually
+     * Stripe refunds are disabled in this release.
+     *
+     * POST /payments/stripe/refund answers 404 RELEASE.OPERATION.DISABLED
+     * (FR-028 refund-route disposition: no provider refund operation is
+     * admitted). The portal never sends that request: it reports the disabled
+     * state and points the operator at the ledger refund path (cash or bank),
+     * so no caller can crash on a 404 and no manual ledger fact is fabricated
+     * from a provider action.
      */
-    async refund(transactionId: string, amount?: string): Promise<RefundResponse> {
-        // Get the original payment
-        // payments.amount is Decimal(15,2) — it arrives as a JSON STRING on the
-        // wire; only a client that never floats it stays exact.
-        const { data: payment } = await backendApi.get<{
-            id: string;
-            amount: string;
-            payment_reference: string | null;
-            metadata: Record<string, unknown> | null;
-            status: string;
-        } | null>(`/finance/payments/${transactionId}`);
-
-        if (!payment) {
-            return {
-                success: false,
-                refundId: '',
-                amount: "0.00",
-                status: 'failed',
-            };
-        }
-
-        // StripeRefundDto.amount is an optional @IsExactMoney string.
-        const refundAmount = toExactMoneyString(amount ?? payment.amount);
-        const operationId = stripeRefundOperationId(transactionId, refundAmount);
-
-        try {
-            const { data } = await backendApi.post<{
-                success: boolean;
-                refund_id: string;
-                status: 'pending' | 'completed' | 'failed';
-                failure_reason?: string;
-            }>('/payments/stripe/refund', {
-                payment_intent_id: payment.payment_reference,
-                amount: refundAmount,
-                transactionId,
-            }, {
-                headers: { 'Idempotency-Key': operationId },
-            });
-
-            if (data?.refund_id) {
-                if (data.status !== 'pending') {
-                    completeStripeRefundOperation(transactionId, refundAmount);
-                }
-                return {
-                    success: data.success,
-                    refundId: data.refund_id,
-                    amount: refundAmount,
-                    status: data.status,
-                };
-            }
-            completeStripeRefundOperation(transactionId, refundAmount);
-            return {
-                success: false,
-                refundId: '',
-                amount: "0.00",
-                status: 'failed',
-            };
-        } catch (error: unknown) {
-            const responseStatus = (
-                error as { response?: { status?: number } }
-            )?.response?.status;
-            if (responseStatus !== undefined && responseStatus < 500) {
-                completeStripeRefundOperation(transactionId, refundAmount);
-                return {
-                    success: false,
-                    refundId: '',
-                    amount: "0.00",
-                    status: 'failed',
-                };
-            }
-            // No response (or a 5xx) is ambiguous: Stripe may have accepted the
-            // refund. Keep this operation id so the user's next retry asks Stripe
-            // for the original result instead of moving the same money twice.
-            return {
-                success: false,
-                refundId: `refund_operation_${operationId}`,
-                amount: refundAmount,
-                status: 'pending',
-            };
-        }
+    async refund(_transactionId: string, _amount?: string): Promise<RefundResponse> {
+        return {
+            success: false,
+            refundId: '',
+            amount: "0.00",
+            status: 'failed',
+            code: 'RELEASE.OPERATION.DISABLED',
+            message:
+                'Stripe refunds are not available. Record the refund through a ledger refund request (cash or bank).',
+        };
     }
 }

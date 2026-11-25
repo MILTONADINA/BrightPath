@@ -11,6 +11,8 @@ import '../../features/security/data/security_api.dart';
 import '../../features/transport/data/transport_api.dart';
 import '../api/api_client.dart';
 import '../auth/app_secure_storage.dart';
+import '../auth/native_session_isolate_mutex.dart';
+import '../auth/refresh_only_session.dart';
 import '../auth/sync_session_fence.dart';
 import '../database/app_database.dart';
 import '../services/file_upload_service.dart';
@@ -43,6 +45,7 @@ Future<int> runQueueFlush({
   required SyncQueueManager queue,
   CurrentUserIdProvider? currentUserId,
   CurrentTenantIdProvider? currentTenantId,
+  CurrentGenerationProvider? currentGeneration,
   FileUploadReplay? uploadReplay,
   MessageReplay? messageReplay,
   SecurityObservationReplay? observationReplay,
@@ -54,6 +57,9 @@ Future<int> runQueueFlush({
     queue: queue,
     currentUserId: currentUserId,
     currentTenantId: currentTenantId,
+    // ADR-012 F7: a job firing after a re-login must not dispatch work
+    // captured under the earlier session generation.
+    currentGeneration: currentGeneration,
     // WorkManager runs outside an interactive account-recovery flow;
     // unknown-owner legacy writes must never be guessed onto the active account.
     allowLegacyUnownedOperations: false,
@@ -121,12 +127,17 @@ Future<bool> runBackgroundSyncTask({
           queue: driftSyncQueue(opened, legacyStorage: storage),
           currentUserId: () => userId,
           currentTenantId: () => tenantId,
+          currentGeneration: () => persistedSessionGeneration(storage),
         );
       },
       onError: (error) => debugPrint('[background-sync] flush failed: $error'),
     );
   } finally {
+    // WorkManager destroys this engine when the task returns. Retire the
+    // coordinators it registered — the queue mutex, and the session mutex it
+    // took if it refreshed first — so no name points at a dead port.
     await SyncQueueIsolateLock.retireOwnedCoordinatorForEngineShutdown();
+    await NativeSessionIsolateMutex.retireOwnedCoordinator();
     await database?.close();
   }
 }

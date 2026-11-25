@@ -19,15 +19,16 @@ function repo({ spec = SPEC_WITHOUT, adrs = {}, threatModels = {}, approval } = 
   const root = mkdtempSync(path.join(tmpdir(), 'custody-claims-'));
   mkdirSync(path.join(root, 'docs/architecture/specs'), { recursive: true });
   mkdirSync(path.join(root, 'docs/architecture/ADR'), { recursive: true });
+  // INV-VERIFY-010: the registry now fails closed on an absent evidence
+  // directory instead of resolving a claim against no evidence at all, so every
+  // fixture root declares both directories it expects to have been read.
+  mkdirSync(path.join(root, 'docs/security/threat-models'), { recursive: true });
   writeFileSync(path.join(root, 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md'), spec);
   for (const [name, body] of Object.entries(adrs)) {
     writeFileSync(path.join(root, 'docs/architecture/ADR', name), body);
   }
-  if (Object.keys(threatModels).length) {
-    mkdirSync(path.join(root, 'docs/security/threat-models'), { recursive: true });
-    for (const [name, body] of Object.entries(threatModels)) {
-      writeFileSync(path.join(root, 'docs/security/threat-models', name), body);
-    }
+  for (const [name, body] of Object.entries(threatModels)) {
+    writeFileSync(path.join(root, 'docs/security/threat-models', name), body);
   }
   if (approval !== undefined) {
     writeFileSync(path.join(root, APPROVAL_RECORD), typeof approval === 'string' ? approval : JSON.stringify(approval));
@@ -184,6 +185,44 @@ test('INV-SEC-022 an accepted ADR on another topic (no Custody-Evidence line) is
     const r = verifyRepository(root);
     assert.equal(r.custodyAccepted, false);
     assert.equal(r.ok, false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ADR-012 "Falsifiers and acceptance tests", F14: the verifier stays honest.
+test('F14 INV-SEC-022 Proposed ADR is not custody evidence, even when it carries the Custody-Evidence marker', () => {
+  const root = repo({
+    ...FULL_EVIDENCE,
+    adrs: {
+      'ADR-012-NATIVE-SESSION-CUSTODY.md': '# ADR-012\n\n- **Status:** Proposed\n- **Custody-Evidence:** INV-SEC-022\n',
+    },
+    approval: approval({ session_custody_threat_model: 'TM-NATIVE-001' }),
+  });
+  try {
+    const r = verifyRepository(root);
+    assert.equal(r.ok, false);
+    assert.equal(r.custodyAccepted, false);
+    assert.deepEqual(r.rejected[0].missing, ['adr_absent']);
+    assert.deepEqual(gatherRegistry(root).acceptedAdrIds, []);
+    assert.equal(main(['--root', root]), 1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('F14 INV-SEC-022 Accepted ADR without marker is not evidence, even under the custody ADR file name', () => {
+  const root = repo({
+    ...FULL_EVIDENCE,
+    adrs: { 'ADR-012-NATIVE-SESSION-CUSTODY.md': '# ADR-012\n\n- **Status:** Accepted\n\nNative session custody.\n' },
+    approval: approval({ session_custody_threat_model: 'TM-NATIVE-001' }),
+  });
+  try {
+    const r = verifyRepository(root);
+    assert.equal(r.ok, false);
+    assert.equal(r.custodyAccepted, false);
+    assert.deepEqual(r.rejected[0].missing, ['adr_absent']);
+    assert.equal(main(['--root', root]), 1);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

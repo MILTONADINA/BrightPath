@@ -48,7 +48,9 @@ function renderPage() {
 }
 
 async function chooseRequisition() {
-  fireEvent.mouseDown(await screen.findByLabelText('Requisition'));
+  const picker = await screen.findByRole('combobox', { name: 'Requisition' });
+  await waitFor(() => expect(picker).not.toHaveAttribute('aria-disabled', 'true'));
+  fireEvent.mouseDown(picker);
   fireEvent.click(await screen.findByRole('option', { name: /Mathematics teacher/ }));
 }
 

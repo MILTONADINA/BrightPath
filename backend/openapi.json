@@ -16841,6 +16841,212 @@
         ]
       }
     },
+    "/api/v1/auth/native/session/bind": {
+      "post": {
+        "operationId": "NativeSessionController_bind",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NativeBindDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NativeBindResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid native session DTO."
+          },
+          "401": {
+            "description": "Wrong credential channel or native session denied."
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Bind this native provider session and issue a revoke-only capability",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/native/session/logout": {
+      "post": {
+        "operationId": "NativeSessionController_logout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NativeLogoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NativeRevocationResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid native session DTO."
+          },
+          "401": {
+            "description": "Wrong credential channel or native session denied."
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "INDETERMINATE: keep tombstone and revocation capability."
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cut off this native session and revoke using this request access token",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/native/session/revoke": {
+      "post": {
+        "description": "A valid terminal replay only acknowledges the same cutoff. Provider revocation is pending with the disabled deferred adapter.",
+        "operationId": "NativeSessionController_revoke",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NativeRevocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NativeRevocationResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid DTO or refused capability/channel."
+          },
+          "429": {
+            "description": "Revocation request rate exceeded."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Consume a revoke-only capability without Cookie or Authorization",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/auth/session/login": {
       "post": {
         "operationId": "AuthSessionController_recordLogin",
@@ -23293,44 +23499,6 @@
         ]
       }
     },
-    "/api/v1/security/sessions/{userId}/revoke-all": {
-      "post": {
-        "operationId": "SecurityWriteController_revokeAll",
-        "parameters": [
-          {
-            "name": "userId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Revoke all of a user’s sessions",
-        "tags": [
-          "Security"
-        ]
-      }
-    },
     "/api/v1/security/sessions/{sessionId}/activity": {
       "post": {
         "operationId": "SecurityWriteController_touchSession",
@@ -23564,6 +23732,76 @@
           }
         ],
         "summary": "Log a sensitive action for the audit trail",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/sessions/{userId}/revoke-all": {
+      "post": {
+        "operationId": "SecurityWriteController_revokeAll",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalSessionRevokeResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "User not found in tenant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke all of a user’s sessions",
         "tags": [
           "Security"
         ]
@@ -27547,6 +27785,102 @@
         ]
       }
     },
+    "/api/v1/academic/assessment-assignments/school": {
+      "get": {
+        "operationId": "AcademicAssessmentAssignmentsController_school",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "School leaf (ADR-006)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque keyset cursor (id of the last row)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicStructureSchoolAssignmentPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor, limit or id"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No capability for this school"
+          },
+          "404": {
+            "description": "Unknown, foreign or out-of-scope record (identical body)"
+          },
+          "503": {
+            "description": "RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Every live subject/cohort assignment of one school, with its holder (administrator definition pickers)",
+        "tags": [
+          "Academic Structure"
+        ]
+      }
+    },
     "/api/v1/academic/assessment-assignments/holders": {
       "get": {
         "operationId": "AcademicAssessmentAssignmentsController_holders",
@@ -27971,9 +28305,6 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -28092,7 +28423,36 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceAdjustmentsCorrectionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -30371,7 +30731,36 @@
         },
         "responses": {
           "201": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceAdjustmentsSettlementResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -31021,9 +31410,6 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -34244,9 +34630,6 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -35552,9 +35935,6 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -35582,31 +35962,8 @@
     "/api/v1/payments/stripe/refund": {
       "post": {
         "operationId": "PaymentsGatewayController_stripeRefund",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Client-generated UUID retained across retries of one refund",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StripeRefundDto"
-              }
-            }
-          }
-        },
+        "parameters": [],
         "responses": {
-          "201": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -35625,7 +35982,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Refund a Stripe payment",
+        "summary": "Refund a Stripe payment (disabled: no provider refund operation)",
         "tags": [
           "Finance"
         ]
@@ -36373,14 +36730,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateFullRefundDto"
+                "$ref": "#/components/schemas/LegacyFullRefundRequestDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Refund request created",
+            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -36397,7 +36754,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/RefundMutationResponseDto"
+                      "$ref": "#/components/schemas/FinanceLedgerRefundResponseDto"
                     },
                     "message": {
                       "type": "string"
@@ -36411,9 +36768,6 @@
               }
             }
           },
-          "400": {
-            "description": "Payment has no refundable headroom"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -36421,7 +36775,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled\n\nPayment not found"
+            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -36432,7 +36786,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Request a full refund using current refundable headroom",
+        "summary": "Request a full ledger refund using remaining headroom",
         "tags": [
           "Finance"
         ]
@@ -36457,17 +36811,43 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateRefundDto"
+                "$ref": "#/components/schemas/LegacyRefundRequestDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Refund request created"
-          },
-          "400": {
-            "description": "Invalid refund amount or payment"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceLedgerRefundResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -36476,7 +36856,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled\n\nPayment not found"
+            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -36487,7 +36867,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Request a refund for a payment",
+        "summary": "Request a ledger refund for a payment",
         "tags": [
           "Finance"
         ]
@@ -36627,14 +37007,11 @@
             "required": true,
             "in": "path",
             "schema": {
-              "type": "string"
+              "format": "uuid"
             }
           }
         ],
         "responses": {
-          "200": {
-            "description": "Refund deleted"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -36642,7 +37019,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled\n\nRefund not found"
+            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled\n\nRELEASE.OPERATION.DISABLED: this operation is not enabled"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -36653,7 +37030,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Soft-delete a refund",
+        "summary": "Withdraw a refund (disabled: reject instead)",
         "tags": [
           "Finance"
         ]
@@ -36672,22 +37049,38 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApproveRefundDto"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
-            "description": "Refund approved"
-          },
-          "400": {
-            "description": "Refund is not in pending status"
+            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceLedgerRefundResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -36696,7 +37089,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled\n\nRefund not found"
+            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -36707,7 +37100,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Approve a pending refund",
+        "summary": "Approve a requested ledger refund",
         "tags": [
           "Finance"
         ]
@@ -36726,22 +37119,38 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApproveRefundDto"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
-            "description": "Refund rejected"
-          },
-          "400": {
-            "description": "Refund is not in pending status"
+            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceLedgerRefundResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -36750,7 +37159,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled\n\nRefund not found"
+            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -36761,7 +37170,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Reject a pending refund",
+        "summary": "Reject a requested ledger refund",
         "tags": [
           "Finance"
         ]
@@ -36782,10 +37191,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Refund processed"
-          },
-          "400": {
-            "description": "Refund is not in approved status"
+            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceLedgerRefundResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -36794,7 +37229,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled\n\nRefund not found"
+            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -36805,7 +37240,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Process an approved refund",
+        "summary": "Confirm an applied ledger refund",
         "tags": [
           "Finance"
         ]
@@ -37461,9 +37896,6 @@
         "operationId": "FinanceReconciliationController_autoMatchPayments",
         "parameters": [],
         "responses": {
-          "201": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -49664,6 +50096,92 @@
         ]
       }
     },
+    "/api/v1/schools/{organizationId}/learner-onboarding": {
+      "post": {
+        "operationId": "LearnerOnboardController_onboard",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearnerOnboardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerOnboardResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION.* envelope: a format error or a field outside the minimum data set"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Cohort version not found at this school"
+          },
+          "409": {
+            "description": "Coded refusal: LEARNER_ONBOARD_NUMBER_CONFLICT, LEARNER_ONBOARD_STATUS_NOT_ENROLLABLE, LEARNER_ONBOARD_INTENT_REUSED, ENROLMENT_PREREQUISITE_NOT_CONFIGURED, ENROLMENT_PREREQUISITE_KIND_NOT_CONFIGURED, ENROLMENT_DUPLICATE_ACTIVE, ENROLMENT_COHORT_NOT_CURRENT, ENROLMENT_COHORT_FULL or ENROLMENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Validate or commit one learner onboarding: create or reconcile by school learner number, then enrol (idempotent by intent_id)",
+        "tags": [
+          "Enrolment"
+        ]
+      }
+    },
     "/api/v1/attendance/configured-sessions": {
       "post": {
         "operationId": "AttendanceConfiguredSessionController_open",
@@ -50342,6 +50860,97 @@
           }
         ],
         "summary": "Append a reasoned correction of one committed mark (idempotent by intent_id; never overwrites)",
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
+    "/api/v1/attendance/configured-sessions/{id}/commit": {
+      "get": {
+        "operationId": "AttendanceCommitReadController_committed",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Exclusive cursor: last learner_id of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Commit and a cursor page of mark versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommittedSessionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "ATTENDANCE_SESSION_NOT_FOUND or ATTENDANCE_COMMIT_NOT_FOUND"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The session's committed register: commit_id and each learner's current version_no (max 100 marks per page)",
         "tags": [
           "Attendance"
         ]
@@ -82078,7 +82687,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Tenant context required"
+            "description": "Forbidden"
           },
           "429": {
             "description": "Too many requests"
@@ -82380,6 +82989,346 @@
         "summary": "Record, exactly once, that the manual work was reconciled",
         "tags": [
           "Support"
+        ]
+      }
+    },
+    "/api/v1/release-authority/manifests/admit-artifact": {
+      "post": {
+        "operationId": "ReleaseAuthorityControlController_admitArtifact",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlAdmissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlAdmissionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RELEASE_AUTHORITY_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Admit signed artifact evidence; never activates",
+        "tags": [
+          "Release Authority"
+        ]
+      }
+    },
+    "/api/v1/release-authority/manifests/admit-profile": {
+      "post": {
+        "operationId": "ReleaseAuthorityControlController_admitProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlAdmissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlAdmissionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RELEASE_AUTHORITY_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Admit signed profile evidence as DISABLED",
+        "tags": [
+          "Release Authority"
+        ]
+      }
+    },
+    "/api/v1/release-authority/manifests/transitions": {
+      "post": {
+        "operationId": "ReleaseAuthorityControlController_transition",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlTransitionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RELEASE_AUTHORITY_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Move one activation along an ADR-007 edge",
+        "tags": [
+          "Release Authority"
+        ]
+      }
+    },
+    "/api/v1/release-authority/manifests/recover": {
+      "post": {
+        "operationId": "ReleaseAuthorityControlController_recover",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlTransitionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RELEASE_AUTHORITY_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Recover to an admitted successor (anti-rollback)",
+        "tags": [
+          "Release Authority"
+        ]
+      }
+    },
+    "/api/v1/release-authority/intents/{intentId}": {
+      "get": {
+        "operationId": "ReleaseAuthorityControlController_lookup",
+        "parameters": [
+          {
+            "name": "intentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "maxLength": 160,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlIntentResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RELEASE_AUTHORITY_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resolve one intent receipt for its principal",
+        "tags": [
+          "Release Authority"
         ]
       }
     },
@@ -127446,7 +128395,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformTransferRequestPageResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -158117,7 +159095,36 @@
         },
         "responses": {
           "201": {
-            "description": "Recorded by the LIVE legacy writer (FR-028 inventory)"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceAdjustmentsSettlementResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -160590,6 +161597,16 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "query",
+            "description": "Tenant that owns the addressed contract override",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -160633,6 +161650,16 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "query",
+            "description": "Tenant that owns the addressed contract override",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -161918,6 +162945,92 @@
           }
         ],
         "summary": "Start or resume committing a batch (one chunk)",
+        "tags": [
+          "Enrollments"
+        ]
+      }
+    },
+    "/api/v1/enrollments/batches/options": {
+      "get": {
+        "operationId": "LearnerBatchController_options",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "academic_year_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sections_after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerBatchOptionsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "School-scoped reference choices for a learner batch",
         "tags": [
           "Enrollments"
         ]
@@ -187400,6 +188513,290 @@
         ]
       }
     },
+    "/api/v1/academic-publication/policy/template": {
+      "get": {
+        "operationId": "AcademicPublicationPolicyController_template",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicPublicationPolicyTemplateDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Current school administrator grant required"
+          },
+          "409": {
+            "description": "ACADEMIC.POLICY.CONFLICT"
+          },
+          "422": {
+            "description": "ACADEMIC.POLICY.STAGE_UNAVAILABLE_V1"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read v1 prefill only; never stores or signs policy (D3/LB-07)",
+        "tags": [
+          "Academic Publication"
+        ]
+      }
+    },
+    "/api/v1/academic-publication/policy/drafts": {
+      "post": {
+        "operationId": "AcademicPublicationPolicyController_draft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcademicPublicationPolicyDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicPublicationPolicyResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Current school administrator grant required"
+          },
+          "409": {
+            "description": "ACADEMIC.POLICY.CONFLICT"
+          },
+          "422": {
+            "description": "ACADEMIC.POLICY.STAGE_UNAVAILABLE_V1"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an unsigned school assessment policy version (BP-ASSESSMENT-POLICY-001)",
+        "tags": [
+          "Academic Publication"
+        ]
+      }
+    },
+    "/api/v1/academic-publication/policy/drafts/{id}/sign": {
+      "post": {
+        "operationId": "AcademicPublicationPolicyController_sign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicPublicationPolicyResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Current school administrator grant required"
+          },
+          "404": {
+            "description": "ACADEMIC.POLICY.NOT_FOUND (unknown or other school)"
+          },
+          "409": {
+            "description": "ACADEMIC.POLICY.CONFLICT"
+          },
+          "422": {
+            "description": "ACADEMIC.POLICY.STAGE_UNAVAILABLE_V1"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Sign school policy and atomically supersede prior signed version (BP-ASSESSMENT-POLICY-001)",
+        "tags": [
+          "Academic Publication"
+        ]
+      }
+    },
+    "/api/v1/academic-publication/grades/drafts/{assessmentId}/cohort": {
+      "get": {
+        "operationId": "AcademicPublicationGradesController_draftCohort",
+        "parameters": [
+          {
+            "name": "assessmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most 100 learners (truncated: true when the roster is larger), the exact maximum and each listed learner's newest version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicPublicationGradeCohortDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "ACADEMIC.CAPABILITY.NOT_GRANTED or not assigned"
+          },
+          "404": {
+            "description": "GRADE.ASSESSMENT.NOT_FOUND"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Roster and newest version per learner for one assessment (BP-GRADE-DRAFT-001 supporting read, INV-AUTHZ-046)",
+        "tags": [
+          "Academic Publication"
+        ]
+      }
+    },
     "/api/v1/academic-publication/grades/drafts/{assessmentId}/{learnerId}": {
       "put": {
         "operationId": "AcademicPublicationGradesController_saveDraft",
@@ -190376,6 +191773,83 @@
         ]
       }
     },
+    "/api/v1/platform/tenants/{tenantId}/administrator-invitations": {
+      "post": {
+        "operationId": "PlatformAdministratorInvitationsController_issue",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformAdministratorInvitationIssueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IdentityInvitationIssuedDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "BP-INVITATION-ISSUE-001 (PLATFORM): a live platform operator invites a school administrator into one validated tenant and leaf school",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
     "/api/v1/relationships": {
       "post": {
         "operationId": "LearnerRelationshipsController_establish",
@@ -190709,6 +192183,161 @@
           }
         ],
         "summary": "List one learner relationships (keyset, at most 100)",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
+    "/api/v1/relationships/me/learners": {
+      "get": {
+        "operationId": "LearnerRelationshipsSelfController_myLearners",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous page",
+            "schema": {
+              "maxLength": 73,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IdentityGuardianSelfViewPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Operation disabled or not found (uniform)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List my live learners and relationship purposes per school (keyset, at most 100)",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
+    "/api/v1/relationships/me/obligations": {
+      "get": {
+        "operationId": "LearnerRelationshipsSelfController_myObligations",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous page (last obligation id)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IdentityPayerObligationPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Operation disabled or not found (uniform)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List my delegated payer obligations (live payer relationship only; keyset, at most 100)",
         "tags": [
           "Identity"
         ]
@@ -203414,6 +205043,90 @@
           "attendees"
         ]
       },
+      "NativeBindDto": {
+        "type": "object",
+        "properties": {
+          "protocolVersion": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          }
+        }
+      },
+      "NativeBindResponseDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revocationCapability": {
+            "type": "string",
+            "description": "Store only in the native secure adapter until acknowledgement."
+          }
+        },
+        "required": [
+          "sessionId",
+          "revocationCapability"
+        ]
+      },
+      "NativeLogoutDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Backend session id returned by native bind."
+          }
+        },
+        "required": [
+          "sessionId"
+        ]
+      },
+      "NativeRevocationResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "REVOKED"
+            ],
+            "description": "Backend cutoff acknowledged, NOT necessarily provider revocation."
+          },
+          "providerRevocation": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "REVOKED"
+            ],
+            "description": "PENDING must retain honest provider-revocation pending state."
+          }
+        },
+        "required": [
+          "status",
+          "providerRevocation"
+        ]
+      },
+      "NativeRevocationDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Backend session id returned by native bind."
+          },
+          "capability": {
+            "type": "string",
+            "pattern": "^(global|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\.([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\.([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\.[A-Za-z0-9_-]{43}$",
+            "description": "Single-purpose native revocation capability; never send with Authorization or Cookie."
+          }
+        },
+        "required": [
+          "sessionId",
+          "capability"
+        ]
+      },
       "UpdateSessionSettingsDto": {
         "type": "object",
         "properties": {
@@ -204592,10 +206305,16 @@
         "properties": {
           "token": {
             "type": "string",
-            "description": "Single-use link token from the emailed link fragment.",
+            "description": "Single-use token from the emailed link fragment: the ceremony link token, or the invitation token an account-setup link carries.",
             "minLength": 43,
-            "maxLength": 43,
-            "pattern": "^[A-Za-z0-9_-]{43}$"
+            "maxLength": 64,
+            "pattern": "^(?:[A-Za-z0-9_-]{43}|[0-9a-f]{64})$"
+          },
+          "contact_email": {
+            "type": "string",
+            "description": "Address the invitation was delivered to (required with an invitation token)",
+            "maxLength": 320,
+            "format": "email"
           },
           "new_password": {
             "type": "string",
@@ -204770,7 +206489,9 @@
             "enum": [
               "ROLE_GRANT",
               "FACTOR_CHANGE",
-              "TENANT_LIFECYCLE"
+              "TENANT_LIFECYCLE",
+              "PLATFORM_ROLE_GRANT",
+              "PLATFORM_TENANT_LIFECYCLE"
             ]
           },
           "password": {
@@ -204803,7 +206524,9 @@
             "enum": [
               "ROLE_GRANT",
               "FACTOR_CHANGE",
-              "TENANT_LIFECYCLE"
+              "TENANT_LIFECYCLE",
+              "PLATFORM_ROLE_GRANT",
+              "PLATFORM_TENANT_LIFECYCLE"
             ]
           },
           "expires_at": {
@@ -206750,6 +208473,19 @@
         "required": [
           "action_type",
           "entity_type"
+        ]
+      },
+      "PrincipalSessionRevokeResponseDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "example": 2,
+            "description": "Active sessions ended"
+          }
+        },
+        "required": [
+          "count"
         ]
       },
       "UpdateUserSecurityPreferencesDto": {
@@ -208919,6 +210655,75 @@
           "next_cursor"
         ]
       },
+      "AcademicStructureSchoolAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "assignment_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "class_subjects.id"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_name": {
+            "type": "string"
+          },
+          "cohort_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cohort_name": {
+            "type": "string"
+          },
+          "periods": {
+            "description": "Periods of the cohort academic year",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicStructureAssignmentPeriodDto"
+            }
+          },
+          "holder_actor_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Staff member holding the live assignment (responsible-actor candidate)"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "subject_id",
+          "subject_name",
+          "cohort_id",
+          "cohort_name",
+          "periods",
+          "holder_actor_id"
+        ]
+      },
+      "AcademicStructureSchoolAssignmentPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicStructureSchoolAssignmentDto"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "items",
+          "has_more",
+          "next_cursor"
+        ]
+      },
       "AcademicStructureAssignmentHolderDto": {
         "type": "object",
         "properties": {
@@ -209298,6 +211103,122 @@
             "additionalProperties": true
           }
         }
+      },
+      "FinanceAdjustmentsMoneyDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "example": "1500.00"
+          },
+          "amount_minor": {
+            "type": "string",
+            "example": "150000"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          },
+          "exponent": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "amount",
+          "amount_minor",
+          "currency",
+          "exponent"
+        ]
+      },
+      "FinanceAdjustmentsLedgerEntryDto": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string",
+            "example": "-10000"
+          }
+        },
+        "required": [
+          "account",
+          "amount_minor"
+        ]
+      },
+      "FinanceAdjustmentsCorrectionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prior_correction_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "reversal",
+              "refund",
+              "credit",
+              "waiver",
+              "write_off"
+            ]
+          },
+          "money": {
+            "$ref": "#/components/schemas/FinanceAdjustmentsMoneyDto"
+          },
+          "base_version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending_approval",
+              "approved",
+              "refused"
+            ]
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinanceAdjustmentsLedgerEntryDto"
+            }
+          },
+          "prepared_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decided_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "source_id",
+          "prior_correction_id",
+          "kind",
+          "money",
+          "base_version",
+          "state",
+          "entries",
+          "prepared_by",
+          "decided_by",
+          "replayed"
+        ]
       },
       "RestrictedFundAllocationCreateDto": {
         "type": "object",
@@ -210781,6 +212702,80 @@
           "amount",
           "payment_method",
           "payment_date"
+        ]
+      },
+      "FinanceAdjustmentsSettlementResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "bank"
+            ]
+          },
+          "reference_namespace": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payer_ref": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "captured_on": {
+            "type": "string"
+          },
+          "money": {
+            "$ref": "#/components/schemas/FinanceAdjustmentsMoneyDto"
+          },
+          "proposed_obligation_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "unallocated": {
+            "description": "Settled value not yet explicitly allocated",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FinanceAdjustmentsMoneyDto"
+              }
+            ]
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "reference_namespace",
+          "reference",
+          "student_id",
+          "payer_ref",
+          "captured_on",
+          "money",
+          "proposed_obligation_id",
+          "unallocated",
+          "intent_id",
+          "replayed",
+          "created_at"
         ]
       },
       "ReconcileWithReceiptDto": {
@@ -213282,27 +215277,6 @@
           "payment_method"
         ]
       },
-      "StripeRefundDto": {
-        "type": "object",
-        "properties": {
-          "transactionId": {
-            "type": "string",
-            "description": "The payments row id to refund"
-          },
-          "payment_intent_id": {
-            "type": "string",
-            "description": "Stripe PaymentIntent id (pi_…)"
-          },
-          "amount": {
-            "type": "string",
-            "example": "5000.00",
-            "description": "Exact decimal major-unit refund amount"
-          }
-        },
-        "required": [
-          "transactionId"
-        ]
-      },
       "InvoicePdfDto": {
         "type": "object",
         "properties": {
@@ -213457,20 +215431,49 @@
           "tenantId"
         ]
       },
-      "CreateFullRefundDto": {
+      "LegacyFullRefundRequestDto": {
         "type": "object",
         "properties": {
           "payment_id": {
             "type": "string",
-            "description": "UUID of the payment to refund in full",
-            "example": "b1c2d3e4-f5a6-7890-abcd-ef1234567890"
+            "format": "uuid",
+            "description": "UUID of the legacy payment"
           },
           "reason": {
             "type": "string",
-            "description": "Reason for the refund",
-            "example": "Student withdrew from the program",
             "minLength": 5,
             "maxLength": 500
+          },
+          "refund_method": {
+            "type": "string",
+            "enum": [
+              "mpesa",
+              "bank_transfer",
+              "cash",
+              "credit_note"
+            ],
+            "description": "Legacy refund rail; defaults to the source payment method. Only cash and bank_transfer are admitted destinations"
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3,
+            "description": "Optional client currency; refused when it is not the source settlement currency"
+          },
+          "destination_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Bank destination reference; required for a bank refund"
+          },
+          "custody_evidence_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Cash payout custody evidence; required for a cash refund"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Supporting evidence reference held by the school"
           }
         },
         "required": [
@@ -213478,18 +215481,26 @@
           "reason"
         ]
       },
-      "RefundMutationResponseDto": {
+      "FinanceLedgerRefundResponseDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "tenant_id": {
+          "kind": {
             "type": "string",
-            "format": "uuid"
+            "enum": [
+              "refund"
+            ]
           },
-          "payment_id": {
+          "origin": {
+            "type": "string",
+            "enum": [
+              "manual"
+            ]
+          },
+          "settlement_id": {
             "type": "string",
             "format": "uuid"
           },
@@ -213499,29 +215510,34 @@
           },
           "amount": {
             "type": "string",
-            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$"
+            "example": "120.00"
           },
           "currency": {
             "type": "string",
-            "minLength": 3,
-            "maxLength": 3
-          },
-          "reason": {
-            "type": "string",
-            "nullable": true
-          },
-          "refund_method": {
-            "type": "string",
-            "nullable": true
+            "example": "KES"
           },
           "status": {
             "type": "string",
             "enum": [
-              "pending",
-              "approved",
-              "processed",
+              "requested",
+              "applied",
               "rejected"
             ]
+          },
+          "destination_kind": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "bank"
+            ]
+          },
+          "destination_ref": {
+            "type": "string",
+            "nullable": true
+          },
+          "custody_evidence_ref": {
+            "type": "string",
+            "nullable": true
           },
           "requested_by": {
             "type": "string",
@@ -213533,73 +215549,79 @@
             "format": "uuid",
             "nullable": true
           },
-          "processed_date": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
+          "version": {
+            "type": "number"
           },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "deleted_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
+          "is_payment": {
+            "type": "boolean",
+            "description": "Always false: a refund is never cash or provider settlement"
           }
         },
         "required": [
           "id",
-          "tenant_id",
-          "payment_id",
+          "kind",
+          "origin",
+          "settlement_id",
           "student_id",
           "amount",
           "currency",
-          "reason",
-          "refund_method",
           "status",
+          "destination_kind",
+          "destination_ref",
+          "custody_evidence_ref",
           "requested_by",
           "approved_by",
-          "processed_date",
-          "created_at",
-          "updated_at",
-          "deleted_at"
+          "version",
+          "is_payment"
         ]
       },
-      "CreateRefundDto": {
+      "LegacyRefundRequestDto": {
         "type": "object",
         "properties": {
           "payment_id": {
             "type": "string",
-            "description": "UUID of the payment to refund",
-            "example": "b1c2d3e4-f5a6-7890-abcd-ef1234567890"
+            "format": "uuid",
+            "description": "UUID of the legacy payment"
           },
           "amount": {
             "type": "string",
-            "description": "Refund amount (minimum 0.01, maximum 10,000,000)",
             "example": "5000.00"
           },
           "reason": {
             "type": "string",
-            "description": "Reason for the refund",
-            "example": "Student withdrew from the program",
             "minLength": 5,
             "maxLength": 500
           },
           "refund_method": {
             "type": "string",
-            "description": "Refund method",
-            "example": "mpesa",
             "enum": [
               "mpesa",
               "bank_transfer",
               "cash",
               "credit_note"
-            ]
+            ],
+            "description": "Legacy refund rail; defaults to the source payment method. Only cash and bank_transfer are admitted destinations"
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3,
+            "description": "Optional client currency; refused when it is not the source settlement currency"
+          },
+          "destination_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Bank destination reference; required for a bank refund"
+          },
+          "custody_evidence_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Cash payout custody evidence; required for a cash refund"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Supporting evidence reference held by the school"
           }
         },
         "required": [
@@ -213788,17 +215810,6 @@
           "data",
           "meta"
         ]
-      },
-      "ApproveRefundDto": {
-        "type": "object",
-        "properties": {
-          "notes": {
-            "type": "string",
-            "description": "Optional notes for approval or rejection",
-            "example": "Verified withdrawal documentation",
-            "maxLength": 500
-          }
-        }
       },
       "RequestPaymentReversalDto": {
         "type": "object",
@@ -215487,107 +217498,6 @@
           "custody_holder_id"
         ]
       },
-      "FinanceAdjustmentsMoneyDto": {
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": "string",
-            "example": "1500.00"
-          },
-          "amount_minor": {
-            "type": "string",
-            "example": "150000"
-          },
-          "currency": {
-            "type": "string",
-            "example": "KES"
-          },
-          "exponent": {
-            "type": "number",
-            "example": 2
-          }
-        },
-        "required": [
-          "amount",
-          "amount_minor",
-          "currency",
-          "exponent"
-        ]
-      },
-      "FinanceAdjustmentsSettlementResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "cash",
-              "bank"
-            ]
-          },
-          "reference_namespace": {
-            "type": "string"
-          },
-          "reference": {
-            "type": "string"
-          },
-          "student_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "payer_ref": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "captured_on": {
-            "type": "string"
-          },
-          "money": {
-            "$ref": "#/components/schemas/FinanceAdjustmentsMoneyDto"
-          },
-          "proposed_obligation_id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "unallocated": {
-            "description": "Settled value not yet explicitly allocated",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/FinanceAdjustmentsMoneyDto"
-              }
-            ]
-          },
-          "intent_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "replayed": {
-            "type": "boolean"
-          },
-          "created_at": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "reference_namespace",
-          "reference",
-          "student_id",
-          "payer_ref",
-          "captured_on",
-          "money",
-          "proposed_obligation_id",
-          "unallocated",
-          "intent_id",
-          "replayed",
-          "created_at"
-        ]
-      },
       "FinanceAdjustmentsPrepareCorrectionDto": {
         "type": "object",
         "properties": {
@@ -215701,95 +217611,6 @@
           "base_version",
           "reason",
           "evidence_ref"
-        ]
-      },
-      "FinanceAdjustmentsLedgerEntryDto": {
-        "type": "object",
-        "properties": {
-          "account": {
-            "type": "string"
-          },
-          "amount_minor": {
-            "type": "string",
-            "example": "-10000"
-          }
-        },
-        "required": [
-          "account",
-          "amount_minor"
-        ]
-      },
-      "FinanceAdjustmentsCorrectionResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "source_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "prior_correction_id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "reversal",
-              "refund",
-              "credit",
-              "waiver",
-              "write_off"
-            ]
-          },
-          "money": {
-            "$ref": "#/components/schemas/FinanceAdjustmentsMoneyDto"
-          },
-          "base_version": {
-            "type": "number"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "pending_approval",
-              "approved",
-              "refused"
-            ]
-          },
-          "entries": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FinanceAdjustmentsLedgerEntryDto"
-            }
-          },
-          "prepared_by": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "decided_by": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "replayed": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "source_id",
-          "prior_correction_id",
-          "kind",
-          "money",
-          "base_version",
-          "state",
-          "entries",
-          "prepared_by",
-          "decided_by",
-          "replayed"
         ]
       },
       "FinanceAdjustmentsDecideCorrectionDto": {
@@ -219608,6 +221429,38 @@
           "learner_refs"
         ]
       },
+      "CommOutboxAudienceDto": {
+        "type": "object",
+        "properties": {
+          "estimated": {
+            "type": "number",
+            "nullable": true,
+            "description": "Server estimate: the distinct learners asked for. Null when no estimate was recorded."
+          },
+          "committed": {
+            "type": "number",
+            "description": "Recipients committed to the outbox"
+          },
+          "excluded": {
+            "type": "number",
+            "description": "Learners excluded because no current relationship exists for the purpose"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_MATERIALIZED",
+              "PARTIAL",
+              "COMPLETE"
+            ]
+          }
+        },
+        "required": [
+          "estimated",
+          "committed",
+          "excluded",
+          "status"
+        ]
+      },
       "CommOutboxItemDto": {
         "type": "object",
         "properties": {
@@ -219654,6 +221507,9 @@
           "replayed": {
             "type": "boolean"
           },
+          "audience": {
+            "$ref": "#/components/schemas/CommOutboxAudienceDto"
+          },
           "queued": {
             "type": "number"
           },
@@ -219670,6 +221526,7 @@
         "required": [
           "intent_id",
           "replayed",
+          "audience",
           "queued",
           "reserved_segments",
           "items"
@@ -220047,6 +221904,14 @@
               "upheld",
               "overturned"
             ]
+          },
+          "named_version_ids": {
+            "maxItems": 20,
+            "description": "Message versions this outcome names. On an upheld appeal, a restoration restores only the most recent of them (BP-BLUEPRINT-0296-R02-AC-001).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -220168,12 +222033,13 @@
               "participant_access",
               "message_visibility",
               "file_access",
-              "recipient_relationship"
+              "recipient_relationship",
+              "message_version"
             ]
           },
           "target_ref": {
             "type": "string",
-            "description": "participant_access: the restricted party; message_visibility: a recipient user; file_access: a file record; recipient_relationship: a relationship id",
+            "description": "participant_access: the restricted party; message_visibility: a recipient user; file_access: a file record; recipient_relationship: a relationship id; message_version: a version of the reported message",
             "format": "uuid"
           },
           "purpose": {
@@ -220230,7 +222096,8 @@
               "participant_access",
               "message_visibility",
               "file_access",
-              "recipient_relationship"
+              "recipient_relationship",
+              "message_version"
             ]
           },
           "target_ref": {
@@ -220252,7 +222119,8 @@
             "enum": [
               "restored",
               "not_restored_access_revoked",
-              "not_restored_not_in_case"
+              "not_restored_not_in_case",
+              "not_restored_version_not_named"
             ]
           },
           "checked_at": {
@@ -221373,6 +223241,179 @@
           "intent_id"
         ]
       },
+      "LearnerOnboardDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "validate",
+              "commit"
+            ],
+            "description": "validate: report the outcome and every refusal with no effect; commit: create or reconcile the learner, then enrol"
+          },
+          "learner_number": {
+            "type": "string",
+            "description": "School learner number: the unique key. A name-only match never merges two learners.",
+            "example": "ADM-2027-0001",
+            "maxLength": 100
+          },
+          "first_name": {
+            "type": "string",
+            "description": "Given name. May be empty only when last_name is given.",
+            "maxLength": 100
+          },
+          "middle_name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "last_name": {
+            "type": "string",
+            "description": "Family name. May be empty only when first_name is given.",
+            "maxLength": 100
+          },
+          "date_of_birth": {
+            "type": "string",
+            "description": "Date of birth (YYYY-MM-DD). Required by the current learner record schema; see the LB-08 open question.",
+            "example": "2015-03-15"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              "other",
+              "prefer_not_to_say"
+            ],
+            "description": "Sex/gender. Required by the current learner record schema; see the LB-08 open question."
+          },
+          "cohort_version_id": {
+            "type": "string",
+            "description": "Published cohort version; the academic period is derived from it",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Effective date of the membership (local calendar date, YYYY-MM-DD)",
+            "example": "2027-01-11"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Required when mode=commit. A retry with the same intent returns the same outcome with no second effect; reuse for different content is refused.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "mode",
+          "learner_number",
+          "first_name",
+          "last_name",
+          "date_of_birth",
+          "gender",
+          "cohort_version_id",
+          "effective_from"
+        ]
+      },
+      "LearnerOnboardMembershipDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cohort_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "calendar_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "example": "2027-01-11"
+          },
+          "status": {
+            "type": "string",
+            "example": "active"
+          },
+          "prerequisite_record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "learner_id",
+          "cohort_version_id",
+          "calendar_version_id",
+          "effective_from",
+          "status",
+          "prerequisite_record_id",
+          "intent_id",
+          "created_at"
+        ]
+      },
+      "LearnerOnboardResultDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "validate",
+              "commit"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "VALID",
+              "CREATED",
+              "RECONCILED",
+              "REPLAYED"
+            ],
+            "description": "VALID: the validation pass found no refusal and wrote nothing. CREATED / RECONCILED: the learner was created or matched by learner number, then enrolled. REPLAYED: the same intent already committed; no second effect."
+          },
+          "learner_action": {
+            "type": "string",
+            "enum": [
+              "CREATE",
+              "RECONCILE"
+            ]
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null on a validation pass that would create a new learner"
+          },
+          "membership": {
+            "$ref": "#/components/schemas/LearnerOnboardMembershipDto"
+          }
+        },
+        "required": [
+          "mode",
+          "outcome",
+          "learner_id"
+        ]
+      },
       "OpenConfiguredSessionDto": {
         "type": "object",
         "properties": {
@@ -221763,6 +223804,121 @@
           "base_version_no",
           "status",
           "reason"
+        ]
+      },
+      "CommittedMarkVersionDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "committed_status": {
+            "type": "string",
+            "enum": [
+              "PRESENT",
+              "ABSENT",
+              "EXCUSED"
+            ],
+            "description": "The mark as committed; never rewritten by a correction"
+          },
+          "current_status": {
+            "type": "string",
+            "enum": [
+              "PRESENT",
+              "ABSENT",
+              "EXCUSED"
+            ],
+            "description": "Status of the latest accepted correction, else the committed mark"
+          },
+          "version_no": {
+            "type": "number",
+            "example": 1,
+            "minimum": 1,
+            "description": "Current version: 1 is the commit mark, n is correction n. Send it as base_version_no on POST /attendance/commits/{commit_id}/corrections."
+          }
+        },
+        "required": [
+          "learner_id",
+          "committed_status",
+          "current_status",
+          "version_no"
+        ]
+      },
+      "CommittedMarkVersionPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommittedMarkVersionDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "CommittedSessionViewDto": {
+        "type": "object",
+        "properties": {
+          "commit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effect_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "base_roster_version": {
+            "type": "number",
+            "example": 1
+          },
+          "policy_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entry_count": {
+            "type": "number",
+            "example": 30
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "committed"
+            ]
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "marks": {
+            "$ref": "#/components/schemas/CommittedMarkVersionPageDto"
+          }
+        },
+        "required": [
+          "commit_id",
+          "session_id",
+          "intent_id",
+          "effect_id",
+          "base_roster_version",
+          "policy_version_id",
+          "entry_count",
+          "status",
+          "committed_at",
+          "marks"
         ]
       },
       "TertiaryProjectionViewDto": {
@@ -230126,6 +232282,12 @@
           "class_section_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "FR-016: the school leaf inherited from the grade row’s owning class; null for an unresolved legacy row."
           },
           "term_id": {
             "type": "string",
@@ -244264,6 +246426,246 @@
         "required": [
           "expected_version",
           "reconciliation_ref"
+        ]
+      },
+      "ControlAdmissionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "request_id": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "actor_ref": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Audit attribution only (review F4). The resolved operator session must name the same principal."
+          },
+          "document": {
+            "type": "string",
+            "maxLength": 65536,
+            "description": "The exact signed document bytes (UTF-8 text). Signature, provenance and catalogue are verified against the installed boot policy; the digest of these bytes must equal the one bound to the operator session."
+          }
+        },
+        "required": [
+          "intent_id",
+          "request_id",
+          "actor_ref",
+          "document"
+        ]
+      },
+      "ControlAdmissionResponseDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "ADMITTED",
+              "REPLAYED",
+              "INDETERMINATE"
+            ],
+            "description": "ADMITTED: the verified manifest was written; REPLAYED: this intent already produced that effect; INDETERMINATE: a commit may have happened and could not be proven, so resolve it by intent."
+          },
+          "manifest_digest": {
+            "type": "string",
+            "description": "ADMITTED and REPLAYED: digest of the admitted manifest."
+          },
+          "receipt_digest": {
+            "type": "string",
+            "description": "ADMITTED: digest of the verified receipt stored with the manifest."
+          },
+          "effect_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "REPLAYED: effect id of the original admission audit row."
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "INDETERMINATE: the intent to resolve through GET intents/:intentId."
+          },
+          "evidence_digest": {
+            "type": "string",
+            "description": "INDETERMINATE from the durable effect store: digest of the exact document whose commit could not be proven. Not produced by this operation today; declared so the allow-list already covers the typed uncertain outcome."
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "ControlTransitionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "request_id": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "actor_ref": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Audit attribution only (review F4). The resolved operator session must name the same principal."
+          },
+          "target_key": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "manifest_digest": {
+            "type": "string",
+            "description": "sha256:<64 lowercase hex>"
+          },
+          "from": {
+            "type": "string",
+            "enum": [
+              "DISABLED",
+              "STAGED",
+              "ENABLED",
+              "SUSPENDED",
+              "REVOKED",
+              "EXPIRED",
+              "SUPERSEDED"
+            ]
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "DISABLED",
+              "STAGED",
+              "ENABLED",
+              "SUSPENDED",
+              "REVOKED",
+              "EXPIRED",
+              "SUPERSEDED"
+            ]
+          },
+          "expected_row_version": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "description": "Compare-and-set precondition: the activation row_version the caller decided from. A stale value is refused; it is never defaulted or re-read."
+          },
+          "owner_receipt": {
+            "type": "string",
+            "maxLength": 65536,
+            "description": "Signed WIDEN owner receipt; required for every widening edge."
+          },
+          "anti_rollback_receipt": {
+            "type": "string",
+            "maxLength": 65536
+          },
+          "owner_act": {
+            "type": "string",
+            "enum": [
+              "OWNER_SESSION",
+              "EMERGENCY_DISABLE",
+              "EMERGENCY_SUSPEND"
+            ],
+            "description": "D10-6 owner act for this edge. The stop edges accept the owner session or the emergency signature; a terminal REVOKE accepts only the emergency-disable act."
+          }
+        },
+        "required": [
+          "intent_id",
+          "request_id",
+          "actor_ref",
+          "target_key",
+          "manifest_digest",
+          "from",
+          "to",
+          "expected_row_version",
+          "owner_act"
+        ]
+      },
+      "ControlTransitionResponseDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "COMMITTED",
+              "REPLAYED",
+              "INDETERMINATE"
+            ],
+            "description": "COMMITTED: the edge was applied; REPLAYED: this intent already committed it; INDETERMINATE: a commit may have happened and could not be proven, so resolve it by intent."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DISABLED",
+              "STAGED",
+              "ENABLED",
+              "SUSPENDED",
+              "REVOKED",
+              "EXPIRED",
+              "SUPERSEDED"
+            ],
+            "description": "COMMITTED and REPLAYED: the activation state the edge reached."
+          },
+          "generation": {
+            "type": "number",
+            "description": "Durable monotonic fence generation of the target after the effect; it advances by exactly one per committed write."
+          },
+          "effect_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "COMMITTED and REPLAYED: effect id of the audit row."
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "INDETERMINATE: the intent to resolve through GET intents/:intentId."
+          },
+          "evidence_digest": {
+            "type": "string",
+            "description": "INDETERMINATE from the durable effect store: digest of the exact document whose commit could not be proven. Not produced by this operation today; declared so the allow-list already covers the typed uncertain outcome."
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "ControlIntentResponseDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "REPLAYED"
+            ],
+            "description": "The intent resolved to the effect it originally committed; an inaccessible or unknown intent is a 404/403 refusal, never an empty body."
+          },
+          "effect_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Effect id written by the intent, for reconciliation."
+          },
+          "generation": {
+            "type": "number",
+            "description": "Durable monotonic fence generation of the target after the effect; it advances by exactly one per committed write."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DISABLED",
+              "STAGED",
+              "ENABLED",
+              "SUSPENDED",
+              "REVOKED",
+              "EXPIRED",
+              "SUPERSEDED",
+              "ADMITTED"
+            ],
+            "description": "Audit to_state of the intent: an activation state, or ADMITTED for an admission intent."
+          }
+        },
+        "required": [
+          "outcome",
+          "effect_id",
+          "generation",
+          "state"
         ]
       },
       "RecordSourceClaimDto": {
@@ -273624,9 +276026,146 @@
           }
         }
       },
+      "PlatformTransferRequestPrincipalResponseDto": {
+        "type": "object",
+        "properties": {
+          "full_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "full_name",
+          "email"
+        ]
+      },
+      "PlatformTransferRequestRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Tenant that owns the request; the review route requires it back so the lookup is predicated on { id, tenant_id }"
+          },
+          "tenant_name": {
+            "type": "string"
+          },
+          "from_principal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "to_principal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_principal": {
+            "$ref": "#/components/schemas/PlatformTransferRequestPrincipalResponseDto"
+          },
+          "to_principal": {
+            "$ref": "#/components/schemas/PlatformTransferRequestPrincipalResponseDto"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "effective_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "example": "pending",
+            "nullable": true
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "tenant_name",
+          "from_principal_id",
+          "to_principal_id",
+          "from_principal",
+          "to_principal",
+          "reason",
+          "effective_date",
+          "status",
+          "approved_by",
+          "approved_at",
+          "created_at"
+        ]
+      },
+      "PlatformTransferRequestPageMetaResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "PlatformTransferRequestPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformTransferRequestRowResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PlatformTransferRequestPageMetaResponseDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
       "ReviewTransferRequestDto": {
         "type": "object",
         "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Tenant that owns the addressed transfer request"
+          },
           "action": {
             "type": "string",
             "description": "Action to take on the transfer request",
@@ -273642,6 +276181,7 @@
           }
         },
         "required": [
+          "tenant_id",
           "action"
         ]
       },
@@ -292423,6 +294963,102 @@
           "intent_id"
         ]
       },
+      "LearnerBatchAcademicYearOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "is_current": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "start_date",
+          "end_date",
+          "is_current"
+        ]
+      },
+      "LearnerBatchClassSectionOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "capacity": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "grade_level_id",
+          "academic_year_id",
+          "capacity"
+        ]
+      },
+      "LearnerBatchOptionsDto": {
+        "type": "object",
+        "properties": {
+          "academic_years": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerBatchAcademicYearOptionDto"
+            }
+          },
+          "class_sections": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerBatchClassSectionOptionDto"
+            }
+          },
+          "academic_years_truncated": {
+            "type": "boolean"
+          },
+          "class_sections_next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "academic_years",
+          "class_sections",
+          "academic_years_truncated",
+          "class_sections_next_cursor"
+        ]
+      },
       "Feature96LearnerBatchItemViewDto": {
         "type": "object",
         "properties": {
@@ -309158,6 +311794,300 @@
           "enabled"
         ]
       },
+      "AcademicPublicationPolicyTemplateDto": {
+        "type": "object",
+        "properties": {
+          "moderation_required": {
+            "type": "boolean",
+            "example": false
+          },
+          "appeal_enabled": {
+            "type": "boolean",
+            "example": false
+          },
+          "appeal_window_days": {
+            "type": "number",
+            "nullable": true,
+            "example": null
+          },
+          "appeal_evidence_minimum": {
+            "type": "number",
+            "nullable": true,
+            "example": null
+          },
+          "bulk_attendance_enabled": {
+            "type": "boolean",
+            "example": false
+          },
+          "bulk_grade_draft_enabled": {
+            "type": "boolean",
+            "example": false
+          },
+          "template": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "example": true
+          }
+        },
+        "required": [
+          "moderation_required",
+          "appeal_enabled",
+          "appeal_window_days",
+          "appeal_evidence_minimum",
+          "bulk_attendance_enabled",
+          "bulk_grade_draft_enabled",
+          "template"
+        ]
+      },
+      "AcademicPublicationPolicyDraftDto": {
+        "type": "object",
+        "properties": {
+          "moderation_required": {
+            "type": "boolean",
+            "example": false
+          },
+          "appeal_enabled": {
+            "type": "boolean",
+            "example": false
+          },
+          "appeal_window_days": {
+            "type": "number",
+            "nullable": true,
+            "example": null
+          },
+          "appeal_evidence_minimum": {
+            "type": "number",
+            "nullable": true,
+            "example": null
+          },
+          "bulk_attendance_enabled": {
+            "type": "boolean",
+            "example": false
+          },
+          "bulk_grade_draft_enabled": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "moderation_required",
+          "appeal_enabled",
+          "appeal_window_days",
+          "appeal_evidence_minimum",
+          "bulk_attendance_enabled",
+          "bulk_grade_draft_enabled"
+        ]
+      },
+      "AcademicPublicationPolicyResponseDto": {
+        "type": "object",
+        "properties": {
+          "moderation_required": {
+            "type": "boolean",
+            "example": false
+          },
+          "appeal_enabled": {
+            "type": "boolean",
+            "example": false
+          },
+          "appeal_window_days": {
+            "type": "number",
+            "nullable": true,
+            "example": null
+          },
+          "appeal_evidence_minimum": {
+            "type": "number",
+            "nullable": true,
+            "example": null
+          },
+          "bulk_attendance_enabled": {
+            "type": "boolean",
+            "example": false
+          },
+          "bulk_grade_draft_enabled": {
+            "type": "boolean",
+            "example": false
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "signed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "signed_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "superseded_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "moderation_required",
+          "appeal_enabled",
+          "appeal_window_days",
+          "appeal_evidence_minimum",
+          "bulk_attendance_enabled",
+          "bulk_grade_draft_enabled",
+          "id",
+          "version",
+          "signed_at",
+          "signed_by",
+          "superseded_at"
+        ]
+      },
+      "AcademicPublicationGradeCohortLearnerDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "learner_id",
+          "label"
+        ]
+      },
+      "AcademicPublicationGradeVersionViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
+          },
+          "value_status": {
+            "type": "string",
+            "enum": [
+              "NOT_ENTERED",
+              "ENTERED"
+            ]
+          },
+          "max_value": {
+            "type": "string"
+          },
+          "base_version": {
+            "type": "number",
+            "nullable": true
+          },
+          "supersedes_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "correction_of_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "appeal_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "acted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "acted_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "assessment_id",
+          "learner_id",
+          "version",
+          "state",
+          "source",
+          "value",
+          "value_status",
+          "max_value",
+          "base_version",
+          "supersedes_version_id",
+          "correction_of_version_id",
+          "appeal_id",
+          "reason",
+          "acted_by",
+          "acted_at"
+        ]
+      },
+      "AcademicPublicationGradeCohortDto": {
+        "type": "object",
+        "properties": {
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "max_value": {
+            "type": "string"
+          },
+          "learners": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicPublicationGradeCohortLearnerDto"
+            }
+          },
+          "latest_versions": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicPublicationGradeVersionViewDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "assessment_id",
+          "max_value",
+          "learners",
+          "latest_versions",
+          "truncated"
+        ]
+      },
       "AcademicPublicationSaveGradeDraftDto": {
         "type": "object",
         "properties": {
@@ -310772,6 +313702,20 @@
           "capability_ceiling_ref": {
             "type": "string",
             "description": "Opaque grant-ceiling reference within the inviter ceiling"
+          },
+          "purpose": {
+            "type": "string",
+            "description": "Ceremony purpose (P3 matrix G-10). staff (default) issues an OWNER-INVITE-001 staff invitation. guardian names one existing live guardian learner relationship whose party is not yet bound; acceptance binds that party and grants nothing else.",
+            "enum": [
+              "staff",
+              "guardian"
+            ],
+            "default": "staff"
+          },
+          "relationship_id": {
+            "type": "string",
+            "description": "P3 G-10 guardian purpose only: the existing learner relationship at this school the invitation is bound to. Required with purpose guardian and refused for a staff invitation.",
+            "format": "uuid"
           }
         },
         "required": [
@@ -310831,7 +313775,7 @@
           },
           "grant_id": {
             "type": "string",
-            "description": "Opaque grant reference issued by the grant port"
+            "description": "Opaque grant reference issued by the grant port; for a guardian invitation (P3 G-10) the learner relationship whose party binding acceptance granted"
           }
         },
         "required": [
@@ -310854,6 +313798,30 @@
         "required": [
           "intent_id",
           "expected_version"
+        ]
+      },
+      "PlatformAdministratorInvitationIssueDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leaf_school_id": {
+            "type": "string",
+            "description": "Leaf school of the path tenant",
+            "format": "uuid"
+          },
+          "contact_email": {
+            "type": "string",
+            "description": "Contact the invitation is delivered to",
+            "maxLength": 254
+          }
+        },
+        "required": [
+          "intent_id",
+          "leaf_school_id",
+          "contact_email"
         ]
       },
       "IdentityLearnerRelationshipEstablishDto": {
@@ -311066,6 +314034,152 @@
         },
         "required": [
           "items",
+          "next_cursor",
+          "complete"
+        ]
+      },
+      "IdentityGuardianSelfViewLearnerDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school the live relationships are held at"
+          },
+          "purposes": {
+            "type": "array",
+            "description": "Live, admitted relationship purposes at this school",
+            "items": {
+              "type": "string",
+              "enum": [
+                "guardian",
+                "payer",
+                "sponsor",
+                "pickup",
+                "emergency_contact",
+                "communication"
+              ]
+            }
+          }
+        },
+        "required": [
+          "learner_id",
+          "organization_id",
+          "purposes"
+        ]
+      },
+      "IdentityGuardianSelfViewPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentityGuardianSelfViewLearnerDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when no further page exists"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "complete"
+        ]
+      },
+      "IdentityPayerObligationItemDto": {
+        "type": "object",
+        "properties": {
+          "invoice_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoice_number": {
+            "type": "string"
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school of the obligation"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 code; never defaulted"
+          },
+          "total_amount": {
+            "type": "string",
+            "description": "Exact decimal string"
+          },
+          "amount_paid": {
+            "type": "string",
+            "nullable": true
+          },
+          "balance": {
+            "type": "string",
+            "nullable": true
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "invoice_id",
+          "invoice_number",
+          "learner_id",
+          "organization_id",
+          "currency",
+          "total_amount",
+          "amount_paid",
+          "balance",
+          "due_date",
+          "status"
+        ]
+      },
+      "IdentityPayerObligationPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentityPayerObligationItemDto"
+            }
+          },
+          "refusals": {
+            "description": "Delegated items that cannot be presented, each with a closed reason",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentityPayerItemRefusalDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when no further page exists"
+          }
+        },
+        "required": [
+          "items",
+          "refusals",
           "next_cursor",
           "complete"
         ]

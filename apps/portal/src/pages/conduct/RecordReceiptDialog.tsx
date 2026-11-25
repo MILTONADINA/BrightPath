@@ -58,8 +58,8 @@ export function RecordReceiptDialog({
 
   const mutation = useMutation({
     mutationFn: (input: RecordHearingReceiptInput) => recordHearingReceipt(hearingId, input),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['conduct', 'fair-process', hearingId] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['conduct', 'fair-process', hearingId] });
       onClose();
     },
   });

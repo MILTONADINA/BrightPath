@@ -5,7 +5,6 @@
 
 import { useState } from "react";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import LinkIcon from "@mui/icons-material/Link";
 import ReceiptIcon from "@mui/icons-material/Receipt";
 import WarningIcon from "@mui/icons-material/Warning";
@@ -24,7 +23,6 @@ import {
   fetchUnpaidInvoices,
   fetchStudentInvoicesForMatch,
   matchPaymentToInvoice,
-  autoMatchPayments,
 } from "@/lib/api/finance";
 import type { UnmatchedPayment } from "@/lib/api/finance";
 import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
@@ -98,18 +96,6 @@ const Reconciliation = () => {
     },
   });
 
-  // Auto-match mutation
-  const autoMatchMutation = useMutation({
-    mutationFn: () => autoMatchPayments(profile?.tenant_id ?? undefined),
-    onSuccess: (data) => {
-      toast.success(`Auto-matched ${data.matched} payment(s)`);
-      void Promise.all(["unmatched-payments", "unpaid-invoices"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
-    },
-    onError: (err: Error) => {
-      toast.error(`Auto-match failed: ${err.message}`);
-    },
-  });
-
   const openMatchDialog = (payment: UnmatchedPayment) => {
     setSelectedPayment(payment);
     setSelectedInvoiceId("");
@@ -135,13 +121,6 @@ const Reconciliation = () => {
           title="Reconciliation"
           description="Match payments to invoices and handle exceptions"
         />
-        <Button
-          onClick={() => autoMatchMutation.mutate()}
-          disabled={autoMatchMutation.isPending || unmatchedCount === null || unmatchedCount === 0}
-        >
-          <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
-          {autoMatchMutation.isPending ? "Matching..." : "Auto-Match"}
-        </Button>
       </Box>
 
       <ReconciliationSummary unmatchedCount={unmatchedCount} unpaidCount={unpaidCount} />

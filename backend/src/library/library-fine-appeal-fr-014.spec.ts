@@ -218,6 +218,7 @@ describe('FR-014 fine appeals are timed by the bound policy and reviewed by a di
     );
     expect(decision).toMatchObject({ status: 'upheld', decided_by: REVIEWER });
     expect(fake.fines[0]).toMatchObject({ status: 'pending' });
+    expect(fake.corrections).toHaveLength(0);
     const code = await refusalCode(
       service.decideAppeal(
         appeal.id,
@@ -231,6 +232,114 @@ describe('FR-014 fine appeals are timed by the bound policy and reviewed by a di
       ),
     );
     expect(code).toBe(ErrorCode.LIBRARY_APPEAL_NOT_OPEN);
+  });
+
+  it('BP-LIBRARY-FINE-APPEAL-001 US-23.8 a timely appeal preserves the disputed value as non-collectable and a reversal by a distinct reviewer records the reasoned decision and appends one compensating negative obligation correction', async () => {
+    const fine = await assessFine('40.00', 13);
+    const appeal = await service.fileAppeal(
+      fine.id,
+      { reason: 'Returned on time', intent_id: FILE_INTENT },
+      TENANT,
+      LIBRARIAN,
+    );
+    expect(appeal).toMatchObject({
+      timely: true,
+      disputed_amount: new Prisma.Decimal('40.00'),
+    });
+    expect(fake.fines[0]).toMatchObject({
+      status: 'disputed',
+      amount: new Prisma.Decimal('40.00'),
+    });
+
+    await service.decideAppeal(
+      appeal.id,
+      {
+        outcome: 'reversed',
+        reason: 'Not chargeable',
+        intent_id: DECIDE_INTENT,
+      },
+      TENANT,
+      REVIEWER,
+    );
+
+    expect(fake.appeals[0]).toMatchObject({
+      status: 'reversed',
+      decided_by: REVIEWER,
+      decision_reason: 'Not chargeable',
+      disputed_amount: new Prisma.Decimal('40.00'),
+    });
+    expect(fake.fines[0]).toMatchObject({
+      status: 'reversed',
+      amount: new Prisma.Decimal('40.00'),
+    });
+    // The original obligation fact is retained untouched; the reversal appends
+    // its negative as one correction bound to the appeal and the same currency.
+    expect(fake.obligations).toHaveLength(1);
+    expect(fake.obligations[0]).toMatchObject({ amount_minor: 4000n });
+    expect(fake.corrections).toHaveLength(1);
+    expect(fake.corrections[0]).toMatchObject({
+      tenant_id: TENANT,
+      obligation_id: fake.obligations[0].id,
+      appeal_id: appeal.id,
+      kind: 'reversal',
+      amount_minor: -4000n,
+      currency: 'KES',
+      reason: 'Not chargeable',
+      created_by: REVIEWER,
+    });
+  });
+
+  it('BP-LIBRARY-FINE-APPEAL-001 FR-014 the window end comes from the bound policy version, not a code default: 14 days is timely on day 14 and late on day 15, and a 3 day policy flips day 5', async () => {
+    const onDay14 = await assessFine('10.00', 14);
+    await expect(
+      service.fileAppeal(
+        onDay14.id,
+        { reason: 'edge', intent_id: FILE_INTENT },
+        TENANT,
+        LIBRARIAN,
+      ),
+    ).resolves.toMatchObject({ timely: true });
+
+    fake.fines.splice(0);
+    fake.appeals.splice(0);
+    fake.obligations.splice(0);
+    const onDay15 = await service.assess(
+      {
+        loan_id: LOAN,
+        amount: '10.00',
+        currency: 'KES',
+        intent_id: FILE_INTENT_B,
+      },
+      TENANT,
+      ASSESSOR,
+    );
+    fake.fines.find((r) => r.id === onDay15.id)!.assessed_on =
+      localDayOffset(15);
+    expect(
+      await refusalCode(
+        service.fileAppeal(
+          onDay15.id,
+          { reason: 'late', intent_id: DECIDE_INTENT },
+          TENANT,
+          LIBRARIAN,
+        ),
+      ),
+    ).toBe(ErrorCode.LIBRARY_APPEAL_WINDOW_CLOSED);
+
+    fake.policies[0].appeal_window_days = 3;
+    fake.fines.find((r) => r.id === onDay15.id)!.assessed_on =
+      localDayOffset(5);
+    expect(
+      await refusalCode(
+        service.fileAppeal(
+          onDay15.id,
+          { reason: 'late under 3d', intent_id: DECIDE_INTENT_B },
+          TENANT,
+          LIBRARIAN,
+        ),
+      ),
+    ).toBe(ErrorCode.LIBRARY_APPEAL_WINDOW_CLOSED);
+    expect(fake.appeals).toHaveLength(0);
   });
 
   it('FR-014 a reversal releases the fine from collection and keeps its amount and policy binding', async () => {

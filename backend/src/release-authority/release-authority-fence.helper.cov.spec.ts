@@ -11,9 +11,9 @@ const admission = {
 };
 
 describe('release authority fence', () => {
-  it('does nothing when the request was not admitted', async () => {
+  it('refuses an effect when the request was not admitted', async () => {
     const query = jest.fn();
-    await expect(admitEffectOnFence({ $queryRaw: query } as never, undefined)).resolves.toBeUndefined();
+    await expect(admitEffectOnFence({ $queryRaw: query } as never, undefined)).rejects.toThrow();
     expect(query).not.toHaveBeenCalled();
   });
 
@@ -49,6 +49,24 @@ describe('release authority fence', () => {
       stream.on('end', () => resolve(Buffer.concat(chunks).toString()));
     });
     expect(text).toBe('ab');
+  });
+
+  it.each([{ max_bytes: 0, chunk_bytes: 4 }, { max_bytes: 8, chunk_bytes: 0 },
+    { max_bytes: NaN, chunk_bytes: 4 }, { max_bytes: 8, chunk_bytes: 1.5 }])(
+    'refuses invalid stream bounds and cancels upstream %p', (bound) => {
+      const source = new Readable({ read() {} });
+      expect(() => boundedStreamable(new StreamableFile(source), bound)).toThrow();
+      expect(source.destroyed).toBe(true);
+    },
+  );
+
+  it('cancels upstream when the downstream consumer disconnects', async () => {
+    const source = new Readable({ read() {} });
+    const bounded = boundedStreamable(new StreamableFile(source), { max_bytes: 8, chunk_bytes: 4 });
+    const closed = new Promise<void>((resolve) => bounded.getStream().on('close', resolve));
+    bounded.getStream().destroy();
+    await closed;
+    expect(source.destroyed).toBe(true);
   });
 
   it('destroys the limiter when the source stream errors', async () => {

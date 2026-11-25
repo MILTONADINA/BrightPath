@@ -170,7 +170,7 @@ class _CheckpointProtocol implements FileUploadProtocol {
     onStep?.call('put');
     beforeUpload?.call();
     uploadCalls++;
-    putPaths.add(checkpoint.path);
+    putPaths.add(checkpoint.path!);
     if (failPutOnce && uploadCalls == 1) {
       throw DioException(
         requestOptions: RequestOptions(path: checkpoint.uploadUrl!),
@@ -377,8 +377,8 @@ void main() {
     expect(queue.all.single.status, SyncStatus.pending);
   });
 
-  test('confirm drop resumes from uploaded checkpoint without another PUT',
-      () async {
+  test('restart after a confirm drop reacquires a capability instead of the '
+      'record', () async {
     final source = File('${sandbox.path}/confirm-drop.jpg')
       ..writeAsBytesSync(const [1, 3, 5, 7]);
     final storage = FakeSecureStorage();
@@ -387,8 +387,11 @@ void main() {
       lock: InMemorySyncQueueLock(),
     );
     await queue.init();
+    var transferStarted = false;
     final protocol = _CheckpointProtocol(failConfirmOnce: true)
       ..beforeUpload = () {
+        if (transferStarted) return;
+        transferStarted = true;
         expect(queue.all.single.status, SyncStatus.syncing);
       };
     var reconcileCalls = 0;
@@ -416,7 +419,10 @@ void main() {
     await restartedQueue.init();
     final operation = restartedQueue.pending.single;
     final staged = File(operation.data['filePath'] as String);
-    expect(operation.data['uploadedPath'], 'tenant/uploads/stable-path.jpg');
+    // Data-source change (feature 26 FR-012): the record keeps progress only.
+    expect(operation.data.containsKey('uploadedPath'), isFalse);
+    expect(operation.data.containsKey('uploadUrl'), isFalse);
+    expect(operation.data['uploadPutAcknowledged'], isTrue);
     expect(operation.data.containsKey('confirmedFileId'), isFalse);
     expect(protocol.uploadCalls, 1);
     expect(staged.existsSync(), isTrue);
@@ -433,9 +439,14 @@ void main() {
     await restartedService.replayQueued(operation);
 
     expect(
+      protocol.reserveCalls,
+      2,
+      reason: 'a restarted process reacquires under current authority',
+    );
+    expect(
       protocol.uploadCalls,
-      1,
-      reason: 'the PUT checkpoint must be reused',
+      2,
+      reason: 'the restored checkpoint carries no capability or object key',
     );
     expect(protocol.confirmCalls, 2);
     expect(protocol.fetchCalls, 1);
@@ -538,7 +549,6 @@ void main() {
     await queue.init();
     final protocol = _CheckpointProtocol(
       failPutOnce: true,
-      missingOnFirstConfirm: true,
       expireFirstReservation: true,
     );
     final service = FileUploadService(
@@ -563,15 +573,14 @@ void main() {
 
     expect(protocol.reserveCalls, 2);
     expect(protocol.uploadCalls, 2);
-    expect(protocol.confirmCalls, 2);
+    expect(protocol.confirmCalls, 1);
     expect(protocol.putPaths, [
       'tenant/uploads/stable-path.jpg',
       'tenant/uploads/stable-path-2.jpg',
     ]);
-    expect(
-      queue.all.single.data['uploadedPath'],
-      'tenant/uploads/stable-path-2.jpg',
-    );
+    // Only progress is durable; the renewed server-selected key is not written.
+    expect(queue.all.single.data['uploadPutAcknowledged'], isTrue);
+    expect(queue.all.single.data.containsKey('uploadedPath'), isFalse);
   });
 
   test('server-rejected reservation is renewed despite a future local expiry',
@@ -650,8 +659,10 @@ void main() {
     expect(protocol.uploadCalls, 1);
   });
 
-  test('legacy post-PUT checkpoint confirms without sending bytes again',
+  test('a legacy post-PUT checkpoint reacquires instead of reusing its keys',
       () async {
+    final legacySource = File('${sandbox.path}/legacy.jpg')
+      ..writeAsBytesSync(const [1, 2, 3, 4]);
     final queue = SyncQueueManager(
       storage: FakeSecureStorage(),
       lock: InMemorySyncQueueLock(),
@@ -675,20 +686,29 @@ void main() {
       table: 'file_uploads',
       entityId: 'legacy-upload',
       tenantId: 'tenant-1',
-      data: const {
-        'filePath': '/non-owned/legacy.jpg',
+      data: {
+        'filePath': legacySource.path,
+        // Legacy authority keys: read must ignore every one of them.
         'uploadedPath': 'tenant/uploads/legacy.jpg',
+        'uploadUrl': 'https://legacy.example.test/stale',
+        'uploadUrlExpiresAt': 0,
         'uploadCategory': 'chat_attachment',
         'uploadFileName': 'legacy.jpg',
         'uploadMimeType': 'image/jpeg',
         'uploadSizeBytes': 4,
+        'uploadPutAcknowledged': true,
       },
     );
 
     await service.replayQueued(operation);
 
-    expect(protocol.reserveCalls, 0);
-    expect(protocol.uploadCalls, 0);
+    expect(protocol.reserveCalls, 1);
+    expect(
+      protocol.uploadCalls,
+      1,
+      reason: 'a recorded path or URL is not authority for a transfer',
+    );
+    expect(protocol.putPaths, ['tenant/uploads/stable-path.jpg']);
     expect(protocol.confirmCalls, 1);
   });
 

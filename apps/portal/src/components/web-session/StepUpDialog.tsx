@@ -34,6 +34,8 @@ export const STEP_UP_PURPOSE_LABELS: Record<BffElevationPurpose, string> = {
   ROLE_GRANT: "Change a person's role or access",
   FACTOR_CHANGE: "Replace an authenticator",
   TENANT_LIFECYCLE: "Change the school account status",
+  PLATFORM_ROLE_GRANT: "Grant or remove platform access",
+  PLATFORM_TENANT_LIFECYCLE: "Create, change or retire a school account",
 };
 
 const DENIED = "Your password or authenticator code could not be verified.";

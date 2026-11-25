@@ -9,7 +9,10 @@
  */
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -53,7 +56,10 @@ const uuid = (): string => {
   return `fcfcfcfc-fcfc-4cfc-8cfc-${seq.toString(16).padStart(12, 'f')}`;
 };
 
-function seedDecision(db: ProviderOperationFakePrisma, operation: MoneyOperation): void {
+function seedDecision(
+  db: ProviderOperationFakePrisma,
+  operation: MoneyOperation,
+): void {
   db.provider_operation_decisions.rows.push({
     id: `dec-${operation}-${uuid()}`,
     tenant_id: T,
@@ -86,8 +92,19 @@ function setup(enabled: MoneyOperation[], fixture = new FixtureProvider()) {
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS, approvingFixtureEntitlements()),
-    reads: new ProviderOperationsReadService(prisma, encryption, fixture, GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(
+      prisma,
+      encryption,
+      fixture,
+      GRANTS,
+      approvingFixtureEntitlements(),
+    ),
+    reads: new ProviderOperationsReadService(
+      prisma,
+      encryption,
+      fixture,
+      GRANTS,
+    ),
   };
 }
 
@@ -101,9 +118,14 @@ const tokenDto = (intent_id = uuid(), payer_id = PAYER) => ({
   payer_id,
 });
 
-const DECLARED = Object.keys(OPERATION_STATE_MACHINES.TOKENIZE) as OperationState[];
+const DECLARED = Object.keys(
+  OPERATION_STATE_MACHINES.TOKENIZE,
+) as OperationState[];
 
-function path(db: ProviderOperationFakePrisma, effectId: string): OperationState[] {
+function path(
+  db: ProviderOperationFakePrisma,
+  effectId: string,
+): OperationState[] {
   const rows = db.operation_effect_transitions.rows
     .filter((r) => r.effect_ref === effectId)
     .sort((a, b) => (a.sequence as number) - (b.sequence as number));
@@ -112,13 +134,14 @@ function path(db: ProviderOperationFakePrisma, effectId: string): OperationState
     const to = row.to_state as OperationState;
     expect(DECLARED).toContain(to);
     expect(row.from_state ?? null).toBe(previous);
-    if (previous !== null) expect(canTransition('TOKENIZE', previous, to)).toBe(true);
+    if (previous !== null)
+      expect(canTransition('TOKENIZE', previous, to)).toBe(true);
     previous = to;
   }
   return rows.map((r) => r.to_state as OperationState);
 }
 
-describe('FR-008 tokenization state machine', () => {
+describe('FR-008 (BP-BLUEPRINT-0450-TOKENIZE-001) tokenization state machine', () => {
   it('advances only through declared states and returns only the hosted entry reference', async () => {
     const { db, fixture, service } = setup(['TOKENIZE']);
     fixture.setScript({ TOKENIZE: 'SUCCEEDED' });
@@ -172,7 +195,9 @@ describe('FR-008 tokenization state machine', () => {
 
   it('with only collection enabled tokenization is denied before any effect', async () => {
     const { db, fixture, service } = setup(['COLLECTION', 'REFUND']);
-    await expect(service.startTokenization(PREPARER, tokenDto())).rejects.toMatchObject({
+    await expect(
+      service.startTokenization(PREPARER, tokenDto()),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.OPERATION.NOT_ADMITTED',
     });
     expect(fixture.calls).toHaveLength(0);
@@ -199,7 +224,8 @@ describe('FR-008 tokenization state machine', () => {
     expect(String(token.provider_token_ciphertext)).not.toContain(plaintext);
     expect(token.provider_token_digest).toMatch(/^[0-9a-f]{64}$/);
     expect(hasForbiddenCardField(token)).toBe(false);
-    for (const field of FORBIDDEN_CARD_FIELDS) expect(token).not.toHaveProperty(field);
+    for (const field of FORBIDDEN_CARD_FIELDS)
+      expect(token).not.toHaveProperty(field);
   });
 
   it('a provider token already bound to another payer is rejected and not stored again', async () => {
@@ -217,13 +243,21 @@ describe('FR-008 tokenization state machine', () => {
       }),
     );
     const { db, service } = setup(['TOKENIZE'], fixture);
-    const first = await service.startTokenization(PREPARER, tokenDto(uuid(), PAYER));
+    const first = await service.startTokenization(
+      PREPARER,
+      tokenDto(uuid(), PAYER),
+    );
     expect(first.state).toBe('SUCCEEDED');
-    const second = await service.startTokenization(PREPARER, tokenDto(uuid(), OTHER_PAYER));
+    const second = await service.startTokenization(
+      PREPARER,
+      tokenDto(uuid(), OTHER_PAYER),
+    );
     expect(second.state).toBe('FAILED');
     expect(second.hosted_entry_ref ?? null).toBeNull();
     expect(db.payment_methods_tokens.rows).toHaveLength(1);
     expect(db.payment_methods_tokens.rows[0].payer_id).toBe(PAYER);
-    expect(db.audit_logs.rows.some((r) => r.action === 'operation.quarantined')).toBe(true);
+    expect(
+      db.audit_logs.rows.some((r) => r.action === 'operation.quarantined'),
+    ).toBe(true);
   });
 });

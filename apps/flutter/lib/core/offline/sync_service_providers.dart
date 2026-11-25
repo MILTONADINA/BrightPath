@@ -9,6 +9,11 @@ typedef CurrentUserIdProvider = String? Function();
 /// The same user can be reassigned, so user identity alone cannot own an op.
 typedef CurrentTenantIdProvider = String? Function();
 
+/// Resolves the session generation stored with the custody entry, or null when
+/// the entry carries none (ADR-012 6, F7). Read asynchronously because the
+/// generation lives in the refresh-only entry, not in a memory mirror.
+typedef CurrentGenerationProvider = Future<String?> Function();
+
 /// [syncQueueProvider] is overridden in [ProviderScope] at startup (main.dart)
 /// with the initialized `driftSyncQueue(db)` (feature 27 FR-005: allowlisted
 /// Drift operation records); this default must never be used.
@@ -30,6 +35,9 @@ final syncServiceProvider = Provider<SyncService>((ref) {
     // A user may be reassigned without changing id; bind queued work to the
     // tenant that owned it so a patrol/clinic write cannot move schools.
     currentTenantId: () => SyncSessionFence.tenantId,
+    // ADR-012 F7: the foreground drain compares each intent's capture
+    // generation with the generation in the custody entry.
+    currentGeneration: () => persistedSessionGeneration(),
     // Empty owner/scope fields came from clients that predate fencing. There is
     // no safe account to replay them under on a shared production device.
     allowLegacyUnownedOperations: false,

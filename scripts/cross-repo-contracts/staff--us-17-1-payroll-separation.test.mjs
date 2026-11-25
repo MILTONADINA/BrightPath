@@ -12,10 +12,17 @@ const PAYROLL_SURFACE = /payroll|pay[-_ ]?slip/i;
 const BACKEND_ROOT = resolve(__dirname, '../..');
 const REPO_ROOT = resolve(BACKEND_ROOT, '..');
 function files(dir, accept) {
+    // INV-VERIFY-010: every assertion below reads a tree by absolute path. An
+    // absent tree used to answer [] here, so each assertion over it passed
+    // vacuously and this contract test certified a surface it never read.
     if (!existsSync(dir))
-        return [];
+        throw new Error(`INV-VERIFY-010: required evidence tree is missing: ${dir}`);
     const out = [];
-    for (const name of readdirSync(dir)) {
+    const entries = readdirSync(dir);
+    // INV-VERIFY-002: a present but empty tree answered [] and every payroll
+    // absence assertion below passed over it. An empty scan is a failure.
+    if (entries.length === 0) throw new Error(`scanned only 0 entries in ${dir}`);
+    for (const name of entries) {
         if (name === 'node_modules' || name.startsWith('.'))
             continue;
         const full = join(dir, name);

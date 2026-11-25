@@ -70,7 +70,9 @@ describe('US-48.7 media needs publisher authority and current subject consent', 
     renderInOps(<MediaTab />, ['alumni.event.media.publish']);
     await saveDraft();
     await userEvent.click(await screen.findByRole('button', { name: 'Publish media version 1' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/do not have permission/);
+    const refusal = await screen.findByText(/do not have permission/);
+    expect(refusal.closest('[role="alert"]')).toHaveTextContent('Nothing was changed.');
+    expect(refusal.closest('[role="alert"]')).toHaveFocus();
   });
 
   it('has no axe violations', async () => {

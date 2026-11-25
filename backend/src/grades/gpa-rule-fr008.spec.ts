@@ -57,7 +57,7 @@ function setup(
   };
   const prisma = {
     gpa_rule_versions: {
-      findFirst: jest.fn().mockImplementation(({ orderBy, where }) => {
+      findFirst: jest.fn().mockImplementation(({ where }) => {
         if (where.intent_id) return Promise.resolve(opts.replay ?? null);
         return Promise.resolve(opts.stored ?? null);
       }),
@@ -203,5 +203,46 @@ describe('FR-008 GPA rule completeness is refused, never defaulted', () => {
     controller.currentRule(req as never);
     expect(activate).toHaveBeenCalledWith(TENANT, USER, expect.any(Object));
     expect(current).toHaveBeenCalledWith(TENANT);
+  });
+});
+
+describe('BP-BLUEPRINT-0582-001 FR-008 a missing rule element refuses the calculation and names it', () => {
+  it('BP-BLUEPRINT-0582-001 FR-008 an empty treatments object is refused naming all eleven elements, with no default filled in', async () => {
+    const { service, tx } = setup();
+    const error = await service
+      .activateRuleVersion(TENANT, USER, dto({}))
+      .catch((e: unknown) => e);
+    const body = (error as UnprocessableEntityException).getResponse() as {
+      code: string;
+      missing: string[];
+    };
+    expect(body.code).toBe('GPA.RULE.INCOMPLETE');
+    expect(body.missing).toEqual(Object.keys(COMPLETE));
+    expect(tx.gpa_rule_versions.create).not.toHaveBeenCalled();
+  });
+
+  it('BP-BLUEPRINT-0582-001 FR-008 an explicit null for the failed-course and repeat elements is refused as unstated', async () => {
+    const { service, tx } = setup();
+    const error = await service
+      .activateRuleVersion(
+        TENANT,
+        USER,
+        dto({ ...COMPLETE, failed: null, repeats: null }),
+      )
+      .catch((e: unknown) => e);
+    expect((error as UnprocessableEntityException).getResponse()).toMatchObject(
+      { code: 'GPA.RULE.INCOMPLETE', missing: ['failed', 'repeats'] },
+    );
+    expect(tx.gpa_rule_versions.create).not.toHaveBeenCalled();
+  });
+
+  it('BP-BLUEPRINT-0582-001 FR-008 reading a stored rule whose repeat treatment is outside the vocabulary refuses instead of assuming a retake treatment', async () => {
+    const { service } = setup({
+      stored: { treatments: { ...COMPLETE, repeats: 'best_attempt' } },
+    });
+    const error = await service.getCurrentRule(TENANT).catch((e: unknown) => e);
+    expect((error as UnprocessableEntityException).getResponse()).toMatchObject(
+      { code: 'GPA.RULE.INVALID_VALUE', invalid: ['repeats'] },
+    );
   });
 });

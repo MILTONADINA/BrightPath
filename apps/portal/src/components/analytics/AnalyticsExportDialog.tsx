@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
+import { downloadDayLabel } from "@/lib/utils/download";
 import CircularProgress from "@mui/material/CircularProgress";
 import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
 import TableChartIcon from "@mui/icons-material/TableChart";
@@ -120,7 +121,7 @@ export function AnalyticsExportDialog({
 
     try {
 
-      const timestamp = new Date().toISOString().split("T")[0];
+      const timestamp = downloadDayLabel();
       const filename = `analytics_report_${timestamp}`;
 
       if (format === "excel") {

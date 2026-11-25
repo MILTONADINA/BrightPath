@@ -8,12 +8,10 @@ import React from 'react';
 
 const mockFetchPaymentPlans = vi.fn();
 const mockFetchPaymentPlansWithDetails = vi.fn();
-const mockCreatePaymentPlan = vi.fn();
 
 vi.mock('@/lib/api/financial', () => ({
   fetchPaymentPlans: (...args: unknown[]) => mockFetchPaymentPlans(...args),
   fetchPaymentPlansWithDetails: (...args: unknown[]) => mockFetchPaymentPlansWithDetails(...args),
-  createPaymentPlan: (...args: unknown[]) => mockCreatePaymentPlan(...args),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -27,19 +25,6 @@ vi.mock('@/contexts/AuthContext', () => ({
     roles: [{ role: 'finance' }],
     user: { id: 'user-1' },
   }),
-}));
-
-const mockToast = vi.fn();
-vi.mock('@/hooks/useToast', () => ({
-  useToast: () => ({ toast: mockToast }),
-}));
-
-vi.mock('@/lib/authorization/checkPermissions', () => ({
-  requirePermission: vi.fn().mockResolvedValue(true),
-}));
-
-vi.mock('@/lib/audit/auditLogger', () => ({
-  logAuditEvent: vi.fn().mockResolvedValue(undefined),
 }));
 
 import { usePaymentPlans } from '@/hooks/usePaymentPlans';
@@ -306,8 +291,8 @@ describe('usePaymentPlans', () => {
     });
 
     it('surfaces the query error so consumers can render an ErrorState', async () => {
-      // Regression: the hook previously never returned `error`, leaving
-      // PaymentPlansManager's `if (error)` ErrorState branch permanently dead.
+      // Regression: the hook previously never returned `error`, leaving the
+      // plans screen's `if (error)` ErrorState branch permanently dead.
       const failure = new Error('Failed to fetch plans');
       mockFetchPaymentPlans.mockRejectedValue(failure);
 
@@ -315,87 +300,6 @@ describe('usePaymentPlans', () => {
 
       await waitFor(() => expect(result.current.error).toBeTruthy());
       expect(result.current.error).toEqual(failure);
-    });
-  });
-
-  describe('createPlan mutation', () => {
-    it('creates a payment plan and shows success toast', async () => {
-      mockFetchPaymentPlans.mockResolvedValue([]);
-      mockCreatePaymentPlan.mockResolvedValue({
-        id: 'plan-new',
-        student_id: 'student-1',
-        total_amount: 15000,
-        num_installments: 3,
-      });
-
-      const { result } = renderHook(() => usePaymentPlans(), { wrapper });
-
-      await act(async () => {
-        result.current.createPlan({
-          studentId: 'student-1',
-          totalAmount: '15000.00',
-          installmentsCount: 3,
-          startDate: '2024-01-01',
-          frequency: 'monthly',
-          currency: 'USD',
-        });
-      });
-
-      await waitFor(() => expect(mockCreatePaymentPlan).toHaveBeenCalled());
-
-      // Aligned to CreatePaymentPlanDto: camelCase keys, single arg.
-      // tenant_id is resolved server-side from req.user — never sent.
-      expect(mockCreatePaymentPlan).toHaveBeenCalledWith(
-        expect.objectContaining({
-          studentId: 'student-1',
-          totalAmount: '15000.00',
-          installmentsCount: 3,
-          currency: 'USD',
-        })
-      );
-      expect(mockCreatePaymentPlan).not.toHaveBeenCalledWith(
-        expect.anything(),
-        'tenant-1'
-      );
-      expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Payment plan created' })
-      );
-    });
-
-    it('shows error toast when create fails', async () => {
-      mockFetchPaymentPlans.mockResolvedValue([]);
-      mockCreatePaymentPlan.mockRejectedValue(new Error('Create failed'));
-
-      const { result } = renderHook(() => usePaymentPlans(), { wrapper });
-
-      await act(async () => {
-        result.current.createPlan({
-          studentId: 'student-1',
-          totalAmount: '5000.00',
-          installmentsCount: 2,
-          startDate: '2024-01-01',
-          frequency: 'monthly',
-          currency: 'USD',
-        });
-      });
-
-      await waitFor(() =>
-        expect(mockToast).toHaveBeenCalledWith(
-          expect.objectContaining({
-            title: 'Failed to create payment plan',
-            variant: 'destructive',
-          })
-        )
-      );
-    });
-  });
-
-  describe('loading/pending states', () => {
-    it('exposes isCreating while create mutation is pending', () => {
-      mockFetchPaymentPlans.mockResolvedValue([]);
-      const { result } = renderHook(() => usePaymentPlans(), { wrapper });
-
-      expect(result.current.isCreating).toBe(false);
     });
   });
 });

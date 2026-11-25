@@ -38,7 +38,7 @@ Deno.test("INV-CONC-003: the caller-roles read checks { error }", () => {
   );
   // The gate that used to swallow the failure.
   const denialAt = at(
-    "if (!normalizedRoles.some((r) => FINANCE_ADMIN_ROLES.includes(r.role)))",
+    "!normalizedRoles.some((r) =>",
     "role allowlist gate",
   );
   assert(

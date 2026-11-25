@@ -15,7 +15,7 @@ describe('FR-012 award eligibility from the exact rule version, "no rule" otherw
       o('practical', 'C'),
     ]),
   });
-  it('a completed competency list with no award rule answers no_rule', () => {
+  it('BP-BLUEPRINT-0616-001 FR-012 a completed competency list with no award rule answers no_rule', () => {
     expect(
       evaluateTvetAwardEligibility(tvetRuleFixture({ awardRule: null }), [
         done('u1'),
@@ -28,7 +28,7 @@ describe('FR-012 award eligibility from the exact rule version, "no rule" otherw
       result: 'no_rule',
     });
   });
-  it('all named competencies required by the rule must be assessed competent', () => {
+  it('BP-BLUEPRINT-0616-001 FR-012 all named competencies required by the rule must be assessed competent', () => {
     const partial = evaluateTvetAwardEligibility(rule, [done('u1')]);
     expect(partial).toMatchObject({
       result: 'not_eligible',
@@ -38,7 +38,7 @@ describe('FR-012 award eligibility from the exact rule version, "no rule" otherw
     const full = evaluateTvetAwardEligibility(rule, [done('u1'), done('u2')]);
     expect(full.result).toBe('eligible');
   });
-  it('evaluation returns data only: there is no issued award or certificate field', () => {
+  it('BP-BLUEPRINT-0616-001 FR-012 evaluation returns data only: there is no issued award or certificate field', () => {
     const full = evaluateTvetAwardEligibility(rule, [done('u1'), done('u2')]);
     expect(Object.keys(full).sort()).toEqual(
       [

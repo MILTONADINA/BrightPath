@@ -346,6 +346,10 @@ if [ "$BACKEND_BUILD_STATUS" -ne 0 ]; then
 else echo "PASS"; fi
 node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
 [ $? -ne 0 ] && fail=1
+echo "     ADR-007 LB-06-F15: the built backend emits the release artifact module the"
+echo "     observation measures, and a route/OpenAPI set that differs from the allowlist fails."
+node_test_floor 'release artifact build emission' scripts/release-artifact-build.test.mjs 6
+[ $? -ne 0 ] && fail=1
 echo "     INV-CONTRACT-031: the assessments.deleted_at column and live-row partial"
 echo "     index exist as a new, ordered migration (assessment-soft-delete-migration.test.mjs)."
 node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2
@@ -846,6 +850,8 @@ require_files "migration credential scan" "$MIG_SCANNED" 100 || true
 # and a `grep -v "^\s*--"` that could never fire because `grep -rn` prefixes
 # each line with `file:line:`. The scanner below parses comments and strings
 # instead, matches across newlines, and selftests itself before it certifies.
+node scripts/migration-credential-scan.mjs --selftest
+[ $? -ne 0 ] && fail=1
 if ! node scripts/migration-credential-scan.mjs supabase/migrations; then
   fail=1
 else echo "PASS"; fi
@@ -1404,6 +1410,8 @@ node_test_floor 'portal CSP single layer and profile-driven target (INV-SEC-002)
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[30] Verification workflows are wired and fail closed."
+python3 scripts/test-verification-workflow-guards.py --selftest
+[ $? -ne 0 ] && fail=1
 python3 scripts/test-verification-workflow-guards.py
 [ $? -ne 0 ] && fail=1
 python3 scripts/test-deploy-smoke-workflows.py
@@ -1643,6 +1651,8 @@ hr; echo "[36] Portal tests must reference the product they claim to test."
 # untouched. Gate [33] needs a vi.mock to see a file and gate [34] needs a
 # missing or tautological assertion; these had neither, so 411 green tests
 # covered nothing. The checker selftests its classifier before it certifies.
+node scripts/check-portal-orphan-tests.mjs --selftest
+[ $? -ne 0 ] && fail=1
 node scripts/check-portal-orphan-tests.mjs apps/portal/src
 [ $? -ne 0 ] && fail=1
 
@@ -1654,6 +1664,8 @@ echo "     /exam_officer (35), attachment_coordinator (34), industrial_liaison"
 echo "     (33), games_master (32), platform_admin (5) and vendor (1). It was"
 echo "     fixed in three separate rounds because each pass covered only the"
 echo "     instances that had been reported — so it is enforced mechanically."
+node scripts/check-role-rank-gates.mjs --selftest
+[ $? -ne 0 ] && fail=1
 node scripts/check-role-rank-gates.mjs
 [ $? -ne 0 ] && fail=1
 
@@ -2040,6 +2052,8 @@ hr; echo "[35] Every tree-walking gate asserts it scanned something."
 # 1/2/4, then 3 + the backend ratchet, then 5/10/16 — each pass covered the
 # reported instances rather than all of them. A find/grep over a missing tree
 # returns nothing, and nothing found reads as nothing wrong.
+node scripts/check-gate-floors.mjs --selftest
+[ $? -ne 0 ] && fail=1
 node scripts/check-gate-floors.mjs
 [ $? -ne 0 ] && fail=1
 
@@ -2064,6 +2078,8 @@ node_test_floor 'privileged runner-placement rule zero-job floor and local-runne
 [ $? -ne 0 ] && fail=1
 node_test_floor 'governance bootstrap source and required-context hostile cases' \
   scripts/check-governance-bootstrap-source.test.mjs 29
+[ $? -ne 0 ] && fail=1
+node scripts/check-governance-bootstrap-source.mjs --selftest
 [ $? -ne 0 ] && fail=1
 node scripts/check-governance-bootstrap-source.mjs
 [ $? -ne 0 ] && fail=1
@@ -2152,14 +2168,20 @@ for selfhost_f in $selfhost_files; do
   case "$selfhost_f" in
     deploy/selfhost/tests/crontab-example.test.mjs|deploy/selfhost/tests/regression.sh) ;;
     deploy/selfhost/tests/backend-env-passthrough.test.mjs) ;; # INV-VERIFY-095, floor below
+    deploy/selfhost/tests/staging-release-root.test.mjs) ;; # INV-AUTHZ-045, floor below
     deploy/selfhost/tests/envoy-query-apikey.test.mjs) ;; # run by regression.sh (test_envoy_query_apikey_linear)
     deploy/selfhost/tests/synthetic-seed.test.mjs) ;; # run by regression.sh (test_synthetic_seed_contract)
+    deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
     *) echo "FAIL: $selfhost_f is not run by gate [71]; add it with its literal path."; fail=1 ;;
   esac
 done
 node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/crontab-example.test.mjs 3
 [ $? -ne 0 ] && fail=1
 node_test_floor 'self-host backend env pass-through (INV-VERIFY-095)' deploy/selfhost/tests/backend-env-passthrough.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'staging release root generator (INV-AUTHZ-045)' deploy/selfhost/tests/staging-release-root.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'release-authority read-only preflight refuses without boot material (ADR-007 AC-012)' deploy/selfhost/tests/release-authority-preflight.test.mjs 1
 [ $? -ne 0 ] && fail=1
 selfhost_out=$(bash deploy/selfhost/tests/regression.sh 2>&1)
 selfhost_status=$?
@@ -2330,13 +2352,19 @@ node_test_floor 'cross-repo identity--identity-FR-012-US-21.8-propagation' \
 [ $? -ne 0 ] && fail=1
 node_test_floor 'cross-repo common--workflow-contract--FR-004.transition-record' \
   scripts/cross-repo-contracts/common--workflow-contract--FR-004.transition-record.test.mjs 3
+node_test_floor 'cross-repo auth--inv-sec-080-template' \
+  scripts/cross-repo-contracts/auth--inv-sec-080-template.test.mjs 2
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[84] Backend jest suites that read repository files run on the host (INV-VERIFY-010)."
+hr; echo "[84] Backend jest suites that read repository files run on the host (INV-VERIFY-010, INV-VERIFY-097)."
 echo "     The canonical backend receipt mounts only backend/, so tests that read"
-echo "     supabase/, docs/ or other files outside it live in *.repo-contract.test.ts"
-echo "     (not collected there) and run here via jest.repo-contract.config.js, where"
-echo "     a missing file throws. The floor equals the exact number of moved tests."
+echo "     supabase/, docs/, apps/ or other files outside it live in"
+echo "     *.repo-contract.test.ts (not collected there) and run here via"
+echo "     jest.repo-contract.config.js, where a missing file throws."
+echo "     INV-VERIFY-097: a spec that the canonical jest config collects must read"
+echo "     nothing outside backend/; check-backend-jest-mount-scope.mjs resolves every"
+echo "     __dirname/process.cwd() path a spec can compute and fails on an escape."
+echo "     The floor equals the exact number of moved tests."
 jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   _jr_out=$(cd backend && npx jest -c jest.repo-contract.config.js --silent 2>&1)
   _jr_status=$?
@@ -2351,7 +2379,14 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   echo "PASS ($_jr_pass/$_jr_total, floor $1)"
   return 0
 }
-jest_repo_contract_floor 65
+jest_repo_contract_floor 77
+[ $? -ne 0 ] && fail=1
+
+# INV-VERIFY-097: no jest-collected backend spec may resolve a path above
+# backend/, where the canonical mount has nothing to read.
+node scripts/check-backend-jest-mount-scope.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-backend-jest-mount-scope.mjs
 [ $? -ne 0 ] && fail=1
 
 # Feature 80 supply-chain gates [75]-[81]. Every scanner below proves a
@@ -2514,6 +2549,118 @@ else
     fi
   fi
 fi
+
+hr; echo "[85] Invariant scans: one tenant day per read-modify-write; absent evidence fails closed."
+echo "     INV-TIME-003: the Flutter attendance editor resolves the tenant day exactly once"
+echo "     (in the loader), captures the load result's day, and the write path consumes"
+echo "     that capture. A second resolution, an uncarried capture, or a device-clock"
+echo "     read in the editor fails the gate; the file floor makes a moved library fail."
+node scripts/check-attendance-day-resolution.mjs --selftest \
+  && node scripts/check-attendance-day-resolution.mjs
+[ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-010: a gate that answers a missing evidence tree with an empty"
+echo "     result certifies a tree it never read. The walker must make the absence fatal."
+node scripts/scan-mount-fallback-evidence.mjs --selftest \
+  && node scripts/scan-mount-fallback-evidence.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[87] Every assignable role is reachable, and a direct Edge gate admits its aliases."
+echo "     INV-AUTHZ-002: a role the product can assign but no boundary admits"
+echo "     gives its holder a 403 on the workflow it exists for. university_bursar"
+echo "     was inert across 29 controllers and instructor could not reach the TVET"
+echo "     dashboard; both were found by reading a report, not by a gate. Every"
+echo "     controller @Roles(...) is resolved statically (literals, UserRole/APP_ROLES"
+echo "     members, role constants, getStaffRoles(), capability-grant maps) — an"
+echo "     argument the resolver cannot read FAILS instead of counting as empty —"
+echo "     and every literal Edge role set compared against a RAW value must carry"
+echo "     the canonical aliases of the roles it admits."
+node scripts/check-role-reachability.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-role-reachability.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'role reachability and Edge alias mutation proof' \
+  scripts/check-role-reachability.test.mjs 8
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[88] A write GRANT to authenticated is never gated only by a tenant predicate."
+echo "     INV-AUTHZ-003: an RLS policy is only as strong as the GRANT beneath it."
+echo "     tenant_id = get_user_tenant_id() is not a role gate: with INSERT/UPDATE"
+echo "     /DELETE granted to authenticated any signed-in user writes any row of"
+echo "     their own tenant through PostgREST and bypasses every controller and"
+echo "     RBAC check. A revocation once covered three tables for anon and left the"
+echo "     identical grant open for authenticated across ~178 tables, so the whole"
+echo "     migration chain is replayed from empty and the FINAL privilege/policy"
+echo "     state is judged, including ALL TABLES IN SCHEMA and default privileges."
+node scripts/check-grant-before-rls.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-grant-before-rls.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'grant-before-RLS replay mutation proof' \
+  scripts/check-grant-before-rls.test.mjs 15
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[86] A gate is proven able to fail before it is trusted."
+echo "     INV-VERIFY-001: a checker's --selftest is the table of hostile cases that"
+echo "     proves its detector fires. A gate that runs the checker without it, runs it"
+echo "     only after the plain run, or masks its exit status has an enforcement"
+echo "     branch nobody has ever seen. Six gates were in exactly that state (16, 30,"
+echo "     35, 36, 37, 65) while gate [16]'s own comment claimed the scanner"
+echo "     \"selftests itself before it certifies\"."
+node scripts/check-gate-mutation-proofs.mjs --selftest \
+  && node scripts/check-gate-mutation-proofs.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[89] Every guard has a test that proves it still ADMITS the legitimate path (INV-SEC-003)."
+echo "     A guard whose only tests assert rejection is green while the product"
+echo "     blocks real users. Every backend/src/**/*.guard.ts must be imported by a"
+echo "     backend spec holding a test that DECLARES the allow in its title and"
+echo "     ASSERTS an allowing outcome; a guard that does not yet is recorded by"
+echo "     module path in scripts/.guard-preservation-baseline.json, which is"
+echo "     shrink-only — a new guard can never enter it. Guard, spec and"
+echo "     admit-evidence floors make a renamed tree fail instead of pass."
+node scripts/check-guard-preservation.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-guard-preservation.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[90] No test double computes what its own suite asserts (INV-VERIFY-023)."
+echo "     R120: the bulk-import suite re-implemented bulk-import-validate inside"
+echo "     its invoke mock and asserted a duplicates field the deployed function"
+echo "     never returned. Gate [33] saw that shape on one surface only. Rule A:"
+echo "     no suite may mock the module it imports as its subject — backend,"
+echo "     supabase/functions and portal. Rule B: an invoke double may route on the"
+echo "     invoked function name, never branch on the request payload. Each"
+echo "     surface asserts its own test-file floor."
+node scripts/check-test-double-reimplementation.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-test-double-reimplementation.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[91] A tenant-scoped Prisma call carries tenant evidence; a role row carries its organization; a client scope argument is transmitted or removed (INV-TENANCY-001/002/003)."
+echo "     Backend Prisma runs as service_role and bypasses RLS, so the predicate in"
+echo "     the query IS the isolation. The probe reads backend query code and fails on"
+echo "     a tenant-scoped call whose literal filter names no tenant (an ID-only"
+echo "     update/delete/find), on a user_roles read that selects role without"
+echo "     organization_id, and on a function that accepts a school/organization"
+echo "     scope argument and never uses it (the R121 dropped-schoolId shape)."
+echo "     Reviewed debt is exact identities in scripts/tenancy-invariants-baseline.json"
+echo "     and may only shrink; every root has its own file/call floor and the Dart"
+echo "     detector has a declaration floor, so a moved tree fails instead of"
+echo "     certifying a tree it never read."
+echo "     Tenant scope is decided on the AST, never on words in the call text: a"
+echo "     comment that mentions tenant cannot exempt an unscoped where (R141). The"
+echo "     shapes that decision surfaced are triaged one at a time in"
+echo "     scripts/tenancy-blindspot-triage.md (BASELINE/FIX/IDENTITY_LIFECYCLE with"
+echo "     a file:line reason), pinned by TRIAGE_SIZE/TRIAGE_SHA256; a triaged shape"
+echo "     that stops occurring, and a FIX shape that comes back, both fail."
+echo "     The closed IDENTITY_LIFECYCLE class (deprovision, staff offboarding and"
+echo "     GDPR erasure) is not debt: it is a pinned catalogue in"
+echo "     scripts/tenancy-identity-lifecycle-allowlist.json, every entry citing the"
+echo "     test that keeps the tenant response uniform, and an entry that no longer"
+echo "     occurs or a catalogue edit without a re-pin fails."
+node scripts/check-tenancy-invariants.mjs --selftest \
+  && node scripts/check-tenancy-invariants.mjs
+[ $? -ne 0 ] && fail=1
 
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

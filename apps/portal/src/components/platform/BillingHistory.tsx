@@ -81,7 +81,7 @@ export function BillingHistory({ addons, onCreateAddon }: BillingHistoryProps) {
                         Price:
                       </Box>
                       <Box component="span" sx={{ fontWeight: 600 }}>
-                        {addon.price}/{addon.billing_cycle}
+                        {`${addon.price}/${addon.billing_cycle}${addon.currency ? ` ${addon.currency}` : " (currency unavailable)"}`}
                       </Box>
                     </Box>
                   </Box>

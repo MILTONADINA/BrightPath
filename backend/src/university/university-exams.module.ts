@@ -67,30 +67,30 @@ import {
 } from './university-exam-capability.guard';
 
 const UNIVERSITY_EXAM_CONTROLLERS = [
-    UniversityExamsController,
-    UniversityExamVenuesController,
-    UniversityExamPeriodLifecycleController,
-    UniversityExamDecisionsController,
-    UniversityExamVenueEvidenceController,
-    UniversityExamComponentsController,
-    UniversityExamModesController,
-    UniversityExamScheduleController,
-    UniversityExamScheduleVersionController,
-    UniversityExamModeCustodyController,
-    UniversityExamSeatsController,
-    UniversityExamSeatPlansController,
-    UniversityExamInvigilatorLifecycleController,
-    UniversityExamSlipsController,
-    UniversityExamClockController,
-    UniversityExamAccommodationController,
-    UniversityExamEligibilityController,
-    UniversityExamIntegrityController,
-    UniversityExamReportsController,
-    UniversityExamViewsController,
-    UniversityExamResultsController,
-    UniversityExamResultsPublicationController,
-    UniversityExamConflictsController,
-    UniversityExamSittingAttendanceController,
+  UniversityExamsController,
+  UniversityExamVenuesController,
+  UniversityExamPeriodLifecycleController,
+  UniversityExamDecisionsController,
+  UniversityExamVenueEvidenceController,
+  UniversityExamComponentsController,
+  UniversityExamModesController,
+  UniversityExamScheduleController,
+  UniversityExamScheduleVersionController,
+  UniversityExamModeCustodyController,
+  UniversityExamSeatsController,
+  UniversityExamSeatPlansController,
+  UniversityExamInvigilatorLifecycleController,
+  UniversityExamSlipsController,
+  UniversityExamClockController,
+  UniversityExamAccommodationController,
+  UniversityExamEligibilityController,
+  UniversityExamIntegrityController,
+  UniversityExamReportsController,
+  UniversityExamViewsController,
+  UniversityExamResultsController,
+  UniversityExamResultsPublicationController,
+  UniversityExamConflictsController,
+  UniversityExamSittingAttendanceController,
 ];
 
 /**
@@ -145,6 +145,8 @@ const UNIVERSITY_EXAM_CONTROLLERS = [
 export class UniversityExamsModule implements NestModule {
   /** Feature 61 FR-003 / US-61.1: BP-TERTIARY family admission, every route and method, fail-closed. */
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(FamilyRouteAdmissionMiddleware).forRoutes(...UNIVERSITY_EXAM_CONTROLLERS);
+    consumer
+      .apply(FamilyRouteAdmissionMiddleware)
+      .forRoutes(...UNIVERSITY_EXAM_CONTROLLERS);
   }
 }

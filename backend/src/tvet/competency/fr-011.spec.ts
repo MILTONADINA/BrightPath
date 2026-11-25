@@ -20,7 +20,7 @@ describe('FR-011 exact denominator, rule version, per-state counts and stated fo
     unitVersionId: `${unitKey}-v1`,
     derivation: deriveTvetCompetency(rule, outcomes, awaited),
   });
-  it('separates every state and never treats missing as failure', () => {
+  it('BP-BLUEPRINT-0615-001 FR-011 separates every state and never treats missing as failure', () => {
     const s = summarizeTvetProgress([
       row('u1', [o('theory', 'C'), o('practical', 'C')]),
       row('u2', [o('theory', 'NYC'), o('practical', 'C')]),
@@ -48,7 +48,7 @@ describe('FR-011 exact denominator, rule version, per-state counts and stated fo
     expect(s.percentage).toBe(14.2);
     expect(s.formula).toBe(TVET_PROGRESS_FORMULA);
   });
-  it('the Blueprint 25/18 example is reproduced by the formula', () => {
+  it('BP-BLUEPRINT-0615-001 FR-011 the Blueprint 25/18 example is reproduced by the formula', () => {
     const rows = Array.from({ length: 25 }, (_, i) =>
       row(`u${i}`, i < 18 ? [o('theory', 'C'), o('practical', 'C')] : []),
     );
@@ -57,7 +57,7 @@ describe('FR-011 exact denominator, rule version, per-state counts and stated fo
     expect(s.counts.unassessed).toBe(7);
     expect(s.percentage).toBe(72);
   });
-  it('an empty programme has no percentage and says no competencies are defined', () => {
+  it('BP-BLUEPRINT-0615-001 FR-011 an empty programme has no percentage and says no competencies are defined', () => {
     const s = summarizeTvetProgress([]);
     expect(s).toMatchObject({
       denominator: 0,
@@ -65,7 +65,7 @@ describe('FR-011 exact denominator, rule version, per-state counts and stated fo
       emptyReason: 'no_competencies_defined',
     });
   });
-  it('counts always sum to the denominator (SC-003)', () => {
+  it('BP-BLUEPRINT-0615-001 FR-011 counts always sum to the denominator (SC-003)', () => {
     const variants = [
       [],
       [o('theory', 'C')],

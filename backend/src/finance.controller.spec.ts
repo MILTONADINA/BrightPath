@@ -16,6 +16,10 @@ import { FinanceStudentsService } from './finance/finance-students.service';
 import { ReconciliationService } from './finance/reconciliation.service';
 import { ReconciliationCreditService } from './finance/reconciliation-credit.service';
 import { RefundsService } from './finance/refunds.service';
+import { DomainException } from './common/errors/domain.exception';
+import { ErrorCode } from './common/errors/error-codes';
+import { LegacyRefundDelegationService } from './finance/legacy-refund-delegation.service';
+import { LegacySettlementDelegationService } from './finance/legacy-settlement-delegation.service';
 import { PrismaService } from './prisma/prisma.service';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
@@ -73,9 +77,7 @@ describe('FinanceController', () => {
 
   const mockReconciliationService = {
     getHistory: jest.fn(),
-    applyPaymentToInvoice: jest.fn(),
-    autoMatchAll: jest.fn(),
-    matchPaymentToInvoice: jest.fn(),
+    delegateLegacyAllocation: jest.fn(),
   };
 
   const mockReconciliationCreditService = {
@@ -91,6 +93,20 @@ describe('FinanceController', () => {
     reject: jest.fn(),
     process: jest.fn(),
     softDelete: jest.fn(),
+  };
+
+  // FR-029 part B: the legacy refund writers delegate to the ledger refund.
+  const mockRefundDelegation = {
+    requestAmount: jest.fn(),
+    requestFull: jest.fn(),
+    decide: jest.fn(),
+    confirm: jest.fn(),
+  };
+
+  // FR-028 R1: POST /finance/payments records a feature-18 manual settlement.
+  const mockSettlements = {
+    recordCreatePayment: jest.fn(),
+    recordFinancialPayment: jest.fn(),
   };
 
   const mockPrisma = {
@@ -152,6 +168,14 @@ describe('FinanceController', () => {
           useValue: mockReconciliationCreditService,
         },
         { provide: RefundsService, useValue: mockRefundsService },
+        {
+          provide: LegacyRefundDelegationService,
+          useValue: mockRefundDelegation,
+        },
+        {
+          provide: LegacySettlementDelegationService,
+          useValue: mockSettlements,
+        },
         { provide: PrismaService, useValue: mockPrisma },
       ],
     })
@@ -425,16 +449,21 @@ describe('FinanceController', () => {
   // ── Payments ────────────────────────────────────────────────────────
 
   describe('createPayment', () => {
-    it('should call paymentService.create with user sub and dto', () => {
+    it('delegates to the manual settlement instead of writing the legacy payment row', async () => {
       const dto = { amount: 1000, student_id: 's-1' } as any;
-      mockPaymentService.create.mockResolvedValue({ id: 'pay-1' });
-      const result = controller.createPayment(mockReq, dto);
-      expect(mockPaymentService.create).toHaveBeenCalledWith(
-        'user-1',
-        expect.objectContaining({ amount: 1000 }),
-        organizationScope,
+      mockSettlements.recordCreatePayment.mockResolvedValue({
+        id: 'settlement-1',
+      });
+      const result = await controller.createPayment(mockReq, dto);
+      // FR-028 R1: the route hands the server-derived caller and the body to
+      // the ledger delegation; the legacy `payments` writer is never reached.
+      // The boundary derives the caller from the verified JWT, never the body.
+      expect(mockSettlements.recordCreatePayment).toHaveBeenCalledWith(
+        { user: { sub: 'user-1', tenant_id: 'tenant-1' } },
+        dto,
       );
-      return expect(result).resolves.toEqual({ id: 'pay-1' });
+      expect(mockPaymentService.create).not.toHaveBeenCalled();
+      expect(result).toEqual({ id: 'settlement-1' });
     });
   });
 
@@ -547,38 +576,34 @@ describe('FinanceController', () => {
   });
 
   describe('reconcilePaymentManual', () => {
-    it('should call reconciliationService.applyPaymentToInvoice', () => {
+    it('should delegate to the ledger allocation contract', () => {
       const dto = {
         paymentId: 'pay-1',
         invoiceId: 'inv-1',
-        amount: 500,
-      } as any;
-      mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({
+        amount: '500.00',
+      };
+      mockReconciliationService.delegateLegacyAllocation.mockResolvedValue({
         success: true,
       });
       const result = controller.reconcilePaymentManual(mockReq, dto);
       expect(
-        mockReconciliationService.applyPaymentToInvoice,
-      ).toHaveBeenCalledWith(
-        'pay-1',
-        'inv-1',
-        500,
-        'tenant-1',
-        organizationScope,
-      );
+        mockReconciliationService.delegateLegacyAllocation,
+      ).toHaveBeenCalledWith({
+        tenantId: 'tenant-1',
+        actorId: 'user-1',
+        paymentId: 'pay-1',
+        obligationId: 'inv-1',
+        amount: '500.00',
+      });
       return expect(result).resolves.toEqual({ success: true });
     });
   });
 
   describe('autoMatchPayments', () => {
-    it('should call reconciliationService.autoMatchAll with tenant_id', () => {
-      mockReconciliationService.autoMatchAll.mockResolvedValue({ matched: 5 });
-      const result = controller.autoMatchPayments(mockReq);
-      expect(mockReconciliationService.autoMatchAll).toHaveBeenCalledWith(
-        'tenant-1',
-        organizationScope,
+    it('answers the standard disabled response and never reconciles', () => {
+      expect(() => controller.autoMatchPayments()).toThrow(
+        'This operation is not enabled',
       );
-      return expect(result).resolves.toEqual({ matched: 5 });
     });
   });
 
@@ -720,25 +745,24 @@ describe('FinanceController', () => {
   // ── Refunds ─────────────────────────────────────────────────────────
 
   describe('createRefund', () => {
-    it('should call refundsService.create with tenant_id, user sub, and dto', async () => {
+    it('delegates to the ledger refund with the verified caller and the payment-bound key', async () => {
       const dto = {
         payment_id: '11111111-1111-4111-8111-111111111111',
         amount: 200,
         reason: 'Overpaid',
       } as any;
-      mockRefundsService.create.mockResolvedValue({ id: 'ref-1' });
+      mockRefundDelegation.requestAmount.mockResolvedValue({ id: 'ref-1' });
       const result = await controller.createRefund(
         mockReq,
         dto,
         `refund:${dto.payment_id}:controller-test`,
       );
-      expect(mockRefundsService.create).toHaveBeenCalledWith(
-        'tenant-1',
-        'user-1',
+      expect(mockRefundDelegation.requestAmount).toHaveBeenCalledWith(
+        { user: { sub: 'user-1', tenant_id: 'tenant-1' } },
         dto,
-        organizationScope,
         `refund:${dto.payment_id}:controller-test`,
       );
+      expect(mockRefundsService.create).not.toHaveBeenCalled();
       expect(result).toEqual({ id: 'ref-1' });
     });
 
@@ -793,50 +817,43 @@ describe('FinanceController', () => {
   });
 
   describe('approveRefund', () => {
-    it('should call refundsService.approve with id, tenant_id, and user sub', async () => {
-      mockRefundsService.approve.mockResolvedValue({ status: 'approved' });
-      const result = await controller.approveRefund(
-        mockReq,
+    it('decides applied through the ledger refund for the verified caller', async () => {
+      mockRefundDelegation.decide.mockResolvedValue({ status: 'applied' });
+      const result = await controller.approveRefund(mockReq, 'ref-1');
+      expect(mockRefundDelegation.decide).toHaveBeenCalledWith(
+        { user: { sub: 'user-1', tenant_id: 'tenant-1' } },
         'ref-1',
-        {} as any,
+        'apply',
       );
-      expect(mockRefundsService.approve).toHaveBeenCalledWith(
-        'ref-1',
-        'tenant-1',
-        'user-1',
-        organizationScope,
-      );
-      expect(result).toEqual({ status: 'approved' });
+      expect(mockRefundsService.approve).not.toHaveBeenCalled();
+      expect(result).toEqual({ status: 'applied' });
     });
   });
 
   describe('rejectRefund', () => {
-    it('should call refundsService.reject with id, tenant_id, user sub, and notes', async () => {
-      const dto = { notes: 'Invalid claim' } as any;
-      mockRefundsService.reject.mockResolvedValue({ status: 'rejected' });
-      const result = await controller.rejectRefund(mockReq, 'ref-1', dto);
-      expect(mockRefundsService.reject).toHaveBeenCalledWith(
+    it('decides rejected through the ledger refund for the verified caller', async () => {
+      mockRefundDelegation.decide.mockResolvedValue({ status: 'rejected' });
+      const result = await controller.rejectRefund(mockReq, 'ref-1');
+      expect(mockRefundDelegation.decide).toHaveBeenCalledWith(
+        { user: { sub: 'user-1', tenant_id: 'tenant-1' } },
         'ref-1',
-        'tenant-1',
-        'user-1',
-        'Invalid claim',
-        organizationScope,
+        'reject',
       );
+      expect(mockRefundsService.reject).not.toHaveBeenCalled();
       expect(result).toEqual({ status: 'rejected' });
     });
   });
 
   describe('processRefund', () => {
-    it('should call refundsService.process with id, tenant_id, and user sub', async () => {
-      mockRefundsService.process.mockResolvedValue({ status: 'processed' });
+    it('confirms an applied ledger refund for the verified caller', async () => {
+      mockRefundDelegation.confirm.mockResolvedValue({ status: 'applied' });
       const result = await controller.processRefund(mockReq, 'ref-1');
-      expect(mockRefundsService.process).toHaveBeenCalledWith(
+      expect(mockRefundDelegation.confirm).toHaveBeenCalledWith(
+        { user: { sub: 'user-1', tenant_id: 'tenant-1' } },
         'ref-1',
-        'tenant-1',
-        'user-1',
-        organizationScope,
       );
-      expect(result).toEqual({ status: 'processed' });
+      expect(mockRefundsService.process).not.toHaveBeenCalled();
+      expect(result).toEqual({ status: 'applied' });
     });
 
     it('should throw BadRequestException when tenant_id is empty', async () => {
@@ -847,22 +864,18 @@ describe('FinanceController', () => {
   });
 
   describe('deleteRefund', () => {
-    it('should call refundsService.softDelete with id, tenant_id, and user sub', async () => {
-      mockRefundsService.softDelete.mockResolvedValue({ deleted: true });
-      const result = await controller.deleteRefund(mockReq, 'ref-1');
-      expect(mockRefundsService.softDelete).toHaveBeenCalledWith(
-        'ref-1',
-        'tenant-1',
-        'user-1',
-        organizationScope,
+    it('answers the registered disabled response: a refund is never deleted', () => {
+      let caught: unknown;
+      try {
+        controller.deleteRefund();
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(DomainException);
+      expect((caught as DomainException).code).toBe(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
       );
-      expect(result).toEqual({ deleted: true });
-    });
-
-    it('should throw BadRequestException when tenant_id is empty', async () => {
-      await expect(
-        controller.deleteRefund(mockReqNoTenant, 'ref-1'),
-      ).rejects.toThrow(ForbiddenException);
+      expect(mockRefundsService.softDelete).not.toHaveBeenCalled();
     });
   });
 
@@ -983,24 +996,10 @@ describe('FinanceController', () => {
     });
   });
 
-  describe('deleteRefund', () => {
-    it('should soft-delete a refund', async () => {
-      mockRefundsService.softDelete = jest
-        .fn()
-        .mockResolvedValue({ deleted: true });
-      await controller.deleteRefund(mockReq, 'ref-1');
-      expect(mockRefundsService.softDelete).toHaveBeenCalledWith(
-        'ref-1',
-        'tenant-1',
-        'user-1',
-        organizationScope,
-      );
-    });
-
-    it('should throw when tenant missing', async () => {
-      await expect(
-        controller.deleteRefund(mockReqNoTenant, 'ref-1'),
-      ).rejects.toThrow(ForbiddenException);
+  describe('deleteRefund disabled', () => {
+    it('never soft-deletes a refund, with or without a tenant', () => {
+      expect(() => controller.deleteRefund()).toThrow(DomainException);
+      expect(mockRefundsService.softDelete).not.toHaveBeenCalled();
     });
   });
 
@@ -1096,27 +1095,28 @@ describe('FinanceController', () => {
 
   describe('branch: reconcilePaymentManual with no tenant_id', () => {
     it('is refused with 403', async () => {
-      mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({});
+      mockReconciliationService.delegateLegacyAllocation.mockResolvedValue({});
       expect(() =>
         controller.reconcilePaymentManual(noTenantReqObj, {
           paymentId: 'p1',
           invoiceId: 'i1',
-          amount: 100,
+          amount: '100.00',
         }),
       ).toThrow(ForbiddenException);
       expect(
-        mockReconciliationService.applyPaymentToInvoice,
+        mockReconciliationService.delegateLegacyAllocation,
       ).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: autoMatchPayments with no tenant_id', () => {
-    it('is refused with 403', async () => {
-      mockReconciliationService.autoMatchAll.mockResolvedValue({});
-      expect(() => controller.autoMatchPayments(noTenantReqObj)).toThrow(
-        ForbiddenException,
+    it('answers the disabled response before reading any caller scope', async () => {
+      expect(() => controller.autoMatchPayments()).toThrow(
+        'This operation is not enabled',
       );
-      expect(mockReconciliationService.autoMatchAll).not.toHaveBeenCalled();
+      expect(
+        mockReconciliationService.delegateLegacyAllocation,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -1204,10 +1204,8 @@ describe('FinanceController', () => {
   });
 
   describe('branch: deleteRefund with no tenant_id', () => {
-    it('should throw BadRequestException when empty', async () => {
-      await expect(
-        controller.deleteRefund(noTenantReqObj, 'r1'),
-      ).rejects.toThrow(ForbiddenException);
+    it('answers the disabled response: the refund is never deleted', () => {
+      expect(() => controller.deleteRefund()).toThrow(DomainException);
     });
   });
 
@@ -1298,25 +1296,26 @@ describe('FinanceController', () => {
     });
 
     it('reconcilePaymentManual with empty tenant_id is refused with 403', async () => {
-      mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({});
+      mockReconciliationService.delegateLegacyAllocation.mockResolvedValue({});
       expect(() =>
         controller.reconcilePaymentManual(mockReqNoTenant, {
           paymentId: 'p1',
           invoiceId: 'i1',
-          amount: 100,
+          amount: '100.00',
         }),
       ).toThrow(ForbiddenException);
       expect(
-        mockReconciliationService.applyPaymentToInvoice,
+        mockReconciliationService.delegateLegacyAllocation,
       ).not.toHaveBeenCalled();
     });
 
-    it('autoMatchPayments with empty tenant_id is refused with 403', async () => {
-      mockReconciliationService.autoMatchAll.mockResolvedValue({});
-      expect(() => controller.autoMatchPayments(mockReqNoTenant)).toThrow(
-        ForbiddenException,
+    it('autoMatchPayments answers the disabled response regardless of tenant', async () => {
+      expect(() => controller.autoMatchPayments()).toThrow(
+        'This operation is not enabled',
       );
-      expect(mockReconciliationService.autoMatchAll).not.toHaveBeenCalled();
+      expect(
+        mockReconciliationService.delegateLegacyAllocation,
+      ).not.toHaveBeenCalled();
     });
 
     it('verifyReceiptUniqueness with empty tenant_id is refused with 403', async () => {
@@ -1349,8 +1348,8 @@ describe('FinanceController', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('createRefund with valid tenant should call service', async () => {
-      mockRefundsService.create.mockResolvedValue({ id: 'ref-1' });
+    it('createRefund with valid tenant delegates to the ledger refund', async () => {
+      mockRefundDelegation.requestAmount.mockResolvedValue({ id: 'ref-1' });
       const paymentId = '22222222-2222-4222-8222-222222222222';
       await controller.createRefund(
         mockReq,
@@ -1360,13 +1359,12 @@ describe('FinanceController', () => {
         } as any,
         `refund:${paymentId}:branch-test`,
       );
-      expect(mockRefundsService.create).toHaveBeenCalledWith(
-        'tenant-1',
-        'user-1',
+      expect(mockRefundDelegation.requestAmount).toHaveBeenCalledWith(
+        { user: { sub: 'user-1', tenant_id: 'tenant-1' } },
         expect.any(Object),
-        organizationScope,
         `refund:${paymentId}:branch-test`,
       );
+      expect(mockRefundsService.create).not.toHaveBeenCalled();
     });
 
     it('findAllRefunds with empty tenant_id should throw', async () => {
@@ -1431,15 +1429,15 @@ describe('FinanceController', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('approveRefund with valid tenant should call service', async () => {
-      mockRefundsService.approve.mockResolvedValue({});
-      await controller.approveRefund(mockReq, 'ref-1', {} as any);
-      expect(mockRefundsService.approve).toHaveBeenCalledWith(
+    it('approveRefund with valid tenant decides applied through the ledger', async () => {
+      mockRefundDelegation.decide.mockResolvedValue({});
+      await controller.approveRefund(mockReq, 'ref-1');
+      expect(mockRefundDelegation.decide).toHaveBeenCalledWith(
+        { user: { sub: 'user-1', tenant_id: 'tenant-1' } },
         'ref-1',
-        'tenant-1',
-        'user-1',
-        organizationScope,
+        'apply',
       );
+      expect(mockRefundsService.approve).not.toHaveBeenCalled();
     });
 
     it('rejectRefund with empty tenant_id should throw', async () => {
@@ -1448,18 +1446,15 @@ describe('FinanceController', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('rejectRefund with valid tenant should call service', async () => {
-      mockRefundsService.reject.mockResolvedValue({});
-      await controller.rejectRefund(mockReq, 'ref-1', {
-        notes: 'invalid',
-      } as any);
-      expect(mockRefundsService.reject).toHaveBeenCalledWith(
+    it('rejectRefund with valid tenant decides rejected through the ledger', async () => {
+      mockRefundDelegation.decide.mockResolvedValue({});
+      await controller.rejectRefund(mockReq, 'ref-1');
+      expect(mockRefundDelegation.decide).toHaveBeenCalledWith(
+        { user: { sub: 'user-1', tenant_id: 'tenant-1' } },
         'ref-1',
-        'tenant-1',
-        'user-1',
-        'invalid',
-        organizationScope,
+        'reject',
       );
+      expect(mockRefundsService.reject).not.toHaveBeenCalled();
     });
 
     it('processRefund with empty tenant_id should throw', async () => {
@@ -1468,32 +1463,19 @@ describe('FinanceController', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('processRefund with valid tenant should call service', async () => {
-      mockRefundsService.process.mockResolvedValue({});
+    it('processRefund with valid tenant confirms the applied ledger refund', async () => {
+      mockRefundDelegation.confirm.mockResolvedValue({});
       await controller.processRefund(mockReq, 'ref-1');
-      expect(mockRefundsService.process).toHaveBeenCalledWith(
+      expect(mockRefundDelegation.confirm).toHaveBeenCalledWith(
+        { user: { sub: 'user-1', tenant_id: 'tenant-1' } },
         'ref-1',
-        'tenant-1',
-        'user-1',
-        organizationScope,
       );
+      expect(mockRefundsService.process).not.toHaveBeenCalled();
     });
 
-    it('deleteRefund with empty tenant_id should throw', async () => {
-      await expect(
-        controller.deleteRefund(mockReqNoTenant, 'ref-1'),
-      ).rejects.toThrow(ForbiddenException);
-    });
-
-    it('deleteRefund with valid tenant should call service', async () => {
-      mockRefundsService.softDelete.mockResolvedValue({});
-      await controller.deleteRefund(mockReq, 'ref-1');
-      expect(mockRefundsService.softDelete).toHaveBeenCalledWith(
-        'ref-1',
-        'tenant-1',
-        'user-1',
-        organizationScope,
-      );
+    it('deleteRefund never deletes a refund, with or without a tenant', () => {
+      expect(() => controller.deleteRefund()).toThrow(DomainException);
+      expect(mockRefundsService.softDelete).not.toHaveBeenCalled();
     });
   });
 
@@ -2643,8 +2625,8 @@ describe('FinanceController', () => {
       expect(res).toEqual({ totalRevenue: 0 });
     });
 
-    it('matchPayment delegates to reconciliation.matchPaymentToInvoice with sub', async () => {
-      mockReconciliationService.matchPaymentToInvoice.mockResolvedValue(
+    it('matchPayment delegates the full-amount match to the ledger allocation contract', async () => {
+      mockReconciliationService.delegateLegacyAllocation.mockResolvedValue(
         undefined,
       );
       await controller.matchPayment(mockReq, {
@@ -2652,8 +2634,13 @@ describe('FinanceController', () => {
         invoiceId: 'inv-1',
       });
       expect(
-        mockReconciliationService.matchPaymentToInvoice,
-      ).toHaveBeenCalledWith('user-1', 'pay-1', 'inv-1', organizationScope);
+        mockReconciliationService.delegateLegacyAllocation,
+      ).toHaveBeenCalledWith({
+        tenantId: 'tenant-1',
+        actorId: 'user-1',
+        paymentId: 'pay-1',
+        obligationId: 'inv-1',
+      });
     });
   });
 });

@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'app_secure_storage.dart';
+import 'native_session_generation.dart';
+import 'secure_supabase_local_storage.dart';
 import 'supabase_build_config.dart';
 
 // FR-022 / FR-023 (BP-NATIVE-PROVIDER-CUSTODY-001): the refresh-only at-rest
@@ -64,10 +66,34 @@ String toRefreshOnlyRepresentation(String persisted) {
   return jsonEncode(refreshOnlyMap(_decodeObject(persisted)!));
 }
 
+/// The decoded at-rest representation, if it is a JSON object. Read-only: the
+/// refresh-only form carries no reusable access token (ADR-012 3).
+Map<String, dynamic>? persistedSessionMap(String? persisted) =>
+    _decodeObject(persisted);
+
 /// The refresh credential inside the adapter's representation, if any.
 String? persistedRefreshToken(String? persisted) {
   final token = _decodeObject(persisted)?['refresh_token'];
   return token is String && token.isNotEmpty ? token : null;
+}
+
+/// The session generation currently stored with the custody entry, or null
+/// when the entry is absent, written before generations existed, or
+/// unreadable. The entry is the only generation authority (ADR-012 2/6): an
+/// enqueue records this value and a drain compares the current one with it.
+Future<String?> persistedSessionGeneration([
+  FlutterSecureStorage storage = appSecureStorage,
+]) async {
+  try {
+    final persisted = await storage.read(key: nativeSessionPersistKey());
+    return sessionGeneration(persisted);
+  } catch (_) {
+    // A locked, unavailable or unreadable keychain proves no generation: no
+    // exception class is trustworthy here. The intent is queued without one,
+    // and the drain quarantines it rather than dispatching work it cannot
+    // attribute to the current session.
+    return null;
+  }
 }
 
 /// True when a persisted value still carries a reusable access/provider token.
@@ -107,12 +133,5 @@ Future<void> migrateToSingleCustody(
       throw StateError('Retired credential key could not be removed');
     }
   }
-  final persisted = await storage.read(key: persistSessionKey);
-  if (carriesReusableAccessToken(persisted)) {
-    final redacted = toRefreshOnlyRepresentation(persisted!);
-    await storage.write(key: persistSessionKey, value: redacted);
-    if (await storage.read(key: persistSessionKey) != redacted) {
-      throw StateError('Refresh-only session rewrite could not be verified');
-    }
-  }
+  await migrateRefreshOnlySession(storage, persistSessionKey);
 }

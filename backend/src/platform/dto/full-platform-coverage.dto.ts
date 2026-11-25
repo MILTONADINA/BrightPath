@@ -25,7 +25,10 @@ export class FullPlatformCoverageCensusQueryDto {
 }
 
 export class FullPlatformCoverageFamilyParamDto {
-  @ApiProperty({ description: 'Family id exactly as in the register', example: 'BP-TERTIARY' })
+  @ApiProperty({
+    description: 'Family id exactly as in the register',
+    example: 'BP-TERTIARY',
+  })
   @Matches(/^[A-Z][A-Z0-9-]{1,63}$/)
   familyId!: string;
 }
@@ -48,11 +51,18 @@ export class FullPlatformCoverageCensusResponseDto {
       'Full-platform completion gate. Separate from any release-profile result; a green pilot never closes it.',
   })
   gate!: 'OPEN' | 'CLOSED';
-  @ApiProperty({ type: FullPlatformCoverageCountsDto }) counts!: FullPlatformCoverageCountsDto;
-  @ApiProperty({ type: [String], description: 'One page (at most 100) of open reasons' })
+  @ApiProperty({ type: FullPlatformCoverageCountsDto })
+  counts!: FullPlatformCoverageCountsDto;
+  @ApiProperty({
+    type: [String],
+    description: 'One page (at most 100) of open reasons',
+  })
   openReasons!: string[];
-  @ApiProperty({ type: FullPlatformCoveragePageDto }) page!: FullPlatformCoveragePageDto;
-  @ApiProperty({ description: 'Server time of this evaluation; never cached as current' })
+  @ApiProperty({ type: FullPlatformCoveragePageDto })
+  page!: FullPlatformCoveragePageDto;
+  @ApiProperty({
+    description: 'Server time of this evaluation; never cached as current',
+  })
   evaluatedAt!: string;
   @ApiProperty({ description: 'SHA-256 of the register snapshot evaluated' })
   registerDigest!: string;
@@ -61,8 +71,13 @@ export class FullPlatformCoverageCensusResponseDto {
 export class FullPlatformCoverageFamilyResponseDto {
   @ApiProperty() familyId!: string;
   @ApiProperty({ enum: COVERAGE_FAMILY_STATES }) state!: string;
-  @ApiProperty({ description: 'Count of outstanding (unmapped) required outcomes' })
+  @ApiProperty({
+    description: 'Count of outstanding (unmapped) required outcomes',
+  })
   outstandingOutcome!: number; // justified: count of unmapped outcomes, not a balance
-  @ApiProperty({ type: [String], description: 'Retained evidence references (at most 100)' })
+  @ApiProperty({
+    type: [String],
+    description: 'Retained evidence references (at most 100)',
+  })
   evidenceRefs!: string[];
 }

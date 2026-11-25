@@ -7,6 +7,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { MobileMoneyEntitlementGuard } from '../finance/mobile-money-entitlement.guard';
+import { LegacySettlementDelegationService } from '../finance/legacy-settlement-delegation.service';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 
 describe('FinancialController', () => {
@@ -19,8 +20,15 @@ describe('FinancialController', () => {
     getInvoice: jest.fn(),
     updateInvoice: jest.fn(),
     createPayment: jest.fn(),
+    // FR-028 R1 retires this path for POST /financial/payments.
+    recordPayment: jest.fn(),
     getFeeStats: jest.fn(),
     getStudentBalance: jest.fn(),
+  };
+
+  // FR-028 R1: POST /financial/payments records a feature-18 manual settlement.
+  const mockSettlements = {
+    recordFinancialPayment: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -30,6 +38,10 @@ describe('FinancialController', () => {
         {
           provide: FinancialService,
           useValue: mockFinancialService,
+        },
+        {
+          provide: LegacySettlementDelegationService,
+          useValue: mockSettlements,
         },
       ],
     })
@@ -115,16 +127,24 @@ describe('FinancialController', () => {
   });
 
   describe('recordPayment', () => {
-    it('should record a payment', async () => {
-      mockFinancialService.recordPayment = jest
-        .fn()
-        .mockResolvedValue({ id: 'pay-1' });
-      await controller.recordPayment(req, {
+    it('records a manual settlement instead of writing the legacy payment row', async () => {
+      mockSettlements.recordFinancialPayment.mockResolvedValue({
+        id: 'settlement-1',
+      });
+      const body = {
         invoice_id: 'inv-1',
         amount: 500,
         payment_method: 'mpesa',
-      } as any);
-      expect(mockFinancialService.recordPayment).toHaveBeenCalled();
+      } as any;
+      const result = await controller.recordPayment(req, body);
+      // FR-028 R1: the handler hands the server-derived caller and the body to
+      // the ledger delegation; it never reaches the legacy payment writer.
+      expect(mockSettlements.recordFinancialPayment).toHaveBeenCalledWith(
+        { user: { sub: 'u1', tenant_id: 't1' } },
+        body,
+      );
+      expect(mockFinancialService.recordPayment).not.toHaveBeenCalled();
+      expect(result).toEqual({ id: 'settlement-1' });
     });
   });
 
@@ -419,21 +439,21 @@ describe('FinancialController', () => {
   // Branch coverage — recordPayment
   // =========================================================================
   describe('branch coverage — recordPayment', () => {
-    it('should call service with JWT tenant then caller sub', async () => {
-      mockFinancialService.recordPayment = jest
-        .fn()
-        .mockResolvedValue({ id: 'pay-1' });
-      await controller.recordPayment(req, {
+    it('passes the JWT caller and the body to the settlement delegation', async () => {
+      mockSettlements.recordFinancialPayment.mockResolvedValue({
+        id: 'settlement-1',
+      });
+      const body = {
         invoice_id: 'inv1',
         amount: 100,
         payment_method: 'cash',
-      } as any);
-      expect(mockFinancialService.recordPayment).toHaveBeenCalledWith(
-        't1',
-        'u1',
-        expect.any(Object),
-        SCHOOL_SCOPE,
+      } as any;
+      await controller.recordPayment(req, body);
+      expect(mockSettlements.recordFinancialPayment).toHaveBeenCalledWith(
+        { user: { sub: 'u1', tenant_id: 't1' } },
+        body,
       );
+      expect(mockFinancialService.recordPayment).not.toHaveBeenCalled();
     });
   });
 

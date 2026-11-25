@@ -209,7 +209,10 @@ describe('FR-004 medication administration is a distinct, checked, scoped event'
 
   it('FR-004 an order projection carries no administered state, and only the explicit POST route records one', () => {
     const item = toMedicationOrderListItem(
-      order(ORDER_V2, 2) as unknown as Prisma.clinical_medication_ordersGetPayload<
+      order(
+        ORDER_V2,
+        2,
+      ) as unknown as Prisma.clinical_medication_ordersGetPayload<
         Record<string, never>
       >,
       ClinicalProjection.CLINICAL,
@@ -233,10 +236,12 @@ describe('FR-004 medication administration is a distinct, checked, scoped event'
       .map((name) =>
         Reflect.getMetadata(
           PATH_METADATA,
-          (ClinicalMedicationOrderController.prototype as unknown as Record<
-            string,
-            object
-          >)[name],
+          (
+            ClinicalMedicationOrderController.prototype as unknown as Record<
+              string,
+              object
+            >
+          )[name],
         ),
       )
       .filter((p): p is string => typeof p === 'string');
@@ -315,11 +320,7 @@ describe('FR-004 medication administration is a distinct, checked, scoped event'
     await controller.record(ORDER_V2, dto(), req());
     // Same key, other learner: the key binding answers before any target check.
     await expect(
-      controller.record(
-        ORDER_V2,
-        dto({ learner_id: OTHER_LEARNER }),
-        req(),
-      ),
+      controller.record(ORDER_V2, dto({ learner_id: OTHER_LEARNER }), req()),
     ).rejects.toBeInstanceOf(ConflictException);
     // Same key, other order version.
     await expect(
@@ -343,9 +344,7 @@ describe('FR-004 medication administration is a distinct, checked, scoped event'
   });
 
   it('FR-004 an omitted capture is unknown, never "not treated": a refusal writes no negative fact and an unrecorded treatment reads as null', async () => {
-    await refusalOf(
-      controller.record(ORDER_V2, dto({ checks: [] }), req()),
-    );
+    await refusalOf(controller.record(ORDER_V2, dto({ checks: [] }), req()));
     // No "not administered" row, flag or outcome is stored for the refused attempt.
     expect(store.administrations).toHaveLength(0);
     expect(
@@ -408,5 +407,63 @@ describe('FR-004 medication administration is a distinct, checked, scoped event'
       order_id: ORDER_V2,
       order_version_no: 2,
     });
+  });
+
+  it('BP-HEALTH-MEDICATION-ADMINISTER-001 refuses administration when the learner does not match the order', async () => {
+    const { status, body } = await refusalOf(
+      controller.record(ORDER_V2, dto({ learner_id: OTHER_LEARNER }), req()),
+    );
+    expect(status).toBe(422);
+    expect(body.code).toBe(ErrorCode.CLINICAL_WRONG_LEARNER);
+    expect(policies.administrationPolicy).not.toHaveBeenCalled();
+    expect(store.administrations).toHaveLength(0);
+  });
+
+  it('BP-HEALTH-MEDICATION-ADMINISTER-001 FR-004: an administration is recorded once against the current order version; wrong learner, stale version, missing check and replay refuse', async () => {
+    // wrong learner -> typed refusal, nothing written
+    const wrong = await refusalOf(
+      controller.record(ORDER_V2, dto({ learner_id: OTHER_LEARNER }), req()),
+    );
+    expect(wrong.body.code).toBe(ErrorCode.CLINICAL_WRONG_LEARNER);
+    // superseded order version -> typed refusal
+    const stale = await refusalOf(
+      controller.record(ORDER_V1, dto({ order_version: 1 }), req()),
+    );
+    expect(stale.body.code).toBe(ErrorCode.CLINICAL_ORDER_VERSION_STALE);
+    // missing required check -> typed refusal
+    const missing = await refusalOf(
+      controller.record(
+        ORDER_V2,
+        dto({ checks: [{ check_code: 'right-learner', passed: true }] }),
+        req(),
+      ),
+    );
+    expect(missing.body.code).toBe(ErrorCode.CLINICAL_CHECK_MISSING);
+    // none of the refusals left a negative or positive administration fact
+    expect(store.administrations).toHaveLength(0);
+
+    // the one valid request records exactly one distinct event
+    const first = await controller.record(ORDER_V2, dto(), req());
+    expect(first).toEqual({
+      id: 'admin-1',
+      outcome: 'administered',
+      replayed: false,
+    });
+    // duplicate replay collapses; a changed payload on the same key conflicts
+    const replay = await controller.record(ORDER_V2, dto(), req());
+    expect(replay).toMatchObject({ id: 'admin-1', replayed: true });
+    await expect(
+      controller.record(ORDER_V2, dto({ learner_id: OTHER_LEARNER }), req()),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(store.administrations).toHaveLength(1);
+    expect(store.administrations[0]).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      learner_id: LEARNER,
+      order_id: ORDER_V2,
+      order_version_no: 2,
+    });
+    // the order itself is not an administration: it holds no administered state
+    expect(store.orderWheres.every((w) => w.tenant_id === TENANT)).toBe(true);
   });
 });

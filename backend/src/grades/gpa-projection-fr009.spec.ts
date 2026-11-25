@@ -33,7 +33,6 @@ const USER = 'registrar-1';
 const STUDENT = '30000000-0000-4000-8000-000000000001';
 const OTHER_STUDENT = '30000000-0000-4000-8000-000000000002';
 const INTENT = '4d5e6f70-8192-4a3b-8c4d-5e6f70819203';
-const REPLAY_INTENT = '5e6f7081-92a3-4b4c-8d5e-6f7081920314';
 const RETAINED = 'proj-1';
 
 const COMPLETE = {
@@ -409,5 +408,134 @@ describe('FR-027 an incomplete calculation is refused and the last valid project
     );
     expect(tx.gpa_projections.create).not.toHaveBeenCalled();
     expect(loadCompleteGpaRows).not.toHaveBeenCalled();
+  });
+});
+
+describe('BP-BLUEPRINT-0583-001 FR-009 deterministic content-addressed projection with lineage', () => {
+  const addressOf = async (opts: Opts) => {
+    const { service, tx } = setup(opts);
+    await service.publish(TENANT, USER, STUDENT, dto());
+    return tx.gpa_projections.create.mock.calls[0][0].data
+      .content_address as string;
+  };
+
+  it('BP-BLUEPRINT-0583-001 FR-009 the address changes when a frozen source grade changes and when the named rule changes, and not otherwise', async () => {
+    const base = await addressOf({});
+    expect(await addressOf({})).toBe(base);
+    expect(
+      await addressOf({ rows: [course('c-1', 'A', 3), course('c-2', 'A', 3)] }),
+    ).not.toBe(base);
+    expect(
+      await addressOf({
+        rule: {
+          version_no: 2,
+          treatments: { ...COMPLETE, repeats: 'all_attempts' },
+        },
+      }),
+    ).not.toBe(base);
+  });
+
+  it('BP-BLUEPRINT-0583-001 FR-009 a rule-version change over identical results supersedes the old projection and records the rule version', async () => {
+    const first = await addressOf({});
+    const { service, tx } = setup({
+      latest: projection({ id: RETAINED, content_address: first }),
+      rule: {
+        version_no: 2,
+        treatments: { ...COMPLETE, withdrawn: 'include' },
+      },
+    });
+    const row = await service.publish(TENANT, USER, STUDENT, dto());
+    expect(row).toMatchObject({ version_no: 2, supersedes: RETAINED });
+    expect(tx.gpa_projections.create.mock.calls[0][0].data).toMatchObject({
+      rule_version_no: 2,
+      supersedes: RETAINED,
+    });
+  });
+
+  it('BP-BLUEPRINT-0583-001 FR-009 the projection and its audit are written only inside one transaction, scoped to the tenant and student', async () => {
+    const { service, prisma, tx, audit } = setup();
+    await service.publish(TENANT, USER, STUDENT, dto());
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(Object.keys(prisma.gpa_projections)).toEqual(['findFirst']);
+    expect(tx.gpa_projections.create).toHaveBeenCalledTimes(1);
+    expect(audit.logAwait.mock.calls[0][1]).toEqual({ tx: expect.anything() });
+    expect(tx.gpa_projections.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          student_id: STUDENT,
+        }),
+      }),
+    );
+  });
+});
+
+describe('BP-BLUEPRINT-0583-001 FR-010 no cache is authority and a race is never mixed output', () => {
+  it('BP-BLUEPRINT-0583-001 FR-010 a stale cache cannot suppress a recomputation: a changed source supersedes even when the cache holds the old GPA', async () => {
+    const stale = projection({
+      id: RETAINED,
+      gpa: new Prisma.Decimal('3.50'),
+      content_address: 'sha256:' + 'b'.repeat(64),
+    });
+    const { service, prisma, tx } = setup({
+      latest: stale,
+      rows: [course('c-1', 'A', 3), course('c-2', 'A', 3)],
+    });
+    (
+      prisma.student_program_enrollments.findMany as jest.Mock
+    ).mockResolvedValue([{ cumulative_gpa: new Prisma.Decimal('3.50') }]);
+    const row = await service.publish(TENANT, USER, STUDENT, dto());
+    expect(row).toMatchObject({ version_no: 2, supersedes: RETAINED });
+    expect(tx.gpa_projections.create.mock.calls[0][0].data.gpa).toEqual(
+      new Prisma.Decimal('4'),
+    );
+    expect(prisma.student_program_enrollments.findMany).not.toHaveBeenCalled();
+  });
+
+  it('BP-BLUEPRINT-0583-001 FR-010 a lost version race writes no audit row and no second projection', async () => {
+    const p2002 = new Prisma.PrismaClientKnownRequestError('unique', {
+      code: 'P2002',
+      clientVersion: 'test',
+    });
+    const { service, tx, audit } = setup({ createError: p2002 });
+    await expect(
+      service.publish(TENANT, USER, STUDENT, dto()),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.gpa_projections.create).toHaveBeenCalledTimes(1);
+    expect(audit.logAwait).not.toHaveBeenCalled();
+  });
+});
+
+describe('BP-BLUEPRINT-0583-001 US-90.5 replaying a frozen set and rule gives one content address', () => {
+  const addressOf = async (opts: Opts) => {
+    const { service, tx } = setup(opts);
+    await service.publish(TENANT, USER, STUDENT, dto());
+    return tx.gpa_projections.create.mock.calls[0][0].data
+      .content_address as string;
+  };
+
+  it('BP-BLUEPRINT-0583-001 US-90.5 two fresh computations in any row order share a sha256 address, and a later correction supersedes with lineage while the old address is retained', async () => {
+    const first = await addressOf({});
+    const reordered = await addressOf({ rows: [...ROWS].reverse() });
+    expect(first).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(reordered).toBe(first);
+
+    // A correction to c-2 after the snapshot: the recompute supersedes the retained row.
+    const retained = projection({ id: RETAINED, content_address: first });
+    const { service, tx } = setup({
+      latest: retained,
+      rows: [course('c-1', 'A', 3), course('c-2', 'A', 3)],
+    });
+    const next = await service.publish(TENANT, USER, STUDENT, dto());
+    expect(next).toMatchObject({ version_no: 2, supersedes: RETAINED });
+    expect(
+      tx.gpa_projections.create.mock.calls[0][0].data.content_address,
+    ).not.toBe(first);
+    // The retained projection is only read, never updated or deleted.
+    expect(Object.keys(tx.gpa_projections).sort()).toEqual([
+      'create',
+      'findFirst',
+    ]);
+    expect(retained.content_address).toBe(first);
   });
 });

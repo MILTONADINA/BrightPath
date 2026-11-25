@@ -18,6 +18,7 @@ import {
   grantStoreFake,
   SCHOOL_A,
   seedGrant,
+  table,
   TENANT_A,
 } from '../auth/role-grants/role-grants.spec-helper';
 
@@ -59,12 +60,67 @@ function allowAll(
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Args = { where?: any; data?: any };
+const INVITEE_ID = 's-1';
+const INVITEE_EMAIL = 'invitee@example.org';
 
-function prismaHarness() {
+/**
+ * The invitee's profile and the public.users mirror table, as the acceptance
+ * transaction sees them: one profile row for INVITEE_ID in the invited tenant,
+ * and public_users keyed by id with a unique email. createMany with
+ * skipDuplicates writes nothing (count 0) on an id or e-mail clash, like
+ * INSERT ... ON CONFLICT DO NOTHING; without it the clash is a P2002.
+ */
+function mirrorTables(tenantId: string | null, email = INVITEE_EMAIL) {
+  const publicUsers = table([], [['id'], ['email']]);
+  return {
+    profiles: table(
+      [
+        {
+          id: INVITEE_ID,
+          tenant_id: tenantId,
+          email,
+          full_name: 'Ama Kofi Mensah',
+          phone: null,
+        },
+      ],
+      [],
+    ),
+    public_users: Object.assign(publicUsers, {
+      createMany: jest.fn(
+        async (a: {
+          data: Record<string, unknown> | Record<string, unknown>[];
+          skipDuplicates?: boolean;
+        }) => {
+          let count = 0;
+          for (const data of [a.data].flat()) {
+            try {
+              await publicUsers.create({ data });
+              count += 1;
+            } catch (error) {
+              if (!a.skipDuplicates) throw error;
+            }
+          }
+          return { count };
+        },
+      ),
+    }),
+  };
+}
+
+function prismaHarness(inviteeTenant = 't-1') {
   const created: Array<Record<string, unknown>> = [];
   const tx = {
+    tenants: {
+      findUnique: jest.fn(async () => ({
+        id: 't',
+        status: 'active',
+        is_active: true,
+      })),
+    },
+    tenant_restrictions: { findMany: jest.fn(async () => []) },
+    entitlement_suspensions: { findMany: jest.fn(async () => []) },
+    tenant_cancellations: { findFirst: jest.fn(async () => null) },
     identity_invitations: {
       create: jest.fn(async (args: { data: Record<string, unknown> }) => {
         created.push(args.data);
@@ -78,6 +134,7 @@ function prismaHarness() {
       updateMany: jest.fn(async (_args: Args) => ({ count: 1 })),
     },
     audit_logs: { create: jest.fn(async (_args: Args) => ({})) },
+    ...mirrorTables(inviteeTenant),
   };
   const prisma = {
     ...tx,
@@ -305,7 +362,7 @@ describe('US-21.3 / FR-019 / FR-026 acceptance', () => {
   // platform operator, which is never issued by invitation) still rolls the
   // acceptance back: no bare accept.
   function grantStoreSetup() {
-    const h = prismaHarness();
+    const h = prismaHarness(TENANT_A);
     const store = grantStoreFake();
     // ADMIN administers SCHOOL_A from before this spec's clock.
     seedGrant(store, { effective_from: new Date(NOW.getTime() - 86_400_000) });
@@ -335,14 +392,23 @@ describe('US-21.3 / FR-019 / FR-026 acceptance', () => {
     'with the decided grant template, accepting a %s invitation issues exactly that grant',
     async (role) => {
       const { h, store, ports } = grantStoreSetup();
-      h.prisma.identity_invitations.findUnique.mockResolvedValue(grantRow(`ceiling:${role}`));
+      h.prisma.identity_invitations.findUnique.mockResolvedValue(
+        grantRow(`ceiling:${role}`),
+      );
       const out = await acceptIdentityInvitation(
         { prisma: h.prisma as never, ports },
         grantSession,
         { intent_id: INTENT, token: TOKEN },
       );
-      const issued = store.access_grants.rows.filter((r) => r.principal_id === 's-1');
-      expect(issued).toEqual([expect.objectContaining({ id: out.grant_id, role, granted_by: ADMIN })]);
+      const issued = store.access_grants.rows.filter(
+        (r) => r.principal_id === 's-1',
+      );
+      expect(issued).toEqual([
+        expect.objectContaining({ id: out.grant_id, role, granted_by: ADMIN }),
+      ]);
+      expect(h.tx.public_users.rows).toEqual([
+        expect.objectContaining({ id: 's-1', tenant_id: TENANT_A }),
+      ]);
     },
   );
 
@@ -382,5 +448,17 @@ describe('US-21.3 / FR-019 / FR-026 acceptance', () => {
       },
     );
     expect(h.tx.audit_logs.create).toHaveBeenCalledTimes(1);
+    // The audit actor is the invitee's newly created public.users mirror.
+    expect(h.tx.public_users.rows).toEqual([
+      expect.objectContaining({
+        id: 's-1',
+        tenant_id: 't-1',
+        email: 'invitee@example.org',
+      }),
+    ]);
+    expect(h.tx.audit_logs.create.mock.calls[0][0].data).toMatchObject({
+      action: 'identity.invitation.accepted',
+      user_id: 's-1',
+    });
   });
 });

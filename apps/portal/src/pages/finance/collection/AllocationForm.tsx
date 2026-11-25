@@ -1,58 +1,68 @@
 /**
- * Explicit allocation of settled value to one obligation (US-19.4 portal
- * half). The currency is the settlement's own and cannot be changed; only
- * obligations in that same currency are offered. The amount stays an exact
- * decimal string. Headroom, payer, learner and currency are enforced by the
- * server (409 conflict / 422); there is no automatic or oldest-first split.
+ * Explicit allocation of settled value to named obligations (US-19.4 portal
+ * half, FR-022). The body is the declared FinanceLedgerAllocateDto: the
+ * settlement's own currency plus `lines` of obligation id and exact amount.
+ * Headroom, payer, learner and currency are enforced by the server (409
+ * conflict / 422 mismatch); there is no automatic or oldest-first split.
+ *
+ * The route declares no "eligible obligations" read, so the operator names the
+ * obligation by id rather than choosing from a list the API cannot supply.
  */
 import { useState, type FormEvent } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { allocateSettlement } from './collection-api';
-import { formatMoney, isExactDecimal } from './collection-money';
-import type { Settlement } from './collection-types';
+import { isExactDecimal } from './collection-money';
+import type { AllocationResult, Settlement, SettlementSummary } from './collection-types';
+import { isUuid } from './collection-ids';
 import { CollectionFailureNotice, TARGET_SX } from './CollectionStates';
 import { useCollectionAction } from './use-collection-action';
 
 export function AllocationForm({
   settlement,
+  summary,
   onAllocated,
 }: {
   settlement: Settlement;
-  onAllocated: (next: Settlement) => void;
+  summary: SettlementSummary;
+  onAllocated: (result: AllocationResult) => void;
 }) {
-  const currency = settlement.settled.currency;
-  const eligible = settlement.eligible_obligations.filter((o) => o.outstanding.currency === currency);
+  const currency = settlement.money.currency;
   const [obligationId, setObligationId] = useState('');
   const [amount, setAmount] = useState('');
   const [error, setError] = useState<string | null>(null);
   const action = useCollectionAction((intentId) =>
-    allocateSettlement(intentId, settlement.id, { obligation_id: obligationId, amount: amount.trim(), currency }),
+    allocateSettlement(intentId, settlement.id, {
+      currency,
+      lines: [{ obligation_id: obligationId.trim(), amount: amount.trim() }],
+    }),
   );
-  const allocatable = settlement.state === 'settled';
 
   const edit = (apply: () => void) => {
+    // Changed input is a different request: drop any kept intent.
     if (action.phase === 'failed') action.abandon();
     apply();
   };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!obligationId) return setError('Choose the fee to apply this payment to.');
-    if (!isExactDecimal(amount)) return setError('Enter the amount using digits, with an optional decimal part.');
+    if (!obligationId.trim()) return setError('Enter the fee this payment applies to.');
+    if (!isUuid(obligationId)) return setError('Enter the fee as a UUID.');
+    if (!isExactDecimal(amount)) {
+      return setError('Enter the amount using digits, with an optional decimal part.');
+    }
     setError(null);
-    const next = await action.execute();
-    if (next) {
+    const result = await action.execute();
+    if (result) {
       setObligationId('');
       setAmount('');
-      onAllocated(next);
+      onAllocated(result);
     }
   };
 
-  if (!allocatable) {
+  if (!summary.is_settled) {
     return (
       <Typography role="status" color="text.secondary">
         This payment is not settled yet, so it cannot be applied to a fee. Nothing is allocated
@@ -62,7 +72,7 @@ export function AllocationForm({
   }
 
   return (
-    <Box component="form" noValidate onSubmit={submit} aria-labelledby="allocation-form-title">
+    <Box component="form" noValidate onSubmit={(event) => { void submit(event); }} aria-labelledby="allocation-form-title">
       <Typography id="allocation-form-title" variant="h6" component="h2" sx={{ mb: 1 }}>
         Apply to a fee
       </Typography>
@@ -73,58 +83,44 @@ export function AllocationForm({
           retryLabel="Check again"
         />
       )}
-      {eligible.length === 0 ? (
-        <Typography role="status" color="text.secondary">
-          No open fee in {currency} is linked to this payment. The value stays unapplied.
-        </Typography>
-      ) : (
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '2fr 1fr 1fr' } }}>
-          <TextField
-            select
-            id="allocation-obligation"
-            label="Fee"
-            value={obligationId}
-            onChange={(e) => edit(() => setObligationId(e.target.value))}
-            required
-          >
-            {eligible.map((o) => (
-              <MenuItem key={o.id} value={o.id} sx={{ minHeight: 48 }}>
-                {`${o.learner_display_name}: ${o.description} (outstanding ${formatMoney(o.outstanding)})`}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            id="allocation-amount"
-            label="Amount to apply"
-            value={amount}
-            onChange={(e) => edit(() => setAmount(e.target.value))}
-            inputProps={{ inputMode: 'decimal', maxLength: 25 }}
-            required
-          />
-          <TextField
-            id="allocation-currency"
-            label="Currency"
-            value={currency}
-            InputProps={{ readOnly: true }}
-            helperText="Same as the payment"
-          />
-        </Box>
-      )}
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '2fr 1fr 1fr' } }}>
+        <TextField
+          id="allocation-obligation"
+          label="Fee (obligation UUID)"
+          value={obligationId}
+          onChange={(e) => edit(() => setObligationId(e.target.value))}
+          inputProps={{ maxLength: 36 }}
+          required
+        />
+        <TextField
+          id="allocation-amount"
+          label="Amount to apply"
+          value={amount}
+          onChange={(e) => edit(() => setAmount(e.target.value))}
+          inputProps={{ inputMode: 'decimal', maxLength: 25 }}
+          required
+        />
+        <TextField
+          id="allocation-currency"
+          label="Currency"
+          value={currency}
+          InputProps={{ readOnly: true }}
+          helperText="Same as the payment"
+        />
+      </Box>
       {error && (
         <Typography role="alert" color="error" sx={{ mt: 1 }}>
           {error}
         </Typography>
       )}
-      {eligible.length > 0 && (
-        <Button
-          type="submit"
-          variant="contained"
-          disabled={!action.online || action.phase === 'running'}
-          sx={{ ...TARGET_SX, mt: 2 }}
-        >
-          {action.phase === 'running' ? 'Applying…' : 'Apply amount'}
-        </Button>
-      )}
+      <Button
+        type="submit"
+        variant="contained"
+        disabled={!action.online || action.phase === 'running'}
+        sx={{ ...TARGET_SX, mt: 2 }}
+      >
+        {action.phase === 'running' ? 'Applying…' : 'Apply amount'}
+      </Button>
     </Box>
   );
 }

@@ -32,6 +32,13 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => mockAuthValue,
 }));
 
+// OWNER-GRANT-001 A: a settled projection with no granted operation, so the
+// role-only cases below are a principal with neither roles nor grants.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => {
+  const settled = { status: 'ready', admitted: new Set<string>(), fetchedAtMs: Date.now() };
+  return { useCapabilityProjection: () => settled };
+});
+
 import { useAuthRedirect } from '@/hooks/useAuthRedirect';
 
 describe('useAuthRedirect', () => {

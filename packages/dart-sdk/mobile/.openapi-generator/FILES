@@ -4,6 +4,7 @@ README.md
 analysis_options.yaml
 lib/brightpath_mobile_api.dart
 lib/src/api.dart
+lib/src/api/attendance_api.dart
 lib/src/api/events_api.dart
 lib/src/api/grades_api.dart
 lib/src/api_util.dart
@@ -14,11 +15,18 @@ lib/src/auth/bearer_auth.dart
 lib/src/auth/oauth.dart
 lib/src/date_serializer.dart
 lib/src/model/app_role.dart
+lib/src/model/attendance_commit_read_controller_committed200_response.dart
 lib/src/model/bright_path_response_meta.dart
+lib/src/model/commit_configured_session_dto.dart
+lib/src/model/commit_mark_dto.dart
+lib/src/model/committed_mark_version_dto.dart
+lib/src/model/committed_mark_version_page_dto.dart
+lib/src/model/committed_session_view_dto.dart
 lib/src/model/create_grade_dto.dart
 lib/src/model/date.dart
 lib/src/model/event_feed_item_dto.dart
 lib/src/model/event_feed_response_dto.dart
 lib/src/model/events_controller_list200_response.dart
+lib/src/model/page_meta_dto.dart
 lib/src/serializers.dart
 pubspec.yaml

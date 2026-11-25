@@ -42,6 +42,9 @@ vi.mock('sonner', () => ({
 
 vi.mock('@/lib/config', () => ({
   getConfig: () => ({
+    // The hook chain also loads the shared backend client, which reads
+    // config.api.timeout at module init (lib/api/backend-api-client.ts).
+    api: { timeout: 30000 },
     payment: {
       mpesa: {
         pollInterval: 3000,

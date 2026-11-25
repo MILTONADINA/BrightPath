@@ -3,6 +3,8 @@
  *
  * - A score is saved only by the explicit Save action: focus, blur, scroll
  *   and navigation never write.
+ * - A short-window throttle (429) on that save is retried once for the same
+ *   intent, after the server-stated wait; the request is idempotent.
  * - The typed value is preserved on every error.
  * - A retry of the SAME authored payload reuses the same intent id, so a
  *   lost response collapses to one version on the server.
@@ -13,12 +15,13 @@
 import { useCallback, useRef, useState } from 'react';
 import {
   GRADE_ERROR,
-  fetchLatestGradeVersion,
+  fetchGradeDraftCohort,
   newGradeIntentId,
   readGradeFailure,
   saveGradeDraft,
   type GradeVersionView,
 } from '@/lib/api/academic-publication/grade-drafts';
+import { retryOnceWhenThrottled } from '@/lib/api/throttle-retry';
 import { draftPayloadKey, validateScoreInput } from './grade-entry-model';
 
 export type CellStatus = 'idle' | 'saving' | 'saved' | 'unknown' | 'error';
@@ -114,10 +117,16 @@ export function useGradeDraftCells(args: UseGradeDraftCellsArgs) {
       intents.current.set(learnerId, { intentId, payloadKey });
       patch(learnerId, { status: 'saving', error: null });
       try {
-        const view = await saveGradeDraft({
+        // Safe to repeat: the body and the Idempotency-Key carry the same
+        // `intent_id` and `base_version` binds the version this entry was
+        // authored against, so a repeated PUT can never create a second
+        // version. A short-window 429 (the backend's `Retry-After-short`) is
+        // therefore retried once after the stated seconds instead of telling
+        // the teacher their draft was not saved; a second 429 is surfaced.
+        const view = await retryOnceWhenThrottled(() => saveGradeDraft({
           assessmentId, learnerId, intentId, baseVersion,
           value: checked.value, draftedMaxValue: maxValue,
-        });
+        }));
         intents.current.delete(learnerId);
         onVersion(view);
         patch(learnerId, { input: view.value ?? '', dirty: false, status: 'saved', error: null });
@@ -141,7 +150,10 @@ export function useGradeDraftCells(args: UseGradeDraftCellsArgs) {
         if (CONFLICT_CODES.includes(code)) {
           let latest: GradeVersionView | null = null;
           try {
-            latest = await fetchLatestGradeVersion(assessmentId, learnerId);
+            // The cohort read (BP-GRADE-DRAFT-001) is the one version read a
+            // grant-only teacher holds; per-learner history is not theirs.
+            const cohort = await fetchGradeDraftCohort(assessmentId);
+            latest = cohort.latest_versions.find((v) => v.learner_id === learnerId) ?? null;
           } catch {
             latest = null;
           }

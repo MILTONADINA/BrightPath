@@ -20,9 +20,11 @@ import {
   toOutboxItem,
 } from './comm-outbox-rules.helper';
 import type {
+  CommOutboxAudienceDto,
   CommOutboxEnqueueDto,
   CommOutboxEnqueueResponseDto,
 } from '../dto/comm-outbox.dto';
+import { summarizeAudienceMaterialization } from '../announcement-versions/announcement-version-content.helper';
 
 const BATCH_SELECT = {
   id: true,
@@ -39,10 +41,12 @@ function respond(
   dto: CommOutboxEnqueueDto,
   rows: Array<Prisma.comm_outboxGetPayload<{ select: typeof BATCH_SELECT }>>,
   replayed: boolean,
+  audience: CommOutboxAudienceDto,
 ): CommOutboxEnqueueResponseDto {
   return {
     intent_id: dto.intent_id,
     replayed,
+    audience,
     queued: rows.length,
     reserved_segments: rows.reduce(
       (sum, row) => sum + row.reserved_segments,
@@ -50,6 +54,51 @@ function respond(
     ),
     items: rows.map(toOutboxItem),
   };
+}
+
+/**
+ * features/feature-09 FR-013 (BP-BLUEPRINT-0285-R03-AC-001). The audience the server
+ * materialised for one accepted batch: the estimate (distinct learners asked for), the
+ * learners excluded because no current relationship exists for the purpose, and the
+ * recipients actually committed. Never a caller-supplied count (a CSV total is not an
+ * input). A batch with exclusions is PARTIAL; it is never reported as complete.
+ */
+function audienceOf(
+  estimated: number,
+  committed: number,
+  excluded: number,
+): CommOutboxAudienceDto {
+  return summarizeAudienceMaterialization({
+    estimated,
+    committed,
+    excluded,
+    materialization_complete: excluded === 0,
+  });
+}
+
+/** The figures recorded with the acceptance, read back when the batch is replayed. */
+async function recordedAudience(
+  tx: Pick<Prisma.TransactionClient, 'audit_logs'>,
+  tenantId: string,
+  intentId: string,
+  committed: number,
+): Promise<CommOutboxAudienceDto> {
+  const acceptance = await tx.audit_logs.findFirst({
+    where: {
+      tenant_id: tenantId,
+      resource_type: 'comm_outbox_batch',
+      resource_id: intentId,
+    },
+    select: { changes: true },
+  });
+  const changes = (acceptance?.changes ?? {}) as Record<string, unknown>;
+  const estimated = changes.estimated_learners;
+  const excluded = changes.excluded_learners;
+  if (typeof estimated === 'number' && typeof excluded === 'number') {
+    return audienceOf(estimated, committed, excluded);
+  }
+  // No recorded figures: never claim a complete audience.
+  return { estimated: null, committed, excluded: 0, status: 'PARTIAL' };
 }
 
 /**
@@ -89,7 +138,12 @@ export async function enqueueOutboxTx(
       if (prior.some((row) => row.request_digest !== digest)) {
         throw new ConflictException(OUTBOX_INTENT_REUSED);
       }
-      return respond(dto, prior, true);
+      return respond(
+        dto,
+        prior,
+        true,
+        await recordedAudience(tx, tenantId, dto.intent_id, prior.length),
+      );
     }
     const links = await tx.comm_recipient_relationships.findMany({
       where: {
@@ -100,7 +154,7 @@ export async function enqueueOutboxTx(
         effective_from: { lte: now },
         OR: [{ effective_to: null }, { effective_to: { gt: now } }],
       },
-      select: { id: true, person_ref: true },
+      select: { id: true, person_ref: true, learner_ref: true },
       orderBy: { id: 'asc' },
       take: OUTBOX_AUDIENCE_LIMIT + 1,
     });
@@ -113,6 +167,11 @@ export async function enqueueOutboxTx(
       if (!byPerson.has(link.person_ref))
         byPerson.set(link.person_ref, link.id);
     }
+    const covered = new Set(links.map((link) => link.learner_ref));
+    const estimated = new Set(dto.learner_refs).size;
+    const excluded = [...new Set(dto.learner_refs)].filter(
+      (learner) => !covered.has(learner),
+    ).length;
     if (byPerson.size === 0) {
       throw new UnprocessableEntityException(OUTBOX_NO_RECIPIENTS);
     }
@@ -151,12 +210,19 @@ export async function enqueueOutboxTx(
           organization_id: dto.organization_id,
           purpose: dto.purpose,
           recipients: rows.length,
+          estimated_learners: estimated,
+          excluded_learners: excluded,
           reserved_segments: segments * rows.length,
           budget_version: policy.version,
         },
         status: 'success',
       },
     });
-    return respond(dto, rows, false);
+    return respond(
+      dto,
+      rows,
+      false,
+      audienceOf(estimated, rows.length, excluded),
+    );
   });
 }

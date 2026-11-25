@@ -35,7 +35,7 @@ vi.mock('@/hooks/queries/usePayments', () => ({
   useRefunds: vi.fn(() => ({ data: undefined, isLoading: false })),
   useApproveRefund: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
   useRejectRefund: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
-  useProcessRefund: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
+  useConfirmRefund: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -68,7 +68,7 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 import { RefundsManager } from '@/components/payments/RefundsManager';
-import { useRefunds, useApproveRefund, useRejectRefund, useProcessRefund } from '@/hooks/queries/usePayments';
+import { useRefunds, useApproveRefund, useRejectRefund, useConfirmRefund } from '@/hooks/queries/usePayments';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -117,7 +117,7 @@ describe('RefundsManager', () => {
 
   it('shows description text', () => {
     wrap(<RefundsManager />);
-    expect(screen.getByText('Process and track refund requests')).toBeTruthy();
+    expect(screen.getByText('Request, review and confirm ledger refunds')).toBeTruthy();
   });
 
   it('shows loading spinner when isLoading is true', () => {
@@ -251,24 +251,26 @@ describe('RefundsManager', () => {
     wrap(<RefundsManager />);
     expect(screen.queryByText('Approve')).toBeNull();
     expect(screen.queryByText('Reject')).toBeNull();
-    expect(screen.queryByText('Process')).toBeNull();
+    expect(screen.queryByText('Confirm applied')).toBeNull();
   });
 
-  it('lets an admin execute the approved refund accounting transition exactly once', () => {
+  it('lets finance confirm an already applied refund exactly once', () => {
     const mockMutate = vi.fn();
-    auth.roles = ['admin'];
-    vi.mocked(useProcessRefund).mockReturnValueOnce({ mutate: mockMutate, isPending: false } as any);
+    auth.roles = ['finance'];
+    vi.mocked(useConfirmRefund).mockReturnValueOnce({ mutate: mockMutate, isPending: false } as never);
     vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[1]], isLoading: false } as any);
     wrap(<RefundsManager />);
 
     expect(screen.getByText('KSh 3,000')).toBeTruthy();
-    screen.getByRole('button', { name: 'Process' }).click();
+    screen.getByRole('button', { name: 'Confirm applied' }).click();
     expect(mockMutate).toHaveBeenCalledTimes(1);
     expect(mockMutate).toHaveBeenCalledWith('ref-2');
+    // The action is a confirmation only; the screen says so.
+    expect(screen.getByText(/Confirms only a refund the ledger already applied/)).toBeTruthy();
     auth.roles = [];
   });
 
-  it('preserves pending approval actions without exposing Process early', () => {
+  it('preserves pending approval actions without exposing the confirm action early', () => {
     auth.roles = ['admin'];
     vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[0]], isLoading: false } as any);
     wrap(<RefundsManager />);
@@ -277,7 +279,7 @@ describe('RefundsManager', () => {
     expect(screen.getAllByRole('button').filter((button) =>
       ['Approve', 'Reject'].includes(button.textContent ?? ''),
     )).toHaveLength(2);
-    expect(screen.queryByRole('button', { name: 'Process' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Confirm applied' })).toBeNull();
     auth.roles = [];
   });
 
@@ -341,11 +343,11 @@ describe('RefundsManager', () => {
     expect(screen.getByText(/Awaiting approval by an administrator or principal/)).toBeTruthy();
   });
 
-  it('preserves finance authority to process an already approved refund', () => {
+  it('preserves finance authority to confirm an already applied refund', () => {
     auth.roles = ['finance'];
     vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[1]], isLoading: false } as any);
     wrap(<RefundsManager />);
 
-    expect(screen.getByRole('button', { name: 'Process' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Confirm applied' })).toBeTruthy();
   });
 });

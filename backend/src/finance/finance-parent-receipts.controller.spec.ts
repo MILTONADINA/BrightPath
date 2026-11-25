@@ -41,6 +41,8 @@ describe('FinanceParentReceiptsController', () => {
       'payment-1',
       organizationScope,
       'student-1',
+      // FR-021: a non-payer audience adds no delegated-invoice restriction.
+      undefined,
     );
   });
 

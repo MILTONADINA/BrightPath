@@ -192,3 +192,98 @@ describe('US-90.2 grading intervals are complete, non-overlapping and explicit',
     expect(tx.grading_scale_versions.create).not.toHaveBeenCalled();
   });
 });
+
+describe('BP-BLUEPRINT-0580-001 FR-004 endpoints are tested below, on and above with explicit rounding semantics', () => {
+  const ROUNDED_SCALE = activation({
+    rounding: { stage: 'before_banding', places: 0, mode: 'half_up' },
+    bands: [
+      band('F', '0', '69', true, true, '0'),
+      band('C', '70', '100', true, true, '2'),
+    ],
+  });
+
+  it('BP-BLUEPRINT-0580-001 FR-004 under a declared half-up stage, fractional inputs below, on and above the 69.5 rounding edge band exactly once', () => {
+    expect(labelOf(ROUNDED_SCALE, '69.49')).toBe('F');
+    expect(labelOf(ROUNDED_SCALE, '69.5')).toBe('C');
+    expect(labelOf(ROUNDED_SCALE, '69.51')).toBe('C');
+    // Integer endpoints are unaffected by the declared stage.
+    expect(labelOf(ROUNDED_SCALE, '69')).toBe('F');
+    expect(labelOf(ROUNDED_SCALE, '70')).toBe('C');
+  });
+
+  it('BP-BLUEPRINT-0580-001 FR-004 the same bands without a declared rounding stage are not reused for 69.5 (no implicit pre-rounding)', () => {
+    expect(labelOf(INTEGER_SCALE, '69.5')).toBeNull();
+    expect(labelOf(INTEGER_SCALE, '69.49')).toBeNull();
+    expect(labelOf(ROUNDED_SCALE, '69.5')).not.toBeNull();
+  });
+
+  it('BP-BLUEPRINT-0580-001 FR-004 an input in another unit is refused rather than banded as a percentage', () => {
+    expect(() =>
+      bandForInput(
+        {
+          input_unit: INTEGER_SCALE.input_unit,
+          resolution_places: INTEGER_SCALE.resolution_places,
+          domain_min: INTEGER_SCALE.domain_min,
+          domain_max: INTEGER_SCALE.domain_max,
+          rounding: null,
+          bands: INTEGER_SCALE.bands,
+        },
+        { value: '70', unit: 'points' },
+      ),
+    ).toThrow(/unit|UNKNOWN/i);
+  });
+});
+
+describe('BP-BLUEPRINT-0580-001 US-90.2 every band endpoint is verified below, on and above', () => {
+  const THREE_BANDS = activation({
+    resolution_places: 2,
+    bands: [
+      band('F', '0', '50', true, false, '0'),
+      band('C', '50', '70', true, false, '2'),
+      band('A', '70', '100', true, true, '4'),
+    ],
+  });
+
+  it('BP-BLUEPRINT-0580-001 US-90.2 inputs just below, on and just above each of two interior endpoints map to exactly one band, and the scale activates', async () => {
+    const expectations: Array<[string, string | null]> = [
+      ['49.99', 'F'],
+      ['50', 'C'],
+      ['50.01', 'C'],
+      ['69.99', 'C'],
+      ['70', 'A'],
+      ['70.01', 'A'],
+      ['0', 'F'],
+      ['100', 'A'],
+      ['-0.01', null],
+      ['100.01', null],
+    ];
+    for (const [input, label] of expectations) {
+      expect(labelOf(THREE_BANDS, input)).toBe(label);
+    }
+    const { service, tx } = setup();
+    await service.activateVersion(TENANT, USER, THREE_BANDS);
+    expect(tx.grading_scale_versions.create).toHaveBeenCalledTimes(1);
+    expect(
+      tx.grading_scale_versions.create.mock.calls[0][0].data.tenant_id,
+    ).toBe(TENANT);
+  });
+
+  it('BP-BLUEPRINT-0580-001 US-90.2 a scale that leaves the domain start uncovered is refused as a gap and writes nothing', async () => {
+    const { service, tx } = setup();
+    const startGap = activation({
+      resolution_places: 2,
+      bands: [
+        band('F', '1', '70', true, false, '0'),
+        band('C', '70', '100', true, true, '2'),
+      ],
+    });
+    const error = await service
+      .activateVersion(TENANT, USER, startGap)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnprocessableEntityException);
+    expect((error as UnprocessableEntityException).getResponse()).toMatchObject(
+      { code: 'GRADING.SCALE.GAP' },
+    );
+    expect(tx.grading_scale_versions.create).not.toHaveBeenCalled();
+  });
+});

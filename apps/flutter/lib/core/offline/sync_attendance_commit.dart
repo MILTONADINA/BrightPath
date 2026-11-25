@@ -1,5 +1,4 @@
 import '../../shared/utils/uuid_validation.dart';
-import '../api/api_client.dart';
 import 'sync_operation.dart';
 
 /// Server identity/version established by a successful online attendance batch.
@@ -63,9 +62,9 @@ List<dynamic>? _unwrapRows(Object? body) {
 const attendanceConfiguredCommitTable = 'attendance_configured_commits';
 
 /// The durable intent for one configured-session commit. The operation id IS
-/// the commit intent_id, so replay sends it as the Idempotency-Key and in the
-/// body: every retry, restart or replay targets the same aggregate and returns
-/// the same server-issued effect_id, or a typed conflict.
+/// the commit intent_id, sent in the generated body (the canonical operation
+/// declares no Idempotency-Key header): every retry, restart or replay targets
+/// the same aggregate and is retired only by the committed read naming it.
 SyncOperation attendanceConfiguredCommitOperation({
   required String sessionId,
   required String intentId,
@@ -103,18 +102,5 @@ SyncOperation attendanceConfiguredCommitOperation({
 bool isConfiguredCommit(SyncOperation op) =>
     op.table == attendanceConfiguredCommitTable;
 
-/// Replay a queued configured-session commit to its own session endpoint.
-Future<void> replayConfiguredCommit(
-  ApiClient api,
-  SyncOperation op,
-) async {
-  final sessionId = op.data['session_id']?.toString() ?? '';
-  if (!isUuid(sessionId)) {
-    throw StateError('Queued attendance commit has no session');
-  }
-  final body = Map<String, dynamic>.of(op.data)..remove('session_id');
-  await api.post<void>(
-    '/attendance/configured-sessions/$sessionId/commits',
-    data: body,
-  );
-}
+// Replay lives in configured_commit_replay.dart: it uses only the generated
+// commit and committed-read operations and never retires on HTTP status alone.

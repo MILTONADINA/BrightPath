@@ -381,7 +381,12 @@ function scanBackendRoutes(root, ts) {
 
 function scanEdgeFunctions(root) {
   const fnRoot = join(root, 'supabase', 'functions');
-  if (!existsSync(fnRoot)) return [];
+  // INV-VERIFY-010: an absent edge-function tree used to answer [], so the
+  // catalogue was regenerated (and drift-checked) without those operations
+  // while still reading as current.
+  if (!existsSync(fnRoot)) {
+    throw new Error(`INV-VERIFY-010: required evidence tree is missing: ${fnRoot}`);
+  }
   const ops = [];
   for (const entry of readdirSync(fnRoot, { withFileTypes: true }).sort((a, b) =>
     a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
@@ -449,6 +454,42 @@ export const WITHHELD_CONTROLLERS = new Map([
 
 // Sorts by id (code-unit order) and rejects duplicate ids: an accidental
 // duplicate or repeated binding fails closed.
+// ADR-007 D-CP-1: the externally invocable release-authority control-plane
+// operations are catalogue ids (`catalogue_operation_id`) but not HTTP routes,
+// so they are read from the one closed source list
+// (RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS) instead of a controller. The
+// boot policy verifier refuses CONTROL_PLANE_NOT_CATALOGUED unless every one is
+// here. A non-literal element, or a list that cannot be found, fails closed.
+const CONTROL_PLANE_SOURCE = 'backend/src/release-authority/release-authority.types.ts';
+const CONTROL_PLANE_LIST = 'RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS';
+function scanControlPlaneOperations(root, ts) {
+  const file = join(root, CONTROL_PLANE_SOURCE);
+  if (!existsSync(file)) return [];
+  const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+  const decls = constDeclarations(ts, sf, CONTROL_PLANE_LIST, true);
+  if (decls.length !== 1) throw new Error(`${CONTROL_PLANE_SOURCE}: expected one exported ${CONTROL_PLANE_LIST}`);
+  let init = decls[0].initializer;
+  while (ts.isAsExpression(init) || ts.isParenthesizedExpression(init)) init = init.expression;
+  if (!ts.isArrayLiteralExpression(init)) throw new Error(`${CONTROL_PLANE_SOURCE}: ${CONTROL_PLANE_LIST} must be an array literal`);
+  const ops = [];
+  for (const el of init.elements) {
+    if (!ts.isStringLiteral(el)) throw new Error(`${CONTROL_PLANE_SOURCE}: ${CONTROL_PLANE_LIST} element must be a string literal`);
+    if (!el.text.startsWith('control-plane:')) continue; // backend:* probes are already catalogued as routes
+    ops.push({
+      id: el.text,
+      surface: 'control-plane',
+      method: 'INTERNAL',
+      path: el.text.slice('control-plane:'.length),
+      owning_module: 'release-authority',
+      auth_class: 'release-authority-control',
+      guards: [],
+      public_marker: false,
+      source: CONTROL_PLANE_SOURCE,
+    });
+  }
+  return ops;
+}
+
 export function enumerateOperations(root = DEFAULT_ROOT) {
   const ts = loadTypeScript();
   const { ops: routes, controllers } = scanBackendRoutes(root, ts);
@@ -474,7 +515,12 @@ export function enumerateOperations(root = DEFAULT_ROOT) {
   );
   const deployable = routes.filter((op) => !withheldSources.has(`${op.source}#${op.controller}`));
   for (const op of routes) delete op.controller;
-  const ops = [...deployable, ...scanEdgeFunctions(root), ...scanScheduledJobs(root, deployable)];
+  const ops = [
+    ...deployable,
+    ...scanEdgeFunctions(root),
+    ...scanScheduledJobs(root, deployable),
+    ...scanControlPlaneOperations(root, ts),
+  ];
   ops.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   // Every duplicate is reported at once (each one is a shadowed binding: the
   // router serves only the first registration), so one run lists the whole

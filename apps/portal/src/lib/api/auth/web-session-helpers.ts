@@ -11,7 +11,7 @@
 
 /** Same-origin BFF base. Deliberately NOT VITE_API_URL: the BFF must be same-origin. */
 export const WEB_SESSION_BASE = '/api/v1';
-export const CSRF_HEADER = 'X-BP-CSRF';
+export const CSRF_HEADER = 'x-bp-csrf';
 export const IDEMPOTENCY_HEADER = 'X-Idempotency-Key';
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -35,12 +35,16 @@ export const WEB_SESSION_MESSAGES: Record<WebSessionFailure, string> = {
 };
 
 export class WebSessionError extends Error {
+  /** The refusal's status and headers (Retry-After-* for a 429), read by lib/api/throttle-retry.ts. */
+  readonly response?: { status: number; headers: Headers };
   constructor(
     readonly failure: WebSessionFailure,
     readonly status: number,
+    headers?: Headers,
   ) {
     super(WEB_SESSION_MESSAGES[failure]);
     this.name = 'WebSessionError';
+    if (headers) this.response = { status, headers };
   }
 }
 
@@ -98,7 +102,9 @@ export function webSessionHeaders(req: Omit<WebSessionRequest, 'path' | 'fetchIm
   return headers;
 }
 
-export async function webSessionResponse(req: WebSessionRequest): Promise<{ status: number; body: unknown }> {
+export async function webSessionResponse(
+  req: WebSessionRequest,
+): Promise<{ status: number; body: unknown; headers?: Headers }> {
   const doFetch = req.fetchImpl ?? fetch;
   let response: Response;
   try {
@@ -121,11 +127,11 @@ export async function webSessionResponse(req: WebSessionRequest): Promise<{ stat
   } catch {
     parsed = null;
   }
-  return { status: response.status, body: parsed };
+  return { status: response.status, body: parsed, headers: response.headers };
 }
 
 export async function webSessionRequest<T>(req: WebSessionRequest): Promise<T> {
-  const { status, body } = await webSessionResponse(req);
-  if (status < 200 || status >= 300) throw new WebSessionError(classifyFailure(status, body), status);
+  const { status, body, headers } = await webSessionResponse(req);
+  if (status < 200 || status >= 300) throw new WebSessionError(classifyFailure(status, body), status, headers);
   return unwrap<T>(body);
 }

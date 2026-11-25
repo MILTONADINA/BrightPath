@@ -34,7 +34,7 @@ function context(handlerOp: string | undefined, user: Record<string, unknown>) {
 }
 
 describe('FR-001 server-derived scope and explicit predicates', () => {
-  it('refuses every operation while no capability grant source exists (OWNER-GRANT-001)', async () => {
+  it('[BP-GLOBAL-AC-003 FR-001] refuses every operation while no capability grant source exists (OWNER-GRANT-001)', async () => {
     const { reflector, ctx } = context('LOCALE_LEVEL_STRUCTURE_READ', {
       sub: 'a',
       tenant_id: TENANT,
@@ -48,7 +48,7 @@ describe('FR-001 server-derived scope and explicit predicates', () => {
     );
   });
 
-  it('sets the request scope to exactly the schools where the capability is held', async () => {
+  it('[BP-GLOBAL-AC-003 FR-001] sets the request scope to exactly the schools where the capability is held', async () => {
     const { req, reflector, ctx } = context('LOCALE_LEVEL_STRUCTURE_READ', {
       sub: 'a',
       tenant_id: TENANT,
@@ -72,7 +72,7 @@ describe('FR-001 server-derived scope and explicit predicates', () => {
     });
   });
 
-  it('fails closed without a tenant in the principal', async () => {
+  it('[BP-GLOBAL-AC-003 FR-001] fails closed without a tenant in the principal', async () => {
     const { reflector, ctx } = context('LOCALE_LEVEL_STRUCTURE_READ', {
       sub: 'a',
     });
@@ -89,7 +89,7 @@ describe('FR-001 server-derived scope and explicit predicates', () => {
     expect(capability.organizationsWith).not.toHaveBeenCalled();
   });
 
-  it('answers the uniform not-found for a sibling school and for a missing or tenant-wide scope', () => {
+  it('[BP-GLOBAL-AC-003 FR-001] answers the uniform not-found for a sibling school and for a missing or tenant-wide scope', () => {
     const scope = actorInSchool().scope;
     expect(() => assertSchoolInScope(scope, SIBLING_SCHOOL)).toThrow(
       NotFoundException,
@@ -103,7 +103,7 @@ describe('FR-001 server-derived scope and explicit predicates', () => {
     expect(() => assertSchoolInScope(scope, SCHOOL)).not.toThrow();
   });
 
-  it('predicates tenant AND school on reads, and a foreign id reads as not-found', async () => {
+  it('[BP-GLOBAL-AC-003 FR-001] predicates tenant AND school on reads, and a foreign id reads as not-found', async () => {
     const db = mockPrisma();
     const service = new LocalePolicyLevelStructureService(
       db as unknown as PrismaService,
@@ -124,7 +124,7 @@ describe('FR-001 server-derived scope and explicit predicates', () => {
     );
   });
 
-  it('never reads a sibling school even when the client names it', async () => {
+  it('[BP-GLOBAL-AC-003 FR-001] never reads a sibling school even when the client names it', async () => {
     const db = mockPrisma();
     const service = new LocalePolicyLevelStructureService(
       db as unknown as PrismaService,

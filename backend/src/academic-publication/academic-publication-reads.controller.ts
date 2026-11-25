@@ -44,7 +44,7 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'ACADEMIC.CAPABILITY.NOT_GRANTED' })
 @Controller('academic-publication/grades')
-@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+@UseGuards(SupabaseGuard)
 export class AcademicPublicationReadsController {
   constructor(
     private readonly prisma: PrismaService,
@@ -53,6 +53,7 @@ export class AcademicPublicationReadsController {
   ) {}
 
   @Get('review-queue')
+  @UseGuards(SchoolCapabilityGuard)
   @SchoolCapability('BP-GRADE-APPROVE-001')
   @ApiOperation({
     summary:

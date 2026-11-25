@@ -6,7 +6,7 @@ import {
 } from './tvet-competency-fixtures.spec-helper';
 
 describe('US-91.4 independent assessor outcomes and rule-versioned derivation', () => {
-  it('Scenario: an accreditor rule unlike the example AND derives the exact result', () => {
+  it('BP-BLUEPRINT-0613-001 US-91.4: Scenario: an accreditor rule unlike the example AND derives the exact result', () => {
     const anyRule = tvetRuleFixture({
       id: 'rule-any',
       vocabulary: { competent: ['Pass'], notYetCompetent: ['Refer'] },
@@ -22,7 +22,7 @@ describe('US-91.4 independent assessor outcomes and rule-versioned derivation', 
       ruleVersionId: 'rule-any',
     });
   });
-  it('Scenario: a non-independent assessor is detected and refused', () => {
+  it('BP-BLUEPRINT-0613-001 US-91.4: Scenario: a non-independent assessor is detected and refused', () => {
     let code = 'none';
     try {
       assertTvetAssessorAuthorized(
@@ -48,7 +48,7 @@ describe('US-91.4 independent assessor outcomes and rule-versioned derivation', 
     }
     expect(code).toBe('COMPETENCY.ASSESSOR_NOT_INDEPENDENT');
   });
-  it('outcomes recorded under another rule version are not silently re-derived', () => {
+  it('BP-BLUEPRINT-0613-001 US-91.4: outcomes recorded under another rule version are not silently re-derived', () => {
     let code = 'none';
     try {
       deriveTvetCompetency(tvetRuleFixture(), [

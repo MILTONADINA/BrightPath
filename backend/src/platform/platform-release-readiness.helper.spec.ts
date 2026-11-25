@@ -183,7 +183,10 @@ describe('FR-013 / US-35.5 platform release readiness helper', () => {
 
   it.each([
     ['not json', Buffer.from('{not json')],
-    ['wrong schema', Buffer.from(JSON.stringify({ schema: 'x', manifest: {} }))],
+    [
+      'wrong schema',
+      Buffer.from(JSON.stringify({ schema: 'x', manifest: {} })),
+    ],
     [
       'unknown member kind',
       envelope(

@@ -66,7 +66,7 @@ void main() {
     await _enter(tester, 'BP-0001');
     expect(find.text(assetNotYetApplied), findsWidgets);
     expect(
-      find.bySemanticsLabel(RegExp('BP-0001\\. $assetNotYetApplied')),
+      find.semantics.byLabel(RegExp('^BP-0001\\. $assetNotYetApplied')),
       findsOneWidget,
     );
     final send = tester.widget<ButtonStyleButton>(
@@ -116,7 +116,18 @@ void main() {
   ) async {
     final repo = await _pump(tester);
     await _enter(tester, 'UNKNOWN-99');
-    expect(find.textContaining('Unknown on this device'), findsOneWidget);
+    // The live-region announcement and the per-item state both say it, once.
+    expect(
+      tester.widget<Text>(find.byKey(const Key('asset-scan-announcement'))).data,
+      'Captured UNKNOWN-99. Unknown on this device - not sent.',
+    );
+    expect(
+      find.text(
+        'Unknown on this device - not sent. Ask the asset officer to check '
+        'this code.',
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const Key('asset-scan-send-button')));
     await tester.pumpAndSettle();
     expect(repo.scanCalls, isEmpty);

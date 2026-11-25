@@ -96,9 +96,9 @@ void main() {
       expect(find.text('Aug 14, 2026'), findsNothing);
     });
 
-    testWidgets('displays two AttendanceSummaryChips', (tester) async {
+    testWidgets('displays three AttendanceSummaryChips', (tester) async {
       await tester.pumpWidget(buildHeader());
-      expect(find.byType(AttendanceSummaryChip), findsNWidgets(2));
+      expect(find.byType(AttendanceSummaryChip), findsNWidgets(3));
     });
 
     testWidgets('shows Present chip with present count', (tester) async {
@@ -111,7 +111,8 @@ void main() {
       expect(find.text('Absent 4'), findsOneWidget);
     });
 
-    testWidgets('never shows an All Present label, even with no absences (FR-012)',
+    testWidgets(
+        'never shows an All Present label, even with no absences (FR-012)',
         (tester) async {
       await tester.pumpWidget(
         buildHeader(presentCount: 32, absentCount: 0),
@@ -125,46 +126,47 @@ void main() {
       await tester.pumpWidget(
         buildHeader(presentCount: 20, absentCount: 5, unmarkedCount: 3),
       );
-      expect(find.text('Unmarked 3'), findsOneWidget);
+      expect(find.text('Not marked 3'), findsOneWidget);
       expect(find.text('Present 20'), findsOneWidget);
       expect(find.text('All Present 20'), findsNothing);
     });
 
     testWidgets('absent chip is active when absentCount > 0', (tester) async {
       await tester.pumpWidget(buildHeader(absentCount: 3));
-      // The second chip is the Absent chip — verify it renders
-      final chips = tester
-          .widgetList<AttendanceSummaryChip>(
-            find.byType(AttendanceSummaryChip),
-          )
-          .toList();
-      final absentChip = chips.last;
+      final absentChip = tester.widget<AttendanceSummaryChip>(
+        find.widgetWithText(
+          AttendanceSummaryChip,
+          'Absent 3',
+        ),
+      );
       expect(absentChip.isActive, isTrue);
     });
 
     testWidgets('absent chip is inactive when absentCount is 0',
         (tester) async {
       await tester.pumpWidget(buildHeader(absentCount: 0));
-      final chips = tester
-          .widgetList<AttendanceSummaryChip>(
-            find.byType(AttendanceSummaryChip),
-          )
-          .toList();
-      final absentChip = chips.last;
+      final absentChip = tester.widget<AttendanceSummaryChip>(
+        find.widgetWithText(
+          AttendanceSummaryChip,
+          'Absent 0',
+        ),
+      );
       expect(absentChip.isActive, isFalse);
     });
 
     testWidgets(
         'present chip is active when all are absent (0 absent == present chip active)',
         (tester) async {
-      // Present chip isActive = (absentCount == 0)
-      await tester.pumpWidget(buildHeader(presentCount: 30, absentCount: 0));
-      final chips = tester
-          .widgetList<AttendanceSummaryChip>(
-            find.byType(AttendanceSummaryChip),
-          )
-          .toList();
-      final presentChip = chips.first;
+      // Present chip isActive = (absentCount == 0 && unmarkedCount == 0)
+      await tester.pumpWidget(
+        buildHeader(presentCount: 30, absentCount: 0, unmarkedCount: 0),
+      );
+      final presentChip = tester.widget<AttendanceSummaryChip>(
+        find.widgetWithText(
+          AttendanceSummaryChip,
+          'Present 30',
+        ),
+      );
       expect(presentChip.isActive, isTrue);
     });
   });
@@ -177,7 +179,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: AttendanceSearchBar(onChanged: (_) {}),
+            body: AttendanceSearchBar(
+                controller: TextEditingController(), onChanged: (_) {}),
           ),
         ),
       );
@@ -188,7 +191,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: AttendanceSearchBar(onChanged: (_) {}),
+            body: AttendanceSearchBar(
+                controller: TextEditingController(), onChanged: (_) {}),
           ),
         ),
       );
@@ -199,7 +203,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: AttendanceSearchBar(onChanged: (_) {}),
+            body: AttendanceSearchBar(
+                controller: TextEditingController(), onChanged: (_) {}),
           ),
         ),
       );
@@ -210,7 +215,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: AttendanceSearchBar(onChanged: (_) {}),
+            body: AttendanceSearchBar(
+                controller: TextEditingController(), onChanged: (_) {}),
           ),
         ),
       );
@@ -222,7 +228,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: AttendanceSearchBar(onChanged: (v) => captured = v),
+            body: AttendanceSearchBar(
+                controller: TextEditingController(),
+                onChanged: (v) => captured = v),
           ),
         ),
       );

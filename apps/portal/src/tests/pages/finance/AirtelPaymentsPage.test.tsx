@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,6 +13,17 @@ const airtelPage = vi.hoisted(() => ({
   statusError: null as Error | null,
   refetchStatus: vi.fn(),
 }));
+
+const providerOutcome = vi.hoisted(() => ({
+  checkStatus: vi.fn(async () => 'CONFIRMED' as const),
+}));
+
+// FR-010: ProviderOutcomePanel reconciles through the backend by reference,
+// not through the page's status query, so pin that boundary for this test.
+vi.mock('@/components/ux/ux-provider-outcome', async () => {
+  const actual = await vi.importActual<typeof import('@/components/ux/ux-provider-outcome')>('@/components/ux/ux-provider-outcome');
+  return { ...actual, checkFinancePaymentStatus: providerOutcome.checkStatus };
+});
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -52,16 +63,24 @@ describe('AirtelPaymentsPage', () => {
     expect(container).toBeTruthy();
   });
 
-  it('surfaces a status outage for a routed payment instead of claiming it is absent', () => {
+  it('surfaces a status outage for a routed payment instead of claiming it is absent', async () => {
     airtelPage.paymentId = 'pay-1';
     airtelPage.statusError = new Error('status unavailable');
     airtelPage.refetchStatus.mockClear();
+    providerOutcome.checkStatus.mockClear();
+    providerOutcome.checkStatus.mockResolvedValue('CONFIRMED');
     const view = wrap(<AirtelPaymentsPage />);
 
-    expect(view.getByText('Payment status unavailable')).toBeTruthy();
+    // FR-010: a routed payment whose status cannot be read is reconciled by
+    // its original reference; the page never claims it does not exist.
+    expect(view.getByRole('heading', { name: 'We could not confirm this yet' })).toBeTruthy();
+    expect(view.getByText('pay-1')).toBeTruthy();
     expect(view.queryByText('No Payment Selected')).toBeNull();
-    fireEvent.click(view.getByText('Retry status'));
-    expect(airtelPage.refetchStatus).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(view.getByRole('button', { name: 'Check status' }));
+    await waitFor(() => expect(providerOutcome.checkStatus).toHaveBeenCalledWith('pay-1'));
+    await waitFor(() => expect(view.getByText('Confirmed. This was recorded.')).toBeTruthy());
+    await waitFor(() => expect(airtelPage.refetchStatus).toHaveBeenCalledTimes(1));
     airtelPage.paymentId = null;
     airtelPage.statusError = null;
   });

@@ -20,11 +20,25 @@ export const ROLE_CAPABILITIES: Readonly<Record<string, RoleCapabilities>> = {
  */
 export const UNIVERSAL_AUTHENTICATED_ROUTES: readonly string[] = ['/notifications'];
 
-/** Segment-aware route ownership: exact path or a child below an explicit root. */
+/**
+ * Segment-aware route ownership. A plain root owns its exact path and every
+ * child. A root with `:param` segments (a page about one record) owns exactly
+ * that page: each `:param` matches one non-empty segment, every other segment
+ * must be equal, and no child or sibling page is admitted. ProtectedRoute
+ * checks the concrete URL and RBACRoute the route pattern; both must match.
+ */
 export function capabilityRouteOwnsPath(root: string, path: string): boolean {
   const normalizedPath = path.replace(/\/+$/, '') || '/';
   const normalizedRoot = root.replace(/\/+$/, '') || '/';
-  return normalizedPath === normalizedRoot || normalizedPath.startsWith(`${normalizedRoot}/`);
+  const want = normalizedRoot.split('/');
+  if (!want.some((segment) => segment.startsWith(':'))) {
+    return normalizedPath === normalizedRoot || normalizedPath.startsWith(`${normalizedRoot}/`);
+  }
+  const got = normalizedPath.split('/');
+  return (
+    want.length === got.length &&
+    want.every((segment, i) => (segment.startsWith(':') ? got[i] !== '' : segment === got[i]))
+  );
 }
 
 export function capabilityOwnersForRoute(path: string): string[] {

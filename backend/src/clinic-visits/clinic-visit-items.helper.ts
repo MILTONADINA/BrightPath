@@ -78,10 +78,11 @@ export async function writeClinicVisitItems(
   }
 }
 
-/** Reads the clinical items of the given visits, tenant-predicated. */
+/** Reads the clinical items of the given visits, tenant- and leaf-school-predicated. */
 export async function readClinicVisitItems(
   prisma: PrismaService,
   tenantId: string,
+  organizationId: string,
   visitIds: string[],
 ): Promise<Map<string, ClinicVisitClinicalFields>> {
   const byVisit = new Map<string, ClinicVisitClinicalFields>();
@@ -89,6 +90,7 @@ export async function readClinicVisitItems(
   const rows = await prisma.clinic_visit_items.findMany({
     where: {
       tenant_id: tenantId,
+      organization_id: organizationId,
       visit_id: { in: visitIds },
       kind: { in: [...CLINIC_VISIT_ITEM_KINDS] },
     },

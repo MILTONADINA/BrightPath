@@ -9,7 +9,9 @@ import {
 } from './payroll-test-fixture';
 
 /** Returns the stable refusal code and HTTP status carried in an exception. */
-async function refusalOf(fn: () => unknown): Promise<{ status: number; code?: string }> {
+async function refusalOf(
+  fn: () => unknown,
+): Promise<{ status: number; code?: string }> {
   try {
     await fn();
   } catch (err) {
@@ -94,7 +96,9 @@ describe('US-29.3: independent approval binds the exact cohort and calculation (
     await f.controller.calculate(f.req(PREPARER), run.runId);
 
     expect(
-      await refusalOf(() => f.controller.approve(f.req('unlisted-1'), run.runId)),
+      await refusalOf(() =>
+        f.controller.approve(f.req('unlisted-1'), run.runId),
+      ),
     ).toEqual({ status: 403, code: 'payroll.capability_missing' });
   });
 
@@ -109,5 +113,34 @@ describe('US-29.3: independent approval binds the exact cohort and calculation (
     expect(
       await refusalOf(() => f.controller.approve(f.req(APPROVER), run.runId)),
     ).toEqual({ status: 422, code: 'payroll.approval_policy_missing' });
+  });
+
+  it('BP-PAYROLL-APPROVAL-001 denies preparer self-approval and binds a second approver to the exact cohort and calculation', async () => {
+    f = await createPayrollFixture();
+    const run = await f.controller.createRun(
+      f.req(PREPARER),
+      preparerCanApproveDto(),
+    );
+    const calc = await f.controller.calculate(f.req(PREPARER), run.runId);
+
+    // The preparer holds payroll.approve here, so only separation of duties refuses.
+    expect(
+      await refusalOf(() => f.controller.approve(f.req(PREPARER), run.runId)),
+    ).toEqual({ status: 403, code: 'payroll.self_approval_denied' });
+
+    const { approval } = await f.controller.approve(f.req(APPROVER), run.runId);
+    expect(approval).toMatchObject({
+      runId: run.runId,
+      runVersion: 1,
+      approverId: APPROVER,
+      cohortDigest: calc.result.cohortDigest,
+      calculationDigest: calc.result.contentDigest,
+      status: 'APPROVED',
+    });
+
+    // The same approver retrying replays the bound record; it never double-approves.
+    const again = await f.controller.approve(f.req(APPROVER), run.runId);
+    expect(again.replay).toBe(true);
+    expect(again.approval).toEqual(approval);
   });
 });

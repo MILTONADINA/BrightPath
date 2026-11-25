@@ -1,5 +1,10 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // Partial indexes are how the migrations state several indexes (a WHERE predicate
+  // on an @@index/@@unique, e.g. idx_session_elevations_principal_active WHERE
+  // revoked_at IS NULL). Without this preview flag Prisma cannot parse them, so a
+  // schema.prisma that omits the predicate silently mis-states the database.
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
@@ -336,7 +341,6 @@ model activity_participation {
   @@index([student_id], map: "idx_activity_participation_student")
   @@index([tenant_id], map: "idx_activity_participation_tenant")
   @@index([academic_year_id], map: "idx_activity_participation_year")
-  @@index([tenant_id, organization_id, activity_id], map: "idx_activity_participation_scope")
   @@schema("public")
 }
 
@@ -548,6 +552,7 @@ model alumni_contribution_families {
 
   @@index([tenant_id], map: "idx_alumni_contribution_families_tenant")
   @@index([tenant_id, alumni_id], map: "idx_alumni_contribution_families_alumni")
+  @@unique([id, tenant_id, leaf_organization_id], map: "alumni_contribution_families_scope_key")
   @@schema("public")
 }
 
@@ -888,15 +893,19 @@ model assets {
   purchase_currency String?          @db.Char(3)
   created_at        DateTime         @default(now()) @db.Timestamptz(6)
   updated_at        DateTime         @default(now()) @db.Timestamptz(6)
-  asset_categories  asset_categories @relation(fields: [asset_category_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  asset_categories  asset_categories @relation(fields: [asset_category_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   staff             staff?           @relation(fields: [assigned_to], references: [id], onDelete: SetNull, onUpdate: NoAction)
   organizations     organizations    @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants           tenants          @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   legal_owner_organization_id String? @db.Uuid
   @@unique([id, tenant_id, organization_id], map: "assets_id_scope_key")
   @@unique([tenant_id, organization_id, asset_code], map: "assets_tenant_id_organization_id_asset_code_key")
+  // FR-004 / feature 59 line 131 and line 200: identity (code, barcode, serial) is
+  // unique within a school leaf. 20261110124213_asset_school_identity.sql builds these
+  // two partial uniques; the tenant-wide key was dropped there.
+  @@unique([tenant_id, organization_id, barcode], map: "assets_school_barcode_key", where: raw("(barcode IS NOT NULL)"))
+  @@unique([tenant_id, organization_id, serial_number], map: "assets_school_serial_key", where: raw("(serial_number IS NOT NULL)"))
 
-  @@unique([tenant_id, asset_code])
   @@index([asset_category_id], map: "idx_assets_category")
   @@index([organization_id], map: "idx_assets_org")
   @@index([tenant_id, status], map: "idx_assets_status")
@@ -1132,7 +1141,7 @@ model audit_logs {
   ip_pseudonym           String?
   ua_class               String?
   tenants       tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users         public_users? @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users         public_users? @relation(fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
   @@index([tenant_id, school_id, created_at(sort: Desc)], map: "idx_audit_logs_tenant_school_created")
   @@index([action, created_at(sort: Desc)], map: "idx_audit_logs_action")
@@ -1174,7 +1183,7 @@ model platform_audit_log {
   ua_class               String?
   users                  public_users? @relation(fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
-  @@index([chain_scope, sequence], map: "platform_audit_log_scope_sequence_key")
+  @@unique([chain_scope, sequence], map: "platform_audit_log_scope_sequence_key", where: raw("(sequence IS NOT NULL)"))
   @@schema("public")
 }
 
@@ -1241,7 +1250,7 @@ model behavior_incidents {
   created_at             DateTime                 @default(now()) @db.Timestamptz(6)
   updated_at             DateTime                 @default(now()) @db.Timestamptz(6)
   deleted_at             DateTime?                @db.Timestamptz(6)
-  users                  public_users             @relation(fields: [reported_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                  public_users             @relation(fields: [reported_by], references: [id], onDelete: Restrict, onUpdate: NoAction)
   students               students                 @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                tenants                  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   disciplinary_hearings  disciplinary_hearings[]
@@ -1470,7 +1479,7 @@ model class_subjects {
   effective_to     DateTime?      @db.Date
   class_sections   class_sections @relation(fields: [class_section_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   subjects         subjects       @relation(fields: [subject_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users            public_users?  @relation(fields: [teacher_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users            public_users?  @relation(fields: [teacher_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   tenants          tenants        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([class_section_id, subject_id])
@@ -1506,7 +1515,7 @@ model classes {
   calendar_events_calendar_events_target_class_idToclasses  calendar_events[]           @relation("calendar_events_target_class_idToclasses")
   class_sections                                            class_sections[]
   academic_years                                            academic_years              @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  grade_levels                                              grade_levels                @relation(fields: [grade_level_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  grade_levels                                              grade_levels                @relation(fields: [grade_level_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   organizations                                             organizations               @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                                                   tenants                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   staff                                                     staff?                      @relation(fields: [class_teacher_id], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_classes_class_teacher")
@@ -1975,7 +1984,7 @@ model comm_message_suppressions {
   recipient_id    String                @db.Uuid
   reason          String                @db.Text
   created_at      DateTime              @default(now()) @db.Timestamptz(6)
-  message         conversation_messages @relation(fields: [message_id], references: [id], onDelete: Cascade)
+  message         conversation_messages @relation(fields: [message_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([message_id, recipient_id], map: "comm_message_suppressions_message_recipient_key")
   @@index([tenant_id, recipient_id, conversation_id], map: "comm_message_suppressions_recipient_idx")
@@ -2020,6 +2029,9 @@ model comm_moderation_steps {
   reasons             String   @db.Text
   intent_id           String   @db.Uuid
   request_digest      String   @db.Text
+  /// FR-009 / BP-BLUEPRINT-0296-R02-AC-001: the message versions an OUTCOME step names.
+  /// Migration 20261120140000_09_moderation_outcome_named_versions.sql
+  named_version_ids   String[] @default([]) @db.Uuid
   created_at          DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, report_id, seq], map: "comm_moderation_steps_seq_key")
@@ -2050,8 +2062,8 @@ model comm_moderation_restrictions {
   @@unique([tenant_id, step_id], map: "comm_moderation_restrictions_step_key")
   @@index([tenant_id, report_id, starts_at(sort: Desc)], map: "comm_moderation_restrictions_case_idx")
   @@index([tenant_id, subject_id, expires_at], map: "comm_moderation_restrictions_subject_idx")
-  @@index([tenant_id, message_id, expires_at], map: "comm_moderation_restrictions_message_idx")
-  @@index([tenant_id, subject_id, conversation_id, expires_at], map: "comm_moderation_restrictions_send_idx")
+  @@index([tenant_id, message_id, expires_at], map: "comm_moderation_restrictions_message_idx", where: raw("(scope = 'message'::text)"))
+  @@index([tenant_id, subject_id, conversation_id, expires_at], map: "comm_moderation_restrictions_send_idx", where: raw("(scope = 'conversation_send'::text)"))
   @@schema("public")
 }
 
@@ -2140,7 +2152,7 @@ model comm_evidence_snapshots {
   content         String   @db.Text
   content_digest  String   @db.Text
   captured_at     DateTime @default(now()) @db.Timestamptz(6)
-  hold            comm_evidence_holds @relation(fields: [hold_id], references: [id], onDelete: Restrict)
+  hold            comm_evidence_holds @relation(fields: [hold_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
 
   @@index([tenant_id, message_id], map: "comm_evidence_snapshots_message_idx")
   @@schema("public")
@@ -2715,7 +2727,7 @@ model credit_notes {
   created_at               DateTime                   @default(now()) @db.Timestamptz(6)
   updated_at               DateTime                   @default(now()) @db.Timestamptz(6)
   created_by               String?                    @db.Uuid
-  users                    auth_users?                @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                    auth_users?                @relation(fields: [created_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
   refunds                  refunds?                   @relation(fields: [refund_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   students                 students                   @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                  tenants                    @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -2949,7 +2961,7 @@ model discipline_actions {
   notes              String?
   created_at         DateTime           @default(now()) @db.Timestamptz(6)
   updated_at         DateTime           @default(now()) @db.Timestamptz(6)
-  users              public_users       @relation(fields: [assigned_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users              public_users       @relation(fields: [assigned_by], references: [id], onDelete: Restrict, onUpdate: NoAction)
   behavior_incidents behavior_incidents @relation(fields: [incident_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants            tenants            @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -3101,7 +3113,7 @@ model exam_sessions {
   created_at             DateTime                 @default(now()) @db.Timestamptz(6)
   updated_at             DateTime                 @default(now()) @db.Timestamptz(6)
   academic_years         academic_years           @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users                  public_users             @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                  public_users             @relation(fields: [created_by], references: [id], onDelete: Restrict, onUpdate: NoAction)
   organizations          organizations            @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                tenants                  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   terms                  terms?                   @relation(fields: [term_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -3187,10 +3199,10 @@ model exeat_requests {
   created_at                               DateTime      @default(now()) @db.Timestamptz(6)
   updated_at                               DateTime      @default(now()) @db.Timestamptz(6)
   boarding_leave_decisions                 boarding_leave_decisions[]
-  users_exeat_requests_approved_byTousers  public_users? @relation("exeat_requests_approved_byTousers", fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_exeat_requests_approved_byTousers  public_users? @relation("exeat_requests_approved_byTousers", fields: [approved_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
   users_exeat_requests_requested_byTousers public_users  @relation("exeat_requests_requested_byTousers", fields: [requested_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  users_exeat_requests_sign_in_byTousers   public_users? @relation("exeat_requests_sign_in_byTousers", fields: [sign_in_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  users_exeat_requests_sign_out_byTousers  public_users? @relation("exeat_requests_sign_out_byTousers", fields: [sign_out_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_exeat_requests_sign_in_byTousers   public_users? @relation("exeat_requests_sign_in_byTousers", fields: [sign_in_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  users_exeat_requests_sign_out_byTousers  public_users? @relation("exeat_requests_sign_out_byTousers", fields: [sign_out_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
   students                                 students      @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                                  tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -3435,6 +3447,10 @@ model grades {
   users_grades_verified_byTousers public_users?  @relation("grades_verified_byTousers", fields: [verified_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   deleted_at                      DateTime?      @db.Timestamptz(6)
   withdrawn_at                    DateTime?      @db.Timestamptz(6)
+  /// FR-016: school leaf, mirrored from 20261123190000_01_grades_organization_scope.sql.
+  /// Backfilled only where the owning class resolves the leaf; NULL is never a wildcard.
+  organization_id                 String?        @db.Uuid
+  organizations                   organizations? @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "grades_organization_tenant_fk", onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([student_id, subject_id, assessment_id, term_id])
   @@index([assessment_id], map: "idx_grades_assessment")
@@ -3445,6 +3461,7 @@ model grades {
   @@index([student_id, subject_id], map: "idx_grades_student_subject")
   @@index([subject_id], map: "idx_grades_subject_id_fk")
   @@index([tenant_id], map: "idx_grades_tenant_id_fk")
+  @@index([tenant_id, organization_id], map: "idx_grades_tenant_organization")
   @@index([term_id], map: "idx_grades_term")
   @@index([verified_by], map: "idx_grades_verified_by_fk")
   @@schema("public")
@@ -3536,7 +3553,7 @@ model guardians {
   created_at               DateTime            @default(now()) @db.Timestamptz(6)
   updated_at               DateTime            @default(now()) @db.Timestamptz(6)
   tenants                  tenants             @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users                    public_users?       @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                    public_users?       @relation(fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   payments                 payments[]
   student_guardians        student_guardians[]
 
@@ -3647,7 +3664,7 @@ model house_points {
   updated_at       DateTime?       @default(now()) @db.Timestamptz(6)
   academic_year_id String?         @db.Uuid
   academic_years   academic_years? @relation(fields: [academic_year_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  users            public_users    @relation(fields: [awarded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users            public_users    @relation(fields: [awarded_by], references: [id], onDelete: Restrict, onUpdate: NoAction)
   houses           houses          @relation(fields: [house_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   students         students?       @relation(fields: [student_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   tenants          tenants         @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -3736,7 +3753,6 @@ model industry_attachments {
   tenants                     tenants                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([approved_by], map: "idx_industry_attachments_approved_by_fk")
-  @@index([site_partner_id], map: "idx_industry_attachments_site_partner")
   @@index([created_at(sort: Desc)], map: "idx_industry_attachments_created_at")
   @@index([enrollment_id], map: "idx_industry_attachments_enrollment_id_fk")
   @@index([tenant_id, status], map: "idx_industry_attachments_status")
@@ -3979,7 +3995,7 @@ model invoices {
   updated_at             DateTime                   @default(now()) @db.Timestamptz(6)
   organization_id        String?                    @db.Uuid
   issued_date            DateTime?                  @db.Date
-  currency               String?                    @default("KES") @db.VarChar(3)
+  currency               String?                    @db.VarChar(3)
   academic_years         academic_years             @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users                  public_users               @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   organizations          organizations?             @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -4340,7 +4356,7 @@ model library_reservations {
   organizations    organizations? @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   policy_version_id String? @db.Uuid
   library_reservation_policy_versions library_reservation_policy_versions? @relation(fields: [policy_version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  @@index([licence_id], map: "idx_library_reservations_licence")
+  @@index([licence_id], map: "idx_library_reservations_licence", where: raw("(licence_id IS NOT NULL)"))
   @@index([book_id], map: "idx_library_reservations_book")
   @@index([staff_id], map: "idx_library_reservations_staff")
   @@index([status], map: "idx_library_reservations_status")
@@ -4766,6 +4782,7 @@ model organizations {
   user_roles                  user_roles[]
 
   assessments                    assessments[]
+  grades                         grades[]
   grading_systems                grading_systems[]
   assessment_policy_versions     assessment_policy_versions[]
   assessment_definitions         assessment_definitions[]
@@ -5246,9 +5263,9 @@ model refunds {
   updated_at                        DateTime       @default(now()) @db.Timestamptz(6)
   deleted_at                        DateTime?      @db.Timestamptz(6)
   credit_notes                      credit_notes[]
-  users_refunds_approved_byTousers  auth_users?    @relation("refunds_approved_byTousers", fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_refunds_approved_byTousers  auth_users?    @relation("refunds_approved_byTousers", fields: [approved_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
   payments                          payments       @relation(fields: [payment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users_refunds_requested_byTousers auth_users?    @relation("refunds_requested_byTousers", fields: [requested_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_refunds_requested_byTousers auth_users?    @relation("refunds_requested_byTousers", fields: [requested_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
   students                          students       @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                           tenants        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -5361,8 +5378,8 @@ model research_proposal_reviews {
   project_id         String   @db.Uuid
   examined_version   Int
   decision           String   @db.VarChar(40)
-  reasons            String[]
-  feedback_audiences String[]
+  reasons            String[] @default([])
+  feedback_audiences String[] @default([])
   appeal_state       String   @db.VarChar(20)
   internal_notes     String?
   panel_member_id    String   @db.Uuid
@@ -5382,7 +5399,7 @@ model research_review_corrections {
   project_id      String   @db.Uuid
   review_id       String   @db.Uuid
   kind            String   @db.VarChar(20)
-  reasons         String[]
+  reasons         String[] @default([])
   actor_id        String   @db.Uuid
   intent_id       String   @db.Uuid
   intent_digest   String   @db.VarChar(64)
@@ -5399,7 +5416,7 @@ model research_ethics_approvals {
   organization_id     String    @db.Uuid
   project_id          String    @db.Uuid
   scope               String[]
-  site_ids            String[]
+  site_ids            String[] @default([])
   valid_from          DateTime  @db.Timestamptz(6)
   valid_to            DateTime? @db.Timestamptz(6)
   state               String    @default("active") @db.VarChar(20)
@@ -5423,7 +5440,7 @@ model research_collection_events {
   organization_id String   @db.Uuid
   project_id      String   @db.Uuid
   subjects        String[]
-  site_ids        String[]
+  site_ids        String[] @default([])
   intent_id       String   @db.Uuid
   intent_digest   String   @db.VarChar(64)
   recorded_by     String   @db.Uuid
@@ -5716,7 +5733,7 @@ model research_publication_records {
   project_id        String   @db.Uuid
   identifier_kind   String   @db.VarChar(20)
   identifier_value  String
-  contributor_roles String[]
+  contributor_roles String[] @default([])
   venue             String
   provenance_status String   @default("UNVERIFIED") @db.VarChar(40)
   verified_source   String?
@@ -5747,7 +5764,6 @@ model research_results {
 
   @@unique([tenant_id, project_id, version], map: "research_results_version_key")
   @@unique([tenant_id, intent_id], map: "research_results_intent_key")
-  @@index([tenant_id, project_id, version(sort: Desc)], map: "research_results_project_idx")
   @@schema("public")
 }
 
@@ -5818,7 +5834,6 @@ model research_defence_records {
   created_at           DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "research_defence_records_intent_key")
-  @@index([tenant_id, project_id, created_at], map: "research_defence_records_project_idx")
   @@schema("public")
 }
 
@@ -6447,7 +6462,7 @@ model student_enrollments {
   updated_at                DateTime              @default(now()) @db.Timestamptz(6)
   academic_years            academic_years        @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   class_sections            class_sections        @relation(fields: [class_section_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  grade_levels              grade_levels          @relation(fields: [grade_level_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  grade_levels              grade_levels          @relation(fields: [grade_level_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   student_enrollments       student_enrollments?  @relation("student_enrollmentsTostudent_enrollments", fields: [promoted_to], references: [id], onDelete: NoAction, onUpdate: NoAction)
   other_student_enrollments student_enrollments[] @relation("student_enrollmentsTostudent_enrollments")
   students                  students              @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -6630,8 +6645,8 @@ model students {
   middle_name                  String?                        @db.VarChar(100)
   last_name                    String                         @db.VarChar(100)
   preferred_name               String?                        @db.VarChar(100)
-  date_of_birth                DateTime                       @db.Date
-  gender                       String                         @db.VarChar(20)
+  date_of_birth                DateTime?                      @db.Date
+  gender                       String?                        @db.VarChar(20)
   nationality                  String?                        @db.VarChar(2)
   national_id                  String?                        @db.VarChar(100)
   photo_url                    String?
@@ -6697,6 +6712,7 @@ model students {
   student_guardians            student_guardians[]
   student_house_assignments    student_house_assignments[]
   student_medical_records      student_medical_records?
+  immunization_records         immunization_records[]
   student_program_enrollments  student_program_enrollments[]
   student_subject_combinations student_subject_combinations[]
   organizations                organizations                  @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -7094,6 +7110,7 @@ model tenants {
   user_invitations_v2                    user_invitations_v2[]
   user_roles                             user_roles[]
   user_sessions                          user_sessions[]
+  native_session_revocations             native_session_revocations[]
   bff_sessions                           bff_sessions[]
   users                                  public_users[]
   whatsapp_settings                      whatsapp_settings[]
@@ -8222,25 +8239,44 @@ model bff_session_events {
 }
 
 model user_sessions {
-  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  user_id        String     @db.Uuid
-  tenant_id      String?    @db.Uuid
-  session_token  String
-  ip_address     String?    @db.Inet
-  user_agent     String?
-  device_info    Json?
-  started_at     DateTime?  @default(now()) @db.Timestamptz(6)
-  last_active_at DateTime?  @default(now()) @db.Timestamptz(6)
-  expires_at     DateTime   @db.Timestamptz(6)
-  ended_at       DateTime?  @db.Timestamptz(6)
-  is_active      Boolean?   @default(true)
-  updated_at     DateTime   @default(now()) @db.Timestamptz(6)
-  tenants        tenants?   @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  users          auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id                           String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                      String                       @db.Uuid
+  tenant_id                    String?                      @db.Uuid
+  session_token                String
+  ip_address                   String?                      @db.Inet
+  user_agent                   String?
+  device_info                  Json?
+  started_at                   DateTime?                    @default(now()) @db.Timestamptz(6)
+  last_active_at               DateTime?                    @default(now()) @db.Timestamptz(6)
+  expires_at                   DateTime                     @db.Timestamptz(6)
+  ended_at                     DateTime?                    @db.Timestamptz(6)
+  is_active                    Boolean?                     @default(true)
+  updated_at                   DateTime                     @default(now()) @db.Timestamptz(6)
+  native_session_revocations   native_session_revocations[]
+  tenants                      tenants?                     @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                        auth_users                   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([user_id, session_token], map: "user_sessions_user_token_uniq")
   @@index([user_id], map: "idx_user_sessions_user")
   @@index([tenant_id], map: "idx_user_sessions_tenant")
+  @@schema("public")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model native_session_revocations {
+  session_id          String    @id @db.Uuid
+  tenant_id           String?   @db.Uuid
+  user_id             String    @db.Uuid
+  provider_session_id String
+  capability_hash     String
+  consumed_at         DateTime? @db.Timestamptz(6)
+  provider_pending    Boolean   @default(true)
+  tenants             tenants?  @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_sessions       user_sessions @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([tenant_id, user_id], map: "native_session_revocations_tenant_idx")
   @@schema("public")
 }
 
@@ -8447,7 +8483,7 @@ model security_audit_events {
   assertion_class                                String      @default("CLIENT_ASSERTED")
   users_security_audit_events_resolved_byTousers auth_users? @relation("security_audit_events_resolved_byTousers", fields: [resolved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants                                        tenants     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users_security_audit_events_user_idTousers     auth_users? @relation("security_audit_events_user_idTousers", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_security_audit_events_user_idTousers     auth_users? @relation("security_audit_events_user_idTousers", fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
   @@index([tenant_id], map: "idx_security_audit_events_tenant")
   @@schema("public")
@@ -9028,7 +9064,7 @@ model clinic_visit_intents {
   intent_id       String       @db.Uuid
   effect_digest   String       @db.Char(64)
   created_at      DateTime     @default(now()) @db.Timestamptz(6)
-  visit           clinic_visits @relation(fields: [visit_id], references: [id], onDelete: Cascade)
+  visit           clinic_visits @relation(fields: [visit_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, intent_id], map: "clinic_visit_intents_tenant_intent_key")
   @@index([tenant_id, visit_id], map: "idx_clinic_visit_intents_visit")
@@ -9211,7 +9247,7 @@ model clinical_medication_administrations {
   effect_digest    String   @db.Char(64)
   created_at       DateTime @default(now()) @db.Timestamptz(6)
 
-  order clinical_medication_orders @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  order clinical_medication_orders @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, intent_id], map: "clinical_medication_administrations_tenant_intent_key")
   @@index([tenant_id, order_group_id, created_at], map: "idx_clinical_medication_administrations_scope")
@@ -9237,6 +9273,7 @@ model immunization_records {
   verified            Boolean?  @default(false)
   created_at          DateTime  @default(now()) @db.Timestamptz(6)
   updated_at          DateTime  @default(now()) @db.Timestamptz(6)
+  students            students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([administration_date], map: "idx_immunization_date")
   @@index([created_at(sort: Desc)], map: "idx_immunization_records_created_at")
@@ -9623,7 +9660,7 @@ model purchase_orders {
   total_amount      Decimal   @db.Decimal(12, 2)
   currency          String?   @db.VarChar(3)
   status            String?   @default("pending") @db.VarChar(50)
-  payment_status    String?   @default("pending") @db.VarChar(50)
+  payment_status    String?   @default("unpaid") @db.VarChar(50)
   terms             String?
   notes             String?
   created_by        String?   @db.Uuid
@@ -11251,7 +11288,7 @@ model grade_appeals {
   learner_id                 String    @db.Uuid
   appellant_id               String    @db.Uuid
   grounds                    String
-  evidence_refs              String[]
+  evidence_refs              String[] @default([])
   policy_version_id          String    @db.Uuid
   deadline_at                DateTime  @db.Timestamptz(6)
   status                     String
@@ -11896,7 +11933,7 @@ model boarding_departures {
   id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id              String   @db.Uuid
   organization_id        String   @db.Uuid
-  exeat_id               String   @unique(map: "boarding_departures_exeat_key") @db.Uuid
+  exeat_id               String   @db.Uuid
   student_id             String   @db.Uuid
   intent_id              String   @db.Uuid
   intent_digest          String   @db.VarChar(64)
@@ -11906,6 +11943,7 @@ model boarding_departures {
   recipient_relationship String   @db.VarChar(100)
   created_at             DateTime @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, exeat_id], map: "boarding_departures_exeat_key")
   @@unique([tenant_id, intent_id], map: "boarding_departures_intent_key")
   @@index([tenant_id, organization_id, student_id], map: "boarding_departures_scope_idx")
   @@schema("public")
@@ -12616,7 +12654,7 @@ model employment_complaints {
   category             String   @db.VarChar(40)
   allegation_ref       String   @db.VarChar(200)
   status               String   @default("received") @db.VarChar(20)
-  received_on          DateTime @default(now()) @db.Date
+  received_on          DateTime @default(dbgenerated("((now() AT TIME ZONE 'UTC'::text))::date")) @db.Date
   created_at           DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id])
@@ -13091,6 +13129,7 @@ model aid_policies {
   decisions              aid_decisions[]
 
   @@unique([tenant_id, intent_id], map: "aid_policies_intent_key")
+  @@unique([id, tenant_id, organization_id], map: "aid_policies_scope_key")
   @@schema("public")
 }
 
@@ -13129,11 +13168,12 @@ model aid_decisions {
   request_digest  String           @db.Char(64)
   created_at      DateTime         @default(now()) @db.Timestamptz(6)
   application     aid_applications @relation(fields: [application_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  policy          aid_policies     @relation(fields: [policy_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  policy          aid_policies     @relation(fields: [policy_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction)
   appeals         aid_appeals[]
 
   @@unique([tenant_id, intent_id], map: "aid_decisions_intent_key")
   @@index([tenant_id, organization_id, policy_id], map: "idx_aid_decisions_policy")
+  @@unique([id, tenant_id, organization_id], map: "aid_decisions_scope_key")
   @@schema("public")
 }
 
@@ -13166,7 +13206,7 @@ model aid_appeals {
   intent_id       String                @db.Uuid
   request_digest  String                @db.Char(64)
   created_at      DateTime              @default(now()) @db.Timestamptz(6)
-  decision        aid_decisions         @relation(fields: [decision_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  decision        aid_decisions         @relation(fields: [decision_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction)
   outcome         aid_appeal_decisions?
 
   @@unique([tenant_id, intent_id], map: "aid_appeals_intent_key")
@@ -13455,7 +13495,7 @@ model academic_levels {
   name                      String                    @db.VarChar(100)
   ordinal                   Int
   created_at                DateTime                  @default(now()) @db.Timestamptz(6)
-  academic_level_structures academic_level_structures @relation(fields: [structure_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  academic_level_structures academic_level_structures @relation(fields: [tenant_id, organization_id, structure_id], references: [tenant_id, organization_id, id], onDelete: Restrict, onUpdate: NoAction)
 
   @@unique([structure_id, code], map: "academic_levels_structure_code_key")
   @@unique([structure_id, ordinal], map: "academic_levels_structure_ordinal_key")
@@ -13535,6 +13575,7 @@ model privacy_rights_cases {
 
   @@unique([tenant_id, logical_request_digest], map: "privacy_rights_cases_digest_key")
   @@index([tenant_id, organization_id], map: "idx_privacy_rights_cases_scope")
+  @@unique([tenant_id, organization_id, id], map: "privacy_rights_cases_scope_key")
   @@schema("public")
 }
 
@@ -13549,7 +13590,7 @@ model privacy_rights_case_requests {
   authority_state        String
   authority_evidence_ref String?              @db.VarChar(200)
   created_at             DateTime             @default(now()) @db.Timestamptz(6)
-  privacy_rights_cases   privacy_rights_cases @relation(fields: [case_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  privacy_rights_cases   privacy_rights_cases @relation(fields: [tenant_id, organization_id, case_id], references: [tenant_id, organization_id, id], onDelete: Restrict, onUpdate: NoAction)
 
   @@index([tenant_id, organization_id, case_id], map: "idx_privacy_rights_case_requests_case")
   @@schema("public")
@@ -13566,6 +13607,7 @@ model privacy_erasure_plans {
   privacy_erasure_work_items privacy_erasure_work_items[]
 
   @@index([tenant_id, organization_id], map: "idx_privacy_erasure_plans_scope")
+  @@unique([tenant_id, organization_id, id], map: "privacy_erasure_plans_scope_key")
   @@schema("public")
 }
 
@@ -13583,8 +13625,8 @@ model privacy_erasure_work_items {
   failure_class         String?               @db.VarChar(100)
   attempts              Int                   @default(0)
   updated_at            DateTime              @default(now()) @updatedAt @db.Timestamptz(6)
-  privacy_rights_cases  privacy_rights_cases  @relation(fields: [case_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  privacy_erasure_plans privacy_erasure_plans @relation(fields: [plan_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  privacy_rights_cases  privacy_rights_cases  @relation(fields: [tenant_id, organization_id, case_id], references: [tenant_id, organization_id, id], onDelete: Restrict, onUpdate: NoAction)
+  privacy_erasure_plans privacy_erasure_plans @relation(fields: [tenant_id, organization_id, plan_id], references: [tenant_id, organization_id, id], onDelete: Restrict, onUpdate: NoAction)
 
   @@unique([plan_id, copy_kind, copy_ref], map: "privacy_erasure_work_items_copy_key")
   @@index([tenant_id, organization_id, case_id], map: "idx_privacy_erasure_work_items_case")
@@ -14032,7 +14074,7 @@ model security_entry_procedures {
   tenant_id            String   @db.Uuid
   organization_id      String   @db.Uuid
   version              Int
-  required_fields      String[]
+  required_fields      String[] @default([])
   retention_class      String   @db.VarChar(60)
   day_boundary_minutes Int
   created_by           String?  @db.Uuid
@@ -14154,8 +14196,8 @@ model security_incident_evidence_versions {
   incident_id      String   @db.Uuid
   version          Int
   description      String   @db.VarChar(4000)
-  persons_involved String[]
-  witnesses        String[]
+  persons_involved String[] @default([])
+  witnesses        String[] @default([])
   typed_references Json     @default("[]")
   reason           String   @db.VarChar(500)
   recorded_by      String   @db.Uuid
@@ -15159,7 +15201,7 @@ model alumni_story_publications {
   story_id          String    @db.Uuid
   audience          String    @db.VarChar(30)
   fields            String[]  @db.VarChar(40)
-  media_object_refs String[]  @db.VarChar(100)
+  media_object_refs String[]  @default([]) @db.VarChar(100)
   expires_at        DateTime  @db.Timestamptz(6)
   published_by      String    @db.Uuid
   intent_id         String    @db.Uuid
@@ -15203,7 +15245,7 @@ model provider_callback_accounts {
   provider_operation   String   @db.VarChar(96)
   provider_account_ref String   @db.VarChar(128)
   environment          String   @db.VarChar(16)
-  key_refs             String[] @db.VarChar(64)
+  key_refs             String[] @default([]) @db.VarChar(64)
   enabled              Boolean  @default(false)
   created_at           DateTime @default(now()) @db.Timestamptz(6)
 
@@ -15223,7 +15265,7 @@ model provider_callback_receipts {
   provider_event_id    String    @db.VarChar(128)
   raw_body_sha256      String    @db.Char(64)
   key_id               String    @db.VarChar(64)
-  delivery_nonces      String[]  @db.Char(64)
+  delivery_nonces      String[]  @default([]) @db.Char(64)
   duplicate_count      Int       @default(0)
   received_at          DateTime  @db.Timestamptz(6)
   verified_at          DateTime  @db.Timestamptz(6)
@@ -15670,7 +15712,7 @@ model conduct_hearing_receipts {
   delivered_on          DateTime?             @db.Date
   recorded_by           String                @db.Uuid
   created_at            DateTime              @default(now()) @db.Timestamptz(6)
-  disciplinary_hearings disciplinary_hearings @relation(fields: [hearing_id, tenant_id], references: [id, tenant_id], onDelete: Cascade, onUpdate: NoAction)
+  disciplinary_hearings disciplinary_hearings @relation(fields: [hearing_id, tenant_id], references: [id, tenant_id], onDelete: NoAction, onUpdate: NoAction)
   tenants               tenants               @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, intent_id], map: "conduct_hearing_receipts_intent_key")
@@ -15718,7 +15760,7 @@ model conduct_allegations {
   triage_status              String
   created_by                 String             @db.Uuid
   created_at                 DateTime           @default(now()) @db.Timestamptz(6)
-  behavior_incidents         behavior_incidents @relation(fields: [behavior_incident_id, tenant_id], references: [id, tenant_id], onDelete: Cascade, onUpdate: NoAction)
+  behavior_incidents         behavior_incidents @relation(fields: [behavior_incident_id, tenant_id], references: [id, tenant_id], onDelete: NoAction, onUpdate: NoAction)
   organizations              organizations      @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   students                   students           @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   public_users               public_users       @relation(fields: [reporter_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -15804,7 +15846,7 @@ model conduct_custody_events {
   custodian_id     String                 @db.Uuid
   chain_digest     String
   created_at       DateTime               @default(now()) @db.Timestamptz(6)
-  evidence         conduct_evidence_items @relation(fields: [evidence_item_id], references: [id], onDelete: Cascade)
+  evidence         conduct_evidence_items @relation(fields: [evidence_item_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([evidence_item_id, seq], map: "conduct_custody_events_seq_key")
   @@unique([tenant_id, intent_id], map: "conduct_custody_events_intent_key")
@@ -15841,7 +15883,6 @@ model conduct_policy_versions {
   created_at         DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([id, tenant_id, organization_id], map: "conduct_policy_versions_scope_key")
-  @@index([tenant_id, organization_id, effective_from], map: "idx_conduct_policy_versions_school")
   @@schema("public")
 }
 
@@ -15865,7 +15906,6 @@ model conduct_appeals {
   created_at            DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "conduct_appeals_intent_key")
-  @@index([tenant_id, hearing_id], map: "idx_conduct_appeals_hearing")
   @@schema("public")
 }
 
@@ -17139,7 +17179,7 @@ model university_exam_result_versions {
 
   @@unique([tenant_id, registration_id, result_version])
   @@unique([tenant_id, intent_id])
-  @@unique([tenant_id, supersedes_id])
+  @@unique([tenant_id, supersedes_id], map: "university_exam_result_versions_supersedes_key", where: raw("(supersedes_id IS NOT NULL)"))
   @@unique([id, tenant_id])
   @@schema("public")
 }
@@ -17824,9 +17864,9 @@ model timetable_version_slots {
   local_date_from     DateTime @db.Date
   local_date_to       DateTime @db.Date
   room_id             String?  @db.Uuid
-  staff_ids           String[] @db.Uuid
-  cohort_ids          String[] @db.Uuid
-  resource_ids        String[] @db.Uuid
+  staff_ids           String[] @default([]) @db.Uuid
+  cohort_ids          String[] @default([]) @db.Uuid
+  resource_ids        String[] @default([]) @db.Uuid
   margin_before_min   Int      @default(0)
   margin_after_min    Int      @default(0)
 
@@ -17996,7 +18036,7 @@ model transcript_disclosure_policies {
   issuer_id                    String
   schema_version               Int
   intent_id                    String   @db.Uuid
-  disclosed_recognition_fields String[]
+  disclosed_recognition_fields String[] @default([])
   approved_by                  String   @db.Uuid
   approved_at                  DateTime @default(now()) @db.Timestamptz(6)
 
@@ -18834,7 +18874,7 @@ model placement_supervisor_assignments {
   industry_attachments  industry_attachments @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
 
   @@unique([tenant_id, placement_id, intent_id], map: "placement_supervisor_assignments_intent_key")
-  @@index([tenant_id, staff_user_id], map: "placement_supervisor_assignments_staff_idx")
+  @@index([tenant_id, staff_user_id], map: "placement_supervisor_assignments_staff_idx", where: raw("(staff_user_id IS NOT NULL)"))
   @@schema("public")
 }
 
@@ -19967,6 +20007,11 @@ model ledger_adjustments {
   reason             String
   correction_of      String?   @db.VarChar(120)
   evidence_ref       String?   @db.VarChar(200)
+  /// feature-18 FR-029 refund destination (cash | bank). A cash refund also
+  /// carries its payout custody evidence; no other kind carries a destination.
+  destination_kind   String?   @db.VarChar(20)
+  destination_ref    String?   @db.VarChar(200)
+  custody_evidence_ref String? @db.VarChar(200)
   headroom_ref       String    @db.VarChar(80)
   unwind_plan        Json?
   intent_id          String    @db.Uuid
@@ -20146,6 +20191,10 @@ model identity_invitations {
   token_hash              String    @unique(map: "identity_invitations_token_hash_key") @db.Text
   intended_contact_digest String    @db.Text
   capability_ceiling_ref  String    @db.Text
+  /// P3 G-10: 'staff' (OWNER-INVITE-001) or 'guardian' (bound to one live
+  /// learner relationship; migration 20261124203000).
+  purpose                 String    @default("staff") @db.Text
+  relationship_id         String?   @db.Uuid
   state                   String    @db.Text
   expires_at              DateTime  @db.Timestamptz(6)
   issued_by               String    @db.Uuid
@@ -20230,7 +20279,7 @@ model progression_decisions {
   policy_version_id     String   @db.Uuid
   evidence_snapshot_ref String
   evidence_components   Json
-  evidence_gaps         String[]
+  evidence_gaps         String[] @default([])
   reason                String
   conflict_check_ref    String
   effective_from        DateTime @db.Date
@@ -20666,6 +20715,26 @@ model library_fine_obligations {
   @@schema("public")
 }
 
+/// BP-LIBRARY-FINE-APPEAL-001 (FR-014): append-only compensating exact-money fact written when a fine appeal is reversed (negative integer minor units, one currency, one per appeal).
+model library_fine_obligation_corrections {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  fine_id         String   @db.Uuid
+  obligation_id   String   @db.Uuid
+  appeal_id       String   @db.Uuid
+  kind            String   @db.VarChar(10)
+  amount_minor    BigInt
+  currency        String   @db.Char(3)
+  reason          String   @db.VarChar(500)
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([appeal_id], map: "library_fine_obligation_corrections_appeal_key")
+  @@index([tenant_id, obligation_id], map: "idx_library_fine_obligation_corrections_obligation")
+  @@schema("public")
+}
+
 /// Feature 25 (BPA-NATIVE-OFFLINE-JOURNEYS, FR-009): durable offline intent
 /// receipt. One intent_id binds catalogue operation, owner principal, tenant,
 /// ADR-006 leaf school and request digest to a server-issued reconciliation
@@ -20774,7 +20843,7 @@ model mfa_factor_bindings {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model session_elevations {
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id          String    @db.Uuid
+  tenant_id          String?   @db.Uuid
   user_id            String    @db.Uuid
   session_id         String
   session_generation Int
@@ -20787,7 +20856,7 @@ model session_elevations {
   revoked_at         DateTime? @db.Timestamptz(6)
   created_at         DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
 
-  @@index([tenant_id, user_id], map: "idx_session_elevations_principal_active")
+  @@index([tenant_id, user_id], map: "idx_session_elevations_principal_active", where: raw("(revoked_at IS NULL)"))
   @@schema("public")
 }
 
@@ -22067,7 +22136,7 @@ model timesheet_versions {
   reason              String?
   decided_by          String?  @db.Uuid
   corrects_version_id String?  @db.Uuid
-  reviewed_entry_ids  String[] @db.Uuid
+  reviewed_entry_ids  String[] @default([]) @db.Uuid
   intent_id           String   @db.Uuid
   request_digest      String
   created_at          DateTime @default(now()) @db.Timestamptz(6)
@@ -22085,7 +22154,7 @@ model timesheet_entries {
   work_date            DateTime @db.Date
   minutes              Int
   entry_state          String
-  observation_ids      String[] @db.Uuid
+  observation_ids      String[] @default([]) @db.Uuid
   leave_request_id     String?  @db.Uuid
 
   @@index([timesheet_version_id], map: "idx_timesheet_entries_version")
@@ -22132,7 +22201,7 @@ model leave_requests {
   updated_at        DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "leave_requests_intent_key")
-  @@index([tenant_id, organization_id, created_at, id], map: "idx_leave_requests_keyset")
+  @@index([tenant_id, organization_id, created_at(sort: Desc), id(sort: Desc)], map: "idx_leave_requests_keyset")
   @@schema("public")
 }
 
@@ -22212,7 +22281,7 @@ model performance_criteria_versions {
   version         Int
   purpose         String
   criteria        Json
-  permitted_sources String[]
+  permitted_sources String[] @default([])
   state           String
   published_by    String   @db.Uuid
   intent_id       String   @db.Uuid
@@ -24340,7 +24409,7 @@ model institution_thank_you_messages {
   queued_recipient_id          String    @db.Uuid
   purpose_id                   String
   channel                      String
-  body_fields                  String[]
+  body_fields                  String[] @default([])
   necessity_approved           Boolean   @default(false)
   delivery_mode                String
   claims_provider_confirmation Boolean   @default(false)
@@ -24801,7 +24870,6 @@ model assignment_versions {
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([assignment_id, version_no], map: "assignment_versions_no_key")
-  @@index([tenant_id, organization_id, assignment_id], map: "idx_assignment_versions_scope")
   @@schema("public")
 }
 
@@ -24820,7 +24888,6 @@ model assignment_publications {
   audience_count  Int
 
   @@unique([tenant_id, intent_id], map: "assignment_publications_intent_key")
-  @@index([tenant_id, organization_id, assignment_id], map: "idx_assignment_publications_scope")
   @@schema("public")
 }
 
@@ -24835,7 +24902,6 @@ model assignment_audience_members {
   created_at             DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([publication_id, student_id], map: "assignment_audience_member_key")
-  @@index([tenant_id, organization_id, student_id], map: "idx_assignment_audience_student")
   @@schema("public")
 }
 
@@ -26614,7 +26680,7 @@ model secret_inventory {
   purpose              String
   environment          String
   owner                String
-  consumers            String[]
+  consumers            String[] @default([])
   store                String
   custody_class        String
   rotation_procedure   String
@@ -27031,11 +27097,11 @@ model tertiary_admission_cases {
   offering_id                String   @db.Uuid
   applicant_ref              String
   applicant_user_id          String?  @db.Uuid
-  declared_conflict_user_ids String[] @db.Uuid
+  declared_conflict_user_ids String[] @default([]) @db.Uuid
   status                     String
-  version                    Int
+  version                    Int @default(1)
   evidence                   Json
-  evidence_status            String
+  evidence_status            String @default("VALID")
   submitted_by               String   @db.Uuid
   intent_id                  String
   created_at                 DateTime @default(now()) @db.Timestamptz(6)
@@ -27137,7 +27203,7 @@ model tertiary_admission_waitlist_offers {
   policy_version_id String   @db.Uuid
   state             String
   expires_at        DateTime @db.Timestamptz(6)
-  response_history  Json
+  response_history  Json @default("[]")
   intent_id         String
   created_at        DateTime @default(now()) @db.Timestamptz(6)
 
@@ -27168,7 +27234,7 @@ model tertiary_admission_sequences {
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
   format_version  String
-  next_value      Int
+  next_value      Int @default(1)
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id], map: "tertiary_admission_sequences_scope_key")
@@ -27184,7 +27250,7 @@ model tertiary_admission_identifiers {
   format_version   String
   sequence_value   Int
   admission_number String
-  allocated_at     DateTime @db.Timestamptz(6)
+  allocated_at     DateTime @default(now()) @db.Timestamptz(6)
   created_at       DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id], map: "tertiary_admission_identifiers_scope_key")
@@ -27342,7 +27408,7 @@ model tertiary_ceremonies {
   interval_start  DateTime @db.Timestamptz(6)
   interval_end    DateTime @db.Timestamptz(6)
   status          String
-  reserved_count    Int
+  reserved_count    Int @default(0)
   published_by    String   @db.Uuid
   intent_id       String
   created_at      DateTime @default(now()) @db.Timestamptz(6)
@@ -27457,7 +27523,7 @@ model tertiary_alumni_invitations {
   policy_version_id String   @db.Uuid
   state             String
   expires_at        DateTime @db.Timestamptz(6)
-  state_changed_at  DateTime @db.Timestamptz(6)
+  state_changed_at  DateTime @default(now()) @db.Timestamptz(6)
   created_by        String   @db.Uuid
   intent_id         String
   created_at        DateTime @default(now()) @db.Timestamptz(6)
@@ -28392,7 +28458,7 @@ model alumni_contribution_transitions {
   occurred_at                  DateTime                     @default(now()) @db.Timestamptz(6)
   /// FR-003: the relationship version this transition re-checked (required for new rows by a NOT VALID CHECK).
   relationship_version_id      String?                      @db.Uuid
-  alumni_contribution_families alumni_contribution_families @relation(fields: [contribution_family_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  alumni_contribution_families alumni_contribution_families @relation(fields: [contribution_family_id, tenant_id, organization_id], references: [id, tenant_id, leaf_organization_id], onDelete: Restrict, onUpdate: NoAction)
 
   @@unique([contribution_family_id, intent_id], map: "alumni_contribution_transitions_intent")
   @@unique([contribution_family_id, version_no], map: "alumni_contribution_transitions_version")
@@ -28842,6 +28908,315 @@ model release_authority_cohort_assignments {
   effective_to   DateTime @db.Timestamptz(6)
   created_at     DateTime @default(now()) @db.Timestamptz(6)
 
-  @@index([target_key, tenant_id, school_id], map: "release_authority_cohort_assignments_scope_idx")
+  @@index([tenant_id, target_key, school_id, generation(sort: Desc)], map: "release_authority_cohort_assignments_scope_idx")
+  @@schema("public")
+}
+
+/// PLATFORM_CONTROL_PLANE closed class: append-only root-signed key revocations (D-CP-7).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_authority_key_revocations {
+  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  target_key               String
+  key_id                   String
+  reason                   String
+  document_digest          String
+  document_bytes           String
+  signer_key_ids           String[]
+  idempotency_key          String   @unique
+  actor_ref                String
+  effect_id                String   @unique @db.Uuid
+  generation               BigInt
+  revoked_profile_digests  String[] @default([])
+  revoked_artifact_digests String[] @default([])
+  revoked_at               DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([target_key, key_id], map: "release_authority_key_revocations_target_key_key")
+  @@schema("public")
+}
+
+/// PLATFORM_CONTROL_PLANE closed class: append-only signed cohort revisions (D-CP-8).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_authority_cohort_revisions {
+  target_key        String
+  cohort_id         String
+  revision          Int
+  membership_digest String
+  document_digest   String
+  document_bytes    String
+  signer_key_ids    String[]
+  classification    String
+  idempotency_key   String   @unique
+  actor_ref         String
+  effect_id         String   @unique @db.Uuid
+  generation        BigInt
+  committed_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([target_key, cohort_id, revision])
+  @@schema("public")
+}
+
+// ADR-007 RELEASE-AUTH-AC-012 boot-installation record (D-AC12-5, D-AC12-8).
+// Migration: supabase/migrations/20261122190000_release_authority_boot_installations.sql
+// Append-only; strictly increasing anti_rollback_version per target is enforced by a trigger.
+
+/// PLATFORM_CONTROL_PLANE closed class: append-only verified boot-installation receipts per deployment target (no tenant_id; scoped by target_key).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_authority_boot_installations {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  target_key            String
+  anti_rollback_version BigInt
+  idempotency_key       String   @unique
+  receipt_digest        String   @unique
+  boot_policy_digest    String
+  root_key_id           String
+  installed_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([target_key, anti_rollback_version], map: "release_authority_boot_installations_target_version_key")
+  @@schema("public")
+}
+
+// ---------------------------------------------------------------------------
+// Tables the migrations create that schema.prisma had no model for (the reverse
+// check in gate [60] refuses an extra table). Each model records the table's real
+// columns and indexes exactly as the replay builds them. Their foreign keys are
+// declared on no relation field here, so they appear as report-only reverse
+// extras, not as client-exposed relations.
+// ---------------------------------------------------------------------------
+model auth_mfa_code_receipts {
+  subject_user_id        String                 @db.Uuid
+  factor_id              String
+  key_id                 String
+  digest                 String
+  expires_at             DateTime               @default(dbgenerated("(clock_timestamp() + '00:01:30'::interval)")) @db.Timestamptz(6)
+
+  @@id([subject_user_id, factor_id, key_id, digest])
+  @@schema("public")
+}
+
+model finance_materialization_generations {
+  tenant_id  String   @id @db.Uuid
+  revision   BigInt   @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model grade_release_notification_claims {
+  tenant_id     String       @db.Uuid
+  assessment_id String       @db.Uuid
+  recipient_id  String       @db.Uuid
+  claimed_at    DateTime     @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, assessment_id, recipient_id])
+  @@index([recipient_id, claimed_at(sort: Desc)], map: "idx_grade_release_claims_recipient")
+  @@schema("public")
+}
+
+model lab_maintenance_tenant_quarantine {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  equipment_tenant_id String   @db.Uuid
+  maintenance_id      String   @db.Uuid
+  original_row        Json
+  reason              String
+  quarantined_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model lms_forum_transitions {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String            @db.Uuid
+  organization_id   String            @db.Uuid
+  forum_id          String            @db.Uuid
+  transition        String
+  from_state        String?
+  to_state          String
+  base_version      Int
+  new_version       Int
+  reason            String
+  actor_id          String            @db.Uuid
+  authority         String
+  authority_roles   String[]          @default([])
+  intent_id         String
+  effect_digest     String
+  occurred_at       DateTime          @default(now()) @db.Timestamptz(6)
+  version_no        Int               @default(1)
+
+  @@unique([tenant_id, forum_id, intent_id], map: "lms_forum_transitions_intent_key")
+  @@index([tenant_id, forum_id, occurred_at], map: "idx_lms_forum_transitions_forum")
+  @@schema("public")
+}
+
+model meal_plan_school_overrides {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String        @db.Uuid
+  organization_id    String        @db.Uuid
+  date               DateTime      @db.Date
+  meal_type          String        @db.VarChar(50)
+  main_course        String        @db.VarChar(255)
+  sides              String?
+  dessert            String?       @db.VarChar(255)
+  dietary_notes      String?
+  estimated_servings Int?
+  actual_servings    Int?
+  created_by         String?       @db.Uuid
+  created_at         DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime      @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, date, meal_type], map: "meal_plan_school_overrides_natural_key")
+  @@index([tenant_id, organization_id, date(sort: Desc)], map: "idx_meal_plan_school_overrides_tenant_org_date")
+  @@schema("public")
+}
+
+model organizations_type_backup_20261117 {
+  organization_id String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  original_type   String   @db.VarChar(50)
+  backed_up_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model release_profile_operation_admission {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile_id             String
+  country_code           String
+  institution_type       String
+  catalogue_operation_id String
+  evidence_cohort_id     String
+  effective_from         DateTime  @db.Timestamptz(6)
+  effective_to           DateTime? @db.Timestamptz(6)
+  profile_generation     Int
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([profile_id, country_code, institution_type, catalogue_operation_id, profile_generation], map: "release_profile_operation_admission_tuple_key")
+  @@schema("public")
+}
+
+model stripe_financial_effects {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  payment_domain  String
+  payment_id      String   @db.Uuid
+  effect_type     String
+  effect_id       String
+  active_amount   Decimal  @default(0) @db.Decimal(15, 2)
+  state           String
+  provider_status String?
+  failure_reason  String?
+  last_event_id   String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, payment_domain, payment_id, effect_type, effect_id], map: "stripe_financial_effects_identity_key")
+  @@index([tenant_id, payment_domain, payment_id], map: "idx_stripe_financial_effects_payment")
+  @@schema("public")
+}
+
+enum system_email_purpose {
+  PASSWORD_RECOVERY_LINK
+  ACCOUNT_SETUP_LINK
+  SIGNUP_RESUME_LINK
+  SIGNUP_VERIFICATION_CODE
+  ONBOARDING_VERIFICATION_CODE
+
+  @@schema("public")
+}
+
+enum system_email_state {
+  RESERVED
+  INDETERMINATE
+  ACCEPTED
+  CONFIRMED
+  FAILED
+
+  @@schema("public")
+}
+
+model system_email_issuances {
+  id          String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope_class String @default("SYSTEM_IDENTITY_EMAIL")
+  purpose     system_email_purpose
+  source_id   String @db.Uuid
+  generation  Int
+  fingerprint String
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  effects     system_email_effects[]
+
+  @@unique([purpose, source_id, generation], map: "system_email_issuances_key")
+  @@unique([scope_class, purpose, id], map: "system_email_issuances_scope_key")
+  @@index([scope_class, purpose, created_at, id], map: "system_email_issuances_scope_idx")
+  @@schema("public")
+}
+
+model system_email_effects {
+  id                 String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope_class        String @default("SYSTEM_IDENTITY_EMAIL")
+  purpose            system_email_purpose
+  issuance_id        String @unique @db.Uuid
+  state              system_email_state @default(RESERVED)
+  provider_reference String?
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+  initiated_at       DateTime? @db.Timestamptz(6)
+  reconciled_at      DateTime? @db.Timestamptz(6)
+  issuance           system_email_issuances @relation(fields: [scope_class, purpose, issuance_id], references: [scope_class, purpose, id], onDelete: Restrict, onUpdate: NoAction)
+  audit              system_email_audit[]
+
+  @@unique([scope_class, purpose, issuance_id, id], map: "system_email_effects_scope_key")
+  @@index([scope_class, purpose, state, created_at, id], map: "system_email_effects_state_idx")
+  @@schema("public")
+}
+
+model system_email_audit {
+  id                String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope_class       String  @default("SYSTEM_IDENTITY_EMAIL")
+  purpose           system_email_purpose
+  issuance_id       String? @db.Uuid
+  effect_id         String? @db.Uuid
+  state             system_email_state?
+  event             String
+  reason_code       String?
+  recipient_key     String?
+  service_principal String
+  catalogue_version String
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  effect            system_email_effects? @relation(fields: [scope_class, purpose, issuance_id, effect_id], references: [scope_class, purpose, issuance_id, id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([scope_class, purpose, state, effect_id, created_at], map: "system_email_audit_state_idx")
+  @@schema("public")
+}
+
+model system_email_budgets {
+  id            String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope_class   String                @default("SYSTEM_IDENTITY_EMAIL")
+  purpose       system_email_purpose
+  recipient_key String
+  window_start  DateTime              @db.Timestamptz(6)
+  charged       Int                   @default(0)
+  created_at    DateTime              @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime              @default(now()) @db.Timestamptz(6)
+
+  @@unique([purpose, recipient_key, window_start], map: "system_email_budgets_window_key")
+  @@schema("public")
+}
+
+model webhook_deliveries_legacy {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String    @db.Uuid
+  endpoint_id   String    @db.Uuid
+  event_type    String
+  payload       Json
+  status        String?   @default("pending")
+  attempts      Int?      @default(0)
+  response_code Int?
+  response_body String?
+  sent_at       DateTime? @db.Timestamptz(6)
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([endpoint_id], map: "idx_webhook_deliveries_legacy_endpoint")
+  @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
   @@schema("public")
 }

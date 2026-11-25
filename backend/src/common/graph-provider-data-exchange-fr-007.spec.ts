@@ -20,7 +20,7 @@ const approved = (o: Partial<DiagnosticsProfile> = {}): DiagnosticsProfile => ({
   ...o,
 });
 
-describe('FR-007 diagnostics are enabled only by an approved profile', () => {
+describe('BP-CRASH-DIAGNOSTICS-001 FR-007 diagnostics are enabled only by an approved profile', () => {
   it('sends nothing without a profile (DSN presence is not authority)', () => {
     expect(decideDiagnosticsTransmission(null, 'production')).toEqual({
       transmit: false,

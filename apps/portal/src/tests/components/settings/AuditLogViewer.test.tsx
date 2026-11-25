@@ -44,6 +44,7 @@ vi.mock('@/lib/config', () => ({
 
 vi.mock('@/lib/utils/download', () => ({
   downloadBlob: vi.fn(),
+  downloadDayLabel: () => '2026-11-20',
 }));
 
 vi.mock('@/components/ui/card', () => ({

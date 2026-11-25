@@ -190,13 +190,14 @@ describe('FR-009 clinical release gate', () => {
   ] as Array<[string, Type<unknown>]>)(
     'FR-009 the %s handlers carry their own operation marks',
     (_label, cls) => {
-    for (const [name, handler] of handlersOf(cls)) {
-      expect({
-        name,
-        mark: Reflect.getMetadata(RELEASE_OPERATION_DISABLED_KEY, handler),
-      }).toEqual({ name, mark: expect.any(String) });
-    }
-  });
+      for (const [name, handler] of handlersOf(cls)) {
+        expect({
+          name,
+          mark: Reflect.getMetadata(RELEASE_OPERATION_DISABLED_KEY, handler),
+        }).toEqual({ name, mark: expect.any(String) });
+      }
+    },
+  );
 
   describe.each([
     ['development', 'development'],
@@ -349,7 +350,12 @@ describe('FR-009 clinical release gate', () => {
       controller.syncRecordCreate(req as never, 'clinic_visits', payload),
     ).rejects.toEqual(disabled);
     await expect(
-      controller.syncRecordUpdate(req as never, 'clinic_visits', 'v-1', payload),
+      controller.syncRecordUpdate(
+        req as never,
+        'clinic_visits',
+        'v-1',
+        payload,
+      ),
     ).rejects.toEqual(disabled);
     await expect(
       controller.syncRecordDelete(req as never, 'clinic_visits', 'v-1'),
@@ -357,5 +363,91 @@ describe('FR-009 clinical release gate', () => {
     expect(upsert.upsert).not.toHaveBeenCalled();
     expect(deleteAuthz.assertCanDelete).not.toHaveBeenCalled();
     expect(helper.softDeleteSafe).not.toHaveBeenCalled();
+  });
+
+  it('BP-RELEASE-AC-001 answers 404 RELEASE.OPERATION.DISABLED before any domain read for every clinical controller', () => {
+    process.env.NODE_ENV = 'production';
+    const guard = new ReleaseAdmissionGuard(new Reflector());
+    for (const [, cls] of CLINICAL_CONTROLLERS) {
+      for (const [name, handler] of handlersOf(cls)) {
+        const touched: string[] = [];
+        let caught: unknown;
+        try {
+          dispatch(guard, cls, name, handler, touched);
+        } catch (error) {
+          caught = error;
+        }
+        expect(caught).toBeInstanceOf(NotFoundException);
+        const ex = caught as NotFoundException;
+        expect(ex.getStatus()).toBe(404);
+        expect(ex.getResponse()).toEqual({
+          statusCode: 404,
+          error: 'Not Found',
+          code: 'RELEASE.OPERATION.DISABLED',
+          message: 'This operation is not available in this release.',
+        });
+        expect(touched).toEqual([]);
+      }
+    }
+  });
+
+  it('BP-RELEASE-AC-001 FR-009: no clinical operation has a reachable success path: every clinical route is denied at the server and clinic_visits is out of the sync envelope', async () => {
+    process.env.NODE_ENV = 'production';
+    const guard = new ReleaseAdmissionGuard(new Reflector());
+    let handlerCount = 0;
+    for (const [, cls] of CLINICAL_CONTROLLERS) {
+      for (const [name, handler] of handlersOf(cls)) {
+        handlerCount += 1;
+        const touched: string[] = [];
+        let caught: unknown;
+        try {
+          dispatch(guard, cls, name, handler, touched);
+        } catch (error) {
+          caught = error;
+        }
+        expect(caught).toBeInstanceOf(NotFoundException);
+        expect((caught as NotFoundException).getResponse()).toMatchObject({
+          code: 'RELEASE.OPERATION.DISABLED',
+        });
+        expect(touched).toEqual([]);
+      }
+    }
+    expect(handlerCount).toBeGreaterThan(10);
+
+    // the second write path: generic sync envelope
+    expect(ALLOWED_SYNC_TABLES as readonly string[]).not.toContain(
+      'clinic_visits',
+    );
+    expect(Object.keys(UPSERT_ROLE_MAP)).not.toContain('clinic_visits');
+    const touchedSync: string[] = [];
+    await expect(
+      new SyncUpsertService(
+        recordingDependency(touchedSync, 'prisma') as never,
+        recordingDependency(touchedSync, 'audit') as never,
+      ).upsert(
+        'clinic_visits' as SyncableTable,
+        { id: 'v-1', diagnosis: 'x', treatment: 'y', prescription: 'z' },
+        'user-nurse',
+        'tenant-1',
+        ['nurse'],
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(touchedSync.some((t) => /clinic_visits/.test(t))).toBe(false);
+    const envelope = new SyncController();
+    expect(() => envelope.refuseTableEnvelope()).toThrow(DomainException);
+    const records = new SyncRecordController(
+      { softDeleteSafe: jest.fn() } as never,
+      { upsert: jest.fn() } as never,
+      { assertCanDelete: jest.fn() } as never,
+    );
+    await expect(
+      records.syncRecordCreate(
+        { user: { sub: 'u', tenant_id: 't' }, userRoles: ['nurse'] } as never,
+        'clinic_visits',
+        { id: 'v-1', treatment: 'x' } as never,
+      ),
+    ).rejects.toEqual(
+      expect.objectContaining({ code: ErrorCode.RELEASE_OPERATION_DISABLED }),
+    );
   });
 });

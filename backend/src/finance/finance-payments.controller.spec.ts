@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import request = require('supertest');
 import { FinancePaymentsController } from './finance-payments.controller';
 import { PaymentsService } from './payments.service';
+import { LegacySettlementDelegationService } from './legacy-settlement-delegation.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -10,8 +11,10 @@ import { livePrincipalSnapshotReads } from './principal-snapshot.spec-helper';
 
 describe('FinancePaymentsController role scope', () => {
   const paymentService = { findAll: jest.fn(), findByInvoiceIds: jest.fn() };
+  const settlements = { recordCreatePayment: jest.fn() };
   const controller = new FinancePaymentsController(
     paymentService as unknown as PaymentsService,
+    settlements as never,
   );
   const invoiceId = '11111111-1111-4111-8111-111111111111';
   const organizationScope = {
@@ -113,11 +116,8 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
       data: [{ id: `listed-payment-for-${userId}` }],
       total: 1,
     })),
-    create: jest.fn((userId: string) => ({
-      tag: `payment-created-by-${userId}`,
-      id: `created-payment-for-${userId}`,
-      status: 'completed',
-    })),
+    // FR-028 R1: the legacy writer must stay unreachable from this route.
+    create: jest.fn(),
     reconcile: jest.fn((userId: string, id: string) => ({
       tag: `payment-reconciled-by-${userId}`,
       id,
@@ -130,6 +130,15 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
     })),
     findRecent: jest.fn((userId: string) => ({
       tag: `recent-payments-for-${userId}`,
+    })),
+  };
+
+  // FR-028 R1: POST /finance/payments records a feature-18 manual settlement.
+  const settlements = {
+    recordCreatePayment: jest.fn((caller: { user: { sub: string } }) => ({
+      tag: `settlement-recorded-by-${caller.user.sub}`,
+      id: `settlement-for-${caller.user.sub}`,
+      intent_id: `settlement-intent-for-${caller.user.sub}`,
     })),
   };
 
@@ -156,6 +165,10 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
         RolesGuard,
         { provide: PrismaService, useValue: prisma },
         { provide: PaymentsService, useValue: paymentService },
+        {
+          provide: LegacySettlementDelegationService,
+          useValue: settlements,
+        },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -215,7 +228,8 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
     }).toEqual({
       list: 200,
       create: 201,
-      reconcile: 201,
+      // FR-028 R4: reconciliation of a legacy pending payment is DISABLED.
+      reconcile: 404,
       invoicePayments: 200,
     });
     expect(list.body).toEqual({
@@ -224,15 +238,26 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
       total: 1,
     });
     expect(create.body).toEqual({
-      tag: `payment-created-by-${userId}`,
-      id: `created-payment-for-${userId}`,
-      status: 'completed',
+      tag: `settlement-recorded-by-${userId}`,
+      id: `settlement-for-${userId}`,
+      intent_id: `settlement-intent-for-${userId}`,
     });
-    expect(reconcile.body).toEqual({
-      tag: `payment-reconciled-by-${userId}`,
-      id: paymentId,
-      status: 'completed',
+    // FR-028 R1: the route records a ledger settlement; it never inserts into
+    // the legacy `payments` table through PaymentsService.
+    expect(paymentService.create).not.toHaveBeenCalled();
+    expect(settlements.recordCreatePayment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        user: expect.objectContaining({ sub: userId }),
+      }),
+      expect.objectContaining({ payment_method: 'cash', amount: '725.50' }),
+    );
+    // FR-028 R4: the DISABLED writer answers the registered 404 before any
+    // domain read, so the legacy reconcile never runs.
+    expect(reconcile.body).toMatchObject({
+      code: 'RELEASE.OPERATION.DISABLED',
+      message: 'This operation is not enabled',
     });
+    expect(paymentService.reconcile).not.toHaveBeenCalled();
     expect(invoicePayments.body).toEqual({
       tag: `invoice-payments-read-by-${userId}`,
       invoice_id: paymentId,

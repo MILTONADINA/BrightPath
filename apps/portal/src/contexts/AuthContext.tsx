@@ -227,7 +227,9 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
       // changes and recovery after a transient roles outage are observable now.
       clearRolesCache(userId);
       setIsLoading(true);
-      await fetchUserData(userId);
+      // Shares only reads started from now on: concurrent triggers (REFRESHED
+      // probes, remounts) join this load; an older response is never reused.
+      await fetchUserData(userId, undefined, undefined, { freshSince: Date.now() });
     }
   };
 

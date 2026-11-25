@@ -48,7 +48,7 @@ describe('FR-002 the shared bootstrap installs the strict pipe', () => {
     process.env = ORIGINAL_ENV;
   });
 
-  it('FR-002 configureApp registers exactly one BrightPathValidationPipe with whitelist, forbidNonWhitelisted and transform on', async () => {
+  it('BP-BLUEPRINT-0387-001 FR-002 configureApp registers exactly one BrightPathValidationPipe with whitelist, forbidNonWhitelisted and transform on', async () => {
     process.env = { ...ORIGINAL_ENV, NODE_ENV: 'production' };
     delete process.env.TRUST_PROXY_HOPS;
     delete process.env.SWAGGER_EXPORT;
@@ -83,15 +83,15 @@ describe('FR-002 the shared bootstrap installs the strict pipe', () => {
 });
 
 describe('FR-002 no source file replaces or weakens the global pipe (R-3)', () => {
-  it('FR-002 finds no local ValidationPipe, @UsePipes or whitelist switch in production source', () => {
+  it('BP-BLUEPRINT-0387-001 FR-002 finds no local ValidationPipe, @UsePipes or whitelist switch in production source', () => {
     expect(findingIds(scanValidationPipeOverrides(SRC_ROOT))).toEqual([]);
   });
 
-  it('FR-002 every nested DTO property declares @ValidateNested together with @Type', () => {
+  it('BP-BLUEPRINT-0387-001 FR-002 every nested DTO property declares @ValidateNested together with @Type', () => {
     expect(findingIds(scanNestedValidation(SRC_ROOT))).toEqual([]);
   });
 
-  it('FR-002 the scans can fail: a local pipe, a whitelist switch and an untyped nested DTO are each reported', () => {
+  it('BP-BLUEPRINT-0387-001 FR-002 the scans can fail: a local pipe, a whitelist switch and an untyped nested DTO are each reported', () => {
     const root = syntheticSource({
       'x/x.controller.ts': [
         "import { UsePipes, ValidationPipe } from '@nestjs/common';",
@@ -108,7 +108,8 @@ describe('FR-002 no source file replaces or weakens the global pipe (R-3)', () =
         '}',
         'export const opts = { forbidNonWhitelisted: false };',
       ].join('\n'),
-      'x/x.spec.ts': 'const ignored = new ValidationPipe({ whitelist: false });',
+      'x/x.spec.ts':
+        'const ignored = new ValidationPipe({ whitelist: false });',
     });
     expect(findingIds(scanValidationPipeOverrides(root))).toEqual([
       'x/dto/x.dto.ts::(module):forbidNonWhitelisted-false',
@@ -139,7 +140,7 @@ describe('FR-002 POST /departments/bulk rejects unknown fields before the servic
   const post = (body: object) =>
     request(app.getHttpServer()).post('/departments/bulk').send(body);
 
-  it('FR-002 rejects an unknown field nested inside an array element with its path instead of stripping it', async () => {
+  it('BP-BLUEPRINT-0387-001 FR-002 rejects an unknown field nested inside an array element with its path instead of stripping it', async () => {
     const res = await post({
       departments: [{ name: 'Science' }, { name: 'Maths', nickname: 'x' }],
     }).expect(400);
@@ -154,7 +155,7 @@ describe('FR-002 POST /departments/bulk rejects unknown fields before the servic
     expect(serviceCallCount(spies)).toBe(0);
   });
 
-  it('FR-002 rejects an unknown top-level field before the service runs', async () => {
+  it('BP-BLUEPRINT-0387-001 FR-002 rejects an unknown top-level field before the service runs', async () => {
     const res = await post({
       departments: [{ name: 'Science' }],
       replace_all: true,
@@ -166,20 +167,20 @@ describe('FR-002 POST /departments/bulk rejects unknown fields before the servic
     expect(serviceCallCount(spies)).toBe(0);
   });
 
-  it('FR-002 rejects prototype-pollution keys inside an element before the service runs', async () => {
+  it('BP-BLUEPRINT-0387-001 FR-002 rejects prototype-pollution keys inside an element before the service runs', async () => {
     const res = await request(app.getHttpServer())
       .post('/departments/bulk')
       .set('Content-Type', 'application/json')
-      .send('{"departments":[{"name":"Science","__proto__":{"is_admin":true}}]}')
+      .send(
+        '{"departments":[{"name":"Science","__proto__":{"is_admin":true}}]}',
+      )
       .expect(400);
     expect(res.body.error.code).toMatch(/^VALIDATION\./);
     expect(serviceCallCount(spies)).toBe(0);
   });
 
-  it('FR-002 transforms a valid body into the DTO and calls the service exactly once', async () => {
-    await post({ departments: [{ name: 'Science', code: 'SCI' }] }).expect(
-      201,
-    );
+  it('BP-BLUEPRINT-0387-001 FR-002 transforms a valid body into the DTO and calls the service exactly once', async () => {
+    await post({ departments: [{ name: 'Science', code: 'SCI' }] }).expect(201);
     expect(spies.createBulk).toHaveBeenCalledTimes(1);
     const [items] = spies.createBulk.mock.calls[0] as [object[]];
     expect(items).toEqual([{ name: 'Science', code: 'SCI' }]);

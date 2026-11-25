@@ -1,8 +1,13 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../auth/native_session_generation.dart';
 import '../auth/refresh_only_session.dart';
+import '../auth/secure_supabase_local_storage.dart'
+    show NativeSessionEntryWriter;
 import '../auth/supabase_build_config.dart';
 
 /// Deliberately carries no provider response, credential, or platform exception.
@@ -40,6 +45,10 @@ class NativeSessionRefresh {
     Dio? transport,
   }) : persistSessionKey = persistSessionKey ?? nativeSessionPersistKey(),
        _authClient = authClient ?? initializedNativeAuth,
+       _writer = NativeSessionEntryWriter(
+         storage,
+         persistSessionKey ?? nativeSessionPersistKey(),
+       ),
        _transport =
            transport ??
            Dio(
@@ -54,6 +63,11 @@ class NativeSessionRefresh {
   final String persistSessionKey;
   final GoTrueClient? Function() _authClient;
   final Dio _transport;
+
+  /// ADR-012 4.2: every write goes through the one compare-and-swap writer,
+  /// under the generation read at the start of this refresh. A refresh keeps
+  /// that generation; a moved generation (logout, new sign-in) wins.
+  final NativeSessionEntryWriter _writer;
 
   /// New in-memory access token; null on proven terminal rejection or when no
   /// refresh credential exists. Every other failure throws
@@ -71,9 +85,13 @@ class NativeSessionRefresh {
   }
 
   Future<String?> _sdkRefresh(GoTrueClient auth) async {
+    final previous = await _writer.read();
+    final generation = sessionGeneration(previous);
     AuthResponse response;
     try {
-      response = await auth.refreshSession();
+      // Present the token read under the lock, never the SDK's in-memory
+      // one: another engine may have rotated (and so spent) that one.
+      response = await auth.refreshSession(persistedRefreshToken(previous));
     } on AuthApiException catch (error) {
       if (_terminal(int.tryParse(error.statusCode ?? ''), error.code) &&
           auth.currentSession == null) {
@@ -88,8 +106,21 @@ class NativeSessionRefresh {
         auth.currentSession?.user.id != session.user.id) {
       throw const SessionRefreshUnavailable();
     }
-    // The SDK's tokenRefreshed event persists the rotated session through the
-    // single adapter, already reduced to the refresh-only representation.
+    // Persist and read back inside the caller's lock. The SDK's own (unawaited)
+    // tokenRefreshed persist that lands later is then a no-op.
+    if (persistedRefreshToken(await _writer.read()) != session.refreshToken) {
+      final value = withSessionGeneration(
+        toRefreshOnlyRepresentation(jsonEncode(session.toJson())),
+        generation,
+      );
+      if (!await _writer.compareAndSwap(
+            generation,
+            value,
+            expectedRefreshToken: persistedRefreshToken(previous),
+          )) {
+        throw const SessionRefreshUnavailable();
+      }
+    }
     return session.accessToken;
   }
 
@@ -140,9 +171,12 @@ class NativeSessionRefresh {
       previous,
       Map<String, dynamic>.from(data),
     );
-    await storage.write(key: persistSessionKey, value: representation);
-    if (persistedRefreshToken(await storage.read(key: persistSessionKey)) !=
-        rotated) {
+    if (!await _writer.compareAndSwap(
+          sessionGeneration(previous),
+          representation,
+          expectedRefreshToken: refresh,
+        ) ||
+        persistedRefreshToken(await _writer.read()) != rotated) {
       throw const SessionRefreshUnavailable();
     }
     return access;

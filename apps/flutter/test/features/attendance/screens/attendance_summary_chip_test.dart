@@ -87,9 +87,9 @@ void main() {
       expect(badge.status, SemanticStatus.neutral);
     });
 
-    testWidgets('chip is wrapped in a Container', (tester) async {
+    testWidgets('chip renders as a semantic status badge', (tester) async {
       await tester.pumpWidget(buildChip());
-      expect(find.byType(Container), findsWidgets);
+      expect(find.byType(SemanticStatusBadge), findsOneWidget);
     });
 
     testWidgets('large count renders correctly', (tester) async {

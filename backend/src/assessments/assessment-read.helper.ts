@@ -22,6 +22,13 @@ import { requireAssessmentSoftDeleteSchema } from './assessment-soft-delete.prox
 export interface AssessmentReadCaller {
   userId: string;
   roles?: string[];
+  /**
+   * INV-AUTHZ-046: the schools of the ONE live publication-duty grant that
+   * admitted the LIST read (a grant-only caller holds no user_roles row). Set
+   * only by the list's additive guard; the detail reads never carry it, so
+   * their scope is unchanged.
+   */
+  grantedSchoolIds?: readonly string[];
 }
 
 export interface AssessmentReadFilters {
@@ -98,6 +105,26 @@ function assessmentScopeWhereForOrganizations(
   };
 }
 
+/**
+ * INV-AUTHZ-046: the school predicate of a read admitted by a live publication
+ * duty. An assessment inherits its school from the parent classes row, so the
+ * relation carries the explicit tenant AND school predicate (service_role
+ * bypasses RLS). A class of another tenant never matches.
+ */
+function grantedSchoolsScopeWhere(
+  tenantId: string,
+  organizationIds: readonly string[],
+): Prisma.assessmentsWhereInput {
+  return {
+    classes: {
+      is: {
+        tenant_id: tenantId,
+        organization_id: { in: [...organizationIds].sort() },
+      },
+    },
+  };
+}
+
 async function readScope(
   prisma: PrismaService,
   tenantId: string,
@@ -105,6 +132,13 @@ async function readScope(
 ): Promise<Prisma.assessmentsWhereInput> {
   if (!caller.userId) throw new ForbiddenException('Missing caller identity');
   const allowed: Prisma.assessmentsWhereInput[] = [];
+  // INV-AUTHZ-046: a grant-only caller holds NO user_roles row, so it has no
+  // role-derived scope. It is admitted only by a live grant of a publication
+  // duty, whose schools the guard published; nothing outside them is read.
+  // No label caller carries grantedSchoolIds, so their clauses below are unchanged.
+  if (caller.grantedSchoolIds?.length) {
+    allowed.push(grantedSchoolsScopeWhere(tenantId, caller.grantedSchoolIds));
+  }
   if (hasAny(caller.roles, TENANT_WIDE_ROLES)) {
     const privilegedWhere = await assessmentOrganizationScopeWhere(
       prisma,
@@ -220,6 +254,47 @@ export async function assertAssessmentReadable(
     caller.roles,
   );
   return assessment;
+}
+
+/**
+ * INV-AUTHZ-046: GET /grades/assessments/:id/detail is the read-back of the
+ * publication review workspace (the approver opens the assessment whose
+ * publication they manage, BP-GRADE-APPROVE-001 first, then PUBLISH / CORRECT /
+ * WITHDRAW). A caller admitted by a live publication-duty grant holds NO
+ * user_roles row, so it has no role-derived scope and the mutate-parity check
+ * above can never resolve one; its authority is the grant, whose schools the
+ * guard published. The read is then bound to the assessment's parent class in
+ * exactly those schools with the explicit tenant predicate (service_role
+ * bypasses RLS). A label caller carries no grantedSchoolIds and keeps
+ * assertAssessmentReadable's decision and scope untouched.
+ *
+ * Returns the where-clause the detail query must use, so the row it returns is
+ * the row this admission checked.
+ */
+export async function assertAssessmentDetailReadable(
+  prisma: PrismaService,
+  id: string,
+  tenantId: string,
+  caller: AssessmentReadCaller,
+): Promise<Prisma.assessmentsWhereInput> {
+  if (!caller.userId) throw new ForbiddenException('Missing caller identity');
+  if (caller.grantedSchoolIds?.length) {
+    const where: Prisma.assessmentsWhereInput = {
+      id,
+      tenant_id: tenantId,
+      ...grantedSchoolsScopeWhere(tenantId, caller.grantedSchoolIds),
+    };
+    const assessment = await prisma.assessments.findFirst({
+      where,
+      select: { id: true },
+    });
+    if (!assessment) {
+      throw new NotFoundException(`Assessment with ID ${id} not found`);
+    }
+    return where;
+  }
+  await assertAssessmentReadable(prisma, id, tenantId, caller);
+  return { id, tenant_id: tenantId };
 }
 
 export async function findReadableAssessments(

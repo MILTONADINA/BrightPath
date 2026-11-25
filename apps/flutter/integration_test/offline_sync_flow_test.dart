@@ -134,13 +134,34 @@ void runOfflineSyncFlowTests() {
       // captured without any real Dio, platform transport, or auth layers
       // in the chain. This makes the drain deterministic and offline.
       final recorder = _RecordingApiClient();
-      final sync = SyncService(api: recorder, queue: queue);
+      // Generic legacy replay is locked unless the admitted profile names the
+      // operation (feature 39 FR-003), so this drain opts the one in.
+      final sync = SyncService(
+        api: recorder,
+        queue: queue,
+        enabledLegacyOperations: const {'legacy.sync.record.create.attendance'},
+      );
 
       final processed = await sync.processQueue();
 
       expect(processed, 2);
       expect(queue.pendingCount, 0);
       expect(recorder.calls, contains('POST /sync/record/attendance'));
+
+      sync.dispose();
+    });
+
+    test('a generic legacy write is locked and never sent without an allowlist',
+        () async {
+      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      await queue.init();
+      await queue.enqueue(_buildOp('op-locked', 'tenant-1'));
+
+      final recorder = _RecordingApiClient();
+      final sync = SyncService(api: recorder, queue: queue);
+
+      expect(await sync.processQueue(), 0);
+      expect(recorder.calls, isEmpty);
 
       sync.dispose();
     });

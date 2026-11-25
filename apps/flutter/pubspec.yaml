@@ -61,10 +61,12 @@ dependencies:
   url_launcher: ^6.3.3
   crypto: ^3.0.6
   pointycastle: ^4.0.0
-  sentry_flutter: ^8.14.2
+  sentry_flutter: ^10.6.0
   # Offline database — Drift (SQLite) for structured offline storage and sync queue
   drift: ^2.34.3
-  sqlite3_flutter_libs: ^0.6.0+eol
+  # The native SQLite build is supplied by package:sqlite3 3.x build hooks; ADR-011
+  # selects its SQLCipher source below. sqlite3_flutter_libs is obsolete there.
+  sqlite3: ^3.5.0
   path_provider: ^2.1.5
   path: ^1.9.1
   open_filex: ^4.5.0
@@ -98,6 +100,13 @@ dev_dependencies:
   path_provider_platform_interface: any
   plugin_platform_interface: any
   image_picker_platform_interface: ^2.11.2
+# ADR-011 decision 1: the app's native SQLite build is SQLCipher, selected in the
+# package:sqlite3 build hook. Pinned by this pubspec and pubspec.lock.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher
+
 flutter:
   generate: true
 

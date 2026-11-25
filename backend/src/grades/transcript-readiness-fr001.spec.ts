@@ -170,3 +170,77 @@ describe('FR-001 no inferred grading, transcript or fee authority', () => {
     expect(spy).toHaveBeenCalledWith(TENANT, 'official_transcript', ISSUER);
   });
 });
+
+describe('BP-BLUEPRINT-0579-001 FR-001 versioned authority inputs are never inferred', () => {
+  it('BP-BLUEPRINT-0579-001 FR-001 a scale without a GPA rule maps grades but refuses GPA, naming only the missing rule', async () => {
+    const { readiness } = setup({ grading_scale_versions: { version_no: 3 } });
+    expect(await readiness.readiness(TENANT, 'grade_mapping')).toEqual({
+      status: 'ready',
+    });
+    expect(await readiness.readiness(TENANT, 'gpa')).toEqual({
+      status: 'not_configured',
+      operation: 'gpa',
+      missing: ['gpa_rule'],
+    });
+  });
+
+  it('BP-BLUEPRINT-0579-001 FR-001 assertReady refuses 422 for an unconfigured fee even when every other authority exists', async () => {
+    const { readiness } = setup(fullyConfigured);
+    const error = await readiness
+      .assertReady(TENANT, 'fee')
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnprocessableEntityException);
+    expect((error as UnprocessableEntityException).getResponse()).toMatchObject(
+      {
+        code: 'TRANSCRIPT.AUTHORITY.NOT_CONFIGURED',
+        missing: ['fee_schedule'],
+      },
+    );
+  });
+});
+
+describe('BP-BLUEPRINT-0579-001 US-90.1 a tenant with no rules infers no authority', () => {
+  it('BP-BLUEPRINT-0579-001 US-90.1 a grade mapping, a GPA, an official transcript and a fee each answer not_configured, and the document gate builds nothing', async () => {
+    const { readiness, prisma, grades, audit, documents } = setup();
+    const answers = await Promise.all(
+      (['grade_mapping', 'gpa', 'official_transcript', 'fee'] as const).map(
+        (operation) => readiness.readiness(TENANT, operation, ISSUER),
+      ),
+    );
+    expect(answers.map((a) => a.status)).toEqual([
+      'not_configured',
+      'not_configured',
+      'not_configured',
+      'not_configured',
+    ]);
+    // No 4.0 scale, no fee and no official transcript authority is inferred.
+    expect(answers[0]).toMatchObject({ missing: ['grading_scale'] });
+    expect(answers[1]).toMatchObject({
+      missing: ['grading_scale', 'gpa_rule'],
+    });
+    expect(answers[2]).toMatchObject({
+      missing: [
+        'grading_scale',
+        'gpa_rule',
+        'issuer_schema',
+        'disclosure_policy',
+      ],
+    });
+    expect(answers[3]).toMatchObject({ missing: ['fee_schedule'] });
+    // Every lookup was tenant-predicated (the fake asserts it) and found nothing.
+    expect(prisma.grading_scale_versions.findFirst).toHaveBeenCalled();
+    await expect(
+      documents.issueMinimizedDocument(
+        TENANT,
+        { userId: USER, roles: ['registrar'] },
+        {
+          student_id: STUDENT,
+          issuer_id: ISSUER,
+          requested_fields: ['learner_name'],
+        } as never,
+      ),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(grades.generateTranscript).not.toHaveBeenCalled();
+    expect(audit.logAwait).not.toHaveBeenCalled();
+  });
+});

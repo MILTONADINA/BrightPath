@@ -50,7 +50,9 @@ export class ActivitiesMediaService {
     if (replay) {
       if (
         replay.media_object_id !== input.media_object_id ||
-        replay.learner_id !== input.learner_id
+        replay.learner_id !== input.learner_id ||
+        replay.audience !== input.audience ||
+        replay.published_by !== actorUserId
       ) {
         throw new DomainException(
           ErrorCode.ACTIVITY_INTENT_CONFLICT,

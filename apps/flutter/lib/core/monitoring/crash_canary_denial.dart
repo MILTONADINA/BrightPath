@@ -4,6 +4,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'crash_consent_queue.dart';
 import 'sentry_scrub.dart';
+import 'sentry_privacy.dart' show clearSentryHintAttachments;
 import 'sentry_scrub_trace.dart';
 
 /// Feature 83 - collection-time denial and minimisation of native crash
@@ -152,6 +153,7 @@ FutureOr<SentryEvent?> crashCanaryBeforeSend(
   CrashConsentQueue? queue,
 }) {
   try {
+    clearSentryHintAttachments(hint);
     if (!(queue ?? CrashConsentQueue.instance).captureAllowed) return null;
     if (event is SentryTransaction) return inner(event, hint);
     if (crashEventDenied(event)) return null;
@@ -177,9 +179,9 @@ void applyCrashCollectionPolicy(
   options.beforeSend = (SentryEvent e, Hint h) =>
       crashCanaryBeforeSend(e, h, inner: inner, queue: queue);
   final innerTx = options.beforeSendTransaction;
-  options.beforeSendTransaction = (SentryTransaction t) =>
+  options.beforeSendTransaction = (SentryTransaction t, Hint h) =>
       (queue ?? CrashConsentQueue.instance).captureAllowed
-          ? (innerTx == null ? t : innerTx(t))
+          ? (innerTx == null ? t : innerTx(t, h))
           : null;
   applyCrashOfflinePolicy(options, queue: queue);
 }

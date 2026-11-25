@@ -10,7 +10,10 @@ import {
 } from '../common/graph-lms-video-provider-policy-helper';
 import { LMS_VIDEO_RELEASE_PROFILE_LISTED } from '../common/capabilities/lms-video-provider.capabilities';
 import { LmsVideoProviderProfileService } from './lms-video-provider-profile.service';
-import { profileRowToFacts, type ProfileFactRow } from './lms-video-provider.helper';
+import {
+  profileRowToFacts,
+  type ProfileFactRow,
+} from './lms-video-provider.helper';
 import { evaluateCapability } from './integrations-capability-status.helper';
 import { toPolicyDecision } from './provider-decisions.helper';
 
@@ -32,6 +35,10 @@ const LIVE_KINDS = [
   'money_semantics',
   'refund_authority',
   'reconciliation_runbook',
+  // Feature 73 FR-013: every matrix column is named for an enabled provider.
+  'limits',
+  'cost_ownership',
+  'health_signal',
 ];
 
 /** The one approved M-Pesa KES collection (live, fully evidenced). */
@@ -235,7 +242,10 @@ describe('IntegrationsCountryConfigService', () => {
     enforceReleaseAuthority();
     const result = await service.countryConfig('u1');
     const advertised = Object.fromEntries(
-      result!.payment_gateways.map((g) => [g.provider, g.advertised_operations]),
+      result!.payment_gateways.map((g) => [
+        g.provider,
+        g.advertised_operations,
+      ]),
     );
     expect(advertised).toEqual({
       mpesa: ['payments.collection'],
@@ -325,7 +335,10 @@ function v72FullRow(operation: string): ProfileFactRow {
   };
 }
 
-function v72EmptyRow(operation: string, provider_ref: string | null): ProfileFactRow {
+function v72EmptyRow(
+  operation: string,
+  provider_ref: string | null,
+): ProfileFactRow {
   const row = v72FullRow(operation);
   for (const field of Object.values(V72_FIELD)) {
     (row as unknown as Record<string, unknown>)[field] = null;
@@ -357,12 +370,17 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
 
     // The read is explicitly tenant- and school-scoped and bounded.
     const args = findMany.mock.calls[0][0];
-    expect(args.where).toMatchObject({ tenant_id: V72_TENANT, organization_id: V72_ORG });
+    expect(args.where).toMatchObject({
+      tenant_id: V72_TENANT,
+      organization_id: V72_ORG,
+    });
     expect(args.take).toBe(VIDEO_OPERATIONS.length);
 
     // When a teacher tries to schedule, join or record: nothing is enabled,
     // and the denial names the missing evidence for each operation.
-    expect(view.operations.map((o) => o.operation)).toEqual([...VIDEO_OPERATIONS]);
+    expect(view.operations.map((o) => o.operation)).toEqual([
+      ...VIDEO_OPERATIONS,
+    ]);
     for (const op of view.operations) {
       expect(op.enabled).toBe(false);
       expect(op.missing).toEqual(
@@ -402,7 +420,9 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
       });
       expect(verdict.enabled).toBe(false);
       expect(verdict.missing).toEqual(
-        VIDEO_APPROVAL_INPUTS.filter((i) => i !== 'release_profile' && i !== 'provider'),
+        VIDEO_APPROVAL_INPUTS.filter(
+          (i) => i !== 'release_profile' && i !== 'provider',
+        ),
       );
     }
 

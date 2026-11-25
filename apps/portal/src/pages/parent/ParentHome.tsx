@@ -8,15 +8,13 @@ import { useState } from "react";
 import PersonIcon from "@mui/icons-material/Person";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { studentPortalService } from "@/lib/api/student-portal";
-import { useChildrenForParent } from "@/hooks/useStudents";
+import { useMyLearners } from "@/hooks/useParent/learners";
 import { useUnreadMessages } from "@/hooks/useCommunication";
 import { useStudentStats } from "@/hooks/useStudentStats";
 import { fetchEffectiveGradeScale } from "@/lib/api/grades";
@@ -24,6 +22,7 @@ import { letterFromScale } from "@/lib/grades/letter-from-scale";
 import { useStudentUpcomingEvents } from "@/hooks/useCalendarEvents";
 import { useStudentFeeSummaryDashboard } from "@/hooks/useStudents";
 import { useStudentAttendanceStats } from "@/hooks/useAttendanceStats";
+import { learnerCapabilities } from "@/lib/relationships/learner-purposes";
 import Box from "@mui/material/Box";
 import {
   normalizeCurrencyCode,
@@ -31,46 +30,37 @@ import {
 } from "@/lib/fee-currency";
 import { ParentHomeStatCards } from "./ParentHomeStatCards";
 import { ParentHomeDetailSections } from "./ParentHomeDetailSections";
-
-interface ChildData {
-  id: string;
-  name: string;
-  admissionNumber: string;
-  class: string;
-  profileId: string;
-}
+import { ParentLearnerCard, ParentLearnerPicker } from "./ParentLearnerPicker";
 
 export default function ParentHome() {
   const navigate = useNavigate();
   const { profile } = useAuth();
-  const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
+  const [selectedLearnerId, setSelectedLearnerId] = useState<string | null>(null);
 
-  // Get parent's children using the new hook
+  // G-04: the live learner set and purposes only. The request names no parent
+  // id — the server derives the party, tenant and schools from the session
+  // (R15) — so a revoked relationship leaves the next read (FR-012).
   const {
-    data: childrenData,
-    isLoading: childrenLoading,
-    error: childrenError,
-    refetch: refetchChildren,
-  } = useChildrenForParent(profile?.id || "");
+    data: learnersData,
+    isLoading: learnersLoading,
+    error: learnersError,
+    refetch: refetchLearners,
+  } = useMyLearners();
+  const learners = learnersData ?? [];
 
-  // Transform to ChildData format
-  type StudentWithProfile = {
-    id: string;
-    admission_number?: string | null;
-    profiles?: { id?: string; full_name?: string | null } | null;
-    enrollments?: Array<{ id?: string; class_id?: string | null; classes?: { name?: string | null } | null }> | null;
-  };
-  const children: ChildData[] = childrenData?.map((s: StudentWithProfile) => ({
-    id: s.id,
-    name: s.profiles?.full_name || "Unknown",
-    admissionNumber: s.admission_number || "",
-    class: s.enrollments?.[0]?.classes?.name || "Not assigned",
-    profileId: s.profiles?.id || "",
-  })) || [];
-
-  // Auto-select first child if only one
-  const selectedChild = children?.find(c => c.id === selectedChildId) || children?.[0];
-  const effectiveChildId = selectedChildId || (children && children.length > 0 ? children[0].id : null);
+  // Auto-select the first learner the server listed.
+  const selectedLearner = learners.find((l) => l.learner_id === selectedLearnerId) ?? learners[0];
+  const learnerId = selectedLearner?.learner_id ?? "";
+  const capabilities = learnerCapabilities(selectedLearner?.purposes);
+  // P-02 / G-04: a purpose the relationships do not hold is never read. The
+  // downstream queries stay disabled on an empty id instead of fetching a
+  // projection the learner has not delegated and discarding the refusal.
+  const attendanceLearnerId = capabilities.canViewAttendance ? learnerId : "";
+  const feesLearnerId = capabilities.canViewFees ? learnerId : "";
+  // FR-014: no guardian or payer sees grades in the first profile, so the
+  // grade-stats read is never issued (a payer was refused it and the whole
+  // dashboard failed).
+  const gradesLearnerId = capabilities.canViewGrades ? learnerId : "";
 
   // Get current term for academic performance
   const { data: currentTerm } = useQuery({
@@ -88,15 +78,15 @@ export default function ParentHome() {
     data: feeSummaryData,
     error: feeSummaryError,
     refetch: refetchFeeSummary,
-  } = useStudentFeeSummaryDashboard(effectiveChildId || "");
-  const { data: statsData, error: statsError, refetch: refetchStats } = useStudentStats(effectiveChildId || "", undefined, currentTerm?.id || undefined);
+  } = useStudentFeeSummaryDashboard(feesLearnerId);
+  const { data: statsData, error: statsError, refetch: refetchStats } = useStudentStats(gradesLearnerId, undefined, currentTerm?.id || undefined);
   const {
     data: attendanceStats,
     error: attendanceError,
     refetch: refetchAttendance,
-  } = useStudentAttendanceStats(effectiveChildId || "");
-  const { data: unreadMessages, error: unreadError, refetch: refetchUnread } = useUnreadMessages(profile?.id || "", effectiveChildId || undefined);
-  const { data: upcomingEvents, error: upcomingError, refetch: refetchUpcoming } = useStudentUpcomingEvents(effectiveChildId || "", 3);
+  } = useStudentAttendanceStats(attendanceLearnerId);
+  const { data: unreadMessages, error: unreadError, refetch: refetchUnread } = useUnreadMessages(profile?.id || "", learnerId || undefined);
+  const { data: upcomingEvents, error: upcomingError, refetch: refetchUpcoming } = useStudentUpcomingEvents(learnerId, 3);
 
   // Transform fee summary to match expected format. The backend
   // (GET /finance/students/:id/summary) nests the totals under `summary`
@@ -134,7 +124,6 @@ export default function ParentHome() {
   // was "A-" to the parent and "B" to the student on the same marks. A failed
   // read leaves `gradeBands` undefined, and letterFromScale returns null rather
   // than inventing a ladder; the cards then show the percentage alone.
-  // GET /grading/scale/effective admits PARENT (grades-grading-scale.controller).
   const { data: gradeBands } = useQuery({
     queryKey: ["effective-grade-scale"],
     queryFn: fetchEffectiveGradeScale,
@@ -177,16 +166,14 @@ export default function ParentHome() {
   // is a loaded-window count, never the parent's complete unread total.
   const unreadMessagesLoaded = recentCommunications.length;
 
-  // INV-TRUTH-001: this guard was dead code. `children` is `childrenData?.map(...) || []`,
-  // so it is ALWAYS an array and `!children` is always false — the ErrorState below
-  // could never render, and a rejected GET /parents/:id/children (a live 403 case:
-  // parents.controller.ts throws ForbiddenException, which raises no toast and is not
-  // retried by the query client) fell through to "No children linked to your account".
-  // The condition must test the QUERY's error, not the derived array's truthiness.
+  // INV-TRUTH-001: `learners` is `learnersData ?? []`, so it is ALWAYS an array
+  // and a truthiness test on it is dead code. The condition must test the
+  // QUERY's error, not the derived array's truthiness: a rejected
+  // GET /relationships/me/learners is a refusal, not "no children linked".
   // INV-TRUTH-001: stats, unread mail, and events outages are not zero/empty
   // dashboard facts; suppress the success dashboard and retry every read.
-  const dashboardReadError = childrenError ?? statsError ?? unreadError ?? upcomingError;
-  const criticalError = !childrenLoading && !!dashboardReadError;
+  const dashboardReadError = learnersError ?? statsError ?? unreadError ?? upcomingError;
+  const criticalError = !learnersLoading && !!dashboardReadError;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -197,19 +184,19 @@ export default function ParentHome() {
           error={dashboardReadError}
           title="Failed to load dashboard"
           message="We couldn't load your children's information. Please try again."
-          retry={() => { void Promise.all([refetchChildren(), refetchStats(), refetchUnread(), refetchUpcoming()]); }}
+          retry={() => { void Promise.all([refetchLearners(), refetchStats(), refetchUnread(), refetchUpcoming()]); }}
         />
       )}
 
-      {childrenLoading && !childrenData && (
+      {learnersLoading && !learnersData && (
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
           <LoadingSpinner />
         </Box>
       )}
 
-      {criticalError ? null : !children || children.length === 0 ? (
-        // Only a SUCCESSFUL read of zero children may print the "not linked" copy.
-        !childrenLoading && !criticalError && (
+      {criticalError ? null : learners.length === 0 ? (
+        // Only a SUCCESSFUL read of zero learners may print the "not linked" copy.
+        !learnersLoading && !criticalError && (
           <Card>
             <CardContent sx={{ py: 6, textAlign: 'center' }}>
               <PersonIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
@@ -222,36 +209,11 @@ export default function ParentHome() {
         )
       ) : (
         <>
-          {children.length > 1 && (
-            <Card>
-              <CardHeader><CardTitle>Select Child</CardTitle></CardHeader>
-              <CardContent>
-                <Tabs value={selectedChildId || children[0].id} onValueChange={setSelectedChildId}>
-                  <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: `repeat(${children.length}, 1fr)` }}>
-                    {children.map((child) => (
-                      <TabsTrigger key={child.id} value={child.id}>{child.name}</TabsTrigger>
-                    ))}
-                  </TabsList>
-                </Tabs>
-              </CardContent>
-            </Card>
-          )}
+          <ParentLearnerPicker learners={learners} selectedId={selectedLearnerId} onSelect={setSelectedLearnerId} />
 
-          {selectedChild && (
+          {selectedLearner && (
             <>
-              <Card>
-                <CardHeader>
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div>
-                      <CardTitle>{selectedChild.name}</CardTitle>
-                      <CardDescription>
-                        {selectedChild.class} • Admission: {selectedChild.admissionNumber}
-                      </CardDescription>
-                    </div>
-                    <Badge variant="outline">{academicPerformance?.termName || "Current Term"}</Badge>
-                  </Box>
-                </CardHeader>
-              </Card>
+              <ParentLearnerCard learner={selectedLearner} />
 
               {dashboardDetailError && (
                 <ErrorState
@@ -266,8 +228,10 @@ export default function ParentHome() {
                 feeSummary={feeSummary}
                 feeCurrency={feeCurrency}
                 feeAvailable={!!feeSummaryData && !feeSummaryError}
+                feesPermitted={capabilities.canViewFees}
                 academicPerformance={academicPerformance}
                 attendanceSummary={attendanceSummary}
+                attendancePermitted={capabilities.canViewAttendance}
                 unreadCount={unreadMessagesLoaded}
                 onNavigate={(path) => { void navigate(path); }}
               />
@@ -275,11 +239,13 @@ export default function ParentHome() {
               <ParentHomeDetailSections
                 feeSummary={feeSummary}
                 feeCurrency={feeCurrency}
+                feesPermitted={capabilities.canViewFees}
                 academicPerformance={academicPerformance}
                 attendanceSummary={attendanceSummary}
+                attendancePermitted={capabilities.canViewAttendance}
                 recentCommunications={recentCommunications}
                 upcomingEvents={upcomingEvents}
-                effectiveChildId={effectiveChildId}
+                effectiveChildId={learnerId || null}
                 onNavigate={(path) => { void navigate(path); }}
               />
             </>

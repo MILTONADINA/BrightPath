@@ -1,5 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { SignupIntentsService } from './signup-intents.service';
+import { SignupResumeLinkResolver } from '../communication/email/system-email/resolvers/signup-resume-link.resolver';
+import { signupResumeGeneration } from '../communication/email/system-email/resolvers/signup-resume-generation.helper';
 
 const TOKEN = 'resume-token-abc';
 
@@ -13,13 +15,14 @@ function makeRow(over: Record<string, unknown> = {}) {
     status: 'pending',
     expires_at: new Date('2099-02-01T00:00:00Z'),
     created_at: new Date('2026-01-01T00:00:00Z'),
+    updated_at: new Date('2026-01-01T00:00:00Z'),
     ...over,
   };
 }
 
 describe('SignupIntentsService', () => {
   let prisma: {
-    signup_intents: { findFirst: jest.Mock };
+    signup_intents: { findFirst: jest.Mock; updateMany: jest.Mock };
   };
   let config: { get: jest.Mock };
   let email: { sendEmail: jest.Mock };
@@ -27,7 +30,10 @@ describe('SignupIntentsService', () => {
 
   beforeEach(() => {
     prisma = {
-      signup_intents: { findFirst: jest.fn() },
+      signup_intents: {
+        findFirst: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
     };
     config = { get: jest.fn().mockReturnValue('https://portal.example') };
     email = { sendEmail: jest.fn().mockResolvedValue({ success: true }) };
@@ -137,6 +143,111 @@ describe('SignupIntentsService', () => {
 
     const arg = email.sendEmail.mock.calls[0][0];
     expect(arg.html).toContain('https://bright-path-ten.vercel.app');
+  });
+
+  it('sendResume hands the link to the system boundary with the persisted intent id', async () => {
+    prisma.signup_intents.findFirst.mockResolvedValue(makeRow());
+
+    await service.sendResume('jane@example.com');
+
+    expect(email.sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: 'jane@example.com' }),
+      { kind: 'system', purpose: 'SIGNUP_RESUME_LINK', issuanceId: 'i1' },
+    );
+  });
+
+  it('sendResume renders exactly the envelope the server resolver reserves', async () => {
+    prisma.signup_intents.findFirst.mockResolvedValue(makeRow());
+    const resolver = new SignupResumeLinkResolver(
+      {
+        signup_intents: {
+          findFirst: async () => ({
+            id: 'i1',
+            email: 'jane@example.com',
+            full_name: 'Jane Doe',
+            token: TOKEN,
+            status: 'pending',
+            expires_at: new Date('2099-02-01T00:00:00Z'),
+            updated_at: new Date('2026-01-01T00:00:00Z'),
+          }),
+        },
+      },
+      { assertRedirectAllowed: async (target: string) => target },
+      () => 'https://portal.example',
+    );
+
+    await service.sendResume('jane@example.com');
+    const reserved = await resolver.resolve({
+      kind: 'system',
+      purpose: 'SIGNUP_RESUME_LINK',
+      issuanceId: 'i1',
+    });
+    const [compatibility] = email.sendEmail.mock.calls[0];
+
+    expect(compatibility).toEqual({
+      to: reserved?.recipient,
+      subject: reserved?.subject,
+      html: reserved?.html,
+      text: reserved?.text,
+    });
+  });
+
+  it('stamps the pending intent before the send so the resolver reads a real generation', async () => {
+    prisma.signup_intents.findFirst.mockResolvedValue(makeRow());
+
+    await service.sendResume('jane@example.com');
+
+    const args = prisma.signup_intents.updateMany.mock.calls[0][0];
+    expect(args.where).toEqual({ id: 'i1', status: 'pending' });
+    expect(args.data.updated_at).toBeInstanceOf(Date);
+    expect(
+      prisma.signup_intents.updateMany.mock.invocationCallOrder[0],
+    ).toBeLessThan(email.sendEmail.mock.invocationCallOrder[0]);
+  });
+
+  it('advances the generation for each explicit resend instead of reusing one', async () => {
+    let stored = makeRow();
+    prisma.signup_intents.findFirst.mockImplementation(async () => ({
+      ...stored,
+    }));
+    prisma.signup_intents.updateMany.mockImplementation(
+      async (args: { data: { updated_at: Date } }) => {
+        stored = { ...stored, updated_at: args.data.updated_at };
+        return { count: 1 };
+      },
+    );
+
+    await service.sendResume('jane@example.com');
+    await service.sendResume('jane@example.com');
+
+    const [first, second] = prisma.signup_intents.updateMany.mock.calls.map(
+      (call) => call[0].data.updated_at,
+    );
+    expect(signupResumeGeneration(second)).toBe(
+      signupResumeGeneration(first) + 1,
+    );
+  });
+
+  it('sends nothing when the intent stopped being pending before the stamp landed', async () => {
+    prisma.signup_intents.findFirst.mockResolvedValue(makeRow());
+    prisma.signup_intents.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(service.sendResume('jane@example.com')).resolves.toEqual({
+      success: true,
+    });
+    expect(email.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('keeps the opaque response when the boundary denies the send', async () => {
+    prisma.signup_intents.findFirst.mockResolvedValue(makeRow());
+    email.sendEmail.mockResolvedValue({
+      success: false,
+      error: 'EMAIL_EFFECT_DENIED',
+    });
+
+    await expect(service.sendResume('jane@example.com')).resolves.toEqual({
+      success: true,
+    });
   });
 
   it('toResponse handles string/null timestamps and missing status', async () => {

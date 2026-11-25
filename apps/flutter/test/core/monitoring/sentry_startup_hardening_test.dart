@@ -1,3 +1,4 @@
+import 'package:brightpath/core/monitoring/crash_inventory_gate.dart';
 import 'package:brightpath/core/monitoring/sentry_bootstrap.dart';
 import 'package:brightpath/core/monitoring/sentry_privacy.dart';
 import 'package:brightpath/core/monitoring/sentry_service.dart';
@@ -49,26 +50,31 @@ class _LooseOptions {
 
 void main() {
   group('pins are proven from a flipped starting value', () {
-    test('threads, profiling and replay rates are switched off', () {
-      final o = SentryFlutterOptions()..attachThreads = true;
-      final dynamic loose = o;
-      loose.profilesSampleRate = 1.0;
-      loose.experimental.replay.sessionSampleRate = 1.0;
-      loose.experimental.replay.onErrorSampleRate = 1.0;
-      loose.attachViewHierarchy = true;
+    test('threads, view hierarchy and replay rates are switched off', () {
+      final o = SentryFlutterOptions()
+        ..attachThreads = true
+        ..attachViewHierarchy = true;
+      o.replay
+        ..sessionSampleRate = 1.0
+        ..onErrorSampleRate = 1.0;
       applySentryPrivacyOptions(o);
       expect(o.attachThreads, isFalse);
-      expect(loose.profilesSampleRate, isNull);
-      expect(loose.experimental.replay.sessionSampleRate, 0.0);
-      expect(loose.experimental.replay.onErrorSampleRate, 0.0);
-      expect(loose.attachViewHierarchy, isFalse);
+      expect(o.attachViewHierarchy, isFalse);
+      expect(o.replay.sessionSampleRate, 0.0);
+      expect(o.replay.onErrorSampleRate, 0.0);
+    });
+
+    test('profiling cannot be enabled: 10.x removed the option', () {
+      // 10.0 removed SDK profiling, so there is no rate left to pin; the
+      // privacy property is that no such member exists (INV-SEC-045).
+      final dynamic loose = SentryFlutterOptions();
+      expect(() => loose.profilesSampleRate = 1.0, throwsNoSuchMethodError);
     });
 
     test('a member removed by the SDK does not skip the others', () {
       final fake = _LooseOptions({'attachViewHierarchy'});
       applySentryPrivacyOptions(SentryFlutterOptions(), looseOptions: fake);
       expect(fake.assigned, [
-        'profilesSampleRate',
         'sessionSampleRate',
         'onErrorSampleRate',
       ]);
@@ -79,7 +85,6 @@ void main() {
       applySentryPrivacyOptions(SentryFlutterOptions(), looseOptions: fake);
       expect(fake.assigned, [
         'attachViewHierarchy',
-        'profilesSampleRate',
         'onErrorSampleRate',
       ]);
     });
@@ -108,6 +113,7 @@ void main() {
       final logs = <String>[];
       var runs = 0;
       final state = await startSentry(
+        crash: CrashInventoryAdmission.admittedForTest,
         dsn: 'https://k@o/1',
         environment: 'production',
         appRunner: () => runs++,
@@ -126,6 +132,7 @@ void main() {
       var runs = 0;
       await expectLater(
         startSentry(
+          crash: CrashInventoryAdmission.admittedForTest,
           dsn: 'https://k@o/1',
           environment: 'production',
           appRunner: () => runs++,
@@ -145,6 +152,7 @@ void main() {
       var runs = 0;
       var active = 0;
       await startSentry(
+        crash: CrashInventoryAdmission.admittedForTest,
         dsn: 'https://k@o/1',
         environment: 'production',
         appRunner: () => runs++,
@@ -175,10 +183,10 @@ void main() {
       final o = _configured();
       expect(o.attachThreads, isFalse);
       expect(o.captureFailedRequests, isFalse);
+      expect(o.replay.sessionSampleRate, 0.0);
+      expect(o.replay.onErrorSampleRate, 0.0);
       final dynamic loose = o;
-      expect(loose.experimental.replay.sessionSampleRate, 0.0);
-      expect(loose.experimental.replay.onErrorSampleRate, 0.0);
-      expect(loose.profilesSampleRate, isNull);
+      expect(() => loose.profilesSampleRate = 1.0, throwsNoSuchMethodError);
     });
 
     test('user interaction tracing is an explicit choice', () {
@@ -193,6 +201,7 @@ void main() {
       final logs = <String>[];
       var runs = 0;
       final state = await startSentry(
+        crash: CrashInventoryAdmission.admittedForTest,
         dsn: ' not a dsn',
         environment: 'production',
         appRunner: () => runs++,
@@ -211,6 +220,7 @@ void main() {
       var runs = 0;
       await expectLater(
         startSentry(
+          crash: CrashInventoryAdmission.admittedForTest,
           dsn: 'https://k@o/1',
           environment: 'production',
           appRunner: () {
@@ -228,6 +238,7 @@ void main() {
     test('onActive fires before the app runner', () async {
       final order = <String>[];
       await startSentry(
+        crash: CrashInventoryAdmission.admittedForTest,
         dsn: 'https://k@o/1',
         environment: 'production',
         appRunner: () => order.add('app'),
@@ -238,7 +249,7 @@ void main() {
       expect(order, ['active', 'app']);
     });
 
-    test('SentryService is initialised while the app runner executes',
+    test('SentryService stays disabled in the app runner without an inventory',
         () async {
       addTearDown(() => SentryService.initialisedForTest = false);
       bool? during;
@@ -248,19 +259,31 @@ void main() {
         initializer: (cfg, {appRunner}) async => appRunner?.call(),
         log: (_) {},
       );
-      expect(during, isTrue);
+      expect(during, isFalse);
+      expect(
+        SentryService.lastInitState,
+        SentryInitState.disabledCrashInventory,
+      );
     });
 
-    test('SentryService stays uninitialised after a failed init', () async {
+    test('SentryService refuses SDK init without a crash inventory', () async {
       var ran = false;
+      var initializations = 0;
       await SentryService.init(
         appRunner: () => ran = true,
         dsn: 'bad dsn',
-        initializer: (cfg, {appRunner}) async => throw ArgumentError('x'),
+        initializer: (cfg, {appRunner}) async {
+          initializations++;
+          throw ArgumentError('x');
+        },
         log: (_) {},
       );
       expect(ran, isTrue);
-      expect(SentryService.lastInitState, SentryInitState.disabledInitFailed);
+      expect(initializations, 0);
+      expect(
+        SentryService.lastInitState,
+        SentryInitState.disabledCrashInventory,
+      );
       expect(SentryService.isInitialised, isFalse);
     });
   });

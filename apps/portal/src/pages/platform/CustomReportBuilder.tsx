@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import { downloadDayLabel } from "@/lib/utils/download";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
 
@@ -105,7 +106,7 @@ export default function CustomReportBuilder() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `report-${format(new Date(), "yyyy-MM-dd")}.csv`;
+    a.download = `report-${downloadDayLabel()}.csv`;
     a.click();
   };
 

@@ -6,13 +6,13 @@ import {
 } from './api-replay-semantics.helper';
 
 describe('FR-009 every operation declares a typed replay semantic', () => {
-  it('declares a policy for exactly the six semantics', () => {
+  it('BP-BLUEPRINT-0392-001 FR-009 declares a policy for exactly the six semantics', () => {
     expect(Object.keys(REPLAY_SEMANTIC_POLICIES).sort()).toEqual(
       [...REPLAY_SEMANTICS].sort(),
     );
   });
 
-  it('the decision takes the semantic and stored state only, never an HTTP method', () => {
+  it('BP-BLUEPRINT-0392-001 FR-009 the decision takes the semantic and stored state only, never an HTTP method', () => {
     expect(replayActionFor.length).toBe(2);
     expect(
       replayActionFor('CREATE', { state: 'COMPLETED', digestMatches: true }),
@@ -25,7 +25,7 @@ describe('FR-009 every operation declares a typed replay semantic', () => {
     ).toBe('RECONCILE');
   });
 
-  it('a different digest is a conflict and an indeterminate row is reconciled for every semantic', () => {
+  it('BP-BLUEPRINT-0392-001 FR-009 a different digest is a conflict and an indeterminate row is reconciled for every semantic', () => {
     for (const s of REPLAY_SEMANTICS) {
       expect(
         replayActionFor(s, { state: 'COMPLETED', digestMatches: false }),
@@ -39,7 +39,7 @@ describe('FR-009 every operation declares a typed replay semantic', () => {
     }
   });
 
-  it('replace and transition classes require base versions', () => {
+  it('BP-BLUEPRINT-0392-001 FR-009 replace and transition classes require base versions', () => {
     expect(baseVersionsSatisfied('AGGREGATE_REPLACE', {})).toBe(false);
     expect(baseVersionsSatisfied('STATE_TRANSITION', { status: 3 })).toBe(true);
     expect(baseVersionsSatisfied('CREATE', undefined)).toBe(true);

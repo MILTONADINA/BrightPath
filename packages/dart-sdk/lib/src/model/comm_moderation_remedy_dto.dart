@@ -13,16 +13,16 @@ part 'comm_moderation_remedy_dto.g.dart';
 ///
 /// Properties:
 /// * [kind]
-/// * [targetRef] - participant_access: the restricted party; message_visibility: a recipient user; file_access: a file record; recipient_relationship: a relationship id
+/// * [targetRef] - participant_access: the restricted party; message_visibility: a recipient user; file_access: a file record; recipient_relationship: a relationship id; message_version: a version of the reported message
 /// * [purpose] - Required for recipient_relationship: the purpose rechecked
 @BuiltValue()
 abstract class CommModerationRemedyDto
     implements Built<CommModerationRemedyDto, CommModerationRemedyDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   CommModerationRemedyDtoKindEnum get kind;
-  // enum kindEnum {  participant_access,  message_visibility,  file_access,  recipient_relationship,  };
+  // enum kindEnum {  participant_access,  message_visibility,  file_access,  recipient_relationship,  message_version,  };
 
-  /// participant_access: the restricted party; message_visibility: a recipient user; file_access: a file record; recipient_relationship: a relationship id
+  /// participant_access: the restricted party; message_visibility: a recipient user; file_access: a file record; recipient_relationship: a relationship id; message_version: a version of the reported message
   @BuiltValueField(wireName: r'target_ref')
   String get targetRef;
 
@@ -173,6 +173,9 @@ class CommModerationRemedyDtoKindEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'recipient_relationship')
   static const CommModerationRemedyDtoKindEnum recipientRelationship =
       _$commModerationRemedyDtoKindEnum_recipientRelationship;
+  @BuiltValueEnumConst(wireName: r'message_version')
+  static const CommModerationRemedyDtoKindEnum messageVersion =
+      _$commModerationRemedyDtoKindEnum_messageVersion;
 
   static Serializer<CommModerationRemedyDtoKindEnum> get serializer =>
       _$commModerationRemedyDtoKindEnumSerializer;

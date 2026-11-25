@@ -22,6 +22,10 @@ import {
   loadBatchGradeRanges,
   upsertBulkGradeRow,
 } from './grades-bulk-upsert-row.helper';
+import {
+  resolveBulkGradeRowOrganizations,
+  resolveGradeRowOrganization,
+} from './grades-row-organization.helper';
 
 @Injectable()
 export class GradesUpsertService {
@@ -111,8 +115,15 @@ export class GradesUpsertService {
       dto.marks_obtained,
     );
     const serverMax = assessmentMax ?? dto.max_marks;
+    // FR-016 (ADR-006): resolve the row's school leaf from the class the write
+    // was authorized for, before the transaction opens.
+    const organizationId = await resolveGradeRowOrganization(
+      this.prisma,
+      dto.tenant_id,
+      dto.class_id,
+    );
     const { grade, action } = await this.prisma.$transaction(
-      (tx) => upsertOneGrade(tx, dto, userId, serverMax),
+      (tx) => upsertOneGrade(tx, dto, userId, serverMax, organizationId),
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
     return logGradeWrite(this.audit, userId, grade, action);
@@ -127,6 +138,13 @@ export class GradesUpsertService {
       dtos,
     );
     const rangesByTenant = await loadBatchGradeRanges(this.prisma, dtos);
+    // FR-016: one school-leaf lookup per distinct class section, from the class
+    // the batch was authorized for.
+    const organizationBySection = await resolveBulkGradeRowOrganizations(
+      this.prisma,
+      dtos[0].tenant_id,
+      dtos.map((dto) => dto.class_id),
+    );
     const now = new Date();
     // Filled inside the transaction (same tx as the upserts), read after commit.
     let actions: GradeWriteAction[] = [];
@@ -161,6 +179,7 @@ export class GradesUpsertService {
               now,
               maxMarks,
               maxMarksExact: locked?.exact ?? null,
+              organizationId: organizationBySection.get(dto.class_id) ?? null,
               ranges: rangesByTenant.get(dto.tenant_id) ?? null,
             });
           }),

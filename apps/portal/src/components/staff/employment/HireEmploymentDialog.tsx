@@ -111,7 +111,11 @@ export function HireEmploymentDialog(props: HireEmploymentDialogProps) {
       <DialogTitle id={titleId}>Record employment</DialogTitle>
       <Box component="form" noValidate onSubmit={(e) => void submit(e)}>
         <DialogContent dividers>
-          <Alert severity="info" id={noteId} sx={{ mb: 2 }}>
+          {/* Static explanatory note, not a live alert: MUI Alert defaults to
+              role="alert", which would both announce unchanging policy text as
+              an alert and shadow the error alert's role for assistive tech and
+              tests. Repo convention: <Alert severity="info" role="note">. */}
+          <Alert severity="info" role="note" id={noteId} sx={{ mb: 2 }}>
             Recording employment grants no access to BrightPath. Access is granted separately.{' '}
             <Button size="small" onClick={props.onOpenGrantWorkflow} sx={{ verticalAlign: 'baseline' }}>
               Open role grants

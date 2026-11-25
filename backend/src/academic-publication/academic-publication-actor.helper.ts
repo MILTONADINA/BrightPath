@@ -3,12 +3,15 @@ import type { AuthenticatedRequest } from '../auth/authenticated-request.interfa
 import { resolveAttendanceScope } from '../attendance/attendance-organization-scope.helper';
 import { DomainException, ErrorCode } from '../common/errors';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { requestGrantPrincipalId, requestTenantId } from '../common/request-identity';
+import {
+  requestGrantPrincipalId,
+  requestTenantId,
+} from '../common/request-identity';
 import {
   ACADEMIC_PUBLICATION_PROFILE_DENIED,
   type AcademicPublicationOperation,
 } from '../common/capabilities/academic-publication.capabilities';
-import { ACADEMIC_PUBLICATION_LIST_A } from '../auth/role-grants/role-grant-module-adapters';
+import { academicPublicationListACapabilities } from '../auth/role-grants/role-grant-module-adapters';
 import {
   grantSchools,
   grantsAt,
@@ -37,8 +40,9 @@ export type AcademicPublicationRequest = AuthenticatedRequest & {
 /**
  * Admit one operation for one request, before any domain read:
  *  1. profile-denied operations answer RELEASE.OPERATION.DISABLED (O-53-4);
- *  2. OWNER-GRANT-001: the operation's list A capability must be held through
- *     a CURRENT role grant (grant store only; no user_roles label is read);
+ *  2. OWNER-GRANT-001: one of the operation's list A capabilities must be held
+ *     through a CURRENT role grant (grant store only; no user_roles label is
+ *     read); a supporting read admits the grant of the duty that produces it;
  *  3. the caller's school is resolved from the profile among the granted
  *     schools only, and `roles` are the grant roles held at that school.
  */
@@ -56,14 +60,15 @@ export async function admitAcademicOperation(
   // Grants are never read for an impersonated subject (FR-016): 403.
   const actorId = requestGrantPrincipalId(req);
   const tenantId = requestTenantId(req);
-  const capability = ACADEMIC_PUBLICATION_LIST_A[operation];
-  const grants = capability
-    ? await schoolCapabilityGrants(prisma, {
-        tenantId,
-        principalId: actorId,
-        capabilities: [capability],
-      })
-    : [];
+  const capabilities = academicPublicationListACapabilities(operation);
+  const grants =
+    capabilities.length > 0
+      ? await schoolCapabilityGrants(prisma, {
+          tenantId,
+          principalId: actorId,
+          capabilities,
+        })
+      : [];
   if (grants.length === 0) throw notGranted();
   const scope = await resolveAttendanceScope(
     prisma,

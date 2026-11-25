@@ -1,4 +1,8 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   scopeCoversOrganization,
@@ -18,6 +22,10 @@ import {
   issueInvitationToken,
 } from './identity-invitation-token.helper';
 import type { InvitationPolicyPorts } from './identity-invitation.ports';
+import {
+  requireGuardianInvitationBinding,
+  type GuardianBinding,
+} from './identity-invitation-guardian-binding.helper';
 import {
   isUniqueViolation,
   relationshipRequestDigest,
@@ -60,6 +68,25 @@ function view(row: {
   };
 }
 
+/**
+ * P3 G-10: the purpose and the relationship are one contract. A guardian
+ * invitation names exactly one relationship; a staff invitation names none, so
+ * no caller can leave the two ambiguous. Shape errors answer 400 (public
+ * contract), never the identity-neutral refusal.
+ */
+function assertGuardianInvitationShape(body: IdentityInvitationIssueDto): void {
+  if (body.purpose === 'guardian' && !body.relationship_id) {
+    throw new BadRequestException(
+      'A guardian invitation must name exactly one learner relationship.',
+    );
+  }
+  if (body.purpose !== 'guardian' && body.relationship_id !== undefined) {
+    throw new BadRequestException(
+      'Only a guardian invitation may name a learner relationship.',
+    );
+  }
+}
+
 export async function issueIdentityInvitation(
   deps: InvitationIssueDeps,
   ctx: InvitationIssueContext,
@@ -69,6 +96,17 @@ export async function issueIdentityInvitation(
   if (!scopeCoversOrganization(ctx.scope, body.organization_id)) {
     throw new ForbiddenException('This action is not permitted.');
   }
+  // P3 G-10: an explicit purpose/relationship contract, refused before any read.
+  assertGuardianInvitationShape(body);
+  const guardian: GuardianBinding | null =
+    body.purpose === 'guardian'
+      ? await requireGuardianInvitationBinding(deps.prisma, {
+          tenantId: ctx.tenantId,
+          organizationId: body.organization_id,
+          relationshipId: body.relationship_id ?? null,
+          now: ctx.now,
+        })
+      : null;
   const policy = {
     tenantId: ctx.tenantId,
     inviterId: ctx.actorUserId,
@@ -131,6 +169,8 @@ export async function issueIdentityInvitation(
           token_hash: hashInvitationToken(token),
           intended_contact_digest: digestInvitationContact(body.contact_email),
           capability_ceiling_ref: body.capability_ceiling_ref,
+          purpose: body.purpose ?? 'staff',
+          relationship_id: guardian?.relationshipId ?? null,
           state: 'pending',
           expires_at: expiresAt,
           issued_by: ctx.actorUserId,
@@ -161,6 +201,7 @@ export async function issueIdentityInvitation(
   }
   const delivered = await deps.ports.deliver({
     tenantId: ctx.tenantId,
+    organizationId: body.organization_id,
     invitationId: created.id,
     contactEmail: body.contact_email,
     token,

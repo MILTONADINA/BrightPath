@@ -1,10 +1,11 @@
 /**
  * FR-007 (BP-GLOBAL-AC-008/009): feature 24 screens have loading, empty, error,
- * denied and disabled states, named landmarks and headings, and no axe
+ * offline, denied and disabled states, keyboard operation, named landmarks and headings, and no axe
  * violations in the rendered states.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import type { ReactElement } from 'react';
@@ -22,6 +23,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 import LevelStructuresPage from './LevelStructuresPage';
 import LocalePolicyPage from './LocalePolicyPage';
 import SubjectVersionsPage from './SubjectVersionsPage';
+import { OFFLINE_NOTICE } from './LocalePolicyScreenState';
 
 expect.extend(toHaveNoViolations);
 
@@ -64,7 +66,7 @@ describe('FR-007 screen states and accessibility', () => {
     mockGet.mockReset();
   });
 
-  it('level structure: loading then empty, with a named heading and no axe violations', async () => {
+  it('[BP-GLOBAL-AC-008 FR-007] level structure: loading then empty, with a named heading and no axe violations', async () => {
     mockGet.mockImplementation((url: string) =>
       Promise.resolve({ data: url === '/settings/locale-policy' ? VIEW : EMPTY_PAGE }),
     );
@@ -75,7 +77,7 @@ describe('FR-007 screen states and accessibility', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('subjects: empty state and accessible switch', async () => {
+  it('[BP-GLOBAL-AC-008 FR-007] subjects: empty state and accessible switch', async () => {
     mockGet.mockResolvedValue({ data: EMPTY_PAGE });
     const { container } = renderScreen(<SubjectVersionsPage />);
     expect(await screen.findByText('No subjects yet.')).toBeInTheDocument();
@@ -83,28 +85,58 @@ describe('FR-007 screen states and accessibility', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('locale settings: unsupported variants read unavailable pending their own schema', async () => {
+  it('[BP-GLOBAL-AC-008 FR-007] locale settings: unsupported variants read unavailable pending their own schema', async () => {
     mockGet.mockResolvedValue({ data: VIEW });
     renderScreen(<LocalePolicyPage />);
     expect(await screen.findByText('Unavailable pending its own schema and acceptance')).toBeInTheDocument();
     expect(screen.getByText(/No approved jurisdiction profile yet/)).toBeInTheDocument();
   });
 
-  it('shows the disabled state for RELEASE.OPERATION.DISABLED', async () => {
+  it('[BP-GLOBAL-AC-008 FR-007] shows the disabled state for RELEASE.OPERATION.DISABLED', async () => {
     failGet(404, 'RELEASE.OPERATION.DISABLED');
     renderScreen(<SubjectVersionsPage />);
     expect(await screen.findByText('This setting is not available for your school yet.')).toBeInTheDocument();
   });
 
-  it('shows the denied state for a missing capability', async () => {
+  it('[BP-GLOBAL-AC-008 FR-007] shows the denied state for a missing capability', async () => {
     failGet(403);
     renderScreen(<LocalePolicyPage />);
     expect(await screen.findByRole('alert')).toHaveTextContent('You do not have permission');
   });
 
-  it('shows the error state with the request reference', async () => {
+  it('[BP-GLOBAL-AC-008 FR-007] shows the error state with the request reference', async () => {
     failGet(500);
     renderScreen(<SubjectVersionsPage />);
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Reference: req-1'));
+  });
+
+  it('[BP-GLOBAL-AC-008 FR-007] shows the offline state as a status message and makes no request', () => {
+    const desc = Object.getOwnPropertyDescriptor(window.navigator, 'onLine');
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
+    try {
+      renderScreen(<SubjectVersionsPage />);
+      expect(screen.getByText(OFFLINE_NOTICE)).toBeInTheDocument();
+      expect(mockGet).not.toHaveBeenCalled();
+    } finally {
+      if (desc) Object.defineProperty(window.navigator, 'onLine', desc);
+      else delete (window.navigator as unknown as Record<string, unknown>).onLine;
+    }
+  });
+
+  it('[BP-GLOBAL-AC-008 FR-007] the history switch and archive action work by keyboard with screen-reader names', async () => {
+    const user = userEvent.setup();
+    const subject = { id: 's1', code: 'MATH', name: 'Mathematics', curriculum_version: '1', status: 'active' };
+    mockGet.mockResolvedValue({ data: { data: [subject], meta: { nextCursor: null, complete: true } } });
+    renderScreen(<SubjectVersionsPage />);
+    const archive = await screen.findByRole('button', { name: 'Archive Mathematics' });
+    const toggle = screen.getByRole('switch', { name: 'Show history' });
+    expect(toggle).not.toBeChecked();
+    await user.tab();
+    expect(toggle).toHaveFocus();
+    await user.keyboard(' ');
+    expect(toggle).toBeChecked();
+    await user.tab();
+    expect(await screen.findByRole('button', { name: 'Archive Mathematics' })).toHaveFocus();
+    expect(archive).toBeDefined();
   });
 });

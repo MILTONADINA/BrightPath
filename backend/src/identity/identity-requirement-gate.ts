@@ -52,6 +52,12 @@ export const IDENTITY_REQUIREMENT_IDS = [
   'BP-INVITATION-ISSUE-001',
 ] as const;
 export type IdentityRequirementId = (typeof IDENTITY_REQUIREMENT_IDS)[number];
+export type CellOverrides = Partial<
+  Record<
+    IdentityRequirementId,
+    Readonly<Partial<Record<GlobalCriterion, Applicability>>>
+  >
+>;
 
 /** FIRST_SCHOOL_PORTAL_V1 position (spec "Release Status"); never an enablement. */
 export type ProfilePosition =
@@ -141,20 +147,48 @@ export const IDENTITY_REQUIREMENT_APPLICABILITY: Readonly<
  * constant with no environment switch, so a deployment variable, role label
  * or client flag can never enable an operation (FR-005).
  */
+/**
+ * A set whose contents cannot change after construction. Object.freeze does
+ * not stop Set.prototype.add, so every admission set is built with this.
+ */
+class SealedSet<T> extends Set<T> {
+  private sealed?: true;
+  constructor(values: Iterable<T> = []) {
+    super(values);
+    this.sealed = true;
+    Object.freeze(this);
+  }
+  override add(value: T): this {
+    if (this.sealed) throw new TypeError('Admission set is immutable');
+    return super.add(value);
+  }
+  override delete(): boolean {
+    throw new TypeError('Admission set is immutable');
+  }
+  override clear(): void {
+    throw new TypeError('Admission set is immutable');
+  }
+}
+
+export function immutableSet<T>(values: Iterable<T> = []): ReadonlySet<T> {
+  return new SealedSet(values);
+}
+
 export const SIGNED_PROFILE_ADMITTED_REQUIREMENTS: ReadonlySet<IdentityRequirementId> =
-  Object.freeze(
-    new Set<IdentityRequirementId>(),
-  ) as ReadonlySet<IdentityRequirementId>;
+  immutableSet<IdentityRequirementId>();
 
 /** True only when the profile names the row AND no global cell is PENDING. */
 export function isRequirementAdmitted(
   requirement: IdentityRequirementId,
   admitted: ReadonlySet<IdentityRequirementId> = SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+  cellOverrides: CellOverrides = {},
 ): boolean {
   const entry = IDENTITY_REQUIREMENT_APPLICABILITY[requirement];
   if (!entry) return false;
   if (!admitted.has(requirement)) return false;
-  return GLOBAL_CRITERIA.every((c) => entry.cells[c] === 'APPLIES');
+  return GLOBAL_CRITERIA.every(
+    (c) => (cellOverrides[requirement]?.[c] ?? entry.cells[c]) === 'APPLIES',
+  );
 }
 
 /** The single, byte-identical disabled-operation refusal (O-53-4, DC-5). */
@@ -172,8 +206,9 @@ export function operationDisabled(): DomainException {
 export function assertRequirementAdmitted(
   requirement: IdentityRequirementId,
   admitted: ReadonlySet<IdentityRequirementId> = SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+  cellOverrides: CellOverrides = {},
 ): void {
-  if (!isRequirementAdmitted(requirement, admitted)) {
+  if (!isRequirementAdmitted(requirement, admitted, cellOverrides)) {
     throw operationDisabled();
   }
 }

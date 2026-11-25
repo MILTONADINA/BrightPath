@@ -1,4 +1,5 @@
 import { requestFixture } from '../../test/request-fixture';
+import { PrismaService } from '../prisma/prisma.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { EnrollmentsController } from './enrollments.controller';
 import { EnrollmentsClassQueriesController } from './enrollments-class-queries.controller';
@@ -10,6 +11,7 @@ import { EnrolmentExitService } from './enrolment-exit.service';
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
 import {
   ClassSectionSchoolScopeGuard,
   EnrollmentSchoolScopeGuard,
@@ -115,6 +117,8 @@ describe('EnrollmentsController', () => {
         EnrolmentExitController,
       ],
       providers: [
+        // EnrolmentExitReadGuard (INV-AUTHZ-046, #688) injects PrismaService; the guard is not exercised here.
+        { provide: PrismaService, useValue: {} },
         { provide: EnrollmentsService, useValue: {} },
         { provide: EnrolmentExitService, useValue: exits },
       ],
@@ -122,6 +126,8 @@ describe('EnrollmentsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(SchoolCapabilityGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })
@@ -228,16 +234,21 @@ describe('EnrollmentsController', () => {
       expect(rolesFor('update')).not.toContain('teacher');
     });
 
-    it('matches the withdraw/transfer/complete school-admin siblings', () => {
-      // Feature 14: withdraw moved to EnrolmentExitController and carries the
-      // `enrolment.withdraw` capability roles (school admins only, no TEACHER).
+    it('OWNER-GRANT-001 BP-PROGRESSION-WITHDRAW-001 withdraw uses grants while transfer/complete keep their labels', () => {
+      // Feature 14: withdrawal no longer admits from role labels.
       const withdrawRoles =
         (Reflect.getMetadata(
           'roles',
           EnrolmentExitController.prototype.withdraw,
         ) as unknown[]) ?? [];
-      expect(withdrawRoles).toEqual(['admin', 'school_admin']);
+      expect(withdrawRoles).toEqual([]);
       expect(withdrawRoles).not.toContain('teacher');
+      expect(
+        Reflect.getMetadata(
+          'schoolGrantCapability',
+          EnrolmentExitController.prototype.withdraw,
+        ),
+      ).toEqual(['BP-PROGRESSION-WITHDRAW-001']);
       expect(rolesFor('transfer')).toEqual(['admin']);
       expect(rolesFor('complete')).toEqual(['admin']);
     });

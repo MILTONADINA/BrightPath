@@ -137,8 +137,29 @@ export interface IdentityLearnerRelationship {
   proof_recorded?: boolean | null;
 }
 
+/** IdentityLearnerRelationshipPageDto (GET /learners/:id/relationships). */
 export interface IdentityLearnerRelationshipPage {
   items: IdentityLearnerRelationship[];
+  next_cursor: string | null;
+  complete: boolean;
+}
+
+/**
+ * IdentityGuardianSelfViewLearnerDto (GET /relationships/me/learners,
+ * `backend/src/identity/dto/identity-guardian-self-view.dto.ts`). The response
+ * names no guardian and no tenant: the server derives both from the session
+ * (FR-009), so the client never chooses whose learners it reads.
+ */
+export interface IdentitySelfViewLearner {
+  learner_id: string;
+  /** The leaf school the live relationships are held at (ADR-006). */
+  organization_id: string;
+  /** Live, admitted purposes at that school; never a role label. */
+  purposes: IdentityRelationshipPurpose[];
+}
+
+export interface IdentitySelfViewPage {
+  items: IdentitySelfViewLearner[];
   next_cursor: string | null;
   complete: boolean;
 }
@@ -147,6 +168,20 @@ export interface IdentityRelationshipListQuery {
   cursor?: string;
   limit?: number;
   purpose?: IdentityRelationshipPurpose;
+}
+
+/** IdentityLearnerRelationshipEstablishDto (POST /relationships, 201). */
+export interface IdentityRelationshipEstablishBody {
+  intent_id: string;
+  learner_id: string;
+  party_type: IdentityRelationshipPartyType;
+  party_id: string;
+  purpose: IdentityRelationshipPurpose;
+  effective_from: string;
+  effective_to?: string;
+  proof_ref: string;
+  consent_basis_ref?: string;
+  custody_restriction_ref?: string;
 }
 
 export interface IdentityRelationshipTransitionBody {

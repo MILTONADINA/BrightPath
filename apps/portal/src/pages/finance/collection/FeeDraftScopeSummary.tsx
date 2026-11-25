@@ -1,55 +1,68 @@
 /**
- * Scope summary of one fee-policy draft: school, period, cohort, currency and
- * due rule, plus every server-reported ambiguity that blocks publication.
- * A missing scope value is shown as "Not set", never filled with a default.
+ * Scope summary of one fee-policy row, built only from the declared fields:
+ * status, revision/version, academic year, school, cohort, currency and due
+ * rule. A missing value is shown as "Not set", never filled with a default.
  */
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import type { FeeDraftSummary } from './collection-types';
-import { MoneyText } from './CollectionStates';
+import type { FeePolicyVersion } from './collection-types';
 
-const FIELDS: { key: keyof FeeDraftSummary['scope']; label: string }[] = [
-  { key: 'school_name', label: 'School' },
-  { key: 'period', label: 'Period' },
-  { key: 'cohort', label: 'Learner group' },
-  { key: 'currency', label: 'Currency' },
-  { key: 'due_rule', label: 'Due rule' },
-];
+const cohortText = (draft: FeePolicyVersion): string =>
+  draft.cohort_all_grades
+    ? 'All grade levels'
+    : draft.cohort_grade_level_id ?? 'Not set';
 
-export function FeeDraftScopeSummary({ draft }: { draft: FeeDraftSummary }) {
+const dueText = (draft: FeePolicyVersion): string =>
+  draft.due_rule === null
+    ? 'Not set'
+    : `${draft.due_rule === 'day_of_month' ? 'Day of month' : 'Days after issue'}: ${
+        draft.due_offset ?? 'Not set'
+      }`;
+
+function rows(draft: FeePolicyVersion): { label: string; value: string }[] {
+  return [
+    {
+      label: 'Status',
+      value:
+        draft.status === 'published'
+          ? `Published version ${draft.version_no ?? '—'}`
+          : `Draft revision ${draft.revision}`,
+    },
+    { label: 'Academic year', value: draft.academic_year_id },
+    { label: 'School', value: draft.organization_id ?? 'Tenant-wide' },
+    { label: 'Learner group', value: cohortText(draft) },
+    { label: 'Currency', value: draft.currency ?? 'Not set' },
+    { label: 'Due rule', value: dueText(draft) },
+    {
+      label: 'Discount order',
+      value: draft.discount_precedence.length ? draft.discount_precedence.join(' → ') : 'Not set',
+    },
+    {
+      label: 'Fee structures',
+      value: draft.fee_structure_ids.length
+        ? draft.fee_structure_ids.join(', ')
+        : 'Not set',
+    },
+  ];
+}
+
+export function FeeDraftScopeSummary({ draft }: { draft: FeePolicyVersion }) {
   return (
     <Box component="section" aria-labelledby={`draft-scope-${draft.id}`} sx={{ mb: 2 }}>
-      <Typography id={`draft-scope-${draft.id}`} variant="h6" component="h3">
-        Draft scope (version {draft.version})
+      <Typography id={`draft-scope-${draft.id}`} variant="h6" component="h3" sx={{ mb: 1 }}>
+        {draft.name}
       </Typography>
       <Box
         component="dl"
         sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'max-content 1fr' }, columnGap: 2, rowGap: 0.5, m: 0 }}
       >
-        {FIELDS.map(({ key, label }) => (
-          <Box key={key} sx={{ display: 'contents' }}>
+        {rows(draft).map(({ label, value }) => (
+          <Box key={label} sx={{ display: 'contents' }}>
             <Typography component="dt" sx={{ fontWeight: 600 }}>{label}</Typography>
-            <Typography component="dd" sx={{ m: 0 }}>
-              {draft.scope[key] ?? 'Not set'}
-            </Typography>
+            <Typography component="dd" sx={{ m: 0, overflowWrap: 'anywhere' }}>{value}</Typography>
           </Box>
         ))}
-        <Typography component="dt" sx={{ fontWeight: 600 }}>Amount</Typography>
-        <Box component="dd" sx={{ m: 0 }}>
-          <MoneyText money={draft.amount} />
-        </Box>
       </Box>
-      {draft.ambiguities.length > 0 && (
-        <Alert severity="warning" role="status" sx={{ mt: 2 }}>
-          This draft cannot be published until these are fixed:
-          <Box component="ul" sx={{ m: 0, pl: 3 }}>
-            {draft.ambiguities.map((text) => (
-              <li key={text}>{text}</li>
-            ))}
-          </Box>
-        </Alert>
-      )}
     </Box>
   );
 }

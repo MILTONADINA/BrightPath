@@ -6,25 +6,18 @@ import {
   Post,
   Req,
   UseGuards,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
-  ApiHeader,
   ApiOkResponse,
   ApiResponse,
 } from '@nestjs/swagger';
-import { isUUID } from 'class-validator';
 import { PaymentsGatewayService } from './payments-gateway.service';
 import { FinanceBankService } from './finance-bank.service';
-import {
-  AirtelInitiateDto,
-  BankInitiateDto,
-  StripeRefundDto,
-} from './dto/payments-gateway.dto';
+import { AirtelInitiateDto, BankInitiateDto } from './dto/payments-gateway.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -32,6 +25,7 @@ import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
 import { MobileMoneyPrompt } from './legacy-prompt-admission.guard';
 import { PaymentByReferenceResponseDto } from './dto/payment-by-reference-response.dto';
 import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
+import { disabledOperation } from '../finance-adjustments/legacy/legacy-finance-writer.guard';
 
 // Payer-capable roles (mirrors FinanceGatewayPaymentsController). A student/
 // parent can only ever touch their OWN payment: initiate/status are anchored to
@@ -41,18 +35,6 @@ const REFUND_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 const tenantArg = (req: RoleScopedRequest): string[] =>
   req.tenantId === undefined ? [] : [req.tenantId];
-
-function firstHeader(value: string | string[] | undefined): string | undefined {
-  const candidate = Array.isArray(value) ? value[0] : value;
-  return candidate?.trim() || undefined;
-}
-
-function refundOperationId(req: RoleScopedRequest): string | undefined {
-  const headers = req.headers ?? {};
-  return firstHeader(
-    headers['idempotency-key'] ?? headers['x-idempotency-key'],
-  );
-}
 
 /**
  * `/payments/*` alias surface consumed by the portal's PaymentGateway
@@ -108,7 +90,7 @@ export class PaymentsGatewayController {
   @ApiOperation({
     summary: 'Record a pending bank-transfer payment for an invoice',
   })
-  @LegacyFinanceWriterRoute(201)
+  @LegacyFinanceWriterRoute()
   bankInitiate(@Body() dto: BankInitiateDto, @Req() req: RoleScopedRequest) {
     return this.bank.bankInitiate(
       req.user.sub,
@@ -118,28 +100,15 @@ export class PaymentsGatewayController {
     );
   }
 
+  // FR-029: no provider refund operation is admitted; answers the registered
+  // 404 from the guard before any read and never reaches a provider writer.
   @Post('stripe/refund')
   @Roles(...REFUND_ROLES)
-  @ApiOperation({ summary: 'Refund a Stripe payment' })
-  @ApiHeader({
-    name: 'Idempotency-Key',
-    required: true,
-    description: 'Client-generated UUID retained across retries of one refund',
+  @ApiOperation({
+    summary: 'Refund a Stripe payment (disabled: no provider refund operation)',
   })
-  @LegacyFinanceWriterRoute(201)
-  stripeRefund(@Body() dto: StripeRefundDto, @Req() req: RoleScopedRequest) {
-    const operationId = refundOperationId(req);
-    if (!operationId || !isUUID(operationId, '4')) {
-      throw new BadRequestException(
-        'Idempotency-Key must be a client-generated UUID v4',
-      );
-    }
-    return this.service.stripeRefund(
-      req.user.sub,
-      dto,
-      operationId,
-      req.organizationScope,
-      ...tenantArg(req),
-    );
+  @LegacyFinanceWriterRoute()
+  stripeRefund(): never {
+    throw disabledOperation();
   }
 }

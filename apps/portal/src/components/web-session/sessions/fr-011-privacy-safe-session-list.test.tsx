@@ -87,7 +87,11 @@ describe("FR-011 privacy-safe session list", () => {
     const [url, init] = fetch.mock.calls[0];
     expect(url).toBe("/api/v1/auth/web-session/sessions?limit=100");
     expect(init.method).toBe("GET");
-    expect(init.credentials).toBe("same-origin");
+    // ADR-005 / FR-007 transport: the BFF cookie is carried with
+    // credentials: 'include' (see fr-007-provider-token-canary, us-42-3).
+    expect(init.credentials).toBe("include");
+    // The browser itself must refuse to send the session cookie anywhere but this origin.
+    expect(init.mode).toBe("same-origin");
     const headers = init.headers as Record<string, string>;
     expect(headers.Authorization).toBeUndefined();
     expect(headers["x-bp-csrf"]).toBeUndefined();

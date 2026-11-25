@@ -140,6 +140,7 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
       exeats,
       departures,
       discrepancies,
+      occupancy,
       exeat_requests,
       boarding_departures,
     };
@@ -203,6 +204,75 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
     });
   });
 
+  it('BP-BOARDING-DEPART-001 makes a departure its own authorized transition: approval leaves the learner on site, the recorded time and recipient evidence are kept, a replay collapses to one transition and another school is refused', async () => {
+    const custody = await digestOf(guardian);
+    const db = makeDb({ custody, links: guardian });
+
+    await approveExeatWithCustodyCheck(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      'admin-1',
+      SCOPE,
+      { intentId: 'intent-decide-leave-02', custodySnapshotRef: custody },
+    );
+
+    // Approval is neither a departure nor an arrival, and it records no
+    // physical occupancy: only a recorded transition moves the learner.
+    expect(db.exeats[0]).toMatchObject({
+      status: 'approved',
+      sign_out_time: null,
+      sign_in_time: null,
+    });
+    expect(db.departures).toHaveLength(0);
+    expect(db.occupancy).toHaveLength(0);
+
+    // The transition carries current scope: a sibling school's actor cannot
+    // record it and nothing is written.
+    await expect(
+      recordDeparture(db.prisma, LEAVE, TENANT, actor, input(), OTHER_SCOPE),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.departures).toHaveLength(0);
+
+    const departedAt = new Date(Date.now() + 60_000).toISOString();
+    const recorded = await recordDeparture(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input({ departed_at: departedAt }),
+      SCOPE,
+    );
+    expect(recorded).toMatchObject({
+      exeat_id: LEAVE,
+      organization_id: ORG,
+      departed_at: new Date(departedAt),
+      recipient_name: 'Mary Adina',
+      recipient_relationship: 'mother',
+      recorded_by: actor,
+    });
+    expect(db.exeats[0]).toMatchObject({
+      status: 'departed',
+      sign_out_time: new Date(departedAt),
+    });
+
+    // A duplicated response reconciles to the one true transition.
+    const replay = await recordDeparture(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input({ departed_at: departedAt }),
+      SCOPE,
+    );
+    expect(replay).toMatchObject({
+      id: recorded.id,
+      intent_id: recorded.intent_id,
+    });
+    expect(db.departures).toHaveLength(1);
+    expect(db.occupancy).toHaveLength(0);
+  });
+
   it('FR-006 / BP-BOARDING-DEPART-AC-001: a duplicate response with the same intent returns the same transition and writes nothing new', async () => {
     const custody = await digestOf(guardian);
     const db = makeDb({ status: 'approved', custody, links: guardian });
@@ -227,6 +297,55 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
 
     expect(replay).toMatchObject({ id: first.id, intent_id: first.intent_id });
     expect(db.departures).toHaveLength(1);
+  });
+
+  it('FR-006 BP-BOARDING-DEPART-001: a departure is recorded only as its own transition with time and recipient evidence; a pending leave and a changed departure time on the same intent are refused', async () => {
+    const custody = await digestOf(guardian);
+    const pending = makeDb({ status: 'pending', custody, links: guardian });
+    const refused = await recordDeparture(
+      pending.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input(),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((refused as ConflictException).getResponse()).toMatchObject({
+      code: 'TRANSITION_OUT_OF_ORDER',
+    });
+    expect(pending.departures).toHaveLength(0);
+    expect(pending.exeats[0].sign_out_time).toBeNull();
+
+    const db = makeDb({ status: 'approved', custody, links: guardian });
+    db.exeats[0].approved_at = APPROVED_AT;
+    const recorded = await recordDeparture(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input(),
+      SCOPE,
+    );
+    expect(recorded).toMatchObject({
+      departed_at: new Date(DEPARTED),
+      recipient_name: 'Mary Adina',
+      recipient_relationship: 'mother',
+      recorded_by: actor,
+    });
+
+    const conflicting = await recordDeparture(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input({ departed_at: '2026-03-25T09:30:00.000Z' }),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((conflicting as ConflictException).getResponse()).toMatchObject({
+      code: 'INTENT_CONFLICT',
+    });
+    expect(db.departures).toHaveLength(1);
+    expect(db.exeats[0].sign_out_time).toEqual(new Date(DEPARTED));
   });
 
   it('FR-006 / BP-BOARDING-DEPART-AC-001: the same intent with a different recipient is an INTENT_CONFLICT', async () => {
@@ -419,8 +538,9 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
       links: guardian,
     });
     missingStudent.exeats[0].approved_at = APPROVED_AT;
-    (missingStudent.prisma as unknown as { students: { findFirst: jest.Mock } })
-      .students.findFirst.mockResolvedValue(null);
+    (
+      missingStudent.prisma as unknown as { students: { findFirst: jest.Mock } }
+    ).students.findFirst.mockResolvedValue(null);
     await expect(
       recordDeparture(
         missingStudent.prisma,
@@ -451,20 +571,15 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
     const returned = makeDb({ status: 'returned', custody, links: guardian });
     const original = returned.exeat_requests.findFirst.getMockImplementation();
     let reads = 0;
-    returned.exeat_requests.findFirst.mockImplementation(async (args: never) => {
-      reads += 1;
-      if (reads === 2) return null;
-      return original?.(args);
-    });
+    returned.exeat_requests.findFirst.mockImplementation(
+      async (args: never) => {
+        reads += 1;
+        if (reads === 2) return null;
+        return original?.(args);
+      },
+    );
     await expect(
-      recordDeparture(
-        returned.prisma,
-        LEAVE,
-        TENANT,
-        actor,
-        input(),
-        SCOPE,
-      ),
+      recordDeparture(returned.prisma, LEAVE, TENANT, actor, input(), SCOPE),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

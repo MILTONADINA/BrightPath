@@ -235,6 +235,7 @@ void main() {
         'owner_principal',
         'tenant_id',
         'organization_id',
+        'capture_generation',
         'intent_id',
         'catalogue_operation_id',
         'state',
@@ -242,6 +243,6 @@ void main() {
         'updated_at',
       ]),
     );
-    expect(db.schemaVersion, 8);
+    expect(db.schemaVersion, 9);
   });
 }

@@ -28,10 +28,12 @@ function version(learner: string, over: Partial<GradeVersionView> = {}): GradeVe
 }
 
 function renderEntry(latest: Record<string, GradeVersionView | null>) {
-  api.get.mockImplementation((url: string) => {
-    const v = latest[url.split('/').pop() ?? ''];
-    return Promise.resolve({ data: { items: v ? [v] : [] } });
-  });
+  api.get.mockImplementation(() =>
+    Promise.resolve({ data: { assessment_id: A, max_value: '50', learners: [], latest_versions: [], truncated: false } }),
+  );
+  const onReloadCohort = () => {
+    void api.get(`/academic-publication/grades/drafts/${A}/cohort`);
+  };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -40,8 +42,10 @@ function renderEntry(latest: Record<string, GradeVersionView | null>) {
         assessmentName="Term 1 Maths"
         maxValue="50"
         learners={[{ learnerId: L1, label: 'Ama Mensah' }, { learnerId: L2, label: 'Kofi Boateng' }]}
+        latestVersions={Object.values(latest).filter((v): v is GradeVersionView => v !== null)}
         bulkAvailability={{ enabled: false, reason: 'off' }}
         onReloadScale={vi.fn()}
+        onReloadCohort={onReloadCohort}
       />
     </QueryClientProvider>,
   );

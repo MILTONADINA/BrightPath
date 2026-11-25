@@ -27,7 +27,7 @@ function binding(semanticDigest: string) {
 }
 
 describe('FR-003 same digest replays; a different digest conflicts with no effect', () => {
-  it('returns the stored result and does not run the effect again', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-003 returns the stored result and does not run the effect again', async () => {
     const db = new FakeReplayDb();
     const first = await runApiReplayIntent(
       db as never,
@@ -48,7 +48,7 @@ describe('FR-003 same digest replays; a different digest conflicts with no effec
     expect(db.businessIntents.size).toBe(1);
   });
 
-  it('rejects a different digest and writes nothing more', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-003 rejects a different digest and writes nothing more', async () => {
     const db = new FakeReplayDb();
     await runApiReplayIntent(
       db as never,
@@ -65,7 +65,9 @@ describe('FR-003 same digest replays; a different digest conflicts with no effec
       businessEffect(T, I),
     ).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(DomainException);
-    expect((err as DomainException).code).toBe(ErrorCode.IDEMPOTENCY_KEY_CONFLICT);
+    expect((err as DomainException).code).toBe(
+      ErrorCode.IDEMPOTENCY_KEY_CONFLICT,
+    );
     expect(db.businessIntents.size).toBe(1);
   });
 });

@@ -15,7 +15,13 @@ import { getCsrfProof } from "./csrf-proof";
 import { bffRequest, unavailableReasonFor, type FetchLike } from "./bff-session-http";
 
 /** Mirrors ELEVATION_PURPOSES in backend session-elevation.policy.ts. */
-export const BFF_ELEVATION_PURPOSES = ["ROLE_GRANT", "FACTOR_CHANGE", "TENANT_LIFECYCLE"] as const;
+export const BFF_ELEVATION_PURPOSES = [
+  "ROLE_GRANT",
+  "FACTOR_CHANGE",
+  "TENANT_LIFECYCLE",
+  "PLATFORM_ROLE_GRANT",
+  "PLATFORM_TENANT_LIFECYCLE",
+] as const;
 export type BffElevationPurpose = (typeof BFF_ELEVATION_PURPOSES)[number];
 
 export interface BffElevationInput {

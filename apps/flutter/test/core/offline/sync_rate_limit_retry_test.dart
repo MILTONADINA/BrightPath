@@ -14,7 +14,8 @@ import '../../helpers/fake_secure_storage.dart';
 import 'sync_service_test_helpers.dart';
 
 class _RateLimitedApiClient extends ApiClient {
-  _RateLimitedApiClient(this.responseHeaders) : super(storage: FakeSecureStorage());
+  _RateLimitedApiClient(this.responseHeaders)
+      : super(storage: FakeSecureStorage());
 
   final Headers responseHeaders;
   int calls = 0;
@@ -280,8 +281,11 @@ void main() {
           makeOp(id: 'later', table: 'clinic_visits'),
         ]);
 
-        final processed =
-            await SyncService(api: api, queue: queue).processQueue();
+        final processed = await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue)
+            .processQueue();
 
         expect(api.calls, hasLength(2));
         expect(processed, 1);
@@ -305,7 +309,10 @@ void main() {
         }),
       );
       final queue = await makeQueue([makeOp(id: 'op-1')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
 
       await service.processQueue();
 
@@ -324,7 +331,10 @@ void main() {
         makeOp(id: 'op-1'),
         makeOp(id: 'op-2'),
       ]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
 
       await service.processQueue();
 
@@ -362,6 +372,7 @@ void main() {
       }
 
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         currentUserId: () => 'user-a',
@@ -462,6 +473,7 @@ void main() {
       }
 
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         currentUserId: () => 'user-a',
@@ -557,6 +569,7 @@ void main() {
       }
 
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         currentUserId: () => 'user-a',
@@ -597,6 +610,7 @@ void main() {
         makeOp(id: 'grade-1', table: 'grades').copyWith(userId: 'user-a'),
       ]);
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         currentUserId: () => 'user-a',
@@ -640,6 +654,7 @@ void main() {
         }),
       );
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         currentUserId: () => 'user-a',
@@ -682,6 +697,7 @@ void main() {
         isTrue,
       );
       await SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: reloaded,
         currentUserId: () => 'user-a',
@@ -699,7 +715,11 @@ void main() {
         makeOp(id: 'op-2'),
       ]);
 
-      await SyncService(api: api, queue: queue).processQueue();
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue)
+          .processQueue();
 
       expect(api.calls, 2);
       expect(queue.all.every((op) => op.status == SyncStatus.pending), isTrue);
@@ -730,7 +750,11 @@ void main() {
       await queue.init();
       final api = RecordingApiClient();
 
-      await SyncService(api: api, queue: queue).processQueue(force: true);
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue)
+          .processQueue(force: true);
 
       final after = DateTime.now().millisecondsSinceEpoch;
       final rebased = queue.all.single.retryNotBeforeAt!;
@@ -754,7 +778,11 @@ void main() {
       ]);
       final api = RecordingApiClient();
 
-      await SyncService(api: api, queue: queue).processQueue(force: true);
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue)
+          .processQueue(force: true);
 
       expect(api.calls, isEmpty);
       expect(queue.all.single.retryNotBeforeAt, absoluteDeadline);

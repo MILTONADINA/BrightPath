@@ -1,9 +1,11 @@
 // Spec: features/feature-28-offline-recovery.md - D5 acceptance for
 // BP-COUNTRY-PROFILE-EVIDENCE-001 (AC-001, AC-002) plus FR-004 (the
 // unsupported requirement stays open in the register and graph tasks).
-import { existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import { DomainException } from './errors/domain.exception';
+import {
+  boundTaskIds,
+  registerRow,
+} from './graph-offline-recovery-register.helper';
 import {
   OFFLINE_RECOVERY_OPERATIONS,
   evaluateSupportClaim,
@@ -18,27 +20,12 @@ import {
 } from '../offline/offline-recovery.helper';
 
 // The canonical backend run mounts only backend/, so the register row and the
-// bound task ids are bundled as fixtures. When the repository files are present
-// (local checkout) the live files are read and must still match the fixture,
-// so removing the row, closing it or unbinding a task fails here.
-const REPO_ROOT = resolve(__dirname, '../../..');
-const LIVE_REGISTER = resolve(
-  REPO_ROOT,
-  'docs/product/PRODUCT_REQUIREMENT_REGISTER.csv',
-);
-const LIVE_TASKS = resolve(
-  REPO_ROOT,
-  'docs/product/PRODUCT_DEVELOPMENT_TASKS.json',
-);
-const FIXTURE_REGISTER = join(
-  __dirname,
-  'fixtures/bp-country-profile-evidence-001.register.csv',
-);
-const FIXTURE_TASKS = join(
-  __dirname,
-  'fixtures/bp-country-profile-evidence-001.tasks.json',
-);
-const REQUIREMENT = 'BP-COUNTRY-PROFILE-EVIDENCE-001';
+// bound task ids are bundled as fixtures in
+// graph-offline-recovery-register.helper.ts. The live repository files are read
+// and compared with those fixtures by
+// graph-offline-recovery-acceptance.repo-contract.test.ts at gate [84]
+// (INV-VERIFY-097), so removing the row, closing it or unbinding a task fails
+// there instead of silently skipping here.
 const NOW = new Date('2026-11-10T08:00:00.000Z');
 const FROM = new Date('2026-11-01T00:00:00.000Z');
 const PROFILE = 'FIXTURE_KE_PRIMARY_DAY_V1';
@@ -126,72 +113,6 @@ const UNAVAILABLE = {
     details: null,
   },
 };
-
-function parseCsvLine(line: string): string[] {
-  const cells: string[] = [];
-  let cell = '';
-  let quoted = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i];
-    if (quoted) {
-      if (ch === '"' && line[i + 1] === '"') {
-        cell += '"';
-        i += 1;
-      } else if (ch === '"') quoted = false;
-      else cell += ch;
-    } else if (ch === '"') quoted = true;
-    else if (ch === ',') {
-      cells.push(cell);
-      cell = '';
-    } else cell += ch;
-  }
-  cells.push(cell);
-  return cells;
-}
-
-function rowFrom(text: string): Record<string, string> {
-  const lines = text.split(/\r?\n/).filter((l) => l.length > 0);
-  const header = parseCsvLine(lines[0]);
-  const rows = lines
-    .slice(1)
-    .map(parseCsvLine)
-    .filter((cells) => cells[header.indexOf('requirement_id')] === REQUIREMENT);
-  expect(rows).toHaveLength(1);
-  return Object.fromEntries(header.map((h, i) => [h, rows[0][i]]));
-}
-
-function registerRow(): Record<string, string> {
-  const fixture = rowFrom(readFileSync(FIXTURE_REGISTER, 'utf8'));
-  if (existsSync(LIVE_REGISTER)) {
-    expect(rowFrom(readFileSync(LIVE_REGISTER, 'utf8'))).toEqual(fixture);
-  }
-  return fixture;
-}
-
-interface TaskCatalogue {
-  tasks: { id: string; requirement_ids: number[] }[];
-  tables: { requirements: string[] };
-}
-
-function boundTaskIds(): string[] {
-  const fixture = (
-    JSON.parse(readFileSync(FIXTURE_TASKS, 'utf8')) as { bound_tasks: string[] }
-  ).bound_tasks;
-  if (existsSync(LIVE_TASKS)) {
-    const catalogue = JSON.parse(
-      readFileSync(LIVE_TASKS, 'utf8'),
-    ) as TaskCatalogue;
-    const index = catalogue.tables.requirements.indexOf(REQUIREMENT);
-    expect(index).toBeGreaterThanOrEqual(0);
-    const live = catalogue.tasks
-      .filter((t) => t.requirement_ids.includes(index))
-      .map((t) => t.id)
-      .filter((id) => id.endsWith('-BPA-OFFLINE-RECOVERY'))
-      .sort();
-    expect(live).toEqual([...fixture].sort());
-  }
-  return fixture;
-}
 
 describe('graph offline-recovery acceptance', () => {
   it('acceptance: BP-COUNTRY-PROFILE-EVIDENCE-AC-001: A passing Kenyan school/provider cohort cannot enable another country or institution variant', async () => {
@@ -283,7 +204,13 @@ describe('graph offline-recovery acceptance', () => {
       NOW,
     );
     expect(link).toEqual(
-      resolveOperationLink('OP-X', input.tuples, input.cohorts, unsupportedKey, NOW),
+      resolveOperationLink(
+        'OP-X',
+        input.tuples,
+        input.cohorts,
+        unsupportedKey,
+        NOW,
+      ),
     );
     expect(JSON.stringify(link)).not.toContain(PROFILE);
     // Manifest and preload requests answer the typed unavailable outcome.
@@ -310,7 +237,7 @@ describe('graph offline-recovery acceptance', () => {
 });
 
 describe('FR-004 the unsupported-country requirement stays open with visibly unmet evidence', () => {
-  it('keeps the register row in the full-scope proposal profile with both acceptance ids', () => {
+  it('BP-COUNTRY-PROFILE-EVIDENCE-001 FR-004: keeps the register row in the full-scope proposal profile with both acceptance ids, PENDING cells and bound D1..D5 tasks', () => {
     const row = registerRow();
     expect(row.record_kind).toBe('CONTROL_PREREQUISITE');
     expect(row.profile_id).toBe('FULL_SCOPE_PROPOSAL_UNAPPROVED');
@@ -318,6 +245,10 @@ describe('FR-004 the unsupported-country requirement stays open with visibly unm
       'BP-COUNTRY-PROFILE-EVIDENCE-AC-001',
       'BP-COUNTRY-PROFILE-EVIDENCE-AC-002',
     ]);
+    for (let n = 1; n <= 12; n += 1) {
+      expect(row[`BP_GLOBAL_AC_${String(n).padStart(3, '0')}`]).toBe('PENDING');
+    }
+    expect([...boundTaskIds()].sort()).toHaveLength(5);
   });
 
   it('keeps its global acceptance cells visibly unmet (PENDING), never marked satisfied', () => {

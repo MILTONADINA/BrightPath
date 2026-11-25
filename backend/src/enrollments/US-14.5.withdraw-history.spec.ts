@@ -17,6 +17,12 @@ const ENROLMENT = '00000000-0000-4000-8000-0000000014c1';
 const STUDENT = '00000000-0000-4000-8000-0000000014d1';
 const ACTOR = '00000000-0000-4000-8000-0000000014e1';
 const INTENT = '00000000-0000-4000-8000-0000000014f1';
+jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
+  ...jest.requireActual('../auth/role-grants/school-capability-grants.helper'),
+  schoolCapabilityGrants: jest.fn(async () => [
+    { organizationId: SCHOOL, capability: 'BP-PROGRESSION-WITHDRAW-001' },
+  ]),
+}));
 
 const actor = {
   tenantId: TENANT,
@@ -35,13 +41,36 @@ type Row = Record<string, unknown>;
 function historyStore() {
   const learner = { tenant_id: TENANT, student_id: STUDENT };
   return {
-    invoices: [{ id: 'inv-1', ...learner, amount: '1500.00', currency: 'KES', status: 'paid' }],
-    payments: [{ id: 'pay-1', ...learner, amount: '1500.00', currency: 'KES', invoice_id: 'inv-1' }],
+    invoices: [
+      {
+        id: 'inv-1',
+        ...learner,
+        amount: '1500.00',
+        currency: 'KES',
+        status: 'paid',
+      },
+    ],
+    payments: [
+      {
+        id: 'pay-1',
+        ...learner,
+        amount: '1500.00',
+        currency: 'KES',
+        invoice_id: 'inv-1',
+      },
+    ],
     grades: [{ id: 'grade-1', ...learner, score: '78.50', published: true }],
     report_cards: [{ id: 'rc-1', ...learner, status: 'published' }],
     attendance_records: [{ id: 'att-1', ...learner, status: 'present' }],
     library_loans: [{ id: 'loan-1', ...learner, status: 'on_loan' }],
-    audit_logs: [{ id: 'audit-1', tenant_id: TENANT, resource_id: ENROLMENT, action: 'create' }],
+    audit_logs: [
+      {
+        id: 'audit-1',
+        tenant_id: TENANT,
+        resource_id: ENROLMENT,
+        action: 'create',
+      },
+    ],
   } as Record<string, Row[]>;
 }
 
@@ -99,7 +128,11 @@ function harness() {
     },
     enrolment_exits: {
       create: jest.fn(async ({ data }: { data: Row }) => {
-        const row = { id: 'exit-14', created_at: new Date('2026-11-02T06:00:00Z'), ...data };
+        const row = {
+          id: 'exit-14',
+          created_at: new Date('2026-11-02T06:00:00Z'),
+          ...data,
+        };
         exits.push(row);
         return row;
       }),
@@ -123,8 +156,11 @@ function harness() {
       }),
     },
     enrolment_exits: {
-      findFirst: jest.fn(async ({ where }: { where: Row }) =>
-        exits.find((e) => Object.entries(where).every(([k, v]) => e[k] === v)) ?? null,
+      findFirst: jest.fn(
+        async ({ where }: { where: Row }) =>
+          exits.find((e) =>
+            Object.entries(where).every(([k, v]) => e[k] === v),
+          ) ?? null,
       ),
     },
     membership_end_events: {
@@ -136,7 +172,9 @@ function harness() {
         })),
       ),
     },
-    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }) },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     $transaction: jest.fn(async (fn: (t: unknown) => unknown) => fn(tx)),
   };
   const auditRows: Row[] = [];
@@ -168,11 +206,9 @@ describe('US-14.5 withdraw a learner without losing history', () => {
     expect(h.memberships.enrolment.status).toBe('withdrawn');
     expect(h.memberships.bed.status).toBe('vacated');
     expect(h.memberships.seat.is_active).toBe(false);
-    expect(view.closed_memberships.map((m) => m.membership_kind).sort()).toEqual([
-      'bed',
-      'enrolment',
-      'transport',
-    ]);
+    expect(
+      view.closed_memberships.map((m) => m.membership_kind).sort(),
+    ).toEqual(['bed', 'enrolment', 'transport']);
     // The official-record audit row is APPENDED; prior audit facts are intact.
     expect(h.auditRows).toHaveLength(1);
     expect(h.store.audit_logs).toHaveLength(1);
@@ -206,8 +242,6 @@ describe('US-14.5 withdraw a learner without losing history', () => {
     expect(prior.effective_at).toBe(view.effective_at);
     expect(Object.isFrozen(prior)).toBe(true);
     expect(JSON.stringify(h.exits)).toBe(storedBefore);
-    expect(() =>
-      planEnrolmentExitCorrection(prior, {}),
-    ).toThrow();
+    expect(() => planEnrolmentExitCorrection(prior, {})).toThrow();
   });
 });

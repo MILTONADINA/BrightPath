@@ -1,6 +1,7 @@
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/native_offline_boundary.dart';
 import 'package:brightpath/core/router/payment_routes.dart';
+import 'package:brightpath/offline/offline_envelope_contract.dart';
 import 'package:brightpath/features/payments/domain/mpesa_payment_confirmation.dart';
 import 'package:brightpath/features/payments/domain/payment_model.dart';
 import 'package:brightpath/features/payments/presentation/providers/payment_provider.dart';
@@ -13,6 +14,28 @@ import 'package:go_router/go_router.dart';
 
 const _attendance = 'attendance.capture.commit';
 
+// Feature 39 FR-001/FR-002: offline-capable only when an admitted, complete
+// envelope in the same profile names the operation.
+const _attendanceEnvelope = OfflineEnvelope(
+  journeyId: 'attendance.capture',
+  preloadAuthorityOperationId: 'attendance.roster.preload',
+  partition: OfflinePartition(
+    principalId: 'p1',
+    tenantId: 't1',
+    schoolId: 's1',
+    schemaProfileVersion: 'v1',
+  ),
+  datasetVersion: 'd1',
+  maxItems: 500,
+  maxBytes: 1000000,
+  maxAgeSeconds: 3600,
+  custodyKeyRef: 'platform-keystore',
+  logoutRecovery: 'purge',
+  deviceLossRpoStatement:
+      'Unsynced attendance on a lost device is not recoverable.',
+  offlineOperations: [_attendance],
+);
+
 const _attendanceOnly = NativeOfflineBoundary(
   profileId: 'TEST_NATIVE_ATTENDANCE',
   operations: [
@@ -22,6 +45,7 @@ const _attendanceOnly = NativeOfflineBoundary(
       effectfulProvider: false,
     ),
   ],
+  envelopes: [_attendanceEnvelope],
 );
 
 const _withSettlement = NativeOfflineBoundary(
@@ -38,6 +62,7 @@ const _withSettlement = NativeOfflineBoundary(
       effectfulProvider: true,
     ),
   ],
+  envelopes: [_attendanceEnvelope],
 );
 
 Widget _gate(NativeOfflineBoundary boundary, {required bool online}) {
@@ -201,7 +226,9 @@ Future<_PendingHarness> _pumpPending(WidgetTester tester) async {
 }
 
 void main() {
-  test('journey: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route', () {
+  test(
+      'journey: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route',
+      () {
     expect(_attendanceOnly.offlineOperationIds(), [_attendance]);
     expect(_attendanceOnly.mayQueue(_attendance), isTrue);
     for (final online in [true, false]) {
@@ -410,7 +437,8 @@ void main() {
 
   group('FR-004: settlement is read only after authoritative reconciliation',
       () {
-    testWidgets('a completed status without the authoritative read stays '
+    testWidgets(
+        'a completed status without the authoritative read stays '
         'pending', (tester) async {
       final h = await _pumpPending(tester);
       // Provider acceptance or a push-driven status with no confirmation.
@@ -426,7 +454,8 @@ void main() {
       expect(find.byType(PaymentPendingScreen), findsOneWidget);
     });
 
-    testWidgets('after reconnect the screen shows pending reconciliation until '
+    testWidgets(
+        'after reconnect the screen shows pending reconciliation until '
         'the authenticated read settles', (tester) async {
       final h = await _pumpPending(tester);
       expect(

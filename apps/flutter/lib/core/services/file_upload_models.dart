@@ -1,3 +1,12 @@
+/// Durable queue payload keys that only a record written before the custody
+/// fix may still carry: the signed capability, its expiry and the
+/// server-selected object key. A reservation scrubs them (feature 26 FR-012).
+const legacyUploadCapabilityKeys = <String>[
+  'uploadUrl',
+  'uploadUrlExpiresAt',
+  'uploadedPath',
+];
+
 // ── Data classes ─────────────────────────────────────────────────────────────
 
 /// Result returned after a successful upload.

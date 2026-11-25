@@ -5,7 +5,10 @@ import {
   ActiveReleaseProfile,
   admittedLevelsOf,
 } from '../common/active-release-profile';
-import { assertInstitutionLevelAdmitted, resolveInstitutionLevel } from './institution-level-admission.helper';
+import {
+  assertInstitutionLevelAdmitted,
+  resolveInstitutionLevel,
+} from './institution-level-admission.helper';
 
 /**
  * Feature 61 FR-003: profile admission in front of every InstitutionModule
@@ -19,7 +22,8 @@ export class InstitutionLevelAdmissionMiddleware implements NestMiddleware {
   private readonly logger = new Logger('InstitutionLevelAdmission');
 
   constructor(
-    @Inject(ACTIVE_RELEASE_PROFILE) private readonly profile: ActiveReleaseProfile,
+    @Inject(ACTIVE_RELEASE_PROFILE)
+    private readonly profile: ActiveReleaseProfile,
   ) {}
 
   use(req: Request, _res: Response, next: NextFunction): void {

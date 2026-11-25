@@ -210,7 +210,9 @@ describe('FR-001 clinical care boundary (BP-CLINICAL-CARE-BOUNDARY-001)', () => 
     } as ClinicalCreateEncounterDto);
 
     expect(tx.clinical_medication_orders.create).not.toHaveBeenCalled();
-    expect(tx.clinical_medication_administrations.create).not.toHaveBeenCalled();
+    expect(
+      tx.clinical_medication_administrations.create,
+    ).not.toHaveBeenCalled();
     // The create response never echoes the clinical content back.
     expect(out.clinical).toBeNull();
     expect(JSON.stringify(out)).not.toContain('PRESCRIPTION-SENTINEL');
@@ -245,5 +247,15 @@ describe('FR-001 clinical care boundary (BP-CLINICAL-CARE-BOUNDARY-001)', () => 
     expect(err.getStatus()).toBe(403);
     expect(body).not.toContain(LEARNER);
     expect(body).not.toContain(DIAGNOSIS);
+  });
+
+  it('BP-CLINICAL-CARE-BOUNDARY-001 a general encounter projection carries no clinical content field', () => {
+    const dto = toClinicalEncounterDto(
+      encounterRow(),
+      ClinicalProjection.GENERAL,
+      { diagnosis: DIAGNOSIS },
+    );
+    expect(dto.clinical).toBeNull();
+    expect(JSON.stringify(dto)).not.toContain(DIAGNOSIS);
   });
 });

@@ -51,6 +51,10 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/admin/school-settings',
       '/admin/academic-structure',
       '/academic/assessment-policies',
+      // List A BP-ASSESSMENT-DEFINE-001 and BP-REPORT-VIEW-001 are held by the
+      // school administrator (first-school-role.catalogue.ts); exact roots only.
+      '/academic/assessment-definitions',
+      '/principal/reports/projections',
       '/admin/enrollment',
       '/admin/enrollments',
       '/admin/student-import',

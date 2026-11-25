@@ -149,7 +149,12 @@ describe('FR-008 unsafe cookie request policy', () => {
     },
   );
 
-  it.each<BffRouteMode | undefined>([undefined, 'principal', 'handle', 'login'])(
+  it.each<BffRouteMode | undefined>([
+    undefined,
+    'principal',
+    'handle',
+    'login',
+  ])(
     'rejects cookie + Bearer as ambiguous before subscription guards (mode %s)',
     async (mode) => {
       const p = pipeline(mode);
@@ -351,5 +356,48 @@ describe('FR-008 login attempts are single-use, expiring and captured first', ()
     ).rejects.toThrow();
     expect(provider.password).not.toHaveBeenCalled();
   });
+});
 
+describe('BP-SESSION-CREATE-001 FR-008 unsafe cookie requests fail closed', () => {
+  it('BP-SESSION-CREATE-001 FR-008: bad Origin/Fetch Metadata/CSRF or cookie+Bearer never reach guards or effects, and a login attempt is single-use', async () => {
+    for (const overrides of [
+      { origin: 'https://evil.example' },
+      { 'sec-fetch-site': 'cross-site' },
+      { 'x-bp-csrf': policy.csrfToken(foreignHandle) },
+      { 'x-bp-csrf': undefined },
+    ] as Record<string, string | undefined>[]) {
+      const p = pipeline('principal');
+      await expect(p.run(request('POST', overrides))).rejects.toThrow();
+      expect(p.authenticator.authenticate).not.toHaveBeenCalled();
+      expect(p.subscriptionGuard).not.toHaveBeenCalled();
+      expect(p.businessEffect).not.toHaveBeenCalled();
+    }
+    const ambiguous = pipeline('principal');
+    await expect(
+      ambiguous.run(request('POST', { authorization: 'Bearer tok' })),
+    ).rejects.toThrow();
+    expect(ambiguous.subscriptionGuard).not.toHaveBeenCalled();
+    expect(ambiguous.businessEffect).not.toHaveBeenCalled();
+    const ok = pipeline('principal');
+    await expect(ok.run(request('POST'))).resolves.toBeUndefined();
+    expect(ok.businessEffect).toHaveBeenCalledTimes(1);
+
+    const db = new LoginAttemptDb();
+    const store = new BffSessionStore(db, crypto);
+    const later = (ms: number) => new Date(Date.now() + ms);
+    const scope = { userId: USER, scope: 'identity' as const, tenantId: null };
+    const creds = { accessToken: 'a', refreshToken: 'r' };
+    const attempt = await store.beginLogin(USER, later(300_000));
+    await store.create(
+      attempt,
+      scope,
+      creds,
+      later(3_600_000),
+      later(43_200_000),
+    );
+    await expect(
+      store.create(attempt, scope, creds, later(3_600_000), later(43_200_000)),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(db.sessions).toHaveLength(1);
+  });
 });

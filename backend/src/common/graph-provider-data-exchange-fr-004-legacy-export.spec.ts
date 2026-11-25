@@ -42,7 +42,7 @@ function prismaWith(recipient: unknown = null): any {
   };
 }
 
-describe('FR-004 legacy exports under BP-EXPORT-001', () => {
+describe('BP-BLUEPRINT-0458-001 FR-004 legacy exports under BP-EXPORT-001', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('refuses ADMIN/PRINCIPAL without export.generate before any read, audited without payload', async () => {
@@ -79,10 +79,15 @@ describe('FR-004 legacy exports under BP-EXPORT-001', () => {
 
     it('requires a stated purpose and never logs raw input', async () => {
       const prisma = prismaWith();
-      const { ctx } = context({ purpose: '=HYPERLINK("x")', recipient_id: RCP });
+      const { ctx } = context({
+        purpose: '=HYPERLINK("x")',
+        recipient_id: RCP,
+      });
       await expect(
         new ExportLifecycleGuard(prisma, new Reflector()).canActivate(ctx),
-      ).rejects.toMatchObject({ code: ErrorCode.EXPORT_PURPOSE_NOT_AUTHORIZED });
+      ).rejects.toMatchObject({
+        code: ErrorCode.EXPORT_PURPOSE_NOT_AUTHORIZED,
+      });
       const facts = prisma.audit_logs.create.mock.calls[0][0].data.changes;
       expect(facts.purpose).toBeNull();
     });
@@ -101,16 +106,23 @@ describe('FR-004 legacy exports under BP-EXPORT-001', () => {
         expires_at: new Date(Date.now() + 86_400_000),
         purposes: ['other_purpose'],
       });
-      const { ctx } = context({ purpose: 'statutory_return', recipient_id: RCP });
+      const { ctx } = context({
+        purpose: 'statutory_return',
+        recipient_id: RCP,
+      });
       await expect(
         new ExportLifecycleGuard(prisma, new Reflector()).canActivate(ctx),
       ).rejects.toMatchObject({ code: ErrorCode.RECIPIENT_NOT_VERIFIED });
-      expect(prisma.external_recipients.findFirst.mock.calls[0][0].where).toMatchObject({
+      expect(
+        prisma.external_recipients.findFirst.mock.calls[0][0].where,
+      ).toMatchObject({
         tenant_id: T,
         organization_id: ORG,
         id: RCP,
       });
-      expect(prisma.audit_logs.create.mock.calls[0][0].data.school_id).toBe(ORG);
+      expect(prisma.audit_logs.create.mock.calls[0][0].data.school_id).toBe(
+        ORG,
+      );
     });
 
     it('stays disabled in release 1 even for a verified recipient (no approved allowlist)', async () => {
@@ -119,10 +131,15 @@ describe('FR-004 legacy exports under BP-EXPORT-001', () => {
         expires_at: new Date(Date.now() + 86_400_000),
         purposes: ['statutory_return'],
       });
-      const { ctx, req } = context({ purpose: 'statutory_return', recipient_id: RCP });
+      const { ctx, req } = context({
+        purpose: 'statutory_return',
+        recipient_id: RCP,
+      });
       await expect(
         new ExportLifecycleGuard(prisma, new Reflector()).canActivate(ctx),
-      ).rejects.toMatchObject({ code: ErrorCode.EXPORT_PURPOSE_NOT_AUTHORIZED });
+      ).rejects.toMatchObject({
+        code: ErrorCode.EXPORT_PURPOSE_NOT_AUTHORIZED,
+      });
       expect(req.exportLifecycle).toBeUndefined();
     });
   });

@@ -60,7 +60,7 @@ function dto(
   };
 }
 
-describe('FR-005 inbound import refusal', () => {
+describe('BP-BLUEPRINT-0458-001 FR-005 inbound import refusal', () => {
   beforeEach(() => {
     jest
       .spyOn(orgGuard, 'resolveActorCapabilityOrganizationId')
@@ -94,25 +94,38 @@ describe('FR-005 inbound import refusal', () => {
     it('refuses a name-keyed record with AMBIGUOUS_IDENTITY and never searches learners by name', async () => {
       const prisma = prismaWith([]);
       await expect(
-        new ProviderDataExchangeImportService(prisma).importResults(ACTOR, T, ['admin'], dto({
-          records: [
-            {
-              match_basis: 'name',
-              subject_reference: 'Jane Doe',
-              record_date: '2026-03-14',
-              values: { mean_grade: 'A' },
-            },
-          ],
-        })),
+        new ProviderDataExchangeImportService(prisma).importResults(
+          ACTOR,
+          T,
+          ['admin'],
+          dto({
+            records: [
+              {
+                match_basis: 'name',
+                subject_reference: 'Jane Doe',
+                record_date: '2026-03-14',
+                values: { mean_grade: 'A' },
+              },
+            ],
+          }),
+        ),
       ).rejects.toMatchObject({ code: ErrorCode.AMBIGUOUS_IDENTITY });
       expect(prisma.students.findMany).not.toHaveBeenCalled();
       expect(prisma.identifier_mappings.findMany).not.toHaveBeenCalled();
     });
 
     it('refuses an identifier that maps to two learners with AMBIGUOUS_IDENTITY', async () => {
-      const prisma = prismaWith([mapping(L1, 'KNEC-001'), mapping(L2, 'KNEC-001')]);
+      const prisma = prismaWith([
+        mapping(L1, 'KNEC-001'),
+        mapping(L2, 'KNEC-001'),
+      ]);
       await expect(
-        new ProviderDataExchangeImportService(prisma).importResults(ACTOR, T, ['admin'], dto()),
+        new ProviderDataExchangeImportService(prisma).importResults(
+          ACTOR,
+          T,
+          ['admin'],
+          dto(),
+        ),
       ).rejects.toMatchObject({ code: ErrorCode.AMBIGUOUS_IDENTITY });
     });
 
@@ -121,7 +134,9 @@ describe('FR-005 inbound import refusal', () => {
       const error = await new ProviderDataExchangeImportService(prisma)
         .importResults(ACTOR, T, ['admin'], dto())
         .catch((e: unknown) => e);
-      expect(error).toMatchObject({ code: ErrorCode.INTEGRATION_CANDIDATE_NOT_ADMITTED });
+      expect(error).toMatchObject({
+        code: ErrorCode.INTEGRATION_CANDIDATE_NOT_ADMITTED,
+      });
       expect((error as any).details).toMatchObject({ persisted: false });
       expect(prisma.grades.create).not.toHaveBeenCalled();
       expect(prisma.grades.upsert).not.toHaveBeenCalled();
@@ -133,7 +148,9 @@ describe('FR-005 inbound import refusal', () => {
       const error = await new ProviderDataExchangeImportService(prisma)
         .importResults(ACTOR, T, ['admin'], dto({ kind: 'ledger_entry' }))
         .catch((e: unknown) => e);
-      expect(error).toMatchObject({ code: ErrorCode.INTEGRATION_CANDIDATE_NOT_ADMITTED });
+      expect(error).toMatchObject({
+        code: ErrorCode.INTEGRATION_CANDIDATE_NOT_ADMITTED,
+      });
       expect((error as any).details.corrections[0].reason).toBe(
         'ledger_entry_never_auto_posted',
       );
@@ -142,12 +159,22 @@ describe('FR-005 inbound import refusal', () => {
 
     it('reads mappings only inside tenant and school and only on the record date', async () => {
       const prisma = prismaWith([
-        { ...mapping(L1, 'KNEC-001'), effective_to: new Date('2026-02-01T00:00:00Z') },
+        {
+          ...mapping(L1, 'KNEC-001'),
+          effective_to: new Date('2026-02-01T00:00:00Z'),
+        },
       ]);
       await expect(
-        new ProviderDataExchangeImportService(prisma).importResults(ACTOR, T, ['admin'], dto()),
+        new ProviderDataExchangeImportService(prisma).importResults(
+          ACTOR,
+          T,
+          ['admin'],
+          dto(),
+        ),
       ).rejects.toMatchObject({ code: ErrorCode.IDENTITY_MAPPING_REQUIRED });
-      expect(prisma.identifier_mappings.findMany.mock.calls[0][0].where).toMatchObject({
+      expect(
+        prisma.identifier_mappings.findMany.mock.calls[0][0].where,
+      ).toMatchObject({
         tenant_id: T,
         organization_id: ORG,
         connection: 'knec-results',
@@ -164,7 +191,12 @@ describe('FR-005 inbound import refusal', () => {
         },
       });
       await expect(
-        new ProviderDataExchangeImportService(prisma).importResults(ACTOR, T, ['admin'], original),
+        new ProviderDataExchangeImportService(prisma).importResults(
+          ACTOR,
+          T,
+          ['admin'],
+          original,
+        ),
       ).rejects.toMatchObject({ code: ErrorCode.AMBIGUOUS_IDENTITY });
       expect(prisma.audit_logs.create).not.toHaveBeenCalled();
       expect(prisma.audit_logs.findFirst.mock.calls[0][0].where).toMatchObject({

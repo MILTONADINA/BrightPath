@@ -90,7 +90,7 @@ describe('configureApp — shared bootstrap across both entries', () => {
     expect(server.use.mock.calls.length).toBe(serverless.use.mock.calls.length);
   });
 
-  it('FR-002 registers the global pipe with whitelist, forbidNonWhitelisted and transform on both entries', () => {
+  it('BP-BLUEPRINT-0387-001 FR-002 registers the global pipe with whitelist, forbidNonWhitelisted and transform on both entries', () => {
     for (const options of [{ allowSwaggerExport: true }, { skipCors: true }]) {
       const fake = fakeApp();
       configureApp(fake.app, options);

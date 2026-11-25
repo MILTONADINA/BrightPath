@@ -11,6 +11,13 @@ import {
   requireDeliveryIdempotencyKey,
   reserveDeliveryReplay,
 } from "./delivery-idempotency.ts";
+import { handleSendEmailOtp } from "../send-email-otp/index.ts";
+import {
+  assertRefusedWithoutSend,
+  configureFormerSendEnvironment,
+  jsonPost,
+  observeRetired,
+} from "./testing/retired-email-harness.ts";
 
 interface StoredReplay {
   path: string;
@@ -353,7 +360,6 @@ Deno.test("reservation and completion storage failures fail closed", async () =>
 Deno.test("every in-scope raw-send caller forwards a stable idempotency key", async () => {
   for (
     const name of [
-      "send-email-otp",
       "process-notifications",
       "generate-subscription-invoice-pdf",
       "process-fee-reminders",
@@ -370,6 +376,27 @@ Deno.test("every in-scope raw-send caller forwards a stable idempotency key", as
       `${name} must forward a stable delivery key`,
     );
   }
+});
+
+// send-email-otp left the raw-send caller list above when it was retired
+// (SIGNUP_VERIFICATION_CODE is a NestJS system email effect via
+// POST /auth/verification/generate). In place of its idempotency-key
+// assertion it must make no raw send at all: a fixed 410 and zero outbound
+// requests, even when delivery would be accepted.
+Deno.test("retired send-email-otp makes no raw send to forward a key for", async () => {
+  configureFormerSendEnvironment();
+  const source = (await Deno.readTextFile(
+    new URL("../send-email-otp/index.ts", import.meta.url),
+  )).replace(/^\/\/.*$/gm, "");
+  assertEquals(source.includes("functions.invoke"), false);
+  assertEquals(source.includes('"x-idempotency-key"'), false);
+  const outcome = await observeRetired(
+    handleSendEmailOtp,
+    jsonPost("https://edge.test/send-email-otp", {
+      email: "user@example.test",
+    }),
+  );
+  assertRefusedWithoutSend(outcome, "/auth/verification/generate");
 });
 
 Deno.test("all raw provider dispatches reserve before their network effect", async () => {

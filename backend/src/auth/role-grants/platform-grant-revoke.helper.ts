@@ -15,7 +15,10 @@ import {
   type RoleGrantActor,
   toRoleGrantView,
 } from './role-grant-rules.helper';
-import type { RoleGrantRevokeDto, RoleGrantViewDto } from './dto/role-grants.dto';
+import type {
+  RoleGrantRevokeDto,
+  RoleGrantViewDto,
+} from './dto/role-grants.dto';
 
 /**
  * BP-GRANT-REVOKE-001 for the closed PLATFORM class (OWNER-GRANT-001,
@@ -28,7 +31,8 @@ import type { RoleGrantRevokeDto, RoleGrantViewDto } from './dto/role-grants.dto
  * resolver stops honouring the grant at the next protected boundary.
  */
 export type PlatformGrantTx = RoleGrantClient &
-  Pick<Prisma.TransactionClient, 'control_plane_audit_facts' | '$executeRaw'>;
+  Pick<Prisma.TransactionClient, 'control_plane_audit_facts' | '$executeRaw'> &
+  Partial<Pick<Prisma.TransactionClient, 'session_elevations'>>;
 export type PlatformGrantRoot = PlatformGrantTx & {
   $transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T>;
 };
@@ -92,10 +96,15 @@ export async function revokePlatformGrant(
     now: clock ?? new Date(),
   });
   if (early.length === 0) refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
-  const grant = (await prisma.access_grants.findFirst({
-    where: { id: grantId, tenant_id: null, scope_kind: 'PLATFORM', role: 'platform_operator' },
+  const grant: RoleGrantRow | null = await prisma.access_grants.findFirst({
+    where: {
+      id: grantId,
+      tenant_id: null,
+      scope_kind: 'PLATFORM',
+      role: 'platform_operator',
+    },
     select: GRANT_SELECT,
-  })) as RoleGrantRow | null;
+  });
   if (!grant) return refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
   const digest = roleGrantDigest('platform_grant.revoke', {
     grant_id: grant.id,
@@ -115,14 +124,21 @@ export async function revokePlatformGrant(
       const prior = await replay(tx, grant, dto.intent_id, digest);
       if (prior) return prior;
       const now = clock ?? new Date();
-      const operator = await livePlatformRoleGrants(tx, { principalId: actor.principalId, now });
-      if (operator.length === 0) refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
+      const operator = await livePlatformRoleGrants(tx, {
+        principalId: actor.principalId,
+        now,
+      });
+      if (operator.length === 0)
+        refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
       const already = await tx.platform_grant_revocations.findFirst({
         where: { grant_id: grant.id },
         select: { id: true },
       });
       if (already) {
-        refuse(ErrorCode.ACCESS_GRANT_VERSION_CONFLICT, 'This grant is already revoked');
+        refuse(
+          ErrorCode.ACCESS_GRANT_VERSION_CONFLICT,
+          'This grant is already revoked',
+        );
       }
       const live = await liveOperatorGrants(tx, now);
       if (!live.some((g) => g.id !== grant.id)) {
@@ -141,6 +157,15 @@ export async function revokePlatformGrant(
           reason: dto.reason ?? null,
         },
       });
+      // INV-AUTHZ-044: the revoked operator's platform elevations end in the same transaction.
+      await tx.session_elevations?.updateMany({
+        where: {
+          tenant_id: null,
+          user_id: grant.principal_id,
+          revoked_at: null,
+        },
+        data: { revoked_at: now },
+      });
       await writeControlAudit(tx, {
         action: 'access.platform_grant.revoked',
         resource_type: 'access_grant',
@@ -157,6 +182,9 @@ export async function revokePlatformGrant(
     if (!isUniqueViolation(error)) throw error;
     const winner = await replay(prisma, grant, dto.intent_id, digest);
     if (winner) return winner;
-    return refuse(ErrorCode.ACCESS_GRANT_VERSION_CONFLICT, 'This grant is already revoked');
+    return refuse(
+      ErrorCode.ACCESS_GRANT_VERSION_CONFLICT,
+      'This grant is already revoked',
+    );
   }
 }

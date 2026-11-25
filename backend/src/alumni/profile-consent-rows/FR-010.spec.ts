@@ -15,14 +15,14 @@ import {
 } from '../alumni-purpose-grants.helper';
 import { ALUMNI_PURPOSES } from '../../common/graph-alumni-profile-consent-policy-helper';
 
-describe('FR-010 purpose grants are independent, revocable and versioned', () => {
-  it('FR-010 every purpose defaults to NONE', async () => {
+describe('BP-BLUEPRINT-0690-001 FR-010 purpose grants are independent, revocable and versioned', () => {
+  it('BP-BLUEPRINT-0690-001 FR-010 every purpose defaults to NONE', async () => {
     const { deps, subject } = await buildConsentWorld();
     const states = await readPurposeGrantStates(deps, subject);
     expect(states.every((s) => s.state === 'NONE')).toBe(true);
   });
 
-  it('FR-010 revoking one of four grants leaves the other three effective', async () => {
+  it('BP-BLUEPRINT-0690-001 FR-010 revoking one of four grants leaves the other three effective', async () => {
     const { deps, subject } = await buildConsentWorld();
     for (const purpose of ALUMNI_PURPOSES) {
       await putPurposeGrant(deps, subject, purpose, {
@@ -43,7 +43,7 @@ describe('FR-010 purpose grants are independent, revocable and versioned', () =>
     }
   });
 
-  it('FR-010 a donation never authorizes fundraising', async () => {
+  it('BP-BLUEPRINT-0690-001 FR-010 a donation never authorizes fundraising', async () => {
     const { db, deps, subject } = await buildConsentWorld();
     db.alumni_contributions.rows.push({
       id: 'gift',
@@ -58,7 +58,7 @@ describe('FR-010 purpose grants are independent, revocable and versioned', () =>
     ).toBe(false);
   });
 
-  it('FR-010 a grant is audience bound', async () => {
+  it('BP-BLUEPRINT-0690-001 FR-010 a grant is audience bound', async () => {
     const { deps, subject } = await buildConsentWorld();
     await putPurposeGrant(deps, subject, 'RESEARCH', {
       ...ROW_WINDOW,
@@ -77,7 +77,7 @@ describe('FR-010 purpose grants are independent, revocable and versioned', () =>
     ).toBe(false);
   });
 
-  it('FR-010 compare-and-set refuses a stale version and an intent replay returns the first version', async () => {
+  it('BP-BLUEPRINT-0690-001 FR-010 compare-and-set refuses a stale version and an intent replay returns the first version', async () => {
     const { db, deps, subject } = await buildConsentWorld();
     const input = {
       ...ROW_WINDOW,
@@ -97,7 +97,7 @@ describe('FR-010 purpose grants are independent, revocable and versioned', () =>
     ).rejects.toMatchObject({ code: 'ALUMNI.GRANT.VERSION_CONFLICT' });
   });
 
-  it('FR-010 a window that already ended is refused with ALUMNI.GRANT.EXPIRED', async () => {
+  it('BP-BLUEPRINT-0690-001 FR-010 a window that already ended is refused with ALUMNI.GRANT.EXPIRED', async () => {
     const { deps, subject } = await buildConsentWorld();
     await expect(
       putPurposeGrant(deps, subject, 'RESEARCH', {

@@ -23,6 +23,10 @@ function repo({ approval, admission, catalogue = [OP_A, OP_B] } = {}) {
   };
   write('docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md', '### INV-SEC-021 — x\n');
   mkdirSync(path.join(root, 'docs/architecture/ADR'), { recursive: true });
+  // INV-VERIFY-010: gatherRegistry fails closed on an absent evidence
+  // directory, so the fixture must declare the threat-model tree it expects
+  // to have been read (as verify-session-custody-claims.test.mjs already does).
+  mkdirSync(path.join(root, 'docs/security/threat-models'), { recursive: true });
   write(OPERATION_CATALOGUE, { schema: 'brightpath.operation-catalogue.v1', operations: catalogue.map((id) => ({ id })) });
   if (approval !== undefined) write(APPROVAL_RECORD, approval);
   if (admission !== undefined) write('admission.json', admission);

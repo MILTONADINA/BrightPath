@@ -427,9 +427,26 @@ describe('Platform API', () => {
   describe('reviewTransferRequest', () => {
     it('should review transfer request', async () => {
       mockPost.mockResolvedValue({ data: { success: true, status: 'approved', message: 'OK' } });
-      const res = await reviewTransferRequest('tr1', { action: 'approve' });
-      expect(mockPost).toHaveBeenCalledWith('/platform/transfer-requests/tr1/review', { action: 'approve' });
+      const res = await reviewTransferRequest('tr1', { tenant_id: 'tenant-1', action: 'approve' });
+      expect(mockPost).toHaveBeenCalledWith('/platform/transfer-requests/tr1/review', {
+        tenant_id: 'tenant-1',
+        action: 'approve',
+      });
       expect(res.success).toBe(true);
+    });
+
+    it('posts the tenant that owns the request so the lookup is tenant-predicated', async () => {
+      mockPost.mockResolvedValue({ data: { success: true, status: 'rejected', message: 'OK' } });
+      await reviewTransferRequest('tr2', {
+        tenant_id: 'tenant-2',
+        action: 'reject',
+        reason: 'wrong principal',
+      });
+      expect(mockPost).toHaveBeenCalledWith('/platform/transfer-requests/tr2/review', {
+        tenant_id: 'tenant-2',
+        action: 'reject',
+        reason: 'wrong principal',
+      });
     });
   });
 

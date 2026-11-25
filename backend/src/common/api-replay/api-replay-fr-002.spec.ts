@@ -1,5 +1,8 @@
 import { DomainException } from '../errors/domain.exception';
-import { runApiReplayIntent, apiReplayStorageKey } from './api-replay-intent-transaction.helper';
+import {
+  runApiReplayIntent,
+  apiReplayStorageKey,
+} from './api-replay-intent-transaction.helper';
 import { resolveApiReplayPolicy } from './api-replay-policy.decorator';
 import { businessEffect, FakeReplayDb } from './api-replay.spec-helper';
 
@@ -27,14 +30,14 @@ function binding(tenantId: string) {
 }
 
 describe('FR-002 the reservation is tenant-namespaced and uses no process lock', () => {
-  it('stores the key under the tenant, never as a global identity', () => {
+  it('BP-BLUEPRINT-0391-001 FR-002 stores the key under the tenant, never as a global identity', () => {
     expect(apiReplayStorageKey(T, 'same-key')).not.toBe(
       apiReplayStorageKey(T2, 'same-key'),
     );
     expect(apiReplayStorageKey(T, 'same-key')).toContain(T);
   });
 
-  it('the same key in two tenants commits two effects', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-002 the same key in two tenants commits two effects', async () => {
     const db = new FakeReplayDb();
     const a = await runApiReplayIntent(
       db as never,
@@ -56,12 +59,12 @@ describe('FR-002 the reservation is tenant-namespaced and uses no process lock',
     expect(db.rows.size).toBe(2);
   });
 
-  it('a caller memory lock is not the reservation mechanism', () => {
+  it('BP-BLUEPRINT-0391-001 FR-002 a caller memory lock is not the reservation mechanism', () => {
     const source = runApiReplayIntent.toString();
     expect(source).not.toMatch(/Mutex|setTimeout|new Map/);
   });
 
-  it('refuses an operation that cannot declare its identity before any write', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-002 refuses an operation that cannot declare its identity before any write', async () => {
     const db = new FakeReplayDb();
     const bare = resolveApiReplayPolicy({
       catalogueOperationId: '',
@@ -70,7 +73,13 @@ describe('FR-002 the reservation is tenant-namespaced and uses no process lock',
       digestVersion: 1,
     });
     await expect(
-      runApiReplayIntent(db as never, cfg, bare, binding(T), businessEffect(T, I)),
+      runApiReplayIntent(
+        db as never,
+        cfg,
+        bare,
+        binding(T),
+        businessEffect(T, I),
+      ),
     ).rejects.toBeInstanceOf(DomainException);
     expect(db.rows.size).toBe(0);
   });

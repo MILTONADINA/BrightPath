@@ -28,6 +28,7 @@ import {
   RoleGrantCandidatesQueryDto,
   RoleGrantCandidatesResponseDto,
 } from './dto/role-grant-candidates.dto';
+import { ProjectResponseOnto } from '../../common/validation/response-projection';
 import { SupabaseGuard } from '../supabase.guard';
 import type { AuthenticatedRequest } from '../authenticated-request.interface';
 import { RequireMfaProof } from '../mfa-proof.decorator';
@@ -58,6 +59,7 @@ export class RoleGrantsController {
 
   @Get()
   @ApiRoleGrantListOk()
+  @ProjectResponseOnto(RoleGrantListResponseDto)
   list(
     @Req() req: AuthenticatedRequest,
     @Query() query: RoleGrantListQueryDto,
@@ -67,6 +69,7 @@ export class RoleGrantsController {
 
   @Get('candidates')
   @ApiRoleGrantCandidatesOk()
+  @ProjectResponseOnto(RoleGrantCandidatesResponseDto)
   candidates(
     @Req() req: AuthenticatedRequest,
     @Query() query: RoleGrantCandidatesQueryDto,

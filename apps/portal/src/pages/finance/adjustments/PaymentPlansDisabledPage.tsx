@@ -1,7 +1,7 @@
 /**
- * Feature 18 FR-007 / FR-013: payment-plan agreements are disabled by default
- * and in the first release profile. Read-only notice; no write action and no
- * API call.
+ * Feature 18 FR-007 / FR-013 / FR-028: payment-plan agreements are disabled by
+ * default and in the first release profile, so /finance/payment-plans renders
+ * this notice. Read-only: no write action and no API call.
  */
 import { DisabledAreaNotice } from './components/DisabledAreaNotice';
 
@@ -17,7 +17,7 @@ export default function PaymentPlansDisabledPage() {
     <DisabledAreaNotice
       id="plans-disabled-title"
       title="Payment plan agreements"
-      summary="Explicit payment plan agreements, reviews and renegotiation."
+      summary="Explicit payment plan agreements, reviews and renegotiation. Payment plans are not available in this release."
       parts={PARTS}
     />
   );

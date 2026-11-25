@@ -34,8 +34,6 @@ import {
   deleteMessageTemplate,
   triggerFeeReminders,
   fetchPaymentPlans,
-  createPaymentPlan,
-  updatePaymentPlanProgress,
   fetchPaymentPlansWithDetails,
   fetchPaymentHistoryForTimeline,
   fetchStudentsListBasic,
@@ -44,6 +42,10 @@ import {
   fetchAcademicYears,
   fetchFinanceSummaryStats,
 } from '@/lib/api/financial';
+
+// Namespace import for absence assertions: the plan write callers must not
+// exist on the module at all.
+import * as financialModule from '@/lib/api/financial';
 
 describe('Financial API — Fee Reminders', () => {
   const generation = 'fedcba9876543210fedcba9876543210';
@@ -414,46 +416,11 @@ describe('Financial API — Payment Plans', () => {
     );
   });
 
-  it('createPaymentPlan calls POST with a CreatePaymentPlanDto-shaped body', async () => {
-    // camelCase keys only, and INV-MONEY-002: totalAmount is @IsExactMoney, so
-    // it must leave as an exact decimal STRING (a JSON number 400s).
-    const plan = {
-      studentId: '11111111-1111-1111-1111-111111111111',
-      totalAmount: '5000',
-      installmentsCount: 3,
-      frequency: 'monthly',
-      startDate: '2026-01-15',
-      currency: 'KES',
-    };
-    mockPost.mockResolvedValue({ data: { id: 'pp2', ...plan } });
-    const result = await createPaymentPlan(plan);
-    expect(mockPost).toHaveBeenCalledWith('/finance/payment-plans', {
-      ...plan,
-      totalAmount: '5000.00',
-    });
-    expect(result.id).toBe('pp2');
-  });
-
-  it('createPaymentPlan refuses a totalAmount that cannot be sent exactly', async () => {
-    mockPost.mockClear();
-    await expect(
-      createPaymentPlan({
-        studentId: '11111111-1111-1111-1111-111111111111',
-        totalAmount: 0.1 + 0.2 as unknown as string,
-        installmentsCount: 3,
-        frequency: 'monthly',
-        startDate: '2026-01-15',
-        currency: 'KES',
-      }),
-    ).rejects.toThrow(/at most 2 decimal places/);
-    expect(mockPost).not.toHaveBeenCalled();
-  });
-
-  it('updatePaymentPlanProgress calls PATCH with installment index', async () => {
-    mockPatch.mockResolvedValue({ data: { id: 'pp1', status: 'active' } });
-    const result = await updatePaymentPlanProgress('pp1', 0, 'paid');
-    expect(mockPatch).toHaveBeenCalledWith('/finance/payment-plans/pp1/installments/0', { status: 'paid' });
-    expect(result.id).toBe('pp1');
+  it('createPaymentPlan is no longer a portal caller (FR-028 disables the plan writer)', () => {
+    // The plan create/installment-mark writes are legacy writers FR-028
+    // disposes as DISABLED; the client module must not expose them.
+    expect('createPaymentPlan' in financialModule).toBe(false);
+    expect('updatePaymentPlanProgress' in financialModule).toBe(false);
   });
 
   it('fetchPaymentPlansWithDetails calls GET', async () => {

@@ -6,61 +6,61 @@
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'create_full_refund_dto.g.dart';
+part 'native_revocation_dto.g.dart';
 
-/// CreateFullRefundDto
+/// NativeRevocationDto
 ///
 /// Properties:
-/// * [paymentId] - UUID of the payment to refund in full
-/// * [reason] - Reason for the refund
+/// * [sessionId] - Backend session id returned by native bind.
+/// * [capability] - Single-purpose native revocation capability; never send with Authorization or Cookie.
 @BuiltValue()
-abstract class CreateFullRefundDto
-    implements Built<CreateFullRefundDto, CreateFullRefundDtoBuilder> {
-  /// UUID of the payment to refund in full
-  @BuiltValueField(wireName: r'payment_id')
-  String get paymentId;
+abstract class NativeRevocationDto
+    implements Built<NativeRevocationDto, NativeRevocationDtoBuilder> {
+  /// Backend session id returned by native bind.
+  @BuiltValueField(wireName: r'sessionId')
+  String get sessionId;
 
-  /// Reason for the refund
-  @BuiltValueField(wireName: r'reason')
-  String get reason;
+  /// Single-purpose native revocation capability; never send with Authorization or Cookie.
+  @BuiltValueField(wireName: r'capability')
+  String get capability;
 
-  CreateFullRefundDto._();
+  NativeRevocationDto._();
 
-  factory CreateFullRefundDto([void updates(CreateFullRefundDtoBuilder b)]) =
-      _$CreateFullRefundDto;
+  factory NativeRevocationDto([void updates(NativeRevocationDtoBuilder b)]) =
+      _$NativeRevocationDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(CreateFullRefundDtoBuilder b) => b;
+  static void _defaults(NativeRevocationDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateFullRefundDto> get serializer =>
-      _$CreateFullRefundDtoSerializer();
+  static Serializer<NativeRevocationDto> get serializer =>
+      _$NativeRevocationDtoSerializer();
 }
 
-class _$CreateFullRefundDtoSerializer
-    implements PrimitiveSerializer<CreateFullRefundDto> {
+class _$NativeRevocationDtoSerializer
+    implements PrimitiveSerializer<NativeRevocationDto> {
   @override
   final Iterable<Type> types = const [
-    CreateFullRefundDto,
-    _$CreateFullRefundDto,
+    NativeRevocationDto,
+    _$NativeRevocationDto,
   ];
 
   @override
-  final String wireName = r'CreateFullRefundDto';
+  final String wireName = r'NativeRevocationDto';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    CreateFullRefundDto object, {
+    NativeRevocationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'payment_id';
+    yield r'sessionId';
     yield serializers.serialize(
-      object.paymentId,
+      object.sessionId,
       specifiedType: const FullType(String),
     );
-    yield r'reason';
+    yield r'capability';
     yield serializers.serialize(
-      object.reason,
+      object.capability,
       specifiedType: const FullType(String),
     );
   }
@@ -68,7 +68,7 @@ class _$CreateFullRefundDtoSerializer
   @override
   Object serialize(
     Serializers serializers,
-    CreateFullRefundDto object, {
+    NativeRevocationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -83,26 +83,26 @@ class _$CreateFullRefundDtoSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required CreateFullRefundDtoBuilder result,
+    required NativeRevocationDtoBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'payment_id':
+        case r'sessionId':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.paymentId = valueDes;
+          result.sessionId = valueDes;
           break;
-        case r'reason':
+        case r'capability':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.reason = valueDes;
+          result.capability = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -113,12 +113,12 @@ class _$CreateFullRefundDtoSerializer
   }
 
   @override
-  CreateFullRefundDto deserialize(
+  NativeRevocationDto deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = CreateFullRefundDtoBuilder();
+    final result = NativeRevocationDtoBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

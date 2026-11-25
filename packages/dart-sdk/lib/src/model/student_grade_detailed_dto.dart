@@ -19,6 +19,7 @@ part 'student_grade_detailed_dto.g.dart';
 /// * [subjectId]
 /// * [assessmentId]
 /// * [classSectionId]
+/// * [organizationId] - FR-016: the school leaf inherited from the grade row’s owning class; null for an unresolved legacy row.
 /// * [termId]
 /// * [marksObtained] - Decimal(6,2) serialized as a JSON string.
 /// * [maxMarks]
@@ -57,6 +58,10 @@ abstract class StudentGradeDetailedDto
 
   @BuiltValueField(wireName: r'class_section_id')
   String get classSectionId;
+
+  /// FR-016: the school leaf inherited from the grade row’s owning class; null for an unresolved legacy row.
+  @BuiltValueField(wireName: r'organization_id')
+  String? get organizationId;
 
   @BuiltValueField(wireName: r'term_id')
   String get termId;
@@ -177,6 +182,13 @@ class _$StudentGradeDetailedDtoSerializer
       object.classSectionId,
       specifiedType: const FullType(String),
     );
+    if (object.organizationId != null) {
+      yield r'organization_id';
+      yield serializers.serialize(
+        object.organizationId,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
     yield r'term_id';
     yield serializers.serialize(
       object.termId,
@@ -353,6 +365,14 @@ class _$StudentGradeDetailedDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.classSectionId = valueDes;
+          break;
+        case r'organization_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.organizationId = valueDes;
           break;
         case r'term_id':
           final valueDes = serializers.deserialize(

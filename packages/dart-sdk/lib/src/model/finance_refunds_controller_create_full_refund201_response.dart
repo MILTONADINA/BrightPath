@@ -4,7 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/refund_mutation_response_dto.dart';
+import 'package:brightpath_api/src/model/finance_ledger_refund_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -28,7 +28,7 @@ abstract class FinanceRefundsControllerCreateFullRefund201Response
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  RefundMutationResponseDto get data;
+  FinanceLedgerRefundResponseDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -81,7 +81,7 @@ class _$FinanceRefundsControllerCreateFullRefund201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(RefundMutationResponseDto),
+      specifiedType: const FullType(FinanceLedgerRefundResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -134,8 +134,8 @@ class _$FinanceRefundsControllerCreateFullRefund201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(RefundMutationResponseDto),
-          ) as RefundMutationResponseDto;
+            specifiedType: const FullType(FinanceLedgerRefundResponseDto),
+          ) as FinanceLedgerRefundResponseDto;
           result.data.replace(valueDes);
           break;
         case r'message':

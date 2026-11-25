@@ -205065,8 +205065,7 @@
             "type": "number",
             "enum": [
               1
-            ],
-            "default": 1
+            ]
           }
         }
       },

@@ -144,7 +144,7 @@ declareListAJourney(
     test.describe('P3 guardian journeys: revoke', () => {
       test('P3 G-04 revoke: the guardian loses the learner immediately after staff revoke the relationship', async ({
         guardianPage,
-        adminSeparatePage,
+        relationshipAdminSeparatePage,
       }) => {
         // Before: the learner is really there (a 0-learner set would make the post-revoke assertion vacuous).
         await guardianPage.goto(HOME, { waitUntil: 'domcontentloaded' });
@@ -153,17 +153,17 @@ declareListAJourney(
 
         // The school administrator revokes the one relationship in the staff screen (FR-011, G-02).
         const route = `/learners/${GUARDIAN_LEARNER}/relationships`;
-        await adminSeparatePage.goto(route, { waitUntil: 'domcontentloaded' });
-        await expectAuthenticatedView(adminSeparatePage, route, /learner relationships/i);
-        const row = adminSeparatePage.getByRole('listitem').filter({ hasText: 'guardian information' });
+        await relationshipAdminSeparatePage.goto(route, { waitUntil: 'domcontentloaded' });
+        await expectAuthenticatedView(relationshipAdminSeparatePage, route, /learner relationships/i);
+        const row = relationshipAdminSeparatePage.getByRole('listitem').filter({ hasText: 'guardian information' });
         await expect(row).toHaveCount(1);
         // Accessible name is "Revoke: <purpose>, <person>"; the row's own buttons are scoped, never a page-wide one.
         await row.getByRole('button', { name: /^Revoke:/ }).click();
-        const dialog = adminSeparatePage.getByRole('dialog', { name: 'Revoke this relationship' });
+        const dialog = relationshipAdminSeparatePage.getByRole('dialog', { name: 'Revoke this relationship' });
         await expect(dialog).toContainText('Their other access is unchanged');
         await dialog.getByRole('button', { name: 'Revoke' }).click();
         await expect(
-          adminSeparatePage.getByText(
+          relationshipAdminSeparatePage.getByText(
             "This person can no longer see this learner's guardian information. Their other access is unchanged.",
           ),
         ).toBeVisible({ timeout: 15_000 });

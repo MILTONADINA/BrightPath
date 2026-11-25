@@ -9,7 +9,8 @@ export type AuthPrincipal =
   | 'operator'
   | 'gradeApprover'
   | 'guardian'
-  | 'payer';
+  | 'payer'
+  | 'relationshipAdmin';
 
 /**
  * `totpSecret` (base32) is present only for the TOTP-enrolled synthetic
@@ -71,6 +72,7 @@ export function usesSharedSession(principal: AuthPrincipal, journeySignsInFresh:
  */
 export const SIGN_IN_CHALLENGE_PRINCIPALS: ReadonlySet<AuthPrincipal> = new Set<AuthPrincipal>([
   'admin',
+  'relationshipAdmin',
   'stepup',
   'operator',
   'gradeApprover',
@@ -176,6 +178,15 @@ export function resolvePrincipalCredentials(
       seedCredentials.SYNTH_OPERATOR_PASSWORD,
       seedCredentials.SYNTH_OPERATOR_TOTP_SECRET,
     ),
+    // Feature 21 staff journeys (P3): always the seeded school administrator, which holds a live `admin`
+    // user_roles row. The learner-relationship routes are role-guarded and the Q-09 staging grant is keyed on
+    // that label, so a grant-only administrator (E2E_ADMIN_* in list A) is refused there by design until the
+    // school-role catalogue carries the relationship operations (OWNER-GRANT-001). Never overridden by E2E_*.
+    relationshipAdmin: totpCredentials(
+      seedCredentials.SYNTH_ADMIN_EMAIL,
+      seedCredentials.SYNTH_ADMIN_PASSWORD,
+      seedCredentials.SYNTH_ADMIN_TOTP_SECRET,
+    ),
     // FR-010 separation of duties: a second school administrator, invited by the operator in
     // seed/e2e-principals.mjs and a different person from the list A admin. Only the seeded account.
     gradeApprover: totpCredentials(
@@ -215,4 +226,5 @@ export const requirementLabels: Record<AuthPrincipal, string> = {
   gradeApprover: `SYNTH_GRADE_APPROVER_EMAIL / SYNTH_GRADE_APPROVER_PASSWORD / SYNTH_GRADE_APPROVER_TOTP_SECRET in ${SEED_FILE}`,
   guardian: `E2E_GUARDIAN_EMAIL / E2E_GUARDIAN_PASSWORD, or SYNTH_GUARDIAN_EMAIL / SYNTH_GUARDIAN_PASSWORD / SYNTH_GUARDIAN_TOTP_SECRET in ${SEED_FILE}`,
   payer: `E2E_PAYER_EMAIL / E2E_PAYER_PASSWORD, or SYNTH_PAYER_EMAIL / SYNTH_PAYER_PASSWORD / SYNTH_PAYER_TOTP_SECRET in ${SEED_FILE}`,
+  relationshipAdmin: `SYNTH_ADMIN_EMAIL / SYNTH_ADMIN_PASSWORD / SYNTH_ADMIN_TOTP_SECRET in ${SEED_FILE} (never E2E_ADMIN_*)`,
 };

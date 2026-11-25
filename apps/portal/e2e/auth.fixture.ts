@@ -157,6 +157,7 @@ type AuthFixtures = {
    * default `page` (P3 G-04 revoke: the guardian must stay signed in while staff revoke) needs both alive at once.
    */
   adminSeparatePage: Page;
+  relationshipAdminSeparatePage: Page;
   /** P3 G-04/G-06: the synthetic guardian (one live GUARDIAN relationship), signed in as `parent`. */
   guardianPage: Page;
   /** P3 P-02: the synthetic payer (one live PAYER relationship, no guardian one), signed in as `parent`. */
@@ -284,6 +285,11 @@ export const test = base.extend<AuthFixtures & AuthOptions>({
   adminSeparatePage: [
     async ({ browser, baseURL, freshSignIn }, use) =>
       separateContextPage(browser, baseURL, freshSignIn, 'admin', use),
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
+  relationshipAdminSeparatePage: [
+    async ({ browser, baseURL, freshSignIn }, use) =>
+      separateContextPage(browser, baseURL, freshSignIn, 'relationshipAdmin', use),
     { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
   ],
   gradeApproverPage: [

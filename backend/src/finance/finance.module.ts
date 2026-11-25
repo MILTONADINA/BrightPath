@@ -30,6 +30,8 @@ import { FinanceStudentsController } from './finance-students.controller';
 import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
 import { FinanceReconciliationCandidatesController } from './finance-reconciliation-candidates.controller';
 import { FinancePaymentsExtraService } from './finance-payments-extra.service';
+import { LegacyPaymentEditDisposition } from './payment-edit-disposition.helper';
+import { FinanceCorrectionsService } from '../finance-adjustments/finance-corrections.service';
 import { FinanceAnalyticsController } from './finance-analytics.controller';
 import { FinanceAnalyticsService } from './finance-analytics.service';
 import { FinanceHouseholdsController } from './finance-households.controller';
@@ -259,6 +261,12 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     FinanceQuarantineService,
     SubscriptionStripePaymentService,
     SubscriptionMpesaPaymentService,
+    // FR-028 R2: the legacy PATCH /finance/payments/:id handler records a
+    // status correction through the feature-18 corrections service in-process
+    // (its own HTTP routes stay dark behind FinanceAdjustmentsAdmissionGuard),
+    // so the service is provided here as well as in FinanceAdjustmentsModule.
+    FinanceCorrectionsService,
+    LegacyPaymentEditDisposition,
   ],
   exports: [
     FeeStructuresService,

@@ -14,6 +14,7 @@ import {
   GUARDIAN_PATH_PROJECTION,
   learnerPathAllowed,
 } from '../../identity/learner-relationship-path-narrowing.helper';
+import { identityRelationshipsEnabled } from '../../identity/learner-relationship-live-set.helper';
 import {
   RELATIONSHIP_READ_PURPOSES_KEY,
   type RelationshipReadAudience,
@@ -25,24 +26,48 @@ import {
 } from './relationship-read-decision.helper';
 
 /**
- * FR-012/FR-017/FR-018: a legacy guardian link is necessary but, with
- * identity.relationships ON, not sufficient — the caller must also hold a live
- * guardian-purpose relationship for THIS learner. An emergency-contact,
- * payer or sponsor relationship never satisfies it. Flag OFF: true.
+ * FR-012/FR-017/FR-018 (P3 matrix G-05, R6): the learner's own leaf school,
+ * inside the tenant. Null when the learner is absent, foreign or soft-deleted;
+ * the live-path decision below then denies instead of widening to every school
+ * of the tenant (a sibling leaf must never stand in for the learner's school).
  */
-function liveGuardianPath(
+async function learnerSchoolId(
+  prisma: Pick<PrismaService, 'students'>,
+  studentId: string,
+  tenantId: string,
+): Promise<string | null> {
+  const learner = await prisma.students.findFirst({
+    where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+    select: { organization_id: true },
+  });
+  return learner?.organization_id ?? null;
+}
+
+/**
+ * FR-012/FR-017/FR-018 (G-05, R6): with identity.relationships ON the request is
+ * decided by the LIVE guardian-purpose relationship for THIS learner in the
+ * learner's own school — never by the legacy student_guardians link. A revoked,
+ * disputed, expired or narrowed-out relationship therefore denies even while an
+ * old link survives, and a live relationship admits without any legacy link. An
+ * emergency-contact, payer, sponsor, pickup or communication purpose never
+ * satisfies it. Flag OFF: true (the legacy decision the caller made stands).
+ */
+async function liveGuardianPath(
   prisma: Pick<
     PrismaService,
-    'guardians' | 'learner_relationships' | 'organizations'
+    'students' | 'guardians' | 'learner_relationships' | 'organizations'
   >,
   userId: string,
   studentId: string,
   tenantId: string,
 ): Promise<boolean> {
+  if (!identityRelationshipsEnabled()) return true;
+  const organizationId = await learnerSchoolId(prisma, studentId, tenantId);
+  if (!organizationId) return false;
   return learnerPathAllowed(
     prisma,
     tenantId,
-    undefined,
+    [organizationId],
     userId,
     studentId,
     GUARDIAN_PATH_PROJECTION,
@@ -60,8 +85,10 @@ function liveGuardianPath(
  * 3. Checks roles that matched this route (attached by RolesGuard)
  * 4. If the user is a STUDENT accessing their OWN record (the students row
  *    whose id == studentId has profile_id == req.user.sub), allow access
- * 5. Else if the user has 'parent' role (and no authorized staff role), verifies the parent
- *    is linked to the student via guardians + student_guardians tables
+ * 5. Else if the user has 'parent' role (and no authorized staff role), admits on
+ *    the LIVE learner_relationships guardian purpose for this learner in its own
+ *    school (flag identity.relationships ON, FR-012) or, with the flag OFF, on
+ *    the legacy guardians + student_guardians link
  * 6. If neither self nor linked, throws ForbiddenException
  * 7. Staff roles explicitly authorized for this route are allowed through
  *
@@ -298,11 +325,15 @@ export class ParentChildGuard implements CanActivate {
   }
 
   /**
-   * Check if a user (by user_id) is linked to a student via
-   * the guardians -> student_guardians relationship.
+   * Check if a user (by user_id) is admitted to a student's record.
    *
-   * The chain is:
+   * Flag `identity.relationships` OFF (default): the legacy chain decides —
    *   users.id -> guardians.user_id -> student_guardians.guardian_id -> student_guardians.student_id
+   *
+   * Flag ON (FR-012, P3 matrix G-05 and R6): the LIVE relationship decides. A
+   * legacy student_guardians link on its own never admits (so revoking, disputing
+   * or narrowing a relationship ends access to a learner whose old link survives)
+   * and a live guardian relationship never needs one.
    *
    * A tenant is REQUIRED: without it the lookups would match any tenant, so a
    * missing tenant is refused (INV-TENANCY-012) instead of widened to ''.
@@ -327,12 +358,15 @@ export class ParentChildGuard implements CanActivate {
       tenant_id: tenantId,
     };
 
+    // The legacy read stays unconditional and tenant-scoped (INV-TENANCY-012):
+    // with the flag OFF it is the decision, and with it ON it can never widen
+    // the answer because the live path below is the only thing that admits.
     const guardian = await this.prisma.guardians.findFirst({
       where: whereClause,
       select: { id: true },
     });
 
-    if (guardian === null) return false;
+    if (!identityRelationshipsEnabled()) return guardian !== null;
     // INV-TENANCY-012: the live-path check always carries a real tenant.
     return liveGuardianPath(this.prisma, userId, studentId, tenantId);
   }
@@ -401,10 +435,20 @@ export async function validateParentChildAccess(
     select: { id: true },
   });
 
-  if (
-    !guardian ||
-    !(await liveGuardianPath(prisma, userId, studentId, tenantId))
-  ) {
+  // FR-012 (P3 matrix G-05, R6): with identity.relationships ON the live
+  // relationship is the whole decision, exactly as in ParentChildGuard — a
+  // surviving legacy link never admits a revoked relationship, and a live
+  // relationship never needs the legacy link.
+  if (identityRelationshipsEnabled()) {
+    if (!(await liveGuardianPath(prisma, userId, studentId, tenantId))) {
+      throw new ForbiddenException(
+        "You can only access your own children's data",
+      );
+    }
+    return;
+  }
+
+  if (!guardian) {
     throw new ForbiddenException(
       "You can only access your own children's data",
     );

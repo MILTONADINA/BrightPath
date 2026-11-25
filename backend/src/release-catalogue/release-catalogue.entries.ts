@@ -271,17 +271,21 @@ function financeOperation(spec: FinanceOperationSpec): CatalogueEntry {
 // ---------------------------------------------------------------------------
 // ACADEMIC PUBLICATION STAFF READ-BACKS (feature 01, list A rows 30-35)
 //
-// INV-AUTHZ-046: the two staff read-backs of the grade lifecycle are supporting
-// reads of a write duty. `publication.grade.published.read` returns the
-// projection the publish duty published (module operation
+// INV-AUTHZ-046: the staff reads of the grade lifecycle are supporting reads of
+// a write duty. `publication.grade.published.read` returns the projection the
+// publish duty published (module operation
 // `academic-publication.grade.published.read`); `publication.grade.history.read`
 // returns the versions the approve, correct and withdraw duties append (module
-// operation `academic-publication.grade.history.read`). The module operation ids
+// operation `academic-publication.grade.history.read`);
+// `publication.grade.draft.cohort.read` returns the roster the draft duty
+// accepts and the newest version per listed learner (module operation
+// `academic-publication.grade.draft.cohort.read`). The module operation ids
 // carry a hyphen, which validateCatalogueEntry's id pattern refuses, so the
 // catalogue id is the dotted release id of the same operation, never a second
 // semantic operation. The role-grant map in auth/role-grants/role-grant-module-adapters.ts admits a live
-// grant of publish for the first read and of approve, correct OR withdraw for
-// the second (never a draft). Listing is not enabling: each
+// grant of publish for the first read, of approve, correct OR withdraw for the
+// second, and of draft for the third only (the draft grant admits no other
+// read). Listing is not enabling: each
 // binding is served only when the active manifest admits its exact operation id,
 // and a route not listed here stays UNMAPPED and answers 404
 // RELEASE.OPERATION.DISABLED in a release-restricted runtime.
@@ -1536,6 +1540,77 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection:
       'version rows newest first with their state and reason; no rank, ability or risk field',
   }),
+  academicPublicationRead({
+    id: 'publication.grade.draft.cohort.read',
+    binding:
+      'GET /api/v1/academic-publication/grades/drafts/:assessmentId/cohort',
+    requirement: 'BP-GRADE-DRAFT-001',
+    acceptanceIds: [
+      'BP-GRADE-DRAFT-AC-001',
+      'BP-BLUEPRINT-0055-R01-AC-001',
+      'BP-BLUEPRINT-0176-R01-AC-001',
+      'BP-BLUEPRINT-0178-R02-AC-001',
+      'BP-BLUEPRINT-0184-R01-AC-001',
+      'BP-BLUEPRINT-0185-R01-AC-001',
+      'BP-BLUEPRINT-0317-R01-AC-001',
+      'BP-BLUEPRINT-0474-R01-AC-001',
+    ],
+    purpose:
+      'read back the roster the draft duty accepts and the newest version per listed learner for one assessment',
+    resourceScope:
+      'the draft roster of one assessment inside the caller tenant and leaf school, at most 100 learners per response',
+    dutySeparation:
+      'read-only; the draft duty alone changes what this read returns, and the draft grant admits no other read',
+    projection:
+      'roster labels, the exact maximum and each listed learner newest version; no rank, ability or risk field',
+  }),
+
+  // ------------------ LEARNER BATCH INPUT CHOICES (feature 96, INV-AUTHZ-046)
+  //
+  // The learner roster batch is a list A row (BP-LEARNER-ONBOARD-BATCH-001);
+  // its only input reference read returns the academic years and class sections
+  // a school administrator may choose, bound to that one live school grant. The
+  // batch contract is register row BP-BLUEPRINT-0472-001 (the profile rows for
+  // this batch are not register rows yet), so the entry carries that row and its
+  // acceptance id. The route has no catalogued sibling: this entry follows the
+  // same INV-AUTHZ-046 read classification as the feature 01 read-backs above.
+  // Listing is not enabling: the binding is served only when the active
+  // manifest admits its exact operation id.
+  {
+    catalogue_operation_id: 'enrolment.batch.options.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/enrollments/batches/options',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0472-001',
+    acceptance_ids: ['BP-BLUEPRINT-0472-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'release-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose:
+      'list the academic years and class sections a school administrator may choose for one learner roster batch',
+    resource_scope:
+      'academic years and class sections of the requested leaf school inside the caller tenant, at most 100 each',
+    duty_separation:
+      'read-only; batch create, commit, read, cancel and supersede are separate catalogued operations',
+    projection:
+      'reference choices only (id, label, period, capacity) plus truncation and cursor; no learner, grade or rank data',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:enrolment.batch.options.read',
+  },
 
   // ------------------------- legacy GENERIC_SYNC (FR-010): no profile admits
   ...legacySync(

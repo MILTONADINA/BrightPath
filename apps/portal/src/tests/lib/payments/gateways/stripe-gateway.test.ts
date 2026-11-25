@@ -223,220 +223,32 @@ describe('StripeGateway', () => {
     });
   });
 
-  describe('refund', () => {
-    it('returns success via refund endpoint', async () => {
-      // First get: get payment record
-      mockGet.mockResolvedValue({
-        data: {
-          id: 'p1',
-          amount: 5000,
-          payment_reference: 'pi_test_001',
-          metadata: null,
-          status: 'completed',
-        },
-      });
-
-      mockPost.mockResolvedValue({
-        data: { success: true, refund_id: 'ref_001', status: 'completed' },
-      });
-
+  describe('refund (disabled provider operation)', () => {
+    it('answers RELEASE.OPERATION.DISABLED without calling the disabled endpoint', async () => {
       const result = await gateway.refund('p1');
-
-      expect(result.success).toBe(true);
-      expect(result.refundId).toBe('ref_001');
-      expect(result.amount).toBe('5000.00');
-      expect(result.status).toBe('completed');
-    });
-
-    it('refunds partial amount when specified', async () => {
-      mockGet.mockResolvedValue({
-        data: {
-          id: 'p2',
-          amount: 5000,
-          payment_reference: 'pi_test_002',
-          metadata: null,
-          status: 'completed',
-        },
-      });
-
-      mockPost.mockResolvedValue({
-        data: { success: true, refund_id: 'ref_002', status: 'completed' },
-      });
-
-      const result = await gateway.refund('p2', 2500);
-
-      expect(result.amount).toBe('2500.00');
-      expect(mockPost).toHaveBeenCalledWith(
-        '/payments/stripe/refund',
-        // INV-MONEY-002: StripeRefundDto.amount is an exact decimal string.
-        expect.objectContaining({ amount: '2500.00' }),
-        {
-          headers: {
-            'Idempotency-Key': expect.stringMatching(
-              /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-            ),
-          },
-        },
-      );
-    });
-
-    it('reports an accepted asynchronous refund as pending, not completed', async () => {
-      mockGet.mockResolvedValue({
-        data: {
-          id: 'p-pending-731',
-          amount: 1000,
-          payment_reference: 'pi_pending_731',
-          metadata: null,
-          status: 'completed',
-        },
-      });
-      mockPost.mockResolvedValue({
-        data: {
-          success: true,
-          refund_id: 're_pending_731',
-          status: 'pending',
-        },
-      });
-
-      const result = await gateway.refund('p-pending-731', 731.25);
-
-      expect(result).toEqual({
-        success: true,
-        refundId: 're_pending_731',
-        amount: '731.25',
-        status: 'pending',
-      });
-      expect(mockPatch).not.toHaveBeenCalled();
-    });
-
-    it('preserves a provider-declined refund as failed instead of opening a manual request', async () => {
-      mockGet.mockResolvedValue({
-        data: {
-          id: 'p-failed-419',
-          amount: 1000,
-          payment_reference: 'pi_failed_419',
-          metadata: null,
-          status: 'completed',
-        },
-      });
-      mockPost.mockResolvedValue({
-        data: {
-          success: false,
-          refund_id: 're_failed_419',
-          status: 'failed',
-          failure_reason: 'lost_or_stolen_card',
-        },
-      });
-
-      const result = await gateway.refund('p-failed-419', 419.87);
 
       expect(result).toEqual({
         success: false,
-        refundId: 're_failed_419',
-        amount: '419.87',
+        refundId: '',
+        amount: '0.00',
         status: 'failed',
+        code: 'RELEASE.OPERATION.DISABLED',
+        message:
+          'Stripe refunds are not available. Record the refund through a ledger refund request (cash or bank).',
       });
+      expect(mockPost).not.toHaveBeenCalled();
+      expect(mockGet).not.toHaveBeenCalled();
       expect(mockPatch).not.toHaveBeenCalled();
+      expect(mockPost).not.toHaveBeenCalledWith('/payments/stripe/refund', expect.anything(), expect.anything());
     });
 
-    it('keeps an ambiguous network outcome pending without writing a competing manual state', async () => {
-      mockGet.mockResolvedValue({
-        data: {
-          id: 'p3',
-          amount: 3000,
-          payment_reference: 'pi_test_003',
-          metadata: {},
-          status: 'completed',
-        },
+    it('never throws and never claims a refund for any caller input', async () => {
+      await expect(gateway.refund('unknown-payment', '731.25')).resolves.toMatchObject({
+        success: false,
+        status: 'failed',
+        amount: '0.00',
       });
-
-      mockPost.mockRejectedValue(new Error('endpoint not found'));
-      const result = await gateway.refund('p3');
-
-      expect(mockPatch).not.toHaveBeenCalled();
-      expect(result.success).toBe(false);
-      expect(result.status).toBe('pending');
-      expect(result.refundId).toMatch(/^refund_operation_[0-9a-f-]{36}$/i);
-    });
-
-    it('returns failure when payment not found', async () => {
-      mockGet.mockResolvedValue({ data: null });
-
-      const result = await gateway.refund('nonexistent');
-
-      expect(result.success).toBe(false);
-      expect(result.status).toBe('failed');
-      expect(result.refundId).toBe('');
-    });
-
-    it('returns a definitive client error as failed without a manual ledger fallback', async () => {
-      mockGet.mockResolvedValue({
-        data: {
-          id: 'p5',
-          amount: 1000,
-          payment_reference: 'pi_test_005',
-          metadata: null,
-          status: 'completed',
-        },
-      });
-
-      mockPost.mockRejectedValue({ response: { status: 400 } });
-
-      const result = await gateway.refund('p5');
-
-      expect(result.success).toBe(false);
-      expect(result.status).toBe('failed');
-      expect(result.amount).toBe('0.00');
-      expect(mockPatch).not.toHaveBeenCalled();
-    });
-
-    it('reuses one logical operation after a lost response, then rotates it for a distinct equal refund', async () => {
-      mockGet.mockResolvedValue({
-        data: {
-          id: 'p-retry-6137',
-          amount: 1000,
-          payment_reference: 'pi_retry_6137',
-          metadata: null,
-          status: 'completed',
-        },
-      });
-      mockPost
-        .mockRejectedValueOnce(new Error('connection reset after provider commit'))
-        .mockResolvedValueOnce({
-          data: {
-            success: true,
-            refund_id: 're_original_6137',
-            status: 'completed',
-          },
-        })
-        .mockResolvedValueOnce({
-          data: {
-            success: true,
-            refund_id: 're_distinct_6137',
-            status: 'completed',
-          },
-        });
-
-      const ambiguous = await gateway.refund('p-retry-6137', 61.37);
-      const retry = await gateway.refund('p-retry-6137', 61.37);
-      const distinct = await gateway.refund('p-retry-6137', 61.37);
-
-      const keys = mockPost.mock.calls.map(
-        (call) => call[2].headers['Idempotency-Key'],
-      );
-      expect(ambiguous).toMatchObject({ amount: '61.37', status: 'pending' });
-      expect(retry).toMatchObject({
-        refundId: 're_original_6137',
-        amount: '61.37',
-        status: 'completed',
-      });
-      expect(distinct).toMatchObject({
-        refundId: 're_distinct_6137',
-        amount: '61.37',
-        status: 'completed',
-      });
-      expect(keys[0]).toBe(keys[1]);
-      expect(keys[2]).not.toBe(keys[1]);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 });

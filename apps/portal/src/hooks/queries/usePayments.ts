@@ -5,6 +5,8 @@
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import * as financialApi from '@/lib/api/financial';
+import type { LedgerRefundRequestInput } from '@/lib/api/financial/ledger-refund-wire';
+import { classifyLedgerRefundFailure } from '@/lib/api/financial/ledger-refund-failure';
 import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
@@ -74,15 +76,26 @@ export function useRefundPayment() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ paymentId, reason }: { paymentId: string; reason: string }) => {
+    mutationFn: async (
+      request: LedgerRefundRequestInput & { amount: string },
+    ) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      await requirePermission(profile.id, "update", "payments", paymentId);
-      const result = await financialApi.refundPayment(paymentId, reason);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "payment.refunded", entityType: "payment", entityId: paymentId, details: { reason } });
+      await requirePermission(profile.id, "update", "payments", request.paymentId);
+      const { amount, ...input } = request;
+      const result = await financialApi.requestMeasuredRefund(input, amount);
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "refund.requested", entityType: "payment", entityId: request.paymentId, details: { reason: request.reason, destination: request.destinationKind, refundId: result.id } });
       return result;
     },
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['payments'] }); toast.success('Payment refunded'); },
-    onError: (error: Error) => { toast.error(error.message || 'Failed to refund'); },
+    onSuccess: () => {
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['payments'] }),
+        queryClient.invalidateQueries({ queryKey: ['refunds'] }),
+      ]);
+      toast.success('Refund requested');
+    },
+    onError: (error: Error) => {
+      toast.error(classifyLedgerRefundFailure(error, { effectful: true }).message);
+    },
   });
 }
 
@@ -169,7 +182,7 @@ export function useApproveRefund() {
             toast.success('Refund approved');
         },
         onError: (error: Error) => {
-            toast.error(error.message || 'Failed to approve refund');
+            toast.error(classifyLedgerRefundFailure(error, { effectful: true }).message);
         },
     });
 }
@@ -200,26 +213,31 @@ export function useRejectRefund() {
             toast.success('Refund rejected');
         },
         onError: (error: Error) => {
-            toast.error(error.message || 'Failed to reject refund');
+            toast.error(classifyLedgerRefundFailure(error, { effectful: true }).message);
         },
     });
 }
 
-export function useProcessRefund() {
+/**
+ * Confirm a refund the ledger already applied. This is read-only: it never
+ * performs the approval transition, and the server answers 409 while the
+ * refund is still `requested`.
+ */
+export function useConfirmRefund() {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
 
     return useMutation({
         mutationFn: async (refundId: string) => {
             if (!profile?.id || !profile.tenant_id) throw new Error("Not authenticated");
-            const result = await financialApi.processApprovedRefund(refundId);
+            const result = await financialApi.confirmAppliedRefund(refundId);
             await logAuditEvent({
                 userId: profile.id,
                 tenantId: profile.tenant_id,
-                action: "refund.processed",
+                action: "refund.applied.confirmed",
                 entityType: "refund",
                 entityId: refundId,
-                details: { processed: true },
+                details: { status: result.status },
             });
             return result;
         },
@@ -230,10 +248,10 @@ export function useProcessRefund() {
               queryClient.invalidateQueries({ queryKey: ['invoices'] }),
               queryClient.invalidateQueries({ queryKey: ['credit-notes'] }),
             ]);
-            toast.success('Refund processed');
+            toast.success('Refund confirmed as applied');
         },
         onError: (error: Error) => {
-            toast.error(error.message || 'Failed to process refund');
+            toast.error(classifyLedgerRefundFailure(error, { effectful: true }).message);
         },
     });
 }

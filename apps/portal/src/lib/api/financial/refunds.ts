@@ -16,6 +16,14 @@ import {
   assertRefundPage,
   type RefundPageWireItem,
 } from './refund-page-validation';
+import {
+  ledgerRefundOperationKey,
+  ledgerRefundRequestBody,
+  parseLedgerRefund,
+  validateLedgerRefundRequest,
+  type LedgerRefund,
+  type LedgerRefundRequestInput,
+} from './ledger-refund-wire';
 import { fetchAllPaymentExportRows } from './payment-export-pages';
 import { fetchAllPaymentRows } from './payment-pages';
 import { fetchPaymentAnalytics, type PaymentAnalytics } from './payment-analytics';
@@ -108,56 +116,97 @@ export async function fetchRefunds(
 }
 
 /**
- * Request a full refund for a payment (POST /finance/refunds/full). The
- * backend derives requested_by and the exact remaining refundable headroom
- * under the payment lock, so a prior manual/provider/dispute reversal cannot
- * make this client submit the stale gross capture.
+ * One refund write path: local validation first, then the delegated route with
+ * its Idempotency-Key, then the exact ledger response. Nothing is coerced.
  */
-export async function refundPayment(
-  paymentId: string,
-  reason: string,
-  operationId = 'full',
-): Promise<unknown> {
-  const { data } = await backendApi.post(
-    '/finance/refunds/full',
-    {
-      payment_id: paymentId,
-      reason,
-    },
-    { headers: { 'idempotency-key': `refund:${paymentId}:${operationId}` } },
+async function postLedgerRefund(
+  path: '/finance/refunds' | '/finance/refunds/full',
+  input: LedgerRefundRequestInput,
+  amount?: string,
+): Promise<LedgerRefund> {
+  const issues = validateLedgerRefundRequest(
+    input,
+    amount === undefined ? {} : { amount },
   );
-  return data;
+  if (issues.length > 0) throw new Error(issues[0].message);
+  const { data } = await backendApi.post(
+    path,
+    ledgerRefundRequestBody(input, amount),
+    {
+      headers: {
+        'idempotency-key': ledgerRefundOperationKey(
+          input.paymentId,
+          input.operationId,
+        ),
+      },
+    },
+  );
+  return parseLedgerRefund(data);
 }
 
 /**
- * Approve a pending refund (POST /finance/refunds/:id/approve). The approver
- * (approved_by) is derived SERVER-SIDE from req.user.sub — never sent by the
- * client, so no actor id is accepted here.
+ * Request a full refund for a payment (POST /finance/refunds/full). The
+ * backend derives requested_by and the exact remaining refundable headroom
+ * under the payment lock, so a prior manual/provider/dispute reversal cannot
+ * make this client submit the stale gross capture. Only the ledger refund
+ * fact is returned: status is requested | applied | rejected, never a legacy
+ * "processed".
  */
-export async function approveRefund(refundId: string): Promise<unknown> {
+export async function refundPayment(
+  input: LedgerRefundRequestInput,
+): Promise<LedgerRefund> {
+  return postLedgerRefund('/finance/refunds/full', input);
+}
+
+/**
+ * Request a measured refund of one payment (POST /finance/refunds). The
+ * amount is an exact decimal string; the destination and its reference are
+ * part of the request, never inferred on the client.
+ */
+export async function requestMeasuredRefund(
+  input: LedgerRefundRequestInput,
+  amount: string,
+): Promise<LedgerRefund> {
+  return postLedgerRefund('/finance/refunds', input, amount);
+}
+
+/**
+ * Approve a requested refund (POST /finance/refunds/:id/approve). The approver
+ * (approved_by) is derived SERVER-SIDE from req.user.sub — never sent by the
+ * client, so no actor id is accepted here. The ledger answers the single
+ * requested -> applied | rejected decision.
+ */
+export async function approveRefund(refundId: string): Promise<LedgerRefund> {
   const { data } = await backendApi.post(
     `/finance/refunds/${refundId}/approve`,
     {},
   );
-  return data;
+  return parseLedgerRefund(data);
 }
 
-/** Reject a pending refund (POST /finance/refunds/:id/reject). */
-export async function rejectRefund(refundId: string): Promise<unknown> {
+/** Reject a requested refund (POST /finance/refunds/:id/reject). */
+export async function rejectRefund(refundId: string): Promise<LedgerRefund> {
   const { data } = await backendApi.post(
     `/finance/refunds/${refundId}/reject`,
     {},
   );
-  return data;
+  return parseLedgerRefund(data);
 }
 
-/** Execute the accounting transition for an approved refund. */
-export async function processApprovedRefund(refundId: string): Promise<unknown> {
+/**
+ * Confirm a refund the ledger has ALREADY applied (POST
+ * /finance/refunds/:id/process). This is a read-only confirmation: it never
+ * transitions requested -> applied and answers 409 when the refund is not
+ * applied, so the portal must not present it as "process the payout".
+ */
+export async function confirmAppliedRefund(
+  refundId: string,
+): Promise<LedgerRefund> {
   const { data } = await backendApi.post(
     `/finance/refunds/${refundId}/process`,
     {},
   );
-  return data;
+  return parseLedgerRefund(data);
 }
 
 // ---------------------------------------------------------------------------

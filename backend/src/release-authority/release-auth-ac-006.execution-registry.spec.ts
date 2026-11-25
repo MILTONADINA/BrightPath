@@ -13,6 +13,10 @@ import {
   buildRequestAuthorizationSnapshot,
   type RequestAuthorizationSnapshot,
 } from '../auth/authorization-snapshot.helper';
+import {
+  attachSnapshot,
+  type AuthorizationSnapshot,
+} from '../auth-ceremonies/authorization-snapshot.helper';
 import { deriveCredentialChannel } from '../auth/web-credentials/credential-channel';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
@@ -53,6 +57,7 @@ const mockValidatedBff = new WeakSet<object>();
 
 const TENANT = '10000000-0000-4000-8000-00000000000a';
 const SCHOOL = '10000000-0000-4000-8000-00000000000b';
+const OTHER_SCHOOL = '10000000-0000-4000-8000-00000000000c';
 const ROOT = 'backend:GET /api/v1/widgets';
 const CHILD = 'backend:POST /api/v1/widgets/:id';
 const TARGET_KEY = deploymentTargetKey(TEST_TARGET);
@@ -119,9 +124,23 @@ const ENTRIES: readonly CatalogueEntry[] = [
  * Exactly the request shape RolesGuard leaves behind: a live snapshot from the
  * authenticated subject plus the principal that authenticated it.
  */
+interface PrincipalFixture {
+  /** Omit the authentication-boundary snapshot entirely. */
+  absent?: boolean;
+  leafSchoolId?: string | null;
+  tenantId?: string | null;
+  revoked?: boolean;
+  userActive?: boolean;
+  /** School ids the request names (RolesGuard target), default [SCHOOL]. */
+  named?: readonly string[];
+  /** Role rows granting authority, default ADMIN in SCHOOL. */
+  grantedSchools?: readonly string[];
+}
+
 function attestedRequest(
   request: Record<string, unknown> = {},
   validatedBff = true,
+  principal: PrincipalFixture = {},
 ): Record<string, unknown> & { user: object } {
   const req = Object.assign(
     {
@@ -137,14 +156,32 @@ function attestedRequest(
       principalId: 'user-1',
       sessionId: 'session-1',
       tenantId: TENANT,
-      authorizedRoleRows: [{ role: APP_ROLES.ADMIN, organization_id: SCHOOL }],
+      authorizedRoleRows: (principal.grantedSchools ?? [SCHOOL]).map(
+        (organization_id) => ({ role: APP_ROLES.ADMIN, organization_id }),
+      ),
       requiredRoles: [APP_ROLES.ADMIN],
       tenantClaim: undefined,
       declaredCrossTenantTarget: false,
-      namedOrganizationIds: [SCHOOL],
+      namedOrganizationIds: [...(principal.named ?? [SCHOOL])],
       now: new Date('2026-06-02T00:00:00Z'),
     });
   attachAuthorizationSnapshot(req, snapshot);
+  if (!principal.absent) {
+    const leaf: AuthorizationSnapshot = {
+      subjectId: 'user-1',
+      tenantId: principal.tenantId === undefined ? TENANT : principal.tenantId,
+      leafSchoolId:
+        principal.leafSchoolId === undefined ? SCHOOL : principal.leafSchoolId,
+      userActive: principal.userActive ?? true,
+      tenantActive: true,
+      subscriptionActive: true,
+      assurance: 'aal2',
+      revoked: principal.revoked ?? false,
+      capabilities: new Set<string>(),
+      takenAt: '2026-06-02T00:00:00.000Z',
+    };
+    attachSnapshot(req, leaf);
+  }
   if (validatedBff) mockValidatedBff.add(req);
   return req;
 }
@@ -216,6 +253,94 @@ describe('RELEASE-AUTH-AC-006 stage-two execution registry', () => {
     expect(resolved.channel).toBe('BFF_SESSION');
   });
 
+  it('resolves SCHOOL scope from the principal leaf when the request names no school', async () => {
+    const registry = buildExecutionRegistry(ENTRIES, CONTROLLERS);
+    const resolved = await resolveExecutionBoundary(
+      registry,
+      WidgetsController.prototype.list,
+      attestedRequest({}, true, { named: [] }),
+    );
+    expect(resolved.identity.scope).toEqual({
+      kind: 'SCHOOL',
+      tenant_id: TENANT,
+      leaf_school_id: SCHOOL,
+    });
+  });
+
+  it('serves the same leaf whether or not RolesGuard ran', async () => {
+    const registry = buildExecutionRegistry(ENTRIES, CONTROLLERS);
+    const request = attestedRequest({}, true, { named: [] });
+    Reflect.deleteProperty(request, 'authorizationSnapshot');
+    const resolved = await resolveExecutionBoundary(
+      registry,
+      WidgetsController.prototype.list,
+      request,
+    );
+    expect(resolved.identity.scope).toEqual({
+      kind: 'SCHOOL',
+      tenant_id: TENANT,
+      leaf_school_id: SCHOOL,
+    });
+  });
+
+  it('refuses a request that names a school other than the leaf, even one a live grant admits', async () => {
+    const registry = buildExecutionRegistry(ENTRIES, CONTROLLERS);
+    for (const named of [[OTHER_SCHOOL], [SCHOOL, OTHER_SCHOOL]]) {
+      await denied(
+        resolveExecutionBoundary(
+          registry,
+          WidgetsController.prototype.list,
+          attestedRequest(
+            { headers: { 'x-organization-id': OTHER_SCHOOL } },
+            true,
+            { named, grantedSchools: [SCHOOL, OTHER_SCHOOL] },
+          ),
+        ),
+      );
+    }
+  });
+
+  it('refuses without a single live leaf: absent, null, revoked or inactive principal', async () => {
+    const registry = buildExecutionRegistry(ENTRIES, CONTROLLERS);
+    const cases: PrincipalFixture[] = [
+      { absent: true },
+      { leafSchoolId: null },
+      { tenantId: null },
+      { revoked: true },
+      { userActive: false },
+      { tenantId: '10000000-0000-4000-8000-00000000000f' },
+    ];
+    for (const principal of cases) {
+      await denied(
+        resolveExecutionBoundary(
+          registry,
+          WidgetsController.prototype.list,
+          attestedRequest({}, true, principal),
+        ),
+      );
+    }
+  });
+
+  it('refuses when the route guard resolved a school scope that does not cover the leaf', async () => {
+    const registry = buildExecutionRegistry(ENTRIES, CONTROLLERS);
+    await denied(
+      resolveExecutionBoundary(
+        registry,
+        WidgetsController.prototype.list,
+        attestedRequest(
+          {
+            organizationScope: {
+              tenantWide: false,
+              organizationIds: [OTHER_SCHOOL],
+            },
+          },
+          true,
+          { named: [] },
+        ),
+      ),
+    );
+  });
+
   it('refuses an undeclared handler', async () => {
     const registry = buildExecutionRegistry(ENTRIES, CONTROLLERS);
     await denied(
@@ -236,8 +361,9 @@ describe('RELEASE-AUTH-AC-006 stage-two execution registry', () => {
         attestedRequest({ user: undefined }, false),
       ),
     );
-    const tenantless = attestedRequest();
-    Reflect.deleteProperty(tenantless, 'authorizationSnapshot');
+    // Live authority is the authentication-boundary snapshot; without it the
+    // request is refused even though a channel and RolesGuard target exist.
+    const tenantless = attestedRequest({}, true, { absent: true });
     expect(deriveCredentialChannel(tenantless)).toBe('BFF_SESSION');
     await denied(
       resolveExecutionBoundary(

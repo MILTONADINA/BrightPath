@@ -39,6 +39,10 @@ import {
   buildRequestAuthorizationSnapshot,
   getNamedOrganizationIds,
 } from '../auth/authorization-snapshot.helper';
+import {
+  attachSnapshot,
+  type AuthorizationSnapshot,
+} from '../auth-ceremonies/authorization-snapshot.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -200,8 +204,10 @@ interface FakeAuthorityState {
   generation: bigint;
   manifests: SelectableManifest[];
   assignments: CohortAssignment[];
-  /** What the authenticated session claims; stage two must never read it. */
+  /** What the session token claims; stage two must never read it. */
   sessionSchoolId: string | null;
+  /** The ADR-006 leaf the authentication boundary resolved (MfaPolicyGuard). */
+  leafSchoolId: string | null;
   now: Date;
 }
 
@@ -210,8 +216,30 @@ const state: FakeAuthorityState = {
   manifests: [],
   assignments: [],
   sessionSchoolId: SCHOOL_ID,
+  leafSchoolId: SCHOOL_ID,
   now: NOW,
 };
+
+/**
+ * The authentication-boundary snapshot the global MfaPolicyGuard attaches via
+ * requestAuthorizationSnapshot. In-process stand-in: the real guard chain is
+ * exercised by the staging journey, not by this spec.
+ */
+function attachPrincipalLeaf(req: object, leafSchoolId: string | null): void {
+  const snapshot: AuthorizationSnapshot = {
+    subjectId: 'actor-1',
+    tenantId: TENANT_ID,
+    leafSchoolId,
+    userActive: true,
+    tenantActive: true,
+    subscriptionActive: true,
+    assurance: 'aal2',
+    revoked: false,
+    capabilities: new Set<string>(),
+    takenAt: NOW.toISOString(),
+  };
+  attachSnapshot(req, snapshot);
+}
 
 /** Only the three durable reads the gate makes; every other store call is unused. */
 const fakeStore = {
@@ -280,6 +308,7 @@ class EnvelopeAuthGuard implements CanActivate {
         now: NOW,
       }),
     );
+    attachPrincipalLeaf(req, state.leafSchoolId);
     return true;
   }
 }
@@ -362,6 +391,7 @@ function attestedRequest(named: readonly string[]): RoleScopedRequest {
       now: NOW,
     }),
   );
+  attachPrincipalLeaf(req, state.leafSchoolId);
   return req;
 }
 
@@ -405,6 +435,7 @@ describe('ADR-007 envelope end to end over one real catalogued business read', (
     state.manifests = [enabledRow()];
     state.assignments = [];
     state.sessionSchoolId = SCHOOL_ID;
+    state.leafSchoolId = SCHOOL_ID;
     state.now = NOW;
   });
 
@@ -481,24 +512,37 @@ describe('ADR-007 envelope end to end over one real catalogued business read', (
     expect(handlerService.options).not.toHaveBeenCalled();
   });
 
-  it('resolves the TENANT_SCHOOL_RESOURCE read only when the request names the granted school', async () => {
+  it('resolves the TENANT_SCHOOL_RESOURCE read from the principal leaf; a named school only confirms it', async () => {
     const definition = definitionOf();
     expect(definition.scope_kind).toBe('SCHOOL');
-    expect(await definition.resolve(attestedRequest([]))).toBeNull();
-    expect(
-      await definition.resolve(attestedRequest([OTHER_SCHOOL_ID])),
-    ).toBeNull();
-    expect(await definition.resolve(attestedRequest([SCHOOL_ID]))).toEqual({
+    const served = {
       scope: SCHOOL_SCOPE,
       surface_channel: { surface: 'PORTAL', channel: 'web-production' },
       authentication: 'USER',
       checks: 'PERMITTED',
-    });
+    };
+    expect(await definition.resolve(attestedRequest([]))).toEqual(served);
+    expect(await definition.resolve(attestedRequest([SCHOOL_ID]))).toEqual(
+      served,
+    );
+    expect(
+      await definition.resolve(attestedRequest([OTHER_SCHOOL_ID])),
+    ).toBeNull();
+    state.leafSchoolId = null;
+    expect(await definition.resolve(attestedRequest([SCHOOL_ID]))).toBeNull();
   });
 
-  it('refuses a school-scoped read that names no school, even with a session school', async () => {
-    state.sessionSchoolId = SCHOOL_ID;
+  it('serves a school-scoped read that names no school from the principal leaf', async () => {
+    state.sessionSchoolId = null;
     const res = await read();
+    expect(res.status).toBe(200);
+    expect(handlerService.options).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses when the principal has no single leaf, whatever the token claims', async () => {
+    state.leafSchoolId = null;
+    state.sessionSchoolId = SCHOOL_ID;
+    const res = await read({ organization_id: SCHOOL_ID });
     expect(res.status).toBe(503);
     expect(res.body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
     expect(handlerService.options).not.toHaveBeenCalled();

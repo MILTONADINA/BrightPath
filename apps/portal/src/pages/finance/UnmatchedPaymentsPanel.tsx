@@ -1,10 +1,8 @@
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
-import RefreshIcon from "@mui/icons-material/Refresh";
 import Box from "@mui/material/Box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -32,21 +30,21 @@ interface UnmatchedPaymentsPanelProps {
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
-  receiptNumbers: Record<string, string>;
-  onReceiptChange: (id: string, value: string) => void;
-  onReconcile: (id: string) => void;
-  isReconciling: boolean;
 }
 
+/**
+ * Read-only view of pending M-Pesa payments. The receipt-entry/reconcile
+ * action was removed with the FR-028 disposition of
+ * POST /finance/payments/:id/reconcile: provider reconciliation is list C
+ * disabled (BP-PAYMENT-RECONCILE-001), and a manual settlement fact cannot
+ * impersonate an M-Pesa receipt (FR-021, BP-BLUEPRINT-0259). Rows stay visible
+ * with whatever receipt reference the server already holds.
+ */
 export function UnmatchedPaymentsPanel({
   payments,
   isLoading,
   isError,
   onRetry,
-  receiptNumbers,
-  onReceiptChange,
-  onReconcile,
-  isReconciling,
 }: UnmatchedPaymentsPanelProps) {
   return (
     <div>
@@ -79,7 +77,6 @@ export function UnmatchedPaymentsPanel({
                 <TableHead>Amount</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>M-Pesa Receipt</TableHead>
-                <TableHead>Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -93,13 +90,6 @@ export function UnmatchedPaymentsPanel({
                 const displayRef =
                   payment.receipt_number || payment.id.substring(0, 8).toUpperCase();
                 const transactionRef = payment.payment_reference;
-                // The canonical server transition (POST /finance/payments/:id/
-                // reconcile) accepts ONLY `pending` and rejects every other
-                // status. A `processing` row is an STK push still in flight —
-                // it is shown for visibility, but offering a Reconcile control
-                // that the server will refuse would be a lie. Fail closed on a
-                // missing status too.
-                const isReconcilable = payment.status === "pending";
 
                 return (
                   <TableRow key={payment.id}>
@@ -134,49 +124,10 @@ export function UnmatchedPaymentsPanel({
                         >
                           {transactionRef}
                         </Box>
-                      ) : !isReconcilable ? (
+                      ) : (
                         <Box component="span" sx={{ fontSize: "0.875rem", color: "text.secondary" }}>
                           Awaiting M-Pesa confirmation
                         </Box>
-                      ) : (
-                        <Input
-                          placeholder="Enter receipt #"
-                          value={receiptNumbers[payment.id] || ""}
-                          onChange={(e) => onReceiptChange(payment.id, e.target.value)}
-                          sx={{ width: 128 }}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") onReconcile(payment.id);
-                          }}
-                        />
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {transactionRef ? (
-                        <Badge variant="outline" sx={{ color: "success.main" }}>
-                          <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
-                          Reconciled
-                        </Badge>
-                      ) : !isReconcilable ? (
-                        <Badge variant="outline" sx={{ color: "text.secondary" }}>
-                          Not yet reconcilable
-                        </Badge>
-                      ) : (
-                        <Button
-                          size="sm"
-                          onClick={() => onReconcile(payment.id)}
-                          disabled={isReconciling || !receiptNumbers[payment.id]?.trim()}
-                        >
-                          {isReconciling ? (
-                            <>
-                              <RefreshIcon
-                                sx={{ height: 12, width: 12, mr: 0.5, animation: "spin 1s linear infinite" }}
-                              />
-                              Reconciling...
-                            </>
-                          ) : (
-                            "Reconcile"
-                          )}
-                        </Button>
                       )}
                     </TableCell>
                   </TableRow>

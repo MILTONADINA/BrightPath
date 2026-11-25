@@ -3,7 +3,6 @@
  */
 
 import { backendApi } from '../backendApi';
-import { toExactMoneyString } from '@/lib/exact-money';
 import { unwrapPage } from '../pagination';
 import { fetchUnpaidInvoices, type UnpaidInvoice } from './dashboard';
 
@@ -53,23 +52,12 @@ export async function fetchPaymentById(id: string) {
 }
 
 // ============================================================================
-// REFUNDS
+// REFUNDS (read only)
 // ============================================================================
-
-export interface RefundInput { payment_id: string; amount: string; reason: string; }
-
-/**
- * POST /finance/refunds. `CreateRefundDto.amount` is @IsExactMoney, so the
- * amount is normalised to an exact decimal string here — the declared type
- * alone does not stop a JS number reaching the body at runtime.
- */
-export async function processRefund(input: RefundInput) {
-  const { data } = await backendApi.post('/finance/refunds', {
-    ...input,
-    amount: toExactMoneyString(input.amount, 'Refund amount'),
-  });
-  return data;
-}
+// The write wrapper was removed: POST /finance/refunds is one of the seven
+// legacy refund routes that stay LIVE only on the outstanding owner decision
+// (FR-028 OWNER-FINANCE-001), and no portal screen used this wrapper — the
+// refund surface reads through lib/api/financial/refunds.ts.
 
 export async function fetchRefunds(params?: { status?: string; limit?: number }) {
   const { data } = await backendApi.get('/finance/refunds', { params }); return data;
@@ -83,8 +71,3 @@ export async function fetchUnpaidInvoicesForReconciliation(_tenantId?: string): 
   return fetchUnpaidInvoices(_tenantId);
 }
 
-export interface AutoMatchResult { matched: number; unmatched: number; errors?: string[]; }
-
-export async function autoMatchPayments(_tenantId?: string): Promise<AutoMatchResult> {
-  const { data } = await backendApi.post<AutoMatchResult>('/finance/reconciliation/auto-match'); return data;
-}

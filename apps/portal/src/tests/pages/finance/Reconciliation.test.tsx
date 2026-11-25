@@ -17,8 +17,7 @@ vi.mock('@/lib/api/finance', () => ({
   fetchUnmatchedPayments: vi.fn(),
   fetchUnpaidInvoices: vi.fn(),
   fetchStudentInvoicesForMatch: vi.fn(),
-  matchPaymentToInvoice: vi.fn(),
-  autoMatchPayments: vi.fn()
+  matchPaymentToInvoice: vi.fn()
 }));
 
 // This stub was `(value) => `KES ${value}`` — one argument, so it DROPPED the
@@ -138,6 +137,22 @@ describe('Reconciliation', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry unmatched payments' }));
     await waitFor(() => expect(fetchUnmatchedPayments).toHaveBeenCalledTimes(2));
+  });
+
+  // FR-028 R6: POST /finance/reconciliation/auto-match is DISABLE-SPEC
+  // (automatic allocation is off by default, FR-013). The page keeps its read
+  // views but must offer no bulk Auto-Match action — restoring the button must
+  // fail this spec.
+  it('offers no Auto-Match action while the reconciliation lists stay readable', async () => {
+    vi.mocked(fetchUnmatchedPayments).mockResolvedValue([payment] as never);
+    vi.mocked(fetchUnpaidInvoices).mockResolvedValue([invoice] as never);
+
+    wrap(<Reconciliation />);
+
+    expect(await screen.findByText('PAY-TAGGED-101')).toBeInTheDocument();
+    expect(screen.getByText('INV-TAGGED-202')).toBeInTheDocument();
+    expect(screen.queryByText('Auto-Match')).not.toBeInTheDocument();
+    expect(screen.queryByText('Matching...')).not.toBeInTheDocument();
   });
 
   it('preserves the genuine empty-ledger success state', async () => {

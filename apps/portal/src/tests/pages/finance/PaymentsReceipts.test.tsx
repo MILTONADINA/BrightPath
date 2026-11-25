@@ -33,7 +33,6 @@ vi.mock('@/hooks/useFinance', () => ({
     isFetchingNextPage: false,
     };
   },
-  useReconcilePayment: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
 }));
 
 vi.mock('@/pages/finance/RecentReconciledTable', () => ({
@@ -56,21 +55,8 @@ vi.mock('@/components/ui/button', () => ({
   Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>,
 }));
 
-vi.mock('@/components/ui/input', () => ({
-  Input: (props: any) => <input data-testid="input" {...props} />,
-}));
-
 vi.mock('@/components/ui/badge', () => ({
   Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>,
-}));
-
-vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
-  DialogContent: ({ children, ...props }: any) => <div data-testid="dialogcontent" {...props}>{children}</div>,
-  DialogDescription: ({ children, ...props }: any) => <div data-testid="dialogdescription" {...props}>{children}</div>,
-  DialogFooter: ({ children, ...props }: any) => <div data-testid="dialogfooter" {...props}>{children}</div>,
-  DialogHeader: ({ children, ...props }: any) => <div data-testid="dialogheader" {...props}>{children}</div>,
-  DialogTitle: ({ children, ...props }: any) => <div data-testid="dialogtitle" {...props}>{children}</div>,
 }));
 
 vi.mock('@/components/ui/table', () => ({
@@ -105,16 +91,21 @@ describe('PaymentsReceipts', () => {
     expect(getAllByTestId('button').length).toBeGreaterThan(0);
   });
 
-  it('does not render reconcile dialog initially', () => {
-    const { container } = wrap(<PaymentsReceipts />);
-    expect(container.querySelector('[data-testid="dialog"]')).toBeNull();
+  // FR-028 R6: POST /finance/payments/:id/reconcile is DISABLE-SPEC (provider
+  // reconciliation is list C disabled, BP-PAYMENT-RECONCILE-001). The page must
+  // offer no M-Pesa reconcile action for any role; restoring the button, the
+  // receipt input or the reconcile dialog must fail this spec.
+  it('offers no M-Pesa reconcile action or receipt entry', () => {
+    const { queryByText, queryByPlaceholderText } = wrap(<PaymentsReceipts />);
+    expect(queryByText('Reconcile M-Pesa')).toBeNull();
+    expect(queryByText('Reconcile')).toBeNull();
+    expect(queryByPlaceholderText('Enter receipt #')).toBeNull();
   });
 
   it('loads older pending payments through the server continuation', () => {
     receiptsState.hasMoreUnmatched = true;
     receiptsState.fetchMoreUnmatched.mockClear();
     const view = wrap(<PaymentsReceipts />);
-    fireEvent.click(view.getByText('Reconcile M-Pesa'));
     fireEvent.click(view.getByText('Load older pending payments'));
     expect(receiptsState.fetchMoreUnmatched).toHaveBeenCalledTimes(1);
     receiptsState.hasMoreUnmatched = false;

@@ -2,40 +2,43 @@
 -- school administrator (step-up principal) grants and revokes in the list A journeys, plus the preconditions
 -- seed/e2e-principals.mjs needs before it touches any auth state.
 --
--- It also writes the P3 guardian/payer fixtures (docs/product/release-profiles/
--- P3_GUARDIAN_STUDENT_PAYER_MATRIX.md, "Ordered build plan" step 9): two sign-in accounts
--- (synthetic.guardian@example.org, synthetic.payer@example.org), a second learner in a SIBLING leaf school of
--- the synthetic tenant, and one learner in a SECOND tenant. Those two learners are scope boundaries only: no
--- relationship is ever recorded for them here or in the script, so a journey that reaches one has failed.
+-- It also writes the P3 guardian/payer/learner fixtures (docs/product/release-profiles/
+-- P3_GUARDIAN_STUDENT_PAYER_MATRIX.md, "Ordered build plan" steps 8 and 9): three sign-in accounts
+-- (synthetic.guardian@example.org, synthetic.payer@example.org, synthetic.learner@example.org), a second
+-- learner in a SIBLING leaf school of the synthetic tenant, and one learner in a SECOND tenant. Those two
+-- learners are scope boundaries only: no relationship or account is ever recorded for them here or in the
+-- script, so a journey that reaches one has failed.
 --
 -- Synthetic data only (reserved example.org addresses, reserved 555 numbers). Run only by
 -- seed/e2e-principals.mjs, through psql with ON_ERROR_STOP=1, AFTER seed.sh (it reuses that seed's tenant,
 -- school and operator). This file never contains a password; the grantee never signs in, so its password is a
--- random value generated here and never leaves the database. The guardian/payer passwords arrive as psql
--- variables (:bp_p3_guardian_password, :bp_p3_payer_password) written by the script on stdin, exactly as
--- seed.sh supplies its own; they never reach argv.
+-- random value generated here and never leaves the database. The guardian/payer/learner passwords arrive as
+-- psql variables (:bp_p3_guardian_password, :bp_p3_payer_password, :bp_p3_learner_password) written by the
+-- script on stdin, exactly as seed.sh supplies its own; they never reach argv.
 --
 -- The step-up principal (synthetic.stepup@example.org) is NOT created here: FR-020 refuses an administrator
 -- invitation to an existing account, so its account comes into existence only through the product path (the
 -- operator's invitation, the setup ceremony, then acceptance) driven by seed/e2e-principals.mjs. Neither is
--- the guardian or payer account created through a product path: the guardian invitation ceremony is UNBUILT
--- (feature-21 open question Q-08, OWNER-INVITE-001 is staff-only), so those two rows are TEST DATA created
--- here and commented as such. Their account rows are not a consent, custody or guardianship proof, and their
--- relationship rows come ONLY from POST /relationships (the same route the backend uses) in the script.
+-- the guardian, payer or learner account created through a product path: the guardian/learner invitation
+-- ceremony is UNBUILT (feature-21 open question Q-08, OWNER-INVITE-001 is staff-only) and the delegated Q-07
+-- decision (2026-11-24) keeps learner self-access a TEST-DATA principal, so those rows are TEST DATA created
+-- here and commented as such. Their account rows are not a consent, custody, guardianship or enrolment proof,
+-- and the guardian/payer relationship rows come ONLY from POST /relationships (the same route the backend
+-- uses) in the script.
 --
 -- Ids continue seed/synthetic-seed.sql's scheme (kind 13 = auth user and profile, 14 = user role, 15 = staff):
--- n = 7 is the grantee (n = 6 is retired: it was the pre-created step-up principal); n = 8 and 9 are the
--- guardian and payer accounts. Kind 36 is the guardian record bound to the guardian account; kinds 22-35 are the
--- P3 scope fixtures (see each block). Idempotent: a rerun updates the same rows.
+-- n = 7 is the grantee (n = 6 is retired: it was the pre-created step-up principal); n = 8, 9 and 10 are the
+-- guardian, payer and learner accounts. Kind 36 is the guardian record bound to the guardian account; kinds
+-- 22-35 are the P3 scope fixtures (see each block). Idempotent: a rerun updates the same rows.
 --
 -- No auth state is changed or repaired here (no factor, account or invitation is removed). The run refuses, and
 -- rolls back, when the operator (n = 1) or the shared school administrator (n = 2) already has a factor (a factor
 -- enrolled by an earlier run or a staging proof has a secret nobody holds), when an account for the step-up,
--- grade-approver, guardian or payer address already exists, or when a pending school_administrator invitation
--- for the synthetic school exists (an earlier run stopped part-way): seed a fresh stack and run this before any
--- MFA staging proof. No grant is written here: the step-up principal's school_administrator grant comes only
--- from the product invitation path. No learner_relationships row is written here either (the closing checks
--- prove it): those come only from the product route.
+-- grade-approver, guardian, payer or learner address already exists, or when a pending school_administrator
+-- invitation for the synthetic school exists (an earlier run stopped part-way): seed a fresh stack and run this
+-- before any MFA staging proof. No grant is written here: the step-up principal's school_administrator grant
+-- comes only from the product invitation path. No learner_relationships row is written here either (the closing
+-- checks prove it): those come only from the product route.
 
 BEGIN;
 
@@ -54,12 +57,14 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = pg_temp.bp_uuid(13, 1)) THEN
     RAISE EXCEPTION 'e2e principals: run seed.sh first (synthetic school or operator missing)';
   END IF;
-  -- The P3 guardian/payer accounts are created below with a fresh random password that the script records.
-  -- An account that already exists means an earlier run's password (and TOTP secret) is the one in somebody's
-  -- accounts file, so this run refuses instead of silently overwriting a credential it cannot re-issue.
+  -- The P3 guardian/payer/learner accounts are created below with a fresh random password that the script
+  -- records. An account that already exists means an earlier run's password (and TOTP secret) is the one in
+  -- somebody's accounts file, so this run refuses instead of silently overwriting a credential it cannot
+  -- re-issue.
   IF EXISTS (SELECT 1 FROM auth.users
-              WHERE lower(email) IN ('synthetic.guardian@example.org', 'synthetic.payer@example.org')) THEN
-    RAISE EXCEPTION 'e2e principals: a P3 guardian or payer account already exists (an earlier run created it); seed a fresh stack (auth state is never repaired by SQL)';
+              WHERE lower(email) IN ('synthetic.guardian@example.org', 'synthetic.payer@example.org',
+                                     'synthetic.learner@example.org')) THEN
+    RAISE EXCEPTION 'e2e principals: a P3 guardian, payer or learner account already exists (an earlier run created it); seed a fresh stack (auth state is never repaired by SQL)';
   END IF;
 END
 $pre$;
@@ -151,28 +156,37 @@ ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, tenant_id = EXCLUDED.tenant
   organization_id = EXCLUDED.organization_id, updated_at = now();
 
 -- ---------------------------------------------------------------------------------------------------------
--- P3 guardian/payer principals (TEST DATA ONLY).
+-- P3 guardian/payer/learner principals (TEST DATA ONLY).
 --
--- The guardian invitation ceremony is unbuilt (feature-21 Q-08; OWNER-INVITE-001 is staff-only), so these two
--- accounts cannot come into existence the way a real guardian would. They are written here so the local
--- staging seed has a synthetic principal to sign in as, and nothing else: no consent, custody, guardianship or
--- payer proof exists in these rows, and neither account holds a relationship (the mjs creates those only
--- through POST /relationships). Passwords arrive as psql variables from the script's stdin.
+-- The guardian and learner invitation ceremonies are unbuilt (feature-21 Q-08; OWNER-INVITE-001 is staff-only)
+-- and the delegated Q-07 decision (2026-11-24) keeps learner self-access a synthetic TEST-DATA principal, so
+-- these accounts cannot come into existence the way a real guardian or learner would. They are written here so
+-- the local staging seed has a synthetic principal to sign in as, and nothing else: no consent, custody,
+-- guardianship, payer or enrolment proof exists in these rows, and none of the three accounts holds a
+-- relationship the script did not create (guardian/payer only, through POST /relationships). Passwords arrive
+-- as psql variables from the script's stdin.
 --
--- The role row is tenant-wide (organization_id NULL), so the guardian is in scope for BOTH leaves of the
--- synthetic tenant. That is what makes the sibling-leaf learner a real test: the learner is in the caller's
--- scope and is still absent, because no relationship is filed at that leaf (matrix rule R14).
+-- The guardian/payer role row is tenant-wide (organization_id NULL), so the guardian is in scope for BOTH
+-- leaves of the synthetic tenant. That is what makes the sibling-leaf learner a real test: the learner is in
+-- the caller's scope and is still absent, because no relationship is filed at that leaf (matrix rule R14).
+-- The learner's role row is pinned to the learner's OWN leaf (kind 2) for the same reason in reverse: a role
+-- label is a route-admission input, never authority (RBAC: "a role label, rank or title never creates
+-- authority"), and the self read is decided by the students row below, not by this label.
 -- ---------------------------------------------------------------------------------------------------------
 CREATE TEMP TABLE bp_p3_accounts (
   n integer PRIMARY KEY,
   email text NOT NULL,
   full_name text NOT NULL,
+  role_label text NOT NULL,
+  -- NULL = tenant-wide label; a school id = the label covers only that leaf.
+  organization_id uuid,
   password text NOT NULL
 ) ON COMMIT DROP;
 
-INSERT INTO bp_p3_accounts (n, email, full_name, password) VALUES
-  (8, 'synthetic.guardian@example.org', 'Synthetic Guardian', :'bp_p3_guardian_password'),
-  (9, 'synthetic.payer@example.org',    'Synthetic Payer',    :'bp_p3_payer_password');
+INSERT INTO bp_p3_accounts (n, email, full_name, role_label, organization_id, password) VALUES
+  (8, 'synthetic.guardian@example.org', 'Synthetic Guardian', 'parent', NULL, :'bp_p3_guardian_password'),
+  (9, 'synthetic.payer@example.org',    'Synthetic Payer',    'parent', NULL, :'bp_p3_payer_password'),
+  (10, 'synthetic.learner@example.org', 'Synthetic Learner',  'student', pg_temp.bp_uuid(2, 1), :'bp_p3_learner_password');
 
 INSERT INTO auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -209,8 +223,26 @@ SELECT pg_temp.bp_uuid(13, a.n), pg_temp.bp_uuid(1, 1), a.email, split_part(a.fu
 FROM bp_p3_accounts a;
 
 INSERT INTO public.user_roles (id, user_id, tenant_id, organization_id, role)
-SELECT pg_temp.bp_uuid(14, a.n), pg_temp.bp_uuid(13, a.n), pg_temp.bp_uuid(1, 1), NULL, 'parent'
+SELECT pg_temp.bp_uuid(14, a.n), pg_temp.bp_uuid(13, a.n), pg_temp.bp_uuid(1, 1), a.organization_id, a.role_label
 FROM bp_p3_accounts a;
+
+-- ---------------------------------------------------------------------------------------------------------
+-- P3 learner self-access binding (TEST DATA ONLY) - the ONE thing the backend resolves a learner's identity
+-- by: `students.profile_id = req.user.sub` (backend/src/common/guards/parent-child.guard.ts
+-- isStudentSelf / validateParentChildAccess, and finance-student-record.guard.ts). No role label, header,
+-- claim or client-supplied id creates it; a request bearing any other learner's id fails that comparison.
+--
+-- The learner is seed/synthetic-seed.sql's first learner of leaf school A (kind 7, n = 1, admission
+-- SYN-0001) - the same learner the guardian's and payer's relationships name, so the student journey reads
+-- exactly the record those journeys delegate. The row keeps its tenant and leaf (a sibling leaf or another
+-- tenant must never stand in for it), and the two scope learners (kinds 26 and 34) stay UNBOUND on purpose:
+-- no principal can resolve them.
+-- ---------------------------------------------------------------------------------------------------------
+UPDATE public.students
+   SET profile_id = pg_temp.bp_uuid(13, 10), updated_at = now()
+ WHERE id = pg_temp.bp_uuid(7, 1)
+   AND tenant_id = pg_temp.bp_uuid(1, 1)
+   AND organization_id = pg_temp.bp_uuid(2, 1);
 
 -- ---------------------------------------------------------------------------------------------------------
 -- P3 guardian record (TEST DATA ONLY). The guardian's AUTHORITY is the live learner_relationships row the mjs
@@ -323,16 +355,22 @@ BEGIN
      AND capability_ceiling_ref = 'ceiling:school_administrator' AND expires_at > now();
   IF got <> 0 THEN RAISE EXCEPTION 'e2e principals: % pending school_administrator invitation(s) for the synthetic school exist (an earlier run stopped part-way); run on a freshly seeded stack', got; END IF;
 
-  -- P3 principals: both sign-in accounts and their tenant-wide parent rows exist, exactly once.
+  -- P3 principals: all three sign-in accounts and their role rows exist, exactly once.
   SELECT count(*) INTO got FROM public.profiles p JOIN bp_p3_accounts a ON p.id = pg_temp.bp_uuid(13, a.n)
    WHERE p.status = 'active' AND p.must_change_password = false AND p.tenant_id = pg_temp.bp_uuid(1, 1);
-  IF got <> 2 THEN RAISE EXCEPTION 'e2e principals check: active P3 guardian/payer profiles=% want 2', got; END IF;
+  IF got <> 3 THEN RAISE EXCEPTION 'e2e principals check: active P3 guardian/payer/learner profiles=% want 3', got; END IF;
   SELECT count(*) INTO got FROM auth.users u JOIN bp_p3_accounts a ON u.id = pg_temp.bp_uuid(13, a.n)
    WHERE u.encrypted_password IS NOT NULL AND u.email_confirmed_at IS NOT NULL;
-  IF got <> 2 THEN RAISE EXCEPTION 'e2e principals check: confirmed P3 sign-in users=% want 2', got; END IF;
+  IF got <> 3 THEN RAISE EXCEPTION 'e2e principals check: confirmed P3 sign-in users=% want 3', got; END IF;
+  -- The guardian/payer labels are tenant-wide; the learner's label covers its own leaf only.
   SELECT count(*) INTO got FROM public.user_roles r JOIN bp_p3_accounts a ON r.user_id = pg_temp.bp_uuid(13, a.n)
-   WHERE r.role = 'parent' AND r.tenant_id = pg_temp.bp_uuid(1, 1) AND r.organization_id IS NULL;
-  IF got <> 2 THEN RAISE EXCEPTION 'e2e principals check: tenant-wide parent role rows=% want 2', got; END IF;
+   WHERE r.tenant_id = pg_temp.bp_uuid(1, 1) AND r.role = a.role_label
+     AND r.organization_id IS NOT DISTINCT FROM a.organization_id;
+  IF got <> 3 THEN RAISE EXCEPTION 'e2e principals check: P3 role rows matching their label and scope=% want 3', got; END IF;
+  SELECT count(*) INTO got FROM public.user_roles
+   WHERE user_id = pg_temp.bp_uuid(13, 10) AND role = 'student'
+     AND tenant_id = pg_temp.bp_uuid(1, 1) AND organization_id = pg_temp.bp_uuid(2, 1);
+  IF got <> 1 THEN RAISE EXCEPTION 'e2e principals check: learner student-label rows at its own leaf=% want 1', got; END IF;
 
   -- The guardian record is bound to the guardian account and to nobody else; the payer has none (P-02).
   SELECT count(*) INTO got FROM public.guardians
@@ -343,6 +381,25 @@ BEGIN
   -- The legacy student_guardians link is the script's (POST /guardians/link), never this file's.
   SELECT count(*) INTO got FROM public.student_guardians WHERE guardian_id = pg_temp.bp_uuid(36, 1);
   IF got <> 0 THEN RAISE EXCEPTION 'e2e principals check: % legacy student_guardians row(s) written by SQL; the link comes only from the product route', got; END IF;
+
+  -- The learner record the principal resolves to, and ONLY that one: the binding is students.profile_id, the
+  -- server-derived identity the self reads compare against (S-01/S-02). The learner keeps its tenant and leaf,
+  -- and neither scope fixture learner is bound to any principal.
+  SELECT count(*) INTO got FROM public.students s
+   WHERE s.id = pg_temp.bp_uuid(7, 1) AND s.tenant_id = pg_temp.bp_uuid(1, 1)
+     AND s.organization_id = pg_temp.bp_uuid(2, 1) AND s.profile_id = pg_temp.bp_uuid(13, 10)
+     AND s.deleted_at IS NULL;
+  IF got <> 1 THEN RAISE EXCEPTION 'e2e principals check: leaf-A learner bound to the learner principal=% want 1', got; END IF;
+  SELECT count(*) INTO got FROM public.students s
+   WHERE s.profile_id = pg_temp.bp_uuid(13, 10) AND s.id <> pg_temp.bp_uuid(7, 1);
+  IF got <> 0 THEN RAISE EXCEPTION 'e2e principals check: the learner principal resolves % other student row(s); want 0', got; END IF;
+  SELECT count(*) INTO got FROM public.students
+   WHERE id IN (pg_temp.bp_uuid(26, 1), pg_temp.bp_uuid(34, 1)) AND profile_id IS NOT NULL;
+  IF got <> 0 THEN RAISE EXCEPTION 'e2e principals check: % scope-fixture learner(s) carry a principal binding; the sibling-leaf and cross-tenant learners must stay unbound', got; END IF;
+  -- The learner holds no relationship: S-01 is a self read, not a delegated one.
+  SELECT count(*) INTO got FROM public.learner_relationships
+   WHERE party_id = pg_temp.bp_uuid(13, 10);
+  IF got <> 0 THEN RAISE EXCEPTION 'e2e principals check: % learner_relationships row(s) name the learner principal; a learner is not a delegation party', got; END IF;
 
   -- P3 scope fixtures: the sibling leaf exists inside the synthetic tenant, the second tenant exists with its
   -- own learner, and neither learner is enrolled at the synthetic school.

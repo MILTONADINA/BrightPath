@@ -27,7 +27,6 @@ const MpesaPayments = lazyWithRetry(() => import("@/pages/finance/MpesaPayments"
 const PDFGenerator = lazyWithRetry(() => import("@/pages/finance/PDFGenerator"), "PDFGenerator");
 const HouseholdsManager = lazyWithRetry(() => import("@/pages/finance/HouseholdsManager"), "HouseholdsManager");
 const MTNMobileMoneyPayments = lazyWithRetry(() => import("@/pages/finance/MTNMobileMoneyPayments"), "MTNMobileMoneyPayments");
-const PaymentPlansManager = lazyWithRetry(() => import("@/pages/finance/PaymentPlansManager"), "PaymentPlansManager");
 const StripePaymentsManager = lazyWithRetry(() => import("@/pages/finance/StripePaymentsManager"), "StripePaymentsManager");
 const SubscriptionAnalyticsDashboard = lazyWithRetry(() => import("@/pages/finance/SubscriptionAnalyticsDashboard"), "SubscriptionAnalyticsDashboard");
 const BillingContactPage = lazyWithRetry(() => import("@/pages/finance/BillingContactPage"), "BillingContactPage");
@@ -78,7 +77,10 @@ export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/pdf-generator", PDFGenerator),
   rbacRoute("/finance/households", HouseholdsManager),
   rbacRoute("/finance/mtn-payments", MTNMobileMoneyPayments),
-  rbacRoute("/finance/payment-plans", PaymentPlansManager),
+  // FR-028: POST /finance/payment-plans and the installment-mark route are
+  // legacy writers disposed as DISABLED, so the plans surface is the read-only
+  // disabled notice and the portal keeps no create/mark caller.
+  rbacRoute("/finance/payment-plans", PaymentPlansDisabledPage),
   rbacRoute("/finance/stripe", StripePaymentsManager),
   rbacRoute("/finance/subscription-analytics", SubscriptionAnalyticsDashboard),
   rbacRoute("/finance/billing-contact", BillingContactPage),

@@ -346,6 +346,10 @@ if [ "$BACKEND_BUILD_STATUS" -ne 0 ]; then
 else echo "PASS"; fi
 node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
 [ $? -ne 0 ] && fail=1
+echo "     ADR-007 LB-06-F15: the built backend emits the release artifact module the"
+echo "     observation measures, and a route/OpenAPI set that differs from the allowlist fails."
+node_test_floor 'release artifact build emission' scripts/release-artifact-build.test.mjs 6
+[ $? -ne 0 ] && fail=1
 echo "     INV-CONTRACT-031: the assessments.deleted_at column and live-row partial"
 echo "     index exist as a new, ordered migration (assessment-soft-delete-migration.test.mjs)."
 node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2

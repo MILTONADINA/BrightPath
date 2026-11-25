@@ -482,7 +482,6 @@ import 'package:brightpath_api/src/model/approve_disclosure_policy_dto.dart';
 import 'package:brightpath_api/src/model/approve_grade_dto.dart';
 import 'package:brightpath_api/src/model/approve_issuer_schema_dto.dart';
 import 'package:brightpath_api/src/model/approve_payment_reversal_dto.dart';
-import 'package:brightpath_api/src/model/approve_refund_dto.dart';
 import 'package:brightpath_api/src/model/approve_result_mark_dto.dart';
 import 'package:brightpath_api/src/model/assess_fine_dto.dart';
 import 'package:brightpath_api/src/model/assessment_definition_version_dto.dart';
@@ -1126,7 +1125,6 @@ import 'package:brightpath_api/src/model/create_fee_profile_dto.dart';
 import 'package:brightpath_api/src/model/create_fee_reminder_rule_dto.dart';
 import 'package:brightpath_api/src/model/create_fee_structure_dto.dart';
 import 'package:brightpath_api/src/model/create_fuel_log_dto.dart';
-import 'package:brightpath_api/src/model/create_full_refund_dto.dart';
 import 'package:brightpath_api/src/model/create_grade_dto.dart';
 import 'package:brightpath_api/src/model/create_grade_level_dto.dart';
 import 'package:brightpath_api/src/model/create_grade_revision_dto.dart';
@@ -1189,7 +1187,6 @@ import 'package:brightpath_api/src/model/create_recognition_definition_dto.dart'
 import 'package:brightpath_api/src/model/create_recruitment_policy_draft_dto.dart';
 import 'package:brightpath_api/src/model/create_recruitment_requisition_dto.dart';
 import 'package:brightpath_api/src/model/create_referral_dto.dart';
-import 'package:brightpath_api/src/model/create_refund_dto.dart';
 import 'package:brightpath_api/src/model/create_reminder_dto.dart';
 import 'package:brightpath_api/src/model/create_reminder_rule_dto.dart';
 import 'package:brightpath_api/src/model/create_requisition_dto.dart';
@@ -1605,6 +1602,7 @@ import 'package:brightpath_api/src/model/finance_ledger_read_model_controller_re
 import 'package:brightpath_api/src/model/finance_ledger_read_model_controller_reconciliation200_response.dart';
 import 'package:brightpath_api/src/model/finance_ledger_receipt_dto.dart';
 import 'package:brightpath_api/src/model/finance_ledger_reconciliation_dto.dart';
+import 'package:brightpath_api/src/model/finance_ledger_refund_response_dto.dart';
 import 'package:brightpath_api/src/model/finance_ledger_reports_controller_generate201_response.dart';
 import 'package:brightpath_api/src/model/finance_ledger_reports_controller_retrieve200_response.dart';
 import 'package:brightpath_api/src/model/finance_ledger_reports_controller_view200_response.dart';
@@ -2026,6 +2024,8 @@ import 'package:brightpath_api/src/model/learner_relationships_self_controller_m
 import 'package:brightpath_api/src/model/learner_relationships_self_controller_my_obligations200_response.dart';
 import 'package:brightpath_api/src/model/leave_club_dto.dart';
 import 'package:brightpath_api/src/model/leave_request_response_dto.dart';
+import 'package:brightpath_api/src/model/legacy_full_refund_request_dto.dart';
+import 'package:brightpath_api/src/model/legacy_refund_request_dto.dart';
 import 'package:brightpath_api/src/model/library_allocation_page_dto.dart';
 import 'package:brightpath_api/src/model/library_allocation_read_dto.dart';
 import 'package:brightpath_api/src/model/library_book_response_dto.dart';
@@ -2984,7 +2984,6 @@ import 'package:brightpath_api/src/model/recruitment_requisition_view_dto.dart';
 import 'package:brightpath_api/src/model/recruitment_requisitions_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/referral_page_dto.dart';
 import 'package:brightpath_api/src/model/referral_status_dto.dart';
-import 'package:brightpath_api/src/model/refund_mutation_response_dto.dart';
 import 'package:brightpath_api/src/model/refund_page_item_dto.dart';
 import 'package:brightpath_api/src/model/refund_page_response_dto.dart';
 import 'package:brightpath_api/src/model/refund_payment_summary_dto.dart';
@@ -3296,7 +3295,6 @@ import 'package:brightpath_api/src/model/statement_invoice_summary_response_dto.
 import 'package:brightpath_api/src/model/statement_term_response_dto.dart';
 import 'package:brightpath_api/src/model/stop_order_item_dto.dart';
 import 'package:brightpath_api/src/model/stripe_intent_dto.dart';
-import 'package:brightpath_api/src/model/stripe_refund_dto.dart';
 import 'package:brightpath_api/src/model/stripe_settings_dto.dart';
 import 'package:brightpath_api/src/model/student_achievement_page_dto.dart';
 import 'package:brightpath_api/src/model/student_achievement_response_dto.dart';
@@ -4685,7 +4683,6 @@ part 'serializers.g.dart';
   ApproveGradeDto,
   ApproveIssuerSchemaDto,
   ApprovePaymentReversalDto,
-  ApproveRefundDto,
   ApproveResultMarkDto,
   AssessFineDto,
   AssessmentDefinitionVersionDto,
@@ -5329,7 +5326,6 @@ part 'serializers.g.dart';
   CreateFeeReminderRuleDto,
   CreateFeeStructureDto,
   CreateFuelLogDto,
-  CreateFullRefundDto,
   CreateGradeDto,
   CreateGradeLevelDto,
   CreateGradeRevisionDto,
@@ -5392,7 +5388,6 @@ part 'serializers.g.dart';
   CreateRecruitmentPolicyDraftDto,
   CreateRecruitmentRequisitionDto,
   CreateReferralDto,
-  CreateRefundDto,
   CreateReminderDto,
   CreateReminderRuleDto,
   CreateRequisitionDto,
@@ -5808,6 +5803,7 @@ part 'serializers.g.dart';
   FinanceLedgerReadModelControllerReconciliation200Response,
   FinanceLedgerReceiptDto,
   FinanceLedgerReconciliationDto,
+  FinanceLedgerRefundResponseDto,
   FinanceLedgerReportsControllerGenerate201Response,
   FinanceLedgerReportsControllerRetrieve200Response,
   FinanceLedgerReportsControllerView200Response,
@@ -6229,6 +6225,8 @@ part 'serializers.g.dart';
   LearnerRelationshipsSelfControllerMyObligations200Response,
   LeaveClubDto,
   LeaveRequestResponseDto,
+  LegacyFullRefundRequestDto,
+  LegacyRefundRequestDto,
   LibraryAllocationPageDto,
   LibraryAllocationReadDto,
   LibraryBookResponseDto,
@@ -7187,7 +7185,6 @@ part 'serializers.g.dart';
   RecruitmentRequisitionsControllerCreate201Response,
   ReferralPageDto,
   ReferralStatusDto,
-  RefundMutationResponseDto,
   RefundPageItemDto,
   RefundPageResponseDto,
   RefundPaymentSummaryDto,
@@ -7499,7 +7496,6 @@ part 'serializers.g.dart';
   StatementTermResponseDto,
   StopOrderItemDto,
   StripeIntentDto,
-  StripeRefundDto,
   StripeSettingsDto,
   StudentAchievementPageDto,
   StudentAchievementResponseDto,

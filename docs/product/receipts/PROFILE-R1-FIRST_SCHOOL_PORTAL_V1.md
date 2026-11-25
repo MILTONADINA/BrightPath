@@ -107,6 +107,7 @@ The decision names the set as the 46 list A rows plus the following, "= 54 rows"
 Row-count outcome per later rulings: J-C25 allows "54 rows, or 55 if enrolment is split into a third batch row" (E:68, E:598);
 the owner then answered O-3 "Split into 55 rows. Learner-only onboarding rows, plus a separate enrolment batch row"
 (`docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07-K14.md`, row O-3). **The third row's ID is not assigned in any source read.**
+Ruling (delegated advisor decision 2026-11-25): the set is 55 rows and the third row's ID remains an open item that must be assigned before binding (section 9, C-3).
 Register state of the added rows: `BP-PAYMENT-REVERSAL-001`, `BP-FEE-POLICY-DRAFT-001`/`-PUBLISH-001`, `BP-IDENTITY-MFA-001`,
 `BP-SESSION-ELEVATE-001` and `BP-CRASH-EVENT-001` exist in `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`; the two onboarding rows are "not in
 register" (`docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md:83-84`). Row text amendments are listed in the
@@ -119,7 +120,8 @@ governed rebind (E:238, item 3).
 - E:59: the eight grade rows (`BP-ASSESSMENT-POLICY-001`, `BP-ASSESSMENT-DEFINE-001`, `BP-GRADE-DRAFT-001`, `BP-GRADE-SUBMIT-001`,
   `BP-GRADE-APPROVE-001`, `BP-GRADE-PUBLISH-001`, `BP-GRADE-CORRECT-001`, `BP-GRADE-WITHDRAW-001`; list A #20, #29-#35) "leave the list if the
   academic policy is not supplied by 2026-11-06 (then 46 rows)". Whether the policy was supplied is **not recorded in the sources read**: owner
-  to state in section 7 (`grade rows: KEPT / REMOVED`). See conflict C-3.
+  to state in section 7 (`grade rows: KEPT / REMOVED`).
+  Ruling (delegated advisor decision 2026-11-25): the rows stay enabled, and each grade operation is refused per school until that school signs its own policy; the section 7 tick stays blank (section 9, C-4).
 - E:59: a later change that only removes rows is pre-authorized by a one-line signed narrowing receipt; any addition needs review.
 
 ### 2d. J-C21 carve-out (applied)
@@ -162,12 +164,13 @@ edits; they do not themselves issue any receipt").
 | --- | --- | --- |
 | Precondition 1: second independent review landed and reconciled (LB-06-K14) | Precondition of the signature. Record exists; owner accepted it with its disclosure (O-1). Reconciliation file is "proposals only". | E:59, E:86, K14-decisions O-1, SUBSET_RECONCILIATION.md:3 |
 | Precondition 2: school named, cohort fields filled (LB-04-FACTS) | **Conflict C-1**: owner later decided "v1 ships school-agnostic"; school identity captured at onboarding | E:59 vs OWNER_DECISIONS_2026-11-07.md (OWNER-2026-11-07-B) |
-| Precondition 3: amendment patch set drafted and reviewed | Corresponds to the governed rebind (E:232-246). Not yet landed per the profile file state (P:3). | E:59, E:238 |
+| Precondition 3: amendment patch set drafted and reviewed | Corresponds to the governed rebind (E:232-246). The 2026-11-25 rulings are drafted as `docs/product/pending-bound-edits/FIRST_SCHOOL_PORTAL_V1_AMENDMENT_2026-11-25.patch`; it is not applied and no independent review of it is recorded here. Not yet landed per the profile file state (P:3). | E:59, E:238 |
 | LB-07 school policy values (attendance, grades, fees; list A rows 15-42 bind to them) | **Not covered.** LB-07 status OPEN, needs LB-04; "Not owner-alone" (principal, finance lead, safeguarding lead). Approval does not supply any policy value | `docs/product/owner-decisions/LB-07-SCHOOL-POLICY.md:3-6`, P:67-113 |
 | Privacy-rights cells AC-008, AC-009 | **Not covered** (J-C21 carve-out); block activation | E:117, E:566 |
 | TRUST-R1 / TRUST-R2 (ADR-007 ratification and acceptance) | **Not covered.** Separate receipts; N/A receipts here take effect only after TRUST-R2. ADR-007 is Proposed | E:25-26, E:116, E:360-366, ADR-007:3 |
 | Reversal condition for approval | "TRUST-R2 not signed by 2026-11-16" (replaces the 2026-11-15 ADR-007 condition) | E:61, E:65 |
 | Other reversal conditions | Second review returns an unclosable S1; counsel requires guardian access, uploads or a missing screen; LB-09 sizing shows the set cannot be admitted by 2026-11-28 (then narrow, never weaken a gate) | E:61 |
+| Both reversal dates, as landed | TRUST-R2 landed 2026-11-24 (`docs/product/owner-decisions/ADR007_TRUST_R2_RECEIPT.md`, signature date 2026-11-24), after the recorded 2026-11-16 reversal date; the date did not lapse with the calendar, and the signature re-affirms it. The 2026-11-28 admission condition is recorded the same way, as a standing condition that only a signature-bound narrowing may move; the signature re-affirms both | ADR007_TRUST_R2_RECEIPT.md:3, ADR007_TRUST_R2_RECEIPT.md:7, E:61, E:65, ruling 2026-11-25 (C-2) |
 | Activation (ENABLED) | **Not covered.** Needs ADR-007 runtime envelope, owner trust decisions and a separate activation receipt; P is "Draft... confers no authority" until then | P:3-9, P:302-331, E:360 |
 | Hosting / deploy target | **Not covered.** Deferred; release evidence needing the real host waits | OWNER_DECISIONS_2026-11-07.md (OWNER-2026-11-07-C) |
 | In-country hosting counsel (ADR-009 precondition 2) | **Not covered**; must clear before the school's real data is entered | OWNER_DECISIONS_2026-11-07.md (OWNER-2026-11-07-B) |
@@ -209,52 +212,75 @@ PROFILE-R1 "latest Fri 2026-11-06, on a day other than the day of TRUST-R1" (E:2
 PROFILE-R2 by 2026-11-20 (E:28). The 2026-11-07 re-plan states the R1/R2 receipts are issued for owner approval at M4, target 2026-11-28
 (`docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_PLAN_2026-11-07.md`, M4). See conflict C-2.
 
-## 7. Owner decision block: PROFILE-R1 (delegated entries recorded 2026-11-20; signature blank)
+## 7. Owner decision block: PROFILE-R1 (delegated decisions recorded 2026-11-20 and 2026-11-25; every owner entry blank)
 
 | Field | Entry |
 | --- | --- |
 | Profile ID | `FIRST_SCHOOL_PORTAL_V1` |
 | Amended profile file path and SHA-256 | |
 | Final enabled row count (54 / 55 / other) and list of rows | |
-| Grade rows (8): KEPT / REMOVED | KEPT. Delegated decision D1 (see note below). Replaces the lapsed "leave if no policy by 2026-11-06" condition: `loadSignedAcademicPolicy` refuses every grade operation per tenant and school until that school signs its own policy (LB-07). |
+| Grade rows (8): KEPT / REMOVED | |
 | Privacy-rights cells: separate addendum / single signature | |
 | N/A receipt groups approved (RG-A1, A2, C1-C6, C7, B1) | |
 | Preconditions confirmed (K14 reconciled; school-agnostic ruling C-1 accepted or school named; rebind drafted and reviewed) | |
 | Changes requested (if APPROVE WITH CHANGES) | |
 | Owner name | |
 | Date | |
-| Decision (APPROVE / APPROVE WITH CHANGES / REJECT) | APPROVE, recorded by the CTO under owner delegation (note below). Not an owner signature; the fields left blank remain owner entries. |
-| Signature (owner-authored signed commit or PR approval) | Pending: owner. |
+| Decision (APPROVE / APPROVE WITH CHANGES / REJECT) | |
+| Signature (owner-authored signed commit or PR approval) | |
 
-> **Delegation note (2026-11-20).** The owner wrote in the working session: "for my decisions waiting, use advisor and jev to make them". The CTO decided the grade-row question and the approval direction after an advisor review and Jev typed judgments. These entries are delegated decisions, not an owner signature. ADR-007 production trust decisions stay with the owner, and this receipt still admits nothing until the ADR-007 verifier exists.
+> **Delegation note (2026-11-20).** The owner wrote in the working session: "for my decisions waiting, use advisor and jev to make them". The CTO decided the grade-row question and the approval direction after an advisor review and Jev typed judgments. Those two entries were written into the owner fields above and are now moved out of section 7: every field above is a blank owner entry, the grade-row decision is carried by the amendment patch in `docs/product/pending-bound-edits/`, and no approval direction is recorded at all. ADR-007 production trust decisions stay with the owner, and this receipt still admits nothing until the ADR-007 verifier exists.
 
-## 8. Digests of the inputs at the base commit (shasum -a 256; re-compute at signing)
+> **Delegation note (2026-11-25).** The owner wrote in chat at 16:06 CST on 2026-11-25, verbatim: "use advosor to make all those decisions, you have jev too". The scope is the nine-item owner list given at 16:04 CST and nothing else; the rulings are recorded in section 9 as "delegated advisor decision 2026-11-25" and in the amendment patch. These are delegated decisions: not an owner review, not an owner signature and not an owner approval. Every field above stays blank, no digest is entered, and the owner may reverse any ruling. Section 4 records the TRUST-R2 landing and the standing 2026-11-28 condition that the signature re-affirms.
 
-| File | SHA-256 | Matches reconciliation record? |
-| --- | --- | --- |
-| `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` | `44ff67b6052f056ad9b160efc992383554912b79c7911347ba78057ef88cb2b2` | yes |
-| `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` | `5d5cc38b321122a88fe48114a43cd90746714522386263fa872e7c3e145185d3` | yes |
-| `docs/product/PRODUCT_SPEC.md` | `04193ec098f1e8f5c3773596fa8ed0f18870873adf18d07e7d00dbce00b2a5c9` | **no** (reconciliation: `34bd6adf9b2470617b2b06a28718eac0a449432e771cd4138cc54f79e86957a2`) |
-| `docs/architecture/BLUEPRINT_RECONCILIATION.json` | `d468ad48cb91adc1ec60a1b82ad5478badc612de69c563056a00a8b9a3cd860d` | **no** (reconciliation: `af1b87eb724b477db0b87cd6c159dd40190887514761581ed2f51d4ae40b26a4`) |
-| `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT.json` (first record) | `af5dec61dff0bc9e6607c0db0b6543d149787d367e095c46d86d855d8613ea1d` | n/a |
-| `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT_K14.json` (blind record) | `35f7a939f48217e68a2187b5659636a13e2eab70c68707aae92e3fea6723ec45` | n/a |
-| `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json` | `bce8c6d57b746b00a2f6818539e609c8cbb576774957ec28e39b4e724793d104` | n/a |
-| `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_V2.md` | `a459a9191302245ce7b81d828151d0a1c174f5cb80a381a0e9c218438817233d` | n/a |
+## 8. Digests of the inputs (shasum -a 256; re-compute at signing)
+
+The second value column was computed on 2026-11-25 with `shasum -a 256` on this
+tree (branch `docs/profile-r1-receipt-20261120`, commit `916c03b235`). The base
+values are kept unchanged.
+
+| File | SHA-256 (base commit, as recorded) | SHA-256 at 2026-11-25 | Changed since base? | Matches reconciliation record? |
+| --- | --- | --- | --- | --- |
+| `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` | `44ff67b6052f056ad9b160efc992383554912b79c7911347ba78057ef88cb2b2` | `44ff67b6052f056ad9b160efc992383554912b79c7911347ba78057ef88cb2b2` | no (the amendment is a pending patch, not an applied edit) | yes |
+| `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` | `5d5cc38b321122a88fe48114a43cd90746714522386263fa872e7c3e145185d3` | `5d5cc38b321122a88fe48114a43cd90746714522386263fa872e7c3e145185d3` | no | yes |
+| `docs/product/PRODUCT_SPEC.md` | `04193ec098f1e8f5c3773596fa8ed0f18870873adf18d07e7d00dbce00b2a5c9` | `04193ec098f1e8f5c3773596fa8ed0f18870873adf18d07e7d00dbce00b2a5c9` | no | **no** (reconciliation: `34bd6adf9b2470617b2b06a28718eac0a449432e771cd4138cc54f79e86957a2`) |
+| `docs/architecture/BLUEPRINT_RECONCILIATION.json` | `d468ad48cb91adc1ec60a1b82ad5478badc612de69c563056a00a8b9a3cd860d` | `ed38510dbefb9d7e50b1fe0a466f24fe28d660e420eb007ae796fc2339fd250d` | **changed (C-8)** | **no** (reconciliation: `af1b87eb724b477db0b87cd6c159dd40190887514761581ed2f51d4ae40b26a4`) |
+| `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT.json` (first record) | `af5dec61dff0bc9e6607c0db0b6543d149787d367e095c46d86d855d8613ea1d` | `af5dec61dff0bc9e6607c0db0b6543d149787d367e095c46d86d855d8613ea1d` | no | n/a |
+| `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT_K14.json` (blind record) | `35f7a939f48217e68a2187b5659636a13e2eab70c68707aae92e3fea6723ec45` | `35f7a939f48217e68a2187b5659636a13e2eab70c68707aae92e3fea6723ec45` | no | n/a |
+| `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json` | `bce8c6d57b746b00a2f6818539e609c8cbb576774957ec28e39b4e724793d104` | `bce8c6d57b746b00a2f6818539e609c8cbb576774957ec28e39b4e724793d104` | no | n/a |
+| `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_V2.md` | `a459a9191302245ce7b81d828151d0a1c174f5cb80a381a0e9c218438817233d` | `a459a9191302245ce7b81d828151d0a1c174f5cb80a381a0e9c218438817233d` | no | n/a |
+
+One file changed since the base commit: `docs/architecture/BLUEPRINT_RECONCILIATION.json`
+(C-8). Applying the pending profile amendment will change the profile digest too;
+the delta review must cover that change, and the owner enters the amended digest
+at signing.
 
 The reconciliation tool is `docs/product/release-profiles/k14-tools/reconcile.py` (`--check` detects drift). No tool in the sources computes the
 amended-profile digest; that is bound by the governed rebind and the owner's recomputation.
 
-## 9. Conflicts between sources (listed, not resolved)
+## 9. Conflicts between sources (listed; each carries its 2026-11-25 delegated ruling)
 
 - **C-1 School named vs school-agnostic.** E:59 precondition 2 and reversal "school is not named by 2026-10-23" vs OWNER-2026-11-07-B "v1 ships school-agnostic ... LB-04 moves from a pre-ship input to an onboarding input".
+  - **Ruling (delegated advisor decision 2026-11-25):** School-agnostic: v1 ships with no school identity, locale or currency built in. LB-04 and LB-07 become onboarding inputs, and ADR-009 precondition 2 counsel clears before that school's real data is entered. Basis: OWNER-2026-11-07-B.
 - **C-2 Dates.** E:27-28 (R1 latest 2026-11-06 / 2026-11-16 single-signature option; R2 by 2026-11-20) vs the 2026-11-07 re-plan (receipts issued at M4, 2026-11-28, M5 not before 2026-12-01). E:24-27 calendar (Stage A, T0 2026-12-12) is also from the 10-07 record, which OWNER-2026-11-07-A item 4 says has "lapsed".
+  - **Ruling (delegated advisor decision 2026-11-25):** The 2026-11-07 re-plan governs the schedule, and the recorded dates did not lapse with the calendar. TRUST-R2 landed 2026-11-24, after the recorded 2026-11-16 reversal date; the 2026-11-28 admission condition is recorded the same way. The signature re-affirms both (section 4). Basis: OWNER-2026-11-07-A item 4.
 - **C-3 Row count.** Profile file lists 46 (P:64); E:59 says 54 (or 46 if grade policy not supplied by 2026-11-06); J-C25 says 54 or 55 (E:598); O-3 says 55; third row ID unassigned.
+  - **Ruling (delegated advisor decision 2026-11-25):** 55 rows: the 46 list A rows, four promoted from list B, four further named rows, and the enrolment batch row. The third row's operation ID is unassigned in every source read; it must be assigned before binding and is an open item, recorded as `UNASSIGNED` in the amendment patch and not invented. Basis: O-3.
 - **C-4 Grade-policy rows.** E:59 makes the eight grade rows depend on a school policy by 2026-11-06; the school-agnostic ruling (C-1) means no school policy exists pre-ship (LB-07 is OPEN). Unresolved in sources.
+  - **Ruling (delegated advisor decision 2026-11-25):** Grade rows kept. The ship-date cut-off is gone; every grade operation is refused per tenant and school until that school signs its own academic and assessment policy (`loadSignedAcademicPolicy`). Basis: delegated decision D1 (2026-11-20), applied in the amendment patch.
 - **C-5 Appeals/moderation.** E:59 "conditional on the school's written policy" vs O-7 "No appeal stage in v1".
+  - **Ruling (delegated advisor decision 2026-11-25):** No appeals or moderation stage in v1: `BP-GRADE-APPEAL-001` and `BP-GRADE-MODERATE-001` stay out whatever the school's policy says. Basis: O-7.
 - **C-6 RG-C6 wording.** E:110 "recorded limit" wording vs J-C02 (E:116) "no longer applies".
+  - **Ruling (delegated advisor decision 2026-11-25):** The J-C02 wording governs: RG-C6 is worded to ADR-007-A7(i) (a Bearer-authenticated request is denied at stage two, and LB-34 tests a direct Bearer call to an enabled operation), and it is listed only once that test passes on `dev` and while no native-Bearer operation is admitted. The stale "no Flutter artifact" reason is not used. Basis: judge amendments govern (J-C02).
 - **C-7 Hosting.** E:444-448 / LB-28 and the 2026-11-07 free-hosting decision vs OWNER-2026-11-07-C suspending it (hosting is outside this receipt either way).
+  - **Ruling (delegated advisor decision 2026-11-25):** Hosting is outside this receipt. OWNER-2026-11-07-C leaves the production target open, and nothing here chooses a host or a provider. Basis: OWNER-2026-11-07-C.
 - **C-8 Input digests drifted.** PRODUCT_SPEC.md and BLUEPRINT_RECONCILIATION.json no longer match the digests the reconciliation recorded (section 8); the reviews were run on earlier bytes, and E:86 says digests change if verdicts change.
+  - **Ruling (delegated advisor decision 2026-11-25):** Evidence, not a ruling. The digests are recomputed at 2026-11-25 in section 8: `docs/architecture/BLUEPRINT_RECONCILIATION.json` changed (base `d468ad48…`, now `ed38510d…`) and the other seven are unchanged since the base commit; `PRODUCT_SPEC.md` still differs from the digest the reconciliation recorded, as this conflict states. A delta review of that change is still required before signing. Basis: C-8 evidence instruction.
 - **C-9 K14 validity.** K14 record is "COMPLETE_WITH_DISCLOSED_EXPOSURE (record may be void ... owner ruling needed)" (`..._SUBSET_REVIEW_RESULT_K14.md:3`) vs owner O-1 "Accept it with its disclosure". The first record states its own independence is LIMITED (`..._SUBSET_REVIEW_RESULT.md:8`).
+  - **Ruling (delegated advisor decision 2026-11-25):** The K14 record stands with its disclosed exposure, and the first record's LIMITED independence is recorded, not corrected. No re-review is ordered here. Basis: O-1.
 - **C-10 Exclusions.** E:119-127 (F03: authorize list by digest, one receipt) vs O-9 (no exclusion stands until an independent second classifier acts).
+  - **Ruling (delegated advisor decision 2026-11-25):** No exclusion and no MISFIT removal stands until the O-9 second classifier has run, per acceptance ID; offline and native exclusions stay void until LB-18 and RG-C6 are evidenced. No exclusion may be relied on for this receipt. Basis: O-9.
 - **C-11 Profile status text.** The profile file is "DRAFT ... (proposed)" and its section 10 item 1 predates the 54/55-row subject; amendments exist only in decision records until the rebind.
+  - **Ruling (delegated advisor decision 2026-11-25):** Fixed by this amendment set: the pending patch replaces the stale row counts, the conditional grade wording, the appeal and moderation candidates and the RG-C6 reason, and leaves the status text DRAFT. Basis: none in the ruling table; the amendment set is the fix.
 - **C-12 Receipt form.** OWNER-DOC-001 header Status is "OPEN" (OWNER-DOC-001.md:6) while E:59 and E:360 treat Q2's signed-commit form as decided; no answer entry for Q2 was found in E.
+  - **Ruling (delegated advisor decision 2026-11-25):** Receipt form is the owner's signed commit carrying the exact digests. No owner entry is made here and no digest is entered in section 7. Basis: OWNER-DOC-001 Q2 recommendation; the signature stays with the owner.

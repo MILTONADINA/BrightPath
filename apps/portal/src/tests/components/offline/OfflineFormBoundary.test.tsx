@@ -39,9 +39,17 @@ vi.mock("@/lib/production-logger", () => ({
 
 const updateSchool = vi.fn();
 vi.mock("@/lib/api/settings", () => ({ updateSchool: (...args: unknown[]) => updateSchool(...args) }));
-vi.mock("@/hooks/useAdmin", () => ({
-  useSchoolProfile: () => ({ data: { id: "org-1", name: "Test School" }, isLoading: false, error: null, refetch: vi.fn() }),
-}));
+vi.mock("@/hooks/useAdmin", () => {
+  // React Query structurally shares `data`, so a mounted consumer sees the SAME
+  // profile object until the profile actually changes. Returning a fresh
+  // literal per render breaks that contract: SchoolSettings hydrates its form
+  // state in an effect keyed on the profile identity, so every render queued
+  // another setState and the test spun in an infinite render loop (the suite
+  // hang). Keep one stable result for the module's lifetime.
+  const data = { id: "org-1", name: "Test School" };
+  const result = { data, isLoading: false, error: null, refetch: vi.fn() };
+  return { useSchoolProfile: () => result };
+});
 vi.mock("@/components/settings/SchoolCommunicationSettingsCard", () => ({
   SchoolCommunicationSettingsCard: () => <div data-testid="SchoolCommunicationSettingsCard" />,
 }));

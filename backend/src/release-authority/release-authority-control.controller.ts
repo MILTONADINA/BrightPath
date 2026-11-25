@@ -11,7 +11,9 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -19,6 +21,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   ControlAdmissionDto,
   ControlIntentIdParamDto,
@@ -26,6 +29,11 @@ import {
   intentOf,
   toTransitionRequest,
 } from './release-authority-control.dto';
+import {
+  ControlAdmissionResponseDto,
+  ControlIntentResponseDto,
+  ControlTransitionResponseDto,
+} from './release-authority-control-response.dto';
 import { ReleaseAuthorityControlService } from './release-authority-control.service';
 import {
   assertControlActor,
@@ -37,10 +45,10 @@ import {
 /**
  * ADR-007 control-plane transport (AC-003 / AC-012 support). The surface is
  * deliberately thin: one route per control-plane operation, a validated DTO,
- * and an authenticated operator session. It adds no authority of its own —
- * every decision is made by ReleaseAuthorityControlService (session binding,
- * owner act) and by the durable store transaction (edge, root-signed WIDEN
- * receipt, monotonic fence, compare-and-set on row_version). With no
+ * an authenticated operator session and a projected success body. It adds no
+ * authority of its own: ReleaseAuthorityControlService (session binding, owner
+ * act) and the durable store transaction (edge, root-signed WIDEN receipt,
+ * monotonic fence, compare-and-set on row_version) make every decision. With no
  * ControlAuthority adapter installed the module wiring answers null for every
  * session and every route refuses; nothing here can enable it.
  */
@@ -55,9 +63,9 @@ export class ReleaseAuthorityControlController {
 
   @Post('manifests/admit-artifact')
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
-  @ApiOperation({
-    summary: 'Admit signed artifact evidence; never activates (D-CP-2)',
-  })
+  @ApiOperation({ summary: 'Admit signed artifact evidence; never activates' })
+  @ApiCreatedResponse({ type: ControlAdmissionResponseDto })
+  @ProjectResponseOnto(ControlAdmissionResponseDto)
   async admitArtifact(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ControlAdmissionDto,
@@ -74,9 +82,9 @@ export class ReleaseAuthorityControlController {
 
   @Post('manifests/admit-profile')
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
-  @ApiOperation({
-    summary: 'Admit signed profile evidence as DISABLED (D-CP-2)',
-  })
+  @ApiOperation({ summary: 'Admit signed profile evidence as DISABLED' })
+  @ApiCreatedResponse({ type: ControlAdmissionResponseDto })
+  @ProjectResponseOnto(ControlAdmissionResponseDto)
   async admitProfile(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ControlAdmissionDto,
@@ -94,9 +102,9 @@ export class ReleaseAuthorityControlController {
   @Post('manifests/transitions')
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
-  @ApiOperation({
-    summary: 'Move one activation along an ADR-007 section 5 edge',
-  })
+  @ApiOperation({ summary: 'Move one activation along an ADR-007 edge' })
+  @ApiOkResponse({ type: ControlTransitionResponseDto })
+  @ProjectResponseOnto(ControlTransitionResponseDto)
   async transition(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ControlTransitionDto,
@@ -112,9 +120,9 @@ export class ReleaseAuthorityControlController {
   @Post('manifests/recover')
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
-  @ApiOperation({
-    summary: 'Recover to an admitted successor (root key, anti-rollback)',
-  })
+  @ApiOperation({ summary: 'Recover to an admitted successor (anti-rollback)' })
+  @ApiOkResponse({ type: ControlTransitionResponseDto })
+  @ProjectResponseOnto(ControlTransitionResponseDto)
   async recover(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ControlTransitionDto,
@@ -128,9 +136,9 @@ export class ReleaseAuthorityControlController {
   }
 
   @Get('intents/:intentId')
-  @ApiOperation({
-    summary: 'Resolve one intent receipt for its original principal (D-CP-6)',
-  })
+  @ApiOperation({ summary: 'Resolve one intent receipt for its principal' })
+  @ApiOkResponse({ type: ControlIntentResponseDto })
+  @ProjectResponseOnto(ControlIntentResponseDto)
   async lookup(
     @Req() req: AuthenticatedRequest,
     @Param() params: ControlIntentIdParamDto,

@@ -20,8 +20,18 @@ describe('FR-004 calendar draft errors and deliberate publication', () => {
   it('reports every draft error together', () => {
     const errors = validateCalendarTerms(
       [
-        { term_no: 1, label: 'A', starts_on: '2026-12-01', ends_on: '2027-02-01' },
-        { term_no: 1, label: 'B', starts_on: '2027-03-01', ends_on: '2027-02-01' },
+        {
+          term_no: 1,
+          label: 'A',
+          starts_on: '2026-12-01',
+          ends_on: '2027-02-01',
+        },
+        {
+          term_no: 1,
+          label: 'B',
+          starts_on: '2027-03-01',
+          ends_on: '2027-02-01',
+        },
       ],
       year,
     );
@@ -31,37 +41,72 @@ describe('FR-004 calendar draft errors and deliberate publication', () => {
   });
 
   it('an empty draft cannot be published', () => {
-    expect(validateCalendarTerms([], year)).toEqual([{ code: 'NO_TERMS', term_no: null }]);
+    expect(validateCalendarTerms([], year)).toEqual([
+      { code: 'NO_TERMS', term_no: null },
+    ]);
   });
 
   it('publishing a non-draft version is refused', async () => {
     const prisma = prismaDouble({
       academic_calendar_versions: {
         findFirst: jest.fn().mockResolvedValue({
-          id: 'v1', academic_year_id: YEAR, version_no: 1, status: 'published',
-          published_at: new Date(), intent_id: null, intent_digest: null, publish_intent_id: null,
+          id: 'v1',
+          academic_year_id: YEAR,
+          version_no: 1,
+          status: 'published',
+          published_at: new Date(),
+          intent_id: null,
+          intent_digest: null,
+          publish_intent_id: null,
         }),
       },
     });
     await expect(
-      new AcademicCalendarVersionService(prisma).publish(ACTOR, TENANT, SCHOOL_SCOPE, 'v1', { intent_id: INTENT }),
-    ).rejects.toMatchObject({ response: expect.objectContaining({ code: 'ACADEMIC_CALENDAR_NOT_DRAFT' }) });
+      new AcademicCalendarVersionService(prisma).publish(
+        ACTOR,
+        TENANT,
+        SCHOOL_SCOPE,
+        'v1',
+        { intent_id: INTENT },
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'ACADEMIC_CALENDAR_NOT_DRAFT',
+      }),
+    });
   });
 
   it.each(['tvet', 'tertiary', 'university', 'postgraduate'])(
     'a %s institution cannot draft a term-shaped school calendar',
     async (level) => {
-      const prisma = prismaDouble({ tenants: { findUnique: jest.fn().mockResolvedValue({ type: level }) } });
+      const prisma = prismaDouble({
+        schools: { findFirst: jest.fn().mockResolvedValue({ level }) },
+      });
       await expect(
-        new AcademicCalendarVersionService(prisma).createDraft(ACTOR, TENANT, SCHOOL_SCOPE, {
-          intent_id: INTENT,
-          academic_year_id: YEAR,
-          terms: [{ term_no: 1, label: 'Term 1', starts_on: '2027-01-06', ends_on: '2027-04-02' }],
-        }),
+        new AcademicCalendarVersionService(prisma).createDraft(
+          ACTOR,
+          TENANT,
+          SCHOOL_SCOPE,
+          {
+            intent_id: INTENT,
+            academic_year_id: YEAR,
+            terms: [
+              {
+                term_no: 1,
+                label: 'Term 1',
+                starts_on: '2027-01-06',
+                ends_on: '2027-04-02',
+              },
+            ],
+          },
+        ),
       ).rejects.toMatchObject({
         response: expect.objectContaining({
           code: 'ACADEMIC_INSTITUTION_MODEL_UNAVAILABLE',
-          details: expect.objectContaining({ outcome: 'UNAVAILABLE', institution_level: level }),
+          details: expect.objectContaining({
+            outcome: 'UNAVAILABLE',
+            institution_level: level,
+          }),
         }),
       });
     },

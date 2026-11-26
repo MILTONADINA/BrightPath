@@ -29,6 +29,12 @@ export const LIST_A_FIXTURE_KEYS = [
   'E2E_PAYER_LEARNER_ID',
   'E2E_SIBLING_LEAF_LEARNER_ID',
   'E2E_CROSS_TENANT_LEARNER_ID',
+  // P3 (seed step 8, ff89dcaf3d): the learner record the seeded student principal is bound to by students.profile_id.
+  'E2E_STUDENT_LEARNER_ID',
+  // BP-LEARNER-ONBOARD-001: the name of a published class (academic_cohort_versions) offered on
+  // /students/onboard whose school also has a published enrolment policy admitting existing learners.
+  // Not written by the seed today (list-a-people.spec.ts names the gap).
+  'E2E_ONBOARD_COHORT',
 ] as const;
 
 export type ListAFixtureKey = (typeof LIST_A_FIXTURE_KEYS)[number];
@@ -54,6 +60,7 @@ const BOUND_TO_PRINCIPAL: Partial<Record<ListAFixtureKey, string>> = {
   E2E_PAYER_LEARNER_ID: 'E2E_PAYER_EMAIL',
   E2E_SIBLING_LEAF_LEARNER_ID: 'E2E_GUARDIAN_EMAIL',
   E2E_CROSS_TENANT_LEARNER_ID: 'E2E_GUARDIAN_EMAIL',
+  E2E_STUDENT_LEARNER_ID: 'E2E_STUDENT_EMAIL',
 };
 
 export function resolveListAFixtures(environment: Values, seeded: Values = {}): Record<ListAFixtureKey, string> {

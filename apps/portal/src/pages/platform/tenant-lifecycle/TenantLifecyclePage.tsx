@@ -1,8 +1,9 @@
 /**
  * Route page for Platform > Tenants > Lifecycle (feature 14, US-14.4 / FR-011).
- * Routes: /platform-admin/tenants/lifecycle and /platform-admin/tenants/:tenantId/lifecycle
- * (registered by the integrator; see
- * .git/p5-stage/portal-operator-tenant-screens/wiring.md). The route guard is
+ * Route: /platform-admin/tenants/lifecycle. The per-tenant path
+ * /platform-admin/tenants/:id/lifecycle belongs to the feature 36 lifecycle
+ * screen (activation, trial, suspension); registering this page there too
+ * shadowed that screen, so it is not registered there. The route guard is
  * presentation only; the backend `tenant.archive` / `tenant.restore`
  * capabilities and lifecycle edges decide.
  */

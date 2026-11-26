@@ -225,3 +225,132 @@ describe('list A finance screens for a grant-only finance principal', () => {
     expect(grantHomeRoute(ready(['BP-PAYMENT-ALLOCATE-001']), undefined, NOW)).toBeNull();
   });
 });
+
+describe('list A assessment screens for a grant-only school administrator', () => {
+  it('BP-ASSESSMENT-POLICY-001 / BP-ASSESSMENT-DEFINE-001: each assessment screen opens only when its own operation is admitted', () => {
+    const cases: Array<[string, string, string]> = [
+      ['/academic/assessment-policies', 'BP-ASSESSMENT-POLICY-001', 'BP-ASSESSMENT-DEFINE-001'],
+      ['/academic/assessment-definitions', 'BP-ASSESSMENT-DEFINE-001', 'BP-ASSESSMENT-POLICY-001'],
+    ];
+    for (const [route, operation, other] of cases) {
+      expect(routeAdmittedByGrant(route, ready([operation]), undefined, NOW)).toBe(true);
+      expect(routeAdmittedByGrant(route, ready([other]), undefined, NOW)).toBe(false);
+      // A teacher's grade-draft grant opens neither screen.
+      expect(routeAdmittedByGrant(route, ready(['BP-GRADE-DRAFT-001']), undefined, NOW)).toBe(false);
+    }
+    // Binding the two screens opens neither the /academic tree nor a sibling academic page.
+    const both = ready(cases.map(([, operation]) => operation));
+    expect(routeAdmittedByGrant('/academic', both, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/academic/enrollments', both, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/academic/assessments', both, undefined, NOW)).toBe(false);
+  });
+
+  it('BP-ASSESSMENT-POLICY-001 / BP-ASSESSMENT-DEFINE-001: an assessment grant never displaces the earlier landing routes', () => {
+    expect(grantHomeRoute(ready(['BP-ASSESSMENT-POLICY-001']), undefined, NOW)).toBe('/academic/assessment-policies');
+    expect(grantHomeRoute(ready(['BP-ASSESSMENT-DEFINE-001', 'BP-ASSESSMENT-POLICY-001']), undefined, NOW)).toBe(
+      '/academic/assessment-policies',
+    );
+    expect(
+      grantHomeRoute(ready(['BP-ASSESSMENT-POLICY-001', 'BP-ASSESSMENT-DEFINE-001', 'BP-GRANT-REVOKE-001']), undefined, NOW),
+    ).toBe('/admin/role-grants');
+  });
+});
+
+describe('list A fee item and report views for a grant-only principal', () => {
+  it('BP-FEE-ITEM-001 opens /finance/collection/fee-items only when BP-FEE-ITEM-001 is admitted', () => {
+    const route = '/finance/collection/fee-items';
+    expect(routeAdmittedByGrant(route, ready(['BP-FEE-ITEM-001']), undefined, NOW)).toBe(true);
+    expect(routeAdmittedByGrant(route, ready(['BP-FEE-POLICY-DRAFT-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/finance/collection', ready(['BP-FEE-ITEM-001']), undefined, NOW)).toBe(false);
+  });
+
+  it('BP-FIN-VIEW-001 opens /finance/adjustments/reports only when BP-FIN-VIEW-001 is admitted', () => {
+    const route = '/finance/adjustments/reports';
+    expect(routeAdmittedByGrant(route, ready(['BP-FIN-VIEW-001']), undefined, NOW)).toBe(true);
+    expect(routeAdmittedByGrant(route, ready(['BP-STATEMENT-VIEW-001']), undefined, NOW)).toBe(false);
+    // The report opens neither the export nor the correction screens.
+    const view = ready(['BP-FIN-VIEW-001']);
+    expect(routeAdmittedByGrant('/finance/adjustments/exports', view, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/finance/adjustments/corrections', view, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/finance/adjustments', view, undefined, NOW)).toBe(false);
+  });
+
+  it('BP-REPORT-VIEW-001 opens one projection view only when BP-REPORT-VIEW-001 is admitted', () => {
+    const route = '/principal/reports/projections/attendance-daily';
+    expect(routeAdmittedByGrant(route, ready(['BP-REPORT-VIEW-001']), undefined, NOW)).toBe(true);
+    expect(routeAdmittedByGrant(route, ready(['BP-AUDIT-SEARCH-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/principal/reports', ready(['BP-REPORT-VIEW-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/principal/dashboard', ready(['BP-REPORT-VIEW-001']), undefined, NOW)).toBe(false);
+  });
+
+  it('the appended bindings never displace an earlier landing route', () => {
+    expect(grantHomeRoute(ready(['BP-FEE-ITEM-001', 'BP-FEE-POLICY-DRAFT-001']), undefined, NOW)).toBe(
+      '/finance/collection/fee-drafts',
+    );
+    expect(grantHomeRoute(ready(['BP-REPORT-VIEW-001', 'BP-GRANT-REVOKE-001']), undefined, NOW)).toBe(
+      '/admin/role-grants',
+    );
+    // A finance approver (no draft, issue or reversal binding admitted) lands on the report.
+    expect(grantHomeRoute(ready(['BP-FIN-VIEW-001', 'BP-STATEMENT-VIEW-001']), undefined, NOW)).toBe(
+      '/finance/adjustments/reports',
+    );
+  });
+});
+
+describe('BP-UX-WORKFLOW-SURFACE-001 list A people routes for a grant-only administrator', () => {
+  it('BP-INVITATION-ISSUE-001 opens /identity/invitations only when the issue operation is admitted', () => {
+    expect(routeAdmittedByGrant('/identity/invitations', ready(['BP-INVITATION-ISSUE-001']), undefined, NOW)).toBe(true);
+    // Revoke alone never opens the issue screen: the page only revokes what it just issued.
+    expect(routeAdmittedByGrant('/identity/invitations', ready(['BP-INVITATION-REVOKE-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/identity/account', ready(['BP-INVITATION-ISSUE-001']), undefined, NOW)).toBe(false);
+  });
+
+  it('BP-LEARNER-ONBOARD-001 opens /students/onboard only when the single onboarding operation is admitted', () => {
+    expect(routeAdmittedByGrant('/students/onboard', ready(['BP-LEARNER-ONBOARD-001']), undefined, NOW)).toBe(true);
+    // The single-learner grant opens neither the student list nor the roster batch.
+    expect(routeAdmittedByGrant('/students', ready(['BP-LEARNER-ONBOARD-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/students/roster-batch', ready(['BP-LEARNER-ONBOARD-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/students/onboard', ready(['BP-ENROLMENT-CREATE-001']), undefined, NOW)).toBe(false);
+  });
+
+  it('the people bindings never displace the earlier landing routes', () => {
+    expect(grantHomeRoute(ready(['BP-INVITATION-ISSUE-001', 'BP-GRANT-REVOKE-001']), undefined, NOW)).toBe('/admin/role-grants');
+    expect(grantHomeRoute(ready(['BP-LEARNER-ONBOARD-001', 'BP-LEARNER-ONBOARD-BATCH-001']), undefined, NOW)).toBe(
+      '/students/roster-batch',
+    );
+    expect(grantHomeRoute(ready(['BP-INVITATION-ISSUE-001']), undefined, NOW)).toBe('/identity/invitations');
+  });
+});
+
+describe('list A academic setup screens for a grant-only school administrator', () => {
+  const CASES: Array<[string, string, string]> = [
+    ['/academic/calendar-versions', 'BP-ACADEMIC-CALENDAR-001', 'BP-ACADEMIC-COHORT-001'],
+    ['/settings/locale-policy/level-structures', 'BP-ACADEMIC-LEVEL-001', 'BP-ACADEMIC-SUBJECT-001'],
+    ['/settings/locale-policy/subjects', 'BP-ACADEMIC-SUBJECT-001', 'BP-ACADEMIC-LEVEL-001'],
+    ['/academic/cohort-versions', 'BP-ACADEMIC-COHORT-001', 'BP-ACADEMIC-ASSIGNMENT-001'],
+    ['/academic/staff-assignments', 'BP-ACADEMIC-ASSIGNMENT-001', 'BP-ACADEMIC-CALENDAR-001'],
+  ];
+
+  it('BP-ACADEMIC-CALENDAR-001 / -LEVEL-001 / -SUBJECT-001 / -COHORT-001 / -ASSIGNMENT-001: each screen opens only when its own operation is admitted', () => {
+    for (const [route, operation, other] of CASES) {
+      expect(routeAdmittedByGrant(route, ready([operation]), undefined, NOW)).toBe(true);
+      expect(routeAdmittedByGrant(route, ready([other]), undefined, NOW)).toBe(false);
+    }
+    // The bindings open neither the /academic tree nor the locale-policy settings root.
+    const all = ready(CASES.map(([, operation]) => operation));
+    expect(routeAdmittedByGrant('/academic', all, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/academic/calendar', all, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/settings/locale-policy', all, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/settings/locale-policy/privacy-rights', all, undefined, NOW)).toBe(false);
+  });
+
+  it('an academic setup grant never displaces the earlier landing routes', () => {
+    expect(grantHomeRoute(ready(['BP-ACADEMIC-CALENDAR-001']), undefined, NOW)).toBe('/academic/calendar-versions');
+    expect(
+      grantHomeRoute(ready(['BP-ACADEMIC-CALENDAR-001', 'BP-GRANT-REVOKE-001']), undefined, NOW),
+    ).toBe('/admin/role-grants');
+    expect(
+      grantHomeRoute(ready(['BP-ACADEMIC-ASSIGNMENT-001', 'BP-ATTENDANCE-POLICY-001']), undefined, NOW),
+    ).toBe('/attendance/policy');
+  });
+});

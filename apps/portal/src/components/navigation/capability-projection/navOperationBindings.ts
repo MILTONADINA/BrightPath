@@ -57,4 +57,64 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/finance/collection/settlements/:settlementId': 'BP-PAYMENT-ALLOCATE-001',
   '/finance/adjustments/corrections': 'BP-FIN-CORRECTION-001',
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001',
+  // List A assessment (school_administrator in first-school-role.catalogue.ts).
+  // AssessmentPolicyManager publishes POST /academic/assessment-policies and
+  // supersedes POST /academic/assessment-policies/:id/supersede, both
+  // @SchoolCapability('BP-ASSESSMENT-POLICY-001') (academic-assessment-policy
+  // controller). AssessmentDefinitionsPage defines POST /academic/assessments
+  // and changes PUT /academic/assessments/:id, both
+  // @SchoolCapability('BP-ASSESSMENT-DEFINE-001') (academic-structure
+  // controller), and reads its pickers from GET
+  // /academic/assessment-assignments/school under the same capability.
+  '/academic/assessment-policies': 'BP-ASSESSMENT-POLICY-001',
+  '/academic/assessment-definitions': 'BP-ASSESSMENT-DEFINE-001',
+  // FeeItemsPage calls only GET/POST /finance/fee-items and POST
+  // /finance/fee-items/:id/supersede (@FinanceCollectionRequirement('BP-FEE-ITEM-001'),
+  // finance.fee.draft -> BP-FEE-ITEM-001 in role-grant-module-adapters.ts).
+  '/finance/collection/fee-items': 'BP-FEE-ITEM-001',
+  // LedgerReportsPage calls only GET /finance/ledger-reports/settlements
+  // (@FinanceAdjustmentsOperation('finance.report.view') -> BP-FIN-VIEW-001),
+  // held by finance_preparer and finance_approver.
+  '/finance/adjustments/reports': 'BP-FIN-VIEW-001',
+  // ReportProjectionView calls only GET /reports/:projection (feature 37,
+  // BP-REPORT-VIEW-001, school_administrator). The backend route is role-label
+  // gated and grants no report.view.* capability yet, so it answers 404.
+  '/principal/reports/projections': 'BP-REPORT-VIEW-001',
+  // List A staff invitations (school_administrator in first-school-role.catalogue.ts):
+  // IdentityInvitationsPage calls POST /identity/invitations
+  // (@SchoolCapability('BP-INVITATION-ISSUE-001')) and revokes only the invitation
+  // it just issued through POST /identity/invitations/:id/revoke
+  // (@SchoolCapability('BP-INVITATION-REVOKE-001')); issue is the page's entry.
+  '/identity/invitations': 'BP-INVITATION-ISSUE-001',
+  // List A row 50: LearnerOnboardPage calls POST
+  // /schools/:organizationId/learner-onboarding (@SchoolCapability('BP-LEARNER-ONBOARD-001')).
+  '/students/onboard': 'BP-LEARNER-ONBOARD-001',
+  // List A platform operator (platform_operator in first-school-role.catalogue.ts;
+  // PLATFORM-scope grants). ProvisioningStatusPage calls POST
+  // /platform/tenants/provision and its status read (tenant.provision);
+  // PlatformTenantRestrictionPage POST /platform/tenants/:tenantId/restrictions
+  // and .../lift (tenant.restrict, tenant.restrict.lift -> BP-TENANT-RESTRICT-001);
+  // PlatformTenantLifecyclePage's activation dialog POST
+  // /platform/tenants/:tenantId/subscriptions (saas.activate -> BP-SAAS-ACTIVATE-001);
+  // SignalDashboard GET /ops/signals/:journey (ops.signal.read -> BP-OPS-SIGNAL-001).
+  '/platform-admin/tenants/provisioning': 'BP-TENANT-PROVISION-001',
+  '/platform-admin/tenants/:id/restriction': 'BP-TENANT-RESTRICT-001',
+  '/platform-admin/tenants/:id/lifecycle': 'BP-SAAS-ACTIVATE-001',
+  '/platform-admin/signals': 'BP-OPS-SIGNAL-001',
+  // List A academic setup (school_administrator in first-school-role.catalogue.ts).
+  // Each screen calls only its operation's routes: CalendarVersionsPage the
+  // /academic/calendars routes (academic-calendar-version.controller.ts,
+  // BP-ACADEMIC-CALENDAR-001); LevelStructuresPage /academic/level-structures
+  // (LOCALE_LEVEL_STRUCTURE_*, requirement BP-ACADEMIC-LEVEL-001) and
+  // /settings/locale-policy (LOCALE_POLICY_READ, the same requirement);
+  // SubjectVersionsPage /academic/subject-versions (LOCALE_SUBJECT_*,
+  // BP-ACADEMIC-SUBJECT-001); CohortVersionsPage /academic/cohorts
+  // (academic-cohort-version.controller.ts, BP-ACADEMIC-COHORT-001);
+  // StaffAssignmentsPage /academic/assignments
+  // (@SchoolCapability('BP-ACADEMIC-ASSIGNMENT-001')).
+  '/academic/calendar-versions': 'BP-ACADEMIC-CALENDAR-001',
+  '/settings/locale-policy/level-structures': 'BP-ACADEMIC-LEVEL-001',
+  '/settings/locale-policy/subjects': 'BP-ACADEMIC-SUBJECT-001',
+  '/academic/cohort-versions': 'BP-ACADEMIC-COHORT-001',
+  '/academic/staff-assignments': 'BP-ACADEMIC-ASSIGNMENT-001',
 });

@@ -88,6 +88,46 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/finance/collection/settlements/:settlementId', 'BP-PAYMENT-ALLOCATE-001'],
       ['/finance/adjustments/corrections', 'BP-FIN-CORRECTION-001'],
       ['/finance/collection/reversals', 'BP-PAYMENT-REVERSAL-001'],
+      // Reviewed (list A assessment, school_administrator): the policy screen calls
+      // only the @SchoolCapability('BP-ASSESSMENT-POLICY-001') publish/supersede routes;
+      // the definition screen the @SchoolCapability('BP-ASSESSMENT-DEFINE-001') define,
+      // change and school-assignment routes.
+      ['/academic/assessment-policies', 'BP-ASSESSMENT-POLICY-001'],
+      ['/academic/assessment-definitions', 'BP-ASSESSMENT-DEFINE-001'],
+      // Reviewed (list A fee item and report views): FeeItemsPage calls only the
+      // @FinanceCollectionRequirement('BP-FEE-ITEM-001') fee-item routes;
+      // LedgerReportsPage only GET /finance/ledger-reports/:kind
+      // (finance.report.view -> BP-FIN-VIEW-001); ReportProjectionView only
+      // GET /reports/:projection (feature 37, BP-REPORT-VIEW-001).
+      ['/finance/collection/fee-items', 'BP-FEE-ITEM-001'],
+      ['/finance/adjustments/reports', 'BP-FIN-VIEW-001'],
+      ['/principal/reports/projections', 'BP-REPORT-VIEW-001'],
+      // Reviewed (list A staff invitations, school_administrator): IdentityInvitationsPage
+      // calls POST /identity/invitations @SchoolCapability('BP-INVITATION-ISSUE-001') and
+      // its revoke @SchoolCapability('BP-INVITATION-REVOKE-001') (identity-invitations.controller.ts).
+      ['/identity/invitations', 'BP-INVITATION-ISSUE-001'],
+      // Reviewed (list A row 50): LearnerOnboardPage calls POST
+      // /schools/:organizationId/learner-onboarding @SchoolCapability('BP-LEARNER-ONBOARD-001').
+      ['/students/onboard', 'BP-LEARNER-ONBOARD-001'],
+      // Reviewed (list A platform operator, PLATFORM-scope platform_operator grant):
+      // ProvisioningStatusPage calls only POST /platform/tenants/provision and its status
+      // read; PlatformTenantRestrictionPage the restriction and lift routes
+      // (tenant.restrict / tenant.restrict.lift); the feature 36 lifecycle screen's
+      // activation dialog POST /platform/tenants/:tenantId/subscriptions (saas.activate);
+      // SignalDashboard GET /ops/signals/:journey (ops.signal.read).
+      ['/platform-admin/tenants/provisioning', 'BP-TENANT-PROVISION-001'],
+      ['/platform-admin/tenants/:id/restriction', 'BP-TENANT-RESTRICT-001'],
+      ['/platform-admin/tenants/:id/lifecycle', 'BP-SAAS-ACTIVATE-001'],
+      ['/platform-admin/signals', 'BP-OPS-SIGNAL-001'],
+      // Reviewed (list A academic setup, school_administrator): each screen calls only
+      // its operation's routes — /academic/calendars, /academic/level-structures (+ the
+      // locale-policy read of the same requirement), /academic/subject-versions,
+      // /academic/cohorts and /academic/assignments (@SchoolCapability).
+      ['/academic/calendar-versions', 'BP-ACADEMIC-CALENDAR-001'],
+      ['/settings/locale-policy/level-structures', 'BP-ACADEMIC-LEVEL-001'],
+      ['/settings/locale-policy/subjects', 'BP-ACADEMIC-SUBJECT-001'],
+      ['/academic/cohort-versions', 'BP-ACADEMIC-COHORT-001'],
+      ['/academic/staff-assignments', 'BP-ACADEMIC-ASSIGNMENT-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

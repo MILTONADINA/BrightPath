@@ -90,10 +90,12 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/tenants", Tenants),
   rbacRoute("/platform-admin/tenants/provisioning", TenantProvisioningStatus),
   rbacRoute("/platform-admin/tenants/lifecycle", TenantLifecycle),
-  rbacRoute("/platform-admin/tenants/:tenantId/lifecycle", TenantLifecycle),
   rbacRoute("/platform-admin/tenants/:id", TenantDetailPage),
   rbacRoute("/platform-admin/tenants/:id/restriction", PlatformTenantRestriction),
-  // Feature 36: operator lifecycle timeline/actions and the versioned offer catalogue.
+  // Feature 36: operator lifecycle timeline/actions (BP-SAAS-ACTIVATE-001) and the
+  // versioned offer catalogue. The only route of this shape: the feature 14
+  // archive/restore panel is reached at /platform-admin/tenants/lifecycle, so it
+  // never shadows this screen (an earlier same-shape route wins in React Router).
   rbacRoute("/platform-admin/tenants/:id/lifecycle", PlatformTenantLifecycle),
   rbacRoute("/platform-admin/commercial-offers", CommercialOffers),
   rbacRoute("/platform-admin/subscriptions", Subscriptions),

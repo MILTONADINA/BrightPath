@@ -86,8 +86,6 @@ const REBOUND: Record<
  */
 const LIST_A_LABEL_GATED_ALLOWLIST = [
   'academic-publication/academic-publication-bulk.controller.ts',
-  'academic-versions/academic-calendar-version.controller.ts',
-  'academic-versions/academic-cohort-version.controller.ts',
   'academic/academic-assessment-assignments.controller.ts',
   'academic/academic-assessment-policy.controller.ts',
   'academic/academic-assessment-read.controller.ts',

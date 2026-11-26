@@ -46,7 +46,13 @@ function Availability({ title }: { title: CatalogueTitle }) {
 export default function LibraryCatalogue() {
   const online = useOnlineStatus();
   const query = useLibraryCatalogue();
-  const titles = query.data?.pages.flatMap((page) => page.titles) ?? [];
+  const pages = query.data?.pages ?? [];
+  const titles = pages.flatMap((page) => page.titles);
+  const total = pages.length > 0 ? pages[pages.length - 1].total : undefined;
+  // A loaded or extended page is a status message (WCAG 4.1.3): say how many are shown.
+  const shown = typeof total === 'number' && total >= titles.length
+    ? `Titles shown: ${titles.length} of ${total}`
+    : `Titles shown: ${titles.length}`;
   const failure = query.error ? classifyCatalogueError(query.error, online) : null;
 
   return (
@@ -121,6 +127,12 @@ export default function LibraryCatalogue() {
             </TableBody>
           </Table>
         </TableContainer>
+      )}
+
+      {titles.length > 0 && (
+        <Typography role="status" variant="body2">
+          {shown}
+        </Typography>
       )}
 
       {query.hasNextPage && (

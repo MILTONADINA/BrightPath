@@ -38,9 +38,12 @@ describe('DocumentsManagerController', () => {
 
   // R61: the read endpoints forward the caller's normalized roles (attached by
   // RolesGuard) so the service can enforce a document's access_level tier.
+  // INV-TENANCY-013: the schools of the route-authorizing rows travel too.
+  const organizationScope = { tenantWide: false, organizationIds: ['org-a'] };
   const req = {
     user: { sub: 'u1' },
     userRoles: ['teacher'],
+    organizationScope,
   } as unknown as AuthenticatedRequest;
 
   it('delegates the validated collection query with JWT scope and roles', async () => {
@@ -50,32 +53,58 @@ describe('DocumentsManagerController', () => {
       pageInfo: { page: 2, limit: 10, total: 0, hasMore: false },
     });
     await controller.list(query, req);
-    expect(service.list).toHaveBeenCalledWith('u1', ['teacher'], query);
+    expect(service.list).toHaveBeenCalledWith(
+      'u1',
+      ['teacher'],
+      query,
+      organizationScope,
+    );
   });
 
   it('delegates getById with the JWT subject, id and caller roles', async () => {
     service.getById.mockResolvedValue({ id: 'd1' });
     expect(await controller.getById('d1', req)).toEqual({ id: 'd1' });
-    expect(service.getById).toHaveBeenCalledWith('u1', 'd1', ['teacher']);
+    expect(service.getById).toHaveBeenCalledWith(
+      'u1',
+      'd1',
+      ['teacher'],
+      organizationScope,
+    );
   });
 
   it('delegates download with the caller roles', async () => {
     service.downloadUrl.mockResolvedValue({ url: 'http://x' });
     expect(await controller.download('d1', req)).toEqual({ url: 'http://x' });
-    expect(service.downloadUrl).toHaveBeenCalledWith('u1', 'd1', ['teacher']);
+    expect(service.downloadUrl).toHaveBeenCalledWith(
+      'u1',
+      'd1',
+      ['teacher'],
+      organizationScope,
+    );
   });
 
   it('delegates accessLogs with the caller roles', async () => {
     service.accessLogs.mockResolvedValue([]);
     expect(await controller.accessLogs('d1', req)).toEqual([]);
-    expect(service.accessLogs).toHaveBeenCalledWith('u1', 'd1', ['teacher']);
+    expect(service.accessLogs).toHaveBeenCalledWith(
+      'u1',
+      'd1',
+      ['teacher'],
+      organizationScope,
+    );
   });
 
   it('delegates update with the dto + caller roles (R68 confidentiality gate)', async () => {
     service.update.mockResolvedValue({ id: 'd1' });
     const dto = { title: 'New' };
     expect(await controller.update('d1', dto, req)).toEqual({ id: 'd1' });
-    expect(service.update).toHaveBeenCalledWith('u1', 'd1', dto, ['teacher']);
+    expect(service.update).toHaveBeenCalledWith(
+      'u1',
+      'd1',
+      dto,
+      ['teacher'],
+      organizationScope,
+    );
   });
 
   it('rejects with 401 and never calls the service when no JWT user is present', async () => {

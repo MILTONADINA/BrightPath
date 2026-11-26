@@ -19,9 +19,8 @@ import {
 } from '@nestjs/swagger';
 import { ContentDocumentsService } from './content-documents.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { requireActorId } from '../common/require-actor-id';
 
 /**
@@ -56,12 +55,13 @@ export class ContentDocumentsController {
   @ApiResponse({ status: 404, description: 'Document not found' })
   remove(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ): Promise<{ id: string; deleted: true }> {
     return this.documentsService.remove(
       id,
       requireActorId(req.user?.sub),
       req.userRoles,
+      req.organizationScope,
     );
   }
 }

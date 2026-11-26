@@ -1,3 +1,4 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { plainToInstance as f62PlainToInstance } from 'class-transformer';
 import { validate as f62Validate } from 'class-validator';
 import {
@@ -77,11 +78,16 @@ describe('OrganizationConfigController', () => {
       ];
       mockService.getSchoolsWithCounts.mockReturnValue(rows);
 
-      const result = controller.getSchoolsWithCounts(user);
+      // INV-TENANCY-013: the schools of the route-authorizing rows travel too.
+      const organizationScope = { tenantWide: false, organizationIds: ['o1'] };
+      const req = authenticatedRequestFixture({ user, organizationScope });
+
+      const result = controller.getSchoolsWithCounts(user, req);
 
       expect(mockService.getSchoolsWithCounts).toHaveBeenCalledWith(
         'user-1',
         'tenant-1',
+        organizationScope,
       );
       expect(result).toBe(rows);
     });

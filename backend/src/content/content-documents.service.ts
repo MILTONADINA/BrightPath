@@ -4,7 +4,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertDocumentAccess } from './documents-access';
+import {
+  assertDocumentAccess,
+  documentSchoolScopeWhere,
+} from './documents-access';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { AppRole } from '../auth/app-roles';
 import { recordDocumentAccess } from './document-access-log.helper';
 import { atTimestampVersion } from '../common/timestamp-version';
@@ -35,19 +39,22 @@ export class ContentDocumentsService {
   }
 
   /**
-   * Soft-delete a tenant-scoped document. Already-deleted or cross-tenant
-   * rows are treated as not-found so no information leaks across tenants.
+   * Soft-delete a tenant-scoped document. Already-deleted, cross-tenant and
+   * out-of-school (INV-TENANCY-013, documentSchoolScopeWhere) rows are treated
+   * as not-found so no information leaks across tenants or schools.
    */
   async remove(
     id: string,
     userId: string,
     roles?: readonly AppRole[],
+    scope?: ActorOrganizationScope,
   ): Promise<{ id: string; deleted: true }> {
     const tenantId = await this.resolveTenantId(userId);
+    const school = documentSchoolScopeWhere(scope, userId);
 
     return this.prisma.$transaction(async (tx) => {
       const doc = await tx.documents.findFirst({
-        where: { id, tenant_id: tenantId, deleted_at: null },
+        where: { id, tenant_id: tenantId, deleted_at: null, ...school },
         select: {
           id: true,
           access_level: true,
@@ -63,6 +70,7 @@ export class ContentDocumentsService {
           id,
           tenant_id: tenantId,
           deleted_at: null,
+          ...school,
           access_level: doc.access_level,
           updated_at: atTimestampVersion(doc.updated_at),
         },

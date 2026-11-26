@@ -4,6 +4,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { OrganizationConfigService } from './organization-config.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+/** A tenant-wide grant (organization_id IS NULL): INV-TENANCY-013 adds no school predicate. */
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] as string[] };
+
 describe('OrganizationConfigService', () => {
   let service: OrganizationConfigService;
 
@@ -46,7 +49,11 @@ describe('OrganizationConfigService', () => {
         { organization_id: 'o1', _count: { id: 5 } },
       ]);
 
-      const result = await service.getSchoolsWithCounts('user-1', 'tenant-1');
+      const result = await service.getSchoolsWithCounts(
+        'user-1',
+        'tenant-1',
+        TENANT_WIDE,
+      );
 
       // JWT tenant used directly — no profile lookup
       expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
@@ -76,7 +83,11 @@ describe('OrganizationConfigService', () => {
       mockPrisma.students.groupBy.mockResolvedValue([]);
       mockPrisma.staff.groupBy.mockResolvedValue([]);
 
-      const result = await service.getSchoolsWithCounts('user-1');
+      const result = await service.getSchoolsWithCounts(
+        'user-1',
+        undefined,
+        TENANT_WIDE,
+      );
 
       expect(mockPrisma.profiles.findUnique).toHaveBeenCalledWith({
         where: { id: 'user-1' },

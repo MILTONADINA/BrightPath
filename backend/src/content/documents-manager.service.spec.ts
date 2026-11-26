@@ -35,6 +35,9 @@ const WRITE_GUARD = {
   updated_at: ROW.updated_at,
 };
 
+/** A tenant-wide grant (organization_id IS NULL): INV-TENANCY-013 adds no school predicate. */
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] as string[] };
+
 describe('DocumentsManagerService', () => {
   let service: DocumentsManagerService;
   let prisma: any;
@@ -83,12 +86,17 @@ describe('DocumentsManagerService', () => {
       prisma.documents.findMany.mockResolvedValue([ROW]);
       prisma.documents.count.mockResolvedValue(3);
 
-      const result = await service.list('u1', [APP_ROLES.TEACHER], {
-        page: 2,
-        limit: 1,
-        documentType: 'administrative',
-        search: 'policy',
-      });
+      const result = await service.list(
+        'u1',
+        [APP_ROLES.TEACHER],
+        {
+          page: 2,
+          limit: 1,
+          documentType: 'administrative',
+          search: 'policy',
+        },
+        TENANT_WIDE,
+      );
 
       expect(prisma.documents.findMany).toHaveBeenCalledWith({
         where: {
@@ -141,7 +149,7 @@ describe('DocumentsManagerService', () => {
       prisma.documents.findMany.mockResolvedValue([]);
       prisma.documents.count.mockResolvedValue(0);
 
-      await service.list('u1', [APP_ROLES.ADMIN], {});
+      await service.list('u1', [APP_ROLES.ADMIN], {}, TENANT_WIDE);
 
       // The usable-lifecycle predicate applies to every reader; no
       // restricted-row (access_level) predicate is added for an admin.
@@ -169,7 +177,7 @@ describe('DocumentsManagerService', () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.documents.findFirst.mockResolvedValue(ROW);
 
-      const dto = await service.getById('u1', 'd1');
+      const dto = await service.getById('u1', 'd1', undefined, TENANT_WIDE);
 
       expect(prisma.documents.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -458,14 +466,20 @@ describe('DocumentsManagerService', () => {
         .mockResolvedValueOnce(ROW);
       prisma.documents.updateMany.mockResolvedValue({ count: 1 });
 
-      await service.update('u1', 'd1', {
-        title: 'New',
-        description: 'Desc',
-        document_type: 'financial',
-        access_level: 'staff',
-        folder: 'ignored',
-        tags: ['ignored'],
-      });
+      await service.update(
+        'u1',
+        'd1',
+        {
+          title: 'New',
+          description: 'Desc',
+          document_type: 'financial',
+          access_level: 'staff',
+          folder: 'ignored',
+          tags: ['ignored'],
+        },
+        undefined,
+        TENANT_WIDE,
+      );
 
       expect(prisma.documents.updateMany).toHaveBeenCalledWith({
         where: {

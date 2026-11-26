@@ -2689,7 +2689,14 @@ compile) hold the swept set below; no gate detects an unswept school-owned read
 learner predicates are proven by
 `backend/src/grades/grades-academic-standing-school.spec.ts`,
 `backend/src/grades/grades-academic-reports-school.spec.ts` and
-`backend/src/grades/grades-read-authorization-learner.spec.ts`. The in-memory-WHERE evaluators in
+`backend/src/grades/grades-read-authorization-learner.spec.ts`;
+`backend/src/grades/grades-gpa-calculate-school.INV-TENANCY-013.spec.ts` proves
+`POST /grades/students/:studentId/gpa/calculate` answers a sibling-school
+learner with the same 404 as a missing one and reduces only in-scope
+enrolment rows, and
+`backend/src/grades/transcript-fee-school-scope.INV-TENANCY-013.spec.ts` proves
+the transcript fee reads (current obligation, retrieval access, student fee
+total) carry the caller's school predicate. The in-memory-WHERE evaluators in
 `backend/src/common/guards/school-scoped-resource.guards.spec.ts`,
 `backend/src/classes/class-scoped-read.helper.spec.ts`,
 `backend/src/organization/organization-school-basic.helper.spec.ts`,

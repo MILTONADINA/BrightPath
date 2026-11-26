@@ -11,6 +11,7 @@ import {
   type AccessDecision,
   type MoneyAmount,
 } from './transcript-fee-obligation.helper';
+import { transcriptRequestSchoolWhere } from './transcript-request-scope.helper';
 
 /** Most transcript requests one student total will read (paginated cap). */
 const MAX_TOTAL_REQUESTS = 100;
@@ -25,14 +26,21 @@ const MAX_TOTAL_REQUESTS = 100;
 export class TranscriptFeeAccessService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Access decision for one transcript request's retrieval, tenant-scoped. */
+  /**
+   * Access decision for one transcript request's retrieval, scoped to the
+   * tenant and the caller's schools (INV-TENANCY-013).
+   */
   async decideRetrievalAccess(
     requestId: string,
     tenantId: string,
+    userId: string,
     protectedRight: boolean,
   ): Promise<AccessDecision & { request_id: string }> {
     const request = await this.prisma.transcript_requests.findFirst({
-      where: { id: requestId, tenant_id: tenantId },
+      where: {
+        id: requestId,
+        ...(await transcriptRequestSchoolWhere(this.prisma, tenantId, userId)),
+      },
       select: { id: true },
     });
     if (!request) throw new NotFoundException('Transcript request not found');
@@ -51,11 +59,20 @@ export class TranscriptFeeAccessService {
 
   /**
    * Total of the current obligation for each of a student's requests. Refuses a
-   * mix of currencies; nothing is summed across currencies.
+   * mix of currencies; nothing is summed across currencies. Only requests in the
+   * caller's schools count (INV-TENANCY-013), so a sibling-school student totals
+   * nothing.
    */
-  async totalCurrentObligations(studentId: string, tenantId: string) {
+  async totalCurrentObligations(
+    studentId: string,
+    tenantId: string,
+    userId: string,
+  ) {
     const requests = await this.prisma.transcript_requests.findMany({
-      where: { tenant_id: tenantId, student_id: studentId },
+      where: {
+        ...(await transcriptRequestSchoolWhere(this.prisma, tenantId, userId)),
+        student_id: studentId,
+      },
       select: { id: true },
       orderBy: { id: 'asc' },
       take: MAX_TOTAL_REQUESTS + 1,

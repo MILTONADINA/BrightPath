@@ -36,8 +36,28 @@ export type FileLifecycleOperation =
  */
 export const FILE_QUARANTINE_BUCKET = 'file-quarantine';
 
-/** Reservation lifetime; the capability never outlives it (F54 provisional). */
+/**
+ * Reservation lifetime (F54 provisional): the window in which confirm accepts
+ * bytes. It does NOT bound the transfer capability (INV-STORAGE-010).
+ */
 export const FILE_RESERVATION_TTL_SECONDS = 600;
+
+/**
+ * Supabase signed upload URLs carry a provider-fixed lifetime of 2 h that
+ * `createSignedUploadUrl` cannot shorten. The capability therefore OUTLIVES
+ * the reservation: its disclosed expiry is the provider's, bytes written after
+ * the reservation closes are refused at confirm, and cleanup retires the
+ * RESERVED object only after the last capability is dead (INV-STORAGE-010).
+ */
+export const PROVIDER_SIGNED_UPLOAD_LIFETIME_SECONDS = 2 * 60 * 60;
+
+/**
+ * How long after its last reservation expired a RESERVED object is retired to
+ * EXPIRED (then purged by cleanup). A capability may be (re)issued up to the
+ * reservation expiry, so this is at least the provider lifetime.
+ */
+export const ABANDONED_RESERVATION_GRACE_SECONDS =
+  PROVIDER_SIGNED_UPLOAD_LIFETIME_SECONDS + 10 * 60;
 
 /** Per-tenant open-reservation quota (feature 54 provisional planning value). */
 export const FILE_TENANT_OPEN_RESERVATION_LIMIT = 50;

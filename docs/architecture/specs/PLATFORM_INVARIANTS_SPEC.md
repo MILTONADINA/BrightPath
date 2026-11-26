@@ -6856,6 +6856,43 @@ old-object and public-URL probes remain Owner Actions receipts; repository
 evidence alone is `FIXED_NOT_LIVE`, and `BP-FILE-001` remains an activation
 blocker.
 
+### INV-STORAGE-010 — A transfer capability MUST disclose its real lifetime, and bytes written outside the application window MUST never be accepted or retained
+
+**Applies to:** backend (every issuer of a provider upload capability and every
+confirm/cleanup path for the bytes it can write)
+
+**Normative:** When a storage provider fixes a transfer capability's lifetime
+independently of the application window that issued it (reservation, intent or
+session), the server MUST NOT report the application window as the
+capability's expiry or claim that the capability cannot outlive it. The
+disclosed capability expiry MUST be the provider's actual expiry (read from the
+issued credential when available, otherwise the provider's documented
+lifetime). Because the capability can write after the application window
+closes, confirmation MUST refuse an object whose provider creation time is
+unknown or falls outside that window, and a reconciler MUST retire every
+unconfirmed reservation once its last capability can no longer write, so the
+bytes it could have written are purged rather than accumulating.
+
+**Falsified by:** returning the reservation or intent expiry as the capability
+`expires_at`/`expiresIn` while the provider token stays valid longer; a confirm
+that accepts bytes without checking their creation time against the window; or
+an unconfirmed reservation whose object stays in a non-purgeable state forever.
+
+**Why:** The red-team sec-upload-capability review found the feature 15
+reservation returning its 600 s reservation expiry as the capability expiry
+while Supabase signed upload URLs (`createSignedUploadUrl` accepts no expiry)
+stay valid for about 2 h, the policy comment claiming the capability "never
+outlives" the reservation, the legacy upload URL reporting `expiresIn: 600`, and
+no path ever retiring an abandoned RESERVED object.
+
+**Enforced by:** `backend/src/files/lifecycle/sec-upload-capability-lifetime.spec.ts`,
+`backend/src/files/storage-adapters.cov.spec.ts`,
+`backend/src/files/files-upload.service.spec.ts` and
+`backend/src/files/files.service.spec.ts`. Provider bucket `file_size_limit`
+and `allowed_mime_types` for the quarantine/staging buckets are Owner Actions
+receipts (see `docs/ops/RUNBOOKS/FILE_BUCKET_PROVISIONING.md`); repository evidence alone is
+`FIXED_NOT_LIVE`.
+
 ### INV-STORAGE-009 — The portal MUST NOT persist business data in IndexedDB
 
 **Applies to:** `apps/portal/src/**` non-test source and the portal start-up code.

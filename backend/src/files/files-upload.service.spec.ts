@@ -77,7 +77,8 @@ describe('FilesUploadService', () => {
 
       expect(result.uploadUrl).toBe('https://example.com/upload');
       expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+\.jpg$/);
-      expect(result.expiresIn).toBe(600);
+      // INV-STORAGE-010: the provider URL lifetime (2 h), not the intent window.
+      expect(result.expiresIn).toBe(7200);
       expect(createIntent).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: 'tenant-1',

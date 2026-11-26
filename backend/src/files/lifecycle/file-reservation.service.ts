@@ -158,10 +158,9 @@ export class FileReservationService {
   private async withFreshCapability(
     transfer: ReservedTransfer,
   ): Promise<DurableProcessFileReservationResponseDto> {
-    const capability = await this.store.issueUploadCapability(
-      transfer.serverPath,
-      transfer.expiresAt,
-    );
+    // The provider fixes the capability lifetime; it may outlive the
+    // reservation, so both expiries are disclosed (INV-STORAGE-010).
+    const capability = await this.store.issueUploadCapability(transfer.serverPath);
     return {
       reservation_ref: transfer.ref,
       capability: {

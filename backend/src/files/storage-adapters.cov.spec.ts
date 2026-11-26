@@ -69,17 +69,21 @@ describe('SupabaseFileObjectStore', () => {
   it('issues a capability and fails closed with a generic error when the provider refuses', async () => {
     const storage = { createSignedUploadUrl: jest.fn().mockResolvedValue({ data: { signedUrl: 'u' }, error: null }) };
     const store = new SupabaseFileObjectStore(mkSupabase(storage as any));
-    const exp = new Date();
-    await expect(store.issueUploadCapability('p', exp)).resolves.toEqual({ url: 'u', expires_at: exp });
+    const before = Date.now();
+    // INV-STORAGE-010: the disclosed expiry is the provider's 2 h lifetime.
+    const issued = await store.issueUploadCapability('p');
+    expect(issued.url).toBe('u');
+    expect(issued.expires_at.getTime()).toBeGreaterThanOrEqual(before + 7200 * 1000);
     storage.createSignedUploadUrl.mockResolvedValue({ data: null, error: { message: 'secret-path' } });
-    await expect(store.issueUploadCapability('p', exp)).rejects.toMatchObject({
+    await expect(store.issueUploadCapability('p')).rejects.toMatchObject({
       message: expect.not.stringContaining('secret-path'),
     });
   });
 
   it('inspect hashes the bytes, bounds the head and handles missing or oversized objects', async () => {
     const download = jest.fn();
-    const store = new SupabaseFileObjectStore(mkSupabase({ download } as any));
+    const info = jest.fn().mockResolvedValue({ data: null, error: { message: 'x' } });
+    const store = new SupabaseFileObjectStore(mkSupabase({ download, info } as any));
     download.mockResolvedValue({ data: null, error: { message: 'x' } });
     await expect(store.inspect('p', 10)).resolves.toBeNull();
     download.mockResolvedValue({ data: blob('abc'), error: null });
@@ -90,7 +94,12 @@ describe('SupabaseFileObjectStore', () => {
     });
     expect(Buffer.from(ok!.head).toString()).toBe('abc');
     download.mockResolvedValue({ data: blob('abc', 99), error: null });
-    await expect(store.inspect('p', 10)).resolves.toEqual({ bytes: 99, sha256: '', head: new Uint8Array() });
+    await expect(store.inspect('p', 10)).resolves.toEqual({
+      bytes: 99,
+      sha256: '',
+      head: new Uint8Array(),
+      created_at: null,
+    });
   });
 });
 

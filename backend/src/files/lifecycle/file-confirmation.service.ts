@@ -131,6 +131,19 @@ export class FileConfirmationService {
     if (!matchesFileSignature(object.content_type, stored.head)) {
       digestConflict('The stored bytes do not match the reserved content type.');
     }
+    // INV-STORAGE-010: the capability outlives the reservation, so the bytes
+    // must have been written inside the reservation window (unknown refuses).
+    const created = stored.created_at?.getTime();
+    if (
+      created === undefined ||
+      created < reservation.created_at.getTime() ||
+      created > reservation.expires_at.getTime()
+    ) {
+      throw new DomainException(
+        ErrorCode.FILE_RESERVATION_INVALID,
+        'This reservation has expired or was revoked. Reserve again.',
+      );
+    }
   }
 
   private quarantined(

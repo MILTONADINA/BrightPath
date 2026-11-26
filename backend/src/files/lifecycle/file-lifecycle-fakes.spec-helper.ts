@@ -8,6 +8,7 @@ import type {
   FileTransferCapability,
   StoredObjectInspection,
 } from './file-object-store';
+import { PROVIDER_SIGNED_UPLOAD_LIFETIME_SECONDS } from './file-lifecycle-policy';
 
 type Row = Record<string, any>;
 
@@ -130,21 +131,26 @@ export class FakeLifecycleDb {
 /** Storage fake that records issued capabilities and serves stored bytes. */
 export class FakeObjectStore implements FileObjectStore {
   issued: { path: string; capability: FileTransferCapability }[] = [];
-  stored = new Map<string, StoredObjectInspection>();
+  stored = new Map<
+    string,
+    Omit<StoredObjectInspection, 'created_at'> & Partial<Pick<StoredObjectInspection, 'created_at'>>
+  >();
   private counter = 0;
 
-  issueUploadCapability(path: string, expiresAt: Date): Promise<FileTransferCapability> {
+  issueUploadCapability(path: string): Promise<FileTransferCapability> {
     this.counter += 1;
     const capability = {
       url: `https://storage.example.test/upload/sign/opaque-${this.counter}?token=secret-${this.counter}`,
-      expires_at: expiresAt,
+      expires_at: new Date(Date.now() + PROVIDER_SIGNED_UPLOAD_LIFETIME_SECONDS * 1000),
     };
     this.issued.push({ path, capability });
     return Promise.resolve(capability);
   }
 
+  /** Bytes stored without an explicit creation time count as just written. */
   inspect(path: string): Promise<StoredObjectInspection | null> {
-    return Promise.resolve(this.stored.get(path) ?? null);
+    const stored = this.stored.get(path);
+    return Promise.resolve(stored ? { created_at: new Date(), ...stored } : null);
   }
 }
 

@@ -26,6 +26,7 @@ import {
   recoverStaleClaims,
   selectCleanupCandidate,
 } from './files-cleanup.helper';
+import { expireAbandonedReservations } from './files-reservation-expiry.helper';
 import {
   DurableProcessCleanupResultDto,
   FileCleanupOutcome,
@@ -61,6 +62,8 @@ export class FilesCleanupService {
     assertFilesUseOperationEnabled(this.profile, 'cleanup');
 
     const recovered = await recoverStaleClaims(this.prisma);
+    // INV-STORAGE-010: retire reservations whose last capability is dead.
+    await expireAbandonedReservations(this.prisma);
     const candidate = await selectCleanupCandidate(this.prisma);
     if (!candidate) return this.result('NOTHING_DUE', null, recovered, 0);
 

@@ -37,7 +37,10 @@ export interface FileObjectStore {
    */
   issueUploadCapability(path: string): Promise<FileTransferCapability>;
   /** Null when no object exists at the path; reads at most `maxBytes + 1`. */
-  inspect(path: string, maxBytes: number): Promise<StoredObjectInspection | null>;
+  inspect(
+    path: string,
+    maxBytes: number,
+  ): Promise<StoredObjectInspection | null>;
 }
 
 @Injectable()
@@ -89,7 +92,10 @@ export class SupabaseFileObjectStore implements FileObjectStore {
       bytes: buffer.byteLength,
       sha256: createHash('sha256').update(buffer).digest('hex'),
       head: new Uint8Array(
-        buffer.subarray(0, Math.min(buffer.byteLength, FILE_SIGNATURE_HEAD_BYTES)),
+        buffer.subarray(
+          0,
+          Math.min(buffer.byteLength, FILE_SIGNATURE_HEAD_BYTES),
+        ),
       ),
       created_at,
     };

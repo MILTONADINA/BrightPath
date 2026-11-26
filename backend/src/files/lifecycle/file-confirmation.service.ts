@@ -97,7 +97,10 @@ export class FileConfirmationService {
     object: OwnedReservation['file_objects'],
     dto: DurableProcessConfirmFileDto,
   ): void {
-    if (object.bytes !== BigInt(dto.bytes) || object.checksum !== dto.checksum) {
+    if (
+      object.bytes !== BigInt(dto.bytes) ||
+      object.checksum !== dto.checksum
+    ) {
       digestConflict('The confirmed bytes do not match the reservation.');
     }
     if (
@@ -112,7 +115,9 @@ export class FileConfirmationService {
   }
 
   /** Exact object, byte length, SHA-256 and magic-byte signature. */
-  private async verifyStoredBytes(reservation: OwnedReservation): Promise<void> {
+  private async verifyStoredBytes(
+    reservation: OwnedReservation,
+  ): Promise<void> {
     const object = reservation.file_objects;
     const expected = Number(object.bytes);
     const stored = await this.store.inspect(object.server_path, expected);
@@ -129,7 +134,9 @@ export class FileConfirmationService {
       digestConflict('The stored checksum does not match the reservation.');
     }
     if (!matchesFileSignature(object.content_type, stored.head)) {
-      digestConflict('The stored bytes do not match the reserved content type.');
+      digestConflict(
+        'The stored bytes do not match the reserved content type.',
+      );
     }
     // INV-STORAGE-010: the capability outlives the reservation, so the bytes
     // must have been written inside the reservation window (unknown refuses).

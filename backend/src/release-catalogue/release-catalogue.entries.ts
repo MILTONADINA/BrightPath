@@ -1612,6 +1612,179 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:enrolment.batch.options.read',
   },
 
+  // ------------- INVITATIONS AND ROLE GRANTS (FIRST_SCHOOL_PORTAL_V1 rows 10-14)
+  //
+  // One entry per profile row (P2 CTO decision OPEN-2), each bound to the one
+  // route that performs that row's effect at one leaf school. Row 11
+  // (BP-INVITATION-ACCEPT-001) has no entry: its handler predicates no session
+  // tenant or school (the tenant may be null and the hash-bound token selects
+  // the invitation), and ADR-007 classes invitation accept as PRE_PRINCIPAL,
+  // which the BUSINESS_HTTP execution adapter cannot model. Listing is not
+  // enabling: each binding is served only when the active manifest admits its
+  // exact operation id.
+  {
+    catalogue_operation_id: 'identity.invitation.issue',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/identity/invitations',
+    client_versions: [],
+    requirement_id: 'BP-INVITATION-ISSUE-001',
+    acceptance_ids: [
+      'BP-INVITATION-ISSUE-AC-001',
+      'BP-BLUEPRINT-0047-R01-AC-001',
+      'BP-BLUEPRINT-0108-R01-AC-001',
+      'BP-BLUEPRINT-0469-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'school-capability',
+      'recent-reauth',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same pending invitation; a lost response is reconciled by intent id, never a second invitation',
+    purpose:
+      'issue one hashed, scope-bound pending staff invitation within the inviter delegation ceiling',
+    resource_scope:
+      'one invitation bound to the named leaf school inside the caller tenant; tenant and inviter come from the session',
+    duty_separation:
+      'the inviter cannot widen their own ceiling; acceptance and revocation are separate operations',
+    projection:
+      'the invitation id, state, expiry and version; never the token or the invitee address',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:identity.invitation.issue',
+  },
+  {
+    catalogue_operation_id: 'identity.invitation.revoke',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/identity/invitations/:id/revoke',
+    client_versions: [],
+    requirement_id: 'BP-INVITATION-REVOKE-001',
+    acceptance_ids: [
+      'BP-INVITATION-REVOKE-AC-001',
+      'BP-BLUEPRINT-0469-R03-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['identity.invitation.issue'],
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'school-capability',
+      'recent-reauth',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the first outcome; a stale expected_version is refused under the compare-and-set',
+    purpose: 'revoke one unused pending invitation issued at the caller school',
+    resource_scope:
+      'one invitation (path id) inside the caller tenant and the resolved school scope',
+    duty_separation:
+      'revocation alters no independently active principal, grant or session',
+    projection: 'the invitation id, state, expiry and version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:identity.invitation.revoke',
+  },
+  {
+    catalogue_operation_id: 'access.role_grant.issue',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/access/role-grants',
+    client_versions: [],
+    requirement_id: 'BP-GRANT-ISSUE-001',
+    acceptance_ids: [
+      'BP-GRANT-ISSUE-AC-001',
+      'BP-BLUEPRINT-0045-R01-AC-001',
+      'BP-BLUEPRINT-0131-R01-AC-001',
+      'BP-BLUEPRINT-0132-R01-AC-001',
+      'BP-BLUEPRINT-0133-R01-AC-001',
+      'BP-BLUEPRINT-0220-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'recent-reauth',
+      'throttle-grant-write',
+      'grantor-authority',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the first grant; a concurrent duplicate is a typed conflict, never a second grant',
+    purpose:
+      'issue one effective-dated first-school role grant at one leaf school (OWNER-GRANT-001 option A)',
+    resource_scope:
+      'one grant at the named leaf school inside the grantor tenant, re-checked as an active leaf school',
+    duty_separation:
+      'no self-grant; preparer and approver are never granted together; only the grantor role of that role may issue it',
+    projection:
+      'the issued grant view; no role label or rank creates authority',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:access.role_grant.issue',
+  },
+  {
+    catalogue_operation_id: 'access.role_grant.revoke',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/access/role-grants/:id/revocations',
+    client_versions: [],
+    requirement_id: 'BP-GRANT-REVOKE-001',
+    acceptance_ids: [
+      'BP-GRANT-REVOKE-AC-001',
+      'BP-BLUEPRINT-0045-R03-AC-001',
+      'BP-BLUEPRINT-0220-R02-AC-001',
+      'BP-BLUEPRINT-0243-R02-AC-001',
+      'BP-BLUEPRINT-0360-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['access.role_grant.issue'],
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'recent-reauth',
+      'throttle-grant-write',
+      'grantor-authority',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the recorded revocation; the grant row and principal stay',
+    purpose: 'revoke one live school role grant by appending a revocation fact',
+    resource_scope:
+      'one school role grant (path id) inside the caller tenant at its leaf school',
+    duty_separation:
+      'only a grantor of that role may revoke it; the last current school administrator is never revoked',
+    projection: 'the revoked grant view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:access.role_grant.revoke',
+  },
+
   // ------------------------- legacy GENERIC_SYNC (FR-010): no profile admits
   ...legacySync(
     'legacy.sync.table_push',

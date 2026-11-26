@@ -23,6 +23,7 @@ import { studentPortalService } from "@/lib/api/student-portal";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval } from "date-fns";
 import { AttendanceCalendar } from "./AttendanceCalendar";
 import { AttendanceHalfDayStatCard } from "./AttendanceHalfDayStatCard";
+import { fetchStudentAttendanceMonth } from "./StudentAttendance.records";
 import { attendanceBadgeVariant, attendanceStatusLabel, getStatusIcon } from "./AttendanceCalendar.helpers";
 import {
   Select,
@@ -64,15 +65,11 @@ const StudentAttendance = () => {
     queryFn: async () => {
       if (!studentData?.id || !profile?.tenant_id) return [];
 
-      const monthStart = startOfMonth(selectedMonth);
-      const monthEnd = endOfMonth(selectedMonth);
-
-      return studentPortalService.getAttendanceRecords(
-        studentData.id,
-        profile.tenant_id,
-        format(monthStart, "yyyy-MM-dd"),
-        format(monthEnd, "yyyy-MM-dd")
-      );
+      return fetchStudentAttendanceMonth({
+        studentId: studentData.id,
+        tenantId: profile.tenant_id,
+        month: selectedMonth,
+      });
     },
     enabled: !!studentData?.id && !!profile?.tenant_id,
   });

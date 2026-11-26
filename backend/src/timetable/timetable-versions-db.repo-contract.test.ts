@@ -1,5 +1,8 @@
+import { HttpException } from '@nestjs/common';
 import { execFileSync } from 'child_process';
 import { join } from 'path';
+import { ErrorCode } from '../common/errors/error-codes';
+import { mapTimetableDbError } from './timetable-version-errors.helper';
 
 /**
  * BP-BLUEPRINT-0516-001 US-89.3 and BP-TIMETABLE-WITHDRAW-001 FR-017, database
@@ -531,5 +534,158 @@ describe('feature 89 timetable reservations and withdraw/supersede at the databa
     expect(results.get('publish-unvalidated')?.error).toBe(
       'timetable.validation_required',
     );
+  });
+
+  it('BP-BLUEPRINT-0516-001 US-89.3 two publishers whose rooms, staff and cohorts overlap only through the configured margins: both validate, exactly one commits, the other gets 409 TIMETABLE.RESOURCE_CONFLICT naming the resource and no partial reservation remains', () => {
+    const PERIOD_B = uid(3, 2);
+    const DRAFT_A = uid(20, 11);
+    const DRAFT_B = uid(20, 12);
+    // Two consecutive terms of one school: the first ends Monday 2026-09-07 and
+    // the second starts the next day, so the terms do not overlap.
+    const terms: Step = {
+      label: 'terms',
+      sql: `UPDATE public.terms SET end_date = '2026-09-07' WHERE id = '${PERIOD}';
+            INSERT INTO public.terms (id, tenant_id, start_date, end_date)
+              VALUES ('${PERIOD_B}', '${TENANT}', '2026-09-08', '2026-12-15');`,
+    };
+    // 30-minute setup/travel margins on both sides of every slot.
+    const marginPolicy: Step = {
+      ...POLICY,
+      sql: (POLICY.sql ?? '').replace(
+        "'exception_allowed', 0, 0,",
+        "'exception_allowed', 30, 30,",
+      ),
+    };
+    const draft = (
+      label: string,
+      id: string,
+      period: string,
+      day: number,
+      date: string,
+      start: string,
+      end: string,
+    ): Step[] => [
+      {
+        label: `${label}-version`,
+        sql: `INSERT INTO public.timetable_versions (
+                id, tenant_id, organization_id, period_id, state, name, school_timezone,
+                policy_version_id, created_by, base_version)
+              VALUES ($1, $2, $3, $4, 'draft', 'Term timetable', 'UTC',
+                (SELECT id FROM public.timetable_policy_versions
+                  WHERE tenant_id = $2 AND organization_id = $3 ORDER BY version_no DESC LIMIT 1),
+                $5, 0)`,
+        values: [id, TENANT, ORG, period, ACTOR],
+      },
+      {
+        label: `${label}-slot`,
+        sql: `INSERT INTO public.timetable_version_slots (
+                tenant_id, organization_id, version_id, slot_no, class_section_id, subject_id,
+                local_day, local_start, local_end, local_date_from, local_date_to,
+                room_id, staff_ids, cohort_ids)
+              VALUES ($1, $2, $3, 1, $4, $5, $6, $7, $8, $9, $9, $10,
+                ARRAY[$11]::uuid[], ARRAY[$4]::uuid[])`,
+        values: [
+          TENANT,
+          ORG,
+          id,
+          SECTION,
+          SUBJECT,
+          day,
+          start,
+          end,
+          date,
+          ROOM,
+          STAFF,
+        ],
+      },
+      validateDraft(label, id, 1),
+    ];
+    const results = run([
+      ...SETUP,
+      terms,
+      marginPolicy,
+      // Monday 23:00-23:50 (+30 min after) and Tuesday 00:30-01:00 (-30 min
+      // before): the bare slots never touch, the margins overlap 00:00-00:20.
+      ...draft('a', DRAFT_A, PERIOD, 1, '2026-09-07', '23:00', '23:50'),
+      ...draft('b', DRAFT_B, PERIOD_B, 2, '2026-09-08', '00:30', '01:00'),
+      // The race window: each publisher's draft is valid before either commits.
+      validateVersion('a-before', DRAFT_A),
+      validateVersion('b-before', DRAFT_B),
+      publishVersion('publish-a', DRAFT_A, INTENT_FIRST),
+      publishVersion('publish-b', DRAFT_B, INTENT_COLLISION),
+      validateVersion('b-after', DRAFT_B),
+      {
+        label: 'state',
+        sql: `SELECT (SELECT count(*)::int FROM public.timetable_versions
+                       WHERE state = 'published') AS published,
+                     (SELECT count(*)::int FROM public.timetable_versions
+                       WHERE source_draft_id = $1) AS b_versions,
+                     (SELECT count(*)::int FROM public.timetable_reservations
+                       WHERE released_at IS NULL) AS live,
+                     (SELECT count(*)::int FROM public.timetable_reservations r
+                        JOIN public.timetable_versions v ON v.id = r.version_id
+                       WHERE v.source_draft_id = $1) AS b_claims,
+                     (SELECT count(*)::int FROM public.timetable_publication_pointer
+                       WHERE period_id = $2 AND version_id IS NOT NULL) AS b_pointer`,
+        values: [DRAFT_B, PERIOD_B],
+      },
+    ]);
+
+    expect(results.get('terms')?.error).toBeUndefined();
+    expect(results.get('a-before')?.rows?.[0].report).toEqual([]);
+    expect(results.get('b-before')?.rows?.[0].report).toEqual([]);
+    expect(results.get('publish-a')?.error).toBeUndefined();
+    const loserError = results.get('publish-b');
+    expect(loserError?.error).toBe('timetable.validation_failed');
+    const report = (results.get('b-after')?.rows?.[0].report ?? []) as Record<
+      string,
+      unknown
+    >[];
+    expect(report).toEqual([
+      {
+        type: 'published_collision',
+        resource_kind: 'cohort',
+        resource_id: SECTION,
+        slot_no: 1,
+      },
+      {
+        type: 'published_collision',
+        resource_kind: 'room',
+        resource_id: ROOM,
+        slot_no: 1,
+      },
+      {
+        type: 'published_collision',
+        resource_kind: 'staff',
+        resource_id: STAFF,
+        slot_no: 1,
+      },
+    ]);
+    // Exactly one commit; the loser left no version, claim or pointer behind.
+    expect(results.get('state')?.rows).toEqual([
+      { published: 1, b_versions: 0, live: 3, b_claims: 0, b_pointer: 0 },
+    ]);
+
+    // The publish service hands the real refusal and the fresh real report to
+    // this mapper (timetable-version-publish.service.ts refusal()).
+    let refused: unknown;
+    try {
+      mapTimetableDbError(
+        Object.assign(
+          new Error(`Raw query failed. ERROR: ${loserError?.error}`),
+          { meta: { message: `ERROR: ${loserError?.error}` } },
+        ),
+        report,
+      );
+    } catch (error) {
+      refused = error;
+    }
+    expect(refused).toBeInstanceOf(HttpException);
+    const http = refused as HttpException;
+    expect(http.getStatus()).toBe(409);
+    expect(http.getResponse()).toMatchObject({
+      code: ErrorCode.TIMETABLE_RESOURCE_CONFLICT,
+      details: { resource_kind: 'cohort', resource_id: SECTION },
+    });
   });
 });

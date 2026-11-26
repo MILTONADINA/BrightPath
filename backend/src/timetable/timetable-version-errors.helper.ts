@@ -62,6 +62,28 @@ export function timetableDbToken(error: unknown): string | null {
 }
 
 /**
+ * FR-005/US-89.3: when the only reason a publish re-validation failed is that
+ * another published version already holds a resource (the serialized side of a
+ * publish race), the loser gets the same resource conflict the exclusion
+ * constraint raises when the race interleaves, naming the draft's own resource.
+ */
+export function publishedCollisionOnly(
+  report?: readonly Record<string, unknown>[],
+): { resource_kind: string; resource_id: string | null } | null {
+  if (!report?.length) return null;
+  if (!report.every((entry) => entry.type === 'published_collision')) {
+    return null;
+  }
+  const first = report[0];
+  return {
+    resource_kind:
+      typeof first.resource_kind === 'string' ? first.resource_kind : 'unknown',
+    resource_id:
+      typeof first.resource_id === 'string' ? first.resource_id : null,
+  };
+}
+
+/**
  * Translate a refusal raised by a timetable database function into its registered
  * domain error. Unknown errors are rethrown untouched (never invented as a refusal).
  * `report` is the fresh validation report to expose with a validation failure.
@@ -82,6 +104,14 @@ export function mapTimetableDbError(
     );
   }
   if (token === 'timetable.validation_failed') {
+    const held = publishedCollisionOnly(report);
+    if (held) {
+      throw new DomainException(
+        ErrorCode.TIMETABLE_RESOURCE_CONFLICT,
+        'A room, teacher or class is already reserved for an overlapping time',
+        held,
+      );
+    }
     throw new DomainException(
       ErrorCode.TIMETABLE_VALIDATION_FAILED,
       'The draft has validation errors; the published timetable is unchanged',

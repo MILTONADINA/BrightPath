@@ -13,6 +13,7 @@ import type {
 import { runTimetableValidation } from './timetable-version-draft.helper';
 import {
   mapTimetableDbError,
+  publishedCollisionOnly,
   timetableDbToken,
 } from './timetable-version-errors.helper';
 import {
@@ -160,7 +161,10 @@ export class TimetableVersionPublishService {
         type: 'publish',
       });
     }
-    if (token === 'timetable.resource_conflict') {
+    if (
+      token === 'timetable.resource_conflict' ||
+      publishedCollisionOnly(report)
+    ) {
       recordTimetableSignal('timetable_resource_conflict_total', {
         kind: 'publish',
       });

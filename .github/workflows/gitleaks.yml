@@ -34,7 +34,7 @@ jobs:
     name: Scan for secrets
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0 # full history so PR-range diffing works
       - name: Run gitleaks

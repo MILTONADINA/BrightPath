@@ -10,6 +10,9 @@ concurrency:
   # run gets its own group, so none is ever cancelled or dropped from the pending slot.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+permissions:
+  contents: read
+
 jobs:
   local-gates-mirror:
     name: Local gates (mirror of scripts/ci-local-gates.sh)
@@ -29,7 +32,7 @@ jobs:
     # one authoritative script.
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Fetch exact PR base for graph proof selection
@@ -42,14 +45,14 @@ jobs:
           esac
           test "${#GRAPH_PROOF_BASE_SHA}" -eq 40
           git fetch --no-tags --depth=1 origin "$GRAPH_PROOF_BASE_SHA"
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with: { node-version: '24.21.0' }
-      - uses: denoland/setup-deno@v2
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2 (branch)
         with: { deno-version: v2.9.0 }
       - name: Edge runner least-privilege contract
         run: node --test scripts/test-edge-functions.test.mjs
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: 'stable'
           flutter-version-file: apps/flutter/.fvmrc
@@ -85,7 +88,7 @@ jobs:
           bash scripts/ci-local-gates.sh
       - name: Retain registered graph check receipts and logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: engineering-graph-checks
           path: ${{ runner.temp }}/brightpath-graph-ci-*/
@@ -108,8 +111,8 @@ jobs:
     # gates here now.
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2 (branch)
         with: { deno-version: v2.9.0 }
       # Name the replacement behavior suite explicitly. A directory-only run
       # would stay green if the file were accidentally deleted.
@@ -169,8 +172,8 @@ jobs:
     # otherwise hide a stale route or DTO contract.
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with: { node-version: '24.21.0' }
       - name: Install backend dependencies
         working-directory: backend
@@ -196,7 +199,7 @@ jobs:
     name: God-file line limits
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # INV-VERIFY-012/013: the old four `find | awk` steps passed when any
       # checkout subtree was absent.  Drive the shipped detector's mutation
       # suite first, then use its independent floor for every surface.
@@ -209,7 +212,7 @@ jobs:
     name: No unbounded Prisma queries
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # INV-VERIFY-012/013: prove the absence assertion can observe a canary,
       # then require both a source-file floor and a findMany-call floor.  The
       # parser accepts only TOP-LEVEL `take`; a nested relation cap does not
@@ -226,8 +229,8 @@ jobs:
     name: Runner supervisor spec
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with: { node-version: '24.21.0' }
       - name: Syntax-check the supervisor script
         run: bash -n scripts/ops/local-actions-runner.sh

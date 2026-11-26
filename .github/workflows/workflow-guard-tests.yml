@@ -120,9 +120,9 @@ jobs:
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '24.21.0'
 
@@ -148,6 +148,9 @@ jobs:
 
       - name: Verification command and trigger contracts
         run: python3 scripts/test-verification-workflow-guards.py
+
+      - name: Workflow action pinning and token permission contract (INV-SEC-084)
+        run: python3 .github/scripts/test-workflow-supply-chain.py
 
       - name: Feature spec checker contracts (features/README.md DC-1 write-path rule)
         run: python3 features/test_check_specs.py

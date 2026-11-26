@@ -163,6 +163,8 @@ type AuthFixtures = {
   guardianPage: Page;
   /** P3 P-02: the synthetic payer (one live PAYER relationship, no guardian one), signed in as `parent`. */
   payerPage: Page;
+  /** P3 S-01/S-02: the synthetic learner (bound to one learner by students.profile_id), signed in as `student`. */
+  learnerPage: Page;
 };
 
 /**
@@ -284,6 +286,7 @@ export const test = base.extend<AuthFixtures & AuthOptions>({
   operatorPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'operator', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   guardianPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'guardian', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   payerPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'payer', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  learnerPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'learner', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   adminSeparatePage: [
     async ({ browser, baseURL, freshSignIn }, use) =>
       separateContextPage(browser, baseURL, freshSignIn, 'admin', use),

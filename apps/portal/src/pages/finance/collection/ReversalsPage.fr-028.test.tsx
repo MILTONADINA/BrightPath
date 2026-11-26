@@ -122,6 +122,18 @@ describe('FR-028 BP-PAYMENT-REVERSAL-001 reversal screen', () => {
     expect(await screen.findByText('Recorded: applied')).toBeInTheDocument();
   });
 
+  it('BP-PAYMENT-REVERSAL-001 row FR-028 (approval): the recorded decision stays on screen after the decided row leaves the requested queue', async () => {
+    http.get
+      .mockResolvedValueOnce({ data: { data: [record('requested')], next_cursor: null, complete: true } })
+      .mockResolvedValue({ data: { data: [], next_cursor: null, complete: true } });
+    http.post.mockResolvedValue({ data: record('applied') });
+    wrap(<ReversalsPage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: `Apply reversal ${REVERSAL}` }));
+    expect(await screen.findByText('No reversals waiting')).toBeInTheDocument();
+    expect(screen.getByText(`Decision recorded for settlement ${SETTLEMENT}: applied`)).toBeInTheDocument();
+  });
+
   it('BP-PAYMENT-REVERSAL-001 row FR-028 (separation of duties): a 403 for the requester deciding is shown as Not permitted', async () => {
     http.get.mockResolvedValue({ data: { data: [record('requested')], next_cursor: null, complete: true } });
     http.post.mockRejectedValue({

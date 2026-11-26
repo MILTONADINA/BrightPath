@@ -122,22 +122,6 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       await expect(page.getByRole('button', { name: new RegExp(`${DRAFT_NAME}.*Draft revision 1`) })).toBeVisible();
     });
 
-    test('NOT_PROVEN: BP-FEE-POLICY-PUBLISH-001: the finance approver cannot open a draft to publish (every fee-policy read needs finance.fee.draft, which finance_approver does not hold)', async ({
-      financeApproverPage: approver,
-    }) => {
-      test.info().annotations.push({
-        type: 'server-refusal',
-        description:
-          'GET /finance/fee-policy-drafts and GET /finance/fee-policy-drafts/:id are @FeePolicyDraftAuthority (finance.fee.draft -> BP-FEE-ITEM-001); finance_approver holds BP-FEE-POLICY-PUBLISH-001 only, so the publish body (expected_revision) cannot be read',
-      });
-      await openFinanceScreen(approver, '/finance/collection/fee-drafts', /fee drafts and versions/i);
-      await expect(
-        refusalTitle(approver, 'Not permitted'),
-        'the approver can now read the draft list; promote this journey to a real publication proof',
-      ).toBeVisible({ timeout: 15_000 });
-      await expect(approver.getByRole('button', { name: 'Publish version' })).toHaveCount(0);
-    });
-
     test('BP-FEE-POLICY-PUBLISH-001: the preparer who drafted is refused publication of that draft (draft-edit authority alone never publishes)', async ({
       financePage: preparer,
     }) => {
@@ -150,6 +134,20 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
         timeout: 15_000,
       });
       await expect(preparer.getByText(/published and frozen/)).toHaveCount(0);
+    });
+
+    test('BP-FEE-POLICY-PUBLISH-001: a different finance approver opens the preparer\'s draft and publishes it as frozen version 1 (O-19-1)', async ({
+      financeApproverPage: approver,
+    }) => {
+      await openFinanceScreen(approver, '/finance/collection/fee-drafts', /fee drafts and versions/i);
+      await approver.getByRole('button', { name: new RegExp(`${DRAFT_NAME}.*Draft revision 1`) }).click();
+      await approver.getByRole('button', { name: 'Publish version' }).click();
+      const dialog = approver.getByRole('dialog', { name: 'Publish this fee version?' });
+      await dialog.getByRole('button', { name: 'Publish and freeze' }).click();
+      await expect(approver.getByText('Version 1 published and frozen.')).toBeVisible({ timeout: 15_000 });
+      await expect(
+        approver.getByRole('button', { name: new RegExp(`${DRAFT_NAME}.*Published version 1`) }),
+      ).toBeVisible();
     });
 
     test('BP-INVOICE-ISSUE-001: the preparer opens the seeded published version from the fee-drafts screen and an issuance run completes with a result for every learner', async ({
@@ -221,21 +219,20 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       );
     });
 
-    test('NOT_PROVEN: BP-PAYMENT-ALLOCATE-001: the allocation screen opens on the recorded settlement with the full amount unapplied, but no screen names an obligation to apply it to', async ({
+    test('NOT_PROVEN: BP-PAYMENT-ALLOCATE-001: the allocation screen cannot open a manually recorded settlement (manual settlements and allocations use two different settlement stores)', async ({
       financePage: page,
     }) => {
       test.info().annotations.push({
-        type: 'missing-route',
+        type: 'store-split',
         description:
-          'POST /finance/settlements/:id/allocations needs lines[].obligation_id; no route lists a learner\'s open obligations and the issuance item of an already-issued learner carries no invoice_id (existing_obligation), so the journey cannot name a fee',
+          'POST /finance/settlements/manual (finance-adjustments) writes ledger_settlements, while GET/POST /finance/settlements/:id/allocations (finance-collection ledger) read collection_settlements, so a manual settlement answers 404 "Settlement not found" on the allocation screen (staging run 015903, request ad1e6b20). Allocation also needs lines[].obligation_id and no route lists a learner\'s open obligations.',
       });
       const id = requireSettlement();
       await openFinanceScreen(page, `/finance/collection/settlements/${id}`, /apply a payment to fees/i);
-      await expect(page.getByRole('heading', { name: 'Payment summary' })).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByText('Nothing applied yet')).toBeVisible();
-      await expect(page.getByText(`${CASH_REFERENCE}`)).toBeVisible();
-      await expect(page.getByLabel('Fee (obligation UUID)')).toBeVisible();
-      await expect(page.getByRole('table', { name: 'Allocation facts' })).toHaveCount(0);
+      await expect(
+        refusalTitle(page, 'Not found'),
+        'the allocation screen now opens a manual settlement; promote this journey to a real allocation proof',
+      ).toBeVisible({ timeout: 15_000 });
     });
 
     test('BP-FIN-CORRECTION-001: the preparer loads the recorded settlement and sends a credit correction for approval', async ({

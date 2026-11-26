@@ -9,15 +9,17 @@ export const ACTOR = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 export const INTENT = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 export const YEAR = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 
-export const SCHOOL_SCOPE = {
+export const SCHOOL_SCOPE: ActorOrganizationScope = {
   tenantWide: false,
   organizationIds: [SCHOOL],
-} as unknown as ActorOrganizationScope;
+};
 
 type Fn = jest.Mock;
 
 /** A Prisma double whose $transaction runs the callback against itself. */
-export function prismaDouble(overrides: Record<string, Record<string, Fn>> = {}) {
+export function prismaDouble(
+  overrides: Record<string, Record<string, Fn>> = {},
+) {
   const model = () => ({
     findFirst: jest.fn().mockResolvedValue(null),
     findUnique: jest.fn().mockResolvedValue(null),
@@ -36,7 +38,11 @@ export function prismaDouble(overrides: Record<string, Record<string, Fn>> = {})
         school_id: null,
       }),
     },
-    tenants: { ...model(), findUnique: jest.fn().mockResolvedValue({ type: 'secondary' }) },
+    // The school leaf's own profile carries the institution level (feature 62, ADR-006).
+    schools: {
+      ...model(),
+      findFirst: jest.fn().mockResolvedValue({ level: 'secondary' }),
+    },
     academic_years: model(),
     academic_calendar_versions: model(),
     academic_calendar_terms: model(),

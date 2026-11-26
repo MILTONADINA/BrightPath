@@ -7,8 +7,13 @@ import type { PrismaService } from '../prisma/prisma.service';
  * curriculum-example guard of FR-004 / BP-BLUEPRINT-0351-R03).
  *
  * A term-shaped school calendar, a class/cohort and a class membership belong to
- * the school model only. The institution level is `tenants.type` (the vocabulary
- * of apps/portal/src/lib/constants/institution-levels.ts). Tertiary, TVET,
+ * the school model only. The institution level belongs to the school leaf, not
+ * the tenant: feature 62 keeps "institution type, level, accreditation data" per
+ * leaf (taxonomy version, projected onto `schools.level`) and ADR-006 pairs each
+ * leaf organization with exactly one `schools` profile. `tenants.type` carries a
+ * commercial/setup vocabulary ('k12', 'school', 'group', 'standalone') and is
+ * never read as a level. The level vocabulary is that of
+ * apps/portal/src/lib/constants/institution-levels.ts. Tertiary, TVET,
  * university and postgraduate institutions keep their own programme/module/credit
  * and competency semantics, which have no accepted schema in this feature yet, so a
  * school-model operation for them yields an explicit UNAVAILABLE outcome instead of
@@ -51,17 +56,23 @@ export function institutionModelUnavailable(
   );
 }
 
-/** Refuse a school-model operation unless the tenant is a school institution. */
+/**
+ * Refuse a school-model operation unless the request's school leaf is a school
+ * institution. The level is read from that leaf's own `schools` profile under
+ * the tenant + leaf predicate, so a sibling school's or another tenant's level is
+ * never used; a missing profile or null level fails closed.
+ */
 export async function assertSchoolInstitutionModel(
   prisma: PrismaService,
   tenantId: string,
+  organizationId: string,
   operation: SchoolModelOperation,
 ): Promise<void> {
-  const tenant = await prisma.tenants.findUnique({
-    where: { id: tenantId },
-    select: { type: true },
+  const school = await prisma.schools.findFirst({
+    where: { tenant_id: tenantId, organization_id: organizationId },
+    select: { level: true },
   });
-  const level = tenant?.type ?? null;
+  const level = school?.level ?? null;
   if (!isSchoolInstitutionLevel(level)) {
     throw institutionModelUnavailable(operation, level);
   }

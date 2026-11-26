@@ -125,7 +125,7 @@ export class AcademicCohortVersionService {
   ): Promise<CohortView> {
     return this.guarded(async () => {
       const org = await this.school(actorId, tenantId, roleScope);
-      await assertSchoolInstitutionModel(this.prisma, tenantId, operation);
+      await assertSchoolInstitutionModel(this.prisma, tenantId, org, operation);
       const digest = academicIntentDigest(dto);
       const replay = await this.byIntent(tenantId, org, dto.intent_id, digest);
       if (replay) return replay;

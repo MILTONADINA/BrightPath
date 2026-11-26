@@ -114,7 +114,7 @@ function adminCredentials(environment: AuthEnvironment, seed: AuthEnvironment): 
 function seededOrEnvironment(
   environment: AuthEnvironment,
   seed: AuthEnvironment,
-  role: 'TEACHER' | 'FINANCE',
+  role: 'TEACHER' | 'FINANCE' | 'FINANCE_APPROVER',
   seedPrefix: 'TEACHER' | 'PREPARER' | 'APPROVER',
 ): AuthCredentials {
   return (
@@ -169,7 +169,7 @@ export function resolvePrincipalCredentials(
     // holds BP-INVOICE-ISSUE-001 for the invoice a statement reads (both hold
     // BP-STATEMENT-VIEW-001 in first-school-role.catalogue.ts).
     finance: seededOrEnvironment(environment, seedCredentials, 'FINANCE', 'PREPARER'),
-    financeApprover: seededOrEnvironment(environment, seedCredentials, 'FINANCE', 'APPROVER'),
+    financeApprover: seededOrEnvironment(environment, seedCredentials, 'FINANCE_APPROVER', 'APPROVER'),
     stepup: totpCredentials(
       seedCredentials.SYNTH_STEPUP_EMAIL,
       seedCredentials.SYNTH_STEPUP_PASSWORD,
@@ -223,7 +223,7 @@ export const requirementLabels: Record<AuthPrincipal, string> = {
   parent: 'E2E_PARENT_EMAIL / E2E_PARENT_PASSWORD',
   student: 'E2E_STUDENT_EMAIL / E2E_STUDENT_PASSWORD',
   finance: `E2E_FINANCE_EMAIL / E2E_FINANCE_PASSWORD, or SYNTH_PREPARER_EMAIL / SYNTH_PREPARER_PASSWORD in ${SEED_FILE}`,
-  financeApprover: `E2E_FINANCE_EMAIL / E2E_FINANCE_PASSWORD, or SYNTH_APPROVER_EMAIL / SYNTH_APPROVER_PASSWORD in ${SEED_FILE}`,
+  financeApprover: `E2E_FINANCE_APPROVER_EMAIL / E2E_FINANCE_APPROVER_PASSWORD, or SYNTH_APPROVER_EMAIL / SYNTH_APPROVER_PASSWORD in ${SEED_FILE}`,
   stepup: `SYNTH_STEPUP_EMAIL / SYNTH_STEPUP_PASSWORD / SYNTH_STEPUP_TOTP_SECRET in ${SEED_FILE}`,
   operator: `SYNTH_OPERATOR_EMAIL / SYNTH_OPERATOR_PASSWORD / SYNTH_OPERATOR_TOTP_SECRET in ${SEED_FILE}`,
   gradeApprover: `SYNTH_GRADE_APPROVER_EMAIL / SYNTH_GRADE_APPROVER_PASSWORD / SYNTH_GRADE_APPROVER_TOTP_SECRET in ${SEED_FILE}`,

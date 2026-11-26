@@ -115,6 +115,10 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       await page.getByLabel('Academic year (UUID)').fill(SEEDED.academicYearId);
       await page.getByLabel('Currency code (3 letters)').fill(CURRENCY);
       await page.getByLabel('Discount order').fill(DISCOUNT_ORDER);
+      // The seed's published version uses the same due rule: publish refuses a draft without one.
+      await page.getByLabel('Due rule').click();
+      await page.getByRole('option', { name: 'Day of the month (1-31)' }).click();
+      await page.getByLabel('Due offset').fill('10');
       await page.getByLabel('Fee structure IDs').fill(SEEDED.tuitionFeeStructureId);
       await page.getByRole('button', { name: 'Save draft' }).click();
 

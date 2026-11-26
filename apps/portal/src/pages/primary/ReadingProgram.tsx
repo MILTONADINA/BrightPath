@@ -11,6 +11,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useAuth } from '@/contexts/AuthContext';
 import { useClasses } from '@/hooks/useClasses';
 import { useReadingLevelsWithStudents } from '@/hooks/usePrimary';
+import { RetryError } from '@/components/common/RetryError';
 import { averageFluencyWpm, getLevelColor } from './reading-fluency';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -57,7 +58,7 @@ const ReadingProgram: React.FC = () => {
   const { classes } = useClasses();
 
   // Use hook instead of inline query
-  const { data: readingData, isLoading } = useReadingLevelsWithStudents(tenantId, selectedClass);
+  const { data: readingData, isLoading, error: readingError, refetch: refetchReading } = useReadingLevelsWithStudents(tenantId, selectedClass);
 
   // Reading level definitions
   const readingLevels = [
@@ -229,6 +230,13 @@ const ReadingProgram: React.FC = () => {
           <CardContent>
             {isLoading ? (
               <Box sx={{ textAlign: 'center', py: 4 }}>Loading...</Box>
+            ) : readingError ? (
+              // A failed read is an error with a retry, never a false "No students found".
+              <RetryError
+                error="Reading progress could not be loaded."
+                cause={readingError}
+                onRetry={() => { void refetchReading(); }}
+              />
             ) : filteredStudents?.length ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {filteredStudents.map((student) => (

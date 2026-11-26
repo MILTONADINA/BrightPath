@@ -21,12 +21,14 @@ import {
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 rows 23-28 (attendance; P2 piece P1, CTO decisions
- * OPEN-1 and OPEN-2): each catalogued row has exactly one typed entry, its one
- * binding is the compiled route of the handler that performs the row's effect,
- * and the installed execution registry resolves that handler to
- * `executionOperationId(binding)` at the SCHOOL scope the handler predicates.
- * Rows 23 (policy: draft + publish), 25 (capture: no configured-session route)
- * and 28 (projection: two role-label reads) have no entry.
+ * OPEN-1 and OPEN-2 as corrected 2026-11-25): each entry names exactly one
+ * row, and a row whose effect spans routes has one entry per route. Each
+ * entry's one binding is the compiled route of the handler that performs its
+ * part of the row's effect, and the installed execution registry resolves
+ * that handler to `executionOperationId(binding)` at the SCHOOL scope the
+ * handler predicates. Row 23 (policy) has two entries, draft and publish.
+ * Rows 25 (capture: no configured-session route) and 28 (projection: two
+ * role-label reads) have no entry.
  */
 
 const sessions = AttendanceConfiguredSessionController.prototype;
@@ -62,6 +64,22 @@ const CONTROLLERS: readonly DiscoveredController[] = [
 
 const ROWS = [
   {
+    row: 23,
+    requirement: 'BP-ATTENDANCE-POLICY-001',
+    id: 'attendance.policy.draft',
+    binding: 'POST /api/v1/attendance/policies',
+    controller: AttendancePolicyController,
+    handler: policies.createDraft,
+  },
+  {
+    row: 23,
+    requirement: 'BP-ATTENDANCE-POLICY-001',
+    id: 'attendance.policy.publish',
+    binding: 'POST /api/v1/attendance/policies/:id/publish',
+    controller: AttendancePolicyController,
+    handler: policies.publish,
+  },
+  {
     row: 24,
     requirement: 'BP-ATTENDANCE-SESSION-001',
     id: 'attendance.session.open',
@@ -87,8 +105,12 @@ const ROWS = [
   },
 ] as const;
 
+/** Every entry each mapped row owns (OPEN-2: several entries per row allowed). */
+function idsForRow(requirement: string): string[] {
+  return ROWS.filter((r) => r.requirement === requirement).map((r) => r.id);
+}
+
 const NOT_MAPPED = [
-  'BP-ATTENDANCE-POLICY-001',
   'BP-ATTENDANCE-CAPTURE-001',
   'BP-ATTENDANCE-PROJECTION-001',
 ] as const;
@@ -107,13 +129,16 @@ const registry = buildExecutionRegistry(RELEASE_CATALOGUE_ENTRIES, CONTROLLERS);
 
 describe('FIRST_SCHOOL_PORTAL_V1 rows 23-28 release-catalogue entries', () => {
   it.each(ROWS)(
-    'row $row $requirement has exactly one typed entry, $id',
+    'row $row $requirement owns exactly its typed entries, including $id',
     ({ requirement, id, binding }) => {
       const forRow = RELEASE_CATALOGUE_ENTRIES.filter(
         (e) => e.requirement_id === requirement,
       );
-      expect(forRow.map((e) => e.catalogue_operation_id)).toEqual([id]);
-      const entry = forRow[0];
+      expect(forRow.map((e) => e.catalogue_operation_id)).toEqual(
+        idsForRow(requirement),
+      );
+      const entry = forRow.find((e) => e.catalogue_operation_id === id)!;
+      expect(entry).toBeDefined();
       expect(entry.binding).toBe(binding);
       expect(entry.operation_class).toBe('BUSINESS_HTTP');
       expect(entry.artifact_member).toBe(BACKEND_ARTIFACT_MEMBER);
@@ -146,7 +171,32 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 23-28 release-catalogue entries', () => {
     },
   );
 
-  it('commit depends on open and correction on commit, translated to binding ids', () => {
+  it('row 23 has exactly two entries, draft and publish, on two distinct policy routes', () => {
+    const forRow = RELEASE_CATALOGUE_ENTRIES.filter(
+      (e) => e.requirement_id === 'BP-ATTENDANCE-POLICY-001',
+    );
+    expect(forRow.map((e) => [e.catalogue_operation_id, e.binding])).toEqual([
+      ['attendance.policy.draft', 'POST /api/v1/attendance/policies'],
+      [
+        'attendance.policy.publish',
+        'POST /api/v1/attendance/policies/:id/publish',
+      ],
+    ]);
+    expect(forRow.map((e) => e.scope_kind)).toEqual([
+      'TENANT_SCHOOL_RESOURCE',
+      'TENANT_SCHOOL_RESOURCE',
+    ]);
+    expect(forRow[0].acceptance_ids).toEqual(forRow[1].acceptance_ids);
+    expect(forRow[0].acceptance_ids).toContain('BP-ATTENDANCE-POLICY-AC-001');
+  });
+
+  it('publish depends on draft, commit on open and correction on commit, translated to binding ids', () => {
+    expect(
+      registry.definitions.get(policies.createDraft)!.dependencies,
+    ).toEqual([]);
+    expect(registry.definitions.get(policies.publish)!.dependencies).toEqual([
+      'backend:POST /api/v1/attendance/policies',
+    ]);
     expect(registry.definitions.get(sessions.open)!.dependencies).toEqual([]);
     expect(registry.definitions.get(commits.commit)!.dependencies).toEqual([
       'backend:POST /api/v1/attendance/configured-sessions',
@@ -167,17 +217,15 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 23-28 release-catalogue entries', () => {
     },
   );
 
-  it('OPEN-2: no two rows share a route; policy, projection and read routes stay undeclared', () => {
+  it('OPEN-2: no two entries share a route; policy reads, projection and session reads stay undeclared', () => {
     const bindings = ROWS.map((r) => r.binding);
     expect(new Set(bindings).size).toBe(bindings.length);
     for (const handler of [
       sessions.list,
       sessions.get,
       sessions.roster,
-      policies.createDraft,
       policies.list,
       policies.current,
-      policies.publish,
       projections.learnerCourses,
       projections.rosterLearners,
     ]) {

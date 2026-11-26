@@ -1787,21 +1787,103 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
 
   // ------------- ATTENDANCE (FIRST_SCHOOL_PORTAL_V1 rows 23-28)
   //
-  // One entry per profile row (P2 CTO decision OPEN-2), each bound to the one
-  // configured-session route that performs that row's effect at one leaf
-  // school (binding form per OPEN-1). Every handler predicates the session
-  // tenant and the cohort's school, re-checked against the caller's current
-  // role grants (resolveGrantedAttendanceCohort), so each entry is
-  // TENANT_SCHOOL_RESOURCE (execution-registry kind SCHOOL). Rows without an
-  // entry (docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md):
-  // - row 23 BP-ATTENDANCE-POLICY-001: the effect needs two routes (draft the
-  //   configuration, then publish it); no single route performs it.
+  // Each entry maps to exactly one profile row (P2 CTO decision OPEN-2, as
+  // corrected 2026-11-25); a row whose effect spans routes has one entry per
+  // route, all naming that row. Each entry is bound to the one route that
+  // performs its part of the row's effect at one leaf school (binding form per
+  // OPEN-1). Every handler predicates the session tenant and one school: the
+  // configured-session routes the cohort's school, re-checked against the
+  // caller's current role grants (resolveGrantedAttendanceCohort); the row 23
+  // policy routes the caller's school (attendanceSchoolScope). So each entry
+  // is TENANT_SCHOOL_RESOURCE (execution-registry kind SCHOOL). Row 23
+  // BP-ATTENDANCE-POLICY-001 has two entries: draft, then publish. Rows
+  // without an entry (docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md):
   // - row 25 BP-ATTENDANCE-CAPTURE-001: no configured-session capture route
   //   exists; marks travel only inside the row 26 commit body.
   // - row 28 BP-ATTENDANCE-PROJECTION-001: two projection reads, both
   //   role-label gated and held by no role (OWNER-GRANT-001); no single route.
   // Listing is not enabling: each binding is served only when the active
   // manifest admits its exact operation id.
+  {
+    catalogue_operation_id: 'attendance.policy.draft',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/attendance/policies',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-POLICY-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-POLICY-AC-001',
+      'BP-BLUEPRINT-0053-R02-AC-001',
+      'BP-BLUEPRINT-0518-R01-AC-001',
+      'BP-BLUEPRINT-0529-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same draft version; a taken version number is a typed conflict, never an overwrite',
+    purpose:
+      'draft one new attendance policy version (session kinds, statuses, completeness and correction rules); there is no default policy',
+    resource_scope:
+      'one policy version inside the caller tenant, at the one school the caller is scoped to',
+    duty_separation:
+      'a draft governs no session; only a separate publish makes it current',
+    projection: 'the drafted policy version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.policy.draft',
+  },
+  {
+    catalogue_operation_id: 'attendance.policy.publish',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/attendance/policies/:id/publish',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-POLICY-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-POLICY-AC-001',
+      'BP-BLUEPRINT-0053-R02-AC-001',
+      'BP-BLUEPRINT-0518-R01-AC-001',
+      'BP-BLUEPRINT-0529-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['attendance.policy.draft'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same published version; a non-draft version is a typed conflict and the prior version keeps interpreting existing aggregates',
+    purpose:
+      'publish one draft attendance policy version and supersede the previously published one',
+    resource_scope:
+      'one policy version (path id) inside the caller tenant and the school the caller is scoped to',
+    duty_separation:
+      'publishing never rewrites a committed aggregate; sessions keep the policy version they were opened under',
+    projection: 'the published policy version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.policy.publish',
+  },
   {
     catalogue_operation_id: 'attendance.session.open',
     operation_class: 'BUSINESS_HTTP',

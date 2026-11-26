@@ -74,7 +74,7 @@ line shown in parentheses where the decorator is relative).
 | 20 | `BP-ASSESSMENT-POLICY-001` | NONE | — | — |
 | 21 | `BP-ENROLMENT-CREATE-001` | NONE | — | — |
 | 22 | `BP-PROGRESSION-WITHDRAW-001` | NONE | — | — |
-| 23 | `BP-ATTENDANCE-POLICY-001` | NOT_MAPPED (see Rows 23-28 below) | — | — |
+| 23 | `BP-ATTENDANCE-POLICY-001` | `attendance.policy.draft`; `attendance.policy.publish` (see Row 23 correction below) | POST /api/v1/attendance/policies · POST /api/v1/attendance/policies/:id/publish | `backend/src/attendance/attendance-policy.controller.ts:54` · `:118` (`@Controller('attendance/policies')` :48) |
 | 24 | `BP-ATTENDANCE-SESSION-001` | `attendance.session.open` | POST /api/v1/attendance/configured-sessions | `backend/src/attendance/attendance-configured-session.controller.ts:56` (`@Controller` :50) |
 | 25 | `BP-ATTENDANCE-CAPTURE-001` | NOT_MAPPED (see Rows 23-28 below) | — | — |
 | 26 | `BP-ATTENDANCE-COMMIT-001` | `attendance.session.commit` | POST /api/v1/attendance/configured-sessions/:id/commits | `backend/src/attendance/attendance-configured-commit.controller.ts:53` (`@Controller` :47) |
@@ -194,7 +194,50 @@ change (`--check` passes). The FR-007 pinned id map gained the three ids.
   route implements the row.
 
 Status after this update: MAPPED=19 (rows 24, 26, 27 added); rows 23, 25, 28
-stay unmapped.
+stay unmapped. (Row 23 was later mapped; see the correction below.)
+
+## Row 23 correction (attendance policy, OPEN-2 as corrected, 2026-11-25)
+
+What was wrong: the Rows 23-28 update recorded row 23 as NOT_MAPPED because
+its effect needs two routes. That followed the first OPEN-2 wording ("one
+catalogue entry per requirement row"), which was read as one route per row.
+The corrected decision
+(`docs/architecture/decisions/P2_CTO_DECISIONS_20261125.md`, OPEN-2) says each
+entry maps to exactly one row and a row may have several entries when its
+atomic effect spans several routes, as finance rows 36-40 already do.
+
+Row 23 now has two `BUSINESS_HTTP` entries, both `requirement_id:
+BP-ATTENDANCE-POLICY-001`, `scope_kind: TENANT_SCHOOL_RESOURCE` (registry kind
+`SCHOOL`), `ZERO_OR_ONE` / `INTENT_ID`, with the register acceptance set
+`BP-ATTENDANCE-POLICY-AC-001`, `BP-BLUEPRINT-0053-R02-AC-001`,
+`BP-BLUEPRINT-0518-R01-AC-001`, `BP-BLUEPRINT-0529-R01-AC-001`
+(`docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`):
+
+- `attendance.policy.draft` = `POST /api/v1/attendance/policies`
+  (`createDraft`, `attendance-policy.controller.ts:54`).
+- `attendance.policy.publish` = `POST /api/v1/attendance/policies/:id/publish`
+  (`publish`, `attendance-policy.controller.ts:118`); depends on
+  `attendance.policy.draft`.
+
+Both handlers carry `SchoolCapability('BP-ATTENDANCE-POLICY-001')` and pass
+the session tenant and role scope to `AttendancePolicyService`, which resolves
+one school through `attendanceSchoolScope` and predicates `tenant_id` plus
+`organization_id` on the policy row. Publish also carries
+`@WorkflowTransition('ATTENDANCE_POLICY_PUBLISH')`; no catalogue entry uses a
+workflow-transition gate name, so none was invented and both entries use the
+same gate list as `attendance.session.open`. The policy reads
+(`GET /api/v1/attendance/policies`, `GET /api/v1/attendance/policies/current`)
+are also gated by `BP-ATTENDANCE-PROJECTION-001` and stay uncatalogued.
+
+Proof: `backend/src/release-catalogue/release-catalogue-rows23-28.spec.ts`
+asserts both bindings against the compiled handler routes and
+`backend/operation-catalogue.json`, both scopes, that the execution registry
+declares both handlers at `SCHOOL` scope with publish depending on draft, and
+that rows 25 and 28 still have no entry. The FR-007 pinned id map gained the
+two ids.
+
+Status after this correction: MAPPED=20 (row 23 added); rows 25 and 28 stay
+unmapped.
 
 ## Summary
 

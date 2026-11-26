@@ -131,6 +131,13 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/academic/assignments/:assignmentKey/end',
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
+  // Attendance (FIRST_SCHOOL_PORTAL_V1 rows 23, 24, 26, 27).
+  'attendance.policy.draft': 'POST /api/v1/attendance/policies',
+  'attendance.policy.publish': 'POST /api/v1/attendance/policies/:id/publish',
+  'attendance.session.open': 'POST /api/v1/attendance/configured-sessions',
+  'attendance.session.commit':
+    'POST /api/v1/attendance/configured-sessions/:id/commits',
+  'attendance.mark.correct': 'POST /api/v1/attendance/commits/:id/corrections',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

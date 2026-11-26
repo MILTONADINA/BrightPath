@@ -78,6 +78,16 @@ describe('FR-010 prototype modules stay absent', () => {
       // GET /enrollments/:id/exit, @SchoolCapability('BP-PROGRESSION-WITHDRAW-001')
       // behind EnrolmentExitReadGuard — list A row 22.
       ['/academic/enrollments/:enrolmentId/withdraw', 'BP-PROGRESSION-WITHDRAW-001'],
+      // Reviewed (list A finance, finance_preparer): each screen calls only the
+      // routes its operation guards — FeePolicyDraftAuthority (fee-policy drafts),
+      // @FinanceCollectionRequirement on the obligation-batch, allocation and
+      // reversal controllers, and the feature-18 settlement/correction operations.
+      ['/finance/collection/fee-drafts', 'BP-FEE-POLICY-DRAFT-001'],
+      ['/finance/collection/issue', 'BP-INVOICE-ISSUE-001'],
+      ['/finance/adjustments/settlements/new', 'BP-FIN-MANUAL-SETTLEMENT-001'],
+      ['/finance/collection/settlements/:settlementId', 'BP-PAYMENT-ALLOCATE-001'],
+      ['/finance/adjustments/corrections', 'BP-FIN-CORRECTION-001'],
+      ['/finance/collection/reversals', 'BP-PAYMENT-REVERSAL-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

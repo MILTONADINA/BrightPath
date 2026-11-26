@@ -1,4 +1,8 @@
-import { BadRequestException, UseGuards, applyDecorators } from '@nestjs/common';
+import {
+  BadRequestException,
+  UseGuards,
+  applyDecorators,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
@@ -13,6 +17,7 @@ import {
 } from '../finance-collection/applicability/finance-collection-applicability.guard';
 import {
   FinanceCollectionCapabilityGuard,
+  RequiresAnyFinanceCollectionCapability,
   RequiresFinanceCollectionCapability,
 } from '../finance-collection/finance-collection-capability.guard';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -56,6 +61,22 @@ export function FeePolicyDraftAuthority() {
   return applyDecorators(
     FinanceCollectionRequirement(FEE_POLICY_DRAFT_REQUIREMENT),
     RequiresFinanceCollectionCapability(FEE_POLICY_DRAFT_CAPABILITY),
+    FeePolicyRefusalResponses(),
+  );
+}
+
+/**
+ * Draft reads: the preparer (draft capability) or the distinct approver who
+ * must read the exact draft it publishes (publish capability, O-19-1). Edits
+ * stay FeePolicyDraftAuthority, so the approver can read but never draft.
+ */
+export function FeePolicyDraftReadAuthority() {
+  return applyDecorators(
+    FinanceCollectionRequirement(FEE_POLICY_DRAFT_REQUIREMENT),
+    RequiresAnyFinanceCollectionCapability(
+      FEE_POLICY_DRAFT_CAPABILITY,
+      FEE_POLICY_PUBLISH_CAPABILITY,
+    ),
     FeePolicyRefusalResponses(),
   );
 }

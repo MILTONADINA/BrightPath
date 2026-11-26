@@ -278,3 +278,61 @@ Commands were run in this session; the quoted lines are their output.
   signed PROFILE-R1.
 
 ## R1_REVIEW: S1=1 S2=3 S3=6
+
+## Disposition of review findings
+
+Applied 2026-11-25 under the CTO dispositions; documents only. Line numbers are
+in the files as committed with this section. "Patched profile" means
+`docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` after applying the
+amendment patch to the tree of this commit. The patch was regenerated, `git apply
+--check` passes, and its post-image blob id changed from `dd05b6fb5f` to
+`4c0943123b` (patch line 2). The profile file itself is untouched, so the
+section 8 digests are unchanged.
+
+- S1-1 -> FIXED. LB-08 is not reclassified. Section 10 item 2 now keeps the
+  legal matrix and agreement (LB-08) as a pre-enable blocker, worded as in the
+  base text, and makes only LB-04 and LB-07 onboarding inputs, with the reason
+  for LB-07: school policy values belong to a named school.
+  `docs/product/pending-bound-edits/FIRST_SCHOOL_PORTAL_V1_AMENDMENT_2026-11-25.patch:111`
+  (patched profile line 343). Receipt C-1 ruling states the same:
+  `docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md:267`. The receipt's
+  LB-08 row stays Not covered and now cites base P:314-315:
+  `docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md:178`. README
+  summary: `docs/product/pending-bound-edits/README.md:14`.
+- S2-1 -> FIXED. "Delegated decision D1" is replaced by the actual record: the
+  receipt's section 7 "Grade rows (8)" entry and its 2026-11-20 delegation note,
+  with the owner words quoted as they appear there ("for my decisions waiting,
+  use advisor and jev to make them").
+  `docs/product/pending-bound-edits/FIRST_SCHOOL_PORTAL_V1_AMENDMENT_2026-11-25.patch:41-44`,
+  `docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md:273`,
+  `docs/product/pending-bound-edits/README.md:14` (no "D1" left).
+- S2-2 -> FIXED. The refusal is narrowed to the six operations that
+  `loadSignedAcademicPolicy` gates (draft, submit, review/approve, publish,
+  withdraw and correct, rows 30 to 35). The amendment also says that
+  `BP-ASSESSMENT-POLICY-001` (row 20) and `BP-ASSESSMENT-DEFINE-001` (row 29)
+  are how a school authors and signs its policy and are not refused by that
+  gate. `docs/product/pending-bound-edits/FIRST_SCHOOL_PORTAL_V1_AMENDMENT_2026-11-25.patch:34-40`
+  (patched profile line 69), with the service-file citations at
+  `docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md:273`; also
+  `docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md:124`.
+- S2-3 -> FIXED. 45 -> 41, with the four enabled IDs named.
+  `docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md:141`.
+- S3-1 -> FIXED. P:199 -> P:209-210, with CLAUDE.md:88.
+  `docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md:179`.
+- S3-2 -> FIXED. `OWNER-DOC-001.md:6` -> `:7`
+  (`docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md:288`). The
+  section 1 range `:13-16` -> `:14-18`, the full extent of question 2
+  (`docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md:6`, `:26`).
+- S3-3 -> FIXED. `LB-07-SCHOOL-POLICY.md:3-6` -> `:3-7`, which includes the
+  Status row. `docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md:169`.
+- S3-4 -> FIXED. "E:24-27 calendar" -> E:21 (Stage A) and E:33 (T0 2026-12-12).
+  `docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md:268`.
+- S3-5 -> FIXED. LB-07 is removed from the country/jurisdiction row, which now
+  cites LB-04 as an onboarding input plus the LB-08 legal matrix.
+  `docs/product/pending-bound-edits/FIRST_SCHOOL_PORTAL_V1_AMENDMENT_2026-11-25.patch:12`
+  (patched profile line 27).
+- S3-6 -> FIXED. The 2026-11-25 delegation note now records the scope: the
+  owner's 16:06 CST words, quoted in section 7, cover the nine-item owner list
+  given at 16:04 CST and nothing else. It also says the list's text is not
+  reproduced in any repository source, so the owner restates it at signing.
+  `docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md:237`.

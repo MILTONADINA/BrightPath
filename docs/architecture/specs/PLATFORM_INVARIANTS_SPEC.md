@@ -7387,6 +7387,35 @@ so the same service credential in ordinary source/JSON/YAML was invisible.
 **Enforced by:** `.husky/pre-commit --selftest` and its staged scan in gate
 `[13]`.
 
+### INV-SEC-086 — A remote database credential MUST be detected by the secret scan, and per-developer configuration MUST NOT be tracked
+
+**Applies to:** repository changes, `.gitleaks.toml`, `.gitignore`
+
+**Normative:** The repository gitleaks configuration MUST flag a
+`postgres://` or `postgresql://` URI that carries a non-empty password for any
+host other than loopback, a docker-internal name (a single-label compose service
+or `*.docker.internal`) or an RFC 2606/6761 reserved example/test domain; an
+interpolation or redaction placeholder in the password position is not a
+credential. Per-developer local configuration (`.claude/settings.local.json`)
+MUST be ignored, not tracked, so local credentials cannot ride into a commit.
+
+**Falsified by:** a committed URI with a password for a provider pooler or
+direct database host passing the `Scan for secrets` job; the rule firing on
+`app:not-a-real-password@db.example.com`, `localhost` or `127.0.0.1`; `git
+ls-files .claude/settings.local.json` printing the path.
+
+**Why:** a tracked `.claude/settings.local.json` carried a remote database
+connection string with its password in commits from 2026-06-03 to 2026-06-23.
+The default gitleaks ruleset has no detector for that shape, so every gitleaks
+run passed it; trufflehog found it. Rotation is an owner launch-day action
+(`docs/ops/LAUNCH_PACKET.md`); history is not rewritten.
+
+**Enforced by:** `.github/workflows/gitleaks.yml` job `Scan for secrets` loads
+`.gitleaks.toml` rule `database-uri-with-password`, whose comment names its
+local positive/negative sample proof (mutation-proved: deleting the rule fails
+the positive samples, deleting its host allowlist fails the negative samples).
+`.gitignore` lists `.claude/settings.local.json`.
+
 ### INV-SEC-007 — Credential signature verification MUST be format-strict and total
 
 **Applies to:** authentication signature verifiers

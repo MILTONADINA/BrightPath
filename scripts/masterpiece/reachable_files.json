@@ -184,6 +184,7 @@
 "apps/flutter/lib/core/offline/pull/lease_holder.dart",
 "apps/flutter/lib/core/offline/pull/offline_profile_gate.dart",
 "apps/flutter/lib/core/offline/pull/preload_byte_budget.dart",
+"apps/flutter/lib/core/offline/pull/preload_row_budget.dart",
 "apps/flutter/lib/core/offline/pull/pull_client.dart",
 "apps/flutter/lib/core/offline/pull/pull_page.dart",
 "apps/flutter/lib/core/offline/pull/pull_partition.dart",

@@ -102,6 +102,9 @@ class DatasetDescriptor {
   final DatasetStatus status;
   final List<String> reasons;
 
+  /// True when the server declared at least one row or byte bound (FR-001).
+  bool get declaresCapacity => maxRows.isNotEmpty || maxBytes != null;
+
   static DatasetDescriptor? tryParse(Object? raw) {
     if (raw is! Map) return null;
     final status = _enumByName(DatasetStatus.values, raw['status']);

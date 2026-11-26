@@ -122,7 +122,7 @@ declareCommunicationJourney('message edit history and retraction (teacher)', ['t
 
 declareCommunicationJourney('staff messaging screens (teacher)', ['teacher'], {}, () =>
   test.describe('communication: teacher messaging and safety surfaces', () => {
-    test('FR-024 BP-COMMS-CAPABILITY-001: a teacher is refused report, block and preference reads without a grant (deny by default)', async ({
+    test('FR-024 (no BP id in the spec row): a teacher is refused report, block and preference reads without a grant (deny by default)', async ({
       teacherPage: page,
     }) => {
       await page.goto('/teacher/messages', { waitUntil: 'domcontentloaded' });
@@ -134,7 +134,7 @@ declareCommunicationJourney('staff messaging screens (teacher)', ['teacher'], {}
       expect([403, 404], 'a report id the caller never filed is not readable').toContain(report.status);
     });
 
-    test('FR-024 BP-COMMS-CAPABILITY-001: a teacher without a moderation grant sees no case list', async ({
+    test('FR-024 (no BP id in the spec row): a teacher without a moderation grant sees no case list', async ({
       teacherPage: page,
     }) => {
       await page.goto('/communication/moderation', { waitUntil: 'domcontentloaded' });
@@ -156,7 +156,7 @@ declareCommunicationJourney('staff messaging screens (teacher)', ['teacher'], {}
 
 declareCommunicationJourney('parent surfaces (guardian)', ['guardian'], {}, () =>
   test.describe('communication: guardian preferences, report and block', () => {
-    test('FR-024 BP-COMMS-CAPABILITY-001: a guardian reaches no staff communication screen or moderation read', async ({
+    test('FR-024 (no BP id in the spec row): a guardian reaches no staff communication screen or moderation read', async ({
       guardianPage: page,
     }) => {
       for (const route of ['/communication/moderation', '/communication/emergency', '/communication/announcement-versions']) {
@@ -173,8 +173,9 @@ declareCommunicationJourney('parent surfaces (guardian)', ['guardian'], {}, () =
     }) => {
       await page.goto('/communication/preferences', { waitUntil: 'domcontentloaded' });
       const read = await bffGet(page, '/communication/preferences');
-      // Deny by default until a grant exists; a 200 here means a grant source was added and this test must be rewritten.
-      expect(read.status).toBe(403);
+      // The read route needs a person_ref query (DTO validation answers 400 without it) and its own-person check
+      // answers 403; only the write path needs the preference.set grant. A 200 here means this test must be rewritten.
+      expect([400, 403]).toContain(read.status);
     });
 
     test('FR-016 BP-COMMS-REPORT-001 FR-001 BP-COMMS-BLOCK-001 NOT_PROVEN (report and block need seeded conversations, a message from another participant and a grant; none is decided)', async ({

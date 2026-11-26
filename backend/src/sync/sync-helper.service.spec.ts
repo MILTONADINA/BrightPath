@@ -61,7 +61,10 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
       classes: { findFirst: jest.fn().mockResolvedValue({ id: 'id-1' }) },
       // pre-check for the offline attendance-register delete (status guard)
       attendance_records: {
-        findFirst: jest.fn().mockResolvedValue({ status: 'draft' }),
+        // FR-016: the register carries its resolved school leaf.
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ status: 'draft', organization_id: 'org-1' }),
       },
       // startOfTenantLocalDay resolves the tenant timezone
       tenants: {
@@ -347,6 +350,14 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
         expect(sql).toMatch(/tenant_id/i);
       },
     );
+
+    it('FR-016 INV-TENANCY-001: the attendance register DELETE predicates tenant_id AND its school leaf', async () => {
+      await service.softDeleteSafe('attendance_records', 'id-1', 't-1');
+      expect(sqlOf(prisma.$executeRaw)).toMatch(
+        /tenant_id = .* AND organization_id = /i,
+      );
+      expect(prisma.$executeRaw.mock.calls[0]).toContain('org-1');
+    });
 
     // An approved register is the official record: the offline delete refuses
     // it before any SQL runs, and an approval that lands between the read and

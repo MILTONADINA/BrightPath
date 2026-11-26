@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertClassInTenant } from './attendance-record-fk-guard';
 import { mapAttendanceSessionView } from './attendance-session-mapper';
-import { assertCanMarkClass } from './attendance-class-ownership.helper';
+import { resolveMarkableClassLeaf } from './attendance-leaf-scope.helper';
 import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
 import { ATTENDANCE_RECORD_STATUS } from './attendance-record-status';
 import {
@@ -128,13 +128,14 @@ export class AttendanceSessionsService {
     // the section id only when it is itself a valid classes row in the tenant.
     const classId = section.class_id ?? section.id;
     await assertClassInTenant(this.prisma, tenantId, classId);
-    await assertCanMarkClass(this.prisma, userId, classId, tenantId, roles);
+    // FR-016: authorize the class and take its school leaf for every statement.
+    const organization_id = await resolveMarkableClassLeaf(this.prisma, userId, classId, tenantId, roles); // prettier-ignore
 
     const sectionView = { id: section.id, name: section.name };
 
     const loadExisting = async (): Promise<AttendanceSessionView | null> => {
       const rec = await this.prisma.attendance_records.findFirst({
-        where: { tenant_id: tenantId, class_id: classId, date: sessionDate },
+        where: { tenant_id: tenantId, organization_id, class_id: classId, date: sessionDate }, // prettier-ignore
         include: { attendance_entries: { select: { status: true } } },
       });
       if (!rec) return null;
@@ -155,6 +156,7 @@ export class AttendanceSessionsService {
           class_id: classId,
           date: sessionDate,
           tenant_id: tenantId,
+          organization_id,
           marked_by: userId,
           marked_at: new Date(),
           status: ATTENDANCE_RECORD_STATUS.DRAFT,
@@ -181,10 +183,8 @@ export class AttendanceSessionsService {
   }
 
   /**
-   * Weekly tenant attendance summary (last 7 days) for AttendanceSummaryCards.
-   * The aggregation itself lives in attendance-weekly-summary.helper.ts so this
-   * service keeps room under the 200-line service cap for the tenant-day guard
-   * createSession now runs; behaviour is byte-for-byte the same.
+   * Weekly attendance summary (last 7 days) for AttendanceSummaryCards; the
+   * aggregation lives in attendance-weekly-summary.helper.ts (200-line cap).
    */
   async weeklySummary(
     userId: string,

@@ -194,6 +194,9 @@ describe('AttendanceService', () => {
           (where.id?.in ?? []).map((id: string) => ({
             id,
             class_id: 'class-1',
+            // FR-016: the register's school leaf (the class's school).
+            organization_id: 'organization-1',
+            status: 'draft',
             date: new Date('2026-02-10T00:00:00.000Z'),
           })),
         ),
@@ -224,6 +227,8 @@ describe('AttendanceService', () => {
           : (args.where.id?.in ?? []).map((id: string) => ({ id }));
         return rows.map((row: any) => ({
           updated_at: new Date('2026-08-24T07:00:00.000Z'),
+          organization_id: 'organization-1',
+          status: 'draft',
           ...row,
         }));
       });
@@ -547,7 +552,10 @@ describe('AttendanceService', () => {
           .mockResolvedValue(null);
         (mockPrismaService as any).classes.findFirst = jest
           .fn()
-          .mockResolvedValue({ class_teacher_id: null });
+          .mockResolvedValue({
+            class_teacher_id: null,
+            organization_id: 'organization-1',
+          });
         (mockPrismaService as any).class_sections.findMany = jest
           .fn()
           .mockResolvedValue([{ id: 'sec-1' }]);
@@ -572,6 +580,8 @@ describe('AttendanceService', () => {
             {
               id: 'rec-1',
               class_id: 'class-1',
+              organization_id: 'organization-1',
+              status: 'draft',
               date: new Date('2026-02-10T00:00:00.000Z'),
             },
           ]);
@@ -631,7 +641,10 @@ describe('AttendanceService', () => {
           .mockResolvedValue({ id: 'staff-teacher-tag' });
         (mockPrismaService as any).classes.findFirst = jest
           .fn()
-          .mockResolvedValue({ class_teacher_id: 'staff-teacher-tag' });
+          .mockResolvedValue({
+            class_teacher_id: 'staff-teacher-tag',
+            organization_id: 'organization-1',
+          });
         (mockPrismaService as any).class_sections.findMany = jest
           .fn()
           .mockResolvedValue([
@@ -781,10 +794,12 @@ describe('AttendanceService', () => {
               student_id: 's2',
             },
             tenant_id: 'tenant-1',
+            organization_id: 'organization-1',
           },
           create: expect.objectContaining({
             student_id: 's2',
             tenant_id: 'tenant-1',
+            organization_id: 'organization-1',
           }),
           update: expect.objectContaining({ status: 'absent' }),
         }),
@@ -990,7 +1005,10 @@ describe('AttendanceService', () => {
       // First read: the mutability gate. Second read: the re-read after the
       // guarded UPDATE, which returns the record with its includes.
       mockPrismaService.attendance_records.findFirst
-        .mockResolvedValueOnce({ id: 'rec-1' })
+        .mockResolvedValueOnce({
+          id: 'rec-1',
+          organization_id: 'organization-1',
+        })
         .mockResolvedValueOnce({ id: 'rec-1', notes: 'Updated' });
       mockPrismaService.attendance_records.updateMany.mockResolvedValue({
         count: 1,
@@ -1022,6 +1040,7 @@ describe('AttendanceService', () => {
     it('should delete an attendance record', async () => {
       mockPrismaService.attendance_records.findFirst.mockResolvedValue({
         id: 'rec-1',
+        organization_id: 'organization-1',
       });
       (mockPrismaService.attendance_records as any).deleteMany = jest
         .fn()
@@ -1362,6 +1381,7 @@ describe('AttendanceService', () => {
       // offline-sync replay) instead of find-then-create.
       mockPrismaService.attendance_records.upsert.mockResolvedValue({
         id: 'rec-1',
+        organization_id: 'organization-1',
       });
       mockPrismaService.attendance_records.updateMany.mockResolvedValue({
         count: 1,
@@ -1402,7 +1422,11 @@ describe('AttendanceService', () => {
         mockPrismaService.attendance_records.updateMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'rec-1', tenant_id: 'tenant-1' },
+          where: {
+            id: 'rec-1',
+            tenant_id: 'tenant-1',
+            organization_id: 'organization-1',
+          },
           data: expect.objectContaining({ status: 'completed' }),
         }),
       );
@@ -1419,6 +1443,7 @@ describe('AttendanceService', () => {
       // races two create()s into a P2002 500.
       mockPrismaService.attendance_records.upsert.mockResolvedValue({
         id: 'rec-new',
+        organization_id: 'organization-1',
       });
       mockPrismaService.attendance_records.updateMany.mockResolvedValue({
         count: 1,

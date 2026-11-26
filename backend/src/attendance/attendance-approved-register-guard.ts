@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { requireAttendanceRecordLeaves } from './attendance-leaf-scope.helper';
 
 /**
  * An approved attendance register is the official record. No entry may be
@@ -8,24 +9,27 @@ import { Prisma } from '@prisma/client';
  * Serializable unit: an approval committed after this read conflicts with the
  * write instead of slipping past it.
  *
- * Every referenced register is checked, not only the first. A missing or
- * foreign register is not reported here; the tenant-scoped version bump that
- * follows the write already rejects it.
+ * Every referenced register is checked, not only the first. FR-016: this is
+ * also the resolving lookup of each register's school leaf; a missing, foreign
+ * or unresolved (NULL-leaf) register refuses the whole write, and the returned
+ * leaves are the tenant + organization_id every later entry read/write carries.
  */
 export async function assertParentRegistersNotApproved(
   tx: Pick<Prisma.TransactionClient, 'attendance_records'>,
   recordIds: string[],
   tenantId: string,
-): Promise<void> {
-  if (recordIds.length === 0) return;
-  const records = await tx.attendance_records.findMany({
-    where: { id: { in: recordIds }, tenant_id: tenantId },
-    select: { id: true, status: true },
-    take: recordIds.length,
-  });
-  if (records.some((record) => record.status === 'approved')) {
+  expectedOrganizationId?: string,
+) {
+  const leaves = await requireAttendanceRecordLeaves(
+    tx,
+    tenantId,
+    recordIds,
+    expectedOrganizationId,
+  );
+  if ([...leaves.values()].some((record) => record.status === 'approved')) {
     throw new ConflictException(
       'Attendance register is approved and cannot be changed',
     );
   }
+  return leaves;
 }

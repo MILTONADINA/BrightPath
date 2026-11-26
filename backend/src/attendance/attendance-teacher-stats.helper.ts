@@ -22,13 +22,16 @@ export async function computeAttendanceTeacherStats(
   const start = new Date(`${endDay}T00:00:00.000Z`);
   start.setUTCDate(start.getUTCDate() - 29);
   const startDay = start.toISOString().slice(0, 10);
+  // FR-016: the register's own school leaf, plus its class's school. A
+  // tenant-wide caller still never reads a register with an unresolved leaf.
   const schoolFilter = organizationIds
-    ? Prisma.sql`AND EXISTS (
+    ? Prisma.sql`AND ar.organization_id = ANY(${organizationIds}::uuid[])
+      AND EXISTS (
         SELECT 1 FROM public.classes c
         WHERE c.id = ar.class_id
           AND c.organization_id = ANY(${organizationIds}::uuid[])
       )`
-    : Prisma.sql``;
+    : Prisma.sql`AND ar.organization_id IS NOT NULL`;
   const [stats] = await prisma.$queryRaw<
     Array<{
       total_sessions: bigint | number;
@@ -38,7 +41,7 @@ export async function computeAttendanceTeacherStats(
     }>
   >(Prisma.sql`
     WITH teacher_records AS (
-      SELECT ar.id, ar.status, ar.class_id, ar.date
+      SELECT ar.id, ar.status, ar.class_id, ar.date, ar.organization_id
       FROM public.attendance_records ar
       WHERE ar.tenant_id = ${tenantId}::uuid
         AND ar.marked_by = ${teacherId}::uuid
@@ -46,9 +49,10 @@ export async function computeAttendanceTeacherStats(
         AND ar.date <= ${endDay}::date
         ${schoolFilter}
     ), session_counts AS (
-      SELECT tr.id, tr.status,
+      SELECT tr.id, tr.status, tr.organization_id,
         (SELECT COUNT(*) FROM public.attendance_entries ae
          WHERE ae.tenant_id = ${tenantId}::uuid
+           AND ae.organization_id = tr.organization_id
            AND ae.attendance_record_id = tr.id) AS entry_count,
         (SELECT COUNT(DISTINCT se.student_id)
          FROM public.class_sections cs
@@ -70,6 +74,7 @@ export async function computeAttendanceTeacherStats(
         AND sc.required_count > 0 AND sc.entry_count = sc.required_count
         THEN (SELECT COUNT(*) FROM public.attendance_entries ae
               WHERE ae.tenant_id = ${tenantId}::uuid
+                AND ae.organization_id = sc.organization_id
                 AND ae.attendance_record_id = sc.id
                 AND ae.status = 'present') ELSE 0 END), 0) AS present_entries,
       COALESCE(SUM(CASE WHEN sc.status = ${ATTENDANCE_RECORD_STATUS.COMPLETED}

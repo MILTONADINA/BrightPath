@@ -11,6 +11,16 @@ import {
 jest.mock('./attendance-record-authz.helper', () => ({
   assertAttendanceRecordUpdatable: jest.fn().mockResolvedValue(undefined),
   assertAttendanceRecordMutable: jest.fn().mockResolvedValue(undefined),
+  // FR-016: the mutability gate returns the register's school leaf, which is
+  // its class's school here.
+  resolveUpdatableAttendanceRecordLeaf: jest.fn(
+    async (db: { classes: { findFirst: () => Promise<any> } }) =>
+      (await db.classes.findFirst()).organization_id,
+  ),
+  resolveMutableAttendanceRecordLeaf: jest.fn(
+    async (db: { classes: { findFirst: () => Promise<any> } }) =>
+      (await db.classes.findFirst()).organization_id,
+  ),
 }));
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -45,7 +55,11 @@ function makeRegister(
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     attendance_records: {
       updateMany: jest.fn(async ({ where, data }: any) => {
-        if (where.id !== row.id || where.tenant_id !== row.tenant_id) {
+        if (
+          where.id !== row.id ||
+          where.tenant_id !== row.tenant_id ||
+          where.organization_id !== (scope.classSchool ?? SCHOOL_A)
+        ) {
           return { count: 0 };
         }
         if (

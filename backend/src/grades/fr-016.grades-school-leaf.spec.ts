@@ -12,11 +12,11 @@ import { GradesReadsService } from './grades-reads.service';
  * FR-016 (INV-TENANCY-001, ADR-006, INV-AUTHZ-022): grade rows carry the school
  * leaf and every read/write predicates tenant AND leaf.
  *
- * Row status: grades + assessments are scoped in this slice; the attendance
- * part of FR-016 is still unscoped, so the row is NOT_PROVEN — attendance slice
- * pending.
+ * Row status: grades + assessments are scoped in this slice; the legacy
+ * attendance tables carry the leaf since 20261126130000 (proof:
+ * src/attendance/FR-016.legacy-attendance-leaf.spec.ts).
  */
-describe('INV-TENANCY-001 FR-016 NOT_PROVEN (grades now carry and enforce the school leaf; the attendance half of the row is not yet school-scoped) grade rows carry the school leaf', () => {
+describe('INV-TENANCY-001 FR-016 (grades carry and enforce the school leaf; the legacy attendance tables do since 20261126130000) grade rows carry the school leaf', () => {
   const TENANT = 'tenant-1';
   const SCHOOL_A = 'school-a';
   const SCHOOL_B = 'school-b';

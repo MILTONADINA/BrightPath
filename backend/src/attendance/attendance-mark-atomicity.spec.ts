@@ -9,6 +9,7 @@ type RecordRow = {
   id: string;
   tenant_id: string;
   class_id: string;
+  organization_id?: string;
   date: Date;
   marked_by: string;
   marked_at: Date;
@@ -60,6 +61,7 @@ describe('bulk attendance commit atomicity', () => {
         id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
         tenant_id: OTHER_TENANT,
         class_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        organization_id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
         date: new Date(DATE),
         marked_by: 'other-user',
         marked_at: new Date(),
@@ -103,7 +105,10 @@ describe('bulk attendance commit atomicity', () => {
         const row = records.find(
           (candidate) =>
             ids.includes(candidate.id) &&
-            candidate.tenant_id === where.tenant_id,
+            candidate.tenant_id === where.tenant_id &&
+            // FR-016: the leaf predicate is honoured like PostgreSQL would.
+            (typeof where.organization_id !== 'string' ||
+              candidate.organization_id === where.organization_id),
         );
         if (!row) return { count: 0 };
         Object.assign(row, data);
@@ -113,9 +118,21 @@ describe('bulk attendance commit atomicity', () => {
         records
           .filter(
             (row) =>
-              where.id.in.includes(row.id) && row.tenant_id === where.tenant_id,
+              where.id.in.includes(row.id) &&
+              row.tenant_id === where.tenant_id &&
+              (!where.organization_id ||
+                (typeof where.organization_id === 'string'
+                  ? row.organization_id === where.organization_id
+                  : where.organization_id.not === null
+                    ? row.organization_id != null
+                    : where.organization_id.in.includes(row.organization_id))),
           )
-          .map(({ id, updated_at }) => ({ id, updated_at })),
+          .map(({ id, updated_at, organization_id, status }) => ({
+            id,
+            updated_at,
+            organization_id,
+            status,
+          })),
       ),
     };
     const entryApi = {

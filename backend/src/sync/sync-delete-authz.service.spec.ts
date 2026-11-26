@@ -32,7 +32,9 @@ describe('SyncDeleteAuthzService', () => {
   beforeEach(async () => {
     prisma = {
       // FR-011 archive gate: no lifecycle transition => tenant not archived.
-      tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
+      tenant_lifecycle_transitions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       attendance_records: { findFirst: jest.fn() },
       students: { findFirst: jest.fn() },
       classes: { findFirst: jest.fn() },
@@ -123,6 +125,7 @@ describe('SyncDeleteAuthzService', () => {
         prisma.attendance_records.findFirst.mockResolvedValue({
           id: 'attendance-1',
           class_id: 'class-1',
+          organization_id: 'organization-1',
         });
         prisma.classes.findFirst.mockResolvedValue({
           id: 'class-1',
@@ -174,6 +177,7 @@ describe('SyncDeleteAuthzService', () => {
       prisma.attendance_records.findFirst.mockResolvedValue({
         id: 'a1',
         class_id: 'c1',
+        organization_id: 'organization-1',
       });
       prisma.classes.findFirst.mockResolvedValue({
         id: 'c1',

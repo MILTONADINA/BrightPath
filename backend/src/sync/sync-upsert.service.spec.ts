@@ -101,12 +101,15 @@ describe('SyncUpsertService', () => {
 
   beforeEach(() => {
     tx = {
-      $queryRaw: jest
-        .fn()
-        .mockResolvedValue([
-          // FR-006 (feature 02): the locked parent carries its exact maximum.
-          { id: U.assessment, status: 'draft', max_marks: 100, max_marks_exact: '100.0000' },
-        ]),
+      $queryRaw: jest.fn().mockResolvedValue([
+        // FR-006 (feature 02): the locked parent carries its exact maximum.
+        {
+          id: U.assessment,
+          status: 'draft',
+          max_marks: 100,
+          max_marks_exact: '100.0000',
+        },
+      ]),
       attendance_records: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest
@@ -157,7 +160,9 @@ describe('SyncUpsertService', () => {
     };
     prisma = {
       // FR-011 archive gate: no lifecycle transition => tenant not archived.
-      tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
+      tenant_lifecycle_transitions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       classes: {
         findFirst: jest.fn().mockResolvedValue({
           id: U.class,
@@ -376,6 +381,7 @@ describe('SyncUpsertService', () => {
     tx.attendance_records.findFirst.mockResolvedValueOnce({
       id: U.id,
       class_id: U.class,
+      organization_id: 'organization-1',
       date: new Date('2026-06-02T00:00:00.000Z'),
       status: 'draft',
       notes: 'old',
@@ -394,6 +400,7 @@ describe('SyncUpsertService', () => {
         where: expect.objectContaining({
           id: U.id,
           tenant_id: TENANT,
+          organization_id: 'organization-1',
           class_id: U.class,
           date: new Date('2026-06-02T00:00:00.000Z'),
           updated_at: atTimestampVersion(new Date(PAST)),
@@ -408,6 +415,7 @@ describe('SyncUpsertService', () => {
     tx.attendance_records.findFirst.mockResolvedValue({
       id: U.id,
       class_id: U.class,
+      organization_id: 'organization-1',
       date: new Date('2026-06-02T00:00:00.000Z'),
       status: 'approved',
       notes: 'official',
@@ -536,7 +544,11 @@ describe('SyncUpsertService', () => {
     );
     expect(tx.attendance_entries.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'entry-1', tenant_id: 'tenant-1' },
+        where: {
+          id: 'entry-1',
+          tenant_id: 'tenant-1',
+          organization_id: 'organization-1',
+        },
         data: expect.objectContaining({ status: 'late' }),
       }),
     );
@@ -560,6 +572,7 @@ describe('SyncUpsertService', () => {
     tx.attendance_records.findFirst.mockResolvedValueOnce({
       id: U.id,
       class_id: U.class,
+      organization_id: 'organization-1',
       date: new Date('2026-06-02T00:00:00.000Z'),
       status: 'approved',
       notes: 'server',
@@ -1827,13 +1840,16 @@ describe('SyncUpsertService', () => {
 describe('feature 25 native offline journeys anchors', () => {
   it('primitive: BP-BLUEPRINT-0390-AC-001: Make the provider succeed while the response is lost', () => {
     const r = f25Filter(
-      new F25DomainException(F25ErrorCode.IDEMPOTENCY_OUTCOME_INDETERMINATE, 'x'),
+      new F25DomainException(
+        F25ErrorCode.IDEMPOTENCY_OUTCOME_INDETERMINATE,
+        'x',
+      ),
     );
     const failure = f25Classify(r);
     expect(failure.client_transition).toBe('check_result');
-    expect(f25Policy.intentTransitionAfterFailure(failure, 1, 8).next_action).toBe(
-      'wait_for_reconciliation',
-    );
+    expect(
+      f25Policy.intentTransitionAfterFailure(failure, 1, 8).next_action,
+    ).toBe('wait_for_reconciliation');
     const identity = {
       intent_id: 'i-1',
       idempotency_key: 'k-1',

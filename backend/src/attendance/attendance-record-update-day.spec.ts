@@ -36,11 +36,12 @@ describe('assertAttendanceRecordUpdatable — tenant-calendar day guard', () => 
     prisma.attendance_records.findFirst.mockResolvedValue({
       id: 'rec-1',
       class_id: 'class-1',
+      organization_id: 'org-1',
     });
     prisma.tenants.findUnique.mockResolvedValue({ timezone: 'Africa/Nairobi' });
     prisma.classes.findFirst.mockResolvedValue({
       class_teacher_id: null,
-      organization_id: null,
+      organization_id: 'org-1',
     });
     prisma.user_roles.findMany.mockResolvedValue([
       { role: 'admin', organization_id: null },

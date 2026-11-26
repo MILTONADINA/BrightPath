@@ -83,25 +83,31 @@ export async function resolveAttendanceScope(
 }
 
 /**
- * Prisma WHERE fragment for `attendance_records`, reaching the school through
- * the register's class.
+ * Prisma WHERE fragment for `attendance_records`: the register's own school
+ * leaf (FR-016, 20261126130000) AND its class's school, so a register whose
+ * stamped leaf disagrees with its class is never counted for either school.
  */
 export function attendanceRecordOrganizationWhere(
   organizationId: string,
 ): Prisma.attendance_recordsWhereInput {
-  return { classes: { organization_id: organizationId } };
+  return {
+    organization_id: organizationId,
+    classes: { organization_id: organizationId },
+  };
 }
 
 /**
  * The same predicate for the raw trend aggregate, which joins
- * `attendance_records AS r`.
+ * `attendance_records AS r` and `attendance_entries AS e`.
  */
 export function attendanceOrganizationSqlFilter(
   organizationId: string,
 ): Prisma.Sql {
-  return Prisma.sql`AND EXISTS (
+  return Prisma.sql`AND r.organization_id = ${organizationId}::uuid
+          AND e.organization_id = r.organization_id
+          AND EXISTS (
           SELECT 1 FROM public.classes c
           WHERE c.id = r.class_id
-            AND c.organization_id = ${organizationId}::uuid
+            AND c.organization_id = r.organization_id
         )`;
 }

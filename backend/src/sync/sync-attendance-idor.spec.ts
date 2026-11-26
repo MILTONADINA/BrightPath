@@ -9,6 +9,7 @@ type AttendanceRecord = {
   id: string;
   tenant_id: string;
   class_id: string;
+  organization_id: string;
   date: Date;
   status: string;
   notes: string;
@@ -44,6 +45,7 @@ describe('offline attendance object identity', () => {
         id: RECORD_A,
         tenant_id: TENANT,
         class_id: CLASS_A,
+        organization_id: 'organization-1',
         date: new Date(DATE_A),
         status: 'draft',
         notes: 'CLASS-A-ORIGINAL-NOTES',
@@ -53,6 +55,7 @@ describe('offline attendance object identity', () => {
         id: RECORD_B,
         tenant_id: TENANT,
         class_id: CLASS_B,
+        organization_id: 'organization-1',
         date: new Date(DATE_B),
         status: 'approved',
         notes: 'CLASS-B-CLINICAL-NO',
@@ -82,6 +85,12 @@ describe('offline attendance object identity', () => {
           return false;
         }
         if (where.class_id !== undefined && row.class_id !== where.class_id) {
+          return false;
+        }
+        if (
+          typeof where.organization_id === 'string' &&
+          row.organization_id !== where.organization_id
+        ) {
           return false;
         }
         if (

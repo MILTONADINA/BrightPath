@@ -44,7 +44,7 @@ function recordedArgs(client: Record<string, any>) {
  * tenant and the school leaf. Only Prisma is doubled.
  */
 describe('feature 01 FR-016 row proof', () => {
-  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 NOT_PROVEN (grades and assessments now carry and enforce the school leaf; the attendance half of the row is not yet proven school-scoped): an attendance correction resolves commit, session, class, policy and mark inside the tenant and school, appends with both predicates, and consumes one frozen authorization snapshot', async () => {
+  it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured attendance path; the legacy attendance_records/attendance_entries half is proven in FR-016.legacy-attendance-leaf.spec.ts): an attendance correction resolves commit, session, class, policy and mark inside the tenant and school, appends with both predicates, and consumes one frozen authorization snapshot', async () => {
     const prisma = {
       attendance_commits: {
         findFirst: jest

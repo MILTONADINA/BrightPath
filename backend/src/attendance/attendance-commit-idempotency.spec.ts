@@ -38,6 +38,10 @@ function matches(row: Row, where: Row = {}): boolean {
     if (cond && typeof cond === 'object' && 'in' in cond) {
       return (cond.in as unknown[]).includes(row[field]);
     }
+    // FR-016: `{ not: null }` — a register with an unresolved leaf never matches.
+    if (cond && typeof cond === 'object' && 'not' in cond) {
+      return (row[field] ?? null) !== cond.not;
+    }
     if (cond && typeof cond === 'object' && ('gte' in cond || 'lt' in cond)) {
       const value = (row[field] as Date).getTime();
       return (
@@ -135,7 +139,11 @@ function createFakeDb(serializationAborts = 0) {
     }) => {
       const pair = where.attendance_record_id_student_id;
       let row = entries.find((e) =>
-        matches(e, { ...pair, tenant_id: where.tenant_id }),
+        matches(e, {
+          ...pair,
+          tenant_id: where.tenant_id,
+          organization_id: where.organization_id,
+        }),
       );
       if (!row) {
         row = { id: id(), ...create };

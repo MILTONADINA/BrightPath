@@ -19,7 +19,10 @@ import {
   throwSyncConflict,
 } from './sync-upsert.helpers';
 import { upsertSyncedAttendanceEntries } from './sync-attendance-entries';
-import { assertCanMarkClass } from '../attendance/attendance-class-ownership.helper';
+import {
+  assertAttendanceLeaf,
+  resolveMarkableClassLeaf,
+} from '../attendance/attendance-leaf-scope.helper';
 import {
   assertCanApproveAttendance,
   assertCanApproveAttendanceInSchool,
@@ -178,13 +181,18 @@ export async function upsertAttendance(
         // Authorize the persisted target, not merely the client-claimed class. A
         // supplied UUID may resolve to another class's record, and that class owns
         // the object-level permission decision.
-        await assertCanMarkClass(
+        // FR-016: the class's school leaf scopes every statement below, and an
+        // existing register stamped with another (or no) school is refused.
+        const organizationId = await resolveMarkableClassLeaf(
           prisma,
           userId,
           authorizedClassId,
           tenantId,
           roles,
         );
+        if (existing) {
+          assertAttendanceLeaf(organizationId, existing.organization_id);
+        }
         // INV-AUTHZ-037: the approver role must be held in THIS class's school.
         await assertCanApproveAttendanceInSchool(
           prisma,
@@ -207,6 +215,7 @@ export async function upsertAttendance(
             dto.entries ?? [],
             id,
             tenantId,
+            organizationId,
             authorizedClassId,
             new Date(dto.date),
           );
@@ -240,6 +249,7 @@ export async function upsertAttendance(
             where: {
               id: existing.id,
               tenant_id: tenantId,
+              organization_id: organizationId,
               class_id: authorizedClassId,
               date: existing.date,
               updated_at: atTimestampVersion(expectedVersion),
@@ -253,7 +263,11 @@ export async function upsertAttendance(
           });
           if (!u) {
             const latest = await tx.attendance_records.findFirst({
-              where: { id: existing.id, tenant_id: tenantId },
+              where: {
+                id: existing.id,
+                tenant_id: tenantId,
+                organization_id: organizationId,
+              },
               include: attendanceEntries,
             });
             throwSyncConflict(latest ?? existing);
@@ -280,6 +294,7 @@ export async function upsertAttendance(
               status: dto.status ?? ATTENDANCE_RECORD_STATUS.DRAFT,
               notes: dto.notes ?? null,
               tenant_id: tenantId,
+              organization_id: organizationId,
               marked_by: userId,
               marked_at: new Date(),
               updated_at: new Date(),

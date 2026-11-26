@@ -1047,10 +1047,15 @@ model attendance {
   profiles    profiles? @relation(fields: [recorded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students    students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants     tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  /// FR-016: school leaf, mirrored from 20261126130000_feature01_fr016_attendance_leaf_scope.sql.
+  /// Backfilled only where the owning record resolves the leaf; NULL is never a wildcard.
+  organization_id String?        @db.Uuid
+  organizations   organizations? @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "attendance_organization_tenant_fk", onDelete: NoAction, onUpdate: NoAction)
 
   @@index([date], map: "idx_attendance_date")
   @@index([student_id], map: "idx_attendance_student")
   @@index([tenant_id], map: "idx_attendance_tenant")
+  @@index([tenant_id, organization_id], map: "idx_attendance_tenant_organization")
   @@schema("public")
 }
 
@@ -1070,6 +1075,10 @@ model attendance_entries {
   attendance_records   attendance_records @relation(fields: [attendance_record_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   students             students           @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants              tenants            @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  /// FR-016: school leaf, mirrored from 20261126130000_feature01_fr016_attendance_leaf_scope.sql.
+  /// Backfilled only where the owning record resolves the leaf; NULL is never a wildcard.
+  organization_id      String?            @db.Uuid
+  organizations        organizations?     @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "attendance_entries_organization_tenant_fk", onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([attendance_record_id, student_id])
   @@index([created_at(sort: Desc)], map: "idx_attendance_entries_created_at")
@@ -1077,6 +1086,7 @@ model attendance_entries {
   @@index([tenant_id, student_id, status], map: "idx_attendance_entries_status")
   @@index([student_id], map: "idx_attendance_entries_student")
   @@index([tenant_id, created_at], map: "idx_attendance_entries_tenant_created")
+  @@index([tenant_id, organization_id], map: "idx_attendance_entries_tenant_organization")
   @@schema("public")
 }
 
@@ -1098,6 +1108,10 @@ model attendance_records {
   classes            classes              @relation(fields: [class_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users              public_users         @relation(fields: [marked_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants            tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  /// FR-016: school leaf, mirrored from 20261126130000_feature01_fr016_attendance_leaf_scope.sql.
+  /// Backfilled only where the owning record resolves the leaf; NULL is never a wildcard.
+  organization_id    String?              @db.Uuid
+  organizations      organizations?       @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "attendance_records_organization_tenant_fk", onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([tenant_id, class_id, date])
   @@index([class_id, date], map: "idx_attendance_records_class")
@@ -1105,6 +1119,7 @@ model attendance_records {
   @@index([tenant_id, date(sort: Desc)], map: "idx_attendance_records_date")
   @@index([marked_by], map: "idx_attendance_records_marked_by_fk")
   @@index([tenant_id, status], map: "idx_attendance_records_status")
+  @@index([tenant_id, organization_id], map: "idx_attendance_records_tenant_organization")
   @@schema("public")
 }
 
@@ -4783,6 +4798,9 @@ model organizations {
 
   assessments                    assessments[]
   grades                         grades[]
+  attendance                     attendance[]
+  attendance_entries             attendance_entries[]
+  attendance_records             attendance_records[]
   grading_systems                grading_systems[]
   assessment_policy_versions     assessment_policy_versions[]
   assessment_definitions         assessment_definitions[]

@@ -26,7 +26,10 @@ function registerUpdatePrisma(opts: {
   const prisma = {
     $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
     attendance_records: {
-      findFirst: jest.fn().mockResolvedValue(opts.record),
+      // FR-016: the register is stamped with its class's school (org-1).
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ ...opts.record, organization_id: 'org-1' }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     attendance_entries: {

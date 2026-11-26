@@ -13,12 +13,16 @@ import { SyncAttendanceEntryDto } from './dto/sync-push-attendance.dto';
  * referenced student MUST belong to the caller's tenant — without this an
  * offline client could attach marks to another tenant's students
  * (cross-tenant injection). Status is already whitelisted by the DTO.
+ *
+ * FR-016: `organizationId` is the register's resolved school leaf; every entry
+ * read and write below carries tenant_id AND organization_id.
  */
 export async function upsertSyncedAttendanceEntries(
   tx: Prisma.TransactionClient,
   entries: SyncAttendanceEntryDto[],
   recordId: string,
   tenantId: string,
+  organizationId: string,
   classId: string,
   attendanceDate: Date,
 ): Promise<void> {
@@ -89,6 +93,7 @@ export async function upsertSyncedAttendanceEntries(
       attendance_record_id: recordId,
       student_id: { in: studentIds },
       tenant_id: tenantId,
+      organization_id: organizationId,
     },
     select: { id: true, student_id: true },
   });
@@ -106,6 +111,7 @@ export async function upsertSyncedAttendanceEntries(
         student_id: entry.student_id,
         status: entry.status,
         tenant_id: tenantId,
+        organization_id: organizationId,
       });
     }
   }
@@ -114,7 +120,11 @@ export async function upsertSyncedAttendanceEntries(
     await Promise.all(
       toUpdate.map((u) =>
         tx.attendance_entries.update({
-          where: { id: u.id, tenant_id: tenantId },
+          where: {
+            id: u.id,
+            tenant_id: tenantId,
+            organization_id: organizationId,
+          },
           data: { status: u.status, updated_at: new Date() },
         }),
       ),

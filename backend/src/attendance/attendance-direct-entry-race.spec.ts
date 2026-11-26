@@ -29,6 +29,7 @@ function directEntryPrisma(store: Store, revokeBeforeTx: boolean) {
           {
             id: 'rec-1',
             class_id: 'class-1',
+            organization_id: 'org-1',
             date: new Date('2026-03-10T00:00:00Z'),
             status: 'draft',
             updated_at: new Date('2026-03-10T00:00:00Z'),

@@ -9,6 +9,7 @@ import { ATTENDANCE_RECORD_STATUS } from './attendance-record-status';
 import type { AttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 import { validateStudentEnrollmentsForClass } from './attendance-entries-enrollment.helper';
 import { runAttendanceSerializableTransaction } from './attendance-serializable-transaction.helper';
+import { assertAttendanceLeaf } from './attendance-leaf-scope.helper';
 
 export async function commitBulkAttendance(
   prisma: PrismaService,
@@ -64,6 +65,7 @@ export async function commitBulkAttendance(
       },
       create: {
         tenant_id: tenantId,
+        organization_id: args.organizationId,
         class_id: args.classId,
         date: args.date,
         marked_by: userId,
@@ -72,6 +74,10 @@ export async function commitBulkAttendance(
       },
       update: {},
     });
+    // FR-016: an existing class-day register whose school leaf is not the
+    // authorized school (or is unresolved) is refused before any entry read.
+    assertAttendanceLeaf(args.organizationId, record.organization_id);
+    const leaf = { tenant_id: tenantId, organization_id: args.organizationId };
     // An approved register is the official record. Re-marking it would
     // silently reset it to 'completed', so the mark is refused instead.
     if (record.status === ATTENDANCE_RECORD_STATUS.APPROVED) {
@@ -84,7 +90,7 @@ export async function commitBulkAttendance(
     // response names no learner (count only).
     const priorMarks = await tx.attendance_entries.findMany({
       where: {
-        tenant_id: tenantId,
+        ...leaf,
         attendance_record_id: record.id,
         student_id: { in: args.studentIds },
       },
@@ -99,7 +105,7 @@ export async function commitBulkAttendance(
     }
     const entries: Prisma.attendance_entriesUncheckedCreateInput[] =
       args.studentIds.map((studentId) => ({
-        tenant_id: tenantId,
+        ...leaf,
         attendance_record_id: record.id,
         student_id: studentId,
         status: args.status,
@@ -110,7 +116,7 @@ export async function commitBulkAttendance(
             // prisma-scan-allow-unbounded: the validated request DTO caps this
             // exact student_id IN-list at 100 and every prior absence is needed.
             where: {
-              tenant_id: tenantId,
+              ...leaf,
               attendance_record_id: record.id,
               student_id: { in: args.studentIds },
               status: 'absent',
@@ -127,9 +133,10 @@ export async function commitBulkAttendance(
       tx,
       entries,
       tenantId,
+      args.organizationId,
     );
     const completed = await tx.attendance_records.updateMany({
-      where: { id: record.id, tenant_id: tenantId },
+      where: { id: record.id, ...leaf },
       data: {
         status: ATTENDANCE_RECORD_STATUS.COMPLETED,
         marked_by: userId,

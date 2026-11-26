@@ -11,16 +11,22 @@
  */
 
 /**
- * The 54 list A rows: the 46 rows of FIRST_SCHOOL_PORTAL_V1 section 3 in row
- * order, then the eight rows the owner added to the operation set.
+ * The 55 list A rows: the 46 rows of FIRST_SCHOOL_PORTAL_V1 section 3 in row
+ * order, the eight rows the owner added to the operation set, then profile
+ * row 55 (the enrolment batch).
  *
  * Source of the set: docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.K14-EXTRACT.md:59
  * ("the 46 list A rows + BP-PAYMENT-REVERSAL-001 (F04) + BP-FEE-POLICY-DRAFT-001
  * and BP-FEE-POLICY-PUBLISH-001 (F06) + BP-LEARNER-ONBOARD-001 and
  * BP-LEARNER-ONBOARD-BATCH-001 (F01 Path 1) + BP-IDENTITY-MFA-001 and
  * BP-SESSION-ELEVATE-001 (F08 A) + BP-CRASH-EVENT-001 (LB-26 A) = 54 rows");
- * the same set is recorded at OWNER_DECISIONS_2026-10-07.md:171. Each appended
- * row names its own decision below.
+ * the same set is recorded at OWNER_DECISIONS_2026-10-07.md:171. Row 55,
+ * BP-ENROLMENT-BATCH-001, comes from O-3 in
+ * docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07-K14.md:13 ("Split
+ * into 55 rows ... plus a separate enrolment batch row"); its ID is delegated
+ * decision 1 in docs/product/receipts/profile-r1/ERRATA-2026-11-25.md
+ * ("Delegated decisions"), recorded as profile row 55 in
+ * FIRST_SCHOOL_PORTAL_V1.md. Each appended row names its own decision below.
  */
 export const LIST_A_OPERATION_IDS = [
   'BP-TENANT-PROVISION-001',
@@ -84,6 +90,10 @@ export const LIST_A_OPERATION_IDS = [
   'BP-SESSION-ELEVATE-001',
   // Added by LB-26 Option A (K14-EXTRACT.md:319, decision at :325).
   'BP-CRASH-EVENT-001',
+  // Profile row 55: the enrolment batch of already-onboarded learners, through
+  // BP-ENROLMENT-CREATE-001 semantics (O-3; ERRATA-2026-11-25.md delegated
+  // decision 1). Distinct from row 51 so it can be denied on its own.
+  'BP-ENROLMENT-BATCH-001',
 ] as const;
 export type ListAOperationId = (typeof LIST_A_OPERATION_IDS)[number];
 
@@ -143,6 +153,8 @@ export function isSchoolRole(value: unknown): value is SchoolRole {
  * owner decisions name:
  *  - BP-LEARNER-ONBOARD-001 / -BATCH-001: "the school administrator as the
  *    only actor" (LB-06-F01, OWNER_DECISIONS_2026-10-07.md:713).
+ *  - BP-ENROLMENT-BATCH-001 (row 55): the school administrator, mirroring
+ *    row 51 (BP-LEARNER-ONBOARD-BATCH-001), whose batch it splits out (O-3).
  *  - BP-FEE-POLICY-DRAFT-001: "the finance preparer drafts" and
  *    BP-FEE-POLICY-PUBLISH-001: "a different finance approver publishes"
  *    (LB-06-F06, OWNER_DECISIONS_2026-10-07.md:350).
@@ -181,6 +193,7 @@ export const ROLE_CAPABILITIES: Readonly<
     'BP-ENROLMENT-CREATE-001',
     'BP-LEARNER-ONBOARD-001',
     'BP-LEARNER-ONBOARD-BATCH-001',
+    'BP-ENROLMENT-BATCH-001',
     'BP-PROGRESSION-WITHDRAW-001',
     'BP-ATTENDANCE-POLICY-001',
     'BP-ATTENDANCE-PROJECTION-001',

@@ -15,6 +15,11 @@
  *    Message-ID, so one effect has exactly one message identity;
  *  - every failure rejects, so the boundary keeps the effect INDETERMINATE;
  *  - no recipient, subject or body is logged here.
+ *
+ * Sandbox Resend (OWNER-PROVIDER-001 Option A): when EMAIL_TRANSPORT=resend
+ * explicitly selects it in the same development/test runtime, the message goes
+ * to Resend over HTTP instead (email-resend-transport.helper.ts). Selection
+ * never falls back to the sink, and a missing key rejects before any call.
  */
 import { isExplicitDevelopmentOrTest } from '../../../common/runtime-environment';
 import {
@@ -22,6 +27,14 @@ import {
   smtpSinkConfig,
   type SmtpSinkConfig,
 } from '../email-smtp-sink.helper';
+import {
+  isResendTransportSelected,
+  resendTransportConfig,
+  sendViaResend,
+  type ResendMessage,
+  type ResendTransportConfig,
+} from '../email-resend-transport.helper';
+import type { EmailSendOutcome } from '../email-retry.util';
 import type {
   SystemEmailEnvelope,
   SystemEmailProvider,
@@ -48,12 +61,20 @@ export type SystemEmailSinkTransport = (
   idempotencyKey: string,
 ) => Promise<{ messageId?: string }>;
 
+/** The Resend transport, injectable like the sink transport. */
+export type SystemEmailResendTransport = (
+  config: ResendTransportConfig,
+  message: ResendMessage,
+  effectId: string,
+) => Promise<EmailSendOutcome>;
+
 export class SystemEmailSinkProvider implements SystemEmailProvider {
   constructor(
     private readonly env: () => Readonly<
       Record<string, string | undefined>
     > = () => process.env,
     private readonly transport: SystemEmailSinkTransport = deliverToSmtpSink,
+    private readonly resend: SystemEmailResendTransport = sendViaResend,
   ) {}
 
   async initiate(
@@ -64,21 +85,29 @@ export class SystemEmailSinkProvider implements SystemEmailProvider {
     if (typeof idempotencyKey !== 'string' || !UUID.test(idempotencyKey))
       throw new Error(SYSTEM_EMAIL_PROVIDER_KEY_INVALID);
     const env = this.env();
-    const sink = isExplicitDevelopmentOrTest(env.NODE_ENV)
-      ? smtpSinkConfig(env)
-      : null;
-    if (!sink) throw new Error(SYSTEM_EMAIL_PROVIDER_UNAVAILABLE);
-    const delivered = await this.transport(
-      sink,
-      {
-        to: envelope.to,
-        from: envelope.from,
-        subject: envelope.subject,
-        html: envelope.html,
-        text: envelope.text,
-      },
-      idempotencyKey,
-    );
+    if (!isExplicitDevelopmentOrTest(env.NODE_ENV))
+      throw new Error(SYSTEM_EMAIL_PROVIDER_UNAVAILABLE);
+    const message = {
+      to: envelope.to,
+      from: envelope.from,
+      subject: envelope.subject,
+      html: envelope.html,
+      text: envelope.text,
+    };
+    let delivered: { messageId?: string };
+    if (isResendTransportSelected(env)) {
+      const resend = resendTransportConfig(env);
+      if (!resend) throw new Error(SYSTEM_EMAIL_PROVIDER_UNAVAILABLE);
+      const outcome = await this.resend(resend, message, idempotencyKey);
+      // A closed outcome code only: never provider text, recipient or key.
+      if (!outcome.success)
+        throw new Error(outcome.error ?? SYSTEM_EMAIL_PROVIDER_REFUSED);
+      delivered = { messageId: outcome.messageId };
+    } else {
+      const sink = smtpSinkConfig(env);
+      if (!sink) throw new Error(SYSTEM_EMAIL_PROVIDER_UNAVAILABLE);
+      delivered = await this.transport(sink, message, idempotencyKey);
+    }
     // A missing or malformed transport reference is never guessed into one.
     const reference =
       typeof delivered.messageId === 'string' ? delivered.messageId.trim() : '';

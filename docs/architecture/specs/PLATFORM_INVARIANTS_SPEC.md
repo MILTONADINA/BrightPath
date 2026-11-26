@@ -7825,6 +7825,30 @@ by the BFF cutover is a new violation if it returns", mutation-proved against de
 
 **Enforced by:** `backend/src/auth/bff-web-session.http.spec.ts` tests titled `INV-SEC-080` (15 distinct accounts from one address all reach the credential check with the real module tier list installed via `throttlerTiers`; every configured tier is named in the login skip list; the configured source budget, the per-identifier 5/900 s limit and the global ceiling each still refuse) — mutation-proved: deleting the login `@SkipThrottle` fails the 15-account test (200 for attempts 1-5, 429 for the rest from the `short` tier) and the tier-binding test. `backend/src/auth/inv-sec-080-login-address-ceiling.spec.ts` (the boot assertion reads the real `deploy/selfhost/.env.example` values and the documented pre-gate default, rate-normalised across `RELEASE_PREGATE_TTL_MS`; the feature-55 `auth.login` claim is bound to `ABUSE_BUDGET_CONFIG` and the handler metadata) — mutation-proved: removing the `validateAppEnv` assertion fails the boot test.
 
+### INV-SEC-082 — An identity-sensitive refusal MUST NOT be distinguishable by latency
+
+**Applies to:** every unauthenticated or pre-authentication operation whose refusal could otherwise reveal whether an account, identifier or protected resource exists (password sign-in, invitation acceptance, recovery start and similar ceremonies), in every client channel.
+
+**Normative:** When the work a refusal performs depends on whether the protected identifier exists (for example an early return after a lookup misses, versus an attempt write and a provider credential check when it hits), the operation MUST equalise the branches: either every refusal performs the same fixed-cost work, or every refusal finishes no earlier than one documented floor measured on a monotonic clock from before the first identity-dependent step. The floor MUST sit above the expected latency of the most expensive refusal branch and be recalibrated from measurement; work that only the existing-identifier branch performs and that cannot be padded MUST be detached from the response. Identical status and body are necessary but not sufficient.
+
+**Falsified by:** an unknown-address sign-in refusal that returns after one query while a registered address's refusal also pays a provider password verification, with no floor or dummy work between them; or a floor clock that starts after the identity lookup.
+
+**Why:** The 2026-11-26 red-team review found `BffSessionLifecycle.passwordLogin` answering an unknown address straight after one SELECT while a registered address also ran `beginLogin` and the GoTrue password grant (bcrypt, typically 100+ ms) before the same 401. The latency gap enumerated registered staff, parents and learners in every tenant even though INV-SEC-020 held for body and status; invitation acceptance already padded refusals to a floor (FR-026).
+
+**Enforced by:** `backend/src/auth/bff-session-lifecycle.timing.spec.ts` (unknown, ambiguous and wrong-password refusals and a redacted outage all finish at the same floor on an injected monotonic clock; no extra wait once the floor has passed; an invalid floor fails construction) — mutation-proved: removing the `padToLoginFloor` call from `BffSessionLifecycle.passwordLogin` fails the equal-latency test. The invitation-accept floor is covered by its own FR-026 specs.
+
+### INV-SEC-083 — A guess-limited attempt MUST be counted atomically before the guess is evaluated
+
+**Applies to:** every server-side secret-guess budget (one-time codes, proof codes, claim tokens, verification challenges) whose counter lives in a shared row.
+
+**Normative:** Each attempt MUST spend one unit of the budget in a single atomic statement that both increments the counter and refuses when the budget is already spent (`SET n = n + 1 WHERE ... AND n < limit`), and the presented secret MUST be compared only after that statement succeeded. A counter written by a read-then-compare-and-set on a version or on the previously read value is a violation: concurrent losers of the compare-and-set are evaluated but never counted, so one wave of N requests spends one attempt and the effective budget becomes the limit times the wave width. The spend that reaches the limit MUST make the secret unusable.
+
+**Falsified by:** N concurrent wrong guesses against one row evaluating more than the configured limit of secrets, or leaving the counter below `min(N, limit)`; or a correct secret accepted after the budget was spent.
+
+**Why:** The 2026-11-26 red-team review found the US-21.4 contact-change proof legs comparing the guessed code first and then counting it through a version compare-and-set whose losers threw the same refusal uncounted, so a session thief with a fresh re-authentication proof could multiply the per-leg guess budget by the request wave width. The auth-ceremony store's `attempt()` already counted with `attempt_count < limit` in the WHERE clause.
+
+**Enforced by:** `backend/src/identity/identity-contact-change-proof.attempts.spec.ts` (a six-request concurrent wave against a limit of three on each leg evaluates exactly three codes, leaves the counter at the limit and cancels the change; the right code still works on the last attempt and is refused uncompared once spent) — mutation-proved: restoring the compare-then-CAS counting in the contact-change `verifyLeg` fails both wave tests.
+
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 
 **Applies to:** every JavaScript production workspace and its installed

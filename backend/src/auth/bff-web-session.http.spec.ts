@@ -356,6 +356,10 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
           loginAttemptMs: 60_000,
           refreshAttemptMs: 30_000,
         },
+        Date.now,
+        // INV-SEC-082's refusal floor has its own spec; these HTTP budget
+        // cases send many sequential refusals and test the ceilings only.
+        { refusalFloorMs: 0 },
       ),
     };
   }

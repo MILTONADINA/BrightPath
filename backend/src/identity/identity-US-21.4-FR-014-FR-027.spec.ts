@@ -63,6 +63,7 @@ function matches(row: Row, where: Row): boolean {
       if ('in' in cond) return cond.in.includes(v);
       if ('gte' in cond) return v.getTime() >= cond.gte.getTime();
       if ('not' in cond) return v !== cond.not;
+      if ('lt' in cond) return v < cond.lt;
     }
     return v === cond;
   });
@@ -117,6 +118,15 @@ function fakePrisma(sessions: Row[] = []) {
         const hit = changes.filter((x) => matches(x, where));
         hit.forEach((x) => Object.assign(x, data));
         return { count: hit.length };
+      }),
+      updateManyAndReturn: jest.fn(async ({ where, data }: Row) => {
+        const hit = changes.filter((x) => matches(x, where));
+        for (const x of hit) {
+          for (const [k, v] of Object.entries(data)) {
+            x[k] = v && typeof v === 'object' && 'increment' in v ? x[k] + v.increment : v;
+          }
+        }
+        return hit.map((x) => ({ ...x }));
       }),
     },
     identity_contact_change_code_issues: {

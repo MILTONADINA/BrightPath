@@ -9,6 +9,12 @@ import type { SupabaseStrategy } from './supabase.strategy';
 import type { BffProviderExchange } from './bff-provider-exchange.helper';
 import type { BffSessionStore, BffRefreshClaim } from './bff-session.store';
 import type { BffSessionAuthenticator } from './bff-session-authenticator';
+import {
+  padToLoginFloor,
+  resolveLoginTiming,
+  type BffLoginTiming,
+  type ResolvedBffLoginTiming,
+} from './bff-login-timing.helper';
 
 export interface BffLifetimePolicy {
   idleMs: number;
@@ -21,6 +27,7 @@ const denied = () => new UnauthorizedException('Authentication failed');
 /** Private orchestration; callers must apply the separate HTTP ceremony policy. */
 export class BffSessionLifecycle {
   readonly #policy: Readonly<BffLifetimePolicy>;
+  readonly #timing: ResolvedBffLoginTiming;
 
   constructor(
     private readonly db: Pick<PrismaService, '$queryRaw'>,
@@ -48,8 +55,11 @@ export class BffSessionLifecycle {
     >,
     policy: BffLifetimePolicy,
     private readonly now: () => number = Date.now,
+    timing?: BffLoginTiming,
   ) {
+    const resolvedTiming = resolveLoginTiming(timing);
     if (
+      !resolvedTiming ||
       !policy ||
       [
         policy.idleMs,
@@ -66,6 +76,7 @@ export class BffSessionLifecycle {
     )
       throw new Error('Invalid BFF lifetime policy');
     this.#policy = Object.freeze({ ...policy });
+    this.#timing = resolvedTiming;
   }
 
   private async loginIdentity(email: string): Promise<string | null> {
@@ -83,9 +94,14 @@ export class BffSessionLifecycle {
   }
 
   async passwordLogin(email: string, password: string) {
+    // INV-SEC-082: the clock starts before the identity lookup, so an unknown
+    // address (one SELECT) cannot refuse faster than a registered one
+    // (attempt write + provider password verification).
+    const startedAt = this.#timing.monotonicNow();
     try {
       return await this.completePasswordLogin(email, password);
     } catch (error) {
+      await padToLoginFloor(this.#timing, startedAt);
       // INV-SEC-020: canonical account diagnostics are private, not a public
       // primary-login result. Disabled/unknown/mismatched accounts look alike.
       if (error instanceof UnauthorizedException) throw denied();

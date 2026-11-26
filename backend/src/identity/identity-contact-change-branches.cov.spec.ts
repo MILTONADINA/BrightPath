@@ -53,6 +53,7 @@ function prisma() {
   const changes = {
     findFirst: jest.fn().mockResolvedValue(null),
     updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    updateManyAndReturn: jest.fn().mockResolvedValue([{ old_code_attempts: 1, new_code_attempts: 1 }]),
     create: jest.fn(),
   };
   const tx = {

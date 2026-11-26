@@ -5,6 +5,7 @@ import { FinanceFeeStructuresController } from './finance/finance-fee-structures
 import { FinanceInvoicesController } from './finance/finance-invoices.controller';
 import { FinancePaymentsController } from './finance/finance-payments.controller';
 import { FinanceStudentFinanceController } from './finance/finance-student-finance.controller';
+import { FinanceStudentUnpaidInvoicesController } from './finance/finance-student-unpaid-invoices.controller';
 import { FinanceRefundsController } from './finance/finance-refunds.controller';
 import { FinanceRefundsWorkflowController } from './finance/finance-refunds-workflow.controller';
 import { FinanceReportsController } from './finance/finance-reports.controller';
@@ -2564,7 +2565,10 @@ describe('FinanceController', () => {
 
     it('getStudentUnpaidInvoices delegates to invoiceService.findUnpaidByStudent', async () => {
       mockInvoiceService.findUnpaidByStudent.mockResolvedValue([]);
-      await controller.getStudentUnpaidInvoices(mockReq, 'stu-1');
+      // The route moved to its grant-gated controller (BP-PAYMENT-ALLOCATE-001).
+      await new FinanceStudentUnpaidInvoicesController(
+        mockInvoiceService as never,
+      ).getStudentUnpaidInvoices(mockReq, 'stu-1');
       expect(mockInvoiceService.findUnpaidByStudent).toHaveBeenCalledWith(
         'user-1',
         'stu-1',

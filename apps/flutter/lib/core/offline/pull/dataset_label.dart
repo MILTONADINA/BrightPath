@@ -88,6 +88,14 @@ DatasetLabel labelDataset({
   if ((d.revocationPolicy ?? '').trim().isEmpty) {
     return _unavailable(const ['REVOCATION_POLICY_UNSET'], d.observedAt);
   }
+  // FR-001: a descriptor without its source version or capacity is not a
+  // complete descriptor, so the dataset is never shown complete.
+  if ((d.sourceVersion ?? '').trim().isEmpty) {
+    return _unavailable(const ['SOURCE_VERSION_UNSET'], d.observedAt);
+  }
+  if (!d.declaresCapacity) {
+    return _unavailable(const ['CAPACITY_UNSET'], d.observedAt);
+  }
   if (leaseRefusal != null) return _stale([leaseRefusal], d.observedAt);
   return DatasetLabel(
     state: DatasetDisplayState.completeAsOf,

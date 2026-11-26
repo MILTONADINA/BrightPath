@@ -277,4 +277,10 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
 };
 
 // Admit only the requested screen for the canonical first-school role.
-ADMIN_ROLES.school_administrator = { routes: ['/admin/role-grants'], features: [], actions: [] };
+// List A: the school administrator also holds BP-INVITATION-ISSUE-001/-REVOKE-001
+// and BP-LEARNER-ONBOARD-001 (first-school-role.catalogue.ts); exact screens only.
+ADMIN_ROLES.school_administrator = {
+  routes: ['/admin/role-grants', '/identity/invitations', '/students/onboard'],
+  features: [],
+  actions: [],
+};

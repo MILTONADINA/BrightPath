@@ -80,4 +80,13 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // BP-REPORT-VIEW-001, school_administrator). The backend route is role-label
   // gated and grants no report.view.* capability yet, so it answers 404.
   '/principal/reports/projections': 'BP-REPORT-VIEW-001',
+  // List A staff invitations (school_administrator in first-school-role.catalogue.ts):
+  // IdentityInvitationsPage calls POST /identity/invitations
+  // (@SchoolCapability('BP-INVITATION-ISSUE-001')) and revokes only the invitation
+  // it just issued through POST /identity/invitations/:id/revoke
+  // (@SchoolCapability('BP-INVITATION-REVOKE-001')); issue is the page's entry.
+  '/identity/invitations': 'BP-INVITATION-ISSUE-001',
+  // List A row 50: LearnerOnboardPage calls POST
+  // /schools/:organizationId/learner-onboarding (@SchoolCapability('BP-LEARNER-ONBOARD-001')).
+  '/students/onboard': 'BP-LEARNER-ONBOARD-001',
 });

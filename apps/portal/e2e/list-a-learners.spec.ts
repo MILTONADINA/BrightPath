@@ -3,6 +3,7 @@ import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 import { declareSessionRevocationJourney } from './list-a-sessions';
 import { declareAssessmentJourneys } from './list-a-assessment';
+import { declarePeopleJourneys } from './list-a-people';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A journeys: learner records (LB-06-F01 Path 1
@@ -25,6 +26,9 @@ import { declareAssessmentJourneys } from './list-a-assessment';
  * For the same budget it then declares the administrator's assessment policy
  * and definition journeys (list-a-assessment.ts), the academic record the
  * learner's grades are made under.
+ * For the same budget it declares the people journeys (list-a-people.ts: staff
+ * invitation issue and revoke, single-learner onboarding) before the session
+ * revocation, so the first invitation is the session's first ROLE_GRANT step-up.
  */
 const PERIOD = listAFixture('E2E_ROSTER_PERIOD');
 const CLASS = listAFixture('E2E_ROSTER_CLASS');
@@ -108,6 +112,9 @@ declareListAJourney('withdrawal', ['admin'], { E2E_WITHDRAW_ENROLMENT_ID: ENROLM
     });
   })
 );
+
+// The administrator's people journeys (list A rows 10, 12 and 50), in the same sign-in.
+declarePeopleJourneys();
 
 // The administrator's named-principal session revocation journey, in the sign-in this file already made.
 declareSessionRevocationJourney();

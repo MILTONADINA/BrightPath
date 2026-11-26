@@ -101,5 +101,29 @@ describe('list A route ownership', () => {
     expect(owns('bursar', '/finance/adjustments')).toBe(false);
     expect(owns('teacher', '/finance/adjustments/reports')).toBe(false);
     expect(owns('parent', '/finance/adjustments/reports')).toBe(false);
+  it('BP-INVITATION-ISSUE-001 / BP-INVITATION-REVOKE-001: the school administrator is offered the invite staff screen only', () => {
+    expect(owns('admin', '/identity/invitations')).toBe(true);
+    expect(owns('school_admin', '/identity/invitations')).toBe(true);
+    expect(owns('school_administrator', '/identity/invitations')).toBe(true);
+    // Exact screen: not the self-scoped identity pages, not the /identity tree.
+    expect(owns('school_administrator', '/identity')).toBe(false);
+    expect(owns('school_administrator', '/identity/account')).toBe(false);
+    // No role that does not hold the operation is offered it.
+    expect(owns('teacher', '/identity/invitations')).toBe(false);
+    expect(owns('finance', '/identity/invitations')).toBe(false);
+    expect(owns('bursar', '/identity/invitations')).toBe(false);
+    expect(owns('parent', '/identity/invitations')).toBe(false);
+  });
+
+  it('BP-LEARNER-ONBOARD-001: the school administrator is offered the single-learner onboarding screen only', () => {
+    expect(owns('admin', '/students/onboard')).toBe(true);
+    expect(owns('school_administrator', '/students/onboard')).toBe(true);
+    // The canonical role gains the one screen, not the student list or the roster batch.
+    expect(owns('school_administrator', '/students')).toBe(false);
+    expect(owns('school_administrator', '/students/roster-batch')).toBe(false);
+    expect(owns('finance', '/students/onboard')).toBe(false);
+    expect(owns('bursar', '/students/onboard')).toBe(false);
+    expect(owns('parent', '/students/onboard')).toBe(false);
+    expect(owns('student', '/students/onboard')).toBe(false);
   });
 });

@@ -102,6 +102,13 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/finance/collection/fee-items', 'BP-FEE-ITEM-001'],
       ['/finance/adjustments/reports', 'BP-FIN-VIEW-001'],
       ['/principal/reports/projections', 'BP-REPORT-VIEW-001'],
+      // Reviewed (list A staff invitations, school_administrator): IdentityInvitationsPage
+      // calls POST /identity/invitations @SchoolCapability('BP-INVITATION-ISSUE-001') and
+      // its revoke @SchoolCapability('BP-INVITATION-REVOKE-001') (identity-invitations.controller.ts).
+      ['/identity/invitations', 'BP-INVITATION-ISSUE-001'],
+      // Reviewed (list A row 50): LearnerOnboardPage calls POST
+      // /schools/:organizationId/learner-onboarding @SchoolCapability('BP-LEARNER-ONBOARD-001').
+      ['/students/onboard', 'BP-LEARNER-ONBOARD-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

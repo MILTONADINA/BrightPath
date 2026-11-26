@@ -291,5 +291,27 @@ describe('list A fee item and report views for a grant-only principal', () => {
     expect(grantHomeRoute(ready(['BP-FIN-VIEW-001', 'BP-STATEMENT-VIEW-001']), undefined, NOW)).toBe(
       '/finance/adjustments/reports',
     );
+describe('BP-UX-WORKFLOW-SURFACE-001 list A people routes for a grant-only administrator', () => {
+  it('BP-INVITATION-ISSUE-001 opens /identity/invitations only when the issue operation is admitted', () => {
+    expect(routeAdmittedByGrant('/identity/invitations', ready(['BP-INVITATION-ISSUE-001']), undefined, NOW)).toBe(true);
+    // Revoke alone never opens the issue screen: the page only revokes what it just issued.
+    expect(routeAdmittedByGrant('/identity/invitations', ready(['BP-INVITATION-REVOKE-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/identity/account', ready(['BP-INVITATION-ISSUE-001']), undefined, NOW)).toBe(false);
+  });
+
+  it('BP-LEARNER-ONBOARD-001 opens /students/onboard only when the single onboarding operation is admitted', () => {
+    expect(routeAdmittedByGrant('/students/onboard', ready(['BP-LEARNER-ONBOARD-001']), undefined, NOW)).toBe(true);
+    // The single-learner grant opens neither the student list nor the roster batch.
+    expect(routeAdmittedByGrant('/students', ready(['BP-LEARNER-ONBOARD-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/students/roster-batch', ready(['BP-LEARNER-ONBOARD-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/students/onboard', ready(['BP-ENROLMENT-CREATE-001']), undefined, NOW)).toBe(false);
+  });
+
+  it('the people bindings never displace the earlier landing routes', () => {
+    expect(grantHomeRoute(ready(['BP-INVITATION-ISSUE-001', 'BP-GRANT-REVOKE-001']), undefined, NOW)).toBe('/admin/role-grants');
+    expect(grantHomeRoute(ready(['BP-LEARNER-ONBOARD-001', 'BP-LEARNER-ONBOARD-BATCH-001']), undefined, NOW)).toBe(
+      '/students/roster-batch',
+    );
+    expect(grantHomeRoute(ready(['BP-INVITATION-ISSUE-001']), undefined, NOW)).toBe('/identity/invitations');
   });
 });

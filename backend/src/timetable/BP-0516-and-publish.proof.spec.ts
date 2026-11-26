@@ -293,6 +293,53 @@ describe('BP-BLUEPRINT-0516-001 US-89.3 (row NOT_PROVEN: winner fixed by mock or
     expect(prisma.timetable_versions.findFirstOrThrow).toHaveBeenCalledTimes(1);
     expect(prisma.timetable_versions.create).not.toHaveBeenCalled();
   });
+  it('BP-BLUEPRINT-0516-001 US-89.3 a publish refused only because another published version holds the resource returns 409 TIMETABLE.RESOURCE_CONFLICT naming it, while a draft with any other error stays 422 with every error', async () => {
+    const held = [
+      {
+        type: 'published_collision',
+        resource_kind: 'room',
+        resource_id: '33333333-3333-4333-8333-333333333333',
+        slot_no: 1,
+      },
+      {
+        type: 'published_collision',
+        resource_kind: 'staff',
+        resource_id: '22222222-2222-4222-8222-222222222222',
+        slot_no: 1,
+      },
+    ];
+    const { prisma, publish } = await build();
+    prisma.$queryRaw
+      .mockRejectedValueOnce(dbRefusal('timetable.validation_failed'))
+      .mockResolvedValueOnce([{ report: held }]);
+    expect(
+      await refusal(publish.publish(ACTOR, TENANT, SCOPE, DRAFT, input)),
+    ).toEqual({
+      status: 409,
+      code: ErrorCode.TIMETABLE_RESOURCE_CONFLICT,
+      details: {
+        resource_kind: 'room',
+        resource_id: '33333333-3333-4333-8333-333333333333',
+      },
+    });
+    expect(sqlOf(prisma.$queryRaw.mock.calls[1])).toContain(
+      'timetable_version_validate(',
+    );
+    expect(prisma.timetable_versions.findFirstOrThrow).not.toHaveBeenCalled();
+
+    const mixed = [...held, { type: 'impossible_local_time', slot_no: 2 }];
+    const other = await build();
+    other.prisma.$queryRaw
+      .mockRejectedValueOnce(dbRefusal('timetable.validation_failed'))
+      .mockResolvedValueOnce([{ report: mixed }]);
+    expect(
+      await refusal(other.publish.publish(ACTOR, TENANT, SCOPE, DRAFT, input)),
+    ).toEqual({
+      status: 422,
+      code: ErrorCode.TIMETABLE_VALIDATION_FAILED,
+      details: { errors: mixed },
+    });
+  });
 });
 
 describe('BP-TIMETABLE-PUBLISH-001 US-89.5 and FR-011 scenarios exposed as one story', () => {

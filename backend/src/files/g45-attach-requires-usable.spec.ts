@@ -43,7 +43,7 @@ describe('G4.5 only a USABLE object is attached or served', () => {
     grantCapabilities('all');
     prisma = fakePrisma();
     store = new InMemoryObjectStore();
-    p = prisma as unknown as PrismaService;
+    p = prisma as never;
   });
   afterEach(() => jest.restoreAllMocks());
 

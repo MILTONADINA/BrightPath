@@ -159,7 +159,7 @@ function contextFor(route: CensusRoute): ExecutionContext {
       getRequest: () => request,
       getResponse: () => ({}),
     }),
-  } as unknown as ExecutionContext;
+  } as never;
 }
 
 function refusalCode(

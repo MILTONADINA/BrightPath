@@ -8,7 +8,6 @@ import {
   PDF_BYTES,
   scope,
 } from './file-lifecycle.spec-helper';
-import type { PrismaService } from '../prisma/prisma.service';
 
 /**
  * PREFLIGHT G4.5 (API-FILE-001, INV-STORAGE-003: "Clients MUST NOT ... choose
@@ -33,7 +32,7 @@ describe('G4.5 the server, never the client, chooses the upload address', () => 
       const store = new InMemoryObjectStore();
       const capability = jest.spyOn(store, 'createUploadCapability');
       const reservation = await new FileReservationService(
-        prisma as unknown as PrismaService,
+        prisma as never,
         store,
       ).reserve(scope(), {
         category: FileCategory.DOCUMENT,

@@ -110,6 +110,9 @@ const PINNED: Record<string, string> = {
   'identity.invitation.revoke': 'POST /api/v1/identity/invitations/:id/revoke',
   'access.role_grant.issue': 'POST /api/v1/access/role-grants',
   'access.role_grant.revoke': 'POST /api/v1/access/role-grants/:id/revocations',
+  // Academic rows (FIRST_SCHOOL_PORTAL_V1 rows 21, 22; entries-academic.ts).
+  'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
+  'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

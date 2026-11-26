@@ -19,6 +19,7 @@
  * the Nest runtime.
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+import { ACADEMIC_ROW_CATALOGUE_ENTRIES } from './release-catalogue.entries-academic';
 
 /** The only artifact member this backend build can bind (ADR-007-A2). */
 export const BACKEND_ARTIFACT_MEMBER = 'backend';
@@ -1784,6 +1785,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:access.role_grant.revoke',
   },
+  ...ACADEMIC_ROW_CATALOGUE_ENTRIES,
 
   // ------------------------- legacy GENERIC_SYNC (FR-010): no profile admits
   ...legacySync(

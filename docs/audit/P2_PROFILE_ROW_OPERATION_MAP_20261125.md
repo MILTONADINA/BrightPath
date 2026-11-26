@@ -66,14 +66,14 @@ line shown in parentheses where the decorator is relative).
 | 12 | `BP-INVITATION-REVOKE-001` | `identity.invitation.revoke` | POST /api/v1/identity/invitations/:id/revoke | `backend/src/identity/identity-invitations.controller.ts:133` (`@Controller` :71) |
 | 13 | `BP-GRANT-ISSUE-001` | `access.role_grant.issue` | POST /api/v1/access/role-grants | `backend/src/auth/role-grants/role-grants.controller.ts:80` (`@Controller` :55) |
 | 14 | `BP-GRANT-REVOKE-001` | `access.role_grant.revoke` | POST /api/v1/access/role-grants/:id/revocations | `backend/src/auth/role-grants/role-grants.controller.ts:91` (`@Controller` :55) |
-| 15 | `BP-ACADEMIC-CALENDAR-001` | NONE | — | — |
-| 16 | `BP-ACADEMIC-LEVEL-001` | NONE | — | — |
-| 17 | `BP-ACADEMIC-SUBJECT-001` | NONE | — | — |
-| 18 | `BP-ACADEMIC-COHORT-001` | NONE | — | — |
-| 19 | `BP-ACADEMIC-ASSIGNMENT-001` | NONE | — | — |
-| 20 | `BP-ASSESSMENT-POLICY-001` | NONE | — | — |
-| 21 | `BP-ENROLMENT-CREATE-001` | NONE | — | — |
-| 22 | `BP-PROGRESSION-WITHDRAW-001` | NONE | — | — |
+| 15 | `BP-ACADEMIC-CALENDAR-001` | NOT_MAPPED (see Rows 15-22 below) | — | — |
+| 16 | `BP-ACADEMIC-LEVEL-001` | NOT_MAPPED (see Rows 15-22 below) | — | — |
+| 17 | `BP-ACADEMIC-SUBJECT-001` | NOT_MAPPED (see Rows 15-22 below) | — | — |
+| 18 | `BP-ACADEMIC-COHORT-001` | NOT_MAPPED (see Rows 15-22 below) | — | — |
+| 19 | `BP-ACADEMIC-ASSIGNMENT-001` | NOT_MAPPED (see Rows 15-22 below) | — | — |
+| 20 | `BP-ASSESSMENT-POLICY-001` | NOT_MAPPED (see Rows 15-22 below) | — | — |
+| 21 | `BP-ENROLMENT-CREATE-001` | `enrolment.membership.create` | POST /api/v1/enrolment-memberships | `backend/src/enrolment-create/enrolment-create.controller.ts:39` (`@Controller` :33) |
+| 22 | `BP-PROGRESSION-WITHDRAW-001` | `progression.enrolment.withdraw` | POST /api/v1/enrollments/:id/withdraw | `backend/src/enrollments/enrolment-exit.controller.ts:56` (`@Controller` :51) |
 | 23 | `BP-ATTENDANCE-POLICY-001` | NONE | — | — |
 | 24 | `BP-ATTENDANCE-SESSION-001` | NONE | — | — |
 | 25 | `BP-ATTENDANCE-CAPTURE-001` | NONE | — | — |
@@ -151,6 +151,84 @@ change (`--check` passes).
 
 Status after this update: MAPPED=16 (rows 10, 12, 13, 14 added); row 11 stays
 unmapped.
+
+## Rows 15-22 update (P2 piece P1, 2026-11-25)
+
+Entries added in the new literal-data file
+`backend/src/release-catalogue/release-catalogue.entries-academic.ts`
+(`ACADEMIC_ROW_CATALOGUE_ENTRIES`), spread once into `RELEASE_CATALOGUE_ENTRIES`
+by `release-catalogue.entries.ts` (one import, one spread line). One entry per
+row (OPEN-2), one binding per entry (OPEN-1). Both entries are `BUSINESS_HTTP`,
+`scope_kind: TENANT_SCHOOL_RESOURCE` (execution-registry kind `SCHOOL`),
+`ZERO_OR_ONE` / `INTENT_ID`, no dependencies. Proof:
+`backend/src/release-catalogue/release-catalogue-rows15-22.spec.ts` (entry
+exists, binding equals the handler's compiled route and is present in
+`backend/operation-catalogue.json`, `buildExecutionRegistry` declares the handler
+as `executionOperationId(binding)` at `SCHOOL`, and no row 15-20 write handler is
+named by any entry or declared by the registry). `operation-catalogue.json` is a
+static controller scan and did not change (`--check` passes).
+
+Rule applied: a row is mapped only when ONE route performs its whole atomic
+effect (PRODUCT_SPEC.md:984-999) and predicates tenant plus school.
+
+- Row 15 NOT_MAPPED. "Create/supersede one calendar version" takes two routes:
+  `POST /academic/calendars` writes a `draft` version and
+  `POST /academic/calendars/:id/publish` makes it authoritative and supersedes
+  the prior one (`academic-versions/academic-calendar-version.controller.ts:51`, `:99`).
+  Neither alone does the row's effect. Both predicate tenant and school
+  (`attendanceSchoolScope`).
+- Row 16 NOT_MAPPED. `POST /academic/grade-levels`
+  (`academic-grade-levels.controller.ts:45`) has an optional body
+  `organization_id`; `assertOrganizationInTenant` returns at once when it is
+  absent (`common/organization-tenant-guard.ts`), so the handler writes a
+  tenant-wide row with no school predicate. It has no supersede and no intent id.
+  The legacy `POST /classes/grade-levels` is a second create route for the same table.
+- Row 17 NOT_MAPPED. Create (`POST /academic/subject-versions`) and supersede
+  (`POST /academic/subject-versions/:id/supersede`) are separate routes
+  (`locale-policy/locale-policy-subject.controller.ts:50`, `:71`); archive (`:92`) is a third.
+- Row 18 NOT_MAPPED. `POST /academic/cohorts` and
+  `POST /academic/cohorts/:cohortKey/supersede`
+  (`academic-versions/academic-cohort-version.controller.ts:54`, `:64`).
+- Row 19 NOT_MAPPED. "Assign/remove" takes `POST /academic/assignments` (assign) and
+  `POST /academic/assignments/:assignmentKey/end` (remove), plus a supersede
+  route (`academic-versions/academic-assignment-version.controller.ts:61`, `:88`, `:70`).
+- Row 20 NOT_MAPPED. `POST /academic/assessment-policies` (publish) and
+  `POST /academic/assessment-policies/:id/supersede`
+  (`academic/academic-assessment-policy.controller.ts:70`, `:90`). These handlers
+  also carry their own `AcademicCatalogueOperation` ids
+  (`academic.assessment_policy.publish` / `.supersede`).
+- Row 21: `EnrolmentCreateService.create` checks that the caller's
+  `BP-ENROLMENT-CREATE-001` school grants cover the body `organization_id`.
+  It then reads the policy, learner, cohort version and prerequisite at that
+  tenant and school, and writes one `enrolment_memberships` row under an
+  intent lock, consuming the prerequisite once. The plan's candidate
+  `POST /academic/enrollment` writes `enrollment_history` under `@Roles` labels,
+  with no period, cohort version, prerequisite or intent id. It is not this row and
+  is not catalogued. `POST /enrolment-prerequisites` and
+  `POST /enrolment-prerequisite-policies` (+ `/:id/publish`) are prerequisites of
+  this row with no profile row of their own. They are not catalogued, so in a
+  release-restricted runtime a membership can be created only against a
+  prerequisite and policy written some other way.
+- Row 22: `resolveEnrolmentExitCtx` reads the enrolment by path `id`, session
+  `tenant_id` and `requiredOrganizationRecordScopeWhere(actor.scope)`, then
+  `scopeCoversOrganization`. The guards are `SchoolCapability('BP-PROGRESSION-WITHDRAW-001')`
+  and `EnrollmentWriteScopeGuard`. The legacy `POST /academic/enrollment/exit`
+  (`misc/misc-enrollment-history.controller.ts:64`, `@Roles` labels) is not
+  catalogued. Finding: the withdrawal closes `student_enrollments` (the table
+  attendance rosters read), not the `enrolment_memberships` rows that row 21
+  creates. A membership created through row 21 therefore cannot be ended
+  through row 22, and the entry declares no dependency on row 21.
+
+Open finding (tooling): `node scripts/check-release-catalogue.mjs` evaluates
+`release-catalogue.entries.ts` in a vm sandbox whose `require` throws, so the
+new import makes it answer
+`release-catalogue: ERROR catalogue entries file must not import runtime code (./release-catalogue.entries-academic)`.
+`backend/scripts/emit-release-artifact-observation.mjs` (`loadReleaseEntries`)
+uses the same loader. The loader has to admit sibling literal-data entry files
+before this split can ship. That script is outside this slice's paths.
+
+Status after this update: MAPPED=18 (rows 21, 22 added); rows 15-20 are
+NOT_MAPPED.
 
 ## Summary
 

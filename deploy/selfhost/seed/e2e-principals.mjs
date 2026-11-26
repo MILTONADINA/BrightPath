@@ -77,6 +77,7 @@ import http from 'node:http';
 import https from 'node:https';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { P7_FIXTURE_KEYS, P7_FIXTURE_SQL, readP7Sql } from './e2e-principals-p7.mjs';
 
 const SELFHOST = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = process.env.BP_STAGING_ORIGIN ?? 'https://bp-staging.localhost:18443';
@@ -253,6 +254,8 @@ const FIXTURE_KEYS = [
   'E2E_PAYER_LEARNER_ID',
   'E2E_SIBLING_LEAF_LEARNER_ID',
   'E2E_CROSS_TENANT_LEARNER_ID',
+  // P7 full-platform journeys (seed/e2e-principals-p7.mjs): admissions application, report card learner/term, dormitory, message.
+  ...P7_FIXTURE_KEYS,
 ];
 const FIXTURE_SQL = `
 WITH ids AS (
@@ -381,7 +384,8 @@ UNION ALL
 /** Reads the fixture values (read-only) and writes the non-secret fixtures file atomically; returns the keys written. */
 function writeFixtures(container) {
   const entries = [];
-  for (const line of psql(container, FIXTURE_SQL).split('\n')) {
+  const lines = [...psql(container, FIXTURE_SQL).split('\n'), ...psql(container, P7_FIXTURE_SQL(TENANT_ID, SCHOOL_ID)).split('\n')];
+  for (const line of lines) {
     const at = line.indexOf('=');
     const key = line.slice(0, at);
     const value = line.slice(at + 1).trim();
@@ -1025,6 +1029,7 @@ if (process.env.BP_SEED_RESUME === 'grants') {
   const container = dbContainer();
   if (liveAdminGrants(container) !== 1) fail('resume needs the step-up principal to hold exactly one live school_administrator grant');
   if (!grantTargetsPresent(container)) fail('the seeded teacher, finance preparer or finance approver profile is missing or inactive; run seed.sh first');
+  psql(container, readP7Sql(join(SELFHOST, 'seed'))); // idempotent, credential-free: safe on a stack seeded before P7
   const fixtureKeys = writeFixtures(container);
   const stepup = await signIn(email, password);
   await challengeEnrolled(stepup, secret);
@@ -1051,6 +1056,8 @@ psql(
 \\set bp_p3_learner_password '${learnerPassword}'
 ${readFileSync(SQL_FILE, 'utf8')}`,
 );
+psql(container, readP7Sql(join(SELFHOST, 'seed')));
+log('P7 journey fixtures (admission application, dormitory, teacher-guardian conversation and message) written');
 log('synthetic grantee, P3 guardian/payer/learner accounts and scope fixtures written; preconditions hold (no factor, no step-up account, no pending administrator invitation)');
 if (!grantTargetsPresent(container)) fail('the seeded teacher, finance preparer or finance approver profile is missing or inactive; run seed.sh first');
 if (!feeVersionPublished(container)) fail('the seeded fee-policy version is missing or not published; run seed.sh first');

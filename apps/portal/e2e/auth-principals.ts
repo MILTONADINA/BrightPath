@@ -11,7 +11,8 @@ export type AuthPrincipal =
   | 'gradeApprover'
   | 'guardian'
   | 'payer'
-  | 'relationshipAdmin';
+  | 'relationshipAdmin'
+  | 'learner';
 
 /**
  * `totpSecret` (base32) is present only for the TOTP-enrolled synthetic
@@ -124,15 +125,15 @@ function seededOrEnvironment(
 }
 
 /**
- * A P3 guardian or payer: E2E_<ROLE>_* wins (plus E2E_<ROLE>_TOTP_SECRET when that account has a factor);
+ * A P3 guardian, payer or learner: E2E_<ROLE>_* wins (plus E2E_<ROLE>_TOTP_SECRET when that account has a factor);
  * otherwise the seed's triple from the local accounts file. The seeded factor is never borrowed by another
  * address, and a missing secret only means the sign-in expects no challenge (see answersSignInChallenge).
  */
 function p3PrincipalCredentials(
   environment: AuthEnvironment,
   seed: AuthEnvironment,
-  role: 'GUARDIAN' | 'PAYER',
-  seedPrefix: 'GUARDIAN' | 'PAYER',
+  role: 'GUARDIAN' | 'PAYER' | 'STUDENT',
+  seedPrefix: 'GUARDIAN' | 'PAYER' | 'LEARNER',
 ): AuthCredentials {
   const fromEnvironment = credentials(environment[`E2E_${role}_EMAIL`], environment[`E2E_${role}_PASSWORD`]);
   if (fromEnvironment) {
@@ -200,6 +201,10 @@ export function resolvePrincipalCredentials(
     // writes as TEST DATA (the guardian invitation ceremony is unbuilt, Q-08). They sign in as `parent`.
     guardian: p3PrincipalCredentials(environment, seedCredentials, 'GUARDIAN', 'GUARDIAN'),
     payer: p3PrincipalCredentials(environment, seedCredentials, 'PAYER', 'PAYER'),
+    // P3 matrix step 8 (S-01/S-02): the synthetic learner seed/e2e-principals.sql writes as TEST DATA, bound to
+    // one learner by students.profile_id only (no relationship). E2E_STUDENT_* still wins, which also drops the
+    // seeded E2E_STUDENT_LEARNER_ID (list-a-fixtures.ts). It signs in as `student`, password-only.
+    learner: p3PrincipalCredentials(environment, seedCredentials, 'STUDENT', 'LEARNER'),
   };
 }
 
@@ -230,4 +235,5 @@ export const requirementLabels: Record<AuthPrincipal, string> = {
   guardian: `E2E_GUARDIAN_EMAIL / E2E_GUARDIAN_PASSWORD, or SYNTH_GUARDIAN_EMAIL / SYNTH_GUARDIAN_PASSWORD / SYNTH_GUARDIAN_TOTP_SECRET in ${SEED_FILE}`,
   payer: `E2E_PAYER_EMAIL / E2E_PAYER_PASSWORD, or SYNTH_PAYER_EMAIL / SYNTH_PAYER_PASSWORD / SYNTH_PAYER_TOTP_SECRET in ${SEED_FILE}`,
   relationshipAdmin: `SYNTH_ADMIN_EMAIL / SYNTH_ADMIN_PASSWORD / SYNTH_ADMIN_TOTP_SECRET in ${SEED_FILE} (never E2E_ADMIN_*)`,
+  learner: `E2E_STUDENT_EMAIL / E2E_STUDENT_PASSWORD, or SYNTH_LEARNER_EMAIL / SYNTH_LEARNER_PASSWORD / SYNTH_LEARNER_TOTP_SECRET in ${SEED_FILE}`,
 };

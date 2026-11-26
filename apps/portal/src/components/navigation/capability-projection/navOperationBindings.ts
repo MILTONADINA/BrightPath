@@ -57,4 +57,16 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/finance/collection/settlements/:settlementId': 'BP-PAYMENT-ALLOCATE-001',
   '/finance/adjustments/corrections': 'BP-FIN-CORRECTION-001',
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001',
+  // List A platform operator (platform_operator in first-school-role.catalogue.ts;
+  // PLATFORM-scope grants). ProvisioningStatusPage calls POST
+  // /platform/tenants/provision and its status read (tenant.provision);
+  // PlatformTenantRestrictionPage POST /platform/tenants/:tenantId/restrictions
+  // and .../lift (tenant.restrict, tenant.restrict.lift -> BP-TENANT-RESTRICT-001);
+  // PlatformTenantLifecyclePage's activation dialog POST
+  // /platform/tenants/:tenantId/subscriptions (saas.activate -> BP-SAAS-ACTIVATE-001);
+  // SignalDashboard GET /ops/signals/:journey (ops.signal.read -> BP-OPS-SIGNAL-001).
+  '/platform-admin/tenants/provisioning': 'BP-TENANT-PROVISION-001',
+  '/platform-admin/tenants/:id/restriction': 'BP-TENANT-RESTRICT-001',
+  '/platform-admin/tenants/:id/lifecycle': 'BP-SAAS-ACTIVATE-001',
+  '/platform-admin/signals': 'BP-OPS-SIGNAL-001',
 });

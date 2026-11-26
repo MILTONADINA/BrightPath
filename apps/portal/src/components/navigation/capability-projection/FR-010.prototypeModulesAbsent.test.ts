@@ -88,6 +88,16 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/finance/collection/settlements/:settlementId', 'BP-PAYMENT-ALLOCATE-001'],
       ['/finance/adjustments/corrections', 'BP-FIN-CORRECTION-001'],
       ['/finance/collection/reversals', 'BP-PAYMENT-REVERSAL-001'],
+      // Reviewed (list A platform operator, PLATFORM-scope platform_operator grant):
+      // ProvisioningStatusPage calls only POST /platform/tenants/provision and its status
+      // read; PlatformTenantRestrictionPage the restriction and lift routes
+      // (tenant.restrict / tenant.restrict.lift); the feature 36 lifecycle screen's
+      // activation dialog POST /platform/tenants/:tenantId/subscriptions (saas.activate);
+      // SignalDashboard GET /ops/signals/:journey (ops.signal.read).
+      ['/platform-admin/tenants/provisioning', 'BP-TENANT-PROVISION-001'],
+      ['/platform-admin/tenants/:id/restriction', 'BP-TENANT-RESTRICT-001'],
+      ['/platform-admin/tenants/:id/lifecycle', 'BP-SAAS-ACTIVATE-001'],
+      ['/platform-admin/signals', 'BP-OPS-SIGNAL-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

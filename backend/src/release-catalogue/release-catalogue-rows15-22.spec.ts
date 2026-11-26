@@ -1,0 +1,375 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { validateCatalogueEntry } from '../common/release-operation-catalogue.helper';
+import { AcademicGradeLevelsController } from '../academic-grade-levels.controller';
+import { AcademicAssessmentPolicyController } from '../academic/academic-assessment-policy.controller';
+import { AcademicEnrollmentCreateController } from '../academic/academic-enrollment-create.controller';
+import { AcademicPublicationPolicyController } from '../academic-publication/academic-publication-policy.controller';
+import { AcademicAssignmentVersionController } from '../academic-versions/academic-assignment-version.controller';
+import { AcademicCalendarVersionController } from '../academic-versions/academic-calendar-version.controller';
+import { AcademicCohortVersionController } from '../academic-versions/academic-cohort-version.controller';
+import { EnrolmentCreateController } from '../enrolment-create/enrolment-create.controller';
+import { EnrolmentPolicyController } from '../enrolment-create/enrolment-policy.controller';
+import { EnrolmentPrerequisiteController } from '../enrolment-create/enrolment-prerequisite.controller';
+import { EnrolmentExitController } from '../enrollments/enrolment-exit.controller';
+import { LocalePolicyLevelStructureController } from '../locale-policy/locale-policy-level-structure.controller';
+import { LocalePolicySubjectController } from '../locale-policy/locale-policy-subject.controller';
+import { MiscEnrollmentHistoryController } from '../misc/misc-enrollment-history.controller';
+import { MiscStaffClassTeacherController } from '../misc/misc-staff-class-teacher.controller';
+import { TimetableTeacherAssignmentController } from '../timetable/timetable-teacher-assignment.controller';
+import {
+  buildExecutionRegistry,
+  executionOperationId,
+} from '../release-authority/release-authority-execution-registry.helper';
+import {
+  BACKEND_ARTIFACT_MEMBER,
+  RELEASE_CATALOGUE_ENTRIES,
+} from './release-catalogue.entries';
+import {
+  handlerBindings,
+  type DiscoveredController,
+} from './release-catalogue-binding.helper';
+
+/**
+ * FIRST_SCHOOL_PORTAL_V1 rows 15-22 (P2 piece P1, CTO decisions OPEN-1 and
+ * corrected OPEN-2). Each entry maps to exactly one row; a row has one entry
+ * per route that is part of its atomic effect (rows 15-19), or one entry
+ * (rows 21, 22). Every binding is the compiled route of the handler that
+ * performs that part of the effect, and the installed execution registry
+ * resolves the handler to `executionOperationId(binding)` at SCHOOL scope.
+ * Row 20 is NOT_MAPPED: two separate, complete implementations write two
+ * policy stores, so no entry names it and the registry declares none of
+ * their handlers.
+ */
+
+const calendar = AcademicCalendarVersionController.prototype;
+const levelStructures = LocalePolicyLevelStructureController.prototype;
+const subjects = LocalePolicySubjectController.prototype;
+const cohorts = AcademicCohortVersionController.prototype;
+const assignments = AcademicAssignmentVersionController.prototype;
+const create = EnrolmentCreateController.prototype;
+const exit = EnrolmentExitController.prototype;
+const policies = AcademicAssessmentPolicyController.prototype;
+const publicationPolicies = AcademicPublicationPolicyController.prototype;
+const legacyLevels = AcademicGradeLevelsController.prototype;
+const classTeacher = MiscStaffClassTeacherController.prototype;
+const timetableTeacher = TimetableTeacherAssignmentController.prototype;
+const prerequisites = EnrolmentPrerequisiteController.prototype;
+const prerequisitePolicies = EnrolmentPolicyController.prototype;
+const legacyCreate = AcademicEnrollmentCreateController.prototype;
+const legacyHistory = MiscEnrollmentHistoryController.prototype;
+
+const CALENDAR = 'BP-ACADEMIC-CALENDAR-001';
+const LEVEL = 'BP-ACADEMIC-LEVEL-001';
+const SUBJECT = 'BP-ACADEMIC-SUBJECT-001';
+const COHORT = 'BP-ACADEMIC-COHORT-001';
+const ASSIGNMENT = 'BP-ACADEMIC-ASSIGNMENT-001';
+
+/** Every mapped route of rows 15-22, in catalogue order. */
+const ENTRIES = [
+  {
+    row: 15,
+    requirement: CALENDAR,
+    id: 'academic.calendar.draft',
+    binding: 'POST /api/v1/academic/calendars',
+    controller: AcademicCalendarVersionController,
+    handler: calendar.createDraft,
+    dependencies: [],
+  },
+  {
+    row: 15,
+    requirement: CALENDAR,
+    id: 'academic.calendar.publish',
+    binding: 'POST /api/v1/academic/calendars/:id/publish',
+    controller: AcademicCalendarVersionController,
+    handler: calendar.publish,
+    dependencies: ['academic.calendar.draft'],
+  },
+  {
+    row: 16,
+    requirement: LEVEL,
+    id: 'academic.level_structure.create',
+    binding: 'POST /api/v1/academic/level-structures',
+    controller: LocalePolicyLevelStructureController,
+    handler: levelStructures.create,
+    dependencies: [],
+  },
+  {
+    row: 16,
+    requirement: LEVEL,
+    id: 'academic.level_structure.supersede',
+    binding: 'POST /api/v1/academic/level-structures/:id/supersede',
+    controller: LocalePolicyLevelStructureController,
+    handler: levelStructures.supersede,
+    dependencies: ['academic.level_structure.create'],
+  },
+  {
+    row: 17,
+    requirement: SUBJECT,
+    id: 'academic.subject.create',
+    binding: 'POST /api/v1/academic/subject-versions',
+    controller: LocalePolicySubjectController,
+    handler: subjects.create,
+    dependencies: [],
+  },
+  {
+    row: 17,
+    requirement: SUBJECT,
+    id: 'academic.subject.supersede',
+    binding: 'POST /api/v1/academic/subject-versions/:id/supersede',
+    controller: LocalePolicySubjectController,
+    handler: subjects.supersede,
+    dependencies: ['academic.subject.create'],
+  },
+  {
+    row: 17,
+    requirement: SUBJECT,
+    id: 'academic.subject.archive',
+    binding: 'POST /api/v1/academic/subject-versions/:id/archive',
+    controller: LocalePolicySubjectController,
+    handler: subjects.archive,
+    dependencies: ['academic.subject.create'],
+  },
+  {
+    row: 18,
+    requirement: COHORT,
+    id: 'academic.cohort.publish',
+    binding: 'POST /api/v1/academic/cohorts',
+    controller: AcademicCohortVersionController,
+    handler: cohorts.publish,
+    dependencies: [],
+  },
+  {
+    row: 18,
+    requirement: COHORT,
+    id: 'academic.cohort.supersede',
+    binding: 'POST /api/v1/academic/cohorts/:cohortKey/supersede',
+    controller: AcademicCohortVersionController,
+    handler: cohorts.supersede,
+    dependencies: ['academic.cohort.publish'],
+  },
+  {
+    row: 19,
+    requirement: ASSIGNMENT,
+    id: 'academic.assignment.assign',
+    binding: 'POST /api/v1/academic/assignments',
+    controller: AcademicAssignmentVersionController,
+    handler: assignments.publish,
+    dependencies: [],
+  },
+  {
+    row: 19,
+    requirement: ASSIGNMENT,
+    id: 'academic.assignment.supersede',
+    binding: 'POST /api/v1/academic/assignments/:assignmentKey/supersede',
+    controller: AcademicAssignmentVersionController,
+    handler: assignments.supersede,
+    dependencies: ['academic.assignment.assign'],
+  },
+  {
+    row: 19,
+    requirement: ASSIGNMENT,
+    id: 'academic.assignment.end',
+    binding: 'POST /api/v1/academic/assignments/:assignmentKey/end',
+    controller: AcademicAssignmentVersionController,
+    handler: assignments.end,
+    dependencies: ['academic.assignment.assign'],
+  },
+  {
+    row: 21,
+    requirement: 'BP-ENROLMENT-CREATE-001',
+    id: 'enrolment.membership.create',
+    binding: 'POST /api/v1/enrolment-memberships',
+    controller: EnrolmentCreateController,
+    handler: create.create,
+    dependencies: [],
+  },
+  {
+    row: 22,
+    requirement: 'BP-PROGRESSION-WITHDRAW-001',
+    id: 'progression.enrolment.withdraw',
+    binding: 'POST /api/v1/enrollments/:id/withdraw',
+    controller: EnrolmentExitController,
+    handler: exit.withdraw,
+    dependencies: [],
+  },
+] as const;
+
+const REQUIREMENTS = [...new Set(ENTRIES.map((e) => e.requirement))];
+
+/** Row 20: two complete implementations over two policy stores. */
+const ROW_20 = {
+  requirement: 'BP-ASSESSMENT-POLICY-001',
+  handlers: [
+    {
+      controller: AcademicAssessmentPolicyController,
+      handler: policies.publish,
+    },
+    {
+      controller: AcademicAssessmentPolicyController,
+      handler: policies.supersede,
+    },
+    {
+      controller: AcademicPublicationPolicyController,
+      handler: publicationPolicies.draft,
+    },
+    {
+      controller: AcademicPublicationPolicyController,
+      handler: publicationPolicies.sign,
+    },
+  ],
+} as const;
+
+/** Writes near these rows that are not part of any row's catalogued effect. */
+const UNCATALOGUED = [
+  {
+    controller: AcademicGradeLevelsController,
+    handler: legacyLevels.createGradeLevel,
+  },
+  {
+    controller: MiscStaffClassTeacherController,
+    handler: classTeacher.assignClassTeacher,
+  },
+  {
+    controller: TimetableTeacherAssignmentController,
+    handler: timetableTeacher.assignTeacher,
+  },
+  {
+    controller: EnrolmentPrerequisiteController,
+    handler: prerequisites.authorize,
+  },
+  {
+    controller: EnrolmentPolicyController,
+    handler: prerequisitePolicies.draft,
+  },
+  {
+    controller: EnrolmentPolicyController,
+    handler: prerequisitePolicies.publish,
+  },
+  {
+    controller: AcademicEnrollmentCreateController,
+    handler: legacyCreate.create,
+  },
+  { controller: MiscEnrollmentHistoryController, handler: legacyHistory.exit },
+  { controller: EnrolmentExitController, handler: exit.read },
+] as const;
+
+const CONTROLLERS: readonly DiscoveredController[] = [
+  ...ENTRIES,
+  ...ROW_20.handlers,
+  ...UNCATALOGUED,
+].map((h) => ({ metatype: h.controller, handlers: [h.handler] }));
+
+/** The generated static route inventory (scripts/generate-operation-catalogue.mjs). */
+function inventoryIds(): Set<string> {
+  const raw = readFileSync(
+    join(__dirname, '..', '..', 'operation-catalogue.json'),
+    'utf8',
+  );
+  const doc = JSON.parse(raw) as { operations: { id: string }[] };
+  return new Set(doc.operations.map((op) => op.id));
+}
+
+const registry = buildExecutionRegistry(RELEASE_CATALOGUE_ENTRIES, CONTROLLERS);
+
+describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
+  it('the rows 15-22 entries form one contiguous block in catalogue order', () => {
+    const ids = RELEASE_CATALOGUE_ENTRIES.map((e) => e.catalogue_operation_id);
+    const first = ids.indexOf(ENTRIES[0].id);
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(ids.slice(first, first + ENTRIES.length)).toEqual(
+      ENTRIES.map((e) => e.id),
+    );
+  });
+
+  it.each(REQUIREMENTS)(
+    'OPEN-2: row %s has exactly its listed entries, one per route of its effect',
+    (requirement) => {
+      expect(
+        RELEASE_CATALOGUE_ENTRIES.filter(
+          (e) => e.requirement_id === requirement,
+        ).map((e) => e.catalogue_operation_id),
+      ).toEqual(
+        ENTRIES.filter((e) => e.requirement === requirement).map((e) => e.id),
+      );
+    },
+  );
+
+  it.each(ENTRIES)(
+    'row $row $id is a TENANT_SCHOOL_RESOURCE business entry bound to $binding',
+    ({ id, binding, requirement, dependencies }) => {
+      const matches = RELEASE_CATALOGUE_ENTRIES.filter(
+        (e) => e.catalogue_operation_id === id,
+      );
+      expect(matches).toHaveLength(1);
+      const entry = matches[0];
+      expect(entry.binding).toBe(binding);
+      expect(entry.requirement_id).toBe(requirement);
+      expect(entry.operation_class).toBe('BUSINESS_HTTP');
+      expect(entry.artifact_member).toBe(BACKEND_ARTIFACT_MEMBER);
+      expect(entry.scope_kind).toBe('TENANT_SCHOOL_RESOURCE');
+      expect(entry.effect_class).toBe('ZERO_OR_ONE');
+      expect(entry.idempotency).toBe('INTENT_ID');
+      expect(entry.dependencies).toEqual(dependencies);
+      expect(entry.acceptance_ids[0]).toBe(
+        requirement.replace(/-001$/, '-AC-001'),
+      );
+      expect(validateCatalogueEntry(entry)).toEqual([]);
+    },
+  );
+
+  it.each(ENTRIES)(
+    'row $row $id binding resolves to the registered controller route',
+    ({ binding, controller, handler }) => {
+      expect(handlerBindings(controller, handler)).toEqual([binding]);
+      expect(inventoryIds().has(executionOperationId(binding))).toBe(true);
+    },
+  );
+
+  it.each(ENTRIES)(
+    'row $row: the execution registry declares the $id handler as $binding at SCHOOL scope',
+    ({ binding, handler, dependencies }) => {
+      const definition = registry.definitions.get(handler);
+      expect(definition).toBeDefined();
+      expect(definition!.operation_id).toBe(executionOperationId(binding));
+      expect(definition!.operation_id).toBe(`backend:${binding}`);
+      expect(definition!.kind).toBe('HTTP');
+      expect(definition!.scope_kind).toBe('SCHOOL');
+      expect(definition!.authentication).toBe('USER');
+      expect(definition!.dependencies).toEqual(
+        dependencies.map((dep) =>
+          executionOperationId(ENTRIES.find((e) => e.id === dep)!.binding),
+        ),
+      );
+    },
+  );
+
+  it('row 20 BP-ASSESSMENT-POLICY-001 is not catalogued and the registry declares none of its write handlers', () => {
+    expect(
+      RELEASE_CATALOGUE_ENTRIES.filter(
+        (e) => e.requirement_id === ROW_20.requirement,
+      ),
+    ).toEqual([]);
+    for (const { controller, handler } of ROW_20.handlers) {
+      const [binding] = handlerBindings(controller, handler);
+      expect(binding).toMatch(/^POST \/api\/v1\//);
+      expect(RELEASE_CATALOGUE_ENTRIES.some((e) => e.binding === binding)).toBe(
+        false,
+      );
+      expect(registry.definitions.has(handler)).toBe(false);
+    }
+  });
+
+  it('OPEN-2: no two entries share a route, and sibling and legacy writes stay undeclared', () => {
+    const bindings = ENTRIES.map((e) => e.binding);
+    expect(new Set(bindings).size).toBe(bindings.length);
+    for (const { controller, handler } of UNCATALOGUED) {
+      const [binding] = handlerBindings(controller, handler);
+      expect(binding).toMatch(/^(GET|POST) \/api\/v1\//);
+      expect(RELEASE_CATALOGUE_ENTRIES.some((e) => e.binding === binding)).toBe(
+        false,
+      );
+      expect(registry.definitions.has(handler)).toBe(false);
+    }
+  });
+});

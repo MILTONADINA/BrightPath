@@ -268,3 +268,37 @@ DELTA: docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md=VERDICT_AFFECTED
 DELTA: docs/product/PRODUCT_SPEC.md=VERDICT_AFFECTED
 DELTA: docs/product/PRODUCT_REQUIREMENT_REGISTER.csv=VERDICT_AFFECTED
 DELTA: docs/architecture/BLUEPRINT_RECONCILIATION.json=NO_VERDICT_AFFECTED
+
+## Addendum: register rows for rows 50 and 51 (author record, not an independent review)
+
+This addendum was written by the author of the change it records, so it is
+not part of the independent review above and settles nothing. The change
+appends two register rows after `BP-ENROLMENT-BATCH-001`, following the
+`aa29df72c7` precedent:
+
+- `BP-LEARNER-ONBOARD-001`, acceptance `BP-LEARNER-ONBOARD-AC-001`, parent
+  `NONE`.
+- `BP-LEARNER-ONBOARD-BATCH-001`, acceptance
+  `BP-LEARNER-ONBOARD-BATCH-AC-001`, parent `BP-BLUEPRINT-0472-001`.
+
+Both rows are `FULL_SCOPE_PROPOSAL_UNAPPROVED` / `ATOMIC_REQUIREMENT`, with
+disposition `PENDING_INDEPENDENT_SEMANTIC_REVIEW` and all 13 global cells
+`PENDING`. No existing line changed. R3 is now `da27cf79...cdc87`. R4 changes
+only in the register digest and `manifest_id` and is now `3d907c46...e942`.
+The first-school role catalogue already grants both IDs (list A rows 50 and
+51, school administrator), so it is unchanged.
+
+Verdict impact (for the next independent reviewer to confirm):
+
+- R3 stays **VERDICT_AFFECTED**. The register subject grows by two rows. This
+  closes R1-F4 as a register gap: the 26 K14-proposed cells now have register
+  cells, all `PENDING`. They still need two independent classifications.
+  `reconcile.py` still groups both rows as `added_onboarding` outside its
+  346-cell universe, so the regenerated reconciliation changes only the R3 and
+  R4 digests.
+- R3-F1 also applies to the new rows: neither acceptance ID has
+  `PRODUCT_SPEC.md` text, so a fit classification has nothing to read yet.
+  R3-F2 applies to them too (profile class versus list A enablement).
+- R1-F3 is unchanged. Row 50's profile text still states the composite
+  learner-plus-membership effect, and the register row does not restate it.
+- R4 stays **NO_VERDICT_AFFECTED**. It carries only R3's digest.

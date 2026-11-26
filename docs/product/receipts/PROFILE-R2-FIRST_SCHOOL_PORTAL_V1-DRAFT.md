@@ -160,6 +160,13 @@ Item (5) is redacted in the extract and cannot be assessed from this tree.
 | 51 | `BP-LEARNER-ONBOARD-BATCH-001` carries the same composite learner-plus-membership effect. R1-bound wording is not edited here | Review S3-3; delegated decision 1, knock-on work |
 | — | Profile wording fixes F-15, F-16, F-19, F-20 and the "absent, not denied" build rule (section 5) | Review S2-1 |
 | — | Stale posture wording applied as written: `PRODUCT_SPEC.md:181`, `:52`, `:51` and `SHIPPING_SCOPE_DECISION.md:23` | Review S3-1 |
+| 50 | Register row `BP-LEARNER-ONBOARD-001` added: `FULL_SCOPE_PROPOSAL_UNAPPROVED` / `ATOMIC_REQUIREMENT`, acceptance `BP-LEARNER-ONBOARD-AC-001`, parent `NONE`, disposition `PENDING_INDEPENDENT_SEMANTIC_REVIEW`, all 13 global AC cells `PENDING`. Source refs: profile list A, LB-06-F01, LB-07, OWNER-FILE-001. The acceptance ID has no `PRODUCT_SPEC.md` text yet | Register follow-up to rows 50/51 (precedent `aa29df72c7`); delta review R1-F4 |
+| 51 | Register row `BP-LEARNER-ONBOARD-BATCH-001` added: same class and cells, acceptance `BP-LEARNER-ONBOARD-BATCH-AC-001`, parent `BP-BLUEPRINT-0472-001` (feature 96: it "carries the batch contract until they are" PRODUCT_SPEC rows). Source refs: profile list A, LB-06-F01, feature 96, LB-07, OWNER-FILE-001. The acceptance ID has no `PRODUCT_SPEC.md` text yet | Register follow-up to rows 50/51 (precedent `aa29df72c7`); delta review R1-F4 |
+
+The two register rows above change the register digest to
+`da27cf792f323aceb218a38803a88fbd5cf01f2bb135971d04548d0643ccdc87`; the
+section 1 table predates them. They classify no cell and claim no owner
+approval; the 26 cells stay `PENDING` until two independent classifications.
 
 Other knock-on work from delegated decision 1: feature 96 gates the batch routes
 on row 51's grant, out of step with O-3; the batch code must make row 55

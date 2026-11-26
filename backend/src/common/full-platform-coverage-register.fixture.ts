@@ -16,7 +16,7 @@
 import type { CoverageFamilyRow } from './graph-full-platform-coverage-policy-helper';
 
 export const FULL_PLATFORM_REGISTER_SOURCE_SHA256 =
-  '84aafa96c8e7de94524c470f61aa24d54858cce1cfc54efd7e895cff7f23abe7';
+  'da27cf792f323aceb218a38803a88fbd5cf01f2bb135971d04548d0643ccdc87';
 
 export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
@@ -1400,6 +1400,15 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
     familyId: 'PORTAL-SENTRY',
     state: 'LATER_TRANCHE',
     outstandingOutcomes: ['PORTAL-SENTRY-SDK-COMPAT-001'],
+    evidenceRefs: [],
+  },
+  {
+    familyId: 'BP-LEARNER',
+    state: 'LATER_TRANCHE',
+    outstandingOutcomes: [
+      'BP-LEARNER-ONBOARD-001',
+      'BP-LEARNER-ONBOARD-BATCH-001',
+    ],
     evidenceRefs: [],
   },
 ];

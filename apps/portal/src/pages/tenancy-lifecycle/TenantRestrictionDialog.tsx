@@ -18,6 +18,7 @@ import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { backendApi } from '@/lib/backend-api';
+import { useStepUp } from '@/components/web-session/useStepUp';
 import ExactLiteralConfirm from './ExactLiteralConfirm';
 import {
   OFFLINE_COPY,
@@ -71,6 +72,8 @@ export default function TenantRestrictionDialog({
   const [intentId, setIntentId] = useState(newIntentId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // LB-06-F08: restrict and lift need a fresh PLATFORM_TENANT_LIFECYCLE step-up.
+  const { runWithStepUp } = useStepUp();
 
   useEffect(() => {
     if (!open) return;
@@ -106,10 +109,12 @@ export default function TenantRestrictionDialog({
         ? { kind, effective_at: effectiveIso, reason: reason.trim(), intent_id: intentId }
         : { effective_at: effectiveIso, reason: reason.trim(), intent_id: intentId };
     try {
-      const response = await backendApi.post<RestrictionResult>(
-        mode === 'restrict' ? base : `${base}/${restrictionId}/lift`,
-        body,
-        { headers: { 'Idempotency-Key': intentId } },
+      const response = await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () =>
+        backendApi.post<RestrictionResult>(
+          mode === 'restrict' ? base : `${base}/${restrictionId}/lift`,
+          body,
+          { headers: { 'Idempotency-Key': intentId } },
+        ),
       );
       onDone(response.data);
     } catch (err) {
@@ -128,7 +133,7 @@ export default function TenantRestrictionDialog({
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby="tenant-restriction-title" fullWidth maxWidth="sm">
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={(event) => void handleSubmit(event)} noValidate>
         <DialogTitle id="tenant-restriction-title">{title}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>

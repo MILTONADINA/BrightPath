@@ -56,6 +56,18 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     updateTenant: 'PLATFORM_TENANT_LIFECYCLE',
     deleteTenant: 'PLATFORM_TENANT_LIFECYCLE',
   }),
+  // Feature 36 "Step-up for tenant lifecycle" (LB-06-F08): restrict, lift and
+  // activate are /platform/tenants/:tenantId/* operator transitions of the
+  // tenant-less principal -> platform-scope purpose. The lifecycle authority
+  // re-checks the same elevation of the acting session per request
+  // (SessionElevationTenancyLifecycleStepUp).
+  TenantRestrictionController: Object.freeze({
+    restrict: 'PLATFORM_TENANT_LIFECYCLE',
+    lift: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
+  TenantSubscriptionTermsController: Object.freeze({
+    activate: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
   // Operator issues the first school administrator INVITATION into a named,
   // server-validated tenant/leaf (feature 30 V1 catalogue; INV-AUTHZ-044).
   PlatformAdministratorInvitationsController: Object.freeze({

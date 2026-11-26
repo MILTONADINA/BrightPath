@@ -1,7 +1,6 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { PrismaService } from '../prisma/prisma.service';
 import { commitBulkAttendance } from './attendance-mark-transaction.helper';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 import { upsertAttendanceEntriesInTransaction } from './attendance-entry-transaction.helper';
@@ -219,7 +218,7 @@ describe('FR-016 INV-TENANCY-001 INV-AUTHZ-022 legacy attendance tables carry th
 describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 legacy bulk mark path (attendance_records + attendance_entries)', () => {
   it('FR-016 INV-AUTHZ-022: every attendance_records/attendance_entries read and write of the mark path predicates tenant_id AND the school leaf', async () => {
     const { db, records, entries, calls } = twoSchoolDb();
-    await commitBulkAttendance(db as unknown as PrismaService, markArgs());
+    await commitBulkAttendance(db as never, markArgs());
 
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({
@@ -276,9 +275,9 @@ describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 legacy bulk mark path (attendance
         },
       ],
     });
-    await expect(
-      commitBulkAttendance(db as unknown as PrismaService, markArgs()),
-    ).rejects.toThrow(new ForbiddenException(ATTENDANCE_LEAF_MISMATCH));
+    await expect(commitBulkAttendance(db as never, markArgs())).rejects.toThrow(
+      new ForbiddenException(ATTENDANCE_LEAF_MISMATCH),
+    );
     expect(db.attendance_entries.findMany).not.toHaveBeenCalled();
     expect(db.attendance_entries.upsert).not.toHaveBeenCalled();
     expect(records[0]).toMatchObject({
@@ -305,7 +304,7 @@ describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 legacy bulk mark path (attendance
       ],
     });
     await expect(
-      commitBulkAttendance(db as unknown as PrismaService, markArgs()),
+      commitBulkAttendance(db as never, markArgs()),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(entries).toHaveLength(0);
   });
@@ -370,9 +369,7 @@ describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 legacy entry and register writes'
     const { db, entries } = twoSchoolDb({
       records: [register('rec-x', ORG_B, 'class-a')],
     });
-    const service = new AttendanceRecordsService(
-      db as unknown as PrismaService,
-    );
+    const service = new AttendanceRecordsService(db as never);
     await expect(
       service.upsertEntry(
         {
@@ -394,9 +391,7 @@ describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 legacy entry and register writes'
     const { db, records } = twoSchoolDb({
       records: [register('rec-a', ORG_A), register('rec-x', ORG_B, 'class-a')],
     });
-    const service = new AttendanceRecordsService(
-      db as unknown as PrismaService,
-    );
+    const service = new AttendanceRecordsService(db as never);
 
     await service.updateRecord(
       'rec-a',
@@ -506,7 +501,7 @@ describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 legacy register reads', () => {
     ({
       user_roles: { findMany: jest.fn().mockResolvedValue(rows) },
       staff: { findFirst: jest.fn().mockResolvedValue(null) },
-    }) as unknown as PrismaService;
+    }) as never;
 
   it("FR-016 INV-AUTHZ-022: a school-scoped reader's register predicate carries tenant_id and that school's leaf on the register itself", async () => {
     const where = await attendanceRecordReadWhere(

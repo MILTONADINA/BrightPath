@@ -101,6 +101,8 @@ describe('list A route ownership', () => {
     expect(owns('bursar', '/finance/adjustments')).toBe(false);
     expect(owns('teacher', '/finance/adjustments/reports')).toBe(false);
     expect(owns('parent', '/finance/adjustments/reports')).toBe(false);
+  });
+
   it('BP-INVITATION-ISSUE-001 / BP-INVITATION-REVOKE-001: the school administrator is offered the invite staff screen only', () => {
     expect(owns('admin', '/identity/invitations')).toBe(true);
     expect(owns('school_admin', '/identity/invitations')).toBe(true);
@@ -125,6 +127,8 @@ describe('list A route ownership', () => {
     expect(owns('bursar', '/students/onboard')).toBe(false);
     expect(owns('parent', '/students/onboard')).toBe(false);
     expect(owns('student', '/students/onboard')).toBe(false);
+  });
+
   // Seed: the synthetic operator holds the `platform_admin` label
   // (synthetic-seed.sql bp_accounts row 1) and seed.sh bootstraps its PLATFORM grant.
   const TENANT = '5e1f0001-0000-4000-8000-000000000001';
@@ -141,6 +145,9 @@ describe('list A route ownership', () => {
       expect(owns(role, `/platform-admin/tenants/${TENANT}/restriction`)).toBe(false);
       expect(owns(role, `/platform-admin/tenants/${TENANT}/lifecycle`)).toBe(false);
       expect(owns(role, '/platform-admin/signals')).toBe(false);
+    }
+  });
+
   it('list A academic setup: the school administrator is offered the calendar, level, subject, cohort and assignment screens', () => {
     // BP-ACADEMIC-CALENDAR-001, BP-ACADEMIC-COHORT-001, BP-ACADEMIC-ASSIGNMENT-001: exact roots.
     expect(owns('admin', '/academic/calendar-versions')).toBe(true);

@@ -253,6 +253,9 @@ describe('list A assessment screens for a grant-only school administrator', () =
     expect(
       grantHomeRoute(ready(['BP-ASSESSMENT-POLICY-001', 'BP-ASSESSMENT-DEFINE-001', 'BP-GRANT-REVOKE-001']), undefined, NOW),
     ).toBe('/admin/role-grants');
+  });
+});
+
 describe('list A fee item and report views for a grant-only principal', () => {
   it('BP-FEE-ITEM-001 opens /finance/collection/fee-items only when BP-FEE-ITEM-001 is admitted', () => {
     const route = '/finance/collection/fee-items';
@@ -291,6 +294,9 @@ describe('list A fee item and report views for a grant-only principal', () => {
     expect(grantHomeRoute(ready(['BP-FIN-VIEW-001', 'BP-STATEMENT-VIEW-001']), undefined, NOW)).toBe(
       '/finance/adjustments/reports',
     );
+  });
+});
+
 describe('BP-UX-WORKFLOW-SURFACE-001 list A people routes for a grant-only administrator', () => {
   it('BP-INVITATION-ISSUE-001 opens /identity/invitations only when the issue operation is admitted', () => {
     expect(routeAdmittedByGrant('/identity/invitations', ready(['BP-INVITATION-ISSUE-001']), undefined, NOW)).toBe(true);
@@ -313,6 +319,9 @@ describe('BP-UX-WORKFLOW-SURFACE-001 list A people routes for a grant-only admin
       '/students/roster-batch',
     );
     expect(grantHomeRoute(ready(['BP-INVITATION-ISSUE-001']), undefined, NOW)).toBe('/identity/invitations');
+  });
+});
+
 describe('list A academic setup screens for a grant-only school administrator', () => {
   const CASES: Array<[string, string, string]> = [
     ['/academic/calendar-versions', 'BP-ACADEMIC-CALENDAR-001', 'BP-ACADEMIC-COHORT-001'],

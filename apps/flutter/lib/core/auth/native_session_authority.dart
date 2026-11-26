@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart'
     show GoTrueClient, Session;
 
 import '../api/native_session_refresh.dart';
+import '../storage/secure_entry_read_failure.dart';
 import 'app_secure_storage.dart';
 import 'native_custody_activation.dart';
 import 'native_session_lock.dart';

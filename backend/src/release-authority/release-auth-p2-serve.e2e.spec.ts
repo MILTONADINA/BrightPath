@@ -46,11 +46,16 @@ import {
   type CanActivate,
   type ExecutionContext,
   type INestApplication,
+  type Provider,
+  type Type,
 } from '@nestjs/common';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test, type TestingModule } from '@nestjs/testing';
 import request = require('supertest');
+import { AcademicPublicationReadsController } from '../academic-publication/academic-publication-reads.controller';
+import { GradePublishedReadService } from '../academic-publication/grade-published-read.service';
+import { GradeReviewQueueService } from '../academic-publication/grade-review-queue.service';
 import { APP_ROLES } from '../auth/app-roles';
 import {
   attachAuthorizationSnapshot,
@@ -299,6 +304,8 @@ const MEMBERSHIP: CohortAssignment = {
 const STAGED = stagedRow([EXECUTION_ID]);
 const store = {
   manifests: [STAGED],
+  /** The cohort-membership rows; emptied to make the caller a NON-member. */
+  members: [MEMBERSHIP],
   snapshot: async (target_key: string) => ({
     target_key,
     generation: 1n,
@@ -306,7 +313,7 @@ const store = {
     now: NOW,
   }),
   generation: async () => 1n,
-  cohortAssignments: async () => [MEMBERSHIP],
+  cohortAssignments: async () => store.members,
 };
 
 const bootRows: unknown[] = [];
@@ -340,6 +347,14 @@ const fakePrisma = {
     findMany: async () => [
       { id: SCHOOL_ID, type: 'school', is_active: true, archived_at: null },
     ],
+  },
+  // Profile school context the academic-publication actor resolves (ADR-006).
+  profiles: {
+    findUnique: async () => ({
+      tenant_id: TENANT_ID,
+      organization_id: SCHOOL_ID,
+      school_id: null,
+    }),
   },
 };
 
@@ -424,37 +439,59 @@ let moduleRef: TestingModule;
 let boot: ReleaseAuthorityBootSource;
 let savedEnv: NodeJS.ProcessEnv;
 
+/**
+ * Boots the restricted runtime from BOOT_ENV with `allowlist` as the build
+ * allowlist: the real release modules and global guards, the given
+ * controllers, and the shared Prisma, store and authentication stand-ins.
+ */
+async function bootServeApp(
+  allowlist: readonly string[],
+  controllers: Type[],
+  providers: Provider[],
+): Promise<{ app: INestApplication; moduleRef: TestingModule }> {
+  for (const key of UNSET_ENV) delete process.env[key];
+  Object.assign(process.env, BOOT_ENV, {
+    RELEASE_BUILD_ALLOWLIST_JSON: JSON.stringify(allowlist),
+  });
+  const ref = await Test.createTestingModule({
+    imports: [
+      ReleaseAuthorityModule,
+      ReleaseCatalogueModule,
+      ReleaseAdmissionSetModule,
+    ],
+    controllers: [...controllers, HealthController],
+    providers: [
+      { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
+      { provide: APP_GUARD, useClass: ReleaseOperationGuard },
+      ReleaseDisableStateService,
+      { provide: CacheService, useValue: { isAvailable: () => true } },
+      ...providers,
+    ],
+  })
+    .overrideProvider(PrismaService)
+    .useValue(fakePrisma)
+    .overrideProvider(ReleaseAuthorityStore)
+    .useValue(store)
+    .overrideGuard(SupabaseGuard)
+    .useValue(new CohortMemberGuard())
+    .compile();
+  const nest = ref.createNestApplication({ logger: false });
+  nest.setGlobalPrefix('api/v1');
+  await nest.init();
+  return { app: nest, moduleRef: ref };
+}
+
 describe('P2 serve: restricted runtime, disposable staging-only keys, one mapped PROFILE-R1 op', () => {
   beforeAll(async () => {
     savedEnv = { ...process.env };
-    for (const key of UNSET_ENV) delete process.env[key];
-    Object.assign(process.env, BOOT_ENV);
-    moduleRef = await Test.createTestingModule({
-      imports: [
-        ReleaseAuthorityModule,
-        ReleaseCatalogueModule,
-        ReleaseAdmissionSetModule,
-      ],
-      controllers: [FinanceLedgerReportsController, HealthController],
-      providers: [
-        { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
-        { provide: APP_GUARD, useClass: ReleaseOperationGuard },
-        ReleaseDisableStateService,
+    ({ app, moduleRef } = await bootServeApp(
+      ALLOWLIST,
+      [FinanceLedgerReportsController],
+      [
         { provide: FinanceReportsService, useValue: reports },
         { provide: FinanceExportsService, useValue: exportsService },
-        { provide: CacheService, useValue: { isAvailable: () => true } },
       ],
-    })
-      .overrideProvider(PrismaService)
-      .useValue(fakePrisma)
-      .overrideProvider(ReleaseAuthorityStore)
-      .useValue(store)
-      .overrideGuard(SupabaseGuard)
-      .useValue(new CohortMemberGuard())
-      .compile();
-    app = moduleRef.createNestApplication({ logger: false });
-    app.setGlobalPrefix('api/v1');
-    await app.init();
+    ));
     boot = moduleRef.get<ReleaseAuthorityBootSource>(RELEASE_AUTHORITY_BOOT);
   }, 60_000);
 
@@ -692,5 +729,117 @@ describe('P2 serve: restricted runtime, disposable staging-only keys, one mapped
         expect(res.body.marker).toBe('served-finance-report-view');
       },
     );
+  });
+});
+
+/**
+ * Second serve case, on a NON-finance operation.
+ *
+ * Choice: amended PROFILE-R1 row 33 BP-GRADE-PUBLISH-001 ->
+ * publication.grade.published.read, GET
+ * /api/v1/academic-publication/grades/published
+ * (AcademicPublicationReadsController.listPublished). Of the 12 mapped rows
+ * in docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md, only rows 30, 32
+ * and 33 are not finance; all three are BUSINESS_HTTP academic-publication
+ * read-backs with scope TENANT_SCHOOL_RESOURCE (SCHOOL in the execution
+ * registry), effect_class NONE, so they are read-only. None is guarded by
+ * FinanceAdjustmentsAdmissionGuard or another register-cell (PENDING) guard:
+ * the handler carries only SupabaseGuard and admits through
+ * admitAcademicOperation (grant store + profile school, OWNER-GRANT-001).
+ * Row 33 is the simplest of the three: one handler, no path parameter, and
+ * its sibling on the controller (review-queue) carries no typed entry, so the
+ * build allowlist excludes it.
+ */
+const SERVE_ROW = 'BP-GRADE-PUBLISH-001';
+const SERVE_CATALOGUE_ID = 'publication.grade.published.read';
+const SERVE_ROUTE = '/api/v1/academic-publication/grades/published';
+const SERVE_EXECUTION_ID = `backend:GET ${SERVE_ROUTE}`;
+const SERVE_ALLOWLIST = [
+  'meta.health.liveness',
+  'meta.health.readiness',
+  SERVE_CATALOGUE_ID,
+];
+const SERVE_STAGED = stagedRow([SERVE_EXECUTION_ID]);
+const ASSESSMENT_ID = '20000000-0000-4000-8000-0000000000a5';
+
+const published = {
+  listPublished: jest.fn(async () => ({
+    marker: 'served-grade-published-read',
+  })),
+  history: jest.fn(),
+};
+
+describe('P2 serve: non-finance op publication.grade.published.read (row 33) in the restricted runtime', () => {
+  let serveApp: INestApplication;
+  let serveEnv: NodeJS.ProcessEnv;
+
+  beforeAll(async () => {
+    serveEnv = { ...process.env };
+    ({ app: serveApp } = await bootServeApp(
+      SERVE_ALLOWLIST,
+      [AcademicPublicationReadsController],
+      [
+        { provide: GradePublishedReadService, useValue: published },
+        { provide: GradeReviewQueueService, useValue: { list: jest.fn() } },
+      ],
+    ));
+  }, 60_000);
+
+  afterAll(async () => {
+    await serveApp?.close();
+    process.env = serveEnv;
+    store.manifests = [STAGED];
+    store.members = [MEMBERSHIP];
+  });
+
+  beforeEach(() => {
+    published.listPublished.mockClear();
+    store.manifests = [SERVE_STAGED];
+    store.members = [MEMBERSHIP];
+    controlState.row = null;
+  });
+
+  const readPublished = () =>
+    request(serveApp.getHttpServer())
+      .get('/api/v1/academic-publication/grades/published')
+      .query({ assessment_id: ASSESSMENT_ID });
+
+  it('the row is a BUSINESS_HTTP, school-scoped, effect-free typed entry', () => {
+    const entry = must(
+      RELEASE_CATALOGUE_ENTRIES.find(
+        (e) => e.catalogue_operation_id === SERVE_CATALOGUE_ID,
+      ),
+    );
+    expect(entry.requirement_id).toBe(SERVE_ROW);
+    expect(entry.operation_class).toBe('BUSINESS_HTTP');
+    expect(entry.scope_kind).toBe('TENANT_SCHOOL_RESOURCE');
+    expect(entry.effect_class).toBe('NONE');
+    expect(`backend:${entry.binding}`).toBe(SERVE_EXECUTION_ID);
+    expect(catalogueOperationIdForRoute('GET', SERVE_ROUTE)).toBe(
+      SERVE_EXECUTION_ID,
+    );
+  });
+
+  it('P2 serve: BP-GRADE-PUBLISH-001 returns 2xx for a cohort member under ADR-007 admission', async () => {
+    const res = await readPublished();
+    expect(res.status).toBe(200);
+    expect(res.body.marker).toBe('served-grade-published-read');
+    expect(published.listPublished).toHaveBeenCalledTimes(1);
+  });
+
+  it('the same call by a cohort NON-member gets the registered 503', async () => {
+    store.members = [];
+    const res = await readPublished();
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
+    expect(published.listPublished).not.toHaveBeenCalled();
+  });
+
+  it('the same call with the op absent from the STAGED profile gets the registered 503', async () => {
+    store.manifests = [stagedRow([EXECUTION_ID])];
+    const res = await readPublished();
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
+    expect(published.listPublished).not.toHaveBeenCalled();
   });
 });

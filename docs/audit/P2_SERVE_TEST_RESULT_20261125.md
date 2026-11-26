@@ -129,6 +129,42 @@ while `PRODUCTION_ADMISSION_ACCEPTED` is `false`).
 - `npx eslint src/release-authority/release-auth-p2-serve.e2e.spec.ts` exits 0
   after `--fix`. The fixes were prettier-only.
 
+## Second case: non-finance op (2xx proven)
+
+- Op: amended PROFILE-R1 row 33 `BP-GRADE-PUBLISH-001` →
+  `publication.grade.published.read`, `GET /api/v1/academic-publication/grades/published`
+  (`AcademicPublicationReadsController.listPublished`). It is `BUSINESS_HTTP`,
+  `TENANT_SCHOOL_RESOURCE`, `effect_class: NONE` (read-only). Rows 30, 32 and 33
+  are the only non-finance mapped rows. None of them is behind
+  `FinanceAdjustmentsAdmissionGuard` or another register-cell (PENDING) guard;
+  the handler admits through `admitAcademicOperation` (grant store and profile
+  school). Row 33 has no path parameter, and its controller sibling
+  (review-queue) has no typed entry, so the allowlist excludes it.
+- Boot: the same disposable keys, `BOOT_ENV` and stand-ins, through a shared
+  `bootServeApp` helper. The finance case now uses that helper too, and its
+  assertions are unchanged. The second app is booted with allowlist
+  `[meta.health.liveness, meta.health.readiness, publication.grade.published.read]`,
+  with `AcademicPublicationReadsController` and stubbed
+  `GradePublishedReadService` and `GradeReviewQueueService`. The Prisma stand-in
+  also answers `profiles.findUnique` with the member's tenant and leaf school.
+- Results, over HTTP through the real global guards, gate and fence interceptor:
+  - `P2 serve: BP-GRADE-PUBLISH-001 returns 2xx for a cohort member under ADR-007 admission`
+    is a plain `it` and passes: `200`, the stub's marker is returned, and the
+    handler is called once.
+  - A cohort non-member (no cohort-membership row) gets the registered `503`
+    `RELEASE_AUTHORITY_UNAVAILABLE`, and the handler is not called.
+  - With the op absent from the STAGED profile (that profile enables only the
+    finance op), the call gets the registered `503`
+    `RELEASE_AUTHORITY_UNAVAILABLE`, and the handler is not called.
+- The finance case is unchanged. It still stops after R9 at
+  `BP_GLOBAL_AC_005 PENDING` (FR-008), as an `it.failing` test.
+- Run: `NODE_PATH=…tslib@2.8.1/node_modules npx jest src/release-authority/release-auth-p2-serve.e2e.spec.ts --maxWorkers=3`
+  gives `Tests: 22 passed, 22 total`. `npx eslint` on the spec exits 0. `tsc`
+  was not run for this change.
+- The same limits apply: the STAGED row and the membership are store stand-ins
+  for the owner acts, the domain read service is a stub, and authentication is
+  the `SupabaseGuard` stand-in.
+
 ## What this does not establish
 
 - It does not show that the full `AppModule` boots in a restricted runtime. Its

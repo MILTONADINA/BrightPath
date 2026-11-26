@@ -51,10 +51,27 @@ vi.mock('@/components/onboarding/PlanSelectionStep', () => ({
   },
 }));
 vi.mock('@/components/auth/SetupWizardSchoolForm', () => ({
-  SetupWizardSchoolForm: ({ onSubmit }: { onSubmit?: (e: unknown) => void }) => (
-    <button data-testid="submit-school" onClick={(e) => onSubmit?.(e)}>
-      submit
-    </button>
+  // Stands in for the real form: the level is required, so pick one before submitting.
+  SetupWizardSchoolForm: ({
+    onSubmit,
+    formData,
+    setFormData,
+  }: {
+    onSubmit?: (e: unknown) => void;
+    formData: Record<string, unknown>;
+    setFormData: (next: Record<string, unknown>) => void;
+  }) => (
+    <>
+      <button
+        data-testid="pick-level"
+        onClick={() => setFormData({ ...formData, institutionLevel: 'secondary' })}
+      >
+        level
+      </button>
+      <button data-testid="submit-school" onClick={(e) => onSubmit?.(e)}>
+        submit
+      </button>
+    </>
   ),
 }));
 
@@ -109,6 +126,7 @@ describe('US-93.2 prototype controls stay unavailable (BP-BLUEPRINT-0488-AC-001)
     wrap(<SetupWizard />);
     await waitFor(() => screen.getByTestId('select-country'));
     fireEvent.click(screen.getByTestId('select-country'));
+    fireEvent.click(screen.getByTestId('pick-level'));
     fireEvent.click(screen.getByTestId('submit-school'));
     await waitFor(() => expect(initializeTenantForSignup).toHaveBeenCalled());
     await waitFor(() => expect(fetchCountryPresetById).toHaveBeenCalled());

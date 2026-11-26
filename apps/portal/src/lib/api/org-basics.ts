@@ -8,6 +8,7 @@
 import { backendApi } from './backendApi';
 import { getUser } from '@/lib/auth/authService';
 import { prodConsole } from "@/lib/production-logger";
+import type { InstitutionLevel } from '@/lib/constants/institution-levels';
 
 // ============================================================================
 // TYPES
@@ -154,6 +155,7 @@ export async function getUserProfileForOrg(
     boardingType?: string;
     gender?: string;
     capacity?: number;
+    institutionLevel?: InstitutionLevel;
  }): Promise<{ success: boolean; tenant_id: string }> {
      const { data } = await backendApi.post<{ success: boolean; tenant_id: string }>('/organization/initialize', payload);
      return data;

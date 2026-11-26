@@ -13,6 +13,10 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsCanonicalCurrencyCode } from '../../common/canonical-currency.decorator';
+import {
+  INSTITUTION_LEVELS,
+  type InstitutionLevel,
+} from '../../common/institution-levels';
 
 export enum SetupType {
   STANDALONE = 'standalone',
@@ -113,6 +117,15 @@ export class InitializeOrgDto {
   @IsString()
   @MaxLength(50)
   schoolType?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Institution level of the standalone school leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from schoolType.',
+    enum: INSTITUTION_LEVELS,
+  })
+  @IsOptional()
+  @IsIn(INSTITUTION_LEVELS)
+  institutionLevel?: InstitutionLevel;
 
   @ApiPropertyOptional({
     description: 'Boarding type',

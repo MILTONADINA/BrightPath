@@ -4,11 +4,23 @@ import {
   BadRequestException,
   Logger,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
 import { OrganizationOnboardingService } from './organization-onboarding.service';
 import { applyPostRpcConfiguration } from './organization-init.steps';
 import { resolveInitializationScope } from './organization-init-authz.guard';
+
+/**
+ * The signup RPC's 8th argument (schools.level) is sent only when a validated
+ * level was supplied, so an omitted level still resolves against the 7-arg
+ * signature and the column stays null (fail closed).
+ */
+function levelArgument(dto: InitializeOrgDto): Prisma.Sql {
+  return dto.institutionLevel === undefined
+    ? Prisma.empty
+    : Prisma.sql`, ${dto.institutionLevel}::text`;
+}
 
 type RpcResult = {
   tenant_id?: string;
@@ -90,7 +102,7 @@ export class OrganizationInitService {
         this.logger.log('Calling initialize_tenant_for_signup RPC');
         const result = await this.prisma.$queryRaw<RpcResult[]>`
           SELECT * FROM initialize_tenant_for_signup(
-            ${userId}::uuid, ${dto.orgName}, ${countryCode}, ${currencyCode}, ${dto.schoolType ?? 'secondary'}, ${fullName}, ${userEmail}
+            ${userId}::uuid, ${dto.orgName}, ${countryCode}, ${currencyCode}, ${dto.schoolType ?? 'secondary'}, ${fullName}, ${userEmail}${levelArgument(dto)}
           )
         `;
         this.logger.log(

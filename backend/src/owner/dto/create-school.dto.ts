@@ -2,10 +2,15 @@ import {
   IsString,
   IsOptional,
   IsEmail,
+  IsIn,
   Matches,
   MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  INSTITUTION_LEVELS,
+  type InstitutionLevel,
+} from '../../common/institution-levels';
 
 export class CreateSchoolDto {
   @ApiProperty({ description: 'School name' })
@@ -41,11 +46,14 @@ export class CreateSchoolDto {
   @MaxLength(50)
   type?: string;
 
-  @ApiPropertyOptional({ description: 'Institution level' })
+  @ApiPropertyOptional({
+    description:
+      'Institution level (closed vocabulary); omitted leaves it unset',
+    enum: INSTITUTION_LEVELS,
+  })
   @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  level?: string;
+  @IsIn(INSTITUTION_LEVELS)
+  level?: InstitutionLevel;
 
   @ApiPropertyOptional({ description: 'City, county, or region' })
   @IsOptional()

@@ -20,6 +20,8 @@ import {
   createInstitution,
   newIntent,
 } from './institutionsApi';
+import { InstitutionLevelSelect } from '@/components/institution/InstitutionLevelSelect';
+import { INSTITUTION_LEVELS, type InstitutionLevel } from '@/lib/constants/institution-levels';
 import { type InstitutionErrorState, institutionErrorState } from './institutionErrors';
 import { InstitutionStateNotice } from './InstitutionStateNotice';
 
@@ -36,13 +38,14 @@ export function InstitutionSetupWizard({ parentOrganizationId, onCreated }: Prop
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [type, setType] = useState<InstitutionType | ''>('');
+  const [level, setLevel] = useState<InstitutionLevel | ''>('');
   const [localLabel, setLocalLabel] = useState('');
   const [intent, setIntent] = useState<ReturnType<typeof newIntent> | null>(null);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<InstitutionErrorState | null>(null);
   const [created, setCreated] = useState<CreatedInstitution | null>(null);
 
-  const detailsValid = name.trim().length > 0 && type !== '';
+  const detailsValid = name.trim().length > 0 && type !== '' && level !== '';
 
   const toReview = () => {
     setIntent(newIntent());
@@ -51,7 +54,7 @@ export function InstitutionSetupWizard({ parentOrganizationId, onCreated }: Prop
   };
 
   const submit = async () => {
-    if (!intent || type === '') return;
+    if (!intent || type === '' || level === '') return;
     setSaving(true);
     setFailure(null);
     try {
@@ -59,6 +62,7 @@ export function InstitutionSetupWizard({ parentOrganizationId, onCreated }: Prop
         {
           name: name.trim(),
           institution_type: type,
+          institution_level: level,
           ...(localLabel.trim() ? { local_label: localLabel.trim() } : {}),
           ...(parentOrganizationId ? { parent_organization_id: parentOrganizationId } : {}),
         },
@@ -104,6 +108,7 @@ export function InstitutionSetupWizard({ parentOrganizationId, onCreated }: Prop
               <MenuItem key={t} value={t}>{INSTITUTION_TYPE_LABELS[t]}</MenuItem>
             ))}
           </TextField>
+          <InstitutionLevelSelect id="institution-level" value={level} onChange={setLevel} />
           <TextField
             label="Local name for this type (optional)"
             value={localLabel}
@@ -123,10 +128,11 @@ export function InstitutionSetupWizard({ parentOrganizationId, onCreated }: Prop
             This creates <strong>one institution</strong> named “{name.trim()}” and <strong>one school profile</strong> for it.
           </Typography>
           <Typography>Type: {INSTITUTION_TYPE_LABELS[type]}{localLabel.trim() ? ` (${localLabel.trim()})` : ''}</Typography>
+          <Typography>Level: {INSTITUTION_LEVELS.find((l) => l.value === level)?.label}</Typography>
           <Alert severity="info">{TYPE_NOTE}.</Alert>
           <Stack direction="row" spacing={1}>
             <Button onClick={() => setStep(0)} disabled={saving}>Back</Button>
-            <Button variant="contained" onClick={submit} disabled={saving} startIcon={saving ? <CircularProgress size={16} /> : undefined}>
+            <Button variant="contained" onClick={() => { void submit(); }} disabled={saving} startIcon={saving ? <CircularProgress size={16} /> : undefined}>
               {saving ? 'Creating…' : 'Create institution'}
             </Button>
           </Stack>

@@ -129,9 +129,24 @@ describe('StandaloneSchool', () => {
       p_email: 'admin@test.school',
       p_timezone: 'Africa/Nairobi',
       p_address: 'Nairobi',
+      p_institution_level: 'secondary',
     });
 
     expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('BP-INSTITUTION-MODEL-SEMANTICS-001 the request carries the selected institution level, not only the school type', async () => {
+    const { getByLabelText, getAllByTestId, getByText, findByText } = wrap(<StandaloneSchool />);
+    await findByText('Kenya');
+    fireEvent.change(getByLabelText(/School name/i), { target: { value: 'Level School' } });
+    fireEvent.click(getAllByTestId('select-secondary')[1]);
+    fireEvent.click(getByText('Continue'));
+
+    await waitFor(() => expect(mockInitializeTenant).toHaveBeenCalledTimes(1));
+    expect(mockInitializeTenant.mock.calls[0][0]).toMatchObject({
+      p_school_type: 'secondary',
+      p_institution_level: 'secondary',
+    });
   });
 
   it('blocks submission until institution level is selected', async () => {

@@ -30,6 +30,7 @@ vi.mock('@/hooks/useStudents', () => ({
 }));
 
 import StudentAttendance from '@/pages/student/StudentAttendance';
+import { parseStudentAttendanceRows } from '@/pages/student/StudentAttendance.records';
 import ChildAttendance from '@/pages/parent/ChildAttendance';
 import { studentPortalService } from '@/lib/api/student-portal';
 import { fetchStudentAttendance } from '@/lib/api/students/dashboard';
@@ -186,5 +187,50 @@ describe('attendance pages parse the real paged-envelope response (BUG-05)', () 
     expect(screen.queryByText(/No attendance records found/)).toBeNull();
     expect(screen.queryByText(/Something went wrong/)).toBeNull();
     expect(screen.queryByText(/is not a function/)).toBeNull();
+  });
+
+  it('student page renders the empty state for a genuinely empty month envelope', async () => {
+    mockBackend(() => envelope([], 1, false, 0));
+    renderPage(<StudentAttendance />);
+    await waitFor(() => expect(screen.getByText(/No attendance records found for this month/)).toBeTruthy());
+    // A successful empty read is a real 0% month, not the error state.
+    expect(screen.getByText('Attendance Rate')).toBeTruthy();
+  });
+
+  // BUG-05's other half: the envelope can arrive with a row that is not the
+  // backend's { status, date } projection. Before the typed parse that row was
+  // counted (or crashed the render), so the screen published a month that the
+  // server never sent. It must land on the retryable error state instead.
+  it('student page renders the retryable error state for a malformed row, not a fabricated month', async () => {
+    mockBackend(() => envelope([{ status: 'present' }], 1, false, 1));
+    renderPage(<StudentAttendance />);
+    await waitFor(() => expect(screen.getByRole('button')).toBeTruthy());
+    expect(screen.queryByText('Attendance Rate')).toBeNull();
+    expect(screen.queryByText(/No attendance records found/)).toBeNull();
+    expect(screen.queryByText(/is not a function/)).toBeNull();
+  });
+
+  it('student page renders the retryable error state when a row is not an object', async () => {
+    mockBackend(() => envelope([null], 1, false, 1));
+    renderPage(<StudentAttendance />);
+    await waitFor(() => expect(screen.getByRole('button')).toBeTruthy());
+    expect(screen.queryByText('Attendance Rate')).toBeNull();
+  });
+
+  it('parser keeps a status this build does not know and rejects an untyped row', () => {
+    // A newer backend status is still a real attendance day: keep it verbatim so
+    // the page can show it and leave it out of the rate.
+    expect(parseStudentAttendanceRows([{ status: 'archived', date: '2026-10-02' }])).toEqual([
+      { status: 'archived', date: '2026-10-02' },
+    ]);
+    expect(() => parseStudentAttendanceRows([{ status: '', date: '2026-10-02' }])).toThrow(
+      'Student attendance record 0 had no status'
+    );
+    expect(() => parseStudentAttendanceRows([{ status: 'present', date: '2026-02-30' }])).toThrow(
+      'Student attendance record 0 had no valid calendar date'
+    );
+    expect(() => parseStudentAttendanceRows({ data: [] })).toThrow(
+      'Student attendance response was not a list of records'
+    );
   });
 });

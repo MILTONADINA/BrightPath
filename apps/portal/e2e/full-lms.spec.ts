@@ -33,7 +33,7 @@ declareListAJourney('P7 LMS teacher journeys', ['teacher'], {}, () =>
       await skipToursLikeAUser(page);
     });
 
-    test('FR-001 BP-BLUEPRINT-0653-001: the LMS dashboard opens and its New Assignment action leads to the creation form', async ({
+    test('SMOKE (screen opens; proves no requirement row): the LMS dashboard opens and its New Assignment action leads to the creation form', async ({
       teacherPage: page,
     }) => {
       await page.goto(LMS_ROUTES.dashboard, { waitUntil: 'domcontentloaded' });
@@ -42,7 +42,7 @@ declareListAJourney('P7 LMS teacher journeys', ['teacher'], {}, () =>
       await expectAuthenticatedView(page, '/teacher/assignments/create', /create assignment/i);
     });
 
-    test('FR-001 BP-BLUEPRINT-0653-001: the assignment list offers Create Assignment and opens the form', async ({
+    test('SMOKE (screen opens; proves no requirement row): the assignment list offers Create Assignment and opens the form', async ({
       teacherPage: page,
     }) => {
       await page.goto(LMS_ROUTES.assignments, { waitUntil: 'domcontentloaded' });
@@ -51,7 +51,7 @@ declareListAJourney('P7 LMS teacher journeys', ['teacher'], {}, () =>
       await expectAuthenticatedView(page, LMS_ROUTES.newAssignment, /create assignment/i);
     });
 
-    test('FR-001 BP-BLUEPRINT-0653-001: an empty assignment form is refused with required-field messages and stays on the form', async ({
+    test('SMOKE (screen opens; proves no requirement row): an empty assignment form is refused with required-field messages and stays on the form', async ({
       teacherPage: page,
     }) => {
       await page.goto(LMS_ROUTES.newAssignment, { waitUntil: 'domcontentloaded' });
@@ -63,12 +63,12 @@ declareListAJourney('P7 LMS teacher journeys', ['teacher'], {}, () =>
       expect(new URL(page.url()).pathname).toBe(LMS_ROUTES.newAssignment);
     });
 
-    test('FR-009 BP-BLUEPRINT-0633-001: the teacher course materials screen opens', async ({ teacherPage: page }) => {
+    test('SMOKE (screen opens; proves no requirement row): the teacher course materials screen opens', async ({ teacherPage: page }) => {
       await page.goto(LMS_ROUTES.materials, { waitUntil: 'domcontentloaded' });
       await expectAuthenticatedView(page, LMS_ROUTES.materials, MATERIALS_HEADING);
     });
 
-    test('FR-002 BP-BLUEPRINT-0664-001: the live lessons screen lists scheduled lessons and the schedule-for-a-class section', async ({
+    test('SMOKE (screen opens; proves no requirement row): the live lessons screen lists scheduled lessons and the schedule-for-a-class section', async ({
       teacherPage: page,
     }) => {
       await page.goto(LMS_ROUTES.liveLessons, { waitUntil: 'domcontentloaded' });
@@ -81,12 +81,12 @@ declareListAJourney('P7 LMS teacher journeys', ['teacher'], {}, () =>
       ).toBeVisible();
     });
 
-    test('FR-001 BP-BLUEPRINT-0669-001: the teacher analytics screen opens', async ({ teacherPage: page }) => {
+    test('SMOKE (screen opens; proves no requirement row): the teacher analytics screen opens', async ({ teacherPage: page }) => {
       await page.goto(LMS_ROUTES.analytics, { waitUntil: 'domcontentloaded' });
       await expectAuthenticatedView(page, LMS_ROUTES.analytics, /my analytics/i);
     });
 
-    test('FR-001 BP-BLUEPRINT-0657-001: the teacher assessments screen opens', async ({ teacherPage: page }) => {
+    test('SMOKE (screen opens; proves no requirement row): the teacher assessments screen opens', async ({ teacherPage: page }) => {
       await page.goto(LMS_ROUTES.assessments, { waitUntil: 'domcontentloaded' });
       await expectAuthenticatedView(page, LMS_ROUTES.assessments, /^assessments$/i);
     });
@@ -117,7 +117,7 @@ declareListAJourney('P7 LMS administrator journeys', ['admin'], {}, () =>
       await skipToursLikeAUser(page);
     });
 
-    test('FR-001 BP-BLUEPRINT-0663-001: the video provider approval screen opens and claims no active provider', async ({
+    test('SMOKE (screen opens; proves no requirement row): the video provider approval screen opens and claims no active provider', async ({
       adminPage: page,
     }) => {
       await page.goto(LMS_ROUTES.adminVideoProfile, { waitUntil: 'domcontentloaded' });
@@ -125,7 +125,7 @@ declareListAJourney('P7 LMS administrator journeys', ['admin'], {}, () =>
       await expect(page.getByText(/video is online-only/i)).toBeVisible();
     });
 
-    test('FR-001 BP-BLUEPRINT-0669-001: the school administrator analytics screen opens', async ({ adminPage: page }) => {
+    test('SMOKE (screen opens; proves no requirement row): the school administrator analytics screen opens', async ({ adminPage: page }) => {
       await page.goto(LMS_ROUTES.adminAnalytics, { waitUntil: 'domcontentloaded' });
       await expectAuthenticatedView(page, LMS_ROUTES.adminAnalytics, /advanced analytics/i);
     });
@@ -137,7 +137,7 @@ declareListAJourney('P7 LMS learner journeys', ['student'], {}, () =>
     test('NOT_PROVEN: BP-BLUEPRINT-0654-001 the student role is granted no assignment screen, so /student/assignments turns the learner away (undecided: Q-07 learner self-access)', async ({
       studentPage: page,
     }) => {
-      await expectRouteDeniedByDefault(page, LMS_ROUTES.studentAssignments, /assignments/i);
+      await expectRouteDeniedByDefault(page, LMS_ROUTES.studentAssignments, /my assignments/i);
     });
 
     test('NOT_PROVEN: BP-BLUEPRINT-0658-001 the student role is granted no quiz screen, so the learner is turned away (undecided: Q-07, feature-69 online-only quiz recovery)', async ({

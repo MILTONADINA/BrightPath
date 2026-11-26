@@ -31318,44 +31318,6 @@
         ]
       }
     },
-    "/api/v1/finance/students/{studentId}/invoices/unpaid": {
-      "get": {
-        "operationId": "FinanceStudentFinanceController_getStudentUnpaidInvoices",
-        "parameters": [
-          {
-            "name": "studentId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Outstanding invoices for a student",
-        "tags": [
-          "Finance"
-        ]
-      }
-    },
     "/api/v1/finance/payments/verify-receipt": {
       "post": {
         "operationId": "FinanceStudentFinanceController_verifyReceiptUniqueness",
@@ -31497,6 +31459,76 @@
           }
         ],
         "summary": "Payment plans (optionally for a student)",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/students/{studentId}/invoices/unpaid": {
+      "get": {
+        "operationId": "FinanceStudentFinanceController_getStudentUnpaidInvoices",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StudentOutstandingInvoiceResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Outstanding invoices for a student",
         "tags": [
           "Finance"
         ]
@@ -213171,6 +213203,50 @@
           "installmentsCount",
           "frequency",
           "startDate"
+        ]
+      },
+      "StudentOutstandingInvoiceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoice_number": {
+            "type": "string"
+          },
+          "total_amount": {
+            "type": "string",
+            "description": "Invoice total, decimal string",
+            "example": "30000.00"
+          },
+          "balance": {
+            "type": "string",
+            "description": "Outstanding balance stored on issue, decimal string; null on an untouched legacy row",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "example": "KES"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time",
+            "description": "A @db.Date column; serialized as the ISO instant of that date at 00:00 UTC"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "invoice_number",
+          "total_amount",
+          "balance",
+          "currency",
+          "due_date",
+          "status"
         ]
       },
       "StudentStatementSummaryResponseDto": {

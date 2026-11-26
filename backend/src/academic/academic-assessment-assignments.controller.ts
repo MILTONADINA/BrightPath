@@ -25,7 +25,6 @@ import { AssessmentAssignmentsService } from './assessment-assignments.service';
 import { assessmentReadActor } from './assessment-read-actor.helper';
 import {
   ACADEMIC_DEFINE_ROLES,
-  ACADEMIC_POLICY_ROLES,
   type AcademicRequest,
 } from './academic-structure.helper';
 import {
@@ -35,6 +34,12 @@ import {
   AcademicStructureAssignmentPageDto,
   AcademicStructureSchoolAssignmentPageDto,
 } from './dto/academic-assessment-assignments.dto';
+
+/** Holder reads: the policy publisher or the definer of the school leaf (any one suffices). */
+const HOLDER_READ_CAPABILITIES = [
+  'BP-ASSESSMENT-POLICY-001',
+  'BP-ASSESSMENT-DEFINE-001',
+] as const;
 
 /**
  * BP-ASSESSMENT-DEFINE-001 US-02.2 read routes, relative to /api/v1: the caller's live
@@ -49,7 +54,8 @@ import {
 })
 @ApiBadRequestResponse({ description: 'Invalid cursor, limit or id' })
 @ApiServiceUnavailableResponse({
-  description: 'RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile',
+  description:
+    'RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile',
 })
 @Controller('academic')
 @UseGuards(AcademicCatalogueOperationGuard, SupabaseGuard, RolesGuard)
@@ -100,7 +106,11 @@ export class AcademicAssessmentAssignmentsController {
 
   @Get('assessment-assignments/holders')
   @AcademicCatalogueOperation('academic.assessment_assignment.list_holders')
-  @Roles(...ACADEMIC_POLICY_ROLES, ...ACADEMIC_DEFINE_ROLES)
+  // Grant-admitted (OWNER-GRANT-001): the responsible-actor picker of the definition form,
+  // held by the policy or definition capability (first-school-role.catalogue.ts).
+  @SkipRoles()
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability(...HOLDER_READ_CAPABILITIES)
   @ApiOperation({
     summary:
       'Live holders of one subject/cohort/period assignment (responsible actors)',

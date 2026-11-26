@@ -315,13 +315,11 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
     );
   });
 
-  it('row 43: the report view is role-label gated and its capability source is empty for every caller', () => {
-    expect(Reflect.getMetadata(ROLES_KEY, reports.view)).toEqual(
-      expect.arrayContaining([expect.any(String)]),
-    );
+  it('row 43: the report view is role-grant gated (no label) and a label confers no capability', () => {
+    expect(Reflect.getMetadata(ROLES_KEY, reports.view)).toBeUndefined();
     expect(
-      Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, reports.view),
-    ).toBeUndefined();
+      Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, ReportProjectionController),
+    ).toEqual(['BP-REPORT-VIEW-001']);
     expect(grantedTenantIsolationCapabilities()).toEqual([]);
   });
 

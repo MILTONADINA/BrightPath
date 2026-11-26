@@ -56,7 +56,7 @@ FLOATING_EXCEPTIONS = {
 
 RUBY_YAML_TO_JSON = (
     "require 'yaml'; require 'json'; "
-    "puts JSON.generate(YAML.safe_load(STDIN.read, [], [], true))"
+    "puts JSON.generate(YAML.safe_load(STDIN.read, aliases: true))"
 )
 
 

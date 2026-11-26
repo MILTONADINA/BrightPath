@@ -64,6 +64,12 @@ export function addAdminNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRo
       href: "/academic/assessment-policies",
       icon: MenuBookIcon,
     });
+    // List A BP-ASSESSMENT-DEFINE-001 (school administrator): the definition screen.
+    addItem({
+      label: "Assessment Definitions",
+      href: "/academic/assessment-definitions",
+      icon: AssignmentTurnedInIcon,
+    });
     addItem({
       label: "Subjects",
       href: "/admin/subjects",

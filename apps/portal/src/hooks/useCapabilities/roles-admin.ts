@@ -157,6 +157,13 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/tertiary/graduation',
       '/tertiary/offerings/publish',
       '/tertiary/catalogue',
+      // List A BP-ACADEMIC-CALENDAR-001, BP-ACADEMIC-COHORT-001 and
+      // BP-ACADEMIC-ASSIGNMENT-001 are held by the school administrator
+      // (first-school-role.catalogue.ts); exact roots only. Level structures and
+      // subjects (BP-ACADEMIC-LEVEL-001/-SUBJECT-001) sit under '/settings' above.
+      '/academic/calendar-versions',
+      '/academic/cohort-versions',
+      '/academic/staff-assignments',
     ],
     features: ['manage_students', 'manage_staff', 'manage_structure', 'manage_settings', 'manage_users_roles', 'manage_integrations', 'bulk_import_export', 'manage_finance', 'view_all_data'],
     actions: ['create_student', 'create_staff', 'edit_structure', 'configure_settings', 'invite_users', 'assign_roles', 'configure_integrations', 'bulk_import', 'bulk_export', 'create_invoice', 'record_payment'],
@@ -277,4 +284,10 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
 };
 
 // Admit only the requested screen for the canonical first-school role.
-ADMIN_ROLES.school_administrator = { routes: ['/admin/role-grants'], features: [], actions: [] };
+// List A: the school administrator also holds BP-INVITATION-ISSUE-001/-REVOKE-001
+// and BP-LEARNER-ONBOARD-001 (first-school-role.catalogue.ts); exact screens only.
+ADMIN_ROLES.school_administrator = {
+  routes: ['/admin/role-grants', '/identity/invitations', '/students/onboard'],
+  features: [],
+  actions: [],
+};

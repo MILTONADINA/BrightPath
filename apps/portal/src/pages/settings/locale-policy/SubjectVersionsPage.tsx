@@ -1,26 +1,32 @@
 /**
  * Subjects (feature 24, US-24.2; FR-007, FR-013). Lists the school's subjects
  * with code, name, curriculum version and status. Archive keeps every
- * reference readable; history shows superseded and archived versions.
+ * reference readable; history shows superseded and archived versions. A new
+ * subject is created from an admitted variant (POST /academic/subject-versions).
  * Online-only (FR-006).
  */
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import { visuallyHidden } from '@mui/utils';
 import Button from '@mui/material/Button';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import MenuItem from '@mui/material/MenuItem';
+import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   archiveSubject,
+  createSubject,
+  fetchLocalePolicyView,
   fetchSubjects,
   localePolicyErrorKind,
   newLocalePolicyIntentId,
@@ -73,6 +79,50 @@ export default function SubjectVersionsPage() {
           : 'The subject was not archived. Try again.',
       ),
   });
+
+  const view = useQuery({
+    queryKey: ['locale-policy-view', organizationId],
+    enabled: Boolean(organizationId) && online,
+    queryFn: () => fetchLocalePolicyView(organizationId as string),
+    retry: false,
+  });
+  const available = (view.data?.variants ?? []).filter((v) => v.availability === 'available');
+  const [form, setForm] = useState({ code: '', name: '', curriculum: '', variantId: '' });
+  const [formError, setFormError] = useState<string | null>(null);
+  // One intent per open form: a retry after a lost response reuses it.
+  const [createIntent, setCreateIntent] = useState(newLocalePolicyIntentId);
+  const create = useMutation({
+    mutationFn: createSubject,
+    onSuccess: (row) => {
+      setCreateIntent(newLocalePolicyIntentId());
+      setForm((prev) => ({ ...prev, code: '', name: '' }));
+      setMessage(`Subject ${row.code} created as version ${row.version_no}.`);
+      void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
+    },
+    onError: (error) =>
+      setFormError(
+        localePolicyErrorKind(error) === 'conflict'
+          ? 'A subject with this code or name already exists at this school.'
+          : 'The subject was not created. Check the values and try again.',
+      ),
+  });
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setFormError(null);
+    if (!organizationId || !online) return;
+    if (!form.code.trim() || !form.name.trim() || !form.curriculum.trim()) {
+      return setFormError('Enter the code, name and curriculum version.');
+    }
+    if (!form.variantId) return setFormError('Choose the variant your school has adopted.');
+    create.mutate({
+      intent_id: createIntent,
+      organization_id: organizationId,
+      code: form.code.trim(),
+      name: form.name.trim(),
+      curriculum_version: form.curriculum.trim(),
+      schema_variant_id: form.variantId,
+    });
+  };
 
   const rows = subjects.data?.data ?? [];
   return (
@@ -136,6 +186,43 @@ export default function SubjectVersionsPage() {
         <Typography variant="body2" role="status" sx={{ mt: 1 }}>
           Showing the first 25 subjects.
         </Typography>
+      )}
+      {subjects.isSuccess && (
+        <Box component="form" noValidate onSubmit={submit} aria-labelledby="create-subject-title" sx={{ mt: 3 }}>
+          <Typography id="create-subject-title" component="h2" variant="h6" gutterBottom>
+            Create a subject
+          </Typography>
+          <Stack spacing={2} sx={{ maxWidth: 560 }}>
+            <TextField label="Subject code" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
+            <TextField label="Subject name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <TextField
+              label="Curriculum version"
+              value={form.curriculum}
+              onChange={(e) => setForm({ ...form, curriculum: e.target.value })}
+            />
+            <TextField
+              select
+              label="Adopted variant"
+              value={form.variantId}
+              onChange={(e) => setForm({ ...form, variantId: e.target.value })}
+              helperText={available.length === 0 ? 'No variant is available for this institution type yet.' : ' '}
+            >
+              {available.map((v) => (
+                <MenuItem key={v.id} value={v.id}>
+                  {v.name} (version {v.version})
+                </MenuItem>
+              ))}
+            </TextField>
+            {formError && (
+              <Alert severity="error" role="alert">
+                {formError}
+              </Alert>
+            )}
+            <Button type="submit" variant="contained" disabled={!online || create.isPending}>
+              {create.isPending ? 'Saving…' : 'Create subject'}
+            </Button>
+          </Stack>
+        </Box>
       )}
     </Box>
   );

@@ -64,6 +64,9 @@ export const SUPPORT_ROLES: Record<string, RoleCapabilities> = {
       '/finance/collection/fee-drafts',
       '/finance/collection/reversals',
       '/finance/adjustments/corrections/approvals',
+      // List A BP-FIN-VIEW-001 is also held by finance_approver: the settlement
+      // report screen only, never the /finance/adjustments tree.
+      '/finance/adjustments/reports',
     ],
     features: [
       'manage_fees',

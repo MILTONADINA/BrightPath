@@ -29,6 +29,7 @@ import { supportRoutes, nurseRoutes, counselorRoutes } from "./support.routes";
 import { sharedRoutes } from "./shared.routes";
 import { vendorRoutes } from "./vendor.routes";
 import { localePolicyRoutes } from "./locale-policy.routes";
+import { academicVersionRoutes } from "./academic-versions.routes";
 import { cohortExportRoutes } from "./exports.routes";
 import { admissionsRoutes } from "./admissions.routes";
 
@@ -83,6 +84,7 @@ export function AppRoutes() {
     // Domain route modules
     ...sharedRoutes,
     ...localePolicyRoutes,
+    ...academicVersionRoutes,
     ...teacherRoutes,
     ...principalRoutes,
     ...financeRoutes,

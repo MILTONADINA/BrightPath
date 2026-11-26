@@ -2826,10 +2826,9 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   //   (@Roles + RolesGuard). A tenant-wide role row (organization_id null)
   //   makes the scope tenantWide, and the statement predicate then carries no
   //   school (finance-organization-scope.helper invoiceOrganizationWhere).
-  // - row 43 BP-REPORT-VIEW-001: GET /reports/:projection is role-label gated,
-  //   its capability source grantedTenantIsolationCapabilities() is empty for
-  //   every caller (OWNER-GRANT-001), so it always answers 404, and it
-  //   projects across several schools rather than one.
+  // - row 43 BP-REPORT-VIEW-001: GET /reports/:projection is role-grant gated
+  //   (SchoolCapabilityGuard, OWNER-GRANT-001; no user_roles label), but it
+  //   projects across every granted school rather than one.
   // - row 44 BP-AUDIT-WRITE-001: no route. The audit fact is written inside
   //   each protected mutation's own transaction (OPEN-4).
   // - row 45 BP-AUDIT-SEARCH-001: GET /audit/search and

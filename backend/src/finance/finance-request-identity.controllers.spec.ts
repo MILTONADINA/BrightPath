@@ -40,6 +40,7 @@ import { FinanceRefundsWorkflowController } from './finance-refunds-workflow.con
 import { FinanceReportsController } from './finance-reports.controller';
 import { FinanceStudentFeesController } from './finance-student-fees.controller';
 import { FinanceStudentFinanceController } from './finance-student-finance.controller';
+import { FinanceStudentUnpaidInvoicesController } from './finance-student-unpaid-invoices.controller';
 import { FinanceStudentsController } from './finance-students.controller';
 import { FinanceSubscriptionReadsController } from './finance-subscription-reads.controller';
 import { FinanceSubscriptionsController } from './finance-subscriptions.controller';
@@ -72,7 +73,6 @@ const NOT_IDENTITY_BEARING: ReadonlySet<string> = new Set([
   'FinanceReconciliationCandidatesController.quarantinePage',
   'FinanceReportsController.exportReport',
   'FinanceStudentFinanceController.getStudentFinancialSummary',
-  'FinanceStudentFinanceController.getStudentUnpaidInvoices',
   'FinanceReconciliationController.matchPayment',
   'FinanceStudentFinanceController.getStudentInvoices',
 ]);
@@ -184,6 +184,10 @@ const CONTROLLERS: Array<[string, Type<unknown>]> = [
   ['FinanceReportsController', FinanceReportsController],
   ['FinanceStudentFeesController', FinanceStudentFeesController],
   ['FinanceStudentFinanceController', FinanceStudentFinanceController],
+  [
+    'FinanceStudentUnpaidInvoicesController',
+    FinanceStudentUnpaidInvoicesController,
+  ],
   ['FinanceStudentsController', FinanceStudentsController],
   ['FinanceSubscriptionReadsController', FinanceSubscriptionReadsController],
   ['FinanceSubscriptionsController', FinanceSubscriptionsController],

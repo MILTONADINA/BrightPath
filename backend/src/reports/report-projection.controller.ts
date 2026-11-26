@@ -11,11 +11,18 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
-import { requireActorId } from '../common/require-actor-id';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+  type SchoolCapabilityRequest,
+} from '../auth/role-grants/school-capability.guard';
+import {
+  requestGrantPrincipalId,
+  requestRoleScope,
+  requestTenantId,
+} from '../common/request-identity';
 import { TENANT_ISOLATION_READ_THROTTLE } from '../common/tenant-isolation-throttle';
-import { grantedTenantIsolationCapabilities } from '../common/capabilities/tenant-isolation.capabilities';
+import { reportViewCapabilitiesFromGrants } from '../common/capabilities/tenant-isolation.capabilities';
 import { ReportProjectionService } from './report-projection.service';
 import {
   TenantIsolationReportParamsDto,
@@ -24,43 +31,50 @@ import {
 } from './dto/tenant-isolation-report.dto';
 
 /**
- * Feature 37 FR-011 / FR-012 (BP-REPORT-VIEW-001). Route roles are only the
- * outer gate; the projection also needs its report.view.<projection>
- * capability (deny-by-default, OWNER-GRANT-001) and is predicated on the
- * caller's tenant and leaf organizations inside the source query.
+ * Feature 37 FR-011 / FR-012 (BP-REPORT-VIEW-001). Admitted only by a CURRENT
+ * role grant holding BP-REPORT-VIEW-001 (OWNER-GRANT-001; no user_roles label
+ * is read). The grant confers report.view.<projection> and the projection is
+ * predicated on the session tenant and the GRANTED leaf schools only
+ * (guard-attached scope) inside the source query.
  */
 @ApiTags('Reports')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden (no scope detail)' })
 @Controller('reports')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+@SchoolCapability('BP-REPORT-VIEW-001')
 export class ReportProjectionController {
   constructor(private readonly reports: ReportProjectionService) {}
 
   @Get(':projection')
   @Throttle(TENANT_ISOLATION_READ_THROTTLE)
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({
     summary:
       'View one authorized, bounded report projection with its consistency label, cohort and as-of',
   })
   @ApiOkResponse({ type: TenantIsolationReportResponseDto })
-  @ApiBadRequestResponse({ description: 'Invalid projection name or PAGE.CURSOR.INVALID' })
+  @ApiBadRequestResponse({
+    description: 'Invalid projection name or PAGE.CURSOR.INVALID',
+  })
   @ApiNotFoundResponse({
-    description: 'Unknown, unversioned or unauthorized projection (indistinguishable)',
+    description:
+      'Unknown, unversioned or unauthorized projection (indistinguishable)',
   })
   view(
     @Param() params: TenantIsolationReportParamsDto,
     @Query() query: TenantIsolationReportQueryDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: SchoolCapabilityRequest,
   ) {
     return this.reports.view(
       {
-        principalId: requireActorId(req.user?.sub),
-        tenantId: req.user?.tenant_id ?? null,
-        organizationIds: req.organizationScope?.organizationIds ?? [],
-        capabilities: grantedTenantIsolationCapabilities(),
+        principalId: requestGrantPrincipalId(req),
+        tenantId: requestTenantId(req),
+        organizationIds: requestRoleScope(req).organizationIds,
+        capabilities: reportViewCapabilitiesFromGrants(
+          req.schoolCapabilityGrants,
+          params.projection,
+        ),
         resourceAuthorities: [],
       },
       params.projection,

@@ -284,7 +284,6 @@
   "RESPONSE_SCHEMA_MISSING::finance/finance-student-fees.controller.ts::FinanceStudentFeesController.list",
   "RESPONSE_SCHEMA_MISSING::finance/finance-student-finance.controller.ts::FinanceStudentFinanceController.createPaymentPlan",
   "RESPONSE_SCHEMA_MISSING::finance/finance-student-finance.controller.ts::FinanceStudentFinanceController.getStudentInvoices",
-  "RESPONSE_SCHEMA_MISSING::finance/finance-student-finance.controller.ts::FinanceStudentFinanceController.getStudentUnpaidInvoices",
   "RESPONSE_SCHEMA_MISSING::finance/finance-student-finance.controller.ts::FinanceStudentFinanceController.verifyReceiptUniqueness",
   "RESPONSE_SCHEMA_MISSING::finance/finance-students.controller.ts::FinanceStudentsController.invoiceStudentProfile",
   "RESPONSE_SCHEMA_MISSING::finance/finance-students.controller.ts::FinanceStudentsController.invoiceTenant",

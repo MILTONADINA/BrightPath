@@ -80,7 +80,8 @@ const REBOUND: Record<
  * academic-publication-reviews (32 -> 25). Removed 2026-11-18 (grant-rewire
  * review F4, teacher-assignment writers): academic-assignment-version (25 -> 24);
  * imports/staff/assign-class-teacher and timetables/assign-teacher moved off
- * their label-gated controllers onto SchoolCapabilityGuard. Finance routes never used
+ * their label-gated controllers onto SchoolCapabilityGuard. Removed 2026-11-26
+ * (P1 #8): reports/report-projection (BP-REPORT-VIEW-001) (19 -> 18). Finance routes never used
  * RolesGuard; their label/empty sources are pinned in GRANT_STORE_SOURCES.
  */
 const LIST_A_LABEL_GATED_ALLOWLIST = [
@@ -98,7 +99,6 @@ const LIST_A_LABEL_GATED_ALLOWLIST = [
   'identity/identity-invitations.controller.ts',
   'onboarding/invitation-reissue.controller.ts',
   'onboarding/invitation-revoke.controller.ts',
-  'reports/report-projection.controller.ts',
   'tenancy-lifecycle/tenant-restriction.controller.ts',
   'tenancy-lifecycle/tenant-subscription-terms.controller.ts',
 ];

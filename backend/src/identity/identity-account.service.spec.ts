@@ -41,7 +41,11 @@ const req = (over: Record<string, unknown> = {}) =>
   }) as never;
 
 function build() {
-  const prisma = { profiles: { findFirst: jest.fn() } };
+  const prisma = {
+    profiles: { findFirst: jest.fn() },
+    // FR-015: no current role grant unless a test adds one.
+    access_grants: { findMany: jest.fn().mockResolvedValue([]) },
+  };
   return { prisma, svc: new IdentityAccountService(prisma as never) };
 }
 

@@ -3,8 +3,8 @@
 // exactly what its dependency returned, called once with the handler inputs.
 /* eslint-disable */
 import { ReportProjectionController } from './report-projection.controller';
-import { grantedTenantIsolationCapabilities } from '../common/capabilities/tenant-isolation.capabilities';
-import { requireActorId } from '../common/require-actor-id';
+import { reportViewCapabilitiesFromGrants } from '../common/capabilities/tenant-isolation.capabilities';
+import { requestGrantPrincipalId, requestRoleScope, requestTenantId } from '../common/request-identity';
 
 const TENANT = '00000000-0000-4000-8000-0000000000a1';
 const ACTOR = '00000000-0000-4000-8000-0000000000a2';
@@ -89,10 +89,13 @@ describe('ReportProjectionController (generated delegation)', () => {
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
     expect(target).toHaveBeenCalledWith({
-        principalId: requireActorId(req.user?.sub),
-        tenantId: req.user?.tenant_id ?? null,
-        organizationIds: req.organizationScope?.organizationIds ?? [],
-        capabilities: grantedTenantIsolationCapabilities(),
+        principalId: requestGrantPrincipalId(req),
+        tenantId: requestTenantId(req),
+        organizationIds: requestRoleScope(req).organizationIds,
+        capabilities: reportViewCapabilitiesFromGrants(
+          req.schoolCapabilityGrants,
+          params.projection,
+        ),
         resourceAuthorities: [],
       }, params.projection, query);
   });

@@ -96,6 +96,9 @@ export async function writeProvisioningAggregate(
       organization_id: organization.id,
       name,
       type: input.dto.institution_type,
+      // Feature 14's ProvisionTenantDto carries no institution level and
+      // institution_type is not that vocabulary: never guess one (fail closed).
+      level: null,
     },
   });
   const principal = {

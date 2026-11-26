@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './auth.fixture';
-import { declareListAJourney } from './list-a-gate';
+import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 import { skipToursLikeAUser } from './list-a-tour';
 import {
@@ -49,10 +49,14 @@ import {
  *     handed to the browser" is asserted.
  *
  * Seed needs (non-secret, from the environment): E2E_ADMISSIONS_APPLICATION_ID,
- * E2E_REPORT_CARD_LEARNER_ID, E2E_REPORT_CARD_TERM_ID. seed/e2e-principals.mjs
- * writes none of them today.
+ * E2E_REPORT_CARD_LEARNER_ID, E2E_REPORT_CARD_TERM_ID, written by
+ * seed/e2e-principals-p7.mjs to e2e-fixtures.local.env (the environment still wins).
  */
-const FIXTURES = resolveAdmissionsFixtures(process.env);
+const FIXTURES = resolveAdmissionsFixtures({
+  E2E_ADMISSIONS_APPLICATION_ID: listAFixture('E2E_ADMISSIONS_APPLICATION_ID'),
+  E2E_REPORT_CARD_LEARNER_ID: listAFixture('E2E_REPORT_CARD_LEARNER_ID'),
+  E2E_REPORT_CARD_TERM_ID: listAFixture('E2E_REPORT_CARD_TERM_ID'),
+});
 const TAG = runTag();
 const APPLICATION_ID = FIXTURES.E2E_ADMISSIONS_APPLICATION_ID;
 

@@ -31,7 +31,7 @@ import {
  *     carries no welfare, health or conduct field.
  *
  * Seeded values (all non-secret ids): E2E_GUARDIAN_LEARNER_ID (list-a-fixtures.ts) is a learner of leaf
- * school A. E2E_BOARDING_DORMITORY_ID is read straight from the environment: no seed writes it yet.
+ * school A. E2E_BOARDING_DORMITORY_ID is seeded by seed/e2e-principals-p7.mjs (the environment wins).
  *
  * Only GET reads are issued from the page (the session cookie is the page's own). The write operations
  * (placement, roll call, leave, departure, handover, return, welfare event, encounter, order,
@@ -41,7 +41,7 @@ import {
  * NOT_PROVEN items are listed in the tests titled NOT_PROVEN below; each is skipped, never reported green.
  */
 const LEARNER = listAFixture('E2E_GUARDIAN_LEARNER_ID');
-const DORMITORY = process.env.E2E_BOARDING_DORMITORY_ID ?? '';
+const DORMITORY = listAFixture('E2E_BOARDING_DORMITORY_ID');
 
 const CLINICAL_READS = [
   '/clinical/encounters',

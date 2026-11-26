@@ -1,15 +1,14 @@
 import type { Page } from '@playwright/test';
-import { declareListAJourney } from './list-a-gate';
+import { declareListAJourney, listAFixture } from './list-a-gate';
 import type { AuthPrincipal } from './auth-principals';
 
 /**
  * Helpers for e2e/full-communication.spec.ts (P7 #48, features/feature-09 and feature-15 US-15.5).
  *
- * Seeded values of this file are NON-SECRET ids read from the process environment only (the shared fixtures file
- * is not edited by this package); a missing one leaves the journey undeclared and reported NOT VERIFIED.
+ * Seeded values of this file are NON-SECRET ids read from the process environment or the seeded fixtures file; a missing one leaves the journey undeclared and reported NOT VERIFIED.
  */
 export function commFixture(key: 'E2E_COMM_MESSAGE_ID'): string {
-  return process.env[key] ?? '';
+  return listAFixture(key);
 }
 
 /** Declares a journey only when list A's opt-in, loopback host, principals and the named values are all present. */

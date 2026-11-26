@@ -159,7 +159,8 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
     }) => {
       test.setTimeout(120_000);
       await openFinanceScreen(page, '/finance/collection/fee-drafts', /fee drafts and versions/i);
-      await page.getByRole('button', { name: new RegExp(DRAFT_NAME) }).click();
+      // The seeded version is listed by its own name; this run's draft is now published too.
+      await page.getByRole('button', { name: /Synthetic Grade 7 Fee Schedule 2027/ }).click();
       const issueLink = page.locator(
         `a[href="/finance/collection/issue?version=${SEEDED.publishedFeeVersionId}"]`,
       );

@@ -52,6 +52,7 @@ const FeeDraftsPage = lazyWithRetry(() => import("@/pages/finance/collection/Fee
 const ObligationIssuePage = lazyWithRetry(() => import("@/pages/finance/collection/ObligationIssuePage"), "ObligationIssuePage");
 const SettlementAllocationPage = lazyWithRetry(() => import("@/pages/finance/collection/SettlementAllocationPage"), "SettlementAllocationPage");
 const ProviderOperationsPage = lazyWithRetry(() => import("@/pages/finance/collection/ProviderOperationsPage"), "ProviderOperationsPage");
+const ReversalsPage = lazyWithRetry(() => import("@/pages/finance/collection/ReversalsPage"), "ReversalsPage");
 // Feature 75: read-only provider payment operations (all operations disabled in release 1).
 const PaymentOperationsPage = lazyWithRetry(() => import("@/pages/finance/payment-operations/PaymentOperationsPage"), "PaymentOperationsPage");
 
@@ -103,4 +104,5 @@ export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/collection/issue", ObligationIssuePage),
   rbacRoute("/finance/collection/settlements/:settlementId", SettlementAllocationPage),
   rbacRoute("/finance/collection/provider-operations", ProviderOperationsPage),
+  rbacRoute("/finance/collection/reversals", ReversalsPage),
 ];

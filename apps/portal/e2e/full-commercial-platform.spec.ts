@@ -36,7 +36,7 @@ publicTest.describe('P7 self-serve sign-up (release 1: off)', () => {
     },
   );
 
-  publicTest('feature 05 FR-013: the only account-creation path the sign-in page offers is invitation activation', async ({ page }) => {
+  publicTest('feature 05 release-1 decision (OWNER-IDENTITY-001): the only account-creation path the sign-in page offers is invitation activation', async ({ page }) => {
     await page.goto('/auth', { waitUntil: 'domcontentloaded' });
     const invitation = page.getByRole('button', { name: /have an invitation/i });
     await publicExpect(invitation).toBeVisible({ timeout: 15_000 });

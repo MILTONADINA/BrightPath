@@ -36,6 +36,7 @@ type Client = {
   payments: { findFirst: jest.Mock };
   ledger_settlements: { findMany: jest.Mock };
   ledger_corrections: { findMany: jest.Mock; findFirst: jest.Mock };
+  collection_settlements: { findFirst: jest.Mock };
   $transaction: jest.Mock;
 };
 
@@ -84,6 +85,8 @@ function client(
       findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn().mockResolvedValue(null),
     },
+    // A pre-projection legacy settlement: no collection-ledger fact.
+    collection_settlements: { findFirst: jest.fn().mockResolvedValue(null) },
     $transaction: jest.fn(),
   };
 }

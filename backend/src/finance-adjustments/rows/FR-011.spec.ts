@@ -1,13 +1,16 @@
 import { FinanceCorrectionsService } from '../finance-corrections.service';
 import { APPROVER, CORRECTION, INTENT_2, principal } from './row-fixtures';
-import { correctionPrisma, correctionRow, prepareDto } from './correction-fixtures';
+import { correctionPrisma, correctionRow, prepareDto, settlementLockCall } from './correction-fixtures';
 
 describe('FR-011 distinct transitions on one shared, locked headroom with separation of duties', () => {
   it('locks the source row with tenant and leaf predicates before comparing headroom', async () => {
     const prisma = correctionPrisma();
     prisma.ledger_corrections.create.mockResolvedValue(correctionRow());
     await new FinanceCorrectionsService(prisma as never).prepare(principal(), prepareDto());
-    const sql = (prisma.$queryRaw.mock.calls[0][0] as string[]).join('?');
+    const lock = settlementLockCall(prisma);
+    // The tenant finance writer lock precedes the row lock (one headroom with F19).
+    expect(prisma.$queryRaw.mock.calls.indexOf(lock)).toBeGreaterThan(0);
+    const sql = (lock[0] as string[]).join('?');
     expect(sql).toMatch(/FOR UPDATE/);
     expect(sql).toMatch(/tenant_id = \?::uuid/);
     expect(sql).toMatch(/organization_id = \?::uuid/);

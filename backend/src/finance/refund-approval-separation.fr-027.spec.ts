@@ -79,6 +79,9 @@ function prismaWith(refund: Record<string, unknown>, opts: Opts = {}) {
       aggregate: jest.fn().mockResolvedValue(sum()),
       findMany: jest.fn().mockResolvedValue([]),
     },
+    ledger_corrections: {
+      aggregate: jest.fn().mockResolvedValue({ _sum: { amount_minor: null } }),
+    },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   return {

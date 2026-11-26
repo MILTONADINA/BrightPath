@@ -136,6 +136,34 @@ function table(rows: Row[]) {
 /** Same in-memory table, for row-named specs that need another table. */
 export const ledgerTable = (rows: Row[] = []) => table(rows);
 
+/**
+ * Feature 18 corrections (minor units) on one settlement id. Only an APPROVED
+ * decision draws on the settlement headroom, as in `loadLedgerSettlement`.
+ */
+export function correctionsTable(rows: Row[] = []) {
+  const approved = (where: Where) =>
+    rows.filter(
+      (r) =>
+        r.tenant_id === where.tenant_id &&
+        r.organization_id === where.organization_id &&
+        r.source_id === where.source_id &&
+        (r.decision as Row | null)?.decision === 'approved',
+    );
+  return {
+    rows,
+    aggregate: jest.fn(({ where }: { where: Where }) =>
+      Promise.resolve({
+        _sum: {
+          amount_minor: approved(where).reduce<bigint | null>(
+            (acc, r) => (acc ?? 0n) + (r.amount_minor as bigint),
+            null,
+          ),
+        },
+      }),
+    ),
+  };
+}
+
 export interface InvoiceSeed {
   id: string;
   total: string;
@@ -188,6 +216,7 @@ export function ledgerStore() {
     collection_settlements: settlements,
     ledger_allocations: allocations,
     ledger_adjustments: adjustments,
+    ledger_corrections: correctionsTable(),
     finance_waivers: waivers,
     students: {
       findFirst: jest.fn(async () => ({ id: STUDENT, organization_id: SCHOOL })),

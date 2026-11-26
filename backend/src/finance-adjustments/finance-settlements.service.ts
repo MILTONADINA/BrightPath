@@ -23,10 +23,15 @@ import {
   notInScope,
 } from './finance-adjustments-scope.helper';
 import { settlementHeadroom } from './finance-corrections-headroom.helper';
+import {
+  collectionAmount,
+  writeManualCollectionFact,
+} from './finance-settlement-projection.helper';
 
 /**
  * BP-FIN-MANUAL-SETTLEMENT-001 / US-18.1. Records one cash or bank settlement
- * fact. Append-only: there is no update or delete path here, and the response
+ * fact and, atomically, its collection-ledger fact under the same id so it is
+ * allocatable (F19 FR-022) and reversible (FR-028). Append-only: there is no update or delete path here, and the response
  * carries no provider status. Uniqueness (tenant, kind, reference) and
  * (tenant, intent_id) are enforced in the database; a lost unique race replays
  * the winner or answers 409.
@@ -52,6 +57,7 @@ export class FinanceSettlementsService {
         'Amount must be greater than zero',
       );
     }
+    collectionAmount(amountMinor, dto.currency);
     const digest = semanticDigest(p, dto);
     const findExisting = () =>
       this.prisma.ledger_settlements.findFirst({
@@ -89,6 +95,9 @@ export class FinanceSettlementsService {
             request_digest: digest,
           },
         });
+        // Same transaction, same id: the fact FR-022 allocation and FR-028
+        // reversal resolve, sharing one settlement headroom.
+        await writeManualCollectionFact(tx, row);
         await writeFinanceAdjustmentsAudit(
           tx,
           p,

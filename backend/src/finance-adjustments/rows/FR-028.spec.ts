@@ -537,6 +537,7 @@ function editDispositionPrisma() {
       findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn().mockResolvedValue(null),
     },
+    collection_settlements: { findFirst: jest.fn().mockResolvedValue(null) },
   };
   return { prisma, writes: legacy.writes };
 }

@@ -5,7 +5,6 @@ import { expectAuthenticatedView } from './authenticated-view';
 import { skipToursLikeAUser } from './list-a-tour';
 import {
   expectScreenNotReachable,
-  findQueueRow,
   resolveAdmissionsFixtures,
   runTag,
   serverAnswerAfter,
@@ -141,45 +140,41 @@ declareListAJourney(
   () =>
     test.describe('admissions staff journeys', () => {
       test.describe.configure({ mode: 'serial' });
-      const queueRead = /\/admissions\/applications$/;
 
-      test(`NOT_PROVEN: BP-APPLICATION-REVIEW-001 (OWNER-GRANT-001 undecided: no role holds the review capability and the operation is disabled). Journey: the reviewer opens the seeded application, records a no-conflict In-review review, and after a reload the server's queue lists it as UNDER_REVIEW`, async ({
+      /**
+       * Fail-closed proof shared by both journeys: the review screen of a seeded application never mounts for the
+       * administrator, none of its controls or success notices appear, and no write to /admissions leaves the browser,
+       * so the application's state cannot have changed.
+       */
+      async function expectReviewScreenFailsClosed(page: Page, controls: string[], notice: RegExp): Promise<void> {
+        const writes: string[] = [];
+        page.on('request', (request) => {
+          if (request.method() !== 'GET' && /\/admissions\//.test(new URL(request.url()).pathname)) {
+            writes.push(`${request.method()} ${new URL(request.url()).pathname}`);
+          }
+        });
+        await skipToursLikeAUser(page);
+        await expectScreenNotReachable(page, `/admissions/applications/${APPLICATION_ID}/review`, /review and decision/i);
+        for (const control of controls) {
+          await expect(page.getByRole('button', { name: control })).toHaveCount(0);
+        }
+        await expect(page.getByText(notice)).toHaveCount(0);
+        // Read back after a reload: the refusal is the screen's stable answer, and nothing was written meanwhile.
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await expect(page.getByRole('heading', { name: /review and decision/i })).toHaveCount(0);
+        expect(writes, 'no admissions write may leave the browser').toEqual([]);
+      }
+
+      test(`NOT_PROVEN: BP-APPLICATION-REVIEW-001 (OWNER-GRANT-001 undecided: no role holds the review capability, and /admissions is not admitted in FIRST_SCHOOL_PORTAL_V1). Proven here only the fail-closed behaviour: the administrator never reaches the review screen, sees no "Record review" control or "Review recorded." notice, and sends no admissions write`, async ({
         adminPage: page,
       }) => {
-        await openScreen(page, `/admissions/applications/${APPLICATION_ID}/review`, /review and decision/i);
-        await page.getByRole('radio', { name: 'In review' }).check();
-        await page.getByRole('radio', { name: 'I have no conflict with this applicant' }).check();
-        await page.getByRole('button', { name: 'Record review' }).click();
-        await expect(page.getByText('Review recorded.')).toBeVisible({ timeout: 15_000 });
-
-        const read = await serverAnswerAfter(page, 'GET', queueRead, async () => {
-          await page.goto('/admissions/applications', { waitUntil: 'domcontentloaded' });
-        });
-        expect(read.status).toBe(200);
-        expect(findQueueRow(read.body, APPLICATION_ID)?.state, 'server state after the review').toBe('UNDER_REVIEW');
-        await expect(page.getByRole('table', { name: 'Applications' }).getByRole('row').filter({ hasText: APPLICATION_ID })).toContainText(
-          'UNDER_REVIEW',
-        );
+        await expectReviewScreenFailsClosed(page, ['Record review'], /review recorded\./i);
       });
 
-      test(`NOT_PROVEN: BP-ADMISSION-DECIDE-001 (same blockers; the decision capability is separate from review and the decision-maker must not be conflicted). Journey: the decision-maker records ADMIT with one reason ${TAG}, sees "Not an offer and not enrolment.", and after a reload the server's queue lists the application as DECIDED`, async ({
+      test(`NOT_PROVEN: BP-ADMISSION-DECIDE-001 (same blockers; the decision capability is separate from review and no role holds it). Proven here only the fail-closed behaviour: the administrator never reaches the decision screen, sees no "Record decision" control or "Decision N recorded" notice, and sends no admissions write ${TAG}`, async ({
         adminPage: page,
       }) => {
-        await openScreen(page, `/admissions/applications/${APPLICATION_ID}/review`, /review and decision/i);
-        await page.getByRole('radio', { name: /^Admit/ }).check();
-        await page.getByLabel('Reason 1').fill(`E2E ${TAG} meets the published criteria`);
-        await page.getByRole('button', { name: 'Record decision' }).click();
-        await expect(
-          page.getByText(/Decision \d+ recorded: ADMIT\. Not an offer and not enrolment\./),
-        ).toBeVisible({ timeout: 15_000 });
-
-        const read = await serverAnswerAfter(page, 'GET', queueRead, async () => {
-          await page.goto('/admissions/applications', { waitUntil: 'domcontentloaded' });
-        });
-        expect(read.status).toBe(200);
-        expect(findQueueRow(read.body, APPLICATION_ID)?.state, 'server state after the decision').toBe('DECIDED');
-        // A decision is not an offer and never enrolment: the application is not offered or enrolled by it.
-        expect(findQueueRow(read.body, APPLICATION_ID)?.state).not.toBe('OFFERED');
+        await expectReviewScreenFailsClosed(page, ['Record decision'], /Decision \d+ recorded/);
       });
     })
 );

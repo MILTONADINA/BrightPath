@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
+import 'intent_capture_stamp.dart';
 import 'intent_catalogue.dart';
 import 'intent_partition.dart';
 import 'intent_record.dart';
@@ -22,6 +23,9 @@ final class IntentDraft {
   final String semanticDigest;
   final CapturedAuthority? capturedAuthority;
 
+  /// Session generation current at capture (ADR-012 F7); null when unknown.
+  final String? captureGeneration;
+
   const IntentDraft({
     required this.intentId,
     required this.partition,
@@ -33,6 +37,7 @@ final class IntentDraft {
     required this.dependencies,
     required this.semanticDigest,
     required this.capturedAuthority,
+    this.captureGeneration,
   });
 }
 
@@ -73,9 +78,7 @@ OfflineIntentsCompanion intentInsertRow(
       semanticDigest: draft.semanticDigest,
       sequence: sequence,
       capturedAuthority: Value(
-        draft.capturedAuthority == null
-            ? null
-            : jsonEncode(draft.capturedAuthority!.toWire()),
+        encodeCaptureColumn(draft.capturedAuthority, draft.captureGeneration),
       ),
       state: IntentState.queued.name,
       createdAt: now,
@@ -129,13 +132,8 @@ Object intentFromRow(
       idempotencyKey: row.idempotencyKey,
       semanticDigest: row.semanticDigest,
       sequence: row.sequence,
-      capturedAuthority: row.capturedAuthority == null
-          ? null
-          : CapturedAuthority.fromWire(
-              Map<String, Object?>.from(
-                jsonDecode(row.capturedAuthority!) as Map,
-              ),
-            ),
+      capturedAuthority: captureColumnAuthority(row.capturedAuthority),
+      captureGeneration: captureColumnGeneration(row.capturedAuthority),
       state: IntentState.fromName(row.state),
       attempts: row.attempts,
       notBeforeAt: row.notBeforeAt,

@@ -15,11 +15,14 @@ import 'package:brightpath/core/api/auth_interceptor.dart';
 import 'package:brightpath/core/api/native_session_refresh.dart';
 import 'package:brightpath/core/auth/native_custody_activation.dart';
 import 'package:brightpath/core/auth/native_session_authority.dart';
+import 'package:brightpath/core/auth/native_session_generation.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/offline/intent/intent_author.dart';
+import 'package:brightpath/core/offline/intent/intent_capture_lease.dart';
 import 'package:brightpath/core/offline/intent/intent_dispatcher.dart';
+import 'package:brightpath/core/offline/intent/intent_generation_fence.dart';
 import 'package:brightpath/core/offline/intent/intent_partition.dart';
 import 'package:brightpath/core/offline/intent/intent_record.dart';
 import 'package:brightpath/core/offline/intent/intent_store.dart';
@@ -122,6 +125,15 @@ Session session(String owner, String token) => Session(
       ),
     );
 
+/// The default custody, seeded under session [generation].
+FakeSecureStorage storageUnder(String generation) => FakeSecureStorage()
+  ..seed(
+    nativeSessionPersistKey(),
+    withSessionGeneration(adapterValue('old-refresh'), generation),
+  )
+  ..seed(syncUserIdKey, 'teacher-a')
+  ..seed(syncTenantIdKey, 'tenant-1');
+
 class CustodyStack {
   final FakeSecureStorage storage;
   final ScriptedAdapter provider;
@@ -135,6 +147,9 @@ class CustodyStack {
   final IntentTransport transport;
   IntentPartition? active;
   int now = DateTime.utc(2026, 11, 20, 8).millisecondsSinceEpoch;
+
+  /// The custody entry as seeded, for [custodyIntact].
+  String? seededEntry;
 
   CustodyStack._(
     this.storage,
@@ -156,6 +171,8 @@ class CustodyStack {
     FakeSecureStorage? storage,
     AppDatabase? db,
     bool coldStart = false,
+    IntentCaptureLease? captureLease,
+    IntentGenerationRebind rebind = IntentGenerationRebind.denied,
   }) {
     final secure = storage ??
         (FakeSecureStorage()
@@ -193,6 +210,8 @@ class CustodyStack {
       gate: gateAll,
       partition: () => stack.active,
       clock: () => stack.now,
+      generation: () => persistedSessionGeneration(secure),
+      rebind: rebind,
     );
     stack = CustodyStack._(
       secure,
@@ -202,11 +221,16 @@ class CustodyStack {
       dio,
       database,
       store,
-      IntentAuthor(store: store, gate: gateAll),
+      IntentAuthor(
+        store: store,
+        gate: gateAll,
+        captureGeneration: () => persistedSessionGeneration(secure),
+        captureLease: captureLease,
+      ),
       dispatcher,
       transport,
       partitionA,
-    );
+    )..seededEntry = secure.rawRead(nativeSessionPersistKey());
     return stack;
   }
 
@@ -219,6 +243,7 @@ class CustodyStack {
         gate: gateAll,
         partition: resolve,
         clock: () => now,
+        generation: () => persistedSessionGeneration(storage),
       );
 
   Future<OperationIntent> capture({
@@ -237,10 +262,18 @@ class CustodyStack {
 
   int get batchSends => backend.to('/sync/intents/batch').length;
 
+  /// A sign-in of [owner]: a new custody entry under [generation].
+  Future<void> reLogin(String generation, {String owner = 'teacher-a'}) async {
+    await storage.write(
+      key: nativeSessionPersistKey(),
+      value: withSessionGeneration(adapterValue('new-refresh'), generation),
+    );
+    authority.adoptSession(session(owner, 'access-2'));
+  }
+
   /// The credential entry and sync fence are exactly as seeded.
   bool get custodyIntact =>
-      storage.rawRead(nativeSessionPersistKey()) ==
-          adapterValue('old-refresh') &&
+      storage.rawRead(nativeSessionPersistKey()) == seededEntry &&
       storage.rawRead(syncUserIdKey) == 'teacher-a' &&
       storage.rawRead(syncTenantIdKey) == 'tenant-1';
 }

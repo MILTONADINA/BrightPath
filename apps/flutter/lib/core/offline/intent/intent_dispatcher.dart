@@ -1,4 +1,5 @@
 import 'intent_dispatch_order.dart';
+import 'intent_generation_fence.dart';
 import 'intent_outcome_apply.dart';
 import 'intent_partition.dart';
 import 'intent_record.dart';
@@ -14,12 +15,17 @@ final class IntentDrainReport {
   final int locked;
   final Map<IntentState, int> outcomes;
 
+  /// Intents fenced for a stale generation and not delivered: the RPO count
+  /// (ADR-012 section 6; zero once O10 re-binds them).
+  final int staleUndeliverable;
+
   const IntentDrainReport({
     required this.ran,
     this.sent = 0,
     this.resolvedByStatus = 0,
     this.locked = 0,
     this.outcomes = const {},
+    this.staleUndeliverable = 0,
   });
 
   static const idle = IntentDrainReport(ran: false);
@@ -42,19 +48,27 @@ class IntentDispatcher {
   final IntentReleaseGate _gate;
   final IntentPartitionResolver _partition;
   final IntentClock _now;
+  final IntentGenerationResolver _generation;
+  final IntentGenerationRebind _rebind;
   bool _running = false;
 
+  /// [generation] reads the current session generation for the ADR-012 F7
+  /// fence; [rebind] is owner decision O10, denied by default.
   IntentDispatcher({
     required IntentStore store,
     required IntentTransport transport,
     required IntentReleaseGate gate,
     required IntentPartitionResolver partition,
     IntentClock? clock,
+    IntentGenerationResolver? generation,
+    IntentGenerationRebind rebind = IntentGenerationRebind.denied,
   })  : _store = store,
         _transport = transport,
         _gate = gate,
         _partition = partition,
-        _now = clock ?? (() => DateTime.now().millisecondsSinceEpoch);
+        _now = clock ?? (() => DateTime.now().millisecondsSinceEpoch),
+        _generation = generation ?? (() async => null),
+        _rebind = rebind;
 
   Future<IntentDrainReport> drain() async {
     // Deny by default: a disabled profile never touches the network.
@@ -80,6 +94,16 @@ class IntentDispatcher {
       now: _now(),
     );
     if (resolved > 0) snapshot = await _store.load(partition);
+    final generation = await _generation();
+    final fenced = await fenceIntentGenerations(
+      store: _store,
+      partition: partition,
+      intents: snapshot.intents,
+      current: generation,
+      rebind: _rebind,
+    );
+    if (fenced > 0) snapshot = await _store.load(partition);
+    final stale = await _store.staleGenerationCount(partition);
     final plan = planIntentDispatch(
       snapshot.intents,
       now: _now(),
@@ -101,6 +125,7 @@ class IntentDispatcher {
         ran: true,
         resolvedByStatus: resolved,
         locked: snapshot.locked.length,
+        staleUndeliverable: stale,
       );
     }
     final claimedIds = await _store.claimForSend(
@@ -112,11 +137,15 @@ class IntentDispatcher {
         if (claimedIds.contains(intent.intentId)) intent,
     ];
     if (claimed.isEmpty) {
-      return IntentDrainReport(ran: true, resolvedByStatus: resolved);
+      return IntentDrainReport(
+        ran: true,
+        resolvedByStatus: resolved,
+        staleUndeliverable: stale,
+      );
     }
-    // A session switch between planning and sending must not send one
-    // principal's work under another's credentials.
-    final reply = _partition() == partition
+    // A session switch or re-login between planning and sending must not
+    // send work under another principal's or generation's credentials.
+    final reply = _partition() == partition && await _generation() == generation
         ? await _transport.submitBatch(partition, claimed)
         : const IntentBatchNotDelivered();
     final outcomes = await applyIntentBatchReply(
@@ -132,6 +161,7 @@ class IntentDispatcher {
       resolvedByStatus: resolved,
       locked: snapshot.locked.length,
       outcomes: outcomes,
+      staleUndeliverable: stale,
     );
   }
 

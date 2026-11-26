@@ -5,87 +5,71 @@ import { skipToursLikeAUser } from './list-a-tour';
 import type { Page } from '@playwright/test';
 
 /**
- * FIRST_SCHOOL_PORTAL_V1 list A finance journeys: fee-policy draft and
- * publication, invoice issuance, manual settlement, allocation, correction and
- * payment reversal, in the order the money moves.
+ * FIRST_SCHOOL_PORTAL_V1 list A finance journeys, in the order the money moves:
+ * fee-policy draft and publication, invoice issuance, manual settlement,
+ * allocation, correction and payment reversal.
  *
  * Every test drives the real portal screen for its operation and asserts the
- * screen's own answer. Today that answer is a REFUSAL for all seven
- * operations, in two classes:
+ * screen's own answer. Nothing here calls the API directly to fake a step.
  *
- *  - the room for the operation is missing (the screen's own request contract
- *    diverges from the route, or no screen posts the route at all): those tests
- *    are titled NOT_PROVEN with the missing path, as the journey rules require;
- *  - the screen is complete and the server refuses the operation by release
- *    admission: those tests keep the operation id and assert the registered
- *    code, because the refusal is the product behaviour, not a missing screen.
+ * Portal reachability (presentation only; the backend authorizes every call):
+ * the finance preparer (seed PREPARER, label `finance`, grant finance_preparer)
+ * is offered /finance/collection/{fee-drafts,issue,settlements/:id,reversals}
+ * and /finance/adjustments/*; the finance approver (seed APPROVER, label
+ * `bursar`, grant finance_approver) is offered /finance/collection/fee-drafts,
+ * /finance/collection/reversals and /finance/adjustments/corrections/approvals
+ * (roles-academic.ts, roles-support.ts, navOperationBindings.ts).
  *
- * No test proves a completed journey, and each one fails loudly (with the
- * message on it) as soon as its operation becomes reachable, so the journey can
- * then be promoted to a full success proof. Nothing here calls the API directly
- * to fake a step.
+ * Every request each screen sends was re-checked against backend/openapi.json
+ * on this tree (method, path, query, body and response shape): the fee-policy
+ * list pages with `after`, the issue screen reads GET
+ * /finance/fee-policy-drafts/:id, the allocation screen reads the settlement's
+ * `money` and the allocation page's ledger summary, and the reversal screen
+ * posts POST /finance/reversals and POST /finance/reversals/:id/decision.
  *
- *   BP-FEE-POLICY-DRAFT-001  /finance/collection/fee-drafts, whose own list
- *                            request (GET /finance/fee-policy-drafts) is
- *                            refused before the editor renders
- *   BP-FEE-POLICY-PUBLISH-001 the only publish control is on that same screen;
- *                            the principal that may publish (finance approver)
- *                            is refused its read (finance.fee.draft is the
- *                            preparer's capability), the preparer is refused
- *                            publication
- *   BP-INVOICE-ISSUE-001     /finance/collection/issue reads
- *                            GET /finance/fee-policy-versions/:id, which no
- *                            controller serves (the finance fee-policy
- *                            controller serves /finance/fee-policy-drafts/:id)
- *   BP-FIN-MANUAL-SETTLEMENT-001 /finance/adjustments/settlements/new posts
- *                            POST /finance/settlements/manual, answered 404
- *                            RELEASE.OPERATION.DISABLED: feature-18 ledger
- *                            routes stay unadmitted while FR-028 legacy money
- *                            writers are LIVE (finance-legacy-writers.inventory)
- *   BP-PAYMENT-ALLOCATE-001  no reachable screen: /finance/collection/
- *                            settlements/:settlementId expects settled/
- *                            allocated/eligible_obligations, which
- *                            GET /finance/settlements/:id does not return, and
- *                            no screen links to it
- *   BP-FIN-CORRECTION-001    /finance/adjustments/corrections and
- *                            /finance/adjustments/corrections/approvals are
- *                            answered 404 RELEASE.OPERATION.DISABLED
- *   BP-PAYMENT-REVERSAL-001  no screen at all: no route or component posts to
- *                            /finance/reversals or
- *                            /finance/payments/:id/reversals
+ * Two journeys stay NOT_PROVEN, each for a reason on the backend side:
+ *   BP-FEE-POLICY-PUBLISH-001 every fee-policy read (GET
+ *                            /finance/fee-policy-drafts and .../:id) needs
+ *                            finance.fee.draft (FeePolicyDraftAuthority), which
+ *                            finance_approver does not hold, so the approver
+ *                            cannot find a draft or its expected_revision; the
+ *                            preparer is refused publication (finance.fee.publish)
+ *   BP-PAYMENT-ALLOCATE-001  the allocation screen opens from the recorded
+ *                            settlement, but applying needs an obligation id and
+ *                            no route lists a learner's open obligations; the
+ *                            issuance results carry no id for an obligation the
+ *                            seed already issued (existing_obligation refusal)
  *
- * Separation of duties is FR-010 / LB-06-F04/F06: the draft is the preparer's,
- * publication, a correction decision and a reversal decision are a different
- * person's. The preparer and the approver are therefore separate principals
- * (auth-principals.ts `finance` and `financeApprover`), each signed in once for
- * the whole run (the login budget is 5 per identifier per 900 s).
+ * Separation of duties is FR-010 / LB-06-F04/F06 / LB-07: the preparer and the
+ * approver are separate principals (auth-principals.ts `finance` and
+ * `financeApprover`). Both principal fixtures take the one default `page`, so
+ * each test drives exactly one principal; the serial order hands the recorded
+ * settlement from the preparer's test to the approver's.
  */
 const RUN = Date.now().toString(36).toUpperCase();
+const DRAFT_NAME = `E2E ${RUN} tuition draft`;
 const CASH_REFERENCE = `E2E-${RUN}-CASH`;
 const AMOUNT = '1500.50';
 const CURRENCY = 'KES';
 const CAPTURED_ON = '2026-11-01';
+/** Unique per run, so the approver opens this run's correction and no older one. */
+const CORRECTION_AMOUNT = `${100 + (Date.now() % 900)}.00`;
+const REVERSAL_AMOUNT = '200.00';
 
 /**
  * Fixed ids of the synthetic seed (deploy/selfhost/seed/synthetic-seed.sql,
- * pg_temp.bp_uuid(kind, n)): learner 1, its guardian 1 and staff 4 (the finance
- * preparer). They are non-secret seed rows, stable across a rerun, exactly as
- * e2e-principals.mjs hardcodes the grant principal ids. The server derives the
- * school from the session and refuses any row outside it, so acting on the
- * wrong school fails loudly with the server's own refusal rather than passing.
+ * pg_temp.bp_uuid(kind, n)): academic year 1, learner 1, its guardian 1, staff 4
+ * (the finance preparer) and the published fee version. Non-secret seed rows,
+ * stable across a rerun. The server derives the school from the session and
+ * refuses any row outside it.
  */
 const SEEDED = {
+  academicYearId: '5e1f0003-0000-4000-8000-000000000001',
   learnerId: '5e1f0007-0000-4000-8000-000000000001',
   payerRef: '5e1f0009-0000-4000-8000-000000000001',
   custodyHolderId: '5e1f000f-0000-4000-8000-000000000004',
   publishedFeeVersionId: '5e1f000b-0000-4000-8000-000000000001',
 } as const;
-
-/** Shape-valid v4 id that names no seeded row; the admission guard refuses before any lookup. */
-const PROBE_SETTLEMENT_ID = '5e1f00ff-0000-4000-8000-000000000001';
-
-/** The one registered refusal code of a feature-18 route this stack does not admit. */
-const DISABLED = 'RELEASE.OPERATION.DISABLED';
 
 /** Opens one finance screen as the signed-in principal and asserts the product view. */
 async function openFinanceScreen(page: Page, path: string, heading: RegExp): Promise<void> {
@@ -94,105 +78,108 @@ async function openFinanceScreen(page: Page, path: string, heading: RegExp): Pro
   await expectAuthenticatedView(page, path, heading);
 }
 
-/** The feature-18 failure notice prints the server's stable code on its own line. */
-const codeLine = (page: Page, code: string) => page.getByText(`Code: ${code}`, { exact: true });
-
 /** The feature-19 failure notice names the failure class in its alert title. */
 const refusalTitle = (page: Page, title: string) =>
   page.getByRole('alert').filter({ hasText: title }).first();
+
+/** The value beside one label of a definition list (feature-18 ValueList). */
+const valueOf = (page: Page, label: string) =>
+  page.locator(`dt:text-is("${label}") + dd`).first();
+
+/** The settlement the preparer records; later journeys act on it. */
+let settlementId = '';
+
+function requireSettlement(): string {
+  expect(settlementId, 'the manual settlement journey recorded no settlement').toMatch(
+    /^[0-9a-f-]{36}$/,
+  );
+  return settlementId;
+}
 
 declareListAJourney('finance collection and adjustments', ['finance', 'financeApprover'], {}, () =>
   test.describe('list A finance journeys', () => {
     test.describe.configure({ mode: 'serial' });
 
-    test('NOT_PROVEN: BP-FEE-POLICY-DRAFT-001: the fee-drafts screen cannot draft a policy (its own list request is refused before the editor renders)', async ({
+    test('BP-FEE-POLICY-DRAFT-001: the finance preparer saves a new fee-policy draft on the fee-drafts screen and it is listed as draft revision 1', async ({
       financePage: page,
     }) => {
-      test.info().annotations.push({
-        type: 'server-refusal',
-        description:
-          'GET /finance/fee-policy-drafts (portal sends limit + cursor; the route accepts limit + after) is refused before any draft control renders',
-      });
       await openFinanceScreen(page, '/finance/collection/fee-drafts', /fee drafts and versions/i);
+      await expect(refusalTitle(page, 'Check the details')).toHaveCount(0);
+      await page.getByRole('button', { name: 'New fee draft' }).click();
+      await page.getByLabel('Fee name').fill(DRAFT_NAME);
+      await page.getByLabel('Academic year (UUID)').fill(SEEDED.academicYearId);
+      await page.getByLabel('Currency code (3 letters)').fill(CURRENCY);
+      await page.getByRole('button', { name: 'Save draft' }).click();
 
-      // The screen answers with its validation state, so there is no draft to save.
-      await expect(
-        refusalTitle(page, 'Check the details'),
-        'the fee-drafts list is no longer refused; promote this journey to a real draft-and-publish proof',
-      ).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByRole('button', { name: 'New fee draft' })).toHaveCount(0);
-      await expect(page.getByText(/^Draft saved as version /)).toHaveCount(0);
+      await expect(page.getByText('Draft saved as revision 1.')).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole('button', { name: new RegExp(`${DRAFT_NAME}.*Draft revision 1`) })).toBeVisible();
     });
 
-    test('NOT_PROVEN: BP-FEE-POLICY-PUBLISH-001: no principal can publish from the portal (the approver is refused the draft list, the preparer is refused publication)', async ({
-      financePage: preparer,
+    test('NOT_PROVEN: BP-FEE-POLICY-PUBLISH-001: the finance approver cannot open a draft to publish (every fee-policy read needs finance.fee.draft, which finance_approver does not hold)', async ({
       financeApproverPage: approver,
     }) => {
       test.info().annotations.push({
         type: 'server-refusal',
         description:
-          'GET /finance/fee-policy-drafts is 403 for finance.fee.publish (the list requires finance.fee.draft); POST /finance/fee-policy-drafts/:id/publish is 403 for the preparer',
+          'GET /finance/fee-policy-drafts and GET /finance/fee-policy-drafts/:id are @FeePolicyDraftAuthority (finance.fee.draft -> BP-FEE-ITEM-001); finance_approver holds BP-FEE-POLICY-PUBLISH-001 only, so the publish body (expected_revision) cannot be read',
       });
-
-      // The finance approver holds finance.fee.publish, but the only publish control is
-      // on a screen whose reads need the preparer's finance.fee.draft.
       await openFinanceScreen(approver, '/finance/collection/fee-drafts', /fee drafts and versions/i);
       await expect(
         refusalTitle(approver, 'Not permitted'),
         'the approver can now read the draft list; promote this journey to a real publication proof',
       ).toBeVisible({ timeout: 15_000 });
       await expect(approver.getByRole('button', { name: 'Publish version' })).toHaveCount(0);
+    });
 
-      // The preparer who may draft is refused publication: draft-edit authority alone
-      // never publishes (BP-FEE-POLICY-PUBLISH-AC-001).
+    test('BP-FEE-POLICY-PUBLISH-001: the preparer who drafted is refused publication of that draft (draft-edit authority alone never publishes)', async ({
+      financePage: preparer,
+    }) => {
       await openFinanceScreen(preparer, '/finance/collection/fee-drafts', /fee drafts and versions/i);
-      await expect(refusalTitle(preparer, 'Check the details')).toBeVisible({ timeout: 15_000 });
-      await expect(preparer.getByRole('button', { name: 'Publish version' })).toHaveCount(0);
+      await preparer.getByRole('button', { name: new RegExp(DRAFT_NAME) }).click();
+      await preparer.getByRole('button', { name: 'Publish version' }).click();
+      const dialog = preparer.getByRole('dialog', { name: 'Publish this fee version?' });
+      await dialog.getByRole('button', { name: 'Publish and freeze' }).click();
+      await expect(dialog.getByRole('alert').filter({ hasText: 'Not permitted' })).toBeVisible({
+        timeout: 15_000,
+      });
       await expect(preparer.getByText(/published and frozen/)).toHaveCount(0);
     });
 
-    test('NOT_PROVEN: BP-INVOICE-ISSUE-001: the issue screen cannot open a published fee version, so no invoices can be issued (missing screen path)', async ({
+    test('BP-INVOICE-ISSUE-001: the preparer opens the seeded published version from the fee-drafts screen and an issuance run completes with a result for every learner', async ({
       financePage: page,
     }) => {
-      test.info().annotations.push({
-        type: 'server-refusal',
-        description:
-          'GET /finance/fee-policy-versions/:id is served by no controller, so 404; the only entry point is the published-version link on the refused fee-drafts screen',
-      });
-
-      // With no version the screen states exactly what it needs: a published version.
-      await openFinanceScreen(page, '/finance/collection/issue', /issue invoices/i);
-      await expect(page.getByText('Choose a published fee version')).toBeVisible();
-
-      // The seeded published version exists, but the reader the screen uses for it does not.
-      await openFinanceScreen(
-        page,
-        `/finance/collection/issue?version=${SEEDED.publishedFeeVersionId}`,
-        /issue invoices/i,
+      test.setTimeout(120_000);
+      await openFinanceScreen(page, '/finance/collection/fee-drafts', /fee drafts and versions/i);
+      await page.getByRole('button', { name: new RegExp(DRAFT_NAME) }).click();
+      const issueLink = page.locator(
+        `a[href="/finance/collection/issue?version=${SEEDED.publishedFeeVersionId}"]`,
       );
+      await expect(issueLink, 'the seeded published version is not listed').toBeVisible({ timeout: 15_000 });
+      await issueLink.click();
+      await expect(page.getByRole('heading', { name: /\(frozen\)$/ })).toBeVisible({ timeout: 15_000 });
+      await page.getByRole('button', { name: 'Issue invoices from this version' }).click();
+
       await expect(
-        refusalTitle(page, 'Not found'),
-        'the version reader is served now; promote this journey to a real issuance proof',
-      ).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByRole('button', { name: 'Issue invoices from this version' })).toHaveCount(
-        0,
-      );
+        page.getByRole('heading', { name: `Issuance results for fee version ${SEEDED.publishedFeeVersionId}` }),
+      ).toBeVisible({ timeout: 30_000 });
+      // A large cohort is decided in chunks; resume until nothing is pending.
+      const resume = page.getByRole('button', { name: /^Resume \d+ unfinished items$/ });
+      for (let round = 0; round < 10 && (await resume.count()) > 0; round += 1) {
+        await resume.click();
+        await page.waitForLoadState('networkidle');
+      }
+      await expect(page.getByText('Complete: every learner in the list has a result.')).toBeVisible({
+        timeout: 30_000,
+      });
+      await expect(page.getByText(/Not finished: 0\./)).toBeVisible();
+      await expect(page.getByRole('table', { name: 'Issuance result for each learner' })).toBeVisible();
     });
 
-    test('NOT_PROVEN: BP-FIN-MANUAL-SETTLEMENT-001: the record-settlement screen posts the seeded learner amount and is answered 404 RELEASE.OPERATION.DISABLED, so no settlement is recorded (feature-18 routes stay unadmitted while FR-028 legacy writers are LIVE)', async ({
+    test('BP-FIN-MANUAL-SETTLEMENT-001: the preparer records a cash settlement for the seeded learner with the exact decimal amount and it links to allocation and reversal', async ({
       financePage: page,
     }) => {
       test.setTimeout(60_000);
-      test.info().annotations.push({
-        type: 'server-refusal',
-        description: `POST /finance/settlements/manual -> 404 ${DISABLED}`,
-      });
-      await openFinanceScreen(
-        page,
-        '/finance/adjustments/settlements/new',
-        /record a cash or bank settlement/i,
-      );
-
+      await openFinanceScreen(page, '/finance/adjustments/settlements/new', /record a cash or bank settlement/i);
       const form = page.getByRole('form', { name: 'Settlement details' });
       await expect(form).toBeVisible();
       await page.getByLabel('Method').selectOption('cash');
@@ -206,75 +193,111 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       await page.getByLabel('Custody holder ID').fill(SEEDED.custodyHolderId);
       await page.getByRole('button', { name: 'Check details' }).click();
 
-      // The confirmation shows exactly what will be posted, with the exact decimal amount.
       await expect(page.getByRole('form', { name: 'Confirm settlement' })).toBeVisible();
       await expect(page.getByText(`${CURRENCY} ${AMOUNT}`).first()).toBeVisible();
-
       await page.getByRole('button', { name: 'Record settlement' }).click();
-      await expect(
-        codeLine(page, DISABLED),
-        'the ledger route is admitted now; promote this journey to a real settlement proof',
-      ).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByRole('heading', { name: 'Settlement recorded' })).toHaveCount(0);
+
+      await expect(page.getByRole('heading', { name: 'Settlement recorded' })).toBeVisible({ timeout: 15_000 });
+      await expect(valueOf(page, 'Reference')).toHaveText(CASH_REFERENCE);
+      await expect(valueOf(page, 'Amount received')).toHaveText(`${CURRENCY} ${AMOUNT}`);
+      await expect(valueOf(page, 'Not yet allocated')).toHaveText(`${CURRENCY} ${AMOUNT}`);
+      settlementId = ((await valueOf(page, 'Settlement ID').textContent()) ?? '').trim();
+      const id = requireSettlement();
+      const next = page.getByRole('navigation', { name: 'Next steps for this payment' });
+      await expect(next.getByRole('link', { name: 'Apply this payment to fees' })).toHaveAttribute(
+        'href',
+        `/finance/collection/settlements/${id}`,
+      );
+      await expect(next.getByRole('link', { name: 'Reverse this payment' })).toHaveAttribute(
+        'href',
+        `/finance/collection/reversals?settlement=${id}`,
+      );
     });
 
-    test('NOT_PROVEN: BP-PAYMENT-ALLOCATE-001: no reachable screen can apply a payment to a fee (the allocation screen expects a settlement shape the settlement route does not return)', async ({
+    test('NOT_PROVEN: BP-PAYMENT-ALLOCATE-001: the allocation screen opens on the recorded settlement with the full amount unapplied, but no screen names an obligation to apply it to', async ({
       financePage: page,
     }) => {
       test.info().annotations.push({
-        type: 'missing-screen',
+        type: 'missing-route',
         description:
-          'POST /finance/settlements/:id/allocations has one screen, /finance/collection/settlements/:settlementId, which reads GET /finance/settlements/:id expecting settled/allocated/eligible_obligations (the route returns money/unallocated); no link reaches it',
+          'POST /finance/settlements/:id/allocations needs lines[].obligation_id; no route lists a learner\'s open obligations and the issuance item of an already-issued learner carries no invoice_id (existing_obligation), so the journey cannot name a fee',
       });
-      await openFinanceScreen(page, '/finance/reports', /report/i);
-
-      await expect(page.getByRole('link', { name: /apply (a |this )?payment to (a )?fee/i })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /apply (a |this )?payment/i })).toHaveCount(0);
-      await expect(page.getByText('Apply a payment to fees')).toHaveCount(0);
+      const id = requireSettlement();
+      await openFinanceScreen(page, `/finance/collection/settlements/${id}`, /apply a payment to fees/i);
+      await expect(page.getByRole('heading', { name: 'Payment summary' })).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText('Nothing applied yet')).toBeVisible();
+      await expect(page.getByText(`${CASH_REFERENCE}`)).toBeVisible();
+      await expect(page.getByLabel('Fee (obligation UUID)')).toBeVisible();
+      await expect(page.getByRole('table', { name: 'Allocation facts' })).toHaveCount(0);
     });
 
-    test('NOT_PROVEN: BP-FIN-CORRECTION-001: the correction screen cannot load its source and the approval queue is refused, both 404 RELEASE.OPERATION.DISABLED, so no correction is appended', async ({
-      financePage: preparer,
+    test('BP-FIN-CORRECTION-001: the preparer loads the recorded settlement and sends a credit correction for approval', async ({
+      financePage: page,
+    }) => {
+      const id = requireSettlement();
+      await openFinanceScreen(page, '/finance/adjustments/corrections', /financial corrections/i);
+      await page.getByLabel('Source settlement ID').fill(id);
+      await page.getByRole('button', { name: 'Load source' }).click();
+      const prepare = page.getByRole('form', { name: 'Prepare correction' });
+      await expect(prepare).toBeVisible({ timeout: 15_000 });
+      await prepare.getByLabel('Kind of correction').selectOption('credit');
+      await prepare.getByLabel(`Amount (${CURRENCY})`).fill(CORRECTION_AMOUNT);
+      await prepare.getByLabel('Base version').fill('0');
+      await prepare.getByLabel('Reason').fill(`E2E ${RUN} correction`);
+      await prepare.getByLabel('Evidence reference').fill(`E2E-${RUN}-FORM`);
+      await prepare.getByRole('button', { name: 'Send for approval' }).click();
+
+      await expect(page.getByText('Status: Waiting for approval')).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole('form', { name: 'Prepare correction' })).toHaveCount(0);
+    });
+
+    test('BP-FIN-CORRECTION-001: a different finance approver approves that correction from the approval queue', async ({
       financeApproverPage: approver,
     }) => {
-      test.info().annotations.push({
-        type: 'server-refusal',
-        description: `GET /finance/settlements/:id and GET /finance/corrections -> 404 ${DISABLED}`,
+      const id = requireSettlement();
+      await openFinanceScreen(approver, '/finance/adjustments/corrections/approvals', /approve corrections/i);
+      await expect(approver.getByRole('heading', { name: 'Waiting for approval' })).toBeVisible({
+        timeout: 15_000,
       });
+      await approver
+        .getByRole('button', { name: `Open credit correction of ${CURRENCY} ${CORRECTION_AMOUNT}` })
+        .first()
+        .click();
+      await expect(valueOf(approver, 'Source settlement ID')).toHaveText(id, { timeout: 15_000 });
+      await approver.getByRole('radio', { name: 'Approve' }).check();
+      await approver.getByRole('button', { name: 'Submit decision' }).click();
 
-      // The preparer cannot even load the source a correction appends to.
-      await openFinanceScreen(preparer, '/finance/adjustments/corrections', /financial corrections/i);
-      await preparer.getByLabel('Source settlement ID').fill(PROBE_SETTLEMENT_ID);
-      await preparer.getByRole('button', { name: 'Load source' }).click();
-      await expect(
-        codeLine(preparer, DISABLED),
-        'the ledger route is admitted now; promote this journey to a real append-and-approve proof',
-      ).toBeVisible({ timeout: 15_000 });
-      await expect(preparer.getByRole('form', { name: 'Prepare correction' })).toHaveCount(0);
-
-      // The different person who delivers the decision is refused the queue as well.
-      await openFinanceScreen(
-        approver,
-        '/finance/adjustments/corrections/approvals',
-        /approve corrections/i,
-      );
-      await expect(codeLine(approver, DISABLED)).toBeVisible({ timeout: 15_000 });
-      await expect(approver.getByRole('heading', { name: 'Waiting for approval' })).toHaveCount(0);
+      await expect(approver.getByText('The correction was approved.')).toBeVisible({ timeout: 15_000 });
+      await expect(approver.getByText('Status: Approved')).toBeVisible();
     });
 
-    test('NOT_PROVEN: BP-PAYMENT-REVERSAL-001: no portal screen reverses a payment (no route or component posts a reversal)', async ({
+    test('BP-PAYMENT-REVERSAL-001: the preparer requests a reversal of the recorded settlement and nothing changes until it is decided', async ({
       financePage: page,
     }) => {
-      test.info().annotations.push({
-        type: 'missing-screen',
-        description:
-          'POST /finance/payments/:id/reversals and POST /finance/reversals have no portal route or component; the only occurrence of FEE_PAYMENT_REVERSAL is the UX confirmation test fixture',
-      });
-      await openFinanceScreen(page, '/finance/reports', /report/i);
+      const id = requireSettlement();
+      await openFinanceScreen(page, `/finance/collection/reversals?settlement=${id}`, /reverse a payment/i);
+      await expect(page.getByLabel('Settlement ID')).toHaveValue(id);
+      await page.getByLabel('Amount to reverse').fill(REVERSAL_AMOUNT);
+      await page.getByLabel('Currency').fill(CURRENCY);
+      await page.getByLabel('Reason').fill(`E2E ${RUN} reversal`);
+      await page.getByRole('button', { name: 'Request reversal' }).click();
 
-      await expect(page.getByRole('button', { name: /reverse/i })).toHaveCount(0);
-      await expect(page.getByRole('link', { name: /reverse/i })).toHaveCount(0);
-      await expect(page.getByText(/reversal/i)).toHaveCount(0);
+      const result = page.getByRole('status').filter({ hasText: 'Reversal requested for' });
+      await expect(result).toBeVisible({ timeout: 15_000 });
+      await expect(result).toContainText('Status: requested');
+    });
+
+    test('BP-PAYMENT-REVERSAL-001: a different finance approver applies the requested reversal from the decision queue', async ({
+      financeApproverPage: approver,
+    }) => {
+      const id = requireSettlement();
+      await openFinanceScreen(approver, '/finance/collection/reversals', /reverse a payment/i);
+      const queue = approver.getByRole('table', { name: 'Requested reversals' });
+      await expect(queue).toBeVisible({ timeout: 15_000 });
+      const row = queue.getByRole('row').filter({ hasText: id });
+      await expect(row, 'the requested reversal is not in the approver queue').toHaveCount(1);
+      await row.getByRole('button', { name: /^Apply reversal / }).click();
+      await expect(row.getByText('Recorded: applied')).toBeVisible({ timeout: 15_000 });
     });
   }),
 );

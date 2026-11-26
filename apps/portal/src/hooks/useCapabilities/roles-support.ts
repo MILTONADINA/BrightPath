@@ -57,6 +57,13 @@ export const SUPPORT_ROLES: Record<string, RoleCapabilities> = {
       '/finance/analytics',
       '/finance/bank-transfers',
       '/finance/payment-operations',
+      // FIRST_SCHOOL_PORTAL_V1 list A, finance_approver (first-school-role.catalogue.ts):
+      // the screens holding the BP-FEE-POLICY-PUBLISH-001 control, the
+      // BP-PAYMENT-REVERSAL-001 decision queue and the BP-FIN-CORRECTION-001
+      // approval queue. Exact screens only; the backend authorizes.
+      '/finance/collection/fee-drafts',
+      '/finance/collection/reversals',
+      '/finance/adjustments/corrections/approvals',
     ],
     features: [
       'manage_fees',

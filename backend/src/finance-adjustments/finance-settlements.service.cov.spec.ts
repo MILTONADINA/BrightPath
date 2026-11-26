@@ -15,7 +15,11 @@ const row = {
 describe('FinanceSettlementsService edges', () => {
   afterEach(() => jest.restoreAllMocks());
   const build = (found: unknown) => {
-    const prisma = { ledger_settlements: { findFirst: jest.fn().mockResolvedValue(found) } };
+    // No collection-ledger projection: a pre-FR-022 fact stays wholly unapplied.
+    const prisma = {
+      ledger_settlements: { findFirst: jest.fn().mockResolvedValue(found) },
+      collection_settlements: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
     return { prisma, svc: new FinanceSettlementsService(prisma as never) };
   };
 
@@ -37,10 +41,11 @@ describe('FinanceSettlementsService edges', () => {
     expect(prisma.ledger_settlements.findFirst).not.toHaveBeenCalled();
   });
 
-  it('get returns the scoped settlement with the full value unallocated', async () => {
+  it('get returns the scoped settlement with the full value unallocated when it has no collection-ledger projection', async () => {
     const { prisma, svc } = build(row);
     const out = await svc.get(P as never, 's1');
     expect(prisma.ledger_settlements.findFirst).toHaveBeenCalledWith({ where: { id: 's1', ...LEAF } });
+    expect(prisma.collection_settlements.findFirst).toHaveBeenCalledWith({ where: { id: 's1', ...LEAF }, select: { id: true } });
     expect(out).toEqual(expect.objectContaining({ id: 's1', captured_on: '2026-05-04', replayed: false }));
     expect(out.unallocated.amount_minor).toBe('2500');
     expect(out.money.currency).toBe('USD');

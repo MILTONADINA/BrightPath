@@ -25,6 +25,7 @@ import {
 import { settlementHeadroom } from './finance-corrections-headroom.helper';
 import {
   collectionAmount,
+  manualUnallocatedMinor,
   writeManualCollectionFact,
 } from './finance-settlement-projection.helper';
 
@@ -120,15 +121,20 @@ export class FinanceSettlementsService {
       where: { id, ...leafWhere(p) },
     });
     if (!row) throw notInScope();
-    return this.toResponse(row, false);
+    return this.toResponse(
+      row,
+      false,
+      await manualUnallocatedMinor(this.prisma, p, row),
+    );
   }
 
   private toResponse(
     row: ledger_settlements,
     replayed: boolean,
+    unallocatedMinor: bigint = row.amount_minor,
   ): FinanceAdjustmentsSettlementResponseDto {
-    // Allocation is Feature 19; until an explicit allocation fact exists the
-    // whole settled value is visibly unallocated, never silently applied.
+    // Allocation is Feature 19 (FR-022): a read reports the collection ledger's
+    // unapplied remainder; a fresh recording has applied nothing yet.
     return {
       id: row.id,
       kind: row.kind,
@@ -139,7 +145,7 @@ export class FinanceSettlementsService {
       captured_on: row.captured_on.toISOString().slice(0, 10),
       money: ledgerMoney(row.amount_minor, row.currency),
       proposed_obligation_id: row.proposed_obligation_id,
-      unallocated: ledgerMoney(row.amount_minor, row.currency),
+      unallocated: ledgerMoney(unallocatedMinor, row.currency),
       intent_id: row.intent_id,
       replayed,
       created_at: row.created_at.toISOString(),

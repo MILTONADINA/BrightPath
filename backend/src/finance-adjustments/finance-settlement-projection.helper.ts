@@ -1,7 +1,13 @@
 import { Prisma, type ledger_settlements } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { fromMinorUnits } from './finance-adjustments-money.helper';
+import { loadLedgerSettlement } from '../finance-collection/ledger/ledger-headroom.helper';
+import type { FinanceAdjustmentsPrincipal } from './finance-adjustments-admission.guard';
+import {
+  fromMinorUnits,
+  minorExponent,
+} from './finance-adjustments-money.helper';
+import { leafWhere } from './finance-adjustments-scope.helper';
 
 /** collection_settlements.amount is numeric(15, 2). */
 const COLLECTION_SCALE = 2;
@@ -64,4 +70,30 @@ export async function writeManualCollectionFact(
       recorded_by: row.recorded_by,
     },
   });
+}
+
+/**
+ * Unapplied value of one manual settlement, in minor units: the collection
+ * ledger's unallocated remainder (settled minus net allocation, returns,
+ * pending returns and approved corrections) once its projection exists, so an
+ * allocated payment is never reported as wholly unapplied. A fact recorded
+ * before the projection has no allocation path and stays wholly unapplied.
+ */
+export async function manualUnallocatedMinor(
+  db: Prisma.TransactionClient,
+  p: FinanceAdjustmentsPrincipal,
+  row: Pick<ledger_settlements, 'id' | 'amount_minor' | 'currency'>,
+): Promise<bigint> {
+  const projected = await db.collection_settlements.findFirst({
+    where: { id: row.id, ...leafWhere(p) },
+    select: { id: true },
+  });
+  if (!projected) return row.amount_minor;
+  const view = await loadLedgerSettlement(db, {
+    tenantId: p.tenantId,
+    settlementId: row.id,
+    scope: { tenantWide: false, organizationIds: [p.organizationId] },
+  });
+  const scale = new Prisma.Decimal(10).pow(minorExponent(row.currency));
+  return BigInt(view.unallocated.mul(scale).floor().toFixed(0));
 }

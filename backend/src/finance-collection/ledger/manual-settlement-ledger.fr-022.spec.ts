@@ -252,6 +252,18 @@ describe('F18 FR-021 / F19 FR-022 / FR-028 a recorded manual settlement shares o
     });
   });
 
+  it('BP-FIN-MANUAL-SETTLEMENT-001 FR-021: reading a manual settlement after allocation reports the real unapplied remainder, not the whole amount', async () => {
+    const h = harness();
+    const { id } = await recordManual(h);
+    const before = await h.settlements.get(f18(PREPARER, 'finance.settlement.get'), id);
+    expect(before.unallocated.amount).toBe('5000.00');
+    await allocate(h, id, 10, INVOICE_A, '1200.00');
+    const after = await h.settlements.get(f18(PREPARER, 'finance.settlement.get'), id);
+    expect(after.money.amount).toBe('5000.00');
+    expect(after.unallocated.amount).toBe('3800.00');
+    expect(after.unallocated.amount_minor).toBe('380000');
+  });
+
   it('BP-PAYMENT-REVERSAL-001 FR-028: a manual settlement is reversed by its recorded id as an appended transition', async () => {
     const h = harness();
     const { id } = await recordManual(h);

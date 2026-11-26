@@ -1,6 +1,6 @@
 # PROFILE-R1 acknowledgement: FIRST_SCHOOL_PORTAL_V1 (receipt form OWNER-DOC-001-Q2)
 
-Status: UNSIGNED. Prepared for the owner's GitHub-Verified commit; this file approves nothing until that commit adds it. Signer of record: Milton Adina (accountable product owner).
+Status: SIGNED. Signer: Milton Adina (accountable product owner). Signature: the SSH-signed (GitHub Verified) commit that sets this line, made by the CTO agent on the owner's chat instruction of 2026-11-25 18:50 CST ("Yes, sign for me", answering a request that quoted the receipt digests). The section-9 rulings and the other delegated entries are delegated advisor decisions (2026-11-20 and 2026-11-25 delegations), not an owner review of the text.
 
 Form (`docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md`, OWNER-DOC-001-Q2): "an owner-authored commit that GitHub shows as Verified ... adding one receipt file per receipt group plus an acknowledgement file that states the SHA-256 of the profile, PRODUCT_SPEC.md, the register, each independent review record and the reconciliation table." Receipt names per J-C02: R1 = PROFILE-R1, R2 = PROFILE-R2.
 
@@ -34,16 +34,16 @@ PROFILE-R2, after the governed rebind, binds the post-rebind digests of the prof
 
 | Receipt group | File | Covered cells (both records agree) | NOT COVERED (records disagree) | SHA-256 |
 | --- | --- | --- | --- | --- |
-| RG-A1 | `docs/product/receipts/profile-r1/RG-A1.md` | 2 | 2 | `5b24f1aeeca06a33dd91242cfb090be11cc9341e541b4f1aeeec47ecddd99b82` |
-| RG-A2 | `docs/product/receipts/profile-r1/RG-A2.md` | 0 | 4 | `ae9c30b255f138dd000835a569771ea271f1d22c237467c31f4ca46a7818dd51` |
-| RG-C1 | `docs/product/receipts/profile-r1/RG-C1.md` | 0 | 5 | `34ed32322620984833bc0b75e4500af8c67fe0cb0d3338155b51813d2d6e089b` |
-| RG-C2 | `docs/product/receipts/profile-r1/RG-C2.md` | 0 | 8 | `90085f27fee7940dba6aa9cee38e15da2911b79ee89b0d3c293db2048e638132` |
-| RG-C3 | `docs/product/receipts/profile-r1/RG-C3.md` | 0 | 18 | `e4add34b7fc572875bdd4302e7fca98ca7943823f1306723557355d7b11149cb` |
-| RG-C4 | `docs/product/receipts/profile-r1/RG-C4.md` | 0 | 16 | `f4b547aaf236c226b38545693553679638ab074b959ff4d668d39efd7ce59538` |
-| RG-C5 | `docs/product/receipts/profile-r1/RG-C5.md` | 0 | 8 | `1b6f518d4197dbf3247d823eda586c4111e7dc3f9637b8dc1e03a37c0f4f2157` |
-| RG-C6 | `docs/product/receipts/profile-r1/RG-C6.md` | 24 | 15 | `beaadb025452f5e1b59e55071e834a790bebdbbfaa3f88278b4188231769c212` |
-| RG-C7 | `docs/product/receipts/profile-r1/RG-C7.md` | 0 | 7 | `3e4f5b50f7ce79f7fd0c042607b7ec42394ea3988142556ece1bf2de99590472` |
-| RG-B1 | `docs/product/receipts/profile-r1/RG-B1.md` | 0 | 1 | `d4ddc8faae277c4102806c878dafeae53d76c03755b87e7e173b1abe21af71b3` |
+| RG-A1 | `docs/product/receipts/profile-r1/RG-A1.md` | 2 | 2 | `40326c7312f0085aa6fb29427f8116f4623264842e694fa0ec7fcf6c59529ea8` |
+| RG-A2 | `docs/product/receipts/profile-r1/RG-A2.md` | 0 | 4 | `43dfff7586359ee1ad7f669d1ca541c78880bff732d9319d92971efc9707a987` |
+| RG-C1 | `docs/product/receipts/profile-r1/RG-C1.md` | 0 | 5 | `9d913928a2909e5e10268c773a535c821ad08b3f695577f9a0c15353d5987da8` |
+| RG-C2 | `docs/product/receipts/profile-r1/RG-C2.md` | 0 | 8 | `ddb16d9198750fe5991abf24bb4e80fa83afea539a167eefda00da876ef4761b` |
+| RG-C3 | `docs/product/receipts/profile-r1/RG-C3.md` | 0 | 18 | `cbc4f2df35f92e92492c2d71ecdff8b5002e9359e71d0af678b19f15696d0d67` |
+| RG-C4 | `docs/product/receipts/profile-r1/RG-C4.md` | 0 | 16 | `9fd334dc1c8aed824df1e8058803afa605cc04774107b7be05e50397d7ce0fbc` |
+| RG-C5 | `docs/product/receipts/profile-r1/RG-C5.md` | 0 | 8 | `676f2696931bbff14b9fc597fa82f78b67a94a97a891221f80cb40349cf23a81` |
+| RG-C6 | `docs/product/receipts/profile-r1/RG-C6.md` | 24 | 15 | `367e4ab1a3182cad3a2a362c7e7a29e1885a985477463185df744eb1fd45bc02` |
+| RG-C7 | `docs/product/receipts/profile-r1/RG-C7.md` | 0 | 7 | `26b61e2a447617d7e0525b65170aeb2c3cef125bef8d2f47e31a80eac07b38ec` |
+| RG-B1 | `docs/product/receipts/profile-r1/RG-B1.md` | 0 | 1 | `0d35ad90bf13aa740a3be676511e01e166ee2babc8255ab233d9cedfc943b06c` |
 
 Every group takes effect only after TRUST-R2 (landed 2026-11-24, `docs/product/owner-decisions/ADR007_TRUST_R2_RECEIPT.md`). RG-C6 also takes effect only when the LB-34 Bearer-denial test passes on `dev` and section 2 of the PROFILE-R1 receipt admits no native-Bearer operation. RG-C8 is not issued (files and exports stay disabled). The privacy-rights cells AC-008 and AC-009 are outside R1 (J-C21).
 

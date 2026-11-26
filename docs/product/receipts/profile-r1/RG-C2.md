@@ -1,6 +1,6 @@
 # PROFILE-R1 N/A receipt RG-C2: FIRST_SCHOOL_PORTAL_V1
 
-Status: UNSIGNED draft in the decided receipt form (OWNER-DOC-001-Q2). It approves nothing and changes no register cell until the owner's GitHub-Verified commit binds it through `ACKNOWLEDGEMENT.md` in this directory.
+Status: SIGNED. Bound by `ACKNOWLEDGEMENT.md` in this directory, in the owner's GitHub-Verified commit made on the owner's chat instruction of 2026-11-25 18:50 CST ("Yes, sign for me"). Only the covered cells take effect, and only after TRUST-R2 (landed 2026-11-24); NOT COVERED cells keep their register value.
 
 Source key: `E` = `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.K14-EXTRACT.md`; first record = `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT.json` (`receipt_groups[id=RG-C2]`); K14 record = `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT_K14.json`; reconciliation = `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json`.
 

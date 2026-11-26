@@ -7,6 +7,9 @@ on:
   workflow_dispatch:
     description: 'Manual database backup trigger'
 
+permissions:
+  contents: read
+
 jobs:
   backup:
     name: Backup Supabase PostgreSQL
@@ -116,7 +119,7 @@ jobs:
           echo "encrypted_file=$FILE.age" >> "$GITHUB_OUTPUT"
 
       - name: Upload encrypted backup artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: db-backup-${{ steps.filename.outputs.timestamp }}
           path: ${{ steps.encrypt.outputs.encrypted_file }}

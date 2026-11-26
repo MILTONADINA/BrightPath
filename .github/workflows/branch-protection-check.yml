@@ -33,7 +33,7 @@ jobs:
     environment: branch-governance
     steps:
       - name: Verify canonical branch governance
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           HAS_GOVERNANCE_TOKEN: ${{ secrets.BRANCH_GOVERNANCE_TOKEN != '' }}
           PR_SPEC_APP_ID: ${{ vars.PR_SPEC_APP_ID }}

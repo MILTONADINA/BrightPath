@@ -29,6 +29,7 @@ import {
   MoneyText,
 } from './CollectionStates';
 import { AllocationForm } from './AllocationForm';
+import { SettlementNextSteps } from './SettlementNextSteps';
 
 const amount = (value: string, currency: string) => ({ amount: value, currency });
 
@@ -169,6 +170,7 @@ export default function SettlementAllocationPage() {
           <>
             <SettlementSummaryView settlement={settlement.data} summary={allocations.data.settlement} />
             <AllocationFacts page={allocations.data} />
+            <SettlementNextSteps settlementId={settlement.data.id} allocate={false} />
             <AllocationForm
               settlement={settlement.data}
               summary={allocations.data.settlement}

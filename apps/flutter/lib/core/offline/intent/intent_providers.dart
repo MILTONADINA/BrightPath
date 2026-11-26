@@ -4,8 +4,11 @@ import '../../api/api_client.dart';
 import '../../auth/auth_service.dart';
 import '../../database/database_provider.dart';
 import '../connectivity_monitor.dart';
+import '../sync_service.dart' show syncQueueProvider;
 import 'intent_author.dart';
+import 'intent_capture_lease.dart';
 import 'intent_dispatcher.dart';
+import 'intent_generation_fence.dart';
 import 'intent_partition.dart';
 import 'intent_record.dart';
 import 'intent_release_gate.dart';
@@ -46,10 +49,34 @@ final intentStoreProvider = Provider<IntentStore>(
   ),
 );
 
+/// ADR-012 F12 offline capture lease. Not wired yet: NestJS issues no capture
+/// lease at bind, so nothing could ever observe one. Capture is still denied
+/// in production because [intentReleaseGateProvider] is disabled. A profile
+/// that enables offline capture must override this with an
+/// [IntentCaptureLease] (which refuses capture until a lease is observed)
+/// before it is approved.
+final intentCaptureLeaseProvider = Provider<IntentCaptureLease?>(
+  (ref) => null,
+);
+
+/// Owner decision O10. Denied until a clause relaxing
+/// `NATIVE-SESSION-AC-003` exists and an approved profile enables it.
+final intentGenerationRebindProvider = Provider<IntentGenerationRebind>(
+  (ref) => IntentGenerationRebind.denied,
+);
+
+/// The current session generation, from the same custody-entry reader the
+/// legacy queue stamps with (ADR-012 F7).
+final intentSessionGenerationProvider = Provider<IntentGenerationResolver>(
+  (ref) => () => ref.read(syncQueueProvider).sessionGeneration(),
+);
+
 final intentAuthorProvider = Provider<IntentAuthor>(
   (ref) => IntentAuthor(
     store: ref.watch(intentStoreProvider),
     gate: ref.watch(intentReleaseGateProvider),
+    captureGeneration: ref.watch(intentSessionGenerationProvider),
+    captureLease: ref.watch(intentCaptureLeaseProvider),
   ),
 );
 
@@ -63,6 +90,8 @@ final intentDispatcherProvider = Provider<IntentDispatcher>(
     transport: ref.watch(intentTransportProvider),
     gate: ref.watch(intentReleaseGateProvider),
     partition: ref.watch(intentPartitionResolverProvider),
+    generation: ref.watch(intentSessionGenerationProvider),
+    rebind: ref.watch(intentGenerationRebindProvider),
   ),
 );
 

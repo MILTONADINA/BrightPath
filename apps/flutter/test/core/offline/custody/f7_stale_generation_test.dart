@@ -1,14 +1,12 @@
 // ADR-012 F7 — a stale session generation authorizes nothing
 // (NATIVE-SESSION-AC-003).
 //
-// The typed-intent path still has no generation dimension: no session
-// generation id reaches the authority, codec or refresher here (threat model
-// G11), the OfflineIntents table has no generation column, and neither push
-// wake-up nor the deep-link router checks one. The legacy queued-operation
-// dispatch paths ARE generation-fenced (f7_dispatch_paths_test.dart, the
-// WorkManager drain and the foreground dispatcher); what this file proves for
-// typed intents is the (principal, tenant, school) partition fence, through
-// the real dispatcher, transport, interceptor and Drift store.
+// Typed intents now carry the capture generation (stored locally beside the
+// FR-013 tuple, never sent) and the dispatcher fences on it; the legacy
+// queued-operation paths are fenced in f7_dispatch_paths_test.dart. This file
+// proves, through the real dispatcher, transport, interceptor and Drift store,
+// the (principal, tenant, school) partition fence and the generation fence.
+// Push wake-up and deep-link generation checks are outside this slice.
 
 import 'package:brightpath/core/offline/intent/intent_dispatcher.dart';
 import 'package:brightpath/core/offline/intent/intent_partition.dart';
@@ -56,21 +54,29 @@ void main() {
   });
 
   test(
-      'F7 NOT_PROVEN for typed intents (interceptor owned by core slice; no '
-      'session generation reaches NativeSessionAuthority / native_session_refresh '
-      '(TM G11), no generation column on OfflineIntents (schema owned by '
-      'lib/core/database), no generation check in push wake-up or the deep-link '
-      'router) — today a same-principal re-login dispatches typed intents '
-      'captured under the earlier session', () async {
+      'F7 control: a new access token in the same generation still '
+      'dispatches the typed intent', () async {
     final stack = CustodyStack();
     final before = await stack.capture();
-    // A re-login of the same principal and scope: new access token, same
-    // partition. Nothing can tell the generations apart, so it is sent.
     stack.authority.adoptSession(session('teacher-a', 'access-relogin'));
     await stack.dispatcher.drain();
     final sent = stack.backend.to('/sync/intents/batch').single;
     expect(sent.headers['Authorization'], 'Bearer access-relogin');
     expect((sent.data as Map)['items'].single['intent_id'], before.intentId);
+  });
+
+  test(
+      'F7: a same-principal re-login that changes the generation never '
+      'dispatches the typed intent captured before it', () async {
+    final stack = CustodyStack(storage: storageUnder('gen-A'));
+    final before = await stack.capture();
+    await stack.reLogin('gen-B');
+    await stack.dispatcher.drain();
+    expect(stack.batchSends, 0);
+    final kept = (await stack.intents()).single;
+    expect(kept.intentId, before.intentId);
+    expect(kept.state, IntentState.changedAuthority);
+    expect(kept.captureGeneration, 'gen-A');
   });
 }
 

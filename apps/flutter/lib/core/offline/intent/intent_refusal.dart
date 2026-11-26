@@ -38,6 +38,11 @@ enum IntentRefusalReason {
 
   /// The local database refused the atomic write (for example storage full).
   storageFailure,
+
+  /// No current offline capture lease admits this capture: none was issued,
+  /// it expired, it belongs to another session generation, or a clock
+  /// rollback locked it (ADR-012 section 6, F12).
+  captureLeaseUnavailable,
 }
 
 final class IntentRefusal implements Exception {
@@ -63,6 +68,9 @@ final class IntentRefusal implements Exception {
         IntentRefusalReason.storageFailure =>
           'This device could not store the change (storage may be full). '
               'Nothing was saved.',
+        IntentRefusalReason.captureLeaseUnavailable =>
+          'Offline saving is paused until this device reconnects and '
+              'confirms your access. Nothing was saved.',
         IntentRefusalReason.credentialField ||
         IntentRefusalReason.actionEnvelope ||
         IntentRefusalReason.arbitraryTable ||

@@ -48,6 +48,10 @@ class SyncQueueManager extends ChangeNotifier {
         _currentGeneration = currentGeneration ??
             (() => persistedSessionGeneration(storage ?? appSecureStorage));
 
+  /// The session generation an enqueue records now (ADR-012 F7). Typed
+  /// intents read the same source, so both queues fence on one authority.
+  Future<String?> sessionGeneration() => _currentGeneration();
+
   Future<void> init() async {
     var changed = false;
     await _lock.synchronized(() async {

@@ -2,6 +2,7 @@ import 'package:uuid/uuid.dart';
 
 import 'intent_admission.dart';
 import 'intent_canonical_json.dart';
+import 'intent_capture_lease.dart';
 import 'intent_partition.dart';
 import 'intent_record.dart';
 import 'intent_refusal.dart';
@@ -17,18 +18,28 @@ import 'intent_store.dart';
 /// write (seal/key failure and storage pressure refuse explicitly). The
 /// intent id is generated here, once; a transport request id is never an
 /// input.
+///
+/// ADR-012 F7/F12: the session generation current at capture is stamped on
+/// the intent, and when a [IntentCaptureLease] is wired every capture is
+/// charged against it; a refused charge stores nothing.
 class IntentAuthor {
   final IntentStore _store;
   final IntentReleaseGate _gate;
   final String Function() _newIntentId;
+  final Future<String?> Function() _generation;
+  final IntentCaptureLease? _lease;
 
   IntentAuthor({
     required IntentStore store,
     required IntentReleaseGate gate,
     String Function()? newIntentId,
+    Future<String?> Function()? captureGeneration,
+    IntentCaptureLease? captureLease,
   })  : _store = store,
         _gate = gate,
-        _newIntentId = newIntentId ?? (() => const Uuid().v4());
+        _newIntentId = newIntentId ?? (() => const Uuid().v4()),
+        _generation = captureGeneration ?? (() async => null),
+        _lease = captureLease;
 
   Future<OperationIntent> author({
     required IntentPartition? partition,
@@ -60,6 +71,14 @@ class IntentAuthor {
         'captured_authority',
       );
     }
+    final generation = await _generation();
+    final leaseRefusal = await _lease?.charge(partition, generation);
+    if (leaseRefusal != null) {
+      throw IntentRefusal(
+        IntentRefusalReason.captureLeaseUnavailable,
+        leaseRefusal,
+      );
+    }
     final digest = intentSemanticDigest(
       operationId: operation.wireId,
       recordId: recordId,
@@ -77,6 +96,7 @@ class IntentAuthor {
         dependencies: List.unmodifiable(dependencies),
         semanticDigest: digest,
         capturedAuthority: capturedAuthority,
+        captureGeneration: generation,
       ),
     );
   }

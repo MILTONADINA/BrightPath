@@ -108,6 +108,10 @@ final class OperationIntent {
   final String? conflictId;
   final int createdAt;
 
+  /// Session generation the intent was captured under (ADR-012 F7). Local
+  /// fencing key only: never sent, never an authority.
+  final String? captureGeneration;
+
   const OperationIntent({
     required this.intentId,
     required this.partition,
@@ -126,6 +130,7 @@ final class OperationIntent {
     required this.lastCode,
     required this.conflictId,
     required this.createdAt,
+    this.captureGeneration,
   });
 
   /// The `SyncOperationRecordDto` body. Scope is never in the body: the

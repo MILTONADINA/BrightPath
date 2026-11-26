@@ -9,6 +9,7 @@ import { SETTLEMENT_NAMESPACE, type RecordSettlementInput, type SettlementRecord
 import { SETTLEMENT_KIND_TEXT } from '../settlement-form-helper';
 import { formatIso, formatMoney, formatTypedAmount } from './money-format-helper';
 import { StatusLabel, ValueList } from './AdjustmentsStatus';
+import { SettlementNextSteps } from '@/pages/finance/collection/SettlementNextSteps';
 
 export function SettlementConfirmation({ input }: { input: RecordSettlementInput }) {
   return (
@@ -66,6 +67,7 @@ export function SettlementResult({ record }: { record: SettlementRecord }) {
           ['Recorded at', formatIso(record.created_at)],
         ]}
       />
+      <SettlementNextSteps settlementId={record.id} />
     </>
   );
 }

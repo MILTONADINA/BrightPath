@@ -506,7 +506,7 @@ describe('FR-021 legacy prototype routes are absent or re-pointed', () => {
     };
     await expect(
       returnLibraryBook(
-        missing as unknown as PrismaService,
+        missing as never,
         'loan-f23-absent',
         TENANT,
         SCOPE,
@@ -518,7 +518,7 @@ describe('FR-021 legacy prototype routes are absent or re-pointed', () => {
 
     // The return itself: no fine, no obligation, no counter, history kept.
     const result = await returnLibraryBook(
-      prisma as unknown as PrismaService,
+      prisma as never,
       'loan-f23-fr021',
       TENANT,
       SCOPE,

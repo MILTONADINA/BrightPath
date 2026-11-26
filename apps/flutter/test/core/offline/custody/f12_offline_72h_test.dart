@@ -6,16 +6,20 @@
 // clears anything at any point of the run, if a capture is lost or locked, or
 // if any queued intent is not delivered on reconnect.
 //
-// The lease and O10 clauses are NOT_PROVEN: NestJS issues no offline lease and
-// nothing charges one, and a typed intent records no capture generation or RPO
-// count, so neither lease expiry nor clock rollback nor an O10 re-bind can be
-// exercised.
+// The lease and O10 clauses: a wired IntentCaptureLease refuses capture past
+// expiry and after a clock rollback, and without O10 an intent captured
+// before a same-principal re-authentication is quarantined and counted in the
+// RPO instead of being delivered. The full set, including O10 enabled, is in
+// test/session_custody/adr012_f12_offline_72h_test.dart.
 
-import 'package:brightpath/core/auth/native_session_generation.dart';
-import 'package:brightpath/core/auth/refresh_only_session.dart';
+import 'package:brightpath/core/offline/intent/intent_capture_lease.dart';
 import 'package:brightpath/core/offline/intent/intent_record.dart';
+import 'package:brightpath/core/offline/intent/intent_refusal.dart';
+import 'package:brightpath/core/offline/intent/intent_store.dart';
+import 'package:brightpath/core/offline/pull/dataset_descriptor.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../intent/intent_test_support.dart';
 import 'custody_stack.dart';
 
 const _quarterHour = 15 * 60 * 1000;
@@ -114,60 +118,65 @@ void main() {
   });
 
   test(
-      'F12 NOT_PROVEN (offline capture lease: ADR-012 section 6 says NestJS '
-      'issues a lease at bind that is charged on read and fails closed on '
-      'clock rollback; no lease is issued or stored, so neither boundary '
-      'exists to falsify) — today capture is still accepted after 8 days '
-      'offline and after a 30-day clock rollback', () async {
-    final stack = CustodyStack(backend: backendUnreachable);
-    final storedColumns =
-        stack.db.offlineIntents.$columns.map((c) => c.name).toList();
-    expect(
-      storedColumns.where((name) => name.contains('lease')),
-      isEmpty,
-      reason: 'no stored lease for capture to expire against',
+      'F12 lease: capture is refused after 8 days offline on a 7-day lease, '
+      'and after a 30-day clock rollback', () async {
+    late final CustodyStack stack;
+    final lease = IntentCaptureLease(
+      store: MemoryCaptureLeaseStore(),
+      wallClock: () =>
+          DateTime.fromMillisecondsSinceEpoch(stack.now, isUtc: true),
     );
+    stack = CustodyStack(
+      backend: backendUnreachable,
+      storage: storageUnder('gen-A'),
+      captureLease: lease,
+    );
+    final at = DateTime.fromMillisecondsSinceEpoch(stack.now, isUtc: true);
+    await lease.observe(
+      partition: partitionA,
+      generation: 'gen-A',
+      lease: LeaseSummary(
+        leaseId: 'lease-1',
+        state: LeaseState.active,
+        issuedAt: at,
+        expiresAt: at.add(const Duration(days: 7)),
+        token: null,
+      ),
+      serverObservedAt: at,
+    );
+    expect((await stack.capture()).state, IntentState.queued);
 
     stack.now += 8 * 24 * 60 * 60 * 1000;
-    final late = await stack.capture();
-    expect(late.state, IntentState.queued);
-
-    // Clock rollback is not detected by capture either, so it cannot extend a
-    // lease that does not exist.
+    await expectLater(
+      stack.capture(recordId: _record(98)),
+      throwsA(isA<IntentRefusal>()),
+    );
     stack.now -= 30 * 24 * 60 * 60 * 1000;
-    final rolledBack = await stack.capture(recordId: _record(99));
-    expect(rolledBack.state, IntentState.queued);
+    await expectLater(
+      stack.capture(recordId: _record(99)),
+      throwsA(isA<IntentRefusal>()),
+    );
+    expect(await stack.intents(), hasLength(1));
   });
 
   test(
-      'F12 NOT_PROVEN (O10: a typed intent records no capture generation and '
-      'no profile RPO count, so an intent captured before a re-authentication '
-      'of the same principal and scope is re-bound on reconnect instead of '
-      'being quarantined and counted, and the NestJS re-check the clause '
-      'requires is not called) — today a new generation still delivers it',
-      () async {
-    final stack = CustodyStack(backend: backendUnreachable);
+      'F12 without O10: an intent captured before a re-authentication of the '
+      'same principal and scope is quarantined and counted in the RPO, not '
+      'delivered under the new generation', () async {
+    final stack = CustodyStack(
+      backend: backendUnreachable,
+      storage: storageUnder('gen-A'),
+    );
     final captured = await stack.capture();
-    expect(
-      stack.db.offlineIntents.$columns
-          .map((c) => c.name)
-          .where((name) => name.contains('generation')),
-      isEmpty,
-      reason: 'a generation change cannot be detected at dispatch',
-    );
-
-    // The same principal and scope sign in again: the custody entry carries a
-    // new generation and the authority a new access token.
-    await stack.storage.write(
-      key: nativeSessionPersistKey(),
-      value: withSessionGeneration(adapterValue('new-refresh'), 'gen-b'),
-    );
-    stack.authority.adoptSession(session('teacher-a', 'access-2'));
+    await stack.reLogin('gen-b');
     stack.backend.respond = batchReplying('COMMITTED');
     await stack.dispatcher.drain();
 
     final after = await stack.intents();
     expect(after.single.intentId, captured.intentId);
-    expect(after.single.state, IntentState.committed);
+    expect(after.single.state, isNot(IntentState.committed));
+    expect(after.single.lastCode, intentStaleGenerationCode);
+    expect(await stack.store.staleGenerationCount(partitionA), 1);
+    expect(stack.batchSends, 0);
   });
 }

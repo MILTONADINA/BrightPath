@@ -511,7 +511,7 @@ describe('PREFLIGHT G2.6 grant revocation (BP-GRANT-REVOKE-001)', () => {
             { id: LEAF_A1, type: 'school', is_active: true, archived_at: null },
           ]),
       },
-    } as any;
+    } as never;
   }
 
   it('the shared SchoolCapabilityGuard admits each of its V1 routes with a live grant and refuses it once revoked', async () => {
@@ -605,7 +605,7 @@ describe('PREFLIGHT G2.6 reconciliation is separate and least-privilege', () => 
         key === LIFECYCLE_BOUNDARY_KEY
           ? { operationId: 'RECONCILE_PROBE', retained: 'reconciliation' }
           : reflector.getAllAndOverride(key as string, t as never),
-    } as unknown as Reflector;
+    } as never;
     const guard = new LifecycleBoundaryGuard(retainedReflector, prisma);
     await expect(
       guard.canActivate(ctxFor(r, user('active'))),

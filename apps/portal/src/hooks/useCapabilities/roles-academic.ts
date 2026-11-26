@@ -100,6 +100,8 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/finance/collection/issue',
       '/finance/collection/settlements/:settlementId',
       '/finance/collection/reversals',
+      // List A BP-FEE-ITEM-001 (finance_preparer): the fee item screen only.
+      '/finance/collection/fee-items',
     ],
     features: ['manage_finance', 'create_invoices', 'record_payments', 'reconcile_payments', 'view_finance_reports'],
     actions: ['create_invoice', 'bulk_create_invoices', 'record_payment', 'generate_receipt', 'reconcile_mpesa', 'export_statements'],

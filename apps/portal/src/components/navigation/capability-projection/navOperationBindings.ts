@@ -57,4 +57,16 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/finance/collection/settlements/:settlementId': 'BP-PAYMENT-ALLOCATE-001',
   '/finance/adjustments/corrections': 'BP-FIN-CORRECTION-001',
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001',
+  // FeeItemsPage calls only GET/POST /finance/fee-items and POST
+  // /finance/fee-items/:id/supersede (@FinanceCollectionRequirement('BP-FEE-ITEM-001'),
+  // finance.fee.draft -> BP-FEE-ITEM-001 in role-grant-module-adapters.ts).
+  '/finance/collection/fee-items': 'BP-FEE-ITEM-001',
+  // LedgerReportsPage calls only GET /finance/ledger-reports/settlements
+  // (@FinanceAdjustmentsOperation('finance.report.view') -> BP-FIN-VIEW-001),
+  // held by finance_preparer and finance_approver.
+  '/finance/adjustments/reports': 'BP-FIN-VIEW-001',
+  // ReportProjectionView calls only GET /reports/:projection (feature 37,
+  // BP-REPORT-VIEW-001, school_administrator). The backend route is role-label
+  // gated and grants no report.view.* capability yet, so it answers 404.
+  '/principal/reports/projections': 'BP-REPORT-VIEW-001',
 });

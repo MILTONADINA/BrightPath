@@ -69,4 +69,26 @@ describe('list A route ownership', () => {
     expect(owns('teacher', '/finance/collection/fee-drafts')).toBe(false);
     expect(owns('parent', '/finance/collection/reversals')).toBe(false);
   });
+
+  it('BP-FEE-ITEM-001: only the finance preparer is offered the fee item screen', () => {
+    expect(owns('finance', '/finance/collection/fee-items')).toBe(true);
+    // finance_approver does not hold BP-FEE-ITEM-001; no other label gains it.
+    expect(owns('bursar', '/finance/collection/fee-items')).toBe(false);
+    expect(owns('teacher', '/finance/collection/fee-items')).toBe(false);
+    expect(owns('parent', '/finance/collection/fee-items')).toBe(false);
+    // Still not the /finance/collection tree.
+    expect(owns('finance', '/finance/collection')).toBe(false);
+  });
+
+  it('BP-FIN-VIEW-001: the finance preparer and the finance approver are offered the settlement report only', () => {
+    expect(owns('finance', '/finance/adjustments/reports')).toBe(true);
+    expect(owns('bursar', '/finance/adjustments/reports')).toBe(true);
+    // The approver gains the report, not the prepare/record screens or the export.
+    expect(owns('bursar', '/finance/adjustments/corrections')).toBe(false);
+    expect(owns('bursar', '/finance/adjustments/settlements/new')).toBe(false);
+    expect(owns('bursar', '/finance/adjustments/exports')).toBe(false);
+    expect(owns('bursar', '/finance/adjustments')).toBe(false);
+    expect(owns('teacher', '/finance/adjustments/reports')).toBe(false);
+    expect(owns('parent', '/finance/adjustments/reports')).toBe(false);
+  });
 });

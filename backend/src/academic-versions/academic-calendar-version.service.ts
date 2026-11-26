@@ -53,25 +53,11 @@ export class AcademicCalendarVersionService {
   ): Promise<CalendarView> {
     return this.guarded(async () => {
       const organizationId = await this.school(actorId, tenantId, roleScope);
-      await assertSchoolInstitutionModel(
-        this.prisma,
-        tenantId,
-        organizationId,
-        'ACADEMIC_CALENDAR_DRAFT',
-      );
+      await assertSchoolInstitutionModel(this.prisma, tenantId, organizationId, 'ACADEMIC_CALENDAR_DRAFT');
       const digest = academicIntentDigest(dto);
-      const replay = await this.byIntent(
-        tenantId,
-        organizationId,
-        dto.intent_id,
-        digest,
-      );
+      const replay = await this.byIntent(tenantId, organizationId, dto.intent_id, digest);
       if (replay) return replay;
-      const year = await calendarYearBounds(
-        this.prisma,
-        tenantId,
-        dto.academic_year_id,
-      );
+      const year = await calendarYearBounds(this.prisma, tenantId, dto.academic_year_id);
       throwIfDraftInvalid(validateCalendarTerms(dto.terms, year));
       try {
         const id = await this.prisma.$transaction(async (tx) => {
@@ -113,12 +99,7 @@ export class AcademicCalendarVersionService {
         return (await this.mustLoad(tenantId, organizationId, id)).view;
       } catch (error) {
         // Lost race: the same intent committed first, so return its draft.
-        const winner = await this.byIntent(
-          tenantId,
-          organizationId,
-          dto.intent_id,
-          digest,
-        );
+        const winner = await this.byIntent(tenantId, organizationId, dto.intent_id, digest);
         if (winner) return winner;
         return rethrowAcademicWriteError(error, 'The calendar');
       }
@@ -134,21 +115,9 @@ export class AcademicCalendarVersionService {
   ): Promise<{ id: string; status: string; errors: CalendarDraftError[] }> {
     return this.guarded(async () => {
       const organizationId = await this.school(actorId, tenantId, roleScope);
-      const { row, view } = await this.mustLoad(
-        tenantId,
-        organizationId,
-        versionId,
-      );
-      const year = await calendarYearBounds(
-        this.prisma,
-        tenantId,
-        row.academic_year_id,
-      );
-      return {
-        id: row.id,
-        status: row.status,
-        errors: validateCalendarTerms(view.terms, year),
-      };
+      const { row, view } = await this.mustLoad(tenantId, organizationId, versionId);
+      const year = await calendarYearBounds(this.prisma, tenantId, row.academic_year_id);
+      return { id: row.id, status: row.status, errors: validateCalendarTerms(view.terms, year) };
     });
   }
 
@@ -161,11 +130,7 @@ export class AcademicCalendarVersionService {
   ): Promise<CalendarView> {
     return this.guarded(async () => {
       const organizationId = await this.school(actorId, tenantId, roleScope);
-      const { row, view } = await this.mustLoad(
-        tenantId,
-        organizationId,
-        versionId,
-      );
+      const { row, view } = await this.mustLoad(tenantId, organizationId, versionId);
       if (row.publish_intent_id === dto.intent_id) return view;
       if (row.status !== 'draft') {
         throw new DomainException(
@@ -173,11 +138,7 @@ export class AcademicCalendarVersionService {
           'Only a draft calendar can be published.',
         );
       }
-      const year = await calendarYearBounds(
-        this.prisma,
-        tenantId,
-        row.academic_year_id,
-      );
+      const year = await calendarYearBounds(this.prisma, tenantId, row.academic_year_id);
       throwIfDraftInvalid(validateCalendarTerms(view.terms, year));
       await publishCalendarInTransaction(this.prisma, {
         tenantId,
@@ -205,45 +166,22 @@ export class AcademicCalendarVersionService {
   }
 
   private guarded<T>(work: () => Promise<T>): Promise<T> {
-    return requireAppliedSchema(
-      ACADEMIC_VERSIONS_FEATURE,
-      ACADEMIC_VERSION_INTENTS_MIGRATION,
-      work,
-    );
+    return requireAppliedSchema(ACADEMIC_VERSIONS_FEATURE, ACADEMIC_VERSION_INTENTS_MIGRATION, work);
   }
 
-  private school(
-    actorId: string,
-    tenantId: string,
-    roleScope: ActorOrganizationScope,
-  ) {
+  private school(actorId: string, tenantId: string, roleScope: ActorOrganizationScope) {
     return attendanceSchoolScope(this.prisma, actorId, tenantId, roleScope);
   }
 
-  private async byIntent(
-    tenantId: string,
-    organizationId: string,
-    intentId: string,
-    digest: string,
-  ) {
-    const found = await loadCalendarView(
-      this.prisma,
-      tenantId,
-      organizationId,
-      { intent_id: intentId },
-    );
+  private async byIntent(tenantId: string, organizationId: string, intentId: string, digest: string) {
+    const found = await loadCalendarView(this.prisma, tenantId, organizationId, { intent_id: intentId });
     if (!found) return null;
     assertSameIntentDigest(found.row.intent_digest, digest);
     return found.view;
   }
 
   private async mustLoad(tenantId: string, organizationId: string, id: string) {
-    const found = await loadCalendarView(
-      this.prisma,
-      tenantId,
-      organizationId,
-      { id },
-    );
+    const found = await loadCalendarView(this.prisma, tenantId, organizationId, { id });
     if (!found) throw academicVersionNotFound('Calendar version');
     return found;
   }

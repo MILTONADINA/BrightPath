@@ -101,6 +101,8 @@ describe('FR-007 stale roster submissions never overwrite a commit', () => {
     attendance_session_marks: { updateMany: jest.fn() },
     attendance_commits: { create: jest.fn() },
     attendance_commit_marks: { createMany: jest.fn() },
+    // G5.4 roster drift: the commit unit re-reads the cohort's current enrolment.
+    student_enrollments: { findMany: jest.fn() },
     ...guardianSinks,
   };
   let service: AttendanceConfiguredCommitService;
@@ -127,6 +129,10 @@ describe('FR-007 stale roster submissions never overwrite a commit', () => {
       { learner_id: LEARNER_B },
     ]);
     prisma.attendance_commit_marks.findMany.mockResolvedValue(MARKS_A);
+    tx.student_enrollments.findMany.mockResolvedValue([
+      { student_id: LEARNER_A },
+      { student_id: LEARNER_B },
+    ]);
     tx.attendance_commits.create.mockResolvedValue(commitA());
     const module: TestingModule = await Test.createTestingModule({
       providers: [

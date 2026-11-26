@@ -91,7 +91,7 @@ export function policyConfiguresSession(
  * would let a commit omit learners, so this read is complete.
  */
 export async function loadConfiguredRoster(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService | Prisma.TransactionClient, 'student_enrollments'>,
   tenantId: string,
   organizationId: string,
   cohortId: string,

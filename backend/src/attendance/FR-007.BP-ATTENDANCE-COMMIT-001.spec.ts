@@ -175,7 +175,11 @@ describe("BP-ATTENDANCE-COMMIT-001 FR-007 a stale roster submission never overwr
       'attendance_commit_marks',
       'attendance_commits',
       'attendance_session_marks',
+      'student_enrollments',
     ]);
+    // The only non-attendance table in the unit is the G5.4 enrolment re-read,
+    // and it is read-only.
+    expect(Object.keys(h.tx.student_enrollments)).toEqual(['findMany']);
     expect(
       h.tx.attendance_commit_marks.createMany.mock.calls[0][0].data[0],
     ).toMatchObject({ learner_id: LEARNER_A, status: 'ABSENT' });

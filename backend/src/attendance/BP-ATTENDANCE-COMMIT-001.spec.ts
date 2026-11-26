@@ -93,6 +93,8 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
     attendance_session_marks: { updateMany: jest.fn() },
     attendance_commits: { create: jest.fn() },
     attendance_commit_marks: { createMany: jest.fn() },
+    // G5.4 roster drift: the commit unit re-reads the cohort's current enrolment.
+    student_enrollments: { findMany: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -129,6 +131,10 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
         [LEARNER_B, 'ABSENT'],
       ]),
     );
+    tx.student_enrollments.findMany.mockResolvedValue([
+      { student_id: LEARNER_A },
+      { student_id: LEARNER_B },
+    ]);
     tx.attendance_commits.create.mockResolvedValue(commitRow());
   });
 

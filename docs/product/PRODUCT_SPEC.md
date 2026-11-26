@@ -44,10 +44,12 @@
 | --- | --- |
 | Document ID | `BP-PRODUCT-SPEC` |
 | Control state | `CONTROLLED_DRAFT` |
-| Accountable owner role | BrightPath product owner; named human and durable approval receipt `PENDING_OWNER_DECISION` |
+| Accountable owner role | BrightPath product owner: Milton Adina, named as the accountable product owner and signer in [`receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md`](receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md) and [`receipts/profile-r1/ACKNOWLEDGEMENT.md`](receipts/profile-r1/ACKNOWLEDGEMENT.md) (OWNER-DOC-001 question 1). Approval receipt: PROFILE-R1 (those two files, receipt form OWNER-DOC-001 question 2) approves the `FIRST_SCHOOL_PORTAL_V1` profile design only and enables nothing; PROFILE-R2 binds the post-rebind digests. No receipt yet approves this document's own digest, so `CONTROLLED_DRAFT` stands |
 | Effective date | None; this draft is not effective policy |
 | Approved release profile | None |
 | Owner-directed shipping scope | All 54 African countries, all named institution types and all workflows; see `SHIPPING_SCOPE_DECISION.md`. This is the target, not an availability claim. |
+| Release posture (recorded 2026-10-07) | One controlled, portal-only release for one named first school may precede code convergence under its own owner-approved profile and evidence; general availability and every broader release still require code convergence and global Blueprint semantic admission. See the record of decisions D3 and D6 in `DELIVERY_PLAN.md`. |
+| Draft release profile | [`release-profiles/FIRST_SCHOOL_PORTAL_V1.md`](release-profiles/FIRST_SCHOOL_PORTAL_V1.md) is a draft. It confers no authority, enables nothing and stays `PENDING_OWNER_DECISION` until the owner approves it after the independent subset review. |
 | Stable version/content digest | Assigned by the approval receipt to the exact reviewed bytes; no mutable working-copy label is a version |
 | Supersedes | No approved product baseline is asserted |
 | Required approval | Accountable product owner plus independent semantic review of the same content-addressed Product Specification and requirement register |
@@ -173,6 +175,13 @@ normative:
   configuration, security, recovery, and operational evidence.
 - **PRODUCTION-COMPLETE** additionally requires deployment and healthy
   real-user/production evidence through the observation window.
+
+The controlled first-school release recorded in `DELIVERY_PLAN.md`
+(2026-10-07) is evidenced per profile and precedes `CODE-CONVERGED`, so this
+ladder has no name for it yet. The owner settles that wording through
+[`owner-decisions/OWNER-DOC-001.md`](owner-decisions/OWNER-DOC-001.md). Until
+then, that release is never described as `CODE-CONVERGED`, unqualified
+`RELEASE-READY`, `PRODUCTION-COMPLETE` or generally available.
 
 `BP-TRUTH-001` — A route, table, test, dashboard, provider adapter, feature
 flag, deployment, or previous green run never proves that a user-visible
@@ -486,7 +495,8 @@ anti-rollback authorization. A failed transition retains the last committed
 state and records a typed failure; it never partially changes the operation
 set. `ENABLED` is impossible before every enabled requirement and exact
 artifact is `RELEASE-READY`, but verified capability code may remain
-`DISABLED`. Suspension/revocation does not erase prior verification, business
+`DISABLED`. For the controlled first-school release, see the open ladder
+decision in section 2. Suspension/revocation does not erase prior verification, business
 records, reconciliation duties, rights, or recovery evidence. Re-enabling from
 `SUSPENDED` requires fresh dependency, authority, configuration, compatibility
 and health validation.
@@ -627,7 +637,12 @@ Production activation separately requires the exact approved deployment scope,
 configuration, credentials and acceptance evidence. Missing activation authority
 keeps production disabled; it does not prohibit development/test implementation
 or excuse unverified dormant code. An internal test tranche is not permission
-to ship only that tranche.
+to ship only that tranche. The one exception is the controlled first-school
+release recorded in `DELIVERY_PLAN.md` (2026-10-07): its own approved
+profile may enable a selected subset of these rows for that cohort only, and
+that selection never narrows the shipping scope. The draft
+[`release-profiles/FIRST_SCHOOL_PORTAL_V1.md`](release-profiles/FIRST_SCHOOL_PORTAL_V1.md)
+proposes the subset; the proposal approves nothing.
 
 `BP-RELEASE-AC-001` — For the exact named profile, every navigation/discovery,
 read/list/search/count, mutation, upload/download/export, event/push delivery,
@@ -1761,8 +1776,12 @@ decision:
   in section 8.1. Until reconciled/superseded by the responsible owners, they
   cannot be treated as a coherent implementation instruction set.
 - Full shipping geography, institution coverage and engineering sequencing are
-  directed by `SHIPPING_SCOPE_DECISION.md`; no narrower pilot selection is
-  required. No exact deployment cohort/age band, commercial offer,
+  directed by `SHIPPING_SCOPE_DECISION.md`; engineering requires no narrower
+  pilot selection. The 2026-10-07 direction adds one controlled, portal-only
+  first-school release before code convergence. Unlike engineering, that
+  release does require a named school and an approved profile, and the
+  narrower cohort never becomes a shipping-scope boundary. No exact deployment
+  cohort/age band, commercial offer,
   authentication/account policy, attendance/academic policy, languages,
   provider/channel set, legal/rights/incident matrix, telemetry inventory,
   distribution contract, release-trust decision or SLO/RTO/RPO budget is
@@ -1785,7 +1804,7 @@ do not treat missing production activation as a blanket implementation ban.
 | Decision ID | Accountable authority | Required decision/evidence | Until resolved |
 | --- | --- | --- | --- |
 | `OWNER-DOC-001` | Product owner | Name accountable human; approve exact Product Specification/register digests and effective version after independent semantic review | Entire document remains `CONTROLLED_DRAFT` |
-| `OWNER-PILOT-001` | Product owner | Narrow pilot shipping prerequisite superseded by `SHIPPING_SCOPE_DECISION.md`; any optional study/live cohort still needs its exact consent, policy and activation authority | Does not block full-scope engineering or authorize production activation |
+| `OWNER-PILOT-001` | Product owner | Narrow pilot shipping prerequisite superseded by `SHIPPING_SCOPE_DECISION.md`. The 2026-10-07 direction permits one controlled, portal-only first-school cohort before code convergence; that cohort still needs `OWNER-TOPOLOGY-001`, the independent review of its enabled rows, its approved profile and every applicable row below. Any optional study cohort still needs its exact consent, policy and activation authority | Does not block full-scope engineering; no cohort is active until its approved profile is `ENABLED` |
 | `OWNER-OUTCOME-001` | Product owner with research/privacy/safety participants | Approve discovery sample, baseline, primary/guardrail metrics, targets, confidence/missingness and falsification/stop rule in section 1.1 | No value, efficacy, adoption or time-saving claim; implementation not justified by this hypothesis |
 | `OWNER-BLUEPRINT-SCOPE-001` | Product owner and independent reviewer | Reconcile every exact Blueprint span; decide each roadmap candidate versus authenticated reasoned `OUT_OF_SCOPE`/other terminal disposition | Pilot exclusion does not terminalize a Blueprint candidate |
 | `OWNER-TOPOLOGY-001` | Product and technical owners | Standalone/network rollout, named production schools, tenant bootstrap/legacy recovery and support ownership | No production cohort activation; tests still require another tenant and sibling leaves |

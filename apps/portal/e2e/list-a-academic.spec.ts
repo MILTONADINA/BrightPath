@@ -39,17 +39,23 @@ import type { Page } from '@playwright/test';
  *     LOCALE_LEVEL_STRUCTURE_* and LOCALE_SUBJECT_* row), so every call answers
  *     404 RELEASE.OPERATION.DISABLED. These tests prove only that the
  *     administrator reaches each screen and sees that disabled state.
- *   BP-ACADEMIC-CALENDAR-001, BP-ACADEMIC-COHORT-001, BP-ACADEMIC-ASSIGNMENT-001
- *     the calendar draft and the cohort publish refuse a tenant whose
- *     `tenants.type` is not a school institution level
- *     (backend/src/academic-versions/academic-institution-model.helper.ts
- *     SCHOOL_INSTITUTION_LEVELS) with 409 ACADEMIC_INSTITUTION_MODEL_UNAVAILABLE,
- *     and the synthetic seed writes the tenant as type 'standalone'
- *     (deploy/selfhost/seed/synthetic-seed.sql:90-91). The cohort needs the
- *     published calendar and the assignment needs the published cohort, so
- *     the whole chain stops at the first save on that seed. The tests drive
- *     the full journey and fail with that reason until the seed (or the
- *     backend's institution-level source) is settled.
+ *   BP-ACADEMIC-COHORT-001, BP-ACADEMIC-ASSIGNMENT-001
+ *     titled NOT_PROVEN on the reason recorded when they were written: the
+ *     calendar draft and the cohort publish refused a tenant whose
+ *     `tenants.type` was read as the institution level, and the synthetic seed
+ *     writes the tenant as type 'standalone'
+ *     (deploy/selfhost/seed/synthetic-seed.sql:90-91). The backend now reads the
+ *     level from the request school's `schools.level`
+ *     (academic-institution-model.helper.ts, commit 590ee3807b) and the seed
+ *     school is 'secondary' (synthetic-seed.sql:114-116), so that reason is
+ *     stale; whether the cohort and assignment journeys prove their rows is
+ *     for a separate review of their assertions against the feature spec.
+ *   BP-ACADEMIC-CALENDAR-001 is proven by its journey (no NOT_PROVEN title):
+ *     draft one term, publish after the validation check and the confirmation
+ *     dialog, and read the version back as Published (in force) after a
+ *     reload. The overlap, invalid-date and concurrent-edit cases of FR-003
+ *     are covered by the portal unit tests of the same page and the backend
+ *     record-boundary specs, not by this journey.
  */
 const RUN = Date.now().toString(36).toUpperCase();
 const COHORT_NAME = `E2E ${RUN} cohort`;
@@ -105,7 +111,7 @@ declareListAJourney('academic setup', ['admin'], {}, () =>
   test.describe('list A academic setup journeys', () => {
     test.describe.configure({ mode: 'serial' });
 
-    test(`NOT_PROVEN: BP-ACADEMIC-CALENDAR-001 on the synthetic seed (${INSTITUTION_MODEL_BLOCKER}). Journey: the administrator drafts one term for the seeded academic year, publishes the draft after confirming, and after a reload the version reads Published (in force)`, async ({
+    test(`BP-ACADEMIC-CALENDAR-001: the administrator drafts one term for the seeded academic year, publishes the draft after confirming, and after a reload the version reads Published (in force)`, async ({
       adminPage: page,
     }) => {
       test.setTimeout(60_000);

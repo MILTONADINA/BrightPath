@@ -23,8 +23,8 @@
 
 | Item | Proposal | Owner |
 | --- | --- | --- |
-| Schools | Exactly one named school | **OWNER-DECISION** [LB-04](../owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md) |
-| Country and jurisdiction | The named school's country only; no other country is supported or claimed (`BP-COUNTRY-PROFILE-EVIDENCE-001`) | **OWNER-DECISION** [LB-04](../owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md), legal matrix [LB-08](../owner-decisions/LB-08-LEGAL-PRIVACY.md) |
+| Schools | Exactly one school, school-agnostic until onboarding: v1 ships with no school identity, locale or currency built in or configured before shipping. The first school's legal name, country, locale and currency are captured at tenant onboarding by the platform operator and the school administrator (C-1, OWNER-2026-11-07-B) | [LB-04](../owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md) as an **onboarding input**, not a pre-ship input |
+| Country and jurisdiction | The onboarded school's country only; no other country is supported or claimed (`BP-COUNTRY-PROFILE-EVIDENCE-001`). ADR-009 precondition 2 counsel is evaluated when that country is known and must clear before that school's real data is entered; until then production holds synthetic data only | [LB-04](../owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md) as an **onboarding input**; legal matrix [LB-08](../owner-decisions/LB-08-LEGAL-PRIVACY.md) |
 | Topology | One tenant, one ADR-006 group root and one leaf school (standalone). No network, no sibling schools in production | **OWNER-DECISION** [LB-04](../owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md) |
 | Institution type | One primary or secondary day school (recommended). Pre-primary, university, college, polytechnic and TVET are out of this profile | **OWNER-DECISION** [LB-04](../owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md) |
 | Commercial terms | One written controlled-release agreement with the school; no public plan, price, free tier or trial | **OWNER-DECISION** [OWNER-COMMERCIAL-001](../owner-decisions/OWNER-COMMERCIAL-001.md) |
@@ -55,13 +55,32 @@ publishes to the school's authorized staff audience only.
 
 Rows come from `PRODUCT_REQUIREMENT_REGISTER.csv` (all `ATOMIC_REQUIREMENT`,
 profile `PILOT_TEMPLATE_UNAPPROVED`). The three lists partition all 141
-pilot-template atomic rows: 46 + 45 + 50. All 614 `FULL_SCOPE_PROPOSAL_UNAPPROVED`
-rows stay disabled. Every row's `catalogue_operation_id` set is **assigned by
+pilot-template atomic rows: 46 + 45 + 50. This profile enables 55 rows: the 46,
+four promoted from list B, and five that have no row in that partition
+(fee-policy draft and publish, the two learner-onboarding rows, and the
+enrolment batch row, row 55, which carries `BP-LEARNER-ONBOARD-BATCH-001`); list B keeps 41
+rows, 2 of them refused outright by O-7. All 614
+`FULL_SCOPE_PROPOSAL_UNAPPROVED` rows stay disabled. Every row's
+`catalogue_operation_id` set is **assigned by
 LB-09** (the release-authority lane keys off list A); none exists today. Each
 row's register disposition `APPROVED_REQUIREMENT` is a preparer's label, not
 approval: D6 requires the independent subset review and owner approval.
 
-### A. Proposed ENABLED (46)
+Grade rows (list A rows 20 and 29 to 35) stay enabled. The six grade
+workflow operations that `loadSignedAcademicPolicy` gates (draft, submit,
+review/approve, publish, withdraw and correct: rows 30 to 35) are refused per
+tenant and school until that school signs its own academic and assessment
+policy. `BP-ASSESSMENT-POLICY-001` (row 20) and `BP-ASSESSMENT-DEFINE-001`
+(row 29) are how a school authors and signs that policy and defines its
+assessments; that gate does not refuse them. There is no ship-date replacement
+condition (C-4; basis: the 2026-11-20 delegated grade-row decision recorded in
+PROFILE-R1 receipt section 7, "Grade rows (8)" entry, and its 2026-11-20
+delegation note, owner words "for my decisions waiting, use advisor and jev to
+make them"). Case exclusions
+and MISFIT removals do not stand until a per-ID classification by an independent
+second classifier has run (C-10); no exclusion receipt may rely on this list.
+
+### A. Proposed ENABLED (55)
 
 | # | Row | Outcome in this profile | Depends on |
 | --- | --- | --- | --- |
@@ -111,17 +130,25 @@ approval: D6 requires the independent subset review and owner approval.
 | 44 | `BP-AUDIT-WRITE-001` | Required audit fact with each protected mutation | `BP-AUDIT-ATOMICITY-001` |
 | 45 | `BP-AUDIT-SEARCH-001` | Authorized audit search (operator and school administrator) | [OWNER-OPS-001](../owner-decisions/OWNER-OPS-001.md) |
 | 46 | `BP-OPS-SIGNAL-001` | Redacted operational signals for each enabled journey | [LB-26](../owner-decisions/LB-26-TELEMETRY.md), [OWNER-OPS-001](../owner-decisions/OWNER-OPS-001.md) |
+| 47 | `BP-PAYMENT-REVERSAL-001` | Governed reversal of a mis-recorded manual payment or one the bank later returns or dishonours, approved by a finance approver who is not the preparer | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) |
+| 48 | `BP-FEE-POLICY-DRAFT-001` | Draft a fee-policy version; the finance preparer drafts | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) |
+| 49 | `BP-FEE-POLICY-PUBLISH-001` | Publish a fee-policy version; a finance approver other than the preparer publishes | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) |
+| 50 | `BP-LEARNER-ONBOARD-001` | School administrator creates one learner record and its membership, typed or pasted; no file reaches the server | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md), [OWNER-FILE-001](../owner-decisions/OWNER-FILE-001.md) |
+| 51 | `BP-LEARNER-ONBOARD-BATCH-001` | Bounded batch of at most 1,500 items with a per-item outcome list; validate then commit, idempotent and restartable | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md), [OWNER-FILE-001](../owner-decisions/OWNER-FILE-001.md) |
+| 52 | `BP-IDENTITY-MFA-001` | TOTP MFA, mandatory at first sign-in, for platform-operator and school-administrator principals | [OWNER-IDENTITY-001](../owner-decisions/OWNER-IDENTITY-001.md) |
+| 53 | `BP-SESSION-ELEVATE-001` | Fresh step-up ceremony (password plus TOTP, 15 minutes) before an authority-changing operation | [OWNER-IDENTITY-001](../owner-decisions/OWNER-IDENTITY-001.md) |
+| 54 | `BP-CRASH-EVENT-001` | Scrubbed backend crash reports only, after the seeded-canary test; browser diagnostics absent | [LB-26](../owner-decisions/LB-26-TELEMETRY.md) |
+| 55 | `BP-LEARNER-ONBOARD-BATCH-001` | Third onboarding/enrolment batch row (O-3, "a separate enrolment batch row" in [`OWNER_DECISIONS_2026-11-07-K14.md`](../owner-decisions/OWNER_DECISIONS_2026-11-07-K14.md)): each batch item creates or reconciles the learner record and then its membership through `BP-ENROLMENT-CREATE-001`, with one independent outcome per item, validate then commit, idempotent and restartable (FR-001 to FR-006 under `BP-BLUEPRINT-0472-001` in `features/feature-96-workflow-identity-enrolment.md`). Its operation ID is the enrolment batch grant `BP-LEARNER-ONBOARD-BATCH-001` (`features/feature-96-workflow-identity-enrolment.md:171`; `backend/src/auth/role-grants/first-school-role.catalogue.ts:81` and `:183`), the same catalogue ID as row 51 | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) |
 
-### B. OWNER-DECISION candidates (45): disabled unless the packet enables them
+### B. OWNER-DECISION candidates (41): disabled unless the packet enables them
 
 | Rows | Packet | Recommended |
 | --- | --- | --- |
-| `BP-IDENTITY-MFA-001`, `BP-SESSION-ELEVATE-001` | [OWNER-IDENTITY-001](../owner-decisions/OWNER-IDENTITY-001.md) | Enable TOTP MFA for platform-operator and school-administrator principals |
 | `BP-ACCOUNT-STATUS-001`, `BP-ACCOUNT-CONTACT-001` | [OWNER-IDENTITY-001](../owner-decisions/OWNER-IDENTITY-001.md) | Disabled; staff exit is grant revocation plus session revocation, and a contact change is a re-invitation |
 | `BP-GRANT-NARROW-001` | [OWNER-GRANT-001](../owner-decisions/OWNER-GRANT-001.md) | Disabled; revoke and reissue instead |
-| `BP-GRADE-MODERATE-001`, `BP-GRADE-APPEAL-001` | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) | Enable each only if the school's policy has that stage; appeals are staff-recorded |
+| `BP-GRADE-MODERATE-001`, `BP-GRADE-APPEAL-001` | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) | Refused in v1: there is no appeal or moderation stage (O-7, C-5). Neither row is enabled, whatever the school's policy says |
 | `BP-ATTENDANCE-BULK-001` | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) | Disabled |
-| `BP-INVOICE-CREDIT-001`, `BP-PAYMENT-REVERSAL-001`, `BP-PAYMENT-REFUND-001` | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) | Enable reversal if the school accepts bank transfers; credits and refunds disabled |
+| `BP-INVOICE-CREDIT-001`, `BP-PAYMENT-REFUND-001` | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) | Credits and refunds disabled. `BP-PAYMENT-REVERSAL-001` is enabled in list A (row 47); a reversal covers a returned transfer or a bounced cheque, recorded manually |
 | `BP-REPORT-CARD-ISSUE-001`, `BP-REPORT-CARD-REISSUE-001` | [OWNER-EXPORT-001](../owner-decisions/OWNER-EXPORT-001.md), [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) | Disabled unless a term ends inside the observation window |
 | `BP-EXPORT-GENERATE-001`, `BP-EXPORT-RETRIEVE-001`, `BP-FIN-EXPORT-001` | [OWNER-EXPORT-001](../owner-decisions/OWNER-EXPORT-001.md) | Disabled |
 | `BP-TIMETABLE-DRAFT-001`, `BP-TIMETABLE-PUBLISH-001`, `BP-TIMETABLE-WITHDRAW-001`, `BP-TIMETABLE-VIEW-001` | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) | Deferred; attendance sessions do not need a timetable |
@@ -129,7 +156,6 @@ approval: D6 requires the independent subset review and owner approval.
 | `BP-GUARDIAN-LINK-001` | [LB-04](../owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md), [LB-08](../owner-decisions/LB-08-LEGAL-PRIVACY.md) | Disabled (staff-only cohort) |
 | `BP-MESSAGE-DIRECT-001`, `BP-MESSAGE-GROUP-001`, `BP-MESSAGE-CLASS-001`, `BP-ANNOUNCEMENT-001` | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) (`OWNER-COMMS-001`) | Disabled |
 | `BP-LEAD-CAPTURE-001`, `BP-LEAD-FOLLOWUP-001` | [LB-08](../owner-decisions/LB-08-LEGAL-PRIVACY.md), [OWNER-COMMERCIAL-001](../owner-decisions/OWNER-COMMERCIAL-001.md) | Enable only after LB-08 sets lead purpose and retention. Today the site both lists an email address and keeps the pre-existing `/contact` form, which posts leads to `POST /contact` and is where the main calls to action point. Once `ReleaseAdmissionGuard` deploys, that route answers 503. Whether to pause the form before then is the LB-08 interim question (recommended: pause it and point the calls to action at the email address) |
-| `BP-CRASH-EVENT-001` | [LB-26](../owner-decisions/LB-26-TELEMETRY.md) | Enable backend error diagnostics with scrubbing; browser diagnostics off |
 | `BP-INCIDENT-MANAGE-001` | [LB-08](../owner-decisions/LB-08-LEGAL-PRIVACY.md), [OWNER-OPS-001](../owner-decisions/OWNER-OPS-001.md) | Run as a manual, rehearsed runbook; no product operation |
 | `BP-RIGHTS-INTAKE-001`, `BP-RIGHTS-ACCESS-001`, `BP-RIGHTS-CORRECT-001`, `BP-RIGHTS-RESTRICT-001`, `BP-RIGHTS-ERASE-001` | [LB-08](../owner-decisions/LB-08-LEGAL-PRIVACY.md) | Handled manually through the school as controller, if counsel accepts that |
 | `BP-FILE-RESERVE-001`, `BP-FILE-CONFIRM-001`, `BP-FILE-SCAN-001`, `BP-FILE-READ-001`, `BP-FILE-ATTACH-001`, `BP-FILE-CLEANUP-001`, `BP-FILE-TRANSFER-001` | [OWNER-FILE-001](../owner-decisions/OWNER-FILE-001.md) | Disabled; no uploads |
@@ -176,8 +202,11 @@ the server, and knowing a URL does not bypass that.
 `BP-EXPORT-001`, `BP-EXPORT-DOWNLOAD-001`, `BP-FILE-CAPABILITY-CUSTODY-001` and
 `BP-FILE-REVOCATION-BOUNDARY-001`. The native controls
 (`BP-NATIVE-TRANSPORT-TRUST-001`, `BP-NATIVE-LOCAL-AUTH-001`,
-`BP-NATIVE-DISTRIBUTION-001`) are `N/A` candidates for a portal-only profile;
-each still needs its decision receipt.
+`BP-NATIVE-DISTRIBUTION-001`) take RG-C6, worded to ADR-007-A7(i): a
+Bearer-authenticated request is denied at stage two and LB-34 tests a direct
+Bearer call to an enabled operation. RG-C6 is listed only once that test passes
+on `dev` and while section 2 admits no native-Bearer operation; each control
+still needs its own decision receipt.
 
 These 31 controls carry 239 `PENDING` cells (groups C1 to C5 in the
 [subset review brief](FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW.md#the-control-prerequisites-and-their-pending-cells)).
@@ -311,8 +340,12 @@ Each item is a census blocker with its own owner or lane:
    recommended wide reading (list A plus the referenced control prerequisites),
    311 if list B enables files or exports, and 72 under the narrow reading
    (list A only). Each list B row the owner enables adds its own cells.
-2. School policy values (LB-07), the legal matrix and agreement (LB-08), the
-   first school (LB-04).
+2. The legal matrix and agreement (LB-08). School policy values (LB-07) and
+   the first school (LB-04) are onboarding inputs rather than pre-ship facts
+   (C-1): v1 ships school-agnostic, and school policy values belong to a named
+   school, so LB-07 follows LB-04 to onboarding. The grade workflow operations
+   that `loadSignedAcademicPolicy` gates stay refused for a school until its
+   own policy is signed.
 3. The ADR-007 runtime envelope and operation catalogue (LB-09), the trust
    decisions ([LB-10](../owner-decisions/LB-10-RELEASE-TRUST.md), written by
    the release-authority lane), identifiers and errors (LB-11), profile-driven

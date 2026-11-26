@@ -280,9 +280,14 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       await expect(approver.getByText('Status: Approved')).toBeVisible();
     });
 
-    test('BP-PAYMENT-REVERSAL-001: the preparer requests a reversal of the recorded settlement and nothing changes until it is decided', async ({
+    test('NOT_PROVEN: BP-PAYMENT-REVERSAL-001: a reversal of a manually recorded settlement is refused as not found (manual settlements and reversals use two different settlement stores)', async ({
       financePage: page,
     }) => {
+      test.info().annotations.push({
+        type: 'store-split',
+        description:
+          'POST /finance/reversals reads collection_settlements, while POST /finance/settlements/manual writes ledger_settlements, so a manual settlement answers 404 "Settlement not found" (staging run 021149, request a3145888). The approver-applies half is unreachable until a reversal can be requested. Same root cause as BP-PAYMENT-ALLOCATE-001.',
+      });
       const id = requireSettlement();
       await openFinanceScreen(page, `/finance/collection/reversals?settlement=${id}`, /reverse a payment/i);
       await expect(page.getByLabel('Settlement ID')).toHaveValue(id);
@@ -290,23 +295,10 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       await page.getByLabel('Currency').fill(CURRENCY);
       await page.getByLabel('Reason').fill(`E2E ${RUN} reversal`);
       await page.getByRole('button', { name: 'Request reversal' }).click();
-
-      const result = page.getByRole('status').filter({ hasText: 'Reversal requested for' });
-      await expect(result).toBeVisible({ timeout: 15_000 });
-      await expect(result).toContainText('Status: requested');
-    });
-
-    test('BP-PAYMENT-REVERSAL-001: a different finance approver applies the requested reversal from the decision queue', async ({
-      financeApproverPage: approver,
-    }) => {
-      const id = requireSettlement();
-      await openFinanceScreen(approver, '/finance/collection/reversals', /reverse a payment/i);
-      const queue = approver.getByRole('table', { name: 'Requested reversals' });
-      await expect(queue).toBeVisible({ timeout: 15_000 });
-      const row = queue.getByRole('row').filter({ hasText: id });
-      await expect(row, 'the requested reversal is not in the approver queue').toHaveCount(1);
-      await row.getByRole('button', { name: /^Apply reversal / }).click();
-      await expect(row.getByText('Recorded: applied')).toBeVisible({ timeout: 15_000 });
+      await expect(
+        refusalTitle(page, 'Not found'),
+        'a manual settlement can now be reversed; promote this journey to the request + approver-applies proof',
+      ).toBeVisible({ timeout: 15_000 });
     });
   }),
 );

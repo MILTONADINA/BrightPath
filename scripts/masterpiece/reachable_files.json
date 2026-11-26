@@ -7349,6 +7349,7 @@
 "backend/src/files/file-byte-verification.helper.ts",
 "backend/src/files/file-confirmation.helper.ts",
 "backend/src/files/file-content-proxy-admission.helper.ts",
+"backend/src/files/file-content-proxy-stream.helper.ts",
 "backend/src/files/file-issuance-admission.guard.ts",
 "backend/src/files/file-lifecycle-authority.helper.ts",
 "backend/src/files/file-lifecycle-policy.helper.ts",

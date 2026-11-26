@@ -1,3 +1,5 @@
+import { Agent } from 'node:https';
+import { promises as dns } from 'node:dns';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import axios from 'axios';
@@ -24,6 +26,14 @@ const INV = '11111111-1111-1111-1111-111111111111';
 const MOMO_ACCOUNT = 'MOMO-ACC-0001';
 
 describe('FinanceMomoService', () => {
+  // INV-SEC-081: collection_url egress resolves DNS first; answer with a
+  // public address so these specs exercise the provider contract offline.
+  beforeEach(() => {
+    jest
+      .spyOn(dns, 'lookup')
+      .mockResolvedValue([{ address: '93.184.216.34', family: 4 }] as never);
+  });
+
   let service: FinanceMomoService;
   let gateways: { getForCharge: jest.Mock };
   let prisma: {
@@ -193,6 +203,9 @@ describe('FinanceMomoService', () => {
           'Ocp-Apim-Subscription-Key': 'sub',
         },
         timeout: 15000,
+        maxRedirects: 0,
+        proxy: false,
+        httpsAgent: expect.any(Agent),
       },
     );
     expect(prisma.idempotency_keys.deleteMany).not.toHaveBeenCalled();

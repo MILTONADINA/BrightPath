@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { Prisma } from '@prisma/client';
 import { currencyFractionDigits } from './payment-plan-money.helper';
+import { vetProviderEgress } from './provider-egress.helper';
 
 export type MomoRequestToPayArgs = {
   collectionUrl: string;
@@ -101,6 +102,11 @@ export async function raiseMomoRequestToPay(
   reference?: string;
   providerOutcome: 'accepted' | 'unknown';
 }> {
+  // INV-SEC-081: the tenant-supplied collection_url is vetted (every DNS
+  // answer public) BEFORE anything is sent, so a refusal is a definite
+  // failure. The request is pinned to the vetted address, bypasses any env
+  // proxy and never follows a redirect (a 3xx surfaces as a rejection).
+  const egress = await vetProviderEgress(args.collectionUrl);
   try {
     const res = await axios.post(
       args.collectionUrl,
@@ -119,6 +125,9 @@ export async function raiseMomoRequestToPay(
             : {}),
         },
         timeout: 15000,
+        maxRedirects: 0,
+        proxy: false,
+        httpsAgent: egress.agent,
       },
     );
     return {

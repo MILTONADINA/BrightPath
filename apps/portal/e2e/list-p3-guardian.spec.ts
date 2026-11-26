@@ -1,12 +1,27 @@
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { test, expect } from './auth.fixture';
 import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
+import { STEP_UP_JOURNEY_TIMEOUT_MS } from './list-a-step-up';
+import {
+  bffGetJson,
+  bffPostJson,
+  bodyNames,
+  capturedInvitationToken,
+  elevateRoleGrant,
+  itemsOf,
+  rowsOf,
+  sessionOf,
+  unwrap,
+} from './list-p3-bff';
 
 /**
  * P3 step 9 journey proofs: the GUARDIAN and PAYER journeys of
- * docs/product/release-profiles/P3_GUARDIAN_STUDENT_PAYER_MATRIX.md ("Ordered build plan", step 9).
- * The learner journey is deliberately absent: it is blocked on owner question Q-07.
+ * docs/product/release-profiles/P3_GUARDIAN_STUDENT_PAYER_MATRIX.md ("Ordered build plan", step 9), plus
+ * G-05/G-09 live disclosure (PR #717), G-10 guardian invitation (PR #718, OWNER-INVITE-001 amendment 2026-11-24)
+ * and the S-01/S-02 learner self-view (PR #736; Q-07 delegated 2026-11-24, synthetic learner principal only).
+ * A behaviour the specifications leave open is titled `NOT_PROVEN:` and asserts only what they do settle.
  *
  * Both journeys run against the synthetic principals deploy/selfhost/seed/e2e-principals.mjs seeds:
  * synthetic.guardian@example.org holds ONE live `guardian` relationship to a seeded learner of leaf school A,
@@ -89,6 +104,45 @@ async function expectLearnerScopedUrlRefused(page: Page, learnerId: string): Pro
   await expect(page.getByRole('heading', { name: /learner relationships/i })).toHaveCount(0);
 }
 
+const STUDENT_LEARNER = listAFixture('E2E_STUDENT_LEARNER_ID');
+const INVITE_RELATIONSHIP = listAFixture('E2E_INVITE_GUARDIAN_RELATIONSHIP_ID');
+const INVITE_LEARNER = listAFixture('E2E_INVITE_GUARDIAN_LEARNER_ID');
+const INVITE_SCHOOL = listAFixture('E2E_INVITE_GUARDIAN_SCHOOL_ID');
+
+/**
+ * G-05 (FR-012, R12): the learner-scoped reads a guardian session reaches whose admission the PR #717 fix moved
+ * onto the LIVE guardian relationship. Each one also still requires (class info) or ignores (ParentChildGuard) the
+ * legacy student_guardians link, so after a revoke a refusal here can only come from the live relationship.
+ */
+const disclosurePaths = (learnerId: string) => [
+  `/attendance/stats/student/${learnerId}`,
+  `/attendance/student/${learnerId}/records`,
+  `/parents/student/${learnerId}/class-info`,
+];
+
+/** The learner ids of the caller's live set (GET /relationships/me/learners: server-derived, no parent id). */
+async function liveLearnerSet(page: Page): Promise<{ status: number; items: Array<Record<string, unknown>> }> {
+  const answer = await bffGetJson(page, '/relationships/me/learners?limit=100');
+  return { status: answer.status, items: itemsOf(answer.json) };
+}
+
+/**
+ * Staff side of G-05: the LEGACY guardian -> learner link of `guardianUserId` is present (GET
+ * /guardians/student/:id lists the learner's student_guardians records with their bound user_id). Asserted before
+ * and after the revoke, so the post-revoke refusals are proven to happen WITH the legacy link still there.
+ */
+async function expectLegacyLink(staff: Page, learnerId: string, guardianUserId: string): Promise<void> {
+  const route = `/learners/${learnerId}/relationships`;
+  await staff.goto(route, { waitUntil: 'domcontentloaded' });
+  await expectAuthenticatedView(staff, route, /learner relationships/i);
+  const legacy = await bffGetJson(staff, `/guardians/student/${learnerId}`);
+  expect(legacy.status, 'staff read the legacy guardian links of the learner').toBe(200);
+  expect(
+    rowsOf(legacy.json).some((row) => row.user_id === guardianUserId),
+    "the legacy student_guardians link to this guardian's account is present",
+  ).toBe(true);
+}
+
 declareListAJourney(
   'P3 G-04/G-06 guardian live learner set',
   ['guardian'],
@@ -137,6 +191,40 @@ declareListAJourney(
 );
 
 declareListAJourney(
+  'P3 G-05 live disclosure before revoke',
+  ['guardian', 'relationshipAdmin'],
+  { E2E_GUARDIAN_LEARNER_ID: GUARDIAN_LEARNER },
+  () =>
+    test.describe('P3 guardian journeys: disclosure follows the live relationship', () => {
+      test('P3 G-05 (PR #717): the live guardian relationship opens every learner-scoped disclosure path; the legacy link is also present', async ({
+        guardianPage,
+        relationshipAdminSeparatePage,
+      }) => {
+        await guardianPage.goto(HOME, { waitUntil: 'domcontentloaded' });
+        await expectAuthenticatedView(guardianPage, HOME, /parent dashboard/i);
+        const { userId: guardianUserId } = await sessionOf(guardianPage);
+
+        // The precondition the post-revoke proof needs: the legacy link exists, so it cannot be what later refuses.
+        await expectLegacyLink(relationshipAdminSeparatePage, GUARDIAN_LEARNER, guardianUserId);
+
+        // G-04 / FR-018: the server-derived live set names the learner once, with the guardian purpose.
+        const live = await liveLearnerSet(guardianPage);
+        expect(live.status, 'the guardian reads its own live learner set').toBe(200);
+        const mine = live.items.filter((item) => item.learner_id === GUARDIAN_LEARNER);
+        expect(mine, 'the live set names the learner exactly once').toHaveLength(1);
+        expect(mine[0].purposes).toContain('guardian');
+
+        // G-05: every disclosure path admits the learner while the relationship is live (so the refusals the
+        // revoke journey and the next test assert are a change, not a path that was never open).
+        for (const path of disclosurePaths(GUARDIAN_LEARNER)) {
+          const answer = await bffGetJson(guardianPage, path);
+          expect(answer.status, `${path} admits the live guardian`).toBe(200);
+        }
+      });
+    }),
+);
+
+declareListAJourney(
   'P3 G-04 revoked relationship',
   ['guardian', 'admin'],
   { E2E_GUARDIAN_LEARNER_ID: GUARDIAN_LEARNER },
@@ -176,6 +264,73 @@ declareListAJourney(
         // And the learner-scoped read is now refused for the same session, not just hidden.
         const revokedAttendance = await bffGet(guardianPage, `/attendance/stats/student/${GUARDIAN_LEARNER}`);
         expect(revokedAttendance.status, 'a revoked relationship is refused on the next read').toBe(403);
+      });
+    }),
+);
+
+declareListAJourney(
+  'P3 G-05/G-09 legacy link after revoke',
+  ['guardian', 'relationshipAdmin'],
+  { E2E_GUARDIAN_LEARNER_ID: GUARDIAN_LEARNER },
+  () =>
+    test.describe('P3 guardian journeys: a legacy link never re-admits', () => {
+      test('P3 G-05 (PR #717, R6, R12): after the revoke the surviving legacy link never re-admits the learner on any disclosure path', async ({
+        guardianPage,
+        relationshipAdminSeparatePage,
+      }) => {
+        await guardianPage.goto(HOME, { waitUntil: 'domcontentloaded' });
+        await expectAuthenticatedView(guardianPage, HOME, /parent dashboard/i);
+        const { userId: guardianUserId } = await sessionOf(guardianPage);
+
+        // The revoke ended only the learner_relationships row: the legacy student_guardians link is still there.
+        await expectLegacyLink(relationshipAdminSeparatePage, GUARDIAN_LEARNER, guardianUserId);
+
+        // FR-012: the live set no longer names the learner, and neither does the screen built on it ...
+        const live = await liveLearnerSet(guardianPage);
+        expect(live.status).toBe(200);
+        expect(live.items.filter((item) => item.learner_id === GUARDIAN_LEARNER)).toHaveLength(0);
+        await expect(guardianPage.getByText(learnerHeading(GUARDIAN_LEARNER))).toHaveCount(0, { timeout: 30_000 });
+        await expect(guardianPage.getByText('No children linked to your account')).toBeVisible({ timeout: 30_000 });
+
+        // ... and each path the live relationship opened before now refuses the same session, legacy link or not
+        // (R6: "Revoked custody removes relevant access despite an old enrollment consent box").
+        for (const path of disclosurePaths(GUARDIAN_LEARNER)) {
+          const answer = await bffGetJson(guardianPage, path);
+          expect(answer.status, `${path} refuses the revoked guardian`).toBe(403);
+        }
+        // R12 also names grades and finance: with no live relationship left, both refuse the same session.
+        for (const path of [`/finance/students/${GUARDIAN_LEARNER}/summary`, `/grades/student/${GUARDIAN_LEARNER}/stats`]) {
+          const answer = await bffGetJson(guardianPage, path);
+          expect(answer.status, `${path} stays refused`).toBe(403);
+        }
+        // A reload re-reads the live set; nothing cached re-admits the learner (FR-012 "any offline replay").
+        await guardianPage.reload({ waitUntil: 'domcontentloaded' });
+        await expect(guardianPage.getByText('No children linked to your account')).toBeVisible({ timeout: 30_000 });
+        await expectLearnerScopedUrlRefused(guardianPage, GUARDIAN_LEARNER);
+      });
+
+      test('NOT_PROVEN: P3 G-09 (PR #717) the consent representative check after revoke - consent.scoped.* is granted to nobody (Q-09) and the age basis is UNKNOWN (Q-01), so the browser cannot reach that check; only the legacy consent reads are observed', async ({
+        guardianPage,
+      }) => {
+        test.info().annotations.push({
+          type: 'NOT_PROVEN',
+          description:
+            'G-09: consent-authority.helper.ts is reached only through /consents/scoped, whose grants are empty ' +
+            '(consent-scope.capabilities.ts) and whose age basis resolves UNKNOWN (consent-age-basis.ts), so any ' +
+            'refusal there is not attributable to the live relationship. Settled part asserted: R6 - no consent ' +
+            'read or screen of the guardian names the revoked learner.',
+        });
+        // The legacy consent reads (lib/api/parent/consent.ts issues the first for ParentalConsentPage), made from
+        // the guardian's own session on its home screen.
+        await guardianPage.goto(HOME, { waitUntil: 'domcontentloaded' });
+        await expectAuthenticatedView(guardianPage, HOME, /parent dashboard/i);
+        const { userId: guardianUserId } = await sessionOf(guardianPage);
+        for (const path of [`/parents/${guardianUserId}/consents`, `/parents/${guardianUserId}/consent-records`]) {
+          const answer = await bffGetJson(guardianPage, path);
+          test.info().annotations.push({ type: 'observed', description: `${path} answered ${answer.status}` });
+          expect(bodyNames(answer.json, GUARDIAN_LEARNER), `${path} names no revoked learner`).toBe(false);
+        }
+        await expect(guardianPage.getByText(shortId(GUARDIAN_LEARNER))).toHaveCount(0);
       });
     }),
 );
@@ -231,6 +386,186 @@ declareListAJourney(
         await expect(page.getByText('No grades available yet').first()).toBeVisible();
 
         await expectLearnerScopedUrlRefused(page, SIBLING_LEARNER);
+      });
+    }),
+);
+
+declareListAJourney(
+  'P3 S-01/S-02 learner self-view',
+  ['learner'],
+  {
+    E2E_STUDENT_LEARNER_ID: STUDENT_LEARNER,
+    E2E_SIBLING_LEAF_LEARNER_ID: SIBLING_LEARNER,
+    E2E_CROSS_TENANT_LEARNER_ID: CROSS_TENANT_LEARNER,
+  },
+  () =>
+    test.describe('P3 learner journeys: the own record only', () => {
+      test('P3 S-01/S-02 (PR #736): the synthetic learner signs in and sees only their own record', async ({
+        learnerPage: page,
+      }) => {
+        // S-01: /student/home greets the account only after `students.profile_id == session subject` returned a
+        // record ("Student Home" is the no-record title), so the learner came from the session, not from an id.
+        await page.goto('/student/home', { waitUntil: 'domcontentloaded' });
+        await expectAuthenticatedView(page, '/student/home', /^Welcome back, .+!$/);
+        const { userId } = await sessionOf(page);
+        const self = await bffGetJson(page, `/students/by-profile/${userId}/with-enrollments`);
+        expect(self.status, 'the profile-derived lookup answers for the caller').toBe(200);
+        expect((unwrap(self.json) as { id?: unknown } | null)?.id, 'the caller resolves to the seeded learner').toBe(
+          STUDENT_LEARNER,
+        );
+
+        // S-02, server side: the reads StudentAttendance and StudentFees issue admit the learner's own record ...
+        for (const path of [
+          `/attendance/stats/student/${STUDENT_LEARNER}`,
+          `/attendance/student/${STUDENT_LEARNER}/records`,
+          `/finance/students/${STUDENT_LEARNER}/summary`,
+          `/finance/students/${STUDENT_LEARNER}/invoices`,
+        ]) {
+          const answer = await bffGetJson(page, path);
+          expect(answer.status, `${path} admits the learner's own record`).toBe(200);
+        }
+
+        // ... and refuse, with no data, a sibling-leaf learner (R14) and another tenant's learner (R15).
+        for (const other of [SIBLING_LEARNER, CROSS_TENANT_LEARNER]) {
+          for (const path of [
+            `/attendance/stats/student/${other}`,
+            `/attendance/student/${other}/records`,
+            `/finance/students/${other}/summary`,
+            `/finance/students/${other}/invoices`,
+          ]) {
+            const answer = await bffGetJson(page, path);
+            expect(answer.status, `${path} refuses another learner`).toBe(403);
+            expect(summaryOf(answer.json), `${path} carries no fee summary`).toBeNull();
+            expect(pageRows(answer.json), `${path} carries no rows`).toHaveLength(0);
+          }
+        }
+
+        // The fee screen renders the own record; a staff learner URL is turned away.
+        await page.goto('/student/fees', { waitUntil: 'domcontentloaded' });
+        await expect(page.getByRole('heading', { name: 'My Fees' })).toBeVisible({ timeout: 30_000 });
+        await expectLearnerScopedUrlRefused(page, SIBLING_LEARNER);
+      });
+
+      test("P3 S-02 / Q-06 (feature-01 FR-014, R17): the learner's own grades stay hidden", async ({
+        learnerPage: page,
+      }) => {
+        // R17: "no learner or guardian sees it through BrightPath in the first profile"; matrix step 8 keeps the
+        // learner grade view absent until Q-06 decides a learner publication audience. Hidden means the grade read
+        // StudentGrades issues (GET /grades/student/:id) discloses no grade row to the learner: refused, or empty.
+        // An empty 200 is only as strong as the seed: it proves nothing hidden if no grade was ever published.
+        await page.goto('/student/home', { waitUntil: 'domcontentloaded' });
+        await expectAuthenticatedView(page, '/student/home', /^Welcome back, .+!$/);
+        for (const path of [`/grades/student/${STUDENT_LEARNER}`, `/grades/student/${STUDENT_LEARNER}/stats`]) {
+          const answer = await bffGetJson(page, path);
+          test.info().annotations.push({ type: 'observed', description: `${path} answered ${answer.status}` });
+          expect([200, 403, 404], `${path} answers a defined outcome`).toContain(answer.status);
+          if (answer.status === 200) expect(rowsOf(answer.json), `${path} discloses no grade row`).toHaveLength(0);
+        }
+      });
+    }),
+);
+
+/**
+ * G-10 (OWNER-INVITE-001 amendment 2026-11-24, PR #718): the DTO requires `capability_ceiling_ref` for every
+ * invitation, while the amendment says a guardian invitation "grants no role and names no role ceiling". No
+ * specification names the value a guardian invitation carries, so this is the backend proof's own value
+ * (backend/src/identity/identity-FR-020-G-10-guardian-invitation.spec.ts:88), never a role ceiling.
+ */
+const GUARDIAN_CEILING_REF = 'guardian-portal';
+const LIVE_RELATIONSHIP_STATES = ['active', 'narrowed'];
+
+declareListAJourney(
+  'P3 G-10 guardian invitation',
+  ['relationshipAdmin'],
+  {
+    E2E_INVITE_GUARDIAN_RELATIONSHIP_ID: INVITE_RELATIONSHIP,
+    E2E_INVITE_GUARDIAN_LEARNER_ID: INVITE_LEARNER,
+    E2E_INVITE_GUARDIAN_SCHOOL_ID: INVITE_SCHOOL,
+  },
+  () =>
+    test.describe('P3 guardian journeys: invitation bound to one live relationship', () => {
+      test('NOT_PROVEN: P3 G-10 (BP-GUARDIAN-INVITE, PR #718) staff issue a guardian invitation bound to ONE live relationship; the invitee accepts once and sees exactly that learner - the ceiling reference a guardian invitation carries is unspecified', async ({
+        relationshipAdminSeparatePage: staff,
+        browser,
+        baseURL,
+      }) => {
+        test.setTimeout(STEP_UP_JOURNEY_TIMEOUT_MS + 90_000);
+        test.info().annotations.push({
+          type: 'NOT_PROVEN',
+          description:
+            `capability_ceiling_ref=${GUARDIAN_CEILING_REF}: the amendment names no ceiling for a guardian ` +
+            'invitation and the DTO requires one; every other step asserts the amended OWNER-INVITE-001 behaviour.',
+        });
+
+        // Precondition, from the server: the named relationship is ONE live guardian row whose party is a guardian
+        // record (the amendment: an existing relationship, never one this ceremony creates).
+        const route = `/learners/${INVITE_LEARNER}/relationships`;
+        await staff.goto(route, { waitUntil: 'domcontentloaded' });
+        await expectAuthenticatedView(staff, route, /learner relationships/i);
+        const listed = await bffGetJson(staff, `/learners/${INVITE_LEARNER}/relationships?limit=100`);
+        expect(listed.status, 'staff read the learner relationships').toBe(200);
+        const bound = itemsOf(listed.json).filter((row) => row.id === INVITE_RELATIONSHIP);
+        expect(bound, 'the invitation names exactly one relationship of this learner').toHaveLength(1);
+        expect(bound[0].purpose).toBe('guardian');
+        expect(bound[0].party_type).toBe('guardian');
+        expect(LIVE_RELATIONSHIP_STATES).toContain(bound[0].state);
+
+        // Staff issue. No portal screen issues a guardian invitation (the "Invite staff" view has no purpose), so
+        // the request is the same-origin BFF call the portal client makes, after the ROLE_GRANT step-up the issue
+        // route requires (RecentReauthGuard, FR-025).
+        const { csrf } = await sessionOf(staff);
+        await elevateRoleGrant(staff, 'relationshipAdmin', csrf);
+        const inviteeEmail = `synthetic.guardian-invitee.${Date.now().toString(36)}@example.org`;
+        const issued = await bffPostJson(staff, '/identity/invitations', csrf, {
+          intent_id: randomUUID(),
+          organization_id: INVITE_SCHOOL,
+          contact_email: inviteeEmail,
+          capability_ceiling_ref: GUARDIAN_CEILING_REF,
+          purpose: 'guardian',
+          relationship_id: INVITE_RELATIONSHIP,
+        });
+        expect(issued.status, 'the guardian invitation is issued').toBe(201);
+        const invitation = unwrap(issued.json) as { id?: unknown; state?: unknown } | null;
+        expect(invitation?.state).toBe('pending');
+        expect(typeof invitation?.id).toBe('string');
+
+        // The invitee opens the delivered setup link in their own browser: setup, sign-in and acceptance are the
+        // portal's own ceremony (IdentityAcceptInvitationPage); its sign-ins are the ceremony's, the test adds none.
+        const token = await capturedInvitationToken(inviteeEmail, String(invitation?.id));
+        const inviteeContext = await browser.newContext({ baseURL });
+        try {
+          const invitee = await inviteeContext.newPage();
+          await invitee.goto(`/identity/accept#t=${token}&purpose=setup`, { waitUntil: 'domcontentloaded' });
+          const password = `Bp9!${randomBytes(18).toString('base64url')}`;
+          await invitee.locator('#accept-email').fill(inviteeEmail);
+          await invitee.locator('#accept-password').fill(password);
+          await invitee.locator('#accept-password-confirm').fill(password);
+          await invitee.getByRole('button', { name: 'Set password & accept invitation' }).click();
+          await expect
+            .poll(() => new URL(invitee.url()).pathname, { timeout: 60_000 })
+            .not.toBe('/identity/accept');
+
+          // Acceptance bound the subject as that relationship's party and nothing else: the live set is exactly
+          // that one learner, with the guardian purpose.
+          const live = await liveLearnerSet(invitee);
+          expect(live.status, 'the accepted guardian reads its own live learner set').toBe(200);
+          expect(live.items.map((item) => item.learner_id), 'exactly the bound learner').toEqual([INVITE_LEARNER]);
+          expect(live.items[0].purposes).toContain('guardian');
+          for (const other of [SIBLING_LEARNER, CROSS_TENANT_LEARNER].filter(Boolean)) {
+            expect(bodyNames(live.items, other), 'no other learner is in the set').toBe(false);
+          }
+
+          // FR-019: the single-use secret is spent; a replay from the same, now-bound subject is refused.
+          const { csrf: inviteeCsrf } = await sessionOf(invitee);
+          const replay = await bffPostJson(invitee, '/identity/invitations/accept', inviteeCsrf, {
+            intent_id: randomUUID(),
+            token,
+          });
+          expect(replay.status, 'a replayed invitation is refused').not.toBe(200);
+          expect(unwrap(replay.json) ?? {}).not.toHaveProperty('grant_id');
+        } finally {
+          await inviteeContext.close();
+        }
       });
     }),
 );

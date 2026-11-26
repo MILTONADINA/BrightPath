@@ -89,4 +89,16 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // List A row 50: LearnerOnboardPage calls POST
   // /schools/:organizationId/learner-onboarding (@SchoolCapability('BP-LEARNER-ONBOARD-001')).
   '/students/onboard': 'BP-LEARNER-ONBOARD-001',
+  // List A platform operator (platform_operator in first-school-role.catalogue.ts;
+  // PLATFORM-scope grants). ProvisioningStatusPage calls POST
+  // /platform/tenants/provision and its status read (tenant.provision);
+  // PlatformTenantRestrictionPage POST /platform/tenants/:tenantId/restrictions
+  // and .../lift (tenant.restrict, tenant.restrict.lift -> BP-TENANT-RESTRICT-001);
+  // PlatformTenantLifecyclePage's activation dialog POST
+  // /platform/tenants/:tenantId/subscriptions (saas.activate -> BP-SAAS-ACTIVATE-001);
+  // SignalDashboard GET /ops/signals/:journey (ops.signal.read -> BP-OPS-SIGNAL-001).
+  '/platform-admin/tenants/provisioning': 'BP-TENANT-PROVISION-001',
+  '/platform-admin/tenants/:id/restriction': 'BP-TENANT-RESTRICT-001',
+  '/platform-admin/tenants/:id/lifecycle': 'BP-SAAS-ACTIVATE-001',
+  '/platform-admin/signals': 'BP-OPS-SIGNAL-001',
 });

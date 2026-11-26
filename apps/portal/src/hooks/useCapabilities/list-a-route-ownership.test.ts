@@ -125,5 +125,22 @@ describe('list A route ownership', () => {
     expect(owns('bursar', '/students/onboard')).toBe(false);
     expect(owns('parent', '/students/onboard')).toBe(false);
     expect(owns('student', '/students/onboard')).toBe(false);
+  // Seed: the synthetic operator holds the `platform_admin` label
+  // (synthetic-seed.sql bp_accounts row 1) and seed.sh bootstraps its PLATFORM grant.
+  const TENANT = '5e1f0001-0000-4000-8000-000000000001';
+
+  it('list A platform operator: the operator is offered the provisioning, restriction, activation and signal screens', () => {
+    // BP-TENANT-PROVISION-001, BP-TENANT-RESTRICT-001, BP-SAAS-ACTIVATE-001, BP-OPS-SIGNAL-001.
+    expect(owns('platform_admin', '/platform-admin/tenants/provisioning')).toBe(true);
+    expect(owns('platform_admin', `/platform-admin/tenants/${TENANT}/restriction`)).toBe(true);
+    expect(owns('platform_admin', `/platform-admin/tenants/${TENANT}/lifecycle`)).toBe(true);
+    expect(owns('platform_admin', '/platform-admin/signals')).toBe(true);
+    // No school role gains a control-plane screen.
+    for (const role of ['admin', 'teacher', 'finance', 'bursar', 'parent', 'student']) {
+      expect(owns(role, '/platform-admin/tenants/provisioning')).toBe(false);
+      expect(owns(role, `/platform-admin/tenants/${TENANT}/restriction`)).toBe(false);
+      expect(owns(role, `/platform-admin/tenants/${TENANT}/lifecycle`)).toBe(false);
+      expect(owns(role, '/platform-admin/signals')).toBe(false);
+    }
   });
 });

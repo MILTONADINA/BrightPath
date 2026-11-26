@@ -109,6 +109,16 @@ describe('FR-010 prototype modules stay absent', () => {
       // Reviewed (list A row 50): LearnerOnboardPage calls POST
       // /schools/:organizationId/learner-onboarding @SchoolCapability('BP-LEARNER-ONBOARD-001').
       ['/students/onboard', 'BP-LEARNER-ONBOARD-001'],
+      // Reviewed (list A platform operator, PLATFORM-scope platform_operator grant):
+      // ProvisioningStatusPage calls only POST /platform/tenants/provision and its status
+      // read; PlatformTenantRestrictionPage the restriction and lift routes
+      // (tenant.restrict / tenant.restrict.lift); the feature 36 lifecycle screen's
+      // activation dialog POST /platform/tenants/:tenantId/subscriptions (saas.activate);
+      // SignalDashboard GET /ops/signals/:journey (ops.signal.read).
+      ['/platform-admin/tenants/provisioning', 'BP-TENANT-PROVISION-001'],
+      ['/platform-admin/tenants/:id/restriction', 'BP-TENANT-RESTRICT-001'],
+      ['/platform-admin/tenants/:id/lifecycle', 'BP-SAAS-ACTIVATE-001'],
+      ['/platform-admin/signals', 'BP-OPS-SIGNAL-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

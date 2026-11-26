@@ -17,7 +17,7 @@ import { RolesGuard } from '../roles.guard';
 import { requestSnapshotReads } from '../request-snapshot-prisma.spec-helper';
 // A route still on LIST_A_LABEL_GATED_ALLOWLIST: the learner-batch routes this spec used were
 // converted to grants in #683, so they no longer exercise the legacy @Roles path.
-import { AcademicCalendarVersionController } from '../../academic-versions/academic-calendar-version.controller';
+import { AcademicResourceVersionController } from '../../academic-versions/academic-resource-version.controller';
 import { ROLE_CAPABILITIES } from './first-school-role.catalogue';
 
 const PRINCIPAL = 'grant-only-admin';
@@ -66,8 +66,8 @@ function contextFor(): ExecutionContext {
   };
   return {
     switchToHttp: () => ({ getRequest: () => request }),
-    getHandler: () => AcademicCalendarVersionController.prototype.createDraft,
-    getClass: () => AcademicCalendarVersionController,
+    getHandler: () => AcademicResourceVersionController.prototype.publish,
+    getClass: () => AcademicResourceVersionController,
   } as ExecutionContext;
 }
 

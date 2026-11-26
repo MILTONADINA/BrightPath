@@ -133,7 +133,7 @@ export default function TenantRestrictionDialog({
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby="tenant-restriction-title" fullWidth maxWidth="sm">
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={(event) => void handleSubmit(event)} noValidate>
         <DialogTitle id="tenant-restriction-title">{title}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>

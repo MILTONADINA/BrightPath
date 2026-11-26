@@ -113,7 +113,7 @@ export default function SubscriptionActivationDialog({
       fullWidth
       maxWidth="sm"
     >
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={(event) => void handleSubmit(event)} noValidate>
         <DialogTitle id="subscription-activation-title">Activate terms for {tenantName}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>

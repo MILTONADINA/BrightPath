@@ -23,11 +23,6 @@ export const ATTENDANCE_LEAF_MISMATCH =
 type LeafReader = Pick<Prisma.TransactionClient, 'attendance_records'>;
 type ClassReader = Pick<Prisma.TransactionClient, 'classes'>;
 
-/** Prisma predicate for one leaf; spread into attendance_records / _entries. */
-export function attendanceLeafWhere(tenantId: string, organizationId: string) {
-  return { tenant_id: tenantId, organization_id: organizationId };
-}
-
 /** A resolved leaf must equal the authorized school; otherwise refuse. */
 export function assertAttendanceLeaf(
   expected: string | null | undefined,

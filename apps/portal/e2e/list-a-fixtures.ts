@@ -29,6 +29,10 @@ export const LIST_A_FIXTURE_KEYS = [
   'E2E_PAYER_LEARNER_ID',
   'E2E_SIBLING_LEAF_LEARNER_ID',
   'E2E_CROSS_TENANT_LEARNER_ID',
+  // BP-LEARNER-ONBOARD-001: the name of a published class (academic_cohort_versions) offered on
+  // /students/onboard whose school also has a published enrolment policy admitting existing learners.
+  // Not written by the seed today (list-a-people.spec.ts names the gap).
+  'E2E_ONBOARD_COHORT',
 ] as const;
 
 export type ListAFixtureKey = (typeof LIST_A_FIXTURE_KEYS)[number];

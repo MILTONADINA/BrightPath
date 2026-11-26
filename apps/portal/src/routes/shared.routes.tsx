@@ -39,6 +39,8 @@ import {
 } from "./shared.routes.imports";
 // Feature 73: integrations settings, also the fixed delegated-OAuth return route (OAUTH_RETURN_ROUTE).
 const IntegrationsSettings = lazy(() => import("@/pages/settings/IntegrationsSettings"));
+// BP-LEARNER-ONBOARD-001 (list A row 50): single-learner onboarding.
+const LearnerOnboardPage = lazy(() => import("@/pages/students/learner-onboard/LearnerOnboardPage"));
 
 // Universal route: RoleBasedLayout + Suspense, deliberately NO RBACRoute.
 const universalRoute = (path: string, Page: typeof MFASettingsPage): RouteObject => ({
@@ -99,6 +101,8 @@ export const sharedRoutes: RouteObject[] = [
         element: createRBACRoute("/students/:id/details", StudentDetails),
       },
       { path: "roster-batch", element: createRBACRoute("/students/roster-batch", RosterBatchRoutePage) },
+      // BP-LEARNER-ONBOARD-001: one typed learner, checked then saved.
+      { path: "onboard", element: createRBACRoute("/students/onboard", LearnerOnboardPage) },
     ],
   },
   {

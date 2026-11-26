@@ -1,9 +1,10 @@
 /**
  * /identity/invitations (US-21.2, FR-007). Thin page: the school picker lists
  * only server-authorized leaf schools from GET /identity/contexts; the access
- * picker lists only server-returned ceiling options. No endpoint returns the
- * inviter's ceiling yet, so the list is empty and sending stays disabled
- * (deny by default; FR-007 open question).
+ * picker lists the closed catalogue delegation of a school administrator
+ * (`ceiling:<role>`, invite-ceiling-options.ts). No endpoint returns the
+ * inviter's own ceiling, so the backend's live ceiling check at issue is what
+ * refuses an option above it (BP-INVITATION-ISSUE-001).
  */
 import Box from "@mui/material/Box";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
@@ -17,9 +18,10 @@ import {
 } from "@/components/identity/InviteStaffForm";
 import { useIdentityContexts } from "./useIdentityContexts";
 import { useInviteStaff } from "./useInviteStaff";
+import { INVITE_CEILING_OPTIONS } from "./invite-ceiling-options";
 
-/** Server-returned ceiling options; none are returned today. */
-const SERVER_CEILING_OPTIONS: InviteOption[] = [];
+/** The closed delegation projection; the backend re-checks the live ceiling. */
+const CEILING_OPTIONS: InviteOption[] = [...INVITE_CEILING_OPTIONS];
 
 export default function IdentityInvitationsPage() {
   const online = useOnlineStatus();
@@ -37,7 +39,7 @@ export default function IdentityInvitationsPage() {
                 value: context.organization_id as string,
                 label: identityContextText(context),
               })),
-            ceilingOptions: SERVER_CEILING_OPTIONS,
+            ceilingOptions: CEILING_OPTIONS,
           },
         }
       : contexts.state;

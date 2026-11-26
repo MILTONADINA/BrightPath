@@ -12,6 +12,7 @@
  */
 import { backendApi } from "@/lib/api/backendApi";
 import { assertWithinMaterializationLimit } from "@/lib/api/pagination";
+import { withStepUp } from "@/lib/web-session/step-up-broker";
 import type {
   IdentityContactChange,
   IdentityContactChangeBody,
@@ -77,7 +78,12 @@ export function issueIdentityInvitation(
 ): Promise<IdentityInvitationIssued> {
   return call(
     (headers) =>
-      backendApi.post<IdentityInvitationIssued>("/identity/invitations", body, { headers }),
+      // FR-025: the backend maps issue to the ROLE_GRANT elevation purpose
+      // (elevation-purpose-routes.ts); the broker opens the step-up dialog on
+      // AUTH.ELEVATION.REQUIRED and retries once under the same intent.
+      withStepUp("ROLE_GRANT", () =>
+        backendApi.post<IdentityInvitationIssued>("/identity/invitations", body, { headers }),
+      ),
     body.intent_id,
   );
 }
@@ -95,10 +101,12 @@ export function revokeIdentityInvitation(
 ): Promise<IdentityInvitationIssued> {
   return call(
     (headers) =>
-      backendApi.post<IdentityInvitationIssued>(
-        `/identity/invitations/${encodeURIComponent(invitationId)}/revoke`,
-        body,
-        { headers },
+      withStepUp("ROLE_GRANT", () =>
+        backendApi.post<IdentityInvitationIssued>(
+          `/identity/invitations/${encodeURIComponent(invitationId)}/revoke`,
+          body,
+          { headers },
+        ),
       ),
     body.intent_id,
   );

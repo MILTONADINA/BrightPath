@@ -71,6 +71,14 @@ describe('ssrf-guard non-public ranges (INV-SEC-081)', () => {
     },
   );
 
+  it('INV-SEC-081: site-local fec0::/10 and Teredo 2001::/32 are non-public; ordinary 2001: space is not', () => {
+    expect(isBlockedIpv6('fec0::1')).toBe(true);
+    expect(isBlockedIpv6('feff::1')).toBe(true);
+    expect(isBlockedIpv6('2001:0:4136:e378:8000:63bf:3fff:fdd2')).toBe(true);
+    expect(isBlockedIpv6('2001:4860:4860::8888')).toBe(false);
+    expect(isBlockedIpv6('2606:4700:4700::1111')).toBe(false);
+  });
+
   it('assertSafeFetchUrl refuses a hostname resolving into 100.64/10', async () => {
     mockLookup.mockResolvedValue([{ address: '100.100.100.200', family: 4 }]);
     await expect(

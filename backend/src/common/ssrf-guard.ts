@@ -96,6 +96,8 @@ export function isBlockedIpv6(address: string): boolean {
   }
   if ((groups[0] & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
   if ((groups[0] & 0xfe00) === 0xfc00) return true; // fc00::/7 unique-local
+  if ((groups[0] & 0xffc0) === 0xfec0) return true; // fec0::/10 site-local (deprecated)
+  if (groups[0] === 0x2001 && groups[1] === 0) return true; // 2001::/32 Teredo (embeds IPv4)
   if ((groups[0] & 0xff00) === 0xff00) return true; // ff00::/8 multicast
   if (groups[0] === 0x2001 && groups[1] === 0x0db8) return true; // 2001:db8::/32 documentation
   // Translation prefixes route to an embedded IPv4 (possibly internal):

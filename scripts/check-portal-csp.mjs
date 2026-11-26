@@ -64,45 +64,62 @@ export const PROFILE_CSP_ORIGINS = Object.freeze({
   }),
 });
 
-// Step 5 only: the enforced policy exactly as it stood when the report-only
-// window opened. It is a ceiling: the enforced policy may drop these sources,
-// never add others. Deleted at step 6.
+// The one Supabase project host the production portal still reaches from the
+// browser: the backend issues Storage upload capabilities with
+// createSignedUploadUrl (backend/src/files/*), and the portal PUTs the bytes to
+// that exact URL (apps/portal/src/lib/api/file-reservation.ts). It is the
+// production project ref also pinned by apps/portal/e2e/supabase-target.ts.
+// INV-SEC-085: a wildcard `*.supabase.co` would admit every attacker-created
+// project, so only this exact origin is admitted.
+export const SUPABASE_PROJECT_ORIGIN = 'https://goyccjlekcczyyjipcqx.supabase.co';
+
+// INV-SEC-085: hosts that serve arbitrary third-party-published files (npm and
+// GitHub mirrors). Admitting one in script-src lets an XSS foothold load any
+// script an attacker publishes, which defeats `'self'`.
+export const PUBLIC_PACKAGE_CDN_HOSTS = Object.freeze([
+  'cdn.jsdelivr.net',
+  'unpkg.com',
+  'cdnjs.cloudflare.com',
+  'esm.sh',
+  'cdn.skypack.dev',
+  'ga.jspm.io',
+  'raw.githubusercontent.com',
+]);
+
+// INV-SEC-085: directives through which a script can send data or fetch code.
+// A wildcard host in any of them admits attacker-registrable subdomains.
+const ACTIVE_FETCH_DIRECTIVES = new Set([
+  'default-src',
+  'script-src',
+  'script-src-elem',
+  'connect-src',
+  'frame-src',
+  'child-src',
+  'worker-src',
+  'form-action',
+]);
+
+// Step 5 only: the enforced policy ceiling. It started as the policy that
+// stood when the report-only window opened and has only been narrowed since
+// (INV-SEC-085: the public package CDN, the unused Flutterwave/Paystack,
+// SMS, mobile-money, email and social origins, and the `*.supabase.co`
+// wildcard were removed). The enforced policy may drop these sources, never
+// add others. Deleted at step 6.
 export const LEGACY_ENFORCED_SOURCES = Object.freeze({
   'default-src': ["'self'"],
-  'script-src': [
-    "'self'",
-    'https://cdn.jsdelivr.net',
-    'https://js.stripe.com',
-    'https://checkout.flutterwave.com',
-    'https://js.paystack.co',
-  ],
+  'script-src': ["'self'", 'https://js.stripe.com'],
   'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
   'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
   'img-src': ["'self'", 'data:', 'https:', 'blob:'],
   'connect-src': [
     "'self'",
-    'https://*.supabase.co',
+    SUPABASE_PROJECT_ORIGIN,
     'https://brightpath-backend-delta.vercel.app',
     'https://api.stripe.com',
     'https://m.stripe.com',
     'https://checkout.stripe.com',
-    'https://api.safaricom.co.ke',
-    'https://sandbox.safaricom.co.ke',
-    'https://api.africastalking.com',
-    'https://momoapi.mtn.com',
-    'https://sandbox.momodeveloper.mtn.com',
-    'https://api.flutterwave.com',
-    'https://api.paystack.co',
-    'https://api.resend.com',
-    'https://graph.facebook.com',
   ],
-  'frame-src': [
-    "'self'",
-    'https://js.stripe.com',
-    'https://hooks.stripe.com',
-    'https://checkout.flutterwave.com',
-    'https://checkout.paystack.com',
-  ],
+  'frame-src': ["'self'", 'https://js.stripe.com', 'https://hooks.stripe.com'],
   'worker-src': ["'self'", 'blob:'],
   'frame-ancestors': ["'none'"],
   'base-uri': ["'self'"],
@@ -273,6 +290,37 @@ export function auditLegacyEnforcedPolicy(label, value, targetValue) {
   return errors;
 }
 
+function publicPackageCdnHost(source) {
+  try {
+    const host = new URL(source).hostname.toLowerCase();
+    return PUBLIC_PACKAGE_CDN_HOSTS.find((cdn) => host === cdn || host.endsWith(`.${cdn}`)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * INV-SEC-085, every rollout step: an enforced policy admits no source an
+ * attacker can publish to. No public package CDN in a script directive, and no
+ * wildcard host (`*`, `*.example`) in a directive a script can fetch or send
+ * through.
+ */
+export function auditAttackerHostableSources(label, value) {
+  const errors = [];
+  const { directives } = parseDirectives(value ?? '');
+  for (const [name, sources] of directives) {
+    for (const source of sources) {
+      if ((name === 'script-src' || name === 'script-src-elem' || name === 'default-src') && publicPackageCdnHost(source)) {
+        errors.push(`${label}: ${name} ${source}: public package CDN serves attacker-published scripts (INV-SEC-085)`);
+      }
+      if (ACTIVE_FETCH_DIRECTIVES.has(name) && source.includes('*')) {
+        errors.push(`${label}: ${name} ${source}: wildcard host admits attacker-registrable origins (INV-SEC-085)`);
+      }
+    }
+  }
+  return errors;
+}
+
 function auditSingleCatchAll(label, entries, kind, { required }) {
   const errors = [];
   if (required && entries.length !== 1) {
@@ -331,6 +379,9 @@ export function auditPortalCsp({
     );
   } else {
     errors.push(...auditTargetPolicy(`${label} Content-Security-Policy`, enforced[0]?.value, profileName));
+  }
+  for (const entry of enforced) {
+    errors.push(...auditAttackerHostableSources(`${label} Content-Security-Policy`, entry.value));
   }
   return errors;
 }

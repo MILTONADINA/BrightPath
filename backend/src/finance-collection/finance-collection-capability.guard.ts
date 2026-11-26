@@ -85,7 +85,8 @@ export class FinanceCollectionCapabilityGuard implements CanActivate {
       typeof declared === 'object' && 'anyOf' in declared
         ? declared.anyOf
         : null;
-    const need = typeof declared === 'object' && !anyOf ? declared : null;
+    const need =
+      typeof declared === 'object' && !('anyOf' in declared) ? declared : null;
     const needed = typeof declared === 'string' ? declared : need?.capability;
     const approval = need?.duty === 'APPROVE';
     const req = context.switchToHttp().getRequest<RoleScopedRequest>();

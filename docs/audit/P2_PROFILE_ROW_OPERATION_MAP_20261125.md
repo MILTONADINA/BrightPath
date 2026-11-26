@@ -61,11 +61,11 @@ line shown in parentheses where the decorator is relative).
 | 7 | `BP-SESSION-CREATE-001` | NONE | — | — |
 | 8 | `BP-SESSION-REFRESH-001` | NONE | — | — |
 | 9 | `BP-SESSION-REVOKE-001` | NONE | — | — |
-| 10 | `BP-INVITATION-ISSUE-001` | NONE | — | — |
-| 11 | `BP-INVITATION-ACCEPT-001` | NONE | — | — |
-| 12 | `BP-INVITATION-REVOKE-001` | NONE | — | — |
-| 13 | `BP-GRANT-ISSUE-001` | NONE | — | — |
-| 14 | `BP-GRANT-REVOKE-001` | NONE | — | — |
+| 10 | `BP-INVITATION-ISSUE-001` | `identity.invitation.issue` | POST /api/v1/identity/invitations | `backend/src/identity/identity-invitations.controller.ts:83` (`@Controller` :71) |
+| 11 | `BP-INVITATION-ACCEPT-001` | NOT_MAPPED (see Rows 10-14 below) | — | — |
+| 12 | `BP-INVITATION-REVOKE-001` | `identity.invitation.revoke` | POST /api/v1/identity/invitations/:id/revoke | `backend/src/identity/identity-invitations.controller.ts:133` (`@Controller` :71) |
+| 13 | `BP-GRANT-ISSUE-001` | `access.role_grant.issue` | POST /api/v1/access/role-grants | `backend/src/auth/role-grants/role-grants.controller.ts:80` (`@Controller` :55) |
+| 14 | `BP-GRANT-REVOKE-001` | `access.role_grant.revoke` | POST /api/v1/access/role-grants/:id/revocations | `backend/src/auth/role-grants/role-grants.controller.ts:91` (`@Controller` :55) |
 | 15 | `BP-ACADEMIC-CALENDAR-001` | NONE | — | — |
 | 16 | `BP-ACADEMIC-LEVEL-001` | NONE | — | — |
 | 17 | `BP-ACADEMIC-SUBJECT-001` | NONE | — | — |
@@ -107,6 +107,50 @@ line shown in parentheses where the decorator is relative).
 | 53 | `BP-SESSION-ELEVATE-001` | NONE | — | — |
 | 54 | `BP-CRASH-EVENT-001` | NONE | — | — |
 | 55 | `UNASSIGNED` | NONE (the amendment forbids inventing its operation ID) | — | — |
+
+## Rows 10-14 update (P2 piece P1, 2026-11-25)
+
+Entries added to `backend/src/release-catalogue/release-catalogue.entries.ts`
+(one entry per row, CTO decision OPEN-2; binding form per OPEN-1). All four are
+`BUSINESS_HTTP`, `scope_kind: TENANT_SCHOOL_RESOURCE` (execution-registry kind
+`SCHOOL`), `ZERO_OR_ONE` / `INTENT_ID`. Proof:
+`backend/src/release-catalogue/release-catalogue-rows10-14.spec.ts` (entry
+exists, binding equals the handler's compiled route and is present in
+`backend/operation-catalogue.json`, and `buildExecutionRegistry` declares the
+handler as `executionOperationId(binding)` at `SCHOOL` scope).
+`backend/operation-catalogue.json` is a static controller scan and did not
+change (`--check` passes).
+
+- Row 10: the handler derives tenant and inviter from the session and the
+  school from `req.organizationScope` (`identity-invitation-issuer-context.helper.ts`),
+  guarded by `SchoolCapability('BP-INVITATION-ISSUE-001')`. The platform variant
+  `POST /api/v1/platform/tenants/:tenantId/administrator-invitations`
+  (`identity/platform-administrator-invitations.controller.ts`) also names this
+  requirement, but it is a platform-operator act with no session school scope;
+  it stays uncatalogued.
+- Row 11: NOT_MAPPED. `POST /api/v1/identity/invitations/accept`
+  (`identity-invitations.controller.ts:103`) predicates no session tenant or
+  school: `tenantId` is `req.user?.tenant_id ?? null` and the hash-bound token
+  selects the invitation (`identity-invitation-accept.helper.ts`). ADR-007:723-725
+  classes invitation accept as `PRE_PRINCIPAL`, which the installed
+  `BUSINESS_HTTP` execution adapter (`scopeKindOf`) cannot model, so a TENANT or
+  SCHOOL entry would be false.
+- Row 12: the handler predicates `tenant_id` plus
+  `requiredOrganizationRecordScopeWhere(ctx.scope)` on `identity_invitations`,
+  the store row 10 writes. The feature-96 route `POST /api/v1/invitations/:id/revoke`
+  (`onboarding/invitation-revoke.controller.ts`) also cites this requirement but
+  revokes `user_invitations_v2` rows under `@Roles` labels, not the invitations
+  row 10 issues; it is not catalogued.
+- Row 13: `issueRoleGrant` writes one `scope_kind: 'SCHOOL'` grant at the body
+  `organization_id`, authorized by `grantorAuthorized` at that tenant and school
+  and checked by `assertLeafSchool`. `POST /api/v1/access/role-grants/platform`
+  (platform grants) and `POST /api/v1/access/grants` (feature-30 capability
+  grants) are separate operations and are not catalogued.
+- Row 14: `revokeRoleGrant` reads the grant by `id`, session `tenant_id` and
+  `scope_kind: 'SCHOOL'`, then authorizes the grantor at the grant's school.
+
+Status after this update: MAPPED=16 (rows 10, 12, 13, 14 added); row 11 stays
+unmapped.
 
 ## Summary
 

@@ -105,6 +105,11 @@ const PINNED: Record<string, string> = {
   // Learner batch input reference read (feature 96, INV-AUTHZ-046):
   // supporting read of the BP-LEARNER-ONBOARD-BATCH-001 create duty.
   'enrolment.batch.options.read': 'GET /api/v1/enrollments/batches/options',
+  // Invitations and role grants (FIRST_SCHOOL_PORTAL_V1 rows 10, 12, 13, 14).
+  'identity.invitation.issue': 'POST /api/v1/identity/invitations',
+  'identity.invitation.revoke': 'POST /api/v1/identity/invitations/:id/revoke',
+  'access.role_grant.issue': 'POST /api/v1/access/role-grants',
+  'access.role_grant.revoke': 'POST /api/v1/access/role-grants/:id/revocations',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

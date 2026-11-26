@@ -49,7 +49,7 @@ would block.
 
 | Header | Policy |
 |--------|--------|
-| `Content-Security-Policy` (enforced) | The legacy policy, frozen. Gate `[29]` lets it lose sources and never gain one (`LEGACY_ENFORCED_SOURCES`). It still lists payment, SMS, email and social origins, `*.supabase.co`, `img-src https:` and `style-src 'unsafe-inline'`. The deployed-response evidence fails it, so it is a step-6 release blocker. |
+| `Content-Security-Policy` (enforced) | The legacy policy, frozen and narrowed. Gate `[29]` lets it lose sources and never gain one (`LEGACY_ENFORCED_SOURCES`). INV-SEC-085 removed `cdn.jsdelivr.net`, the unused Flutterwave, Paystack, Safaricom, MTN, Africa's Talking, Resend and Meta Graph origins, and replaced `https://*.supabase.co` with the exact production project origin (`SUPABASE_PROJECT_ORIGIN`), which the portal still needs to PUT bytes to backend-issued Storage upload capabilities. It still lists Stripe (the routed `StripePaymentsManager` / `StripePaymentDialog` code loads Stripe.js), Google Fonts (`index.html`), `img-src https:` (server-supplied image URLs) and `style-src 'unsafe-inline'`. The deployed-response evidence fails it, so it is a step-6 release blocker. |
 | `Content-Security-Policy-Report-Only` (target) | `default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://brightpath-backend-delta.vercel.app; frame-src 'self'; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` |
 
 The target policy differs from the legacy one in these ways:

@@ -7282,6 +7282,48 @@ replace it.
 
 **Enforced by:** gate `[29]`
 
+### INV-SEC-085 — An enforced CSP MUST NOT admit a source an attacker can publish to
+
+**Applies to:** every enforced `Content-Security-Policy` a web surface ships, at
+every rollout step, including a frozen or legacy policy kept during a
+report-only window; today the repository-root `vercel.json`, its Cloudflare
+Pages mirror `apps/portal/cloudflare/_headers`, and the reference directives in
+`apps/portal/src/lib/security/cspPolicy.ts`
+
+**Normative:** An enforced policy MUST NOT list, in `script-src`,
+`script-src-elem` or `default-src`, a host that serves arbitrary
+third-party-published files (a public package or repository CDN such as
+`cdn.jsdelivr.net`, `unpkg.com`, `cdnjs.cloudflare.com`, `esm.sh`,
+`cdn.skypack.dev`, `ga.jspm.io` or `raw.githubusercontent.com`). It MUST NOT
+list a wildcard host source (`*` or `*.domain`) in any directive through which a
+script can fetch code or send data (`default-src`, `script-src`,
+`script-src-elem`, `connect-src`, `frame-src`, `child-src`, `worker-src`,
+`form-action`); a provider host the surface genuinely calls is listed as its
+exact origin. A source the shipping surface does not use, proven by a search of
+its source and entry document, MUST be removed rather than kept "if needed". A
+"may only narrow" ceiling is narrowed with the policy, so a removed source
+cannot return without a reviewed change.
+
+**Falsified by:** an enforced policy naming a public package CDN in a script
+directive; a wildcard host in an active fetch directive (for example
+`connect-src https://*.supabase.co`, where anyone can create a project); or a
+ceiling that still admits a source the enforced policy already dropped.
+
+**Why:** CSP is the containment layer for an XSS foothold. `'self'` is worthless
+if the same directive admits a CDN that serves any npm package, and a wildcard
+platform domain gives the payload an attacker-owned endpoint to send stolen data
+to. Narrowing the enforced policy does not wait for the full target policy.
+Known residual exposure: `img-src https:` stays in the step-5 enforced policy
+because the portal renders server-supplied image URLs (library cover URLs,
+avatars, photos) whose hosts are not yet constrained; GET image beacons remain an
+exfiltration path until the target policy is enforced (INV-SEC-002 step 6).
+
+**Enforced by:** gate `[29]` (`auditAttackerHostableSources` in
+`scripts/check-portal-csp.mjs`), tested by
+`scripts/fr-010-portal-csp-single-layer.test.mjs` (`INV-SEC-085` cases) and
+`apps/portal/src/tests/lib/security/cspPolicy.test.ts`; header parity by
+`apps/portal/src/tests/deploy/pages-headers-parity.test.ts` (INV-SEC-048)
+
 ### INV-SEC-003 — A guard MUST have preservation tests
 
 **Applies to:** backend — every guard module under `backend/src/**/*.guard.ts`

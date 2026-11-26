@@ -13,6 +13,9 @@ import {
   ACTIVE_PROFILE,
   CSP_ROLLOUT_STEP,
   PROFILE_CSP_ORIGINS,
+  PUBLIC_PACKAGE_CDN_HOSTS,
+  SUPABASE_PROJECT_ORIGIN,
+  auditAttackerHostableSources,
   auditPortalCsp,
   auditTargetPolicy,
   auditTelemetryHosts,
@@ -22,6 +25,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (rel) => JSON.parse(readFileSync(path.join(ROOT, rel), 'utf8'));
 
 const BACKEND = 'https://brightpath-backend-delta.vercel.app';
+// INV-SEC-085: the tightened step-5 enforced policy, pinned exactly.
+const ENFORCED =
+  "default-src 'self'; script-src 'self' https://js.stripe.com; " +
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; " +
+  `img-src 'self' data: https: blob:; connect-src 'self' ${SUPABASE_PROJECT_ORIGIN} ${BACKEND} ` +
+  'https://api.stripe.com https://m.stripe.com https://checkout.stripe.com; ' +
+  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com; worker-src 'self' blob:; " +
+  "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; media-src 'self'; manifest-src 'self'";
 const TARGET =
   "default-src 'self'; script-src 'self'; script-src-attr 'none'; " +
   "style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; font-src 'self' data:; " +
@@ -124,7 +135,7 @@ test('FR-010 an unknown release profile fails closed', () => {
 test('FR-010 the frozen step-5 enforced policy may narrow but never widen', () => {
   const narrowed = withHeaders(root, (headers) => {
     const csp = headers.find((h) => h.key === 'Content-Security-Policy');
-    csp.value = csp.value.replace(' https://api.resend.com', '');
+    csp.value = csp.value.replace(' https://m.stripe.com', '');
   });
   assert.deepEqual(auditPortalCsp({ authoritative: narrowed, nonAuthoritative }), []);
 
@@ -151,4 +162,42 @@ test('FR-010 step 6 requires the enforced policy to be the profile-exact target 
 test('FR-010 browser telemetry hosts in any header file still fail', () => {
   assert.deepEqual(auditTelemetryHosts('x', JSON.stringify(root)), []);
   assert.notDeepEqual(auditTelemetryHosts('x', 'connect-src https://o1.ingest.sentry.io'), []);
+});
+
+test('INV-SEC-085 the root vercel.json enforces the tightened policy exactly', () => {
+  const enforced = liveCsp(root, 'content-security-policy');
+  assert.equal(enforced.length, 1);
+  assert.equal(enforced[0].value, ENFORCED);
+  assert.deepEqual(auditAttackerHostableSources('vercel.json', enforced[0].value), []);
+});
+
+test('INV-SEC-085 the enforced policy admits no public package CDN and no wildcard Supabase host', () => {
+  const value = liveCsp(root, 'content-security-policy')[0].value;
+  for (const cdn of PUBLIC_PACKAGE_CDN_HOSTS) assert.ok(!value.includes(cdn), cdn);
+  assert.ok(!value.includes('*'), value);
+  assert.ok(SUPABASE_PROJECT_ORIGIN.endsWith('.supabase.co') && !SUPABASE_PROJECT_ORIGIN.includes('*'));
+});
+
+test('INV-SEC-085 re-adding a public CDN script host or a wildcard fetch host fails the gate', () => {
+  const mutations = [
+    ["script-src 'self'", "script-src 'self' https://cdn.jsdelivr.net", 'public package CDN'],
+    ["script-src 'self'", "script-src 'self' https://unpkg.com", 'public package CDN'],
+    ["connect-src 'self'", "connect-src 'self' https://*.supabase.co", 'wildcard host'],
+    ["frame-src 'self'", "frame-src 'self' https://*.example.org", 'wildcard host'],
+  ];
+  for (const [from, to, reason] of mutations) {
+    const widened = withHeaders(root, (headers) => {
+      const csp = headers.find((h) => h.key === 'Content-Security-Policy');
+      csp.value = csp.value.replace(from, to);
+    });
+    const errors = auditPortalCsp({ authoritative: widened, nonAuthoritative });
+    assert.ok(errors.some((e) => e.includes(reason)), `${to}: ${errors.join('\n')}`);
+    assert.ok(errors.some((e) => e.includes('frozen step-5 legacy set')), `${to}: ${errors.join('\n')}`);
+  }
+});
+
+test('INV-SEC-085 the attacker-hostable rule also binds a step-6 enforced policy', () => {
+  const errors = auditAttackerHostableSources('t', "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net");
+  assert.ok(errors.some((e) => e.includes('public package CDN')), errors.join('\n'));
+  assert.deepEqual(auditAttackerHostableSources('t', TARGET), []);
 });

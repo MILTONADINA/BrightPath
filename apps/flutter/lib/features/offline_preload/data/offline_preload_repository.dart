@@ -5,6 +5,7 @@ import '../../../core/offline/pull/dataset_label.dart';
 import '../../../core/offline/pull/journey_descriptor.dart';
 import '../../../core/offline/pull/lease_holder.dart';
 import '../../../core/offline/pull/preload_byte_budget.dart';
+import '../../../core/offline/pull/preload_row_budget.dart';
 import '../../../core/offline/pull/pull_page.dart';
 import '../../../core/offline/pull/pull_partition.dart';
 import '../../../core/offline/pull/pull_stores.dart';
@@ -104,6 +105,7 @@ class OfflinePreloadRepository {
     }
     final generation = fence.generation;
     PreloadByteBudget? budget;
+    PreloadRowBudget? rowBudget;
     String? cursor;
     for (var page = 1; page <= preloadMaxPages; page++) {
       final Response<dynamic> res;
@@ -142,8 +144,17 @@ class OfflinePreloadRepository {
             .toList();
       }
       budget ??= PreloadByteBudget(d.maxBytes);
-      if (!budget.admit(pages.values.expand((pageRows) => pageRows))) {
-        return reasonStorageBoundExceeded;
+      rowBudget ??= PreloadRowBudget(d.maxRows);
+      final String? overCapacity = !rowBudget.admit(pages)
+          ? reasonPageOverBound
+          : !budget.admit(pages.values.expand((pageRows) => pageRows))
+              ? reasonStorageBoundExceeded
+              : null;
+      if (overCapacity != null) {
+        // Capacity pressure: a copy already on the device is never shown as
+        // complete or current again until a fresh observation (FR-001).
+        await descriptors.lock(partition, overCapacity);
+        return overCapacity;
       }
       final committed = await transactions.run(() async {
         if (!fence.isActive(partition, atGeneration: generation)) return false;

@@ -98,7 +98,7 @@ void main() {
   );
 
   test(
-      'BP-OFFLINE-PULL-001 FR-018 NOT_PROVEN (the observation time is asserted on the feed model only; the freshness header that displays it is not pumped): timetable observation survives offline reads; revocation and expiry purge',
+      'BP-OFFLINE-PULL-001 FR-018: timetable observation survives offline reads; revocation and expiry purge (the rendered display is pumped in feature57_fr018_pumped_display_test.dart)',
       () async {
     final now = DateTime.now().toUtc();
     const scope = 'teacher:school:teacher';

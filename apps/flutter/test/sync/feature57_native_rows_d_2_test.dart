@@ -1,7 +1,9 @@
 // Feature 57 (API sync / offline) native row proofs, part 2: FR-026..FR-029.
 //
-// FR-026 is proven from the closed native catalogue and the best-effort
-// background contract. FR-027, FR-028 and FR-029 describe release evidence,
+// FR-026 is checked here against the closed native catalogue and the
+// best-effort background contract; its row proof, including the product-text
+// refusal, is feature57_native_rows_e_2_test.dart. FR-027, FR-028 and FR-029
+// describe release evidence,
 // server-side scope and the portal rule, so their tests assert what the native
 // build actually guarantees and say NOT_PROVEN in the title.
 
@@ -19,7 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
-    'BP-OFFLINE-UNSUPPORTED-TRANSPORT-001 FR-026 NOT_PROVEN (refusal of such claims in product text and l10n is not checked; predictive caching and lost-byte recovery are substring checks only): peer sync, predictive caching, guaranteed '
+    'FR-026 catalogue contract (the product-text row proof is feature57_native_rows_e_2_test.dart): peer sync, predictive caching, guaranteed '
     'background delivery and lost-byte recovery are not exposed',
     () async {
       // The native catalogue is closed: a peer-to-peer or predictive-caching

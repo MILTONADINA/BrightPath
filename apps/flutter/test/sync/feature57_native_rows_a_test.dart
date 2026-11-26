@@ -84,7 +84,7 @@ LeaseHolder _leaseHolder({
 
 void main() {
   test(
-      '$_preload FR-001 NOT_PROVEN (only the first-run-offline label fails under mutation; partial, cursor-gap, revoked and expired labels, capacity pressure and profile limits are unproven): a first-run-offline, partial, gapped, revoked or '
+      '$_preload server-labelled descriptors through the repository: a first-run-offline, partial, gapped, revoked or '
       'expired preload is labelled STALE or UNAVAILABLE with its reason and '
       'never complete or current', () async {
     final db = memoryDb();

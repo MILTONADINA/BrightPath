@@ -88,6 +88,15 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/finance/collection/settlements/:settlementId', 'BP-PAYMENT-ALLOCATE-001'],
       ['/finance/adjustments/corrections', 'BP-FIN-CORRECTION-001'],
       ['/finance/collection/reversals', 'BP-PAYMENT-REVERSAL-001'],
+      // Reviewed (list A academic setup, school_administrator): each screen calls only
+      // its operation's routes — /academic/calendars, /academic/level-structures (+ the
+      // locale-policy read of the same requirement), /academic/subject-versions,
+      // /academic/cohorts and /academic/assignments (@SchoolCapability).
+      ['/academic/calendar-versions', 'BP-ACADEMIC-CALENDAR-001'],
+      ['/settings/locale-policy/level-structures', 'BP-ACADEMIC-LEVEL-001'],
+      ['/settings/locale-policy/subjects', 'BP-ACADEMIC-SUBJECT-001'],
+      ['/academic/cohort-versions', 'BP-ACADEMIC-COHORT-001'],
+      ['/academic/staff-assignments', 'BP-ACADEMIC-ASSIGNMENT-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

@@ -69,6 +69,7 @@ import { prodConsole } from '@/lib/production-logger';
 describe('useProfileManager', () => {
   const mockSetProfile = vi.fn();
   const mockSetRoles = vi.fn();
+  const mockSetGrantSchools = vi.fn();
   const mockSetUser = vi.fn();
   const mockSetSession = vi.fn();
   const mockSetIsLoading = vi.fn();
@@ -78,6 +79,7 @@ describe('useProfileManager', () => {
     user: { id: 'user1', user_metadata: { role: 'admin', full_name: 'Test User' }, email: 'test@test.com' } as any,
     setProfile: mockSetProfile,
     setRoles: mockSetRoles,
+    setGrantSchools: mockSetGrantSchools,
     setUser: mockSetUser,
     setSession: mockSetSession,
     setIsLoading: mockSetIsLoading,
@@ -110,6 +112,7 @@ describe('useProfileManager', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     sessionStorage.clear();
     // Tests that set a custom supabase.auth.getSession mock (R10-20 role
     // fallback tests) must not leak it into later tests, which assume no
@@ -175,6 +178,46 @@ describe('useProfileManager', () => {
 
       expect(mockSetProfile).toHaveBeenCalledWith(mockProfile);
       expect(mockSetIsLoading).toHaveBeenCalledWith(false);
+    });
+
+    it('BP-ACCOUNT-MULTITENANT-001 / ADR-006 publishes the grant schools of the same /auth/roles read', async () => {
+      const grantSchool = '1a000000-0000-4000-8000-00000000001a';
+      const grantOnlyProfile = { id: 'user1', tenant_id: 'tenant1', school_id: null, organization_id: null, status: 'active' };
+      vi.mocked(backendApi.get).mockResolvedValueOnce({ data: grantOnlyProfile } as never);
+      // The roles read is the cookie fetch of GET /auth/roles (session-roles.ts).
+      const rolesFetch = vi.fn(async () =>
+        new Response(JSON.stringify({ success: true, data: { roles: [], grant_schools: [grantSchool] } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+      vi.stubGlobal('fetch', rolesFetch);
+
+      const { result } = renderHook(() => useProfileManager(defaultCallbacks));
+      await act(async () => {
+        await result.current.fetchUserData('user1', 'test@test.com');
+      });
+
+      expect(rolesFetch).toHaveBeenCalled();
+      // Invited staff hold a grant, not a user_roles row: no role names, one school.
+      expect(mockSetRoles).toHaveBeenLastCalledWith([]);
+      expect(mockSetGrantSchools).toHaveBeenLastCalledWith([grantSchool]);
+    });
+
+    it('BP-ACCOUNT-MULTITENANT-001 / ADR-006 a failed /auth/roles read publishes no grant school', async () => {
+      const grantOnlyProfile = { id: 'user1', tenant_id: 'tenant1', school_id: null, organization_id: null, status: 'active' };
+      vi.mocked(backendApi.get).mockResolvedValueOnce({ data: grantOnlyProfile } as never);
+      const rolesFetch = vi.fn(async () => new Response('{}', { status: 503 }));
+      vi.stubGlobal('fetch', rolesFetch);
+
+      const { result } = renderHook(() => useProfileManager(defaultCallbacks));
+      await act(async () => {
+        await result.current.fetchUserData('user1', 'test@test.com');
+      });
+
+      expect(rolesFetch).toHaveBeenCalled();
+      expect(mockSetRoles).toHaveBeenLastCalledWith([]);
+      expect(mockSetGrantSchools).toHaveBeenLastCalledWith([]);
     });
 
     it('should handle suspended user by signing out and redirecting', async () => {

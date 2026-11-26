@@ -133,7 +133,8 @@ export function declareAssessmentJourneys(): void {
         await page.getByLabel('Effective from').fill(effectiveFrom);
         await choose(page, 'Rounding policy', 'HALF_UP_2DP');
         await page.getByLabel('Required weight total').fill('100');
-        await page.getByLabel('Component 1').fill(COMPONENT);
+        // Exact: the row's "Remove component 1" button carries the same words.
+        await page.getByLabel('Component 1', { exact: true }).fill(COMPONENT);
         await page.getByLabel('Weight 1 (percentage points)').fill(WEIGHT);
         // FR-001: missing, absent, exempt, accommodated and not-assessed work each need an explicit treatment.
         for (const status of ['Absent', 'Exempt', 'Accommodated', 'Not assessed']) {
@@ -213,8 +214,11 @@ export function declareAssessmentJourneys(): void {
         await expect(row).toHaveCount(1);
         const cells = row.getByRole('cell');
         await expect(cells.nth(1)).toHaveText('1');
-        await expect(cells.nth(2)).toHaveText(`${MAX_SCORE} ${UNIT}`);
-        await expect(cells.nth(3)).toHaveText(WEIGHT);
+        // feature-02 UX table: numeric display is the exact decimal string from the
+        // wire (@db.Decimal keeps its scale, e.g. "20.0000"), so match the value
+        // at any scale rather than a rounded rendering.
+        await expect(cells.nth(2)).toHaveText(new RegExp(`^${MAX_SCORE}(\\.0+)? ${UNIT}$`));
+        await expect(cells.nth(3)).toHaveText(new RegExp(`^${WEIGHT}(\\.0+)?$`));
         await expect(cells.nth(4)).toHaveText(date);
       });
     })

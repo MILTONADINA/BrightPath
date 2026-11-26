@@ -15,6 +15,8 @@ interface RolesFetchResult {
   data: UserRole[];
   error: Error | null;
   authorityVersion: string | null;
+  /** ADR-006: leaf schools of the principal's current school role grants. */
+  grantSchools: string[];
 }
 
 /** Persisted keys written by earlier builds; never read, only removed. */
@@ -72,7 +74,7 @@ export async function fetchRolesWithRetry(
       '[AuthContext] No web session matching user; skipping role fetch to avoid cross-user cache poisoning:',
       userId,
     );
-    return { data: [], error: null, authorityVersion: null };
+    return { data: [], error: null, authorityVersion: null, grantSchools: [] };
   }
 
   // An explicit refresh or a session-authority probe must not be answered from
@@ -90,10 +92,11 @@ export async function fetchRolesWithRetry(
       data: normalizeRoles(snapshot.roles.map((role) => ({ role }))),
       error: null,
       authorityVersion: snapshot.authorityVersion,
+      grantSchools: snapshot.grantSchools,
     };
   } catch (error) {
     const rolesError = error instanceof Error ? error : new Error(String(error));
     prodConsole.warn('[AuthContext] Role query failed:', rolesError.message);
-    return { data: [], error: rolesError, authorityVersion: null };
+    return { data: [], error: rolesError, authorityVersion: null, grantSchools: [] };
   }
 }

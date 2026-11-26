@@ -13,6 +13,8 @@ interface ProfileManagerCallbacks {
   user: User | null;
   setProfile: (profile: Profile | null) => void;
   setRoles: (roles: UserRole[]) => void;
+  /** ADR-006: grant schools from the same /auth/roles read as the roles. */
+  setGrantSchools: (schoolIds: string[]) => void;
   setUser: (user: User | null) => void;
   setSession: (session: import("@supabase/supabase-js").Session | null) => void;
   setIsLoading: (loading: boolean) => void;
@@ -78,6 +80,7 @@ export function useProfileManager({
   user,
   setProfile,
   setRoles,
+  setGrantSchools,
   setUser,
   setSession,
   setIsLoading,
@@ -119,6 +122,7 @@ export function useProfileManager({
           prodConsole.warn('[AuthContext] Invalid userId provided to fetchUserData:', userId);
           setProfile(null);
           setRoles([]);
+          setGrantSchools([]);
           setIsLoading(false);
           return;
         }
@@ -173,6 +177,7 @@ export function useProfileManager({
             setSession(null);
             setProfile(null);
             setRoles([]);
+            setGrantSchools([]);
             navigate(`/auth?error=${blocked}`);
             return;
           }
@@ -185,6 +190,7 @@ export function useProfileManager({
           data: fetchedRoles,
           error: rolesError,
           authorityVersion,
+          grantSchools,
         } = await fetchRolesWithRetry(userId, accessToken, {
           bypassCache: options.bypassRolesCache,
           requireAuthorityVersion: options.compareAuthority,
@@ -219,8 +225,10 @@ export function useProfileManager({
           // roles. Fail closed for this render, but leave no successful-looking
           // empty cache entry that would suppress recovery for the cache TTL.
           clearRolesCache(userId);
+          setGrantSchools([]);
         } else {
           setRoles(fetchedRoles);
+          setGrantSchools(grantSchools);
         }
         return { authorityVersion };
       } catch (error) {
@@ -231,11 +239,12 @@ export function useProfileManager({
         prodConsole.error("Error fetching user data:", error);
         setProfile(null);
         setRoles([]);
+        setGrantSchools([]);
       } finally {
         if (isCurrentRequest()) setIsLoading(false);
       }
     },
-    [navigate, setProfile, setRoles, setUser, setSession, setIsLoading]
+    [navigate, setProfile, setRoles, setGrantSchools, setUser, setSession, setIsLoading]
   );
 
   return { fetchUserData, invalidateUserDataRequests };

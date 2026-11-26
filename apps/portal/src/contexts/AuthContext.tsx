@@ -63,6 +63,7 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [roles, setRoles] = useState<UserRole[]>([]);
+  const [grantSchools, setGrantSchools] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [authorityEpoch, setAuthorityEpoch] = useState(0);
   const authorityVersionRef = useRef<string | null>(null);
@@ -95,6 +96,7 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
     user,
     setProfile,
     setRoles,
+    setGrantSchools,
     setUser,
     setSession,
     setIsLoading,
@@ -200,6 +202,7 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setProfile(null);
     setRoles([]);
+    setGrantSchools([]);
     resetAuthorityVersion();
     void navigate("/", { replace: true }); // navigate never rejects
   };
@@ -241,9 +244,11 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
   const getCurrentTenantId = () => profile?.tenant_id ?? null;
   // Prefer the canonical organization_id; fall back to school_id during
   // the Q-3 transition window (backend dual-writes both columns).
-  // This transitional provider carries no grant data, so the result is the
-  // profile school exactly as before (ADR-006 grant fallback is BFF-only).
-  const getCurrentOrganizationId = () => currentSchoolOf(profile, []);
+  // ADR-006: grant-only staff (no user_roles rows, no profile school) fall
+  // back to their ONE grant school. Grant schools count only while a profile
+  // is held: every sign-out/principal-reset path clears the profile.
+  const currentGrantSchools = profile ? grantSchools : [];
+  const getCurrentOrganizationId = () => currentSchoolOf(profile, currentGrantSchools);
   // Legacy alias — same value, kept until callers move to
   // getCurrentOrganizationId.
   const getCurrentSchoolId = getCurrentOrganizationId;
@@ -254,6 +259,7 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
     session,
     profile,
     roles,
+    grantSchools: currentGrantSchools,
     isLoading,
     signUp,
     signIn,

@@ -53,7 +53,7 @@ export class AcademicCalendarVersionService {
   ): Promise<CalendarView> {
     return this.guarded(async () => {
       const organizationId = await this.school(actorId, tenantId, roleScope);
-      await assertSchoolInstitutionModel(this.prisma, tenantId, 'ACADEMIC_CALENDAR_DRAFT');
+      await assertSchoolInstitutionModel(this.prisma, tenantId, organizationId, 'ACADEMIC_CALENDAR_DRAFT');
       const digest = academicIntentDigest(dto);
       const replay = await this.byIntent(tenantId, organizationId, dto.intent_id, digest);
       if (replay) return replay;

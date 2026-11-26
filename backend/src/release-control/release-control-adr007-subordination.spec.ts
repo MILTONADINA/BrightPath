@@ -14,7 +14,10 @@
  * 2. Traffic path: with an active, in-window feature 39 manifest admitting the
  *    operation, ReleaseOperationGuard passes, yet ReleaseAdmissionGuard (the
  *    ADR-007 gate, registered first) still refuses in a release-restricted
- *    runtime. Feature 39 guards can only deny; they never admit.
+ *    runtime. Feature 39 guards can only deny; they never admit. In a
+ *    restricted runtime the feature 39 guard reads no manifest at all: it
+ *    denies only on an uncached emergency-disable row or a binding that is
+ *    not a compiled typed catalogue entry, and otherwise defers.
  */
 const flags = { accepted: false };
 
@@ -126,8 +129,12 @@ describe('INV-AUTHZ-028 feature 39 request-time reads never admit production tra
   it('feature 39 admits the operation, yet the ADR-007 guard refuses in a restricted runtime', async () => {
     process.env.NODE_ENV = 'production';
     const reflector = new Reflector();
-    const f39Admitting = { isDisabled: jest.fn().mockResolvedValue(false) };
+    const f39Admitting = {
+      isDisabled: jest.fn().mockResolvedValue(false),
+      isDisabledFresh: jest.fn().mockResolvedValue(false),
+    };
     const catalogueAdmitting = {
+      isCompiledTypedOperation: jest.fn(() => true),
       evaluate: jest.fn().mockResolvedValue({
         binding: 'ProductController.handler',
         verdict: { allow: true, catalogue_operation_id: 'students.list', operation_class: 'READ', via: 'MANIFEST' },

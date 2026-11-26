@@ -50,10 +50,13 @@ function guard(
   entries: readonly CatalogueEntry[] = RELEASE_CATALOGUE_ENTRIES,
 ) {
   const reflector = { getAllAndOverride: (key: string) => meta[key] } as unknown as Reflector;
-  const state = { isDisabled: jest.fn().mockResolvedValue(disabled) };
+  const state = {
+    isDisabled: jest.fn().mockResolvedValue(disabled),
+    isDisabledFresh: jest.fn().mockResolvedValue(disabled),
+  };
   const admission = { admittedOperationIds: jest.fn().mockResolvedValue(admitted) };
   const catalogue = new ReleaseCatalogueGateService(entries, admission as never);
-  return { g: new ReleaseOperationGuard(reflector, state as never, catalogue), state, admission };
+  return { g: new ReleaseOperationGuard(reflector, state as never, catalogue), state, admission, catalogue };
 }
 
 const LEGACY: [Cls, string][] = [
@@ -110,19 +113,60 @@ describe('FR-008 unmapped bindings are denied by the closed catalogue', () => {
     await expect(guard().g.canActivate(ctx(AttendanceController, 'list'))).resolves.toBe(true);
   });
 
-  it('FR-008 a catalogued but unadmitted operation answers 404; admitted is served', async () => {
-    production();
-    await expect(guard().g.canActivate(ctx(AppVersion, 'versionCheck'))).rejects.toMatchObject({ status: 404 });
+  it('FR-008 the catalogue verdict: a catalogued but unadmitted operation is 404; admitted is served', async () => {
+    const version = ctx(AppVersion, 'versionCheck');
+    const unadmitted = await guard().catalogue.evaluate(version);
+    expect(unadmitted.verdict).toMatchObject({
+      allow: false,
+      code: 'RELEASE.OPERATION.DISABLED',
+    });
     const admitted = guard(false, {}, new Set(['meta.version_policy.check']));
-    await expect(admitted.g.canActivate(ctx(AppVersion, 'versionCheck'))).resolves.toBe(true);
+    const served = await admitted.catalogue.evaluate(version);
+    expect(served.verdict.allow).toBe(true);
   });
 
-  it('FR-008 an unreadable admission store answers 503 RELEASE.AUTHORITY.UNAVAILABLE', async () => {
-    production();
-    await expect(guard(false, {}, null).g.canActivate(ctx(AppVersion, 'versionCheck'))).rejects.toMatchObject({
-      status: 503,
-      response: expect.objectContaining({ code: 'RELEASE.AUTHORITY.UNAVAILABLE' }),
+  it('FR-008 the catalogue verdict for an unreadable admission store is 503 RELEASE.AUTHORITY.UNAVAILABLE', async () => {
+    const version = ctx(AppVersion, 'versionCheck');
+    const unreadable = guard(false, {}, null).catalogue;
+    const { verdict } = await unreadable.evaluate(version);
+    expect(verdict).toMatchObject({
+      allow: false,
+      code: 'RELEASE.AUTHORITY.UNAVAILABLE',
     });
+  });
+
+  it('INV-AUTHZ-028 restricted: a compiled typed entry defers to ADR-007 and no admission store is read', async () => {
+    production();
+    for (const admitted of [new Set<string>(), null]) {
+      const unadmitted = guard(false, {}, admitted);
+      const version = ctx(AppVersion, 'versionCheck');
+      await expect(unadmitted.g.canActivate(version)).resolves.toBe(true);
+      expect(unadmitted.admission.admittedOperationIds).not.toHaveBeenCalled();
+    }
+  });
+
+  it('INV-AUTHZ-028 restricted: the emergency-disable row is read uncached, never through the cache', async () => {
+    production();
+    const disabled = guard(true);
+    const version = ctx(AppVersion, 'versionCheck');
+    await expect(disabled.g.canActivate(version)).rejects.toMatchObject({
+      status: 503,
+      response: expect.objectContaining({
+        code: 'RELEASE.AUTHORITY.UNAVAILABLE',
+      }),
+    });
+    expect(disabled.state.isDisabledFresh).toHaveBeenCalledTimes(1);
+    expect(disabled.state.isDisabled).not.toHaveBeenCalled();
+  });
+
+  it('outside a restricted runtime: the cached disable read and the report-only catalogue verdict are unchanged', async () => {
+    testRuntime();
+    const report = guard(false, {}, new Set());
+    const version = ctx(AppVersion, 'versionCheck');
+    await expect(report.g.canActivate(version)).resolves.toBe(true);
+    expect(report.state.isDisabled).toHaveBeenCalledTimes(1);
+    expect(report.state.isDisabledFresh).not.toHaveBeenCalled();
+    expect(report.admission.admittedOperationIds).toHaveBeenCalledTimes(1);
   });
 
   it('FR-012 manifest-independent boot rules serve the release-control TCB path without a manifest', async () => {

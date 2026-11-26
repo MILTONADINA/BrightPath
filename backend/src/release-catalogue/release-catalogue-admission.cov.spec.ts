@@ -25,18 +25,21 @@ const good = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('ReleaseCatalogueAdmissionService (admission accepted)', () => {
-  it('admits the active manifest operations and caches within the refresh window', async () => {
+  it('admits the active manifest operations and reads afresh on every call (no positive cache)', async () => {
     const { prisma, svc } = build({ active_manifest_id: 'm1', emergency_disabled: false }, good());
     const first = await svc.admittedOperationIds(NOW);
     expect([...(first as ReadonlySet<string>)].sort()).toEqual(['op.a', 'op.b']);
     const second = await svc.admittedOperationIds(NOW + 10);
-    expect(second).toBe(first);
-    expect(prisma.release_control_state.findUnique).toHaveBeenCalledTimes(1);
+    expect(second).not.toBe(first);
+    expect(prisma.release_control_state.findUnique).toHaveBeenCalledTimes(2);
     expect(prisma.release_profile_manifests.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { manifest_id: 'm1' } }),
     );
-    await svc.admittedOperationIds(NOW + ReleaseCatalogueAdmissionService.REFRESH_MS + 1);
-    expect(prisma.release_control_state.findUnique).toHaveBeenCalledTimes(2);
+    prisma.release_control_state.findUnique.mockResolvedValueOnce({
+      active_manifest_id: 'm1',
+      emergency_disabled: true,
+    });
+    expect((await svc.admittedOperationIds(NOW + 20))?.size).toBe(0);
   });
 
   it.each([

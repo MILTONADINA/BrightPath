@@ -15,13 +15,19 @@
  * returns the registered 503; GET /health returns 200.
  *
  * It does NOT serve. The GREEN block asserts each refusal step that clears
- * and the first one that stops (R9). The RED end state is an `it.failing`
- * test: its body asserts the 2xx, jest runs it, and the suite stays green
- * only while that assertion fails. When P2 really serves, it turns red and
- * must become a plain `it`.
+ * and the first one that stops. P7 made the feature-39 ReleaseOperationGuard
+ * deny-only in a restricted runtime (INV-AUTHZ-028), so R9 now clears; the
+ * finance admission guard defers to the ADR-007 decision but keeps its
+ * deny-only FR-008 check, and register row 55 (BP-FIN-VIEW-001) carries
+ * BP_GLOBAL_AC_005 PENDING, which no engineering change may pre-empt
+ * (feature-18 STRUCT-GLOBAL-AC-PENDING, OWNER-ONLY). That is the stop. The
+ * RED end state is an `it.failing` test: its body asserts the 2xx, jest runs
+ * it, and the suite stays green only while that assertion fails. When P2
+ * really serves, it turns red and must become a plain `it`.
  *
  * Replaced: SupabaseGuard (authentication stand-in), the domain services,
- * PrismaService (boot clock, boot-installation row, emergency-disable row)
+ * PrismaService (boot clock, boot-installation row, emergency-disable row,
+ * one CURRENT school grant for the finance principal)
  * and ReleaseAuthorityStore (durable manifest/cohort rows). The store
  * stand-in is the ONLY way this tree can hold a STAGED cohort row: the
  * control-plane admission/transition path refuses (asserted below), so the
@@ -35,6 +41,8 @@ import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  Controller,
+  Get,
   type CanActivate,
   type ExecutionContext,
   type INestApplication,
@@ -59,6 +67,9 @@ import { HealthController } from '../common/health.controller';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../finance-adjustments/finance-adjustments-admission.guard';
+import { adr007AdmittedFinanceOperation } from '../finance-adjustments/finance-adjustments-adr007-admission.helper';
+import { isFinanceAdjustmentsOperationAdmitted } from '../finance-adjustments/finance-adjustments.catalogue';
+import { legacyFinanceWritersDisposed } from '../finance-adjustments/finance-legacy-writers.inventory';
 import { FinanceExportsService } from '../finance-adjustments/finance-exports.service';
 import { FinanceLedgerReportsController } from '../finance-adjustments/finance-ledger-reports.controller';
 import { FinanceReportsService } from '../finance-adjustments/finance-reports.service';
@@ -66,6 +77,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { ReleaseCatalogueModule } from '../release-catalogue/release-catalogue.module';
 import { ReleaseCatalogueStartupService } from '../release-catalogue/release-catalogue-startup.service';
+import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
 import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
 import { PRODUCTION_ADMISSION_ACCEPTED } from '../release-control/release-control-runtime.helper';
 import { BOOT_INSTALLATION_RECEIPT_SCHEMA } from './boot-installation-receipt.helper';
@@ -298,6 +310,10 @@ const store = {
 };
 
 const bootRows: unknown[] = [];
+/** The emergency-disable row the feature-39 guard reads uncached. */
+const controlState: { row: { emergency_disabled: boolean } | null } = {
+  row: null,
+};
 const fakePrisma = {
   $queryRaw: async () => [{ now: new Date() }],
   $transaction: async (fn: (tx: unknown) => Promise<unknown>) =>
@@ -311,8 +327,30 @@ const fakePrisma = {
         },
       },
     }),
-  release_control_state: { findUnique: async () => null },
+  release_control_state: { findUnique: async () => controlState.row },
+  // Grant store stand-in (OWNER-GRANT-001): the cohort member holds one
+  // CURRENT SCHOOL grant at the leaf for the first role the guard asks for.
+  access_grants: {
+    findMany: async ({ where }: { where: { role: { in: string[] } } }) => [
+      { id: 'grant-1', organization_id: SCHOOL_ID, role: where.role.in[0] },
+    ],
+  },
+  access_grant_revocations: { findMany: async () => [] },
+  organizations: {
+    findMany: async () => [
+      { id: SCHOOL_ID, type: 'school', is_active: true, archived_at: null },
+    ],
+  },
 };
+
+/** A mounted handler with no typed catalogue entry in this artifact. */
+@Controller('p2-not-compiled')
+class NotCompiledController {
+  @Get()
+  list(): string {
+    return 'never';
+  }
+}
 
 const reports = {
   view: jest.fn(async () => ({ marker: 'served-finance-report-view' })),
@@ -429,7 +467,15 @@ describe('P2 serve: restricted runtime, disposable staging-only keys, one mapped
     reports.view.mockClear();
     exportsService.retrieve.mockClear();
     store.manifests = [STAGED];
+    controlState.row = null;
   });
+
+  const operationGuard = () =>
+    new ReleaseOperationGuard(
+      new Reflector(),
+      moduleRef.get(ReleaseDisableStateService),
+      moduleRef.get(ReleaseCatalogueGateService),
+    );
 
   const viewReport = () =>
     request(app.getHttpServer()).get(
@@ -553,15 +599,31 @@ describe('P2 serve: restricted runtime, disposable staging-only keys, one mapped
       });
     });
 
-    it('R9 STOPS: the feature-39 guard answers 404 RELEASE.OPERATION.DISABLED (PRODUCTION_ADMISSION_ACCEPTED=false)', async () => {
+    it('R9 cleared (P7): the feature-39 guard defers to ADR-007; PRODUCTION_ADMISSION_ACCEPTED stays false', async () => {
       expect(PRODUCTION_ADMISSION_ACCEPTED).toBe(false);
+      const { ctx } = viewContext();
+      await expect(operationGuard().canActivate(ctx)).resolves.toBe(true);
+    });
+
+    it('after R9 STOPS: the finance guard takes the ADR-007 decision but denies on the PENDING BP_GLOBAL_AC_005 cell (FR-008)', async () => {
       const res = await viewReport();
       expect(res.status).toBe(404);
       expect(res.body.code).toBe('RELEASE.OPERATION.DISABLED');
       expect(reports.view).not.toHaveBeenCalled();
+      const { req, ctx } = viewContext();
+      const gate = moduleRef.get(ReleaseAuthorityGate);
+      await gate.admitRestricted(ctx);
+      await gate.completeAdmission(ctx);
+      const operation = must(adr007AdmittedFinanceOperation(CATALOGUE_ID, req));
+      expect(operation).toMatchObject({ row: PROFILE_ROW, release: 'ENABLED' });
+      expect(operation.globalAc[4]).toBe('PENDING');
+      expect(legacyFinanceWritersDisposed()).toBe(true);
+      expect(isFinanceAdjustmentsOperationAdmitted(operation, true)).toBe(
+        false,
+      );
     });
 
-    it('after R9 (not in R1-R9): the finance admission guard reads the empty staging set and also refuses 404', async () => {
+    it('after R9: the empty staging set is not the authority; without the ADR-007 decision the finance guard refuses 404', async () => {
       const set = moduleRef.get(RELEASE_ADMISSION_SET);
       expect(set).toBe(EMPTY_RELEASE_ADMISSION);
       const guard = new FinanceAdjustmentsAdmissionGuard(
@@ -573,6 +635,38 @@ describe('P2 serve: restricted runtime, disposable staging-only keys, one mapped
         code: 'RELEASE.OPERATION.DISABLED',
       });
     });
+
+    it('deny-only: an emergency-disable row (read uncached) gives the registered 503; probes stay up', async () => {
+      controlState.row = { emergency_disabled: true };
+      const res = await viewReport();
+      expect(res.status).toBe(503);
+      expect(res.body.code).toBe('RELEASE.AUTHORITY.UNAVAILABLE');
+      expect(reports.view).not.toHaveBeenCalled();
+      const health = await request(app.getHttpServer()).get('/api/v1/health');
+      expect(health.status).toBe(200);
+      controlState.row = { emergency_disabled: false };
+      await expect(
+        operationGuard().canActivate(viewContext().ctx),
+      ).resolves.toBe(true);
+    });
+
+    it('deny-only: an operation that is not a typed catalogue entry of this artifact is denied 404', async () => {
+      const req = { method: 'GET', route: { path: '/api/v1/p2-not-compiled' } };
+      const ctx = new ExecutionContextHost(
+        [req, {}, () => undefined],
+        NotCompiledController,
+        NotCompiledController.prototype.list,
+      );
+      await expect(operationGuard().canActivate(ctx)).rejects.toMatchObject({
+        code: 'RELEASE.OPERATION.DISABLED',
+      });
+    });
+
+    // Outside a restricted runtime the guard is unchanged: covered by
+    // common/guards/release-operation.guard.spec.ts ("outside a restricted
+    // runtime: the cached disable read and the report-only catalogue verdict
+    // are unchanged", "FR-010 ... is report-only in development and test",
+    // "FR-008 an uncatalogued route is report-only in development and test").
 
     it('end state, met: the non-enabled op returns the registered 503', async () => {
       const res = await request(app.getHttpServer()).get(
@@ -589,9 +683,9 @@ describe('P2 serve: restricted runtime, disposable staging-only keys, one mapped
     });
   });
 
-  describe('RED: the P2 end state (expected to fail until P5, P7 and the finance admission land)', () => {
+  describe('RED: the P2 end state (expected to fail until P5 and the BP_GLOBAL_AC_005 owner disposition land)', () => {
     it.failing(
-      'NOT_PROVEN P2 serve: stops at R9 RELEASE.OPERATION.DISABLED',
+      'NOT_PROVEN P2 serve: stops at the finance guard, BP-FIN-VIEW-001 BP_GLOBAL_AC_005 PENDING (FR-008)',
       async () => {
         const res = await viewReport();
         expect(res.status).toBe(200);

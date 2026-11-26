@@ -28,6 +28,18 @@ export class ReleaseCatalogueGateService {
     return requestBinding(context.getClass(), context.getHandler(), matched);
   }
 
+  /**
+   * Restricted-runtime deny-only check (INV-AUTHZ-028): the exact compiled
+   * binding of this request is a typed catalogue entry of this artifact.
+   * GENERIC_SYNC entries are catalogued only so they are known and classed,
+   * never so they can run, so they do not count. No admission store is read.
+   */
+  isCompiledTypedOperation(context: ExecutionContext): boolean {
+    const binding = this.bindingOf(context);
+    const entry = binding === null ? undefined : this.index.get(binding);
+    return entry !== undefined && entry.operation_class !== 'GENERIC_SYNC';
+  }
+
   async evaluate(context: ExecutionContext): Promise<{ binding: string | null; verdict: CatalogueGateVerdict }> {
     const binding = this.bindingOf(context);
     const entry = binding === null ? undefined : this.index.get(binding);

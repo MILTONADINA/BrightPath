@@ -138,6 +138,18 @@ const PINNED: Record<string, string> = {
   'attendance.session.commit':
     'POST /api/v1/attendance/configured-sessions/:id/commits',
   'attendance.mark.correct': 'POST /api/v1/attendance/commits/:id/corrections',
+  // Grades (FIRST_SCHOOL_PORTAL_V1 rows 29, 31, 34, 35).
+  'academic.assessment_definition.define': 'POST /api/v1/academic/assessments',
+  'academic.assessment_definition.change':
+    'PUT /api/v1/academic/assessments/:id',
+  'publication.grade.submit':
+    'POST /api/v1/academic-publication/grades/submissions',
+  'publication.grade.correct':
+    'POST /api/v1/academic-publication/grades/:versionId/corrections',
+  'publication.grade.withdraw':
+    'POST /api/v1/academic-publication/grades/:versionId/withdrawal',
+  // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
+  // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

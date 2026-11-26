@@ -1,0 +1,234 @@
+import type { Page } from '@playwright/test';
+import { test, expect } from './auth.fixture';
+import { declareListAJourney, listAFixture } from './list-a-gate';
+import { expectAuthenticatedView } from './authenticated-view';
+import {
+  bffRead,
+  CLINICAL_KEY,
+  errorCodeOf,
+  isRefusedWithoutData,
+  isReleaseDisabled,
+  keysMatching,
+  UNUSED_ID,
+  WELFARE_KEY,
+} from './full-school-ops-a-helpers';
+
+/**
+ * P7 #48 (full school operations, part A): the boarding, clinic and counselling journeys.
+ *
+ * Specs: features/feature-06-boarding.md, feature-07-clinical.md, feature-10-counseling.md.
+ * All three are FULL_SCOPE_PROPOSAL_UNAPPROVED rows: none is in FIRST_SCHOOL_PORTAL_V1, so the specs
+ * (FR-010 boarding, FR-009 clinical and counselling, BP-RELEASE-AC-001) require NO reachable success
+ * path and a typed denial at the server. The journeys here therefore prove the REFUSAL side of each
+ * privacy rule through the signed-in browser session, never a success path:
+ *   - clinical: every clinical read answers 404 RELEASE.OPERATION.DISABLED for every seeded role, the
+ *     clinical portal routes are absent, and a general learner profile carries no clinical content;
+ *   - counselling: every counselling read answers 404 RELEASE.OPERATION.DISABLED for every seeded role,
+ *     INCLUDING the school administrator (FR-001: ordinary administrators cannot read case notes), and
+ *     the case screen shows its denied state without case content;
+ *   - boarding: a role outside the boarding audience is refused the dashboard and the welfare read, a
+ *     staff role without the welfare capability is refused the welfare read, and the dormitory dashboard
+ *     carries no welfare, health or conduct field.
+ *
+ * Seeded values (all non-secret ids): E2E_GUARDIAN_LEARNER_ID (list-a-fixtures.ts) is a learner of leaf
+ * school A. E2E_BOARDING_DORMITORY_ID is read straight from the environment: no seed writes it yet.
+ *
+ * Only GET reads are issued from the page (the session cookie is the page's own). The write operations
+ * (placement, roll call, leave, departure, handover, return, welfare event, encounter, order,
+ * administration, referral, note, disclosure) are not driven: a write needs the portal's in-memory CSRF
+ * proof, so a write refused for a missing proof would not prove the authorization boundary.
+ *
+ * NOT_PROVEN items are listed in the tests titled NOT_PROVEN below; each is skipped, never reported green.
+ */
+const LEARNER = listAFixture('E2E_GUARDIAN_LEARNER_ID');
+const DORMITORY = process.env.E2E_BOARDING_DORMITORY_ID ?? '';
+
+const CLINICAL_READS = [
+  '/clinical/encounters',
+  `/clinical/encounters/${UNUSED_ID}`,
+  '/clinical/medication-orders',
+  `/clinical/medication-orders/${UNUSED_ID}`,
+  '/clinic-visits',
+];
+
+const COUNSELING_READS = [
+  '/counseling/referrals/mine',
+  `/counseling/cases/${UNUSED_ID}`,
+  `/counseling/cases/${UNUSED_ID}/notes`,
+  `/counseling/cases/${UNUSED_ID}/safeguarding-holds`,
+  `/counseling/students/${UNUSED_ID}/history`,
+];
+
+async function expectEveryReadDisabled(page: Page, paths: string[], who: string): Promise<void> {
+  for (const path of paths) {
+    const read = await bffRead(page, path);
+    expect(isReleaseDisabled(read), `${who} GET ${path} -> ${read.status} ${errorCodeOf(read.json) ?? '(no code)'}`).toBe(true);
+  }
+}
+
+declareListAJourney('Feature 07 FR-009 clinical operations have no success path', ['admin', 'teacher', 'finance', 'guardian', 'student'], {}, () =>
+  test.describe('Clinical: no reachable success path for any role', () => {
+    test('FR-009 BP-RELEASE-AC-001: the school administrator is answered the typed release denial', async ({ adminPage }) => {
+      await expectEveryReadDisabled(adminPage, CLINICAL_READS, 'admin');
+    });
+    test('FR-009 BP-RELEASE-AC-001: a teacher is answered the typed release denial', async ({ teacherPage }) => {
+      await expectEveryReadDisabled(teacherPage, CLINICAL_READS, 'teacher');
+    });
+    test('FR-009 / FR-008 BP-HEALTH-BILLING-001: finance staff cannot reach clinical content', async ({ financePage }) => {
+      await expectEveryReadDisabled(financePage, CLINICAL_READS, 'finance');
+    });
+    test('FR-009 BP-RELEASE-AC-001: a guardian is answered the typed release denial', async ({ guardianPage }) => {
+      await expectEveryReadDisabled(guardianPage, CLINICAL_READS, 'guardian');
+    });
+    test('FR-009 BP-RELEASE-AC-001: a learner is answered the typed release denial', async ({ studentPage }) => {
+      await expectEveryReadDisabled(studentPage, CLINICAL_READS, 'student');
+    });
+
+    test('FR-009: the clinical portal routes are absent, not merely hidden', async ({ adminPage: page }) => {
+      for (const route of ['/nurse/clinical/encounters', `/nurse/clinical/encounters/${UNUSED_ID}`, '/nurse/clinical/medication-orders/new']) {
+        await page.goto(route, { waitUntil: 'domcontentloaded' });
+        // No clinical screen heading renders: the route table has no such route in this build.
+        await expect(page.getByRole('heading', { name: /encounter|medication/i })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: /record (encounter|administration)|new (order|encounter)/i })).toHaveCount(0);
+      }
+    });
+  }),
+);
+
+declareListAJourney(
+  'Feature 07 FR-001/FR-002 general learner profile carries no clinical content',
+  ['admin'],
+  { E2E_GUARDIAN_LEARNER_ID: LEARNER },
+  () =>
+    test.describe('Clinical: the general learner profile', () => {
+      test('FR-001 FR-002 BP-CLINICAL-CARE-BOUNDARY-001: GET /students/:id exposes no diagnosis, medication or clinical field', async ({
+        adminPage: page,
+      }) => {
+        const read = await bffRead(page, `/students/${LEARNER}`);
+        // The read must succeed, otherwise "no clinical key" would hold vacuously on an error body.
+        expect(read.status, 'the administrator reads the seeded learner profile').toBe(200);
+        expect(keysMatching(read.json, CLINICAL_KEY), 'clinical key names on the general profile').toEqual([]);
+      });
+    }),
+);
+
+declareListAJourney('Feature 10 FR-009 counselling operations have no success path', ['admin', 'teacher', 'finance', 'guardian', 'student'], {}, () =>
+  test.describe('Counselling: confidential case data is refused to every role', () => {
+    test('FR-001 FR-009 BP-COUNSEL-CASE-NOTE-001: the school administrator cannot read case notes or holds', async ({ adminPage }) => {
+      await expectEveryReadDisabled(adminPage, COUNSELING_READS, 'admin');
+    });
+    test('FR-002 FR-009 BP-COUNSEL-REFERRAL-001: a teacher (referrer) gets no case content, only the typed denial', async ({ teacherPage }) => {
+      await expectEveryReadDisabled(teacherPage, COUNSELING_READS, 'teacher');
+    });
+    test('FR-002 FR-007 BP-COUNSEL-CASE-PRIVACY-001: finance staff are refused', async ({ financePage }) => {
+      await expectEveryReadDisabled(financePage, COUNSELING_READS, 'finance');
+    });
+    test('FR-002 FR-007 BP-COUNSEL-CASE-PRIVACY-001: a guardian is refused', async ({ guardianPage }) => {
+      await expectEveryReadDisabled(guardianPage, COUNSELING_READS, 'guardian');
+    });
+    test('FR-002 FR-007 BP-COUNSEL-CASE-PRIVACY-001: a learner is refused', async ({ studentPage }) => {
+      await expectEveryReadDisabled(studentPage, COUNSELING_READS, 'student');
+    });
+
+    test('FR-001 FR-009: the case screen shows its denied state and no case content to the administrator', async ({ adminPage: page }) => {
+      const route = `/portal/counseling/cases/${UNUSED_ID}`;
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      // Not available is the screen's own denied state (CounselingDenied); the tabs that hold content never render.
+      await expect(page.getByText('Not available').first()).toBeVisible({ timeout: 30_000 });
+      for (const tab of ['Notes', 'Support plan', 'Disclosures', 'Safeguarding']) {
+        await expect(page.getByRole('tab', { name: tab })).toHaveCount(0);
+      }
+    });
+
+    test('FR-002 BP-COUNSEL-REFERRAL-001: the referrer sees the denied state on My referrals, with no notes column or risk label', async ({
+      teacherPage: page,
+    }) => {
+      await page.goto('/portal/counseling/referrals/mine', { waitUntil: 'domcontentloaded' });
+      await expect(page.getByText('Not available').first()).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole('columnheader', { name: /notes?|risk/i })).toHaveCount(0);
+    });
+
+    test.skip('NOT_PROVEN: BP-COUNSEL-DISCLOSE-001 BP-COUNSEL-SAFEGUARDING-EVIDENCE-001 BP-COUNSEL-SUPPORT-PLAN-001 write paths (no counsellor principal is seeded and the profile admits no operation, so no capability-holder success path exists; refusals of writes need the in-memory CSRF proof)', () => {});
+  }),
+);
+
+declareListAJourney(
+  'Feature 06 FR-009 boarding welfare data is restricted to its audience',
+  ['finance', 'guardian', 'student', 'teacher'],
+  { E2E_GUARDIAN_LEARNER_ID: LEARNER },
+  () =>
+    test.describe('Boarding: roles outside the audience are refused', () => {
+      const welfareRead = `/boarding/welfare-events?learner_id=${LEARNER}`;
+      const dashboardRead = `/boarding/dormitories/${UNUSED_ID}/dashboard`;
+
+      test('FR-009 BP-BOARDING-WELFARE-001: finance staff are refused the welfare read and the dashboard', async ({ financePage: page }) => {
+        for (const path of [welfareRead, dashboardRead, '/boarding/reconciliation-items']) {
+          const read = await bffRead(page, path);
+          expect(isRefusedWithoutData(read), `finance GET ${path} -> ${read.status}`).toBe(true);
+        }
+      });
+      test('FR-009 BP-BOARDING-WELFARE-001: a guardian is refused the welfare read and the dashboard', async ({ guardianPage: page }) => {
+        for (const path of [welfareRead, dashboardRead, '/boarding/reconciliation-items']) {
+          const read = await bffRead(page, path);
+          expect(isRefusedWithoutData(read), `guardian GET ${path} -> ${read.status}`).toBe(true);
+        }
+      });
+      test('FR-009 BP-BOARDING-WELFARE-001: a learner is refused the welfare read and the dashboard', async ({ studentPage: page }) => {
+        for (const path of [welfareRead, dashboardRead, '/boarding/reconciliation-items']) {
+          const read = await bffRead(page, path);
+          expect(isRefusedWithoutData(read), `student GET ${path} -> ${read.status}`).toBe(true);
+        }
+      });
+      test('FR-009 BP-BOARDING-WELFARE-001: a teacher without the welfare capability is refused the welfare read', async ({ teacherPage: page }) => {
+        // The role list is only a prefilter (boarding-welfare-event.controller.ts): the capability for the learner decides.
+        const read = await bffRead(page, welfareRead);
+        expect(isRefusedWithoutData(read), `teacher GET welfare-events -> ${read.status}`).toBe(true);
+      });
+
+      test('FR-009 BP-BOARDING-WELFARE-001: the restricted welfare screen shows no event to a teacher without the capability', async ({ teacherPage: page }) => {
+        await page.goto('/boarding/welfare', { waitUntil: 'domcontentloaded' });
+        await expectAuthenticatedView(page, '/boarding/welfare', /welfare support \(restricted\)/i);
+        await page.getByLabel('Learner ID').fill(LEARNER);
+        await page.getByLabel('Learner ID').press('Enter');
+        // Denied reads look like "not found": no recorded event row ever renders for this caller.
+        await expect(page.getByRole('listitem').filter({ hasText: /welfare|support event/i })).toHaveCount(0);
+      });
+
+      test.skip('NOT_PROVEN: BP-BOARDING-WELFARE-001 exact status of an outsider welfare read (feature-06 API table says 404 for any caller outside the audience, the controller documents 403 "no welfare capability"; this spec asserts only that the read is refused with no data)', () => {});
+    }),
+);
+
+declareListAJourney(
+  'Feature 06 FR-001/FR-009 dormitory dashboard exposes counts and statuses only',
+  ['admin'],
+  { E2E_BOARDING_DORMITORY_ID: DORMITORY },
+  () =>
+    test.describe('Boarding: the dormitory dashboard', () => {
+      test('FR-001 FR-009 BP-BOARDING-CUSTODY-001: the dashboard carries no welfare, health, conduct or counselling field', async ({ adminPage: page }) => {
+        const read = await bffRead(page, `/boarding/dormitories/${DORMITORY}/dashboard`);
+        expect(read.status, 'the dashboard answers for the seeded dormitory (otherwise the key check is vacuous)').toBe(200);
+        expect(keysMatching(read.json, WELFARE_KEY), 'welfare-like key names on the dashboard').toEqual([]);
+      });
+
+      test('FR-001 FR-009: the dashboard screen shows the physical-safeguarding notice and no welfare link', async ({ adminPage: page }) => {
+        const route = `/boarding/dormitories/${DORMITORY}/dashboard`;
+        await page.goto(route, { waitUntil: 'domcontentloaded' });
+        await expect(page.getByText(/supports, and does not replace, your physical safeguarding procedure/i).first()).toBeVisible({ timeout: 30_000 });
+        // The welfare screen is never linked from the dashboard.
+        await expect(page.getByRole('link', { name: /welfare/i })).toHaveCount(0);
+      });
+    }),
+);
+
+test.describe('Boarding custody transitions: not proven in the browser', () => {
+  const reasons: ReadonlyArray<readonly [string, string]> = [
+    ['BP-BOARDING-PLACE-001', 'placement needs a seeded placement reviewer, bed and eligible learner; no such seed row or principal exists'],
+    ['BP-BOARDING-OCCUPANCY-001', 'occupancy needs seeded placements and observations and the writes need the in-memory CSRF proof'],
+    ['BP-BOARDING-ROLL-CALL-001', 'roll call needs a seeded house parent (warden or matron) principal and a versioned roster'],
+    ['BP-BOARDING-LEAVE-APPROVE-001', 'leave decision needs a seeded approver, leave request and custody snapshot'],
+    ['BP-BOARDING-DEPART-001 BP-BOARDING-HANDOVER-001 BP-BOARDING-RETURN-001', 'the three transitions need an approved leave, an authorized recipient and a house parent principal'],
+  ];
+  for (const [ids, why] of reasons) {
+    test.skip(`NOT_PROVEN: ${ids} ${why}`, () => {});
+  }
+});

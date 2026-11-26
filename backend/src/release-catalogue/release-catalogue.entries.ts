@@ -2837,9 +2837,11 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   //   (PLATFORM_CONTROL_PLANE facts) on the same binding as the school lane,
   //   so one entry cannot declare TENANT_SCHOOL_RESOURCE.
   // - rows 50 BP-LEARNER-ONBOARD-001 and 51 BP-LEARNER-ONBOARD-BATCH-001: the
-  //   routes are school-scoped, but neither row is a register row, so it has no
-  //   acceptance id, and validateCatalogueEntry refuses an empty
-  //   acceptance_ids. No acceptance id is invented.
+  //   routes are school-scoped. Since PR #753 both are register rows
+  //   (FULL_SCOPE_PROPOSAL_UNAPPROVED, cells PENDING), but PRODUCT_SPEC.md
+  //   states no acceptance text for either acceptance id and the two blind
+  //   classifications are not reconciled, so no entry names them yet
+  //   (delegated advisor decision 2026-11-25). No acceptance is invented.
   // - rows 52 BP-IDENTITY-MFA-001 and 53 BP-SESSION-ELEVATE-001: principal
   //   ceremonies on the caller's own session (BffRoute('principal')). They
   //   have no tenant or school predicate and no role holds them.

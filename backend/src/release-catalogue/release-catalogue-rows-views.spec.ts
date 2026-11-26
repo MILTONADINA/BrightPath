@@ -340,7 +340,7 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
     ).toBe(true);
   });
 
-  it('rows 50 and 51: the routes are school-scoped, but neither row is a register row (no acceptance id)', () => {
+  it("rows 50 and 51: the routes are school-scoped, but each row's own acceptance is undefined and unclassified", () => {
     expect(Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, onboard.onboard)).toEqual(
       ['BP-LEARNER-ONBOARD-001'],
     );
@@ -349,8 +349,18 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
     ).toEqual(['BP-LEARNER-ONBOARD-BATCH-001']);
     const register = registerRequirementIds();
     expect(register.has('BP-STATEMENT-VIEW-001')).toBe(true);
-    expect(register.has('BP-LEARNER-ONBOARD-001')).toBe(false);
-    expect(register.has('BP-LEARNER-ONBOARD-BATCH-001')).toBe(false);
+    // Register rows now exist (PR #753, FULL_SCOPE_PROPOSAL_UNAPPROVED, cells
+    // PENDING), but PRODUCT_SPEC.md states no acceptance text for either
+    // acceptance id, and the two blind classifications are not yet
+    // reconciled; no entry may name these rows until both hold.
+    expect(register.has('BP-LEARNER-ONBOARD-001')).toBe(true);
+    expect(register.has('BP-LEARNER-ONBOARD-BATCH-001')).toBe(true);
+    const spec = readFileSync(
+      join(__dirname, '..', '..', '..', 'docs', 'product', 'PRODUCT_SPEC.md'),
+      'utf8',
+    );
+    expect(spec.includes('BP-LEARNER-ONBOARD-AC-001')).toBe(false);
+    expect(spec.includes('BP-LEARNER-ONBOARD-BATCH-AC-001')).toBe(false);
   });
 
   it('rows 52 and 53: MFA and elevation are principal ceremonies no role holds', () => {

@@ -507,18 +507,19 @@ source fact behind each reason below. The FR-007 pinned id map is unchanged
   (`learner-onboard/learner-onboard.controller.ts:50`,
   `@SchoolCapability('BP-LEARNER-ONBOARD-001')` :52, guard :46) is re-checked
   in the service (`learner-onboard/learner-onboard.service.ts:63`), and every
-  query predicates `tenant_id` + `organization_id`. The blocker is that the
-  row is not a register row: `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`
-  and `docs/product/PRODUCT_SPEC.md` have no `BP-LEARNER-ONBOARD-001` row and no
-  acceptance id. `validateCatalogueEntry` refuses an empty `acceptance_ids`
-  (`common/release-operation-catalogue.helper.ts:173-174`), and no acceptance id
-  was invented.
+  query predicates `tenant_id` + `organization_id`. The blocker was that the
+  row was not a register row. PR #753 adds the register row
+  (`BP-LEARNER-ONBOARD-AC-001`, FULL_SCOPE_PROPOSAL_UNAPPROVED, cells PENDING).
+  The row stays NOT_MAPPED because `docs/product/PRODUCT_SPEC.md` states no
+  acceptance text for that id, and the two blind classifications (A2, B) are
+  not yet reconciled (delegated advisor decision 2026-11-25). No acceptance
+  is invented.
 - Row 51 `BP-LEARNER-ONBOARD-BATCH-001`: NOT_MAPPED, for the same reason. The
   batch routes (`enrollments/learner-batch/learner-batch.controller.ts`,
   `@Controller('enrollments/batches')` :59, class-level
   `@SchoolCapability(LEARNER_BATCH_CAPABILITY)` :61) are school-scoped, but
-  the row has no register row or acceptance id (entries.ts:1570-1574 already
-  says so).
+  its own acceptance (`BP-LEARNER-ONBOARD-BATCH-AC-001`, register row added in
+  PR #753) has no PRODUCT_SPEC.md text and is not yet classified.
 - Row 52 `BP-IDENTITY-MFA-001`: NOT_MAPPED. The MFA routes are principal
   ceremonies on the caller's own BFF session, not tenant/school resources:
   `POST /api/v1/auth/web-session/mfa/{enroll,replace,verify}`

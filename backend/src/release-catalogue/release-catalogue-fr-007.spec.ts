@@ -148,6 +148,8 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/academic-publication/grades/:versionId/corrections',
   'publication.grade.withdraw':
     'POST /api/v1/academic-publication/grades/:versionId/withdrawal',
+  // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
+  // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

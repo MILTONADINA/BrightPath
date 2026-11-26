@@ -3866,6 +3866,7 @@
 "apps/portal/src/pages/student/StudentAssignmentSubmission.tsx",
 "apps/portal/src/pages/student/StudentAssignmentSubmission.types.ts",
 "apps/portal/src/pages/student/StudentAssignments.tsx",
+"apps/portal/src/pages/student/StudentAttendance.records.ts",
 "apps/portal/src/pages/student/StudentAttendance.tsx",
 "apps/portal/src/pages/student/StudentFees.tsx",
 "apps/portal/src/pages/student/StudentGrades.tsx",

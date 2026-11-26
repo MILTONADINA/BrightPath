@@ -327,7 +327,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-STATUS-UX-001 FR-025 NOT_PROVEN (provider wiring end to end, accessible warning semantics and pending/syncing states unproven): Wi-Fi up with NestJS unreachable is not synchronized, '
+    'FR-025 pure derivation contract (the end-to-end row proof is feature57_native_rows_e_test.dart): Wi-Fi up with NestJS unreachable is not synchronized, '
     'one conflict keeps it false and the reset warning is accessible text',
     () async {
       // Interface presence is not reachability: only a bounded authenticated

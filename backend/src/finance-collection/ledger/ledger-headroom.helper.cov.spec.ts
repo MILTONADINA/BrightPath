@@ -75,6 +75,11 @@ describe('settlement pending-return ceiling', () => {
           Array.from({ length: LEDGER_MAX_PENDING_RETURNS + 1 }, () => ({ amount: '1.00', unwind_plan: null })),
         ),
       },
+      ledger_corrections: {
+        aggregate: jest
+          .fn()
+          .mockResolvedValue({ _sum: { amount_minor: null } }),
+      },
     };
     await expect(
       loadLedgerSettlement(tx as never, { tenantId: 'tenant-1', settlementId: 'set-1', scope }),

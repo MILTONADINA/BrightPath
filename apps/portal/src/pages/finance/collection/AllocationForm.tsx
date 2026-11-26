@@ -5,8 +5,9 @@
  * Headroom, payer, learner and currency are enforced by the server (409
  * conflict / 422 mismatch); there is no automatic or oldest-first split.
  *
- * The route declares no "eligible obligations" read, so the operator names the
- * obligation by id rather than choosing from a list the API cannot supply.
+ * The operator picks the obligation from the settlement learner's outstanding
+ * invoices (ObligationPicker); the picked invoice id is the line's
+ * `obligation_id`.
  */
 import { useState, type FormEvent } from 'react';
 import Box from '@mui/material/Box';
@@ -16,8 +17,8 @@ import Typography from '@mui/material/Typography';
 import { allocateSettlement } from './collection-api';
 import { isExactDecimal } from './collection-money';
 import type { AllocationResult, Settlement, SettlementSummary } from './collection-types';
-import { isUuid } from './collection-ids';
 import { CollectionFailureNotice, TARGET_SX } from './CollectionStates';
+import { ObligationPicker } from './ObligationPicker';
 import { useCollectionAction } from './use-collection-action';
 
 export function AllocationForm({
@@ -36,7 +37,7 @@ export function AllocationForm({
   const action = useCollectionAction((intentId) =>
     allocateSettlement(intentId, settlement.id, {
       currency,
-      lines: [{ obligation_id: obligationId.trim(), amount: amount.trim() }],
+      lines: [{ obligation_id: obligationId, amount: amount.trim() }],
     }),
   );
 
@@ -48,8 +49,7 @@ export function AllocationForm({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!obligationId.trim()) return setError('Enter the fee this payment applies to.');
-    if (!isUuid(obligationId)) return setError('Enter the fee as a UUID.');
+    if (!obligationId) return setError('Choose the fee this payment applies to.');
     if (!isExactDecimal(amount)) {
       return setError('Enter the amount using digits, with an optional decimal part.');
     }
@@ -83,15 +83,13 @@ export function AllocationForm({
           retryLabel="Check again"
         />
       )}
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '2fr 1fr 1fr' } }}>
-        <TextField
-          id="allocation-obligation"
-          label="Fee (obligation UUID)"
-          value={obligationId}
-          onChange={(e) => edit(() => setObligationId(e.target.value))}
-          inputProps={{ maxLength: 36 }}
-          required
-        />
+      <ObligationPicker
+        studentId={settlement.student_id}
+        currency={currency}
+        value={obligationId}
+        onChange={(id) => edit(() => setObligationId(id))}
+      />
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
         <TextField
           id="allocation-amount"
           label="Amount to apply"

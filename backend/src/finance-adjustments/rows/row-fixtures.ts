@@ -33,6 +33,7 @@ export type ModelMock = Record<
 
 const MODELS = [
   'ledger_settlements',
+  'collection_settlements',
   'ledger_corrections',
   'ledger_correction_decisions',
   'finance_approval_policies',

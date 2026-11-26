@@ -107,6 +107,7 @@ function build() {
       },
     ]),
     ledger_corrections: ledgerCorrections,
+    collection_settlements: { findFirst: jest.fn(async () => null) },
     audit_logs: { create: jest.fn(async () => ({})) },
   };
 
@@ -129,6 +130,7 @@ function build() {
       ]),
     },
     ledger_corrections: ledgerCorrections,
+    collection_settlements: { findFirst: jest.fn(async () => null) },
     $transaction: jest.fn(async (work: (client: unknown) => unknown) =>
       work(tx),
     ),

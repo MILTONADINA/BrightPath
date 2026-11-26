@@ -32,6 +32,7 @@ import {
   correctionRow,
   lockedSource,
   prepareDto,
+  settlementLockCall,
 } from './correction-fixtures';
 import {
   APPROVER,
@@ -68,7 +69,7 @@ describe('Feature 18 requirement proofs', () => {
     await expect(
       new FinanceCorrectionsService(prisma as never).prepare(p, prepareDto()),
     ).rejects.toMatchObject({ status: 404 });
-    const values = prisma.$queryRaw.mock.calls[0].slice(1);
+    const values = settlementLockCall(prisma).slice(1);
     expect(values).toEqual(
       expect.arrayContaining([SETTLEMENT, TENANT, OTHER_SCHOOL]),
     );

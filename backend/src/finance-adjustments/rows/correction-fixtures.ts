@@ -45,6 +45,25 @@ export function prepareDto(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/**
+ * The `$queryRaw` call that row-locks the source settlement (the tenant
+ * finance writer lock is taken before it, as a separate statement).
+ */
+export function settlementLockCall(prisma: {
+  $queryRaw: jest.Mock;
+}): unknown[] {
+  const calls = prisma.$queryRaw.mock.calls as unknown[][];
+  const call = calls.find(
+    (c) =>
+      Array.isArray(c[0]) &&
+      (c[0] as string[]).join('?').includes('ledger_settlements'),
+  );
+  if (!Array.isArray(call)) {
+    throw new Error('the source settlement was never row-locked');
+  }
+  return call;
+}
+
 /** Prisma double with a lockable source and N approved corrections of `each`. */
 export function correctionPrisma(approved: bigint[] = [], amount = 150000n) {
   const prisma = prismaMock();

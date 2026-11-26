@@ -4,6 +4,7 @@ import type { ActorOrganizationScope } from '../../common/organization-scope.hel
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { invoiceOrganizationWhere } from '../../finance/finance-organization-scope.helper';
+import { minorExponent } from '../../finance-adjustments/finance-adjustments-money.helper';
 import {
   LEDGER_CLOSED_OBLIGATION_STATUSES,
   LEDGER_CONCLUSIVE_SETTLEMENT_STATES,
@@ -263,7 +264,10 @@ export interface LedgerSettlementView {
   origin: string;
   providerAccountRef: string | null;
   netAllocated: Prisma.Decimal;
-  /** Applied refunds and reversals. */
+  /**
+   * Applied refunds and reversals, plus every APPROVED Feature 18 correction
+   * on a manual settlement (BP-FIN-MANUAL-SETTLEMENT-001): one headroom.
+   */
   returned: Prisma.Decimal;
   /** Pending refunds and reversals (net of planned unwinds): reserved. */
   reserved: Prisma.Decimal;
@@ -328,6 +332,7 @@ export async function loadLedgerSettlement(
       take: LEDGER_MAX_PENDING_RETURNS + 1,
     }),
   ]);
+  const corrected = await approvedCorrectionValue(tx, row);
   if (pendingRows.length > LEDGER_MAX_PENDING_RETURNS) {
     throw new DomainException(
       ErrorCode.FINANCE_HEADROOM_EXCEEDED,
@@ -344,7 +349,7 @@ export async function loadLedgerSettlement(
   const netAllocated = dec(allocated._sum.amount).minus(
     dec(unwound._sum.amount),
   );
-  const returned = dec(applied._sum.amount);
+  const returned = dec(applied._sum.amount).plus(corrected);
   // A pending reversal reserves its amount, net of the allocations its plan
   // will unwind on approval (those stay allocated until then).
   const reserved = pendingRows
@@ -372,6 +377,35 @@ export async function loadLedgerSettlement(
     reserved,
     unallocated: unallocated.lt(ZERO) ? ZERO : unallocated,
   };
+}
+
+/**
+ * F18 FR-021: value already moved out of a manual settlement by APPROVED
+ * Feature 18 corrections (ledger_corrections on the same settlement id), as
+ * an exact major-unit decimal. Tenant and school predicates are explicit.
+ */
+async function approvedCorrectionValue(
+  tx: Tx,
+  row: {
+    id: string;
+    tenant_id: string;
+    organization_id: string;
+    currency: string;
+  },
+): Promise<Prisma.Decimal> {
+  const corrected = await tx.ledger_corrections.aggregate({
+    where: {
+      tenant_id: row.tenant_id,
+      organization_id: row.organization_id,
+      source_kind: 'settlement',
+      source_id: row.id,
+      decision: { is: { decision: 'approved' } },
+    },
+    _sum: { amount_minor: true },
+  });
+  const minor = corrected._sum.amount_minor;
+  if (!minor) return ZERO;
+  return dec(minor.toString()).div(dec(10).pow(minorExponent(row.currency)));
 }
 
 /** Legacy refund states that still hold or consumed refundable value. */

@@ -55,6 +55,10 @@ const CAPTURED_ON = '2026-11-01';
 /** Unique per run, so the approver opens this run's correction and no older one. */
 const CORRECTION_AMOUNT = `${100 + (Date.now() % 900)}.00`;
 const REVERSAL_AMOUNT = '200.00';
+const ALLOCATION_AMOUNT = '300.00';
+/** AMOUNT (1500.50) minus ALLOCATION_AMOUNT, with or without a thousands separator. */
+const UNAPPLIED_AFTER_ALLOCATION = /\b1,?200\.50\b/;
+const AMOUNT_SHOWN = /\b1,?500\.50\b/;
 
 /**
  * Fixed ids of the synthetic seed (deploy/selfhost/seed/synthetic-seed.sql,
@@ -224,20 +228,24 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       );
     });
 
-    test('NOT_PROVEN: BP-PAYMENT-ALLOCATE-001: the allocation screen cannot open a manually recorded settlement (manual settlements and allocations use two different settlement stores)', async ({
+    test('BP-PAYMENT-ALLOCATE-001: the preparer applies part of the recorded manual settlement to the learner\'s issued fee and the unapplied remainder falls by exactly that amount', async ({
       financePage: page,
     }) => {
-      test.info().annotations.push({
-        type: 'store-split',
-        description:
-          'POST /finance/settlements/manual (finance-adjustments) writes ledger_settlements, while GET/POST /finance/settlements/:id/allocations (finance-collection ledger) read collection_settlements, so a manual settlement answers 404 "Settlement not found" on the allocation screen (staging run 015903, request ad1e6b20). Allocation also needs lines[].obligation_id and no route lists a learner\'s open obligations.',
-      });
       const id = requireSettlement();
       await openFinanceScreen(page, `/finance/collection/settlements/${id}`, /apply a payment to fees/i);
+      const notApplied = page.locator('dt', { hasText: 'Not yet applied' }).locator('xpath=following-sibling::dd[1]');
+      await expect(notApplied).toContainText(AMOUNT_SHOWN, { timeout: 15_000 });
+      const fees = page.getByRole('radiogroup', { name: 'Fee to apply to' });
+      await expect(fees, 'the learner has no outstanding fee issued by the invoice journey').toBeVisible({
+        timeout: 15_000,
+      });
+      await fees.getByRole('radio').first().check();
+      await page.getByLabel('Amount to apply').fill(ALLOCATION_AMOUNT);
+      await page.getByRole('button', { name: 'Apply amount' }).click();
+      await expect(notApplied).toContainText(UNAPPLIED_AFTER_ALLOCATION, { timeout: 15_000 });
       await expect(
-        refusalTitle(page, 'Not found'),
-        'the allocation screen now opens a manual settlement; promote this journey to a real allocation proof',
-      ).toBeVisible({ timeout: 15_000 });
+        page.locator('dt', { hasText: 'Applied to fees' }).locator('xpath=following-sibling::dd[1]'),
+      ).toContainText(ALLOCATION_AMOUNT);
     });
 
     test('BP-FIN-CORRECTION-001: the preparer loads the recorded settlement and sends a credit correction for approval', async ({
@@ -280,14 +288,9 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       await expect(approver.getByText('Status: Approved')).toBeVisible();
     });
 
-    test('NOT_PROVEN: BP-PAYMENT-REVERSAL-001: a reversal of a manually recorded settlement is refused as not found (manual settlements and reversals use two different settlement stores)', async ({
+    test('BP-PAYMENT-REVERSAL-001: the preparer requests a reversal of the recorded settlement and nothing changes until it is decided', async ({
       financePage: page,
     }) => {
-      test.info().annotations.push({
-        type: 'store-split',
-        description:
-          'POST /finance/reversals reads collection_settlements, while POST /finance/settlements/manual writes ledger_settlements, so a manual settlement answers 404 "Settlement not found" (staging run 021149, request a3145888). The approver-applies half is unreachable until a reversal can be requested. Same root cause as BP-PAYMENT-ALLOCATE-001.',
-      });
       const id = requireSettlement();
       await openFinanceScreen(page, `/finance/collection/reversals?settlement=${id}`, /reverse a payment/i);
       await expect(page.getByLabel('Settlement ID')).toHaveValue(id);
@@ -295,10 +298,23 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       await page.getByLabel('Currency').fill(CURRENCY);
       await page.getByLabel('Reason').fill(`E2E ${RUN} reversal`);
       await page.getByRole('button', { name: 'Request reversal' }).click();
-      await expect(
-        refusalTitle(page, 'Not found'),
-        'a manual settlement can now be reversed; promote this journey to the request + approver-applies proof',
-      ).toBeVisible({ timeout: 15_000 });
+
+      const result = page.getByRole('status').filter({ hasText: 'Reversal requested for' });
+      await expect(result).toBeVisible({ timeout: 15_000 });
+      await expect(result).toContainText('Status: requested');
+    });
+
+    test('BP-PAYMENT-REVERSAL-001: a different finance approver applies the requested reversal from the decision queue', async ({
+      financeApproverPage: approver,
+    }) => {
+      const id = requireSettlement();
+      await openFinanceScreen(approver, '/finance/collection/reversals', /reverse a payment/i);
+      const queue = approver.getByRole('table', { name: 'Requested reversals' });
+      await expect(queue).toBeVisible({ timeout: 15_000 });
+      const row = queue.getByRole('row').filter({ hasText: id });
+      await expect(row, 'the requested reversal is not in the approver queue').toHaveCount(1);
+      await row.getByRole('button', { name: /^Apply reversal / }).click();
+      await expect(row.getByText('Recorded: applied')).toBeVisible({ timeout: 15_000 });
     });
   }),
 );

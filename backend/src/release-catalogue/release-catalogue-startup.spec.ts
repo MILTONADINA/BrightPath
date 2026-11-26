@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { Controller, Delete, Get, Patch, Post } from '@nestjs/common';
+import { Controller, Delete, Get, Patch, Post, Put } from '@nestjs/common';
 import { DiscoveryService, MetadataScanner } from '@nestjs/core';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { BACKEND_ARTIFACT_MEMBER, RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
@@ -14,7 +14,7 @@ import { buildGateIndex, decideCatalogueGate } from './release-catalogue-gate.he
  * startup fails and the direct call is denied (BP-BLUEPRINT-0020-R01-AC-001).
  */
 
-const DECORATORS = { GET: Get, POST: Post, PATCH: Patch, DELETE: Delete } as const;
+const DECORATORS = { GET: Get, POST: Post, PUT: Put, PATCH: Patch, DELETE: Delete } as const;
 type Method = keyof typeof DECORATORS;
 
 /** Build one real Nest controller per binding, decorated exactly as Nest would. */

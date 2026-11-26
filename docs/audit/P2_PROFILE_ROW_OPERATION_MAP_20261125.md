@@ -80,13 +80,13 @@ line shown in parentheses where the decorator is relative).
 | 26 | `BP-ATTENDANCE-COMMIT-001` | `attendance.session.commit` | POST /api/v1/attendance/configured-sessions/:id/commits | `backend/src/attendance/attendance-configured-commit.controller.ts:53` (`@Controller` :47) |
 | 27 | `BP-ATTENDANCE-CORRECT-001` | `attendance.mark.correct` | POST /api/v1/attendance/commits/:id/corrections | `backend/src/attendance/attendance-correction.controller.ts:42` (`@Controller` :36) |
 | 28 | `BP-ATTENDANCE-PROJECTION-001` | NOT_MAPPED (see Rows 23-28 below) | — | — |
-| 29 | `BP-ASSESSMENT-DEFINE-001` | NONE | — | — |
+| 29 | `BP-ASSESSMENT-DEFINE-001` | `academic.assessment_definition.define`; `academic.assessment_definition.change` (see Rows (grades) update below) | POST /api/v1/academic/assessments · PUT /api/v1/academic/assessments/:id | `backend/src/academic/academic-structure.controller.ts:71` · `:101` (`@Controller('academic')` :60) |
 | 30 | `BP-GRADE-DRAFT-001` | `publication.grade.draft.cohort.read` | GET /api/v1/academic-publication/grades/drafts/:assessmentId/cohort | `backend/src/academic-publication/academic-publication-grades.controller.ts:57` (`@Controller` :48) |
-| 31 | `BP-GRADE-SUBMIT-001` | NONE | — | — |
+| 31 | `BP-GRADE-SUBMIT-001` | `publication.grade.submit` | POST /api/v1/academic-publication/grades/submissions | `backend/src/academic-publication/academic-publication-grades.controller.ts:110` (`@Controller` :48) |
 | 32 | `BP-GRADE-APPROVE-001` | `publication.grade.history.read` | GET /api/v1/academic-publication/grades/history/:learnerId | `backend/src/academic-publication/academic-publication-reads.controller.ts:93` (`@Controller` :46) |
 | 33 | `BP-GRADE-PUBLISH-001` | `publication.grade.published.read` | GET /api/v1/academic-publication/grades/published | `backend/src/academic-publication/academic-publication-reads.controller.ts:75` (`@Controller` :46) |
-| 34 | `BP-GRADE-CORRECT-001` | NONE | — | — |
-| 35 | `BP-GRADE-WITHDRAW-001` | NONE | — | — |
+| 34 | `BP-GRADE-CORRECT-001` | `publication.grade.correct` | POST /api/v1/academic-publication/grades/:versionId/corrections | `backend/src/academic-publication/academic-publication-publication.controller.ts:78` (`@Controller` :46) |
+| 35 | `BP-GRADE-WITHDRAW-001` | `publication.grade.withdraw` | POST /api/v1/academic-publication/grades/:versionId/withdrawal | `backend/src/academic-publication/academic-publication-publication.controller.ts:102` (`@Controller` :46) |
 | 36 | `BP-FEE-ITEM-001` | `finance.fee_item.create`; `finance.fee_item.supersede` | POST /api/v1/finance/fee-items · POST /api/v1/finance/fee-items/:id/supersede | `backend/src/finance-collection/fee-policy/finance-fee-item.controller.ts:68` · `:88` (`@Controller('finance/fee-items')` :57) |
 | 37 | `BP-INVOICE-ISSUE-001` | `finance.obligation.batch.create`; `finance.obligation.batch.resume` | POST /api/v1/finance/obligation-batches · POST /api/v1/finance/obligation-batches/:id/resume | `backend/src/finance-collection/obligations/finance-obligation-batch.controller.ts:69` · `:95` (`@Controller('finance/obligation-batches')` :57) |
 | 38 | `BP-FIN-MANUAL-SETTLEMENT-001` | `finance.settlement.record_manual`; `finance.settlement.get` | POST /api/v1/finance/settlements/manual · GET /api/v1/finance/settlements/:id | `backend/src/finance-adjustments/finance-settlements.controller.ts:29` · `:42` (`@Controller('finance')` :22) |
@@ -352,6 +352,95 @@ two ids.
 
 Status after this correction: MAPPED=20 (row 23 added); rows 25 and 28 stay
 unmapped.
+
+## Rows (grades) update (rows 29, 31, 34, 35; P2 piece P1, 2026-11-25)
+
+Entries added to `backend/src/release-catalogue/release-catalogue.entries.ts`
+in the contiguous block
+`// ------------- GRADES (FIRST_SCHOOL_PORTAL_V1 rows 29, 31, 34, 35)`, placed
+after the attendance block. Each entry maps to exactly one row (OPEN-2 as
+corrected) and carries one `METHOD /api/v1/<path>` binding present in
+`backend/operation-catalogue.json` (OPEN-1). All five are `BUSINESS_HTTP`,
+`scope_kind: TENANT_SCHOOL_RESOURCE` (execution-registry kind `SCHOOL`),
+`data_class: TENANT_ACADEMIC_RECORD`, `ZERO_OR_ONE` / `INTENT_ID`, with each
+row's acceptance set copied from `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`.
+Gate names are reused from the file (`release-applicability`,
+`supabase-session`, `school-capability`, `tenant-school-predicate`,
+`intent-idempotency`, `manifest-admission`); none was invented. No
+cross-row dependency is declared.
+
+- Row 29 `BP-ASSESSMENT-DEFINE-001`, 2 entries.
+  `academic.assessment_definition.define` = `POST /api/v1/academic/assessments`
+  (`define`, `academic/academic-structure.controller.ts:71`) and
+  `academic.assessment_definition.change` = `PUT /api/v1/academic/assessments/:id`
+  (`change`, `:101`), which writes version N+1 and keeps N; change depends on
+  define. Both carry `SchoolCapability('BP-ASSESSMENT-DEFINE-001')` (:76, :107)
+  and pass the session tenant and `req.organizationScope`. Define calls
+  `lockSchoolRow` (`academic/academic-structure.helper.ts:442-454`:
+  `assertSchoolInScope` on the body `organization_id`, then a row lock on
+  `organizations` with `tenant_id`), and every later read/write passes tenant
+  plus that school (`academic/assessment-definition-define.helper.ts:53-138`).
+  Change loads the definition by `id` + `tenant_id`, refuses unless the
+  caller scope covers its school (`academic/assessment-definition-persistence.helper.ts:55-67`)
+  and locks that school (`academic/assessment-definition-change.helper.ts:50-51`).
+  The ids reuse the module's own `@AcademicCatalogueOperation` ids. The
+  definition reads and preview (`GET /academic/assessments`,
+  `GET /academic/assessments/:id/versions`, `POST /academic/assessments/:id/preview`,
+  `academic/academic-assessment-read.controller.ts`) are not catalogued.
+- Row 31 `BP-GRADE-SUBMIT-001`: `publication.grade.submit` =
+  `POST /api/v1/academic-publication/grades/submissions` (`submit`,
+  `academic-publication/academic-publication-grades.controller.ts:110`,
+  `SchoolCapability` :111). `admitAcademicOperation`
+  (`academic-publication/academic-publication-actor.helper.ts:49-93`) reads the
+  caller's current grants inside the session tenant, resolves one school among
+  the granted schools and refuses a tenant mismatch; `GradeSubmissionService.submit`
+  loads the assessment, roster and every version with `tenant_id` +
+  `organization_id` (`grade-target.helper.ts:63-75`, `grade-version-store.helper.ts:15-20`).
+- Row 34 `BP-GRADE-CORRECT-001`: `publication.grade.correct` =
+  `POST /api/v1/academic-publication/grades/:versionId/corrections` (`correct`,
+  `academic-publication/academic-publication-publication.controller.ts:78`,
+  `SchoolCapability` :79). Same actor admission; the version is loaded by `id`
+  plus `versionScope` (`grade-version-store.helper.ts:30-40`) before the
+  correction is appended (`grade-correction.service.ts:32-80`).
+- Row 35 `BP-GRADE-WITHDRAW-001`: `publication.grade.withdraw` =
+  `POST /api/v1/academic-publication/grades/:versionId/withdrawal` (`withdraw`,
+  `academic-publication-publication.controller.ts:102`, `SchoolCapability`
+  :103). Same admission; `GradePublicationService.withdraw` loads the version
+  and its publication with `versionScope` (`grade-publication.service.ts:118-148`).
+- Not catalogued: the legacy `POST /api/v1/grades/:id/revisions`,
+  `POST /api/v1/grades/:id/revisions/:revisionId/decision` and
+  `GET /api/v1/grades/:id/revisions` (`grades/grades-revision.controller.ts:53`,
+  `:93`, `:76`) also cite rows 34 and 35, but they are `@Roles` label gated,
+  take only the session tenant (the school is copied from the grade, not
+  checked against a caller school grant) and write `grade_revisions`, not the
+  `grade_versions` store the feature-01 routes use.
+
+Finding (module admission, outside this slice's paths): a catalogue entry does
+not make row 29 servable. `AcademicCatalogueOperationGuard` runs first on both
+routes and, in a release-restricted runtime, admits only
+`FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS`, which is an empty set
+(`common/capabilities/academic-structure.capabilities.ts:79-80`) — the same
+second gate recorded for row 20 above. Rows 31, 34 and 35 have no such second
+gate: `ACADEMIC_PUBLICATION_PROFILE_DENIED` names only the bulk operations.
+
+Test fixture change: `release-catalogue-startup.spec.ts` builds one fixture
+controller per catalogued binding from a method-to-decorator map that had no
+`PUT`; row 29's `PUT` binding is the first catalogued `PUT`, so `Put` was
+added to that map. No assertion changed.
+
+Proof: `backend/src/release-catalogue/release-catalogue-rows-grades.spec.ts`
+(the block is contiguous; each row has exactly its listed entries; each
+entry's fields; each binding equals the handler's compiled route and is in
+`backend/operation-catalogue.json`; `buildExecutionRegistry` declares each
+handler as `executionOperationId(binding)` at `SCHOOL` with the translated
+dependency; the legacy revision routes and the definition reads/preview are
+not named or declared). The FR-007 pinned id map gained the five ids.
+`node scripts/check-release-catalogue.mjs` answers
+`release-catalogue: entries=96 failures=0 catalogue_unmapped_binding_total=3116`.
+`operation-catalogue.json` did not change (`--check` passes).
+
+Status after this update: rows 29, 31, 34 and 35 are mapped (4 rows, 5
+entries).
 
 ## Summary
 

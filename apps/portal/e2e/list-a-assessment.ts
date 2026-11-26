@@ -133,7 +133,8 @@ export function declareAssessmentJourneys(): void {
         await page.getByLabel('Effective from').fill(effectiveFrom);
         await choose(page, 'Rounding policy', 'HALF_UP_2DP');
         await page.getByLabel('Required weight total').fill('100');
-        await page.getByLabel('Component 1').fill(COMPONENT);
+        // Exact: the row's "Remove component 1" button carries the same words.
+        await page.getByLabel('Component 1', { exact: true }).fill(COMPONENT);
         await page.getByLabel('Weight 1 (percentage points)').fill(WEIGHT);
         // FR-001: missing, absent, exempt, accommodated and not-assessed work each need an explicit treatment.
         for (const status of ['Absent', 'Exempt', 'Accommodated', 'Not assessed']) {

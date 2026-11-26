@@ -22,6 +22,7 @@ import { FeePolicyPublishService } from './fee-policy-publish.service';
 import { FinanceInvoicesController } from './finance-invoices.controller';
 import { FinancePaymentsController } from './finance-payments.controller';
 import { FinanceStudentFinanceController } from './finance-student-finance.controller';
+import { FinanceStudentUnpaidInvoicesController } from './finance-student-unpaid-invoices.controller';
 import { FinancePaymentHistoryController } from './finance-payment-history.controller';
 import { FinancePayerPaymentsController } from './finance-payer-payments.controller';
 import { FinancePayerPaymentsService } from './finance-payer-payments.service';
@@ -165,6 +166,7 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     FinanceInvoicesController,
     FinancePaymentsController,
     FinanceStudentFinanceController,
+    FinanceStudentUnpaidInvoicesController,
     FinancePaymentHistoryController,
     FinancePayerPaymentsController,
     FinanceParentReceiptsController,

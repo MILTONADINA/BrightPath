@@ -15,11 +15,16 @@ export const TENANT_ISOLATION_CAPABILITIES = {
   SUPPORT_ACCESS_ELEVATE: 'support.access.elevate',
 } as const;
 
-export type TenantIsolationCapabilityState = 'ENABLED_BY_ROUTE_SCOPE' | 'UNGRANTED' | 'DISABLED';
+export type TenantIsolationCapabilityState =
+  'ENABLED_BY_ROUTE_SCOPE' | 'UNGRANTED' | 'DISABLED';
 
-export const TENANT_ISOLATION_CAPABILITY_STATE: Record<string, TenantIsolationCapabilityState> = {
+export const TENANT_ISOLATION_CAPABILITY_STATE: Record<
+  string,
+  TenantIsolationCapabilityState
+> = {
   [TENANT_ISOLATION_CAPABILITIES.AUDIT_SEARCH_SCHOOL]: 'ENABLED_BY_ROUTE_SCOPE',
-  [TENANT_ISOLATION_CAPABILITIES.AUDIT_SEARCH_PLATFORM]: 'ENABLED_BY_ROUTE_SCOPE',
+  [TENANT_ISOLATION_CAPABILITIES.AUDIT_SEARCH_PLATFORM]:
+    'ENABLED_BY_ROUTE_SCOPE',
   [TENANT_ISOLATION_CAPABILITIES.REPORT_VIEW_PREFIX]: 'UNGRANTED',
   [TENANT_ISOLATION_CAPABILITIES.SUPPORT_ACCESS_ELEVATE]: 'DISABLED',
 };
@@ -29,10 +34,27 @@ export function reportViewCapability(projection: string): string {
 }
 
 /**
- * Deny-by-default grant lookup. Returns the report/support capabilities the
- * caller holds. No grant source exists yet (OWNER-GRANT-001), so it is empty
- * for every principal; a role label never produces a capability here.
+ * Deny-by-default label lookup. Returns the report/support capabilities a
+ * user_roles label confers: none, for every principal; a role label never
+ * produces a capability here. Report views are answered from the role-grant
+ * store instead (reportViewCapabilitiesFromGrants).
  */
 export function grantedTenantIsolationCapabilities(): string[] {
   return [];
+}
+
+/**
+ * BP-REPORT-VIEW-001 (feature 37 FR-011/FR-012) from the role-grant store
+ * (OWNER-GRANT-001): a CURRENT grant whose catalogue entry holds
+ * BP-REPORT-VIEW-001 confers report.view.<projection> for the requested
+ * projection, in the granted leaf schools only (the guard-attached scope).
+ * Any other grant, or none, confers nothing.
+ */
+export function reportViewCapabilitiesFromGrants(
+  grants: readonly { capability: string }[] | undefined,
+  projection: string,
+): string[] {
+  return (grants ?? []).some((g) => g.capability === 'BP-REPORT-VIEW-001')
+    ? [reportViewCapability(projection)]
+    : [];
 }

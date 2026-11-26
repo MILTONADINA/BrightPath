@@ -94,19 +94,8 @@ export class FinanceStudentFinanceController {
     );
     return payerAwareInvoicePage(page, req);
   }
-  @Get('students/:studentId/invoices/unpaid')
-  @ApiOperation({ summary: 'Outstanding invoices for a student' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
-  getStudentUnpaidInvoices(
-    @Request() req: RoleScopedRequest,
-    @Param('studentId', ParseUUIDPipe) studentId: string,
-  ) {
-    return this.invoiceService.findUnpaidByStudent(
-      req.user.sub,
-      studentId,
-      req.organizationScope,
-    );
-  }
+  // GET students/:studentId/invoices/unpaid (the allocation picker) is
+  // role-grant gated in FinanceStudentUnpaidInvoicesController.
 
   @Post('payments/verify-receipt')
   // SG-29/BDB-13: read-style POST (uniqueness lookup) — 200, not 201.

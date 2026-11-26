@@ -14,7 +14,7 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { resolveActorRoleRows } from '../common/organization-scope.helper';
+import { resolveIdentityContextRows } from './identity-context-rows.helper';
 import { assertIdentityCapability } from '../common/capabilities/identity.capabilities';
 import {
   assertRequirementAdmitted,
@@ -151,10 +151,12 @@ export class IdentityAccountService {
       this.release.cellOverrides,
     );
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const rows = await resolveActorRoleRows(
+    // Label rows AND current role grants (FR-015; OWNER-GRANT-001).
+    const rows = await resolveIdentityContextRows(
       this.prisma,
       tenantId,
       this.actor(req),
+      req,
     );
     return { items: contextsFromRoleRows(tenantId, rows), complete: true };
   }
@@ -167,10 +169,11 @@ export class IdentityAccountService {
     );
     const tenantId = requireTenantId(req.user?.tenant_id);
     // Fresh rows for THIS request: a membership removed after listing is denied.
-    const rows = await resolveActorRoleRows(
+    const rows = await resolveIdentityContextRows(
       this.prisma,
       tenantId,
       this.actor(req),
+      req,
     );
     // Session id from the verified token only (never body or header).
     return selectBoundContext(

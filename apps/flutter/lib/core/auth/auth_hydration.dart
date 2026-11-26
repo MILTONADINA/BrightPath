@@ -46,6 +46,9 @@ abstract class AuthHydration extends Notifier<AuthState> {
       } catch (e) {
         debugPrint('[Auth] Rejected custody purge failed: $e');
       }
+      // A rejected refresh is revocation (FR-018): conduct drafts and their
+      // keys go before the signed-out state is published. Never throws.
+      await purgeConductDraftCustody(ref);
       state = state.signedOut();
       return;
     }

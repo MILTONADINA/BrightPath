@@ -130,7 +130,10 @@ describe('BPA-ACTIVITIES FR-009 withdraw idempotency binding', () => {
       new ValidationPipe({ whitelist: true, transform: true }),
     );
     app.use((req: Request, _res: unknown, next: () => void) => {
-      req.user = { sub: ACTOR, userId: ACTOR, tenant_id: SCOPE.tenantId };
+      // Test-only actor switch: stands in for the authenticated principal.
+      const probe = req.headers['x-probe-actor'];
+      const actor = typeof probe === 'string' ? probe : ACTOR;
+      req.user = { sub: actor, userId: actor, tenant_id: SCOPE.tenantId };
       next();
     });
     await app.init();
@@ -199,6 +202,64 @@ describe('BPA-ACTIVITIES FR-009 withdraw idempotency binding', () => {
     expect(replay.body).toMatchObject({
       code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
     });
+    expect(
+      prisma.activity_participation_records.updateMany,
+    ).toHaveBeenCalledTimes(1);
+  });
+
+  it('INV-CONC-002 FR-009: the durable idempotency marker is reserved before the withdrawal write, and an unreservable marker refuses the request with no write', async () => {
+    const first = await request(app.getHttpServer())
+      .post(ROUTE)
+      .set('idempotency-key', WITHDRAW_INTENT)
+      .send({ intent_id: WITHDRAW_INTENT });
+    expect(first.status).toBe(201);
+    const reserveOrder = idempotency.create.mock.invocationCallOrder[0];
+    const effectOrder =
+      prisma.activity_participation_records.updateMany.mock
+        .invocationCallOrder[0];
+    expect(reserveOrder).toBeLessThan(effectOrder);
+    // The PENDING marker was durable before the effect; it is now completed.
+    const stored = [...idempotency.rows.values()][0];
+    expect(stored.tenant_id).toBe(SCOPE.tenantId);
+    expect(stored.response).toMatchObject({ __idempotencyVersion: 2 });
+
+    jest.clearAllMocks();
+    idempotency.create.mockRejectedValueOnce(new Error('storage down'));
+    const refused = await request(app.getHttpServer())
+      .post(ROUTE)
+      .set('idempotency-key', 'intent-withdraw-03')
+      .send({ intent_id: 'intent-withdraw-03' });
+
+    expect(refused.status).toBe(503);
+    expect(refused.body).toMatchObject({
+      code: 'IDEMPOTENCY_STORAGE_UNAVAILABLE',
+    });
+    expect(
+      prisma.activity_participation_records.updateMany,
+    ).not.toHaveBeenCalled();
+    expect(
+      prisma.activity_participation_records.findFirst,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('INV-CONC-008 FR-009: another actor reusing the same key and body is refused as a different request, never handed the prior withdrawal', async () => {
+    const first = await request(app.getHttpServer())
+      .post(ROUTE)
+      .set('idempotency-key', WITHDRAW_INTENT)
+      .send({ intent_id: WITHDRAW_INTENT });
+    expect(first.status).toBe(201);
+
+    const otherActor = await request(app.getHttpServer())
+      .post(ROUTE)
+      .set('idempotency-key', WITHDRAW_INTENT)
+      .set('x-probe-actor', 'actor-coordinator-2')
+      .send({ intent_id: WITHDRAW_INTENT });
+
+    expect(otherActor.status).toBe(409);
+    expect(otherActor.body).toMatchObject({
+      code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+    });
+    expect(otherActor.body).not.toEqual(first.body);
     expect(
       prisma.activity_participation_records.updateMany,
     ).toHaveBeenCalledTimes(1);

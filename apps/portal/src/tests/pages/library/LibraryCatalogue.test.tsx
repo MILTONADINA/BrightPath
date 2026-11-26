@@ -103,9 +103,10 @@ describe('FR-006 library catalogue states', () => {
     online = false;
     setState({ hasNextPage: true });
     render(<LibraryCatalogue />);
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Nothing is saved or queued',
-    );
+    // The loaded-count status sits beside the offline banner, so pick the banner by its text.
+    expect(
+      screen.getAllByRole('status').find((s) => /Nothing is saved or queued/.test(s.textContent ?? '')),
+    ).toHaveTextContent('Nothing is saved or queued');
     expect(
       screen.getByRole('button', { name: 'Load more titles' }),
     ).toBeDisabled();

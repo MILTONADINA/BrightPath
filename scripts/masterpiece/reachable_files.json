@@ -6666,6 +6666,8 @@
 "backend/src/communication/dto/user-block.dto.ts",
 "backend/src/communication/email/email-boundary-context.ts",
 "backend/src/communication/email/email-effect-delivery.helper.ts",
+"backend/src/communication/email/email-resend-transport.helper.ts",
+"backend/src/communication/email/email-retry.util.ts",
 "backend/src/communication/email/email-sandbox-transport.ts",
 "backend/src/communication/email/email-sender.service.ts",
 "backend/src/communication/email/email-smtp-sink.helper.ts",

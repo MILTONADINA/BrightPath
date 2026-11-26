@@ -149,6 +149,23 @@ describe('G3.5 AppThrottlerGuard shared-NAT safety (SECURITY_SPEC 1.2)', () => {
     expect(outcomes[SHORT]).toBe(false);
   });
 
+  it('G3.5 an impersonation session is metered on its real actor, not each impersonated target', async () => {
+    const { guard } = setup();
+    const outcomes: boolean[] = [];
+    for (let i = 0; i <= SHORT; i += 1) {
+      const intake = new BffRequestIntakeGuard(policy, {
+        authenticate: jest
+          .fn()
+          .mockResolvedValue({ sub: `target-${i}`, actorSub: 'support-1' }),
+      });
+      const req = cookieRequest(crypto.createHandle().handle);
+      await intake.canActivate(contextFor(req));
+      outcomes.push(await admitted(guard, req));
+    }
+    expect(outcomes.slice(0, SHORT).every(Boolean)).toBe(true);
+    expect(outcomes[SHORT]).toBe(false);
+  });
+
   it('G3.5 a request.user not validated by BFF intake on this request is metered per address', async () => {
     const { guard } = setup();
     const outcomes: boolean[] = [];

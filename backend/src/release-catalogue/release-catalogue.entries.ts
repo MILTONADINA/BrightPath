@@ -2585,6 +2585,269 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:attendance.mark.correct',
   },
 
+  // ------------- GRADES (FIRST_SCHOOL_PORTAL_V1 rows 29, 31, 34, 35)
+  //
+  // Each entry maps to exactly one profile row (P2 CTO decision OPEN-2, as
+  // corrected 2026-11-25); a row whose effect spans routes has one entry per
+  // route, all naming that row. One binding per entry (OPEN-1). Every handler
+  // predicates the session tenant and one school, so each entry is
+  // TENANT_SCHOOL_RESOURCE (execution-registry kind SCHOOL):
+  //   29 BP-ASSESSMENT-DEFINE-001 define + change (academic-structure): the
+  //      school is the body organization_id (define) or the definition's own
+  //      school (change), refused unless the caller scope covers it
+  //      (assertSchoolInScope), then locked inside the session tenant.
+  //   31 BP-GRADE-SUBMIT-001, 34 BP-GRADE-CORRECT-001, 35 BP-GRADE-WITHDRAW-001
+  //      (academic-publication): admitAcademicOperation resolves one school
+  //      among the caller's current grant schools inside the session tenant,
+  //      and every grade_versions read/write carries tenant_id plus
+  //      organization_id (versionScope).
+  // No cross-row dependency is declared (correct and withdraw act on a row 33
+  // publication). The legacy role-label /grades/:id/revisions routes write
+  // grade_revisions, not grade_versions, and stay uncatalogued. Listing is not
+  // enabling: each binding is served only when the active manifest admits its
+  // exact operation id, and the academic-structure admission guard (row 29)
+  // still refuses until FIRST_SCHOOL_PORTAL_V1 admits its operation.
+  {
+    catalogue_operation_id: 'academic.assessment_definition.define',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/assessments',
+    client_versions: [],
+    requirement_id: 'BP-ASSESSMENT-DEFINE-001',
+    acceptance_ids: [
+      'BP-ASSESSMENT-DEFINE-AC-001',
+      'BP-BLUEPRINT-0174-R01-AC-001',
+      'BP-BLUEPRINT-0180-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'release-applicability',
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'Idempotency-Key replay returns the same definition version; a collision or stale policy is a typed refusal, never a second definition',
+    purpose:
+      'define one assessment bound to a subject, cohort, period, the current policy version and its responsible actors',
+    resource_scope:
+      'one definition at the body organization_id, covered by the caller school scope inside the session tenant',
+    duty_separation:
+      'a definition records no grade; changing it is a separate operation that keeps the prior version',
+    projection: 'the definition version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assessment_definition.define',
+  },
+  {
+    catalogue_operation_id: 'academic.assessment_definition.change',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'PUT /api/v1/academic/assessments/:id',
+    client_versions: [],
+    requirement_id: 'BP-ASSESSMENT-DEFINE-001',
+    acceptance_ids: [
+      'BP-ASSESSMENT-DEFINE-AC-001',
+      'BP-BLUEPRINT-0174-R01-AC-001',
+      'BP-BLUEPRINT-0180-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.assessment_definition.define'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'release-applicability',
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'Idempotency-Key replay returns the same version N+1; a stale base version is refused and nothing is written',
+    purpose:
+      'supersede one assessment definition with version N+1, keeping version N for historical interpretation',
+    resource_scope:
+      'one definition (path id) inside the session tenant, at its own school, which the caller school scope must cover',
+    duty_separation:
+      'an in-use change never rewrites a recorded grade; the prior version stays readable',
+    projection: 'the new definition version with its in-use report only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assessment_definition.change',
+  },
+  {
+    catalogue_operation_id: 'publication.grade.submit',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic-publication/grades/submissions',
+    client_versions: [],
+    requirement_id: 'BP-GRADE-SUBMIT-001',
+    acceptance_ids: [
+      'BP-GRADE-SUBMIT-AC-001',
+      'BP-BLUEPRINT-0055-R02-AC-001',
+      'BP-BLUEPRINT-0177-R01-AC-001',
+      'BP-BLUEPRINT-0180-R01-AC-001',
+      'BP-BLUEPRINT-0184-R02-AC-001',
+      'BP-BLUEPRINT-0317-R02-AC-001',
+      'BP-BLUEPRINT-0474-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same submitted versions; a stale base or incomplete roster is a typed refusal and nothing is exposed',
+    purpose:
+      'submit one complete assessment cohort of entered drafts to the configured next review state',
+    resource_scope:
+      'one assessment roster inside the caller tenant, at the one school resolved from the caller current grants',
+    duty_separation:
+      'submission publishes nothing; moderation, approval and publication are separate operations',
+    projection: 'the submitted version rows only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:publication.grade.submit',
+  },
+  {
+    catalogue_operation_id: 'publication.grade.correct',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic-publication/grades/:versionId/corrections',
+    client_versions: [],
+    requirement_id: 'BP-GRADE-CORRECT-001',
+    acceptance_ids: [
+      'BP-GRADE-CORRECT-AC-001',
+      'BP-BLUEPRINT-0055-R06-AC-001',
+      'BP-BLUEPRINT-0177-R05-AC-001',
+      'BP-BLUEPRINT-0181-R01-AC-001',
+      'BP-BLUEPRINT-0474-R06-AC-001',
+      'BP-BLUEPRINT-0592-R02-AC-001',
+      'BP-BLUEPRINT-0593-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same correction version; a stale base is a typed conflict that keeps both versions',
+    purpose:
+      'append one reasoned correction of a published grade as a linked version',
+    resource_scope:
+      'one grade version (path id) inside the caller tenant and the school resolved from the caller current grants',
+    duty_separation:
+      'the prior published value stays immutable history; re-publication follows the configured approval path',
+    projection: 'the appended correction version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:publication.grade.correct',
+  },
+  {
+    catalogue_operation_id: 'publication.grade.withdraw',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic-publication/grades/:versionId/withdrawal',
+    client_versions: [],
+    requirement_id: 'BP-GRADE-WITHDRAW-001',
+    acceptance_ids: [
+      'BP-GRADE-WITHDRAW-AC-001',
+      'BP-BLUEPRINT-0055-R07-AC-001',
+      'BP-BLUEPRINT-0177-R06-AC-001',
+      'BP-BLUEPRINT-0181-R02-AC-001',
+      'BP-BLUEPRINT-0182-R02-AC-001',
+      'BP-BLUEPRINT-0474-R07-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same withdrawn version; a non-published or non-latest version is a typed conflict',
+    purpose:
+      'withdraw one published grade from the current projection with a reason and notice, without erasing history',
+    resource_scope:
+      'one published grade version (path id) inside the caller tenant and the school resolved from the caller current grants',
+    duty_separation:
+      'withdrawal never deletes the version or its publication record; a pending correction must be decided first',
+    projection: 'the withdrawn version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:publication.grade.withdraw',
+  },
+  // ------------- VIEWS (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50, 51, 52, 53, 54)
+  //
+  // No entry. Each row was checked against the rule of this slice (P2 CTO
+  // decisions OPEN-1 and OPEN-2 as corrected 2026-11-25): a route is catalogued
+  // only when its handler predicates the session tenant AND one school, and a
+  // pre-principal or platform-scoped route is not TENANT_SCHOOL_RESOURCE. Every
+  // row is NOT_MAPPED (docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md,
+  // "Rows (views) update"):
+  // - row 41 BP-STATEMENT-VIEW-001: GET /finance/statements/:studentId and
+  //   GET /finance/students/:studentId/statement are role-label gated
+  //   (@Roles + RolesGuard). A tenant-wide role row (organization_id null)
+  //   makes the scope tenantWide, and the statement predicate then carries no
+  //   school (finance-organization-scope.helper invoiceOrganizationWhere).
+  // - row 43 BP-REPORT-VIEW-001: GET /reports/:projection is role-label gated,
+  //   its capability source grantedTenantIsolationCapabilities() is empty for
+  //   every caller (OWNER-GRANT-001), so it always answers 404, and it
+  //   projects across several schools rather than one.
+  // - row 44 BP-AUDIT-WRITE-001: no route. The audit fact is written inside
+  //   each protected mutation's own transaction (OPEN-4).
+  // - row 45 BP-AUDIT-SEARCH-001: GET /audit/search and
+  //   POST /audit/search/snapshots serve a tenantless platform-operator lane
+  //   (PLATFORM_CONTROL_PLANE facts) on the same binding as the school lane,
+  //   so one entry cannot declare TENANT_SCHOOL_RESOURCE.
+  // - rows 50 BP-LEARNER-ONBOARD-001 and 51 BP-LEARNER-ONBOARD-BATCH-001: the
+  //   routes are school-scoped. Since PR #753 both are register rows
+  //   (FULL_SCOPE_PROPOSAL_UNAPPROVED, cells PENDING), but PRODUCT_SPEC.md
+  //   states no acceptance text for either acceptance id and the two blind
+  //   classifications are not reconciled, so no entry names them yet
+  //   (delegated advisor decision 2026-11-25). No acceptance is invented.
+  // - rows 52 BP-IDENTITY-MFA-001 and 53 BP-SESSION-ELEVATE-001: principal
+  //   ceremonies on the caller's own session (BffRoute('principal')). They
+  //   have no tenant or school predicate and no role holds them.
+  // - row 54 BP-CRASH-EVENT-001: no crash route. POST /logs/errors is @Public
+  //   (pre-principal) with no school predicate.
+
   // ------------------------- legacy GENERIC_SYNC (FR-010): no profile admits
   ...legacySync(
     'legacy.sync.table_push',

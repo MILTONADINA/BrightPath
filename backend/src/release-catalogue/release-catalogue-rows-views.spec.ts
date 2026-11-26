@@ -1,0 +1,387 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { AuditSearchAuthorityGuard } from '../audit/audit-search-authority.guard';
+import { AuditSearchSnapshotController } from '../audit/audit-search-snapshot.controller';
+import { MfaCeremonyController } from '../auth-ceremonies/mfa-ceremony.controller';
+import { IS_PUBLIC_KEY } from '../auth/public.decorator';
+import { ROLES_KEY } from '../auth/roles.decorator';
+import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
+import {
+  SCHOOL_CAPABILITY_KEY,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
+import { BffMfaChallengeController } from '../auth/web-ceremonies/bff-mfa-challenge.controller';
+import { ElevationCeremonyController } from '../auth/web-ceremonies/elevation-ceremony.controller';
+import { WebSessionMfaCeremonyController } from '../auth/web-ceremonies/mfa-ceremony.controller';
+import { grantedTenantIsolationCapabilities } from '../common/capabilities/tenant-isolation.capabilities';
+import { scopeFromRoleRows } from '../common/organization-scope.helper';
+import { LearnerBatchController } from '../enrollments/learner-batch/learner-batch.controller';
+import { invoiceOrganizationWhere } from '../finance/finance-organization-scope.helper';
+import { FinanceStudentsController } from '../finance/finance-students.controller';
+import { LearnerOnboardController } from '../learner-onboard/learner-onboard.controller';
+import { LogsController } from '../logs/logs.controller';
+import { RecordBoundaryStatementCohortController } from '../record-boundaries/finance/statement-cohort.controller';
+import { ReportProjectionController } from '../reports/report-projection.controller';
+import {
+  buildExecutionRegistry,
+  executionOperationId,
+} from '../release-authority/release-authority-execution-registry.helper';
+import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
+import {
+  handlerBindings,
+  type DiscoveredController,
+} from './release-catalogue-binding.helper';
+
+/**
+ * FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50, 51, 52, 53, 54 (views; P2
+ * piece P1, CTO decisions OPEN-1 and OPEN-2 as corrected 2026-11-25). A route
+ * is catalogued only when its handler predicates the session tenant and one
+ * school; a pre-principal or platform-scoped route is not
+ * TENANT_SCHOOL_RESOURCE. Every row here is NOT_MAPPED: no typed entry names
+ * it, no entry binds any of its candidate routes, and the installed execution
+ * registry declares none of their handlers. Each test below also pins the
+ * source fact that makes the row NOT_MAPPED, so a change to that fact fails
+ * here and the row must be re-examined.
+ */
+
+const statementCohort = RecordBoundaryStatementCohortController.prototype;
+const financeStudents = FinanceStudentsController.prototype;
+const reports = ReportProjectionController.prototype;
+const auditSearch = AuditSearchSnapshotController.prototype;
+const onboard = LearnerOnboardController.prototype;
+const batches = LearnerBatchController.prototype;
+const webMfa = WebSessionMfaCeremonyController.prototype;
+const bffMfa = BffMfaChallengeController.prototype;
+const legacyMfa = MfaCeremonyController.prototype;
+const elevation = ElevationCeremonyController.prototype;
+const logs = LogsController.prototype;
+
+/** Each row and the candidate routes its effect would use, with their compiled binding. */
+const ROWS = [
+  {
+    row: 41,
+    requirement: 'BP-STATEMENT-VIEW-001',
+    routes: [
+      {
+        controller: RecordBoundaryStatementCohortController,
+        handler: statementCohort.page,
+        binding: 'GET /api/v1/finance/statements/:studentId',
+      },
+      {
+        controller: FinanceStudentsController,
+        handler: financeStudents.statement,
+        binding: 'GET /api/v1/finance/students/:studentId/statement',
+      },
+    ],
+  },
+  {
+    row: 43,
+    requirement: 'BP-REPORT-VIEW-001',
+    routes: [
+      {
+        controller: ReportProjectionController,
+        handler: reports.view,
+        binding: 'GET /api/v1/reports/:projection',
+      },
+    ],
+  },
+  { row: 44, requirement: 'BP-AUDIT-WRITE-001', routes: [] },
+  {
+    row: 45,
+    requirement: 'BP-AUDIT-SEARCH-001',
+    routes: [
+      {
+        controller: AuditSearchSnapshotController,
+        handler: auditSearch.search,
+        binding: 'GET /api/v1/audit/search',
+      },
+      {
+        controller: AuditSearchSnapshotController,
+        handler: auditSearch.createSnapshot,
+        binding: 'POST /api/v1/audit/search/snapshots',
+      },
+    ],
+  },
+  {
+    row: 50,
+    requirement: 'BP-LEARNER-ONBOARD-001',
+    routes: [
+      {
+        controller: LearnerOnboardController,
+        handler: onboard.onboard,
+        binding: 'POST /api/v1/schools/:organizationId/learner-onboarding',
+      },
+    ],
+  },
+  {
+    row: 51,
+    requirement: 'BP-LEARNER-ONBOARD-BATCH-001',
+    routes: [
+      {
+        controller: LearnerBatchController,
+        handler: batches.create,
+        binding: 'POST /api/v1/enrollments/batches',
+      },
+      {
+        controller: LearnerBatchController,
+        handler: batches.commit,
+        binding: 'POST /api/v1/enrollments/batches/:batchId/commit',
+      },
+      {
+        controller: LearnerBatchController,
+        handler: batches.cancel,
+        binding: 'POST /api/v1/enrollments/batches/:batchId/cancel',
+      },
+      {
+        controller: LearnerBatchController,
+        handler: batches.get,
+        binding: 'GET /api/v1/enrollments/batches/:batchId',
+      },
+      {
+        controller: LearnerBatchController,
+        handler: batches.items,
+        binding: 'GET /api/v1/enrollments/batches/:batchId/items',
+      },
+    ],
+  },
+  {
+    row: 52,
+    requirement: 'BP-IDENTITY-MFA-001',
+    routes: [
+      {
+        controller: WebSessionMfaCeremonyController,
+        handler: webMfa.enroll,
+        binding: 'POST /api/v1/auth/web-session/mfa/enroll',
+      },
+      {
+        controller: WebSessionMfaCeremonyController,
+        handler: webMfa.replace,
+        binding: 'POST /api/v1/auth/web-session/mfa/replace',
+      },
+      {
+        controller: WebSessionMfaCeremonyController,
+        handler: webMfa.verify,
+        binding: 'POST /api/v1/auth/web-session/mfa/verify',
+      },
+      {
+        controller: BffMfaChallengeController,
+        handler: bffMfa.factors,
+        binding: 'GET /api/v1/auth/web-session/mfa/factors',
+      },
+      {
+        controller: BffMfaChallengeController,
+        handler: bffMfa.challenge,
+        binding: 'POST /api/v1/auth/web-session/mfa/challenge',
+      },
+      {
+        controller: MfaCeremonyController,
+        handler: legacyMfa.enrol,
+        binding: 'POST /api/v1/auth/mfa/enroll',
+      },
+    ],
+  },
+  {
+    row: 53,
+    requirement: 'BP-SESSION-ELEVATE-001',
+    routes: [
+      {
+        controller: ElevationCeremonyController,
+        handler: elevation.elevate,
+        binding: 'POST /api/v1/auth/web-session/elevate',
+      },
+    ],
+  },
+  {
+    row: 54,
+    requirement: 'BP-CRASH-EVENT-001',
+    routes: [
+      {
+        controller: LogsController,
+        handler: logs.logError,
+        binding: 'POST /api/v1/logs/errors',
+      },
+    ],
+  },
+] as const;
+
+const ROUTES = ROWS.flatMap((r) =>
+  r.routes.map((route) => ({ row: r.row, ...route })),
+);
+
+const CONTROLLERS: readonly DiscoveredController[] = ROUTES.map((r) => ({
+  metatype: r.controller,
+  handlers: [r.handler],
+}));
+
+const VIEWS_HEADER =
+  '// ------------- VIEWS (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50, 51, 52, 53, 54)';
+
+/** The generated static route inventory (scripts/generate-operation-catalogue.mjs). */
+function inventoryIds(): Set<string> {
+  const raw = readFileSync(
+    join(__dirname, '..', '..', 'operation-catalogue.json'),
+    'utf8',
+  );
+  const doc = JSON.parse(raw) as { operations: { id: string }[] };
+  return new Set(doc.operations.map((op) => op.id));
+}
+
+/** requirement_id column (4th) of docs/product/PRODUCT_REQUIREMENT_REGISTER.csv. */
+function registerRequirementIds(): Set<string> {
+  const raw = readFileSync(
+    join(
+      __dirname,
+      '..',
+      '..',
+      '..',
+      'docs',
+      'product',
+      'PRODUCT_REQUIREMENT_REGISTER.csv',
+    ),
+    'utf8',
+  );
+  return new Set(
+    raw
+      .split('\n')
+      .slice(1)
+      .map((line) => line.split(',')[3]),
+  );
+}
+
+function heldByAnyRole(capability: string): boolean {
+  return Object.values(ROLE_CAPABILITIES).some((caps) =>
+    (caps as readonly string[]).includes(capability),
+  );
+}
+
+const registry = buildExecutionRegistry(RELEASE_CATALOGUE_ENTRIES, CONTROLLERS);
+
+describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue entries', () => {
+  it('the views block is present and holds no entry', () => {
+    const source = readFileSync(
+      join(__dirname, 'release-catalogue.entries.ts'),
+      'utf8',
+    );
+    const start = source.indexOf(VIEWS_HEADER);
+    expect(start).toBeGreaterThanOrEqual(0);
+    const rest = source.slice(start + VIEWS_HEADER.length);
+    const block = rest.slice(0, rest.indexOf('// -------------'));
+    expect(block.length).toBeGreaterThan(0);
+    expect(block).not.toContain('catalogue_operation_id');
+    for (const { requirement } of ROWS) expect(block).toContain(requirement);
+  });
+
+  it.each(ROWS)(
+    'row $row $requirement is NOT_MAPPED: no typed entry names it',
+    ({ requirement }) => {
+      expect(
+        RELEASE_CATALOGUE_ENTRIES.filter(
+          (e) => e.requirement_id === requirement,
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it.each(ROUTES)(
+    'row $row candidate $binding is a real route, unbound by any entry and undeclared by the registry',
+    ({ controller, handler, binding }) => {
+      expect(handlerBindings(controller, handler)).toEqual([binding]);
+      expect(inventoryIds().has(executionOperationId(binding))).toBe(true);
+      expect(RELEASE_CATALOGUE_ENTRIES.some((e) => e.binding === binding)).toBe(
+        false,
+      );
+      expect(registry.definitions.has(handler)).toBe(false);
+    },
+  );
+
+  it('the execution registry declares no handler of these rows', () => {
+    expect(registry.definitions.size).toBe(0);
+  });
+
+  it('row 41: both statement reads are role-label gated, and a tenant-wide role scope predicates no school', () => {
+    for (const handler of [statementCohort.page, financeStudents.statement]) {
+      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual(
+        expect.arrayContaining([expect.any(String)]),
+      );
+      expect(
+        Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, handler),
+      ).toBeUndefined();
+    }
+    const tenantId = '00000000-0000-4000-8000-000000000001';
+    const scope = scopeFromRoleRows([{ role: 'admin', organization_id: null }]);
+    expect(scope.tenantWide).toBe(true);
+    expect(invoiceOrganizationWhere(scope, tenantId)).toEqual(
+      invoiceOrganizationWhere(undefined, tenantId),
+    );
+  });
+
+  it('row 43: the report view is role-label gated and its capability source is empty for every caller', () => {
+    expect(Reflect.getMetadata(ROLES_KEY, reports.view)).toEqual(
+      expect.arrayContaining([expect.any(String)]),
+    );
+    expect(
+      Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, reports.view),
+    ).toBeUndefined();
+    expect(grantedTenantIsolationCapabilities()).toEqual([]);
+  });
+
+  it('row 44: the audit write is no role capability and has no route of its own', () => {
+    expect(heldByAnyRole('BP-AUDIT-WRITE-001')).toBe(false);
+  });
+
+  it('row 45: the audit-search bindings also admit the platform-operator lane', () => {
+    expect(AuditSearchAuthorityGuard.prototype).toBeInstanceOf(
+      SchoolCapabilityGuard,
+    );
+    expect(
+      (ROLE_CAPABILITIES.platform_operator as readonly string[]).includes(
+        'BP-AUDIT-SEARCH-001',
+      ),
+    ).toBe(true);
+  });
+
+  it("rows 50 and 51: the routes are school-scoped, but each row's own acceptance is undefined and unclassified", () => {
+    expect(Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, onboard.onboard)).toEqual(
+      ['BP-LEARNER-ONBOARD-001'],
+    );
+    expect(
+      Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, LearnerBatchController),
+    ).toEqual(['BP-LEARNER-ONBOARD-BATCH-001']);
+    const register = registerRequirementIds();
+    expect(register.has('BP-STATEMENT-VIEW-001')).toBe(true);
+    // Register rows now exist (PR #753, FULL_SCOPE_PROPOSAL_UNAPPROVED, cells
+    // PENDING), but PRODUCT_SPEC.md states no acceptance text for either
+    // acceptance id, and the two blind classifications are not yet
+    // reconciled; no entry may name these rows until both hold.
+    expect(register.has('BP-LEARNER-ONBOARD-001')).toBe(true);
+    expect(register.has('BP-LEARNER-ONBOARD-BATCH-001')).toBe(true);
+    const spec = readFileSync(
+      join(__dirname, '..', '..', '..', 'docs', 'product', 'PRODUCT_SPEC.md'),
+      'utf8',
+    );
+    expect(spec.includes('BP-LEARNER-ONBOARD-AC-001')).toBe(false);
+    expect(spec.includes('BP-LEARNER-ONBOARD-BATCH-AC-001')).toBe(false);
+  });
+
+  it('rows 52 and 53: MFA and elevation are principal ceremonies no role holds', () => {
+    expect(heldByAnyRole('BP-IDENTITY-MFA-001')).toBe(false);
+    expect(heldByAnyRole('BP-SESSION-ELEVATE-001')).toBe(false);
+    for (const handler of [
+      webMfa.enroll,
+      webMfa.replace,
+      webMfa.verify,
+      bffMfa.factors,
+      bffMfa.challenge,
+      elevation.elevate,
+    ]) {
+      expect(
+        Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, handler),
+      ).toBeUndefined();
+    }
+  });
+
+  it('row 54: the only error-report route is public (pre-principal) and no role holds the crash row', () => {
+    expect(Reflect.getMetadata(IS_PUBLIC_KEY, logs.logError)).toBe(true);
+    expect(heldByAnyRole('BP-CRASH-EVENT-001')).toBe(false);
+  });
+});

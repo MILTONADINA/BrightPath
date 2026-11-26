@@ -2,7 +2,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { requireActorId } from '../common/require-actor-id';
-import { assertCanMarkClass } from './attendance-class-ownership.helper';
+import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
+import { assertAttendanceLeaf } from './attendance-leaf-scope.helper';
 import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
 
 /**
@@ -12,6 +13,10 @@ import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
  * class ASSIGNED to them — the same assertCanMarkClass gate the online mark path
  * enforces. Without this a teacher could erase (hard delete) or falsify ANOTHER
  * class's official attendance tenant-wide. Privileged roles bypass the class check.
+ *
+ * FR-016: the register's school leaf must equal the school the class
+ * authorization resolved (resolveMutableAttendanceRecordLeaf returns it so the
+ * caller's UPDATE/DELETE predicates it).
  */
 export async function assertAttendanceRecordMutable(
   prisma: PrismaService,
@@ -20,9 +25,20 @@ export async function assertAttendanceRecordMutable(
   userId?: string,
   roles?: string[],
 ): Promise<void> {
+  await resolveMutableAttendanceRecordLeaf(prisma, id, tenantId, userId, roles);
+}
+
+/** The mutability gate above, returning the register's school leaf. */
+export async function resolveMutableAttendanceRecordLeaf(
+  prisma: PrismaService,
+  id: string,
+  tenantId: string,
+  userId?: string,
+  roles?: string[],
+): Promise<string> {
   const record = await prisma.attendance_records.findFirst({
     where: { id, tenant_id: tenantId },
-    select: { id: true, class_id: true },
+    select: { id: true, class_id: true, organization_id: true },
   });
   if (!record) {
     throw new DomainException(
@@ -31,13 +47,15 @@ export async function assertAttendanceRecordMutable(
       { recordId: id },
     );
   }
-  await assertCanMarkClass(
+  const authorized = await resolveAuthorizedAttendanceClassOrganization(
     prisma,
     requireActorId(userId),
     record.class_id ?? '',
     tenantId,
     roles,
   );
+  assertAttendanceLeaf(authorized, record.organization_id);
+  return record.organization_id;
 }
 
 /**
@@ -58,6 +76,28 @@ export async function assertAttendanceRecordMutable(
  * because that helper also guards DELETE and the sync delete path, neither of
  * which carries a date.
  */
+export async function resolveUpdatableAttendanceRecordLeaf(
+  prisma: PrismaService,
+  id: string,
+  tenantId: string,
+  data: { date?: string },
+  userId?: string,
+  roles?: string[],
+): Promise<string> {
+  const organizationId = await resolveMutableAttendanceRecordLeaf(
+    prisma,
+    id,
+    tenantId,
+    userId,
+    roles,
+  );
+  if (data.date !== undefined) {
+    await assertNotFutureTenantDay(prisma, tenantId, new Date(data.date));
+  }
+  return organizationId;
+}
+
+/** assertion-only form of resolveUpdatableAttendanceRecordLeaf. */
 export async function assertAttendanceRecordUpdatable(
   prisma: PrismaService,
   id: string,
@@ -66,8 +106,12 @@ export async function assertAttendanceRecordUpdatable(
   userId?: string,
   roles?: string[],
 ): Promise<void> {
-  await assertAttendanceRecordMutable(prisma, id, tenantId, userId, roles);
-  if (data.date !== undefined) {
-    await assertNotFutureTenantDay(prisma, tenantId, new Date(data.date));
-  }
+  await resolveUpdatableAttendanceRecordLeaf(
+    prisma,
+    id,
+    tenantId,
+    data,
+    userId,
+    roles,
+  );
 }

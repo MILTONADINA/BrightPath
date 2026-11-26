@@ -36,6 +36,7 @@ describe('offline attendance version replay', () => {
       id: RECORD,
       tenant_id: TENANT,
       class_id: CLASS,
+      organization_id: 'organization-1',
       date: new Date(DATE),
       status: 'draft',
       notes: null,
@@ -59,6 +60,12 @@ describe('offline attendance version replay', () => {
         if (where.id && where.id !== record.id) return null;
         if (where.tenant_id !== record.tenant_id) return null;
         if (where.class_id && where.class_id !== record.class_id) return null;
+        if (
+          where.organization_id &&
+          where.organization_id !== record.organization_id
+        ) {
+          return null;
+        }
         if (where.date && where.date.getTime() !== record.date.getTime()) {
           return null;
         }
@@ -76,6 +83,7 @@ describe('offline attendance version replay', () => {
           where.id === record.id &&
           where.tenant_id === record.tenant_id &&
           where.class_id === record.class_id &&
+          where.organization_id === record.organization_id &&
           where.date.getTime() === record.date.getTime() &&
           (where.updated_at === undefined ||
             timestampMatchesVersion(record.updated_at, where.updated_at));

@@ -12,12 +12,17 @@ describe('attendance aggregate version advancement', () => {
     const row = {
       id: 'record-1',
       tenant_id: 'tenant-1',
+      organization_id: 'org-1',
       updated_at: new Date(BASE),
     };
     const tx = {
       attendance_records: {
         findMany: jest.fn(async () => [
-          { id: row.id, updated_at: new Date(row.updated_at) },
+          {
+            id: row.id,
+            organization_id: row.organization_id,
+            updated_at: new Date(row.updated_at),
+          },
         ]),
         updateMany: jest.fn(async ({ where, data }: any) => {
           if (interleave) {
@@ -27,6 +32,7 @@ describe('attendance aggregate version advancement', () => {
           if (
             where.id !== row.id ||
             where.tenant_id !== row.tenant_id ||
+            where.organization_id !== row.organization_id ||
             !timestampMatchesVersion(row.updated_at, where.updated_at)
           ) {
             return { count: 0 };
@@ -43,7 +49,9 @@ describe('attendance aggregate version advancement', () => {
     const db = statefulTx();
     const before = db.row.updated_at;
 
-    await advanceAttendanceRecordVersions(db.tx, ['record-1'], 'tenant-1');
+    await advanceAttendanceRecordVersions(db.tx, ['record-1'], 'tenant-1', [
+      'org-1',
+    ]);
 
     expect(db.row.updated_at.getTime()).toBeGreaterThan(BASE.getTime());
     expect(db.row.updated_at).not.toBe(before);
@@ -60,7 +68,9 @@ describe('attendance aggregate version advancement', () => {
     const db = statefulTx(true);
 
     await expect(
-      advanceAttendanceRecordVersions(db.tx, ['record-1'], 'tenant-1'),
+      advanceAttendanceRecordVersions(db.tx, ['record-1'], 'tenant-1', [
+        'org-1',
+      ]),
     ).rejects.toBeInstanceOf(ConflictException);
 
     expect(db.row.updated_at).toEqual(new Date('2026-08-24T08:01:00.000Z'));

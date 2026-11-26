@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { toTimeOfDay } from '../common/time-of-day.helper';
 import { assertParentRegistersNotApproved } from './attendance-approved-register-guard';
 import { atTimestampVersion } from '../common/timestamp-version';
+import { distinctLeaves, leafFor } from './attendance-leaf-scope.helper';
 
 /**
  * Advance the version of every attendance aggregate whose entries changed.
@@ -13,13 +14,19 @@ export async function advanceAttendanceRecordVersions(
   tx: Prisma.TransactionClient,
   recordIds: string[],
   tenantId: string,
+  organizationIds: readonly string[],
 ): Promise<void> {
   const ids = [...new Set(recordIds)];
   if (ids.length === 0) return;
 
+  // FR-016: tenant AND the registers' resolved school leaves.
   const records = await tx.attendance_records.findMany({
-    where: { id: { in: ids }, tenant_id: tenantId },
-    select: { id: true, updated_at: true },
+    where: {
+      id: { in: ids },
+      tenant_id: tenantId,
+      organization_id: { in: [...organizationIds] },
+    },
+    select: { id: true, updated_at: true, organization_id: true },
     take: ids.length,
   });
   if (records.length !== ids.length) {
@@ -33,6 +40,7 @@ export async function advanceAttendanceRecordVersions(
         where: {
           id: record.id,
           tenant_id: tenantId,
+          organization_id: record.organization_id,
           updated_at: atTimestampVersion(record.updated_at),
         },
         data: {
@@ -52,11 +60,13 @@ export async function upsertSingleAttendanceEntryWithVersion(
   data: Prisma.attendance_entriesUncheckedCreateInput,
   tenantId: string,
 ) {
-  await assertParentRegistersNotApproved(
+  const leaves = await assertParentRegistersNotApproved(
     tx,
     [data.attendance_record_id],
     tenantId,
   );
+  // FR-016: the entry's leaf is its register's leaf, never the client's.
+  const organizationId = leafFor(leaves, data.attendance_record_id);
   const saved = await tx.attendance_entries.upsert({
     where: {
       attendance_record_id_student_id: {
@@ -64,10 +74,12 @@ export async function upsertSingleAttendanceEntryWithVersion(
         student_id: data.student_id,
       },
       tenant_id: tenantId,
+      organization_id: organizationId,
     },
     create: {
       ...data,
       tenant_id: tenantId,
+      organization_id: organizationId,
       arrival_time: toTimeOfDay(data.arrival_time),
     },
     update: {
@@ -80,6 +92,7 @@ export async function upsertSingleAttendanceEntryWithVersion(
     tx,
     [data.attendance_record_id],
     tenantId,
+    distinctLeaves(leaves),
   );
   return saved;
 }

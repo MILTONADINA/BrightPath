@@ -4,7 +4,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertClassInTenant } from './attendance-record-fk-guard';
-import { assertCanMarkClass } from './attendance-class-ownership.helper';
+import {
+  assertCanMarkClass,
+  resolveAuthorizedAttendanceClassOrganization,
+} from './attendance-class-ownership.helper';
+import {
+  assertAttendanceLeaf,
+  requireAttendanceClassLeaf,
+} from './attendance-leaf-scope.helper';
 import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
 
 /**
@@ -49,12 +56,20 @@ export async function createAttendanceRecord(
     user.tenant_id,
     roles,
   );
+  // FR-016: the register is stamped with its class's school leaf (server
+  // derived; the DTO carries no organization_id).
+  const organizationId = await requireAttendanceClassLeaf(
+    prisma,
+    user.tenant_id,
+    data.class_id,
+  );
   return prisma.attendance_records.create({
     data: {
       class_id: data.class_id,
       date: recordDate,
       notes: data.notes,
       tenant_id: user.tenant_id,
+      organization_id: organizationId,
       marked_by: userId,
       marked_at: new Date(),
     },
@@ -119,6 +134,8 @@ export async function checkEntryRefsInTenant(
  * the referenced attendance_records and assert the caller may mark each (same
  * assertCanMarkClass gate; privileged roles bypass). userId is optional because
  * the internal mark path pre-asserts ownership and passes none — skip → no-op.
+ * FR-016: each register's own school leaf must equal the school the class
+ * authorization resolved; a register stamped with another school is refused.
  */
 export async function assertCanMarkEntries(
   prisma: Prisma.TransactionClient,
@@ -131,15 +148,26 @@ export async function assertCanMarkEntries(
   const recordIds = [...new Set(entries.map((e) => e.attendance_record_id))];
   const records = await prisma.attendance_records.findMany({
     where: { id: { in: recordIds }, tenant_id: tenantId },
-    select: { class_id: true },
+    select: { class_id: true, organization_id: true },
     take: recordIds.length,
   });
-  const classIds = [
-    ...new Set(
-      records.map((r) => r.class_id).filter((c): c is string => Boolean(c)),
-    ),
-  ];
-  for (const classId of classIds) {
-    await assertCanMarkClass(prisma, userId, classId, tenantId, roles);
+  const authorized = new Map<string, string | undefined>();
+  for (const record of records) {
+    if (!authorized.has(record.class_id)) {
+      authorized.set(
+        record.class_id,
+        await resolveAuthorizedAttendanceClassOrganization(
+          prisma,
+          userId,
+          record.class_id,
+          tenantId,
+          roles,
+        ),
+      );
+    }
+    assertAttendanceLeaf(
+      authorized.get(record.class_id),
+      record.organization_id,
+    );
   }
 }

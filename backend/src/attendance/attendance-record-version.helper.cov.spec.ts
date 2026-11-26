@@ -9,9 +9,11 @@ describe('advanceAttendanceRecordVersions', () => {
         updateMany: jest.fn(),
       },
     };
-    await expect(advanceAttendanceRecordVersions(tx as never, ['reg-1'], 'tenant-1')).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      advanceAttendanceRecordVersions(tx as never, ['reg-1'], 'tenant-1', [
+        'org-1',
+      ]),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(tx.attendance_records.updateMany).not.toHaveBeenCalled();
   });
 });

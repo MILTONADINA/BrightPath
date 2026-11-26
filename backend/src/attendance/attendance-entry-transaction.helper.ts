@@ -2,25 +2,40 @@ import { Prisma } from '@prisma/client';
 import { toTimeOfDay } from '../common/time-of-day.helper';
 import { advanceAttendanceRecordVersions } from './attendance-record-version.helper';
 import { assertParentRegistersNotApproved } from './attendance-approved-register-guard';
+import { distinctLeaves, leafFor } from './attendance-leaf-scope.helper';
 
-/** Upsert a complete entry batch on the caller-owned transaction client. */
+/**
+ * Upsert a complete entry batch on the caller-owned transaction client.
+ * FR-016: `organizationId` is the school leaf the caller already resolved (the
+ * mark path); without it each register's own resolved leaf is used.
+ */
 export async function upsertAttendanceEntriesInTransaction(
   tx: Prisma.TransactionClient,
   data: Prisma.attendance_entriesUncheckedCreateInput[],
   tenantId: string,
+  organizationId?: string,
 ) {
   if (data.length === 0) return [];
   const studentIds = data.map((entry) => entry.student_id);
   const recordIds = [
     ...new Set(data.map((entry) => entry.attendance_record_id)),
   ];
-  // Refuse before any entry write: every distinct parent register is checked.
-  await assertParentRegistersNotApproved(tx, recordIds, tenantId);
+  // Refuse before any entry write: every distinct parent register is checked,
+  // and its school leaf (FR-016) is resolved once for every write below.
+  const leaves = await assertParentRegistersNotApproved(
+    tx,
+    recordIds,
+    tenantId,
+    organizationId,
+  );
+  const organizationIds = distinctLeaves(leaves);
+  const leafOf = (recordId: string) => leafFor(leaves, recordId);
   const existingEntries = await tx.attendance_entries.findMany({
     where: {
       attendance_record_id: { in: recordIds },
       student_id: { in: studentIds },
       tenant_id: tenantId,
+      organization_id: { in: organizationIds },
     },
     take: 500,
   });
@@ -32,6 +47,7 @@ export async function upsertAttendanceEntriesInTransaction(
   );
   const toUpdate: {
     id: string;
+    organizationId: string;
     status: string | undefined;
     notes: string | undefined | null;
     arrival_time: unknown;
@@ -43,6 +59,7 @@ export async function upsertAttendanceEntriesInTransaction(
     if (existing) {
       toUpdate.push({
         id: existing.id,
+        organizationId: leafOf(entry.attendance_record_id),
         status: entry.status,
         notes: entry.notes,
         arrival_time: entry.arrival_time,
@@ -51,6 +68,7 @@ export async function upsertAttendanceEntriesInTransaction(
       toCreate.push({
         ...entry,
         tenant_id: tenantId,
+        organization_id: leafOf(entry.attendance_record_id),
         arrival_time: toTimeOfDay(entry.arrival_time),
       });
     }
@@ -58,7 +76,11 @@ export async function upsertAttendanceEntriesInTransaction(
   const updated = await Promise.all(
     toUpdate.map((entry) =>
       tx.attendance_entries.update({
-        where: { id: entry.id, tenant_id: tenantId },
+        where: {
+          id: entry.id,
+          tenant_id: tenantId,
+          organization_id: entry.organizationId,
+        },
         data: {
           status: entry.status,
           notes: entry.notes as string | undefined,
@@ -76,6 +98,7 @@ export async function upsertAttendanceEntriesInTransaction(
             student_id: entry.student_id,
           },
           tenant_id: tenantId,
+          organization_id: entry.organization_id,
         },
         create: entry,
         update: {
@@ -86,7 +109,12 @@ export async function upsertAttendanceEntriesInTransaction(
       }),
     ),
   );
-  await advanceAttendanceRecordVersions(tx, recordIds, tenantId);
+  await advanceAttendanceRecordVersions(
+    tx,
+    recordIds,
+    tenantId,
+    organizationIds,
+  );
   // Every requested pair is returned by its own write. A follow-up read over
   // the record x student cross product is capped and can omit requested rows.
   return [...updated, ...upserted];

@@ -33,7 +33,7 @@ describe('AttendanceBulkService', () => {
       classes: {
         findFirst: jest.fn().mockResolvedValue({
           class_teacher_id: null,
-          organization_id: null,
+          organization_id: 'organization-1',
         }),
       },
       // R16-01 FK guard: bulkUpsertEntries now asserts every referenced record
@@ -82,6 +82,9 @@ describe('AttendanceBulkService', () => {
               (await prisma.attendance_records.findMany(args)).map(
                 (row: any) => ({
                   updated_at: new Date('2026-08-24T07:00:00.000Z'),
+                  // FR-016: every register carries its class's school leaf.
+                  organization_id: 'organization-1',
+                  status: 'draft',
                   ...row,
                 }),
               ),
@@ -325,6 +328,7 @@ describe('AttendanceBulkService', () => {
               student_id: 's1',
             },
             tenant_id: 'tenant-1',
+            organization_id: 'organization-1',
           },
         }),
       );
@@ -393,7 +397,13 @@ describe('AttendanceBulkService', () => {
       await service.bulkUpsertEntries(data, 'tenant-1');
 
       expect(prisma.attendance_entries.update).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'e1', tenant_id: 'tenant-1' } }),
+        expect.objectContaining({
+          where: {
+            id: 'e1',
+            tenant_id: 'tenant-1',
+            organization_id: 'organization-1',
+          },
+        }),
       );
       expect(prisma.attendance_entries.createMany).not.toHaveBeenCalled();
     });
@@ -531,6 +541,7 @@ describe('AttendanceBulkService', () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'staff-teacher-tag' });
       prisma.classes.findFirst.mockResolvedValue({
         class_teacher_id: 'staff-teacher-tag',
+        organization_id: 'organization-1',
       });
       prisma.class_sections.findMany.mockResolvedValue([
         { id: 'sec-1', class_teacher_id: 'staff-teacher-tag' },

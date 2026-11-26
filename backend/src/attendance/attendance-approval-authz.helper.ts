@@ -97,15 +97,17 @@ export async function assertCanApproveAttendanceInSchool(
 export async function assertCanApproveAttendanceRecord(
   prisma: Pick<PrismaService, 'attendance_records' | 'classes' | 'user_roles'>,
   recordId: string,
-  tenantId: string,
+  leaf: { tenant_id: string; organization_id: string },
   userId: string | undefined,
   status: string | undefined,
   roles?: string[],
 ): Promise<void> {
   if (status !== 'approved') return;
   assertCanApproveAttendance(status, roles);
+  const tenantId = leaf.tenant_id;
+  // FR-016: tenant AND the register's resolved school leaf.
   const record = await prisma.attendance_records.findFirst({
-    where: { id: recordId, tenant_id: tenantId },
+    where: { id: recordId, ...leaf },
     select: { class_id: true },
   });
   if (!record) {

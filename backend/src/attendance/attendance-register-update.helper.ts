@@ -14,11 +14,13 @@ import { validateStudentEnrollmentsForClass } from './attendance-entries-enrollm
 export async function assertRegisterEntriesEnrolledOnDate(
   tx: Prisma.TransactionClient,
   recordId: string,
-  tenantId: string,
+  leaf: { tenant_id: string; organization_id: string },
   attendanceDate: Date,
 ): Promise<void> {
+  const tenantId = leaf.tenant_id;
+  // FR-016: tenant AND the register's resolved school leaf.
   const record = await tx.attendance_records.findFirst({
-    where: { id: recordId, tenant_id: tenantId },
+    where: { id: recordId, ...leaf },
     select: { class_id: true, status: true },
   });
   if (!record) {
@@ -35,7 +37,7 @@ export async function assertRegisterEntriesEnrolledOnDate(
     // prisma-scan-allow-unbounded -- INV-TIME-004: the enrolment check must see
     // every student entered on this register; a cap would let a later student
     // move to the new day unvalidated.
-    where: { attendance_record_id: recordId, tenant_id: tenantId },
+    where: { attendance_record_id: recordId, ...leaf },
     select: { student_id: true },
   });
   const studentIds = [...new Set(entries.map((e) => e.student_id))];

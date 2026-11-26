@@ -90,6 +90,9 @@ describe('AttendanceMarkService', () => {
             findMany: jest.fn().mockImplementation(({ where }: any) =>
               (where.id?.in ?? []).map((id: string) => ({
                 id,
+                // FR-016: the register's resolved school leaf.
+                organization_id: 'organization-1',
+                status: 'draft',
                 updated_at: new Date('2026-08-24T07:00:00.000Z'),
               })),
             ),
@@ -166,7 +169,10 @@ describe('AttendanceMarkService', () => {
         { student_id: 's1' },
         { student_id: 's2' },
       ]);
-      prisma.attendance_records.upsert.mockResolvedValue({ id: 'rec-1' });
+      prisma.attendance_records.upsert.mockResolvedValue({
+        id: 'rec-1',
+        organization_id: 'organization-1',
+      });
       prisma.attendance_entries.findMany
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([])
@@ -310,7 +316,7 @@ describe('AttendanceMarkService', () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'staff-home-tag' });
       prisma.classes.findFirst.mockResolvedValue({
         class_teacher_id: 'staff-home-tag',
-        organization_id: null,
+        organization_id: 'organization-1',
       });
       prisma.class_sections.findMany.mockResolvedValue([
         { id: 'sec-1', class_teacher_id: 'staff-home-tag' },
@@ -393,7 +399,10 @@ describe('AttendanceMarkService', () => {
       prisma.student_enrollments.findMany.mockResolvedValue([
         { student_id: 's1' },
       ]);
-      prisma.attendance_records.upsert.mockResolvedValue({ id: 'rec-new' });
+      prisma.attendance_records.upsert.mockResolvedValue({
+        id: 'rec-new',
+        organization_id: 'organization-1',
+      });
       prisma.attendance_entries.findMany
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ id: 'e1' }]);
@@ -427,7 +436,11 @@ describe('AttendanceMarkService', () => {
         }),
       );
       expect(prisma.attendance_records.updateMany).toHaveBeenCalledWith({
-        where: { id: 'rec-new', tenant_id: 'tenant-1' },
+        where: {
+          id: 'rec-new',
+          tenant_id: 'tenant-1',
+          organization_id: 'organization-1',
+        },
         data: expect.objectContaining({
           status: 'completed',
           marked_by: 'user-1',
@@ -443,7 +456,10 @@ describe('AttendanceMarkService', () => {
         { student_id: 's1' },
       ]);
       // upsert always resolves to the same row id regardless of who wins the race
-      prisma.attendance_records.upsert.mockResolvedValue({ id: 'rec-shared' });
+      prisma.attendance_records.upsert.mockResolvedValue({
+        id: 'rec-shared',
+        organization_id: 'organization-1',
+      });
       prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
 
       // First submit: nothing marked yet, so the bulk mark commits.
@@ -861,9 +877,11 @@ describe('AttendanceMarkService', () => {
               student_id: 's1',
             },
             tenant_id: 'tenant-1',
+            organization_id: 'organization-1',
           },
           create: expect.objectContaining({
             tenant_id: 'tenant-1',
+            organization_id: 'organization-1',
             attendance_record_id: 'rec-1',
             student_id: 's1',
             status: 'present',
@@ -880,7 +898,10 @@ describe('AttendanceMarkService', () => {
       prisma.student_enrollments.findMany.mockResolvedValue([
         { student_id: 's1' },
       ]);
-      prisma.attendance_records.upsert.mockResolvedValue({ id: 'rec-1' });
+      prisma.attendance_records.upsert.mockResolvedValue({
+        id: 'rec-1',
+        organization_id: 'organization-1',
+      });
       // s1 already has a mark on this register: the bulk call must not
       // update it in place, and must not write any other learner either.
       prisma.attendance_entries.findMany.mockResolvedValueOnce([

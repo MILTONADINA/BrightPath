@@ -137,6 +137,8 @@ describe('upsertAttendanceEntriesInTransaction — response completeness (INV-TR
             .filter((id) => !args.where.id || args.where.id.in.includes(id))
             .map((id) => ({
               id,
+              // FR-016: each register carries its school leaf.
+              organization_id: 'org-1',
               status: 'draft',
               updated_at: new Date('2026-03-10T00:00:00Z'),
             })),

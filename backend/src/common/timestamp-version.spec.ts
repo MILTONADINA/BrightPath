@@ -101,13 +101,22 @@ describe('atTimestampVersion (INV-CONC-040)', () => {
 
 describe('call sites compare-and-set at observed precision', () => {
   it('attendance: a trigger-stamped register advances, and a stale read still conflicts', async () => {
-    const rows: Row[] = [{ id: 'r1', tenant_id: 't1', updated_at_us: nowUs() }];
+    // FR-016: the register carries its school leaf; the CAS predicates it.
+    const rows: Row[] = [
+      {
+        id: 'r1',
+        tenant_id: 't1',
+        organization_id: 'o1',
+        updated_at_us: nowUs(),
+      },
+    ];
     const tx = { attendance_records: microsecondTable(rows) };
     await expect(
       advanceAttendanceRecordVersions(
         tx as unknown as Prisma.TransactionClient,
         ['r1'],
         't1',
+        ['o1'],
       ),
     ).resolves.toBeUndefined();
     await expect(
@@ -115,6 +124,7 @@ describe('call sites compare-and-set at observed precision', () => {
         tx as unknown as Prisma.TransactionClient,
         ['r1'],
         't1',
+        ['o1'],
       ),
     ).resolves.toBeUndefined(); // the second edit of the same register
 
@@ -131,6 +141,7 @@ describe('call sites compare-and-set at observed precision', () => {
         tx as unknown as Prisma.TransactionClient,
         ['r1'],
         't1',
+        ['o1'],
       ),
     ).rejects.toThrow('changed concurrently');
   });

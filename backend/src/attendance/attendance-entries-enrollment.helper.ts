@@ -48,7 +48,12 @@ export async function assertEntriesEnrolledInRecordClasses(
     // prisma-scan-allow-unbounded -- INV-TRUTH-004: id is the primary key and
     // recordIds is the de-duplicated input set, so this exact cap cannot hide a
     // second matching row for any requested record.
-    where: { id: { in: recordIds }, tenant_id: tenantId },
+    // FR-016: a register with an unresolved (NULL) school leaf is unreachable.
+    where: {
+      id: { in: recordIds },
+      tenant_id: tenantId,
+      organization_id: { not: null },
+    },
     select: { id: true, class_id: true, date: true },
     take: recordIds.length,
   });

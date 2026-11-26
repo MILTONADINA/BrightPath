@@ -9,8 +9,8 @@ import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
 import { runAttendanceSerializableTransaction } from './attendance-serializable-transaction.helper';
 import { ATTENDANCE_RECORD_STATUS } from './attendance-record-status';
 import {
-  assertAttendanceRecordMutable,
-  assertAttendanceRecordUpdatable,
+  resolveMutableAttendanceRecordLeaf,
+  resolveUpdatableAttendanceRecordLeaf,
 } from './attendance-record-authz.helper';
 import {
   createAttendanceRecord,
@@ -104,9 +104,11 @@ export class AttendanceRecordsService {
     roles?: string[],
   ) {
     // Mutability AND the tenant-calendar day bound (INV-VERIFY-013).
-    await assertAttendanceRecordUpdatable(this.prisma, id, tenantId, data, userId, roles); // prettier-ignore
+    // FR-016: the register's school leaf; every statement below predicates it.
+    const organization_id = await resolveUpdatableAttendanceRecordLeaf(this.prisma, id, tenantId, data, userId, roles); // prettier-ignore
+    const leaf = { tenant_id: tenantId, organization_id };
     // INV-AUTHZ-037: approving is a leadership act in the register's own school.
-    await assertCanApproveAttendanceRecord(this.prisma, id, tenantId, userId, data.status, roles); // prettier-ignore
+    await assertCanApproveAttendanceRecord(this.prisma, id, leaf, userId, data.status, roles); // prettier-ignore
     // An approved register is the official record and is never edited. The
     // status predicate sits in the UPDATE itself and reads the pre-update status,
     // so the transition INTO approved stays allowed. A moved day re-runs the
@@ -114,11 +116,11 @@ export class AttendanceRecordsService {
     const updated = await runAttendanceSerializableTransaction(
       this.prisma,
       async (tx) => {
-        if (data.date !== undefined) await assertRegisterEntriesEnrolledOnDate(tx, id, tenantId, new Date(data.date)); // prettier-ignore
+        if (data.date !== undefined) await assertRegisterEntriesEnrolledOnDate(tx, id, leaf, new Date(data.date)); // prettier-ignore
         const result = await tx.attendance_records.updateMany({
           where: {
             id,
-            tenant_id: tenantId,
+            ...leaf,
             status: { not: ATTENDANCE_RECORD_STATUS.APPROVED },
           },
           data: {
@@ -137,7 +139,7 @@ export class AttendanceRecordsService {
       );
     }
     const record = await this.prisma.attendance_records.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, ...leaf },
       include: {
         classes: true,
         attendance_entries: ATTENDANCE_ENTRIES_INCLUDE,
@@ -154,13 +156,7 @@ export class AttendanceRecordsService {
     userId?: string,
     roles?: string[],
   ) {
-    await assertAttendanceRecordMutable(
-      this.prisma,
-      id,
-      tenantId,
-      userId,
-      roles,
-    );
+    const organization_id = await resolveMutableAttendanceRecordLeaf(this.prisma, id, tenantId, userId, roles); // prettier-ignore
     // An approved register is the official record and is never hard-deleted.
     // The status predicate sits in the DELETE itself, so an approval committed
     // after the mutability check still blocks the delete.
@@ -168,6 +164,7 @@ export class AttendanceRecordsService {
       where: {
         id,
         tenant_id: tenantId,
+        organization_id,
         status: { not: ATTENDANCE_RECORD_STATUS.APPROVED },
       },
     });

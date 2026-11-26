@@ -4,7 +4,7 @@ import { AttendanceBulkService } from './attendance-bulk.service';
 import { AttendanceRecordsService } from './attendance-records.service';
 import { upsertAttendanceEntriesInTransaction } from './attendance-entry-transaction.helper';
 import { commitBulkAttendance } from './attendance-mark-transaction.helper';
-import { assertAttendanceRecordUpdatable } from './attendance-record-authz.helper';
+import { resolveUpdatableAttendanceRecordLeaf } from './attendance-record-authz.helper';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -15,6 +15,13 @@ import { PrismaService } from '../prisma/prisma.service';
 jest.mock('./attendance-record-authz.helper', () => ({
   assertAttendanceRecordUpdatable: jest.fn().mockResolvedValue(undefined),
   assertAttendanceRecordMutable: jest.fn().mockResolvedValue(undefined),
+  // FR-016: the gates return the register's school leaf.
+  resolveUpdatableAttendanceRecordLeaf: jest
+    .fn()
+    .mockResolvedValue('66666666-6666-4666-8666-666666666666'),
+  resolveMutableAttendanceRecordLeaf: jest
+    .fn()
+    .mockResolvedValue('66666666-6666-4666-8666-666666666666'),
 }));
 jest.mock('./attendance-write-authz.helper', () => ({
   createAttendanceRecord: jest.fn(),
@@ -54,6 +61,8 @@ function txFake(recordStatus = 'draft') {
           id: RECORD,
           tenant_id: TENANT,
           class_id: CLASS,
+          organization_id: ORG,
+          status: recordStatus,
           date: DATE,
           updated_at: new Date('2026-08-24T07:00:00.000Z'),
         },
@@ -62,6 +71,7 @@ function txFake(recordStatus = 'draft') {
         id: RECORD,
         tenant_id: TENANT,
         class_id: CLASS,
+        organization_id: ORG,
         date: DATE,
         status: recordStatus,
       }),
@@ -91,7 +101,12 @@ describe('C6: attendance register UPDATE carries the tenant predicate', () => {
     await svc.updateRecord(RECORD, { notes: 'x' }, TENANT, 'user-1', ['admin']);
     expect(prisma.attendance_records.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: RECORD, tenant_id: TENANT, status: { not: 'approved' } },
+        where: {
+          id: RECORD,
+          tenant_id: TENANT,
+          organization_id: ORG,
+          status: { not: 'approved' },
+        },
       }),
     );
   });
@@ -156,6 +171,7 @@ describe('C6: attendance register UPDATE carries the tenant predicate', () => {
         where: {
           id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
           tenant_id: TENANT,
+          organization_id: ORG,
         },
       }),
     );
@@ -450,9 +466,10 @@ describe('F1: PATCH cannot change an approved register', () => {
     const { prisma, row } = makeRegister('draft');
     // The mutability gate saw a draft; the approval lands before the UPDATE.
     jest
-      .mocked(assertAttendanceRecordUpdatable)
+      .mocked(resolveUpdatableAttendanceRecordLeaf)
       .mockImplementationOnce(async () => {
         row.status = 'approved';
+        return ORG;
       });
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
@@ -477,6 +494,7 @@ describe('F2/F3/F4: entry writes into an approved register are refused', () => {
         id: RECORD,
         tenant_id: TENANT,
         class_id: CLASS,
+        organization_id: ORG,
         date: DATE,
         status,
         updated_at: new Date('2026-08-24T07:00:00.000Z'),
@@ -530,6 +548,7 @@ describe('F2/F3/F4: entry writes into an approved register are refused', () => {
         id: RECORD,
         tenant_id: TENANT,
         class_id: CLASS,
+        organization_id: ORG,
         date: DATE,
         status: 'draft',
       },
@@ -537,6 +556,7 @@ describe('F2/F3/F4: entry writes into an approved register are refused', () => {
         id: OTHER_RECORD,
         tenant_id: TENANT,
         class_id: CLASS,
+        organization_id: ORG,
         date: DATE,
         status: 'approved',
       },

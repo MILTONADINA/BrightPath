@@ -7,8 +7,13 @@ import { timestampMatchesVersion } from '../common/timestamp-version';
 
 // Authorization of the class is not under test here; the sync upsert's own
 // class-ownership spec covers it. INV-AUTHZ-037 governs approval below.
+// The mark gate only reports the class's own school leaf (FR-016).
 jest.mock('../attendance/attendance-class-ownership.helper', () => ({
   assertCanMarkClass: jest.fn().mockResolvedValue(undefined),
+  resolveAuthorizedAttendanceClassOrganization: jest.fn(
+    async (db: { classes: { findFirst: () => Promise<any> } }) =>
+      (await db.classes.findFirst()).organization_id,
+  ),
 }));
 
 const U = {
@@ -27,6 +32,7 @@ type Row = {
   id: string;
   tenant_id: string;
   class_id: string;
+  organization_id: string;
   date: Date;
   status: string;
   notes: string | null;
@@ -41,6 +47,7 @@ function makeTx(initial: Partial<Row> = {}) {
     id: U.id,
     tenant_id: TENANT,
     class_id: U.class,
+    organization_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     date: new Date('2026-06-02T00:00:00.000Z'),
     status: 'draft',
     notes: null,
@@ -58,6 +65,7 @@ function makeTx(initial: Partial<Row> = {}) {
         if (
           where.id !== row.id ||
           where.tenant_id !== row.tenant_id ||
+          where.organization_id !== row.organization_id ||
           !timestampMatchesVersion(row.updated_at, where.updated_at) ||
           (where.status?.not !== undefined && row.status === where.status.not)
         ) {
@@ -104,7 +112,9 @@ function makeService(
 ) {
   const prisma = {
     // FR-011 archive gate: no lifecycle transition => tenant not archived.
-    tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
+    tenant_lifecycle_transitions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     $transaction: jest.fn(async (cb: (c: unknown) => unknown) => cb(tx)),
     classes: {
       findFirst: jest.fn(async () => ({
@@ -257,7 +267,8 @@ describe('F3 (INV-AUTHZ-037): the approving push writes its entries before the s
 
 describe('INV-AUTHZ-037 sync approval is scoped to the register school', () => {
   it('principal@school-A plus teacher@school-B cannot push approved into a school-B register', async () => {
-    const { tx, row } = makeTx({ status: 'draft' });
+    // FR-016: a school-B class's register is stamped with school B.
+    const { tx, row } = makeTx({ status: 'draft', organization_id: SCHOOL_B });
     const { svc } = makeService(tx, {
       classSchool: SCHOOL_B,
       actorRows: [
@@ -279,7 +290,8 @@ describe('INV-AUTHZ-037 sync approval is scoped to the register school', () => {
   });
 
   it('a tenant-wide principal may push approved into any school register', async () => {
-    const { tx, row } = makeTx({ status: 'draft' });
+    // FR-016: a school-B class's register is stamped with school B.
+    const { tx, row } = makeTx({ status: 'draft', organization_id: SCHOOL_B });
     const { svc } = makeService(tx, {
       classSchool: SCHOOL_B,
       actorRows: [{ role: 'principal', organization_id: null }],

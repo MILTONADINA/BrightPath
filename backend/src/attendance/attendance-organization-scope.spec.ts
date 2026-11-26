@@ -23,7 +23,9 @@ describe('attendance school-wide figures — organization scope', () => {
       organizations: { findMany: jest.fn().mockResolvedValue(organizations) },
       attendance_entries: { groupBy: jest.fn().mockResolvedValue([]) },
       // FR-014: the labelled projection reads policy + counts in one snapshot.
-      attendance_policy_versions: { findFirst: jest.fn().mockResolvedValue(null) },
+      attendance_policy_versions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       $transaction: jest.fn(),
       $queryRaw: jest.fn().mockResolvedValue([]),
       tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
@@ -47,6 +49,8 @@ describe('attendance school-wide figures — organization scope', () => {
     const where = prisma.attendance_entries.groupBy.mock.calls[0][0].where;
     expect(where.attendance_records).toEqual({
       tenant_id: 't1',
+      // FR-016: the register's own school leaf, beside its class's school.
+      organization_id: 'school-a',
       classes: { organization_id: 'school-a' },
     });
   });
@@ -148,6 +152,8 @@ describe('attendance school-wide figures — organization scope', () => {
         .attendance_records,
     ).toEqual({
       tenant_id: 't1',
+      // FR-016: the register's own school leaf, beside its class's school.
+      organization_id: 'only-school',
       classes: { organization_id: 'only-school' },
     });
   });
@@ -193,8 +199,14 @@ describe('attendance school-wide figures — organization scope', () => {
 
   it('always exposes organization predicates', () => {
     expect(attendanceRecordOrganizationWhere('school-a')).toEqual({
+      organization_id: 'school-a',
       classes: { organization_id: 'school-a' },
     });
+    // FR-016: the raw filter predicates the register and entry leaf columns.
+    const filter =
+      attendanceOrganizationSqlFilter('school-a').strings.join(' ');
+    expect(filter).toContain('r.organization_id =');
+    expect(filter).toContain('e.organization_id = r.organization_id');
     expect(
       attendanceOrganizationSqlFilter('school-a').strings.join(' '),
     ).toContain('c.organization_id');

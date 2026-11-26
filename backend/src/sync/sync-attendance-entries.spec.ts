@@ -50,6 +50,7 @@ describe('upsertSyncedAttendanceEntries INV-TRUTH-004 completeness', () => {
         [{ student_id: 'student-late', status: 'present' }],
         'record-1',
         'tenant-1',
+        'org-1',
         'class-1',
         CAPTURED_DAY,
       ),
@@ -60,6 +61,7 @@ describe('upsertSyncedAttendanceEntries INV-TRUTH-004 completeness', () => {
         expect.objectContaining({
           student_id: 'student-late',
           attendance_record_id: 'record-1',
+          organization_id: 'org-1',
         }),
       ],
     });
@@ -83,13 +85,18 @@ describe('upsertSyncedAttendanceEntries INV-TRUTH-004 completeness', () => {
       [{ student_id: 'student-late', status: 'absent' }],
       'record-1',
       'tenant-1',
+      'org-1',
       'class-1',
       CAPTURED_DAY,
     );
 
     expect(tx.attendance_entries.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'existing-late', tenant_id: 'tenant-1' },
+        where: {
+          id: 'existing-late',
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+        },
       }),
     );
     expect(tx.attendance_entries.createMany).not.toHaveBeenCalled();
@@ -98,6 +105,7 @@ describe('upsertSyncedAttendanceEntries INV-TRUTH-004 completeness', () => {
         attendance_record_id: 'record-1',
         student_id: { in: ['student-late'] },
         tenant_id: 'tenant-1',
+        organization_id: 'org-1',
       },
       select: { id: true, student_id: true },
     });
@@ -133,6 +141,7 @@ describe('upsertSyncedAttendanceEntries INV-TRUTH-004 completeness', () => {
         ],
         'record-1',
         'tenant-1',
+        'org-1',
         'class-1',
         CAPTURED_DAY,
       ),
@@ -150,6 +159,7 @@ describe('upsertSyncedAttendanceEntries INV-TRUTH-004 completeness', () => {
       [{ student_id: 'student-transferred-later', status: 'present' }],
       'record-1',
       'tenant-1',
+      'org-1',
       'class-1',
       CAPTURED_DAY,
     );

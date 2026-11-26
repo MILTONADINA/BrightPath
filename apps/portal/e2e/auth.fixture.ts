@@ -148,6 +148,7 @@ type AuthFixtures = {
   parentPage: Page;
   studentPage: Page;
   financePage: Page;
+  financeApproverPage: Page;
   stepupPage: Page;
   operatorPage: Page;
   /** FR-010: an independent approver in its own browser context, so the admin's session in `page` is untouched. */
@@ -278,6 +279,7 @@ export const test = base.extend<AuthFixtures & AuthOptions>({
   parentPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'parent', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   studentPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'student', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   financePage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'finance', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  financeApproverPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'financeApprover', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   stepupPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'stepup', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   operatorPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'operator', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   guardianPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'guardian', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],

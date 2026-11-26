@@ -194,3 +194,34 @@ describe('BP-UX-WORKFLOW-SURFACE-001 feature 01 grade read-backs for a grant-onl
     expect(grantHomeRoute(ready(['BP-GRADE-APPROVE-001']), undefined, NOW)).toBeNull();
   });
 });
+
+describe('list A finance screens for a grant-only finance principal', () => {
+  const SETTLEMENT = '/finance/collection/settlements/5e1f00ff-0000-4000-8000-000000000001';
+
+  it('opens each finance screen only when its own operation is admitted', () => {
+    const cases: Array<[string, string, string]> = [
+      ['/finance/collection/fee-drafts', 'BP-FEE-POLICY-DRAFT-001', 'BP-INVOICE-ISSUE-001'],
+      ['/finance/collection/issue', 'BP-INVOICE-ISSUE-001', 'BP-FEE-POLICY-DRAFT-001'],
+      ['/finance/adjustments/settlements/new', 'BP-FIN-MANUAL-SETTLEMENT-001', 'BP-PAYMENT-ALLOCATE-001'],
+      [SETTLEMENT, 'BP-PAYMENT-ALLOCATE-001', 'BP-FIN-MANUAL-SETTLEMENT-001'],
+      ['/finance/adjustments/corrections', 'BP-FIN-CORRECTION-001', 'BP-PAYMENT-REVERSAL-001'],
+      ['/finance/collection/reversals', 'BP-PAYMENT-REVERSAL-001', 'BP-FIN-CORRECTION-001'],
+    ];
+    for (const [route, operation, other] of cases) {
+      expect(routeAdmittedByGrant(route, ready([operation]), undefined, NOW)).toBe(true);
+      expect(routeAdmittedByGrant(route, ready([other]), undefined, NOW)).toBe(false);
+    }
+    // Binding the screens opens neither the /finance/collection tree nor a provider screen.
+    const all = ready(cases.map(([, operation]) => operation));
+    expect(routeAdmittedByGrant('/finance/collection', all, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/finance/collection/provider-operations', all, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant(`${SETTLEMENT}/x`, all, undefined, NOW)).toBe(false);
+  });
+
+  it('a finance grant never displaces the earlier landing routes', () => {
+    expect(grantHomeRoute(ready(['BP-FEE-POLICY-DRAFT-001']), undefined, NOW)).toBe('/finance/collection/fee-drafts');
+    expect(grantHomeRoute(ready(['BP-FEE-POLICY-DRAFT-001', 'BP-GRANT-REVOKE-001']), undefined, NOW)).toBe('/admin/role-grants');
+    // The allocation page is about one settlement, so it is never a landing page.
+    expect(grantHomeRoute(ready(['BP-PAYMENT-ALLOCATE-001']), undefined, NOW)).toBeNull();
+  });
+});

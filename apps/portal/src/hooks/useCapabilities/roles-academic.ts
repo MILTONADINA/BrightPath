@@ -92,6 +92,14 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       // Feature 18 screens; presentation only, the backend decides access.
       '/finance/adjustments',
       '/finance/payment-operations',
+      // FIRST_SCHOOL_PORTAL_V1 list A, finance_preparer (first-school-role.catalogue.ts):
+      // the feature-19 screens of BP-FEE-POLICY-DRAFT-001, BP-INVOICE-ISSUE-001,
+      // BP-PAYMENT-ALLOCATE-001 and BP-PAYMENT-REVERSAL-001 (request). Exact
+      // screens, never the /finance/collection tree; the backend authorizes.
+      '/finance/collection/fee-drafts',
+      '/finance/collection/issue',
+      '/finance/collection/settlements/:settlementId',
+      '/finance/collection/reversals',
     ],
     features: ['manage_finance', 'create_invoices', 'record_payments', 'reconcile_payments', 'view_finance_reports'],
     actions: ['create_invoice', 'bulk_create_invoices', 'record_payment', 'generate_receipt', 'reconcile_mpesa', 'export_statements'],

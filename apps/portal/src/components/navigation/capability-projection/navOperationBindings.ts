@@ -40,4 +40,21 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // behind EnrolmentExitReadGuard (enrolment-exit.controller.ts), and the POST
   // it confirms is that same operation.
   '/academic/enrollments/:enrolmentId/withdraw': 'BP-PROGRESSION-WITHDRAW-001',
+  // List A finance (finance_preparer in first-school-role.catalogue.ts). Each
+  // screen calls only its operation's routes: FeeDraftsPage the fee-policy
+  // draft routes (FeePolicyDraftAuthority, BP-FEE-POLICY-DRAFT-001);
+  // ObligationIssuePage POST /finance/obligation-batches
+  // (@FinanceCollectionRequirement('BP-INVOICE-ISSUE-001')); RecordSettlementPage
+  // POST /finance/settlements/manual (finance.settlement.record_manual);
+  // SettlementAllocationPage POST /finance/settlements/:id/allocations
+  // (@FinanceCollectionRequirement('BP-PAYMENT-ALLOCATE-001')); CorrectionsPage
+  // POST /finance/corrections (finance.correction.prepare) and its approvals
+  // child; ReversalsPage POST /finance/reversals and its decision
+  // (@FinanceCollectionRequirement('BP-PAYMENT-REVERSAL-001')).
+  '/finance/collection/fee-drafts': 'BP-FEE-POLICY-DRAFT-001',
+  '/finance/collection/issue': 'BP-INVOICE-ISSUE-001',
+  '/finance/adjustments/settlements/new': 'BP-FIN-MANUAL-SETTLEMENT-001',
+  '/finance/collection/settlements/:settlementId': 'BP-PAYMENT-ALLOCATE-001',
+  '/finance/adjustments/corrections': 'BP-FIN-CORRECTION-001',
+  '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001',
 });

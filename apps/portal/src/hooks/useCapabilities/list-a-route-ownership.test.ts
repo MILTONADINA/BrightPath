@@ -34,4 +34,39 @@ describe('list A route ownership', () => {
     expect(owns('admin', '/principal/dashboard')).toBe(false);
     expect(owns('teacher', '/principal/reports/projections/attendance_daily')).toBe(false);
   });
+
+  // Seed: PREPARER holds the `finance` label (finance_preparer grant), APPROVER
+  // the `bursar` label (finance_approver grant), synthetic-seed.sql step 9.
+  const SETTLEMENT = '/finance/collection/settlements/5e1f00ff-0000-4000-8000-000000000001';
+
+  it('list A finance: the finance preparer is offered every screen of the operations it holds', () => {
+    // BP-FEE-POLICY-DRAFT-001, BP-INVOICE-ISSUE-001, BP-PAYMENT-ALLOCATE-001, BP-PAYMENT-REVERSAL-001.
+    expect(owns('finance', '/finance/collection/fee-drafts')).toBe(true);
+    expect(owns('finance', '/finance/collection/issue')).toBe(true);
+    expect(owns('finance', SETTLEMENT)).toBe(true);
+    expect(owns('finance', '/finance/collection/reversals')).toBe(true);
+    // BP-FIN-MANUAL-SETTLEMENT-001 and BP-FIN-CORRECTION-001 (feature 18).
+    expect(owns('finance', '/finance/adjustments/settlements/new')).toBe(true);
+    expect(owns('finance', '/finance/adjustments/corrections')).toBe(true);
+    // Exact screens: not the /finance/collection tree, not a provider screen, not a sibling.
+    expect(owns('finance', '/finance/collection')).toBe(false);
+    expect(owns('finance', '/finance/collection/provider-operations')).toBe(false);
+    expect(owns('finance', '/finance/collection/settlements')).toBe(false);
+    expect(owns('finance', `${SETTLEMENT}/x`)).toBe(false);
+  });
+
+  it('list A finance: the finance approver is offered the publish, reversal-decision and correction-approval screens only', () => {
+    expect(owns('bursar', '/finance/collection/fee-drafts')).toBe(true);
+    expect(owns('bursar', '/finance/collection/reversals')).toBe(true);
+    expect(owns('bursar', '/finance/adjustments/corrections/approvals')).toBe(true);
+    // The approver neither prepares nor records (LB-06-F04/F06, LB-07).
+    expect(owns('bursar', '/finance/adjustments/corrections')).toBe(false);
+    expect(owns('bursar', '/finance/adjustments/settlements/new')).toBe(false);
+    expect(owns('bursar', '/finance/collection/issue')).toBe(false);
+    expect(owns('bursar', SETTLEMENT)).toBe(false);
+    expect(owns('bursar', '/finance/collection')).toBe(false);
+    // No other label gains the finance screens.
+    expect(owns('teacher', '/finance/collection/fee-drafts')).toBe(false);
+    expect(owns('parent', '/finance/collection/reversals')).toBe(false);
+  });
 });

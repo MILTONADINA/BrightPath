@@ -103,16 +103,27 @@ describe('FinanceFeePolicyController authority split (FR-015 / FR-016)', () => {
     'updateFeePolicy',
   ] as const;
 
-  it('requires finance.fee.draft on every draft route', () => {
+  it('requires finance.fee.draft on every draft write; draft reads admit draft or publish (O-19-1)', () => {
     for (const route of draftRoutes) {
-      expect(capabilityOf(route)).toBe(FEE_POLICY_DRAFT_CAPABILITY);
       expect(requirementOf(route)).toBe(FEE_POLICY_DRAFT_REQUIREMENT);
+    }
+    for (const route of ['createFeePolicy', 'updateFeePolicy'] as const) {
+      expect(capabilityOf(route)).toBe(FEE_POLICY_DRAFT_CAPABILITY);
+    }
+    for (const route of ['listFeePolicies', 'getFeePolicy'] as const) {
+      expect(capabilityOf(route)).toEqual({
+        anyOf: [FEE_POLICY_DRAFT_CAPABILITY, FEE_POLICY_PUBLISH_CAPABILITY],
+      });
     }
   });
 
   it('requires the distinct finance.fee.publish capability to publish', () => {
-    expect(capabilityOf('publishFeePolicy')).toBe(FEE_POLICY_PUBLISH_CAPABILITY);
-    expect(requirementOf('publishFeePolicy')).toBe(FEE_POLICY_PUBLISH_REQUIREMENT);
+    expect(capabilityOf('publishFeePolicy')).toBe(
+      FEE_POLICY_PUBLISH_CAPABILITY,
+    );
+    expect(requirementOf('publishFeePolicy')).toBe(
+      FEE_POLICY_PUBLISH_REQUIREMENT,
+    );
     expect(FEE_POLICY_PUBLISH_CAPABILITY).not.toBe(FEE_POLICY_DRAFT_CAPABILITY);
   });
 

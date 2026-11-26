@@ -37,6 +37,14 @@ import { CatalogueDenialReporter } from '../../release-catalogue/release-catalog
  * Development and test runtimes are REPORT-ONLY for 2 and 3 (Rollout:
  * "compared report-only ... then blocking in the release artifact only"):
  * the denial is logged as a signal and the call is served.
+ *
+ * Release-restricted runtime (INV-AUTHZ-028: this path is subordinate to
+ * ADR-007 and "its request-time reads may only deny ... and never substitute
+ * for the ADR-007 ReleaseAdmissionGuard decision"; ADR-007 section 7: no
+ * positive decision is cached). The guard only denies: on an emergency-disable
+ * row read uncached (1), or when the binding is not a typed catalogue entry
+ * compiled into this artifact (2, and 3 without any manifest read). Otherwise
+ * it defers: admission is ReleaseAdmissionGuard's ADR-007 decision and fence.
  */
 @Injectable()
 export class ReleaseOperationGuard implements CanActivate {
@@ -51,35 +59,66 @@ export class ReleaseOperationGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const targets = [context.getHandler(), context.getClass()];
-    if (this.reflector.getAllAndOverride<boolean>(RELEASE_AUTHORITY_PROBE_KEY, targets) === true) return true;
+    if (
+      this.reflector.getAllAndOverride<boolean>(
+        RELEASE_AUTHORITY_PROBE_KEY,
+        targets,
+      ) === true
+    )
+      return true;
     const controller = context.getClass().name;
     const handler = context.getHandler().name;
     const exempt =
-      this.reflector.getAllAndOverride<boolean>(RELEASE_CONTROL_ROUTE_KEY, targets) === true ||
-      isReconciliationHandler(controller, handler);
-    if (!exempt && (await this.disableState.isDisabled())) {
-      this.logger.warn('operation_gate_denied_total{class=any,reason=EMERGENCY_DISABLED}');
-      throw new DomainException(ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE, 'This operation is temporarily disabled.');
-    }
+      this.reflector.getAllAndOverride<boolean>(
+        RELEASE_CONTROL_ROUTE_KEY,
+        targets,
+      ) === true || isReconciliationHandler(controller, handler);
     const restricted = isReleaseRestrictedRuntime(process.env);
+    if (!exempt && (await this.emergencyDisabled(restricted))) {
+      this.logger.warn(
+        'operation_gate_denied_total{class=any,reason=EMERGENCY_DISABLED}',
+      );
+      throw new DomainException(
+        ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE,
+        'This operation is temporarily disabled.',
+      );
+    }
     const operationId = legacyGenericSyncOperationId(controller, handler);
-    if (legacyGenericSyncVerdict(operationId, ACTIVE_PROFILE_LEGACY_ENABLED) === 'DENY') {
-      this.logger.warn(`operation_gate_denied_total{class=GENERIC_SYNC,reason=NOT_ADMITTED} op=${operationId}`);
+    if (
+      legacyGenericSyncVerdict(operationId, ACTIVE_PROFILE_LEGACY_ENABLED) ===
+      'DENY'
+    ) {
+      this.logger.warn(
+        `operation_gate_denied_total{class=GENERIC_SYNC,reason=NOT_ADMITTED} op=${operationId}`,
+      );
       if (!restricted) return true; // report-only outside the release artifact
-      throw new DomainException(ErrorCode.RELEASE_OPERATION_DISABLED, 'This operation is not available.');
+      throw new DomainException(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
+        'This operation is not available.',
+      );
+    }
+    if (restricted) {
+      // Deny-only: defer to the ADR-007 decision for a compiled typed entry.
+      if (this.catalogue.isCompiledTypedOperation(context)) return true;
+      this.logger.warn(
+        'operation_gate_denied_total{class=UNMAPPED,reason=NOT_COMPILED_TYPED_ENTRY}',
+      );
+      throw new DomainException(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
+        'This operation is not available.',
+      );
     }
     const { binding, verdict } = await this.catalogue.evaluate(context);
     if (verdict.allow) return true;
     this.reporter.report(binding, verdict, restricted);
-    if (!restricted) return true; // report-only outside the release artifact
-    throw new DomainException(
-      verdict.code === 'RELEASE.AUTHORITY.UNAVAILABLE'
-        ? ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE
-        : ErrorCode.RELEASE_OPERATION_DISABLED,
-      verdict.code === 'RELEASE.AUTHORITY.UNAVAILABLE'
-        ? 'This operation is temporarily unavailable.'
-        : 'This operation is not available.',
-    );
+    return true; // report-only outside the release artifact
+  }
+
+  /** Uncached in the release artifact; today's cached read elsewhere. */
+  private emergencyDisabled(restricted: boolean): Promise<boolean> {
+    return restricted
+      ? this.disableState.isDisabledFresh()
+      : this.disableState.isDisabled();
   }
 }
 

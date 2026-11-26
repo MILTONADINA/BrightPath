@@ -32,6 +32,11 @@ import {
   type FinanceAdjustmentsProfileAdmission,
 } from './finance-adjustments-profile-admission';
 import { legacyFinanceWritersDisposed } from './finance-legacy-writers.inventory';
+import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
+import {
+  adr007AdmittedFinanceOperation,
+  type Adr007FinanceRequest,
+} from './finance-adjustments-adr007-admission.helper';
 
 export const FINANCE_ADJUSTMENTS_OPERATION_KEY = 'financeAdjustmentsOperation';
 
@@ -56,7 +61,7 @@ export type FinanceAdjustmentsRequest = {
     impersonationSessionId?: string;
   };
   financeAdjustmentsPrincipal?: FinanceAdjustmentsPrincipal;
-};
+} & Adr007FinanceRequest;
 
 /**
  * FR-005 / FR-001 boundary for every feature-18 route.
@@ -69,6 +74,9 @@ export type FinanceAdjustmentsRequest = {
  *    override, answers the single registered `404 RELEASE.OPERATION.DISABLED`
  *    before any domain read. A release-restricted runtime never reaches this
  *    guard with a staging policy: the loader refuses to boot it (INV-AUTHZ-045).
+ *    There the admission term is the ADR-007 decision on the request instead
+ *    (finance-adjustments-adr007-admission.helper.ts); the PENDING-cell and
+ *    legacy-writer checks still deny in both runtimes.
  * 2. Principal: tenant and actor come from the verified JWT principal; the
  *    leaf school (ADR-006) is the one school where the actor holds a CURRENT
  *    role grant (OWNER-GRANT-001, grant store only; no user_roles label is
@@ -99,9 +107,14 @@ export class FinanceAdjustmentsAdmissionGuard implements CanActivate {
       FINANCE_ADJUSTMENTS_OPERATION_KEY,
       context.getHandler(),
     );
-    const operation = id
-      ? findFinanceAdjustmentsOperation(id, this.admission)
-      : undefined;
+    const operation = isReleaseRestrictedRuntime(process.env)
+      ? adr007AdmittedFinanceOperation(
+          id,
+          context.switchToHttp().getRequest<FinanceAdjustmentsRequest>(),
+        )
+      : id
+        ? findFinanceAdjustmentsOperation(id, this.admission)
+        : undefined;
     if (
       !operation ||
       !isFinanceAdjustmentsOperationAdmitted(

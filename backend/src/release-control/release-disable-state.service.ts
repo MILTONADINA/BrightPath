@@ -33,7 +33,8 @@ export class ReleaseDisableStateService {
 
   async isDisabled(now = Date.now()): Promise<boolean> {
     if (this.localDisabled) return true;
-    if (now - this.fetchedAt < ReleaseDisableStateService.REFRESH_MS) return this.cachedDisabled;
+    if (now - this.fetchedAt < ReleaseDisableStateService.REFRESH_MS)
+      return this.cachedDisabled;
     try {
       const row = await this.prisma.release_control_state.findUnique({
         where: { id: STATE_ROW_ID },
@@ -42,9 +43,32 @@ export class ReleaseDisableStateService {
       this.cachedDisabled = row?.emergency_disabled === true;
     } catch {
       // Keep the last known state; an outage must not re-enable operations.
-      this.logger.warn('release_control_state unreadable; keeping last known disable state');
+      this.logger.warn(
+        'release_control_state unreadable; keeping last known disable state',
+      );
     }
     this.fetchedAt = now;
     return this.cachedDisabled;
+  }
+
+  /**
+   * Uncached read for a release-restricted runtime (PLATFORM_INVARIANTS_SPEC
+   * INV-AUTHZ-028: the feature-39 request-time read may only deny; ADR-007
+   * section 7: no positive decision is cached). An unreadable row denies.
+   */
+  async isDisabledFresh(): Promise<boolean> {
+    if (this.localDisabled) return true;
+    try {
+      const row = await this.prisma.release_control_state.findUnique({
+        where: { id: STATE_ROW_ID },
+        select: { emergency_disabled: true },
+      });
+      return row?.emergency_disabled === true;
+    } catch {
+      this.logger.warn(
+        'release_control_state unreadable; denying (uncached read)',
+      );
+      return true;
+    }
   }
 }

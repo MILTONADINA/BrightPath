@@ -171,7 +171,7 @@ D:64–75 defers real-host evidence; this does not waive release readiness.
 
 ## Priority NOT MET items
 
-Inventory totals: 58 checklist rows; MET 0, NOT MET 30, PARTIAL 27,
+Inventory totals: 58 checklist rows; MET 0, NOT MET 28, PARTIAL 29,
 NOT APPLICABLE 1. These counts describe evidence dispositions, not a release
 completion percentage.
 

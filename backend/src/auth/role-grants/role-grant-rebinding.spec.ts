@@ -216,8 +216,9 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
     const ids = [
       ...catalogue.split('as const;')[0].matchAll(/'(BP-[A-Z-]+-001)'/g),
     ].map((m) => m[1]);
-    // 54 = the 46 profile rows + the 8 rows the owner added (K14:59).
-    expect(ids).toHaveLength(54);
+    // 55 = the 46 profile rows + the 8 rows the owner added (K14:59) + profile
+    // row 55, BP-ENROLMENT-BATCH-001 (O-3; ERRATA-2026-11-25.md decision 1).
+    expect(ids).toHaveLength(55);
     const gated = files
       .filter((f) => f.rel.endsWith('.controller.ts'))
       .filter((f) => {

@@ -46,9 +46,10 @@ describe('OWNER-GRANT-001 closed catalogue', () => {
         expect(LIST_A_OPERATION_IDS).toContain(cap.replace(/:APPROVE$/, ''));
       }
     }
-    // The K14-approved operation set: 46 profile rows + the 8 owner-added ones.
-    expect(LIST_A_OPERATION_IDS).toHaveLength(54);
-    expect(new Set(LIST_A_OPERATION_IDS).size).toBe(54);
+    // The K14-approved operation set: 46 profile rows + the 8 owner-added ones,
+    // plus profile row 55 (O-3, BP-ENROLMENT-BATCH-001).
+    expect(LIST_A_OPERATION_IDS).toHaveLength(55);
+    expect(new Set(LIST_A_OPERATION_IDS).size).toBe(55);
   });
 
   it('preparer and approver of a financial transition hold different capabilities', () => {

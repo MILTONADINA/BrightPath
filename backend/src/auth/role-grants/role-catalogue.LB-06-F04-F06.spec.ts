@@ -38,15 +38,23 @@ const OWNER_ADDED_ROWS = [
   'BP-CRASH-EVENT-001',
 ] as const;
 
+/**
+ * Profile row 55 (O-3 in OWNER_DECISIONS_2026-11-07-K14.md; ID by delegated
+ * decision 1 in ERRATA-2026-11-25.md), appended after the eight rows.
+ */
+const PROFILE_ROW_55 = 'BP-ENROLMENT-BATCH-001';
+
 function baseCapability(capability: string): string {
   return capability.replace(/:APPROVE$/, '');
 }
 
 describe('LB-06-K14 operation set reconciliation (E12)', () => {
-  it('LB-06-K14: LIST_A_OPERATION_IDS is the 54-row set, 46 profile rows then the eight owner-added rows', () => {
-    // K14-EXTRACT.md:59 names 46 + 8 = 54 rows; OWNER_DECISIONS_2026-10-07.md:171 repeats it.
-    expect(LIST_A_OPERATION_IDS).toHaveLength(54);
-    expect(new Set(LIST_A_OPERATION_IDS).size).toBe(54);
+  it('LB-06-K14: LIST_A_OPERATION_IDS is the 55-row set, 46 profile rows, the eight owner-added rows, then row 55', () => {
+    // K14-EXTRACT.md:59 names 46 + 8 = 54 rows; OWNER_DECISIONS_2026-10-07.md:171
+    // repeats it. O-3 (OWNER_DECISIONS_2026-11-07-K14.md:13) splits onboarding
+    // into 55 rows with a separate enrolment batch row.
+    expect(LIST_A_OPERATION_IDS).toHaveLength(55);
+    expect(new Set(LIST_A_OPERATION_IDS).size).toBe(55);
     expect(LIST_A_OPERATION_IDS.slice(0, 46)).toEqual(
       expect.arrayContaining([
         'BP-TENANT-PROVISION-001',
@@ -54,7 +62,10 @@ describe('LB-06-K14 operation set reconciliation (E12)', () => {
         'BP-OPS-SIGNAL-001',
       ]),
     );
-    expect(LIST_A_OPERATION_IDS.slice(46)).toEqual([...OWNER_ADDED_ROWS]);
+    expect(LIST_A_OPERATION_IDS.slice(46)).toEqual([
+      ...OWNER_ADDED_ROWS,
+      PROFILE_ROW_55,
+    ]);
   });
 
   it('LB-06-K14: no role capability is granted twice or outside list A', () => {
@@ -77,8 +88,8 @@ describe('LB-06-K14 operation set reconciliation (E12)', () => {
     expect([...listAOperationsWithoutHolder()].sort()).toEqual(
       [...LIST_A_OPERATIONS_WITHOUT_ROLE_HOLDER].sort(),
     );
-    // 54 rows - 10 ceremonies/system effects = 44 rows some role may hold.
-    expect(heldListAOperationIds()).toHaveLength(44);
+    // 55 rows - 10 ceremonies/system effects = 45 rows some role may hold.
+    expect(heldListAOperationIds()).toHaveLength(45);
     for (const id of LIST_A_OPERATIONS_WITHOUT_ROLE_HOLDER) {
       expect(LIST_A_OPERATION_IDS).toContain(id);
       expect(rolesHolding(id)).toEqual([]);
@@ -92,6 +103,11 @@ describe('LB-06-K14 operation set reconciliation (E12)', () => {
     ]) {
       expect(rolesHolding(id)).toEqual(['school_administrator']);
     }
+  });
+
+  it('O-3 row 55: only the school administrator holds the enrolment batch row, distinct from row 51', () => {
+    expect(rolesHolding(PROFILE_ROW_55)).toEqual(['school_administrator']);
+    expect(PROFILE_ROW_55).not.toBe('BP-LEARNER-ONBOARD-BATCH-001');
   });
 
   it('LB-06-F06: the finance preparer drafts and a different finance approver publishes', () => {

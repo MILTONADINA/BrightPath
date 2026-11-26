@@ -1,6 +1,9 @@
 /**
  * /identity/invitations (US-21.2, FR-007). Thin page: the school picker lists
- * only server-authorized leaf schools from GET /identity/contexts; the access
+ * only server-authorized leaf schools the auth context holds (ADR-006 /
+ * BP-ACCOUNT-MULTITENANT-001): the profile school plus the `grant_schools` of
+ * GET /auth/roles. It does not depend on GET /identity/contexts, which is not
+ * in every release profile; the backend re-checks the school at issue. The access
  * picker lists the closed catalogue delegation of a school administrator
  * (`ceiling:<role>`, invite-ceiling-options.ts). No endpoint returns the
  * inviter's own ceiling, so the backend's live ceiling check at issue is what
@@ -16,7 +19,8 @@ import {
   type InviteOption,
   type InviteStaffData,
 } from "@/components/identity/InviteStaffForm";
-import { useIdentityContexts } from "./useIdentityContexts";
+import { useAuth } from "@/contexts/AuthContext";
+import { authorizedSchoolsOf } from "@/lib/auth/current-school";
 import { useInviteStaff } from "./useInviteStaff";
 import { INVITE_CEILING_OPTIONS } from "./invite-ceiling-options";
 
@@ -25,24 +29,29 @@ const CEILING_OPTIONS: InviteOption[] = [...INVITE_CEILING_OPTIONS];
 
 export default function IdentityInvitationsPage() {
   const online = useOnlineStatus();
-  const contexts = useIdentityContexts(online);
+  const auth = useAuth();
   const invite = useInviteStaff();
+  const tenantId = auth.getCurrentTenantId() ?? "";
+  const schools = authorizedSchoolsOf(auth.profile, auth.grantSchools ?? []);
 
-  const state: IdentityViewState<InviteStaffData> =
-    contexts.state.kind === "ready"
-      ? {
+  const state: IdentityViewState<InviteStaffData> = auth.isLoading
+    ? { kind: "loading" }
+    : schools.length === 0
+      ? { kind: "empty" }
+      : {
           kind: "ready",
           data: {
-            schools: contexts.state.data
-              .filter((context) => context.organization_id !== null)
-              .map((context) => ({
-                value: context.organization_id as string,
-                label: identityContextText(context),
-              })),
+            schools: schools.map((organizationId) => ({
+              value: organizationId,
+              label: identityContextText({ tenant_id: tenantId, organization_id: organizationId }),
+            })),
             ceilingOptions: CEILING_OPTIONS,
           },
-        }
-      : contexts.state;
+        };
+  const retryLoad = () => {
+    // A failed reload keeps the current answer; the form shows its own state.
+    void auth.refreshUserData().catch(() => undefined);
+  };
 
   return (
     <IdentityTenantFormatProvider>
@@ -54,7 +63,7 @@ export default function IdentityInvitationsPage() {
           result={invite.result}
           onSubmit={invite.submit}
           onRevoke={invite.revoke}
-          onRetryLoad={contexts.refetch}
+          onRetryLoad={retryLoad}
         />
       </Box>
     </IdentityTenantFormatProvider>

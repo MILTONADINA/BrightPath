@@ -38,6 +38,12 @@ export interface SessionRoles {
   roles: string[];
   /** `v1:<64 hex>` when the server bound this read to an authority version. */
   authorityVersion: string | null;
+  /**
+   * ADR-006 / BP-ACCOUNT-MULTITENANT-001: the distinct leaf schools at which
+   * the principal holds a current school role grant in the session tenant
+   * (`grant_schools`). Empty when the server sent none.
+   */
+  grantSchools: string[];
 }
 
 /** A loader that returns any `/auth/roles` payload shape (see readRolesPayload). */
@@ -92,6 +98,13 @@ function roleNamesOf(rows: unknown): string[] {
   });
 }
 
+function grantSchoolsOf(value: unknown): string[] {
+  const raw = (value as { grant_schools?: unknown } | null)?.grant_schools;
+  if (!Array.isArray(raw)) return [];
+  const ids = raw.filter((id): id is string => typeof id === "string" && id.trim() !== "");
+  return [...new Set(ids)];
+}
+
 /**
  * Normalize any `/auth/roles` answer into one shape: an array of role names,
  * possibly wrapped in `{ data: ... }`, with an optional `authorityVersion`
@@ -103,7 +116,11 @@ export function readRolesPayload(payload: unknown): SessionRoles {
   const version =
     parseAuthorityVersion((value as { authorityVersion?: unknown } | null)?.authorityVersion) ??
     parseAuthorityVersion((payload as { authorityVersion?: unknown } | null)?.authorityVersion);
-  return { roles: roleNamesOf(rows), authorityVersion: version };
+  return {
+    roles: roleNamesOf(rows),
+    authorityVersion: version,
+    grantSchools: Array.isArray(value) ? [] : grantSchoolsOf(value),
+  };
 }
 
 async function errorCodeOf(response: Response): Promise<string | null> {
@@ -195,7 +212,7 @@ function startReading(epoch: string, load: SessionRolesLoader): RolesEntry {
   const started: RolesEntry = {
     epoch,
     cached: false,
-    promise: Promise.resolve({ roles: [], authorityVersion: null }),
+    promise: Promise.resolve({ roles: [], authorityVersion: null, grantSchools: [] }),
   };
   started.promise = retryOnceWhenThrottled(async () => readRolesPayload(await load())).then(
     (snapshot) => {
@@ -218,7 +235,7 @@ async function readInEpoch(
 ): Promise<SessionRoles> {
   const epoch = sessionRolesEpoch(options.subject);
   // No live principal: fail closed with no roles and no request at all.
-  if (epoch === 'anonymous') return { roles: [], authorityVersion: null };
+  if (epoch === 'anonymous') return { roles: [], authorityVersion: null, grantSchools: [] };
   let current = entry;
   if (!current || current.epoch !== epoch) {
     current = startReading(epoch, load);

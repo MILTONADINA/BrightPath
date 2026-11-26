@@ -53,6 +53,8 @@ describe('AuthController', () => {
       organizations: {
         findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }),
       },
+      // GET /auth/roles grant_schools (ADR-006): no current role grants.
+      access_grants: { findMany: jest.fn().mockResolvedValue([]) },
       // session settings now persist via the real tenant_settings model upsert
       // (was raw SQL against non-existent key/value columns — always 500'd)
       tenant_settings: {
@@ -352,6 +354,7 @@ describe('AuthController', () => {
 
       expect(result.roles).toEqual(['admin', 'teacher']);
       expect(result.authorityVersion).toMatch(/^v1:[0-9a-f]{64}$/);
+      expect(result.grant_schools).toEqual([]);
     });
 
     it('should propagate a role-store failure', async () => {

@@ -160,8 +160,8 @@ describe('session roles: one shared read for the whole session', () => {
     vi.stubGlobal('fetch', fetchSpy);
     fx.principal = null;
 
-    await expect(readSessionRoles()).resolves.toEqual({ roles: [], authorityVersion: null });
-    await expect(readSessionRoles()).resolves.toEqual({ roles: [], authorityVersion: null });
+    await expect(readSessionRoles()).resolves.toEqual({ roles: [], authorityVersion: null, grantSchools: [] });
+    await expect(readSessionRoles()).resolves.toEqual({ roles: [], authorityVersion: null, grantSchools: [] });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

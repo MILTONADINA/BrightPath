@@ -1,12 +1,5 @@
-import {
-  ROLE_CAPABILITIES,
-  SCHOOL_ROLES,
-  type RoleCapability,
-} from '../auth/role-grants/first-school-role.catalogue';
-import {
-  schoolCapabilityGrants,
-  type SchoolCapabilityClient,
-} from '../auth/role-grants/school-capability-grants.helper';
+import { currentSchoolRoleGrants } from '../auth/role-grants/current-school-role-grants.helper';
+import type { SchoolCapabilityClient } from '../auth/role-grants/school-capability-grants.helper';
 import {
   resolveActorRoleRows,
   type ActorRoleRow,
@@ -28,11 +21,6 @@ import { isImpersonatedRequest } from '../common/request-identity';
  * request lists the label rows only.
  */
 
-/** Every capability any school-scoped role holds, so every current grant answers. */
-const SCHOOL_ROLE_CAPABILITIES: readonly RoleCapability[] = [
-  ...new Set(SCHOOL_ROLES.flatMap((role) => [...ROLE_CAPABILITIES[role]])),
-];
-
 type ContextRowRequest = Parameters<typeof isImpersonatedRequest>[0];
 
 export async function resolveIdentityContextRows(
@@ -43,11 +31,7 @@ export async function resolveIdentityContextRows(
 ): Promise<ActorRoleRow[]> {
   const labels = await resolveActorRoleRows(prisma, tenantId, principalId);
   if (isImpersonatedRequest(req)) return labels;
-  const grants = await schoolCapabilityGrants(prisma, {
-    tenantId,
-    principalId,
-    capabilities: SCHOOL_ROLE_CAPABILITIES,
-  });
+  const grants = await currentSchoolRoleGrants(prisma, tenantId, principalId);
   const seen = new Set<string>();
   const granted: ActorRoleRow[] = [];
   for (const grant of grants) {

@@ -23,6 +23,7 @@ import { evaluateReleaseAwarePermissionCheck } from './release-operation-permiss
 import { resolvePermissionCheckRoles } from './auth-permission-target.helper';
 import { readCurrentUserAuthority } from './current-user-authority.helper';
 import { CurrentUserRolesResponseDto } from './dto/current-user-roles-response.dto';
+import { isImpersonatedRequest } from '../common/request-identity';
 import {
   ProjectResponseOnto,
   ProjectedResponse,
@@ -99,7 +100,9 @@ export class AuthController {
     try {
       const userId = req.user.sub;
       const tenantId = req.user.tenant_id || null;
-      return await readCurrentUserAuthority(this.prisma, userId, tenantId);
+      return await readCurrentUserAuthority(this.prisma, userId, tenantId, {
+        readGrants: !isImpersonatedRequest(req),
+      });
     } catch (error) {
       this.logger.error(
         'getCurrentUserRoles failed',

@@ -20,6 +20,8 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import { type SchoolDirectoryItem } from "@/lib/api/owner";
 import { useSchoolsDirectory } from "@/hooks/useSchoolsDirectory";
+import { InstitutionLevelSelect } from "@/components/institution/InstitutionLevelSelect";
+import { isInstitutionLevel } from "@/lib/constants/institution-levels";
 
 const SchoolsDirectory = () => {
   const navigate = useNavigate();
@@ -179,6 +181,10 @@ const SchoolsDirectory = () => {
           </SelectContent>
         </Select>
       </Box>
+      {idPrefix === "add" && (
+        <InstitutionLevelSelect id="add-level" value={isInstitutionLevel(formData.level) ? formData.level : ""}
+          onChange={(level) => setFormData({ ...formData, level })} />
+      )}
     </Box>
   );
 
@@ -230,7 +236,7 @@ const SchoolsDirectory = () => {
           {schoolFormFields("add")}
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleAddSchool} disabled={!formData.name || createSchoolMutation.isPending}>
+            <Button onClick={handleAddSchool} disabled={!formData.name || !isInstitutionLevel(formData.level) || createSchoolMutation.isPending}>
               {createSchoolMutation.isPending ? "Creating..." : "Create School"}
             </Button>
           </DialogFooter>

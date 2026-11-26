@@ -1,4 +1,5 @@
 import { backendApi } from './backendApi';
+import type { InstitutionLevel } from '@/lib/constants/institution-levels';
 
 export interface InitializeTenantInput {
   p_user_id: string;
@@ -10,6 +11,8 @@ export interface InitializeTenantInput {
   p_email: string;
   p_timezone?: string;
   p_address?: string;
+  /** schools.level of the new leaf; never derived from p_school_type. */
+  p_institution_level?: InstitutionLevel;
 }
 
 export interface InitializeGroupTenantInput {
@@ -68,6 +71,9 @@ export const setupService = {
         address: params.p_address,
         // Was dropped — the tenant's institution level never reached the backend.
         schoolType: params.p_school_type,
+        ...(params.p_institution_level
+          ? { institutionLevel: params.p_institution_level }
+          : {}),
       },
     );
     return data;

@@ -187,6 +187,9 @@ export function useOrgBasicsForm(onNext?: () => void) {
         boardingType: data.boardingType,
         gender: data.gender,
         capacity: data.capacity,
+        // Only a standalone setup creates a school leaf (schools.level); a
+        // group root has none, so its schools carry their own level.
+        ...(isGroupSignup ? {} : { institutionLevel: data.institutionLevel }),
       };
 
       await initializeOrganization({

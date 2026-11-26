@@ -5,6 +5,7 @@
 
 
 import { backendApi } from "@/lib/api/backendApi";
+import type { InstitutionLevel } from "@/lib/constants/institution-levels";
 
 /**
  * Initialize tenant for standalone school signup
@@ -14,6 +15,8 @@ export async function initializeTenantForSignup(params: {
   countryCode: string;
   currency: string;
   schoolType: string;
+  /** schools.level of the new leaf; never derived from schoolType. */
+  institutionLevel?: InstitutionLevel;
   fullName: string;
   email: string;
   timezone?: string;
@@ -31,6 +34,7 @@ export async function initializeTenantForSignup(params: {
     countryPresetId: params.countryCode,
     currency: params.currency,
     schoolType: params.schoolType,
+    ...(params.institutionLevel ? { institutionLevel: params.institutionLevel } : {}),
     timezone: params.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
     locale: "en",
     principalName: params.fullName,

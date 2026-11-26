@@ -198615,6 +198615,20 @@
               "k12"
             ]
           },
+          "institution_level": {
+            "type": "string",
+            "enum": [
+              "pre-primary",
+              "primary",
+              "junior-secondary",
+              "secondary",
+              "tvet",
+              "tertiary",
+              "university",
+              "postgraduate"
+            ],
+            "description": "Institution level of the new leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from school_type."
+          },
           "intent_id": {
             "type": "string",
             "description": "Stable client intent id (1-128 chars)"
@@ -273873,6 +273887,20 @@
             "description": "Institution level / school type (pre_primary/primary/secondary/tertiary/k12)",
             "maxLength": 50
           },
+          "institutionLevel": {
+            "type": "string",
+            "description": "Institution level of the standalone school leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from schoolType.",
+            "enum": [
+              "pre-primary",
+              "primary",
+              "junior-secondary",
+              "secondary",
+              "tvet",
+              "tertiary",
+              "university",
+              "postgraduate"
+            ]
+          },
           "boardingType": {
             "type": "string",
             "description": "Boarding type",
@@ -274381,6 +274409,20 @@
               "UNIVERSITY"
             ],
             "description": "Classification only. Choosing a type does not turn on features."
+          },
+          "institution_level": {
+            "type": "string",
+            "enum": [
+              "pre-primary",
+              "primary",
+              "junior-secondary",
+              "secondary",
+              "tvet",
+              "tertiary",
+              "university",
+              "postgraduate"
+            ],
+            "description": "Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed."
           },
           "local_label": {
             "type": "string",
@@ -289895,7 +289937,17 @@
           },
           "level": {
             "type": "string",
-            "description": "Institution level"
+            "description": "Institution level (closed vocabulary); omitted leaves it unset",
+            "enum": [
+              "pre-primary",
+              "primary",
+              "junior-secondary",
+              "secondary",
+              "tvet",
+              "tertiary",
+              "university",
+              "postgraduate"
+            ]
           },
           "city": {
             "type": "string",

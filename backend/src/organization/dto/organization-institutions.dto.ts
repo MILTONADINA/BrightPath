@@ -18,6 +18,10 @@ import {
   INSTITUTION_TYPES,
   MAX_PAGE,
 } from '../organization-institutions-taxonomy.constants';
+import {
+  INSTITUTION_LEVELS,
+  type InstitutionLevel,
+} from '../../common/institution-levels';
 
 /**
  * Feature 62 setup DTOs. The global ValidationPipe runs with whitelist and
@@ -43,6 +47,15 @@ export class InstitutionModelCreateInstitutionDto {
   })
   @IsIn(INSTITUTION_TYPES)
   institution_type!: (typeof INSTITUTION_TYPES)[number];
+
+  @ApiPropertyOptional({
+    enum: INSTITUTION_LEVELS,
+    description:
+      'Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.',
+  })
+  @IsOptional()
+  @IsIn(INSTITUTION_LEVELS)
+  institution_level?: InstitutionLevel;
 
   @ApiPropertyOptional({ type: String, maxLength: 120, nullable: true })
   @IsOptional()

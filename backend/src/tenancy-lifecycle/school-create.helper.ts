@@ -48,6 +48,8 @@ export interface PairInput {
   groupRootId: string;
   displayName: string;
   schoolType: string;
+  /** Validated closed-vocabulary level, or null (fail closed). */
+  institutionLevel: string | null;
 }
 
 /**
@@ -80,6 +82,7 @@ export async function insertLeafProfilePair(
       organization_id: leaf.id,
       name: input.displayName,
       type: input.schoolType,
+      level: input.institutionLevel,
       is_active: true,
       created_at: now,
       updated_at: now,

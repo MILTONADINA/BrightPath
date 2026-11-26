@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isInstitutionLevel, type InstitutionLevel } from "@/lib/constants/institution-levels";
 
 export const orgBasicsSchema = z.object({
   // Basic info
@@ -38,6 +39,11 @@ export const orgBasicsSchema = z.object({
     .or(z.literal("")),
 
   // School characteristics
+  // schools.level of the school leaf (closed vocabulary, required).
+  institutionLevel: z.custom<InstitutionLevel>(
+    (value) => isInstitutionLevel(value),
+    "Please select the institution level",
+  ),
   curriculum: z.string().optional(),
   boardingType: z.enum(["day", "boarding", "mixed"]).optional(),
   gender: z.enum(["co-ed", "boys", "girls"]).optional(),

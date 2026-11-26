@@ -50,10 +50,12 @@ export class SchoolCreateService {
         'School authorization scope is required',
       );
     }
-    const { intent_id, ...request } = dto;
+    const { intent_id, institution_level, ...request } = dto;
+    // An omitted level stays out of the digest so prior intents still replay.
     const digest = lifecycleRequestDigest('SCHOOL_CREATE', {
       tenant_id: tenantId,
       ...request,
+      ...(institution_level === undefined ? {} : { institution_level }),
     });
     try {
       return await withNaturalKeyLock(
@@ -85,6 +87,7 @@ export class SchoolCreateService {
             groupRootId: root.id,
             displayName: dto.display_name,
             schoolType: dto.school_type,
+            institutionLevel: institution_level ?? null,
           });
           const fact = await tx.school_creations.create({
             data: {

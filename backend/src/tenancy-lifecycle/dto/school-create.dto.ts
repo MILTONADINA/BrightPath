@@ -1,5 +1,16 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+} from 'class-validator';
+import {
+  INSTITUTION_LEVELS,
+  type InstitutionLevel,
+} from '../../common/institution-levels';
 
 /**
  * Institution levels accepted for a new leaf (the same vocabulary the signup
@@ -33,6 +44,15 @@ export class TenancyLifecycleCreateSchoolDto {
   @ApiProperty({ enum: TENANCY_LIFECYCLE_SCHOOL_TYPES })
   @IsIn(TENANCY_LIFECYCLE_SCHOOL_TYPES)
   school_type!: TenancyLifecycleSchoolType;
+
+  @ApiPropertyOptional({
+    enum: INSTITUTION_LEVELS,
+    description:
+      'Institution level of the new leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from school_type.',
+  })
+  @IsOptional()
+  @IsIn(INSTITUTION_LEVELS)
+  institution_level?: InstitutionLevel;
 
   @ApiProperty({ description: 'Stable client intent id (1-128 chars)' })
   @Matches(/^[A-Za-z0-9._:-]{1,128}$/)

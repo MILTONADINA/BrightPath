@@ -9,6 +9,7 @@ import {
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -24,6 +25,7 @@ import {
   requestRoleScope,
 } from '../common/request-identity';
 import { InvoicesService } from './invoices.service';
+import { StudentOutstandingInvoiceResponseDto } from './dto/student-outstanding-invoice-response.dto';
 
 /**
  * FR-022 allocation picker (BP-PAYMENT-ALLOCATE-001): a learner's outstanding
@@ -49,6 +51,7 @@ export class FinanceStudentUnpaidInvoicesController {
     // INV-CONTRACT-032: keep the released operationId (generated clients name methods from it)
     operationId: 'FinanceStudentFinanceController_getStudentUnpaidInvoices',
   })
+  @ApiOkResponse({ type: StudentOutstandingInvoiceResponseDto, isArray: true })
   getStudentUnpaidInvoices(
     @Req() req: SchoolCapabilityRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,

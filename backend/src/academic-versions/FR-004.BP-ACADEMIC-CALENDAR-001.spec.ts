@@ -131,10 +131,10 @@ describe('BP-ACADEMIC-CALENDAR-001 FR-004 draft errors are visible and publicati
     'BP-ACADEMIC-CALENDAR-001 FR-004: the %s example does not configure a %s institution',
     async (_label, level, count) => {
       const prisma = prismaDouble({
-        tenants: {
-          findUnique: jest
+        schools: {
+          findFirst: jest
             .fn()
-            .mockResolvedValue(level === null ? null : { type: level }),
+            .mockResolvedValue(level === null ? null : { level }),
         },
       });
       const terms = Array.from({ length: count }, (_, i) => ({

@@ -36,7 +36,8 @@ export function prismaDouble(overrides: Record<string, Record<string, Fn>> = {})
         school_id: null,
       }),
     },
-    tenants: { ...model(), findUnique: jest.fn().mockResolvedValue({ type: 'secondary' }) },
+    // The school leaf's own profile carries the institution level (feature 62, ADR-006).
+    schools: { ...model(), findFirst: jest.fn().mockResolvedValue({ level: 'secondary' }) },
     academic_years: model(),
     academic_calendar_versions: model(),
     academic_calendar_terms: model(),

@@ -51,7 +51,7 @@ describe('FR-004 calendar draft errors and deliberate publication', () => {
   it.each(['tvet', 'tertiary', 'university', 'postgraduate'])(
     'a %s institution cannot draft a term-shaped school calendar',
     async (level) => {
-      const prisma = prismaDouble({ tenants: { findUnique: jest.fn().mockResolvedValue({ type: level }) } });
+      const prisma = prismaDouble({ schools: { findFirst: jest.fn().mockResolvedValue({ level }) } });
       await expect(
         new AcademicCalendarVersionService(prisma).createDraft(ACTOR, TENANT, SCHOOL_SCOPE, {
           intent_id: INTENT,

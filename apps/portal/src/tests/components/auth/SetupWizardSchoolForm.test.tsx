@@ -46,6 +46,7 @@ const defaultFormData = {
   schoolName: '',
   currency: '',
   schoolType: '',
+  institutionLevel: '' as const,
   firstName: '',
   lastName: '',
 };

@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/select";
 import { Box } from "@mui/material";
 import type { OrgBasicsForm } from "./orgBasicsSchema";
+import { InstitutionLevelSelect } from "@/components/institution/InstitutionLevelSelect";
 
 interface SchoolCharacteristicsSectionProps {
   register: UseFormRegister<OrgBasicsForm>;
@@ -27,6 +28,14 @@ export function SchoolCharacteristicsSection({
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
       <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>School Characteristics</Box>
+
+      <InstitutionLevelSelect
+        id="institutionLevel"
+        value={watch("institutionLevel") ?? ""}
+        onChange={(level) => setValue("institutionLevel", level)}
+        error={!!errors.institutionLevel}
+        helperText={errors.institutionLevel?.message}
+      />
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Label htmlFor="curriculum">Curriculum</Label>

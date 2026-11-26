@@ -17,6 +17,8 @@ import DialogTitle from '@mui/material/DialogTitle';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import { InstitutionLevelSelect } from '@/components/institution/InstitutionLevelSelect';
+import type { InstitutionLevel } from '@/lib/constants/institution-levels';
 import { OFFLINE_COPY, isOnline, newIntentId, type TopologyNode } from '../lifecycle-screen-shared';
 import {
   SCHOOL_TYPE_OPTIONS,
@@ -43,6 +45,7 @@ export default function SchoolCreateDialog({ open, groups, onClose, onCreated }:
   const [groupId, setGroupId] = useState('');
   const [name, setName] = useState('');
   const [schoolType, setSchoolType] = useState('');
+  const [level, setLevel] = useState<InstitutionLevel | ''>('');
   const [intentId, setIntentId] = useState(newIntentId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,12 +58,13 @@ export default function SchoolCreateDialog({ open, groups, onClose, onCreated }:
     setGroupId(onlyGroupId);
     setName('');
     setSchoolType('');
+    setLevel('');
     setError(null);
     setIntentId(newIntentId());
   }, [open, onlyGroupId]);
 
   const trimmed = name.trim();
-  const ready = groupId !== '' && trimmed.length >= 1 && trimmed.length <= 255 && schoolType !== '' && !saving;
+  const ready = groupId !== '' && trimmed.length >= 1 && trimmed.length <= 255 && schoolType !== '' && level !== '' && !saving;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -76,6 +80,7 @@ export default function SchoolCreateDialog({ open, groups, onClose, onCreated }:
         group_root_id: groupId,
         display_name: trimmed,
         school_type: schoolType,
+        institution_level: level,
       });
       onCreated(creation);
     } catch (err) {
@@ -88,7 +93,7 @@ export default function SchoolCreateDialog({ open, groups, onClose, onCreated }:
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby="school-create-title" fullWidth maxWidth="sm">
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={(event) => { void handleSubmit(event); }} noValidate>
         <DialogTitle id="school-create-title">Add a school</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
@@ -132,7 +137,7 @@ export default function SchoolCreateDialog({ open, groups, onClose, onCreated }:
             <TextField
               select
               id="school-create-type"
-              label="School level"
+              label="School type"
               value={schoolType}
               onChange={(e) => setSchoolType(e.target.value)}
               required
@@ -144,6 +149,7 @@ export default function SchoolCreateDialog({ open, groups, onClose, onCreated }:
                 </MenuItem>
               ))}
             </TextField>
+            <InstitutionLevelSelect id="school-create-level" value={level} onChange={setLevel} />
           </Stack>
         </DialogContent>
         <DialogActions>

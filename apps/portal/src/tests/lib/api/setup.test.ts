@@ -31,6 +31,22 @@ describe('setupService', () => {
   // ==========================================================================
 
   describe('initializeTenant', () => {
+    it('BP-INSTITUTION-MODEL-SEMANTICS-001 sends p_institution_level as institutionLevel', async () => {
+      mockPost.mockResolvedValue({ data: {} } as any);
+      await setupService.initializeTenant({
+        p_user_id: 'user-1',
+        p_school_name: 'Nairobi Academy',
+        p_country_code: 'KE',
+        p_currency: 'KES',
+        p_school_type: 'primary',
+        p_institution_level: 'primary',
+        p_full_name: 'John Admin',
+        p_email: 'admin@nairobi.edu',
+      });
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(body).toMatchObject({ schoolType: 'primary', institutionLevel: 'primary' });
+    });
+
     it('should initialize a standalone tenant', async () => {
       mockPost.mockResolvedValue({ data: {} } as any);
 

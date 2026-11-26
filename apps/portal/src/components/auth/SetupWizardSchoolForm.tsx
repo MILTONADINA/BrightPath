@@ -10,11 +10,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Box } from "@mui/material";
+import { InstitutionLevelSelect } from "@/components/institution/InstitutionLevelSelect";
+import type { InstitutionLevel } from "@/lib/constants/institution-levels";
 
 interface FormData {
   schoolName: string;
   currency: string;
   schoolType: string;
+  institutionLevel: InstitutionLevel | "";
   firstName: string;
   lastName: string;
 }
@@ -101,6 +104,12 @@ export function SetupWizardSchoolForm({
           </div>
         </>
       )}
+      {/* Setup always creates one school leaf; its level is required. */}
+      <InstitutionLevelSelect
+        id="institutionLevel"
+        value={formData.institutionLevel}
+        onChange={(institutionLevel) => setFormData({ ...formData, institutionLevel })}
+      />
       <Box sx={{ display: 'flex', gap: 2 }}>
         <Button
           type="button"
@@ -109,7 +118,7 @@ export function SetupWizardSchoolForm({
         >
           Back
         </Button>
-        <Button type="submit" disabled={isLoading} sx={{ flex: 1 }}>
+        <Button type="submit" disabled={isLoading || formData.institutionLevel === ""} sx={{ flex: 1 }}>
           {isLoading ? (
             <>
               <CircularProgress size={16} sx={{ mr: 1 }} />

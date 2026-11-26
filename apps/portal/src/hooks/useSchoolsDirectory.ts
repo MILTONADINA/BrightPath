@@ -12,6 +12,7 @@ import {
   type SchoolDirectoryItem,
   type SchoolFormData,
 } from "@/lib/api/owner";
+import { isInstitutionLevel } from "@/lib/constants/institution-levels";
 
 const emptyFormData: SchoolFormData = {
   name: "",
@@ -100,6 +101,11 @@ export function useSchoolsDirectory() {
   });
 
   const handleAddSchool = () => {
+    // A new school leaf needs its institution level (schools.level).
+    if (!isInstitutionLevel(formData.level)) {
+      toast.error("Please select the institution level");
+      return;
+    }
     createSchoolMutation.mutate(formData);
   };
 

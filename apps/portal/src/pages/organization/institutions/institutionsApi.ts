@@ -1,4 +1,5 @@
 import { backendApi } from '@/lib/api/backendApi';
+import type { InstitutionLevel } from '@/lib/constants/institution-levels';
 
 /** Feature 62 setup API client. Calls the NestJS backend only. */
 
@@ -85,6 +86,7 @@ export async function createInstitution(
   body: {
     name: string;
     institution_type: InstitutionType;
+    institution_level: InstitutionLevel;
     local_label?: string;
     parent_organization_id?: string;
   },

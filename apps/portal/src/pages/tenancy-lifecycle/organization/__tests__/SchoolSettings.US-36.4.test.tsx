@@ -25,9 +25,30 @@ describe('US-36.4 school create dialog (FR-014)', () => {
 
   async function fill() {
     await userEvent.type(screen.getByLabelText(/School name/), 'Riverside Primary');
-    await userEvent.click(screen.getByLabelText(/School level/));
+    await userEvent.click(screen.getByLabelText(/School type/));
     await userEvent.click(await screen.findByRole('option', { name: 'Primary' }));
+    await userEvent.click(screen.getByLabelText(/Institution level/));
+    await userEvent.click(await screen.findByRole('option', { name: 'Primary School' }));
   }
+
+  it('BP-INSTITUTION-MODEL-SEMANTICS-001 sends the selected institution level and needs one to submit', async () => {
+    api.backendApi.post.mockResolvedValue({
+      data: { id: 'c1', organization_id: 'leaf-9', school_id: 's9', group_root_id: 'root-1', display_name: 'Riverside Primary' },
+    });
+    render(<SchoolCreateDialog open groups={[group]} onClose={vi.fn()} onCreated={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText(/School name/), 'Riverside Primary');
+    await userEvent.click(screen.getByLabelText(/School type/));
+    await userEvent.click(await screen.findByRole('option', { name: 'Primary' }));
+    expect(screen.getByRole('button', { name: 'Add school' })).toBeDisabled();
+    await userEvent.click(screen.getByLabelText(/Institution level/));
+    await userEvent.click(await screen.findByRole('option', { name: 'Junior Secondary / Middle School' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add school' }));
+    await waitFor(() => expect(api.backendApi.post).toHaveBeenCalledTimes(1));
+    expect(api.backendApi.post.mock.calls[0][1]).toMatchObject({
+      school_type: 'primary',
+      institution_level: 'junior-secondary',
+    });
+  });
 
   it('creates under the only group with intent_id bound to the Idempotency-Key', async () => {
     const onCreated = vi.fn();
@@ -44,6 +65,7 @@ describe('US-36.4 school create dialog (FR-014)', () => {
       group_root_id: 'root-1',
       display_name: 'Riverside Primary',
       school_type: 'primary',
+      institution_level: 'primary',
       intent_id: expect.any(String),
     });
     expect(config.headers['Idempotency-Key']).toBe(body.intent_id);

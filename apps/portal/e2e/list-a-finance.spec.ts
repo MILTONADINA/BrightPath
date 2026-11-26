@@ -69,7 +69,12 @@ const SEEDED = {
   payerRef: '5e1f0009-0000-4000-8000-000000000001',
   custodyHolderId: '5e1f000f-0000-4000-8000-000000000004',
   publishedFeeVersionId: '5e1f000b-0000-4000-8000-000000000001',
+  // synthetic-seed.sql fee_structures bp_uuid(16, 1) "Synthetic Tuition".
+  tuitionFeeStructureId: '5e1f0010-0000-4000-8000-000000000001',
 } as const;
+
+/** The seed's own precedence entry (synthetic-seed.sql: V1 discounts disabled, 'none' marker). */
+const DISCOUNT_ORDER = 'none';
 
 /** Opens one finance screen as the signed-in principal and asserts the product view. */
 async function openFinanceScreen(page: Page, path: string, heading: RegExp): Promise<void> {
@@ -109,6 +114,8 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       await page.getByLabel('Fee name').fill(DRAFT_NAME);
       await page.getByLabel('Academic year (UUID)').fill(SEEDED.academicYearId);
       await page.getByLabel('Currency code (3 letters)').fill(CURRENCY);
+      await page.getByLabel('Discount order').fill(DISCOUNT_ORDER);
+      await page.getByLabel('Fee structure IDs').fill(SEEDED.tuitionFeeStructureId);
       await page.getByRole('button', { name: 'Save draft' }).click();
 
       await expect(page.getByText('Draft saved as revision 1.')).toBeVisible({ timeout: 15_000 });

@@ -27,6 +27,7 @@ import { requireActorId } from '../common/require-actor-id';
 import {
   FeePolicyControllerSecurity,
   FeePolicyDraftAuthority,
+  FeePolicyDraftReadAuthority,
   FeePolicyMutationResponses,
   FeePolicyPublishAuthority,
   FeePolicyRequest,
@@ -67,7 +68,7 @@ export class FinanceFeePolicyController {
     summary: 'List fee policy drafts and published versions (max 100 per page)',
   })
   @FeePolicyResponses([200, FeePolicyPageResponseDto], 400)
-  @FeePolicyDraftAuthority()
+  @FeePolicyDraftReadAuthority()
   listFeePolicies(
     @Request() req: FeePolicyRequest,
     @Query() query: FeePolicyListQueryDto,
@@ -82,7 +83,7 @@ export class FinanceFeePolicyController {
   @Get('fee-policy-drafts/:id')
   @ApiOperation({ summary: 'Get a fee policy draft or published version' })
   @FeePolicyResponses([200, FeePolicyVersionResponseDto], 400, 404)
-  @FeePolicyDraftAuthority()
+  @FeePolicyDraftReadAuthority()
   getFeePolicy(
     @Request() req: FeePolicyRequest,
     @Param('id', ParseUUIDPipe) id: string,

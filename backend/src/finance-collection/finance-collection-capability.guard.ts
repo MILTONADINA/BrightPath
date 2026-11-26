@@ -21,6 +21,22 @@ export interface FinanceCollectionCapabilityNeed {
   duty: 'RECORD' | 'APPROVE';
 }
 
+/**
+ * A read either of several capabilities admits (a fee-policy draft read by its
+ * preparer or by the distinct approver who must publish it, O-19-1). The
+ * request scope is the union of the schools where any of them is held.
+ */
+export interface FinanceCollectionCapabilityAnyOf {
+  anyOf: readonly FinanceCollectionCapabilityId[];
+}
+
+export const RequiresAnyFinanceCollectionCapability = (
+  ...ids: FinanceCollectionCapabilityId[]
+) =>
+  SetMetadata(FINANCE_COLLECTION_CAPABILITY_KEY, {
+    anyOf: Object.freeze([...ids]),
+  } satisfies FinanceCollectionCapabilityAnyOf);
+
 /** Declares the one capability a finance-collection handler needs. */
 export const RequiresFinanceCollectionCapability = (
   id: FinanceCollectionCapabilityId,
@@ -59,31 +75,60 @@ export class FinanceCollectionCapabilityGuard implements CanActivate {
     const declared = this.reflector.getAllAndOverride<
       | FinanceCollectionCapabilityId
       | FinanceCollectionCapabilityNeed
+      | FinanceCollectionCapabilityAnyOf
       | undefined
     >(FINANCE_COLLECTION_CAPABILITY_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
-    const needed =
-      typeof declared === 'string' ? declared : declared?.capability;
-    const approval =
-      typeof declared === 'object' && declared.duty === 'APPROVE';
+    const anyOf =
+      typeof declared === 'object' && 'anyOf' in declared
+        ? declared.anyOf
+        : null;
+    const need = typeof declared === 'object' && !anyOf ? declared : null;
+    const needed = typeof declared === 'string' ? declared : need?.capability;
+    const approval = need?.duty === 'APPROVE';
     const req = context.switchToHttp().getRequest<RoleScopedRequest>();
     const tenantId = requireTenantId(req.user?.tenant_id);
     // Grants are never read for an impersonated subject (FR-016): 403.
     const actorId = requestGrantPrincipalId(req);
-    const schools = needed
-      ? await (approval
-          ? this.capability.organizationsWithApproval(tenantId, actorId, needed)
-          : this.capability.organizationsWith(tenantId, actorId, needed))
-      : [];
+    const schools = anyOf
+      ? await this.schoolsWithAny(tenantId, actorId, anyOf)
+      : needed
+        ? await (approval
+            ? this.capability.organizationsWithApproval(
+                tenantId,
+                actorId,
+                needed,
+              )
+            : this.capability.organizationsWith(tenantId, actorId, needed))
+        : [];
     if (schools.length === 0) {
-      this.logger.warn(`denied capability=${needed ?? 'undeclared'}`);
+      this.logger.warn(
+        `denied capability=${anyOf ? anyOf.join('|') : (needed ?? 'undeclared')}`,
+      );
       throw new ForbiddenException(
         'The finance capability for this operation is required.',
       );
     }
     req.organizationScope = { tenantWide: false, organizationIds: schools };
     return true;
+  }
+
+  /** Union of the schools where any listed capability is held; none listed admits nothing. */
+  private async schoolsWithAny(
+    tenantId: string,
+    actorId: string,
+    ids: readonly FinanceCollectionCapabilityId[],
+  ): Promise<string[]> {
+    const found = new Set<string>();
+    for (const id of ids)
+      for (const org of await this.capability.organizationsWith(
+        tenantId,
+        actorId,
+        id,
+      ))
+        found.add(org);
+    return [...found];
   }
 }

@@ -18,16 +18,16 @@
     {
       "id": "R1",
       "path": "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md",
-      "sha256": "44ff67b6052f056ad9b160efc992383554912b79c7911347ba78057ef88cb2b2",
+      "sha256": "356a3f2f3081b3181da3cb84294d95f83bfb7e0cc205f63edb51801fea4381ce",
       "expected_by_brief_v2": "44ff67b6052f056ad9b160efc992383554912b79c7911347ba78057ef88cb2b2",
-      "match": true
+      "match": false
     },
     {
       "id": "R2",
       "path": "docs/product/PRODUCT_SPEC.md",
-      "sha256": "34bd6adf9b2470617b2b06a28718eac0a449432e771cd4138cc54f79e86957a2",
+      "sha256": "24f25601c80f164f2039bd74666a9de8e8528b2a90ffd21d52d53bc249938c2a",
       "expected_by_brief_v2": "34bd6adf9b2470617b2b06a28718eac0a449432e771cd4138cc54f79e86957a2",
-      "match": true
+      "match": false
     },
     {
       "id": "R3",
@@ -39,9 +39,9 @@
     {
       "id": "R4",
       "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json",
-      "sha256": "af1b87eb724b477db0b87cd6c159dd40190887514761581ed2f51d4ae40b26a4",
+      "sha256": "3c01b41edc223807a2f984d65bc39d6e1ce3ca4622acb9a8625823f73df955a6",
       "expected_by_brief_v2": "af1b87eb724b477db0b87cd6c159dd40190887514761581ed2f51d4ae40b26a4",
-      "match": true
+      "match": false
     },
     {
       "id": "R5",

@@ -58,7 +58,7 @@ profile `PILOT_TEMPLATE_UNAPPROVED`). The three lists partition all 141
 pilot-template atomic rows: 46 + 45 + 50. This profile enables 55 rows: the 46,
 four promoted from list B, and five that have no row in that partition
 (fee-policy draft and publish, the two learner-onboarding rows, and the
-enrolment batch row, row 55, which carries `BP-LEARNER-ONBOARD-BATCH-001`); list B keeps 41
+enrolment batch row, row 55, which carries `BP-ENROLMENT-BATCH-001`); list B keeps 41
 rows, 2 of them refused outright by O-7. All 614
 `FULL_SCOPE_PROPOSAL_UNAPPROVED` rows stay disabled. Every row's
 `catalogue_operation_id` set is **assigned by
@@ -138,7 +138,7 @@ second classifier has run (C-10); no exclusion receipt may rely on this list.
 | 52 | `BP-IDENTITY-MFA-001` | TOTP MFA, mandatory at first sign-in, for platform-operator and school-administrator principals | [OWNER-IDENTITY-001](../owner-decisions/OWNER-IDENTITY-001.md) |
 | 53 | `BP-SESSION-ELEVATE-001` | Fresh step-up ceremony (password plus TOTP, 15 minutes) before an authority-changing operation | [OWNER-IDENTITY-001](../owner-decisions/OWNER-IDENTITY-001.md) |
 | 54 | `BP-CRASH-EVENT-001` | Scrubbed backend crash reports only, after the seeded-canary test; browser diagnostics absent | [LB-26](../owner-decisions/LB-26-TELEMETRY.md) |
-| 55 | `BP-LEARNER-ONBOARD-BATCH-001` | Third onboarding/enrolment batch row (O-3, "a separate enrolment batch row" in [`OWNER_DECISIONS_2026-11-07-K14.md`](../owner-decisions/OWNER_DECISIONS_2026-11-07-K14.md)): each batch item creates or reconciles the learner record and then its membership through `BP-ENROLMENT-CREATE-001`, with one independent outcome per item, validate then commit, idempotent and restartable (FR-001 to FR-006 under `BP-BLUEPRINT-0472-001` in `features/feature-96-workflow-identity-enrolment.md`). Its operation ID is the enrolment batch grant `BP-LEARNER-ONBOARD-BATCH-001` (`features/feature-96-workflow-identity-enrolment.md:171`; `backend/src/auth/role-grants/first-school-role.catalogue.ts:81` and `:183`), the same catalogue ID as row 51 | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) |
+| 55 | `BP-ENROLMENT-BATCH-001` | Bounded enrolment batch of already-onboarded learners into one period and cohort, through `BP-ENROLMENT-CREATE-001` semantics, restartable, at most 1,500 items (O-3, "a separate enrolment batch row" in [`OWNER_DECISIONS_2026-11-07-K14.md`](../owner-decisions/OWNER_DECISIONS_2026-11-07-K14.md)). The ID is assigned by delegated decision 1 in [`ERRATA-2026-11-25.md`](../receipts/profile-r1/ERRATA-2026-11-25.md); the row has no register row and no classified global acceptance cells yet | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) |
 
 ### B. OWNER-DECISION candidates (41): disabled unless the packet enables them
 

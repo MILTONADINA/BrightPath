@@ -66,11 +66,11 @@ line shown in parentheses where the decorator is relative).
 | 12 | `BP-INVITATION-REVOKE-001` | `identity.invitation.revoke` | POST /api/v1/identity/invitations/:id/revoke | `backend/src/identity/identity-invitations.controller.ts:133` (`@Controller` :71) |
 | 13 | `BP-GRANT-ISSUE-001` | `access.role_grant.issue` | POST /api/v1/access/role-grants | `backend/src/auth/role-grants/role-grants.controller.ts:80` (`@Controller` :55) |
 | 14 | `BP-GRANT-REVOKE-001` | `access.role_grant.revoke` | POST /api/v1/access/role-grants/:id/revocations | `backend/src/auth/role-grants/role-grants.controller.ts:91` (`@Controller` :55) |
-| 15 | `BP-ACADEMIC-CALENDAR-001` | NOT_MAPPED (see Rows 15-22 below) | — | — |
-| 16 | `BP-ACADEMIC-LEVEL-001` | NOT_MAPPED (see Rows 15-22 below) | — | — |
-| 17 | `BP-ACADEMIC-SUBJECT-001` | NOT_MAPPED (see Rows 15-22 below) | — | — |
-| 18 | `BP-ACADEMIC-COHORT-001` | NOT_MAPPED (see Rows 15-22 below) | — | — |
-| 19 | `BP-ACADEMIC-ASSIGNMENT-001` | NOT_MAPPED (see Rows 15-22 below) | — | — |
+| 15 | `BP-ACADEMIC-CALENDAR-001` | `academic.calendar.draft`; `academic.calendar.publish` | POST /api/v1/academic/calendars · POST /api/v1/academic/calendars/:id/publish | `backend/src/academic-versions/academic-calendar-version.controller.ts:51` · `:99` (`@Controller` :46) |
+| 16 | `BP-ACADEMIC-LEVEL-001` | `academic.level_structure.create`; `academic.level_structure.supersede` | POST /api/v1/academic/level-structures · POST /api/v1/academic/level-structures/:id/supersede | `backend/src/locale-policy/locale-policy-level-structure.controller.ts:50` · `:73` (`@Controller` :45) |
+| 17 | `BP-ACADEMIC-SUBJECT-001` | `academic.subject.create`; `academic.subject.supersede`; `academic.subject.archive` | POST /api/v1/academic/subject-versions · POST /api/v1/academic/subject-versions/:id/supersede · POST /api/v1/academic/subject-versions/:id/archive | `backend/src/locale-policy/locale-policy-subject.controller.ts:50` · `:71` · `:92` (`@Controller` :45) |
+| 18 | `BP-ACADEMIC-COHORT-001` | `academic.cohort.publish`; `academic.cohort.supersede` | POST /api/v1/academic/cohorts · POST /api/v1/academic/cohorts/:cohortKey/supersede | `backend/src/academic-versions/academic-cohort-version.controller.ts:54` · `:64` (`@Controller` :49) |
+| 19 | `BP-ACADEMIC-ASSIGNMENT-001` | `academic.assignment.assign`; `academic.assignment.supersede`; `academic.assignment.end` | POST /api/v1/academic/assignments · POST /api/v1/academic/assignments/:assignmentKey/supersede · POST /api/v1/academic/assignments/:assignmentKey/end | `backend/src/academic-versions/academic-assignment-version.controller.ts:61` · `:70` · `:88` (`@Controller` :55) |
 | 20 | `BP-ASSESSMENT-POLICY-001` | NOT_MAPPED (see Rows 15-22 below) | — | — |
 | 21 | `BP-ENROLMENT-CREATE-001` | `enrolment.membership.create` | POST /api/v1/enrolment-memberships | `backend/src/enrolment-create/enrolment-create.controller.ts:39` (`@Controller` :33) |
 | 22 | `BP-PROGRESSION-WITHDRAW-001` | `progression.enrolment.withdraw` | POST /api/v1/enrollments/:id/withdraw | `backend/src/enrollments/enrolment-exit.controller.ts:56` (`@Controller` :51) |
@@ -152,52 +152,83 @@ change (`--check` passes).
 Status after this update: MAPPED=16 (rows 10, 12, 13, 14 added); row 11 stays
 unmapped.
 
-## Rows 15-22 update (P2 piece P1, 2026-11-25)
+## Rows 15-22 update (P2 piece P1, 2026-11-25; redone under corrected OPEN-2)
 
-Entries added in the new literal-data file
-`backend/src/release-catalogue/release-catalogue.entries-academic.ts`
-(`ACADEMIC_ROW_CATALOGUE_ENTRIES`), spread once into `RELEASE_CATALOGUE_ENTRIES`
-by `release-catalogue.entries.ts` (one import, one spread line). One entry per
-row (OPEN-2), one binding per entry (OPEN-1). Both entries are `BUSINESS_HTTP`,
-`scope_kind: TENANT_SCHOOL_RESOURCE` (execution-registry kind `SCHOOL`),
-`ZERO_OR_ONE` / `INTENT_ID`, no dependencies. Proof:
-`backend/src/release-catalogue/release-catalogue-rows15-22.spec.ts` (entry
-exists, binding equals the handler's compiled route and is present in
-`backend/operation-catalogue.json`, `buildExecutionRegistry` declares the handler
-as `executionOperationId(binding)` at `SCHOOL`, and no row 15-20 write handler is
-named by any entry or declared by the registry). `operation-catalogue.json` is a
-static controller scan and did not change (`--check` passes).
+All entries sit in `backend/src/release-catalogue/release-catalogue.entries.ts`
+in one contiguous block headed
+`// ------------- ACADEMIC SETUP AND ENROLMENT (FIRST_SCHOOL_PORTAL_V1 rows 15-22)`.
+The separate `release-catalogue.entries-academic.ts` file, its import and its
+spread are deleted, so `scripts/check-release-catalogue.mjs` (unchanged) loads
+the entries file again.
 
-Rule applied: a row is mapped only when ONE route performs its whole atomic
-effect (PRODUCT_SPEC.md:984-999) and predicates tenant plus school.
+Rule applied (OPEN-2 as corrected in
+`docs/architecture/decisions/P2_CTO_DECISIONS_20261125.md`): each entry maps to
+exactly one row; a row has one entry per route that is part of its atomic
+effect (PRODUCT_SPEC.md:984-999); each such route must predicate the session
+tenant plus one school, otherwise the row stays NOT_MAPPED. One binding per
+entry (OPEN-1). Every entry is `BUSINESS_HTTP`, `scope_kind:
+TENANT_SCHOOL_RESOURCE` (execution-registry kind `SCHOOL`), `ZERO_OR_ONE` /
+`INTENT_ID`, `data_class: TENANT_ACADEMIC_RECORD`. Within a row, a route that
+acts on the record a sibling route creates declares that sibling as its one
+dependency (as `identity.invitation.revoke` does); no cross-row dependency is
+declared. Proof: `backend/src/release-catalogue/release-catalogue-rows15-22.spec.ts`
+(the block is contiguous; each row has exactly its listed entries; each entry's
+fields; each binding equals the handler's compiled route and is present in
+`backend/operation-catalogue.json`; `buildExecutionRegistry` declares each
+handler as `executionOperationId(binding)` at `SCHOOL` with the translated
+dependencies; no row 20 write handler and no sibling/legacy write is named or
+declared). `operation-catalogue.json` is a static controller scan and did not
+change (`--check` passes).
 
-- Row 15 NOT_MAPPED. "Create/supersede one calendar version" takes two routes:
-  `POST /academic/calendars` writes a `draft` version and
-  `POST /academic/calendars/:id/publish` makes it authoritative and supersedes
-  the prior one (`academic-versions/academic-calendar-version.controller.ts:51`, `:99`).
-  Neither alone does the row's effect. Both predicate tenant and school
-  (`attendanceSchoolScope`).
-- Row 16 NOT_MAPPED. `POST /academic/grade-levels`
-  (`academic-grade-levels.controller.ts:45`) has an optional body
-  `organization_id`; `assertOrganizationInTenant` returns at once when it is
-  absent (`common/organization-tenant-guard.ts`), so the handler writes a
-  tenant-wide row with no school predicate. It has no supersede and no intent id.
-  The legacy `POST /classes/grade-levels` is a second create route for the same table.
-- Row 17 NOT_MAPPED. Create (`POST /academic/subject-versions`) and supersede
-  (`POST /academic/subject-versions/:id/supersede`) are separate routes
-  (`locale-policy/locale-policy-subject.controller.ts:50`, `:71`); archive (`:92`) is a third.
-- Row 18 NOT_MAPPED. `POST /academic/cohorts` and
+- Row 15, 2 entries. `POST /academic/calendars` writes one `draft` calendar
+  version and `POST /academic/calendars/:id/publish` publishes it, superseding
+  the reviewed published version (`academic-versions/academic-calendar-version.controller.ts:51`, `:99`).
+  Both resolve the school with `attendanceSchoolScope` (session tenant, role
+  scope, profile school) and predicate `tenant_id` + `organization_id` on every
+  version and term read/write (`academic-calendar-version.service.ts`,
+  `academic-calendar-publish.helper.ts`); the academic year is a tenant row read
+  with an explicit tenant predicate. The legacy unversioned `/academic/terms`
+  and `/academic-years` CRUD routes edit in place and are not this row.
+- Row 16, 2 entries. Corrects the previous run, which looked only at the legacy
+  `POST /academic/grade-levels`. The versioned implementation is
+  `POST /academic/level-structures` (create the first version) and
+  `POST /academic/level-structures/:id/supersede`
+  (`locale-policy/locale-policy-level-structure.controller.ts:50`, `:73`).
+  `LocalePolicyCapabilityGuard` sets the scope to the schools where the caller
+  holds `academic.level.write`; `assertSchoolInScope` refuses any other school
+  and every effect predicates `tenant_id` + `organization_id`
+  (`locale-policy-level-structure-effects.helper.ts`). The legacy
+  `POST /academic/grade-levels` (no school predicate when `organization_id` is
+  omitted) and `POST /classes/grade-levels` stay uncatalogued.
+- Row 17, 3 entries: create, supersede and archive
+  (`locale-policy/locale-policy-subject.controller.ts:50`, `:71`, `:92`). Archive
+  is included because the row's acceptance criterion covers "in-use archive".
+  Same guard and predicates as row 16 (`academic.subject.write`). The legacy
+  tenant-scoped `/academic/subjects` CRUD is not this row.
+- Row 18, 2 entries: `POST /academic/cohorts` and
   `POST /academic/cohorts/:cohortKey/supersede`
-  (`academic-versions/academic-cohort-version.controller.ts:54`, `:64`).
-- Row 19 NOT_MAPPED. "Assign/remove" takes `POST /academic/assignments` (assign) and
-  `POST /academic/assignments/:assignmentKey/end` (remove), plus a supersede
-  route (`academic-versions/academic-assignment-version.controller.ts:61`, `:88`, `:70`).
-- Row 20 NOT_MAPPED. `POST /academic/assessment-policies` (publish) and
-  `POST /academic/assessment-policies/:id/supersede`
-  (`academic/academic-assessment-policy.controller.ts:70`, `:90`). These handlers
-  also carry their own `AcademicCatalogueOperation` ids
-  (`academic.assessment_policy.publish` / `.supersede`).
-- Row 21: `EnrolmentCreateService.create` checks that the caller's
+  (`academic-versions/academic-cohort-version.controller.ts:54`, `:64`);
+  `attendanceSchoolScope` plus `tenant_id` + `organization_id` predicates.
+- Row 19, 3 entries: assign `POST /academic/assignments`, change
+  `POST /academic/assignments/:assignmentKey/supersede` and remove
+  `POST /academic/assignments/:assignmentKey/end`
+  (`academic-versions/academic-assignment-version.controller.ts:61`, `:70`, `:88`).
+  Supersede is included because the acceptance criterion covers "scope change".
+  Guarded by `SchoolCapability('BP-ACADEMIC-ASSIGNMENT-001')`; tenant + school
+  predicates on every version read/write. `POST /imports/staff/assign-class-teacher`
+  and `POST /timetables/assign-teacher` reuse the same capability but write
+  class-section/class-subject teacher columns, not assignment versions; they
+  are not catalogued (finding: two uncatalogued writes under this row's grant).
+- Row 20 NOT_MAPPED. Two complete, separate implementations exist:
+  `POST /academic/assessment-policies` (+ `/:id/supersede`,
+  `academic/academic-assessment-policy.controller.ts:70`, `:90`) writes
+  `assessment_policy_versions`, and `POST /academic-publication/policy/drafts`
+  (+ `/drafts/:id/sign`, `academic-publication/academic-publication-policy.controller.ts:67`, `:83`)
+  writes `academic_publication_policies`, which the grade review queue reads
+  (`academic-publication/grade-review-queue.helper.ts`). Both predicate tenant
+  and school. Cataloguing both would give the row two authoritative policy
+  stores; choosing one is a product/register decision (open question).
+- Row 21 (unchanged): `EnrolmentCreateService.create` checks that the caller's
   `BP-ENROLMENT-CREATE-001` school grants cover the body `organization_id`.
   It then reads the policy, learner, cohort version and prerequisite at that
   tenant and school, and writes one `enrolment_memberships` row under an
@@ -209,7 +240,7 @@ effect (PRODUCT_SPEC.md:984-999) and predicates tenant plus school.
   this row with no profile row of their own. They are not catalogued, so in a
   release-restricted runtime a membership can be created only against a
   prerequisite and policy written some other way.
-- Row 22: `resolveEnrolmentExitCtx` reads the enrolment by path `id`, session
+- Row 22 (unchanged): `resolveEnrolmentExitCtx` reads the enrolment by path `id`, session
   `tenant_id` and `requiredOrganizationRecordScopeWhere(actor.scope)`, then
   `scopeCoversOrganization`. The guards are `SchoolCapability('BP-PROGRESSION-WITHDRAW-001')`
   and `EnrollmentWriteScopeGuard`. The legacy `POST /academic/enrollment/exit`
@@ -219,15 +250,20 @@ effect (PRODUCT_SPEC.md:984-999) and predicates tenant plus school.
   creates. A membership created through row 21 therefore cannot be ended
   through row 22, and the entry declares no dependency on row 21.
 
-Open finding (tooling): `node scripts/check-release-catalogue.mjs` evaluates
-`release-catalogue.entries.ts` in a vm sandbox whose `require` throws, so the
-new import makes it answer
-`release-catalogue: ERROR catalogue entries file must not import runtime code (./release-catalogue.entries-academic)`.
-`backend/scripts/emit-release-artifact-observation.mjs` (`loadReleaseEntries`)
-uses the same loader. The loader has to admit sibling literal-data entry files
-before this split can ship. That script is outside this slice's paths.
+Finding (module admission, outside this slice's paths): a catalogue entry does
+not make rows 16 and 17 servable. `LocalePolicyAdmissionGuard` runs first on
+every locale-policy route and refuses unless `operationAdmitted(id)`, and every
+row of `locale-policy/locale-policy-operations.catalogue.ts` is
+`admitted: false` (its applicability cells 5 and 6 are also `PENDING`). Row 20's
+feature-02 routes have the same kind of second gate:
+`FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS` is an empty set
+(`common/capabilities/academic-structure.capabilities.ts:79-80`).
 
-Status after this update: MAPPED=18 (rows 21, 22 added); rows 15-20 are
+The previous tooling finding is closed: with the separate file gone,
+`node scripts/check-release-catalogue.mjs` answers
+`release-catalogue: entries=86 failures=0 catalogue_unmapped_binding_total=3126`.
+
+Status after this update: MAPPED=23 (rows 15-19 added; 21, 22 kept); row 20 is
 NOT_MAPPED.
 
 ## Summary

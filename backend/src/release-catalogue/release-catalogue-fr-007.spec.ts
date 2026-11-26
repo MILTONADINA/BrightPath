@@ -110,7 +110,25 @@ const PINNED: Record<string, string> = {
   'identity.invitation.revoke': 'POST /api/v1/identity/invitations/:id/revoke',
   'access.role_grant.issue': 'POST /api/v1/access/role-grants',
   'access.role_grant.revoke': 'POST /api/v1/access/role-grants/:id/revocations',
-  // Academic rows (FIRST_SCHOOL_PORTAL_V1 rows 21, 22; entries-academic.ts).
+  // Academic setup and enrolment (FIRST_SCHOOL_PORTAL_V1 rows 15-19, 21, 22).
+  'academic.calendar.draft': 'POST /api/v1/academic/calendars',
+  'academic.calendar.publish': 'POST /api/v1/academic/calendars/:id/publish',
+  'academic.level_structure.create': 'POST /api/v1/academic/level-structures',
+  'academic.level_structure.supersede':
+    'POST /api/v1/academic/level-structures/:id/supersede',
+  'academic.subject.create': 'POST /api/v1/academic/subject-versions',
+  'academic.subject.supersede':
+    'POST /api/v1/academic/subject-versions/:id/supersede',
+  'academic.subject.archive':
+    'POST /api/v1/academic/subject-versions/:id/archive',
+  'academic.cohort.publish': 'POST /api/v1/academic/cohorts',
+  'academic.cohort.supersede':
+    'POST /api/v1/academic/cohorts/:cohortKey/supersede',
+  'academic.assignment.assign': 'POST /api/v1/academic/assignments',
+  'academic.assignment.supersede':
+    'POST /api/v1/academic/assignments/:assignmentKey/supersede',
+  'academic.assignment.end':
+    'POST /api/v1/academic/assignments/:assignmentKey/end',
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
 };

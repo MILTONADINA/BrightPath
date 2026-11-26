@@ -19,7 +19,6 @@
  * the Nest runtime.
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
-import { ACADEMIC_ROW_CATALOGUE_ENTRIES } from './release-catalogue.entries-academic';
 
 /** The only artifact member this backend build can bind (ADR-007-A2). */
 export const BACKEND_ARTIFACT_MEMBER = 'backend';
@@ -1785,7 +1784,581 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:access.role_grant.revoke',
   },
-  ...ACADEMIC_ROW_CATALOGUE_ENTRIES,
+  // ------------- ACADEMIC SETUP AND ENROLMENT (FIRST_SCHOOL_PORTAL_V1 rows 15-22)
+  //
+  // P2 CTO decision OPEN-2 (corrected): every entry maps to exactly one row,
+  // and a row has one entry per route that is part of its atomic effect
+  // (create plus supersede, draft plus publish, assign plus change plus end).
+  // Every route predicates the session tenant plus one school. Rows:
+  //   15 BP-ACADEMIC-CALENDAR-001   draft + publish (academic-versions)
+  //   16 BP-ACADEMIC-LEVEL-001      create + supersede (locale-policy)
+  //   17 BP-ACADEMIC-SUBJECT-001    create + supersede + archive (locale-policy)
+  //   18 BP-ACADEMIC-COHORT-001     publish + supersede (academic-versions)
+  //   19 BP-ACADEMIC-ASSIGNMENT-001 assign + supersede + end (academic-versions)
+  //   21 BP-ENROLMENT-CREATE-001    one membership create
+  //   22 BP-PROGRESSION-WITHDRAW-001 one enrolment withdrawal
+  // Row 20 (BP-ASSESSMENT-POLICY-001) has no entry: two complete, separate
+  // implementations write two policy stores (POST /academic/assessment-policies
+  // writes assessment_policy_versions; POST /academic-publication/policy/drafts
+  // plus /:id/sign write academic_publication_policies, which the grade review
+  // queue reads), and choosing the authoritative one is a product decision.
+  // The legacy unversioned CRUD routes (/academic/grade-levels,
+  // /classes/grade-levels, /academic/subjects, /academic/terms,
+  // /academic-years) are not this block's rows and stay uncatalogued.
+  // Listing is not enabling: each binding is served only when the active
+  // manifest admits its exact operation id, and the feature-24 admission guard
+  // (rows 16, 17) still refuses every locale-policy operation until its own
+  // catalogue admits it.
+  {
+    catalogue_operation_id: 'academic.calendar.draft',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/calendars',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-CALENDAR-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-CALENDAR-AC-001',
+      'BP-BLUEPRINT-0050-R01-AC-001',
+      'BP-BLUEPRINT-0173-R01-AC-001',
+      'BP-BLUEPRINT-0351-R03-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-role-scope',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same draft; a lost response is reconciled by intent id, never a second draft',
+    purpose:
+      'draft one validated academic-year/term calendar version for the caller school',
+    resource_scope:
+      'one draft calendar version at the resolved school inside the session tenant; the academic year is re-read in that tenant',
+    duty_separation:
+      'a draft is not authoritative; publication is a separate operation',
+    projection: 'the calendar version view (id, version, status, terms) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.calendar.draft',
+  },
+  {
+    catalogue_operation_id: 'academic.calendar.publish',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/calendars/:id/publish',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-CALENDAR-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-CALENDAR-AC-001',
+      'BP-BLUEPRINT-0050-R01-AC-001',
+      'BP-BLUEPRINT-0173-R01-AC-001',
+      'BP-BLUEPRINT-0351-R03-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.calendar.draft'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-role-scope',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the published version; a stale supersedes_version_id is refused under the compare-and-set',
+    purpose:
+      'publish one validated draft calendar version, superseding the reviewed published version',
+    resource_scope:
+      'one draft calendar version (path id) at the resolved school inside the session tenant',
+    duty_separation:
+      'publication never edits a published version in place; the superseded version and its terms stay readable',
+    projection: 'the published calendar version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.calendar.publish',
+  },
+  {
+    catalogue_operation_id: 'academic.level_structure.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/level-structures',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-LEVEL-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-LEVEL-AC-001',
+      'BP-BLUEPRINT-0351-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'tenant-school-predicate',
+      'throttle-locale-write',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same first version; a second first version is refused as STRUCTURE_EXISTS',
+    purpose: 'create the first level structure version of one school',
+    resource_scope:
+      'one level structure at the body organization_id, covered by the caller capability schools inside the session tenant',
+    duty_separation: 'superseding the structure is a separate operation',
+    projection:
+      'the level structure version view (id, version, effective date, levels) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.level_structure.create',
+  },
+  {
+    catalogue_operation_id: 'academic.level_structure.supersede',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/level-structures/:id/supersede',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-LEVEL-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-LEVEL-AC-001',
+      'BP-BLUEPRINT-0351-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.level_structure.create'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'tenant-school-predicate',
+      'throttle-locale-write',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same superseding version; a stale base version is refused',
+    purpose:
+      'supersede the current level structure of one school with a new effective-dated version',
+    resource_scope:
+      'one level structure version (path id) at the query organization_id, covered by the caller capability schools inside the session tenant',
+    duty_separation:
+      'the prior version is kept immutable, so memberships and historical labels that reference its levels never change',
+    projection: 'the superseding level structure version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.level_structure.supersede',
+  },
+  {
+    catalogue_operation_id: 'academic.subject.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/subject-versions',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-SUBJECT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-SUBJECT-AC-001',
+      'BP-BLUEPRINT-0351-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'tenant-school-predicate',
+      'throttle-locale-write',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same subject; a duplicate code or name is refused',
+    purpose: 'create one school subject definition at version 1',
+    resource_scope:
+      'one subject at the body organization_id, covered by the caller capability schools inside the session tenant',
+    duty_separation: 'supersede and archive are separate operations',
+    projection:
+      'the subject version view (id, code, name, curriculum version, status) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.subject.create',
+  },
+  {
+    catalogue_operation_id: 'academic.subject.supersede',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/subject-versions/:id/supersede',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-SUBJECT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-SUBJECT-AC-001',
+      'BP-BLUEPRINT-0351-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.subject.create'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'tenant-school-predicate',
+      'throttle-locale-write',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same version N+1; a stale base version or an archived subject is refused',
+    purpose:
+      'supersede one school subject definition with version N+1, keeping version N',
+    resource_scope:
+      'one subject version (path id) at the query organization_id, covered by the caller capability schools inside the session tenant',
+    duty_separation:
+      'version N is kept, so grades and assignments that reference it keep resolving',
+    projection: 'the superseding subject version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.subject.supersede',
+  },
+  {
+    catalogue_operation_id: 'academic.subject.archive',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/subject-versions/:id/archive',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-SUBJECT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-SUBJECT-AC-001',
+      'BP-BLUEPRINT-0351-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.subject.create'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'tenant-school-predicate',
+      'throttle-locale-write',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the archived subject; a stale base version is refused',
+    purpose: 'archive one school subject so it is not selectable for new work',
+    resource_scope:
+      'one subject version (path id) at the query organization_id, covered by the caller capability schools inside the session tenant',
+    duty_separation:
+      'archive is a status change only; every reference to any version still resolves',
+    projection: 'the archived subject version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.subject.archive',
+  },
+  {
+    catalogue_operation_id: 'academic.cohort.publish',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/cohorts',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-COHORT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-COHORT-AC-001',
+      'BP-BLUEPRINT-0050-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-role-scope',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same cohort; a lost response is reconciled by intent id, never a second cohort',
+    purpose: 'publish one new class/cohort in one published academic period',
+    resource_scope:
+      'one cohort at the resolved school inside the session tenant; calendar version and level are re-read at that school',
+    duty_separation: 'superseding the cohort is a separate operation',
+    projection:
+      'the cohort version view (cohort key, version, calendar version, level, capacity) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.cohort.publish',
+  },
+  {
+    catalogue_operation_id: 'academic.cohort.supersede',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/cohorts/:cohortKey/supersede',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-COHORT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-COHORT-AC-001',
+      'BP-BLUEPRINT-0050-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.cohort.publish'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-role-scope',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same superseding version; a stale base version or a capacity below active members is refused',
+    purpose:
+      'supersede the reviewed version of one cohort with the next version',
+    resource_scope:
+      'one cohort (path cohort key) at the resolved school inside the session tenant',
+    duty_separation:
+      'memberships keep the version they were created against; the superseding version applies only to new work',
+    projection: 'the superseding cohort version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.cohort.supersede',
+  },
+  {
+    catalogue_operation_id: 'academic.assignment.assign',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/assignments',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-ASSIGNMENT-AC-001',
+      'BP-BLUEPRINT-0050-R03-AC-001',
+      'BP-BLUEPRINT-0087-R01-AC-001',
+      'BP-BLUEPRINT-0130-R03-AC-001',
+      'BP-BLUEPRINT-0178-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same assignment; an overlapping published assignment is refused',
+    purpose:
+      'assign one staff member to one subject and cohort for an effective period',
+    resource_scope:
+      'one assignment at the resolved school inside the session tenant, within the caller assignment grant schools; staff employment and cohort version are re-read at that school',
+    duty_separation:
+      'change and removal are separate operations; each appends a version',
+    projection:
+      'the assignment version view (assignment key, version, staff, cohort version, subject, effective range) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assignment.assign',
+  },
+  {
+    catalogue_operation_id: 'academic.assignment.supersede',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/assignments/:assignmentKey/supersede',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-ASSIGNMENT-AC-001',
+      'BP-BLUEPRINT-0050-R03-AC-001',
+      'BP-BLUEPRINT-0087-R01-AC-001',
+      'BP-BLUEPRINT-0130-R03-AC-001',
+      'BP-BLUEPRINT-0178-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.assignment.assign'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same superseding version; a stale base version or stale employment is refused',
+    purpose: 'change one staff assignment by superseding its reviewed version',
+    resource_scope:
+      'one assignment (path assignment key) at the resolved school inside the session tenant, within the caller assignment grant schools',
+    duty_separation:
+      'the prior version is kept, so work done under it stays attributed',
+    projection: 'the superseding assignment version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assignment.supersede',
+  },
+  {
+    catalogue_operation_id: 'academic.assignment.end',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/assignments/:assignmentKey/end',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-ASSIGNMENT-AC-001',
+      'BP-BLUEPRINT-0050-R03-AC-001',
+      'BP-BLUEPRINT-0087-R01-AC-001',
+      'BP-BLUEPRINT-0130-R03-AC-001',
+      'BP-BLUEPRINT-0178-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.assignment.assign'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same ending version; a stale base version or an invalid range is refused',
+    purpose:
+      'remove one staff assignment from a day on by appending an ending version',
+    resource_scope:
+      'one assignment (path assignment key) at the resolved school inside the session tenant, within the caller assignment grant schools',
+    duty_separation:
+      'removal appends a version with an end day; work before it stays attributed',
+    projection: 'the ending assignment version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assignment.end',
+  },
+  {
+    catalogue_operation_id: 'enrolment.membership.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/enrolment-memberships',
+    client_versions: [],
+    requirement_id: 'BP-ENROLMENT-CREATE-001',
+    acceptance_ids: [
+      'BP-ENROLMENT-CREATE-AC-001',
+      'BP-BLUEPRINT-0051-R01-AC-001',
+      'BP-BLUEPRINT-0204-R01-AC-001',
+      'BP-BLUEPRINT-0205-R01-AC-001',
+      'BP-BLUEPRINT-0215-R02-AC-001',
+      'BP-BLUEPRINT-0470-R04-AC-001',
+      'BP-BLUEPRINT-0471-R01-AC-001',
+      'BP-BLUEPRINT-0545-R04-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same membership; a lost response is reconciled by intent id, never a second membership',
+    purpose:
+      'create one learner-school-period-cohort membership from one authorized, unconsumed prerequisite',
+    resource_scope:
+      'one membership at the body organization_id, covered by the caller school grant inside the session tenant; learner, cohort version and prerequisite are re-read at that school',
+    duty_separation:
+      'prerequisite policy and prerequisite authorization are separate operations; the membership consumes its prerequisite exactly once',
+    projection:
+      'the membership view (ids, cohort and calendar version, effective date, status) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:enrolment.membership.create',
+  },
+  {
+    catalogue_operation_id: 'progression.enrolment.withdraw',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/enrollments/:id/withdraw',
+    client_versions: [],
+    requirement_id: 'BP-PROGRESSION-WITHDRAW-001',
+    acceptance_ids: [
+      'BP-PROGRESSION-WITHDRAW-AC-001',
+      'BP-BLUEPRINT-0034-R01-AC-001',
+      'BP-BLUEPRINT-0210-R04-AC-001',
+      'BP-BLUEPRINT-0213-R01-AC-001',
+      'BP-BLUEPRINT-0548-R04-AC-001',
+      'BP-BLUEPRINT-0557-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'throttle-withdraw',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the recorded exit; a terminal enrolment is refused under the status compare-and-set',
+    purpose:
+      'end one active enrolment at an explicit past effective time and reason, closing only active operational memberships',
+    resource_scope:
+      'one enrolment (path id) inside the session tenant whose learner belongs to a school the caller withdrawal grant covers',
+    duty_separation:
+      'withdrawal implies no other progression decision; financial, academic and audit history is retained; corrections are a separate operation',
+    projection:
+      'the exit view (exit id, effective time, reason, closed memberships) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:progression.enrolment.withdraw',
+  },
 
   // ------------------------- legacy GENERIC_SYNC (FR-010): no profile admits
   ...legacySync(

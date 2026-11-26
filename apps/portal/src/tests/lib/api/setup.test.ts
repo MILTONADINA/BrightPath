@@ -32,7 +32,7 @@ describe('setupService', () => {
 
   describe('initializeTenant', () => {
     it('BP-INSTITUTION-MODEL-SEMANTICS-001 sends p_institution_level as institutionLevel', async () => {
-      mockPost.mockResolvedValue({ data: {} } as any);
+      mockPost.mockResolvedValue({ data: {} } as never);
       await setupService.initializeTenant({
         p_user_id: 'user-1',
         p_school_name: 'Nairobi Academy',
@@ -48,7 +48,7 @@ describe('setupService', () => {
     });
 
     it('should initialize a standalone tenant', async () => {
-      mockPost.mockResolvedValue({ data: {} } as any);
+      mockPost.mockResolvedValue({ data: {} } as never);
 
       await setupService.initializeTenant({
         p_user_id: 'user-1',
@@ -75,7 +75,7 @@ describe('setupService', () => {
     });
 
     it('should generate slug from school name', async () => {
-      mockPost.mockResolvedValue({ data: {} } as any);
+      mockPost.mockResolvedValue({ data: {} } as never);
 
       await setupService.initializeTenant({
         p_user_id: 'user-1',
@@ -92,7 +92,7 @@ describe('setupService', () => {
     });
 
     it('should use provided timezone', async () => {
-      mockPost.mockResolvedValue({ data: {} } as any);
+      mockPost.mockResolvedValue({ data: {} } as never);
 
       await setupService.initializeTenant({
         p_user_id: 'user-1',
@@ -110,7 +110,7 @@ describe('setupService', () => {
     });
 
     it('should use system timezone when not provided', async () => {
-      mockPost.mockResolvedValue({ data: {} } as any);
+      mockPost.mockResolvedValue({ data: {} } as never);
 
       await setupService.initializeTenant({
         p_user_id: 'user-1',
@@ -172,7 +172,7 @@ describe('setupService', () => {
     });
 
     it('should generate slug from organization name', async () => {
-      mockPost.mockResolvedValue({ data: {} } as any);
+      mockPost.mockResolvedValue({ data: {} } as never);
 
       await setupService.initializeGroupTenant({
         p_user_id: 'user-1',
@@ -225,7 +225,7 @@ describe('setupService', () => {
 
   describe('acceptInvitation', () => {
     it('should accept an invitation', async () => {
-      mockPost.mockResolvedValue({ data: {} } as any);
+      mockPost.mockResolvedValue({ data: {} } as never);
 
       await setupService.acceptInvitation('token-123');
 

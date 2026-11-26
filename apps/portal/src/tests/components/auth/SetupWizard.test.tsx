@@ -102,16 +102,16 @@ describe('SetupWizard', () => {
   });
 
   it('posts grade-scale bands WITHOUT client-supplied tenant_id/school_id (backend derives tenant from JWT)', async () => {
-    vi.mocked(fetchUserProfile).mockResolvedValue({ full_name: 'Test User' } as any);
+    vi.mocked(fetchUserProfile).mockResolvedValue({ full_name: 'Test User' } as never);
     vi.mocked(fetchCountryPresetById).mockResolvedValue({
       currency: 'KES',
       grading_system: { gradeScales: [{ grade: 'A', min: 80, max: 100, points: 4 }] },
       academic_structure: {},
-    } as any);
+    } as never);
     vi.mocked(initializeTenantForSignup).mockResolvedValue({
       tenant_id: 't1',
       school_id: 's1',
-    } as any);
+    } as never);
     vi.mocked(backendApi.post).mockResolvedValue({ data: {} } as any);
 
     const { getByTestId } = wrap(<SetupWizard />);
@@ -141,16 +141,16 @@ describe('SetupWizard', () => {
   });
 
   it('completes setup without requesting a plan, free plan or trial (feature 36 FR-009/FR-012)', async () => {
-    vi.mocked(fetchUserProfile).mockResolvedValue({ full_name: 'Test User' } as any);
+    vi.mocked(fetchUserProfile).mockResolvedValue({ full_name: 'Test User' } as never);
     vi.mocked(fetchCountryPresetById).mockResolvedValue({
       currency: 'KES',
       grading_system: {},
       academic_structure: {},
-    } as any);
+    } as never);
     vi.mocked(initializeTenantForSignup).mockResolvedValue({
       tenant_id: 't1',
       school_id: 's1',
-    } as any);
+    } as never);
     vi.mocked(backendApi.post).mockClear();
 
     const { getByTestId, queryByTestId } = wrap(<SetupWizard />);
@@ -170,14 +170,14 @@ describe('SetupWizard', () => {
   });
 
   it('BP-INSTITUTION-MODEL-SEMANTICS-001 sends the selected institution level and refuses setup without one', async () => {
-    vi.mocked(fetchUserProfile).mockResolvedValue({ full_name: 'Test User' } as any);
+    vi.mocked(fetchUserProfile).mockResolvedValue({ full_name: 'Test User' } as never);
     vi.mocked(fetchCountryPresetById).mockResolvedValue({
       currency: 'KES',
       grading_system: {},
       academic_structure: {},
-    } as any);
+    } as never);
     vi.mocked(initializeTenantForSignup).mockClear();
-    vi.mocked(initializeTenantForSignup).mockResolvedValue({ tenant_id: 't1' } as any);
+    vi.mocked(initializeTenantForSignup).mockResolvedValue({ tenant_id: 't1' } as never);
 
     const { getByTestId } = wrap(<SetupWizard />);
     await waitFor(() => getByTestId('select-country'));

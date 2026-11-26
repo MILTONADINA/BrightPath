@@ -5,7 +5,7 @@
  * server refuses a decision by the requester (403) and a second decision
  * (409); the screen reports that answer and never infers an outcome.
  */
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -34,7 +34,13 @@ import {
 } from './CollectionStates';
 import { useCollectionAction } from './use-collection-action';
 
-function DecisionRow({ row, onDecided }: { row: ReversalRecord; onDecided: () => void }) {
+function DecisionRow({
+  row,
+  onDecided,
+}: {
+  row: ReversalRecord;
+  onDecided: (decided: ReversalRecord) => void;
+}) {
   // A ref, not state: the action reads the decision at the moment it runs.
   const decision = useRef<ReversalDecision | null>(null);
   const action = useCollectionAction((intentId) =>
@@ -45,7 +51,7 @@ function DecisionRow({ row, onDecided }: { row: ReversalRecord; onDecided: () =>
     if (decision.current !== next && action.phase === 'failed') action.abandon();
     decision.current = next;
     const result = await action.execute();
-    if (result) onDecided();
+    if (result) onDecided(result);
   };
   const busy = action.phase === 'running';
   return (
@@ -94,13 +100,24 @@ export function ReversalQueue() {
     queryFn: () => listReversals('requested', null),
     retry: false,
   });
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: REVERSAL_QUEUE_KEY });
+  // The queue lists only requested reversals, so a decided row leaves it on the
+  // refetch; the outcome is kept here so the approver still sees what was recorded.
+  const [outcome, setOutcome] = useState<ReversalRecord | null>(null);
+  const decided = (record: ReversalRecord) => {
+    setOutcome(record);
+    void queryClient.invalidateQueries({ queryKey: REVERSAL_QUEUE_KEY });
+  };
 
   return (
     <Box component="section" aria-labelledby="reversal-queue-title" sx={{ mt: 4 }}>
       <Typography id="reversal-queue-title" variant="h6" component="h2" sx={{ mb: 1 }}>
         Waiting for a decision
       </Typography>
+      {outcome && (
+        <Alert severity="success" role="status" sx={{ mb: 2 }}>
+          Decision recorded for settlement {outcome.settlement_id ?? 'None'}: {outcome.status}
+        </Alert>
+      )}
       {queue.isPending && <CollectionLoading label="Loading reversals" />}
       {queue.isError && (
         <CollectionFailureNotice
@@ -123,7 +140,7 @@ export function ReversalQueue() {
           </TableHead>
           <TableBody>
             {queue.data.data.map((row) => (
-              <DecisionRow key={row.id} row={row} onDecided={refresh} />
+              <DecisionRow key={row.id} row={row} onDecided={decided} />
             ))}
           </TableBody>
         </Table>

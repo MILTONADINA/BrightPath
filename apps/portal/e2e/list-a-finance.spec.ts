@@ -314,7 +314,12 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       const row = queue.getByRole('row').filter({ hasText: id });
       await expect(row, 'the requested reversal is not in the approver queue').toHaveCount(1);
       await row.getByRole('button', { name: /^Apply reversal / }).click();
-      await expect(row.getByText('Recorded: applied')).toBeVisible({ timeout: 15_000 });
+      // The decided reversal leaves the requested queue on refetch; the screen keeps the
+      // server's recorded outcome for that settlement.
+      await expect(
+        approver.getByText(`Decision recorded for settlement ${id}: applied`),
+      ).toBeVisible({ timeout: 15_000 });
+      await expect(queue.getByRole('row').filter({ hasText: id })).toHaveCount(0);
     });
   }),
 );

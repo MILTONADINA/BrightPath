@@ -250,6 +250,9 @@ useEffect(() => {
   };
 }, []);
 
+// SUPERSEDED (preflight G1.5, 2026-11-26): direct supabase.from() client queries are a retired pattern.
+// Canonical: AGENTS.md rule 3, PLATFORM_INVARIANTS_SPEC.md INV-CONTRACT-012,
+// API_DESIGN_SPEC.md §1 (NestJS cursor pagination, at most 100 rows).
 // ❌ BAD: Loading entire table
 const { data: students } = await supabase.from("students").select("*"); // Could be 10,000+ rows!
 
@@ -278,6 +281,10 @@ FROM pg_stat_activity;
 ```
 
 **Fix Connection Pool Issues:**
+
+> **SUPERSEDED (preflight G1.5, 2026-11-26):** the portal `src/integrations/supabase/client.ts` example below
+> is a retired pattern. Clients never query Supabase tables, RPC, Edge Functions, Realtime or Storage directly for business data; portal reads go through `@brightpath/shared/api` and the same-origin `/api` BFF, and backend lists paginate through NestJS (at most 100 rows). Canonical: root `AGENTS.md` rule 3, `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` INV-CONTRACT-012, `docs/architecture/specs/API_DESIGN_SPEC.md` §1 and ADR-005. Backend connection pooling is owned by the
+> NestJS Prisma client.
 
 ```typescript
 // Ensure connections are closed
@@ -380,6 +387,8 @@ for (const student of students) {
 **Fix:**
 
 ```typescript
+// SUPERSEDED (preflight G1.5, 2026-11-26): direct client supabase.from() is retired; batch related
+// data in the NestJS service/Prisma query (AGENTS.md rule 3, INV-CONTRACT-012).
 // Use joins to fetch related data in one query
 const { data: students } = await supabase
   .from("students")

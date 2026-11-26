@@ -7,6 +7,7 @@ import {
   InjectThrottlerOptions,
   InjectThrottlerStorage,
 } from '@nestjs/throttler';
+import { hasValidatedBffPrincipal } from '../../auth/bff-request-intake.guard';
 import { resolveAuthenticatedUserId } from './subscription-tenant-resolver';
 
 const HEALTH_PATHS = new Set(['/health', '/api/health', '/api/v1/health']);
@@ -45,7 +46,26 @@ export class AppThrottlerGuard extends ThrottlerGuard {
   }
 
   protected async getTracker(req: Record<string, unknown>): Promise<string> {
+    const cookieSubject = validatedBffSubject(req);
+    if (cookieSubject) return cookieSubject;
     const userId = await resolveAuthenticatedUserId(req);
-    return userId ?? (req.ip as string);
+    // Anonymous: the stock tracker normalizes the address (IPv4-mapped IPv6
+    // to IPv4, IPv6 to its /64), so rotating host bits cannot evade a bound.
+    return userId ?? super.getTracker(req);
   }
+}
+
+/**
+ * G3.5 / SECURITY_SPEC 1.2: a portal (BFF cookie) request carries no Bearer,
+ * so without this it would be metered per `req.ip` and every staff member
+ * behind one school NAT would share one budget. Only the principal that
+ * BffIntakeGate validated on THIS request counts (a `user` set any other way
+ * is ignored). The provider subject is metered, matching the Bearer path's
+ * JWT `sub`; an impersonation session is metered on its real actor.
+ */
+function validatedBffSubject(req: Record<string, unknown>): string | null {
+  if (!hasValidatedBffPrincipal(req)) return null;
+  const user = req.user as { sub?: unknown; actorSub?: unknown } | undefined;
+  const subject = user?.actorSub ?? user?.sub;
+  return typeof subject === 'string' && subject.length > 0 ? subject : null;
 }

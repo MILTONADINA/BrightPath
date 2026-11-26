@@ -1,6 +1,10 @@
 # Frontend Status Report
 
 > Last Updated: 2026-01-17
+>
+> **SUPERSEDED (preflight G1.5, 2026-11-26):** historical snapshot. Its "approved pattern" (hooks + `@/lib/api`)
+> and RBAC-guard next step are superseded: Clients never query Supabase tables, RPC, Edge Functions, Realtime or Storage directly for business data; portal reads go through `@brightpath/shared/api` and the same-origin `/api` BFF, and backend lists paginate through NestJS (at most 100 rows). Canonical: root `AGENTS.md` rule 3, `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` INV-CONTRACT-012, `docs/architecture/specs/API_DESIGN_SPEC.md` §1 and ADR-005. Client guards are
+> presentation controls only (`AGENTS.md` rule 8).
 
 ## Tech Stack
 

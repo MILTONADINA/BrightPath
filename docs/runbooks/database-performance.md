@@ -150,13 +150,16 @@ VACUUM FULL students;
 
 - Review Sentry breadcrumbs for query patterns
 - Implement proper joins or batch loading
-- Use `select` in Supabase client to fetch related data
+- Fetch related data in the NestJS service/Prisma query, not a client Supabase `select` (SUPERSEDED (preflight G1.5, 2026-11-26); see the note under Cause 5)
 
 ### Cause 5: Large Results Without Pagination
 
 **Symptoms**: Single query returning 10k+ rows
 
 **Fix**:
+
+> **SUPERSEDED (preflight G1.5, 2026-11-26):** the direct `supabase.from(...)` client example below is a
+> retired pattern, kept only to explain the symptom. Clients never query Supabase tables, RPC, Edge Functions, Realtime or Storage directly for business data; portal reads go through `@brightpath/shared/api` and the same-origin `/api` BFF, and backend lists paginate through NestJS (at most 100 rows). Canonical: root `AGENTS.md` rule 3, `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` INV-CONTRACT-012, `docs/architecture/specs/API_DESIGN_SPEC.md` §1 and ADR-005.
 
 ```typescript
 // Bad

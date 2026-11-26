@@ -8,17 +8,20 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { FileIssuanceLifecycleResponseDto, FileIssuanceSchoolScopeDto } from './dto/api-file-issuance.dto';
 import { FileIssuanceOperation } from './file-issuance-admission.guard';
-import { promotedContentHeaders, resolveFileLifecycleScope } from './api-file-issuance.helper';
+import { resolveFileLifecycleScope } from './api-file-issuance.helper';
 import { FilePromotedReadService } from './file-promoted-read.service';
 import type { FileLifecycleView } from './file-lifecycle-view.helper';
 import { FILE_PROXY_PROFILE_SOURCE, type FileProxyProfileSource } from './files-proxy-stream.helper';
 import { assertProxyReadAdmitted } from './file-content-proxy-admission.helper';
 import { ProxyReadRoleRefusal } from './api-file-issuance-route-merge.helper';
+import { streamPromotedContentThroughGate } from './file-content-proxy-stream.helper';
 
 /**
  * Lifecycle reads (FR-007): state/age and proxied promoted bytes only. The
  * content read also keeps the removed feature 26 proxy duplicate's refusals
- * (OP-DEDUP-FILES; see file-content-proxy-admission.helper.ts).
+ * (OP-DEDUP-FILES; see file-content-proxy-admission.helper.ts) and delivers
+ * bytes only through the feature 26 revalidation gate (FR-010/FR-011; see
+ * file-content-proxy-stream.helper.ts).
  */
 @ApiTags('Files lifecycle')
 @ApiBearerAuth('supabase-jwt')
@@ -62,6 +65,6 @@ export class FileLifecycleReadController {
     await assertProxyReadAdmitted(this.prisma, this.profiles, req, id);
     const scope = await resolveFileLifecycleScope(this.prisma, req, query.organization_id);
     const content = await this.reader.readContent(scope, id);
-    res.set(promotedContentHeaders(content.mimeType)).send(content.bytes);
+    await streamPromotedContentThroughGate(this.prisma, this.profiles, req, id, content.bytes, res);
   }
 }

@@ -140,15 +140,93 @@ describe('FileLifecycleReadController', () => {
     expect(reader.describe).toHaveBeenCalledWith(scope, ID);
   });
 
-  it('content sends promoted bytes with download-only headers after admission', async () => {
-    const reader = { describe: jest.fn(), readContent: jest.fn().mockResolvedValue({ mimeType: 'image/png', bytes: Buffer.from('png') }) };
-    const ctl = new FileLifecycleReadController(prisma(), reader as any, { current: jest.fn() } as any);
-    const send = jest.fn();
-    const res: any = { set: jest.fn().mockReturnValue({ send }) };
-    await ctl.content(ID, { organization_id: ORG } as any, req(), res);
+  const PNG = { mimeType: 'image/png', bytes: Buffer.from('png') };
+  const ENABLED = {
+    current: jest.fn().mockResolvedValue({
+      declaration: { profileId: 'p', maxBytes: 4, maxMillis: 60000 },
+      generation: 1,
+    }),
+  };
+  const gatedPrisma = () => {
+    const p = prisma();
+    p.file_records = {
+      findFirst: jest.fn().mockResolvedValue({
+        id: ID,
+        path: `${T}/o.png`,
+        file_name: 'o.png',
+        mime_type: 'image/png',
+        size_bytes: 3,
+        organization_id: ORG,
+        custody_state: 'USABLE',
+        uploaded_by: null,
+        entity_type: null,
+        entity_id: null,
+        created_at: new Date(0),
+      }),
+    };
+    return p;
+  };
+  const streamRes = (writeError?: Error) => {
+    const headers: Record<string, string> = {};
+    const res = {
+      headers,
+      status: jest.fn(),
+      setHeader: jest.fn((k: string, v: string) => {
+        headers[k] = v;
+      }),
+      write: jest.fn((_c: Buffer, cb: (e?: Error) => void) => cb(writeError)),
+      end: jest.fn(),
+      destroy: jest.fn(),
+    };
+    return res;
+  };
+  const runContent = (ctl: FileLifecycleReadController, res: unknown) =>
+    ctl.content(
+      ID,
+      { organization_id: ORG } as never,
+      { ...req(), headers: {} },
+      res as never,
+    );
+
+  it('content streams promoted bytes with download-only headers through the revalidation gate after admission', async () => {
+    const reader = {
+      describe: jest.fn(),
+      readContent: jest.fn().mockResolvedValue(PNG),
+    };
+    const ctl = new FileLifecycleReadController(
+      gatedPrisma(),
+      reader as never,
+      ENABLED as never,
+    );
+    const res = streamRes();
+    await runContent(ctl, res);
     expect(reader.readContent).toHaveBeenCalledWith(scope, ID);
-    expect(res.set).toHaveBeenCalledWith(expect.objectContaining({ 'Content-Type': 'image/png', 'X-Content-Type-Options': 'nosniff' }));
-    expect(send).toHaveBeenCalledWith(Buffer.from('png'));
+    expect(res.headers).toEqual(
+      expect.objectContaining({
+        'Content-Type': 'image/png',
+        'X-Content-Type-Options': 'nosniff',
+      }),
+    );
+    expect(res.write).toHaveBeenCalledWith(
+      Buffer.from('png'),
+      expect.any(Function),
+    );
+    expect(res.end).toHaveBeenCalled();
+  });
+
+  it('content rejects when a chunk write fails and never ends the response', async () => {
+    const reader = {
+      describe: jest.fn(),
+      readContent: jest.fn().mockResolvedValue(PNG),
+    };
+    const ctl = new FileLifecycleReadController(
+      gatedPrisma(),
+      reader as never,
+      ENABLED as never,
+    );
+    const res = streamRes(new Error('socket closed'));
+    await expect(runContent(ctl, res)).rejects.toThrow('socket closed');
+    expect(res.end).not.toHaveBeenCalled();
   });
 
   it('content refuses before reading bytes when admission fails', async () => {

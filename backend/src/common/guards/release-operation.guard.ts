@@ -59,22 +59,43 @@ export class ReleaseOperationGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const targets = [context.getHandler(), context.getClass()];
-    if (this.reflector.getAllAndOverride<boolean>(RELEASE_AUTHORITY_PROBE_KEY, targets) === true) return true;
+    if (
+      this.reflector.getAllAndOverride<boolean>(
+        RELEASE_AUTHORITY_PROBE_KEY,
+        targets,
+      ) === true
+    )
+      return true;
     const controller = context.getClass().name;
     const handler = context.getHandler().name;
     const exempt =
-      this.reflector.getAllAndOverride<boolean>(RELEASE_CONTROL_ROUTE_KEY, targets) === true ||
-      isReconciliationHandler(controller, handler);
+      this.reflector.getAllAndOverride<boolean>(
+        RELEASE_CONTROL_ROUTE_KEY,
+        targets,
+      ) === true || isReconciliationHandler(controller, handler);
     const restricted = isReleaseRestrictedRuntime(process.env);
     if (!exempt && (await this.emergencyDisabled(restricted))) {
-      this.logger.warn('operation_gate_denied_total{class=any,reason=EMERGENCY_DISABLED}');
-      throw new DomainException(ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE, 'This operation is temporarily disabled.');
+      this.logger.warn(
+        'operation_gate_denied_total{class=any,reason=EMERGENCY_DISABLED}',
+      );
+      throw new DomainException(
+        ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE,
+        'This operation is temporarily disabled.',
+      );
     }
     const operationId = legacyGenericSyncOperationId(controller, handler);
-    if (legacyGenericSyncVerdict(operationId, ACTIVE_PROFILE_LEGACY_ENABLED) === 'DENY') {
-      this.logger.warn(`operation_gate_denied_total{class=GENERIC_SYNC,reason=NOT_ADMITTED} op=${operationId}`);
+    if (
+      legacyGenericSyncVerdict(operationId, ACTIVE_PROFILE_LEGACY_ENABLED) ===
+      'DENY'
+    ) {
+      this.logger.warn(
+        `operation_gate_denied_total{class=GENERIC_SYNC,reason=NOT_ADMITTED} op=${operationId}`,
+      );
       if (!restricted) return true; // report-only outside the release artifact
-      throw new DomainException(ErrorCode.RELEASE_OPERATION_DISABLED, 'This operation is not available.');
+      throw new DomainException(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
+        'This operation is not available.',
+      );
     }
     if (restricted) {
       // Deny-only: defer to the ADR-007 decision for a compiled typed entry.

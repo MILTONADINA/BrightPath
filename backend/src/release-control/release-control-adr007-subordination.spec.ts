@@ -34,17 +34,34 @@ jest.mock('./release-control-runtime.helper', () => {
 });
 jest.mock('../common/release-tcb.helper', () => {
   const actual = jest.requireActual('../common/release-tcb.helper');
-  const open = { activate: true, admit: true, rollback: true, emergency_disable: true, reconcile_initiated: true };
+  const open = {
+    activate: true,
+    admit: true,
+    rollback: true,
+    emergency_disable: true,
+    reconcile_initiated: true,
+  };
   return {
     ...actual,
-    establishTcb: () => ({ established: true, faults: [], product_operations_available: true, disable_path_available: true, reconciliation_available: true }),
+    establishTcb: () => ({
+      established: true,
+      faults: [],
+      product_operations_available: true,
+      disable_path_available: true,
+      reconciliation_available: true,
+    }),
     availableControlActions: () => open,
     decideActivation: () => ({ allow: true, denials: [] }),
   };
 });
 jest.mock('../common/release-global-ac.helper', () => {
   const actual = jest.requireActual('../common/release-global-ac.helper');
-  return { ...actual, rowActivationBlockers: () => [], missingRehearsals: () => [], signalDefects: () => [] };
+  return {
+    ...actual,
+    rowActivationBlockers: () => [],
+    missingRehearsals: () => [],
+    signalDefects: () => [],
+  };
 });
 
 import { readFileSync } from 'fs';
@@ -62,27 +79,50 @@ function prismaMock() {
   const prisma: Record<string, any> = {
     release_admission_receipts: {
       findUnique: jest.fn().mockResolvedValue(null),
-      create: jest.fn(async ({ data }) => ({ id: 'r-new', created_at: new Date(0), generation: null, manifest_id: null, ...data })),
+      create: jest.fn(async ({ data }) => ({
+        id: 'r-new',
+        created_at: new Date(0),
+        generation: null,
+        manifest_id: null,
+        ...data,
+      })),
     },
     release_profile_manifests: {
-      findUnique: jest.fn().mockResolvedValue({ manifest_id: 'm-1', generation: 1, signer_set: ['k-owner'] }),
+      findUnique: jest.fn().mockResolvedValue({
+        manifest_id: 'm-1',
+        generation: 1,
+        signer_set: ['k-owner'],
+      }),
     },
     release_control_state: {
-      findUnique: jest.fn().mockResolvedValue({ id: 1, active_generation: 0, active_manifest_id: null }),
+      findUnique: jest.fn().mockResolvedValue({
+        id: 1,
+        active_generation: 0,
+        active_manifest_id: null,
+      }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
   };
-  prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
+  prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) =>
+    fn(prisma),
+  );
   return prisma;
 }
 
 function build() {
   const prisma = prismaMock();
-  const svc = new ReleaseControlService(prisma as never, new ReleaseDisableStateService(prisma as never));
+  const svc = new ReleaseControlService(
+    prisma as never,
+    new ReleaseDisableStateService(prisma as never),
+  );
   return { svc, prisma };
 }
 
-const dto = { intent_id: INTENT, manifest_id: 'm-1', expected_prior_generation: 0 };
+const dto = {
+  intent_id: INTENT,
+  manifest_id: 'm-1',
+  expected_prior_generation: 0,
+};
 
 describe('INV-AUTHZ-028 feature 39 activation is subordinate to ADR-007', () => {
   afterEach(() => {
@@ -93,17 +133,25 @@ describe('INV-AUTHZ-028 feature 39 activation is subordinate to ADR-007', () => 
     '%s with feature 39 fully open refuses without ADR-007 admission and never moves the state row',
     async (action) => {
       const { svc, prisma } = build();
-      await expect(svc[action](dto, 'op-1')).rejects.toMatchObject({ status: 503 });
+      await expect(svc[action](dto, 'op-1')).rejects.toMatchObject({
+        status: 503,
+      });
       expect(prisma.release_control_state.updateMany).not.toHaveBeenCalled();
-      const receipt = prisma.release_admission_receipts.create.mock.calls[0][0].data;
-      expect(receipt).toMatchObject({ result: 'DENIED', reasons: ['ADR007_ADMISSION_NOT_ACCEPTED'] });
+      const receipt =
+        prisma.release_admission_receipts.create.mock.calls[0][0].data;
+      expect(receipt).toMatchObject({
+        result: 'DENIED',
+        reasons: ['ADR007_ADMISSION_NOT_ACCEPTED'],
+      });
     },
   );
 
   it('positive control: the same fully open request commits once the ADR-007 term is accepted', async () => {
     flags.accepted = true;
     const { svc, prisma } = build();
-    await expect(svc.activate(dto, 'op-1')).resolves.toMatchObject({ result: 'ACTIVATED' });
+    await expect(svc.activate(dto, 'op-1')).resolves.toMatchObject({
+      result: 'ACTIVATED',
+    });
     expect(prisma.release_control_state.updateMany).toHaveBeenCalledTimes(1);
   });
 });
@@ -137,28 +185,57 @@ describe('INV-AUTHZ-028 feature 39 request-time reads never admit production tra
       isCompiledTypedOperation: jest.fn(() => true),
       evaluate: jest.fn().mockResolvedValue({
         binding: 'ProductController.handler',
-        verdict: { allow: true, catalogue_operation_id: 'students.list', operation_class: 'READ', via: 'MANIFEST' },
+        verdict: {
+          allow: true,
+          catalogue_operation_id: 'students.list',
+          operation_class: 'READ',
+          via: 'MANIFEST',
+        },
       }),
     };
-    const f39 = new ReleaseOperationGuard(reflector, f39Admitting as never, catalogueAdmitting as never);
+    const f39 = new ReleaseOperationGuard(
+      reflector,
+      f39Admitting as never,
+      catalogueAdmitting as never,
+    );
     await expect(f39.canActivate(httpContext())).resolves.toBe(true);
 
     // ADR-007 gate absent (no admitted signed manifest wired): blanket refusal.
-    expect(() => new ReleaseAdmissionGuard(reflector).canActivate(httpContext())).toThrow(
-      expect.objectContaining({ status: 503 }),
-    );
+    expect(() =>
+      new ReleaseAdmissionGuard(reflector).canActivate(httpContext()),
+    ).toThrow(expect.objectContaining({ status: 503 }));
     // ADR-007 gate present and refusing: its refusal stands.
-    const adr007Refusing = { admitRestricted: jest.fn().mockRejectedValue(Object.assign(new Error('x'), { status: 503 })) };
-    const guard = new ReleaseAdmissionGuard(reflector, undefined, undefined, adr007Refusing as never);
-    await expect(guard.canActivate(httpContext())).rejects.toMatchObject({ status: 503 });
+    const adr007Refusing = {
+      admitRestricted: jest
+        .fn()
+        .mockRejectedValue(Object.assign(new Error('x'), { status: 503 })),
+    };
+    const guard = new ReleaseAdmissionGuard(
+      reflector,
+      undefined,
+      undefined,
+      adr007Refusing as never,
+    );
+    await expect(guard.canActivate(httpContext())).rejects.toMatchObject({
+      status: 503,
+    });
   });
 
   it('the ADR-007 guard has no feature 39 input and is registered before the feature 39 guard', () => {
-    const guardSource = readFileSync(join(__dirname, '../common/guards/release-admission.guard.ts'), 'utf8');
-    expect(guardSource).not.toMatch(/release-control|release-catalogue|release_control_state|release_profile_manifests/);
+    const guardSource = readFileSync(
+      join(__dirname, '../common/guards/release-admission.guard.ts'),
+      'utf8',
+    );
+    expect(guardSource).not.toMatch(
+      /release-control|release-catalogue|release_control_state|release_profile_manifests/,
+    );
     const app = readFileSync(join(__dirname, '../app.module.ts'), 'utf8');
-    const adr007 = app.indexOf('{ provide: APP_GUARD, useClass: ReleaseAdmissionGuard }');
-    const f39 = app.indexOf('{ provide: APP_GUARD, useClass: ReleaseOperationGuard }');
+    const adr007 = app.indexOf(
+      '{ provide: APP_GUARD, useClass: ReleaseAdmissionGuard }',
+    );
+    const f39 = app.indexOf(
+      '{ provide: APP_GUARD, useClass: ReleaseOperationGuard }',
+    );
     expect(adr007).toBeGreaterThan(-1);
     expect(f39).toBeGreaterThan(adr007);
   });

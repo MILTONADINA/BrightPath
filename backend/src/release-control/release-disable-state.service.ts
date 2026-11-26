@@ -33,7 +33,8 @@ export class ReleaseDisableStateService {
 
   async isDisabled(now = Date.now()): Promise<boolean> {
     if (this.localDisabled) return true;
-    if (now - this.fetchedAt < ReleaseDisableStateService.REFRESH_MS) return this.cachedDisabled;
+    if (now - this.fetchedAt < ReleaseDisableStateService.REFRESH_MS)
+      return this.cachedDisabled;
     try {
       const row = await this.prisma.release_control_state.findUnique({
         where: { id: STATE_ROW_ID },
@@ -42,7 +43,9 @@ export class ReleaseDisableStateService {
       this.cachedDisabled = row?.emergency_disabled === true;
     } catch {
       // Keep the last known state; an outage must not re-enable operations.
-      this.logger.warn('release_control_state unreadable; keeping last known disable state');
+      this.logger.warn(
+        'release_control_state unreadable; keeping last known disable state',
+      );
     }
     this.fetchedAt = now;
     return this.cachedDisabled;

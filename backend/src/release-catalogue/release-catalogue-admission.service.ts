@@ -31,12 +31,16 @@ export class ReleaseCatalogueAdmissionService {
   ) {}
 
   /** Read afresh on every call: no positive admission is cached (ADR-007 section 7). */
-  async admittedOperationIds(now = Date.now()): Promise<ReadonlySet<string> | null> {
+  async admittedOperationIds(
+    now = Date.now(),
+  ): Promise<ReadonlySet<string> | null> {
     if (!PRODUCTION_ADMISSION_ACCEPTED) return new Set();
     try {
       return await this.readActive(new Date(now));
     } catch {
-      this.logger.warn('release admission store unreadable; operations answer RELEASE.AUTHORITY.UNAVAILABLE');
+      this.logger.warn(
+        'release admission store unreadable; operations answer RELEASE.AUTHORITY.UNAVAILABLE',
+      );
       return null;
     }
   }
@@ -46,13 +50,20 @@ export class ReleaseCatalogueAdmissionService {
       where: { id: STATE_ROW_ID },
       select: { active_manifest_id: true, emergency_disabled: true },
     });
-    if (!state?.active_manifest_id || state.emergency_disabled) return new Set();
+    if (!state?.active_manifest_id || state.emergency_disabled)
+      return new Set();
     const manifest = await this.prisma.release_profile_manifests.findUnique({
       where: { manifest_id: state.active_manifest_id },
-      select: { operation_ids: true, effective_from: true, effective_to: true, catalogue_digest: true },
+      select: {
+        operation_ids: true,
+        effective_from: true,
+        effective_to: true,
+        catalogue_digest: true,
+      },
     });
     if (!manifest) return new Set();
-    if (now < manifest.effective_from || now >= manifest.effective_to) return new Set();
+    if (now < manifest.effective_from || now >= manifest.effective_to)
+      return new Set();
     if (manifest.catalogue_digest !== this.catalogueDigest) return new Set();
     return new Set(manifest.operation_ids);
   }

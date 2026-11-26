@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
+import 'intent_capture_stamp.dart';
 import 'intent_catalogue.dart';
 import 'intent_partition.dart';
 import 'intent_record.dart';
@@ -10,6 +11,7 @@ import 'intent_store_rows.dart';
 
 export 'intent_store_rows.dart' show IntentDraft, LockedIntent;
 
+part 'intent_store_generation.dart';
 part 'intent_store_transitions.dart';
 
 /// Every row of one partition, in sequence order. Locked rows are disclosed,
@@ -57,7 +59,7 @@ class IntentStore {
     final OfflineIntent row;
     try {
       row = await _db.transaction(() async {
-        final duplicate = await (_db.select(_table)
+        final candidates = await (_db.select(_table)
               ..where(
                 (t) =>
                     _inPartition(t, partition) &
@@ -65,11 +67,19 @@ class IntentStore {
                     t.recordId.equals(draft.recordId) &
                     t.semanticDigest.equals(draft.semanticDigest) &
                     t.state.equals(IntentState.committed.name).not(),
-              )
-              ..limit(1))
-            .getSingleOrNull();
+              ))
+            .get();
         // A double tap or a retried save of the same semantic request keeps
-        // exactly one visible intent.
+        // exactly one visible intent. Only an intent of the same capture
+        // generation is the same gesture: a re-entry after re-login must not
+        // collapse onto a stale, fenced intent (ADR-012 F7).
+        final duplicate = candidates
+            .where(
+              (row) =>
+                  captureColumnGeneration(row.capturedAuthority) ==
+                  draft.captureGeneration,
+            )
+            .firstOrNull;
         if (duplicate != null) return duplicate;
         await _requireDependencies(partition, draft.dependencies);
         final maxSequence = _table.sequence.max();

@@ -9,27 +9,89 @@
 // the RPO."
 //
 // Proved here against lib/: the no-sign-out / nothing-cleared / delivered-on-
-// reconnect conditions, with a negative control showing the custody check
-// does detect a clearing (an explicit provider rejection).
-//
-// NOT_PROVEN: the offline lease (none is issued or stored, so expiry and
-// rollback cannot be exercised) and O10 (a typed intent records no capture
-// generation and no RPO count exists).
+// reconnect conditions under a server-issued capture lease, with a negative
+// control showing the custody check does detect a clearing (an explicit
+// provider rejection); capture refused at lease expiry, after a clock
+// rollback (which stays locked when the clock runs forward again), with no
+// lease, and with a lease of another generation; and both O10 branches: the
+// default (denied) quarantines and counts the stale intent in the RPO, the
+// enabled branch re-binds and delivers it only through the NestJS re-check,
+// and never across principals.
 
-import 'package:brightpath/core/auth/native_session_generation.dart';
-import 'package:brightpath/core/auth/refresh_only_session.dart';
+import 'package:brightpath/core/offline/intent/intent_capture_lease.dart';
+import 'package:brightpath/core/offline/intent/intent_generation_fence.dart';
+import 'package:brightpath/core/offline/intent/intent_partition.dart';
 import 'package:brightpath/core/offline/intent/intent_record.dart';
+import 'package:brightpath/core/offline/intent/intent_refusal.dart';
+import 'package:brightpath/core/offline/intent/intent_store.dart';
+import 'package:brightpath/core/offline/pull/dataset_descriptor.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../core/offline/custody/custody_stack.dart';
+import '../core/offline/intent/intent_test_support.dart';
 
 const _quarterHour = 15 * 60 * 1000;
 const _eightHours = 8 * 60 * 60 * 1000;
 const _hours72 = 72 * 60 * 60 * 1000;
 const _day = 24 * 60 * 60 * 1000;
 
+/// The lease length is the server's; seven days stands in for the profile's
+/// measured value (ADR-012 O3: "a lease measured in days").
+const _leaseDays = 7;
+
 String _record(int n) =>
     '44444444-4444-4444-8444-${n.toString().padLeft(12, '0')}';
+
+/// A stack under gen-A whose capture lease is charged on the fake clock.
+(CustodyStack, IntentCaptureLease) _leased({
+  IntentGenerationRebind rebind = IntentGenerationRebind.denied,
+}) {
+  late final CustodyStack stack;
+  final lease = IntentCaptureLease(
+    store: MemoryCaptureLeaseStore(),
+    wallClock: () =>
+        DateTime.fromMillisecondsSinceEpoch(stack.now, isUtc: true),
+  );
+  stack = CustodyStack(
+    backend: backendUnreachable,
+    storage: storageUnder('gen-A'),
+    captureLease: lease,
+    rebind: rebind,
+  );
+  return (stack, lease);
+}
+
+/// What a successful bind would hand over: a lease scoped to [generation].
+Future<void> _bind(
+  CustodyStack stack,
+  IntentCaptureLease lease, {
+  String generation = 'gen-A',
+  IntentPartition? partition,
+}) {
+  final at = DateTime.fromMillisecondsSinceEpoch(stack.now, isUtc: true);
+  return lease.observe(
+    partition: partition ?? partitionA,
+    generation: generation,
+    lease: LeaseSummary(
+      leaseId: 'lease-$generation-${stack.now}',
+      state: LeaseState.active,
+      issuedAt: at,
+      expiresAt: at.add(const Duration(days: _leaseDays)),
+      token: null,
+    ),
+    serverObservedAt: at,
+  );
+}
+
+Matcher _refusedFor(String reason) => throwsA(
+      isA<IntentRefusal>()
+          .having(
+            (r) => r.reason,
+            'reason',
+            IntentRefusalReason.captureLeaseUnavailable,
+          )
+          .having((r) => r.detail, 'detail', reason),
+    );
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -37,7 +99,8 @@ void main() {
   test(
       'ADR-012 F12: 72 h on a fake clock with no network signs nothing out, '
       'clears nothing, and delivers every intent on reconnect', () async {
-    final stack = CustodyStack(backend: backendUnreachable);
+    final (stack, lease) = _leased();
+    await _bind(stack, lease);
     final start = stack.now;
     var captured = 0;
     while (stack.now - start < _hours72) {
@@ -86,42 +149,130 @@ void main() {
   });
 
   test(
-    'NOT_PROVEN ADR-012 F12: no offline capture lease is issued or stored, so '
-    'capture past lease expiry and a clock rollback cannot be refused',
-    () async {
-      final stack = CustodyStack(backend: backendUnreachable);
-      stack.now += 8 * _day;
-      // ADR-012 section 6: capture past lease expiry fails closed. Fails today.
-      await expectLater(stack.capture(), throwsA(anything));
-      stack.now -= 30 * _day;
-      await expectLater(stack.capture(recordId: _record(99)), throwsA(anything));
-    },
-    skip: 'ADR-012 F12 offline lease is absent from lib/: no lease is issued, '
-        'stored or charged',
-  );
+      'ADR-012 F12: capture stops at lease expiry and stores nothing; a live '
+      'renewal admits it again', () async {
+    final (stack, lease) = _leased();
+    await _bind(stack, lease);
+    stack.now += (_leaseDays - 1) * _day;
+    await stack.capture(); // Control: inside the lease.
+    stack.now += 2 * _day;
+    await expectLater(
+      stack.capture(recordId: _record(1)),
+      _refusedFor('LEASE_EXPIRED'),
+    );
+    expect(await stack.intents(), hasLength(1));
+    expect(stack.custodyIntact, isTrue);
+    await _bind(stack, lease);
+    await stack.capture(recordId: _record(2));
+    expect(await stack.intents(), hasLength(2));
+  });
 
   test(
-    'NOT_PROVEN ADR-012 F12: O10 is not built and no profile RPO count exists, '
-    'so an intent captured before a same-principal re-authentication is '
-    're-bound on reconnect without the NestJS re-check',
-    () async {
-      final stack = CustodyStack(backend: backendUnreachable);
-      await stack.capture();
-      await stack.storage.write(
-        key: nativeSessionPersistKey(),
-        value: withSessionGeneration(adapterValue('new-refresh'), 'gen-b'),
-      );
-      stack.authority.adoptSession(session('teacher-a', 'access-2'));
-      stack.backend.respond = batchReplying('COMMITTED');
-      await stack.dispatcher.drain();
-      // Without O10 the intent must be quarantined and counted, not re-bound.
-      // Fails today: it commits under the new generation.
-      expect(
-        (await stack.intents()).single.state,
-        isNot(IntentState.committed),
-      );
-    },
-    skip: 'ADR-012 F12 O10 re-bind and RPO count are absent from lib/: typed '
-        'intents record no capture generation',
-  );
+      'ADR-012 F12: a clock rollback does not extend the lease — capture is '
+      'refused, and stays refused when the clock runs forward again', () async {
+    final (stack, lease) = _leased();
+    await _bind(stack, lease);
+    stack.now += 6 * _day;
+    await stack.capture();
+    stack.now -= 4 * _day;
+    await expectLater(
+      stack.capture(recordId: _record(1)),
+      _refusedFor('CLOCK_ROLLBACK'),
+    );
+    stack.now += _day;
+    await expectLater(
+      stack.capture(recordId: _record(2)),
+      _refusedFor('CLOCK_ROLLBACK'),
+    );
+    expect(await stack.intents(), hasLength(1));
+  });
+
+  test(
+      'ADR-012 F12: with no lease, or a lease of an earlier generation, '
+      'capture is refused (deny by default)', () async {
+    final (stack, lease) = _leased();
+    await expectLater(stack.capture(), _refusedFor(captureLeaseMissing));
+    await _bind(stack, lease);
+    await stack.reLogin('gen-B');
+    await expectLater(
+      stack.capture(),
+      _refusedFor(captureLeaseGenerationStale),
+    );
+    expect(await stack.intents(), isEmpty);
+    await _bind(stack, lease, generation: 'gen-B');
+    expect((await stack.capture()).captureGeneration, 'gen-B');
+  });
+
+  test(
+      'ADR-012 F12 without O10 (default): an intent captured before a '
+      'same-principal re-authentication is not sent, is retained and is '
+      'counted in the RPO', () async {
+    final (stack, lease) = _leased();
+    await _bind(stack, lease);
+    await stack.capture();
+    await stack.reLogin('gen-B');
+    stack.backend.respond = batchReplying('COMMITTED');
+    final report = await stack.dispatcher.drain();
+    expect(stack.batchSends, 0);
+    final kept = (await stack.intents()).single;
+    expect(kept.state, isNot(IntentState.committed));
+    expect(kept.lastCode, intentStaleGenerationCode);
+    expect(report.staleUndeliverable, 1);
+    expect(await stack.store.staleGenerationCount(partitionA), 1);
+  });
+
+  test(
+      'ADR-012 F12 with O10: the same intent is re-bound and delivered after '
+      'the NestJS re-check, and is no longer counted', () async {
+    final (stack, lease) = _leased(
+      rebind: IntentGenerationRebind.samePrincipalAndScope,
+    );
+    await _bind(stack, lease);
+    final captured = await stack.capture();
+    await stack.reLogin('gen-B');
+    stack.backend.respond = batchReplying('COMMITTED');
+    final report = await stack.dispatcher.drain();
+    expect(stack.batchSends, 1);
+    final sent = stack.backend.to('/sync/intents/batch').single;
+    expect(sent.headers['Authorization'], 'Bearer access-2');
+    final delivered = (await stack.intents()).single;
+    expect(delivered.intentId, captured.intentId);
+    expect(delivered.idempotencyKey, captured.idempotencyKey);
+    expect(delivered.state, IntentState.committed);
+    expect(delivered.captureGeneration, 'gen-B');
+    expect(report.staleUndeliverable, 0);
+  });
+
+  test(
+      'ADR-012 F12 with O10: the re-bind grants nothing — a NestJS re-check '
+      'refusal is recorded, never treated as delivered', () async {
+    final (stack, lease) = _leased(
+      rebind: IntentGenerationRebind.samePrincipalAndScope,
+    );
+    await _bind(stack, lease);
+    await stack.capture();
+    await stack.reLogin('gen-B');
+    stack.backend.respond = batchReplying('UNAUTHORIZED');
+    await stack.dispatcher.drain();
+    expect(stack.batchSends, 1);
+    expect((await stack.intents()).single.state, IntentState.unauthorized);
+  });
+
+  test(
+      'ADR-012 F12 with O10: never across principals — another principal '
+      'signing in sends nothing of the first principal', () async {
+    final (stack, lease) = _leased(
+      rebind: IntentGenerationRebind.samePrincipalAndScope,
+    );
+    await _bind(stack, lease);
+    await stack.capture();
+    await stack.reLogin('gen-B', owner: 'teacher-b');
+    stack.active = partitionB;
+    stack.backend.respond = batchReplying('COMMITTED');
+    await stack.dispatcher.drain();
+    expect(stack.batchSends, 0);
+    final kept = (await stack.intents(partitionA)).single;
+    expect(kept.state, IntentState.queued);
+    expect(kept.captureGeneration, 'gen-A');
+  });
 }

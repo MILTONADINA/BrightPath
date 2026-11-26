@@ -7,11 +7,10 @@
 // Proved here against lib/: the legacy SyncQueue fence
 // (queuedIntentMayDispatch) and the WorkManager drain (runQueueFlush) refuse
 // and quarantine an intent captured under an earlier generation, and still
-// dispatch one captured under the current generation.
-//
-// NOT_PROVEN: the typed-intent path. CapturedAuthority and the OfflineIntents
-// row record no session generation, so a typed intent captured before a
-// same-principal re-login is still dispatched.
+// dispatch one captured under the current generation. The typed-intent path
+// (IntentAuthor -> Drift IntentStore -> IntentDispatcher) stamps the capture
+// generation on the stored row and fences it the same way, including a
+// re-login that lands between planning and sending.
 
 import 'dart:convert';
 
@@ -20,7 +19,9 @@ import 'package:brightpath/core/auth/native_session_generation.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/offline/background_sync.dart';
+import 'package:brightpath/core/offline/intent/intent_dispatcher.dart';
 import 'package:brightpath/core/offline/intent/intent_record.dart';
+import 'package:brightpath/core/offline/intent/intent_store.dart';
 import 'package:brightpath/core/offline/session_generation_fence.dart';
 import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
@@ -28,6 +29,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../core/offline/custody/custody_stack.dart';
+import '../core/offline/intent/intent_test_support.dart';
 import '../helpers/fake_secure_storage.dart';
 
 class _RecordingApi extends ApiClient {
@@ -128,29 +130,84 @@ void main() {
   });
 
   test(
-    'NOT_PROVEN ADR-012 F7: typed intents (CapturedAuthority and the '
-    'OfflineIntents row) record no session generation, so a typed intent '
-    'captured before a same-principal re-login is still dispatched',
-    () async {
-      final stack = CustodyStack(backend: backendUnreachable);
-      await stack.capture();
-      await stack.storage.write(
-        key: nativeSessionPersistKey(),
-        value: withSessionGeneration(adapterValue('new-refresh'), 'gen-B'),
-      );
-      stack.authority.adoptSession(session('teacher-a', 'access-2'));
-      stack.backend.respond = batchReplying('COMMITTED');
-      await stack.dispatcher.drain();
-      // ADR-012 F7 requires the stale-generation intent not to dispatch.
-      // Fails today: the intent commits under the new session.
-      expect(stack.batchSends, 0);
-      expect(
-        (await stack.intents()).single.state,
-        isNot(IntentState.committed),
-      );
-    },
-    skip: 'ADR-012 F7 typed-intent generation fence is absent from lib/: '
-        'CapturedAuthority (lib/core/offline/intent/intent_record.dart) has '
-        'no generation field',
-  );
+      'ADR-012 F7: a typed intent stores its capture generation locally and '
+      'never sends it to the server', () async {
+    final stack = CustodyStack(storage: storageUnder('gen-A'));
+    final intent = await stack.capture();
+    expect(intent.captureGeneration, 'gen-A');
+    final row = (await stack.db.select(stack.db.offlineIntents).get()).single;
+    expect(row.capturedAuthority, contains('gen-A'));
+    expect((await stack.intents()).single.captureGeneration, 'gen-A');
+    expect(jsonEncode(intent.toWire()), isNot(contains('gen-A')));
+  });
+
+  test(
+      'ADR-012 F7: a typed intent captured before a same-principal re-login '
+      'is fenced, retained under its owner and never dispatched', () async {
+    final stack = CustodyStack(
+      backend: backendUnreachable,
+      storage: storageUnder('gen-A'),
+    );
+    await stack.capture();
+    await stack.reLogin('gen-B');
+    stack.backend.respond = batchReplying('COMMITTED');
+    final report = await stack.dispatcher.drain();
+    expect(stack.batchSends, 0);
+    final kept = (await stack.intents()).single;
+    expect(kept.state, IntentState.changedAuthority);
+    expect(kept.lastCode, intentStaleGenerationCode);
+    expect(kept.captureGeneration, 'gen-A');
+    expect(report.staleUndeliverable, 1);
+    // A second drain still sends nothing.
+    await stack.dispatcher.drain();
+    expect(stack.batchSends, 0);
+  });
+
+  test(
+      'ADR-012 F7: a typed intent with no capture generation fails closed '
+      'under a current generation', () async {
+    // Captured under a legacy entry that carries no generation.
+    final stack = CustodyStack();
+    expect((await stack.capture()).captureGeneration, isNull);
+    await stack.reLogin('gen-B');
+    await stack.dispatcher.drain();
+    expect(stack.batchSends, 0);
+    expect((await stack.intents()).single.state, IntentState.changedAuthority);
+  });
+
+  test(
+      'ADR-012 F7: control — a refresh that keeps the generation still '
+      'dispatches the typed intent', () async {
+    final stack = CustodyStack(storage: storageUnder('gen-A'));
+    await stack.capture();
+    await stack.storage.write(
+      key: nativeSessionPersistKey(),
+      value: withSessionGeneration(adapterValue('rotated-refresh'), 'gen-A'),
+    );
+    await stack.dispatcher.drain();
+    expect(stack.batchSends, 1);
+    expect((await stack.intents()).single.state, IntentState.committed);
+  });
+
+  test(
+      'ADR-012 F7: a re-login between planning and sending sends nothing, '
+      'and the next drain fences the intent', () async {
+    final stack = CustodyStack(storage: storageUnder('gen-A'));
+    await stack.capture();
+    final reads = ['gen-A', 'gen-B'];
+    final racing = IntentDispatcher(
+      store: stack.store,
+      transport: stack.transport,
+      gate: gateAll,
+      partition: () => stack.active,
+      clock: () => stack.now,
+      generation: () async => reads.length > 1 ? reads.removeAt(0) : reads[0],
+    );
+    await racing.drain();
+    expect(stack.batchSends, 0);
+    expect((await stack.intents()).single.state, IntentState.queued);
+    await racing.drain();
+    expect(stack.batchSends, 0);
+    expect((await stack.intents()).single.state, IntentState.changedAuthority);
+  });
 }

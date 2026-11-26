@@ -14,8 +14,18 @@ import 'sync_operation.dart';
 bool queuedIntentMayDispatch(
   SyncOperation operation,
   String? currentGeneration,
+) =>
+    generationMayDispatch(operation.captureGeneration, currentGeneration);
+
+/// The one generation rule shared by the legacy queue and typed intents
+/// (ADR-012 F7, `NATIVE-SESSION-AC-003`): with a current generation, only an
+/// intent captured under exactly that generation may dispatch. A missing or
+/// empty capture generation fails closed.
+bool generationMayDispatch(
+  String? capturedGeneration,
+  String? currentGeneration,
 ) {
   if (currentGeneration == null) return true;
-  final captured = operation.captureGeneration;
+  final captured = capturedGeneration ?? '';
   return captured.isNotEmpty && captured == currentGeneration;
 }

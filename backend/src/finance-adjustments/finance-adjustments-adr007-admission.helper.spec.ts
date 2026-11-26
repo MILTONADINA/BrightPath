@@ -70,7 +70,7 @@ const ctxOf = (req: FinanceAdjustmentsRequest) =>
   ({
     getHandler: () => view,
     switchToHttp: () => ({ getRequest: () => req }),
-  }) as unknown as ExecutionContext;
+  }) as never as ExecutionContext;
 
 const code = async (p: Promise<unknown>) => {
   try {

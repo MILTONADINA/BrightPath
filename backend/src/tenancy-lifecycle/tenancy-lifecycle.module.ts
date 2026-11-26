@@ -48,7 +48,10 @@ import { EntitlementSuspensionController } from './entitlement-suspension.contro
 import { EntitlementSuspensionService } from './entitlement-suspension.service';
 import { TenantCancellationController } from './tenant-cancellation.controller';
 import { TenantCancellationService } from './tenant-cancellation.service';
-import { TENANT_BILLING_STOP, UnconfiguredTenantBillingStop } from './tenant-cancellation.helper';
+import {
+  TENANT_BILLING_STOP,
+  UnconfiguredTenantBillingStop,
+} from './tenant-cancellation.helper';
 import { LifecycleTimelineController } from './lifecycle-timeline.controller';
 import { LifecycleTimelineService } from './lifecycle-timeline.service';
 import { LifecycleBoundaryGuard } from './lifecycle-boundary.guard';
@@ -81,7 +84,10 @@ import { StaffTransferService } from './staff-transfer.service';
   ],
   providers: [
     // OWNER-GRANT-001: list A rows 2-3 resolve from the role-grant store.
-    { provide: TENANCY_LIFECYCLE_GRANTS, useExisting: RoleGrantTenancyLifecycleGrants },
+    {
+      provide: TENANCY_LIFECYCLE_GRANTS,
+      useExisting: RoleGrantTenancyLifecycleGrants,
+    },
     // LB-06-F08: purpose-bound step-up of the acting BFF session (session_elevations).
     {
       provide: TENANCY_LIFECYCLE_STEP_UP,
@@ -102,7 +108,10 @@ import { StaffTransferService } from './staff-transfer.service';
     { provide: RETAINED_PATH_POLICY, useClass: NoRetainedPathPolicy },
     { provide: RETAINED_PATH_GRANTS, useClass: DenyAllRetainedPathGrants },
     { provide: CUSTODY_POLICY_SOURCE, useClass: NoCustodyPolicy },
-    { provide: CUSTODY_EXCEPTION_GRANTS, useClass: DenyAllCustodyExceptionGrants },
+    {
+      provide: CUSTODY_EXCEPTION_GRANTS,
+      useClass: DenyAllCustodyExceptionGrants,
+    },
     RevocationCustodyService,
     { provide: TENANT_BILLING_STOP, useClass: UnconfiguredTenantBillingStop },
     EntitlementSuspensionService,

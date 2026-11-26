@@ -123,7 +123,11 @@ describe('FinanceMomoService', () => {
         organizationId: 'school-1',
         bindings: [
           { gateway: 'mtn', environment: 'sandbox', accountRef: MOMO_ACCOUNT },
-          { gateway: 'airtel', environment: 'sandbox', accountRef: MOMO_ACCOUNT },
+          {
+            gateway: 'airtel',
+            environment: 'sandbox',
+            accountRef: MOMO_ACCOUNT,
+          },
         ],
       }),
     };

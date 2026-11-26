@@ -10,7 +10,7 @@ jest.mock('node:dns', () => ({
   promises: { lookup: jest.fn() },
 }));
 
-const mockLookup = dns.lookup as unknown as jest.Mock;
+const mockLookup = jest.mocked(dns.lookup);
 
 /**
  * INV-SEC-081: the shared SSRF guard is the ONE authoritative non-public

@@ -22,7 +22,7 @@ jest.mock('node:https', () => ({
   ...jest.requireActual<typeof import('node:https')>('node:https'),
   request: jest.fn(),
 }));
-const mockedRequest = httpsRequest as unknown as jest.Mock;
+const mockedRequest = jest.mocked(httpsRequest);
 const mockedAxios = axios as jest.Mocked<typeof axios>;
 
 const PRIVATE_ANSWER = [{ address: '10.0.0.1', family: 4 }];

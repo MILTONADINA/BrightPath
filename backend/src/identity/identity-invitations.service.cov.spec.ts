@@ -22,10 +22,15 @@ function row(over: Record<string, unknown> = {}) {
   };
 }
 
-function service(found: unknown, count = 1) {
+function service(found: unknown, count = 1, spent: unknown = null) {
   const tx = {
+    // pg_advisory_xact_lock on (tenant, intent) before any read.
+    $executeRaw: jest.fn().mockResolvedValue(1),
     identity_invitations: {
-      findFirst: jest.fn().mockResolvedValue(found),
+      // The first lookup asks whether the intent is spent on another invitation.
+      findFirst: jest.fn(({ where }: { where: { NOT?: unknown } }) =>
+        Promise.resolve(where.NOT === undefined ? found : spent),
+      ),
       updateMany: jest.fn().mockResolvedValue({ count }),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
@@ -75,6 +80,16 @@ describe('IdentityInvitationsService.revoke', () => {
       version: 4,
     });
     expect(tx.identity_invitations.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('refuses an intent already spent on another invitation before any write', async () => {
+    const { tx, svc } = service(row(), 1, { id: 'inv-2' });
+    await expect(svc.revoke(ctx, 'inv-1', { intent_id: 'idem-test-1', expected_version: 3 })).rejects.toMatchObject({
+      code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+    });
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(tx.identity_invitations.updateMany).not.toHaveBeenCalled();
+    expect(tx.audit_logs.create).not.toHaveBeenCalled();
   });
 
   it('conflicts when the version moved or the compare-and-set loses', async () => {

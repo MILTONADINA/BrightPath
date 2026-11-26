@@ -1785,6 +1785,149 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:access.role_grant.revoke',
   },
 
+  // ------------- ATTENDANCE (FIRST_SCHOOL_PORTAL_V1 rows 23-28)
+  //
+  // One entry per profile row (P2 CTO decision OPEN-2), each bound to the one
+  // configured-session route that performs that row's effect at one leaf
+  // school (binding form per OPEN-1). Every handler predicates the session
+  // tenant and the cohort's school, re-checked against the caller's current
+  // role grants (resolveGrantedAttendanceCohort), so each entry is
+  // TENANT_SCHOOL_RESOURCE (execution-registry kind SCHOOL). Rows without an
+  // entry (docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md):
+  // - row 23 BP-ATTENDANCE-POLICY-001: the effect needs two routes (draft the
+  //   configuration, then publish it); no single route performs it.
+  // - row 25 BP-ATTENDANCE-CAPTURE-001: no configured-session capture route
+  //   exists; marks travel only inside the row 26 commit body.
+  // - row 28 BP-ATTENDANCE-PROJECTION-001: two projection reads, both
+  //   role-label gated and held by no role (OWNER-GRANT-001); no single route.
+  // Listing is not enabling: each binding is served only when the active
+  // manifest admits its exact operation id.
+  {
+    catalogue_operation_id: 'attendance.session.open',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/attendance/configured-sessions',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-SESSION-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-SESSION-AC-001',
+      'BP-BLUEPRINT-0053-R01-AC-001',
+      'BP-BLUEPRINT-0473-R01-AC-001',
+      'BP-BLUEPRINT-0518-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same session aggregate; a duplicate open never selects or overwrites another aggregate',
+    purpose:
+      'open one configured attendance session for an authorized cohort and day, every learner UNMARKED',
+    resource_scope:
+      'one session aggregate for a cohort inside the caller tenant, at the cohort school the caller holds a current grant for',
+    duty_separation:
+      'opening marks no learner; capture, commit and correction are separate operations',
+    projection:
+      'the session aggregate with its roster and policy versions; no learner mark is inferred',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.session.open',
+  },
+  {
+    catalogue_operation_id: 'attendance.session.commit',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/attendance/configured-sessions/:id/commits',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-COMMIT-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-COMMIT-AC-001',
+      'BP-BLUEPRINT-0054-R01-AC-001',
+      'BP-BLUEPRINT-0316-R03-AC-001',
+      'BP-BLUEPRINT-0366-R03-AC-001',
+      'BP-BLUEPRINT-0473-R04-AC-001',
+      'BP-BLUEPRINT-0518-R05-AC-001',
+      'BP-BLUEPRINT-0524-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['attendance.session.open'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same commit and effect_id; a stale roster or policy is a typed conflict, never a second commit',
+    purpose:
+      'commit one complete, explicitly marked configured session as one aggregate (online retries only)',
+    resource_scope:
+      'one session (path id) inside the caller tenant, whose school must equal the cohort school the caller is granted at',
+    duty_separation:
+      'an incomplete roster is refused; a commit never overwrites another commit and creates no guardian notice',
+    projection: 'the recorded commit and its effect_id only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.session.commit',
+  },
+  {
+    catalogue_operation_id: 'attendance.mark.correct',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/attendance/commits/:id/corrections',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-CORRECT-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-CORRECT-AC-001',
+      'BP-BLUEPRINT-0054-R02-AC-001',
+      'BP-BLUEPRINT-0366-R04-AC-001',
+      'BP-BLUEPRINT-0473-R05-AC-001',
+      'BP-BLUEPRINT-0518-R06-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['attendance.session.commit'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same correction; a stale base_version_no is a typed conflict, never an in-place overwrite',
+    purpose:
+      'append one reasoned version superseding one committed learner mark',
+    resource_scope:
+      'one commit (path id) inside the caller tenant and the commit school, re-checked against the caller grant at that cohort',
+    duty_separation:
+      'the prior version and its provenance stay immutable; there is no timed undo',
+    projection: 'the appended correction version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.mark.correct',
+  },
+
   // ------------------------- legacy GENERIC_SYNC (FR-010): no profile admits
   ...legacySync(
     'legacy.sync.table_push',

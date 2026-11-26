@@ -110,6 +110,11 @@ const PINNED: Record<string, string> = {
   'identity.invitation.revoke': 'POST /api/v1/identity/invitations/:id/revoke',
   'access.role_grant.issue': 'POST /api/v1/access/role-grants',
   'access.role_grant.revoke': 'POST /api/v1/access/role-grants/:id/revocations',
+  // Attendance (FIRST_SCHOOL_PORTAL_V1 rows 24, 26, 27).
+  'attendance.session.open': 'POST /api/v1/attendance/configured-sessions',
+  'attendance.session.commit':
+    'POST /api/v1/attendance/configured-sessions/:id/commits',
+  'attendance.mark.correct': 'POST /api/v1/attendance/commits/:id/corrections',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

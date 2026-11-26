@@ -21,6 +21,7 @@ import { getBffSessionClient, type BffSessionClient } from "./bff-session-client
 import { BFF_COPY, loginFailureCopy, type BffPrincipal } from "./bff-session-types";
 import { loadPrincipalData } from "./bff-principal-data";
 import { invalidateSessionRoles } from "@/lib/auth/session-roles";
+import { currentSchoolOf } from "@/lib/auth/current-school";
 import { clearMfaRequired, markMfaRequired } from "./mfa-requirement";
 import { purgeLegacyProviderSession } from "./local-private-state";
 import { useBffSessionState } from "./use-bff-session";
@@ -50,6 +51,8 @@ export function BffAuthProvider({ children, disabled = false, client: injected }
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [roles, setRoles] = useState<UserRole[]>([]);
+  /** ADR-006: leaf schools of the principal's current grants (`grant_schools`). */
+  const [grantSchools, setGrantSchools] = useState<string[]>([]);
   /** The principal whose profile/roles are loaded; null while loading. */
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const loadRevision = useRef(0);
@@ -75,9 +78,11 @@ export function BffAuthProvider({ children, disabled = false, client: injected }
       if (result.kind === "ok") {
         setProfile(result.profile);
         setRoles(result.roles);
+        setGrantSchools(result.grantSchools);
       } else {
         setProfile(null);
         setRoles([]);
+        setGrantSchools([]);
         if (result.kind === "denied") await client.fenceFromDenial();
         if (result.kind === "mfa_required") markMfaRequired();
       }
@@ -92,6 +97,7 @@ export function BffAuthProvider({ children, disabled = false, client: injected }
     loadRevision.current += 1;
     setProfile(null);
     setRoles([]);
+    setGrantSchools([]);
     setLoadedFor(null);
     clearMfaRequired();
     queryClient.clear();
@@ -139,6 +145,7 @@ export function BffAuthProvider({ children, disabled = false, client: injected }
       session: null,
       profile,
       roles,
+      grantSchools,
       isLoading:
         !disabled && (state.kind === "unknown" || (principalId !== null && loadedFor !== principalId)),
       signUp: async () => ({ error: new Error(BFF_COPY.signupUnavailable) }),
@@ -150,12 +157,12 @@ export function BffAuthProvider({ children, disabled = false, client: injected }
       hasAnyRole: (list) => checkHasAnyRole(roles, list),
       hasPermission: (permission) => checkHasPermission(roles, permission),
       getCurrentTenantId: () => profile?.tenant_id ?? principal?.tenantId ?? null,
-      getCurrentSchoolId: () => profile?.organization_id ?? profile?.school_id ?? null,
-      getCurrentOrganizationId: () => profile?.organization_id ?? profile?.school_id ?? null,
+      getCurrentSchoolId: () => currentSchoolOf(profile, grantSchools),
+      getCurrentOrganizationId: () => currentSchoolOf(profile, grantSchools),
       getCurrentUserRoles: () => roles,
     }),
     [
-      user, profile, roles, disabled, state.kind, principalId, loadedFor,
+      user, profile, roles, grantSchools, disabled, state.kind, principalId, loadedFor,
       signIn, signOut, refreshToken, refreshUserData, principal,
     ],
   );

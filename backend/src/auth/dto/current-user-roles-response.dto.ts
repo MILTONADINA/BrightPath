@@ -11,4 +11,13 @@ export class CurrentUserRolesResponseDto {
     pattern: '^v1:[0-9a-f]{64}$',
   })
   authorityVersion!: string;
+
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+    description:
+      'ADR-006 / BP-ACCOUNT-MULTITENANT-001: distinct leaf school organization ids at which this user holds a current (active, unrevoked, unexpired) school role grant in the session tenant; never a group root. May be empty; empty for an impersonated request.',
+    example: [],
+  })
+  grant_schools!: string[];
 }

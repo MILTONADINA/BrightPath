@@ -205507,11 +205507,21 @@
             "description": "Opaque version of role, profile-scope, and student/family authority",
             "example": "v1:0000000000000000000000000000000000000000000000000000000000000000",
             "pattern": "^v1:[0-9a-f]{64}$"
+          },
+          "grant_schools": {
+            "description": "ADR-006 / BP-ACCOUNT-MULTITENANT-001: distinct leaf school organization ids at which this user holds a current (active, unrevoked, unexpired) school role grant in the session tenant; never a group root. May be empty; empty for an impersonated request.",
+            "example": [],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "required": [
           "roles",
-          "authorityVersion"
+          "authorityVersion",
+          "grant_schools"
         ]
       },
       "DevAssignRoleDto": {

@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { PrismaService } from '../prisma/prisma.service';
+import { currentSchoolRoleGrants } from './role-grants/current-school-role-grants.helper';
+import { grantSchools } from './role-grants/school-capability-grants.helper';
 
 export interface CurrentUserAuthorityRow {
   role: string;
@@ -79,10 +81,35 @@ export function currentUserAuthorityVersion(
   return `v1:${digest}`;
 }
 
+export interface CurrentUserAuthorityReadOptions {
+  /**
+   * False for an impersonated request: the subject's grants are never read
+   * (same rule as SchoolCapabilityGuard and GET /identity/contexts).
+   */
+  readGrants?: boolean;
+}
+
+/**
+ * ADR-006 / BP-ACCOUNT-MULTITENANT-001: the distinct leaf schools at which
+ * THIS user holds a current school role grant in the session tenant, read
+ * through the one shared grant predicate (currentSchoolRoleGrants). No
+ * session tenant answers none; a store failure propagates (INV-TRUTH-001).
+ */
+async function currentGrantSchools(
+  prisma: PrismaService,
+  userId: string,
+  tenantId: string | null,
+  options: CurrentUserAuthorityReadOptions,
+): Promise<string[]> {
+  if (!tenantId || options.readGrants === false) return [];
+  return grantSchools(await currentSchoolRoleGrants(prisma, tenantId, userId));
+}
+
 export async function readCurrentUserAuthority(
   prisma: PrismaService,
   userId: string,
   tenantId: string | null,
+  options: CurrentUserAuthorityReadOptions = {},
 ) {
   const result = await prisma.$queryRaw<CurrentUserAuthorityQueryRow[]>`
     SELECT
@@ -149,5 +176,6 @@ export async function readCurrentUserAuthority(
   return {
     roles: snapshot.roleRows.map((row) => row.role),
     authorityVersion: currentUserAuthorityVersion(userId, tenantId, snapshot),
+    grant_schools: await currentGrantSchools(prisma, userId, tenantId, options),
   };
 }

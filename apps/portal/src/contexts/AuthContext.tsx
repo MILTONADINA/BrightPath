@@ -29,6 +29,7 @@ import {
 } from "@/lib/api/auth/web-session";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "@/lib/auth/auth-context-object";
+import { currentSchoolOf } from "@/lib/auth/current-school";
 import { BffAuthProvider } from "@/lib/web-session/BffAuthProvider";
 import { StepUpProvider } from "@/components/web-session/useStepUp";
 import { getPortalSessionMode } from "@/lib/web-session/session-mode";
@@ -240,8 +241,9 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
   const getCurrentTenantId = () => profile?.tenant_id ?? null;
   // Prefer the canonical organization_id; fall back to school_id during
   // the Q-3 transition window (backend dual-writes both columns).
-  const getCurrentOrganizationId = () =>
-    profile?.organization_id ?? profile?.school_id ?? null;
+  // This transitional provider carries no grant data, so the result is the
+  // profile school exactly as before (ADR-006 grant fallback is BFF-only).
+  const getCurrentOrganizationId = () => currentSchoolOf(profile, []);
   // Legacy alias — same value, kept until callers move to
   // getCurrentOrganizationId.
   const getCurrentSchoolId = getCurrentOrganizationId;

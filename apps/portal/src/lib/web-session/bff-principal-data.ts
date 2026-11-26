@@ -26,7 +26,7 @@ import {
 import type { FetchLike } from "./bff-session-http";
 
 export type PrincipalDataResult =
-  | { kind: "ok"; profile: Profile | null; roles: UserRole[] }
+  | { kind: "ok"; profile: Profile | null; roles: UserRole[]; grantSchools: string[] }
   | { kind: "denied" }
   /** 403 MFA_REQUIRED: the NestJS MFA ceremony (/auth/mfa) must run first. */
   | { kind: "mfa_required" }
@@ -125,7 +125,11 @@ export async function loadPrincipalData(
   const [profileRes, rolesResult] = await Promise.all([
     getJson(fetcher, "/users/me/profile"),
     readSessionRoles(() => readRoles(fetcher), { subject: userId }).then(
-      (snapshot) => ({ kind: "roles" as const, roles: rolesOf(snapshot) }),
+      (snapshot) => ({
+        kind: "roles" as const,
+        roles: rolesOf(snapshot),
+        grantSchools: snapshot.grantSchools,
+      }),
       (error: unknown) => ({ kind: "error" as const, error }),
     ),
   ]);
@@ -144,5 +148,10 @@ export async function loadPrincipalData(
   } else if (profileRes.status !== 404) {
     return { kind: "unavailable" };
   }
-  return { kind: "ok", profile, roles: rolesResult.roles };
+  return {
+    kind: "ok",
+    profile,
+    roles: rolesResult.roles,
+    grantSchools: rolesResult.grantSchools,
+  };
 }

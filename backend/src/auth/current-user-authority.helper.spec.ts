@@ -161,6 +161,8 @@ describe('current-user authority version', () => {
     ];
     const authoritySnapshot = snapshot({ roleRows });
     const prisma = {
+      // No grant rows: grant_schools answers an empty list.
+      access_grants: { findMany: jest.fn().mockResolvedValue([]) },
       $queryRaw: jest.fn().mockResolvedValue([
         {
           role_rows: authoritySnapshot.roleRows,
@@ -179,6 +181,7 @@ describe('current-user authority version', () => {
         'tenant-1',
         authoritySnapshot,
       ),
+      grant_schools: [],
     });
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
     const sql = (prisma.$queryRaw.mock.calls[0][0] as readonly string[]).join(

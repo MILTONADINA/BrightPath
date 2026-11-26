@@ -96,6 +96,8 @@ describe('FR-006 one complete aggregate, one server-issued effect', () => {
     attendance_session_marks: { updateMany: jest.fn() },
     attendance_commits: { create: jest.fn() },
     attendance_commit_marks: { createMany: jest.fn() },
+    // G5.4 roster drift: the commit unit re-reads the cohort's current enrolment.
+    student_enrollments: { findMany: jest.fn() },
   };
 
   /** A fresh service instance stands in for a restarted process. */
@@ -143,6 +145,10 @@ describe('FR-006 one complete aggregate, one server-issued effect', () => {
       { learner_id: LEARNER_B },
     ]);
     prisma.attendance_commit_marks.findMany.mockResolvedValue(MARKS);
+    tx.student_enrollments.findMany.mockResolvedValue([
+      { student_id: LEARNER_A },
+      { student_id: LEARNER_B },
+    ]);
     tx.attendance_commits.create.mockResolvedValue(commitRow());
     service = await buildService();
   });

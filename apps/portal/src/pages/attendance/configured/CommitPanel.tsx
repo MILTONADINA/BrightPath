@@ -18,10 +18,17 @@ interface CommitPanelProps {
   onReload: () => void;
 }
 
+function rosterDriftNote(details: Record<string, unknown>): string {
+  const added = Number(details.added_count ?? 0);
+  const removed = Number(details.removed_count ?? 0);
+  if (!added && !removed) return '';
+  return ` Since you loaded the roster, ${added} learner(s) joined and ${removed} left this class; reload and review before committing.`;
+}
+
 function conflictVersions(details: Record<string, unknown> | null): string | null {
   if (!details) return null;
   if ('current_roster_version' in details) {
-    return `Your marks were taken against roster version ${String(details.base_roster_version)}; the current version is ${String(details.current_roster_version)}.`;
+    return `Your marks were taken against roster version ${String(details.base_roster_version)}; the current version is ${String(details.current_roster_version)}.${rosterDriftNote(details)}`;
   }
   if ('current_policy_version_id' in details) {
     return 'The attendance policy changed after this session was opened.';

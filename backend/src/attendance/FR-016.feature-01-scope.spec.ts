@@ -76,7 +76,13 @@ describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured at
           row.id === SESSION &&
           !row.organization_id
         )) {
-          expect({ model, org: row.organization_id }).toEqual({
+          // student_enrollments has no leaf column: the G5.4 roster-drift read
+          // carries the school leaf through the enrolled student itself.
+          const org =
+            model === 'student_enrollments'
+              ? row.students?.organization_id
+              : row.organization_id;
+          expect({ model, org }).toEqual({
             model,
             org: ORG,
           });

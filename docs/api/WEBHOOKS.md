@@ -113,6 +113,13 @@ if (existing) {
 
 All webhook events are logged:
 
+> **SUPERSEDED (preflight G1.5, 2026-11-26):** the Edge-side example below drops the
+> `{ error }` result and writes no `tenant_id`. Edge writes whose loss affects
+> money, authentication or entitlement must check `{ error }`
+> (`supabase/AGENTS.md`, "Edge Function correctness"); the current dedup and
+> tenant resolution live in `supabase/functions/stripe-webhook/dedup-tenant.ts`.
+> The endpoints remain under the no-profile containment above.
+
 ```typescript
 await supabase.from('webhook_logs').insert({
   provider: 'stripe',

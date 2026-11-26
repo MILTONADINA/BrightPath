@@ -17,6 +17,14 @@
 
 ## Authorization (RBAC) ✅
 
+> **SUPERSEDED (preflight G1.5, 2026-11-26):** the rows below describe role labels and `RolesGuard` as the
+> authorization model. Role labels, rank and wildcards never create authority;
+> authority is an exact capability plus tenant, school and resource predicates
+> derived server-side. Canonical: `docs/architecture/RBAC.md:56–57`,
+> `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` INV-AUTHZ-001 and
+> INV-AUTHZ-016, `docs/architecture/ADR/ADR-006-SCHOOL-AUTHORIZATION-SCOPE.md`,
+> root `AGENTS.md` rules 8–9. The ✅ marks are not current evidence.
+
 | Measure | Status | Implementation |
 |---------|--------|----------------|
 | Role-Based Access | ✅ | RolesGuard + @Roles() decorator |

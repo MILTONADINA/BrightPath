@@ -92,6 +92,12 @@ The system updates the existing pending account rather than creating a duplicate
 
 ### Sending Activation Emails
 
+> **SUPERSEDED (preflight G1.5, 2026-11-26):** calling the `send_parent_activation_email` RPC directly through
+> the Supabase SDK is a retired pattern, and no NestJS operation for it was
+> found in `backend/src` or `apps/portal/src`. Parent/guardian invitations are
+> not a FIRST_SCHOOL_PORTAL_V1 operation (`docs/product/owner-decisions/OWNER_DECISION_QUEUE.md`
+> row 10: staff-only invitations). Clients never query Supabase tables, RPC, Edge Functions, Realtime or Storage directly for business data; portal reads go through `@brightpath/shared/api` and the same-origin `/api` BFF, and backend lists paginate through NestJS (at most 100 rows). Canonical: root `AGENTS.md` rule 3, `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` INV-CONTRACT-012, `docs/architecture/specs/API_DESIGN_SPEC.md` §1 and ADR-005.
+
 Call the `send_parent_activation_email` RPC function:
 
 ```typescript

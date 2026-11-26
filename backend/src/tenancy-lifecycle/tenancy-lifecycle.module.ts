@@ -8,8 +8,8 @@ import {
   TENANCY_LIFECYCLE_GRANTS,
   TENANCY_LIFECYCLE_STEP_UP,
   TenancyLifecycleAuthority,
-  UnverifiedTenancyLifecycleStepUp,
 } from './tenancy-lifecycle-authority.port';
+import { SessionElevationTenancyLifecycleStepUp } from './session-elevation-step-up.adapter';
 import {
   COLLECTION_EVIDENCE,
   UnconfiguredCollectionEvidence,
@@ -58,9 +58,10 @@ import { StaffTransferController } from './staff-transfer.controller';
 import { StaffTransferService } from './staff-transfer.service';
 
 /**
- * Feature 36 tenancy lifecycle. Grants, step-up and collection evidence are
- * deny/indeterminate by default: every effectful operation stays disabled until
- * an owner-approved source replaces the default provider.
+ * Feature 36 tenancy lifecycle. Grants come from the role-grant store and
+ * step-up from the acting session's purpose-bound elevation; collection
+ * evidence and the other ports stay deny/indeterminate by default until an
+ * owner-approved source replaces the default provider.
  */
 @Module({
   imports: [SupabaseModule, PrismaModule, CacheModule, RoleGrantsModule],
@@ -81,7 +82,11 @@ import { StaffTransferService } from './staff-transfer.service';
   providers: [
     // OWNER-GRANT-001: list A rows 2-3 resolve from the role-grant store.
     { provide: TENANCY_LIFECYCLE_GRANTS, useExisting: RoleGrantTenancyLifecycleGrants },
-    { provide: TENANCY_LIFECYCLE_STEP_UP, useClass: UnverifiedTenancyLifecycleStepUp },
+    // LB-06-F08: purpose-bound step-up of the acting BFF session (session_elevations).
+    {
+      provide: TENANCY_LIFECYCLE_STEP_UP,
+      useClass: SessionElevationTenancyLifecycleStepUp,
+    },
     { provide: COLLECTION_EVIDENCE, useClass: UnconfiguredCollectionEvidence },
     TenancyLifecycleAuthority,
     TenantRestrictionService,

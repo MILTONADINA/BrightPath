@@ -64,7 +64,7 @@ export class TenantRestrictionController {
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'tenant.restrict');
+    await this.authority.assert(actor, 'tenant.restrict', req);
     return this.restrictions.restrict(tenantId, actor, dto);
   }
 
@@ -86,7 +86,7 @@ export class TenantRestrictionController {
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'tenant.restrict.lift');
+    await this.authority.assert(actor, 'tenant.restrict.lift', req);
     return this.restrictions.lift(tenantId, restrictionId, actor, dto);
   }
 }

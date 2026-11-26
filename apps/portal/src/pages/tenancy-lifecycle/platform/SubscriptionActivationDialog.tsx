@@ -17,6 +17,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { compareExactMoney } from '@/lib/exact-money';
+import { useStepUp } from '@/components/web-session/useStepUp';
 import ExactLiteralConfirm from '../ExactLiteralConfirm';
 import { OFFLINE_COPY, isOnline, literalMatches, newIntentId } from '../lifecycle-screen-shared';
 import OfferChoiceField from './OfferChoiceField';
@@ -58,6 +59,8 @@ export default function SubscriptionActivationDialog({
   const [intentId, setIntentId] = useState(newIntentId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // LB-06-F08: activation needs a fresh PLATFORM_TENANT_LIFECYCLE step-up.
+  const { runWithStepUp } = useStepUp();
 
   useEffect(() => {
     if (!open) return;
@@ -90,10 +93,8 @@ export default function SubscriptionActivationDialog({
         terms_digest: digest,
       };
       if (evidence.trim() !== '') body.evidence_ref = evidence.trim();
-      const terms = await postIntent<ActivatedTerms>(
-        `/platform/tenants/${tenantId}/subscriptions`,
-        body,
-        intentId,
+      const terms = await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () =>
+        postIntent<ActivatedTerms>(`/platform/tenants/${tenantId}/subscriptions`, body, intentId),
       );
       onDone(terms);
     } catch (err) {

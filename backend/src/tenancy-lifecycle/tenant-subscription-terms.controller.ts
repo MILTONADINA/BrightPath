@@ -65,7 +65,7 @@ export class TenantSubscriptionTermsController {
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'saas.activate');
+    await this.authority.assert(actor, 'saas.activate', req);
     return this.activation.activate(tenantId, actor, dto);
   }
 
@@ -80,7 +80,7 @@ export class TenantSubscriptionTermsController {
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'saas.trial.start');
+    await this.authority.assert(actor, 'saas.trial.start', req);
     return this.trials.start(tenantId, actor, dto);
   }
 }

@@ -57,10 +57,10 @@ describe('operator catalogue and subscription controllers', () => {
     const trials = svc('start');
     const c = new TenantSubscriptionTermsController(a as never, activation as never, trials as never);
     await c.activate(TENANT, dto, req);
-    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'saas.activate');
+    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'saas.activate', req);
     expect(activation.activate).toHaveBeenCalledWith(TENANT, ACTOR, dto);
     await c.startTrial(TENANT, dto, req);
-    expect(a.assert).toHaveBeenLastCalledWith(ACTOR, 'saas.trial.start');
+    expect(a.assert).toHaveBeenLastCalledWith(ACTOR, 'saas.trial.start', req);
     expect(trials.start).toHaveBeenCalledWith(TENANT, ACTOR, dto);
     a.assert.mockRejectedValue(denial);
     await expect(c.startTrial(TENANT, dto, req)).rejects.toBe(denial);
@@ -74,10 +74,14 @@ describe('tenant state controllers', () => {
     const s = svc('restrict', 'lift');
     const c = new TenantRestrictionController(a as never, s as never);
     await c.restrict(TENANT, dto, req);
-    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'tenant.restrict');
+    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'tenant.restrict', req);
     expect(s.restrict).toHaveBeenCalledWith(TENANT, ACTOR, dto);
     await c.lift(TENANT, 'r-1', dto, req);
-    expect(a.assert).toHaveBeenLastCalledWith(ACTOR, 'tenant.restrict.lift');
+    expect(a.assert).toHaveBeenLastCalledWith(
+      ACTOR,
+      'tenant.restrict.lift',
+      req,
+    );
     expect(s.lift).toHaveBeenCalledWith(TENANT, 'r-1', ACTOR, dto);
     a.assert.mockRejectedValue(denial);
     await expect(c.restrict(TENANT, dto, req)).rejects.toBe(denial);

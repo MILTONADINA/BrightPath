@@ -3,20 +3,29 @@
 These patches carry the 2026-10-07 launch-posture wording (owner direction D3
 and D6, recorded in
 [`../DELIVERY_PLAN.md`](../DELIVERY_PLAN.md#recorded-owner-direction-d3-and-d6))
-into two documents that cannot be edited directly on a feature branch.
+into two documents that cannot be edited directly on a feature branch. A third
+patch carries the 2026-11-25 delegated rulings on PROFILE-R1 into the release
+profile file, which is digest-pinned the same way (see below).
 
 | Patch | Target | What it changes |
 | --- | --- | --- |
 | [`PRODUCT_SPEC_POSTURE_2026-10-07.patch`](PRODUCT_SPEC_POSTURE_2026-10-07.patch) | `docs/product/PRODUCT_SPEC.md` | Adds a "Release posture" row and a "Draft release profile" row to the document-control table (leaving `\| Approved release profile \| None \|` byte-exact); adds the open-ladder note to section 2 and a pointer from `BP-RELEASE-ACTIVATION-001`; adds the single controlled-release exception to `BP-RELEASE-TEMPLATE-001`; updates the section 11 bullet and the `OWNER-PILOT-001` row |
 | [`SHIPPING_SCOPE_POSTURE_2026-10-07.patch`](SHIPPING_SCOPE_POSTURE_2026-10-07.patch) | `docs/product/SHIPPING_SCOPE_DECISION.md` | Adds a short dated section pointing to the DELIVERY_PLAN record, and a note that order 8 may begin for the controlled cohort before order 7 |
+| [`FIRST_SCHOOL_PORTAL_V1_AMENDMENT_2026-11-25.patch`](FIRST_SCHOOL_PORTAL_V1_AMENDMENT_2026-11-25.patch) | `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` | Applies the 2026-11-25 delegated rulings: school-agnostic cohort with LB-04 and LB-07 as onboarding inputs, the legal matrix and agreement (LB-08) kept as a pre-enable blocker (C-1); 55 enabled rows, the third batch row's operation ID recorded as `UNASSIGNED` rather than invented (O-3); grade rows kept, with the six grade workflow operations that `loadSignedAcademicPolicy` gates refused per school until that school signs its own policy (C-4; the 2026-11-20 delegated grade-row decision in PROFILE-R1 section 7); no appeals or moderation (O-7); case exclusions withheld until the O-9 second classifier runs (C-10); RG-C6 worded to ADR-007-A7(i) without the stale "no Flutter artifact" reason (C-6). The status text stays DRAFT |
 
 ## Why they are not applied here
 
-Both targets are content-bound:
+All three targets are content-bound:
 
 - `docs/architecture/BLUEPRINT_RECONCILIATION.json` binds the whole-file
   SHA-256 of `PRODUCT_SPEC.md` 1,128 times and of `SHIPPING_SCOPE_DECISION.md`
   once.
+- `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` is pinned by
+  whole-file SHA-256 `44ff67b6…` at
+  `docs/product/release-profiles/k14-tools/reconcile.py:51` and in the K14
+  review records, the reconciliation record and PROFILE-R1 section 8. A direct
+  edit makes `reconcile.py --check` report drift and stales those recorded
+  digests, including the as-drafted digest the receipt binds.
 - The same `PRODUCT_SPEC.md` digest is embedded in
   `BLUEPRINT_TRACEABILITY_WORKING.json` and in the `docs/architecture/bp-trace/`
   chapter files, whose own digests the manifest also binds.
@@ -44,10 +53,13 @@ DELIVERY_PLAN record.
 In the next governed rebind of the bound documents:
 
 1. `git apply --check` each patch against the then-current target, then apply.
-   Both apply cleanly to `e75af030d`.
+   The two posture patches apply cleanly to `e75af030d`; the profile patch
+   applies cleanly to the tree of `916c03b235`.
 2. Rebind the manifest and every file that embeds the old digests through the
    canonical reconciliation route, preserving historical review evidence as
-   history rather than rewriting it.
+   history rather than rewriting it. The profile patch changes the profile
+   digest, so it lands inside the same rebind, after independent review of the
+   amendment set, and the resulting digest is what PROFILE-R1 binds at signing.
 3. Run, from the repository root:
    `python3 scripts/masterpiece/blueprint_reconciliation.py --root . --structure`,
    `python3 scripts/masterpiece/build_blueprint_task_catalog.py --root . --check`,

@@ -9505,6 +9505,48 @@ discarded, reports green on exactly the images and workflows it never saw.
 
 **Enforced by:** gate `[81]` — `scripts/ci-local-gates.sh` runs the pinned Trivy and `scripts/check-container-iac-scan.mjs`, with the test floor on `scripts/feature-80-fr-012-container-iac-scan.test.mjs`; the `container-iac-scan` job in `.github/workflows/security.yml`.
 
+### INV-SEC-087 — A container MUST run unprivileged and publish only on loopback unless a recorded exception says why
+
+**Applies to:** every git-tracked Dockerfile/Containerfile and every tracked
+docker compose file (product, staging, monitoring and tooling images alike)
+
+**Normative:** The final stage of every tracked Dockerfile MUST set a `USER`
+that is not root (a named unprivileged image user or a numeric uid), and the
+image MUST hand that user only the directories the process actually writes
+(logs, upload fallbacks, a regenerated runtime-config file, temp/pid paths);
+everything else stays root-owned. An image that genuinely needs root for its job
+MUST say so in a comment in the Dockerfile naming the risk and the compensating
+control, and MUST carry a live, file-scoped `trivy:DS-0002:<path>` entry in
+`security/supply-chain-exceptions.json`. A compose service MUST NOT be
+privileged or mount a Docker socket in a product stack, and every published
+port MUST bind `127.0.0.1` unless it is the stack's declared public entry
+point. Services in the self-hosted stack MUST set
+`security_opt: [no-new-privileges:true]` unless the service records in the
+compose file why it does not.
+
+**Falsified by:** a tracked Dockerfile whose final stage has no `USER` or sets
+`USER root` without a recorded exception (Trivy DS-0002); a compose port written
+as `"3000:80"` (all interfaces) on a service that is not the public entry point;
+a `privileged: true` service or a `docker.sock` bind in a product compose file.
+
+**Why:** The container-hardening review (Trivy DS-0002 plus hadolint) found the
+portal nginx image, the development backend image and all four GE tooling images
+running as root, the root production compose publishing the app on every
+interface with floating `latest` image tags, and the local CI runner running as
+root with the VM's docker.sock mounted and no note beside the Dockerfile. A
+root process turns any remote-code bug into full control of the container's
+filesystem, and an all-interfaces port bypasses the reverse proxy.
+
+**Enforced by:** gate `[81]` — Trivy DS-0002 on the tracked Dockerfiles and the
+BP-IAC C001/C002 rules on the compose files, via
+`scripts/check-container-iac-scan.mjs`; `scripts/sec-ops-hardening.test.mjs`
+for loopback binding of the monitoring and data services in
+`docker-compose.yml`, `docker-compose.production.yml` and
+`monitoring/docker-compose.yaml` (that test still admits the production `app`
+service on all interfaces). The `app` binding, the loopback rule for
+`deploy/selfhost/` compose files and the `no-new-privileges` rule are not yet
+mechanically checked.
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

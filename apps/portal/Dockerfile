@@ -66,14 +66,24 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 
 # Copy environment variable script for runtime config
 COPY docker-entrypoint.sh /docker-entrypoint.sh
-RUN chmod +x /docker-entrypoint.sh
+
+# INV-SEC-087: nginx runs as the image's unprivileged `nginx` user (uid/gid 101), never root. It
+# therefore listens on 8080 (no privileged port), keeps its pid and temp files in /tmp
+# (nginx.conf), and may write only runtime-config.js, which docker-entrypoint.sh
+# regenerates at start. Every other served file stays root-owned and read-only to it.
+RUN chmod +x /docker-entrypoint.sh \
+  && touch /usr/share/nginx/html/runtime-config.js \
+  && chown 101:101 /usr/share/nginx/html/runtime-config.js \
+  && chown -R 101:101 /var/cache/nginx
+
+USER 101:101
 
 # Expose port
-EXPOSE 80
+EXPOSE 8080
 
 # Health check — nginx serves the SPA, so check for the index page
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD curl -f http://localhost/ || exit 1
+  CMD curl -f http://localhost:8080/ || exit 1
 
 # Start nginx
 ENTRYPOINT ["/docker-entrypoint.sh"]

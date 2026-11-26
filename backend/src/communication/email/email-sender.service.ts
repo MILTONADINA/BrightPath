@@ -15,6 +15,7 @@ import {
   deliverToSmtpSink,
   smtpSinkConfig,
 } from './email-smtp-sink.helper';
+import { assertResendTransportAdmitted } from './email-resend-transport.helper';
 
 /**
  * BPB-API-REPLAY FR-006 / FR-007 / US-56.2: transactional email is the one V1
@@ -40,6 +41,9 @@ export class EmailSenderService {
     @Optional() private readonly systemEmails?: SystemEmailBoundaryService,
   ) {
     assertMailSinkAdmitted(process.env);
+    // The sandbox Resend transport (system-email provider only) is likewise
+    // forbidden in a release-restricted runtime (INV-SEC-057).
+    assertResendTransportAdmitted(process.env);
     this.defaultFrom =
       process.env.MAIL_FROM ||
       process.env.EMAIL_FROM ||

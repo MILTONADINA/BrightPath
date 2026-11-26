@@ -1,0 +1,120 @@
+import type { PrismaClient } from '@prisma/client';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
+import type { InvitationIssueContext } from './identity-invitation-issue.helper';
+import type {
+  IdentityInvitationIssuedDto,
+  IdentityInvitationRevokeDto,
+} from './dto/identity-invitation.dto';
+
+const changed = () =>
+  new DomainException(
+    ErrorCode.IDENTITY_INVITATION_CONFLICT,
+    'The invitation changed since it was read. Reload and try again.',
+  );
+
+/**
+ * BP-INVITATION-REVOKE-001: revoke one pending invitation (compare-and-set,
+ * audited in the same transaction), ZERO_OR_ONE per revoke intent.
+ *
+ * G4.3 / INV-CONC-001 / INV-CONC-008: `revoke_intent_id` has no unique index,
+ * so the database alone cannot bind one intent to one effect. A transaction
+ * lock on (tenant, intent) orders same-intent contenders: the waiter reads only
+ * after the winner commits, so a concurrent retry replays the first outcome
+ * instead of losing the CAS, and an intent already spent on ANOTHER invitation
+ * is refused as a reused key instead of revoking a second invitation.
+ */
+export function revokeIdentityInvitation(
+  prisma: Pick<PrismaClient, '$transaction'>,
+  ctx: InvitationIssueContext,
+  invitationId: string,
+  body: IdentityInvitationRevokeDto,
+): Promise<IdentityInvitationIssuedDto> {
+  return withNaturalKeyLock(
+    prisma,
+    'identity-invitation-revoke',
+    [ctx.tenantId, body.intent_id],
+    async (tx) => {
+      const spent = await tx.identity_invitations.findFirst({
+        where: {
+          tenant_id: ctx.tenantId,
+          revoke_intent_id: body.intent_id,
+          NOT: { id: invitationId },
+        },
+        select: { id: true },
+      });
+      if (spent) {
+        throw new DomainException(
+          ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+          'This intent was already used for a different request',
+        );
+      }
+      const row = await tx.identity_invitations.findFirst({
+        where: {
+          id: invitationId,
+          tenant_id: ctx.tenantId,
+          ...requiredOrganizationRecordScopeWhere(ctx.scope),
+        },
+        select: {
+          id: true,
+          organization_id: true,
+          state: true,
+          expires_at: true,
+          version: true,
+          revoke_intent_id: true,
+        },
+      });
+      if (!row) {
+        throw new DomainException(
+          ErrorCode.RESOURCE_NOT_FOUND,
+          'Invitation not found.',
+        );
+      }
+      const view = (state: string, version: number) => ({
+        id: row.id,
+        state,
+        expires_at: row.expires_at.toISOString(),
+        version,
+      });
+      // ZERO_OR_ONE: the same revoke intent returns its first outcome.
+      if (row.revoke_intent_id === body.intent_id)
+        return view(row.state, row.version);
+      if (row.state !== 'pending' || row.version !== body.expected_version) {
+        throw changed();
+      }
+      const next = row.version + 1;
+      const updated = await tx.identity_invitations.updateMany({
+        where: {
+          id: row.id,
+          tenant_id: ctx.tenantId,
+          state: 'pending',
+          version: row.version,
+        },
+        data: {
+          state: 'revoked',
+          revoked_at: ctx.now,
+          revoked_by: ctx.actorUserId,
+          revoke_intent_id: body.intent_id,
+          version: next,
+          updated_at: ctx.now,
+        },
+      });
+      if (updated.count !== 1) throw changed();
+      await tx.audit_logs.create({
+        data: {
+          tenant_id: ctx.tenantId,
+          user_id: ctx.actorUserId,
+          action: 'identity.invitation.revoked',
+          resource_type: 'identity_invitation',
+          resource_id: row.id,
+          school_id: row.organization_id,
+          status: 'success',
+          changes: { version: next },
+        },
+      });
+      return view('revoked', next);
+    },
+  );
+}

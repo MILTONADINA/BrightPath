@@ -14,6 +14,7 @@ import {
 import { CONFIGURED_SESSION_SELECT } from './attendance-configured-session.helper';
 import {
   COMMIT_SELECT,
+  CommitRow,
   CommitView,
   commitDbRefusal,
   sameCommitRequest,
@@ -26,6 +27,11 @@ import {
 import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';
 import { writeCommit } from './attendance-configured-commit-write.helper';
 import { assertConfiguredSessionCommittable } from './attendance-configured-commit-guard.helper';
+import {
+  applyRosterDrift,
+  RosterDrift,
+  rosterDriftConflict,
+} from './attendance-configured-roster-drift.helper';
 
 /**
  * Commit a configured session (BP-ATTENDANCE-COMMIT-001, FR-006..FR-009).
@@ -89,10 +95,14 @@ export class AttendanceConfiguredCommitService {
         );
         assertCompleteMarks(roster, dto.marks);
 
+        let outcome: CommitRow | RosterDrift;
         try {
-          const commit = await runAttendanceSerializableTransaction(
+          // Drift (a learner joined or left since open) and the write share one
+          // serializable unit: the commit lands only on the current enrolment.
+          outcome = await runAttendanceSerializableTransaction(
             this.prisma,
-            (tx) =>
+            async (tx) =>
+              (await applyRosterDrift(tx, scope, session, roster)) ??
               writeCommit(tx, {
                 actorId,
                 tenantId,
@@ -101,7 +111,6 @@ export class AttendanceConfiguredCommitService {
                 dto,
               }),
           );
-          return toCommitView(commit);
         } catch (error) {
           const refusal = commitDbRefusal(error);
           if (refusal) throw refusal;
@@ -115,6 +124,10 @@ export class AttendanceConfiguredCommitService {
             'This session is already committed',
           );
         }
+        if ('added_count' in outcome) {
+          throw rosterDriftConflict(dto.base_roster_version, outcome);
+        }
+        return toCommitView(outcome);
       },
     );
   }

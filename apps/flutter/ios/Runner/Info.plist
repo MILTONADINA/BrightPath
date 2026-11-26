@@ -56,8 +56,6 @@
 	<string>BrightPath needs camera access to take photos for messages and profile pictures.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>BrightPath needs access to your photo library to attach images to messages.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>BrightPath may save photos to your library.</string>
 
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>

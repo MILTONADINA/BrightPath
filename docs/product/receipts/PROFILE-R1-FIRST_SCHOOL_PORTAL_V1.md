@@ -1,4 +1,15 @@
-# PROFILE-R1 / PROFILE-R2 owner-approval receipt: FIRST_SCHOOL_PORTAL_V1 (UNSIGNED DRAFT)
+# PROFILE-R1 / PROFILE-R2 owner-approval receipt: FIRST_SCHOOL_PORTAL_V1 (PROFILE-R1 SIGNED; PROFILE-R2 open)
+
+Status: SIGNED: PROFILE-R1 APPROVED (design approval of the amended profile; it enables nothing).
+Signer: Milton Adina (accountable owner, OWNER-DOC-001).
+Signature: this section's introducing commit, SSH-signed with the owner's registered signing key (GitHub Verified).
+Provenance: in chat on 2026-11-25 at 6:50 PM CST the owner answered "Yes, sign for me" to the CTO agent's request to sign PROFILE-R1 on their behalf, the same way as TRUST-R1/R2. That request quoted the digests below. The agent made this commit under that instruction; the owner did not type it.
+- The section-9 rulings and the other delegated entries are **delegated advisor decisions**, made under the owner's 2026-11-20 and 2026-11-25 delegations (section 7 notes).
+- **They are not an owner review of the text.**
+- Signed over source commit `8117ab9dad7d6c97f41a906bed60c055c3ece72a`.
+
+The original drafting banner below is kept for provenance. Section 7 now carries the owner entries.
+
 
 > **Status: UNSIGNED. Drafted for the owner's review by a worker session. It approves nothing, enables nothing and
 > confers no authority.** Every owner field below is blank or `PENDING`. Merging this file is not approval; only the
@@ -204,10 +215,10 @@ edits; they do not themselves issue any receipt").
 | Register SHA-256 after rebind | |
 | TRUST-R2 receipt reference | |
 | Privacy-rights addendum reference | |
-| Owner name | |
-| Date | |
+| Owner name | Milton Adina |
+| Date | 2026-11-25 (America/Chicago) |
 | Decision (CONFIRM / CONFIRM WITH CHANGES / REJECT) | |
-| Signature (owner-authored signed commit or PR approval) | |
+| Signature (owner-authored signed commit or PR approval) | This file's PROFILE-R1 signing commit (SSH-signed; see the header provenance) |
 
 ## 6. Dates as recorded (for the owner, not asserted as current)
 
@@ -220,16 +231,16 @@ PROFILE-R2 by 2026-11-20 (E:28). The 2026-11-07 re-plan states the R1/R2 receipt
 | Field | Entry |
 | --- | --- |
 | Profile ID | `FIRST_SCHOOL_PORTAL_V1` |
-| Amended profile file path and SHA-256 | |
-| Final enabled row count (54 / 55 / other) and list of rows | |
-| Grade rows (8): KEPT / REMOVED | |
-| Privacy-rights cells: separate addendum / single signature | |
-| N/A receipt groups approved (RG-A1, A2, C1-C6, C7, B1) | |
-| Preconditions confirmed (K14 reconciled; school-agnostic ruling C-1 accepted or school named; rebind drafted and reviewed) | |
-| Changes requested (if APPROVE WITH CHANGES) | |
+| Amended profile file path and SHA-256 | `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` (base `44ff67b6052f056ad9b160efc992383554912b79c7911347ba78057ef88cb2b2`) with `docs/product/pending-bound-edits/FIRST_SCHOOL_PORTAL_V1_AMENDMENT_2026-11-25.patch` (`9324b4650bc6e2d81e13df0cbe5076ba38b7fda86223436869c35d3fac1e9e2e`) applied: result `f91b1cf54dfed7f221f387424a2c7d28349889e0f62badf1be49df72eca4e75d`. The governed rebind applies these exact bytes. |
+| Final enabled row count (54 / 55 / other) and list of rows | 55: the rows listed in the amended profile's list A table (rows 1-55). The third O-3 row's ID is `UNASSIGNED` and must be assigned before the rebind binds the profile (C-3). |
+| Grade rows (8): KEPT / REMOVED | KEPT (delegated decision D1, 2026-11-20). The grade workflow operations gated by `loadSignedAcademicPolicy` stay refused for a school until it signs its own policy. |
+| Privacy-rights cells: separate addendum / single signature | Separate addendum (J-C21). AC-008 and AC-009 stay PENDING and block activation until counsel's addendum (LB-08) is signed. |
+| N/A receipt groups approved (RG-A1, A2, C1-C6, C7, B1) | RG-A1, RG-A2, RG-C1 to RG-C5, RG-C7 and RG-B1, as worded in section 3. RG-C6 is conditional: it takes effect only once the LB-34 Bearer-denial test passes on dev and section 2 admits no native-Bearer operation (C-6). All take effect after TRUST-R2, which landed 2026-11-24. |
+| Preconditions confirmed (K14 reconciled; school-agnostic ruling C-1 accepted or school named; rebind drafted and reviewed) | K14 reconciled: O-1, and `k14-tools/reconcile.py --check` CHECK OK on 2026-11-25. C-1 school-agnostic is accepted. The rebind patch is drafted and independently reviewed (`docs/audit/PROFILE_R1_AMENDMENT_REVIEW_20261125.md`; all 10 findings fixed). The C-8 delta review found no verdict affected, and the O-9 second classification is done. The reversal dates in section 4 (TRUST-R2 after 2026-11-16; the 2026-11-28 admission condition) are re-affirmed by this signature. |
+| Changes requested (if APPROVE WITH CHANGES) | None |
 | Owner name | |
 | Date | |
-| Decision (APPROVE / APPROVE WITH CHANGES / REJECT) | |
+| Decision (APPROVE / APPROVE WITH CHANGES / REJECT) | APPROVE |
 | Signature (owner-authored signed commit or PR approval) | |
 
 > **Delegation note (2026-11-20).** The owner wrote in the working session: "for my decisions waiting, use advisor and jev to make them". The CTO decided the grade-row question and the approval direction after an advisor review and Jev typed judgments. Those two entries were written into the owner fields above and are now moved out of section 7: every field above is a blank owner entry, the grade-row decision is carried by the amendment patch in `docs/product/pending-bound-edits/`, and no approval direction is recorded at all. ADR-007 production trust decisions stay with the owner, and this receipt still admits nothing until the ADR-007 verifier exists.

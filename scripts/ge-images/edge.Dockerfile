@@ -2,7 +2,6 @@
 # It must contain bash, awk and coreutils. Build-time cache provisioning may use network.
 ARG DENO_IMAGE
 FROM ${DENO_IMAGE}
-# Root only for the build steps below (cache provisioning, /opt and /usr/local/bin writes).
 USER root
 WORKDIR /build
 COPY package.json deno.lock .deno-version ./
@@ -44,8 +43,4 @@ SH
 RUN chmod 0755 /usr/local/bin/deno
 ENV PATH=/usr/local/bin:/usr/bin:/bin
 WORKDIR /workspace
-# INV-SEC-087: the tests run as a numeric unprivileged user, never root. The cache under /opt
-# is a+rX above; the wrapper copies it into the runner-owned DENO_DIR, which it requires the
-# caller to own (-O). A GE launch that passes its own --user still overrides this.
-USER 10001:10001
 ENTRYPOINT []

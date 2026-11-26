@@ -36,7 +36,10 @@ import {
   FileProxyRevalidationGate,
   ProxyGateDecision,
 } from '../common/custody/file-proxy-revalidation.policy';
-import { FileCustodyState, isServable } from '../common/custody/file-custody-state';
+import {
+  FileCustodyState,
+  isServable,
+} from '../common/custody/file-custody-state';
 import { PrismaService } from '../prisma/prisma.service';
 import { attachmentDisposition } from '../common/security-content/context-encoders.helper';
 
@@ -62,7 +65,7 @@ export interface FileProxyProfileSource {
  * open question 3 / LB-33), so the proxy read stays disabled.
  */
 export const disabledFileProxyProfileSource: FileProxyProfileSource = {
-  current: async () => null,
+  current: () => Promise.resolve(null),
 };
 
 export interface FileProxyCaller {
@@ -116,11 +119,21 @@ async function currentRelationship(
   record: ProxyFileRecord,
 ): Promise<string | null> {
   const nonStaff = roles.length > 0 && roles.every((r) => LEARNER_ROLES.has(r));
-  if (!nonStaff) return roles.length ? `staff:${record.organization_id ?? TENANT_WIDE_SCHOOL}` : null;
-  if (record.uploaded_by && record.uploaded_by === caller.userId) return 'uploader';
+  if (!nonStaff)
+    return roles.length
+      ? `staff:${record.organization_id ?? TENANT_WIDE_SCHOOL}`
+      : null;
+  if (record.uploaded_by && record.uploaded_by === caller.userId)
+    return 'uploader';
   if (record.entity_type !== 'student' || !record.entity_id) return null;
   try {
-    await validateParentChildAccess(prisma, caller.userId, record.entity_id, roles, caller.tenantId);
+    await validateParentChildAccess(
+      prisma,
+      caller.userId,
+      record.entity_id,
+      roles,
+      caller.tenantId,
+    );
     return `student:${record.entity_id}`;
   } catch {
     return null;
@@ -139,11 +152,18 @@ export async function resolveCurrentFileReadAuthority(
   profiles: FileProxyProfileSource,
 ): Promise<CurrentFileReadAuthority | null> {
   const profile = await profiles.current();
-  if (!profile || !validateBoundaryDeclaration(profile.declaration).ok) return null;
-  const roleRows = await resolveActorRoleRows(prisma, caller.tenantId, caller.userId);
+  if (!profile || !validateBoundaryDeclaration(profile.declaration).ok)
+    return null;
+  const roleRows = await resolveActorRoleRows(
+    prisma,
+    caller.tenantId,
+    caller.userId,
+  );
   const roles = [
     ...new Set(
-      roleRows.map((r) => normalizeRole(r.role)).filter((r): r is NonNullable<typeof r> => r !== null),
+      roleRows
+        .map((r) => normalizeRole(r.role))
+        .filter((r): r is NonNullable<typeof r> => r !== null),
     ),
   ] as string[];
   if (roles.length === 0) return null;
@@ -158,7 +178,12 @@ export async function resolveCurrentFileReadAuthority(
     select: PROXY_RECORD_SELECT,
   })) as ProxyFileRecord | null;
   if (!record || !servableState(record.custody_state)) return null;
-  const relationshipId = await currentRelationship(prisma, caller, roles, record);
+  const relationshipId = await currentRelationship(
+    prisma,
+    caller,
+    roles,
+    record,
+  );
   if (!relationshipId) return null;
   return {
     record,
@@ -188,7 +213,10 @@ function rangeRefused(): never {
 }
 
 /** Parse one `bytes=` range. Undefined header = whole object. */
-export function parseSingleByteRange(header: string | undefined, size: number): ByteRange | null {
+export function parseSingleByteRange(
+  header: string | undefined,
+  size: number,
+): ByteRange | null {
   if (header === undefined || header === '') return null;
   const m = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
   if (!m || (m[1] === '' && m[2] === '') || size <= 0) rangeRefused();
@@ -199,7 +227,12 @@ export function parseSingleByteRange(header: string | undefined, size: number): 
   }
   const start = Number(m[1]);
   const end = m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1);
-  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end || start >= size) {
+  if (
+    !Number.isSafeInteger(start) ||
+    !Number.isSafeInteger(end) ||
+    start > end ||
+    start >= size
+  ) {
     rangeRefused();
   }
   return { start, end };
@@ -251,12 +284,16 @@ export function proxyResponseHeaders(
   return {
     'Content-Type': record.mime_type || 'application/octet-stream',
     'Content-Length': String(length),
-    'Content-Disposition': attachmentDisposition(boundedFileName(record.file_name)),
+    'Content-Disposition': attachmentDisposition(
+      boundedFileName(record.file_name),
+    ),
     'Cache-Control': 'private, no-store',
     Pragma: 'no-cache',
     'X-Content-Type-Options': 'nosniff',
     'Accept-Ranges': 'bytes',
-    ...(range ? { 'Content-Range': `bytes ${range.start}-${range.end}/${total}` } : {}),
+    ...(range
+      ? { 'Content-Range': `bytes ${range.start}-${range.end}/${total}` }
+      : {}),
   };
 }
 
@@ -276,7 +313,12 @@ export async function serveFileThroughProxy(
       'File proxy reads are not enabled by the active release profile',
     );
   }
-  const initial = await resolveCurrentFileReadAuthority(deps.prisma, caller, fileId, deps.profiles);
+  const initial = await resolveCurrentFileReadAuthority(
+    deps.prisma,
+    caller,
+    fileId,
+    deps.profiles,
+  );
   if (!initial) {
     throw new DomainException(ErrorCode.FILE_NOT_FOUND, 'File not found');
   }
@@ -284,8 +326,14 @@ export async function serveFileThroughProxy(
     initial.binding,
     profile.declaration,
     async () =>
-      (await resolveCurrentFileReadAuthority(deps.prisma, caller, fileId, deps.profiles))
-        ?.binding ?? null,
+      (
+        await resolveCurrentFileReadAuthority(
+          deps.prisma,
+          caller,
+          fileId,
+          deps.profiles,
+        )
+      )?.binding ?? null,
     deps.now,
   );
   if (!(await gate.beforeFirstByte()).proceed) boundaryDenied();
@@ -300,21 +348,33 @@ export async function serveFileThroughProxy(
   if (range && !(await gate.beforeRequest('RANGE')).proceed) boundaryDenied();
 
   sink.status(range ? 206 : 200);
-  for (const [k, v] of Object.entries(proxyResponseHeaders(initial.record, range, bytes.length))) {
+  for (const [k, v] of Object.entries(
+    proxyResponseHeaders(initial.record, range, bytes.length),
+  )) {
     sink.setHeader(k, v);
   }
   const start = range?.start ?? 0;
   const end = range?.end ?? bytes.length - 1;
-  const chunkSize = Math.min(verdict.declaration.maxBytes, FILE_PROXY_MAX_CHUNK_BYTES);
+  const chunkSize = Math.min(
+    verdict.declaration.maxBytes,
+    FILE_PROXY_MAX_CHUNK_BYTES,
+  );
   for (let offset = start; offset <= end; offset += chunkSize) {
     const len = Math.min(chunkSize, end + 1 - offset);
     const decision = await gate.beforeChunk(len);
     if (!decision.proceed) {
+      // FR-011: the cutoff record states the irreversible boundary; bytes
+      // already delivered are counted, never claimed recalled.
       deps.logger?.warn(
-        `proxy_boundary_cutoff boundary=${decision.boundary} reason=${decision.reason}`,
+        `proxy_boundary_cutoff boundary=${decision.boundary} reason=${decision.reason} ` +
+          `delivered_bytes=${decision.deliveredBytes} recallable=false`,
       );
       sink.abort();
-      return { completed: false, deliveredBytes: gate.totalDeliveredBytes, stop: decision };
+      return {
+        completed: false,
+        deliveredBytes: gate.totalDeliveredBytes,
+        stop: decision,
+      };
     }
     await sink.write(bytes.subarray(offset, offset + len));
     gate.recordDelivered(len);

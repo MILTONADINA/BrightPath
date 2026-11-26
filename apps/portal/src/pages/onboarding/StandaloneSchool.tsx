@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { setupService } from "@/lib/api/setup";
+import { isInstitutionLevel } from "@/lib/constants/institution-levels";
 import { fetchCountries } from "@/lib/api/settings";
 import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
@@ -110,6 +111,11 @@ export default function StandaloneSchool() {
         p_email: adminEmail,
         p_timezone: country.timezone,
         p_address: formData.region || undefined,
+        // The chosen level is written to schools.level as-is; "combined" has no
+        // single closed-vocabulary level, so it is omitted (null, fail closed).
+        ...(isInstitutionLevel(formData.institutionLevel)
+          ? { p_institution_level: formData.institutionLevel }
+          : {}),
       });
 
       toast({

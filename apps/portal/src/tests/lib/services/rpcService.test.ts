@@ -23,6 +23,22 @@ describe('initializeTenantForSignup', () => {
     mockPost.mockResolvedValue({ data: { tenantId: 'tid-1', success: true } });
   });
 
+  it('BP-INSTITUTION-MODEL-SEMANTICS-001 carries the institution level in the request body', async () => {
+    await initializeTenantForSignup({
+      schoolName: 'Sunrise Academy',
+      countryCode: 'KE',
+      currency: 'KES',
+      schoolType: 'secondary',
+      institutionLevel: 'pre-primary',
+      fullName: 'John Doe',
+      email: 'john@sunrise.edu',
+    });
+    expect(mockPost.mock.calls[0][1]).toMatchObject({
+      schoolType: 'secondary',
+      institutionLevel: 'pre-primary',
+    });
+  });
+
   it('posts to /organization/initialize with setupType standalone', async () => {
     await initializeTenantForSignup({
       schoolName: 'Sunrise Academy',

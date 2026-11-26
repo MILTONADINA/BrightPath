@@ -10,3 +10,8 @@ export const INSTITUTION_LEVELS = [
 ] as const;
 
 export type InstitutionLevel = (typeof INSTITUTION_LEVELS)[number]["value"];
+
+/** True only for a value of the closed vocabulary (backend IsIn mirror). */
+export function isInstitutionLevel(value: unknown): value is InstitutionLevel {
+  return INSTITUTION_LEVELS.some((level) => level.value === value);
+}

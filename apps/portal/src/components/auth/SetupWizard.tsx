@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchUserProfile } from "@/lib/api/auth";
 import { fetchCountryPresetById } from "@/lib/api/settings";
 import { initializeTenantForSignup } from "@/lib/services/rpcService";
+import { isInstitutionLevel, type InstitutionLevel } from "@/lib/constants/institution-levels";
 import { backendApi } from "@/lib/backend-api";
 import {
   Card,
@@ -30,6 +31,7 @@ export function SetupWizard() {
     schoolName: "",
     currency: "KES",
     schoolType: "secondary",
+    institutionLevel: "" as InstitutionLevel | "",
     firstName: "",
     lastName: "",
   });
@@ -101,6 +103,11 @@ export function SetupWizard() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    const institutionLevel = formData.institutionLevel;
+    if (!isInstitutionLevel(institutionLevel)) {
+      toast.error("Please select the institution level");
+      return;
+    }
 
     setIsLoading(true);
     try {
@@ -126,6 +133,7 @@ export function SetupWizard() {
         countryCode: selectedCountry,
         currency: currency,
         schoolType: schoolType,
+        institutionLevel,
         fullName: fullName,
         email: user.email || "",
       });

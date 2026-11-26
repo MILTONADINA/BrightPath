@@ -70,6 +70,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/r93_migrations.test.mjs
   supabase/migrations/tests/r99_late_fee_overcredit.test.mjs
   supabase/migrations/tests/risk_alerts_updated_at_replay_parity.test.mjs
+  supabase/migrations/tests/schools_level_on_signup.test.mjs
   supabase/migrations/tests/students_minimum_learner_data.test.mjs
   supabase/migrations/tests/w003_contract_override_actor.test.mjs
   supabase/migrations/tests/w003_department_postgrest_boundary.test.mjs

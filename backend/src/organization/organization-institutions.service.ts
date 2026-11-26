@@ -78,6 +78,8 @@ export class OrganizationInstitutionsService {
     const digest = semanticDigest(CAP.CREATE, {
       name: dto.name,
       institution_type: dto.institution_type,
+      // Absent stays absent (JSON drops undefined), so prior digests replay.
+      institution_level: dto.institution_level,
       local_label: dto.local_label ?? null,
       parent_organization_id: parentId,
     });
@@ -101,6 +103,7 @@ export class OrganizationInstitutionsService {
               tenant_id: actor.tenantId,
               organization_id: org.id,
               name: dto.name,
+              level: dto.institution_level ?? null,
             },
             select: { id: true },
           });

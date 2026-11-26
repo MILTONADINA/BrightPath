@@ -81,6 +81,7 @@ const everyCall: Array<[string, () => Promise<unknown>]> = [
   ['openDispute', () => api.openDispute('i', { payment_id: 'pay', amount: '1.00', currency: 'GHS', reason: 'r' })],
   ['resolveDispute', () => api.resolveDispute('i', 'disp', { outcome: 'upheld', reason: 'r', expected_version: 1 })],
   ['listRefunds', () => api.listRefunds(null)],
+  ['listLearnerOutstandingInvoices', () => api.listLearnerOutstandingInvoices('st')],
 ];
 
 describe('FR-006 offline: nothing is sent, queued or replayed', () => {

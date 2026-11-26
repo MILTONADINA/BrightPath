@@ -53,11 +53,17 @@ export class TenantSubscriptionTermsController {
   ) {}
 
   @Post('subscriptions')
-  @ApiOperation({ summary: 'Activate terms from an approved offer (SAAS_ACTIVATE)' })
+  @ApiOperation({
+    summary: 'Activate terms from an approved offer (SAAS_ACTIVATE)',
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Terms active, or pending_evidence for a charged offer' })
+  @ApiResponse({
+    status: 201,
+    description: 'Terms active, or pending_evidence for a charged offer',
+  })
   @ApiConflictResponse({
-    description: 'SAAS.OFFER.UNAVAILABLE, SAAS.ACTIVATION.EVIDENCE_REQUIRED or SAAS.TERMS.ALREADY_ACTIVE',
+    description:
+      'SAAS.OFFER.UNAVAILABLE, SAAS.ACTIVATION.EVIDENCE_REQUIRED or SAAS.TERMS.ALREADY_ACTIVE',
   })
   async activate(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
@@ -65,22 +71,30 @@ export class TenantSubscriptionTermsController {
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'saas.activate');
+    await this.authority.assert(actor, 'saas.activate', req);
     return this.activation.activate(tenantId, actor, dto);
   }
 
   @Post('trials')
-  @ApiOperation({ summary: "Start a trial from an approved offer's trial terms (SAAS_TRIAL_START)" })
+  @ApiOperation({
+    summary:
+      "Start a trial from an approved offer's trial terms (SAAS_TRIAL_START)",
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Trial started (replay returns the same trial)' })
-  @ApiConflictResponse({ description: 'SAAS.OFFER.UNAVAILABLE or SAAS.TRIAL.NOT_ELIGIBLE' })
+  @ApiResponse({
+    status: 201,
+    description: 'Trial started (replay returns the same trial)',
+  })
+  @ApiConflictResponse({
+    description: 'SAAS.OFFER.UNAVAILABLE or SAAS.TRIAL.NOT_ELIGIBLE',
+  })
   async startTrial(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Body() dto: TenancyLifecyclePresentOfferDto,
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'saas.trial.start');
+    await this.authority.assert(actor, 'saas.trial.start', req);
     return this.trials.start(tenantId, actor, dto);
   }
 }

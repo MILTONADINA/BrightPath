@@ -15,21 +15,31 @@ const TENANT = 'tenant-1';
 const ID = 'id-1';
 const SCOPE = { tenantWide: false, organizationIds: ['o-1'] };
 const dto: any = { intent_id: 'x' };
-const req: any = { user: { sub: ACTOR, tenant_id: TENANT }, organizationScope: SCOPE };
+const req: any = {
+  user: { sub: ACTOR, tenant_id: TENANT },
+  organizationScope: SCOPE,
+};
 const denial = new Error('NOT_GRANTED');
 
 function authority() {
-  return { assert: jest.fn().mockResolvedValue(undefined), assertGranted: jest.fn().mockResolvedValue(undefined) };
+  return {
+    assert: jest.fn().mockResolvedValue(undefined),
+    assertGranted: jest.fn().mockResolvedValue(undefined),
+  };
 }
 const svc = (...names: string[]) =>
-  Object.fromEntries(names.map((n) => [n, jest.fn().mockResolvedValue({ r: n })])) as Record<string, jest.Mock>;
+  Object.fromEntries(
+    names.map((n) => [n, jest.fn().mockResolvedValue({ r: n })]),
+  ) as Record<string, jest.Mock>;
 
 describe('operator catalogue and subscription controllers', () => {
   it('CommercialOfferController grants before every service call', async () => {
     const a = authority();
     const offers = svc('listForOperator', 'createDraft', 'approve');
     const c = new CommercialOfferController(a as never, offers as never);
-    await expect(c.list({ limit: 1 } as any, req)).resolves.toEqual({ r: 'listForOperator' });
+    await expect(c.list({ limit: 1 } as any, req)).resolves.toEqual({
+      r: 'listForOperator',
+    });
     expect(a.assertGranted).toHaveBeenCalledWith(ACTOR, 'saas.catalog.manage');
     await c.create(dto, req);
     expect(a.assert).toHaveBeenCalledWith(ACTOR, 'saas.catalog.manage');
@@ -48,19 +58,25 @@ describe('operator catalogue and subscription controllers', () => {
     await expect(c.list({} as any, req)).rejects.toBe(denial);
     await expect(c.create(dto, req)).rejects.toBe(denial);
     await expect(c.approve(ID, {} as any, req)).rejects.toBe(denial);
-    expect(Object.values(offers).every((f) => f.mock.calls.length === 0)).toBe(true);
+    expect(Object.values(offers).every((f) => f.mock.calls.length === 0)).toBe(
+      true,
+    );
   });
 
   it('TenantSubscriptionTermsController activates and starts trials for the path tenant', async () => {
     const a = authority();
     const activation = svc('activate');
     const trials = svc('start');
-    const c = new TenantSubscriptionTermsController(a as never, activation as never, trials as never);
+    const c = new TenantSubscriptionTermsController(
+      a as never,
+      activation as never,
+      trials as never,
+    );
     await c.activate(TENANT, dto, req);
-    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'saas.activate');
+    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'saas.activate', req);
     expect(activation.activate).toHaveBeenCalledWith(TENANT, ACTOR, dto);
     await c.startTrial(TENANT, dto, req);
-    expect(a.assert).toHaveBeenLastCalledWith(ACTOR, 'saas.trial.start');
+    expect(a.assert).toHaveBeenLastCalledWith(ACTOR, 'saas.trial.start', req);
     expect(trials.start).toHaveBeenCalledWith(TENANT, ACTOR, dto);
     a.assert.mockRejectedValue(denial);
     await expect(c.startTrial(TENANT, dto, req)).rejects.toBe(denial);
@@ -74,10 +90,14 @@ describe('tenant state controllers', () => {
     const s = svc('restrict', 'lift');
     const c = new TenantRestrictionController(a as never, s as never);
     await c.restrict(TENANT, dto, req);
-    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'tenant.restrict');
+    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'tenant.restrict', req);
     expect(s.restrict).toHaveBeenCalledWith(TENANT, ACTOR, dto);
     await c.lift(TENANT, 'r-1', dto, req);
-    expect(a.assert).toHaveBeenLastCalledWith(ACTOR, 'tenant.restrict.lift');
+    expect(a.assert).toHaveBeenLastCalledWith(
+      ACTOR,
+      'tenant.restrict.lift',
+      req,
+    );
     expect(s.lift).toHaveBeenCalledWith(TENANT, 'r-1', ACTOR, dto);
     a.assert.mockRejectedValue(denial);
     await expect(c.restrict(TENANT, dto, req)).rejects.toBe(denial);
@@ -95,7 +115,9 @@ describe('tenant state controllers', () => {
     expect(a.assert).toHaveBeenCalledTimes(2);
     expect(a.assert).toHaveBeenCalledWith(ACTOR, 'saas.suspend');
     a.assert.mockRejectedValue(denial);
-    await expect(c.lift(TENANT, 'sub-1', 'sus-1', dto, req)).rejects.toBe(denial);
+    await expect(c.lift(TENANT, 'sub-1', 'sus-1', dto, req)).rejects.toBe(
+      denial,
+    );
     expect(s.lift).toHaveBeenCalledTimes(1);
   });
 
@@ -116,7 +138,10 @@ describe('tenant state controllers', () => {
     const s = svc('page');
     const c = new LifecycleTimelineController(a as never, s as never);
     await c.list(TENANT, {} as any, req);
-    expect(a.assertGranted).toHaveBeenCalledWith(ACTOR, 'tenant.lifecycle.read');
+    expect(a.assertGranted).toHaveBeenCalledWith(
+      ACTOR,
+      'tenant.lifecycle.read',
+    );
     expect(s.page).toHaveBeenLastCalledWith(TENANT, 25, undefined);
     await c.list(TENANT, { limit: 5, cursor: 'c' } as any, req);
     expect(s.page).toHaveBeenLastCalledWith(TENANT, 5, 'c');
@@ -134,7 +159,9 @@ describe('school-scoped controllers carry tenant from JWT and the caller scope',
     await c.rename(ID, dto, req);
     expect(a.assertGranted).toHaveBeenCalledWith(ACTOR, 'school.rename');
     expect(s.rename).toHaveBeenCalledWith(TENANT, ID, ACTOR, SCOPE, dto);
-    await expect(c.rename(ID, dto, { user: { sub: ACTOR } } as any)).rejects.toThrow('Tenant context required');
+    await expect(
+      c.rename(ID, dto, { user: { sub: ACTOR } } as any),
+    ).rejects.toThrow('Tenant context required');
     expect(s.rename).toHaveBeenCalledTimes(1);
   });
 
@@ -167,7 +194,10 @@ describe('school-scoped controllers carry tenant from JWT and the caller scope',
     const s = svc('transfer');
     const c = new StaffTransferController(a as never, s as never);
     await c.transfer(dto, req);
-    expect(a.assertGranted).toHaveBeenCalledWith(ACTOR, 'staff.school.transfer');
+    expect(a.assertGranted).toHaveBeenCalledWith(
+      ACTOR,
+      'staff.school.transfer',
+    );
     expect(s.transfer).toHaveBeenCalledWith(TENANT, ACTOR, SCOPE, dto);
   });
 
@@ -188,9 +218,15 @@ describe('school-scoped controllers carry tenant from JWT and the caller scope',
     expect(a.assertGranted).toHaveBeenCalledTimes(1);
     expect(s.topology).toHaveBeenCalledWith(TENANT, SCOPE, 'x', 3);
     a.assertGranted.mockClear();
-    a.assertGranted.mockRejectedValueOnce(denial).mockResolvedValueOnce(undefined);
+    a.assertGranted
+      .mockRejectedValueOnce(denial)
+      .mockResolvedValueOnce(undefined);
     await c.topology({} as any, req);
-    expect(a.assertGranted).toHaveBeenNthCalledWith(2, ACTOR, 'staff.school.transfer');
+    expect(a.assertGranted).toHaveBeenNthCalledWith(
+      2,
+      ACTOR,
+      'staff.school.transfer',
+    );
     a.assertGranted.mockRejectedValue(denial);
     s.topology.mockClear();
     await expect(c.topology({} as any, req)).rejects.toBe(denial);

@@ -10651,6 +10651,7 @@
 "backend/src/tenancy-lifecycle/school-move.service.ts",
 "backend/src/tenancy-lifecycle/school-rename.controller.ts",
 "backend/src/tenancy-lifecycle/school-rename.service.ts",
+"backend/src/tenancy-lifecycle/session-elevation-step-up.adapter.ts",
 "backend/src/tenancy-lifecycle/staff-transfer.controller.ts",
 "backend/src/tenancy-lifecycle/staff-transfer.helper.ts",
 "backend/src/tenancy-lifecycle/staff-transfer.service.ts",

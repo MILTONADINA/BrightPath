@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Request } from 'express';
 import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-lifecycle.capabilities';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -27,9 +28,11 @@ export class DenyAllTenancyLifecycleGrants implements TenancyLifecycleGrantPort 
 
 /**
  * Purpose-bound step-up (current password plus fresh TOTP, valid 15 minutes,
- * one purpose; feature 36 "Step-up for tenant lifecycle", LB-06-F08). No
- * verifier exists in the backend yet, so the default answers "not elevated"
- * and the operation fails closed with no effect.
+ * one purpose; feature 36 "Step-up for tenant lifecycle", LB-06-F08). The
+ * module binds SessionElevationTenancyLifecycleStepUp, which reads the
+ * session_elevations grant of the ACTING session resolved from `request`
+ * (never from a client-supplied session or purpose). The Unverified default
+ * below answers "not elevated" and stays for surfaces without a verifier.
  */
 export const TENANCY_LIFECYCLE_STEP_UP = Symbol('TENANCY_LIFECYCLE_STEP_UP');
 
@@ -37,6 +40,7 @@ export interface TenancyLifecycleStepUpPort {
   hasFreshElevation(
     actorUserId: string,
     purpose: TenancyLifecycleCapability,
+    request?: Request,
   ): Promise<boolean>;
 }
 
@@ -61,9 +65,11 @@ export class TenancyLifecycleAuthority {
     private readonly stepUp: TenancyLifecycleStepUpPort,
   ) {}
 
+  /** `request` is the acting HTTP request; without it no step-up is found. */
   async assert(
     actorUserId: string,
     capability: TenancyLifecycleCapability,
+    request?: Request,
   ): Promise<void> {
     if (!(await this.grants.isGranted(actorUserId, capability))) {
       throw new DomainException(
@@ -72,7 +78,9 @@ export class TenancyLifecycleAuthority {
         { capability },
       );
     }
-    if (!(await this.stepUp.hasFreshElevation(actorUserId, capability))) {
+    if (
+      !(await this.stepUp.hasFreshElevation(actorUserId, capability, request))
+    ) {
       throw new DomainException(
         ErrorCode.LIFECYCLE_STEP_UP_REQUIRED,
         'A fresh step-up for this operation is required',

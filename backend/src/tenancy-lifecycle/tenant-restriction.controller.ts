@@ -53,30 +53,38 @@ export class TenantRestrictionController {
 
   @Post()
   @ApiOperation({
-    summary: 'Restrict or suspend a tenant at an explicit effective time (TENANT_RESTRICT)',
+    summary:
+      'Restrict or suspend a tenant at an explicit effective time (TENANT_RESTRICT)',
   })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Restriction recorded (replay returns it)' })
-  @ApiConflictResponse({ description: 'TENANT.RESTRICTION.CONFLICT or intent reuse' })
+  @ApiResponse({
+    status: 201,
+    description: 'Restriction recorded (replay returns it)',
+  })
+  @ApiConflictResponse({
+    description: 'TENANT.RESTRICTION.CONFLICT or intent reuse',
+  })
   async restrict(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Body() dto: TenancyLifecycleRestrictTenantDto,
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'tenant.restrict');
+    await this.authority.assert(actor, 'tenant.restrict', req);
     return this.restrictions.restrict(tenantId, actor, dto);
   }
 
   @Post(':restrictionId/lift')
   @ApiOperation({
-    summary: 'Lift a restriction at an explicit effective time (TENANT_RESTRICT_LIFT)',
+    summary:
+      'Lift a restriction at an explicit effective time (TENANT_RESTRICT_LIFT)',
   })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'restrictionId', format: 'uuid' })
   @ApiResponse({
     status: 201,
-    description: 'Restriction lifted, or the recorded state for a concurrent loser',
+    description:
+      'Restriction lifted, or the recorded state for a concurrent loser',
   })
   @ApiConflictResponse({ description: 'Intent reuse with a different request' })
   async lift(
@@ -86,7 +94,7 @@ export class TenantRestrictionController {
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'tenant.restrict.lift');
+    await this.authority.assert(actor, 'tenant.restrict.lift', req);
     return this.restrictions.lift(tenantId, restrictionId, actor, dto);
   }
 }

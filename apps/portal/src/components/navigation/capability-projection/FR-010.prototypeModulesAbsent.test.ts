@@ -94,6 +94,14 @@ describe('FR-010 prototype modules stay absent', () => {
       // change and school-assignment routes.
       ['/academic/assessment-policies', 'BP-ASSESSMENT-POLICY-001'],
       ['/academic/assessment-definitions', 'BP-ASSESSMENT-DEFINE-001'],
+      // Reviewed (list A fee item and report views): FeeItemsPage calls only the
+      // @FinanceCollectionRequirement('BP-FEE-ITEM-001') fee-item routes;
+      // LedgerReportsPage only GET /finance/ledger-reports/:kind
+      // (finance.report.view -> BP-FIN-VIEW-001); ReportProjectionView only
+      // GET /reports/:projection (feature 37, BP-REPORT-VIEW-001).
+      ['/finance/collection/fee-items', 'BP-FEE-ITEM-001'],
+      ['/finance/adjustments/reports', 'BP-FIN-VIEW-001'],
+      ['/principal/reports/projections', 'BP-REPORT-VIEW-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

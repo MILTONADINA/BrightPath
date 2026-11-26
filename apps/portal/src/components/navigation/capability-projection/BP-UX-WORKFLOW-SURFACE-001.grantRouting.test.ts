@@ -253,5 +253,43 @@ describe('list A assessment screens for a grant-only school administrator', () =
     expect(
       grantHomeRoute(ready(['BP-ASSESSMENT-POLICY-001', 'BP-ASSESSMENT-DEFINE-001', 'BP-GRANT-REVOKE-001']), undefined, NOW),
     ).toBe('/admin/role-grants');
+describe('list A fee item and report views for a grant-only principal', () => {
+  it('BP-FEE-ITEM-001 opens /finance/collection/fee-items only when BP-FEE-ITEM-001 is admitted', () => {
+    const route = '/finance/collection/fee-items';
+    expect(routeAdmittedByGrant(route, ready(['BP-FEE-ITEM-001']), undefined, NOW)).toBe(true);
+    expect(routeAdmittedByGrant(route, ready(['BP-FEE-POLICY-DRAFT-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/finance/collection', ready(['BP-FEE-ITEM-001']), undefined, NOW)).toBe(false);
+  });
+
+  it('BP-FIN-VIEW-001 opens /finance/adjustments/reports only when BP-FIN-VIEW-001 is admitted', () => {
+    const route = '/finance/adjustments/reports';
+    expect(routeAdmittedByGrant(route, ready(['BP-FIN-VIEW-001']), undefined, NOW)).toBe(true);
+    expect(routeAdmittedByGrant(route, ready(['BP-STATEMENT-VIEW-001']), undefined, NOW)).toBe(false);
+    // The report opens neither the export nor the correction screens.
+    const view = ready(['BP-FIN-VIEW-001']);
+    expect(routeAdmittedByGrant('/finance/adjustments/exports', view, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/finance/adjustments/corrections', view, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/finance/adjustments', view, undefined, NOW)).toBe(false);
+  });
+
+  it('BP-REPORT-VIEW-001 opens one projection view only when BP-REPORT-VIEW-001 is admitted', () => {
+    const route = '/principal/reports/projections/attendance-daily';
+    expect(routeAdmittedByGrant(route, ready(['BP-REPORT-VIEW-001']), undefined, NOW)).toBe(true);
+    expect(routeAdmittedByGrant(route, ready(['BP-AUDIT-SEARCH-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/principal/reports', ready(['BP-REPORT-VIEW-001']), undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/principal/dashboard', ready(['BP-REPORT-VIEW-001']), undefined, NOW)).toBe(false);
+  });
+
+  it('the appended bindings never displace an earlier landing route', () => {
+    expect(grantHomeRoute(ready(['BP-FEE-ITEM-001', 'BP-FEE-POLICY-DRAFT-001']), undefined, NOW)).toBe(
+      '/finance/collection/fee-drafts',
+    );
+    expect(grantHomeRoute(ready(['BP-REPORT-VIEW-001', 'BP-GRANT-REVOKE-001']), undefined, NOW)).toBe(
+      '/admin/role-grants',
+    );
+    // A finance approver (no draft, issue or reversal binding admitted) lands on the report.
+    expect(grantHomeRoute(ready(['BP-FIN-VIEW-001', 'BP-STATEMENT-VIEW-001']), undefined, NOW)).toBe(
+      '/finance/adjustments/reports',
+    );
   });
 });

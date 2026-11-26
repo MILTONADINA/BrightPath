@@ -101,4 +101,20 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/tenants/:id/restriction': 'BP-TENANT-RESTRICT-001',
   '/platform-admin/tenants/:id/lifecycle': 'BP-SAAS-ACTIVATE-001',
   '/platform-admin/signals': 'BP-OPS-SIGNAL-001',
+  // List A academic setup (school_administrator in first-school-role.catalogue.ts).
+  // Each screen calls only its operation's routes: CalendarVersionsPage the
+  // /academic/calendars routes (academic-calendar-version.controller.ts,
+  // BP-ACADEMIC-CALENDAR-001); LevelStructuresPage /academic/level-structures
+  // (LOCALE_LEVEL_STRUCTURE_*, requirement BP-ACADEMIC-LEVEL-001) and
+  // /settings/locale-policy (LOCALE_POLICY_READ, the same requirement);
+  // SubjectVersionsPage /academic/subject-versions (LOCALE_SUBJECT_*,
+  // BP-ACADEMIC-SUBJECT-001); CohortVersionsPage /academic/cohorts
+  // (academic-cohort-version.controller.ts, BP-ACADEMIC-COHORT-001);
+  // StaffAssignmentsPage /academic/assignments
+  // (@SchoolCapability('BP-ACADEMIC-ASSIGNMENT-001')).
+  '/academic/calendar-versions': 'BP-ACADEMIC-CALENDAR-001',
+  '/settings/locale-policy/level-structures': 'BP-ACADEMIC-LEVEL-001',
+  '/settings/locale-policy/subjects': 'BP-ACADEMIC-SUBJECT-001',
+  '/academic/cohort-versions': 'BP-ACADEMIC-COHORT-001',
+  '/academic/staff-assignments': 'BP-ACADEMIC-ASSIGNMENT-001',
 });

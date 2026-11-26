@@ -141,6 +141,23 @@ describe('list A route ownership', () => {
       expect(owns(role, `/platform-admin/tenants/${TENANT}/restriction`)).toBe(false);
       expect(owns(role, `/platform-admin/tenants/${TENANT}/lifecycle`)).toBe(false);
       expect(owns(role, '/platform-admin/signals')).toBe(false);
+  it('list A academic setup: the school administrator is offered the calendar, level, subject, cohort and assignment screens', () => {
+    // BP-ACADEMIC-CALENDAR-001, BP-ACADEMIC-COHORT-001, BP-ACADEMIC-ASSIGNMENT-001: exact roots.
+    expect(owns('admin', '/academic/calendar-versions')).toBe(true);
+    expect(owns('admin', '/academic/cohort-versions')).toBe(true);
+    expect(owns('admin', '/academic/staff-assignments')).toBe(true);
+    // BP-ACADEMIC-LEVEL-001 and BP-ACADEMIC-SUBJECT-001 (feature 24 screens under '/settings').
+    expect(owns('admin', '/settings/locale-policy/level-structures')).toBe(true);
+    expect(owns('admin', '/settings/locale-policy/subjects')).toBe(true);
+    // Not widened to the whole /academic tree or to a sibling root.
+    expect(owns('admin', '/academic')).toBe(false);
+    expect(owns('admin', '/academic/cohorts')).toBe(false);
+    expect(owns('admin', '/academic/assignments')).toBe(false);
+    // The teacher, finance and family labels gain none of the setup screens.
+    for (const role of ['teacher', 'finance', 'bursar', 'parent', 'student']) {
+      expect(owns(role, '/academic/calendar-versions')).toBe(false);
+      expect(owns(role, '/academic/cohort-versions')).toBe(false);
+      expect(owns(role, '/academic/staff-assignments')).toBe(false);
     }
   });
 });

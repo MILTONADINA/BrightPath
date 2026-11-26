@@ -313,5 +313,35 @@ describe('BP-UX-WORKFLOW-SURFACE-001 list A people routes for a grant-only admin
       '/students/roster-batch',
     );
     expect(grantHomeRoute(ready(['BP-INVITATION-ISSUE-001']), undefined, NOW)).toBe('/identity/invitations');
+describe('list A academic setup screens for a grant-only school administrator', () => {
+  const CASES: Array<[string, string, string]> = [
+    ['/academic/calendar-versions', 'BP-ACADEMIC-CALENDAR-001', 'BP-ACADEMIC-COHORT-001'],
+    ['/settings/locale-policy/level-structures', 'BP-ACADEMIC-LEVEL-001', 'BP-ACADEMIC-SUBJECT-001'],
+    ['/settings/locale-policy/subjects', 'BP-ACADEMIC-SUBJECT-001', 'BP-ACADEMIC-LEVEL-001'],
+    ['/academic/cohort-versions', 'BP-ACADEMIC-COHORT-001', 'BP-ACADEMIC-ASSIGNMENT-001'],
+    ['/academic/staff-assignments', 'BP-ACADEMIC-ASSIGNMENT-001', 'BP-ACADEMIC-CALENDAR-001'],
+  ];
+
+  it('BP-ACADEMIC-CALENDAR-001 / -LEVEL-001 / -SUBJECT-001 / -COHORT-001 / -ASSIGNMENT-001: each screen opens only when its own operation is admitted', () => {
+    for (const [route, operation, other] of CASES) {
+      expect(routeAdmittedByGrant(route, ready([operation]), undefined, NOW)).toBe(true);
+      expect(routeAdmittedByGrant(route, ready([other]), undefined, NOW)).toBe(false);
+    }
+    // The bindings open neither the /academic tree nor the locale-policy settings root.
+    const all = ready(CASES.map(([, operation]) => operation));
+    expect(routeAdmittedByGrant('/academic', all, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/academic/calendar', all, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/settings/locale-policy', all, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/settings/locale-policy/privacy-rights', all, undefined, NOW)).toBe(false);
+  });
+
+  it('an academic setup grant never displaces the earlier landing routes', () => {
+    expect(grantHomeRoute(ready(['BP-ACADEMIC-CALENDAR-001']), undefined, NOW)).toBe('/academic/calendar-versions');
+    expect(
+      grantHomeRoute(ready(['BP-ACADEMIC-CALENDAR-001', 'BP-GRANT-REVOKE-001']), undefined, NOW),
+    ).toBe('/admin/role-grants');
+    expect(
+      grantHomeRoute(ready(['BP-ACADEMIC-ASSIGNMENT-001', 'BP-ATTENDANCE-POLICY-001']), undefined, NOW),
+    ).toBe('/attendance/policy');
   });
 });

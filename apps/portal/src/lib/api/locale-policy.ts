@@ -75,6 +75,18 @@ export interface LocalePolicyView {
   variants_truncated: boolean;
 }
 
+/**
+ * Every success body is the backend ResponseInterceptor envelope
+ * `{ success, data }` (backend/openapi.json, x-brightpath-response-envelope);
+ * a bare body passes through unchanged.
+ */
+function unwrap<T>(body: unknown): T {
+  if (typeof body === 'object' && body !== null && 'success' in body && 'data' in body) {
+    return (body as { data: T }).data;
+  }
+  return body as T;
+}
+
 /** A fresh intent per user action; reused on retry of the same action. */
 export function newLocalePolicyIntentId(): string {
   return `lp-${crypto.randomUUID()}`;
@@ -83,11 +95,10 @@ export function newLocalePolicyIntentId(): string {
 const intentHeaders = (intentId: string) => ({ headers: { 'Idempotency-Key': intentId } });
 
 export async function fetchLevelStructures(organizationId: string, after?: string) {
-  const { data } = await backendApi.get<LocalePolicyPage<LocalePolicyLevelStructure>>(
-    '/academic/level-structures',
-    { params: { organization_id: organizationId, limit: 25, ...(after ? { after } : {}) } },
-  );
-  return data;
+  const { data } = await backendApi.get('/academic/level-structures', {
+    params: { organization_id: organizationId, limit: 25, ...(after ? { after } : {}) },
+  });
+  return unwrap<LocalePolicyPage<LocalePolicyLevelStructure>>(data);
 }
 
 export async function createLevelStructure(body: {
@@ -97,27 +108,33 @@ export async function createLevelStructure(body: {
   effective_from: string;
   levels: Array<{ code: string; name: string; ordinal: number }>;
 }) {
-  const { data } = await backendApi.post<LocalePolicyLevelStructure>(
-    '/academic/level-structures',
-    body,
-    intentHeaders(body.intent_id),
-  );
-  return data;
+  const { data } = await backendApi.post('/academic/level-structures', body, intentHeaders(body.intent_id));
+  return unwrap<LocalePolicyLevelStructure>(data);
 }
 
 export async function fetchSubjects(organizationId: string, includeHistory: boolean, after?: string) {
-  const { data } = await backendApi.get<LocalePolicyPage<LocalePolicySubject>>(
-    '/academic/subject-versions',
-    {
-      params: {
-        organization_id: organizationId,
-        limit: 25,
-        include_history: includeHistory,
-        ...(after ? { after } : {}),
-      },
+  const { data } = await backendApi.get('/academic/subject-versions', {
+    params: {
+      organization_id: organizationId,
+      limit: 25,
+      include_history: includeHistory,
+      ...(after ? { after } : {}),
     },
-  );
-  return data;
+  });
+  return unwrap<LocalePolicyPage<LocalePolicySubject>>(data);
+}
+
+/** POST /academic/subject-versions (LocalePolicyCreateSubjectDto); Idempotency-Key equals intent_id. */
+export async function createSubject(body: {
+  intent_id: string;
+  organization_id: string;
+  code: string;
+  name: string;
+  curriculum_version: string;
+  schema_variant_id: string;
+}) {
+  const { data } = await backendApi.post('/academic/subject-versions', body, intentHeaders(body.intent_id));
+  return unwrap<LocalePolicySubject>(data);
 }
 
 export async function archiveSubject(
@@ -125,19 +142,19 @@ export async function archiveSubject(
   subject: Pick<LocalePolicySubject, 'id' | 'version_no'>,
   intentId: string,
 ) {
-  const { data } = await backendApi.post<LocalePolicySubject>(
+  const { data } = await backendApi.post(
     `/academic/subject-versions/${encodeURIComponent(subject.id)}/archive`,
     { intent_id: intentId, base_version_no: subject.version_no },
     { ...intentHeaders(intentId), params: { organization_id: organizationId } },
   );
-  return data;
+  return unwrap<LocalePolicySubject>(data);
 }
 
 export async function fetchLocalePolicyView(organizationId: string) {
-  const { data } = await backendApi.get<LocalePolicyView>('/settings/locale-policy', {
+  const { data } = await backendApi.get('/settings/locale-policy', {
     params: { organization_id: organizationId },
   });
-  return data;
+  return unwrap<LocalePolicyView>(data);
 }
 
 export interface LocalePolicyErasureWorkItem {
@@ -168,17 +185,22 @@ export interface LocalePolicyRightsCase {
  * The portal exposes no intake, approve or execute call (FR-005).
  */
 export async function fetchRightsCase(organizationId: string, caseId: string) {
-  const { data } = await backendApi.get<LocalePolicyRightsCase>(
-    `/privacy/rights-cases/${encodeURIComponent(caseId)}`,
-    { params: { organization_id: organizationId } },
-  );
-  return data;
+  const { data } = await backendApi.get(`/privacy/rights-cases/${encodeURIComponent(caseId)}`, {
+    params: { organization_id: organizationId },
+  });
+  return unwrap<LocalePolicyRightsCase>(data);
 }
 
-/** Discriminates by the registered code, never by HTTP status alone. */
+/**
+ * Discriminates by the registered code, never by HTTP status alone. The global
+ * exception filter sends the canonical envelope `{ error: { code } }`; a flat
+ * `{ code }` is still read.
+ */
 export function localePolicyErrorKind(error: unknown): 'denied' | 'disabled' | 'conflict' | 'error' {
-  const response = (error as { response?: { status?: number; data?: { code?: string } } })?.response;
-  const code = response?.data?.code;
+  const response = (
+    error as { response?: { status?: number; data?: { code?: string; error?: { code?: string } } } }
+  )?.response;
+  const code = response?.data?.error?.code ?? response?.data?.code;
   if (code === 'RELEASE.OPERATION.DISABLED') return 'disabled';
   if (response?.status === 403) return 'denied';
   if (response?.status === 409) return 'conflict';

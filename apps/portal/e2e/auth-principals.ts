@@ -5,6 +5,7 @@ export type AuthPrincipal =
   | 'parent'
   | 'student'
   | 'finance'
+  | 'financeApprover'
   | 'stepup'
   | 'operator'
   | 'gradeApprover'
@@ -114,7 +115,7 @@ function seededOrEnvironment(
   environment: AuthEnvironment,
   seed: AuthEnvironment,
   role: 'TEACHER' | 'FINANCE',
-  seedPrefix: 'TEACHER' | 'PREPARER',
+  seedPrefix: 'TEACHER' | 'PREPARER' | 'APPROVER',
 ): AuthCredentials {
   return (
     credentials(environment[`E2E_${role}_EMAIL`], environment[`E2E_${role}_PASSWORD`]) ??
@@ -168,6 +169,7 @@ export function resolvePrincipalCredentials(
     // holds BP-INVOICE-ISSUE-001 for the invoice a statement reads (both hold
     // BP-STATEMENT-VIEW-001 in first-school-role.catalogue.ts).
     finance: seededOrEnvironment(environment, seedCredentials, 'FINANCE', 'PREPARER'),
+    financeApprover: seededOrEnvironment(environment, seedCredentials, 'FINANCE', 'APPROVER'),
     stepup: totpCredentials(
       seedCredentials.SYNTH_STEPUP_EMAIL,
       seedCredentials.SYNTH_STEPUP_PASSWORD,

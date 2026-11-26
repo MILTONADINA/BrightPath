@@ -19,6 +19,17 @@ describe('list A route ownership', () => {
     expect(owns('admin', '/academic')).toBe(false);
   });
 
+  it('BP-ASSESSMENT-POLICY-001: the school administrator is offered the grading policy screen; no teaching label is', () => {
+    expect(owns('admin', '/academic/assessment-policies')).toBe(true);
+    // Publishing the school's grading rule is not a teacher, parent or finance duty.
+    expect(owns('teacher', '/academic/assessment-policies')).toBe(false);
+    expect(owns('parent', '/academic/assessment-policies')).toBe(false);
+    expect(owns('finance', '/academic/assessment-policies')).toBe(false);
+    // Exact root: the policy screen is not a prefix over the definition screen.
+    expect(owns('teacher', '/academic/assessment-definitions')).toBe(true);
+    expect(owns('parent', '/academic/assessment-definitions')).toBe(false);
+  });
+
   it('BP-GRADE-DRAFT-001 / BP-GRADE-SUBMIT-001: the teacher is offered the versioned draft/submit screen only', () => {
     expect(owns('teacher', '/grades/class-entry')).toBe(true);
     expect(owns('teacher', '/grades/manager')).toBe(false);

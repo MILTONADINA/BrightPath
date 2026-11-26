@@ -57,4 +57,15 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/finance/collection/settlements/:settlementId': 'BP-PAYMENT-ALLOCATE-001',
   '/finance/adjustments/corrections': 'BP-FIN-CORRECTION-001',
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001',
+  // List A assessment (school_administrator in first-school-role.catalogue.ts).
+  // AssessmentPolicyManager publishes POST /academic/assessment-policies and
+  // supersedes POST /academic/assessment-policies/:id/supersede, both
+  // @SchoolCapability('BP-ASSESSMENT-POLICY-001') (academic-assessment-policy
+  // controller). AssessmentDefinitionsPage defines POST /academic/assessments
+  // and changes PUT /academic/assessments/:id, both
+  // @SchoolCapability('BP-ASSESSMENT-DEFINE-001') (academic-structure
+  // controller), and reads its pickers from GET
+  // /academic/assessment-assignments/school under the same capability.
+  '/academic/assessment-policies': 'BP-ASSESSMENT-POLICY-001',
+  '/academic/assessment-definitions': 'BP-ASSESSMENT-DEFINE-001',
 });

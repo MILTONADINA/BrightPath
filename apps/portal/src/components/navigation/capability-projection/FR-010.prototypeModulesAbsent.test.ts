@@ -88,6 +88,12 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/finance/collection/settlements/:settlementId', 'BP-PAYMENT-ALLOCATE-001'],
       ['/finance/adjustments/corrections', 'BP-FIN-CORRECTION-001'],
       ['/finance/collection/reversals', 'BP-PAYMENT-REVERSAL-001'],
+      // Reviewed (list A assessment, school_administrator): the policy screen calls
+      // only the @SchoolCapability('BP-ASSESSMENT-POLICY-001') publish/supersede routes;
+      // the definition screen the @SchoolCapability('BP-ASSESSMENT-DEFINE-001') define,
+      // change and school-assignment routes.
+      ['/academic/assessment-policies', 'BP-ASSESSMENT-POLICY-001'],
+      ['/academic/assessment-definitions', 'BP-ASSESSMENT-DEFINE-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

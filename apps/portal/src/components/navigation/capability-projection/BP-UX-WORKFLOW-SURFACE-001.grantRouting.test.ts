@@ -225,3 +225,33 @@ describe('list A finance screens for a grant-only finance principal', () => {
     expect(grantHomeRoute(ready(['BP-PAYMENT-ALLOCATE-001']), undefined, NOW)).toBeNull();
   });
 });
+
+describe('list A assessment screens for a grant-only school administrator', () => {
+  it('BP-ASSESSMENT-POLICY-001 / BP-ASSESSMENT-DEFINE-001: each assessment screen opens only when its own operation is admitted', () => {
+    const cases: Array<[string, string, string]> = [
+      ['/academic/assessment-policies', 'BP-ASSESSMENT-POLICY-001', 'BP-ASSESSMENT-DEFINE-001'],
+      ['/academic/assessment-definitions', 'BP-ASSESSMENT-DEFINE-001', 'BP-ASSESSMENT-POLICY-001'],
+    ];
+    for (const [route, operation, other] of cases) {
+      expect(routeAdmittedByGrant(route, ready([operation]), undefined, NOW)).toBe(true);
+      expect(routeAdmittedByGrant(route, ready([other]), undefined, NOW)).toBe(false);
+      // A teacher's grade-draft grant opens neither screen.
+      expect(routeAdmittedByGrant(route, ready(['BP-GRADE-DRAFT-001']), undefined, NOW)).toBe(false);
+    }
+    // Binding the two screens opens neither the /academic tree nor a sibling academic page.
+    const both = ready(cases.map(([, operation]) => operation));
+    expect(routeAdmittedByGrant('/academic', both, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/academic/enrollments', both, undefined, NOW)).toBe(false);
+    expect(routeAdmittedByGrant('/academic/assessments', both, undefined, NOW)).toBe(false);
+  });
+
+  it('BP-ASSESSMENT-POLICY-001 / BP-ASSESSMENT-DEFINE-001: an assessment grant never displaces the earlier landing routes', () => {
+    expect(grantHomeRoute(ready(['BP-ASSESSMENT-POLICY-001']), undefined, NOW)).toBe('/academic/assessment-policies');
+    expect(grantHomeRoute(ready(['BP-ASSESSMENT-DEFINE-001', 'BP-ASSESSMENT-POLICY-001']), undefined, NOW)).toBe(
+      '/academic/assessment-policies',
+    );
+    expect(
+      grantHomeRoute(ready(['BP-ASSESSMENT-POLICY-001', 'BP-ASSESSMENT-DEFINE-001', 'BP-GRANT-REVOKE-001']), undefined, NOW),
+    ).toBe('/admin/role-grants');
+  });
+});

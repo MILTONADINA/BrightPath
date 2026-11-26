@@ -60,7 +60,7 @@ function requiredPostgresUrl(): string {
   return raw;
 }
 
-const db = () => prisma as unknown as PrismaService;
+const db = () => prisma as never as PrismaService;
 const scope = { tenantWide: false, organizationIds: [IDS.school] };
 const principal: FinanceAdjustmentsPrincipal = {
   tenantId: IDS.tenant,

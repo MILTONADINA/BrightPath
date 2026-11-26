@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { toHaveNoViolations } from 'jest-axe';
 import { runAxe } from '@/tests/setup/axe-helper';
 import * as client from '@/lib/api/financial/finance-adjustments/client';
@@ -78,7 +79,7 @@ afterEach(() => setOnline(true));
 describe('FR-007 record settlement screen', () => {
   it('entry and validation states are accessible and every control is named', async () => {
     const user = userEvent.setup();
-    const { container } = render(<RecordSettlementPage />);
+    const { container } = render(<RecordSettlementPage />, { wrapper: MemoryRouter });
     await expectAccessible(container);
     await user.click(screen.getByRole('button', { name: 'Check details' }));
     expect(screen.getByText(/fields need attention/)).toBeInTheDocument();
@@ -88,7 +89,7 @@ describe('FR-007 record settlement screen', () => {
   it('is keyboard-complete and shows exactly what will be posted with its currency', async () => {
     api.recordManualSettlement.mockResolvedValue({ ok: true, value: settlement });
     const user = userEvent.setup();
-    const { container } = render(<RecordSettlementPage />);
+    const { container } = render(<RecordSettlementPage />, { wrapper: MemoryRouter });
     await fillSettlement(user);
     await user.keyboard('{Enter}');
     expect(screen.getByText('Check before recording')).toBeInTheDocument();
@@ -107,7 +108,7 @@ describe('FR-007 record settlement screen', () => {
   it('shows the loading state while recording', async () => {
     api.recordManualSettlement.mockReturnValue(never());
     const user = userEvent.setup();
-    const { container } = render(<RecordSettlementPage />);
+    const { container } = render(<RecordSettlementPage />, { wrapper: MemoryRouter });
     await fillSettlement(user);
     await user.click(screen.getByRole('button', { name: 'Check details' }));
     await user.click(screen.getByRole('button', { name: 'Record settlement' }));
@@ -122,7 +123,7 @@ describe('FR-007 record settlement screen', () => {
   ] as const)('shows the %s state with its request id', async (kind, code, title) => {
     api.recordManualSettlement.mockResolvedValue({ ok: false, failure: failure(kind, code) });
     const user = userEvent.setup();
-    const { container } = render(<RecordSettlementPage />);
+    const { container } = render(<RecordSettlementPage />, { wrapper: MemoryRouter });
     await fillSettlement(user);
     await user.click(screen.getByRole('button', { name: 'Check details' }));
     await user.click(screen.getByRole('button', { name: 'Record settlement' }));
@@ -136,7 +137,7 @@ describe('FR-007 record settlement screen', () => {
       .mockResolvedValueOnce({ ok: false, failure: failure('indeterminate', 'CLIENT.NO_RESPONSE', null) })
       .mockResolvedValueOnce({ ok: true, value: settlement });
     const user = userEvent.setup();
-    render(<RecordSettlementPage />);
+    render(<RecordSettlementPage />, { wrapper: MemoryRouter });
     await fillSettlement(user);
     await user.click(screen.getByRole('button', { name: 'Check details' }));
     await user.click(screen.getByRole('button', { name: 'Record settlement' }));
@@ -149,7 +150,7 @@ describe('FR-007 record settlement screen', () => {
   it('offline: shows the banner, sends nothing and stores nothing', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
     const user = userEvent.setup();
-    const { container } = render(<RecordSettlementPage />);
+    const { container } = render(<RecordSettlementPage />, { wrapper: MemoryRouter });
     await fillSettlement(user);
     await user.click(screen.getByRole('button', { name: 'Check details' }));
     setOnline(false);

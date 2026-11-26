@@ -175,7 +175,11 @@ declareListAJourney('platform operator tenant lifecycle and signals', ['operator
       // No earlier journey in this worker asked for PLATFORM_TENANT_LIFECYCLE, so the server must ask now.
       await completeStepUp(page, 'operator', LIFECYCLE_PURPOSE, { refuseFirst: true });
       const response = await recorded;
-      const body = (await response.json()) as { id?: string; state?: string; reason?: string };
+      // The API answers { success, data } (ResponseInterceptor); the recorded row is `data`.
+      const envelope = (await response.json()) as {
+        data?: { id?: string; state?: string; reason?: string } | null;
+      };
+      const body = envelope.data ?? {};
       expect(body.state, 'the server recorded the restriction in force').toBe('in_force');
       expect(body.reason, 'the reason is recorded with the transition').toBe(`E2E ${RUN} restriction`);
       restrictionId = body.id ?? '';

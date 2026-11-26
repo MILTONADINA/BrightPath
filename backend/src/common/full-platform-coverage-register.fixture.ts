@@ -16,7 +16,7 @@
 import type { CoverageFamilyRow } from './graph-full-platform-coverage-policy-helper';
 
 export const FULL_PLATFORM_REGISTER_SOURCE_SHA256 =
-  '5d5cc38b321122a88fe48114a43cd90746714522386263fa872e7c3e145185d3';
+  '84aafa96c8e7de94524c470f61aa24d54858cce1cfc54efd7e895cff7f23abe7';
 
 export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
@@ -169,7 +169,7 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-ENROLMENT',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: ['BP-ENROLMENT-CREATE-001'],
+    outstandingOutcomes: ['BP-ENROLMENT-CREATE-001', 'BP-ENROLMENT-BATCH-001'],
     evidenceRefs: [],
   },
   {

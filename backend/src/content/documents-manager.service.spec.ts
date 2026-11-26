@@ -106,7 +106,12 @@ describe('DocumentsManagerService', () => {
           category: 'administrative',
           AND: [
             // Upload admission: only unscanned-legacy or scanned_usable rows list.
-            { OR: [{ lifecycle_state: null }, { lifecycle_state: 'scanned_usable' }] },
+            {
+              OR: [
+                { lifecycle_state: null },
+                { lifecycle_state: 'scanned_usable' },
+              ],
+            },
             {
               OR: [
                 { access_level: null },
@@ -157,7 +162,14 @@ describe('DocumentsManagerService', () => {
         tenant_id: 't1',
         deleted_at: null,
         is_archived: false,
-        AND: [{ OR: [{ lifecycle_state: null }, { lifecycle_state: 'scanned_usable' }] }],
+        AND: [
+          {
+            OR: [
+              { lifecycle_state: null },
+              { lifecycle_state: 'scanned_usable' },
+            ],
+          },
+        ],
       });
       expect(prisma.documents.findMany.mock.calls[0][0].take).toBe(25);
     });
@@ -185,7 +197,12 @@ describe('DocumentsManagerService', () => {
             id: 'd1',
             tenant_id: 't1',
             deleted_at: null,
-            ...{ OR: [{ lifecycle_state: null }, { lifecycle_state: 'scanned_usable' }] },
+            ...{
+              OR: [
+                { lifecycle_state: null },
+                { lifecycle_state: 'scanned_usable' },
+              ],
+            },
           },
         }),
       );

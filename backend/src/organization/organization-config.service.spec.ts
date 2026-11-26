@@ -268,7 +268,11 @@ function f62ConfigClaiming(config: Record<string, unknown>) {
 
 it('BP-BLUEPRINT-0493-001 BP-BLUEPRINT-0493-AC-001: Approving registration does not approve research, transcript, exams or TVET', async () => {
   const claimed = {
-    approvals: { registration: 'approved', research: 'approved', family: 'tertiary' },
+    approvals: {
+      registration: 'approved',
+      research: 'approved',
+      family: 'tertiary',
+    },
   };
   const { prisma, service } = f62ConfigClaiming(claimed);
   await expect(
@@ -331,14 +335,15 @@ it('BP-BLUEPRINT-0494-001 BP-BLUEPRINT-0494-AC-001: Classification cannot be pro
   ).resolves.toEqual({ config: claimed });
 
   const model = F62IM.buildInstitutionModel();
-  const claim = (intent: string, over: Record<string, unknown>) => ({
-    organization_id: F62IM.SCHOOL,
-    intent_id: intent,
-    claim_id: 'CLAIM-REG-001',
-    source_class: 'candidate' as const,
-    source_trace: ['BLUEPRINT.md#chapter-19'],
-    ...over,
-  }) as never;
+  const claim = (intent: string, over: Record<string, unknown>) =>
+    ({
+      organization_id: F62IM.SCHOOL,
+      intent_id: intent,
+      claim_id: 'CLAIM-REG-001',
+      source_class: 'candidate' as const,
+      source_trace: ['BLUEPRINT.md#chapter-19'],
+      ...over,
+    }) as never;
 
   await expect(
     model.claims.recordClaim(

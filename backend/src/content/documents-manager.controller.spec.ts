@@ -123,7 +123,9 @@ describe('DocumentsManagerController', () => {
       error: null,
     });
     const prisma = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+      },
       documents: { findFirst: jest.fn() },
       $executeRaw: jest.fn().mockResolvedValue(1),
     };
@@ -188,7 +190,12 @@ describe('DocumentsManagerController', () => {
     });
 
     // 2. Quarantined / rejected / unknown lifecycle: no URL is ever minted.
-    for (const lifecycle_state of ['quarantined', 'rejected', 'reserved', 'odd']) {
+    for (const lifecycle_state of [
+      'quarantined',
+      'rejected',
+      'reserved',
+      'odd',
+    ]) {
       createSignedUrl.mockClear();
       prisma.documents.findFirst.mockResolvedValueOnce({
         ...base,

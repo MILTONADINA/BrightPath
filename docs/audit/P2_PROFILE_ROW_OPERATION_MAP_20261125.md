@@ -92,20 +92,20 @@ line shown in parentheses where the decorator is relative).
 | 38 | `BP-FIN-MANUAL-SETTLEMENT-001` | `finance.settlement.record_manual`; `finance.settlement.get` | POST /api/v1/finance/settlements/manual · GET /api/v1/finance/settlements/:id | `backend/src/finance-adjustments/finance-settlements.controller.ts:29` · `:42` (`@Controller('finance')` :22) |
 | 39 | `BP-PAYMENT-ALLOCATE-001` | `finance.settlement.allocate` | POST /api/v1/finance/settlements/:id/allocations | `backend/src/finance-collection/ledger/ledger-allocation.controller.ts:66` (`@Controller('finance/settlements')` :55) |
 | 40 | `BP-FIN-CORRECTION-001` | `finance.correction.prepare`; `finance.correction.approve`; `finance.correction.list`; `finance.correction.get` | POST /api/v1/finance/corrections · POST /api/v1/finance/corrections/:id/approve · GET /api/v1/finance/corrections · GET /api/v1/finance/corrections/:id | `backend/src/finance-adjustments/finance-settlements.controller.ts:54` · `:67`; `backend/src/finance-adjustments/finance-corrections.controller.ts:26` · `:38` (`@Controller('finance')` :22) |
-| 41 | `BP-STATEMENT-VIEW-001` | NONE | — | — |
+| 41 | `BP-STATEMENT-VIEW-001` | NOT_MAPPED (see Rows (views) update below) | — | — |
 | 42 | `BP-FIN-VIEW-001` | `finance.report.view` | GET /api/v1/finance/ledger-reports/:kind | `backend/src/finance-adjustments/finance-ledger-reports.controller.ts:29` (`@Controller('finance')` :22) |
-| 43 | `BP-REPORT-VIEW-001` | NONE | — | — |
-| 44 | `BP-AUDIT-WRITE-001` | NONE | — | — |
-| 45 | `BP-AUDIT-SEARCH-001` | NONE | — | — |
+| 43 | `BP-REPORT-VIEW-001` | NOT_MAPPED (see Rows (views) update below) | — | — |
+| 44 | `BP-AUDIT-WRITE-001` | NOT_MAPPED (see Rows (views) update below) | — | — |
+| 45 | `BP-AUDIT-SEARCH-001` | NOT_MAPPED (see Rows (views) update below) | — | — |
 | 46 | `BP-OPS-SIGNAL-001` | NONE | — | — |
 | 47 | `BP-PAYMENT-REVERSAL-001` | `finance.reversal.record`; `finance.reversal.decide` | POST /api/v1/finance/reversals · POST /api/v1/finance/reversals/:id/decision | `backend/src/finance-collection/ledger/ledger-reversal.controller.ts:70` · `:95` (`@Controller('finance/reversals')` :59) |
 | 48 | `BP-FEE-POLICY-DRAFT-001` | `finance.fee_policy_draft.create`; `finance.fee_policy_draft.revise` | POST /api/v1/finance/fee-policy-drafts · PATCH /api/v1/finance/fee-policy-drafts/:id | `backend/src/finance/finance-fee-policy.controller.ts:47` · `:97` (`@Controller('finance')` :39) |
 | 49 | `BP-FEE-POLICY-PUBLISH-001` | `finance.fee_policy.publish` | POST /api/v1/finance/fee-policy-drafts/:id/publish | `backend/src/finance/finance-fee-policy.controller.ts:119` (`@Controller('finance')` :39) |
-| 50 | `BP-LEARNER-ONBOARD-001` | NONE | — | — |
-| 51 | `BP-LEARNER-ONBOARD-BATCH-001` | NONE (sibling read `enrolment.batch.options.read` is bound to `BP-BLUEPRINT-0472-001`, not this row) | — | — |
-| 52 | `BP-IDENTITY-MFA-001` | NONE | — | — |
-| 53 | `BP-SESSION-ELEVATE-001` | NONE | — | — |
-| 54 | `BP-CRASH-EVENT-001` | NONE | — | — |
+| 50 | `BP-LEARNER-ONBOARD-001` | NOT_MAPPED (see Rows (views) update below) | — | — |
+| 51 | `BP-LEARNER-ONBOARD-BATCH-001` | NOT_MAPPED (see Rows (views) update below; sibling read `enrolment.batch.options.read` is bound to `BP-BLUEPRINT-0472-001`, not this row) | — | — |
+| 52 | `BP-IDENTITY-MFA-001` | NOT_MAPPED (see Rows (views) update below) | — | — |
+| 53 | `BP-SESSION-ELEVATE-001` | NOT_MAPPED (see Rows (views) update below) | — | — |
+| 54 | `BP-CRASH-EVENT-001` | NOT_MAPPED (see Rows (views) update below) | — | — |
 | 55 | `UNASSIGNED` | NONE (the amendment forbids inventing its operation ID) | — | — |
 
 ## Rows 10-14 update (P2 piece P1, 2026-11-25)
@@ -352,6 +352,114 @@ two ids.
 
 Status after this correction: MAPPED=20 (row 23 added); rows 25 and 28 stay
 unmapped.
+
+## Rows (views) update (P2 piece P1, 2026-11-25)
+
+Rows 41, 43, 44, 45, 50, 51, 52, 53 and 54. Rule applied (P2 CTO decisions
+OPEN-1 and OPEN-2 as corrected): a route is mapped only when its handler
+predicates the session tenant AND one school (a `SchoolCapability` guard or an
+explicit school check in the service); a pre-principal or platform-scoped route
+is not `TENANT_SCHOOL_RESOURCE`. No row qualifies, so no entry was added. The
+block `// ------------- VIEWS (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50, 51, 52, 53, 54)`
+in `backend/src/release-catalogue/release-catalogue.entries.ts` records each
+reason and holds no entry. Proof:
+`backend/src/release-catalogue/release-catalogue-rows-views.spec.ts`. It checks
+that the block exists and holds no entry, and that no entry names any of the nine
+rows. It checks that each candidate route is a real compiled route present in
+`backend/operation-catalogue.json`, that no entry binds it, and that the
+execution registry declares none of the candidate handlers. It also pins the
+source fact behind each reason below. The FR-007 pinned id map is unchanged
+(no new id), with a comment pointing at the views spec.
+`scripts/check-release-catalogue.mjs` is unchanged.
+
+- Row 41 `BP-STATEMENT-VIEW-001`: NOT_MAPPED. Both candidates are role-label
+  gated. `GET /api/v1/finance/statements/:studentId`
+  (`record-boundaries/finance/statement-cohort.controller.ts:57`, `@Roles` :58,
+  `@UseGuards(SupabaseGuard, RolesGuard)` :53) and
+  `GET /api/v1/finance/students/:studentId/statement`
+  (`finance/finance-students.controller.ts:94`, `@Roles` :95, `@Controller('finance')` :38)
+  pass the RolesGuard role scope to `getStudentStatementSnapshot`. A role row with
+  `organization_id` null makes that scope `tenantWide`
+  (`common/organization-scope.helper.ts:87-90`), and `invoiceOrganizationWhere`
+  then returns tenant relations only, with no school predicate
+  (`finance/finance-organization-scope.helper.ts:607-608`). There is no
+  `SchoolCapability` guard. The plan also leaves the binding choice between
+  the two routes open (`P2_RUNTIME_PLAN_20261125.md` §5, "register binding
+  choice for rows ... 41").
+- Row 43 `BP-REPORT-VIEW-001`: NOT_MAPPED. `GET /api/v1/reports/:projection`
+  (`reports/report-projection.controller.ts:41`, `@Roles` :43) is role-label
+  gated. Its capability input is `grantedTenantIsolationCapabilities()`
+  (:63), which returns `[]` for every caller
+  (`common/capabilities/tenant-isolation.capabilities.ts:36-38`,
+  OWNER-GRANT-001), so `ReportProjectionService.view` answers 404 for every
+  request (`reports/report-projection.service.ts:65`). The projection also spans
+  every school in the caller scope (network projection,
+  `report-projection.service.ts:73-77`), not one school.
+- Row 44 `BP-AUDIT-WRITE-001`: NOT_MAPPED (OPEN-4). No route performs the audit
+  write. The fact is written inside each protected mutation's own transaction
+  (`audit/integrity/audit-fact-writer.helper.ts:137`; e.g.
+  `departments/departments.service.ts:54`), and the role catalogue lists it as no
+  role capability and no system effect
+  (`auth/role-grants/first-school-role.catalogue.ts:143-146`).
+- Row 45 `BP-AUDIT-SEARCH-001`: NOT_MAPPED. `GET /api/v1/audit/search` and
+  `POST /api/v1/audit/search/snapshots`
+  (`audit/audit-search-snapshot.controller.ts:59`, `:84`; `@SchoolCapability`
+  :61, :86) are guarded by `AuditSearchAuthorityGuard` (:55). That guard admits
+  the school lane through `SchoolCapabilityGuard` only when the session has a
+  tenant (`audit/audit-search-authority.guard.ts:56`). A tenantless principal
+  with a live PLATFORM operator grant gets the operator lane, with no school
+  scope (:67-86), on the same binding. `platform_operator` holds
+  `BP-AUDIT-SEARCH-001` (`first-school-role.catalogue.ts:178`), and the service
+  then writes `scope_kind: 'PLATFORM_CONTROL_PLANE'` with `tenant_id` null
+  (`audit/audit-search-snapshot.service.ts:99-100`). One entry for that binding
+  cannot truthfully declare `TENANT_SCHOOL_RESOURCE`.
+- Row 50 `BP-LEARNER-ONBOARD-001`: NOT_MAPPED. The route would qualify on
+  scope: `POST /api/v1/schools/:organizationId/learner-onboarding`
+  (`learner-onboard/learner-onboard.controller.ts:50`,
+  `@SchoolCapability('BP-LEARNER-ONBOARD-001')` :52, guard :46) is re-checked
+  in the service (`learner-onboard/learner-onboard.service.ts:63`), and every
+  query predicates `tenant_id` + `organization_id`. The blocker is that the
+  row is not a register row: `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`
+  and `docs/product/PRODUCT_SPEC.md` have no `BP-LEARNER-ONBOARD-001` row and no
+  acceptance id. `validateCatalogueEntry` refuses an empty `acceptance_ids`
+  (`common/release-operation-catalogue.helper.ts:173-174`), and no acceptance id
+  was invented.
+- Row 51 `BP-LEARNER-ONBOARD-BATCH-001`: NOT_MAPPED, for the same reason. The
+  batch routes (`enrollments/learner-batch/learner-batch.controller.ts`,
+  `@Controller('enrollments/batches')` :59, class-level
+  `@SchoolCapability(LEARNER_BATCH_CAPABILITY)` :61) are school-scoped, but
+  the row has no register row or acceptance id (entries.ts:1570-1574 already
+  says so).
+- Row 52 `BP-IDENTITY-MFA-001`: NOT_MAPPED. The MFA routes are principal
+  ceremonies on the caller's own BFF session, not tenant/school resources:
+  `POST /api/v1/auth/web-session/mfa/{enroll,replace,verify}`
+  (`auth/web-ceremonies/mfa-ceremony.controller.ts:66`, `:84`, `:102`,
+  `@BffRoute('principal')` :67, :85, :103),
+  `GET …/mfa/factors` and `POST …/mfa/challenge`
+  (`auth/web-ceremonies/bff-mfa-challenge.controller.ts:61`, `:79`), and the
+  `/auth/mfa/*` ceremony controller (`auth-ceremonies/mfa-ceremony.controller.ts:62-64`,
+  `@CeremonyOperation('BP-IDENTITY-MFA-001')`). None carries a school
+  predicate, and no role holds the row (`first-school-role.catalogue.ts:143-146`).
+- Row 53 `BP-SESSION-ELEVATE-001`: NOT_MAPPED. `POST /api/v1/auth/web-session/elevate`
+  (`auth/web-ceremonies/elevation-ceremony.controller.ts:48`,
+  `@BffRoute('principal')` :49) is a purpose-bound step-up on the caller's own
+  session, with no tenant or school predicate, and no role holds it.
+- Row 54 `BP-CRASH-EVENT-001`: NOT_MAPPED. No crash route exists. The nearest,
+  `POST /api/v1/logs/errors` (`logs/logs.controller.ts:56`), is `@Public()` (:57,
+  pre-principal, auth optional) with no school predicate. It writes
+  `error_logs` by session tenant only, or only logs to the console when there is
+  no tenant (:83-85). The row's crash diagnostic is a backend emission
+  (`privacy-rights/crash-diagnostic.helper.ts`, `common/monitoring/sentry.service.ts`),
+  not a route.
+
+Open questions raised here: (1) register rows and acceptance ids for rows 50
+and 51, which would make both catalogable; (2) whether audit search should split
+its operator lane onto a separate binding (row 45); (3) a grant source for
+report capabilities (row 43, OWNER-GRANT-001); (4) the row 41 binding choice and
+a school-capability guard for it.
+
+Status after this update: no row added; rows 41, 43, 44, 45, 50, 51, 52, 53 and
+54 are NOT_MAPPED.
 
 ## Summary
 

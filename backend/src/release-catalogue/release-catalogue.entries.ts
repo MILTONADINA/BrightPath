@@ -2585,6 +2585,39 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:attendance.mark.correct',
   },
 
+  // ------------- VIEWS (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50, 51, 52, 53, 54)
+  //
+  // No entry. Each row was checked against the rule of this slice (P2 CTO
+  // decisions OPEN-1 and OPEN-2 as corrected 2026-11-25): a route is catalogued
+  // only when its handler predicates the session tenant AND one school, and a
+  // pre-principal or platform-scoped route is not TENANT_SCHOOL_RESOURCE. Every
+  // row is NOT_MAPPED (docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md,
+  // "Rows (views) update"):
+  // - row 41 BP-STATEMENT-VIEW-001: GET /finance/statements/:studentId and
+  //   GET /finance/students/:studentId/statement are role-label gated
+  //   (@Roles + RolesGuard). A tenant-wide role row (organization_id null)
+  //   makes the scope tenantWide, and the statement predicate then carries no
+  //   school (finance-organization-scope.helper invoiceOrganizationWhere).
+  // - row 43 BP-REPORT-VIEW-001: GET /reports/:projection is role-label gated,
+  //   its capability source grantedTenantIsolationCapabilities() is empty for
+  //   every caller (OWNER-GRANT-001), so it always answers 404, and it
+  //   projects across several schools rather than one.
+  // - row 44 BP-AUDIT-WRITE-001: no route. The audit fact is written inside
+  //   each protected mutation's own transaction (OPEN-4).
+  // - row 45 BP-AUDIT-SEARCH-001: GET /audit/search and
+  //   POST /audit/search/snapshots serve a tenantless platform-operator lane
+  //   (PLATFORM_CONTROL_PLANE facts) on the same binding as the school lane,
+  //   so one entry cannot declare TENANT_SCHOOL_RESOURCE.
+  // - rows 50 BP-LEARNER-ONBOARD-001 and 51 BP-LEARNER-ONBOARD-BATCH-001: the
+  //   routes are school-scoped, but neither row is a register row, so it has no
+  //   acceptance id, and validateCatalogueEntry refuses an empty
+  //   acceptance_ids. No acceptance id is invented.
+  // - rows 52 BP-IDENTITY-MFA-001 and 53 BP-SESSION-ELEVATE-001: principal
+  //   ceremonies on the caller's own session (BffRoute('principal')). They
+  //   have no tenant or school predicate and no role holds them.
+  // - row 54 BP-CRASH-EVENT-001: no crash route. POST /logs/errors is @Public
+  //   (pre-principal) with no school predicate.
+
   // ------------------------- legacy GENERIC_SYNC (FR-010): no profile admits
   ...legacySync(
     'legacy.sync.table_push',

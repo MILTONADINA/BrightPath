@@ -76,15 +76,28 @@ export class AdmissionsApplicationQueryService {
       loadApplicationSignals(this.prisma, tenantId, organizationId, [app.id]),
       this.prisma.admission_decisions.findFirst({
         where: scoped,
-        select: { id: true, outcome: true, decision_version: true, notice_state: true, created_at: true },
+        select: {
+          id: true,
+          outcome: true,
+          decision_version: true,
+          notice_state: true,
+          created_at: true,
+        },
       }),
       this.prisma.admission_offers.findMany({
         where: scoped,
         orderBy: [{ offer_version: 'desc' }],
         take: ADMISSIONS_OFFER_HISTORY_LIMIT,
         select: {
-          id: true, offer_version: true, offer_state: true, terms_version: true, expires_at: true,
-          local_deadline: true, superseded_at: true, expired_at: true, created_at: true,
+          id: true,
+          offer_version: true,
+          offer_state: true,
+          terms_version: true,
+          expires_at: true,
+          local_deadline: true,
+          superseded_at: true,
+          expired_at: true,
+          created_at: true,
         },
       }),
     ]);
@@ -144,7 +157,11 @@ export class AdmissionsApplicationQueryService {
     );
   }
 
-  private async application(tenantId: string, organizationId: string, id: string) {
+  private async application(
+    tenantId: string,
+    organizationId: string,
+    id: string,
+  ) {
     const app = await this.prisma.admission_applications.findFirst({
       where: { id, tenant_id: tenantId, organization_id: organizationId },
       select: {

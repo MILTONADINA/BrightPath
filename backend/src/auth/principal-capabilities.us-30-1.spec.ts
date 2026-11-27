@@ -9,7 +9,9 @@ describe('US-30.1 labels grant nothing; missing metadata denies', () => {
   });
 
   it('every catalogued operation declares complete metadata', () => {
-    expect(Object.entries(PRINCIPAL_OPERATION_METADATA).length).toBeGreaterThan(0);
+    expect(Object.entries(PRINCIPAL_OPERATION_METADATA).length).toBeGreaterThan(
+      0,
+    );
     for (const [id, meta] of Object.entries(PRINCIPAL_OPERATION_METADATA)) {
       expect(isCompleteMetadata(meta)).toBe(true);
       expect(meta?.operationId).toBe(id);

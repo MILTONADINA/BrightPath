@@ -94,7 +94,9 @@ describe('FR-018 operation catalogue covers every file, announcement and message
   });
 
   it('lists every files-intake, lifecycle and files-use operation', () => {
-    expect(Object.values(DURABLE_PROCESS_FILES_INTAKE_OPERATIONS).length).toBeGreaterThan(0);
+    expect(
+      Object.values(DURABLE_PROCESS_FILES_INTAKE_OPERATIONS).length,
+    ).toBeGreaterThan(0);
     for (const op of Object.values(DURABLE_PROCESS_FILES_INTAKE_OPERATIONS)) {
       expect(gated.has(op)).toBe(true);
     }

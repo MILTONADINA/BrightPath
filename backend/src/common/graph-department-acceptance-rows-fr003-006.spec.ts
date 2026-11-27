@@ -131,7 +131,9 @@ describe('FR-003', () => {
   });
 
   it('every category has a plain-language label for the report', () => {
-    expect(Array.from(DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES).length).toBeGreaterThan(0);
+    expect(
+      Array.from(DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES).length,
+    ).toBeGreaterThan(0);
     for (const category of DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES) {
       expect(typeof label(category)).toBe('string');
       expect(label(category).length).toBeGreaterThan(0);

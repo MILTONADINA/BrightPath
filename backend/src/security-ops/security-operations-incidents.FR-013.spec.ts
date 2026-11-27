@@ -40,7 +40,9 @@ describe('FR-013 incident access is least-privilege, time-bounded and audited; r
 
   it('FR-013 no capability is granted by default (OWNER-GRANT-001 open)', () => {
     const source = new PrivacyIncidentCapabilitySource();
-    expect(Array.from(SECURITY_OPERATIONS_INCIDENTS_CAPABILITIES).length).toBeGreaterThan(0);
+    expect(
+      Array.from(SECURITY_OPERATIONS_INCIDENTS_CAPABILITIES).length,
+    ).toBeGreaterThan(0);
     for (const cap of SECURITY_OPERATIONS_INCIDENTS_CAPABILITIES) expect(source.has(AUTHORITY, cap)).toBe(false);
   });
 

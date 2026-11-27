@@ -15,7 +15,11 @@ describe('FR-011 retained Edge Function admission', () => {
   });
 
   it('gives every retained function a stable release id and backend-only callers', () => {
-    expect(Array.from(EDGE_FUNCTION_REGISTRY.filter((r) => r.retention === 'RETAINED')).length).toBeGreaterThan(0);
+    expect(
+      Array.from(
+        EDGE_FUNCTION_REGISTRY.filter((r) => r.retention === 'RETAINED'),
+      ).length,
+    ).toBeGreaterThan(0);
     for (const reg of EDGE_FUNCTION_REGISTRY.filter((r) => r.retention === 'RETAINED')) {
       expect(reg.release_id).toMatch(/^EDGE\.[A-Z_]+\.R\d+$/);
       expect(reg.callers).toEqual(['backend']);

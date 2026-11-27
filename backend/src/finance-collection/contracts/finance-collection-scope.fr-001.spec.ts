@@ -208,7 +208,13 @@ describe('FR-001 client-supplied scope is rejected at the DTO boundary', () => {
   });
 
   it('forbidNonWhitelisted refuses a forged tenant_id on every mutation body', async () => {
-    expect(Array.from(financeRoutes().filter((x) => isFinanceMutationMethod(x.method) && x.bodyType)).length).toBeGreaterThan(0);
+    expect(
+      Array.from(
+        financeRoutes().filter(
+          (x) => isFinanceMutationMethod(x.method) && x.bodyType,
+        ),
+      ).length,
+    ).toBeGreaterThan(0);
     for (const r of financeRoutes().filter((x) => isFinanceMutationMethod(x.method) && x.bodyType)) {
       const dto = plainToInstance(r.bodyType as new () => object, { tenant_id: FOREIGN_TENANT });
       const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });

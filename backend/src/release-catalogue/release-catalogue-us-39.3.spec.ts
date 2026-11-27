@@ -118,7 +118,13 @@ describe('US-39.3 only individually declared operations can be executed', () => 
   });
 
   it('US-39.3 legacy generic sync is catalogued yet never served, even if an id were admitted by mistake through a boot rule', () => {
-    expect(Array.from(RELEASE_CATALOGUE_ENTRIES.filter((x) => x.operation_class === 'GENERIC_SYNC')).length).toBeGreaterThan(0);
+    expect(
+      Array.from(
+        RELEASE_CATALOGUE_ENTRIES.filter(
+          (x) => x.operation_class === 'GENERIC_SYNC',
+        ),
+      ).length,
+    ).toBeGreaterThan(0);
     for (const e of RELEASE_CATALOGUE_ENTRIES.filter((x) => x.operation_class === 'GENERIC_SYNC')) {
       expect(gate(e.binding)).toMatchObject({ allow: false, reason: 'NOT_ADMITTED' });
       const asBoot = RELEASE_CATALOGUE_ENTRIES.map((x) => (x === e ? { ...x, boot_rule: 'TCB_ONLY' as const, boot_route_kind: 'BOOTSTRAP' as const } : x));

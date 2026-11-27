@@ -100,7 +100,9 @@ describe('US-57.7 installability and caching expose no unproven transports (BP-O
   });
 
   it('US-57.7: the release profile admits only catalogue operations, none of which names an unproven transport', () => {
-    expect(Array.from(SYNC_OFFLINE_RELEASE_PROFILE.operations).length).toBeGreaterThan(0);
+    expect(
+      Array.from(SYNC_OFFLINE_RELEASE_PROFILE.operations).length,
+    ).toBeGreaterThan(0);
     for (const id of SYNC_OFFLINE_RELEASE_PROFILE.operations) {
       expect(SYNC_OPERATION_IDS).toContain(id);
       expect(id).not.toMatch(UNPROVEN_TRANSPORT);

@@ -13,7 +13,9 @@ describe('FR-005 no reachable success path without an approved release profile',
   });
 
   it('never admits an operation even when legacy writers are disposed', () => {
-    expect(Array.from(FINANCE_ADJUSTMENTS_OPERATIONS).length).toBeGreaterThan(0);
+    expect(Array.from(FINANCE_ADJUSTMENTS_OPERATIONS).length).toBeGreaterThan(
+      0,
+    );
     for (const op of FINANCE_ADJUSTMENTS_OPERATIONS) {
       expect(isFinanceAdjustmentsOperationAdmitted(op, true)).toBe(false);
     }

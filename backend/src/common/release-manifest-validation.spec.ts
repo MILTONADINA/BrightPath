@@ -82,7 +82,9 @@ describe('FR-004 machine schema and isolated test identities', () => {
   });
 
   it('FR-004 a missing schema field is refused as SCHEMA_INVALID', () => {
-    expect(Array.from(RELEASE_MANIFEST_REQUIRED_FIELDS).length).toBeGreaterThan(0);
+    expect(Array.from(RELEASE_MANIFEST_REQUIRED_FIELDS).length).toBeGreaterThan(
+      0,
+    );
     for (const field of RELEASE_MANIFEST_REQUIRED_FIELDS) {
       const m = { ...baseManifest() } as unknown as Record<string, unknown>;
       delete m[field];

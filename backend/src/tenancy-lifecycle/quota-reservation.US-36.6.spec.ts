@@ -50,7 +50,8 @@ describe('US-36.6 quota reservation across two instances', () => {
     const admittedTwice: string[] = [];
     for (let run = 0; run < 1000; run += 1) {
       const { outcomes } = await lastUnitRace();
-      if (!singleWinner(outcomes)) admittedTwice.push(`run ${run} admitted ${outcomes.join(',')}`);
+      if (!singleWinner(outcomes))
+        admittedTwice.push(`run ${run} admitted ${outcomes.join(',')}`);
     }
     expect(admittedTwice).toEqual([]);
   });

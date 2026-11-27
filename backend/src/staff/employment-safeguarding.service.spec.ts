@@ -111,7 +111,9 @@ describe('FR-016 a safeguarding report is recorded separately and contacts no ex
   });
 
   it('filing a complaint under any category never creates a safeguarding record or contact', async () => {
-    expect(Array.from(EMPLOYMENT_COMPLAINT_CATEGORIES).length).toBeGreaterThan(0);
+    expect(Array.from(EMPLOYMENT_COMPLAINT_CATEGORIES).length).toBeGreaterThan(
+      0,
+    );
     for (const category of EMPLOYMENT_COMPLAINT_CATEGORIES) {
       // The complaint transaction exposes no safeguarding, escalation or provider surface:
       // any attempt to write one would call a missing method and fail.

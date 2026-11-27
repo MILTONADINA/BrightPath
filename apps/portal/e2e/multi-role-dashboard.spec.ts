@@ -21,6 +21,26 @@ test.describe('Multi-Role Dashboard Stability', () => {
 
   for (const route of protectedRoutes) {
     test(`unauthenticated ${route} redirects gracefully`, async ({ page }) => {
+      // ADR-005: "signed out" is the BFF's answer, not the absence of a
+      // browser-held provider session. Gate [32] runs no backend (its preview
+      // proxy turns /api into 500 = BFF unavailable), so the server's anonymous
+      // answer is fulfilled here: 401 for the session status and every other
+      // /api call a caller without a session makes.
+      const statusChecks: string[] = [];
+      const providerCalls: string[] = [];
+      page.on('request', (request) => {
+        if (/\/auth\/v1\/|supabase\.(?:co|in)\//.test(request.url())) providerCalls.push(request.url());
+      });
+      await page.route(/\/api\/v1\//, (fulfilled) => {
+        if (/\/api\/v1\/auth\/web-session\/status(?:\?|$)/.test(fulfilled.request().url())) {
+          statusChecks.push(fulfilled.request().url());
+        }
+        return fulfilled.fulfill({
+          status: 401,
+          contentType: 'application/json',
+          body: JSON.stringify({ code: 'AUTH.SESSION.ABSENT' }),
+        });
+      });
       await page.goto('/');
       await page.evaluate(() => {
         localStorage.clear();
@@ -29,6 +49,9 @@ test.describe('Multi-Role Dashboard Stability', () => {
       await page.context().clearCookies();
       await page.goto(route, { waitUntil: 'domcontentloaded' });
       await expect.poll(() => new URL(page.url()).pathname).not.toBe(route);
+      // The redirect was decided by the server's session answer, never by the provider.
+      expect(statusChecks.length, 'the portal must ask the BFF whether a session exists').toBeGreaterThan(0);
+      expect(providerCalls, 'the portal must never call the identity provider').toEqual([]);
     });
   }
 

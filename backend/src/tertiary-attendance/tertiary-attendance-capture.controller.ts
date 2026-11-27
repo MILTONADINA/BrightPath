@@ -7,21 +7,13 @@ import {
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import {
-  TertiaryAttendanceCaptureCorrectionDto, TertiaryAttendanceCaptureRecordDto,
-  TertiaryAttendanceCaptureRecordResultDto,
-} from './dto/capture-record.dto';
-import { TertiaryAttendanceCaptureRemarkDto, TertiaryAttendanceCaptureRemarkResultDto } from './dto/capture-remark.dto';
-import { TertiaryAttendanceCaptureSignalDto, TertiaryAttendanceCaptureSignalResultDto } from './dto/capture-signal.dto';
+import * as recordDtos from './dto/capture-record.dto';
+import * as remarkDtos from './dto/capture-remark.dto';
+import * as signalDtos from './dto/capture-signal.dto';
 import { TertiaryAttendanceAdmissionGuard, TertiaryAttendanceOperation } from './tertiary-attendance-admission.service';
 import { TertiaryAttendanceCaptureService } from './tertiary-attendance-capture.service';
 import { CAPTURE_OPERATIONS, TERTIARY_ATTENDANCE_CAPTURE_ROLES, captureActor } from './tertiary-attendance-capture-flow.helper';
-
-const KEY_HEADER = {
-  name: 'Idempotency-Key',
-  required: true,
-  description: 'Client-generated key bound with body intent_id; same key + different payload answers 409 IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
-} as const;
+import * as doc from './tertiary-attendance-capture.controller.swagger';
 
 /**
  * Feature 85 capture routes, relative to /api/v1 (FR-006, FR-007, FR-010, US-85.5).
@@ -30,9 +22,9 @@ const KEY_HEADER = {
  */
 @ApiTags('Tertiary Attendance')
 @ApiBearerAuth('supabase-jwt')
-@ApiForbiddenResponse({ description: 'TERTIARY_ATTENDANCE_DISABLED or TERTIARY_ATTENDANCE_METHOD_NOT_APPROVED (names the missing decision); school scope denial' })
-@ApiNotFoundResponse({ description: 'Unknown, foreign or unauthorised session/record (identical body)' })
-@ApiBadRequestResponse({ description: 'Validation failed or Idempotency-Key header missing' })
+@ApiForbiddenResponse(doc.CLASS_FORBIDDEN)
+@ApiNotFoundResponse(doc.CLASS_NOT_FOUND)
+@ApiBadRequestResponse(doc.CLASS_BAD_REQUEST)
 @Controller('tertiary/attendance')
 @UseGuards(SupabaseGuard, RolesGuard, TertiaryAttendanceAdmissionGuard)
 export class TertiaryAttendanceCaptureController {
@@ -41,57 +33,54 @@ export class TertiaryAttendanceCaptureController {
   @Post('sessions/:id/signals')
   @Roles(...TERTIARY_ATTENDANCE_CAPTURE_ROLES)
   @TertiaryAttendanceOperation(CAPTURE_OPERATIONS.signal)
-  @ApiHeader(KEY_HEADER)
-  @ApiParam({ name: 'id', format: 'uuid', description: 'Course session id' })
-  @ApiOperation({ summary: 'Submit a capture signal; stored as evidence only, never a decision (FR-006, FR-010)' })
-  @ApiCreatedResponse({ type: TertiaryAttendanceCaptureSignalResultDto })
-  @ApiConflictResponse({ description: 'TERTIARY_ATTENDANCE_SIGNAL_REJECTED (capture_time_invalid); IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' })
+  @ApiHeader(doc.KEY_HEADER)
+  @ApiParam(doc.SESSION_ID_PARAM)
+  @ApiOperation(doc.SUBMIT_SIGNAL_OPERATION)
+  @ApiCreatedResponse(doc.SUBMIT_SIGNAL_CREATED)
+  @ApiConflictResponse(doc.SUBMIT_SIGNAL_CONFLICT)
   submitSignal(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: TertiaryAttendanceCaptureSignalDto,
+    @Body() dto: signalDtos.TertiaryAttendanceCaptureSignalDto,
     @Headers('idempotency-key') key?: string,
     @Headers('x-idempotency-key') legacyKey?: string,
-  ): Promise<TertiaryAttendanceCaptureSignalResultDto> {
+  ): Promise<signalDtos.TertiaryAttendanceCaptureSignalResultDto> {
     return this.capture.submitSignal(captureActor(req, key, legacyKey), id, dto);
   }
 
   @Post('sessions/:id/records')
   @Roles(...TERTIARY_ATTENDANCE_CAPTURE_ROLES)
   @TertiaryAttendanceOperation(CAPTURE_OPERATIONS.record, 'manual')
-  @ApiHeader(KEY_HEADER)
-  @ApiParam({ name: 'id', format: 'uuid', description: 'Course session id' })
-  @ApiOperation({ summary: 'Commit one deliberate attendance decision; receipt time is server-set (FR-006, FR-007)' })
-  @ApiCreatedResponse({ type: TertiaryAttendanceCaptureRecordResultDto })
-  @ApiConflictResponse({
-    description:
-      'TERTIARY_ATTENDANCE_ROSTER_STALE, TERTIARY_ATTENDANCE_POLICY_STALE, TERTIARY_ATTENDANCE_VERSION_CONFLICT (base mismatch or a concurrent lecturer won), TERTIARY_ATTENDANCE_SIGNAL_REJECTED (session_mismatch, client_receipt_time, operation_identity); nothing changes',
-  })
+  @ApiHeader(doc.KEY_HEADER)
+  @ApiParam(doc.SESSION_ID_PARAM)
+  @ApiOperation(doc.COMMIT_RECORD_OPERATION)
+  @ApiCreatedResponse(doc.RECORD_CREATED)
+  @ApiConflictResponse(doc.COMMIT_RECORD_CONFLICT)
   commitRecord(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: TertiaryAttendanceCaptureRecordDto,
+    @Body() dto: recordDtos.TertiaryAttendanceCaptureRecordDto,
     @Headers('idempotency-key') key?: string,
     @Headers('x-idempotency-key') legacyKey?: string,
-  ): Promise<TertiaryAttendanceCaptureRecordResultDto> {
+  ): Promise<recordDtos.TertiaryAttendanceCaptureRecordResultDto> {
     return this.capture.commitRecord(captureActor(req, key, legacyKey), id, dto);
   }
 
   @Post('records/:id/corrections')
   @Roles(...TERTIARY_ATTENDANCE_CAPTURE_ROLES)
   @TertiaryAttendanceOperation(CAPTURE_OPERATIONS.correction)
-  @ApiHeader(KEY_HEADER)
-  @ApiParam({ name: 'id', format: 'uuid', description: 'Attendance record id' })
-  @ApiOperation({ summary: 'Correct a decision: mandatory reason, appends a superseding version (FR-007)' })
-  @ApiCreatedResponse({ type: TertiaryAttendanceCaptureRecordResultDto })
-  @ApiConflictResponse({ description: 'TERTIARY_ATTENDANCE_VERSION_CONFLICT; IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' })
+  @ApiHeader(doc.KEY_HEADER)
+  @ApiParam(doc.RECORD_ID_PARAM)
+  @ApiOperation(doc.CORRECT_RECORD_OPERATION)
+  @ApiCreatedResponse(doc.RECORD_CREATED)
+  @ApiConflictResponse(doc.CORRECT_RECORD_CONFLICT)
   correctRecord(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: TertiaryAttendanceCaptureCorrectionDto,
+    @Body() dto: recordDtos.TertiaryAttendanceCaptureCorrectionDto,
     @Headers('idempotency-key') key?: string,
     @Headers('x-idempotency-key') legacyKey?: string,
-  ): Promise<TertiaryAttendanceCaptureRecordResultDto> {
+  ): Promise<recordDtos.TertiaryAttendanceCaptureRecordResultDto> {
     return this.capture.correctRecord(captureActor(req, key, legacyKey), id, dto);
   }
 
@@ -99,21 +88,18 @@ export class TertiaryAttendanceCaptureController {
   @HttpCode(HttpStatus.OK)
   @Roles(...TERTIARY_ATTENDANCE_CAPTURE_ROLES)
   @TertiaryAttendanceOperation(CAPTURE_OPERATIONS.remark)
-  @ApiHeader(KEY_HEADER)
-  @ApiParam({ name: 'id', format: 'uuid', description: 'Attendance record id' })
-  @ApiOperation({ summary: 'Write a remark for an approved purpose, audience and retention; clinical refused (FR-007)' })
-  @ApiOkResponse({ type: TertiaryAttendanceCaptureRemarkResultDto })
-  @ApiConflictResponse({
-    description:
-      'TERTIARY_ATTENDANCE_POLICY_PENDING_REVIEW (no_approval, purpose_not_approved, audience_not_approved, retention_missing, clinical_requires_sensitive_field); TERTIARY_ATTENDANCE_VERSION_CONFLICT',
-  })
+  @ApiHeader(doc.KEY_HEADER)
+  @ApiParam(doc.RECORD_ID_PARAM)
+  @ApiOperation(doc.WRITE_REMARK_OPERATION)
+  @ApiOkResponse(doc.WRITE_REMARK_OK)
+  @ApiConflictResponse(doc.WRITE_REMARK_CONFLICT)
   writeRemark(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: TertiaryAttendanceCaptureRemarkDto,
+    @Body() dto: remarkDtos.TertiaryAttendanceCaptureRemarkDto,
     @Headers('idempotency-key') key?: string,
     @Headers('x-idempotency-key') legacyKey?: string,
-  ): Promise<TertiaryAttendanceCaptureRemarkResultDto> {
+  ): Promise<remarkDtos.TertiaryAttendanceCaptureRemarkResultDto> {
     return this.capture.writeRemark(captureActor(req, key, legacyKey), id, dto);
   }
 }

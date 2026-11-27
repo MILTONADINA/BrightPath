@@ -1,0 +1,170 @@
+# Row proofs: feature 12 (department acceptance) and feature 13 (department policy)
+
+Date: 2026-11-27. Branch: `feature/scale-row-proofs-20261127`.
+Requirement ids are the ones each spec's Covers line names:
+`BP-BLUEPRINT-0171-001` for feature 12 and `BP-BLUEPRINT-0160-001` for feature 13.
+
+Local diagnostic evidence only. This is not a canonical backend run, not
+graph admission and not release evidence.
+
+## Limits
+
+- `.claude/skills/row-proof/SKILL.md` is not in this checkout. Running
+  `cat .claude/skills/row-proof/SKILL.md` printed `No such file or directory`.
+  I did not dry-run a row counter because none was available. Instead, this
+  file lists the exact title that would credit each row.
+- Byte pins: `grep -rn "feature-12-department-acceptance\|feature-13-department-policy"
+  docs/product/release-profiles/k14-tools scripts/masterpiece
+  docs/architecture/BLUEPRINT_RECONCILIATION.json docs/product/*.json` printed
+  nothing. A repo-wide search found the two file names only in `features/` and in
+  backend spec/helper comments, with no digest. Nothing pins the bytes of either
+  feature file.
+- Mutation method: `~/.hermes/cache/scratch/mutate.py <name>` makes one exact
+  string replacement in a product file. I then ran
+  `npx jest <spec> --maxWorkers=3 -t '<id> FR-00N'` and restored the file with
+  `git show HEAD:backend/<path> > <path>` (`git diff --quiet` confirmed the
+  restore). After that I ran the same jest command again.
+
+## Feature 12: `BP-BLUEPRINT-0171-001`
+
+| Row | Status |
+|-----|--------|
+| FR-002 | PROVEN |
+| FR-003 | PROVEN |
+| FR-004 | PROVEN |
+| FR-005 | NOT_PROVEN |
+| FR-006 | NOT_PROVEN |
+
+### FR-002: PROVEN
+
+- Title: `BP-BLUEPRINT-0171-001 FR-002: every row is classified EVIDENCED, APPLICABILITY_PENDING or REJECTED, each missing evidence category is named, and a row with any pending item is never admitted to a release profile`
+  (`backend/src/common/graph-department-acceptance-rows.spec.ts`).
+- What it asserts:
+  - Four rows (complete, pending global cell, N/A without receipt, three dropped categories) each get exactly one verdict from the closed set, with exact reasons.
+  - Each dropped category is named in the verdict and in the rendered report.
+  - Only the EVIDENCED targeted row exits 0. Every pending or rejected targeted row exits 1.
+- Mutation: in `verdictFor`, replace `if (reasons.length === 0) return 'EVIDENCED';` with `if (reasons.every((r) => r.code === 'MISSING_ADVERSE_CATEGORY')) return 'EVIDENCED';`. This admits rows whose adverse categories are pending.
+- Result with the mutation: `Tests:       1 failed, 20 skipped, 21 total`
+- Result after restore: `Tests:       20 skipped, 1 passed, 21 total`
+
+### FR-003: PROVEN
+
+- Title: `BP-BLUEPRINT-0171-001 FR-003: adverse cases cover at minimum the 12 BLUEPRINT.md 5.3 categories, each one required, with offline exempt only where not enabled`
+  (`backend/src/common/graph-department-acceptance-rows-fr003-006.spec.ts`).
+- What it asserts:
+  - The frozen constant is exactly the 12 BLUEPRINT.md 5.3 categories.
+  - Omitting evidence for any one category gives `APPLICABILITY_PENDING` with exactly that category named.
+  - Offline is exempt only when it is `NOT_APPLICABLE` with a receipt that cites the row's online-only target profile. A receipt for another profile is reported, and offline evidence is then still required.
+- Mutation: remove `'manual_recovery'` from `DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES`.
+- Result with the mutation: `Tests:       1 failed, 49 skipped, 50 total`
+- Result after restore: `Tests:       49 skipped, 1 passed, 50 total`
+
+### FR-004: PROVEN
+
+- Title: `BP-BLUEPRINT-0171-001 FR-004: success-path and adverse proofs are separate artifacts: a denial never satisfies the success path and a success-path proof never satisfies an adverse category`
+  (same file).
+- What it asserts:
+  - A DENIED success item gives REJECTED with `DENIAL_ONLY_EVIDENCE` and `MISSING_SUCCESS_PATH`.
+  - ALLOWED adverse items do not prove the success path.
+  - A success-path item does not clear `wrong tenant`.
+  - A cross-tagged item is the typed malformed-input error that names its anchor.
+- Mutation: in `hasSuccess`, drop `&& e.asserted_outcome === 'ALLOWED'`.
+- Result with the mutation: `Tests:       1 failed, 49 skipped, 50 total`
+- Result after restore: `Tests:       49 skipped, 1 passed, 50 total`
+
+### FR-005: NOT_PROVEN
+
+The row says `implementation_authors` is taken "from the commit/receipt identities of the D3/D4 change, never from a free-text field".
+
+- What is enforced: the validator accepts any non-empty caller-supplied string, and the runner reads it from the `--rows` JSON.
+- What is missing: nothing ties the field to commit or receipt identities. Deriving those identities would mean running git or reading the environment in the wrapper or runner. The existing purity test forbids that: `the CI wrapper and its runner cite INV-VERIFY-091 and FR-006, and use no DB, network or environment`.
+- What is covered: the NOT_INDEPENDENT half of the row (self-authored or revoked evidence leaves the category pending).
+- The FR-005 describe block and each of its tests carry `NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 ...`.
+- The spec line has no id.
+
+### FR-006: NOT_PROVEN
+
+The row requires the category list and verdict rule to be owned by a normative `INV-VERIFY` clause in `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`, and any gate that runs the validator to cite that clause.
+
+- What exists: clause `INV-VERIFY-091` exists. It was added in the same commit as the helper (`6bde2c7c06`).
+- What a backend test cannot reach: the canonical runner mounts only `backend/` (`type=bind,src=<repo>/backend,dst=/app`), so a backend test cannot read `docs/` or `.github/`.
+- No gate runs the validator: `grep` over `.github`, `scripts` and both `package.json` files found no invocation. The clause also says the CI wrapper "is not yet written" as a gate.
+- What is proven: only the JSDoc citation and the frozen constant.
+- The FR-006 describe block and its two citation tests carry `NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 ...`.
+- The spec line has no id.
+
+## Feature 13: `BP-BLUEPRINT-0160-001`
+
+| Row | Status |
+|-----|--------|
+| FR-002 | PROVEN |
+| FR-003 | PROVEN (backend + portal) |
+| FR-004 | PROVEN |
+
+### FR-002: PROVEN
+
+- Title: `BP-BLUEPRINT-0160-001 FR-002: department routes authorize by an explicit capability plus tenant and school-leaf predicates, never by a role list, and an HOD assignment is a fact that grants nothing`
+  (`backend/src/departments/FR-002.capability-and-leaf-scope.spec.ts`).
+- What it asserts:
+  - No `@Roles` metadata. Every handler declares a capability. The guard chain is release profile, Supabase, capability.
+  - An HOD with a `hod_assignments` row and a job title, but no grant, is refused on every handler.
+  - A `department.read` grant at a leaf admits, with scope = tenant + that leaf.
+  - Every service query predicates tenant + leaf.
+  - A sibling leaf reaches nothing (404, no query beyond the scoped probe).
+- Mutation: in `departmentScopeWhere`, drop the `organization_id` predicate.
+- Result with the mutation: `Tests:       1 failed, 7 skipped, 8 total`
+- Result after restore: `Tests:       7 skipped, 1 passed, 8 total`
+
+### FR-003: PROVEN (backend + portal)
+
+- Backend title: `BP-BLUEPRINT-0160-001 FR-003: an operation absent from the release profile is absent from the router and the OpenAPI document of a release-restricted runtime, and a compiled-in handler is still denied by the guard`
+  (`backend/src/departments/FR-003.release-profile-absence.spec.ts`).
+- What it asserts:
+  - Router: under `NODE_ENV=production` the module registers no controller, and every route is a 404.
+  - OpenAPI: the document is built with `SwaggerModule.createDocument` and the `api/v1` prefix from the real `DepartmentsModule`, loaded in an isolated registry under `NODE_ENV=production`. It has no `/api/v1/departments` path. The same build under `test` does have those paths.
+  - Guard: a compiled-in controller answers one byte-identical `404 RELEASE.OPERATION.DISABLED` before auth, capability or service.
+- Mutation A (module registration): `DEPARTMENTS_CONTROLLERS = [DepartmentsController]`.
+  - With the mutation: `Tests:       1 failed, 3 skipped, 4 total`
+  - After restore: `Tests:       3 skipped, 1 passed, 4 total`
+- Mutation B (controller registered only in `@Module({ controllers })`, so the OpenAPI assertion is reached): `controllers: [DepartmentsController]`.
+  - The failure is at `expect(restricted.filter((p) => p.startsWith('/api/v1/departments'))).toEqual([]);`.
+  - With the mutation: `Tests:       1 failed, 3 skipped, 4 total`
+  - After restore: `Tests:       3 skipped, 1 passed, 4 total`
+- Portal half: two tests in `apps/portal/src/tests/routes/FR-003.departments-release-absent.test.tsx` got the id. Their assertions are unchanged.
+  - `BP-BLUEPRINT-0160-001 FR-003: the production bundle registers no /departments route`
+  - `BP-BLUEPRINT-0160-001 FR-003: no navigation item points at /departments or offers a family toggle`
+  - Vitest result: `Tests  6 passed (6)`.
+- Because the navigation clause is proven in the portal, the backend title alone covers router + OpenAPI + guard. The row is credited by the pair.
+- I removed the step-1 `NOT_PROVEN` marker from the three older partial FR-003 backend tests: their titles have no id and the whole row is now proven by the titled test.
+
+### FR-004: PROVEN
+
+- Title: `BP-BLUEPRINT-0160-001 FR-004: no family table, job, export or SDK operation is reachable through a department id, a department_delegations row or a staff_departments membership`
+  (`backend/src/departments/FR-004.department-facts-not-authority.spec.ts`).
+- What it asserts:
+  - Tables: department operations touch only department-module models, and memberships and delegations are only counted.
+  - Route, job, export and SDK: for an ADMITTED fixture operation, presenting a department id, `department_delegations` or `staff_departments` is denied with `RELEASE.OPERATION.DISABLED`, while the real capability admits.
+  - A catalogue that binds a family operation to a membership or delegation is `DEPARTMENT_FACT_AS_AUTHORITY`.
+  - Request carriers and delegation rows yield no capability.
+  - The module exports only the service and the admission guard.
+- Mutation: `isDepartmentFactShaped` returns `false`.
+- Result with the mutation: `Tests:       1 failed, 4 skipped, 5 total`
+- Result after restore: `Tests:       4 skipped, 1 passed, 5 total`
+
+## Spec text changes
+
+- Feature 12 FR-002, FR-003 and FR-004 now lead with (`BP-BLUEPRINT-0171-001`).
+- Feature 13 FR-002, FR-003 and FR-004 now lead with (`BP-BLUEPRINT-0160-001`).
+- Feature 13 lines that contradicted DECIDED O-13-1 and O-13-3 now state the decided value:
+  - the open-question table: the `/departments` CRUD question and the HOD question;
+  - Blueprint Reconciliation C2;
+  - the Release Status `/departments` row.
+- `python3 -B features/check_specs.py . BPA-DEPARTMENT-ACCEPTANCE BPA-DEPARTMENT-POLICY` returned `"problems": 0`.
+- The full-catalogue run reports 19 problems in other features. None of them names either department feature.
+
+## Checks run
+
+- Changed backend specs: `Test Suites: 5 passed, 5 total`, `Tests:       88 passed, 88 total`.
+- eslint `--max-warnings=0` on the five backend specs: exit 0, after `eslint --fix` applied prettier formatting. The HEAD versions of these files already failed lint with 93 problems.
+- Portal eslint on the changed test: exit 0.
+- The changed specs type-check with jest types. The only remaining `tsc` errors came from the scratch config not loading the project's global `User` augmentation, in the unchanged `department-capability.guard.ts`.

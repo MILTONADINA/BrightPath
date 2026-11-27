@@ -7,6 +7,15 @@ Requirement ids are the ones each spec's Covers line names:
 Local diagnostic evidence only. This is not a canonical backend run, not
 graph admission and not release evidence.
 
+## Correction (independent review, 2026-11-27)
+
+An independent row-by-row review found that only feature 12 FR-002 and FR-003
+are whole-row proofs. Feature 12 FR-004 and feature 13 FR-002, FR-003 and
+FR-004 were over-credited: their titled tests prove part of the row only. Each
+title naming one of those rows with its id now carries
+`NOT_PROVEN: <id> <label> <what is missing>`, and the four FR lines no longer
+carry the id. The sections below record what each test does and does not prove.
+
 ## Limits
 
 - `.claude/skills/row-proof/SKILL.md` is not in this checkout. Running
@@ -31,7 +40,7 @@ graph admission and not release evidence.
 |-----|--------|
 | FR-002 | PROVEN |
 | FR-003 | PROVEN |
-| FR-004 | PROVEN |
+| FR-004 | NOT_PROVEN (separate artifacts not enforced) |
 | FR-005 | NOT_PROVEN |
 | FR-006 | NOT_PROVEN |
 
@@ -59,16 +68,20 @@ graph admission and not release evidence.
 - Result with the mutation: `Tests:       1 failed, 49 skipped, 50 total`
 - Result after restore: `Tests:       49 skipped, 1 passed, 50 total`
 
-### FR-004: PROVEN
+### FR-004: NOT_PROVEN
 
-- Title: `BP-BLUEPRINT-0171-001 FR-004: success-path and adverse proofs are separate artifacts: a denial never satisfies the success path and a success-path proof never satisfies an adverse category`
+- Missing: the row says the two proofs "MUST be separate artifacts". The
+  validator never compares `test_anchor` across items, so the same artifact can
+  be submitted as an ADVERSE item and as the SUCCESS_PATH item and the row comes
+  out EVIDENCED. No test covers a reused anchor.
+- Title: `NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-004 separate artifacts are not enforced: ...: success-path and adverse proofs are separate artifacts: a denial never satisfies the success path and a success-path proof never satisfies an adverse category`
   (same file).
 - What it asserts:
   - A DENIED success item gives REJECTED with `DENIAL_ONLY_EVIDENCE` and `MISSING_SUCCESS_PATH`.
   - ALLOWED adverse items do not prove the success path.
   - A success-path item does not clear `wrong tenant`.
   - A cross-tagged item is the typed malformed-input error that names its anchor.
-- Mutation: in `hasSuccess`, drop `&& e.asserted_outcome === 'ALLOWED'`.
+- Mutation (proves only the denial half): in `hasSuccess`, drop `&& e.asserted_outcome === 'ALLOWED'`.
 - Result with the mutation: `Tests:       1 failed, 49 skipped, 50 total`
 - Result after restore: `Tests:       49 skipped, 1 passed, 50 total`
 
@@ -97,13 +110,17 @@ The row requires the category list and verdict rule to be owned by a normative `
 
 | Row | Status |
 |-----|--------|
-| FR-002 | PROVEN |
-| FR-003 | PROVEN (backend + portal) |
-| FR-004 | PROVEN |
+| FR-002 | NOT_PROVEN (four handlers not asserted in the titled test) |
+| FR-003 | NOT_PROVEN (navigation not in the backend test; published OpenAPI contradicts the row) |
+| FR-004 | NOT_PROVEN (only DepartmentsService swept; no real family surface wired) |
 
-### FR-002: PROVEN
+### FR-002: NOT_PROVEN
 
-- Title: `BP-BLUEPRINT-0160-001 FR-002: department routes authorize by an explicit capability plus tenant and school-leaf predicates, never by a role list, and an HOD assignment is a fact that grants nothing`
+- Missing: the titled test asserts the tenant and leaf predicates only on
+  `findOne`, `update` and `getStats`, and the sibling-leaf denial only on
+  `findOne` and `remove`. `create`, `createBulk`, `findAll` and the in-scope
+  `remove` path are asserted only in sibling tests whose titles carry no id.
+- Title: `NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-002 ...: department routes authorize by an explicit capability plus tenant and school-leaf predicates, never by a role list, and an HOD assignment is a fact that grants nothing`
   (`backend/src/departments/FR-002.capability-and-leaf-scope.spec.ts`).
 - What it asserts:
   - No `@Roles` metadata. Every handler declares a capability. The guard chain is release profile, Supabase, capability.
@@ -115,9 +132,15 @@ The row requires the category list and verdict rule to be owned by a normative `
 - Result with the mutation: `Tests:       1 failed, 7 skipped, 8 total`
 - Result after restore: `Tests:       7 skipped, 1 passed, 8 total`
 
-### FR-003: PROVEN (backend + portal)
+### FR-003: NOT_PROVEN
 
-- Backend title: `BP-BLUEPRINT-0160-001 FR-003: an operation absent from the release profile is absent from the router and the OpenAPI document of a release-restricted runtime, and a compiled-in handler is still denied by the guard`
+- Missing: navigation absence is asserted only in the portal tests, not in the
+  backend test. OpenAPI absence is shown only for a document built from
+  `DepartmentsModule` alone; the committed `backend/openapi.json` still lists the
+  four `/api/v1/departments` paths and `packages/dart-sdk/README.md` lists
+  `DepartmentsApi`, which contradicts the row. Only the seven `/departments` CRUD
+  operation ids are covered, not other department-family operations.
+- Backend title: `NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-003 ...: an operation absent from the release profile is absent from the router and the OpenAPI document of a release-restricted runtime, and a compiled-in handler is still denied by the guard`
   (`backend/src/departments/FR-003.release-profile-absence.spec.ts`).
 - What it asserts:
   - Router: under `NODE_ENV=production` the module registers no controller, and every route is a 404.
@@ -134,12 +157,19 @@ The row requires the category list and verdict rule to be owned by a normative `
   - `BP-BLUEPRINT-0160-001 FR-003: the production bundle registers no /departments route`
   - `BP-BLUEPRINT-0160-001 FR-003: no navigation item points at /departments or offers a family toggle`
   - Vitest result: `Tests  6 passed (6)`.
-- Because the navigation clause is proven in the portal, the backend title alone covers router + OpenAPI + guard. The row is credited by the pair.
+- The two portal titles now also carry `NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-003 ...`. A row is credited only by one backend test that proves the whole row, so the pair does not credit it.
 - I removed the step-1 `NOT_PROVEN` marker from the three older partial FR-003 backend tests: their titles have no id and the whole row is now proven by the titled test.
 
-### FR-004: PROVEN
+### FR-004: NOT_PROVEN
 
-- Title: `BP-BLUEPRINT-0160-001 FR-004: no family table, job, export or SDK operation is reachable through a department id, a department_delegations row or a staff_departments membership`
+- Missing: only `DepartmentsService` is shown to touch no family table. The
+  family modules that own those tables (counseling, library, transport,
+  boarding, activities, health, clinic, security) are not swept. Jobs, exports
+  and SDK operations are exercised only through the pure
+  `assertFamilyInvocationAdmitted` with a fixture entry; no real job, export, SDK
+  method or family route calls it, and `DepartmentFamilyOperationGuard` is wired
+  to no handler. `packages/dart-sdk` is not scanned.
+- Title: `NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-004 ...: no family table, job, export or SDK operation is reachable through a department id, a department_delegations row or a staff_departments membership`
   (`backend/src/departments/FR-004.department-facts-not-authority.spec.ts`).
 - What it asserts:
   - Tables: department operations touch only department-module models, and memberships and delegations are only counted.
@@ -153,8 +183,9 @@ The row requires the category list and verdict rule to be owned by a normative `
 
 ## Spec text changes
 
-- Feature 12 FR-002, FR-003 and FR-004 now lead with (`BP-BLUEPRINT-0171-001`).
-- Feature 13 FR-002, FR-003 and FR-004 now lead with (`BP-BLUEPRINT-0160-001`).
+- Feature 12 FR-002 and FR-003 lead with (`BP-BLUEPRINT-0171-001`). FR-004 does
+  not (correction above).
+- Feature 13 FR-002, FR-003 and FR-004 carry no id (correction above).
 - Feature 13 lines that contradicted DECIDED O-13-1 and O-13-3 now state the decided value:
   - the open-question table: the `/departments` CRUD question and the HOD question;
   - Blueprint Reconciliation C2;

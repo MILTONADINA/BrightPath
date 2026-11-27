@@ -50,7 +50,7 @@ describe("FR-003 departments absent from the portal release build", () => {
     expect(routesInBuild(routes, "test")).toEqual(routes);
   });
 
-  it("BP-BLUEPRINT-0160-001 FR-003: the production bundle registers no /departments route", async () => {
+  it("NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-003 the portal half covers routes and navigation only; the committed backend/openapi.json still lists the four /api/v1/departments paths: the production bundle registers no /departments route", async () => {
     vi.stubEnv("MODE", "production");
     vi.resetModules();
     const { sharedRoutes } = await import("@/routes/shared.routes");
@@ -64,7 +64,7 @@ describe("FR-003 departments absent from the portal release build", () => {
     expect(sharedRoutes.some((route) => route.path === "/departments")).toBe(true);
   });
 
-  it("BP-BLUEPRINT-0160-001 FR-003: no navigation item points at /departments or offers a family toggle", () => {
+  it("NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-003 the portal half covers routes and navigation only; the committed backend/openapi.json still lists the four /api/v1/departments paths: no navigation item points at /departments or offers a family toggle", () => {
     const items: NavItem[] = [];
     const add = (item: NavItem) => items.push(item);
     const all = () => true;

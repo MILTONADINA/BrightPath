@@ -87,7 +87,7 @@ function recordingPrisma() {
 }
 
 describe('FR-004 department facts are never a path to a family effect', () => {
-  it('BP-BLUEPRINT-0160-001 FR-004: no family table, job, export or SDK operation is reachable through a department id, a department_delegations row or a staff_departments membership', async () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-004 only DepartmentsService is shown to touch no family table; the family modules that own those tables are not swept, and no real job, export, SDK operation or family route calls the admission check (DepartmentFamilyOperationGuard is wired to no handler): no family table, job, export or SDK operation is reachable through a department id, a department_delegations row or a staff_departments membership', async () => {
     // Tables: every department operation touches department-module tables only.
     const { client, touched } = recordingPrisma();
     const service = new DepartmentsService(client as never);

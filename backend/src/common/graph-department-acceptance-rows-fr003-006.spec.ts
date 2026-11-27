@@ -234,7 +234,7 @@ describe('FR-003', () => {
 });
 
 describe('FR-004', () => {
-  it('BP-BLUEPRINT-0171-001 FR-004: success-path and adverse proofs are separate artifacts: a denial never satisfies the success path and a success-path proof never satisfies an adverse category', () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-004 separate artifacts are not enforced: the validator never compares test_anchor across items, so one artifact submitted as both an adverse item and the success path still makes the row EVIDENCED: success-path and adverse proofs are separate artifacts: a denial never satisfies the success path and a success-path proof never satisfies an adverse category', () => {
     // A denial in the success-path slot: rejected as denial-only, while the
     // adverse proofs still count for their own categories.
     const denial = runOne(

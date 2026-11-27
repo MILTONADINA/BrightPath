@@ -191,7 +191,7 @@ function assertEveryCallScoped(calls: Call[], scope: DepartmentLeafScope) {
 }
 
 describe('FR-002 department routes authorize by capability plus tenant and leaf', () => {
-  it('BP-BLUEPRINT-0160-001 FR-002: department routes authorize by an explicit capability plus tenant and school-leaf predicates, never by a role list, and an HOD assignment is a fact that grants nothing', async () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-002 this test asserts the tenant and leaf predicates only on findOne, update and getStats and the sibling-leaf denial only on findOne and remove; create, createBulk, findAll and the in-scope remove path are not asserted here: department routes authorize by an explicit capability plus tenant and school-leaf predicates, never by a role list, and an HOD assignment is a fact that grants nothing', async () => {
     // No class- or method-level role list; the guard chain ends in the
     // capability guard and every handler declares its capability.
     expect(

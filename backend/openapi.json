@@ -2893,7 +2893,7 @@
     },
     "/api/v1/integrations/callbacks/{providerOperation}": {
       "post": {
-        "description": "Verifies the provider signature over the raw bytes, records a durable receipt and only then acknowledges. Disabled unless the operation is admitted.",
+        "description": "Consumes the raw request bytes (application/json as sent by the provider; never parsed or validated before the signature check). Verifies the provider signature over those raw bytes, records a durable receipt and only then acknowledges. Disabled unless the operation is admitted.",
         "operationId": "ProviderCallbackController_receive",
         "parameters": [
           {
@@ -35983,27 +35983,7 @@
     "/api/v1/payments/stripe/refund": {
       "post": {
         "operationId": "PaymentsGatewayController_stripeRefund",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Accepted for released clients; the disabled route reads none",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StripeRefundDto"
-              }
-            }
-          }
-        },
+        "parameters": [],
         "responses": {
           "401": {
             "description": "Unauthorized"

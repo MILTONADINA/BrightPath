@@ -217,23 +217,20 @@ describe('FR-029 refund writers keep the released error and parameter contract',
     expect(id?.type).toBe(String);
   });
 
-  it('the disabled Stripe refund keeps the released header and body published', () => {
+  // INV-SEC-008 / FR-029: the disabled route reads neither the header nor the
+  // body, so it publishes neither (the removal is a reviewed gate [63]
+  // exception); the released schema stays a published component.
+  it('the disabled Stripe refund publishes no header and no body it never reads', () => {
     const handler = PaymentsGatewayController.prototype.stripeRefund;
-    const params = Reflect.getMetadata(
-      DECORATORS.API_PARAMETERS,
+    const params = (Reflect.getMetadata(DECORATORS.API_PARAMETERS, handler) ??
+      []) as Array<{ name: string; in: string }>;
+    expect(params.find((p) => p.in === 'header')).toBeUndefined();
+    expect(params.find((p) => p.in === 'body')).toBeUndefined();
+    const extraModels = Reflect.getMetadata(
+      DECORATORS.API_EXTRA_MODELS,
       handler,
-    ) as Array<{
-      name: string;
-      in: string;
-      required?: boolean;
-      type?: unknown;
-    }>;
-    const header = params.find(
-      (p) => p.name === 'Idempotency-Key' && p.in === 'header',
-    );
-    expect(header?.required).toBe(false);
-    const body = params.find((p) => p.in === 'body');
-    expect(body?.type).toBe(StripeRefundDto);
+    ) as unknown[];
+    expect(extraModels).toContain(StripeRefundDto);
   });
 
   it('both legacy refund DTOs publish payment_id without a format', () => {

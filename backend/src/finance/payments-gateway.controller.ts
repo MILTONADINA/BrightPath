@@ -12,8 +12,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
-  ApiBody,
-  ApiHeader,
+  ApiExtraModels,
   ApiOkResponse,
   ApiResponse,
 } from '@nestjs/swagger';
@@ -113,14 +112,10 @@ export class PaymentsGatewayController {
   @ApiOperation({
     summary: 'Refund a Stripe payment (disabled: no provider refund operation)',
   })
-  // Released clients still send this header and body; both stay published
-  // (INV-CONTRACT-032) but neither is read: the route performs no effect.
-  @ApiHeader({
-    name: 'Idempotency-Key',
-    required: false,
-    description: 'Accepted for released clients; the disabled route reads none',
-  })
-  @ApiBody({ type: StripeRefundDto, required: false })
+  // The disabled route reads no header and no body (INV-SEC-008), so it
+  // publishes neither; their removal is a reviewed gate [63] exception citing
+  // FR-029. The released schema stays a component for generated clients.
+  @ApiExtraModels(StripeRefundDto)
   @LegacyFinanceWriterRoute()
   stripeRefund(): never {
     throw disabledOperation();

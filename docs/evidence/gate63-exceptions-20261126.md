@@ -6,9 +6,18 @@ with `backend/openapi.released.json` (not edited). Base: dev `aaaea6e353`.
 
 The full gate run on dev 059e361cdb reported 39 breaks. Six were fixed by restoring the
 released documentation in the draft (five 400 responses, one `{id}` type), and
-five more were restored in this continuation. 28 entries remain in
-`scripts/openapi-breaking-exceptions.json`. Each one is a change a feature spec
-requires, and each has already merged.
+three more were restored in the continuation (two `payment_id` formats, the
+`StripeRefundDto` component). After integration with gates [51]/[54]
+(2026-11-27), 31 entries are in `scripts/openapi-breaking-exceptions.json` for
+this review: the 28 earlier ones plus three added under the CTO rule below. Each
+one is a change a feature spec requires.
+
+Approver of every entry in this table: `CTO (owner delegation 2026-11-25), reviewed 2026-11-27`.
+
+CTO rule (2026-11-27, gates [54] and [63]): the published contract must be
+true. A route that reads no request body publishes no request body, even if a
+released version published one; the removal is a reviewed gate [63] exception
+that cites the specification sentence making the route body-less or disabled.
 
 Spec sentences that are quoted below:
 
@@ -27,6 +36,13 @@ Spec sentences that are quoted below:
   legacy refund writer either delegates to this one ledger service, DTO,
   idempotency contract, capability and audit write, or answers the single
   registered disabled response before any domain read."
+- S6 (feature-54 FR-001, features/feature-54-api-file-issuance.md line 50):
+  "Every legacy multipart, public-URL or metadata-publication path
+  (`POST /storage/upload`, ...) MUST be removed from the permitted private
+  lifecycle: called directly it MUST NOT store usable bytes, MUST NOT return a
+  world-readable URL and MUST NOT attach a file".
+- S7 (feature-26 FR-012, features/feature-26-native-session-custody.md line 106):
+  "a client MUST NOT choose or persist bucket paths or signed capabilities".
 - S5 (line 147, refund-route dispositions table): `POST /finance/refunds` is
   `DELEGATED` through a "DTO adapter that forbids unknown fields and refuses a
   client-supplied currency that is not the source settlement's".
@@ -43,7 +59,7 @@ is not a dependency of `apps/flutter` (whose `pubspec.yaml` depends only on
 are not live callers. `brightpath_mobile_api` and `packages/shared` contain no
 reference to any route or schema listed here.
 
-## Kept exceptions (28)
+## Kept exceptions (31)
 
 ### POST /api/v1/finance/payments/pending
 
@@ -80,6 +96,14 @@ reference to any route or schema listed here.
 | Key | What changed | Spec sentence | Commit / PR | Affected callers |
 |---|---|---|---|---|
 | `removed-success-response POST /api/v1/payments/stripe/refund response 201 :: 2xx response removed` | DISABLED (404); no 201 | S2 | b709b8f29a / #731 | none live. `apps/portal/src/lib/payments/gateways/stripe-gateway.ts:110` records the disabled answer and does not call it (its test is at `stripe-gateway.test.ts:242`) |
+| `removed-parameter POST /api/v1/payments/stripe/refund param header:Idempotency-Key :: parameter removed` | CTO rule: the disabled route reads no header and performs no effect to deduplicate, so it publishes none | S2, S4 | b709b8f29a / #731; header publication undone 2026-11-27 | none live (same as the 201 row) |
+| `changed-type POST /api/v1/payments/stripe/refund requestBody application/json :: accepted media type removed` | CTO rule: the disabled route reads no body, so it publishes none; `StripeRefundDto` stays a component (`@ApiExtraModels`) | S2, S4 | b709b8f29a / #731; body publication undone 2026-11-27 | none live (same as the 201 row) |
+
+### POST /api/v1/storage/upload
+
+| Key | What changed | Spec sentence | Commit / PR | Affected callers |
+|---|---|---|---|---|
+| `changed-type POST /api/v1/storage/upload requestBody multipart/form-data :: accepted media type removed` | CTO rule: the deprecated route always answers 403 `STORAGE.TRANSFER.LEGACY_UPLOAD_DISABLED` before any multipart parsing or byte read, so it publishes no body; `UploadBodyDto` stays a component | S6, S7 | a6d27adebb (gate [54]) | none live. Uploads use the server-issued reservation (`POST /files/upload-url`, `POST /files/confirm`) |
 
 ### DELETE /api/v1/finance/refunds/{id}
 
@@ -108,7 +132,7 @@ none of the removed fields. No live caller depends on a removed field.
 |---|---|
 | `removed-response-field POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/tenant_id :: field removed` | `tenant_id` not returned |
 | `removed-response-field POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/payment_id :: field removed` | `payment_id` not returned (the fact names its settlement) |
-| `changed-constraint POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/amount :: pattern loosened ("^(?:0\|[1-9]\\\\d*)(?:\\\\.\\\\d{1,2})?$" -> undefined)` | amount pattern not published on the ledger DTO |
+| `changed-constraint POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/amount :: pattern loosened ("^(?:0\|[1-9]\\d*)(?:\\.\\d{1,2})?$" -> undefined)` | amount pattern not published on the ledger DTO |
 | `changed-constraint POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/currency :: maxLength loosened (3 -> undefined)` | currency length not published |
 | `changed-constraint POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/currency :: minLength loosened (3 -> undefined)` | currency length not published |
 | `removed-response-field POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/reason :: field removed` | `reason` not returned |
@@ -133,16 +157,20 @@ none of the removed fields. No live caller depends on a removed field.
 
 | Key | What changed | Spec sentence | Commit / PR | Affected callers |
 |---|---|---|---|---|
-| `narrowed-enum POST /api/v1/owner/organizations/{id}/schools requestBody application/json/properties/level :: enum added to previously open request schema` | `CreateSchoolDto.level` is `IsIn(INSTITUTION_LEVELS)` (the field stays optional) | **No explicit sentence.** feature-62 line 192 only says "institution type, level, accreditation data as versioned data". OPEN QUESTION for the CTO, below | a7defffbe0 / #763 | none broken. The portal sends only vocabulary values (`SchoolsDirectory.tsx:185` `InstitutionLevelSelect`, guarded by `isInstitutionLevel`; `NetworkInstitutions.tsx:21` types the level as `InstitutionLevel`; mapped in `apps/portal/src/lib/api/owner/management.ts:33`) |
-| `narrowed-enum POST /api/v1/owner/organizations/{id}/schools/provisioning/{operationKey}/reconcile requestBody application/json/properties/level :: enum added to previously open request schema` | same DTO | same: no explicit sentence | a7defffbe0 / #763 | none broken (`management.ts:94` uses the same DTO mapping) |
+| `narrowed-enum POST /api/v1/owner/organizations/{id}/schools requestBody application/json/properties/level :: enum added to previously open request schema` | `CreateSchoolDto.level` is `IsIn(INSTITUTION_LEVELS)` (the field stays optional) | CTO decision 2026-11-27 (approved): PR #763 made institution level a validated closed vocabulary; backend validation is authoritative; no client sends an off-vocabulary value | a7defffbe0 / #763 | none broken. The portal sends only vocabulary values (`SchoolsDirectory.tsx:185` `InstitutionLevelSelect`, guarded by `isInstitutionLevel`; `NetworkInstitutions.tsx:21` types the level as `InstitutionLevel`; mapped in `apps/portal/src/lib/api/owner/management.ts:33`) |
+| `narrowed-enum POST /api/v1/owner/organizations/{id}/schools/provisioning/{operationKey}/reconcile requestBody application/json/properties/level :: enum added to previously open request schema` | same DTO | same CTO decision 2026-11-27 | a7defffbe0 / #763 | none broken (`management.ts:94` uses the same DTO mapping) |
 
-Open question (level): the CTO rule is to keep an exception only when a spec
-explicitly requires it, and this one has no such sentence. Restoring the
-released contract would mean accepting free text again in `schools.level`, the
-column the academic school-model check reads. That is a weaker validation and
-a behaviour change to merged product code. The deny-by-default rule keeps the
-closed vocabulary, so the entry is kept, marked OPEN, until the CTO either
-accepts the tightening or names the spec sentence.
+Level (resolved 2026-11-27): the CTO approved both entries. PR #763 made
+institution level a validated closed vocabulary, backend validation is
+authoritative, and no client sends an off-vocabulary value (caller evidence in
+the rows above).
+
+### Routes handled under the CTO rule with no released contract (no entry)
+
+| Route | What changed | Why no exception entry |
+|---|---|---|
+| `POST /api/v1/integrations/callbacks/{providerOperation}` | Gate [54] (a6d27adebb) removed the published `string/binary` body: the handler binds no `@Body` and reads the raw request bytes for signature verification (feature-55 FR-002; feature-55 line 158: "All request and response bodies use DTOs (Feature 53) except the raw callback body, which is verified before parsing"). Gate [54]'s checker accepts no published raw-bytes body form (any published body without `@Body`/`@UploadedFile` is PHANTOM_BODY), and the passing raw-body handlers on dev (finance-collection provider callback) publish none, so the body stays unpublished and the operation description now states that the route consumes the raw request bytes | The route is not in `backend/openapi.released.json`, so gate [63] reports no break and an entry would be stale |
+| `POST /api/v1/integrations/video/webhooks/{accountRef}` | Gate [54] (a6d27adebb) removed the published body; the description says the body is the exact signed bytes read raw (feature-72 line 160: "authenticated only by the provider signature over the exact raw request body") | Not in the released snapshot; no gate [63] break |
 
 ## Resolved by restoring the released contract (no exception)
 
@@ -160,7 +188,7 @@ Draft (prior job, already in the working tree):
 6. `changed-type DELETE /api/v1/finance/refunds/{id} param path:id :: string -> untyped`.
    `@ApiParam({ name: 'id', type: String })`.
 
-This continuation (each was an exception entry in the draft):
+The continuation (each was an exception entry in the draft):
 
 7. `changed-type POST /api/v1/finance/refunds requestBody application/json/properties/payment_id :: format none -> uuid`
 8. `changed-type POST /api/v1/finance/refunds/full requestBody application/json/properties/payment_id :: format none -> uuid`
@@ -169,22 +197,16 @@ This continuation (each was an exception entry in the draft):
    enforced `@IsUUID()` and published no format, so runtime behaviour is
    unchanged. The adapter DTOs keep `@IsUUID()` and no longer publish
    `format: 'uuid'` (`backend/src/finance/dto/legacy-refund-request.dto.ts`).
-9. `removed-parameter POST /api/v1/payments/stripe/refund param header:Idempotency-Key :: parameter removed`
-10. `changed-type POST /api/v1/payments/stripe/refund requestBody application/json :: accepted media type removed`
-11. `removed-schema schema StripeRefundDto :: component schema removed`
+9. `removed-schema schema StripeRefundDto :: component schema removed`
 
-   For 9 to 11: the header and body are documented again on the disabled route
-   (`@ApiHeader` with `required: false`, and `@ApiBody({ type: StripeRefundDto, required: false })`
-   in `backend/src/finance/payments-gateway.controller.ts`). This matches the
-   other FR-028 disabled routes, which still publish their inputs. Released
-   clients still send both, and the route reads neither:
-   `LegacyFinanceWriterGuard` answers 404 RELEASE.OPERATION.DISABLED before any
-   read, and the handler throws the same response. Idempotency question: the
-   route performs no effect (no provider call and no row write), so there is
-   nothing to deduplicate. The header is therefore published as optional
-   rather than as an enforced key.
+   For 9: `StripeRefundDto` stays a published component through
+   `@ApiExtraModels(StripeRefundDto)` on the disabled route
+   (`backend/src/finance/payments-gateway.controller.ts`). The continuation had
+   also re-published the `Idempotency-Key` header and the `StripeRefundDto`
+   body; the CTO rule of 2026-11-27 undid that (the route reads neither), and
+   both removals are kept exceptions above.
 
-Proof of the restorations: `backend/src/finance-adjustments/rows/FR-029.spec.ts`
-asserts the metadata (400 on each delegated writer, string `{id}` on the
-delete, the optional header and StripeRefundDto body on the Stripe refund, and
-no `format` on `payment_id`), and the gate run lists none of these keys.
+Proof: `backend/src/finance-adjustments/rows/FR-029.spec.ts` asserts the
+metadata (400 on each delegated writer, string `{id}` on the delete, no header
+and no body but the `StripeRefundDto` extra model on the Stripe refund, and no
+`format` on `payment_id`), and the gate run lists none of these keys.

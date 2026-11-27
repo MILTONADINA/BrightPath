@@ -282,6 +282,24 @@ test('the real PostgreSQL proof self-provisions version 17 and destroys its exac
   assert.doesNotMatch(financePostgresRunner, /SKIP:/);
 });
 
+test('the guarded-history proofs run on an isolated whole-chain PostgreSQL database under an exact floor (INV-TENANCY-030)', () => {
+  assert.match(financePostgresRunner, /GUARDED_HISTORY_POSTGRES_DATABASE="brightpath_guarded_history_proof"/);
+  for (const spec of [
+    'src/academic-publication/grade-history-guard.postgres.integration.spec.ts',
+    'src/academic/research-history-guard.postgres.integration.spec.ts',
+    'src/finance/payout-history-guard.postgres.integration.spec.ts',
+    'src/integrations/provider-callback-history-guard.postgres.integration.spec.ts',
+    'src/queues/webhook-outbox-history-guard.postgres.integration.spec.ts',
+  ]) {
+    assert.ok(financePostgresRunner.includes(`"${spec}"`), `${spec} is not run by the PostgreSQL runner`);
+  }
+  assert.match(financePostgresRunner, /GUARDED_HISTORY_JEST_TEST_FLOOR=\d+/);
+  assert.match(financePostgresRunner, /-T "\$WRITER_POSTGRES_DATABASE" \\\n\s+"\$GUARDED_HISTORY_POSTGRES_DATABASE"/);
+  assert.match(financePostgresRunner, /BP_GUARDED_HISTORY_POSTGRES_URL="\$GUARDED_HISTORY_POSTGRES_URL"/);
+  assert.match(financePostgresRunner, /--runTestsByPath "\$\{GUARDED_HISTORY_JEST_TEST_FILES\[@\]\}"/);
+  assert.match(financePostgresRunner, /require_jest_floor \\\n    "guarded-history PostgreSQL proof/);
+});
+
 test('the school authorization topology has an isolated exact-migration PostgreSQL floor', () => {
   assert.match(
     migrationRunner,

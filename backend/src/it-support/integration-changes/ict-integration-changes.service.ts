@@ -3,7 +3,10 @@ import { AuditService } from '../../audit/audit.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { IctAdminScope } from '../services/ict-admin-capability.guard';
 import { ictSemanticDigest, runIctIntent } from '../services/ict-intent.helper';
-import { ictNotFound, ictServiceScopeWhere } from '../services/ict-services.helper';
+import {
+  ictNotFound,
+  ictServiceScopeWhere,
+} from '../services/ict-services.helper';
 import type {
   IctIntegrationChangeListQueryDto,
   IctIntegrationChangePageDto,
@@ -78,8 +81,15 @@ export class IctIntegrationChangesService {
           },
           select: ICT_CHANGE_SELECT,
         });
-        await writeIctChangeAudit(this.audit, tx, scope, row.id, organizationId, 'CREATE',
-          ictChangeAuditChanges('propose', 'proposed', row.version, service.id));
+        await writeIctChangeAudit(
+          this.audit,
+          tx,
+          scope,
+          row.id,
+          organizationId,
+          'CREATE',
+          ictChangeAuditChanges('propose', 'proposed', row.version, service.id),
+        );
         return { resourceId: row.id, result: toIctChangeResponse(row) };
       },
       (id) => this.findOne(scope, id),
@@ -110,9 +120,17 @@ export class IctIntegrationChangesService {
       async (tx) => {
         assertReviewable(change, scope.actorId, dto);
         const state = dto.decision === 'approve' ? 'approved' : 'rejected';
-        const where = { ...ictChangeScopeWhere(scope, changeId), organization_id: organizationId };
+        const where = {
+          ...ictChangeScopeWhere(scope, changeId),
+          organization_id: organizationId,
+        };
         const moved = await tx.ict_integration_changes.updateMany({
-          where: { ...where, state: 'proposed', version: dto.version, proposed_by: { not: scope.actorId } },
+          where: {
+            ...where,
+            state: 'proposed',
+            version: dto.version,
+            proposed_by: { not: scope.actorId },
+          },
           data: {
             state,
             reviewed_by: scope.actorId,
@@ -124,9 +142,19 @@ export class IctIntegrationChangesService {
           },
         });
         if (moved.count !== 1) throw stateConflict();
-        const row = await tx.ict_integration_changes.findFirstOrThrow({ where, select: ICT_CHANGE_SELECT });
-        await writeIctChangeAudit(this.audit, tx, scope, row.id, organizationId, 'UPDATE',
-          ictChangeAuditChanges('review', state, row.version, row.service_id));
+        const row = await tx.ict_integration_changes.findFirstOrThrow({
+          where,
+          select: ICT_CHANGE_SELECT,
+        });
+        await writeIctChangeAudit(
+          this.audit,
+          tx,
+          scope,
+          row.id,
+          organizationId,
+          'UPDATE',
+          ictChangeAuditChanges('review', state, row.version, row.service_id),
+        );
         return { resourceId: row.id, result: toIctChangeResponse(row) };
       },
       (id) => this.findOne(scope, id),

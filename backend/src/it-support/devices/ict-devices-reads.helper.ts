@@ -31,7 +31,12 @@ export async function listIctDevices(
   actor: IctActor,
   query: IctDeviceListQueryDto,
 ) {
-  const leaves = await resolveIctLeaves(prisma, grants, actor, ICT_OPERATION.DEVICE_LIST);
+  const leaves = await resolveIctLeaves(
+    prisma,
+    grants,
+    actor,
+    ICT_OPERATION.DEVICE_LIST,
+  );
   const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
   const where = { tenant_id: actor.tenantId, organization_id: { in: leaves } };
   const [rows, total] = await Promise.all([
@@ -63,7 +68,10 @@ export async function listIctCustodyEvents(
   };
   const [rows, total] = await Promise.all([
     prisma.ict_device_custody_events.findMany({
-      where: { ...where, sequence_no: { gt: decodeSequenceCursor(query.after) } },
+      where: {
+        ...where,
+        sequence_no: { gt: decodeSequenceCursor(query.after) },
+      },
       select: ICT_CUSTODY_EVENT_SELECT,
       orderBy: [{ sequence_no: 'asc' }],
       take: limit + 1,
@@ -79,7 +87,8 @@ export async function listIctCustodyEvents(
       total,
       limit,
       hasMore,
-      nextCursor: hasMore && last ? encodeSequenceCursor(last.sequence_no) : null,
+      nextCursor:
+        hasMore && last ? encodeSequenceCursor(last.sequence_no) : null,
     },
   };
 }

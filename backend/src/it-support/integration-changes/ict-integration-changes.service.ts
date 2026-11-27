@@ -1,15 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
 import { AuditService } from '../../audit/audit.service';
-import {
-  createdAtCursorArgs,
-  decodeCreatedAtCursor,
-  toCursorPage,
-} from '../../common/keyset-pagination.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { IctAdminScope } from '../services/ict-admin-capability.guard';
 import { ictSemanticDigest, runIctIntent } from '../services/ict-intent.helper';
-import { ictNotFound, ictServiceScopeWhere } from '../services/ict-services.helper';
+import {
+  ictNotFound,
+  ictServiceScopeWhere,
+} from '../services/ict-services.helper';
 import type {
   IctIntegrationChangeListQueryDto,
   IctIntegrationChangePageDto,
@@ -25,6 +22,10 @@ import {
   stateConflict,
   toIctChangeResponse,
 } from './ict-integration-changes.helper';
+import {
+  listIctIntegrationChanges,
+  writeIctChangeAudit,
+} from './ict-integration-changes-records.helper';
 
 /**
  * Feature 20 US-20.5 / FR-012 (BP-ICT-INTEGRATION-ADMIN-001): propose, list and
@@ -43,20 +44,7 @@ export class IctIntegrationChangesService {
     scope: IctAdminScope,
     query: IctIntegrationChangeListQueryDto,
   ): Promise<IctIntegrationChangePageDto> {
-    const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
-    const where = ictChangeScopeWhere(scope);
-    const [rows, total] = await Promise.all([
-      this.prisma.ict_integration_changes.findMany({
-        where,
-        select: ICT_CHANGE_SELECT,
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        take: limit + 1,
-        ...createdAtCursorArgs(decodeCreatedAtCursor(query.after)),
-      }),
-      this.prisma.ict_integration_changes.count({ where }),
-    ]);
-    const page = toCursorPage(rows, limit, total);
-    return { data: page.data.map(toIctChangeResponse), meta: page.meta };
+    return listIctIntegrationChanges(this.prisma, scope, query);
   }
 
   async propose(
@@ -93,8 +81,15 @@ export class IctIntegrationChangesService {
           },
           select: ICT_CHANGE_SELECT,
         });
-        await this.writeAudit(tx, scope, row.id, organizationId, 'CREATE',
-          ictChangeAuditChanges('propose', 'proposed', row.version, service.id));
+        await writeIctChangeAudit(
+          this.audit,
+          tx,
+          scope,
+          row.id,
+          organizationId,
+          'CREATE',
+          ictChangeAuditChanges('propose', 'proposed', row.version, service.id),
+        );
         return { resourceId: row.id, result: toIctChangeResponse(row) };
       },
       (id) => this.findOne(scope, id),
@@ -125,9 +120,17 @@ export class IctIntegrationChangesService {
       async (tx) => {
         assertReviewable(change, scope.actorId, dto);
         const state = dto.decision === 'approve' ? 'approved' : 'rejected';
-        const where = { ...ictChangeScopeWhere(scope, changeId), organization_id: organizationId };
+        const where = {
+          ...ictChangeScopeWhere(scope, changeId),
+          organization_id: organizationId,
+        };
         const moved = await tx.ict_integration_changes.updateMany({
-          where: { ...where, state: 'proposed', version: dto.version, proposed_by: { not: scope.actorId } },
+          where: {
+            ...where,
+            state: 'proposed',
+            version: dto.version,
+            proposed_by: { not: scope.actorId },
+          },
           data: {
             state,
             reviewed_by: scope.actorId,
@@ -139,9 +142,19 @@ export class IctIntegrationChangesService {
           },
         });
         if (moved.count !== 1) throw stateConflict();
-        const row = await tx.ict_integration_changes.findFirstOrThrow({ where, select: ICT_CHANGE_SELECT });
-        await this.writeAudit(tx, scope, row.id, organizationId, 'UPDATE',
-          ictChangeAuditChanges('review', state, row.version, row.service_id));
+        const row = await tx.ict_integration_changes.findFirstOrThrow({
+          where,
+          select: ICT_CHANGE_SELECT,
+        });
+        await writeIctChangeAudit(
+          this.audit,
+          tx,
+          scope,
+          row.id,
+          organizationId,
+          'UPDATE',
+          ictChangeAuditChanges('review', state, row.version, row.service_id),
+        );
         return { resourceId: row.id, result: toIctChangeResponse(row) };
       },
       (id) => this.findOne(scope, id),
@@ -159,27 +172,5 @@ export class IctIntegrationChangesService {
     });
     if (!row) throw ictNotFound();
     return toIctChangeResponse(row);
-  }
-
-  private writeAudit(
-    tx: Prisma.TransactionClient,
-    scope: IctAdminScope,
-    resourceId: string,
-    organizationId: string,
-    action: 'CREATE' | 'UPDATE',
-    changes: Record<string, unknown>,
-  ): Promise<void> {
-    return this.audit.logAwait(
-      {
-        tenantId: scope.tenantId,
-        userId: scope.actorId,
-        action,
-        resourceType: 'ict_integration_change',
-        resourceId,
-        schoolId: organizationId,
-        changes,
-      },
-      { tx },
-    );
   }
 }

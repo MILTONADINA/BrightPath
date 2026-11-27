@@ -16,6 +16,7 @@ import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 import 'sync_service_test_helpers.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 /// ApiClient whose POST always fails with a chosen DioException — used to
 /// simulate "device is offline" (connectionError) vs a real server rejection.
@@ -162,7 +163,7 @@ void main() {
     test('5 real-server failures DO permanently fail the op', () async {
       final api = _ThrowingApiClient(_serverError);
       final storage = FakeSecureStorage();
-      final queue = SyncQueueManager(storage: storage);
+      final queue = isolatedSyncQueue(storage: storage);
       await queue.init();
       await queue.enqueue(makeOp(id: 'op-1'));
       final service = SyncService(
@@ -189,7 +190,7 @@ void main() {
 
   group('F-007 — requeueFailed resurrects permanently-failed ops', () {
     test('failed ops return to pending with a clean retry counter', () async {
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       await queue.enqueue(makeOp(id: 'op-1'));
       // Burn it to failed.
@@ -209,7 +210,7 @@ void main() {
 
     test('after requeue, a now-reachable server drains the op', () async {
       final api = RecordingApiClient(); // succeeds
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       await queue.enqueue(makeOp(id: 'op-1'));
       for (var i = 0; i < SyncQueueManager.maxRetries; i++) {

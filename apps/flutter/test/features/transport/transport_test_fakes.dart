@@ -13,6 +13,7 @@ import 'package:brightpath/features/transport/models/transport_manifest.dart';
 import 'package:brightpath/features/transport/providers/transport_providers.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 const tripA = '0b0b0b0b-0000-4000-8000-00000000000a';
 const studentOne = '5a5a5a5a-0000-4000-8000-000000000001';
@@ -110,7 +111,7 @@ Widget transportHarness(
     transportApiProvider.overrideWithValue(api),
     // Empty, uninitialized: the manifest read acknowledges nothing.
     syncQueueProvider.overrideWithValue(
-      SyncQueueManager(storage: FakeSecureStorage()),
+      isolatedSyncQueue(storage: FakeSecureStorage()),
     ),
     isOnlineProvider.overrideWithValue(online),
     transportQueuedCapturesProvider.overrideWith((ref) => queued),

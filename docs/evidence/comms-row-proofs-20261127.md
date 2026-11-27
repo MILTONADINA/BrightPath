@@ -1,5 +1,8 @@
 # Feature 09 row proofs: FR-022, FR-023, FR-025 (2026-11-27)
 
+All three rows remain NOT_PROVEN after independent verification; see the FR-023
+section.
+
 Branch `feature/comms-row-proofs-20261127`. Decision: delegated CTO decision of
 2026-11-27 (owner delegation 2026-11-25), reported to the owner. It allows
 existing registered requirement ids to be cited only where their acceptance text
@@ -26,7 +29,28 @@ owner record.
 `grep -rn "feature-09" docs/product/release-profiles/k14-tools scripts/masterpiece docs/architecture/BLUEPRINT_RECONCILIATION.json docs/product/*.json`
 exits 1 with no output. Nothing pins the bytes of the feature-09 file.
 
-## FR-023: PROVEN (ids added to the spec)
+## FR-023: NOT_PROVEN (verifier correction, no ids on the row)
+
+Independent verification (2026-11-27) found two row obligations the credited test
+does not cover, so the title now carries `NOT_PROVEN` and the FR-023 line carries
+no id:
+
+- Reconciliation: the row says workers "use operation-specific retry and
+  reconciliation". The test only shows an indeterminate row is never resent. The
+  product reconciliation path (an authenticated provider status resolving an
+  indeterminate row, `provider-callback/comm-provider-status-rules.helper.ts`) is
+  never exercised.
+- Restriction gate: the test reaches it only by setting `message_id` on the fake
+  outbox row by hand. `comm-outbox-enqueue.helper.ts` never writes that column,
+  so no row reaching the worker through real enqueue can carry a message and the
+  gate cannot fire in production today.
+
+The builder's analysis below is kept as the record of what the test does cover.
+The verifier re-ran the three mutations (block gate skipped, claim column
+removed, restriction forced false) plus relationship, preference, quiet hours,
+budget and entitlement mutations. Each failed the test and each restore passed.
+
+### Builder's analysis (superseded verdict)
 
 - Row: acceptance with its audit and outbox rows commits durably before dispatch.
   Workers claim with lease and compare-and-set and use operation-specific retry

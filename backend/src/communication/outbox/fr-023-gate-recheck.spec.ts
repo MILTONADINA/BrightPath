@@ -143,7 +143,11 @@ const quietNow = (): Row => {
 };
 
 describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-time gate recheck', () => {
-  it('BP-BLUEPRINT-0301-R02-AC-001 FR-023: acceptance with its audit and outbox rows commits before any provider call, the worker claims with a lease and compare-and-set and never resends an indeterminate effect, and relationship, preference, quiet hours, budget, entitlement, block and restriction are each rechecked before the effect so a gate turned refusing stops the send', async () => {
+  // Verifier 2026-11-27: two row obligations are not proven here. Reconciliation
+  // (an indeterminate row resolved by an authenticated provider status of the same
+  // operation) is never exercised, and the restriction gate is reached only through
+  // a hand-set outbox message_id, because enqueue never fills that column.
+  it('NOT_PROVEN: BP-BLUEPRINT-0301-R02-AC-001 FR-023 (reconciliation of an indeterminate row is not exercised; the restriction gate is reached only on a hand-set message_id that enqueue never writes): acceptance with its audit and outbox rows commits before any provider call, the worker claims with a lease and compare-and-set and never resends an indeterminate effect, and relationship, preference, quiet hours, budget, entitlement, block and restriction are each rechecked before the effect so a gate turned refusing stops the send', async () => {
     // 1. Durable acceptance before dispatch: the outbox rows and the acceptance audit
     // fact are written in the one acceptance transaction; no provider is called.
     const fake = await accepted();

@@ -70,6 +70,15 @@ if (!process.env[URL_ENV]) {
     it('requires an explicitly supplied runner-owned database, without ambient fallback', () => {
       expect(ownedDatabaseUrl).toThrow(`${URL_ENV} is required`);
     });
+    it('requires the runner-supplied migrations path, without a mount-relative fallback (INV-VERIFY-097)', () => {
+      const saved = process.env[MIGRATIONS_ENV];
+      delete process.env[MIGRATIONS_ENV];
+      try {
+        expect(migrationsDir).toThrow(`${MIGRATIONS_ENV} is required`);
+      } finally {
+        if (saved !== undefined) process.env[MIGRATIONS_ENV] = saved;
+      }
+    });
   });
 }
 
@@ -78,9 +87,19 @@ const describePg = process.env[URL_ENV]
   ? describe
   : (_name: string, _suite: () => void): void => undefined;
 
-// INV-VERIFY-097: the runner hands in the absolute migrations path.
-const MIGRATIONS =
-  process.env.MIGRATIONS_DIR ?? join(__dirname, '../../../supabase/migrations');
+// INV-VERIFY-097: supabase/migrations is outside backend/. The runner that owns
+// the disposable database supplies its absolute path; an unset input fails
+// loudly rather than falling back to a mount-relative guess.
+const MIGRATIONS_ENV = 'MIGRATIONS_DIR';
+function migrationsDir(): string {
+  const dir = process.env[MIGRATIONS_ENV];
+  if (!dir) {
+    throw new Error(
+      `${MIGRATIONS_ENV} is required for the release-authority race battery`,
+    );
+  }
+  return dir;
+}
 const SCHEMA_FILES = [
   '20261118140000_release_authority_control_plane.sql',
   '20261122200000_adr007_control_plane_completion.sql',
@@ -159,7 +178,7 @@ describePg(
           throw new Error('refusing to bootstrap a non-empty database');
         await pool.query(BASE_SCHEMA);
         for (const file of SCHEMA_FILES)
-          await pool.query(readFileSync(join(MIGRATIONS, file), 'utf8'));
+          await pool.query(readFileSync(join(migrationsDir(), file), 'utf8'));
       }
       // The production client shape over a spec-owned pool (so teardown can end
       // it); separate connections give the transactions real concurrency.

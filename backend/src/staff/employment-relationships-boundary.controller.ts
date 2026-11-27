@@ -52,7 +52,12 @@ import * as routes from './employment-relationships-boundary.controller.routes';
 @ApiForbiddenResponse(doc.CLASS_FORBIDDEN)
 @ApiNotFoundResponse(doc.CLASS_NOT_FOUND)
 @Controller('hr')
-@UseGuards(EmploymentAdmissionGuard, SupabaseGuard, RolesGuard, EmploymentCapabilityGuard)
+@UseGuards(
+  EmploymentAdmissionGuard,
+  SupabaseGuard,
+  RolesGuard,
+  EmploymentCapabilityGuard,
+)
 @Roles(UserRole.ADMIN)
 export class EmploymentRelationshipsBoundaryController {
   constructor(
@@ -62,7 +67,10 @@ export class EmploymentRelationshipsBoundaryController {
   ) {}
 
   @Get('staff/:id/partitions/:partition')
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.PARTITION_READ, PARTITION_CAPABILITY)
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.PARTITION_READ,
+    PARTITION_CAPABILITY,
+  )
   @ApiOperation(doc.READ_PARTITION_OPERATION)
   @ApiResponse(doc.READ_PARTITION_200)
   readPartition(
@@ -74,7 +82,10 @@ export class EmploymentRelationshipsBoundaryController {
   }
 
   @Post('employments/:id/exit')
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.EXIT_SCHEDULE, EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE)
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.EXIT_SCHEDULE,
+    EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE,
+  )
   @ApiOperation(doc.SCHEDULE_EXIT_OPERATION)
   @ApiResponse(doc.SCHEDULE_EXIT_201)
   @ApiResponse(doc.SCHEDULE_EXIT_409)
@@ -87,7 +98,10 @@ export class EmploymentRelationshipsBoundaryController {
   }
 
   @Delete('employments/:id/exit')
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.EXIT_CANCEL, EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE)
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.EXIT_CANCEL,
+    EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE,
+  )
   @ApiOperation(doc.CANCEL_EXIT_OPERATION)
   @ApiResponse(doc.CANCEL_EXIT_200)
   @ApiResponse(doc.CANCEL_EXIT_409)
@@ -100,11 +114,17 @@ export class EmploymentRelationshipsBoundaryController {
   }
 
   @Post('linkages')
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.LINKAGE_RECORD, EMPLOYMENT_CAPABILITIES.LINKAGE_VERIFY)
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.LINKAGE_RECORD,
+    EMPLOYMENT_CAPABILITIES.LINKAGE_VERIFY,
+  )
   @ApiOperation(doc.RECORD_LINKAGE_OPERATION)
   @ApiResponse(doc.RECORD_LINKAGE_201)
   @ApiResponse(doc.RECORD_LINKAGE_422)
-  recordLinkage(@Body() dto: dtos.EmploymentRelationshipsLinkageDto, @Req() req: RoleScopedRequest) {
+  recordLinkage(
+    @Body() dto: dtos.EmploymentRelationshipsLinkageDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     return routes.recordLinkage(this.linkages, dto, req);
   }
 }

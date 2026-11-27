@@ -49,7 +49,12 @@ import * as routes from './employment-relationships.controller.routes';
 @ApiForbiddenResponse(doc.CLASS_FORBIDDEN)
 @ApiNotFoundResponse(doc.CLASS_NOT_FOUND)
 @Controller('hr/employments')
-@UseGuards(EmploymentAdmissionGuard, SupabaseGuard, RolesGuard, EmploymentCapabilityGuard)
+@UseGuards(
+  EmploymentAdmissionGuard,
+  SupabaseGuard,
+  RolesGuard,
+  EmploymentCapabilityGuard,
+)
 @Roles(UserRole.ADMIN)
 export class EmploymentRelationshipsController {
   constructor(
@@ -58,17 +63,26 @@ export class EmploymentRelationshipsController {
   ) {}
 
   @Post()
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.CREATE, EMPLOYMENT_CAPABILITIES.EMPLOYMENT_CREATE)
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.CREATE,
+    EMPLOYMENT_CAPABILITIES.EMPLOYMENT_CREATE,
+  )
   @ApiOperation(doc.CREATE_OPERATION)
   @ApiResponse(doc.CREATE_201)
   @ApiResponse(doc.CREATE_409)
   @ApiResponse(doc.CREATE_422)
-  create(@Body() dto: dtos.EmploymentRelationshipsCreateDto, @Req() req: RoleScopedRequest) {
+  create(
+    @Body() dto: dtos.EmploymentRelationshipsCreateDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     return routes.create(this.terms, dto, req);
   }
 
   @Post(':id/versions')
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.VERSION, EMPLOYMENT_CAPABILITIES.EMPLOYMENT_VERSION)
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.VERSION,
+    EMPLOYMENT_CAPABILITIES.EMPLOYMENT_VERSION,
+  )
   @ApiOperation(doc.ADD_VERSION_OPERATION)
   @ApiResponse(doc.ADD_VERSION_201)
   @ApiResponse(doc.ADD_VERSION_409)
@@ -81,18 +95,30 @@ export class EmploymentRelationshipsController {
   }
 
   @Get()
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.LIST, EMPLOYMENT_CAPABILITIES.EMPLOYMENT_READ)
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.LIST,
+    EMPLOYMENT_CAPABILITIES.EMPLOYMENT_READ,
+  )
   @ApiOperation(doc.LIST_OPERATION)
   @ApiResponse(doc.LIST_200)
-  list(@Query() query: dtos.EmploymentRelationshipsListQueryDto, @Req() req: RoleScopedRequest) {
+  list(
+    @Query() query: dtos.EmploymentRelationshipsListQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     return routes.list(this.reads, query, req);
   }
 
   @Get(':id')
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.READ, EMPLOYMENT_CAPABILITIES.EMPLOYMENT_READ)
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.READ,
+    EMPLOYMENT_CAPABILITIES.EMPLOYMENT_READ,
+  )
   @ApiOperation(doc.FIND_ONE_OPERATION)
   @ApiResponse(doc.FIND_ONE_200)
-  findOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: RoleScopedRequest) {
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleScopedRequest,
+  ) {
     return routes.findOne(this.reads, id, req);
   }
 }

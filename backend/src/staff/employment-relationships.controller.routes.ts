@@ -7,7 +7,11 @@ import { EmploymentRelationshipsReadService } from './employment-relationships-r
 import * as dtos from './dto/employment-relationships.dto';
 
 /** Handler bodies of EmploymentRelationshipsController, moved unchanged apart from the receiver. */
-export function create(terms: EmploymentRelationshipsTermsService, dto: dtos.EmploymentRelationshipsCreateDto, req: RoleScopedRequest) {
+export function create(
+  terms: EmploymentRelationshipsTermsService,
+  dto: dtos.EmploymentRelationshipsCreateDto,
+  req: RoleScopedRequest,
+) {
   return terms.create(
     requireTenantId(req.user?.tenant_id),
     req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
@@ -16,7 +20,12 @@ export function create(terms: EmploymentRelationshipsTermsService, dto: dtos.Emp
   );
 }
 
-export function addVersion(terms: EmploymentRelationshipsTermsService, id: string, dto: dtos.EmploymentRelationshipsVersionDto, req: RoleScopedRequest) {
+export function addVersion(
+  terms: EmploymentRelationshipsTermsService,
+  id: string,
+  dto: dtos.EmploymentRelationshipsVersionDto,
+  req: RoleScopedRequest,
+) {
   return terms.addVersion(
     requireTenantId(req.user?.tenant_id),
     req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
@@ -26,7 +35,11 @@ export function addVersion(terms: EmploymentRelationshipsTermsService, id: strin
   );
 }
 
-export function list(reads: EmploymentRelationshipsReadService, query: dtos.EmploymentRelationshipsListQueryDto, req: RoleScopedRequest) {
+export function list(
+  reads: EmploymentRelationshipsReadService,
+  query: dtos.EmploymentRelationshipsListQueryDto,
+  req: RoleScopedRequest,
+) {
   return reads.list(
     requireTenantId(req.user?.tenant_id),
     req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
@@ -35,7 +48,11 @@ export function list(reads: EmploymentRelationshipsReadService, query: dtos.Empl
   );
 }
 
-export function findOne(reads: EmploymentRelationshipsReadService, id: string, req: RoleScopedRequest) {
+export function findOne(
+  reads: EmploymentRelationshipsReadService,
+  id: string,
+  req: RoleScopedRequest,
+) {
   return reads.findOne(
     requireTenantId(req.user?.tenant_id),
     req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,

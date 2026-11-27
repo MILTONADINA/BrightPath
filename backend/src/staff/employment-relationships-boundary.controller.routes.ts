@@ -8,7 +8,12 @@ import { EmploymentRelationshipsLinkageService } from './employment-relationship
 import * as dtos from './dto/employment-relationships.dto';
 
 /** Handler bodies of EmploymentRelationshipsBoundaryController, moved unchanged apart from the receiver. */
-export function readPartition(reads: EmploymentRelationshipsReadService, params: dtos.EmploymentRelationshipsPartitionParamsDto, query: dtos.EmploymentRelationshipsPartitionQueryDto, req: RoleScopedRequest) {
+export function readPartition(
+  reads: EmploymentRelationshipsReadService,
+  params: dtos.EmploymentRelationshipsPartitionParamsDto,
+  query: dtos.EmploymentRelationshipsPartitionQueryDto,
+  req: RoleScopedRequest,
+) {
   return reads.readPartition(
     requireTenantId(req.user?.tenant_id),
     req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
@@ -19,7 +24,12 @@ export function readPartition(reads: EmploymentRelationshipsReadService, params:
   );
 }
 
-export function scheduleExit(exits: EmploymentRelationshipsExitService, id: string, dto: dtos.EmploymentRelationshipsExitDto, req: RoleScopedRequest) {
+export function scheduleExit(
+  exits: EmploymentRelationshipsExitService,
+  id: string,
+  dto: dtos.EmploymentRelationshipsExitDto,
+  req: RoleScopedRequest,
+) {
   return exits.schedule(
     requireTenantId(req.user?.tenant_id),
     req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
@@ -29,7 +39,12 @@ export function scheduleExit(exits: EmploymentRelationshipsExitService, id: stri
   );
 }
 
-export function cancelExit(exits: EmploymentRelationshipsExitService, id: string, dto: dtos.EmploymentRelationshipsCancelExitDto, req: RoleScopedRequest) {
+export function cancelExit(
+  exits: EmploymentRelationshipsExitService,
+  id: string,
+  dto: dtos.EmploymentRelationshipsCancelExitDto,
+  req: RoleScopedRequest,
+) {
   return exits.cancel(
     requireTenantId(req.user?.tenant_id),
     req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
@@ -39,7 +54,11 @@ export function cancelExit(exits: EmploymentRelationshipsExitService, id: string
   );
 }
 
-export function recordLinkage(linkages: EmploymentRelationshipsLinkageService, dto: dtos.EmploymentRelationshipsLinkageDto, req: RoleScopedRequest) {
+export function recordLinkage(
+  linkages: EmploymentRelationshipsLinkageService,
+  dto: dtos.EmploymentRelationshipsLinkageDto,
+  req: RoleScopedRequest,
+) {
   return linkages.record(
     requireTenantId(req.user?.tenant_id),
     req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,

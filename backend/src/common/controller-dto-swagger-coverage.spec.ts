@@ -158,8 +158,10 @@ function arrayItems(pipes: unknown[] | undefined): unknown {
     const instance =
       typeof pipe === 'function' ? new (pipe as new () => unknown)() : pipe;
     if (instance instanceof ParseArrayPipe) {
-      return (instance as unknown as { options: { items?: unknown } }).options
-        .items;
+      const options: unknown = Reflect.get(instance, 'options');
+      return typeof options === 'object' && options !== null
+        ? Reflect.get(options, 'items')
+        : undefined;
     }
   }
   return undefined;

@@ -22,7 +22,11 @@ import {
   LmsAssignmentJourneyPageQueryDto,
   LmsAssignmentJourneyRecordResultDto,
 } from '../dto/lms-assignment-journey.dto';
-import { listLearnerResults, markResultRead, listResultHistory } from './lms-assignment-result-learner.helper';
+import {
+  listLearnerResults,
+  markResultRead,
+  listResultHistory,
+} from './lms-assignment-result-learner.helper';
 
 /** US-64.3 / FR-008..FR-010: versioned results, separate delivery and read state. */
 @Injectable()
@@ -37,7 +41,12 @@ export class LmsAssignmentResultService {
   ) {
     const scoped = await resolveScopedAttempt(this.prisma, tenantId, attemptId);
     const { scope } = scoped;
-    await assertJourneyStaffAuthority(this.prisma, scope, actorId, LMS_JOURNEY_CAPABILITY.GRADE);
+    await assertJourneyStaffAuthority(
+      this.prisma,
+      scope,
+      actorId,
+      LMS_JOURNEY_CAPABILITY.GRADE,
+    );
     const digest = journeyDigest({
       op: LMS_JOURNEY_OPERATION.RECORD_RESULT,
       tenantId,
@@ -52,17 +61,26 @@ export class LmsAssignmentResultService {
     const replay = await this.replay(tenantId, dto.intent_id, digest);
     if (replay) return replay;
 
-    const { maxScore } = await attemptMaxScore(this.prisma, scope, scoped.attempt.policy_version);
+    const { maxScore } = await attemptMaxScore(
+      this.prisma,
+      scope,
+      scoped.attempt.policy_version,
+    );
     if (!maxScore) throw journeyNotFound();
     const score = boundedScore(dto.score, maxScore);
     const now = new Date();
     const state = resultStateFor(dto.action, scope, now);
     const latest = await this.prisma.assignment_results.findFirst({
-      where: { tenant_id: tenantId, organization_id: scope.organizationId, attempt_id: attemptId },
+      where: {
+        tenant_id: tenantId,
+        organization_id: scope.organizationId,
+        attempt_id: attemptId,
+      },
       orderBy: { result_version: 'desc' },
       select: { id: true, result_version: true },
     });
-    if ((latest?.result_version ?? 0) !== dto.baseResultVersion) throw this.staleBase();
+    if ((latest?.result_version ?? 0) !== dto.baseResultVersion)
+      throw this.staleBase();
     try {
       const row = await this.prisma.$transaction((tx) =>
         writeResult(tx, {
@@ -78,7 +96,14 @@ export class LmsAssignmentResultService {
           now,
         }),
       );
-      return { replayed: false, body: { resultId: row.id, resultVersion: row.result_version, state: row.state } };
+      return {
+        replayed: false,
+        body: {
+          resultId: row.id,
+          resultVersion: row.result_version,
+          state: row.state,
+        },
+      };
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       const raced = await this.replay(tenantId, dto.intent_id, digest);
@@ -97,13 +122,22 @@ export class LmsAssignmentResultService {
   private async replay(tenantId: string, intentId: string, digest: string) {
     const prior = await this.prisma.assignment_results.findFirst({
       where: { tenant_id: tenantId, intent_id: intentId },
-      select: { id: true, result_version: true, state: true, effect_digest: true },
+      select: {
+        id: true,
+        result_version: true,
+        state: true,
+        effect_digest: true,
+      },
     });
     if (!prior) return null;
     assertSameIntent(prior.effect_digest, digest);
     return {
       replayed: true,
-      body: { resultId: prior.id, resultVersion: prior.result_version, state: prior.state },
+      body: {
+        resultId: prior.id,
+        resultVersion: prior.result_version,
+        state: prior.state,
+      },
     };
   }
 
@@ -123,7 +157,11 @@ export class LmsAssignmentResultService {
   }
 
   /** FR-010: a human read is its own event; it never touches delivery state. */
-  async markRead(tenantId: string, userId: string, resultId: string): Promise<void> {
+  async markRead(
+    tenantId: string,
+    userId: string,
+    resultId: string,
+  ): Promise<void> {
     return markResultRead(this.prisma, tenantId, userId, resultId);
   }
 }

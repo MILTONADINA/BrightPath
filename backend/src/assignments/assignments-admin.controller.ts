@@ -26,7 +26,10 @@ import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ASSIGNMENT_MANAGER_ROLES } from './assignment-route-roles';
 import { LMS_JOURNEY_OPERATION } from './journey/lms-assignment-journey.operations';
-import { LmsJourneyAdmissionGuard, LmsJourneyOperationRoute } from './journey/lms-assignment-journey-admission.guard';
+import {
+  LmsJourneyAdmissionGuard,
+  LmsJourneyOperationRoute,
+} from './journey/lms-assignment-journey-admission.guard';
 import * as routes from './assignments-admin-routes.helper';
 
 @ApiTags('Assignments')
@@ -75,11 +78,21 @@ export class AssignmentsAdminController {
   @ApiOperation({
     summary: 'Publish an assignment (retired flag flip)',
     deprecated: true,
-    description: 'Deprecated; use POST /assignments/:id/publications. Denied unless the release profile admits it.',
+    description:
+      'Deprecated; use POST /assignments/:id/publications. Denied unless the release profile admits it.',
   })
-  @ApiResponse({ status: 200, description: 'Never returned: the unversioned flag flip is retired' })
-  @ApiResponse({ status: 403, description: 'LMS.ASSIGNMENT.LEGACY_PATH_DENIED' })
-  publish(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+  @ApiResponse({
+    status: 200,
+    description: 'Never returned: the unversioned flag flip is retired',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
+  })
+  publish(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     return routes.publish(this.assignmentsService, id, req);
   }
 

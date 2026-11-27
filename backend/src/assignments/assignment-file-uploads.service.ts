@@ -1,4 +1,10 @@
-import { Injectable, NotFoundException, Logger, Inject, Optional } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  Logger,
+  Inject,
+  Optional,
+} from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -23,7 +29,10 @@ import {
   LMS_FILE_PROFILE_DISABLED,
   type LmsAssignmentFileProfile,
 } from '../lms/lms-assignment-file-profile';
-import { resolveUploadTenant, type UploadedFileDto } from './assignment-file-uploads-tenant.helper';
+import {
+  resolveUploadTenant,
+  type UploadedFileDto,
+} from './assignment-file-uploads-tenant.helper';
 
 const STORAGE_BUCKET = 'uploads';
 export type { UploadedFileLike, UploadedFileDto };

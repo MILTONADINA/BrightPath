@@ -42,7 +42,11 @@ export function publish(
   req: AuthenticatedRequest,
 ) {
   const tenantId = requireTenantId(req.user?.tenant_id);
-  return assignmentsService.publish(id, tenantId, requireActorId(req.user?.sub));
+  return assignmentsService.publish(
+    id,
+    tenantId,
+    requireActorId(req.user?.sub),
+  );
 }
 
 export function close(

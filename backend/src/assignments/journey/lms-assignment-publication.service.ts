@@ -43,8 +43,17 @@ export class LmsAssignmentPublicationService {
     dto: LmsAssignmentJourneyPublishDto,
     idempotencyHeader?: string,
   ): Promise<PublishOutcome> {
-    const scope = await resolveJourneyAssignment(this.prisma, tenantId, assignmentId);
-    await assertJourneyStaffAuthority(this.prisma, scope, actorId, LMS_JOURNEY_CAPABILITY.PUBLISH);
+    const scope = await resolveJourneyAssignment(
+      this.prisma,
+      tenantId,
+      assignmentId,
+    );
+    await assertJourneyStaffAuthority(
+      this.prisma,
+      scope,
+      actorId,
+      LMS_JOURNEY_CAPABILITY.PUBLISH,
+    );
     const digest = journeyDigest({
       op: LMS_JOURNEY_OPERATION.PUBLISH,
       tenantId,
@@ -76,7 +85,10 @@ export class LmsAssignmentPublicationService {
           scope,
           actorId,
           intentId: dto.intent_id,
-          idempotencyKey: journeyIdempotencyKey(idempotencyHeader, dto.intent_id),
+          idempotencyKey: journeyIdempotencyKey(
+            idempotencyHeader,
+            dto.intent_id,
+          ),
           effectDigest: digest,
           versionNo: dto.version + 1,
           audience,
@@ -95,7 +107,11 @@ export class LmsAssignmentPublicationService {
     // FR-003: external channels only after the commit; none is enabled (O-64-2).
     await enqueueExternalDeliveries(
       this.prisma,
-      { tenantId, organizationId: scope.organizationId, publicationId: body.publicationId },
+      {
+        tenantId,
+        organizationId: scope.organizationId,
+        publicationId: body.publicationId,
+      },
       audience.map((member) => member.principalId),
     );
     return { replayed: false, body };
@@ -120,7 +136,10 @@ export class LmsAssignmentPublicationService {
     if (!prior) return null;
     // The digest binds leaf and assignment, so an intent reused elsewhere fails here too.
     assertSameIntent(prior.effect_digest, digest);
-    return { replayed: true, body: await publicationBody(this.prisma, scope, prior) };
+    return {
+      replayed: true,
+      body: await publicationBody(this.prisma, scope, prior),
+    };
   }
 
   /** Per-recipient delivery state; recipient ids are opaque principal refs. */
@@ -131,6 +150,13 @@ export class LmsAssignmentPublicationService {
     publicationId: string,
     query: LmsAssignmentJourneyPageQueryDto,
   ) {
-    return listPublicationDeliveries(this.prisma, tenantId, actorId, assignmentId, publicationId, query);
+    return listPublicationDeliveries(
+      this.prisma,
+      tenantId,
+      actorId,
+      assignmentId,
+      publicationId,
+      query,
+    );
   }
 }

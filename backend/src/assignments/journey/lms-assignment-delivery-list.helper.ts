@@ -7,9 +7,7 @@ import {
   resolveJourneyAssignment,
 } from '../lms-assignment-journey.helper';
 import { isDeliveryRetryAvailable } from './lms-assignment-delivery-retry.helper';
-import {
-  LmsAssignmentJourneyPageQueryDto,
-} from '../dto/lms-assignment-journey.dto';
+import { LmsAssignmentJourneyPageQueryDto } from '../dto/lms-assignment-journey.dto';
 
 export async function listPublicationDeliveries(
   prisma: PrismaService,
@@ -20,7 +18,12 @@ export async function listPublicationDeliveries(
   query: LmsAssignmentJourneyPageQueryDto,
 ) {
   const scope = await resolveJourneyAssignment(prisma, tenantId, assignmentId);
-  await assertJourneyStaffAuthority(prisma, scope, actorId, LMS_JOURNEY_CAPABILITY.PUBLISH);
+  await assertJourneyStaffAuthority(
+    prisma,
+    scope,
+    actorId,
+    LMS_JOURNEY_CAPABILITY.PUBLISH,
+  );
   const publication = await prisma.assignment_publications.findFirst({
     where: {
       id: publicationId,
@@ -41,7 +44,13 @@ export async function listPublicationDeliveries(
     },
     orderBy: { id: 'asc' },
     take: take + 1,
-    select: { id: true, recipient_principal_id: true, channel: true, state: true, updated_at: true },
+    select: {
+      id: true,
+      recipient_principal_id: true,
+      channel: true,
+      state: true,
+      updated_at: true,
+    },
   });
   const page = rows.slice(0, take);
   return {

@@ -29,7 +29,12 @@ export async function record(
   req: AuthenticatedRequest,
   res: Response,
 ) {
-  const outcome = await results.record(requestTenantId(req), requestActorId(req), attemptId, dto);
+  const outcome = await results.record(
+    requestTenantId(req),
+    requestActorId(req),
+    attemptId,
+    dto,
+  );
   return replayAware(res, outcome);
 }
 
@@ -41,5 +46,10 @@ export function history(
   res: Response,
 ) {
   noStore(res);
-  return results.history(requestTenantId(req), requestActorId(req), attemptId, query);
+  return results.history(
+    requestTenantId(req),
+    requestActorId(req),
+    attemptId,
+    query,
+  );
 }

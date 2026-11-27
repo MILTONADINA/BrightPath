@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies the invitation pages, helpers and setup client keep no import wiring to provider Auth or supabase-js.
 /**
  * US-05.3 (BP-IDENTITY-RECOVERY-001), FR-003, FR-011, FR-002, ADR-005 /
  * OWNER-INVITE-001 Option A: the email an invitation sends carries the
@@ -236,6 +237,8 @@ describe("US-05.3 invitation acceptance through the BFF", () => {
       const source = readFileSync(path.join(dir, file), "utf8");
       expect(source).not.toMatch(/supabase\.auth\./);
       expect(source).not.toMatch(/supabase-client/);
+      // A direct supabase-js import would bypass the supabase-client alias above.
+      expect(source).not.toMatch(/import[^;]*['"]@supabase\/supabase-js['"]/);
     }
   });
 });

@@ -1,3 +1,5 @@
+// INV-VERIFY-024-TOPOLOGY: Entry point main.tsx wiring registers no service worker, only unregisters old ones.
+// INV-VERIFY-024-CLASS: Walks every public asset and asserts none installs a fetch handler, writes Cache Storage or names a collection path.
 /**
  * FR-006 / FR-013 (BP-GLOBAL-AC-005): finance collection is online-only. The
  * portal queues, caches and replays nothing for it; while offline nothing is

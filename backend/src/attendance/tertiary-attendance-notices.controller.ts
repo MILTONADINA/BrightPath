@@ -29,9 +29,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TertiaryAttendanceDecisionPageQueryDto } from './dto/tertiary-attendance-decisions.dto';
 import * as noticeDtos from './dto/tertiary-notices.dto';
 import * as excuseDtos from './dto/tertiary-excuses.dto';
-import {
-  TERTIARY_ATTENDANCE_ROUTE_ROLES,
-} from './tertiary-attendance-decisions.helper';
+import { TERTIARY_ATTENDANCE_ROUTE_ROLES } from './tertiary-attendance-decisions.helper';
 import { TertiaryNoticesService } from './tertiary-notices.service';
 import { TertiaryExcusesService } from './tertiary-excuses.service';
 import * as doc from './tertiary-attendance-notices.controller.swagger';
@@ -58,7 +56,10 @@ export class TertiaryAttendanceNoticesController {
   @ApiOperation(doc.ISSUE_NOTICE_OPERATION)
   @ApiCreatedResponse(doc.NOTICE_CREATED)
   @ApiConflictResponse(doc.ISSUE_NOTICE_CONFLICT)
-  async issueNotice(@Req() req: RoleScopedRequest, @Body() dto: noticeDtos.TertiaryIssueNoticeDto) {
+  async issueNotice(
+    @Req() req: RoleScopedRequest,
+    @Body() dto: noticeDtos.TertiaryIssueNoticeDto,
+  ) {
     return routes.issueNotice(this.notices, this.prisma, req, dto);
   }
 
@@ -93,7 +94,10 @@ export class TertiaryAttendanceNoticesController {
   @ApiOperation(doc.REQUEST_EXCUSE_OPERATION)
   @ApiCreatedResponse(doc.EXCUSE_CREATED)
   @ApiConflictResponse(doc.REQUEST_EXCUSE_CONFLICT)
-  async requestExcuse(@Req() req: RoleScopedRequest, @Body() dto: excuseDtos.TertiaryRequestExcuseDto) {
+  async requestExcuse(
+    @Req() req: RoleScopedRequest,
+    @Body() dto: excuseDtos.TertiaryRequestExcuseDto,
+  ) {
     return routes.requestExcuse(this.excuses, this.prisma, req, dto);
   }
 
@@ -116,7 +120,10 @@ export class TertiaryAttendanceNoticesController {
   @ApiOperation(doc.EXCUSE_OUTCOME_OPERATION)
   @ApiParam(doc.ID_PARAM)
   @ApiOkResponse(doc.EXCUSE_OUTCOME_OK)
-  async excuseOutcome(@Req() req: RoleScopedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  async excuseOutcome(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return routes.excuseOutcome(this.excuses, this.prisma, req, id);
   }
 
@@ -125,7 +132,10 @@ export class TertiaryAttendanceNoticesController {
   @ApiOperation(doc.EXCUSE_EVIDENCE_OPERATION)
   @ApiParam(doc.ID_PARAM)
   @ApiOkResponse(doc.EXCUSE_EVIDENCE_OK)
-  async excuseEvidence(@Req() req: RoleScopedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  async excuseEvidence(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return routes.excuseEvidence(this.excuses, this.prisma, req, id);
   }
 }

@@ -816,7 +816,48 @@ function localDartFunctions(source) {
   );
 }
 
-function analyzeDartSource(source, testPath) {
+function readDartProduction(path) {
+  return existsSync(path) ? readFileSync(path, "utf8") : null;
+}
+
+// Public top-level functions and classes a Dart production library declares.
+function dartDeclaredSymbols(productionSource) {
+  const symbols = new Set();
+  for (const line of productionSource.split(/\r?\n/)) {
+    if (/^(?:import|export|part|library)\b/.test(line)) continue;
+    const declared =
+      /^(?:(?:abstract|base|final|interface|sealed|mixin)\s+)*class\s+([A-Za-z]\w*)/.exec(
+        line,
+      ) ?? /^(?:\w[\w<>?,\[\] ]*\s+)?([A-Za-z]\w*)\s*(?:<[^>()]*>)?\s*\(/.exec(line);
+    if (declared) symbols.add(declared[1]);
+  }
+  return symbols;
+}
+
+// INV-VERIFY-024 exact-subject rule: the read file is itself imported as a
+// production library and one of its own public declarations is called in
+// main(). Calls to symbols declared elsewhere, or an uncalled import, do not
+// count.
+function dartExactSubjectInvoked(source, occurrence, imports, readProduction) {
+  if (!occurrence.targetPath) return false;
+  if (!imports.includes(moduleKey(occurrence.targetPath))) return false;
+  const productionSource = readProduction(occurrence.targetPath);
+  if (productionSource === null) return false;
+  const main = source.search(/\bvoid\s+main\s*\(/);
+  if (main < 0) return false;
+  const body = source
+    .slice(main)
+    .replace(/\/\/[^\n]*/g, "")
+    .replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, "''");
+  for (const symbol of dartDeclaredSymbols(productionSource)) {
+    if (new RegExp(`(?<![\\w$])${symbol}\\s*(?:<[^>()]*>)?\\s*\\(`).test(body)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function analyzeDartSource(source, testPath, readProduction = readDartProduction) {
   if (!/\bexpect(?:Later)?\s*\(/.test(source)) {
     return { debt: [], exempt: [], companion: [], markerErrors: [] };
   }
@@ -904,7 +945,12 @@ function analyzeDartSource(source, testPath) {
   for (const occurrence of occurrences) {
     if (companionIds.has(occurrence.id)) companion.push(occurrence);
     else if (markerAllows(occurrence, markers, source)) exempt.push(occurrence);
-    else debt.push(occurrence);
+    // Narrow rescue: only a site no marker already admits is re-examined.
+    else if (
+      dartExactSubjectInvoked(source, occurrence, imports, readProduction)
+    ) {
+      companion.push(occurrence);
+    } else debt.push(occurrence);
   }
   return { debt, exempt, companion, markerErrors: [] };
 }
@@ -1183,6 +1229,72 @@ function runSelftest() {
     );
     assert.equal(result.debt.length, 0);
     assert.equal(result.companion.length, 1);
+  });
+  const dartSubject = normalizedDartReadPath("lib/core/privacy.dart");
+  const dartOther = normalizedDartReadPath("lib/core/other.dart");
+  const dartProduction = (path) =>
+    path === dartSubject
+      ? "import 'other.dart';\nexport 'other.dart';\nvoid applyPrivacy(Options o) {\n  if (o.on) o.on = false;\n}\nclass PrivacyGate {}\nvoid _hidden() {}\n"
+      : path === dartOther
+        ? "bool otherCheck() => true;\n"
+        : null;
+  const dartSubjectTest = (imports, body) =>
+    `import 'dart:io'; ${imports} import 'package:flutter_test/flutter_test.dart';
+     void main(){ test('x',(){ ${body} final s=File('lib/core/privacy.dart').readAsStringSync(); expect(s, contains('o.on = false')); }); }`;
+  check("Dart exact-subject invocation makes text additional", () => {
+    const result = analyzeDartSource(
+      dartSubjectTest(
+        "import 'package:brightpath/core/privacy.dart';",
+        "final o=Options(); applyPrivacy(o); expect(o.on, isFalse);",
+      ),
+      fixturePath("flutter", "privacy_test.dart"),
+      dartProduction,
+    );
+    assert.equal(result.debt.length, 0);
+    assert.equal(result.companion.length, 1);
+  });
+  check("Dart import of the subject that is never called is debt", () => {
+    const result = analyzeDartSource(
+      dartSubjectTest("import 'package:brightpath/core/privacy.dart';", ""),
+      fixturePath("flutter", "privacy_test.dart"),
+      dartProduction,
+    );
+    assert.equal(result.debt.length, 1);
+    assert.equal(result.companion.length, 0);
+  });
+  check("Dart subject named only in a comment or string is debt", () => {
+    const result = analyzeDartSource(
+      dartSubjectTest(
+        "import 'package:brightpath/core/privacy.dart';",
+        "// applyPrivacy(o)\n final n='applyPrivacy(o)'; expect(n, isNotEmpty);",
+      ),
+      fixturePath("flutter", "privacy_test.dart"),
+      dartProduction,
+    );
+    assert.equal(result.debt.length, 1);
+  });
+  check("Dart call to an unrelated symbol does not count", () => {
+    const result = analyzeDartSource(
+      dartSubjectTest(
+        "import 'package:brightpath/core/privacy.dart'; import 'package:brightpath/core/other.dart';",
+        "expect(otherCheck(), isTrue); final o=Options(); expect(o, isNotNull);",
+      ),
+      fixturePath("flutter", "privacy_test.dart"),
+      dartProduction,
+    );
+    assert.equal(result.debt.length, 1);
+    assert.equal(result.companion.length, 0);
+  });
+  check("Dart call to the subject without importing it does not count", () => {
+    const result = analyzeDartSource(
+      dartSubjectTest(
+        "import 'package:brightpath/core/other.dart';",
+        "applyPrivacy(o);",
+      ),
+      fixturePath("flutter", "privacy_test.dart"),
+      dartProduction,
+    );
+    assert.equal(result.debt.length, 1);
   });
   check("raw source imports are detected", () => {
     const result = analyzeTypeScriptSource(

@@ -56,3 +56,31 @@ timetable `WithdrawDialog.send`, `StoryWithdrawDialog`,
 Behaviour is otherwise unchanged: each wrapper calls the same handler with
 the same arguments; `onSubmit` wrappers pass the event through, so the
 handler still calls `preventDefault`.
+
+## Proof (run on this branch, host load average 70-100)
+
+- Gate [59], exact command (`--selftest && run`): `PASS: floating-promises
+  ratchet selftest`, then `portal floating promises: 0 sites / 0 fingerprints
+  over 7970 linted files (baseline 0 / 0)` and `PASS`. The baseline was
+  already 0, so `--update` has nothing to tighten.
+- `bash scripts/portal-typecheck-ratchet.sh`: `portal typecheck: 0 errors
+  (baseline 0, syntax-class 0)`, `PASS`.
+- `eslint --max-warnings=0` over the 116 changed portal files:
+  `0 errors, 28 warnings`, all `react-refresh/only-export-components`. That
+  rule fires only on `export` lines and the change adds no export line, so
+  these warnings were already there. The command still exits 1 on them; they
+  were not fixed here, because fixing them means moving exports in 24
+  unrelated files.
+- `ResultsIntentButton.test.tsx`: 2 passed. Removing the `catch` from
+  `click` makes the rejection test fail with an unhandled rejection; putting
+  it back makes it pass again.
+- Full portal vitest suite (`--maxWorkers=3`, 151 min): `Test Files 6
+  failed | 3184 passed (3190)`, `Tests 8 failed | 27558 passed (27566)`. The
+  failing files are `AssessmentsManagement.test.tsx`, `FR-004.test.tsx`,
+  `FR-014.portal.test.tsx`, `FR-017.test.tsx`, `FR-008.test.tsx` and
+  `notification-routes-guarded.test.tsx`; every failure is a 30 s test timeout
+  or a 1 s `findBy*` timeout. With all 115 changed source files temporarily
+  replaced by their pre-change (`HEAD~1`) contents, `FR-014`, `notification-routes-guarded`,
+  `AssessmentsManagement` and `FR-008` fail the same way, so this change did
+  not cause those failures. `FR-004` and `FR-017` exercise `MarkAttendance`,
+  which this change does not touch. The suite is not green on this host.

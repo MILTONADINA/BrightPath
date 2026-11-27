@@ -7,7 +7,8 @@
 //  * GET, HEAD and OPTIONS may be re-fetched (no effect);
 //  * a request inside the offline sync replay scope may be re-fetched only when
 //    it carries the durable operation id as its Idempotency-Key (the bound
-//    intent) and the signed-in principal and tenant are unchanged;
+//    intent) and the signed-in principal, tenant and session generation are
+//    unchanged (ADR-012 F5);
 //  * a request carrying a generated policy may be re-fetched only when the
 //    policy allows the trigger and its whole binding is unchanged;
 //  * anything else is refused: the caller receives the original 401 and must
@@ -82,17 +83,23 @@ class ReplayBinding {
 
 /// The offline sync replay binding: the durable operation id is the intent and
 /// the Idempotency-Key; principal and tenant come from the queued owner.
+/// ADR-012 F5 / section 5: [sessionGeneration] is the custody-entry generation
+/// (`bp_generation`) the intent was captured under before send, and the one
+/// read from the entry after refresh. A refresh keeps it; a re-login changes
+/// it. A missing generation on either side never matches (fail closed).
 class SyncReplayBinding {
   final String operationId;
   final String? idempotencyKey;
   final String? principal;
   final String? tenant;
+  final String? sessionGeneration;
 
   const SyncReplayBinding({
     required this.operationId,
     required this.idempotencyKey,
     required this.principal,
     required this.tenant,
+    required this.sessionGeneration,
   });
 
   bool sameAs(SyncReplayBinding other) =>
@@ -105,7 +112,10 @@ class SyncReplayBinding {
       principal == other.principal &&
       tenant != null &&
       tenant!.isNotEmpty &&
-      tenant == other.tenant;
+      tenant == other.tenant &&
+      sessionGeneration != null &&
+      sessionGeneration!.isNotEmpty &&
+      sessionGeneration == other.sessionGeneration;
 }
 
 enum ReplayVerdict { replay, reconcileBeforeRetry }

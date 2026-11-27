@@ -91,6 +91,10 @@ class AuthIdentityFetcher {
     }
   }
 
+  /// The leased offline identity without any backend call: charged on read,
+  /// refused on rollback or expiry exactly like the offline fallback above.
+  Future<AuthIdentity?> readCachedIdentity() => _readPersisted();
+
   String? get _cacheKey {
     final userId = _userId;
     return userId == null ? null : 'auth_identity_$userId';

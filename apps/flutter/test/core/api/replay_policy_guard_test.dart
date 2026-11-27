@@ -1,6 +1,7 @@
 // BPB-API-REPLAY FR-011 / US-56.5 — the native 401 re-fetch happens only for a
-// safe method or the bound offline sync intent with an unchanged principal and
-// tenant; anything else receives the original 401 so the caller reconciles.
+// safe method or the bound offline sync intent with an unchanged principal,
+// tenant and session generation (ADR-012 F5); anything else receives the
+// original 401 so the caller reconciles.
 
 import 'dart:async';
 import 'dart:convert';
@@ -8,6 +9,8 @@ import 'dart:typed_data';
 
 import 'package:brightpath/core/api/auth_interceptor.dart';
 import 'package:brightpath/core/api/replay_policy_guard.dart';
+import 'package:brightpath/core/auth/native_session_generation.dart';
+import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -85,11 +88,19 @@ SyncReplayBinding _sync({
   String key = 'op-1',
   String? principal = 'teacher-1',
   String? tenant = 'tenant-1',
+  String? generation = 'gen-A',
 }) => SyncReplayBinding(
   operationId: 'op-1',
   idempotencyKey: key,
   principal: principal,
   tenant: tenant,
+  sessionGeneration: generation,
+);
+
+/// The custody entry carrying session [generation] (ADR-012 F5).
+String _entryUnder(String generation) => withSessionGeneration(
+  jsonEncode({'refresh_token': 'r-1', 'access_token': ''}),
+  generation,
 );
 
 void main() {
@@ -133,6 +144,12 @@ void main() {
       expect(v(_sync(tenant: 'tenant-2')), ReplayVerdict.reconcileBeforeRetry);
       expect(v(_sync(principal: null)), ReplayVerdict.reconcileBeforeRetry);
       expect(v(_sync(key: 'other-key')), ReplayVerdict.reconcileBeforeRetry);
+      expect(
+        v(_sync(generation: 'gen-B')),
+        ReplayVerdict.reconcileBeforeRetry,
+      );
+      expect(v(_sync(generation: null)), ReplayVerdict.reconcileBeforeRetry);
+      expect(v(_sync(generation: '')), ReplayVerdict.reconcileBeforeRetry);
       expect(
         v(_sync(), ClientReplayTrigger.timeout),
         ReplayVerdict.reconcileBeforeRetry,
@@ -229,6 +246,7 @@ void main() {
       'the bound sync intent with an unchanged owner is re-fetched',
       () async {
         final storage = FakeSecureStorage()
+          ..seed(nativeSessionPersistKey(), _entryUnder('gen-A'))
           ..seed(syncUserIdKey, 'teacher-1')
           ..seed(syncTenantIdKey, 'tenant-1');
         final options = RequestOptions(path: '/sync/record/x', method: 'POST')
@@ -245,6 +263,7 @@ void main() {
       'a sync intent whose signed-in owner changed is not re-fetched',
       () async {
         final storage = FakeSecureStorage()
+          ..seed(nativeSessionPersistKey(), _entryUnder('gen-A'))
           ..seed(syncUserIdKey, 'teacher-2')
           ..seed(syncTenantIdKey, 'tenant-1');
         final options = RequestOptions(path: '/sync/record/x', method: 'POST')
@@ -255,5 +274,24 @@ void main() {
         expect(handler.nextError?.response?.statusCode, 401);
       },
     );
+
+    for (final (label, entry) in [
+      ('a new generation (same-principal re-login)', _entryUnder('gen-B')),
+      ('no generation in the custody entry', jsonEncode({'refresh_token': 'r'})),
+      ('no custody entry at all', null),
+    ]) {
+      test('ADR-012 F5: a sync intent is not re-fetched under $label', () async {
+        final storage = FakeSecureStorage()
+          ..seed(syncUserIdKey, 'teacher-1')
+          ..seed(syncTenantIdKey, 'tenant-1');
+        if (entry != null) storage.seed(nativeSessionPersistKey(), entry);
+        final options = RequestOptions(path: '/sync/record/x', method: 'POST')
+          ..headers['Idempotency-Key'] = 'op-1'
+          ..extra[syncReplayBindingExtraKey] = _sync();
+        final (handler, adapter) = await run(options, storage);
+        expect(adapter.fetchCount, 0, reason: 'never resend across sessions');
+        expect(handler.nextError?.response?.statusCode, 401);
+      });
+    }
   });
 }

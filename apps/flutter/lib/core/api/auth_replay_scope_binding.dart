@@ -26,12 +26,13 @@ void bindSyncReplayScope(RequestOptions options) {
   if (replayScope.userId.isNotEmpty) {
     options.headers['X-Sync-User-ID'] = replayScope.userId;
   }
-  // FR-011: record the bound intent and owner before send, so a 401
-  // re-fetch is allowed only for this unchanged binding.
+  // FR-011: record the bound intent, owner and capture generation before
+  // send, so a 401 re-fetch is allowed only for this unchanged binding.
   options.extra[syncReplayBindingExtraKey] = SyncReplayBinding(
     operationId: replayScope.operationId,
     idempotencyKey: options.headers['Idempotency-Key'] as String?,
     principal: replayScope.userId,
     tenant: replayScope.tenantId,
+    sessionGeneration: replayScope.sessionGeneration,
   );
 }

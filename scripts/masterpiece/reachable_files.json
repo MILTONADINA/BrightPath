@@ -32,6 +32,7 @@
 "apps/flutter/lib/core/auth/home_role.dart",
 "apps/flutter/lib/core/auth/install_marker.dart",
 "apps/flutter/lib/core/auth/legacy_session_migrations.dart",
+"apps/flutter/lib/core/auth/locked_entry_partition.dart",
 "apps/flutter/lib/core/auth/native_custody_activation.dart",
 "apps/flutter/lib/core/auth/native_logout.dart",
 "apps/flutter/lib/core/auth/native_logout_port.dart",

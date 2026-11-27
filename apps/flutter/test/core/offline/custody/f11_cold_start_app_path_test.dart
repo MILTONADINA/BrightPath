@@ -305,11 +305,10 @@ void main() {
   });
 
   test(
-      'F11 NOT_PROVEN (auth outcome of an unreadable entry is undecided: '
-      'ADR-012 section 8 requires a locked entry to defer and an invalidated '
-      'one to be deleted, and says the two states must be told apart first; '
-      'this build cannot tell them apart) deny-by-default admits no principal '
-      'and keeps the entry', () async {
+      'F11 ADR-012-S8 a locked session entry (told apart from an invalidated '
+      'one by classifySecureEntryReadFailure) with no cached offline identity '
+      'lease admits no principal, resolves no read partition and keeps the '
+      'entry', () async {
     final storage = _UnreadableSessionStorage()
       ..seed(nativeSessionPersistKey(), _refreshOnlyEntry())
       ..seed(syncUserIdKey, t2UserId);
@@ -324,6 +323,7 @@ void main() {
       isNot(AuthStatus.authenticated),
     );
     expect(container.read(authProvider).user, isNull);
+    expect(container.read(authProvider).tenantId, isNull);
     expect(storage.rawRead(nativeSessionPersistKey()), isNotNull);
   });
 }

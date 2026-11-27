@@ -16,6 +16,7 @@ import 'auth_compliance_requirement.dart';
 import 'auth_identity_fetcher.dart';
 import 'auth_state.dart';
 import 'auth_token_store.dart';
+import 'locked_entry_partition.dart';
 import 'native_logout.dart';
 import 'native_session_authority.dart';
 import '../api/native_session_refresh.dart';

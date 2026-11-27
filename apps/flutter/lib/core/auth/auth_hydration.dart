@@ -32,11 +32,13 @@ abstract class AuthHydration extends Notifier<AuthState> {
     final authority = NativeSessionAuthority.forStorage(secureStorage);
     final restored = await authority.restoredSession();
     var rejected = false;
+    var indeterminate = false;
     try {
       rejected = await authority.refresh() == null;
     } on SessionRefreshUnavailable {
       // Locked storage/network failure is not revocation. Keep custody intact
       // and hydrate the last-known identity from the offline lease.
+      indeterminate = true;
     }
     if (rejected) {
       // No usable credential or an explicit provider rejection: fence the
@@ -53,7 +55,13 @@ abstract class AuthHydration extends Notifier<AuthState> {
       return;
     }
     if (restored == null) {
-      state = state.copyWith(status: AuthStatus.unauthenticated);
+      // F11: no entry restored, yet the refresh was indeterminate, not a
+      // rejection: the entry is locked (an invalidated one is deleted, so its
+      // refresh is rejected above). Scope reads only; it authorizes nothing.
+      final readOnly = indeterminate && authority.activationEnabled
+          ? await lockedEntryReadPartition(secureStorage)
+          : null;
+      state = readOnly ?? state.copyWith(status: AuthStatus.unauthenticated);
       return;
     }
     // The refreshed SDK session carries the in-memory access token; the stored

@@ -30,6 +30,12 @@ import {
   runDepartmentAcceptanceReport,
 } from './graph-department-acceptance-report-runner';
 import {
+  GIT_IDENTITY_FORMAT,
+  gitCommitIdentitySource,
+  resolveDepartmentRows,
+  type DepartmentAtomicRowInput,
+} from './graph-department-acceptance-identity.helper';
+import {
   FIXTURE_CRITERIA,
   FIXTURE_OPERATION,
   FIXTURE_REQUIREMENT,
@@ -180,6 +186,30 @@ describe('FR-003', () => {
         subject: label('offline_restart_or_conflict'),
       },
     ]);
+
+    // Every other category stays required: a NOT_APPLICABLE decision with a
+    // receipt (even one citing the online-only profile) exempts none of them.
+    for (const [category] of BLUEPRINT_5_3_CATEGORIES) {
+      if (category === 'offline_restart_or_conflict') continue;
+      const cell: ApplicabilityRow = {
+        requirement_id: FIXTURE_REQUIREMENT,
+        criterion: category,
+        decision: 'NOT_APPLICABLE',
+        receipt_ref: `receipt online-only ${row.target_profile}`,
+      };
+      expect(
+        runOne(
+          row,
+          completeEvidence().filter((e) => e.category !== category),
+          [...fixtureRegister(), cell],
+        ),
+      ).toMatchObject({
+        verdict: 'APPLICABILITY_PENDING',
+        reasons: [
+          { code: 'MISSING_ADVERSE_CATEGORY', subject: label(category) },
+        ],
+      });
+    }
   });
 
   it('the frozen adverse-category constant holds exactly the 12 BLUEPRINT.md 5.3 categories', () => {
@@ -392,15 +422,108 @@ describe('FR-004', () => {
   });
 });
 
-describe('FR-005 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment', () => {
+describe('FR-005', () => {
   const SELF = { author: IMPLEMENTATION_AUTHOR_A };
   const REVOKED = { author_authority: 'REVOKED' as const };
+
+  it("BP-BLUEPRINT-0171-001 FR-005: the validator receives each row's implementation authors as an input read from the commit identities of its D3/D4 change, never from a free-text field, marks evidence by any of them NOT_INDEPENDENT, and a category whose only evidence is NOT_INDEPENDENT stays APPLICABILITY_PENDING", () => {
+    // The identities come from git, through the CLI's injected identity
+    // source: author, committer and every Claude-Session trailer (O-12-1).
+    const sha = 'b'.repeat(40);
+    const gitCalls: string[][] = [];
+    const runGit = (args: readonly string[]): string => {
+      gitCalls.push([...args]);
+      if (args[args.length - 1] !== sha) throw new Error('unknown revision');
+      return 'Implementer@Example.org\u0000ci@example.org\u0000session-1\u0000session-2\n';
+    };
+    const source = gitCommitIdentitySource(runGit);
+    const identities = [
+      'claude-session:session-1',
+      'claude-session:session-2',
+      'commit-author:implementer@example.org',
+      'commit-committer:ci@example.org',
+    ];
+    expect(source(`commit:${sha}`)).toEqual(identities);
+    expect(gitCalls).toEqual([['show', '-s', GIT_IDENTITY_FORMAT, sha]]);
+
+    const input: DepartmentAtomicRowInput = {
+      ...toInput(fixtureRow()),
+      implementation_refs: [`commit:${sha}`],
+    };
+    const [row] = resolveDepartmentRows([input], source);
+    expect(row.implementation_authors).toEqual(identities);
+
+    // Evidence written by any of those identities is NOT_INDEPENDENT; a
+    // category whose only evidence is not independent stays pending.
+    for (const author of identities) {
+      const evidence = replaceItem('sibling_school', { author });
+      const anchor = evidence.find(
+        (e) => e.category === 'sibling_school',
+      )!.test_anchor;
+      const verdict = runOne(row, evidence);
+      expect(verdict.verdict).toBe('APPLICABILITY_PENDING');
+      expect(subjectsOf(verdict, 'NOT_INDEPENDENT')).toEqual([anchor]);
+      expect(subjectsOf(verdict, 'MISSING_ADVERSE_CATEGORY')).toEqual([
+        label('sibling_school'),
+      ]);
+    }
+    // An independent reviewer's evidence clears the row.
+    expect(runOne(row, completeEvidence())).toMatchObject({
+      verdict: 'EVIDENCED',
+    });
+
+    // Through the CI report: the row names commits; its authors come from git.
+    const csv = registerCsv();
+    const run = (rows: readonly object[], evidence: EvidenceItem[]) =>
+      runDepartmentAcceptanceReport({
+        registerCsv: csv,
+        rowsJson: JSON.stringify(rows),
+        evidenceJson: JSON.stringify(evidence),
+        mode: 'blocking',
+        identitySource: source,
+      });
+    expect(run([input], completeEvidence()).exitCode).toBe(0);
+    const selfAuthored = run(
+      [input],
+      replaceItem('manual_recovery', { author: identities[0] }),
+    );
+    expect(selfAuthored.exitCode).toBe(1);
+    expect(selfAuthored.stdout).toContain('| NOT_INDEPENDENT |');
+
+    // Never from a free-text field: a row that supplies its own authors, names
+    // no commit, names anything but an exact commit, or a commit git cannot
+    // show, is malformed input naming the row key; no verdict is printed.
+    const key = rowKey(fixtureRow());
+    const refused: object[] = [
+      { ...input, implementation_authors: ['commit-author:someone-else'] },
+      { ...input, implementation_refs: [] },
+      { ...input, implementation_refs: undefined },
+      { ...input, implementation_refs: ['implementer@example.org'] },
+      { ...input, implementation_refs: [`commit:${sha.toUpperCase()}`] },
+      { ...input, implementation_refs: [`commit:${'c'.repeat(40)}`] },
+    ];
+    for (const bad of refused) {
+      expect(run([bad], completeEvidence())).toEqual({
+        stdout: `VALIDATION.DEPARTMENT_ACCEPTANCE.MALFORMED_INPUT ${key}`,
+        exitCode: DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE,
+      });
+    }
+    // With no identity source injected nothing resolves: fail closed.
+    expect(
+      runDepartmentAcceptanceReport({
+        registerCsv: csv,
+        rowsJson: JSON.stringify([input]),
+        evidenceJson: JSON.stringify(completeEvidence()),
+        mode: 'blocking',
+      }).exitCode,
+    ).toBe(DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE);
+  });
 
   it.each([
     ['an implementation author', SELF],
     ['a revoked reviewer', REVOKED],
   ])(
-    'NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: adverse evidence written by %s is NOT_INDEPENDENT and leaves that category pending',
+    'FR-005: adverse evidence written by %s is NOT_INDEPENDENT and leaves that category pending',
     (_who, override) => {
       const evidence = replaceItem('sibling_school', override);
       const anchor = evidence.find(
@@ -420,7 +543,7 @@ describe('FR-005 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors
     },
   );
 
-  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: success-path evidence written by an implementation author leaves the success path pending', () => {
+  it('FR-005: success-path evidence written by an implementation author leaves the success path pending', () => {
     const evidence = replaceItem('success_path', SELF);
     const verdict = runOne(fixtureRow(), evidence);
 
@@ -431,7 +554,7 @@ describe('FR-005 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors
     ]);
   });
 
-  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: any member of implementation_authors, not only the first, makes evidence not independent', () => {
+  it('FR-005: any member of implementation_authors, not only the first, makes evidence not independent', () => {
     const second = 'commit-author:implementer-b';
     const row = fixtureRow({
       implementation_authors: [IMPLEMENTATION_AUTHOR_A, second],
@@ -447,7 +570,7 @@ describe('FR-005 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors
     expect(subjectsOf(verdict, 'NOT_INDEPENDENT')).toHaveLength(1);
   });
 
-  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: an independent item for the same category clears it even beside a self-authored one', () => {
+  it('FR-005: an independent item for the same category clears it even beside a self-authored one', () => {
     const selfAuthored = fixtureEvidence('sibling_school', {
       ...SELF,
       test_anchor:
@@ -463,7 +586,7 @@ describe('FR-005 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors
     ['empty', []],
     ['holding an empty identity', ['']],
   ])(
-    'NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: implementation_authors %s throws the typed malformed-input error naming the row key',
+    'FR-005: implementation_authors %s throws the typed malformed-input error naming the row key',
     (_case, authors) => {
       const row: DepartmentAtomicRow = {
         ...fixtureRow(),
@@ -496,8 +619,22 @@ const registerCsv = (decision = 'APPLIES'): string =>
     [FIXTURE_REQUIREMENT, ...FIXTURE_CRITERIA.map(() => decision)].join(','),
   ].join('\n');
 
+/** The one D3/D4 commit of the fixture row; its author is implementer A. */
+const FIXTURE_COMMIT = `commit:${'a'.repeat(40)}`;
+const fixtureIdentities = (ref: string): readonly string[] =>
+  ref === FIXTURE_COMMIT ? [IMPLEMENTATION_AUTHOR_A] : [];
+
+/** A validator row as the CI report receives it: commits, never authors. */
+const toInput = (row: DepartmentAtomicRow): DepartmentAtomicRowInput => ({
+  requirement_id: row.requirement_id,
+  catalogue_operation_id: row.catalogue_operation_id,
+  acceptance_ids: row.acceptance_ids,
+  implementation_refs: [FIXTURE_COMMIT],
+  target_profile: row.target_profile,
+});
+
 const report = (
-  rows: DepartmentAtomicRow[] | null,
+  rows: readonly object[] | null,
   evidence: EvidenceItem[] | null,
   mode: 'report-only' | 'blocking',
   csv = registerCsv(),
@@ -507,6 +644,7 @@ const report = (
     rowsJson: rows === null ? null : JSON.stringify(rows),
     evidenceJson: evidence === null ? null : JSON.stringify(evidence),
     mode,
+    identitySource: fixtureIdentities,
   });
 
 const jsonLines = (stdout: string): Array<Record<string, unknown>> =>
@@ -515,8 +653,8 @@ const jsonLines = (stdout: string): Array<Record<string, unknown>> =>
     .filter((l) => l.startsWith('{'))
     .map((l) => JSON.parse(l) as Record<string, unknown>);
 
-describe('FR-006 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 clause ownership in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md and gate citation lie outside the backend-only canonical mount, and no CI gate runs the validator', () => {
-  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 clause ownership in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md and gate citation lie outside the backend-only canonical mount, and no CI gate runs the validator: the frozen constant JSDoc in the helper cites INV-VERIFY-091', () => {
+describe('FR-006 (the whole-row proof reads docs/ and is graph-department-acceptance-fr006.repo-contract.test.ts)', () => {
+  it('FR-006: the frozen constant JSDoc in the helper cites INV-VERIFY-091', () => {
     const source = readRepo(HELPER_PATH);
     const decl = source.indexOf(
       'export const DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES',
@@ -531,7 +669,7 @@ describe('FR-006 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 clause ownership in do
     );
   });
 
-  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 clause ownership in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md and gate citation lie outside the backend-only canonical mount, and no CI gate runs the validator: the CI wrapper and its runner cite INV-VERIFY-091 and FR-006, and use no DB, network or environment', () => {
+  it('FR-006: the CI wrapper and its runner cite INV-VERIFY-091 and FR-006, and use no DB, network or environment', () => {
     for (const path of [WRAPPER_PATH, RUNNER_PATH]) {
       const source = readRepo(path);
       expect(source).toContain('INV-VERIFY-091');
@@ -555,7 +693,11 @@ describe('FR-006 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 clause ownership in do
   });
 
   it('all evidenced: the table says so, one structured line per row, summary counts, exit 0 when blocking', () => {
-    const result = report([fixtureRow()], completeEvidence(), 'blocking');
+    const result = report(
+      [toInput(fixtureRow())],
+      completeEvidence(),
+      'blocking',
+    );
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain(
@@ -588,8 +730,8 @@ describe('FR-006 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 clause ownership in do
       (e) =>
         e.category !== 'sibling_school' && e.category !== 'manual_recovery',
     );
-    const blocking = report([fixtureRow()], evidence, 'blocking');
-    const reportOnly = report([fixtureRow()], evidence, 'report-only');
+    const blocking = report([toInput(fixtureRow())], evidence, 'blocking');
+    const reportOnly = report([toInput(fixtureRow())], evidence, 'report-only');
 
     expect(blocking.exitCode).toBe(1);
     expect(reportOnly.exitCode).toBe(0);
@@ -624,16 +766,18 @@ describe('FR-006 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 clause ownership in do
     const evidence = replaceItem('success_path', {
       asserted_outcome: 'DENIED',
     });
-    const blocking = report([fixtureRow()], evidence, 'blocking');
+    const blocking = report([toInput(fixtureRow())], evidence, 'blocking');
 
     expect(blocking.exitCode).toBe(1);
     expect(blocking.stdout).toContain('| REJECTED | DENIAL_ONLY_EVIDENCE |');
-    expect(report([fixtureRow()], evidence, 'report-only').exitCode).toBe(0);
+    expect(
+      report([toInput(fixtureRow())], evidence, 'report-only').exitCode,
+    ).toBe(0);
   });
 
   it('a row not targeted at any profile is not being admitted and never blocks', () => {
     const result = report(
-      [fixtureRow({ target_profile: null })],
+      [toInput(fixtureRow({ target_profile: null }))],
       [],
       'blocking',
     );
@@ -693,7 +837,7 @@ describe('FR-006 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 clause ownership in do
   describe('CLI arguments', () => {
     const files: Record<string, string> = {
       [DEPARTMENT_ACCEPTANCE_REGISTER_PATH]: registerCsv(),
-      'rows.json': JSON.stringify([fixtureRow()]),
+      'rows.json': JSON.stringify([toInput(fixtureRow())]),
       'partial.json': JSON.stringify(
         completeEvidence().filter((e) => e.category !== 'wrong_tenant'),
       ),
@@ -713,15 +857,11 @@ describe('FR-006 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 clause ownership in do
 
     it('reads --rows and --evidence; --mode=blocking returns the verdict exit code', () => {
       const argv = ['--rows', 'rows.json', '--evidence=partial.json'];
-      expect(runDepartmentAcceptanceCli(argv, readText).exitCode).toBe(0);
-      expect(
-        runDepartmentAcceptanceCli([...argv, '--mode=blocking'], readText)
-          .exitCode,
-      ).toBe(1);
-      expect(
-        runDepartmentAcceptanceCli([...argv, '--mode', 'report-only'], readText)
-          .exitCode,
-      ).toBe(0);
+      const cli = (args: string[]) =>
+        runDepartmentAcceptanceCli(args, readText, fixtureIdentities);
+      expect(cli(argv).exitCode).toBe(0);
+      expect(cli([...argv, '--mode=blocking']).exitCode).toBe(1);
+      expect(cli([...argv, '--mode', 'report-only']).exitCode).toBe(0);
     });
 
     it.each([

@@ -4,6 +4,30 @@ import '../database/app_database.dart';
 import 'offline_operation_record.dart';
 import 'sync_operation.dart';
 
+/// The `state` column vocabulary, fixed by the table's CHECK constraint
+/// (`offline_operation_records_table.dart`). It differs from the enum names
+/// for [OfflineRecordState.quarantined], so rows never use `.name` directly.
+const _stateColumns = <OfflineRecordState, String>{
+  OfflineRecordState.queued: 'queued',
+  OfflineRecordState.syncing: 'syncing',
+  OfflineRecordState.conflict: 'conflict',
+  OfflineRecordState.indeterminate: 'indeterminate',
+  OfflineRecordState.attention: 'attention',
+  OfflineRecordState.quarantined: 'quarantine',
+};
+
+/// The stored column value of [state].
+String offlineRecordStateColumn(OfflineRecordState state) =>
+    _stateColumns[state]!;
+
+/// The record state of a stored column value; null outside the vocabulary.
+OfflineRecordState? offlineRecordStateOfColumn(String column) {
+  for (final entry in _stateColumns.entries) {
+    if (entry.value == column) return entry.key;
+  }
+  return null;
+}
+
 /// Drift row form of an allowlisted record (feature 27 FR-005). Only an
 /// [OfflineOperationRecord] can become a row, so only the typed builder's
 /// output is ever written.
@@ -19,7 +43,7 @@ OfflineOperationRecordsCompanion offlineRecordCompanion(
     captureGeneration: Value(record.captureGeneration),
     catalogueOperationId: record.catalogueOperationId,
     entityId: record.entityId,
-    state: record.state.name,
+    state: offlineRecordStateColumn(record.state),
     payloadFields: OfflineOperationRecordBuilder.encodeFields(record),
     attemptCount: Value(meta.attemptCount),
     enqueueSequence: Value(meta.enqueueSequence),
@@ -46,6 +70,8 @@ OfflineOperationRecord? offlineRecordOfRow(OfflineOperationRecordRow row) {
       .where((value) => value.name == row.conflictStrategy)
       .firstOrNull;
   if (strategy == null) return null;
+  final state = offlineRecordStateOfColumn(row.state);
+  if (state == null) return null;
   return OfflineOperationRecordBuilder.restore(
     intentId: row.intentId,
     ownerPrincipal: row.ownerPrincipal,
@@ -54,7 +80,7 @@ OfflineOperationRecord? offlineRecordOfRow(OfflineOperationRecordRow row) {
     captureGeneration: row.captureGeneration,
     catalogueOperationId: row.catalogueOperationId,
     entityId: row.entityId,
-    state: row.state,
+    state: state.name,
     payloadFields: row.payloadFields,
     meta: OfflineReplayMeta(
       attemptCount: row.attemptCount,

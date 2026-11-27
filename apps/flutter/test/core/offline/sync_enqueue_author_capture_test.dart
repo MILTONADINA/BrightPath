@@ -34,6 +34,7 @@ import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 import '../../helpers/offline_admission_fixtures.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 class _FakeAuth extends AuthNotifier {
   _FakeAuth({required this.userId, required this.tenantId});
@@ -65,7 +66,7 @@ Future<({ProviderContainer container, SyncQueueManager queue})> _context({
   required String? userId,
   required String? tenantId,
 }) async {
-  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  final queue = isolatedSyncQueue(storage: FakeSecureStorage());
   await queue.init();
   final container = ProviderContainer(
     overrides: [

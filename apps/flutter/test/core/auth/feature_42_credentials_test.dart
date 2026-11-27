@@ -35,6 +35,7 @@ import 'package:supabase_flutter/supabase_flutter.dart'
 
 import '../../helpers/fake_secure_storage.dart';
 import 'native_custody_test_support.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 class _Capture implements HttpClientAdapter {
   _Capture({this.status = 200, this.body = const {}});
@@ -457,7 +458,7 @@ void main() {
   test(
     'BP-SESSION-REVOKE-001 FR-017: at exit cached roster data is purged yet unsynced work is preserved for reconciliation',
     () async {
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       await queue.enqueue(
         SyncOperation(
@@ -494,7 +495,7 @@ void main() {
   test(
     'BP-SESSION-REVOKE-001 FR-018: revoking the exact session clears the credential, keeps no browser-visible token and preserves queued work',
     () async {
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       await queue.enqueue(
         SyncOperation(

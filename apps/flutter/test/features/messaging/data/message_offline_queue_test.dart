@@ -13,6 +13,7 @@ import 'package:brightpath/features/messaging/data/message_mappers.dart';
 import 'package:brightpath/features/messaging/data/message_offline_queue.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
+import '../../../helpers/isolated_sync_queue.dart';
 
 DioException _dio(
   DioExceptionType type, {
@@ -74,7 +75,7 @@ void main() {
   group('buildMessageOfflineEnqueue', () {
     test('enqueues a self-describing messages op stamped with the user id',
         () async {
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       final enqueue = buildMessageOfflineEnqueue(queue, admit: (op) => op);
 
@@ -108,7 +109,7 @@ void main() {
     });
 
     test('rejects enqueue while user ownership is unavailable', () async {
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       expect(
         () => SyncOwnerScope.require(tenantId: 'tenant-7', userId: ''),
@@ -119,7 +120,7 @@ void main() {
     });
 
     test('rejects enqueue while tenant ownership is unavailable', () async {
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       expect(
         () => SyncOwnerScope.require(tenantId: '', userId: 'user-42'),

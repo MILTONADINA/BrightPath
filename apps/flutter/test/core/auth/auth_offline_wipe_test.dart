@@ -20,6 +20,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 /// Provider that binds [wipeOfflineData] to the container's ref so the test can
 /// invoke it the way [AuthNotifier] does (with a live [Ref]).
@@ -51,7 +52,7 @@ void main() {
 
   setUp(() async {
     db = AppDatabase(NativeDatabase.memory());
-    queue = SyncQueueManager(storage: FakeSecureStorage());
+    queue = isolatedSyncQueue(storage: FakeSecureStorage());
     await queue.init();
     container = ProviderContainer(
       overrides: [

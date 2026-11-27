@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 SyncOperation _op(String id, {String table = 'attendance'}) => SyncOperation(
       id: id,
@@ -22,10 +23,12 @@ void main() {
   test('a completion in one isolate preserves a concurrent enqueue from another',
       () async {
     final storage = FakeSecureStorage();
+    // One device lock file, private to this test, shared by both engines.
+    final lock = isolatedFileSyncQueueLock();
 
     // Two managers over the SAME storage = the two isolates.
-    final foreground = SyncQueueManager(storage: storage);
-    final background = SyncQueueManager(storage: storage);
+    final foreground = isolatedSyncQueue(storage: storage, lock: lock);
+    final background = isolatedSyncQueue(storage: storage, lock: lock);
     await foreground.init();
     await background.init();
 
@@ -42,7 +45,7 @@ void main() {
     await background.markCompleted('X');
 
     // A fresh manager (next app start / next isolate) must still see Y.
-    final reloaded = SyncQueueManager(storage: storage);
+    final reloaded = isolatedSyncQueue(storage: storage, lock: lock);
     await reloaded.init();
     final ids = reloaded.all.map((o) => o.id).toList();
 
@@ -52,15 +55,16 @@ void main() {
 
   test('two isolates enqueuing concurrently both persist (no lost add)', () async {
     final storage = FakeSecureStorage();
-    final a = SyncQueueManager(storage: storage);
-    final b = SyncQueueManager(storage: storage);
+    final lock = isolatedFileSyncQueueLock();
+    final a = isolatedSyncQueue(storage: storage, lock: lock);
+    final b = isolatedSyncQueue(storage: storage, lock: lock);
     await a.init();
     await b.init();
 
     await a.enqueue(_op('A'));
     await b.enqueue(_op('B')); // b reloads [A] first, then adds B → [A, B]
 
-    final reloaded = SyncQueueManager(storage: storage);
+    final reloaded = isolatedSyncQueue(storage: storage, lock: lock);
     await reloaded.init();
     final ids = reloaded.all.map((o) => o.id).toSet();
     expect(ids, containsAll(<String>['A', 'B']));

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every feature-15 module source and asserts no file contains a fire-and-forget write or swallowed failure.
 /**
  * FR-017 (feature 15): no process-local state, fire-and-forget write, single
  * PUT success or provider acceptance is treated as durable evidence; every

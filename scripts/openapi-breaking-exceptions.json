@@ -5796,6 +5796,223 @@
       "clause": "INV-CONTRACT-032",
       "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-21)",
       "expires": "2027-05-01"
+    },
+    {
+      "key": "removed-success-response POST /api/v1/finance/payments/pending response 201 :: 2xx response removed",
+      "reason": "FR-028 R4 legacy-writer disposal (features/feature-18-finance-adjustments.md FR-028; backend/src/finance-adjustments/finance-legacy-writers.inventory.ts; commit 1c43ba2548, PR #734): /api/v1/finance/payments/pending is DISABLED and LegacyFinanceWriterGuard answers 404 RELEASE.OPERATION.DISABLED before any domain read, so no 2xx can be returned: the online-intent placeholder still inserts into `payments` (pending-payment-create.helper.ts) and no ledger operation records a pending provider placeholder. Proven by backend/src/finance-adjustments/rows/FR-028.spec.ts. Replacement: the feature-18 ledger operations once admitted.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-success-response POST /api/v1/finance/payment-plans response 201 :: 2xx response removed",
+      "reason": "FR-028 R4 legacy-writer disposal (features/feature-18-finance-adjustments.md FR-028; backend/src/finance-adjustments/finance-legacy-writers.inventory.ts; commit 1c43ba2548, PR #734): /api/v1/finance/payment-plans is DISABLED and LegacyFinanceWriterGuard answers 404 RELEASE.OPERATION.DISABLED before any domain read, so no 2xx can be returned: legacy plan storage sits outside the feature-18 plan-agreement contract (open-questions/fr028-r4.md, owner decision pending). Proven by backend/src/finance-adjustments/rows/FR-028.spec.ts. Replacement: the feature-18 ledger operations once admitted.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-success-response PATCH /api/v1/finance/payment-plans/{planId}/installments/{installmentId} response 200 :: 2xx response removed",
+      "reason": "FR-028 R4 legacy-writer disposal (features/feature-18-finance-adjustments.md FR-028; backend/src/finance-adjustments/finance-legacy-writers.inventory.ts; commit 1c43ba2548, PR #734): /api/v1/finance/payment-plans/{planId}/installments/{installmentId} is DISABLED and LegacyFinanceWriterGuard answers 404 RELEASE.OPERATION.DISABLED before any domain read, so no 2xx can be returned: mark-paid inserts a completed `payments` row and credits the invoice (payment-installment-settlement.helper.ts); no ledger operation records an installment settlement. Proven by backend/src/finance-adjustments/rows/FR-028.spec.ts. Replacement: the feature-18 ledger operations once admitted.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-success-response POST /api/v1/payments/bank/initiate response 201 :: 2xx response removed",
+      "reason": "FR-028 R4 legacy-writer disposal (features/feature-18-finance-adjustments.md FR-028; backend/src/finance-adjustments/finance-legacy-writers.inventory.ts; commit 1c43ba2548, PR #734): /api/v1/payments/bank/initiate is DISABLED and LegacyFinanceWriterGuard answers 404 RELEASE.OPERATION.DISABLED before any domain read, so no 2xx can be returned: the /payments alias still inserts a pending `payments` row (finance-bank.service.ts), a second path FR-028 forbids. Proven by backend/src/finance-adjustments/rows/FR-028.spec.ts. Replacement: the feature-18 ledger operations once admitted.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-success-response POST /api/v1/payments/stripe/refund response 201 :: 2xx response removed",
+      "reason": "FR-029 (features/feature-18-finance-adjustments.md FR-029: 'until a provider is admitted, POST /payments/stripe/refund answers the standard disabled response'; commit b709b8f29a, PR #731): the provider refund route is DISABLED and LegacyFinanceWriterGuard answers 404 RELEASE.OPERATION.DISABLED before any read (the handler also throws it), so it never answers 201. Proven by rows/FR-029.spec.ts 'the two DISABLED writers answer 404 before any domain read'. Replacement: an admitted provider refund operation (FR-029).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-parameter POST /api/v1/payments/stripe/refund param header:Idempotency-Key :: parameter removed",
+      "reason": "FR-029 (features/feature-18-finance-adjustments.md FR-029: \"until a provider is admitted, `POST /payments/stripe/refund` answers the standard disabled response\"; acceptance BP-FIN-REFUND-DELEGATION-AC-001: a legacy refund writer \"answers the single registered disabled response before any domain read\"; commit b709b8f29a, PR #731). LegacyFinanceWriterGuard answers 404 RELEASE.OPERATION.DISABLED before any read and the handler throws the same response, so the route reads no Idempotency-Key header and performs no effect to deduplicate; a route that reads no header publishes none (CTO rule 2026-11-27: the published contract must be true). Released clients that still send the header get the same disabled response. Proven by rows/FR-029.spec.ts 'the disabled Stripe refund publishes no header and no body it never reads'.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "changed-type POST /api/v1/payments/stripe/refund requestBody application/json :: accepted media type removed",
+      "reason": "FR-029 (features/feature-18-finance-adjustments.md FR-029: \"until a provider is admitted, `POST /payments/stripe/refund` answers the standard disabled response\"; acceptance BP-FIN-REFUND-DELEGATION-AC-001: a legacy refund writer \"answers the single registered disabled response before any domain read\"; commit b709b8f29a, PR #731). LegacyFinanceWriterGuard answers 404 RELEASE.OPERATION.DISABLED before any read and the handler throws the same response, so the route reads no request body; a route that reads no body publishes none (INV-SEC-008 gate [54]; CTO rule 2026-11-27). StripeRefundDto stays a published component for generated clients. Proven by rows/FR-029.spec.ts 'the disabled Stripe refund publishes no header and no body it never reads'.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "changed-type POST /api/v1/storage/upload requestBody multipart/form-data :: accepted media type removed",
+      "reason": "Legacy client-path upload is disabled: features/feature-54-api-file-issuance.md FR-001: \"Every legacy multipart, public-URL or metadata-publication path (`POST /storage/upload`, ...) MUST be removed from the permitted private lifecycle: called directly it MUST NOT store usable bytes, MUST NOT return a world-readable URL and MUST NOT attach a file\"; features/feature-26-native-session-custody.md FR-012: \"a client MUST NOT choose or persist bucket paths or signed capabilities\". The deprecated route always answers 403 STORAGE.TRANSFER.LEGACY_UPLOAD_DISABLED before any multipart parsing or byte read, so it reads no body and publishes none (INV-SEC-008 gate [54], commit a6d27adebb; CTO rule 2026-11-27). UploadBodyDto stays a published component. Proven by backend/src/openapi-request-body-contract.spec.ts 'publishes no request body for the always-refused legacy /storage/upload'. Replacement: the server-issued upload reservation (POST /files/upload-url, POST /files/confirm).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-response-field POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/tenant_id :: field removed",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029 and BP-FIN-REFUND-DELEGATION-AC-001; commit b709b8f29a, PR #731): POST /finance/refunds/full now returns FinanceLedgerRefundResponseDto, the one appended ledger_adjustments refund fact with lifecycle requested -> applied | rejected (CTO-DEFAULT-2026-11-25), instead of the retired legacy refunds row (RefundMutationResponseDto). The portal reads the new wire in apps/portal/src/lib/api/financial/ledger-refund-wire.ts.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-response-field POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/payment_id :: field removed",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029 and BP-FIN-REFUND-DELEGATION-AC-001; commit b709b8f29a, PR #731): POST /finance/refunds/full now returns FinanceLedgerRefundResponseDto, the one appended ledger_adjustments refund fact with lifecycle requested -> applied | rejected (CTO-DEFAULT-2026-11-25), instead of the retired legacy refunds row (RefundMutationResponseDto). The portal reads the new wire in apps/portal/src/lib/api/financial/ledger-refund-wire.ts.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "changed-constraint POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/amount :: pattern loosened (\"^(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d{1,2})?$\" -> undefined)",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029 and BP-FIN-REFUND-DELEGATION-AC-001; commit b709b8f29a, PR #731): POST /finance/refunds/full now returns FinanceLedgerRefundResponseDto, the one appended ledger_adjustments refund fact with lifecycle requested -> applied | rejected (CTO-DEFAULT-2026-11-25), instead of the retired legacy refunds row (RefundMutationResponseDto). The portal reads the new wire in apps/portal/src/lib/api/financial/ledger-refund-wire.ts.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "changed-constraint POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/currency :: maxLength loosened (3 -> undefined)",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029 and BP-FIN-REFUND-DELEGATION-AC-001; commit b709b8f29a, PR #731): POST /finance/refunds/full now returns FinanceLedgerRefundResponseDto, the one appended ledger_adjustments refund fact with lifecycle requested -> applied | rejected (CTO-DEFAULT-2026-11-25), instead of the retired legacy refunds row (RefundMutationResponseDto). The portal reads the new wire in apps/portal/src/lib/api/financial/ledger-refund-wire.ts.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "changed-constraint POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/currency :: minLength loosened (3 -> undefined)",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029 and BP-FIN-REFUND-DELEGATION-AC-001; commit b709b8f29a, PR #731): POST /finance/refunds/full now returns FinanceLedgerRefundResponseDto, the one appended ledger_adjustments refund fact with lifecycle requested -> applied | rejected (CTO-DEFAULT-2026-11-25), instead of the retired legacy refunds row (RefundMutationResponseDto). The portal reads the new wire in apps/portal/src/lib/api/financial/ledger-refund-wire.ts.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-response-field POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/reason :: field removed",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029 and BP-FIN-REFUND-DELEGATION-AC-001; commit b709b8f29a, PR #731): POST /finance/refunds/full now returns FinanceLedgerRefundResponseDto, the one appended ledger_adjustments refund fact with lifecycle requested -> applied | rejected (CTO-DEFAULT-2026-11-25), instead of the retired legacy refunds row (RefundMutationResponseDto). The portal reads the new wire in apps/portal/src/lib/api/financial/ledger-refund-wire.ts.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-response-field POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/refund_method :: field removed",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029 and BP-FIN-REFUND-DELEGATION-AC-001; commit b709b8f29a, PR #731): POST /finance/refunds/full now returns FinanceLedgerRefundResponseDto, the one appended ledger_adjustments refund fact with lifecycle requested -> applied | rejected (CTO-DEFAULT-2026-11-25), instead of the retired legacy refunds row (RefundMutationResponseDto). The portal reads the new wire in apps/portal/src/lib/api/financial/ledger-refund-wire.ts.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "widened-response-enum POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/status :: added \"requested\",\"applied\"",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029 and BP-FIN-REFUND-DELEGATION-AC-001; commit b709b8f29a, PR #731): POST /finance/refunds/full now returns FinanceLedgerRefundResponseDto, the one appended ledger_adjustments refund fact with lifecycle requested -> applied | rejected (CTO-DEFAULT-2026-11-25), instead of the retired legacy refunds row (RefundMutationResponseDto). The portal reads the new wire in apps/portal/src/lib/api/financial/ledger-refund-wire.ts.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "narrowed-enum POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/status :: removed \"pending\",\"approved\",\"processed\"",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029 and BP-FIN-REFUND-DELEGATION-AC-001; commit b709b8f29a, PR #731): POST /finance/refunds/full now returns FinanceLedgerRefundResponseDto, the one appended ledger_adjustments refund fact with lifecycle requested -> applied | rejected (CTO-DEFAULT-2026-11-25), instead of the retired legacy refunds row (RefundMutationResponseDto). The portal reads the new wire in apps/portal/src/lib/api/financial/ledger-refund-wire.ts.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-response-field POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/processed_date :: field removed",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029 and BP-FIN-REFUND-DELEGATION-AC-001; commit b709b8f29a, PR #731): POST /finance/refunds/full now returns FinanceLedgerRefundResponseDto, the one appended ledger_adjustments refund fact with lifecycle requested -> applied | rejected (CTO-DEFAULT-2026-11-25), instead of the retired legacy refunds row (RefundMutationResponseDto). The portal reads the new wire in apps/portal/src/lib/api/financial/ledger-refund-wire.ts.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-response-field POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/created_at :: field removed",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029 and BP-FIN-REFUND-DELEGATION-AC-001; commit b709b8f29a, PR #731): POST /finance/refunds/full now returns FinanceLedgerRefundResponseDto, the one appended ledger_adjustments refund fact with lifecycle requested -> applied | rejected (CTO-DEFAULT-2026-11-25), instead of the retired legacy refunds row (RefundMutationResponseDto). The portal reads the new wire in apps/portal/src/lib/api/financial/ledger-refund-wire.ts.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-response-field POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/updated_at :: field removed",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029 and BP-FIN-REFUND-DELEGATION-AC-001; commit b709b8f29a, PR #731): POST /finance/refunds/full now returns FinanceLedgerRefundResponseDto, the one appended ledger_adjustments refund fact with lifecycle requested -> applied | rejected (CTO-DEFAULT-2026-11-25), instead of the retired legacy refunds row (RefundMutationResponseDto). The portal reads the new wire in apps/portal/src/lib/api/financial/ledger-refund-wire.ts.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-response-field POST /api/v1/finance/refunds/full response 201 application/json/properties/data/properties/deleted_at :: field removed",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029 and BP-FIN-REFUND-DELEGATION-AC-001; commit b709b8f29a, PR #731): POST /finance/refunds/full now returns FinanceLedgerRefundResponseDto, the one appended ledger_adjustments refund fact with lifecycle requested -> applied | rejected (CTO-DEFAULT-2026-11-25), instead of the retired legacy refunds row (RefundMutationResponseDto). The portal reads the new wire in apps/portal/src/lib/api/financial/ledger-refund-wire.ts.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-success-response DELETE /api/v1/finance/refunds/{id} response 200 :: 2xx response removed",
+      "reason": "FR-029 CTO-DEFAULT-2026-11-25 (features/feature-18-finance-adjustments.md FR-029: the refund lifecycle is requested -> applied | rejected with no withdraw state, and 'DELETE /finance/refunds/:id answers the standard disabled response'; commit b709b8f29a, PR #731): the delete is DISABLED and answers 404 RELEASE.OPERATION.DISABLED before any read. Replacement: a second actor rejects the request via POST /finance/refunds/{id}/reject.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "changed-type POST /api/v1/finance/refunds/{id}/approve requestBody application/json :: accepted media type removed",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-028: every legacy writer 'MUST ... either delegate to the same ledger service, DTO, idempotency contract, capability and audit write as its replacement operation, or answer the standard disabled response at the server'; commit b709b8f29a, PR #731): the route delegates to FinanceRefundsLedgerService.decide, whose FinanceLedgerRefundDecisionDto carries only intent_id and decision, so the legacy ApproveRefundDto body (optional notes) has nowhere to be recorded and is no longer declared or read. The portal caller (apps/portal/src/lib/api/financial/refunds.ts) posts an empty body.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "changed-type POST /api/v1/finance/refunds/{id}/reject requestBody application/json :: accepted media type removed",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-028: every legacy writer 'MUST ... either delegate to the same ledger service, DTO, idempotency contract, capability and audit write as its replacement operation, or answer the standard disabled response at the server'; commit b709b8f29a, PR #731): the route delegates to FinanceRefundsLedgerService.decide, whose FinanceLedgerRefundDecisionDto carries only intent_id and decision, so the legacy ApproveRefundDto body (optional notes) has nowhere to be recorded and is no longer declared or read. The portal caller (apps/portal/src/lib/api/financial/refunds.ts) posts an empty body.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-success-response POST /api/v1/finance/reconciliation/auto-match response 201 :: 2xx response removed",
+      "reason": "FR-028 R4 legacy-writer disposal (features/feature-18-finance-adjustments.md FR-028; backend/src/finance-adjustments/finance-legacy-writers.inventory.ts; commit 1c43ba2548, PR #734): /api/v1/finance/reconciliation/auto-match is DISABLED and LegacyFinanceWriterGuard answers 404 RELEASE.OPERATION.DISABLED before any domain read, so no 2xx can be returned: FR-028 R6: no approved auto-match allocation policy exists, so the handler itself throws the disabled response. Proven by backend/src/finance-adjustments/rows/FR-028.spec.ts. Replacement: the feature-18 ledger operations once admitted.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "narrowed-enum POST /api/v1/owner/organizations/{id}/schools requestBody application/json/properties/level :: enum added to previously open request schema",
+      "reason": "CTO decision 2026-11-27 (approved): institution level is a validated closed vocabulary since PR #763 (commit a7defffbe0). CreateSchoolDto.level is IsIn(INSTITUTION_LEVELS) from backend/src/common/institution-levels.ts; backend validation is authoritative (AGENTS.md rule 9) and no client sends an off-vocabulary value, so an unknown level is a 400 instead of free text in schools.level. The field stays optional. Caller evidence: the portal sends only vocabulary values (SchoolsDirectory.tsx InstitutionLevelSelect guarded by isInstitutionLevel; NetworkInstitutions.tsx types the level as InstitutionLevel; apps/portal/src/lib/api/owner/management.ts maps it); see docs/evidence/gate63-exceptions-20261126.md.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "narrowed-enum POST /api/v1/owner/organizations/{id}/schools/provisioning/{operationKey}/reconcile requestBody application/json/properties/level :: enum added to previously open request schema",
+      "reason": "CTO decision 2026-11-27 (approved): institution level is a validated closed vocabulary since PR #763 (commit a7defffbe0). CreateSchoolDto.level is IsIn(INSTITUTION_LEVELS) from backend/src/common/institution-levels.ts; backend validation is authoritative (AGENTS.md rule 9) and no client sends an off-vocabulary value, so an unknown level is a 400 instead of free text in schools.level. The field stays optional. Caller evidence: the portal sends only vocabulary values (SchoolsDirectory.tsx InstitutionLevelSelect guarded by isInstitutionLevel; NetworkInstitutions.tsx types the level as InstitutionLevel; apps/portal/src/lib/api/owner/management.ts maps it); see docs/evidence/gate63-exceptions-20261126.md.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-schema schema CreateFullRefundDto :: component schema removed",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029; commit b709b8f29a, PR #731): CreateFullRefundDto is referenced by no operation after the five refund writers were re-pointed at the ledger refund. Replacement: LegacyFullRefundRequestDto.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-schema schema RefundMutationResponseDto :: component schema removed",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029; commit b709b8f29a, PR #731): RefundMutationResponseDto is referenced by no operation after the five refund writers were re-pointed at the ledger refund. Replacement: FinanceLedgerRefundResponseDto.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-schema schema CreateRefundDto :: component schema removed",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-029; commit b709b8f29a, PR #731): CreateRefundDto is referenced by no operation after the five refund writers were re-pointed at the ledger refund. Replacement: LegacyRefundRequestDto.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "removed-schema schema ApproveRefundDto :: component schema removed",
+      "reason": "FR-029 ledger refund delegation (features/feature-18-finance-adjustments.md FR-028: every legacy writer 'MUST ... either delegate to the same ledger service, DTO, idempotency contract, capability and audit write as its replacement operation, or answer the standard disabled response at the server'; commit b709b8f29a, PR #731): ApproveRefundDto is referenced by no operation once approve/reject use the ledger decision DTO, which has no notes field. Replacement: none (approve/reject take no body).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
+      "expires": "2027-05-20"
     }
   ]
 }

@@ -294,9 +294,37 @@ export async function findExistingOpenInvoice(
   return null;
 }
 
-export const handleGenerateSubscriptionInvoice = async (
+// Structural surface of the service-role client this handler drives: the JWT
+// check plus the table reads/writes. supabase-js satisfies it; tests inject a
+// double so the REAL authorization, reservation and insert path is exercised
+// (INV-VERIFY-024).
+export type InvoiceClient = InvoiceDb & {
+  auth: {
+    getUser(token: string): Promise<{
+      data: { user: { id: string } | null };
+      error: unknown;
+    }>;
+  };
+};
+
+export interface GenerateSubscriptionInvoiceDependencies {
+  createClient: (supabaseUrl: string, supabaseKey: string) => InvoiceClient;
+}
+
+export function createGenerateSubscriptionInvoiceHandler(
+  overrides: Partial<GenerateSubscriptionInvoiceDependencies> = {},
+): (req: Request) => Promise<Response> {
+  const dependencies: GenerateSubscriptionInvoiceDependencies = {
+    createClient,
+    ...overrides,
+  };
+  return (req: Request) => generateSubscriptionInvoice(req, dependencies);
+}
+
+async function generateSubscriptionInvoice(
   req: Request,
-): Promise<Response> => {
+  dependencies: GenerateSubscriptionInvoiceDependencies,
+): Promise<Response> {
   let releaseReservation: (() => Promise<void>) | null = null;
   if (req.method === "OPTIONS") {
     return new Response("ok", {
@@ -324,7 +352,10 @@ export const handleGenerateSubscriptionInvoice = async (
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const supabase = dependencies.createClient(
+      supabaseUrl,
+      supabaseServiceKey,
+    );
 
     const token = authHeader.replace("Bearer ", "");
     const { data: { user }, error: authError } = await supabase.auth.getUser(
@@ -709,7 +740,10 @@ export const handleGenerateSubscriptionInvoice = async (
       },
     );
   }
-};
+}
+
+export const handleGenerateSubscriptionInvoice =
+  createGenerateSubscriptionInvoiceHandler();
 
 // Only bind the HTTP listener when run as the function entrypoint — importing
 // this module in tests (to unit-test resolvePlanInstanceAmount /

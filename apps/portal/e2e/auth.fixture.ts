@@ -34,7 +34,7 @@ import { freshTotp } from './totp';
  * the staging proofs. A missing file only leaves those principals unavailable.
  */
 const SEED_CREDENTIALS_PATH =
-  process.env.BP_SEED_CREDENTIALS ??
+  process.env.BP_SEED_CREDENTIALS ||
   resolve(dirname(fileURLToPath(import.meta.url)), '../../../deploy/selfhost/seed-credentials.local.env');
 const SEED_CREDENTIALS = existsSync(SEED_CREDENTIALS_PATH)
   ? parseSeedCredentials(readFileSync(SEED_CREDENTIALS_PATH, 'utf8'))

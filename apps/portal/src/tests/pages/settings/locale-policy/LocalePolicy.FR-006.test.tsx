@@ -23,10 +23,12 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ getCurrentOrganizationId: () => ORG }),
 }));
 
-import { LOCALE_POLICY_OFFLINE_CAPABLE } from '@/lib/api/locale-policy';
+import { fetchLevelStructures, LOCALE_POLICY_OFFLINE_CAPABLE } from '@/lib/api/locale-policy';
 import LevelStructuresPage from '@/pages/settings/locale-policy/LevelStructuresPage';
 import SubjectVersionsPage from '@/pages/settings/locale-policy/SubjectVersionsPage';
-import { OFFLINE_NOTICE } from '@/pages/settings/locale-policy/LocalePolicyScreenState';
+import LocalePolicyPage from '@/pages/settings/locale-policy/LocalePolicyPage';
+import { OFFLINE_NOTICE, OfflineBanner } from '@/pages/settings/locale-policy/LocalePolicyScreenState';
+import { MemoryRouter } from 'react-router-dom';
 
 // Paths below are relative to the feature directory, not to this test.
 // vitest runs from apps/portal.
@@ -62,9 +64,37 @@ describe('FR-006 online-only: nothing queued, cached or replayed', () => {
   });
 
   it('uses no offline queue, IndexedDB, localStorage, service worker or Cache Storage', () => {
-    for (const file of FEATURE_FILES) {
-      const source = readFileSync(join(FEATURE_DIR, file), 'utf8');
+    expect(FEATURE_FILES).toHaveLength(5);
+    for (const source of [
+      readFileSync(join(__dirname, '../../../../lib/api/locale-policy.ts'), 'utf8'),
+      readFileSync(join(__dirname, '../../../../pages/settings/locale-policy/LevelStructuresPage.tsx'), 'utf8'),
+      readFileSync(join(__dirname, '../../../../pages/settings/locale-policy/SubjectVersionsPage.tsx'), 'utf8'),
+      readFileSync(join(__dirname, '../../../../pages/settings/locale-policy/LocalePolicyPage.tsx'), 'utf8'),
+      readFileSync(join(__dirname, '../../../../pages/settings/locale-policy/LocalePolicyScreenState.tsx'), 'utf8'),
+    ]) {
       expect(source).not.toMatch(/offlineQueue|enqueue|indexedDB|idb-keyval|localStorage|sessionStorage|serviceWorker|caches\.open|supabase/i);
+    }
+    expect(FEATURE_DIR).toMatch(/locale-policy$/);
+  });
+
+  it('behaviour: every feature screen and the API reader write no Web Storage while they render and read', async () => {
+    // The test setup installs an in-memory Storage on window; spy the live stores.
+    const spies = [window.localStorage, window.sessionStorage].flatMap((store) => [
+      vi.spyOn(store, 'setItem'),
+      vi.spyOn(store, 'getItem'),
+    ]);
+    try {
+      renderScreen(<MemoryRouter><LocalePolicyPage /></MemoryRouter>);
+      renderScreen(<LevelStructuresPage />);
+      renderScreen(<SubjectVersionsPage />);
+      render(<OfflineBanner online={false} />);
+      expect(screen.getAllByText(OFFLINE_NOTICE).length).toBeGreaterThan(0);
+      mockGet.mockResolvedValueOnce({ data: { items: [], next_cursor: null } });
+      await fetchLevelStructures(ORG);
+      expect(mockGet).toHaveBeenCalledTimes(1);
+      for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+    } finally {
+      for (const spy of spies) spy.mockRestore();
     }
   });
 

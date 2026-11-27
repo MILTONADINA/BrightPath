@@ -1,7 +1,9 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies the alumni communications controller route table registers no dispatch route.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PATH_METADATA } from '@nestjs/common/constants';
 import { AlumniDispatchWorker } from './alumni-dispatch-worker.helper';
+import { AlumniCommunicationsController } from './alumni-communications.controller';
 import { APPROVER, activeConsent, newsletterRow, setup } from './alumni-dispatch-worker-fixture.spec-helper';
 
 /**
@@ -68,5 +70,22 @@ describe('US-47.4 reminders, emergency notices and fundraising stay separate', (
     expect(controller).not.toMatch(/@(Post|Put|Patch|Get|Delete)\(['"][^'"]*dispatch/);
     const openapi = readFileSync(join(__dirname, '..', '..', 'openapi.json'), 'utf8');
     expect(openapi).not.toContain('/alumni/communications/dispatch');
+  });
+
+  it('route probe: the registered controller route table has routes and none of them dispatches', () => {
+    const proto: object = AlumniCommunicationsController.prototype;
+    const handlers = Object.getOwnPropertyNames(proto)
+      .filter((name) => name !== 'constructor')
+      .map((name): unknown => Object.getOwnPropertyDescriptor(proto, name)?.value)
+      .filter((value): value is object => typeof value === 'function');
+    const routes = handlers
+      .map((handler) => Reflect.getMetadata(PATH_METADATA, handler) as string | undefined)
+      .filter((route): route is string => typeof route === 'string');
+    expect(routes.length).toBeGreaterThan(0);
+    expect(routes.length).toBe(handlers.length);
+    expect(routes.filter((route) => /dispatch/i.test(route))).toEqual([]);
+    expect(Reflect.getMetadata(PATH_METADATA, AlumniCommunicationsController)).not.toMatch(
+      /dispatch/i, // the controller-level route prefix registers no dispatch path either
+    );
   });
 });

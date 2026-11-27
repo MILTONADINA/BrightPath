@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every clinical-referrals production file and asserts none defines a receipt state literal.
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { ConflictException, RequestMethod } from '@nestjs/common';

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Walks every backend production source and asserts no file outside config reads an inventoried secret from process.env.
 /**
  * Feature 80 FR-020 (INV-SEC-005): server secrets are read through the
  * validated configuration (backend/src/config/validated-secrets.ts), never
@@ -16,6 +17,14 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { SECRET_INVENTORY } from './secret-inventory';
+import {
+  derivePurposeKey,
+  PurposeKeyUnavailableError,
+  purposeKey,
+  resetPurposeKeysForTest,
+} from './purpose-keys.helper';
+import { digestInvitationContact } from '../identity/identity-invitation-token.helper';
+import { resetValidatedSecretsForTest } from '../config/validated-secrets';
 
 const SRC = join(__dirname, '..');
 
@@ -99,6 +108,39 @@ describe('FR-020 no direct process.env reads of inventoried secrets', () => {
     const purposeKeys = readFileSync(join(SRC, 'common/purpose-keys.helper.ts'), 'utf8');
     expect(purposeKeys).toContain("PURPOSE_KEY_ROOT_SECRET = 'ENCRYPTION_KEY'");
     expect(purposeKeys).toContain('validatedSecret(PURPOSE_KEY_ROOT_SECRET)');
+  });
+
+  describe('behaviour: the purpose-key and invitation helpers key only from the validated ENCRYPTION_KEY', () => {
+    const saved = { ...process.env };
+    beforeEach(() => {
+      resetValidatedSecretsForTest();
+      resetPurposeKeysForTest();
+    });
+    afterEach(() => {
+      process.env = { ...saved };
+      resetValidatedSecretsForTest();
+      resetPurposeKeysForTest();
+    });
+
+    it('derives the purpose key from ENCRYPTION_KEY and follows a root change', () => {
+      process.env.ENCRYPTION_KEY = 'fr020-root-one';
+      const first = purposeKey('INVITATION_CONTACT');
+      expect(first.equals(derivePurposeKey('fr020-root-one', 'INVITATION_CONTACT'))).toBe(true);
+      const firstDigest = digestInvitationContact('Parent@Example.org');
+      expect(digestInvitationContact(' parent@example.org ')).toBe(firstDigest);
+      process.env.ENCRYPTION_KEY = 'fr020-root-two';
+      expect(purposeKey('INVITATION_CONTACT').equals(first)).toBe(false);
+      expect(digestInvitationContact('Parent@Example.org')).not.toBe(firstDigest);
+    });
+
+    it('fails closed without ENCRYPTION_KEY even when the provider JWT secret is present', () => {
+      delete process.env.ENCRYPTION_KEY;
+      process.env.SUPABASE_JWT_SECRET = 'fr020-provider-material';
+      expect(() => purposeKey('INVITATION_CONTACT')).toThrow(PurposeKeyUnavailableError);
+      expect(() => digestInvitationContact('parent@example.org')).toThrow(
+        'Invitation contact key is unavailable',
+      );
+    });
   });
 
   it('no file outside config/ reads ENCRYPTION_KEY from process.env', () => {

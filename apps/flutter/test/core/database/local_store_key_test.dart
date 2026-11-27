@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies the local store key custodian import wiring has no transport, logging or preferences dependency.
 // ADR-011 decisions 2-4 and "Key lifecycle", plus `INV-SEC-072`. Host tests
 // prove the key lifecycle and the fail-closed refusal decisions; SQLCipher
 // custody on a device is separate evidence and is not claimed here.
@@ -240,6 +241,22 @@ void main() {
       }
       expect(source, contains('Random.secure()'));
       expect(source, contains('appSecureStorage'));
+      // Closed dependency set: an allowlist of import directives, so a new
+      // transport or logging package cannot arrive under an unlisted name.
+      expect(source, contains("import '../auth/app_secure_storage.dart';"));
+      final imports = RegExp(r"^import '([^']+)'", multiLine: true)
+          .allMatches(source)
+          .map((m) => m.group(1))
+          .toList();
+      expect(imports, [
+        'dart:convert',
+        'dart:math',
+        'dart:typed_data',
+        'package:flutter/foundation.dart',
+        'package:flutter/services.dart',
+        'package:flutter_secure_storage/flutter_secure_storage.dart',
+        '../auth/app_secure_storage.dart',
+      ]);
     });
   });
 }

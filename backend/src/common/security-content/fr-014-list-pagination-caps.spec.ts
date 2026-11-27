@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every backend production source and asserts each multipart interceptor has limits and none raises maxHeaderSize.
 /**
  * Feature 79 FR-014 (with FR-015) - every list is paginated at 100 or fewer
  * per page, and every body, upload and query size has an explicit cap.
@@ -25,6 +26,10 @@ import * as path from 'path';
 import * as ts from 'typescript';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
+import { Controller, INestApplication, Post, Req } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request = require('supertest');
+import { configureApp } from '../../app-setup';
 import {
   compareWithBaseline,
   dtoBoundFindings,
@@ -164,6 +169,54 @@ describe('FR-014 / FR-015 every body, upload and query size has an explicit cap'
     expect(cap).toBeGreaterThan(-1);
     expect(cap).toBeLessThan(json);
     expect(cap).toBeLessThan(urlencoded);
+  });
+
+  describe('behaviour: configureApp answers 413 from the cap before the 10 MB parsers read the body', () => {
+    @Controller('fr014-body-cap-probe')
+    class BodyCapProbeController {
+      @Post()
+      echo(@Req() req: { body?: Record<string, unknown> }): { keys: number } {
+        return { keys: Object.keys(req.body ?? {}).length };
+      }
+    }
+    let app: INestApplication;
+    const saved = process.env.VERCEL_ENV;
+    beforeAll(async () => {
+      const moduleRef = await Test.createTestingModule({
+        controllers: [BodyCapProbeController],
+      }).compile();
+      // Same construction as the deployed entries: rawBody on, default parsers.
+      app = moduleRef.createNestApplication({ rawBody: true, logger: false });
+      process.env.VERCEL_ENV = 'preview';
+      try {
+        configureApp(app, { skipCors: true });
+      } finally {
+        if (saved === undefined) delete process.env.VERCEL_ENV;
+        else process.env.VERCEL_ENV = saved;
+      }
+      await app.init();
+    });
+    afterAll(async () => {
+      await app.close();
+    });
+
+    it('refuses a JSON body over the 1 MB default cap although it is under the 10 MB transport ceiling', async () => {
+      const oversized = { pad: 'x'.repeat(DEFAULT_JSON_BODY_CAP_BYTES + 1024) };
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/fr014-body-cap-probe')
+        .set('Content-Type', 'application/json')
+        .send(JSON.stringify(oversized));
+      expect(res.status).toBe(413);
+    });
+
+    it('parses a body under the cap and reaches the handler', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/fr014-body-cap-probe')
+        .set('Content-Type', 'application/json')
+        .send(JSON.stringify({ a: 1, b: 2 }));
+      expect(res.status).toBe(201);
+      expect(res.body).toEqual({ keys: 2 });
+    });
   });
 
   it('every multipart interceptor passes explicit multer limits', () => {

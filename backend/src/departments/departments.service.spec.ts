@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies the acceptance manifest references real Jest case titles in sibling spec files, a repository artifact.
 import { Test, TestingModule } from '@nestjs/testing';
 import { DepartmentsService } from './departments.service';
 import { NotFoundException } from '@nestjs/common';

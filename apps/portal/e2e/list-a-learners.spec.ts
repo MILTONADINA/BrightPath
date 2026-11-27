@@ -4,6 +4,7 @@ import { expectAuthenticatedView } from './authenticated-view';
 import { declareSessionRevocationJourney } from './list-a-sessions';
 import { declareAssessmentJourneys } from './list-a-assessment';
 import { declarePeopleJourneys } from './list-a-people';
+import { declareAcademicSetupJourneys } from './list-a-academic';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A journeys: learner records (LB-06-F01 Path 1
@@ -29,6 +30,8 @@ import { declarePeopleJourneys } from './list-a-people';
  * For the same budget it declares the people journeys (list-a-people.ts: staff
  * invitation issue and revoke, single-learner onboarding) before the session
  * revocation, so the first invitation is the session's first ROLE_GRANT step-up.
+ * For the same budget it last declares the academic setup journeys
+ * (list-a-academic.ts: calendar, level, subject, cohort, assignment).
  */
 const PERIOD = listAFixture('E2E_ROSTER_PERIOD');
 const CLASS = listAFixture('E2E_ROSTER_CLASS');
@@ -121,3 +124,6 @@ declareSessionRevocationJourney();
 
 // The administrator's assessment policy and definition journeys (list A rows 20 and 29), same sign-in.
 declareAssessmentJourneys();
+
+// The administrator's academic setup journeys (list A rows 15-19), same sign-in.
+declareAcademicSetupJourneys();

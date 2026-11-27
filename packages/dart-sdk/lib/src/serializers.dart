@@ -3297,6 +3297,7 @@ import 'package:brightpath_api/src/model/statement_invoice_summary_response_dto.
 import 'package:brightpath_api/src/model/statement_term_response_dto.dart';
 import 'package:brightpath_api/src/model/stop_order_item_dto.dart';
 import 'package:brightpath_api/src/model/stripe_intent_dto.dart';
+import 'package:brightpath_api/src/model/stripe_refund_dto.dart';
 import 'package:brightpath_api/src/model/stripe_settings_dto.dart';
 import 'package:brightpath_api/src/model/student_achievement_page_dto.dart';
 import 'package:brightpath_api/src/model/student_achievement_response_dto.dart';
@@ -4061,6 +4062,7 @@ import 'package:brightpath_api/src/model/update_user_security_preferences_dto.da
 import 'package:brightpath_api/src/model/update_validation_rules_dto.dart';
 import 'package:brightpath_api/src/model/update_vehicle_dto.dart';
 import 'package:brightpath_api/src/model/update_welfare_record_dto.dart';
+import 'package:brightpath_api/src/model/upload_body_dto.dart';
 import 'package:brightpath_api/src/model/upload_url_response_dto.dart';
 import 'package:brightpath_api/src/model/upsert_ai_settings_dto.dart';
 import 'package:brightpath_api/src/model/upsert_admission_number_settings_dto.dart';
@@ -7501,6 +7503,7 @@ part 'serializers.g.dart';
   StatementTermResponseDto,
   StopOrderItemDto,
   StripeIntentDto,
+  StripeRefundDto,
   StripeSettingsDto,
   StudentAchievementPageDto,
   StudentAchievementResponseDto,
@@ -8265,6 +8268,7 @@ part 'serializers.g.dart';
   UpdateValidationRulesDto,
   UpdateVehicleDto,
   UpdateWelfareRecordDto,
+  UploadBodyDto,
   UploadUrlResponseDto,
   UpsertAISettingsDto,
   UpsertAdmissionNumberSettingsDto,

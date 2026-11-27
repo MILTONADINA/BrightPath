@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every controller and every ux-journeys policy file and asserts the contract invariant holds for each sibling.
 import { readdirSync, readFileSync } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
 import ts = require('typescript');

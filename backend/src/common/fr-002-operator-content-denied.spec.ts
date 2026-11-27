@@ -10,6 +10,9 @@ import {
   type OperatorRouteDecision,
 } from './platform-operator-content-routes';
 import { AdminController } from '../admin/admin.controller';
+import { logTenantUpdate } from '../platform/platform-audit.helper';
+import { logSubscriptionPlanDeletion } from '../finance/finance-platform-audit.helper';
+import { insertEntitlementDenial } from '../entitlements/entitlements-quota-limit.helper';
 import { AdminCostMetricsController } from '../admin/admin-cost-metrics.controller';
 import { AdminTablesController } from '../exams-messages/admin-tables.controller';
 import { AnalyticsController } from '../analytics/analytics.controller';
@@ -251,19 +254,90 @@ describe('FR-002 operator is denied every school-content operation', () => {
     expect(leaks).toEqual([]);
   });
 
+  it('BP-AUDIT-SEARCH-001 behaviour: the three control-plane audit writers emit exactly the searchable resource types', async () => {
+    const emitted: unknown[] = [];
+    const audit = {
+      log: jest.fn((entry: { resourceType: string }) =>
+        emitted.push(entry.resourceType),
+      ),
+    };
+    const tx = {
+      audit_logs: {
+        create: jest.fn(async (args: { data: { resource_type: string } }) => {
+          emitted.push(args.data.resource_type);
+          return args.data;
+        }),
+      },
+    };
+    const logger = { warn: jest.fn() };
+    logTenantUpdate(
+      audit as never,
+      'tenant-1',
+      { status: 'suspended' },
+      'operator-1',
+    );
+    await logSubscriptionPlanDeletion(
+      tx as never,
+      'tenant-1',
+      'operator-1',
+      'plan-1',
+      'Basic',
+    );
+    await insertEntitlementDenial(tx as never, logger as never, {
+      tenant_id: 'tenant-1',
+      user_id: 'user-1',
+      feature_key: 'students',
+      denial_reason: 'QUOTA',
+    });
+    expect([...emitted].sort()).toEqual(
+      [...CONTROL_PLANE_AUDIT_RESOURCE_TYPES].sort(),
+    );
+    // A global plan deletion without a tenant writes no tenant audit row.
+    tx.audit_logs.create.mockClear();
+    await logSubscriptionPlanDeletion(
+      tx as never,
+      undefined,
+      'operator-1',
+      'plan-2',
+      'Pro',
+    );
+    expect(tx.audit_logs.create).not.toHaveBeenCalled();
+  });
+
   it('BP-AUDIT-SEARCH-001 the operator audit search covers every control-plane audit writer and admits no other resource type', () => {
     // The operator's whole search scope is this closed allowlist. Each entry
     // must be a resource_type an audit writer in backend/src actually emits for
     // a control-plane operation, and each such writer must be searchable, or
     // the operator cannot see the fact it is responsible for.
     const writers: [string, string][] = [
-      ['platform/platform-audit.helper.ts', 'Tenant'],
-      ['finance/finance-platform-audit.helper.ts', 'SubscriptionPlan'],
-      ['entitlements/entitlements-quota-limit.helper.ts', 'entitlement'],
+      [
+        readFileSync(
+          resolve(__dirname, '..', 'platform/platform-audit.helper.ts'),
+          'utf8',
+        ),
+        'Tenant',
+      ],
+      [
+        readFileSync(
+          resolve(__dirname, '..', 'finance/finance-platform-audit.helper.ts'),
+          'utf8',
+        ),
+        'SubscriptionPlan',
+      ],
+      [
+        readFileSync(
+          resolve(
+            __dirname,
+            '..',
+            'entitlements/entitlements-quota-limit.helper.ts',
+          ),
+          'utf8',
+        ),
+        'entitlement',
+      ],
     ];
     const covered = new Set<string>();
-    for (const [file, resourceType] of writers) {
-      const source = readFileSync(resolve(__dirname, '..', file), 'utf8');
+    for (const [source, resourceType] of writers) {
       expect(source).toMatch(
         new RegExp(`resource_?[Tt]ype: '${resourceType}'`),
       );

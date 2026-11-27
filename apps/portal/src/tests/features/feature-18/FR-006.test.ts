@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every portal production source and asserts no offline-queue writer names a finance or aid route.
 /**
  * Feature 18 FR-006 (BP-GLOBAL-AC-005): finance adjustments are online-only.
  * The portal queues, caches and replays nothing for finance or aid: no module

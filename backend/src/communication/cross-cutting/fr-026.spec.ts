@@ -1,5 +1,8 @@
+// INV-VERIFY-024-CLASS: Enumerates every feature-09 DTO file and asserts each mutation-shaped DTO class carries intent_id.
 import { readdirSync, readFileSync } from 'fs';
 import { join, resolve } from 'path';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
 import {
   evaluateQuietHours,
   isValidTimeZone,
@@ -134,6 +137,23 @@ describe('FR-026', () => {
       expect(body).toBeDefined();
       expect(carriesIntent(body!)).toBe(true);
     });
+
+    it.each(NAMED_MUTATION_DTOS)(
+      'behaviour: %s %s refuses a body without a well-formed intent_id',
+      (file, name) => {
+        // Load the real DTO class the requirement row names.
+        const loaded: Record<string, unknown> = jest.requireActual(join(DTO_DIR, file));
+        const Dto = loaded[name];
+        expect(typeof Dto).toBe('function');
+        if (typeof Dto !== 'function') return;
+        const missing = validateSync(plainToInstance(Dto, {})).map((e) => e.property);
+        expect(missing).toContain('intent_id');
+        const malformed = validateSync(plainToInstance(Dto, { intent_id: 'not-a-uuid' })).map(
+          (e) => e.property,
+        );
+        expect(malformed).toContain('intent_id');
+      },
+    );
 
     it('every mutation-shaped DTO class in a feature-09 DTO file carries intent_id', () => {
       const missing: string[] = [];

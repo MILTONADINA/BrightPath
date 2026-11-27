@@ -178,7 +178,7 @@ test.describe('BPA-UX-ACCESSIBILITY D3 emulated 50-learner register commit', () 
     expect(completed, 'the emulated register commit must complete end to end').toBe(true);
 
     // The gate never accepts this run as the named-phone measurement.
-    const verdict = attendanceResearchVerdict({ namedDevice: process.env.UX_NAMED_PHONE ?? null, sessions: ALL_SESSIONS, commit: measurement });
+    const verdict = attendanceResearchVerdict({ namedDevice: process.env.UX_NAMED_PHONE || null, sessions: ALL_SESSIONS, commit: measurement });
     expect(verdict.commitMeasured).toBe(false);
     expect(verdict.status).not.toBe('EVIDENCE_COMPLETE');
     expect(verdict.ignored).toContainEqual({ kind: 'EMULATED_RUN', reason: 'EMULATION_IS_NOT_A_SESSION' });

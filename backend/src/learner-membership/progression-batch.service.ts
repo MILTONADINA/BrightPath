@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { LearnerMembershipBatchDto, LearnerMembershipPageQueryDto } from './dto/learner-membership.dto';
 import {
   intentReusedWithDifferentRequest,
@@ -145,6 +146,11 @@ export class ProgressionBatchService {
       });
       const fresh = pending.filter((item) => !attempted.has(item.id));
       if (fresh.length === 0) break;
+      assertMaterializationWithinLimit(
+        attempted.size,
+        fresh.length,
+        'progression batch run',
+      );
       for (const item of fresh) {
         attempted.add(item.id);
         await applyBatchItem(this.prisma, scope, item);

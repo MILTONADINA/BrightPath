@@ -46,6 +46,10 @@ const REFUND_ROLES = [
   UserRole.BURSAR,
 ] as const;
 
+// Both writers still answer 400 for an invalid body or a missing/unbound
+// refund idempotency key, so the released 400 stays documented (INV-CONTRACT-032).
+const INVALID_REFUND_REQUEST = 'Invalid refund body or idempotency key';
+
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -70,6 +74,7 @@ export class FinanceRefundsController {
     description: 'Stable key in the form refund:<payment UUID>:<operation id>',
   })
   @ApiCreatedResponse({ type: FinanceLedgerRefundResponseDto })
+  @ApiResponse({ status: 400, description: INVALID_REFUND_REQUEST })
   @Roles(...REFUND_ROLES)
   @LegacyFinanceWriterRoute()
   async createFullRefund(
@@ -92,6 +97,7 @@ export class FinanceRefundsController {
     description: 'Stable key in the form refund:<payment UUID>:<operation id>',
   })
   @ApiCreatedResponse({ type: FinanceLedgerRefundResponseDto })
+  @ApiResponse({ status: 400, description: INVALID_REFUND_REQUEST })
   @Roles(...REFUND_ROLES)
   @LegacyFinanceWriterRoute()
   async createRefund(

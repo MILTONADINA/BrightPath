@@ -84,6 +84,28 @@ describe('ConductProtectiveMeasureService', () => {
     expect(policy.assertProtectiveMeasure).toHaveBeenCalled();
   });
 
+  it('US-60.1 behaviour: recording a measure writes only the measure and its audit, never the allegation, evidence or learner status', async () => {
+    const touched = new Set<string>();
+    const recorded = new Proxy(prisma, {
+      get(target, key, receiver) {
+        if (typeof key === 'string') touched.add(key);
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(recorded));
+    const recording = new ConductProtectiveMeasureService(recorded as never);
+    await expect(recording.record('t1', 'a1', 'inc-1', dto, NOW)).resolves.toMatchObject({ replayed: false });
+    expect([...touched].sort()).toEqual(
+      ['$transaction', 'audit_logs', 'behavior_incidents', 'conduct_protective_measures', 'students'].sort(),
+    );
+    for (const call of [
+      ...prisma.conduct_protective_measures.create.mock.calls,
+      ...prisma.audit_logs.create.mock.calls,
+    ]) {
+      expect(Object.keys(call[0].data)).not.toContain('learner_status');
+    }
+  });
+
   it('replays an identical earlier request without writing', async () => {
     prisma.conduct_protective_measures.findFirst.mockResolvedValue(row);
     await expect(service.record('t1', 'a1', 'inc-1', dto, NOW)).resolves.toMatchObject({ replayed: true });

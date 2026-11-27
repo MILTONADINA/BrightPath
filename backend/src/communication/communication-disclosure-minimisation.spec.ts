@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every communication, notification and messages source and asserts none discloses a forbidden field.
 import { BadRequestException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { readdirSync, readFileSync, statSync } from 'fs';

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /**
  * Helpers for full-school-ops-a.spec.ts (boarding, clinic, counselling refusal journeys).
@@ -68,3 +68,17 @@ export const WELFARE_KEY = /welfare|health|conduct|disciplin|counsel|diagnos|med
 
 /** A well-formed id no row carries, so a refusal can only come from the authorization boundary. */
 export const UNUSED_ID = '00000000-0000-4000-8000-000000000000';
+
+/**
+ * The portal's route guard turned `route` away: RBACRoute either moved the page off it (the soft redirect home) or
+ * rendered its "Access Denied" fallback. Waits for that answer, so absence checks after it are not made mid-load.
+ */
+export async function expectTurnedAway(page: Page, route: string): Promise<void> {
+  const denied = page.getByRole('heading', { name: /access denied/i });
+  await expect
+    .poll(async () => new URL(page.url()).pathname !== route || (await denied.count()) > 0, {
+      message: `Expected ${route} to be turned away (moved off the route or Access Denied).`,
+      timeout: 15_000,
+    })
+    .toBe(true);
+}

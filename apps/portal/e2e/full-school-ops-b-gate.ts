@@ -10,15 +10,16 @@ import { listAMissing } from './list-a-gate';
  *
  * Same opt-in contract as the list A journeys (list-a-gate.ts): they WRITE school data, so
  * they are declared only with E2E_LIST_A_JOURNEYS=true, a loopback APP_URL, the
- * administrator's credentials and every seeded value they name. Otherwise one
+ * seeded administrator's credentials and every seeded value they name. Otherwise one
  * NOT VERIFIED line names what is missing; an absent journey is never a passing one.
  *
  * The seeded values are NON-SECRET names and ids. A process environment value wins,
  * then the gitignored deploy/selfhost/e2e-fixtures.local.env. None of these keys is
  * written by the seed today (full-school-ops-b.spec.ts lists them as seed needs), so
  * until the seed writes them the journeys report them as missing instead of guessing.
- * A file value describes the seeded administrator's school, so it is dropped when
- * E2E_ADMIN_EMAIL names another account.
+ * A file value describes the seeded administrator's school, which is always the school
+ * of the principal these journeys sign in as (`seededAdmin`: SYNTH_ADMIN_* from the local
+ * accounts file, never E2E_ADMIN_*), so the file applies whatever E2E_ADMIN_* names.
  */
 export const OPS_B_FIXTURE_KEYS = [
   // Conduct: a case with an active protective measure and a granted-or-locked allegation read.
@@ -48,10 +49,7 @@ type Values = Record<string, string | undefined>;
 
 export function resolveOpsBFixtures(environment: Values, seeded: Values = {}): Record<OpsBFixtureKey, string> {
   const resolved = {} as Record<OpsBFixtureKey, string>;
-  const fileApplies = !environment.E2E_ADMIN_EMAIL;
-  for (const key of OPS_B_FIXTURE_KEYS) {
-    resolved[key] = environment[key] || (fileApplies ? (seeded[key] ?? '') : '');
-  }
+  for (const key of OPS_B_FIXTURE_KEYS) resolved[key] = environment[key] || (seeded[key] ?? '');
   return resolved;
 }
 
@@ -75,7 +73,7 @@ export function declareOpsBJourney(
   seeded: Record<string, string | undefined>,
   declare: () => void
 ): void {
-  const missing = listAMissing(['admin'], seeded);
+  const missing = listAMissing(['seededAdmin'], seeded);
   if (missing.length === 0) {
     declare();
     return;

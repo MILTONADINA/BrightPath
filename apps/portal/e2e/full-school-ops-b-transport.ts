@@ -23,7 +23,7 @@ export function declareTransportJourneys(): void {
   declareOpsBJourney('transport route', {}, () =>
     test.describe('school operations B: transport route', () => {
       test('BP-TRANSPORT-ROUTE-001: the administrator adds a route; it reads back in the route list and has no published version and no rider', async ({
-        adminPage: page,
+        seededAdminPage: page,
       }) => {
         const name = `E2E Route ${RUN}`;
         await page.goto('/transport/routes', { waitUntil: 'domcontentloaded' });
@@ -48,7 +48,7 @@ export function declareTransportJourneys(): void {
   declareOpsBJourney('transport route publication', { E2E_TRANSPORT_DRAFT_ROUTE_NAME: DRAFT_ROUTE }, () =>
     test.describe('school operations B: transport route publication', () => {
       test('BP-TRANSPORT-ROUTE-001: publishing a draft adds one immutable version at the top of the history; the draft itself shows stops and times and no learner', async ({
-        adminPage: page,
+        seededAdminPage: page,
       }) => {
         await page.goto('/transport/routes', { waitUntil: 'domcontentloaded' });
         await expectAuthenticatedView(page, '/transport/routes', /^transport management$/i);
@@ -74,7 +74,7 @@ export function declareTransportJourneys(): void {
     () =>
       test.describe('school operations B: transport seat assignment', () => {
         test('BP-TRANSPORT-ASSIGN-001: the officer assigns a learner with consent on record to a trip with a free seat; the seat is an assignment, not boarding', async ({
-          adminPage: page,
+          seededAdminPage: page,
         }) => {
           const dialog = await openAssignDialog(page);
           await chooseOption(dialog, 'Trip', TRIP);
@@ -95,7 +95,7 @@ export function declareTransportJourneys(): void {
     () =>
       test.describe('school operations B: transport seat refusal', () => {
         test('BP-TRANSPORT-ASSIGN-001: a learner whose guardian custody or transport consent is not on record is refused with "Not assigned" and no seat is shown as assigned', async ({
-          adminPage: page,
+          seededAdminPage: page,
         }) => {
           const dialog = await openAssignDialog(page);
           await chooseOption(dialog, 'Trip', TRIP);

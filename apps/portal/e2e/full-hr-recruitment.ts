@@ -21,10 +21,10 @@ const PURPOSE = `E2E ${RUN} teacher requisition`;
 
 /** Declares the recruitment journeys (called by full-hr.spec.ts). */
 export function declareRecruitmentJourney(): void {
-  declareAdmittedHrJourney('recruitment requisition draft', ['admin'], {}, () =>
+  declareAdmittedHrJourney('recruitment requisition draft', ['seededAdmin'], {}, () =>
     test.describe('full HR recruitment journeys', () => {
       test('BP-RECRUITMENT-REQUISITION-001: the administrator saves a draft with exact compensation strings and reads them back', async ({
-        adminPage: page,
+        seededAdminPage: page,
       }) => {
         await skipToursLikeAUser(page);
         await page.goto('/portal/staff/recruitment/requisitions', { waitUntil: 'domcontentloaded' });
@@ -51,7 +51,7 @@ export function declareRecruitmentJourney(): void {
         await expect(row.getByText('Draft', { exact: false })).toBeVisible();
       });
 
-      test('BP-RECRUITMENT-REQUISITION-001: a malformed amount is refused by the form before any request is sent', async ({ adminPage: page }) => {
+      test('BP-RECRUITMENT-REQUISITION-001: a malformed amount is refused by the form before any request is sent', async ({ seededAdminPage: page }) => {
         const posts: string[] = [];
         page.on('request', (r) => {
           if (r.method() === 'POST' && /\/recruitment\/requisitions/.test(r.url())) posts.push(r.url());

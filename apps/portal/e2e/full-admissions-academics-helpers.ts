@@ -79,6 +79,28 @@ export async function expectScreenNotReachable(page: Page, path: string, heading
 }
 
 /**
+ * A screen ABSENT from this build: its route is never registered, so the portal's catch-all serves the not-found
+ * page ON the typed path (pages/NotFound.tsx: "404", "Page not found"). This is the denial shape for a feature
+ * whose routes are build-gated off (feature-52 OWNER-EXPORT-FILE-SUCCESSORS: exports are "absent from the
+ * build"; routes/exports.routes.ts registers /exports only when VITE_FF_COHORT_EXPORTS opens the gate), as
+ * opposed to a registered route that the RBAC guard turns away (expectScreenNotReachable). The screen heading
+ * never mounts and the screen's own API is never asked.
+ */
+export async function expectRouteAbsentFromBuild(page: Page, path: string, heading: RegExp, api: RegExp): Promise<void> {
+  const asked: string[] = [];
+  page.on('request', (request) => {
+    const requested = new URL(request.url()).pathname;
+    if (requested.startsWith('/api/') && api.test(requested)) asked.push(`${request.method()} ${requested}`);
+  });
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: '404', exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Page not found', { exact: true })).toBeVisible();
+  expect(isOnPath(page.url(), path), 'the not-found page answers on the typed path itself').toBe(true);
+  await expect(page.getByRole('heading', { name: heading })).toHaveCount(0);
+  expect(asked, 'the absent screen asks the server for nothing').toEqual([]);
+}
+
+/**
  * Runs `action` and returns the JSON body of the first response whose URL path matches `pathPattern`
  * with the given method: the server's own answer behind the screen, used as the read-back.
  */

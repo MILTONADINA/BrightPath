@@ -16,9 +16,10 @@
  *   SCOPE_INVALID:<why>     tenant_id or an owned closed catalogue class (FR-014)
  *   HISTORY_NOT_APPEND_ONLY a history table (financial, academic, provider,
  *                           audit, issued-document, feature-14 transition/exit/
- *                           end-event/release-label) without a BEFORE UPDATE and
- *                           BEFORE DELETE trigger whose function raises, and
- *                           without a superseding-version column (FR-015)
+ *                           end-event/release-label) without enabled BEFORE UPDATE,
+ *                           BEFORE DELETE and BEFORE TRUNCATE triggers whose
+ *                           function raises, and without a superseding-version
+ *                           column (FR-015)
  *   DYNAMIC_DDL             a DO block or top-level EXECUTE in a reviewed file whose
  *                           body contains what INV-TENANCY-030 forbids to be dynamic
  *                           (DYNAMIC_FORBIDDEN: EXECUTE, CREATE TABLE, RLS changes,
@@ -991,14 +992,18 @@ function hasIndexLeading(t, cols) {
   });
 }
 
-/** FR-015: BEFORE UPDATE and BEFORE DELETE are both refused by a raising trigger function. */
+/**
+ * FR-015: BEFORE UPDATE, BEFORE DELETE and BEFORE TRUNCATE are all refused by an enabled raising trigger
+ * function. TRUNCATE fires no row trigger, so without its own statement-level guard an append-only table can
+ * still lose every row at once (CTO decision, gate [73] verifier part 5).
+ */
 export function isAppendOnly(t, functions) {
   const covered = new Set();
   for (const trig of t.triggers.values()) {
     if (trig.timing !== 'before' || trig.disabled || !trig.fn || functions.get(trig.fn) !== true) continue;
     for (const e of trig.events) covered.add(e);
   }
-  return covered.has('update') && covered.has('delete');
+  return covered.has('update') && covered.has('delete') && covered.has('truncate');
 }
 
 export function hasSupersedingColumn(t) {
@@ -1198,7 +1203,7 @@ export function reviewTable(t, ctx) {
   if (!ctx.headers.get(t.file)?.restore) add('RESTORE_PATH_MISSING', `${t.file} declares no "-- Restore path:" or "-- Forward recovery:" note`);
   const cls = historyKindOf(t.name, ctx.declaredHistory, ctx.stateTables);
   if (cls && !isAppendOnly(t, ctx.functions) && !hasSupersedingColumn(t)) {
-    add('HISTORY_NOT_APPEND_ONLY', `${cls} history needs a raising BEFORE UPDATE OR DELETE trigger or a superseding-version column`);
+    add('HISTORY_NOT_APPEND_ONLY', `${cls} history needs raising BEFORE UPDATE OR DELETE and BEFORE TRUNCATE triggers or a superseding-version column`);
   }
   return out;
 }
@@ -1846,7 +1851,9 @@ CREATE POLICY ${name}_deny ON public.${name} FOR ALL TO anon, authenticated USIN
   }
   const guard = `CREATE FUNCTION public.fx_guard() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'x'; END $$;
 CREATE TRIGGER fixture_guarded_receipts_append_only BEFORE UPDATE OR DELETE ON public.fixture_guarded_receipts
-  FOR EACH ROW EXECUTE FUNCTION public.fx_guard();\n`;
+  FOR EACH ROW EXECUTE FUNCTION public.fx_guard();
+CREATE TRIGGER fixture_guarded_receipts_no_truncate BEFORE TRUNCATE ON public.fixture_guarded_receipts
+  FOR EACH STATEMENT EXECUTE FUNCTION public.fx_guard();\n`;
   const staleCases = [
     ['fixture_absent_receipts', [], 'no such table'],
     ['fixture_bookmarks', [{ name: '20990101000001_plain.sql', sql: table('fixture_bookmarks') }], 'matches no history pattern'],

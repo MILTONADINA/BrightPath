@@ -15,7 +15,8 @@
 --   f83_refuse_append_only_change().
 --   Revert first the later migrations that mention these objects
 --   (20261110124509_83_consent_scope_and_rights_export,
---   20261118090000_rights_cases_self_service_intake).
+--   20261118090000_rights_cases_self_service_intake,
+--   20261127020000_gate73_history_no_truncate_guards).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

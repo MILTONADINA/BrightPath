@@ -11,7 +11,8 @@
 --   created by 20260902090000_boarding_organization_ownership), so its statement here is a no-op.
 --   Reversal is a new migration that removes, in this order, the table
 --   native_offline_intent_receipts.
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261127020100_gate73_native_offline_intent_receipts_guarded_history).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

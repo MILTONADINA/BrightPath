@@ -10,7 +10,8 @@
 --   Reversal is a new migration that removes, in this order, the tables
 --   transcript_request_selections, transcript_disclosure_grants, then the function
 --   transcript_fr016_append_only().
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261127020000_gate73_history_no_truncate_guards).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

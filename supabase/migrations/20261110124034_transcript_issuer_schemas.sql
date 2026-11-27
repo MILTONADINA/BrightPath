@@ -8,7 +8,8 @@
 --   altered.
 --   Reversal is a new migration that removes, in this order, the table transcript_issuer_schemas,
 --   then the function transcript_issuer_schemas_append_only().
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261127020000_gate73_history_no_truncate_guards).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

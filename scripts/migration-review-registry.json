@@ -57,12 +57,6 @@
       "why": "A holding queue for authenticated video callbacks whose session is not reconciled yet; each hold settles from held to applied or rejected with settled_at (backend/src/lms/video-participation/lms-video-callback-store.helper.ts:193)."
     },
     {
-      "table": "native_offline_intent_receipts",
-      "class": "STATE",
-      "spec": "features/feature-25-native-offline-journeys.md:67 FR-009",
-      "why": "A per-intent status record (state received, committed, indeterminate or failed, plus updated_at) that a retry reads after a lost response; FR-009 keeps the intent identity while the outcome stays indeterminate until reconciliation."
-    },
-    {
       "table": "payment_methods_tokens",
       "class": "STATE",
       "spec": "features/feature-75-provider-money-messages-identity.md:198",

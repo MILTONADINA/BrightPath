@@ -41,7 +41,8 @@
 --   collection_settlements_guard_transition(), ledger_assert_headroom(),
 --   provider_settlements_require_conclusive_evidence(), provider_facts_append_only().
 --   Revert first the later migrations that mention these objects
---   (20261125171500_fr029_ledger_refund_destination).
+--   (20261127020000_gate73_history_no_truncate_guards,
+--   20261125171500_fr029_ledger_refund_destination).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

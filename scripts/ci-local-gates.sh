@@ -2209,12 +2209,12 @@ node scripts/check-domain-persistence-contract.mjs --selftest \
 hr; echo "[73] New migrations pass feature-14 review; history tables are append-only."
 echo "     INV-TENANCY-030: each table created at/after the review cutoff has static RLS,"
 echo "     USING + WITH CHECK policies, a tenant/school access-path index, a restore note"
-echo "     and, for history tables, a raising BEFORE UPDATE and BEFORE DELETE trigger."
+echo "     and, for history tables, raising BEFORE UPDATE, BEFORE DELETE and BEFORE TRUNCATE triggers."
 node scripts/check-migration-review.mjs --selftest && node scripts/check-migration-review.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'migration review mutation proof' scripts/fixtures/migration-review/FR-007.migration-review.test.mjs 39
 [ $? -ne 0 ] && fail=1
-node_test_floor 'history append-only mutation proof' scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 18
+node_test_floor 'history append-only mutation proof' scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 21
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[74] A local green artifact is never labelled release-ready."

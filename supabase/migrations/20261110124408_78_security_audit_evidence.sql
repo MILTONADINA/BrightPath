@@ -18,7 +18,7 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
---   (20261126235000_scoped_access_path_indexes,
+--   (20261127020000_gate73_history_no_truncate_guards, 20261126235000_scoped_access_path_indexes,
 --   20261110124539_78_audit_integrity_lease_platform_receipts).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only
 --   after everything that depends on it.

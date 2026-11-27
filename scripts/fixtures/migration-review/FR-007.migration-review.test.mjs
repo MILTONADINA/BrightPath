@@ -37,8 +37,12 @@ const F14 = readFileSync(join(ROOT, 'supabase', 'migrations', F14_NAME), 'utf8')
 const REVIEW_ALL = { reviewFrom: '0', preexisting: null, ceiling: 0, entries: [] };
 const BASELINE = JSON.parse(readFileSync(join(ROOT, 'scripts', 'migration-review-baseline.json'), 'utf8'));
 
+// The chain guards feature 14's history tables against TRUNCATE in a later file
+// (gate [73] verifier part 5); the feature-14 reviews below read both files.
+const GUARDS_NAME = '20261127020000_gate73_history_no_truncate_guards.sql';
+const GUARDS = { name: GUARDS_NAME, sql: readFileSync(join(ROOT, 'supabase', 'migrations', GUARDS_NAME), 'utf8') };
 const findingsOf = (sql, name = F14_NAME) =>
-  evaluate([{ name, sql }], REVIEW_ALL).findings.map((f) => `${f.table}:${f.reason}`).sort();
+  evaluate([{ name, sql }, GUARDS], REVIEW_ALL).findings.map((f) => `${f.table}:${f.reason}`).sort();
 
 function mutate(sql, from, to = '') {
   assert.ok(sql.includes(from), `mutation anchor missing: ${from.slice(0, 60)}`);
@@ -49,7 +53,7 @@ test('selftest: every fixture yields exactly its named reasons', () => {
   assert.deepEqual(selftest(), []);
 });
 
-test('the feature-14 migration passes review with no finding', () => {
+test('the feature-14 migration (with the chain\'s later TRUNCATE guards) passes review with no finding', () => {
   assert.deepEqual(findingsOf(F14), []);
 });
 
@@ -118,6 +122,7 @@ test('a later migration disabling RLS on a reviewed table is caught by replay', 
   const files = [
     { name: F14_NAME, sql: F14 },
     { name: '20261111000000_15_oops.sql', sql: '-- Restore path: re-enable.\nALTER TABLE public.enrolment_exits DISABLE ROW LEVEL SECURITY;' },
+    GUARDS,
   ];
   const got = evaluate(files, REVIEW_ALL).findings.map((f) => `${f.table}:${f.reason}`);
   assert.deepEqual(got.sort(), ['enrolment_exits:RLS_DISABLED', 'enrolment_exits:RLS_WEAKENED']);
@@ -137,12 +142,12 @@ const sneakyProblems = (result) => result.problems.filter((p) => / sneaky: /.tes
 
 test('ratchet: pinned pre-existing files are not reviewed, and a back-dated migration is reviewed', () => {
   const f14 = { name: F14_NAME, sql: F14 };
-  const clean = evaluate([OLD, f14], OLD_BASELINE);
+  const clean = evaluate([OLD, f14, GUARDS], OLD_BASELINE);
   assert.deepEqual(clean.problems, []);
   assert.ok(!clean.reviewed.includes('legacy_thing'));
   assert.ok(clean.reviewed.includes('release_labels'));
   const backdated = { name: '20261001000000_sneaky.sql', sql: 'CREATE TABLE public.sneaky (id uuid PRIMARY KEY);' };
-  const result = evaluate([OLD, backdated, f14], OLD_BASELINE);
+  const result = evaluate([OLD, backdated, f14, GUARDS], OLD_BASELINE);
   assert.ok(result.reviewed.includes('sneaky'));
   assert.equal(result.problems.length, sneakyProblems(result).length);
   assert.ok(sneakyProblems(result).length >= 1);
@@ -201,12 +206,12 @@ test('population: a list edited without its digest, a malformed pair or a timest
 
 test('ratchet: a baseline entry needs a written why, stays under the ceiling, and fails once stale', () => {
   const noRls = mutate(F14, 'ALTER TABLE public.release_labels ENABLE ROW LEVEL SECURITY;');
-  const files = [{ name: F14_NAME, sql: noRls }];
+  const files = [{ name: F14_NAME, sql: noRls }, GUARDS];
   const entry = { table: 'release_labels', reason: 'RLS_DISABLED', why: 'accepted for a reviewed, time-boxed reason' };
   assert.deepEqual(evaluate(files, { ...REVIEW_ALL, ceiling: 1, entries: [entry] }).problems, []);
   assert.equal(evaluate(files, { ...REVIEW_ALL, ceiling: 0, entries: [entry] }).problems.length, 1);
   assert.ok(evaluate(files, { ...REVIEW_ALL, ceiling: 1, entries: [{ ...entry, why: 'ok' }] }).problems.length >= 1);
-  const stale = evaluate([{ name: F14_NAME, sql: F14 }], { ...REVIEW_ALL, ceiling: 1, entries: [entry] });
+  const stale = evaluate([{ name: F14_NAME, sql: F14 }, GUARDS], { ...REVIEW_ALL, ceiling: 1, entries: [entry] });
   assert.deepEqual(stale.problems, ['stale or unjustified baseline entry release_labels:RLS_DISABLED (delete it once fixed; "why" needs 20+ chars)']);
 });
 
@@ -230,7 +235,7 @@ test('the live migration chain matches the committed population; every problem i
   // The gate evaluates with the pinned STATE registry, as main() does.
   const historyRegistry = JSON.parse(readFileSync(join(ROOT, 'scripts', 'migration-review-registry.json'), 'utf8'));
   const result = evaluate(files, BASELINE, { historyRegistry });
-  assert.equal(result.stateTables.size, 18);
+  assert.equal(result.stateTables.size, 17);
   assert.equal(result.preexistingFiles.size, 264);
   assert.deepEqual(classifyPopulation(files, BASELINE.preexisting).problems, []);
   assert.equal(result.problems.length, result.findings.length - result.accepted.length);

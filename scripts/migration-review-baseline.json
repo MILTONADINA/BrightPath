@@ -277,8 +277,8 @@
   "historyDebtCeiling": 43,
   "historyClassification": {
     "source": "scripts/migration-review-registry.json",
-    "count": 18,
-    "sha256": "115a200bc215f4645fe673f606701f45ed6d5cbca14d4371731711a2427c8309"
+    "count": 17,
+    "sha256": "1e554ca5f6fd5d824a71415da7bf45db679387a1acbb071e201421166888fbb5"
   },
   "reviewedDynamicBlocks": {
     "source": "scripts/migration-review-registry.json",

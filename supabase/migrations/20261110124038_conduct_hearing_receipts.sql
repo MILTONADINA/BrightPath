@@ -9,7 +9,8 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261110124132_conduct_allegation_decisions, 20261110124125_conduct_appeals).
+--   (20261127020000_gate73_history_no_truncate_guards, 20261110124132_conduct_allegation_decisions,
+--   20261110124125_conduct_appeals).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only
 --   after everything that depends on it.
 --   It removes the table conduct_hearing_receipts, then the function

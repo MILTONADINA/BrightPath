@@ -12,7 +12,7 @@
 --   placement_cases_guard(), placement_case_routes_guard(),
 --   placement_log_sync_records_append_only().
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261126235000_scoped_access_path_indexes).
+--   (20261127020000_gate73_history_no_truncate_guards, 20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

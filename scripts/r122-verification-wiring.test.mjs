@@ -290,6 +290,8 @@ test('the guarded-history proofs run on an isolated whole-chain PostgreSQL datab
     'src/finance/payout-history-guard.postgres.integration.spec.ts',
     'src/integrations/provider-callback-history-guard.postgres.integration.spec.ts',
     'src/queues/webhook-outbox-history-guard.postgres.integration.spec.ts',
+    'src/common/history-no-truncate-guard.postgres.integration.spec.ts',
+    'src/sync/native-offline-receipt-history-guard.postgres.integration.spec.ts',
   ]) {
     assert.ok(financePostgresRunner.includes(`"${spec}"`), `${spec} is not run by the PostgreSQL runner`);
   }

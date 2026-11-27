@@ -13,7 +13,8 @@
 --   export_disclosure_receipts, export_retrievals, export_recipients, export_artifacts,
 --   export_jobs, then the function export_jobs_guard_transition().
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261127010000_history_append_only_guards, 20261126235000_scoped_access_path_indexes).
+--   (20261127020000_gate73_history_no_truncate_guards, 20261127010000_history_append_only_guards,
+--   20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

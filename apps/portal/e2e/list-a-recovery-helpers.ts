@@ -55,14 +55,26 @@ export async function submitSignInForm(page: Page, email: string, password: stri
   await page.getByRole('button', { name: /^sign in$/i }).click();
 }
 
-/** The roles the live cookie session reads, through a genuine same-origin browser request. */
-export async function readSessionRoles(page: Page): Promise<{ status: number; roles: string[]; code: string | null }> {
+/**
+ * What the live cookie session reads from GET /auth/roles, through a genuine same-origin browser request: `roles` are
+ * the legacy user_roles labels; `grantSchools` are the leaf schools of the principal's CURRENT school role grants
+ * (ADR-006, backend current-user-authority.helper.ts). An accepted invitation shows only in `grantSchools`: feature 21
+ * FR-019 makes its outcome one scoped grant, never a role label.
+ */
+export async function readSessionRoles(
+  page: Page,
+): Promise<{ status: number; roles: string[]; grantSchools: string[]; code: string | null }> {
   return page.evaluate(async () => {
     const response = await fetch('/api/v1/auth/roles', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
     const body: unknown = await response.json().catch(() => null);
-    const root = (body ?? {}) as { data?: { roles?: unknown; code?: unknown }; error?: { code?: unknown }; code?: unknown };
-    const roles = Array.isArray(root.data?.roles) ? root.data.roles.filter((r): r is string => typeof r === 'string') : [];
+    const root = (body ?? {}) as {
+      data?: { roles?: unknown; grant_schools?: unknown; code?: unknown };
+      error?: { code?: unknown };
+      code?: unknown;
+    };
+    const strings = (value: unknown): string[] =>
+      Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
     const code = [root.error?.code, root.code, root.data?.code].find((c): c is string => typeof c === 'string');
-    return { status: response.status, roles, code: code ?? null };
+    return { status: response.status, roles: strings(root.data?.roles), grantSchools: strings(root.data?.grant_schools), code: code ?? null };
   });
 }

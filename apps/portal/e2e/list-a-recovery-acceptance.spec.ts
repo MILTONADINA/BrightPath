@@ -81,7 +81,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
     test.describe.configure({ timeout: STEP_UP_JOURNEY_TIMEOUT_MS });
     const invitee: Invitee = { email: `e2e-invitee-${RUN}@example.org`, password: strongPassword('Invited'), created: false };
 
-    test('BP-INVITATION-ISSUE-001 and BP-INVITATION-ACCEPT-001: an invited teacher opens the mailed setup link, sets a password, is accepted and lands signed in with the teacher role', async ({
+    test('BP-INVITATION-ISSUE-001 and BP-INVITATION-ACCEPT-001: an invited teacher opens the mailed setup link, sets a password, is accepted, lands signed in and holds one teacher grant at the school, read back on the administrator grant list', async ({
       stepupPage: admin,
       browser,
       baseURL,
@@ -161,7 +161,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
           ]),
         );
 
-        // 5. The invited role is live on the session the cookie carries.
+        // 5. The invited grant is live on the session the cookie carries.
         const read = await readSessionRoles(page);
         if (read.status === 403 && read.code === 'MFA_REQUIRED') {
           test.info().annotations.push({
@@ -171,7 +171,28 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
           return;
         }
         expect(read.status).toBe(200);
-        expect(read.roles).toContain('teacher');
+        // Feature 21 FR-019: the outcome is one scoped grant, never a role label (OWNER-GRANT-001 Option A), so the
+        // session names exactly one granted school and the invitee carries no user_roles label from the invitation.
+        expect(read.grantSchools, 'the accepted invitation is one current school grant').toHaveLength(1);
+        expect(read.roles, 'an invitation never writes a role label').not.toContain('teacher');
+        const inviteeId = await page.evaluate(async () => {
+          const body: unknown = await (await fetch('/api/v1/auth/web-session/status', { credentials: 'same-origin' })).json();
+          const root = (body ?? {}) as { data?: { principal?: { userId?: unknown } }; principal?: { userId?: unknown } };
+          const id = root.data?.principal?.userId ?? root.principal?.userId;
+          return typeof id === 'string' ? id : '';
+        });
+        expect(inviteeId).toMatch(/^[0-9a-f-]{36}$/);
+        test.info().annotations.push({ type: 'invitee landing', description: new URL(page.url()).pathname });
+
+        // 6. Read back on the administrator's grant list (the screen BP-GRANT-ISSUE-001 reads back on): the invitee's
+        //    principal holds exactly one active teacher grant.
+        await admin.goto('/admin/role-grants', { waitUntil: 'domcontentloaded' });
+        await admin.getByLabel('Person principal ID').fill(inviteeId);
+        await admin.getByLabel('Access status').selectOption('active');
+        const table = admin.getByRole('table', { name: 'School access grants' });
+        await expect(table).toBeVisible({ timeout: 15_000 });
+        await expect(admin.getByText('Loading access grants…')).toHaveCount(0, { timeout: 15_000 });
+        await expect(table.getByRole('row').filter({ hasText: 'teacher' })).toHaveCount(1, { timeout: 15_000 });
       } finally {
         await context.close();
       }

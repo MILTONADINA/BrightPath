@@ -26,6 +26,8 @@
       "fixture_webhook_subscriptions:HISTORY_NOT_APPEND_ONLY"
     ],
     "history-state-unregistered": ["fixture_payment_holds:HISTORY_NOT_APPEND_ONLY"],
-    "history-declared-none": ["fixture_notes:HISTORY_NOT_APPEND_ONLY"]
+    "history-declared-none": ["fixture_notes:HISTORY_NOT_APPEND_ONLY"],
+    "rename-to-scope": [],
+    "rename-away-from-scope": ["fixture_dropped_scope:SCOPE_INVALID", "fixture_renamed_away:SCOPE_INVALID"]
   }
 }

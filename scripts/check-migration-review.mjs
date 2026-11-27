@@ -21,6 +21,12 @@
  *                           without a superseding-version column (FR-015)
  *   DYNAMIC_DDL             a DO block or top-level EXECUTE in a reviewed file
  *
+ * Replay applies CREATE/DROP TABLE, ALTER TABLE (RLS, ADD COLUMN, ADD key
+ * constraints, RENAME [COLUMN] a TO b, DROP [COLUMN] a, RENAME TO), CREATE
+ * INDEX, CREATE/DROP POLICY, CREATE FUNCTION and CREATE/DROP TRIGGER in file
+ * order, so a later rename of a column to or away from tenant_id changes the
+ * scope facts the review sees.
+ *
  * Pre-existing migrations are identified by name AND content, never by
  * timestamp: scripts/migration-review-baseline.json lists them as
  * {name, sha256} pairs (sha256 of the file bytes), pinned by count and by a
@@ -260,6 +266,20 @@ function newTable(name, file) {
   };
 }
 
+/** ALTER TABLE ... RENAME [COLUMN] a TO b: the column, and its place in every index or key, take the new name. */
+export function renameTableColumn(t, from, to) {
+  if (!t.columns.has(from)) return;
+  t.columns.delete(from);
+  t.columns.add(to);
+  t.indexes = t.indexes.map((idx) => idx.map((c) => (c === from ? to : c)));
+}
+
+/** ALTER TABLE ... DROP [COLUMN] a: PostgreSQL drops the column and every index or key that contains it. */
+export function dropTableColumn(t, column) {
+  if (!t.columns.delete(column)) return;
+  t.indexes = t.indexes.filter((idx) => !idx.includes(column));
+}
+
 /**
  * Replay migration files ({name, sql}) in order into table facts.
  * Returns { tables: Map, functions: Map(name -> raises), dynamic: [{file}], headers: Map(file -> header) }.
@@ -325,6 +345,13 @@ export function replay(files) {
         }
         for (const key of action.matchAll(/\badd\s+(?:constraint\s+\S+\s+)?(?:primary\s+key|unique(?:\s+nulls\s+(?:not\s+)?distinct)?)\s*\(([^)]*)\)/gi)) {
           t.indexes.push(columnList(key[1]));
+        }
+        // RENAME [COLUMN] a TO b: PostgreSQL carries the column's indexes and keys with it.
+        const renameColumn = action.match(new RegExp(`^rename\\s+(?:column\\s+)?(?!to\\b|constraint\\b)(${IDENT})\\s+to\\s+(${IDENT})\\s*$`, 'i'));
+        if (renameColumn) renameTableColumn(t, unquote(renameColumn[1]), unquote(renameColumn[2]));
+        // DROP COLUMN a: the column and every index or key that contains it are gone.
+        for (const drop of action.matchAll(new RegExp(`(?:^|,)\\s*drop\\s+(?:column\\s+)?(?!(?:constraint|default|not|identity|expression)\\b)(?:if\\s+exists\\s+)?(${IDENT})`, 'gi'))) {
+          dropTableColumn(t, unquote(drop[1]));
         }
         const rename = action.match(new RegExp(`^rename\\s+to\\s+(${IDENT})`, 'i'));
         if (rename) {

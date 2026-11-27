@@ -227,6 +227,27 @@ test('reviewTable reports every reason for a bare table at once', () => {
   assert.deepEqual(reasons, ['HISTORY_NOT_APPEND_ONLY', 'INDEX_MISSING', 'POLICY_MISSING', 'RESTORE_PATH_MISSING', 'RLS_DISABLED']);
 });
 
+// Gate [73] part 6, decision 1: replay() applies ALTER TABLE ... RENAME COLUMN (and DROP COLUMN).
+test('replay: the live commercial_offers is tenant-scoped after its RENAME COLUMN eligible_tenant_id TO tenant_id', () => {
+  const r = replay(readMigrationDir(join(ROOT, 'supabase', 'migrations')));
+  const t = r.tables.get('commercial_offers');
+  assert.ok(t.columns.has('tenant_id') && !t.columns.has('eligible_tenant_id'), [...t.columns].join(','));
+  assert.ok(t.indexes.some((idx) => idx[0] === 'tenant_id'), JSON.stringify(t.indexes));
+  assert.deepEqual(reviewTable(t, { ...r, stateTables: new Set() }).filter((f) => f.reason === 'SCOPE_INVALID'), []);
+});
+
+test('replay: a rename to the scope column clears SCOPE_INVALID; a rename or drop away from it creates one', () => {
+  const create = '-- Restore path: additive.\nCREATE TABLE public.ren (id uuid PRIMARY KEY, eligible_tenant_id uuid);\n' +
+    'CREATE INDEX idx_ren ON public.ren (eligible_tenant_id);\nALTER TABLE public.ren ENABLE ROW LEVEL SECURITY;\n' +
+    'CREATE POLICY ren_deny ON public.ren FOR ALL TO anon USING (false) WITH CHECK (false);\n';
+  assert.deepEqual(findingsOf(create, '20990101000000_ren.sql'), ['ren:SCOPE_INVALID']);
+  const toScope = `${create}ALTER TABLE public.ren RENAME COLUMN eligible_tenant_id TO tenant_id;\n`;
+  assert.deepEqual(findingsOf(toScope, '20990101000000_ren.sql'), []);
+  assert.deepEqual(findingsOf(`${toScope}ALTER TABLE public.ren RENAME tenant_id TO old_tenant_id;\n`, '20990101000000_ren.sql'), ['ren:SCOPE_INVALID']);
+  assert.deepEqual(findingsOf(`${toScope}ALTER TABLE ONLY public.ren DROP COLUMN IF EXISTS tenant_id CASCADE;\n`, '20990101000000_ren.sql'), ['ren:SCOPE_INVALID']);
+  assert.deepEqual(findingsOf(`${toScope}ALTER TABLE public.ren ALTER COLUMN tenant_id DROP NOT NULL, ALTER COLUMN tenant_id DROP DEFAULT;\n`, '20990101000000_ren.sql'), []);
+});
+
 // Gate [73] declarations: scripts/add-migration-review-declarations.mjs adds the
 // restore note and scope classes the checker reads as whole comment lines only.
 const GEN = await import('../../add-migration-review-declarations.mjs');

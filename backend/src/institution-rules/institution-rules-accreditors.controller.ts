@@ -39,17 +39,15 @@ import {
   RequireInstitutionRulesCapability,
 } from './institution-rules-capability.guard';
 import { InstitutionRulesRegulatorService } from './institution-rules-regulator.service';
-import {
-  InstitutionRulesRequest,
-  requireIdempotencyKey,
-  rulesContextOf,
-} from './institution-rules-scope.helper';
+import { InstitutionRulesRequest, rulesContextOf } from './institution-rules-scope.helper';
 import { InstitutionRulesVocabularyService } from './institution-rules-vocabulary.service';
+import * as docs from './institution-rules-accreditors.swagger';
+import * as routes from './institution-rules-accreditors-routes.helper';
 
 /** Feature 62 FR-006 accreditor vocabularies and FR-007 regulator authority versions. */
 @ApiTags('Institution rules (TVET authorities)')
 @ApiForbiddenResponse({ description: 'INSTITUTION.RULES_CAPABILITY.REQUIRED' })
-@ApiNotFoundResponse({ description: 'Leaf, accreditor or programme not in scope' })
+@ApiNotFoundResponse(docs.CONTROLLER_NOT_FOUND)
 @ApiBearerAuth('supabase-jwt')
 @Controller('tvet')
 @UseGuards(SupabaseGuard, InstitutionRulesCapabilityGuard)
@@ -61,30 +59,25 @@ export class InstitutionRulesAccreditorsController {
 
   @Post('accreditors/:id/vocabulary-versions')
   @RequireInstitutionRulesCapability('tvet.accreditor_vocabulary.version')
-  @ApiOperation({ summary: 'Append an immutable competency vocabulary version for one accreditor' })
-  @ApiParam({ name: 'id', format: 'uuid', description: 'Stable accreditor id' })
+  @ApiOperation(docs.APPEND_VOCABULARY_OP)
+  @ApiParam(docs.APPEND_VOCABULARY_PARAM)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiCreatedResponse({ type: InstitutionRulesVocabularyVersionResponseDto })
-  @ApiConflictResponse({ description: 'INSTITUTION.RULE_VERSION.CONFLICT or INSTITUTION.RULE_INTENT.CONFLICT' })
-  @ApiUnprocessableEntityResponse({ description: 'INSTITUTION.RULE.INVALID' })
+  @ApiCreatedResponse(docs.APPEND_VOCABULARY_CREATED)
+  @ApiConflictResponse(docs.APPEND_VOCABULARY_CONFLICT)
+  @ApiUnprocessableEntityResponse(docs.APPEND_VOCABULARY_UNPROCESSABLE)
   appendVocabulary(
     @Req() req: InstitutionRulesRequest,
     @Param('id', new ParseUUIDPipe()) accreditorId: string,
     @Body() dto: InstitutionRulesVocabularyVersionDto,
   ): Promise<InstitutionRulesVocabularyVersionResponseDto> {
-    requireIdempotencyKey(req);
-    return this.vocabularies.appendVersion(
-      rulesContextOf(req, dto.organization_id),
-      accreditorId,
-      dto,
-    );
+    return routes.appendVocabulary(this.vocabularies, req, accreditorId, dto);
   }
 
   @Get('accreditors/:id/vocabulary-versions')
   @RequireInstitutionRulesCapability('tvet.accreditor_vocabulary.read')
-  @ApiOperation({ summary: 'Vocabulary version history of one accreditor (keyset, limit <= 100)' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiOkResponse({ type: InstitutionRulesVocabularyPageDto })
+  @ApiOperation(docs.LIST_VOCABULARY_OP)
+  @ApiParam(docs.LIST_VOCABULARY_PARAM)
+  @ApiOkResponse(docs.LIST_VOCABULARY_OK)
   listVocabulary(
     @Req() req: InstitutionRulesRequest,
     @Param('id', new ParseUUIDPipe()) accreditorId: string,
@@ -99,8 +92,8 @@ export class InstitutionRulesAccreditorsController {
 
   @Get('accreditor-vocabulary-versions')
   @RequireInstitutionRulesCapability('tvet.accreditor_vocabulary.read')
-  @ApiOperation({ summary: 'All vocabulary versions at the leaf, for the selector; nothing is pre-selected' })
-  @ApiOkResponse({ type: InstitutionRulesVocabularyPageDto })
+  @ApiOperation(docs.LIST_ALL_VOCABULARY_OP)
+  @ApiOkResponse(docs.LIST_ALL_VOCABULARY_OK)
   listAllVocabulary(
     @Req() req: InstitutionRulesRequest,
     @Query() query: InstitutionRulesListQueryDto,
@@ -110,28 +103,23 @@ export class InstitutionRulesAccreditorsController {
 
   @Post('regulators/:id/authority-versions')
   @RequireInstitutionRulesCapability('tvet.regulator_authority.version')
-  @ApiOperation({ summary: 'Append a reviewed regulator authority version (none is seeded or defaulted)' })
-  @ApiParam({ name: 'id', format: 'uuid', description: 'Stable regulator id' })
+  @ApiOperation(docs.APPEND_REGULATOR_OP)
+  @ApiParam(docs.APPEND_REGULATOR_PARAM)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiCreatedResponse({ type: InstitutionRulesRegulatorVersionResponseDto })
-  @ApiConflictResponse({ description: 'INSTITUTION.RULE_VERSION.CONFLICT or INSTITUTION.RULE_INTENT.CONFLICT' })
+  @ApiCreatedResponse(docs.APPEND_REGULATOR_CREATED)
+  @ApiConflictResponse(docs.APPEND_REGULATOR_CONFLICT)
   appendRegulator(
     @Req() req: InstitutionRulesRequest,
     @Param('id', new ParseUUIDPipe()) regulatorId: string,
     @Body() dto: InstitutionRulesRegulatorVersionDto,
   ): Promise<InstitutionRulesRegulatorVersionResponseDto> {
-    requireIdempotencyKey(req);
-    return this.regulators.appendVersion(
-      rulesContextOf(req, dto.organization_id),
-      regulatorId,
-      dto,
-    );
+    return routes.appendRegulator(this.regulators, req, regulatorId, dto);
   }
 
   @Get('regulator-authority-versions')
   @RequireInstitutionRulesCapability('tvet.regulator_authority.read')
-  @ApiOperation({ summary: 'All regulator authority versions at the leaf, for the selector; no default' })
-  @ApiOkResponse({ type: InstitutionRulesRegulatorPageDto })
+  @ApiOperation(docs.LIST_REGULATORS_OP)
+  @ApiOkResponse(docs.LIST_REGULATORS_OK)
   listRegulators(
     @Req() req: InstitutionRulesRequest,
     @Query() query: InstitutionRulesListQueryDto,

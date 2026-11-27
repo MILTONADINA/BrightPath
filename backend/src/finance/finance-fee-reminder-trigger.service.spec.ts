@@ -205,6 +205,31 @@ describe('FinanceFeeReminderTriggerService', () => {
     const res = await service.trigger(U);
     expect(res).toEqual({ triggered: 0, errors: 1, processed: 0 });
   });
+
+  it('queues one row per claim key when two rules share a channel (INV-CONC-002)', async () => {
+    // Both rules resolve to email on the one invoice: one queued claim key under
+    // fee_reminder_logs_queued_delivery_key, so the batch must carry it once and
+    // skip a key a concurrent run already queued instead of failing the run.
+    prisma.fee_reminder_rules.findMany.mockResolvedValueOnce([
+      { id: 'r-1', reminder_type: 'email' },
+      { id: 'r-2', reminder_type: null },
+    ]);
+    const res = await service.trigger(U);
+    expect(prisma.fee_reminder_logs.createMany).toHaveBeenCalledTimes(1);
+    expect(prisma.fee_reminder_logs.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({
+          rule_id: 'r-1',
+          invoice_id: 'inv-1',
+          student_id: 's-1',
+          channel: 'email',
+          status: 'queued',
+        }),
+      ],
+      skipDuplicates: true,
+    });
+    expect(res).toEqual({ triggered: 1, errors: 0, processed: 1 });
+  });
 });
 
 describe('FinanceFeeReminderTriggerService without an approved reminder policy (FR-013)', () => {

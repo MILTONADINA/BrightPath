@@ -26,28 +26,7 @@ import {
   tenantConfigValueValid,
 } from './tenant-config-registry.helper';
 import { assertTenantAcceptsNewEffects } from './tenant-effect-gate.helper';
-
-type VersionRow = {
-  tenant_id: string;
-  key: string;
-  organization_id: string;
-  version: number;
-  schema_version: number;
-  effective_from: Date;
-  value: Prisma.JsonValue;
-  request_digest: string;
-};
-
-const VERSION_SELECT = {
-  tenant_id: true,
-  key: true,
-  organization_id: true,
-  version: true,
-  schema_version: true,
-  effective_from: true,
-  value: true,
-  request_digest: true,
-} as const;
+import { scoped, VERSION_SELECT, versionConflict, versionView } from './tenant-config-version-view.helper';
 
 /**
  * BP-TENANT-CONFIG-VERSION-001 (feature 14): a tenant override is a separate,
@@ -92,7 +71,7 @@ export class TenantConfigVersionService {
       // Another school's row under the same intent is never projected.
       const principal = principalForVerifiedSchool(actor.tenantId, actor.scope, scope.organization_id);
       const op = 'settings.tenant-config.put.replay' as const;
-      const view = discloseOrCount(op, principal, this.scoped(prior), true, (r) => this.view(r));
+      const view = discloseOrCount(op, principal, scoped(prior), true, (r) => versionView(r));
       if (!view || prior.request_digest !== digest) throw intentReused();
       return view;
     }
@@ -108,7 +87,7 @@ export class TenantConfigVersionService {
           select: { version: true },
         });
         const current = latest?.version ?? 0;
-        if (dto.base_version !== current) throw this.versionConflict();
+        if (dto.base_version !== current) throw versionConflict();
         const row = await tx.tenant_config_versions.create({
           data: {
             ...scope,
@@ -133,10 +112,10 @@ export class TenantConfigVersionService {
           },
           { tx },
         );
-        return this.view(row);
+        return versionView(row);
       });
     } catch (error) {
-      if (isUniqueViolation(error)) throw this.versionConflict();
+      if (isUniqueViolation(error)) throw versionConflict();
       throw error;
     }
   }
@@ -160,11 +139,7 @@ export class TenantConfigVersionService {
     });
     const principal = { tenantId: scope.tenantId, organizationIds: [scope.organizationId] };
     const op = 'settings.tenant-config.effective' as const;
-    return discloseOrCount(op, principal, row && this.scoped(row), true, (r) => this.view(r));
-  }
-
-  private scoped(row: VersionRow) {
-    return { ...row, tenantId: row.tenant_id, organizationId: row.organization_id };
+    return discloseOrCount(op, principal, row && scoped(row), true, (r) => versionView(r));
   }
 
   private async resolveScope(actor: DomainPersistenceActor, organizationId: string) {
@@ -177,23 +152,5 @@ export class TenantConfigVersionService {
     });
     if (!school) throw persistenceNotFound('School');
     return { tenant_id: actor.tenantId, organization_id: organizationId };
-  }
-
-  private versionConflict(): DomainException {
-    return new DomainException(
-      ErrorCode.TENANT_CONFIG_VERSION_CONFLICT,
-      'Configuration changed since base_version',
-    );
-  }
-
-  private view(row: VersionRow): DomainPersistenceTenantConfigVersionView {
-    return {
-      key: row.key,
-      organization_id: row.organization_id,
-      version: row.version,
-      schema_version: row.schema_version,
-      effective_from: row.effective_from.toISOString().slice(0, 10),
-      value: row.value,
-    };
   }
 }

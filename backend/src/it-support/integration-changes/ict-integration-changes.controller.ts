@@ -1,4 +1,16 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Query, Request, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -22,7 +34,10 @@ import {
   requireIctAdminScope,
 } from '../services/ict-admin-capability.guard';
 import { requireIctIdempotencyKey } from '../services/ict-intent.helper';
-import { IctReleaseAuthorityGuard, IctReleaseOperation } from '../services/ict-release-authority.guard';
+import {
+  IctReleaseAuthorityGuard,
+  IctReleaseOperation,
+} from '../services/ict-release-authority.guard';
 import * as dtos from './ict-integration-changes.dto';
 import { IctIntegrationApplyService } from './ict-integration-apply.service';
 import { IctIntegrationChangesService } from './ict-integration-changes.service';
@@ -55,7 +70,10 @@ export class IctIntegrationChangesController {
   @ApiOperation(doc.LIST_OPERATION)
   @ApiOkResponse(doc.LIST_OK)
   @ApiBadRequestResponse(doc.LIST_BAD_REQUEST)
-  list(@Request() req: IctAdminScopedRequest, @Query() query: dtos.IctIntegrationChangeListQueryDto): Promise<dtos.IctIntegrationChangePageDto> {
+  list(
+    @Request() req: IctAdminScopedRequest,
+    @Query() query: dtos.IctIntegrationChangeListQueryDto,
+  ): Promise<dtos.IctIntegrationChangePageDto> {
     return this.changes.list(requireIctAdminScope(req), query);
   }
 

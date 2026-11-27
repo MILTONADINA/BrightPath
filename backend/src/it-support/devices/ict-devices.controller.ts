@@ -1,4 +1,17 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Request, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -21,7 +34,10 @@ import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
 import * as dtos from './dto/ict-devices.dto';
 import { ictIdempotencyKeyRequired } from './ict-devices-errors';
-import { IctDevicesReleaseGuard, IctReleaseOperation } from './ict-devices-release.guard';
+import {
+  IctDevicesReleaseGuard,
+  IctReleaseOperation,
+} from './ict-devices-release.guard';
 import type { IctActor } from './ict-devices-scope.helper';
 import { IctDevicesService } from './ict-devices.service';
 import * as doc from './ict-devices.controller.swagger';
@@ -30,12 +46,16 @@ const WRITE_THROTTLE = { long: { limit: 30, ttl: 60_000 } };
 
 function actorOf(req: AuthenticatedRequest): IctActor {
   // Tenant and actor come only from the verified session, never from a body.
-  return { tenantId: requireTenantId(req.user?.tenant_id), actorId: requireActorId(req.user?.sub) };
+  return {
+    tenantId: requireTenantId(req.user?.tenant_id),
+    actorId: requireActorId(req.user?.sub),
+  };
 }
 
 function requireIdempotencyKey(standard?: string, legacy?: string): void {
   const key = standard ?? legacy;
-  if (typeof key !== 'string' || key.trim().length === 0) throw ictIdempotencyKeyRequired();
+  if (typeof key !== 'string' || key.trim().length === 0)
+    throw ictIdempotencyKeyRequired();
 }
 
 /**
@@ -59,7 +79,10 @@ export class IctDevicesController {
   @ApiOperation(doc.LIST_DEVICES_OPERATION)
   @ApiOkResponse(doc.LIST_DEVICES_OK)
   @ApiBadRequestResponse(doc.QUERY_BAD_REQUEST)
-  listDevices(@Request() req: AuthenticatedRequest, @Query() query: dtos.IctDeviceListQueryDto) {
+  listDevices(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: dtos.IctDeviceListQueryDto,
+  ) {
     return this.devices.listDevices(actorOf(req), query);
   }
 

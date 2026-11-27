@@ -51,7 +51,9 @@ export class ItSupportController {
   @IctReleaseRow(ICT_REQUIREMENT_ROW.AUTHORITY)
   @ApiOperation(doc.GET_CAPABILITIES_OPERATION)
   @ApiOkResponse(doc.GET_CAPABILITIES_OK)
-  getCapabilities(@Request() req: AuthenticatedRequest): Promise<IctSupportCapabilitiesDto> {
+  getCapabilities(
+    @Request() req: AuthenticatedRequest,
+  ): Promise<IctSupportCapabilitiesDto> {
     return routes.getCapabilities(this.itSupportService, req);
   }
 

@@ -260,6 +260,7 @@ $$;
 -- ---------------------------------------------------------------------------
 -- release_receipts (control plane, append-only)
 -- ---------------------------------------------------------------------------
+--   release_receipts  CONTROL_PLANE  owner: release authority (feature 15); declared by scripts/migration-review-declarations.json
 CREATE TABLE IF NOT EXISTS public.release_receipts (
   receipt_id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   profile_id         text NOT NULL CHECK (profile_id ~ '^[A-Z][A-Z0-9_]{2,63}$'),
@@ -314,6 +315,7 @@ REVOKE ALL ON public.release_receipts FROM anon, authenticated;
 -- ---------------------------------------------------------------------------
 -- release_activations (control plane; one row per profile x manifest version)
 -- ---------------------------------------------------------------------------
+--   release_activations  CONTROL_PLANE  owner: release authority (feature 15); declared by scripts/migration-review-declarations.json
 CREATE TABLE IF NOT EXISTS public.release_activations (
   id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   profile_id         text NOT NULL CHECK (profile_id ~ '^[A-Z][A-Z0-9_]{2,63}$'),

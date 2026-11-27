@@ -229,8 +229,8 @@ test('every current migration semantic suite is pinned at the current file and t
   const files = readdirSync(new URL('../supabase/migrations/tests/', import.meta.url)).filter(
     (name) => name.endsWith('.test.mjs')
   );
-  assert.equal(files.length, 163);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=163/);
+  assert.equal(files.length, 166);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=166/);
   assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=831/);
   assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
   assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
@@ -280,6 +280,26 @@ test('the real PostgreSQL proof self-provisions version 17 and destroys its exac
   assert.match(financePostgresRunner, /trap 'cleanup "\$\?"' EXIT/);
   assert.match(financePostgresRunner, /docker rm --force "\$CONTAINER_NAME"/);
   assert.doesNotMatch(financePostgresRunner, /SKIP:/);
+});
+
+test('the guarded-history proofs run on an isolated whole-chain PostgreSQL database under an exact floor (INV-TENANCY-030)', () => {
+  assert.match(financePostgresRunner, /GUARDED_HISTORY_POSTGRES_DATABASE="brightpath_guarded_history_proof"/);
+  for (const spec of [
+    'src/academic-publication/grade-history-guard.postgres.integration.spec.ts',
+    'src/academic/research-history-guard.postgres.integration.spec.ts',
+    'src/finance/payout-history-guard.postgres.integration.spec.ts',
+    'src/integrations/provider-callback-history-guard.postgres.integration.spec.ts',
+    'src/queues/webhook-outbox-history-guard.postgres.integration.spec.ts',
+    'src/common/history-no-truncate-guard.postgres.integration.spec.ts',
+    'src/sync/native-offline-receipt-history-guard.postgres.integration.spec.ts',
+  ]) {
+    assert.ok(financePostgresRunner.includes(`"${spec}"`), `${spec} is not run by the PostgreSQL runner`);
+  }
+  assert.match(financePostgresRunner, /GUARDED_HISTORY_JEST_TEST_FLOOR=\d+/);
+  assert.match(financePostgresRunner, /-T "\$WRITER_POSTGRES_DATABASE" \\\n\s+"\$GUARDED_HISTORY_POSTGRES_DATABASE"/);
+  assert.match(financePostgresRunner, /BP_GUARDED_HISTORY_POSTGRES_URL="\$GUARDED_HISTORY_POSTGRES_URL"/);
+  assert.match(financePostgresRunner, /--runTestsByPath "\$\{GUARDED_HISTORY_JEST_TEST_FILES\[@\]\}"/);
+  assert.match(financePostgresRunner, /require_jest_floor \\\n    "guarded-history PostgreSQL proof/);
 });
 
 test('the school authorization topology has an isolated exact-migration PostgreSQL floor', () => {
@@ -509,7 +529,7 @@ function assertPortalSecurityLane(section) {
   );
   assert.doesNotMatch(section, /playwright test \\\s+e2e\//);
   assert.match(section, /security-spec-assertions\.check\.ts 9/);
-  assert.match(section, /verify-portal-security-report\.test\.mjs 14/);
+  assert.match(section, /verify-portal-security-report\.test\.mjs 19/);
   assert.match(section, /E2E_SERVE_BUILD=true/);
   assert.match(section, /APP_URL=http:\/\/127\.0\.0\.1:8080/);
   assert.match(section, /API_URL=http:\/\/127\.0\.0\.1:1\/api\/v1/);
@@ -622,8 +642,8 @@ test('portal security wiring proof rejects report and identity-proof mutations',
     ['runtime verifier removed', 'node scripts/verify-portal-security-report.mjs', 'node -e true'],
     [
       'verifier mutation suite removed',
-      'scripts/verify-portal-security-report.test.mjs 14',
-      'scripts/removed.test.mjs 14',
+      'scripts/verify-portal-security-report.test.mjs 19',
+      'scripts/removed.test.mjs 19',
     ],
     [
       'helper contract suite weakened',
@@ -679,8 +699,8 @@ test('portal full-suite wiring rejects production-mode and suite-narrowing mutat
 function assertPortalReportContract(verifier, manifest, config) {
   assert.equal(
     manifest.match(/^  Object\.freeze\(\[/gm)?.length,
-    106,
-    'the exact portal E2E manifest must bind all 106 tests'
+    140,
+    'the exact portal E2E manifest must bind all 140 tests'
   );
   assert.match(verifier, /import \{ EXPECTED_E2E_TESTS \} from '\.\/portal-e2e-manifest\.mjs'/);
   assert.match(

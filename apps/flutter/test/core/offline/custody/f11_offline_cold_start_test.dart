@@ -6,13 +6,26 @@
 // partition's retained intents and capture new ones, and an attempted drain
 // must not destroy the unreadable entry or the queue.
 
+import 'dart:convert';
+
 import 'package:brightpath/core/api/native_session_refresh.dart';
+import 'package:brightpath/core/auth/auth_service.dart'
+    show AuthStatus, authProvider;
+import 'package:brightpath/core/auth/native_session_authority.dart';
+import 'package:brightpath/core/auth/offline_identity_lease.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
+import 'package:brightpath/core/offline/intent/intent_providers.dart'
+    show intentPartitionResolverProvider;
 import 'package:brightpath/core/offline/intent/intent_record.dart';
+import 'package:brightpath/core/storage/secure_entry_read_failure.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
+import '../../../helpers/boot_custody_harness.dart'
+    show bootCustodyApp, initSupabaseForBootTests;
 import '../../../helpers/fake_secure_storage.dart';
 import '../intent/intent_test_support.dart';
 import 'custody_stack.dart';
@@ -49,6 +62,29 @@ class _LockedSessionStorage extends FakeSecureStorage {
   }) async {
     deletes.add(key);
     return super.delete(key: key);
+  }
+}
+
+/// The session entry refuses reads the way flutter_secure_storage reports a
+/// keychain locked before first unlock (SecureEntryReadFailure.locked).
+class _PlatformLockedSessionStorage extends _LockedSessionStorage {
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    if (key == nativeSessionPersistKey()) {
+      throw PlatformException(
+        code: iosSecurityResultCode,
+        details: iosInteractionNotAllowed,
+      );
+    }
+    return super.read(key: key);
   }
 }
 
@@ -133,21 +169,56 @@ void main() {
   });
 
   test(
-      'F11 NOT_PROVEN (partition resolution without the session: '
-      'intentPartitionResolverProvider derives the partition from authProvider '
-      'state, whose offline hydration from the cached identity when the '
-      'session entry is unreadable is owned by lib/core/auth) — today the '
-      'store reads whichever partition it is given, with no session input',
+      'F11 ADR-012-S6 a locked session entry still resolves the signed-in '
+      'partition through intentPartitionResolverProvider from the leased '
+      'offline identity, and the reopened store serves only that partition',
       () async {
-    final db = memoryDb();
+    await initSupabaseForBootTests();
+    addTearDown(Supabase.instance.dispose);
+    final file = tempDbFile();
+    final firstRun = fileDb(file);
+    final retained = await CustodyStack(db: firstRun).capture();
+    await firstRun.close();
+
+    final storage = _PlatformLockedSessionStorage()
+      ..seed(nativeSessionPersistKey(), adapterValue('old-refresh'))
+      ..seed(syncUserIdKey, 'teacher-a')
+      ..seed(syncTenantIdKey, 'tenant-1')
+      ..seed(
+        'auth_identity_teacher-a',
+        jsonEncode(
+          newOfflineIdentityLease(
+            roles: const ['teacher'],
+            tenantId: 'tenant-1',
+            tenantTimezone: 'Africa/Nairobi',
+            organizationId: 'school-1',
+            now: DateTime.now().toUtc(),
+          ),
+        ),
+      );
+    final db = fileDb(file);
     addTearDown(db.close);
     final stack = CustodyStack(
       db: db,
-      storage: FakeSecureStorage(),
+      storage: storage,
+      backend: backendUnauthorized,
       coldStart: true,
     );
-    await stack.capture();
-    expect(await stack.intents(partitionA), hasLength(1));
+    // The production AuthNotifier boot restores through this same authority.
+    NativeSessionAuthority.installForTesting(storage, stack.authority);
+    final container = await bootCustodyApp(storage);
+
+    final resolved = container.read(intentPartitionResolverProvider)();
+    expect(resolved, partitionA);
+    // Read-only: the partition is scoped, never an authenticated principal.
+    expect(container.read(authProvider).status, AuthStatus.unauthenticated);
+    expect(container.read(authProvider).roles, isEmpty);
+    final read = await stack.intents(resolved);
+    expect(read.single.intentId, retained.intentId);
+    expect(read.single.state, IntentState.queued);
     expect(await stack.intents(partitionB), isEmpty);
+    expect(storage.deletes, isNot(contains(nativeSessionPersistKey())));
+    expect(storage.rawRead(nativeSessionPersistKey()), isNotNull);
+    expect(stack.provider.requests, isEmpty);
   });
 }

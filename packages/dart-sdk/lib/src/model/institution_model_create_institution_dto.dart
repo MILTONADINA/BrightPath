@@ -15,6 +15,7 @@ part 'institution_model_create_institution_dto.g.dart';
 /// * [intentId] - Client intent id (idempotency).
 /// * [name]
 /// * [institutionType] - Classification only. Choosing a type does not turn on features.
+/// * [institutionLevel] - Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
 /// * [localLabel]
 /// * [organizationType] - Leaf type. Only \"school\" is accepted (ADR-006); any other value answers 422 LEAF_TYPE_INVALID.
 /// * [parentOrganizationId] - Same-tenant group root the leaf sits under.
@@ -36,6 +37,12 @@ abstract class InstitutionModelCreateInstitutionDto
   @BuiltValueField(wireName: r'institution_type')
   InstitutionModelCreateInstitutionDtoInstitutionTypeEnum get institutionType;
   // enum institutionTypeEnum {  PRE_PRIMARY,  PRIMARY,  SECONDARY,  COLLEGE,  POLYTECHNIC,  TVET,  UNIVERSITY,  };
+
+  /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
+  @BuiltValueField(wireName: r'institution_level')
+  InstitutionModelCreateInstitutionDtoInstitutionLevelEnum?
+  get institutionLevel;
+  // enum institutionLevelEnum {  pre-primary,  primary,  junior-secondary,  secondary,  tvet,  tertiary,  university,  postgraduate,  };
 
   @BuiltValueField(wireName: r'local_label')
   String? get localLabel;
@@ -95,6 +102,15 @@ class _$InstitutionModelCreateInstitutionDtoSerializer
         InstitutionModelCreateInstitutionDtoInstitutionTypeEnum,
       ),
     );
+    if (object.institutionLevel != null) {
+      yield r'institution_level';
+      yield serializers.serialize(
+        object.institutionLevel,
+        specifiedType: const FullType(
+          InstitutionModelCreateInstitutionDtoInstitutionLevelEnum,
+        ),
+      );
+    }
     if (object.localLabel != null) {
       yield r'local_label';
       yield serializers.serialize(
@@ -165,6 +181,15 @@ class _$InstitutionModelCreateInstitutionDtoSerializer
             ),
           ) as InstitutionModelCreateInstitutionDtoInstitutionTypeEnum;
           result.institutionType = valueDes;
+          break;
+        case r'institution_level':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              InstitutionModelCreateInstitutionDtoInstitutionLevelEnum,
+            ),
+          ) as InstitutionModelCreateInstitutionDtoInstitutionLevelEnum;
+          result.institutionLevel = valueDes;
           break;
         case r'local_label':
           final valueDes = serializers.deserialize(
@@ -271,4 +296,67 @@ class InstitutionModelCreateInstitutionDtoInstitutionTypeEnum
   static InstitutionModelCreateInstitutionDtoInstitutionTypeEnum valueOf(
     String name,
   ) => _$institutionModelCreateInstitutionDtoInstitutionTypeEnumValueOf(name);
+}
+
+class InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
+    extends EnumClass {
+  /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
+  @BuiltValueEnumConst(wireName: r'pre-primary')
+  static const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
+  prePrimary =
+      _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_prePrimary;
+
+  /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
+  @BuiltValueEnumConst(wireName: r'primary')
+  static const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
+  primary = _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_primary;
+
+  /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
+  @BuiltValueEnumConst(wireName: r'junior-secondary')
+  static const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
+  juniorSecondary =
+      _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_juniorSecondary;
+
+  /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
+  @BuiltValueEnumConst(wireName: r'secondary')
+  static const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
+  secondary =
+      _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_secondary;
+
+  /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
+  @BuiltValueEnumConst(wireName: r'tvet')
+  static const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum tvet =
+      _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_tvet;
+
+  /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
+  @BuiltValueEnumConst(wireName: r'tertiary')
+  static const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
+  tertiary =
+      _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_tertiary;
+
+  /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
+  @BuiltValueEnumConst(wireName: r'university')
+  static const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
+  university =
+      _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_university;
+
+  /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
+  @BuiltValueEnumConst(wireName: r'postgraduate')
+  static const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
+  postgraduate =
+      _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_postgraduate;
+
+  static Serializer<InstitutionModelCreateInstitutionDtoInstitutionLevelEnum>
+  get serializer =>
+      _$institutionModelCreateInstitutionDtoInstitutionLevelEnumSerializer;
+
+  const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum._(String name)
+    : super(name);
+
+  static BuiltSet<InstitutionModelCreateInstitutionDtoInstitutionLevelEnum>
+  get values =>
+      _$institutionModelCreateInstitutionDtoInstitutionLevelEnumValues;
+  static InstitutionModelCreateInstitutionDtoInstitutionLevelEnum valueOf(
+    String name,
+  ) => _$institutionModelCreateInstitutionDtoInstitutionLevelEnumValueOf(name);
 }

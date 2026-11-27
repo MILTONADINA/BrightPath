@@ -15,6 +15,7 @@ part 'tenancy_lifecycle_create_school_dto.g.dart';
 /// * [groupRootId] - Group root organization id (same tenant)
 /// * [displayName]
 /// * [schoolType]
+/// * [institutionLevel] - Institution level of the new leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from school_type.
 /// * [intentId] - Stable client intent id (1-128 chars)
 @BuiltValue()
 abstract class TenancyLifecycleCreateSchoolDto
@@ -33,6 +34,11 @@ abstract class TenancyLifecycleCreateSchoolDto
   @BuiltValueField(wireName: r'school_type')
   TenancyLifecycleCreateSchoolDtoSchoolTypeEnum get schoolType;
   // enum schoolTypeEnum {  pre_primary,  primary,  secondary,  tertiary,  k12,  };
+
+  /// Institution level of the new leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from school_type.
+  @BuiltValueField(wireName: r'institution_level')
+  TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum? get institutionLevel;
+  // enum institutionLevelEnum {  pre-primary,  primary,  junior-secondary,  secondary,  tvet,  tertiary,  university,  postgraduate,  };
 
   /// Stable client intent id (1-128 chars)
   @BuiltValueField(wireName: r'intent_id')
@@ -85,6 +91,15 @@ class _$TenancyLifecycleCreateSchoolDtoSerializer
         TenancyLifecycleCreateSchoolDtoSchoolTypeEnum,
       ),
     );
+    if (object.institutionLevel != null) {
+      yield r'institution_level';
+      yield serializers.serialize(
+        object.institutionLevel,
+        specifiedType: const FullType(
+          TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum,
+        ),
+      );
+    }
     yield r'intent_id';
     yield serializers.serialize(
       object.intentId,
@@ -139,6 +154,15 @@ class _$TenancyLifecycleCreateSchoolDtoSerializer
             ),
           ) as TenancyLifecycleCreateSchoolDtoSchoolTypeEnum;
           result.schoolType = valueDes;
+          break;
+        case r'institution_level':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum,
+            ),
+          ) as TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum;
+          result.institutionLevel = valueDes;
           break;
         case r'intent_id':
           final valueDes = serializers.deserialize(
@@ -203,4 +227,61 @@ class TenancyLifecycleCreateSchoolDtoSchoolTypeEnum extends EnumClass {
       _$tenancyLifecycleCreateSchoolDtoSchoolTypeEnumValues;
   static TenancyLifecycleCreateSchoolDtoSchoolTypeEnum valueOf(String name) =>
       _$tenancyLifecycleCreateSchoolDtoSchoolTypeEnumValueOf(name);
+}
+
+class TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum extends EnumClass {
+  /// Institution level of the new leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from school_type.
+  @BuiltValueEnumConst(wireName: r'pre-primary')
+  static const TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum prePrimary =
+      _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnum_prePrimary;
+
+  /// Institution level of the new leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from school_type.
+  @BuiltValueEnumConst(wireName: r'primary')
+  static const TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum primary =
+      _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnum_primary;
+
+  /// Institution level of the new leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from school_type.
+  @BuiltValueEnumConst(wireName: r'junior-secondary')
+  static const TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum
+  juniorSecondary =
+      _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnum_juniorSecondary;
+
+  /// Institution level of the new leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from school_type.
+  @BuiltValueEnumConst(wireName: r'secondary')
+  static const TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum secondary =
+      _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnum_secondary;
+
+  /// Institution level of the new leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from school_type.
+  @BuiltValueEnumConst(wireName: r'tvet')
+  static const TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum tvet =
+      _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnum_tvet;
+
+  /// Institution level of the new leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from school_type.
+  @BuiltValueEnumConst(wireName: r'tertiary')
+  static const TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum tertiary =
+      _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnum_tertiary;
+
+  /// Institution level of the new leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from school_type.
+  @BuiltValueEnumConst(wireName: r'university')
+  static const TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum university =
+      _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnum_university;
+
+  /// Institution level of the new leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from school_type.
+  @BuiltValueEnumConst(wireName: r'postgraduate')
+  static const TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum
+  postgraduate =
+      _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnum_postgraduate;
+
+  static Serializer<TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum>
+  get serializer =>
+      _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnumSerializer;
+
+  const TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum._(String name)
+    : super(name);
+
+  static BuiltSet<TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum>
+  get values => _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnumValues;
+  static TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum valueOf(
+    String name,
+  ) => _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnumValueOf(name);
 }

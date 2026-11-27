@@ -93,6 +93,7 @@ import 'package:brightpath_api/src/model/finance_refunds_controller_create_full_
 import 'package:brightpath_api/src/model/finance_refunds_controller_find_all_refunds200_response.dart';
 import 'package:brightpath_api/src/model/finance_reports_controller_report_by_term200_response.dart';
 import 'package:brightpath_api/src/model/finance_student_finance_controller_get_student_financial_summary200_response.dart';
+import 'package:brightpath_api/src/model/finance_student_finance_controller_get_student_unpaid_invoices200_response.dart';
 import 'package:brightpath_api/src/model/finance_students_controller_statement200_response.dart';
 import 'package:brightpath_api/src/model/finance_subscriptions_controller_invoices200_response.dart';
 import 'package:brightpath_api/src/model/finance_subscriptions_controller_payments200_response.dart';
@@ -13833,9 +13834,11 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>>
+  Future<
+    Response<FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response>
+  >
   financeStudentFinanceControllerGetStudentUnpaidInvoices({
     required String studentId,
     CancelToken? cancelToken,
@@ -13876,7 +13879,41 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response,
+              ),
+            ) as FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Verify receipt number uniqueness

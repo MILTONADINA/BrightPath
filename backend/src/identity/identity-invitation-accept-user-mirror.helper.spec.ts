@@ -4,15 +4,26 @@ const TENANT = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
 const SUBJECT = '33333333-3333-4333-8333-333333333333';
 
+type Where = { id?: string; tenant_id?: string };
+
 function tx(opts: {
   mirror?: { tenant_id: string | null } | null;
   profile?: { email: string | null; full_name: string | null; phone: string | null } | null;
   conflict?: boolean;
 }) {
+  // Models the table: the stored row is returned only when every predicate in
+  // `where` holds, and an existing primary key makes the insert a no-op.
+  const read = jest.fn(async ({ where }: { where: Where }) => {
+    const row = opts.mirror;
+    if (!row || where.id !== SUBJECT) return null;
+    if ('tenant_id' in where && where.tenant_id !== row.tenant_id) return null;
+    return { id: SUBJECT, tenant_id: row.tenant_id };
+  });
   return {
     public_users: {
-      findUnique: jest.fn().mockResolvedValue(opts.mirror ?? null),
-      createMany: jest.fn().mockResolvedValue({ count: opts.conflict ? 0 : 1 }),
+      findUnique: read,
+      findFirst: read,
+      createMany: jest.fn().mockResolvedValue({ count: opts.conflict || opts.mirror ? 0 : 1 }),
     },
     profiles: { findFirst: jest.fn().mockResolvedValue(opts.profile ?? null) },
   };
@@ -54,9 +65,30 @@ describe('BP-INVITATION-ACCEPT-001 US-21.3 accepted invitee public.users mirror'
   });
 
   it('never rehomes a mirror held by another tenant (null actor)', async () => {
-    const t = tx({ mirror: { tenant_id: OTHER } });
+    const t = tx({
+      mirror: { tenant_id: OTHER },
+      profile: { email: 'a@example.test', full_name: 'A B', phone: null },
+    });
     await expect(ensureAcceptedInviteeMirror(t as never, SUBJECT, TENANT)).resolves.toBeNull();
-    expect(t.public_users.createMany).not.toHaveBeenCalled();
+    // The only write is the conflict-tolerant insert: ON CONFLICT DO NOTHING
+    // leaves the other tenant's row untouched, so nothing is rehomed.
+    expect(t.public_users.createMany).toHaveBeenCalledTimes(1);
+    expect(t.public_users.createMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skipDuplicates: true }),
+    );
+  });
+
+  it('never reads a public.users row outside the invitation tenant (service_role bypasses RLS)', async () => {
+    const t = tx({
+      mirror: { tenant_id: OTHER },
+      profile: { email: 'a@example.test', full_name: 'A B', phone: null },
+    });
+    await ensureAcceptedInviteeMirror(t as never, SUBJECT, TENANT);
+    const reads = [...t.public_users.findUnique.mock.calls, ...t.public_users.findFirst.mock.calls];
+    expect(reads.length).toBeGreaterThan(0);
+    for (const [args] of reads) {
+      expect(args.where).toEqual({ id: SUBJECT, tenant_id: TENANT });
+    }
   });
 
   it('never merges with another identity that already holds the e-mail (null actor)', async () => {

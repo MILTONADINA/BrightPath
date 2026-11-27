@@ -16,7 +16,8 @@
 --   attendance_decision_appeal_outcomes, attendance_decision_appeals,
 --   attendance_eligibility_decisions, attendance_late_policies, tertiary_attendance_policy_rules,
 --   tertiary_attendance_capability_grants.
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

@@ -11,7 +11,8 @@
 --   hr_partition_qualifications, hr_partition_safeguarding, hr_partition_identity,
 --   hr_partition_contact, hr_linkages, hr_exit_transitions, hr_staff_assignments,
 --   hr_employment_versions, hr_employments, then the function bp_hr_append_only_guard().
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

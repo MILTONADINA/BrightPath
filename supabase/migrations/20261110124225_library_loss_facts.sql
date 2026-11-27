@@ -16,7 +16,7 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
---   (20261110124242_library_loss_corrections).
+--   (20261126235000_scoped_access_path_indexes, 20261110124242_library_loss_corrections).
 --   Before the reversal: copies written since apply with status lost or damaged make the earlier
 --   library_copies_status_check (available, retired) fail on those rows, so export them and set
 --   each to retired, or keep the widened check.

@@ -16,7 +16,8 @@
 --   Revert first the later migrations that mention these objects
 --   (20261110124533_71_lms_attempt_receipt_provenance,
 --   20261118180040_lms_provenance_71_lms_quiz_model,
---   20261118180110_lms_accommodation_refs_partition_pointer).
+--   20261118180110_lms_accommodation_refs_partition_pointer,
+--   20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

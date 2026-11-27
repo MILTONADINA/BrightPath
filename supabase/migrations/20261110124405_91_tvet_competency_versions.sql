@@ -13,7 +13,8 @@
 --   competency_outcome_invalidations, competency_component_outcomes, competency_accommodations,
 --   competency_attempts, competency_assessor_qualifications, programme_unit_references,
 --   competency_unit_versions, competency_rule_versions.
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

@@ -22,7 +22,8 @@
 --   Reversal is a new migration that removes, in this order, the tables
 --   boarding_roll_call_submissions, boarding_roll_call_entries, boarding_roll_calls, then the
 --   function boarding_roll_call_submissions_append_only().
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

@@ -10,9 +10,9 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261110124402_library_custody_append_only, 20261110124240_library_loan_copy_dual_read,
---   20261110124225_library_loss_facts, 20261110124214_library_copy_reservations,
---   20261110124156_library_copy_loans).
+--   (20261126235000_scoped_access_path_indexes, 20261110124402_library_custody_append_only,
+--   20261110124240_library_loan_copy_dual_read, 20261110124225_library_loss_facts,
+--   20261110124214_library_copy_reservations, 20261110124156_library_copy_loans).
 --   Before the reversal: borrowings written since apply that carry only a copy have a null
 --   library_borrowings.book_id (allowed by 20261110124240_library_loan_copy_dual_read), and book_id
 --   cannot be made required again while those rows exist. Map each one to a book through the title

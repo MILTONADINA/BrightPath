@@ -32,7 +32,8 @@
 --   identity_context_selections, identity_authority_transitions, identity_account_status_events,
 --   identity_provider_bindings, identity_principals, then the function
 --   bp_identity_append_only_guard().
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

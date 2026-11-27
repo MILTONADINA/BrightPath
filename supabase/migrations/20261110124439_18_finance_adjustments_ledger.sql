@@ -22,7 +22,8 @@
 --   finance_approval_policy_approvals, finance_approval_policies, ledger_correction_decisions,
 --   ledger_corrections, ledger_settlements, then the function
 --   finance_adjustments_reject_mutation().
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

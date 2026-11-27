@@ -25,7 +25,7 @@
 --   recruitment_appeals_append_only().
 --   Revert first the later migrations that mention these objects
 --   (20261118200000_align_bounded_text_columns_to_prisma,
---   20261118200100_close_browser_tenant_policies).
+--   20261118200100_close_browser_tenant_policies, 20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

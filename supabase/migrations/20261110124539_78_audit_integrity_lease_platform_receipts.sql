@@ -30,7 +30,7 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
---   (20261118160000_op_rls_close_classification).
+--   (20261126235000_scoped_access_path_indexes, 20261118160000_op_rls_close_classification).
 --   Before the reversal: export every audit_disclosure_receipts row with disclosure_scope PLATFORM
 --   while that column still exists. Those rows have a null tenant_id and no tenant to fill it from,
 --   and the append-only trigger audit_disclosure_receipts_append_only (from 20261110124408) refuses

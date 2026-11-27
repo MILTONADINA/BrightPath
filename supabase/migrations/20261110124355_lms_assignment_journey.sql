@@ -9,7 +9,8 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261110124534_01_lms_assignment_journey_backfill,
---   20261118180100_lms_provenance_assignment_backfill_operation).
+--   20261118180100_lms_provenance_assignment_backfill_operation,
+--   20261126235000_scoped_access_path_indexes, 20261127010000_history_append_only_guards).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only
 --   after everything that depends on it.
 --   It removes the tables assignment_result_reads, assignment_results, assignment_lateness_facts,

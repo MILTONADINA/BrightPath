@@ -29,9 +29,12 @@
  * Usage:
  *   node scripts/check-restore-note-dependencies.mjs            # report every note's derived list
  *   node scripts/check-restore-note-dependencies.mjs --check    # exit 1 on any rule failure
+ *   node scripts/check-restore-note-dependencies.mjs --write --check   # regenerate the revert-first
+ *        lists in the declarations file from the chain, then check; follow with
+ *        node scripts/add-migration-review-declarations.mjs to write the comments
  *   node scripts/check-restore-note-dependencies.mjs --check --declarations <file> --migrations-dir <dir>
  */
-import { readFileSync, realpathSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -324,11 +327,52 @@ export function analyse(json, files) {
   return results;
 }
 
+const REVERT_FIRST_LIST = /(\bRevert first\b[^()]*\()([^)]*)(\))/;
+const NO_LATER = /No later migration (?:mentions|depends on) these objects\./;
+
+/**
+ * Regenerate the revert-first lists from the chain (never by hand): every derived later
+ * migration that a note does not yet name is added to its "Revert first" sentence, and a note
+ * that says no later migration depends on its objects gets a "Revert first, newest first"
+ * sentence instead. Names already listed stay; a list keeps its order (oldest first when it was
+ * written oldest first, newest first otherwise). Returns the notes changed.
+ */
+export function updateRevertFirst(json, files) {
+  const changed = [];
+  for (const r of analyse(json, files)) {
+    const missing = r.required.filter((stem) => !(r.listed ?? []).includes(stem));
+    if (!missing.length) continue;
+    const note = json.restore[r.file];
+    const at = note.lines.findIndex((l) => REVERT_FIRST_LIST.test(l));
+    if (at >= 0) {
+      note.lines[at] = note.lines[at].replace(REVERT_FIRST_LIST, (_, head, list, tail) => {
+        const old = list.match(MIGRATION_TOKEN) ?? [];
+        const ascending = old.length > 1 && old.every((s, k) => k === 0 || old[k - 1] < s);
+        const merged = [...new Set([...old, ...missing])].sort();
+        return `${head}${(ascending ? merged : merged.reverse()).join(', ')}${tail}`;
+      });
+    } else {
+      const k = note.lines.findIndex((l) => NO_LATER.test(l));
+      const sentence = `Revert first, newest first, the later migrations that depend on these objects (${[...missing].sort().reverse().join(', ')}).`;
+      if (k >= 0) note.lines[k] = note.lines[k].replace(NO_LATER, sentence);
+      else note.lines.splice(1, 0, sentence);
+    }
+    changed.push(r.file);
+  }
+  return changed;
+}
+
 function argValue(argv, flag) { const k = argv.indexOf(flag); return k >= 0 ? argv[k + 1] : undefined; }
 
 export function main(argv = process.argv.slice(2), log = console.log) {
-  const json = JSON.parse(readFileSync(resolve(argValue(argv, '--declarations') ?? join(REPO_ROOT, DECLARATIONS_FILE)), 'utf8'));
+  const declarationsPath = resolve(argValue(argv, '--declarations') ?? join(REPO_ROOT, DECLARATIONS_FILE));
+  const json = JSON.parse(readFileSync(declarationsPath, 'utf8'));
   const files = readMigrationDir(resolve(argValue(argv, '--migrations-dir') ?? join(REPO_ROOT, MIGRATIONS_DIR)));
+  if (argv.includes('--write')) {
+    const changed = updateRevertFirst(json, files);
+    writeFileSync(declarationsPath, `${JSON.stringify(json, null, 2)}\n`);
+    log(`WROTE: revert-first lists regenerated in ${changed.length} notes`);
+  }
   const results = analyse(json, files);
   const problems = results.flatMap((r) => r.problems);
   if (!argv.includes('--check')) for (const r of results) log(`${r.file}: revert first ${r.required.length ? r.required.join(', ') : '(none)'}`);

@@ -15,7 +15,8 @@
 --   Reversal is a new migration that removes, in this order, the tables
 --   finance_payment_dispute_events, finance_payment_disputes, finance_waivers.
 --   Revert first the later migrations that mention these objects
---   (20261110124523_19_finance_collection_fees_ledger_provider).
+--   (20261127010000_history_append_only_guards, 20261126235000_scoped_access_path_indexes,
+--   20261110124523_19_finance_collection_fees_ledger_provider).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

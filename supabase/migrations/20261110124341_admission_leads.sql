@@ -23,7 +23,7 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
---   (20261118200100_close_browser_tenant_policies).
+--   (20261126235000_scoped_access_path_indexes, 20261118200100_close_browser_tenant_policies).
 --   Before the reversal: applications written since apply in state DRAFT (a converted lead becomes
 --   a DRAFT application) make the restore of admission_applications_state_check fail, so export and
 --   remove those rows, or keep the widened check. Their lineage to the removed lead tables goes

@@ -8,7 +8,8 @@
 --   Reversal is a new migration that removes, in this order, the table
 --   clinical_screening_observations, then the function clinical_screening_observations_immutable().
 --   Revert first the later migrations that mention these objects
---   (20261110124101_clinical_emergency_screening_effect_digests).
+--   (20261126235000_scoped_access_path_indexes,
+--   20261110124101_clinical_emergency_screening_effect_digests).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

@@ -15,7 +15,7 @@
 --   Revert first the later migrations that mention these objects
 --   (20261110124347_placement_assessment_components, 20261110124400_placement_outcomes,
 --   20261110124508_92_tvet_placement_results_cases_sync,
---   20261118200100_close_browser_tenant_policies).
+--   20261118200100_close_browser_tenant_policies, 20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

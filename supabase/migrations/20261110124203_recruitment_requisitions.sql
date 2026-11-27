@@ -26,7 +26,7 @@
 --   Reversal is a new migration that removes, in this order, the tables
 --   recruitment_operation_intents, recruitment_requisitions, recruitment_policy_versions.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261118200100_close_browser_tenant_policies,
+--   (20261126235000_scoped_access_path_indexes, 20261118200100_close_browser_tenant_policies,
 --   20261118200000_align_bounded_text_columns_to_prisma, 20261110124318_recruitment_policy_publish,
 --   20261110124244_recruitment_applications, 20261110124228_recruitment_offers_conversion).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they

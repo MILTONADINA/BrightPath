@@ -9,7 +9,8 @@
 --   altered.
 --   Reversal is a new migration that removes, in this order, the table conduct_investigations.
 --   Revert first the later migrations that mention these objects
---   (20261110124600_60_conduct_investigation_policy_version).
+--   (20261126235000_scoped_access_path_indexes,
+--   20261110124600_60_conduct_investigation_policy_version).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

@@ -11,7 +11,8 @@
 --   placement_result_appeals, placement_result_versions, then the functions
 --   placement_cases_guard(), placement_case_routes_guard(),
 --   placement_log_sync_records_append_only().
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

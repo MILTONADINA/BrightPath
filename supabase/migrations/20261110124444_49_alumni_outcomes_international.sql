@@ -19,7 +19,8 @@
 --   alumni_regulator_correction_receipts, alumni_regulator_submissions, alumni_chapters,
 --   alumni_geography_projection, alumni_outcome_cohorts, alumni_metric_values,
 --   alumni_metric_definitions.
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261127010000_history_append_only_guards, 20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

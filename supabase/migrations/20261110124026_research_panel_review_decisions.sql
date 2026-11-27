@@ -15,7 +15,8 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261110124119_research_review_corrections, 20261110124149_research_deny_direct_policies,
---   20261118200000_align_bounded_text_columns_to_prisma).
+--   20261118200000_align_bounded_text_columns_to_prisma,
+--   20261126235000_scoped_access_path_indexes).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only
 --   after everything that depends on it.
 --   First it undoes the changes to earlier objects: remove constraint

@@ -13,7 +13,8 @@
 --   university_exam_result_decisions, university_exam_result_versions,
 --   university_exam_result_approvals, university_exam_mark_entries, university_exam_script_keys,
 --   university_exam_grading_policies.
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261127010000_history_append_only_guards).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

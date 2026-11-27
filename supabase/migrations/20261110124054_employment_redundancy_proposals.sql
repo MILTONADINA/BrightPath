@@ -13,7 +13,8 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261118200000_align_bounded_text_columns_to_prisma, 20261110124511_16_employment_transfers,
+--   (20261126235000_scoped_access_path_indexes,
+--   20261118200000_align_bounded_text_columns_to_prisma, 20261110124511_16_employment_transfers,
 --   20261110124500_16_employment_decisions).
 --   Before the reversal: employment_policy_versions is append-only (trigger
 --   employment_policy_versions_append_only from 20261110124003), and rows written since apply with

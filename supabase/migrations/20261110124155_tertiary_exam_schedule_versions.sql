@@ -12,7 +12,8 @@
 --   university_exam_publication_notifications, university_exam_schedule_version_slots,
 --   university_exam_schedule_versions, then the function
 --   university_exam_schedule_version_immutable().
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

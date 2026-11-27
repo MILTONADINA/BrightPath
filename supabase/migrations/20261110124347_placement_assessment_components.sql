@@ -14,7 +14,7 @@
 --   Reversal is a new migration that removes, in this order, the table
 --   placement_assessment_components.
 --   Revert first the later migrations that mention these objects
---   (20261118200100_close_browser_tenant_policies).
+--   (20261126235000_scoped_access_path_indexes, 20261118200100_close_browser_tenant_policies).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

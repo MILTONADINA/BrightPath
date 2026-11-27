@@ -34,7 +34,8 @@
 --   altered.
 --   Reversal is a new migration that removes, in this order, the tables rights_export_capabilities,
 --   rights_access_exports, consent_scope_grants.
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

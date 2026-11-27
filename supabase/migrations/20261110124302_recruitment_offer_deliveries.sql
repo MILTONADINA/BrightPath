@@ -18,7 +18,7 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261118200000_align_bounded_text_columns_to_prisma,
---   20261118200100_close_browser_tenant_policies).
+--   20261118200100_close_browser_tenant_policies, 20261126235000_scoped_access_path_indexes).
 --   Before the reversal: intent rows written since apply with operation offer.deliver make the
 --   restore of recruitment_offer_operation_intents_operation_check fail, so export and remove them
 --   (their deliveries go with recruitment_offer_deliveries), or keep the widened check.

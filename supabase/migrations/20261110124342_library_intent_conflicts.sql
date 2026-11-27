@@ -13,7 +13,7 @@
 --   altered.
 --   Reversal is a new migration that removes, in this order, the table library_intent_conflicts.
 --   Revert first the later migrations that mention these objects
---   (20261110124402_library_custody_append_only).
+--   (20261126235000_scoped_access_path_indexes, 20261110124402_library_custody_append_only).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

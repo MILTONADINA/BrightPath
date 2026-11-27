@@ -16,7 +16,8 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261118200000_align_bounded_text_columns_to_prisma,
+--   (20261126235000_scoped_access_path_indexes,
+--   20261118200000_align_bounded_text_columns_to_prisma,
 --   20261110124543_59_asset_model_append_only_guards,
 --   20261110124458_asset_custody_handover_outcomes, 20261110124424_58_asset_stock_journeys).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only

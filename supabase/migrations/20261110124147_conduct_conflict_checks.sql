@@ -10,7 +10,8 @@
 --   Reversal is a new migration that removes, in this order, the table conduct_conflict_checks.
 --   Revert first the later migrations that mention these objects
 --   (20261110124556_60_conduct_measure_reviews,
---   20261118200000_align_bounded_text_columns_to_prisma).
+--   20261118200000_align_bounded_text_columns_to_prisma,
+--   20261126235000_scoped_access_path_indexes).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

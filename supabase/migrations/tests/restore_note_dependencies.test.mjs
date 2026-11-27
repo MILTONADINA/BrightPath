@@ -8,7 +8,7 @@ import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { analyse } from "../../../scripts/check-restore-note-dependencies.mjs";
+import { analyse, updateRevertFirst } from "../../../scripts/check-restore-note-dependencies.mjs";
 import { readMigrationDir } from "../../../scripts/check-migration-review.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -85,4 +85,23 @@ test("a narrower constraint put back without the rows that block it, and lost va
   ]);
   const fixed = [...lines, "Rows written since apply with state b make the restore of parent_state_check fail, so export and remove them first.", "Removing a column destroys its values, so export the removed columns first."];
   assert.deepEqual(problemsOf(NOTE(fixed), files), []);
+});
+
+test("the revert-first lists are regenerated from the chain, never by hand (--write)", () => {
+  const files = [
+    EARLY,
+    { name: "20990101000001_a.sql", sql: "ALTER TABLE public.parent ADD CONSTRAINT parent_id_tenant_key UNIQUE (id, tenant_id);\nCREATE TABLE public.a_rows (id uuid PRIMARY KEY);\n" },
+    { name: "20990101000002_b.sql", sql: "CREATE TABLE public.b_rows (id uuid PRIMARY KEY, p uuid, t uuid, FOREIGN KEY (p, t) REFERENCES public.parent (id, tenant_id));\n" },
+    { name: "20990101000003_c.sql", sql: "CREATE INDEX a_rows_id_idx ON public.a_rows (id);\n" },
+  ];
+  const tail = ["Reversal is a new migration that runs these steps in this order. First it undoes: remove constraint parent_id_tenant_key. Then it removes the table a_rows.", "Rows written to this table since apply are lost by the removal, so export them first."];
+  const none = NOTE(["Restore path: forward recovery. x.", "No later migration mentions these objects.", ...tail]);
+  assert.deepEqual(updateRevertFirst(none, files), ["20990101000001_a.sql"]);
+  assert.equal(none.restore["20990101000001_a.sql"].lines[1], "Revert first, newest first, the later migrations that depend on these objects (20990101000003_c, 20990101000002_b).");
+  assert.deepEqual(problemsOf(none, files), []);
+  const partial = NOTE(["Restore path: forward recovery. x.", "Revert first the later migrations that mention these objects (20990101000002_b).", ...tail]);
+  assert.deepEqual(updateRevertFirst(partial, files), ["20990101000001_a.sql"]);
+  assert.match(partial.restore["20990101000001_a.sql"].lines[1], /\(20990101000003_c, 20990101000002_b\)\.$/);
+  assert.deepEqual(problemsOf(partial, files), []);
+  assert.deepEqual(updateRevertFirst(partial, files), []);
 });

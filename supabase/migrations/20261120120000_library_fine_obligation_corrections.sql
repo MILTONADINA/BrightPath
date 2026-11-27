@@ -8,7 +8,8 @@
 --   altered.
 --   Reversal is a new migration that removes, in this order, the table
 --   library_fine_obligation_corrections.
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261126235000_scoped_access_path_indexes).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

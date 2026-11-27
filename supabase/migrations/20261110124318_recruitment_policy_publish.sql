@@ -17,7 +17,7 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261118200000_align_bounded_text_columns_to_prisma,
---   20261118200100_close_browser_tenant_policies).
+--   20261118200100_close_browser_tenant_policies, 20261126235000_scoped_access_path_indexes).
 --   Before the reversal: rows written since apply with status draft have a null
 --   recruitment_policy_versions.approved_at because they were never approved, and filling it would
 --   invent an approval. Export and remove those draft rows while the status column still exists,

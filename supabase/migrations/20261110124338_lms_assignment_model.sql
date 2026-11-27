@@ -8,7 +8,8 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261118180110_lms_accommodation_refs_partition_pointer,
+--   (20261126235000_scoped_access_path_indexes,
+--   20261118180110_lms_accommodation_refs_partition_pointer,
 --   20261118180100_lms_provenance_assignment_backfill_operation,
 --   20261118180020_lms_provenance_lms_assignment_model,
 --   20261110124534_01_lms_assignment_journey_backfill, 20261110124355_lms_assignment_journey).

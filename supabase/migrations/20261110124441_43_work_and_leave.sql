@@ -23,7 +23,7 @@
 --   employment_term_notices, employment_term_versions, employment_relationships, then the function
 --   bp_work_leave_append_only_guard().
 --   Revert first the later migrations that mention these objects
---   (20261110124532_43_work_and_leave_legacy_backfill).
+--   (20261126235000_scoped_access_path_indexes, 20261110124532_43_work_and_leave_legacy_backfill).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

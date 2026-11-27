@@ -14,8 +14,8 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
---   (20261110124222_placement_plan_obligations_start,
---   20261118200100_close_browser_tenant_policies).
+--   (20261110124222_placement_plan_obligations_start, 20261118200100_close_browser_tenant_policies,
+--   20261126235000_scoped_access_path_indexes).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only
 --   after everything that depends on it.
 --   First it undoes the changes to earlier objects: remove column

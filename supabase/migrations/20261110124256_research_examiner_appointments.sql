@@ -19,7 +19,9 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
---   (20261110124350_research_review_receipts, 20261118200000_align_bounded_text_columns_to_prisma).
+--   (20261110124350_research_review_receipts, 20261118200000_align_bounded_text_columns_to_prisma,
+--   20261126235000_scoped_access_path_indexes,
+--   20261127010300_gate73_research_results_survive_project_delete).
 --   Before the reversal: this file creates no grant, but any research_capability_grants row with
 --   capability research.examiner.appoint written since apply makes the restore of
 --   research_capability_grants_capability_check fail, so export and remove those rows first, or

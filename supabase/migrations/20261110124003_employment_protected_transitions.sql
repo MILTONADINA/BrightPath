@@ -15,7 +15,8 @@
 --   Reversal is a new migration that removes, in this order, the tables employment_transitions,
 --   employment_policy_versions, then the function employment_protected_append_only().
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261118200000_align_bounded_text_columns_to_prisma,
+--   (20261126235000_scoped_access_path_indexes,
+--   20261118200000_align_bounded_text_columns_to_prisma,
 --   20261110124550_16_employment_case_roles_completion_remedies,
 --   20261110124511_16_employment_transfers, 20261110124507_16_employment_safeguarding_reports,
 --   20261110124500_16_employment_decisions, 20261110124054_employment_redundancy_proposals,

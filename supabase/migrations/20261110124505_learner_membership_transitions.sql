@@ -34,7 +34,8 @@
 --   bp_learner_membership_append_only(), progression_policy_versions_guard(),
 --   learner_memberships_close_only(), progression_decisions_guard(),
 --   progression_batch_items_outcome_once(), transfer_sagas_state_only().
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

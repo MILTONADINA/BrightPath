@@ -22,7 +22,8 @@
 --   Reversal is a new migration that removes, in this order, the tables counseling_safety_actions,
 --   counseling_support_actions, counseling_support_plans, then the function
 --   bpa_counseling_support_action_guard().
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

@@ -13,7 +13,7 @@
 --   learner_batch_item_supersessions, learner_batch_items, learner_batches, then the function
 --   bp_feature96_append_only_guard().
 --   Revert first the later migrations that mention these objects
---   (20261110124519_96_invitation_reissue).
+--   (20261126235000_scoped_access_path_indexes, 20261110124519_96_invitation_reissue).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

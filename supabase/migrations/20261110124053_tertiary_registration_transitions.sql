@@ -11,7 +11,8 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261110124454_tertiary_late_transition_override,
---   20261118200000_align_bounded_text_columns_to_prisma).
+--   20261118200000_align_bounded_text_columns_to_prisma,
+--   20261126235000_scoped_access_path_indexes).
 --   Before the reversal: the earlier tertiary_course_reservations_outcome_check allows only
 --   reserved, so rows with outcome dropped or withdrawn make it fail, and the earlier full unique
 --   index uq_tertiary_reservation_student_offering fails when a student has a released row and a

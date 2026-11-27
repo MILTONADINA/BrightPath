@@ -10,7 +10,7 @@
 --   Reversal is a new migration that removes, in this order, the table sync_operation_intents.
 --   Revert first the later migrations that mention these objects
 --   (20261110124312_sync_conflicts_and_intent_scope,
---   20261110124558_57_sync_intent_changed_authority).
+--   20261110124558_57_sync_intent_changed_authority, 20261126235000_scoped_access_path_indexes).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

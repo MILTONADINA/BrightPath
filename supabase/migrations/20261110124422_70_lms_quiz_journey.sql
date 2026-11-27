@@ -12,7 +12,7 @@
 --   lms_attempt_timing, lms_quiz_cohort_members, lms_quiz_publications, then the function
 --   lms_quiz_publications_immutable().
 --   Revert first the later migrations that mention these objects
---   (20261118180060_lms_provenance_70_lms_quiz_journey).
+--   (20261126235000_scoped_access_path_indexes, 20261118180060_lms_provenance_70_lms_quiz_journey).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

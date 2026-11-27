@@ -194,8 +194,7 @@ describe('FR-003', () => {
   });
 
   it('the constant cannot be weakened at runtime', () => {
-    const list =
-      DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES as unknown as string[];
+    const list: string[] = DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES as never;
     expect(() => list.pop()).toThrow(TypeError);
     expect(() => list.push('extra')).toThrow(TypeError);
     expect(DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES).toHaveLength(12);
@@ -442,10 +441,10 @@ describe('FR-005 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors
   ])(
     'NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: implementation_authors %s throws the typed malformed-input error naming the row key',
     (_case, authors) => {
-      const row = {
+      const row: DepartmentAtomicRow = {
         ...fixtureRow(),
         implementation_authors: authors,
-      } as unknown as DepartmentAtomicRow;
+      } as never;
       expectMalformed(
         () =>
           assertDepartmentAcceptance(

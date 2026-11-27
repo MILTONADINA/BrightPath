@@ -355,9 +355,9 @@ describe('FR-002 department routes authorize by capability plus tenant and leaf'
         { capability: 'department.manage', organization_id: LEAF_2 },
       ],
     });
-    const req = {
+    const req: DepartmentScopedRequest = {
       user: labelledPrincipal('PRINCIPAL'),
-    } as unknown as DepartmentScopedRequest;
+    } as never;
     await expect(
       guard.canActivate(contextFor(proto.findOne, req)),
     ).resolves.toBe(true);

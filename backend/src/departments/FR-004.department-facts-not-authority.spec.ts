@@ -232,21 +232,11 @@ describe('FR-004 department facts are never a path to a family effect', () => {
   });
 
   it('FR-004: the departments module exposes no family route, provider or export beyond the admission guard', () => {
+    const handlers: Record<string, object> =
+      DepartmentsController.prototype as never;
     const routes = Object.getOwnPropertyNames(DepartmentsController.prototype)
       .filter((name) => name !== 'constructor')
-      .map((name) =>
-        String(
-          Reflect.getMetadata(
-            'path',
-            (
-              DepartmentsController.prototype as unknown as Record<
-                string,
-                object
-              >
-            )[name],
-          ) ?? '',
-        ),
-      );
+      .map((name) => String(Reflect.getMetadata('path', handlers[name]) ?? ''));
     for (const path of routes) expect(path).not.toMatch(FAMILY_TABLE);
     const exported: Array<{ name: string }> =
       Reflect.getMetadata('exports', DepartmentsModule) ?? [];

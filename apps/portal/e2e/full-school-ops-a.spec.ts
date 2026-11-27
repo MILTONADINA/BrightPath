@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './auth.fixture';
 import { declareListAJourney, listAFixture } from './list-a-gate';
-import { expectAuthenticatedView } from './authenticated-view';
 import {
   bffRead,
   CLINICAL_KEY,
@@ -13,6 +12,7 @@ import {
   UNUSED_ID,
   WELFARE_KEY,
 } from './full-school-ops-a-helpers';
+import { ADMIN_HOME, expectSentHome, TEACHER_HOME } from './not-proven-refusal';
 
 /**
  * P7 #48 (full school operations, part A): the boarding, clinic and counselling journeys.
@@ -26,7 +26,7 @@ import {
  *     clinical portal routes are absent, and a general learner profile carries no clinical content;
  *   - counselling: every counselling read answers 404 RELEASE.OPERATION.DISABLED for every seeded role,
  *     INCLUDING the school administrator (FR-001: ordinary administrators cannot read case notes), and
- *     the case screen shows its denied state without case content;
+ *     the counselling screens are not shown (feature-10 Screen Requirements), so their URLs send the user home;
  *   - boarding: a role outside the boarding audience is refused the dashboard and the welfare read, a
  *     staff role without the welfare capability is refused the welfare read, and the dormitory dashboard
  *     carries no welfare, health or conduct field.
@@ -39,8 +39,8 @@ import {
  * administration, referral, note, disclosure) are not driven: a write needs the portal's in-memory CSRF
  * proof, so a write refused for a missing proof would not prove the authorization boundary.
  *
- * NOT_PROVEN items are listed in the tests titled NOT_PROVEN below; each is skipped, never reported green, or
- * asserts only the current fail-closed behaviour its title names.
+ * NOT_PROVEN items are listed in the tests titled NOT_PROVEN below; each asserts only the current fail-closed
+ * behaviour its title names (none is skipped), never a success path.
  *
  * Principals: the staff journeys use `seededAdminPage`, seed.sh's role-holding school administrator (SYNTH_ADMIN_*
  * read from the local accounts file by auth.fixture.ts, never E2E_ADMIN_*, which names the invited step-up
@@ -137,25 +137,32 @@ declareListAJourney('Feature 10 FR-009 counselling operations have no success pa
       await expectEveryReadDisabled(studentPage, COUNSELING_READS, 'student');
     });
 
-    test('FR-001 FR-009: the case screen shows its denied state and no case content to the administrator', async ({ seededAdminPage: page }) => {
-      const route = `/portal/counseling/cases/${UNUSED_ID}`;
-      await page.goto(route, { waitUntil: 'domcontentloaded' });
-      // Not available is the screen's own denied state (CounselingDenied); the tabs that hold content never render.
-      await expect(page.getByText('Not available').first()).toBeVisible({ timeout: 30_000 });
+    // feature-10 Screen Requirements: "No screen is shown unless the operation is enabled by the release profile and
+    // the principal holds the capability." FR-009: until a profile enables counselling, "its routes, navigation, SDK
+    // operations and jobs MUST be absent from the production artifact". No profile enables it and no role route
+    // allowlist owns /portal/counseling, so ProtectedRoute sends the user to their home before any counselling read.
+    test('FR-001 FR-009 BP-COUNSEL-CASE-NOTE-001: the case screen is not shown to the administrator (feature 10: no screen unless the release profile enables the operation and the principal holds the capability); the case URL sends them to the admin home with no case tab or content', async ({
+      seededAdminPage: page,
+    }) => {
+      await expectSentHome(page, `/portal/counseling/cases/${UNUSED_ID}`, ADMIN_HOME, /case workspace|counsel/i);
       for (const tab of ['Notes', 'Support plan', 'Disclosures', 'Safeguarding']) {
         await expect(page.getByRole('tab', { name: tab })).toHaveCount(0);
       }
     });
 
-    test('FR-002 BP-COUNSEL-REFERRAL-001: the referrer sees the denied state on My referrals, with no notes column or risk label', async ({
+    test('FR-002 FR-009 BP-COUNSEL-REFERRAL-001: My referrals is not shown to the teacher in this profile (feature 10: no screen unless the release profile enables the operation); the teacher lands on the teacher home with no notes column or risk label', async ({
       teacherPage: page,
     }) => {
-      await page.goto('/portal/counseling/referrals/mine', { waitUntil: 'domcontentloaded' });
-      await expect(page.getByText('Not available').first()).toBeVisible({ timeout: 30_000 });
+      await expectSentHome(page, '/portal/counseling/referrals/mine', TEACHER_HOME, /my referrals/i);
       await expect(page.getByRole('columnheader', { name: /notes?|risk/i })).toHaveCount(0);
     });
 
-    test.skip('NOT_PROVEN: BP-COUNSEL-DISCLOSE-001 BP-COUNSEL-SAFEGUARDING-EVIDENCE-001 BP-COUNSEL-SUPPORT-PLAN-001 write paths (no counsellor principal is seeded and the profile admits no operation, so no capability-holder success path exists; refusals of writes need the in-memory CSRF proof)', () => {});
+    test('NOT_PROVEN: BP-COUNSEL-DISCLOSE-001 BP-COUNSEL-SAFEGUARDING-EVIDENCE-001 BP-COUNSEL-SUPPORT-PLAN-001 write paths (no counsellor principal is seeded and the profile admits no operation, so no capability-holder success path exists; refusals of writes need the in-memory CSRF proof). Proven here only: the screens a write starts from are not shown, so the administrator is sent home from the received-disclosures screen and offered no disclosure decision', async ({
+      seededAdminPage: page,
+    }) => {
+      await expectSentHome(page, '/portal/counseling/disclosures/received', ADMIN_HOME, /disclosure/i);
+      await expect(page.getByRole('button', { name: /approve|reject|decide|place hold|share plan/i })).toHaveCount(0);
+    });
   }),
 );
 
@@ -192,16 +199,22 @@ declareListAJourney(
         expect(isRefusedWithoutData(read), `teacher GET welfare-events -> ${read.status}`).toBe(true);
       });
 
-      test('FR-009 BP-BOARDING-WELFARE-001: the restricted welfare screen shows no event to a teacher without the capability', async ({ teacherPage: page }) => {
-        await page.goto('/boarding/welfare', { waitUntil: 'domcontentloaded' });
-        await expectAuthenticatedView(page, '/boarding/welfare', /welfare support \(restricted\)/i);
-        await page.getByLabel('Learner ID').fill(LEARNER);
-        await page.getByLabel('Learner ID').press('Enter');
-        // Denied reads look like "not found": no recorded event row ever renders for this caller.
+      // feature-06 Screen Requirements, Welfare: "restricted screen visible only to the welfare capability; never linked
+      // from the dashboard"; FR-010: no boarding operation has a reachable success path in FIRST_SCHOOL_PORTAL_V1.
+      test('FR-009 FR-010 BP-BOARDING-WELFARE-001: the restricted welfare screen (feature 06: visible only to the welfare capability) is not shown to a teacher without the capability; the teacher lands on the teacher home and no welfare event renders', async ({
+        teacherPage: page,
+      }) => {
+        await expectSentHome(page, '/boarding/welfare', TEACHER_HOME, /welfare support \(restricted\)/i);
+        await expect(page.getByLabel('Learner ID')).toHaveCount(0);
         await expect(page.getByRole('listitem').filter({ hasText: /welfare|support event/i })).toHaveCount(0);
       });
 
-      test.skip('NOT_PROVEN: BP-BOARDING-WELFARE-001 exact status of an outsider welfare read (feature-06 API table says 404 for any caller outside the audience, the controller documents 403 "no welfare capability"; this spec asserts only that the read is refused with no data)', () => {});
+      test('NOT_PROVEN: BP-BOARDING-WELFARE-001 exact status of an outsider welfare read (feature-06 API table says 404 for any caller outside the audience, the controller documents 403 "no welfare capability"; this spec asserts only that the read is refused with no data). Proven here only: the welfare read of finance staff is refused with no data, whichever of the two statuses answers', async ({
+        financePage: page,
+      }) => {
+        const read = await bffRead(page, welfareRead);
+        expect(isRefusedWithoutData(read), `finance GET welfare-events -> ${read.status}`).toBe(true);
+      });
     }),
 );
 
@@ -234,15 +247,26 @@ declareListAJourney(
     }),
 );
 
-test.describe('Boarding custody transitions: not proven in the browser', () => {
-  const reasons: ReadonlyArray<readonly [string, string]> = [
-    ['BP-BOARDING-PLACE-001', 'placement needs a seeded placement reviewer, bed and eligible learner; no such seed row or principal exists'],
-    ['BP-BOARDING-OCCUPANCY-001', 'occupancy needs seeded placements and observations and the writes need the in-memory CSRF proof'],
-    ['BP-BOARDING-ROLL-CALL-001', 'roll call needs a seeded house parent (warden or matron) principal and a versioned roster'],
-    ['BP-BOARDING-LEAVE-APPROVE-001', 'leave decision needs a seeded approver, leave request and custody snapshot'],
-    ['BP-BOARDING-DEPART-001 BP-BOARDING-HANDOVER-001 BP-BOARDING-RETURN-001', 'the three transitions need an approved leave, an authorized recipient and a house parent principal'],
-  ];
-  for (const [ids, why] of reasons) {
-    test.skip(`NOT_PROVEN: ${ids} ${why}`, () => {});
-  }
-});
+declareListAJourney('Feature 06 FR-010 boarding custody transitions have no reachable success path', ['seededAdmin'], {}, () =>
+  test.describe('Boarding custody transitions: not proven in the browser', () => {
+    // FR-010: "While the release profile does not enable a boarding operation ..., the operation MUST have no
+    // reachable success path: routes, navigation and jobs are absent or answer a typed denial at the server". Each
+    // transition is proven here only through the fail-closed path a user takes: its screen turns the administrator away.
+    const reasons: ReadonlyArray<readonly [string, string, string]> = [
+      ['BP-BOARDING-PLACE-001', 'placement needs a seeded placement reviewer, bed and eligible learner; no such seed row or principal exists', '/boarding/placements'],
+      ['BP-BOARDING-OCCUPANCY-001', 'occupancy needs seeded placements and observations and the writes need the in-memory CSRF proof', '/boarding/occupancy'],
+      ['BP-BOARDING-ROLL-CALL-001', 'roll call needs a seeded house parent (warden or matron) principal and a versioned roster', '/boarding/roll-call'],
+      ['BP-BOARDING-LEAVE-APPROVE-001', 'leave decision needs a seeded approver, leave request and custody snapshot', '/boarding/leave'],
+      ['BP-BOARDING-DEPART-001 BP-BOARDING-HANDOVER-001 BP-BOARDING-RETURN-001', 'the three transitions need an approved leave, an authorized recipient and a house parent principal', '/boarding/transitions'],
+    ];
+    for (const [ids, why, route] of reasons) {
+      test(`NOT_PROVEN: ${ids} ${why}. Proven here only: ${route} turns the administrator away (FR-010) and the screen offers no transition control`, async ({
+        seededAdminPage: page,
+      }) => {
+        await page.goto(route, { waitUntil: 'domcontentloaded' });
+        await expectTurnedAway(page, route);
+        await expect(page.getByRole('button', { name: /^(place|record|approve|depart|hand over|return|submit)/i })).toHaveCount(0);
+      });
+    }
+  }),
+);

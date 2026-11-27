@@ -53,6 +53,9 @@ publicTest.describe('P7 self-serve sign-up (release 1: off)', () => {
   });
 });
 
+/** Where the feature 93 alias forwards (admin.routes.tsx RedirectPreservingQuery). */
+const BILLING_DESTINATION = '/finance/subscription-billing';
+
 declareListAJourney(
   'P7 subscriptions and billing (school administrator)',
   ['seededAdmin'],
@@ -60,9 +63,27 @@ declareListAJourney(
   () =>
     test.describe('P7 subscriptions and billing', () => {
       test('feature 93 alias: /settings/billing forwards to subscription billing and keeps its query', async ({ seededAdminPage: page }) => {
-        await page.goto('/settings/billing?upgrade=true', { waitUntil: 'domcontentloaded' });
-        await expect.poll(() => new URL(page.url()).pathname, { timeout: 15_000 }).not.toBe('/settings/billing');
-        expect(new URL(page.url()).search).toContain('upgrade=true');
+        // The destination consumes the query: SubscriptionBillingPage opens the upgrade flow on `upgrade=true` and then
+        // strips it (setSearchParams replace). Reading page.url() once raced that strip (third staging run). Every URL
+        // the frame commits is recorded from before the navigation, so the forwarded URL is observed whatever the
+        // timing, and the final URL is read only once the destination is reached.
+        const committed: URL[] = [];
+        const record = (frame: import('@playwright/test').Frame) => {
+          if (frame === page.mainFrame()) committed.push(new URL(frame.url()));
+        };
+        page.on('framenavigated', record);
+        try {
+          await page.goto('/settings/billing?upgrade=true', { waitUntil: 'domcontentloaded' });
+          await page.waitForURL((url) => url.pathname === BILLING_DESTINATION, { timeout: 15_000 });
+          await expect
+            .poll(() => committed.some((url) => url.pathname === BILLING_DESTINATION && url.searchParams.get('upgrade') === 'true'), {
+              message: `the alias must forward to ${BILLING_DESTINATION} with upgrade=true`,
+              timeout: 15_000,
+            })
+            .toBe(true);
+        } finally {
+          page.off('framenavigated', record);
+        }
       });
 
       test('NOT_PROVEN: OWNER-FINANCE-001 which principal sees the tenant billing standing is undecided; no free plan is ever invented', async ({
@@ -106,6 +127,9 @@ declareListAJourney(
   {},
   () =>
     test.describe('P7 platform admin operator screens', () => {
+      // Both operator journeys only read (no elevation, no sign-out), so they share one operator sign-in.
+      test.use({ readOnlyJourneys: true });
+
       test('platform operator reaches the tenant list, the entitlements console and the SaaS lifecycle console', async ({
         operatorPage: page,
       }) => {
@@ -142,16 +166,17 @@ declareListAJourney(
   {},
   () =>
     test.describe('P7 alumni', () => {
-      // PORTAL FINDING (not fixed here, product code): apps/portal/src/pages/alumni/AlumniManager.tsx:47-55 renders the
-      // generic ErrorState "Failed to load" / "Please try again or contact support." for the server's capability
-      // refusal instead of a clear denied state, and offers a retry that can never succeed. The refusal code itself is
-      // unregistered (backend alumni-event-capability.guard.ts:94 ALUMNI.EVENT.CAPABILITY_REQUIRED is logged as
-      // registry_unknown_code by the error envelope). This journey pins what the user sees today.
-      test('NOT_PROVEN: BP-BLUEPRINT-0700-001 staff reaching the alumni manager and the alumni dashboard (feature 46 OWNER-EVENT-001: alumni events and the event feed stay disabled in V1; feature 50: alumni is entirely outside the first-school profile; feature 44/45: a role label creates no alumni authority). Proven here only: the administrator stays on /alumni but the alumni manager never renders and the page shows "Failed to load", and the server refuses the alumni events read both screens use with 403 ALUMNI.EVENT.CAPABILITY_REQUIRED', async ({ seededAdminPage: page }) => {
-        await page.goto('/alumni', { waitUntil: 'domcontentloaded' });
-        await expect.poll(() => new URL(page.url()).pathname, { timeout: 15_000 }).toBe('/alumni');
-        await expect(page.getByText('Failed to load', { exact: true })).toBeVisible({ timeout: 20_000 });
-        await expect(page.getByRole('heading', { name: /alumni manager/i })).toHaveCount(0);
+      // Since dev 115999edb9 (Batch 7) every mounted alumni screen is ABSENT from a release build
+      // (release-profile-routes.ts, quoting feature 50 Assumptions: "/admin/alumni and /support/alumni are portal routes
+      // ... that must be absent or denied in the V1 build"), so /alumni renders the not-found page. The fourth staging
+      // run observed it (run-111655: heading "404", "Page not found"); before that the screen mounted and showed a
+      // generic "Failed to load" for the server's capability refusal.
+      test('NOT_PROVEN: BP-BLUEPRINT-0700-001 staff reaching the alumni manager and the alumni dashboard (feature 46 OWNER-EVENT-001: alumni events and the event feed stay disabled in V1; feature 50: alumni is entirely outside the first-school profile; feature 44/45: a role label creates no alumni authority). Proven here only: /alumni and /alumni/dashboard are absent from the release build (the not-found page, never the alumni manager), and the server refuses the alumni events read both screens use with 403 ALUMNI.EVENT.CAPABILITY_REQUIRED', async ({ seededAdminPage: page }) => {
+        for (const route of ['/alumni', '/alumni/dashboard']) {
+          await page.goto(route, { waitUntil: 'domcontentloaded' });
+          await expect(page.getByText('Page not found', { exact: true })).toBeVisible({ timeout: 20_000 });
+          await expect(page.getByRole('heading', { name: /alumni manager|alumni dashboard/i })).toHaveCount(0);
+        }
         await expectRefused(page, '/alumni/events', 403, 'ALUMNI.EVENT.CAPABILITY_REQUIRED');
       });
 

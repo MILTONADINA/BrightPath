@@ -1,5 +1,7 @@
 import { test, expect } from './auth.fixture';
 import { declareListAJourney } from './list-a-gate';
+import { bffRead, isRefusedWithoutData } from './full-school-ops-a-helpers';
+import { ADMIN_HOME, expectSentHome } from './not-proven-refusal';
 import {
   TERTIARY_BLOCKER,
   TERTIARY_ROUTES,
@@ -38,6 +40,63 @@ import {
  */
 const needs = (...keys: Parameters<typeof tertiarySeedRequirements>[0]) => tertiarySeedRequirements(keys);
 const tenantFlag = TERTIARY_SEED_KEYS.tenant;
+
+/**
+ * The journeys today's seed supports (no tertiary value needed): the denial properties of feature 41 FR-010
+ * (BP-UX-WORKFLOW-SURFACE-001): "Existing finance-payment, health, security, boarding, LMS, HR and tertiary/TVET
+ * prototype screens MUST stay unavailable at every authoritative boundary (UI, API, jobs) and MUST NOT be enabled by
+ * navigation or by a generic role label." Feature 62 Release-profile gating agrees: "only a primary/secondary day
+ * school with one leaf is in FIRST_SCHOOL_PORTAL_V1; every other institution type ... is absent from the profile".
+ *
+ * No positive read journey can be declared on this stack: a tertiary or TVET read has a success path only for a
+ * tertiary/TVET institution (feature 62 O-62-1 types COLLEGE, POLYTECHNIC, TVET, UNIVERSITY) under a profile that
+ * admits the operation, and the seeded tenant is one standalone primary/secondary school with no tertiary principal.
+ * The tenant-gated journeys below stay undeclared until E2E_TERTIARY_TENANT, E2E_TERTIARY_LEARNER_ID and
+ * E2E_TVET_PROGRAMME_ID name such a stack.
+ */
+const TERTIARY_SCREENS_WITHOUT_OWNER = [
+  { path: TERTIARY_ROUTES.admissions, heading: /^admissions queue$/i },
+  { path: TERTIARY_ROUTES.registration, heading: /^course registration$/i },
+  { path: TERTIARY_ROUTES.exams, heading: /^exams$/i },
+  { path: TERTIARY_ROUTES.gpa, heading: /^academic standing$/i },
+  { path: TERTIARY_ROUTES.competencySummary, heading: /^competency summary$/i },
+] as const;
+
+/** Prototype tertiary/TVET reads the screens make (src/lib/api/tertiary*.ts, src/lib/api/tvet). */
+const TERTIARY_READS = ['/tvet/competency-units', '/tvet/placements', '/university/exams/periods', '/university/course-registrations'];
+
+declareListAJourney('tertiary and TVET stay unavailable on the first-school stack', ['seededAdmin'], {}, () =>
+  test.describe('tertiary and TVET: unavailable at every boundary (feature 41 FR-010)', () => {
+    test('BP-UX-WORKFLOW-SURFACE-001 (feature 41 FR-010): the school administrator is sent to the admin home from the tertiary admissions, registration, exams and standing screens and the TVET competency summary, and none of them renders', async ({
+      seededAdminPage: page,
+    }) => {
+      for (const screen of TERTIARY_SCREENS_WITHOUT_OWNER) {
+        await expectSentHome(page, screen.path, ADMIN_HOME, screen.heading);
+      }
+    });
+
+    test('BP-UX-WORKFLOW-SURFACE-001 (feature 41 FR-010): the server refuses the prototype tertiary and TVET reads to the school administrator and returns no rows', async ({
+      seededAdminPage: page,
+    }) => {
+      for (const path of TERTIARY_READS) {
+        const read = await bffRead(page, path);
+        expect(isRefusedWithoutData(read), `GET ${path} -> ${read.status}`).toBe(true);
+      }
+    });
+
+    test('BP-UX-WORKFLOW-SURFACE-001 (feature 41 FR-010: not enabled "by a generic role label"): the generic school administrator label does not open the tertiary graduation, catalogue or offering publication screens', async ({
+      seededAdminPage: page,
+    }) => {
+      for (const screen of [
+        { path: TERTIARY_ROUTES.graduation, heading: /^graduation$/i },
+        { path: '/tertiary/catalogue', heading: /catalogue/i },
+        { path: '/tertiary/offerings/publish', heading: /publish/i },
+      ]) {
+        await expectSentHome(page, screen.path, ADMIN_HOME, screen.heading);
+      }
+    });
+  })
+);
 
 declareListAJourney('tertiary and TVET', ['seededAdmin'], needs(tenantFlag), () =>
   test.describe('tertiary and TVET journeys', () => {

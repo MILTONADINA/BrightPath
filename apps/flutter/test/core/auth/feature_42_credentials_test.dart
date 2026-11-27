@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every Dart file under lib and asserts none calls Supabase business APIs outside the one native authority.
 // Feature 42 (web and native credentials, sessions and step-up): the native
 // client side of every row. Network and platform boundaries are faked; the
 // real authority, interceptor, Drift and policy code runs.
@@ -156,8 +157,9 @@ void main() {
       final direct = RegExp(
         r'Supabase\.instance\.client\s*\.(from|rpc|functions|storage|channel)\b',
       );
+      final productionSources = Directory('lib').listSync(recursive: true);
       final offenders = [
-        for (final e in Directory('lib').listSync(recursive: true))
+        for (final e in productionSources)
           if (e is File &&
               e.path.endsWith('.dart') &&
               direct.hasMatch(e.readAsStringSync()))

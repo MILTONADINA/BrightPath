@@ -8,9 +8,9 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { beforeEach, describe, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { lightTheme } from '@/theme/muiTheme';
-import { expectFocusNotSuppressed, expectNoWcagViolations, expectReachableByTab } from './g56-helpers';
+import { expectFocusNotSuppressed, reachedByTab, wcagAxe } from './g56-helpers';
 
 const fetchAttendanceSession = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/attendance', () => ({
@@ -50,16 +50,16 @@ describe('G5.6 attendance session detail', () => {
   it('loading state has no violations', async () => {
     fetchAttendanceSession.mockReturnValue(new Promise(() => undefined));
     const { container } = mount();
-    await expectNoWcagViolations(container);
+    expect(await wcagAxe(container)).toHaveNoViolations();
   });
 
   it('populated state has no violations; Back is keyboard reachable with visible focus', async () => {
     fetchAttendanceSession.mockResolvedValue(SESSION);
     const { container } = mount();
     await screen.findByText('Form 2 East');
-    await expectNoWcagViolations(container);
+    expect(await wcagAxe(container)).toHaveNoViolations();
     const back = screen.getByRole('button', { name: 'Back' });
-    await expectReachableByTab(back);
+    expect(await reachedByTab(back)).toBe(true);
     expectFocusNotSuppressed(back);
   });
 
@@ -67,21 +67,21 @@ describe('G5.6 attendance session detail', () => {
     fetchAttendanceSession.mockResolvedValue({ ...SESSION, attendance_records: [] });
     const { container } = mount();
     await screen.findByText('No marks recorded for this session');
-    await expectNoWcagViolations(container);
+    expect(await wcagAxe(container)).toHaveNoViolations();
   });
 
   it('error state has no violations and the re-read action is keyboard reachable', async () => {
     fetchAttendanceSession.mockRejectedValue(new Error('boom'));
     const { container } = mount();
     await screen.findByText('Could not load this information');
-    await expectNoWcagViolations(container);
-    await expectReachableByTab(screen.getByRole('button', { name: /try again|retry|re-read/i }));
+    expect(await wcagAxe(container)).toHaveNoViolations();
+    expect(await reachedByTab(screen.getByRole('button', { name: /try again|retry|re-read/i }))).toBe(true);
   });
 
   it('denied (revoked authority) state has no violations', async () => {
     fetchAttendanceSession.mockRejectedValue({ response: { data: { code: 'AUTH.AUTHORITY.REVOKED' } } });
     const { container } = mount();
     await screen.findByTestId('view-state-panel');
-    await expectNoWcagViolations(container);
+    expect(await wcagAxe(container)).toHaveNoViolations();
   });
 });

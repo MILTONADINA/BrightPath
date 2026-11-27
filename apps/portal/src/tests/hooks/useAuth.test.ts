@@ -1,280 +1,182 @@
+/**
+ * The behaviour useAuth exposes, exercised through the real modules
+ * AuthContext delegates to: auth-helpers (sign-up / sign-in), auth-utils
+ * (role and permission checks over the shared RBAC contract) and the client
+ * rate limiter. Only the network edge (the BFF web-session login) and the
+ * audit transport are replaced.
+ *
+ * This suite previously mocked the Supabase client and asserted on literals
+ * it had just written (a role list, a permission table, `6 > 5`, fee
+ * arithmetic), so no product change could turn it red.
+ */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { AuthError, type Session } from '@supabase/supabase-js';
-import { supabase } from '@/lib/auth/supabase-client';
-import { makeUser } from './authContextMock';
+import type { TenantSetupData } from '@/contexts/auth-types';
 
-const testUser = makeUser({ id: 'user1', email: 'test@example.com' });
-const testSession: Session = {
-  access_token: 'token123',
-  refresh_token: 'refresh123',
-  expires_in: 3600,
-  token_type: 'bearer',
-  user: testUser,
-};
+const session = vi.hoisted(() => ({ login: vi.fn() }));
+const audit = vi.hoisted(() => ({ logLoginFailure: vi.fn() }));
 
-// Mock Supabase client
-vi.mock('@/lib/auth/supabase-client', () => ({
-  supabase: {
-    auth: {
-      signUp: vi.fn(),
-      signInWithPassword: vi.fn(),
-      signOut: vi.fn(),
-      getSession: vi.fn(),
-      getUser: vi.fn(),
-      onAuthStateChange: vi.fn(),
-    },
-    from: vi.fn(),
-    rpc: vi.fn(),
-  },
+vi.mock('@/lib/api/auth/web-session', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/auth/web-session')>()),
+  webSessionLogin: session.login,
 }));
+vi.mock('@/lib/auth/securityAuditLogger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth/securityAuditLogger')>()),
+  logLoginFailure: audit.logLoginFailure,
+}));
+
+import { WebSessionError } from '@/lib/api/auth/web-session';
+import { GENERIC_LOGIN_FAILURE } from '@/lib/auth/primary-auth-errors';
+import {
+  LOGIN_UNAVAILABLE,
+  SIGNUP_DISABLED_MESSAGE,
+  signInUser,
+  signUpUser,
+} from '@/contexts/auth-helpers';
+import {
+  checkHasAnyRole,
+  checkHasPermission,
+  checkHasRole,
+  normalizeRoles,
+} from '@/contexts/auth-utils';
+import { rateLimiter } from '@/lib/rateLimiter';
+
+const TENANT: TenantSetupData = {
+  schoolName: 'Example School',
+  countryCode: 'KE',
+  currency: 'KES',
+  schoolType: 'secondary',
+};
 
 describe('useAuth Context', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    rateLimiter.clearAll();
   });
 
   describe('Authentication Methods', () => {
-    it('should sign up new user successfully', async () => {
-      const mockAuthData = {
-        user: testUser,
-        session: testSession,
-      };
+    it('refuses self-service sign-up without contacting the BFF', async () => {
+      const result = await signUpUser('test@example.com', 'pw', 'Test User', TENANT);
 
-      vi.mocked(supabase.auth.signUp).mockResolvedValue({
-        data: mockAuthData,
-        error: null,
-      });
-
-      vi.mocked(supabase.auth.getSession).mockResolvedValue({
-        data: { session: mockAuthData.session },
-        error: null,
-      });
-
-      vi.mocked(supabase.rpc).mockResolvedValue({
-        data: null,
-        error: null,
-        success: true,
-        count: null,
-        status: 200,
-        statusText: 'OK',
-      });
-
-      // Test would require rendering AuthProvider
-      // This demonstrates the expected behavior
-      expect(supabase.auth.signUp).toBeDefined();
+      expect(result.error?.message).toBe(SIGNUP_DISABLED_MESSAGE);
+      expect(session.login).not.toHaveBeenCalled();
     });
 
-    it('should sign in existing user successfully', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: {
-          user: testUser,
-          session: testSession,
-        },
-        error: null,
-      });
+    it('signs an existing user in through the BFF with the credentials as typed', async () => {
+      session.login.mockResolvedValue(undefined);
 
-      // Test would require rendering AuthProvider
-      expect(supabase.auth.signInWithPassword).toBeDefined();
+      const result = await signInUser(' test@example.com', 'pw ');
+
+      expect(result.error).toBeNull();
+      expect(session.login).toHaveBeenCalledWith(' test@example.com', 'pw ');
     });
 
-    it('should handle sign in errors', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: null, session: null },
-        error: new AuthError('Invalid credentials', 400, 'invalid_credentials'),
-      });
+    it('answers a denied sign-in with the one generic message and audits it', async () => {
+      session.login.mockRejectedValue(new WebSessionError('denied', 401));
 
-      // Test demonstrates error handling expectation
-      const result = await supabase.auth.signInWithPassword({
-        email: 'test@example.com',
-        password: 'wrong',
-      });
+      const result = await signInUser('test@example.com', 'wrong');
 
-      expect(result.error).toBeDefined();
-      expect(result.error?.message).toBe('Invalid credentials');
+      expect(result.error?.message).toBe(GENERIC_LOGIN_FAILURE);
+      expect(audit.logLoginFailure).toHaveBeenCalledWith('test@example.com', GENERIC_LOGIN_FAILURE);
+    });
+
+    it('reports an unavailable BFF without revealing anything about the account', async () => {
+      session.login.mockRejectedValue(new WebSessionError('unavailable', 503));
+
+      const result = await signInUser('test@example.com', 'pw');
+
+      expect(result.error?.message).toBe(LOGIN_UNAVAILABLE);
+      expect(audit.logLoginFailure).not.toHaveBeenCalled();
+    });
+
+    it('refuses a username sign-in before any lookup', async () => {
+      const result = await signInUser('jdoe', 'pw');
+
+      expect(result.error?.message).toMatch(/email address/i);
+      expect(session.login).not.toHaveBeenCalled();
     });
   });
 
   describe('Role Checks', () => {
-    it('should correctly identify user role', () => {
-      const roles = [{ role: 'teacher' as const }];
-      const hasTeacherRole = roles.some((r) => r.role === 'teacher');
+    it('identifies a held role and rejects one not held', () => {
+      const roles = normalizeRoles([{ role: 'teacher' }]);
 
-      expect(hasTeacherRole).toBe(true);
+      expect(checkHasRole(roles, 'teacher')).toBe(true);
+      expect(checkHasRole(roles, 'admin')).toBe(false);
     });
 
-    it('should check multiple roles', () => {
-      const roles = [{ role: 'teacher' as const }, { role: 'hod' as const }];
-      const hasAnyRole = (checkRoles: string[]) =>
-        roles.some((r) => checkRoles.includes(r.role));
+    it('checks any of several roles', () => {
+      const roles = normalizeRoles([{ role: 'teacher' }, { role: 'hod' }]);
 
-      expect(hasAnyRole(['teacher', 'admin'])).toBe(true);
-      expect(hasAnyRole(['admin', 'principal'])).toBe(false);
+      expect(checkHasAnyRole(roles, ['teacher', 'admin'])).toBe(true);
+      expect(checkHasAnyRole(roles, ['admin', 'principal'])).toBe(false);
     });
 
-    it('should calculate role hierarchy correctly', () => {
-      const hierarchyLevels: Record<string, number> = {
-        platform_admin: 11,
-        owner: 10,
-        admin: 9,
-        principal: 8,
-        teacher: 5,
-        parent: 3,
-        student: 2,
-      };
+    it('normalises database role aliases and drops blanks', () => {
+      const roles = normalizeRoles([
+        { role: ' School_Admin ' },
+        { role: 'finance_officer' },
+        { role: '' },
+        {},
+      ]);
 
-      const roles = [{ role: 'admin' as const }];
-      const highestLevel = Math.max(...roles.map((r) => hierarchyLevels[r.role] || 0));
-
-      expect(highestLevel).toBe(9);
-    });
-
-    it('should handle multiple roles and return highest level', () => {
-      const hierarchyLevels: Record<string, number> = {
-        admin: 9,
-        teacher: 5,
-      };
-
-      const roles = [{ role: 'teacher' as const }, { role: 'admin' as const }];
-      const highestLevel = Math.max(...roles.map((r) => hierarchyLevels[r.role] || 0));
-
-      expect(highestLevel).toBe(9);
+      expect(roles).toEqual([{ role: 'admin' }, { role: 'finance' }]);
     });
   });
 
   describe('Permission Checks', () => {
-    it('should grant admin all permissions', () => {
-      const role = 'admin';
-      const hasPermission = role === 'admin' || role === 'platform_admin' || role === 'owner';
-
-      expect(hasPermission).toBe(true);
+    it.each(['admin', 'owner', 'platform_admin'])('grants %s every permission', (role) => {
+      expect(checkHasPermission(normalizeRoles([{ role }]), 'record_payments')).toBe(true);
     });
 
-    it('should check role-specific permissions', () => {
-      const rolePermissions: Record<string, string[]> = {
-        teacher: ['mark_attendance', 'enter_grades', 'view_students'],
-        finance: ['manage_fee_profiles', 'create_invoices', 'record_payments'],
-        parent: ['view_own_student_data', 'view_own_grades'],
-      };
+    it('grants a role the permissions the shared contract lists for it', () => {
+      const teacher = normalizeRoles([{ role: 'teacher' }]);
 
-      const teacherPerms = rolePermissions['teacher'];
-      expect(teacherPerms).toContain('mark_attendance');
-      expect(teacherPerms).toContain('enter_grades');
-      expect(teacherPerms).not.toContain('manage_fee_profiles');
+      expect(checkHasPermission(teacher, 'mark_attendance')).toBe(true);
+      expect(checkHasPermission(teacher, 'enter_grades')).toBe(true);
+      expect(checkHasPermission(teacher, 'manage_fee_profiles')).toBe(false);
     });
 
-    it('should deny unauthorized permissions', () => {
-      const rolePermissions: Record<string, string[]> = {
-        student: ['view_own_student_data', 'view_own_grades'],
-      };
+    it('denies a student staff permissions', () => {
+      const student = normalizeRoles([{ role: 'student' }]);
 
-      const studentPerms = rolePermissions['student'];
-      expect(studentPerms).not.toContain('mark_attendance');
-      expect(studentPerms).not.toContain('manage_students');
+      expect(checkHasPermission(student, 'view_own_grades')).toBe(true);
+      expect(checkHasPermission(student, 'mark_attendance')).toBe(false);
+      expect(checkHasPermission(student, 'manage_students')).toBe(false);
+    });
+
+    it('denies everything to a user with no roles', () => {
+      expect(checkHasPermission([], 'view_students')).toBe(false);
     });
   });
 
   describe('Rate Limiting', () => {
-    it('should enforce login rate limit', () => {
-      const maxAttempts = 5;
-      const attempts = 6;
-      const isBlocked = attempts > maxAttempts;
+    it('allows five login attempts in the window and blocks the sixth', () => {
+      const allowed = Array.from({ length: 5 }, () => rateLimiter.check('auth:login'));
 
-      expect(isBlocked).toBe(true);
+      expect(allowed).toEqual([true, true, true, true, true]);
+      expect(rateLimiter.check('auth:login')).toBe(false);
+      expect(rateLimiter.getRemaining('auth:login')).toBe(0);
     });
 
-    it('should allow within rate limit', () => {
-      const maxAttempts = 5;
-      const attempts = 3;
-      const isBlocked = attempts > maxAttempts;
+    it('reports the remaining attempts within the limit', () => {
+      rateLimiter.check('auth:login');
+      rateLimiter.check('auth:login');
+      rateLimiter.check('auth:login');
 
-      expect(isBlocked).toBe(false);
+      expect(rateLimiter.getRemaining('auth:login')).toBe(2);
     });
 
-    it('should calculate time until reset', () => {
-      const windowMs = 15 * 60 * 1000; // 15 minutes
-      const firstAttemptTime = Date.now() - 10 * 60 * 1000; // 10 minutes ago
-      const timeUntilReset = windowMs - (Date.now() - firstAttemptTime);
+    it('reports the time until the 15-minute login window resets', () => {
+      vi.useFakeTimers();
+      try {
+        vi.setSystemTime(new Date('2026-01-01T08:00:00Z'));
+        rateLimiter.check('auth:login');
+        vi.setSystemTime(new Date('2026-01-01T08:10:00Z'));
 
-      expect(timeUntilReset).toBeGreaterThan(0);
-      expect(timeUntilReset).toBeLessThanOrEqual(windowMs);
-    });
-  });
-
-  describe('useFeeStats', () => {
-    it('should calculate collection rate', () => {
-      const totalExpected = 10000;
-      const totalCollected = 7500;
-      const collectionRate = (totalCollected / totalExpected) * 100;
-
-      expect(collectionRate).toBe(75);
-    });
-
-    it('should handle zero division', () => {
-      const totalExpected = 0;
-      const totalCollected = 0;
-      const collectionRate = totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0;
-
-      expect(collectionRate).toBe(0);
-    });
-
-    it('should calculate outstanding amount', () => {
-      const totalExpected = 10000;
-      const totalCollected = 7500;
-      const outstanding = totalExpected - totalCollected;
-
-      expect(outstanding).toBe(2500);
-    });
-
-    it('should count invoices by status', () => {
-      const invoices = [
-        { status: 'paid' },
-        { status: 'paid' },
-        { status: 'partial' },
-        { status: 'pending' },
-        { status: 'pending' },
-        { status: 'pending' },
-      ];
-
-      const paidCount = invoices.filter(i => i.status === 'paid').length;
-      const partialCount = invoices.filter(i => i.status === 'partial').length;
-      const pendingCount = invoices.filter(i => i.status === 'pending').length;
-
-      expect(paidCount).toBe(2);
-      expect(partialCount).toBe(1);
-      expect(pendingCount).toBe(3);
-    });
-  });
-
-  describe('useRecordPayment', () => {
-    it('should validate payment data before submission', () => {
-      const payment = {
-        invoice_id: 'inv1',
-        amount: 500,
-        method: 'mpesa' as const,
-        payment_reference: 'MPESA123',
-        status: 'completed' as const,
-        paid_at: new Date().toISOString(),
-      };
-
-      expect(payment.amount).toBeGreaterThan(0);
-      expect(payment.invoice_id).toBeTruthy();
-      expect(payment.method).toBeTruthy();
-      expect(payment.status).toBeTruthy();
-    });
-
-    it('should generate payment reference if not provided', () => {
-      const providedRef = '';
-      const generatedRef = providedRef || `PAY-${Date.now()}`;
-
-      expect(generatedRef).toMatch(/^PAY-\d+$/);
-    });
-
-    it('should use provided reference if available', () => {
-      const providedRef = 'MPESA-XYZ123';
-      const finalRef = providedRef || `PAY-${Date.now()}`;
-
-      expect(finalRef).toBe('MPESA-XYZ123');
+        expect(rateLimiter.getResetTime('auth:login')).toBe(5 * 60 * 1000);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });
-

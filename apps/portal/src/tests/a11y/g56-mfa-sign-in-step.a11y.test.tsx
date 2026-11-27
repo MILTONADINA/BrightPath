@@ -10,7 +10,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { lightTheme } from '@/theme/muiTheme';
 import { SignInMfaStep, SIGN_IN_MFA_COPY } from '@/components/auth-ceremonies/mfa/SignInMfaStep';
-import { expectFocusNotSuppressed, expectNoWcagViolations, expectReachableByTab } from './g56-helpers';
+import { expectFocusNotSuppressed, reachedByTab, wcagAxe } from './g56-helpers';
 
 const FACTOR = { factor_id: 'f-1', friendly_name: 'Phone app', verified: true };
 
@@ -27,28 +27,28 @@ describe('G5.6 MFA sign-in step', () => {
   it('loading state has no violations', async () => {
     const { container } = mount(() => new Promise(() => undefined));
     expect(await screen.findByText(SIGN_IN_MFA_COPY.loading)).toBeInTheDocument();
-    await expectNoWcagViolations(container);
+    expect(await wcagAxe(container)).toHaveNoViolations();
   });
 
   it('error state has no violations and the retry action is keyboard reachable', async () => {
     const { container } = mount(() => Promise.reject(new Error('down')));
     const retry = await screen.findByRole('button', { name: SIGN_IN_MFA_COPY.retryLoad });
-    await expectNoWcagViolations(container);
-    await expectReachableByTab(retry);
+    expect(await wcagAxe(container)).toHaveNoViolations();
+    expect(await reachedByTab(retry)).toBe(true);
     expectFocusNotSuppressed(retry);
   });
 
   it('populated state has no violations and the code field is keyboard reachable', async () => {
     const { container } = mount(() => Promise.resolve([FACTOR] as never));
     const code = await screen.findByLabelText(/code/i);
-    await expectNoWcagViolations(container);
-    await expectReachableByTab(code);
+    expect(await wcagAxe(container)).toHaveNoViolations();
+    expect(await reachedByTab(code)).toBe(true);
     expectFocusNotSuppressed(code);
   });
 
   it('empty (no factor) state has no violations', async () => {
     const { container } = mount(() => Promise.resolve([] as never));
     expect(await screen.findByText(SIGN_IN_MFA_COPY.noFactor)).toBeInTheDocument();
-    await expectNoWcagViolations(container);
+    expect(await wcagAxe(container)).toHaveNoViolations();
   });
 });

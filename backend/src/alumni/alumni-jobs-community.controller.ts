@@ -1,5 +1,27 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -12,7 +34,11 @@ import {
   AlumniJobsModerationDto,
   AlumniJobsReportDto,
 } from './dto/alumni-jobs-community.dto';
-import { ALUMNI_JOBS_COMMUNITY_PORTS, type AlumniJcDeps, type AlumniJobsCommunityPorts } from './alumni-jobs-community.ports';
+import {
+  ALUMNI_JOBS_COMMUNITY_PORTS,
+  type AlumniJcDeps,
+  type AlumniJobsCommunityPorts,
+} from './alumni-jobs-community.ports';
 import * as routes from './alumni-jobs-community-routes.helper';
 import {
   AlumniJcHandoffDto,
@@ -43,7 +69,8 @@ export class AlumniJobsCommunityController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    @Inject(ALUMNI_JOBS_COMMUNITY_PORTS) private readonly ports: AlumniJobsCommunityPorts,
+    @Inject(ALUMNI_JOBS_COMMUNITY_PORTS)
+    private readonly ports: AlumniJobsCommunityPorts,
   ) {}
 
   private get deps(): AlumniJcDeps {

@@ -60,7 +60,10 @@ export class AlumniEventOperationsController {
 
   @Post('events/:id/check-ins')
   @HttpCode(HttpStatus.CREATED)
-  @AlumniEventOpsRefusals({ medium: { limit: 30, ttl: 10000 }, long: { limit: 120, ttl: 60_000 } })
+  @AlumniEventOpsRefusals({
+    medium: { limit: 30, ttl: 10000 },
+    long: { limit: 120, ttl: 60_000 },
+  })
   @RequiresAlumniEventCapability('alumni.event.operate')
   @ApiOperation(docs.CHECK_IN_OPERATION)
   @ApiConflictResponse(docs.CHECK_IN_CONFLICT)

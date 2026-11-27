@@ -1,4 +1,14 @@
-import { Body, Controller, HttpCode, HttpStatus, Inject, Param, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -23,8 +33,14 @@ import {
   ALUMNI_OEC_GRANT_RESOLVER,
   type AlumniOecGrantResolver,
 } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
-import { AlumniOecFlagGate, AlumniOecReleaseGuard } from './alumni-oec-release.guard';
-import { ALUMNI_EVENT_OPS_PORTS, type AlumniEventOpsPorts } from './alumni-event-ops.ports';
+import {
+  AlumniOecFlagGate,
+  AlumniOecReleaseGuard,
+} from './alumni-oec-release.guard';
+import {
+  ALUMNI_EVENT_OPS_PORTS,
+  type AlumniEventOpsPorts,
+} from './alumni-event-ops.ports';
 import {
   AlumniEventThanksComposeResponseDto,
   AlumniEventThanksDispatchResponseDto,
@@ -62,8 +78,10 @@ export class AlumniEventThanksController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    @Inject(ALUMNI_OEC_GRANT_RESOLVER) private readonly grants: AlumniOecGrantResolver,
-    @Inject(ALUMNI_EVENT_OPS_PORTS) private readonly events: AlumniEventOpsPorts,
+    @Inject(ALUMNI_OEC_GRANT_RESOLVER)
+    private readonly grants: AlumniOecGrantResolver,
+    @Inject(ALUMNI_EVENT_OPS_PORTS)
+    private readonly events: AlumniEventOpsPorts,
   ) {}
 
   @Post(':id/thanks')
@@ -78,7 +96,15 @@ export class AlumniEventThanksController {
     @Body() body: AlumniEventOpsThanksDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventThanksComposeResponseDto> {
-    return routes.composeThanksRoute(this.prisma, this.audit, this.grants, this.events, params, body, req);
+    return routes.composeThanksRoute(
+      this.prisma,
+      this.audit,
+      this.grants,
+      this.events,
+      params,
+      body,
+      req,
+    );
   }
 
   @Post(':id/thanks/:childId/dispatch')
@@ -93,6 +119,14 @@ export class AlumniEventThanksController {
     @Body() body: AlumniEventOpsIntentDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventThanksDispatchResponseDto> {
-    return routes.dispatchThanksRoute(this.prisma, this.audit, this.grants, this.events, params, body, req);
+    return routes.dispatchThanksRoute(
+      this.prisma,
+      this.audit,
+      this.grants,
+      this.events,
+      params,
+      body,
+      req,
+    );
   }
 }

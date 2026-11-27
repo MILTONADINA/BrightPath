@@ -28,17 +28,27 @@ export async function reportMeasureKind(
   }
   const groups = await prisma.mentorship_measures.groupBy({
     by: ['observed'],
-    where: { ...leafWhere(scope), inventory_id: current.id, kind, relationship_id: { notIn: excluded } },
+    where: {
+      ...leafWhere(scope),
+      inventory_id: current.id,
+      kind,
+      relationship_id: { notIn: excluded },
+    },
     _count: { _all: true },
   });
   const denominator = groups.reduce((n, g) => n + g._count._all, 0);
   const observed = groups.find((g) => g.observed)?._count._all ?? 0;
-  if (denominator < STAFF_INTERNAL_MIN_COHORT) return { kind, status: 'SUPPRESSED' as const };
+  if (denominator < STAFF_INTERNAL_MIN_COHORT)
+    return { kind, status: 'SUPPRESSED' as const };
   return reportMeasure(kind, current.inventory, observed, denominator, at);
 }
 
 /** The current approved, unkilled inventory at `at`, or null. */
-export async function currentMentorshipInventory(prisma: PrismaService, scope: AlumniDmScope, at: Date) {
+export async function currentMentorshipInventory(
+  prisma: PrismaService,
+  scope: AlumniDmScope,
+  at: Date,
+) {
   const row = await prisma.mentorship_event_inventories.findFirst({
     where: {
       ...leafWhere(scope),
@@ -67,15 +77,24 @@ export async function killMentorshipInventory(
   scope: AlumniDmScope,
   id: string,
 ) {
-    return prisma.$transaction(async (tx) => {
-      const res = await tx.mentorship_event_inventories.updateMany({
-        where: { ...leafWhere(scope), id },
-        data: { kill_switch: true, version: { increment: 1 } },
-      });
-      if (res.count !== 1) {
-        throw new DomainException(ErrorCode.MENTORSHIP_NOT_FOUND, 'Inventory not found.');
-      }
-      await alumniDmAudit(tx, scope, 'mentorship.inventory.killed', 'mentorship_event_inventory', id);
-      return { id, kill_switch: true };
+  return prisma.$transaction(async (tx) => {
+    const res = await tx.mentorship_event_inventories.updateMany({
+      where: { ...leafWhere(scope), id },
+      data: { kill_switch: true, version: { increment: 1 } },
     });
+    if (res.count !== 1) {
+      throw new DomainException(
+        ErrorCode.MENTORSHIP_NOT_FOUND,
+        'Inventory not found.',
+      );
+    }
+    await alumniDmAudit(
+      tx,
+      scope,
+      'mentorship.inventory.killed',
+      'mentorship_event_inventory',
+      id,
+    );
+    return { id, kill_switch: true };
+  });
 }

@@ -6,7 +6,10 @@ import type {
   AlumniCommunityLinkWithdrawDto,
   AlumniJobsListQueryDto,
 } from './dto/alumni-jobs-community.dto';
-import { alumniJcActorFrom, type AlumniJcDeps } from './alumni-jobs-community.ports';
+import {
+  alumniJcActorFrom,
+  type AlumniJcDeps,
+} from './alumni-jobs-community.ports';
 import {
   listCommunityLinks,
   publishCommunityLink,
@@ -22,7 +25,7 @@ export function publishLinkRoute(
   body: AlumniCommunityLinkPublishDto,
   req: RoleScopedRequest,
 ) {
-    return publishCommunityLink(deps, alumniJcActorFrom(req), body);
+  return publishCommunityLink(deps, alumniJcActorFrom(req), body);
 }
 
 export function listLinksRoute(
@@ -30,7 +33,12 @@ export function listLinksRoute(
   query: AlumniJobsListQueryDto,
   req: RoleScopedRequest,
 ) {
-    return listCommunityLinks(deps, alumniJcActorFrom(req), query.cursor, query.limit ?? 25);
+  return listCommunityLinks(
+    deps,
+    alumniJcActorFrom(req),
+    query.cursor,
+    query.limit ?? 25,
+  );
 }
 
 export function reportLinkRoute(
@@ -39,7 +47,13 @@ export function reportLinkRoute(
   body: AlumniCommunityLinkReportDto,
   req: RoleScopedRequest,
 ) {
-    return reportCommunityLink(deps, alumniJcActorFrom(req), id, body, new Date());
+  return reportCommunityLink(
+    deps,
+    alumniJcActorFrom(req),
+    id,
+    body,
+    new Date(),
+  );
 }
 
 export function withdrawLinkRoute(
@@ -48,7 +62,13 @@ export function withdrawLinkRoute(
   body: AlumniCommunityLinkWithdrawDto,
   req: RoleScopedRequest,
 ) {
-    return withdrawCommunityLink(deps, alumniJcActorFrom(req), id, body, new Date());
+  return withdrawCommunityLink(
+    deps,
+    alumniJcActorFrom(req),
+    id,
+    body,
+    new Date(),
+  );
 }
 
 export function readSpaceRoute(
@@ -56,5 +76,5 @@ export function readSpaceRoute(
   space: CommunitySpace,
   req: RoleScopedRequest,
 ) {
-    return readCommunitySpace(deps, alumniJcActorFrom(req), space);
+  return readCommunitySpace(deps, alumniJcActorFrom(req), space);
 }

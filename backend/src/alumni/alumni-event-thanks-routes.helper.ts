@@ -21,8 +21,15 @@ import type {
 
 /** Bodies of the AlumniEventThanksController routes, kept out of the capped controller. */
 
-function thanksPorts(events: AlumniEventOpsPorts, grants: AlumniOecGrantResolver): AlumniEventThanksPorts {
-    return { events: events, content: UNCONFIGURED_THANKS_CONTENT_PORTS, grants: grants };
+function thanksPorts(
+  events: AlumniEventOpsPorts,
+  grants: AlumniOecGrantResolver,
+): AlumniEventThanksPorts {
+  return {
+    events: events,
+    content: UNCONFIGURED_THANKS_CONTENT_PORTS,
+    grants: grants,
+  };
 }
 
 export async function composeThanksRoute(
@@ -34,8 +41,14 @@ export async function composeThanksRoute(
   body: AlumniEventOpsThanksDto,
   req: RoleScopedRequest,
 ): Promise<AlumniEventThanksComposeResponseDto> {
-    const actor = await resolveStaffActor(req, body.organization_id, grants);
-    return composeEventThanks({ prisma: prisma, audit: audit }, thanksPorts(events, grants), actor, params.id, body);
+  const actor = await resolveStaffActor(req, body.organization_id, grants);
+  return composeEventThanks(
+    { prisma: prisma, audit: audit },
+    thanksPorts(events, grants),
+    actor,
+    params.id,
+    body,
+  );
 }
 
 export async function dispatchThanksRoute(
@@ -47,13 +60,13 @@ export async function dispatchThanksRoute(
   body: AlumniEventOpsIntentDto,
   req: RoleScopedRequest,
 ): Promise<AlumniEventThanksDispatchResponseDto> {
-    const actor = await resolveStaffActor(req, body.organization_id, grants);
-    return dispatchEventThanks(
-      { prisma: prisma, audit: audit },
-      thanksPorts(events, grants),
-      actor,
-      params.id,
-      params.childId,
-      body,
-    );
+  const actor = await resolveStaffActor(req, body.organization_id, grants);
+  return dispatchEventThanks(
+    { prisma: prisma, audit: audit },
+    thanksPorts(events, grants),
+    actor,
+    params.id,
+    params.childId,
+    body,
+  );
 }

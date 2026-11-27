@@ -1,5 +1,8 @@
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { alumniEventContext, type AlumniEventDeps } from './alumni-event-model.helper';
+import {
+  alumniEventContext,
+  type AlumniEventDeps,
+} from './alumni-event-model.helper';
 import { rejectClientAudienceQuery } from './alumni-event-publication.helper';
 import { publishAlumniEventVersion } from './alumni-event-version.helper';
 import type { AlumniEventIntentDto } from './dto/alumni-event-model.dto';
@@ -14,12 +17,12 @@ export function publishVersionRoute(
   body: AlumniEventIntentDto,
   query: AlumniEventOpsNoQueryDto,
 ) {
-    rejectClientAudienceQuery(query);
-    return publishAlumniEventVersion(
-      deps,
-      alumniEventContext(req),
-      id,
-      version,
-      body.intent_id,
-    );
+  rejectClientAudienceQuery(query);
+  return publishAlumniEventVersion(
+    deps,
+    alumniEventContext(req),
+    id,
+    version,
+    body.intent_id,
+  );
 }

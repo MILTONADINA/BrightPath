@@ -4,7 +4,10 @@ import {
   decideAttendance,
   recordCheckIn,
 } from './alumni-checkin.helper';
-import { alumniEventContext, type AlumniEventDeps } from './alumni-event-model.helper';
+import {
+  alumniEventContext,
+  type AlumniEventDeps,
+} from './alumni-event-model.helper';
 import {
   eventOperationsView,
   readAccommodationBasis,
@@ -26,7 +29,7 @@ export function recordCheckInRoute(
   body: AlumniEventCheckInDto,
   req: RoleScopedRequest,
 ) {
-    return recordCheckIn(deps, alumniEventContext(req), id, body);
+  return recordCheckIn(deps, alumniEventContext(req), id, body);
 }
 
 export function correctCheckInRoute(
@@ -35,7 +38,7 @@ export function correctCheckInRoute(
   body: AlumniEventCheckInCorrectionDto,
   req: RoleScopedRequest,
 ) {
-    return correctCheckIn(deps, alumniEventContext(req), id, body);
+  return correctCheckIn(deps, alumniEventContext(req), id, body);
 }
 
 export function decideAttendanceRoute(
@@ -44,7 +47,7 @@ export function decideAttendanceRoute(
   body: AlumniEventAttendanceDecisionDto,
   req: RoleScopedRequest,
 ) {
-    return decideAttendance(deps, alumniEventContext(req), id, body);
+  return decideAttendance(deps, alumniEventContext(req), id, body);
 }
 
 export function operationsViewRoute(
@@ -53,7 +56,7 @@ export function operationsViewRoute(
   query: AlumniEventModelPageQueryDto,
   req: RoleScopedRequest,
 ) {
-    return eventOperationsView(deps, alumniEventContext(req), id, query);
+  return eventOperationsView(deps, alumniEventContext(req), id, query);
 }
 
 export function recordAccommodationRoute(
@@ -62,7 +65,7 @@ export function recordAccommodationRoute(
   body: AlumniEventAccommodationDto,
   req: RoleScopedRequest,
 ) {
-    return recordAccommodation(deps, alumniEventContext(req), id, body);
+  return recordAccommodation(deps, alumniEventContext(req), id, body);
 }
 
 export function readAccommodationBasisRoute(
@@ -70,5 +73,5 @@ export function readAccommodationBasisRoute(
   id: string,
   req: RoleScopedRequest,
 ) {
-    return readAccommodationBasis(deps, alumniEventContext(req), id);
+  return readAccommodationBasis(deps, alumniEventContext(req), id);
 }

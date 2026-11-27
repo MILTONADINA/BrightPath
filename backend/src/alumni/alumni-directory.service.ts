@@ -50,9 +50,21 @@ export class AlumniDirectoryService {
   ) {
     const at = new Date();
     await this.spendBudget(scope, purpose, filters, at);
-    const { matches, overLimit } = await this.matches(scope, purpose, filters, at);
-    const policy = overLimit ? null : await currentDisclosurePolicy(this.prisma, scope, at);
-    const page = pageUnderPolicy(matches, policy, limit, decodeDirectoryCursor(after));
+    const { matches, overLimit } = await this.matches(
+      scope,
+      purpose,
+      filters,
+      at,
+    );
+    const policy = overLimit
+      ? null
+      : await currentDisclosurePolicy(this.prisma, scope, at);
+    const page = pageUnderPolicy(
+      matches,
+      policy,
+      limit,
+      decodeDirectoryCursor(after),
+    );
     if (!page.disclosed) this.signal('directory_inference_denied');
     return page;
   }
@@ -64,24 +76,46 @@ export class AlumniDirectoryService {
   ) {
     const at = new Date();
     await this.spendBudget(scope, purpose, filters, at);
-    const { matches, overLimit } = await this.matches(scope, purpose, filters, at);
-    const policy = overLimit ? null : await currentDisclosurePolicy(this.prisma, scope, at);
+    const { matches, overLimit } = await this.matches(
+      scope,
+      purpose,
+      filters,
+      at,
+    );
+    const policy = overLimit
+      ? null
+      : await currentDisclosurePolicy(this.prisma, scope, at);
     const decision = applyDisclosurePolicy(matches.length, policy);
     if (!decision.disclosed) this.signal('directory_inference_denied');
     return decision;
   }
 
   /** Hidden, unpublished, out-of-scope and absent all answer the same 404. */
-  async lookup(scope: AlumniDmScope, profileId: string, purpose: DirectoryPurpose) {
+  async lookup(
+    scope: AlumniDmScope,
+    profileId: string,
+    purpose: DirectoryPurpose,
+  ) {
     const at = new Date();
-    const { values } = await loadDirectoryCandidates(this.prisma, scope, profileId);
+    const { values } = await loadDirectoryCandidates(
+      this.prisma,
+      scope,
+      profileId,
+    );
     const records = await this.grants.discoveryRecords(
       scope.tenantId,
       scope.organizationId,
       [...values.keys()],
       at,
     );
-    const [hit] = computeMatches(values, records, STAFF_AUDIENCE, purpose, {}, at);
+    const [hit] = computeMatches(
+      values,
+      records,
+      STAFF_AUDIENCE,
+      purpose,
+      {},
+      at,
+    );
     if (!hit) {
       this.signal('field_disclosure_denied');
       throw new DomainException(
@@ -106,7 +140,10 @@ export class AlumniDirectoryService {
     filters: DirectoryFilters,
     at: Date,
   ): Promise<{ matches: DirectoryMatch[]; overLimit: boolean }> {
-    const { values, overLimit } = await loadDirectoryCandidates(this.prisma, scope);
+    const { values, overLimit } = await loadDirectoryCandidates(
+      this.prisma,
+      scope,
+    );
     const records = await this.grants.discoveryRecords(
       scope.tenantId,
       scope.organizationId,
@@ -114,7 +151,14 @@ export class AlumniDirectoryService {
       at,
     );
     return {
-      matches: computeMatches(values, records, STAFF_AUDIENCE, purpose, filters, at),
+      matches: computeMatches(
+        values,
+        records,
+        STAFF_AUDIENCE,
+        purpose,
+        filters,
+        at,
+      ),
       overLimit,
     };
   }
@@ -126,7 +170,14 @@ export class AlumniDirectoryService {
     filters: DirectoryFilters,
     at: Date,
   ): Promise<void> {
-    await spendDirectoryBudget(this.prisma, (name) => this.signal(name), scope, purpose, filters, at);
+    await spendDirectoryBudget(
+      this.prisma,
+      (name) => this.signal(name),
+      scope,
+      purpose,
+      filters,
+      at,
+    );
   }
 
   /** Opaque counter only: no alumnus identity, filter value or tenant in the label. */

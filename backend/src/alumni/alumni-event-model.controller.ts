@@ -84,7 +84,12 @@ export class AlumniEventModelController {
     @Body() body: AlumniEventUpdateDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventModelViewResponseDto> {
-    return updateAlumniEvent(this.model.deps, alumniEventContext(req), id, body);
+    return updateAlumniEvent(
+      this.model.deps,
+      alumniEventContext(req),
+      id,
+      body,
+    );
   }
 
   @Post('events/:id/versions/:version/publish')

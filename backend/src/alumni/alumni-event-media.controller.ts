@@ -1,4 +1,14 @@
-import { Body, Controller, HttpCode, HttpStatus, Inject, Param, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -22,8 +32,14 @@ import {
   ALUMNI_OEC_GRANT_RESOLVER,
   type AlumniOecGrantResolver,
 } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
-import { ALUMNI_EVENT_OPS_PORTS, type AlumniEventOpsPorts } from './alumni-event-ops.ports';
-import { AlumniOecFlagGate, AlumniOecReleaseGuard } from './alumni-oec-release.guard';
+import {
+  ALUMNI_EVENT_OPS_PORTS,
+  type AlumniEventOpsPorts,
+} from './alumni-event-ops.ports';
+import {
+  AlumniOecFlagGate,
+  AlumniOecReleaseGuard,
+} from './alumni-oec-release.guard';
 import { resolveStaffActor } from './alumni-onboarding-events-contribution.helper';
 import {
   AlumniEventOpsMediaVersionResponseDto,
@@ -48,8 +64,12 @@ import * as docs from './alumni-event-media.swagger';
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'ALUMNI.CAPABILITY.MISSING' })
-@ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED or out of scope' })
-@ApiConflictResponse({ description: 'ALUMNI.VERSION.STALE or ALUMNI.INTENT.REUSED' })
+@ApiNotFoundResponse({
+  description: 'RELEASE.OPERATION.DISABLED or out of scope',
+})
+@ApiConflictResponse({
+  description: 'ALUMNI.VERSION.STALE or ALUMNI.INTENT.REUSED',
+})
 @Controller('alumni/events')
 @UseGuards(SupabaseGuard, RolesGuard, AlumniOecReleaseGuard)
 @AlumniOecFlagGate('alumni.eventops.enabled')
@@ -58,7 +78,8 @@ export class AlumniEventMediaController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    @Inject(ALUMNI_OEC_GRANT_RESOLVER) private readonly grants: AlumniOecGrantResolver,
+    @Inject(ALUMNI_OEC_GRANT_RESOLVER)
+    private readonly grants: AlumniOecGrantResolver,
     @Inject(ALUMNI_EVENT_OPS_PORTS) private readonly ports: AlumniEventOpsPorts,
   ) {}
 
@@ -77,7 +98,11 @@ export class AlumniEventMediaController {
     @Body() body: AlumniEventOpsMediaDraftDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventOpsMediaVersionResponseDto> {
-    const actor = await resolveStaffActor(req, body.organization_id, this.grants);
+    const actor = await resolveStaffActor(
+      req,
+      body.organization_id,
+      this.grants,
+    );
     return draftEventMedia(this.deps, actor, params.id, body);
   }
 
@@ -93,7 +118,18 @@ export class AlumniEventMediaController {
     @Body() body: AlumniEventOpsMediaPublishDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventOpsMediaVersionResponseDto> {
-    const actor = await resolveStaffActor(req, body.organization_id, this.grants);
-    return publishEventMedia(this.deps, this.ports, actor, params.id, params.childId, body);
+    const actor = await resolveStaffActor(
+      req,
+      body.organization_id,
+      this.grants,
+    );
+    return publishEventMedia(
+      this.deps,
+      this.ports,
+      actor,
+      params.id,
+      params.childId,
+      body,
+    );
   }
 }

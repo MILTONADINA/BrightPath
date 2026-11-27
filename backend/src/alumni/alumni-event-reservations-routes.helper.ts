@@ -1,5 +1,8 @@
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { alumniEventContext, type AlumniEventDeps } from './alumni-event-model.helper';
+import {
+  alumniEventContext,
+  type AlumniEventDeps,
+} from './alumni-event-model.helper';
 import {
   cancelGuest,
   cancelReservation,
@@ -21,7 +24,7 @@ export function requestReservationRoute(
   body: AlumniEventReservationCreateDto,
   req: RoleScopedRequest,
 ) {
-    return requestReservation(deps, alumniEventContext(req), id, body);
+  return requestReservation(deps, alumniEventContext(req), id, body);
 }
 
 export function cancelReservationRoute(
@@ -30,7 +33,7 @@ export function cancelReservationRoute(
   body: AlumniEventIntentDto,
   req: RoleScopedRequest,
 ) {
-    return cancelReservation(deps, alumniEventContext(req), id, body.intent_id);
+  return cancelReservation(deps, alumniEventContext(req), id, body.intent_id);
 }
 
 export function cancelGuestRoute(
@@ -40,7 +43,13 @@ export function cancelGuestRoute(
   body: AlumniEventIntentDto,
   req: RoleScopedRequest,
 ) {
-    return cancelGuest(deps, alumniEventContext(req), id, guestId, body.intent_id);
+  return cancelGuest(
+    deps,
+    alumniEventContext(req),
+    id,
+    guestId,
+    body.intent_id,
+  );
 }
 
 export function listReservationsRoute(
@@ -49,7 +58,7 @@ export function listReservationsRoute(
   query: AlumniEventModelPageQueryDto,
   req: RoleScopedRequest,
 ) {
-    return listEventReservations(deps, alumniEventContext(req), id, query);
+  return listEventReservations(deps, alumniEventContext(req), id, query);
 }
 
 export function listTransitionsRoute(
@@ -57,5 +66,5 @@ export function listTransitionsRoute(
   id: string,
   req: RoleScopedRequest,
 ) {
-    return listReservationTransitions(deps, alumniEventContext(req), id);
+  return listReservationTransitions(deps, alumniEventContext(req), id);
 }

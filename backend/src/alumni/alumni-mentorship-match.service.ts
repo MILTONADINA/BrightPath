@@ -2,19 +2,29 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { ALUMNI_FIELD_GRANTS, type AlumniFieldGrantPort } from './alumni-field-grants.port';
+import {
+  ALUMNI_FIELD_GRANTS,
+  type AlumniFieldGrantPort,
+} from './alumni-field-grants.port';
 import {
   ALUMNI_MENTORSHIP_IDENTITY,
   type AlumniMentorshipIdentityPort,
 } from './alumni-mentorship-identity.port';
 import type { AlumniDmScope } from './alumni-dm-scope.service';
-import { alumniDmAudit, leafWhere, replayOrCreate } from './alumni-dm-write.helper';
+import {
+  alumniDmAudit,
+  leafWhere,
+  replayOrCreate,
+} from './alumni-dm-write.helper';
 import type {
   AlumniMentorshipOfferDto,
   AlumniMentorshipProposalCreateDto,
   AlumniMentorshipRequestDto,
 } from './dto/alumni-mentorship.dto';
-import { createMentorshipProposal, listMentorshipProposals } from './alumni-mentorship-match.helper';
+import {
+  createMentorshipProposal,
+  listMentorshipProposals,
+} from './alumni-mentorship-match.helper';
 
 /**
  * FR-005 opt-in, request and explainable proposal. A proposal is a review
@@ -37,7 +47,10 @@ export class AlumniMentorshipMatchService {
       scope.actorId,
     );
     if (!alumniId) {
-      throw new DomainException(ErrorCode.MENTORSHIP_NOT_FOUND, 'Alumni profile not found.');
+      throw new DomainException(
+        ErrorCode.MENTORSHIP_NOT_FOUND,
+        'Alumni profile not found.',
+      );
     }
     const grantRef = await this.grants.currentPurposeGrant(
       scope.tenantId,
@@ -53,7 +66,10 @@ export class AlumniMentorshipMatchService {
       );
     }
     return replayOrCreate(
-      () => this.prisma.mentor_offers.findFirst({ where: { ...leafWhere(scope), intent_id: dto.intent_id } }),
+      () =>
+        this.prisma.mentor_offers.findFirst({
+          where: { ...leafWhere(scope), intent_id: dto.intent_id },
+        }),
       () =>
         this.prisma.$transaction(async (tx) => {
           const offer = await tx.mentor_offers.create({
@@ -69,7 +85,13 @@ export class AlumniMentorshipMatchService {
               intent_id: dto.intent_id,
             },
           });
-          await alumniDmAudit(tx, scope, 'mentorship.offer.created', 'mentor_offer', offer.id);
+          await alumniDmAudit(
+            tx,
+            scope,
+            'mentorship.offer.created',
+            'mentor_offer',
+            offer.id,
+          );
           return offer;
         }),
     );
@@ -90,7 +112,10 @@ export class AlumniMentorshipMatchService {
       );
     }
     return replayOrCreate(
-      () => this.prisma.mentorship_requests.findFirst({ where: { ...leafWhere(scope), intent_id: dto.intent_id } }),
+      () =>
+        this.prisma.mentorship_requests.findFirst({
+          where: { ...leafWhere(scope), intent_id: dto.intent_id },
+        }),
       () =>
         this.prisma.$transaction(async (tx) => {
           const request = await tx.mentorship_requests.create({
@@ -105,14 +130,23 @@ export class AlumniMentorshipMatchService {
               intent_id: dto.intent_id,
             },
           });
-          await alumniDmAudit(tx, scope, 'mentorship.request.created', 'mentorship_request', request.id);
+          await alumniDmAudit(
+            tx,
+            scope,
+            'mentorship.request.created',
+            'mentorship_request',
+            request.id,
+          );
           return request;
         }),
     );
   }
 
   /** Explainable factors only (programme/industry/availability); no score column. */
-  async createProposal(scope: AlumniDmScope, dto: AlumniMentorshipProposalCreateDto) {
+  async createProposal(
+    scope: AlumniDmScope,
+    dto: AlumniMentorshipProposalCreateDto,
+  ) {
     return createMentorshipProposal(this.prisma, scope, dto);
   }
 

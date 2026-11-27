@@ -2,8 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { AlumniDmScopeService, type AlumniDmScope } from './alumni-dm-scope.service';
-import { alumniDmAudit, leafWhere, replayOrCreate } from './alumni-dm-write.helper';
+import {
+  AlumniDmScopeService,
+  type AlumniDmScope,
+} from './alumni-dm-scope.service';
+import {
+  alumniDmAudit,
+  leafWhere,
+  replayOrCreate,
+} from './alumni-dm-write.helper';
 import type {
   AlumniMentorshipCheckInDto,
   AlumniMentorshipComplaintDto,
@@ -25,10 +32,19 @@ export class AlumniMentorshipRelationshipService {
     private readonly scopes: AlumniDmScopeService,
   ) {}
 
-  async checkIn(scope: AlumniDmScope, id: string, dto: AlumniMentorshipCheckInDto) {
-    const rel = await this.authorize(scope, id, 'PARTICIPANT_OR_REVIEWER', ['ACTIVE']);
+  async checkIn(
+    scope: AlumniDmScope,
+    id: string,
+    dto: AlumniMentorshipCheckInDto,
+  ) {
+    const rel = await this.authorize(scope, id, 'PARTICIPANT_OR_REVIEWER', [
+      'ACTIVE',
+    ]);
     return replayOrCreate(
-      () => this.prisma.mentorship_check_ins.findFirst({ where: { ...leafWhere(scope), intent_id: dto.intent_id } }),
+      () =>
+        this.prisma.mentorship_check_ins.findFirst({
+          where: { ...leafWhere(scope), intent_id: dto.intent_id },
+        }),
       () =>
         this.prisma.$transaction(async (tx) => {
           const row = await tx.mentorship_check_ins.create({
@@ -41,19 +57,36 @@ export class AlumniMentorshipRelationshipService {
               intent_id: dto.intent_id,
             },
           });
-          await alumniDmAudit(tx, scope, 'mentorship.check_in.recorded', 'mentorship_check_in', row.id, {
-            status: dto.status,
-          });
+          await alumniDmAudit(
+            tx,
+            scope,
+            'mentorship.check_in.recorded',
+            'mentorship_check_in',
+            row.id,
+            {
+              status: dto.status,
+            },
+          );
           return row;
         }),
     );
   }
 
   /** A complaint suspends the relationship and routes to safeguarding. */
-  async complain(scope: AlumniDmScope, id: string, dto: AlumniMentorshipComplaintDto) {
-    const rel = await this.authorize(scope, id, 'PARTICIPANT', ['ACTIVE', 'SUSPENDED']);
+  async complain(
+    scope: AlumniDmScope,
+    id: string,
+    dto: AlumniMentorshipComplaintDto,
+  ) {
+    const rel = await this.authorize(scope, id, 'PARTICIPANT', [
+      'ACTIVE',
+      'SUSPENDED',
+    ]);
     return replayOrCreate(
-      () => this.prisma.mentorship_complaints.findFirst({ where: { ...leafWhere(scope), intent_id: dto.intent_id } }),
+      () =>
+        this.prisma.mentorship_complaints.findFirst({
+          where: { ...leafWhere(scope), intent_id: dto.intent_id },
+        }),
       () =>
         this.prisma.$transaction(async (tx) => {
           const row = await tx.mentorship_complaints.create({
@@ -68,11 +101,22 @@ export class AlumniMentorshipRelationshipService {
           });
           await tx.mentorship_relationships.updateMany({
             where: { ...leafWhere(scope), id: rel.id, state: 'ACTIVE' },
-            data: { state: 'SUSPENDED', version: { increment: 1 }, updated_at: new Date() },
+            data: {
+              state: 'SUSPENDED',
+              version: { increment: 1 },
+              updated_at: new Date(),
+            },
           });
-          await alumniDmAudit(tx, scope, 'mentorship.complaint.raised', 'mentorship_complaint', row.id, {
-            category: dto.category,
-          });
+          await alumniDmAudit(
+            tx,
+            scope,
+            'mentorship.complaint.raised',
+            'mentorship_complaint',
+            row.id,
+            {
+              category: dto.category,
+            },
+          );
           return { id: row.id, routed_to: row.routed_to, state: row.state };
         }),
     );
@@ -84,23 +128,43 @@ export class AlumniMentorshipRelationshipService {
       where: { ...leafWhere(scope), intent_id: dto.intent_id },
     });
     if (prior) return prior;
-    const rel = await this.authorize(scope, id, 'PARTICIPANT_OR_REVIEWER', ['ACTIVE', 'SUSPENDED']);
+    const rel = await this.authorize(scope, id, 'PARTICIPANT_OR_REVIEWER', [
+      'ACTIVE',
+      'SUSPENDED',
+    ]);
     return endMentorshipRelationship(this.prisma, scope, rel, dto);
   }
 
   /** Same 404 for out-of-scope, absent and not-a-party; wrong state is 409. */
-  private async authorize(scope: AlumniDmScope, id: string, who: Who, states: string[]) {
+  private async authorize(
+    scope: AlumniDmScope,
+    id: string,
+    who: Who,
+    states: string[],
+  ) {
     const rel = await this.prisma.mentorship_relationships.findFirst({
       where: { ...leafWhere(scope), id },
     });
-    const party = !!rel && (rel.mentor_user_id === scope.actorId || rel.mentee_user_id === scope.actorId);
+    const party =
+      !!rel &&
+      (rel.mentor_user_id === scope.actorId ||
+        rel.mentee_user_id === scope.actorId);
     const reviewer =
-      !!rel && !party && who === 'PARTICIPANT_OR_REVIEWER' && (await this.scopes.holds(scope, 'mentorship.review'));
+      !!rel &&
+      !party &&
+      who === 'PARTICIPANT_OR_REVIEWER' &&
+      (await this.scopes.holds(scope, 'mentorship.review'));
     if (!rel || (!party && !reviewer)) {
-      throw new DomainException(ErrorCode.MENTORSHIP_NOT_FOUND, 'Relationship not found.');
+      throw new DomainException(
+        ErrorCode.MENTORSHIP_NOT_FOUND,
+        'Relationship not found.',
+      );
     }
     if (!states.includes(rel.state)) {
-      throw new DomainException(ErrorCode.MENTORSHIP_RELATIONSHIP_INACTIVE, 'The relationship is not active.');
+      throw new DomainException(
+        ErrorCode.MENTORSHIP_RELATIONSHIP_INACTIVE,
+        'The relationship is not active.',
+      );
     }
     return rel;
   }

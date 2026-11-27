@@ -6,8 +6,15 @@ import {
   MENTORSHIP_MEASURE_KINDS,
   measureCollectable,
 } from '../common/graph-alumni-directory-mentorship-policy-helper';
-import { AlumniDmScopeService, type AlumniDmScope } from './alumni-dm-scope.service';
-import { alumniDmAudit, leafWhere, replayOrCreate } from './alumni-dm-write.helper';
+import {
+  AlumniDmScopeService,
+  type AlumniDmScope,
+} from './alumni-dm-scope.service';
+import {
+  alumniDmAudit,
+  leafWhere,
+  replayOrCreate,
+} from './alumni-dm-write.helper';
 import type {
   AlumniMentorshipInventoryDto,
   AlumniMentorshipMeasureDto,
@@ -33,7 +40,10 @@ export class AlumniMentorshipMeasuresService {
 
   approveInventory(scope: AlumniDmScope, dto: AlumniMentorshipInventoryDto) {
     return replayOrCreate(
-      () => this.prisma.mentorship_event_inventories.findFirst({ where: { ...leafWhere(scope), intent_id: dto.intent_id } }),
+      () =>
+        this.prisma.mentorship_event_inventories.findFirst({
+          where: { ...leafWhere(scope), intent_id: dto.intent_id },
+        }),
       () =>
         this.prisma.$transaction(async (tx) => {
           const row = await tx.mentorship_event_inventories.create({
@@ -47,11 +57,19 @@ export class AlumniMentorshipMeasuresService {
               approved_by: scope.actorId,
               approved_at: new Date(),
               effective_from: new Date(dto.effective_from),
-              effective_to: dto.effective_to ? new Date(dto.effective_to) : null,
+              effective_to: dto.effective_to
+                ? new Date(dto.effective_to)
+                : null,
               intent_id: dto.intent_id,
             },
           });
-          await alumniDmAudit(tx, scope, 'mentorship.inventory.approved', 'mentorship_event_inventory', row.id);
+          await alumniDmAudit(
+            tx,
+            scope,
+            'mentorship.inventory.approved',
+            'mentorship_event_inventory',
+            row.id,
+          );
           return row;
         }),
     );
@@ -69,17 +87,33 @@ export class AlumniMentorshipMeasuresService {
     const rel = await this.prisma.mentorship_relationships.findFirst({
       where: { ...leafWhere(scope), id: dto.relationship_id },
     });
-    const party = !!rel && (rel.mentor_user_id === scope.actorId || rel.mentee_user_id === scope.actorId);
-    if (!rel || (!party && !(await this.scopes.holds(scope, 'mentorship.review')))) {
-      throw new DomainException(ErrorCode.MENTORSHIP_NOT_FOUND, 'Relationship not found.');
+    const party =
+      !!rel &&
+      (rel.mentor_user_id === scope.actorId ||
+        rel.mentee_user_id === scope.actorId);
+    if (
+      !rel ||
+      (!party && !(await this.scopes.holds(scope, 'mentorship.review')))
+    ) {
+      throw new DomainException(
+        ErrorCode.MENTORSHIP_NOT_FOUND,
+        'Relationship not found.',
+      );
     }
     const at = new Date(dto.occurred_at);
     const current = await currentMentorshipInventory(this.prisma, scope, at);
-    if (rel.state !== 'ACTIVE' || !current || !measureCollectable(current.inventory, dto.kind, at)) {
+    if (
+      rel.state !== 'ACTIVE' ||
+      !current ||
+      !measureCollectable(current.inventory, dto.kind, at)
+    ) {
       return { collected: false, status: 'NOT_COLLECTED' as const };
     }
     const measure = await replayOrCreate(
-      () => this.prisma.mentorship_measures.findFirst({ where: { ...leafWhere(scope), intent_id: dto.intent_id } }),
+      () =>
+        this.prisma.mentorship_measures.findFirst({
+          where: { ...leafWhere(scope), intent_id: dto.intent_id },
+        }),
       () =>
         this.prisma.$transaction(async (tx) => {
           const row = await tx.mentorship_measures.create({
@@ -94,7 +128,14 @@ export class AlumniMentorshipMeasuresService {
               intent_id: dto.intent_id,
             },
           });
-          await alumniDmAudit(tx, scope, 'mentorship.measure.recorded', 'mentorship_measure', row.id, { kind: dto.kind });
+          await alumniDmAudit(
+            tx,
+            scope,
+            'mentorship.measure.recorded',
+            'mentorship_measure',
+            row.id,
+            { kind: dto.kind },
+          );
           return row;
         }),
     );
@@ -113,8 +154,21 @@ export class AlumniMentorshipMeasuresService {
     const excluded = withdrawn.map((w) => w.relationship_id);
     const measures = [];
     for (const kind of MENTORSHIP_MEASURE_KINDS) {
-      measures.push(await reportMeasureKind(this.prisma, scope, kind, current, excluded, at));
+      measures.push(
+        await reportMeasureKind(
+          this.prisma,
+          scope,
+          kind,
+          current,
+          excluded,
+          at,
+        ),
+      );
     }
-    return { inventoryId: current?.id ?? null, generatedAt: at.toISOString(), measures };
+    return {
+      inventoryId: current?.id ?? null,
+      generatedAt: at.toISOString(),
+      measures,
+    };
   }
 }

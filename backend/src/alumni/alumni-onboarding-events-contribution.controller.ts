@@ -31,7 +31,10 @@ import {
   ALUMNI_OEC_GRANT_RESOLVER,
   type AlumniOecGrantResolver,
 } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
-import { AlumniOecFlagGate, AlumniOecReleaseGuard } from './alumni-oec-release.guard';
+import {
+  AlumniOecFlagGate,
+  AlumniOecReleaseGuard,
+} from './alumni-oec-release.guard';
 import * as routes from './alumni-onboarding-events-contribution-routes.helper';
 import {
   AlumniOnboardAcceptInvitationDto,
@@ -59,7 +62,8 @@ export class AlumniOnboardingEventsContributionController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    @Inject(ALUMNI_OEC_GRANT_RESOLVER) private readonly grants: AlumniOecGrantResolver,
+    @Inject(ALUMNI_OEC_GRANT_RESOLVER)
+    private readonly grants: AlumniOecGrantResolver,
   ) {}
 
   @Post('invitations')
@@ -68,7 +72,10 @@ export class AlumniOnboardingEventsContributionController {
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation(docs.ISSUE_OPERATION)
   @ApiResponse(docs.ISSUE_RESPONSE)
-  async issue(@Body() body: AlumniOnboardIssueInvitationDto, @Req() req: RoleScopedRequest) {
+  async issue(
+    @Body() body: AlumniOnboardIssueInvitationDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     return routes.issueRoute(this.prisma, this.audit, this.grants, body, req);
   }
 
@@ -78,7 +85,10 @@ export class AlumniOnboardingEventsContributionController {
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation(docs.ACCEPT_OPERATION)
   @ApiResponse(docs.ACCEPT_RESPONSE)
-  accept(@Body() body: AlumniOnboardAcceptInvitationDto, @Req() req: RoleScopedRequest) {
+  accept(
+    @Body() body: AlumniOnboardAcceptInvitationDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     return routes.acceptRoute(this.prisma, this.audit, body, req);
   }
 

@@ -12,13 +12,13 @@ export function findAllAlumniRoute(
   req: RoleScopedRequest,
   query: AlumniListQueryDto,
 ) {
-    const admitted = admitLegacyAlumniListQuery(query);
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return alumniService
-      .findAllAlumni(tenantId, admitted, ...alumniRouteScopeArgs(req))
-      .then((result) => ({
-        success: true,
-        data: result.data,
-        meta: result.meta,
-      }));
+  const admitted = admitLegacyAlumniListQuery(query);
+  const tenantId = requireTenantId(req.user?.tenant_id);
+  return alumniService
+    .findAllAlumni(tenantId, admitted, ...alumniRouteScopeArgs(req))
+    .then((result) => ({
+      success: true,
+      data: result.data,
+      meta: result.meta,
+    }));
 }

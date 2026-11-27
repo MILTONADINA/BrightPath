@@ -69,6 +69,7 @@ describe('LB-06-K14 operation set reconciliation (E12)', () => {
   });
 
   it('LB-06-K14: no role capability is granted twice or outside list A', () => {
+    expect(Array.from(FIRST_SCHOOL_ROLES).length).toBeGreaterThan(0);
     for (const role of FIRST_SCHOOL_ROLES) {
       const caps = ROLE_CAPABILITIES[role];
       expect(new Set(caps).size).toBe(caps.length);

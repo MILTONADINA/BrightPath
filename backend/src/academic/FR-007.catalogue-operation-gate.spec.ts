@@ -159,6 +159,7 @@ describe('FR-007: catalogue operation gate', () => {
   });
 
   it('FR-007: capability grants are deny by default (OWNER-GRANT-001 undecided)', () => {
+    expect(Array.from(ACADEMIC_STRUCTURE_CAPABILITIES).length).toBeGreaterThan(0);
     for (const capability of ACADEMIC_STRUCTURE_CAPABILITIES) {
       expect(ACADEMIC_STRUCTURE_CAPABILITY_GRANTS[capability]).toEqual([]);
     }

@@ -392,6 +392,7 @@ describe('FR-009 (BP-BLUEPRINT-0450-MANDATE-001, BP-BLUEPRINT-0450-PAYOUT-001) n
   });
 
   it('every denial reason maps to a registered code whose registered status matches', () => {
+    expect(Object.entries(OPERATION_DENIALS).length).toBeGreaterThan(0);
     for (const [reason, { status, label }] of Object.entries(
       OPERATION_DENIALS,
     )) {
@@ -465,6 +466,7 @@ describe('FR-009 (BP-BLUEPRINT-0450-MANDATE-001, BP-BLUEPRINT-0450-PAYOUT-001) n
   );
 
   it('an Invalid Date clock never admits (fail closed, not open)', () => {
+    expect(Array.from(SEPARATED_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of SEPARATED_OPERATIONS) {
       const c: MatrixCase = {
         label: 'invalid clock',
@@ -481,6 +483,7 @@ describe('FR-009 (BP-BLUEPRINT-0450-MANDATE-001, BP-BLUEPRINT-0450-PAYOUT-001) n
   });
 
   it('an unreadable revocation timestamp is treated as revoked', () => {
+    expect(Array.from(SEPARATED_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of SEPARATED_OPERATIONS) {
       const c: MatrixCase = {
         label: 'invalid revoked_at',

@@ -73,6 +73,7 @@ describe('FR-007: capability plus assignment, never a role label', () => {
   });
 
   it('no counseling controller or handler carries role-list metadata', () => {
+    expect(Array.from(controllers).length).toBeGreaterThan(0);
     for (const controller of controllers) {
       expect(Reflect.getMetadata(ROLES_KEY, controller)).toBeUndefined();
       for (const [name, handler] of routedHandlers(controller)) {
@@ -129,6 +130,7 @@ describe('FR-007: capability plus assignment, never a role label', () => {
     const rolesGated = controllers.filter((controller) =>
       classGuards(controller).includes(RolesGuard),
     );
+    expect(Array.from(rolesGated).length).toBeGreaterThan(0);
     for (const controller of rolesGated) {
       expect(
         Reflect.getMetadata(SKIP_ROLES_KEY, controller) ?? false,
@@ -145,6 +147,7 @@ describe('FR-007: capability plus assignment, never a role label', () => {
 
   it('every named capability handle is in the closed counseling vocabulary', () => {
     const vocabulary = new Set<string>(COUNSELING_CAPABILITIES);
+    expect(Object.values(COUNSELING_CAPABILITY).length).toBeGreaterThan(0);
     for (const id of Object.values(COUNSELING_CAPABILITY)) {
       expect(vocabulary.has(id)).toBe(true);
     }
@@ -155,6 +158,7 @@ describe('FR-007: capability plus assignment, never a role label', () => {
 
   it('the production capability source grants nothing (OWNER-GRANT-001 open)', async () => {
     const source = new CounselingCapabilityService();
+    expect(Array.from(COUNSELING_CAPABILITIES).length).toBeGreaterThan(0);
     for (const id of COUNSELING_CAPABILITIES) {
       await expect(source.has(TENANT, SCHOOL, ACTOR, id)).resolves.toBe(false);
       await expect(

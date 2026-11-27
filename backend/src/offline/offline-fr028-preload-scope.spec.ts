@@ -157,6 +157,7 @@ describe('FR-028 named dataset preload: session scope, tenant + school predicate
     });
 
     it('no collection query is ever unscoped by tenant', () => {
+      expect(Array.from(SYNC_DATASET_COLLECTIONS).length).toBeGreaterThan(0);
       for (const c of SYNC_DATASET_COLLECTIONS) {
         expect(collectionWhere(c, scope)).toEqual(
           expect.objectContaining({ tenant_id: TENANT }),

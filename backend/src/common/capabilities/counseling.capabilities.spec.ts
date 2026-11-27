@@ -30,6 +30,7 @@ describe('FR-007: counseling capability vocabulary', () => {
 
   it('never names a role label as a capability', () => {
     const labels = ['counselor', 'principal', 'senior_master', 'admin'];
+    expect(Array.from(COUNSELING_CAPABILITIES).length).toBeGreaterThan(0);
     for (const id of COUNSELING_CAPABILITIES) {
       for (const label of labels) expect(id).not.toContain(label);
     }
@@ -51,6 +52,7 @@ describe('FR-007: counseling capability vocabulary', () => {
 
   it('grants no capability from any source (OWNER-GRANT-001 open)', async () => {
     const service = new CounselingCapabilityService();
+    expect(Array.from(COUNSELING_CAPABILITIES).length).toBeGreaterThan(0);
     for (const id of COUNSELING_CAPABILITIES) {
       await expect(service.has('t', 'o', 'a', id)).resolves.toBe(false);
       await expect(service.organizationsWith('t', 'a', id)).resolves.toEqual(

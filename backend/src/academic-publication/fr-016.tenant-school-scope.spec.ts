@@ -33,6 +33,7 @@ describe('FR-016 tenant and school scope', () => {
       'grade_publications',
       'grade_current_projections',
     ]) {
+      expect(Array.from(db.rows(table)).length).toBeGreaterThan(0);
       for (const row of db.rows(table)) {
         expect(row.tenant_id).toBe(actorFor(TEACHER).tenantId);
         expect(row.organization_id).toBe(actorFor(TEACHER).organizationId);

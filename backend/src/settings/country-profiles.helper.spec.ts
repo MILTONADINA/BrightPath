@@ -249,6 +249,7 @@ describe('country profiles locale helper (FR-004, FR-005, FR-006, US-11.2)', () 
     });
 
     it('FR-005 role labels grant nothing: every capability is deny-by-default (OWNER-GRANT-001)', () => {
+      expect(Object.values(COUNTRY_PROFILE_CAPABILITIES).length).toBeGreaterThan(0);
       for (const capability of Object.values(COUNTRY_PROFILE_CAPABILITIES)) {
         expect(holdsCountryProfileCapability({ capability, roleRows: [{ role: 'admin', organization_id: null }, { role: 'principal', organization_id: 'org-1' }, { role: 'platform_admin', organization_id: null }], organizationId: 'org-1' })).toBe(false);
       }

@@ -101,6 +101,7 @@ describe('FR-009 explicit currency — no compiled-in default', () => {
     it('never leaks an identifier into the refusal', () => {
       try {
         requireExplicitCurrency(null, 'invoice');
+        throw new Error('expected a refusal');
       } catch (error) {
         expect((error as DomainException).details).toEqual({
           source: 'invoice',

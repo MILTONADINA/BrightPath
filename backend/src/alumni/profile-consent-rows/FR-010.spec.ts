@@ -24,6 +24,7 @@ describe('BP-BLUEPRINT-0690-001 FR-010 purpose grants are independent, revocable
 
   it('BP-BLUEPRINT-0690-001 FR-010 revoking one of four grants leaves the other three effective', async () => {
     const { deps, subject } = await buildConsentWorld();
+    expect(Array.from(ALUMNI_PURPOSES).length).toBeGreaterThan(0);
     for (const purpose of ALUMNI_PURPOSES) {
       await putPurposeGrant(deps, subject, purpose, {
         ...ROW_WINDOW,

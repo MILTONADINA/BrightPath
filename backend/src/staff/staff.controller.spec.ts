@@ -563,6 +563,7 @@ describe('EmploymentRelationships D3 server primitive', () => {
       .map((n) => `${Reflect.getMetadata(PATH_METADATA, c)}/${Reflect.getMetadata(PATH_METADATA, c.prototype[n] as object)}`);
 
   it('BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll', () => {
+    expect(Array.from(controllers).length).toBeGreaterThan(0);
     for (const c of controllers) for (const p of handlerPaths(c)) expect(p).not.toMatch(/payroll/i);
   });
 

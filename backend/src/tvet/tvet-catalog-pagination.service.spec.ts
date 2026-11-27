@@ -211,6 +211,7 @@ describe('TVET catalog keyset pagination', () => {
       trades.getTrades('tenant-tag', { limit: 2 }),
     ]);
 
+    expect(Array.from(pages).length).toBeGreaterThan(0);
     for (const page of pages) {
       expect(page.data).not.toHaveLength(0);
       expect(page.data).toHaveLength(2);

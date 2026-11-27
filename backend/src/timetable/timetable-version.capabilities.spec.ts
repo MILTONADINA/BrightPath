@@ -92,6 +92,7 @@ describe('FR-010 four independent operations with separate catalogue ids, actors
   });
 
   it('FR-010 each actor passes only the operation it holds', () => {
+    expect(Array.from(TIMETABLE_FOUR_OPERATIONS).length).toBeGreaterThan(0);
     for (const capability of TIMETABLE_FOUR_OPERATIONS) {
       const holders = [
         [TIMETABLE_CAPABILITY.DRAFT, UserRole.DEPUTY_ACADEMICS],
@@ -110,6 +111,7 @@ describe('FR-010 four independent operations with separate catalogue ids, actors
   });
 
   it('FR-010 shipped grants are deny-by-default: no role holds any timetable capability', () => {
+    expect(Object.values(TIMETABLE_CAPABILITY).length).toBeGreaterThan(0);
     for (const capability of Object.values(TIMETABLE_CAPABILITY)) {
       expect(
         denied(() =>

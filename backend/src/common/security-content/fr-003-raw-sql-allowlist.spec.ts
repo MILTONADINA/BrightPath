@@ -23,6 +23,7 @@ describe('FR-003 parameterised queries and the Prisma.raw closed allowlist', () 
   });
 
   it('records a non-empty review reason for every entry', () => {
+    expect(Array.from(RAW_SQL_ALLOWLIST).length).toBeGreaterThan(0);
     for (const e of RAW_SQL_ALLOWLIST) expect(e.reason.trim().length).toBeGreaterThan(10);
   });
 

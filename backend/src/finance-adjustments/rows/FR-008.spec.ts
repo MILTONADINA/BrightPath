@@ -7,6 +7,7 @@ import { FINANCE_ADJUSTMENTS_CAPABILITIES } from '../../common/capabilities/fina
 
 describe('FR-008 one applicability entry per global criterion; PENDING blocks activation', () => {
   it('every operation carries exactly 13 BP-GLOBAL-AC cells', () => {
+    expect(Array.from(FINANCE_ADJUSTMENTS_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of FINANCE_ADJUSTMENTS_OPERATIONS) expect(op.globalAc).toHaveLength(13);
   });
 

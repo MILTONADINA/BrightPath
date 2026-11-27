@@ -370,6 +370,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
       dto(),
     );
     const allowed = LEARNER_ONBOARD_WRITE_SURFACE.map(([d, m]) => `${d}.${m}`);
+    expect(Array.from(h.writes).length).toBeGreaterThan(0);
     for (const [d, m] of h.writes) expect(allowed).toContain(`${d}.${m}`);
   });
 

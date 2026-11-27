@@ -118,6 +118,7 @@ describe('FR-016 TVET/placement adversarial case matrix (BP-BLUEPRINT-0624-001, 
   });
 
   it('the case catalogue offers only human recovery routes: none is a completion', () => {
+    expect(Array.from(PLACEMENT_CASES).length).toBeGreaterThan(0);
     for (const c of PLACEMENT_CASES) {
       expect(c.recoveryRoutes.length).toBeGreaterThan(0);
       for (const r of c.recoveryRoutes) expect(HUMAN_ROUTES).toContain(r);

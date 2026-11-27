@@ -18,6 +18,7 @@ import { buildLearnerMembershipWorld } from './testing/learner-membership-world'
 describe('FR-003 durable idempotency contract', () => {
   it('declares an effect cardinality on every route, ZERO_OR_ONE for every POST', () => {
     for (const controller of [ProgressionDecisionsController, ProgressionBatchesController, TransfersController]) {
+      expect(Array.from(Object.getOwnPropertyNames(controller.prototype).filter((n) => n !== 'constructor')).length).toBeGreaterThan(0);
       for (const name of Object.getOwnPropertyNames(controller.prototype).filter((n) => n !== 'constructor')) {
         const handler = (controller.prototype as unknown as Record<string, () => unknown>)[name];
         const cardinality = Reflect.getMetadata(LEARNER_MEMBERSHIP_EFFECT_CARDINALITY_KEY, handler);

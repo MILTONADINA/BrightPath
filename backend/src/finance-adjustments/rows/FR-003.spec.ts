@@ -4,6 +4,7 @@ import { principal } from './row-fixtures';
 
 describe('FR-003 declared idempotency contract bound to operation, actor/scope and digest', () => {
   it('declares NONE for reads and ZERO_OR_ONE for every mutation', () => {
+    expect(Array.from(FINANCE_ADJUSTMENTS_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of FINANCE_ADJUSTMENTS_OPERATIONS) {
       expect(op.idempotency).toBe(op.method === 'GET' ? 'NONE' : 'ZERO_OR_ONE');
     }

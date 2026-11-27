@@ -49,6 +49,7 @@ describe('FR-003 isolation denial before disclosure', () => {
   });
 
   it('denies a forged closed catalogue class on a tenant route even when the tenant matches', () => {
+    expect(Array.from(CLOSED_CATALOGUE_CLASSES).length).toBeGreaterThan(0);
     for (const scopeClass of CLOSED_CATALOGUE_CLASSES) {
       expect(evaluateScopedAccess(principal, { ...ownRow, scopeClass }, true)).toBe('DENY_OPAQUE');
       expect(evaluateScopedAccess(principal, { ...ownRow, scopeClass }, false)).toBe('DENY_OPAQUE');

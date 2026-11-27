@@ -46,6 +46,10 @@ describe('FR-014 recovery verification matrix', () => {
   });
 
   it('every enabled journey (none today) would have a gap-free matrix', () => {
+    const enabledWithGaps = ENABLED_ALUMNI_JOURNEYS.filter(
+      (journey) => matrixGaps(journey).length > 0,
+    );
+    expect(enabledWithGaps).toEqual([]);
     for (const journey of ENABLED_ALUMNI_JOURNEYS) {
       expect(matrixGaps(journey)).toEqual([]);
     }

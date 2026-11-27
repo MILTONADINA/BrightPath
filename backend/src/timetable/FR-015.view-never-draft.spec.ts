@@ -159,6 +159,9 @@ describe('FR-015 view returns only the current published or superseding version'
   it('FR-015 view never reads a version in any state other than published', async () => {
     const { run, prisma } = await build(SUCCESSOR);
     await run();
+    expect(
+      Array.from(prisma.timetable_versions.findFirst.mock.calls).length,
+    ).toBeGreaterThan(0);
     for (const [args] of prisma.timetable_versions.findFirst.mock.calls) {
       expect(args.where.state).toBe('published');
     }

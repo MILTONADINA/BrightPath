@@ -255,6 +255,7 @@ describe('graph-lms-content acceptance', () => {
 
   it('BP-BLUEPRINT-0626-AC-001: Select a university taxonomy with no approved online-learning outcomes', async () => {
     const routes = lmsRoutes().filter((r) => r.capability);
+    expect(Array.from(routes).length).toBeGreaterThan(0);
     for (const route of routes) expect(await admitted([], route)).toBe(false);
     const approved = [row('discussion')];
     for (const route of routes) {

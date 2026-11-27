@@ -21,6 +21,7 @@ describe('BPA-ACADEMIC-STRUCTURE D3', () => {
     // The core-school profile enables no outcome atomic contract. A parent family
     // id is refused for every outcome, whatever contracts exist in the profile.
     const enabledContracts = new Set<string>();
+    expect(Array.from(CORE_SCHOOL_OUTCOMES).length).toBeGreaterThan(0);
     for (const outcome of CORE_SCHOOL_OUTCOMES) {
       expect(
         evaluateCoreSchoolOutcome(

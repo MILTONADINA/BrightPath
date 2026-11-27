@@ -81,6 +81,9 @@ async function guardWithTier(limit: number) {
 describe('BP-ASSESSMENT-POLICY-001 FR-001 rate-limit buckets', () => {
   it('declares no limit or window: every tier keeps the shared value', () => {
     for (const handler of [publish, supersede, preview]) {
+      expect(
+        Array.from(ACADEMIC_ASSESSMENT_THROTTLE_TIERS).length,
+      ).toBeGreaterThan(0);
       for (const tier of ACADEMIC_ASSESSMENT_THROTTLE_TIERS) {
         expect(
           Reflect.getMetadata(`THROTTLER:LIMIT${tier}`, handler),
@@ -104,6 +107,9 @@ describe('BP-ASSESSMENT-POLICY-001 FR-001 rate-limit buckets', () => {
   });
 
   it('leaves the read routes on the default per-route counters', () => {
+    expect(
+      Array.from(ACADEMIC_ASSESSMENT_THROTTLE_TIERS).length,
+    ).toBeGreaterThan(0);
     for (const tier of ACADEMIC_ASSESSMENT_THROTTLE_TIERS) {
       expect(
         Reflect.getMetadata(`THROTTLER:KEY_GENERATOR${tier}`, listPolicies),

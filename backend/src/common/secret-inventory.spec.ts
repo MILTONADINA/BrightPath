@@ -13,6 +13,7 @@ import {
 
 describe('secret inventory (feature 80)', () => {
   it('FR-008 every inventoried secret records purpose, environment, owner, consumers, rotation, revocation, break-glass and recovery', () => {
+    expect(Array.from(SECRET_INVENTORY).length).toBeGreaterThan(0);
     for (const e of SECRET_INVENTORY) expect([e.name, inventoryEntryProblems(e)]).toEqual([e.name, []]);
   });
 
@@ -21,6 +22,7 @@ describe('secret inventory (feature 80)', () => {
   });
 
   it('US-80.2 no inventoried secret carries a public build prefix and regenerable session keys have a rotation limit', () => {
+    expect(Array.from(SECRET_INVENTORY).length).toBeGreaterThan(0);
     for (const e of SECRET_INVENTORY) {
       expect(isPublicPrefixed(e.name)).toBe(false);
       if (e.name === 'BFF_SESSION_KEYS') expect(e.rotation_limit_days).toBe(90);

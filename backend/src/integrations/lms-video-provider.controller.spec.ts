@@ -139,6 +139,7 @@ describe('FR-001 / US-72.1 video provider approval gate', () => {
 
   describe('capability guard (deny-by-default, OWNER-GRANT-001 undecided)', () => {
     it('US-72.1: every feature-72 capability has an empty grant list', () => {
+      expect(Object.values(LMS_VIDEO_PROVIDER_GRANTS).length).toBeGreaterThan(0);
       for (const roles of Object.values(LMS_VIDEO_PROVIDER_GRANTS)) {
         expect(roles).toEqual([]);
       }

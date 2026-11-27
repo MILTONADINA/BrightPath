@@ -33,6 +33,7 @@ describe('FR-008 one backend vocabulary published through OpenAPI metadata', () 
   });
 
   it('every catalogue operation names a capability from the vocabulary or none', () => {
+    expect(Object.values(ICT_OPERATION).length).toBeGreaterThan(0);
     for (const op of Object.values(ICT_OPERATION)) {
       if (op.capability !== null) expect(ALL_ICT_CAPABILITIES).toContain(op.capability);
       expect(op.requirementRow).toMatch(/^BP-ICT-/);

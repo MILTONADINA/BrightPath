@@ -175,6 +175,7 @@ describe('FR-009 purpose-bound elevation is enforced on role-grant and tenant-li
       UsersDeprovisionController,
     ]) {
       const proto = controller.prototype as unknown as Record<string, unknown>;
+      expect(Object.getOwnPropertyNames(proto).length).toBeGreaterThan(0);
       for (const name of Object.getOwnPropertyNames(proto)) {
         if (name === 'constructor') continue;
         const guards: unknown[] =
@@ -190,6 +191,9 @@ describe('FR-009 purpose-bound elevation is enforced on role-grant and tenant-li
       string,
       unknown
     >;
+    expect(
+      Object.keys(ELEVATION_PURPOSE_ROUTES.PlatformTenantsController).length,
+    ).toBeGreaterThan(0);
     for (const handler of Object.keys(
       ELEVATION_PURPOSE_ROUTES.PlatformTenantsController,
     )) {

@@ -81,6 +81,7 @@ describe('FR-006 every offline operation carries its own journey descriptor', ()
   });
 
   it('FR-006: each descriptor names its operation and a complete custody, revocation and reset contract', () => {
+    expect(Array.from(SYNC_OPERATION_IDS).length).toBeGreaterThan(0);
     for (const id of SYNC_OPERATION_IDS) {
       const d = SYNC_OPERATION_JOURNEYS[id];
       expect(d.journey_id).toBe(id);
@@ -95,6 +96,7 @@ describe('FR-006 every offline operation carries its own journey descriptor', ()
   });
 
   it('FR-006: each operation also declares its own conflict contract (no generic win rule)', () => {
+    expect(Array.from(SYNC_OPERATION_IDS).length).toBeGreaterThan(0);
     for (const id of SYNC_OPERATION_IDS) {
       expect(() => conflictContractFor(id)).not.toThrow();
     }

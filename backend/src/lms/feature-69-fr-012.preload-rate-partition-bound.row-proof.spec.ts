@@ -311,6 +311,7 @@ describe('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: preload
         LmsOfflineManifestController,
       ],
     ];
+    expect(Array.from(routes).length).toBeGreaterThan(0);
     for (const [label, handler, bucket, controller] of routes) {
       expect([
         label,

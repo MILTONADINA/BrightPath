@@ -30,6 +30,7 @@ describe('ICT capability vocabulary', () => {
     );
   });
   it('every capability implies exactly itself', () => {
+    expect(Array.from(ALL_ICT_CAPABILITIES).length).toBeGreaterThan(0);
     for (const c of ALL_ICT_CAPABILITIES) {
       expect(ICT_CAPABILITY_IMPLIES[c]).toEqual([c]);
     }

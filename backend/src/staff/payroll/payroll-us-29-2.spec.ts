@@ -69,6 +69,7 @@ describe('US-29.2: a durable run freezes one cohort and its exact lines; runs ar
 
   it('US-29.2: money is stored as exact decimal with its currency, never as a float', async () => {
     await calculatedRun();
+    expect(Array.from(f.db.__tables.payroll_lines).length).toBeGreaterThan(0);
     for (const line of f.db.__tables.payroll_lines) {
       expect(Prisma.Decimal.isDecimal(line.amount)).toBe(true);
       expect(line.amount_text).toMatch(/^-?\d+\.\d{2}$/);

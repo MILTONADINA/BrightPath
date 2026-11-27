@@ -36,6 +36,7 @@ describe('FR-009 course-session capture and commit are explicitly unavailable', 
   });
 
   it('each operation keeps its own three criteria; none is approved', () => {
+    expect(Array.from(COURSE_SESSION_OPERATIONS).length).toBeGreaterThan(0);
     for (const operation of COURSE_SESSION_OPERATIONS) {
       for (const criterion of COURSE_SESSION_CRITERIA) {
         expect(isCourseSessionCriterionApproved(operation, criterion)).toBe(false);

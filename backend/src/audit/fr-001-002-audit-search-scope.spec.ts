@@ -93,6 +93,9 @@ describe('FR-001 / FR-002 audit search predicates and operator control-plane sco
   });
 
   it('FR-002: the allowlist holds no school-content or support-access resource type', () => {
+    expect(
+      Array.from(CONTROL_PLANE_AUDIT_RESOURCE_TYPES).length,
+    ).toBeGreaterThan(0);
     for (const t of CONTROL_PLANE_AUDIT_RESOURCE_TYPES) {
       expect(t).not.toMatch(
         /student|grade|attendance|medical|invoice|impersonation/i,

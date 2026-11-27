@@ -190,6 +190,7 @@ describe('FR-009 clinical release gate', () => {
   ] as Array<[string, Type<unknown>]>)(
     'FR-009 the %s handlers carry their own operation marks',
     (_label, cls) => {
+      expect(Array.from(handlersOf(cls)).length).toBeGreaterThan(0);
       for (const [name, handler] of handlersOf(cls)) {
         expect({
           name,
@@ -209,6 +210,7 @@ describe('FR-009 clinical release gate', () => {
       (_name, cls) => {
         process.env.NODE_ENV = nodeEnv;
         const guard = new ReleaseAdmissionGuard(new Reflector());
+        expect(Array.from(handlersOf(cls)).length).toBeGreaterThan(0);
         for (const [name, handler] of handlersOf(cls)) {
           const touched: string[] = [];
           let caught: unknown;
@@ -368,6 +370,7 @@ describe('FR-009 clinical release gate', () => {
   it('BP-RELEASE-AC-001 answers 404 RELEASE.OPERATION.DISABLED before any domain read for every clinical controller', () => {
     process.env.NODE_ENV = 'production';
     const guard = new ReleaseAdmissionGuard(new Reflector());
+    expect(Array.from(CLINICAL_CONTROLLERS).length).toBeGreaterThan(0);
     for (const [, cls] of CLINICAL_CONTROLLERS) {
       for (const [name, handler] of handlersOf(cls)) {
         const touched: string[] = [];

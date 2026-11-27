@@ -19,6 +19,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 describe('department family boundary helper (Feature 13 FR-004)', () => {
   it('never treats a department fact kind as authority', () => {
+    expect(Array.from(DEPARTMENT_FACT_KINDS).length).toBeGreaterThan(0);
     for (const kind of DEPARTMENT_FACT_KINDS) {
       expect(isDepartmentFactAuthority(kind)).toBe(false);
     }

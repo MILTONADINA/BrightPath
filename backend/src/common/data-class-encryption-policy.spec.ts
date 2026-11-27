@@ -24,6 +24,7 @@ describe('DataClassEncryptionPolicy registry (feature 80)', () => {
   });
 
   it('FR-002 every declared call site exists and uses encryption', () => {
+    expect(Array.from(DATA_CLASS_ENCRYPTION_POLICIES).length).toBeGreaterThan(0);
     for (const p of DATA_CLASS_ENCRYPTION_POLICIES)
       for (const site of p.call_sites) {
         const file = path.join(BACKEND_ROOT, path.relative('backend', site));
@@ -33,6 +34,7 @@ describe('DataClassEncryptionPolicy registry (feature 80)', () => {
   });
 
   it('FR-006 no data class is searchable without a documented leakage', () => {
+    expect(Array.from(DATA_CLASS_ENCRYPTION_POLICIES).length).toBeGreaterThan(0);
     for (const p of DATA_CLASS_ENCRYPTION_POLICIES)
       if (p.searchable) expect(p.searchable.leakage.trim()).not.toBe('');
   });

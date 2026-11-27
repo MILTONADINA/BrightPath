@@ -864,6 +864,7 @@ describe('FR-011 / FR-012 / US-73.4 retained Edge Functions fail closed', () => 
   });
 
   it('US-73.4 every backend call site of a RETAINED function is admitted for the backend caller only', () => {
+    expect(Array.from(edgeRegistry.EDGE_FUNCTION_REGISTRY).length).toBeGreaterThan(0);
     for (const reg of edgeRegistry.EDGE_FUNCTION_REGISTRY) {
       if (reg.retention !== 'RETAINED') {
         expect(edgeRegistry.edgeInvocationAdmitted(reg.name, 'backend')).toBe(

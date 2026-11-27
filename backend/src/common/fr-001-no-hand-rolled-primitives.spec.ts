@@ -98,6 +98,7 @@ describe('FR-001 no hand-rolled cryptographic primitives', () => {
   });
 
   it('every allowlisted cipher file exists and names a reason', () => {
+    expect(Object.entries(CIPHER_ALLOWLIST).length).toBeGreaterThan(0);
     for (const [rel, reason] of Object.entries(CIPHER_ALLOWLIST)) {
       expect(statSync(join(SRC, rel)).isFile()).toBe(true);
       expect(reason.length).toBeGreaterThan(10);

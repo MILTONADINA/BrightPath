@@ -73,6 +73,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING FR-002 / US-67.3 authoritative moderation
       new Reflector(),
       new LmsDiscussionCapabilityService(),
     );
+    expect(Array.from(LMS_DISCUSSION_CAPABILITIES).length).toBeGreaterThan(0);
     for (const capability of LMS_DISCUSSION_CAPABILITIES) {
       const { ctx } = context(
         { sub: uuid(), tenant_id: TENANT, role: 'teacher' },

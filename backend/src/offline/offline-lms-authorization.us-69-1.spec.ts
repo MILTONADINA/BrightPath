@@ -103,6 +103,7 @@ describe('US-69.1 / FR-001: release 1 admits no legacy offline operation', () =>
   it('the release-1 profile names none of the legacy ids', () => {
     const enabled =
       FIRST_SCHOOL_PORTAL_V1_LMS_OFFLINE.enabledOperations as ReadonlySet<string>;
+    expect(Array.from(LMS_OFFLINE_LEGACY_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of LMS_OFFLINE_LEGACY_OPERATIONS) {
       expect(enabled.has(op)).toBe(false);
     }

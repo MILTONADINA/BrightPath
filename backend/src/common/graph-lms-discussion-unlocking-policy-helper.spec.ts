@@ -423,6 +423,7 @@ describe('graph-lms-discussion-unlocking policy helper', () => {
 
   it('names only real boundary exports in the policy-input map', () => {
     const exported = new Set(Object.keys(boundary));
+    expect(Object.values(LMS_DISCUSSION_UNLOCKING_POLICY_INPUTS).length).toBeGreaterThan(0);
     for (const names of Object.values(LMS_DISCUSSION_UNLOCKING_POLICY_INPUTS)) {
       for (const name of names) expect(exported.has(name)).toBe(true);
     }

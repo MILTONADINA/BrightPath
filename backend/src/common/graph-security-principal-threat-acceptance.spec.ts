@@ -258,6 +258,7 @@ describe('Feature 82 user stories', () => {
   });
 
   it('US-82.2 every catalogued boundary names its own check and denial contract', () => {
+    expect(Array.from(TRUST_BOUNDARIES).length).toBeGreaterThan(0);
     for (const boundary of TRUST_BOUNDARIES) {
       expect(boundary.enforcingCheck.length).toBeGreaterThan(0);
       expect(boundary.denialContract.length).toBeGreaterThan(0);

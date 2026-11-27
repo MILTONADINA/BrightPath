@@ -43,6 +43,7 @@ describe('FR-011 pre-activation matrix covers every listed boundary case', () =>
   it.each(Object.entries(FR_011))(
     'FR-011 BP-BLUEPRINT-0462-001: %s is covered',
     (_item, caseIds) => {
+      expect(Array.from(caseIds).length).toBeGreaterThan(0);
       for (const id of caseIds) expect(ids.has(id)).toBe(true);
     },
   );

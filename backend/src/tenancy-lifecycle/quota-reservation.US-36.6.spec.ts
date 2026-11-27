@@ -47,10 +47,12 @@ describe('US-36.6 quota reservation across two instances', () => {
   });
 
   it('SC-002: the single-winner property holds over 1,000 races', async () => {
+    const admittedTwice: string[] = [];
     for (let run = 0; run < 1000; run += 1) {
       const { outcomes } = await lastUnitRace();
-      if (!singleWinner(outcomes)) throw new Error(`run ${run} admitted ${outcomes.join(',')}`);
+      if (!singleWinner(outcomes)) admittedTwice.push(`run ${run} admitted ${outcomes.join(',')}`);
     }
+    expect(admittedTwice).toEqual([]);
   });
 
   it('MUTATION removing the tenant row lock lets both instances win', async () => {

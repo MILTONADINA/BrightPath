@@ -76,6 +76,7 @@ describe('feature 80 native trust rows (backend policy-model checks; Flutter cli
   });
 
   it('BP-NATIVE-TRANSPORT-TRUST-001 FR-017 (backend policy model only, Flutter badCertificateCallback absence NOT_PROVEN) the policy model ignores callback acceptance', () => {
+    expect(Array.from(observations()).length).toBeGreaterThan(0);
     for (const o of observations()) {
       const withCallback = transportOutcome({
         ...o,

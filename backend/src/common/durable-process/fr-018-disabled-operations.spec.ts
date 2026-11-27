@@ -83,6 +83,7 @@ describe('FR-018 operation catalogue covers every file, announcement and message
   const gated = new Set(Object.keys(DURABLE_PROCESS_GATED_OPERATIONS));
 
   it('lists every comms capability except the release-authority control operations', () => {
+    expect(Object.values(COMMS).length).toBeGreaterThan(0);
     for (const cap of Object.values(COMMS)) {
       if (cap.startsWith('release.')) continue;
       const covered = Object.values(DURABLE_PROCESS_GATED_OPERATIONS).some(
@@ -93,6 +94,7 @@ describe('FR-018 operation catalogue covers every file, announcement and message
   });
 
   it('lists every files-intake, lifecycle and files-use operation', () => {
+    expect(Object.values(DURABLE_PROCESS_FILES_INTAKE_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of Object.values(DURABLE_PROCESS_FILES_INTAKE_OPERATIONS)) {
       expect(gated.has(op)).toBe(true);
     }

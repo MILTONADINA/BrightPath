@@ -46,6 +46,7 @@ describe('FR-011 tenant effect gate (BP-TENANT-ARCHIVE-AC-001)', () => {
 
   it('positive control: a tenant with no transition or a non-archived state accepts effects', async () => {
     for (const latest of [null, { ...archived, to_state: 'ACTIVE' }, { ...archived, to_state: 'RESTRICTED' }]) {
+      expect(Array.from(TENANT_EFFECT_KINDS).length).toBeGreaterThan(0);
       for (const kind of TENANT_EFFECT_KINDS) {
         await expect(assertTenantAcceptsNewEffects(store(latest) as never, TENANT, { kind }, NOW)).resolves.toEqual({
           allowed: true,

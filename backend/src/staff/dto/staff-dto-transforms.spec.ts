@@ -35,6 +35,7 @@ describe('staff query DTOs coerce numeric query strings', () => {
     [WorkLeaveVersionPageQueryDto, { limit: '7', before_version: '4' }],
   ] as const)('%p', (cls, plain) => {
     const out = plainToInstance(cls as never, plain) as Record<string, unknown>;
+    expect(Object.entries(plain).length).toBeGreaterThan(0);
     for (const [k, v] of Object.entries(plain)) expect(out[k]).toBe(Number(v));
   });
 });

@@ -116,6 +116,7 @@ describe('FR-001 each video operation is approved independently (BP-BLUEPRINT-06
   });
 
   it('FR-001: a tripped kill switch disables the operation even with every input present', () => {
+    expect(Array.from(VIDEO_OPERATIONS).length).toBeGreaterThan(0);
     for (const operation of VIDEO_OPERATIONS) {
       const verdict = evaluateVideoOperation(
         operation,
@@ -126,6 +127,7 @@ describe('FR-001 each video operation is approved independently (BP-BLUEPRINT-06
   });
 
   it("FR-001: one operation's evidence never enables another", () => {
+    expect(Array.from(VIDEO_OPERATIONS).length).toBeGreaterThan(0);
     for (const source of VIDEO_OPERATIONS) {
       const facts = listed(profileRowToFacts(row(source)));
       const verdicts = evaluateVideoProfile([facts]);
@@ -145,6 +147,7 @@ describe('FR-001 each video operation is approved independently (BP-BLUEPRINT-06
     'FR-001: naming the listed candidate brand %s enables nothing and supplies no other input',
     (brand) => {
       const brandOnly = { ...row('schedule') } as unknown as Record<string, unknown>;
+      expect(Object.values(FIELD).length).toBeGreaterThan(0);
       for (const field of Object.values(FIELD)) brandOnly[field] = null;
       brandOnly.provider_ref = brand;
       for (const operation of VIDEO_OPERATIONS) {
@@ -168,6 +171,7 @@ describe('FR-001 each video operation is approved independently (BP-BLUEPRINT-06
       startsAt: new Date('2026-11-20T06:00:00Z'),
       endsAt: new Date('2026-11-20T06:40:00Z'),
     });
+    expect(Array.from(VIDEO_OPERATIONS).length).toBeGreaterThan(0);
     for (const operation of VIDEO_OPERATIONS) {
       expect(evaluateVideoOperation(operation, null)).toMatchObject({
         enabled: false,

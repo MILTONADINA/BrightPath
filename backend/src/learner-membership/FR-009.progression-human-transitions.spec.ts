@@ -48,6 +48,7 @@ describe('FR-009 separate human-authorized versioned transitions', () => {
   it('has no code path that reads scores, attendance, balances or model outputs', () => {
     const dir = __dirname;
     const sources = readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'));
+    expect(Array.from(sources).length).toBeGreaterThan(0);
     for (const file of sources) {
       expect({ file, hit: FORBIDDEN_SOURCES.test(readFileSync(join(dir, file), 'utf8')) }).toEqual({ file, hit: false });
     }
@@ -57,6 +58,7 @@ describe('FR-009 separate human-authorized versioned transitions', () => {
     const world = buildLearnerMembershipWorld();
     const { learnerId } = world.addLearner();
     await world.decisions.record(world.ids.tenant, world.ids.decider, world.decisionDto(learnerId));
+    expect(Array.from(world.prisma.touched).length).toBeGreaterThan(0);
     for (const model of world.prisma.touched) {
       expect(model).not.toMatch(FORBIDDEN_SOURCES);
     }

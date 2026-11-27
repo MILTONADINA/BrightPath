@@ -125,6 +125,7 @@ describe('providerOperationSeparationPolicy', () => {
   });
 
   it('FR-001 FR-003 FR-005 FR-007 one approval never admits a sibling (six operations by six approvals)', () => {
+    expect(Array.from(MONEY_OPERATIONS).length).toBeGreaterThan(0);
     for (const approved of MONEY_OPERATIONS) {
       for (const asked of MONEY_OPERATIONS) {
         const verdict = admitProviderOperation(request(asked), [decision(approved)], NOW);
@@ -144,6 +145,7 @@ describe('providerOperationSeparationPolicy', () => {
       [{ currency: 'UGX' }, 'currency_mismatch'],
       [{ currency: null }, 'currency_mismatch'],
     ];
+    expect(Array.from(SEPARATED_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of SEPARATED_OPERATIONS) {
       for (const [over, reason] of cases) {
         expect(admitProviderOperation(request(op, over), [decision(op)], NOW)).toEqual({

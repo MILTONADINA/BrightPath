@@ -176,6 +176,7 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
         tables.lms_submission_receipts,
         tables.lms_lateness_facts,
       ]) {
+        expect(Object.keys(table.rows[0]).length).toBeGreaterThan(0);
         for (const column of Object.keys(table.rows[0])) {
           expect(column).not.toMatch(/score|grade|graded|feedback|penalt/);
         }

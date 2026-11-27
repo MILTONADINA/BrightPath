@@ -63,7 +63,10 @@ The only delete rules admitted are the ones the specification itself declares
   change. No delete, no truncate.
 - Trigger: `grade_appeals_history_guard`, `grade_appeals_no_truncate` ->
   `public.bp_grade_appeals_history_guard()`
-  (`supabase/migrations/20261127010000_gate73_guarded_history_grade_appeals_publications.sql`).
+  (`supabase/migrations/20261127010050_gate73_guarded_history_grade_appeals_publications.sql`;
+  written as `20261127010000_...` and renamed, bytes unchanged, when it was merged into the gate 73
+  line, whose `20261127010000_history_append_only_guards.sql` already held that version: see
+  `docs/evidence/gate73-part6-precision-20261127.md`).
 - Tests (`backend/src/academic-publication/grade-history-guard.postgres.integration.spec.ts`):
   `allows the one decision FILED -> CONFIRMED|REMANDED`, `allows the one decision
   FILED -> CORRECTED with its correction version`, `allows a row-identical update

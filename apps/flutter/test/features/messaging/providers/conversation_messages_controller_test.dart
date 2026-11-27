@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_owner_scope.dart';
 import 'package:brightpath/features/messaging/data/message_history_cache.dart';
 import 'package:brightpath/features/messaging/data/message_history_metadata.dart';
@@ -13,6 +12,7 @@ import 'package:brightpath/features/messaging/repositories/messages_repository.d
 
 import '../../../helpers/async_wait.dart';
 import '../../../helpers/fake_secure_storage.dart';
+import '../../../helpers/isolated_sync_queue.dart';
 
 /// Records every offline-enqueue call so the controller's offline branch can be
 /// asserted without a real SyncQueueManager.
@@ -1285,7 +1285,7 @@ void main() {
     });
 
     test('durable outbox exists before the online POST can complete', () async {
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       final response = Completer<Message>();
       repo.onSendMessage = ({
@@ -1434,7 +1434,7 @@ void main() {
 
     test('offline fallback keeps the owner captured before the network await',
         () async {
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       var liveUserId = 'user-a';
       var liveTenantId = 'tenant-a';

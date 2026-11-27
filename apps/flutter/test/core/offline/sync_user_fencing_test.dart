@@ -12,6 +12,7 @@ import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 import 'sync_service_test_helpers.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 SyncOperation _userOp(String id, String userId) => SyncOperation(
       id: id,
@@ -46,7 +47,7 @@ void main() {
   group('F-008 — per-user drain fencing', () {
     test('user B does NOT drain user A\'s op', () async {
       final api = RecordingApiClient();
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       await queue.enqueue(_userOp('op-1', 'user-A'));
 
@@ -62,7 +63,7 @@ void main() {
 
     test('user A drains their own op', () async {
       final api = RecordingApiClient();
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       await queue.enqueue(_userOp('op-1', 'user-A'));
 
@@ -78,7 +79,7 @@ void main() {
     test('signed OUT (null user) drains nothing — no post-logout burn',
         () async {
       final api = RecordingApiClient()..shouldThrow = true; // would 401/fail
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       await queue.enqueue(_userOp('op-1', 'user-A'));
 
@@ -95,7 +96,7 @@ void main() {
 
     test('legacy (empty-userId) op drains for any signed-in user', () async {
       final api = RecordingApiClient();
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       await queue.enqueue(_userOp('op-1', '')); // no creator recorded
 
@@ -108,7 +109,7 @@ void main() {
     test('with NO fencing provider (legacy/test) the drain is unfenced',
         () async {
       final api = RecordingApiClient();
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       await queue.enqueue(_userOp('op-1', 'user-A'));
 

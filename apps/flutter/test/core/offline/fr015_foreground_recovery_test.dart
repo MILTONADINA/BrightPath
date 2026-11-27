@@ -18,19 +18,19 @@ import 'package:brightpath/core/offline/intent/intent_retry_policy.dart';
 import 'package:brightpath/core/offline/intent/intent_store.dart';
 import 'package:brightpath/core/offline/intent/intent_transport.dart';
 import 'package:brightpath/core/offline/intent/intent_wire_results.dart';
-import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 import 'intent/intent_test_support.dart';
 import 'sync_service_test_helpers.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 /// The foreground resume of a fresh process: an initialised (empty) legacy
 /// queue plus the typed intent dispatcher, exactly as syncServiceProvider
 /// wires them, and nothing else.
 Future<int> foregroundResume(Harness process) async {
-  final legacy = SyncQueueManager(storage: FakeSecureStorage());
+  final legacy = isolatedSyncQueue(storage: FakeSecureStorage());
   await legacy.init();
   return SyncService(
     api: RecordingApiClient(),

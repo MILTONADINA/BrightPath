@@ -28,6 +28,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
+import '../../../helpers/isolated_sync_queue.dart';
 
 /// Records the endpoints the background flush posts to; no network is used.
 class _RecordingApi extends ApiClient {
@@ -66,7 +67,7 @@ SyncOperation _visitOp() => SyncFieldPayloads.clinicVisitOp(
     );
 
 Future<SyncQueueManager> _seededQueue(FakeSecureStorage storage) async {
-  final queue = SyncQueueManager(storage: storage);
+  final queue = isolatedSyncQueue(storage: storage);
   await queue.init();
   await queue.enqueue(_visitOp());
   return queue;
@@ -113,7 +114,7 @@ void main() {
     expect(kept.data, queued.data);
 
     // The quarantine is durable, not an in-memory-only flag.
-    final reopened = SyncQueueManager(storage: storage);
+    final reopened = isolatedSyncQueue(storage: storage);
     await reopened.init();
     expect(reopened.pendingCount, 0);
     expect(reopened.quarantined.single.id, queued.id);

@@ -2,14 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ADMISSIONS_OFFER_HISTORY_LIMIT,
-  badCursor,
-  clampLimit,
   deriveDisplayState,
   evidenceChangedSinceReview,
-  isUuid,
   listLeadFollowUps,
   loadApplicationSignals,
 } from './admissions-application-query-helper';
+import { listApplicationPage } from './admissions-application-list.helper';
 import { buildReviewerPacket } from './admissions-reviewer-packet.helper';
 import {
   admissionsNotFound,
@@ -52,42 +50,7 @@ export class AdmissionsApplicationQueryService {
       'admissions.application_read',
       'Applications not found.',
     );
-    const limit = clampLimit(query.limit);
-    const where = { tenant_id: tenantId, organization_id: org };
-    if (query.cursor) {
-      const known = isUuid(query.cursor)
-        ? await this.prisma.admission_applications.findFirst({
-            where: { ...where, id: query.cursor },
-            select: { id: true },
-          })
-        : null;
-      if (!known) throw badCursor();
-    }
-    const rows = await this.prisma.admission_applications.findMany({
-      where: { ...where, ...(query.state ? { state: query.state } : {}) },
-      orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
-      take: limit + 1,
-      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-    });
-    const hasMore = rows.length > limit;
-    const page = rows.slice(0, limit);
-    const ids = page.map((row) => row.id);
-    const signals = await loadApplicationSignals(this.prisma, tenantId, org, ids);
-    const data = page.map((row) => {
-      const s = signals.get(row.id)!;
-      return {
-        id: row.id,
-        organization_id: row.organization_id,
-        state: row.state,
-        version: row.version,
-        display_state: deriveDisplayState(row.state, s),
-        evidence_changed_since_review: evidenceChangedSinceReview(s),
-        created_at: row.created_at,
-        updated_at: row.updated_at,
-      };
-    });
-    const nextCursor = hasMore ? (page.at(-1)?.id ?? null) : null;
-    return { data, meta: { limit, hasMore, nextCursor } };
+    return listApplicationPage(this.prisma, tenantId, org, query);
   }
 
   async get(

@@ -28,19 +28,21 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { rolesForDomainPersistenceCapability as rolesFor } from '../common/capabilities/domain-persistence.capabilities';
 import { domainPersistenceOperator } from './domain-persistence-identity.helper';
-import { LIFECYCLE_THROTTLE, PROVISION_THROTTLE } from './domain-persistence-throttle';
+import {
+  LIFECYCLE_THROTTLE,
+  PROVISION_THROTTLE,
+} from './domain-persistence-throttle';
 import {
   DomainPersistenceProvisionIntentParamsDto,
-  DomainPersistenceProvisionResultView,
   DomainPersistenceProvisionTenantDto,
 } from './dto/domain-persistence-provision.dto';
 import {
   DomainPersistenceArchiveTenantDto,
   DomainPersistenceRestoreTenantDto,
-  DomainPersistenceTenantLifecycleView,
 } from './dto/domain-persistence-lifecycle.dto';
 import { TenantLifecycleService } from './tenant-lifecycle.service';
 import { TenantProvisioningService } from './tenant-provisioning.service';
+import * as docs from './tenant-platform-lifecycle.swagger';
 
 /**
  * FR-003: the closed class a caller admitted by the `tenant.provision`
@@ -48,7 +50,9 @@ import { TenantProvisioningService } from './tenant-provisioning.service';
  * The subject-owner recovery read is not wired (open question: no subject
  * proof contract for status reads), so only operators reach it.
  */
-const PROVISIONING_OPERATOR = Object.freeze({ catalogueClasses: ['PROVISIONING'] as const });
+const PROVISIONING_OPERATOR = Object.freeze({
+  catalogueClasses: ['PROVISIONING'] as const,
+});
 
 /**
  * Feature 14 platform-operator control plane: tenant provisioning (status and
@@ -72,19 +76,25 @@ export class TenantPlatformLifecycleController {
   @HttpCode(HttpStatus.CREATED)
   @Roles(...rolesFor('tenant.provision'))
   @Throttle(PROVISION_THROTTLE)
-  @ApiOperation({ summary: 'Provision one standalone tenant aggregate (idempotent by intent_id)' })
-  @ApiCreatedResponse({ type: DomainPersistenceProvisionResultView })
-  @ApiConflictResponse({ description: 'Subject or intent conflict, or the tenant is archived' })
-  @ApiUnprocessableEntityResponse({ description: 'Invalid profile input' })
-  provision(@Req() req: RoleScopedRequest, @Body() dto: DomainPersistenceProvisionTenantDto) {
-    return this.provisioning.provision(domainPersistenceOperator(req).actorId, dto);
+  @ApiOperation(docs.PROVISION_OP)
+  @ApiCreatedResponse(docs.PROVISION_CREATED)
+  @ApiConflictResponse(docs.PROVISION_CONFLICT)
+  @ApiUnprocessableEntityResponse(docs.PROVISION_UNPROCESSABLE)
+  provision(
+    @Req() req: RoleScopedRequest,
+    @Body() dto: DomainPersistenceProvisionTenantDto,
+  ) {
+    return this.provisioning.provision(
+      domainPersistenceOperator(req).actorId,
+      dto,
+    );
   }
 
   @Get('provision/:intentId')
   @Roles(...rolesFor('tenant.provision'))
-  @ApiOperation({ summary: 'Read a provisioning intent state and recovery hint' })
-  @ApiOkResponse({ type: DomainPersistenceProvisionResultView })
-  @ApiNotFoundResponse({ description: 'Unknown intent or not disclosed to this caller' })
+  @ApiOperation(docs.STATUS_OP)
+  @ApiOkResponse(docs.STATUS_OK)
+  @ApiNotFoundResponse(docs.STATUS_NOT_FOUND)
   status(@Param() params: DomainPersistenceProvisionIntentParamsDto) {
     return this.provisioning.status(PROVISIONING_OPERATOR, params.intentId);
   }
@@ -93,31 +103,39 @@ export class TenantPlatformLifecycleController {
   @HttpCode(HttpStatus.OK)
   @Roles(...rolesFor('tenant.archive'))
   @Throttle(LIFECYCLE_THROTTLE)
-  @ApiOperation({ summary: 'Archive an inactive tenant (reversible; deletes nothing)' })
-  @ApiOkResponse({ type: DomainPersistenceTenantLifecycleView })
-  @ApiNotFoundResponse({ description: 'Tenant not found' })
-  @ApiConflictResponse({ description: 'Forbidden or undecided lifecycle edge (TENANT.LIFECYCLE.EDGE_FORBIDDEN)' })
+  @ApiOperation(docs.ARCHIVE_OP)
+  @ApiOkResponse(docs.ARCHIVE_OK)
+  @ApiNotFoundResponse(docs.ARCHIVE_NOT_FOUND)
+  @ApiConflictResponse(docs.ARCHIVE_CONFLICT)
   archive(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: DomainPersistenceArchiveTenantDto,
   ) {
-    return this.lifecycle.archive(domainPersistenceOperator(req).actorId, id, dto);
+    return this.lifecycle.archive(
+      domainPersistenceOperator(req).actorId,
+      id,
+      dto,
+    );
   }
 
   @Post(':id/restore')
   @HttpCode(HttpStatus.OK)
   @Roles(...rolesFor('tenant.restore'))
   @Throttle(LIFECYCLE_THROTTLE)
-  @ApiOperation({ summary: 'Restore an archived tenant with identity, scope and history intact' })
-  @ApiOkResponse({ type: DomainPersistenceTenantLifecycleView })
-  @ApiNotFoundResponse({ description: 'Tenant not found' })
-  @ApiConflictResponse({ description: 'Tenant is not archived' })
+  @ApiOperation(docs.RESTORE_OP)
+  @ApiOkResponse(docs.RESTORE_OK)
+  @ApiNotFoundResponse(docs.RESTORE_NOT_FOUND)
+  @ApiConflictResponse(docs.RESTORE_CONFLICT)
   restore(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: DomainPersistenceRestoreTenantDto,
   ) {
-    return this.lifecycle.restore(domainPersistenceOperator(req).actorId, id, dto);
+    return this.lifecycle.restore(
+      domainPersistenceOperator(req).actorId,
+      id,
+      dto,
+    );
   }
 }

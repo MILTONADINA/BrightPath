@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "note": "INV-TENANCY-030 / feature 14 FR-015 registry for scripts/check-migration-review.mjs. The checker names a table history when its name matches a history pattern (historyClassOf). A pattern-matching table created by a reviewed migration is treated as mutable STATE only when it is listed here AND scripts/migration-review-baseline.json historyClassification pins this list by count and sha256 (node scripts/check-migration-review.mjs --print-history-classification-pin). Each entry is {table, class: STATE, spec: <features/ file and :line or FR-id>, why: 40+ chars on what the table holds and what legitimately mutates it}. A malformed or unpinned registry classifies nothing. An entry fails as stale when its table is absent from the replay, matches no history pattern, is history by declaration, is not created by a reviewed migration, or is already append-only or superseding. A table the specification calls immutable, durable history or a receipt of record does not belong here. Reviewed against the specifications in docs/evidence/gate73-part4-history-state-20261126.md.",
+  "version": 2,
+  "note": "INV-TENANCY-030 / feature 14 FR-015 review registry for scripts/check-migration-review.mjs (formerly scripts/migration-history-classification.json). entries: STATE classifications. dynamicBlocks: REVIEWED_DYNAMIC_BLOCK entries {kind, file, sha256 of the file bytes, why (60+ chars: what the block creates, why it cannot be static, what it may do), reviewer}; a DYNAMIC_DDL finding is accepted only while the file name AND content hash match an entry and baseline reviewedDynamicBlocks pins the list (node scripts/check-migration-review.mjs --print-reviewed-dynamic-blocks-pin); any edit to the file reopens it. The checker names a table history when its name matches a history pattern (historyClassOf). A pattern-matching table created by a reviewed migration is treated as mutable STATE only when it is listed here AND scripts/migration-review-baseline.json historyClassification pins this list by count and sha256 (node scripts/check-migration-review.mjs --print-history-classification-pin). Each entry is {table, class: STATE, spec: <features/ file and :line or FR-id>, why: 40+ chars on what the table holds and what legitimately mutates it}. A malformed or unpinned registry classifies nothing. An entry fails as stale when its table is absent from the replay, matches no history pattern, is history by declaration, is not created by a reviewed migration, or is already append-only or superseding. A table the specification calls immutable, durable history or a receipt of record does not belong here. Reviewed against the specifications in docs/evidence/gate73-part4-history-state-20261126.md.",
   "entries": [
     {
       "table": "audit_chain_heads",
@@ -109,6 +109,15 @@
       "class": "STATE",
       "spec": "features/feature-76-provider-webhook-delivery.md:216",
       "why": "A single-use, expiring verification challenge stored as a digest; consumption sets consumed_at (backend/src/integrations/integrations-webhooks-keys.service.ts:79) and the tenant purge deletes them (backend/src/queues/webhook-retention.service.ts:29)."
+    }
+  ],
+  "dynamicBlocks": [
+    {
+      "kind": "REVIEWED_DYNAMIC_BLOCK",
+      "file": "20261110124440_40_ux_evidence_records.sql",
+      "sha256": "773b7845ecb3a61e9f4c186e489509a1bb27769e3f4f2efc9d9519440994296b",
+      "why": "Creates the cluster-wide role bp_release_evidence_writer (NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS) only when it is absent: CREATE ROLE has no IF NOT EXISTS form and a role outlives a database reset on the same cluster, so a static CREATE ROLE would fail on re-apply. Across the whole chain the role holds only USAGE on schema public and column INSERT on journey_id, kind, artifact_digest, device, locale and result of ux_evidence_records (RLS enabled and forced; one PERMISSIVE FOR INSERT policy WITH CHECK true; append-only triggers): no SELECT, UPDATE, DELETE or TRUNCATE, no sequence or function privilege beyond PostgreSQL PUBLIC defaults, no role membership, no owned object; it cannot log in (docs/evidence/gate73-part6-precision-20261127.md section 5).",
+      "reviewer": "CTO decision 2026-11-27 (gate 73 part 6, decision 5) under owner delegation; privilege facts verified by the gate 73 part 6 job with a whole-chain PGlite replay"
     }
   ]
 }

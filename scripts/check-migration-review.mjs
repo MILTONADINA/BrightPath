@@ -52,13 +52,21 @@
  *
  * History is decided by the kinds INV-TENANCY-030 lists. A table whose name
  * merely matches a history pattern may be classified mutable STATE only by an
- * entry {table, class: "STATE", spec, why} in
- * scripts/migration-history-classification.json, and only while
+ * entry {table, class: "STATE", spec, why} in the `entries` of
+ * scripts/migration-review-registry.json (formerly
+ * scripts/migration-history-classification.json), and only while
  * baseline.historyClassification pins that list by count and sha256. A
  * malformed or unpinned registry classifies nothing. A `-- history:` header can
  * only add history; no declaration says a table is not history. Stale entries
  * (table absent, no pattern match, history by declaration, not reviewed, or
  * already append-only/superseding) fail.
+ *
+ * A DYNAMIC_DDL finding that needs a human decision is accepted only by a
+ * `dynamicBlocks` entry {kind: "REVIEWED_DYNAMIC_BLOCK", file, sha256, why,
+ * reviewer} of the same registry whose file name AND sha256 of the file bytes
+ * match, while baseline.reviewedDynamicBlocks pins that list by count and
+ * sha256. Any edit to the file reopens the finding; a malformed or unpinned
+ * list accepts nothing; an entry without its finding fails as stale.
  *
  * Usage:
  *   node scripts/check-migration-review.mjs
@@ -66,6 +74,7 @@
  *   node scripts/check-migration-review.mjs --migrations-dir <dir> [--review-all]
  *   node scripts/check-migration-review.mjs --print-history-debt
  *   node scripts/check-migration-review.mjs --print-history-classification-pin
+ *   node scripts/check-migration-review.mjs --print-reviewed-dynamic-blocks-pin
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
@@ -78,7 +87,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MIGRATIONS_DIR = 'supabase/migrations';
 const BASELINE_FILE = 'scripts/migration-review-baseline.json';
 const FIXTURES_DIR = 'scripts/fixtures/migration-review';
-const HISTORY_CLASSIFICATION_FILE = 'scripts/migration-history-classification.json';
+const REVIEW_REGISTRY_FILE = 'scripts/migration-review-registry.json';
 const FIXTURE_REGISTRY_FILE = 'history-classification.json';
 const CONTROL_PLANE_ALLOWLIST_FILE = 'scripts/migration-rls-control-plane-allowlist.json';
 const FIXTURE_ALLOWLIST_FILE = 'control-plane-allowlist.json';
@@ -790,6 +799,69 @@ export function historyKindOf(table, declared = {}, stateTables = new Set()) {
   return cls;
 }
 
+// ------------------------------------------------ reviewed dynamic blocks
+
+export const DYNAMIC_WHY_MIN = 60;
+const DYNAMIC_ENTRY_KEYS = ['file', 'kind', 'reviewer', 'sha256', 'why'];
+
+/** Order-independent digest of dynamic-block entries: sha256 over file-sorted JSON [kind, file, sha256, why, reviewer] lines. */
+export function reviewedDynamicBlocksDigest(entries) {
+  const lines = entries.map((e) => [e.file, `${JSON.stringify([e.kind, e.file, e.sha256, e.why, e.reviewer])}\n`])
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return createHash('sha256').update(lines.map(([, line]) => line).join('')).digest('hex');
+}
+
+/** The {count, sha256} pin of a registry's dynamicBlocks. */
+export function reviewedDynamicBlocksPin(registry) {
+  const entries = Array.isArray(registry?.dynamicBlocks) ? registry.dynamicBlocks : [];
+  return { count: entries.length, sha256: reviewedDynamicBlocksDigest(entries) };
+}
+
+/**
+ * REVIEWED_DYNAMIC_BLOCK entries of a pinned registry. Returns { blocks: Map(file -> sha256), problems };
+ * a malformed, unpinned or re-edited list accepts nothing.
+ */
+export function classifyReviewedDynamicBlocks(registry, pin) {
+  const problems = [];
+  const none = () => ({ blocks: new Map(), problems });
+  const entries = registry?.dynamicBlocks;
+  if (entries === undefined) {
+    if (pin && pin.count !== 0) problems.push('baseline.reviewedDynamicBlocks is pinned but the registry lists no dynamicBlocks; no dynamic block is accepted');
+    return none();
+  }
+  if (!Array.isArray(entries)) {
+    problems.push('registry dynamicBlocks must be a list of REVIEWED_DYNAMIC_BLOCK entries; no dynamic block is accepted');
+    return none();
+  }
+  const blocks = new Map();
+  for (const e of entries) {
+    const keys = e && typeof e === 'object' ? Object.keys(e).sort() : [];
+    const ok = JSON.stringify(keys) === JSON.stringify(DYNAMIC_ENTRY_KEYS)
+      && e.kind === 'REVIEWED_DYNAMIC_BLOCK'
+      && typeof e.file === 'string' && MIGRATION_NAME.test(e.file) && !blocks.has(e.file)
+      && typeof e.sha256 === 'string' && SHA256_HEX.test(e.sha256)
+      && typeof e.why === 'string' && e.why.trim().length >= DYNAMIC_WHY_MIN
+      && typeof e.reviewer === 'string' && e.reviewer.trim().length >= 3 && !/\n/.test(e.reviewer);
+    if (!ok) {
+      problems.push(`registry has a malformed or duplicate REVIEWED_DYNAMIC_BLOCK entry ${JSON.stringify(e)} (needs kind, file, ` +
+        `sha256 of the file, a why of ${DYNAMIC_WHY_MIN}+ chars and a reviewer); no dynamic block is accepted`);
+      return none();
+    }
+    blocks.set(e.file, e.sha256);
+  }
+  if (!pin || typeof pin.count !== 'number' || typeof pin.sha256 !== 'string') {
+    if (entries.length) problems.push('registry dynamicBlocks are not pinned by baseline.reviewedDynamicBlocks {count, sha256}; no dynamic block is accepted');
+    return none();
+  }
+  const got = reviewedDynamicBlocksPin(registry);
+  if (got.count !== pin.count || got.sha256 !== pin.sha256) {
+    problems.push(`registry dynamicBlocks do not match their pin (count ${got.count}, sha256 ${got.sha256}; pinned ` +
+      `${pin.count}, ${pin.sha256}); no dynamic block is accepted`);
+    return none();
+  }
+  return { blocks, problems };
+}
+
 /** Stale STATE entries: each must name a reviewed, pattern-matching, unguarded table. */
 export function staleStateEntries(stateTables, replayed, reviewedFiles) {
   const problems = [];
@@ -950,13 +1022,31 @@ export function evaluate(files, baseline, options = {}) {
   problems.push(...staleStateEntries(stateTables, replayed, reviewedFiles));
   const ctx = { ...replayed, stateTables, identityAllowlist: identityAllowlisted(options.controlPlaneAllowlist) };
   const findings = [];
+  const dynamicReview = classifyReviewedDynamicBlocks(options.historyRegistry, baseline.reviewedDynamicBlocks);
+  problems.push(...dynamicReview.problems);
+  const byName = new Map(files.map((f) => [f.name, f]));
+  const reviewedBlocks = [];
+  const dynamicFiles = new Map(); // file -> Set(forbidden labels), one finding per reviewed file
   for (const d of replayed.dynamic) {
-    if (reviewedFiles.has(d.file)) {
-      findings.push({
-        table: '*', file: d.file, reason: 'DYNAMIC_DDL',
-        detail: `DO block or EXECUTE containing ${d.forbidden.join(', ')}; tables, RLS, policies, grants, roles, triggers and functions must be static`,
-      });
+    if (!reviewedFiles.has(d.file)) continue;
+    if (!dynamicFiles.has(d.file)) dynamicFiles.set(d.file, new Set());
+    for (const label of d.forbidden) dynamicFiles.get(d.file).add(label);
+  }
+  for (const [file, labels] of dynamicFiles) {
+    const finding = {
+      table: '*', file, reason: 'DYNAMIC_DDL',
+      detail: `DO block or EXECUTE containing ${[...labels].join(', ')}; tables, RLS, policies, grants, roles, triggers and functions must be static`,
+    };
+    const pinned = dynamicReview.blocks.get(file);
+    const got = contentSha256(byName.get(file));
+    if (pinned === got) reviewedBlocks.push(finding);
+    else {
+      if (pinned) problems.push(`${file}: reviewed dynamic block no longer matches the file (sha256 ${got}; registered ${pinned}); the edit reopens it for review`);
+      findings.push(finding);
     }
+  }
+  for (const file of dynamicReview.blocks.keys()) {
+    if (!dynamicFiles.has(file)) problems.push(`stale REVIEWED_DYNAMIC_BLOCK entry ${file}: no DYNAMIC_DDL finding in a reviewed migration of that name (delete it and re-pin)`);
   }
   const reviewed = [];
   for (const t of replayed.tables.values()) {
@@ -986,7 +1076,7 @@ export function evaluate(files, baseline, options = {}) {
   if (typeof baseline.historyDebtCeiling === 'number' && debt.length > baseline.historyDebtCeiling) {
     problems.push(`FR-015 history debt grew to ${debt.length} above the pinned ceiling ${baseline.historyDebtCeiling}`);
   }
-  return { problems, findings, accepted, debt, reviewed, preexistingFiles, stateTables };
+  return { problems, findings, accepted, debt, reviewed, preexistingFiles, stateTables, reviewedBlocks };
 }
 
 // ------------------------------------------------------------------- io
@@ -1008,7 +1098,7 @@ function loadBaseline() {
 }
 
 /** The parsed STATE registry, or null when the file is absent. Unparseable JSON throws. */
-function loadHistoryRegistry(path = join(REPO_ROOT, HISTORY_CLASSIFICATION_FILE)) {
+function loadHistoryRegistry(path = join(REPO_ROOT, REVIEW_REGISTRY_FILE)) {
   return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null;
 }
 
@@ -1043,6 +1133,54 @@ export function selftest(fixturesRoot = join(REPO_ROOT, FIXTURES_DIR)) {
   failures.push(...populationSelftest());
   failures.push(...historyClassificationSelftest());
   failures.push(...dynamicDdlSelftest());
+  failures.push(...reviewedDynamicBlockSelftest());
+  return failures;
+}
+
+/** REVIEWED_DYNAMIC_BLOCK cases: only a pinned entry whose file name AND content hash match accepts the finding. */
+export function reviewedDynamicBlockSelftest() {
+  const failures = [];
+  const check = (label, ok) => { if (!ok) failures.push(`reviewed dynamic block: ${label}`); };
+  const file = {
+    name: '20990101000000_role.sql',
+    sql: "-- Restore path: the owner removes the role.\nDO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'r') THEN CREATE ROLE r NOLOGIN; END IF; END $$;\n",
+  };
+  const why = 'Creates the NOLOGIN role r when absent; CREATE ROLE has no IF NOT EXISTS form and a role is cluster-wide.';
+  const entry = { kind: 'REVIEWED_DYNAMIC_BLOCK', file: file.name, sha256: contentSha256(file), why, reviewer: 'fixture reviewer' };
+  const run = (registry, pin, files = [file]) => {
+    const r = evaluate(files, {
+      preexisting: null, ceiling: 0, entries: [], reviewedDynamicBlocks: pin, historyClassification: historyClassificationPin(registry),
+    }, { historyRegistry: registry });
+    return { dynamic: r.findings.filter((f) => f.reason === 'DYNAMIC_DDL').length, accepted: r.reviewedBlocks.length, problems: r.problems };
+  };
+  const registry = { entries: [], dynamicBlocks: [entry] };
+  const pin = reviewedDynamicBlocksPin(registry);
+  check('without an entry the block is DYNAMIC_DDL', run(null, undefined).dynamic === 1);
+  const ok = run(registry, pin);
+  check('a pinned entry with matching name and hash accepts it', ok.dynamic === 0 && ok.accepted === 1 && ok.problems.length === 0);
+  const edited = run(registry, pin, [{ ...file, sql: `${file.sql}-- one more comment\n` }]);
+  check('any edit to the file reopens it', edited.dynamic === 1 && edited.accepted === 0
+    && edited.problems.some((p) => p.includes('reviewed dynamic block no longer matches the file')));
+  const renamed = run(registry, pin, [{ ...file, name: '20990101000001_role.sql' }]);
+  check('the same bytes under another name are not accepted, and the entry is stale', renamed.dynamic === 1
+    && renamed.problems.some((p) => p.startsWith(`stale REVIEWED_DYNAMIC_BLOCK entry ${file.name}`)));
+  check('an unpinned list accepts nothing', run(registry, undefined).dynamic === 1);
+  const reworded = { entries: [], dynamicBlocks: [{ ...entry, why: `${why} ` }] };
+  check('an entry edited without a re-pin accepts nothing', run(reworded, pin).dynamic === 1);
+  for (const [label, bad] of [
+    ['a short why', { ...entry, why: 'role block' }],
+    ['another kind', { ...entry, kind: 'STATE' }],
+    ['no reviewer', { ...entry, reviewer: '' }],
+    ['a bad hash', { ...entry, sha256: 'abc' }],
+    ['an extra field', { ...entry, waiver: true }],
+  ]) {
+    const reg = { entries: [], dynamicBlocks: [bad] };
+    check(`${label} accepts nothing`, run(reg, reviewedDynamicBlocksPin(reg)).dynamic === 1);
+  }
+  const clean = { name: file.name, sql: '-- Restore path: additive.\nDO $$ BEGIN PERFORM 1; END $$;\n' };
+  const cleanReg = { entries: [], dynamicBlocks: [{ ...entry, sha256: contentSha256(clean) }] };
+  check('an entry for a file with no DYNAMIC_DDL finding is stale',
+    run(cleanReg, reviewedDynamicBlocksPin(cleanReg), [clean]).problems.some((p) => p.startsWith('stale REVIEWED_DYNAMIC_BLOCK entry')));
   return failures;
 }
 
@@ -1235,6 +1373,10 @@ function main(argv = process.argv.slice(2)) {
     console.log(JSON.stringify(historyClassificationPin(loadHistoryRegistry()), null, 2));
     return;
   }
+  if (argv.includes('--print-reviewed-dynamic-blocks-pin')) {
+    console.log(JSON.stringify(reviewedDynamicBlocksPin(loadHistoryRegistry()), null, 2));
+    return;
+  }
   const dir = resolve(argValue(argv, '--migrations-dir') ?? join(REPO_ROOT, MIGRATIONS_DIR));
   const files = readMigrationDir(dir);
   const reviewAll = argv.includes('--review-all');
@@ -1257,7 +1399,8 @@ function main(argv = process.argv.slice(2)) {
   }
   console.log(
     `PASS: migration review - ${result.reviewed.length} reviewed tables, ${result.accepted.length} baselined findings, ` +
-      `${result.debt.length} named FR-015 history debt tables, ${result.stateTables.size} pinned STATE classifications`,
+      `${result.debt.length} named FR-015 history debt tables, ${result.stateTables.size} pinned STATE classifications, ` +
+      `${result.reviewedBlocks.length} pinned reviewed dynamic blocks`,
   );
 }
 

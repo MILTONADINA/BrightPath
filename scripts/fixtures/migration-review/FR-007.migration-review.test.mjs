@@ -10,10 +10,13 @@ import test from 'node:test';
 import {
   SELFTEST_POPULATION_DIGEST,
   classifyPopulation,
+  contentSha256,
   dynamicDdlSelftest,
   dynamicVerdict,
   evaluate,
   identityExposure,
+  reviewedDynamicBlockSelftest,
+  reviewedDynamicBlocksPin,
   populationDigest,
   populationOf,
   populationSelftest,
@@ -213,7 +216,7 @@ test('the committed baseline pins the 264 pre-existing files of 68076acae8 by na
 test('the live migration chain matches the committed population; every problem is a reviewed finding', () => {
   const files = readMigrationDir(join(ROOT, 'supabase', 'migrations'));
   // The gate evaluates with the pinned STATE registry, as main() does.
-  const historyRegistry = JSON.parse(readFileSync(join(ROOT, 'scripts', 'migration-history-classification.json'), 'utf8'));
+  const historyRegistry = JSON.parse(readFileSync(join(ROOT, 'scripts', 'migration-review-registry.json'), 'utf8'));
   const result = evaluate(files, BASELINE, { historyRegistry });
   assert.equal(result.stateTables.size, 18);
   assert.equal(result.preexistingFiles.size, 264);
@@ -364,7 +367,7 @@ test('identity class: the ten identity tables of the live chain are declared, al
     assert.deepEqual(identityExposure(t, r.memberships), [], table);
     assert.ok(ALLOWLIST.entries.some((e) => e.table === table && e.class === 'IDENTITY_CONTROL_PLANE'), table);
   }
-  const historyRegistry = JSON.parse(readFileSync(join(ROOT, 'scripts', 'migration-history-classification.json'), 'utf8'));
+  const historyRegistry = JSON.parse(readFileSync(join(ROOT, 'scripts', 'migration-review-registry.json'), 'utf8'));
   const result = evaluate(files, BASELINE, { controlPlaneAllowlist: ALLOWLIST, historyRegistry });
   assert.deepEqual(result.findings.filter((f) => IDENTITY_TABLES.includes(f.table) || f.table === 'audit_integrity_leases'), []);
   assert.equal(r.tables.get('audit_integrity_leases').declaredClass, 'CONTROL_PLANE');
@@ -384,4 +387,28 @@ test('dynamic DDL: of the eight live DO blocks only the role block of 2026111012
   assert.deepEqual(reviewed, [{ file: '20261110124440_40_ux_evidence_records.sql', forbidden: ['CREATE/ALTER/DROP ROLE'] }]);
   // The guarded ADD CONSTRAINT of 20261110124010 is replayed as if unconditional.
   assert.ok(r.tables.get('support_cues').indexes.some((idx) => JSON.stringify(idx) === JSON.stringify(['tenant_id', 'legacy_risk_alert_id'])));
+});
+
+// Gate [73] part 6, decision 5: the role block of 20261110124440 is a pinned REVIEWED_DYNAMIC_BLOCK.
+const UX_NAME = '20261110124440_40_ux_evidence_records.sql';
+const REGISTRY = JSON.parse(readFileSync(join(ROOT, 'scripts', 'migration-review-registry.json'), 'utf8'));
+
+test('reviewed dynamic block: selftest cases, and the registry entry is bound to the file name and bytes', () => {
+  assert.deepEqual(reviewedDynamicBlockSelftest(), []);
+  assert.deepEqual(REGISTRY.dynamicBlocks.map((e) => e.file), [UX_NAME]);
+  const files = readMigrationDir(join(ROOT, 'supabase', 'migrations'));
+  assert.equal(REGISTRY.dynamicBlocks[0].sha256, contentSha256(files.find((f) => f.name === UX_NAME)));
+  assert.ok(REGISTRY.dynamicBlocks[0].why.length >= 60);
+  assert.deepEqual(BASELINE.reviewedDynamicBlocks, { source: 'scripts/migration-review-registry.json', ...reviewedDynamicBlocksPin(REGISTRY) });
+  const live = evaluate(files, BASELINE, { historyRegistry: REGISTRY, controlPlaneAllowlist: ALLOWLIST });
+  assert.deepEqual(live.reviewedBlocks.map((f) => f.file), [UX_NAME]);
+  assert.deepEqual(live.findings.filter((f) => f.reason === 'DYNAMIC_DDL'), []);
+});
+
+test('mutation: a one-comment edit of 20261110124440 reopens its DYNAMIC_DDL finding', () => {
+  const files = readMigrationDir(join(ROOT, 'supabase', 'migrations'))
+    .map((f) => (f.name === UX_NAME ? { name: f.name, sql: `${f.sql}-- edited\n` } : f));
+  const r = evaluate(files, BASELINE, { historyRegistry: REGISTRY, controlPlaneAllowlist: ALLOWLIST });
+  assert.deepEqual(r.findings.filter((f) => f.reason === 'DYNAMIC_DDL').map((f) => f.file), [UX_NAME]);
+  assert.match(r.problems.join('\n'), /20261110124440_40_ux_evidence_records\.sql: reviewed dynamic block no longer matches the file/);
 });

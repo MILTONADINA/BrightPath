@@ -149,7 +149,7 @@ test('history debt counts pre-existing files by name and content: a changed or b
 const MIGRATIONS = join(ROOT, 'supabase', 'migrations');
 const GUARDS_NAME = '20261127010000_history_append_only_guards.sql';
 const BASELINE = JSON.parse(readFileSync(join(ROOT, 'scripts', 'migration-review-baseline.json'), 'utf8'));
-const REGISTRY = JSON.parse(readFileSync(join(ROOT, 'scripts', 'migration-history-classification.json'), 'utf8'));
+const REGISTRY = JSON.parse(readFileSync(join(ROOT, 'scripts', 'migration-review-registry.json'), 'utf8'));
 const GUARDED = [
   'activity_results', 'alumni_regulator_correction_receipts', 'asset_receipts', 'assignment_result_reads',
   'export_disclosure_receipts', 'finance_payment_dispute_events', 'grade_conflicts', 'grade_reviews',

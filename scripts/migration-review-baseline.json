@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "note": "Ratchet for scripts/check-migration-review.mjs (FR-007 / FR-015). The pre-existing population is preexisting.files: the migrations present at commit 68076acae8 before feature 14, as {name, sha256} pairs (sha256 of the file bytes, taken from the blobs of 68076acae8 and verified byte-identical at HEAD). count and sha256 pin the list (sha256 over the name-sorted lines: file sha256, two spaces, name, newline). A migration is reviewed unless its name AND content match a pair, so a new migration with any timestamp and a renamed pre-existing file are reviewed; a pre-existing file whose bytes change or that disappears fails the pin. There is no timestamp cutoff (reviewFrom is retired and refused). entries accept one {table, reason} finding with a written why (20+ chars); the list is shrink-only under ceiling and a stale entry fails. historyDebtCeiling pins the count of pre-existing FR-015 history tables that are neither append-only nor superseding, measured with `node scripts/check-migration-review.mjs --print-history-debt`; lower it only. historyClassification pins the STATE registry scripts/migration-history-classification.json by count and sha256 (over the table-sorted JSON [table, class, spec, why] lines; `node scripts/check-migration-review.mjs --print-history-classification-pin`): only a pinned, cited entry takes a name-pattern history match out of HISTORY_NOT_APPEND_ONLY, a registry edit without a re-pin classifies nothing, and a stale entry fails.",
+  "note": "Ratchet for scripts/check-migration-review.mjs (FR-007 / FR-015). The pre-existing population is preexisting.files: the migrations present at commit 68076acae8 before feature 14, as {name, sha256} pairs (sha256 of the file bytes, taken from the blobs of 68076acae8 and verified byte-identical at HEAD). count and sha256 pin the list (sha256 over the name-sorted lines: file sha256, two spaces, name, newline). A migration is reviewed unless its name AND content match a pair, so a new migration with any timestamp and a renamed pre-existing file are reviewed; a pre-existing file whose bytes change or that disappears fails the pin. There is no timestamp cutoff (reviewFrom is retired and refused). entries accept one {table, reason} finding with a written why (20+ chars); the list is shrink-only under ceiling and a stale entry fails. historyDebtCeiling pins the count of pre-existing FR-015 history tables that are neither append-only nor superseding, measured with `node scripts/check-migration-review.mjs --print-history-debt`; lower it only. historyClassification pins the STATE entries of the review registry scripts/migration-review-registry.json (formerly scripts/migration-history-classification.json) by count and sha256 (over the table-sorted JSON [table, class, spec, why] lines; `node scripts/check-migration-review.mjs --print-history-classification-pin`): only a pinned, cited entry takes a name-pattern history match out of HISTORY_NOT_APPEND_ONLY, a registry edit without a re-pin classifies nothing, and a stale entry fails. reviewedDynamicBlocks pins the dynamicBlocks of the same registry by count and sha256 (over the file-sorted JSON [kind, file, sha256, why, reviewer] lines; `node scripts/check-migration-review.mjs --print-reviewed-dynamic-blocks-pin`): a DYNAMIC_DDL finding is accepted only while its file name and file sha256 match a pinned entry.",
   "preexisting": {
     "source": "68076acae8",
     "count": 264,
@@ -276,8 +276,13 @@
   "entries": [],
   "historyDebtCeiling": 43,
   "historyClassification": {
-    "source": "scripts/migration-history-classification.json",
+    "source": "scripts/migration-review-registry.json",
     "count": 18,
     "sha256": "115a200bc215f4645fe673f606701f45ed6d5cbca14d4371731711a2427c8309"
+  },
+  "reviewedDynamicBlocks": {
+    "source": "scripts/migration-review-registry.json",
+    "count": 1,
+    "sha256": "d1615e40acc8c6e2557783286c71d527c29a6ff8c2f26db39b3bf309ce45cb3f"
   }
 }

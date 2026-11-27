@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Patch, Body, Param, UseGuards, Req, Res, ParseUUIDPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Body,
+  Param,
+  UseGuards,
+  Req,
+  Res,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import type { Response } from 'express';
 import {
   ApiTags,
@@ -16,7 +27,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ASSIGNMENT_GRADER_ROLES } from './assignment-route-roles';
 import { LMS_JOURNEY_OPERATION } from './journey/lms-assignment-journey.operations';
-import { LmsJourneyAdmissionGuard, LmsJourneyOperationRoute } from './journey/lms-assignment-journey-admission.guard';
+import {
+  LmsJourneyAdmissionGuard,
+  LmsJourneyOperationRoute,
+} from './journey/lms-assignment-journey-admission.guard';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
 import * as legacy from './journey/legacy/lms-assignment-legacy.dto';
 import * as doc from './assignment-submissions.controller.swagger';
@@ -73,7 +87,10 @@ export class AssignmentSubmissionsController {
   @ApiOperation(doc.LIST_FOR_ASSIGNMENT_OPERATION)
   @ApiResponse(doc.LIST_FOR_ASSIGNMENT_200)
   @ApiResponse(doc.ASSIGNMENT_404)
-  listForAssignment(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+  listForAssignment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     return routes.listForAssignment(this.submissions, id, req);
   }
 
@@ -116,7 +133,10 @@ export class AssignmentSubmissionsController {
   @Roles(UserRole.STUDENT)
   @ApiOperation(doc.GET_STUDENT_SUBMISSION_OPERATION)
   @ApiResponse(doc.GET_STUDENT_SUBMISSION_200)
-  getStudentSubmission(@Param('assignmentId', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+  getStudentSubmission(
+    @Param('assignmentId', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     return routes.getStudentSubmission(this.submissions, id, req);
   }
 }

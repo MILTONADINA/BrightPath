@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import {
@@ -12,7 +23,10 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { LMS_JOURNEY_OPERATION } from './journey/lms-assignment-journey.operations';
-import { LmsJourneyAdmissionGuard, LmsJourneyOperationRoute } from './journey/lms-assignment-journey-admission.guard';
+import {
+  LmsJourneyAdmissionGuard,
+  LmsJourneyOperationRoute,
+} from './journey/lms-assignment-journey-admission.guard';
 import { LmsAssignmentPublicationService } from './journey/lms-assignment-publication.service';
 import { LmsAssignmentLatenessReviewService } from './journey/lms-assignment-lateness-review.service';
 import { LmsAssignmentDeliveryRetry } from './journey/lms-assignment-delivery-retry.helper';
@@ -70,7 +84,14 @@ export class LmsAssignmentJourneyController {
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return routes.deliveries(this.publications, id, publicationId, query, req, res);
+    return routes.deliveries(
+      this.publications,
+      id,
+      publicationId,
+      query,
+      req,
+      res,
+    );
   }
 
   @Post(':id/publications/:publicationId/deliveries/:deliveryId/retry')
@@ -88,7 +109,15 @@ export class LmsAssignmentJourneyController {
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ): Promise<dtos.LmsAssignmentJourneyDeliveryRetryResultDto> {
-    return routes.retryDelivery(this.deliveryRetry, id, publicationId, deliveryId, dto, req, res);
+    return routes.retryDelivery(
+      this.deliveryRetry,
+      id,
+      publicationId,
+      deliveryId,
+      dto,
+      req,
+      res,
+    );
   }
 
   @Post('lateness/:attemptId/review')

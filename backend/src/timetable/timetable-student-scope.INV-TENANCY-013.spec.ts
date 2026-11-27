@@ -88,3 +88,40 @@ describe('INV-TENANCY-013 timetable by student id', () => {
     });
   });
 });
+
+describe('INV-TENANCY-013 timetable by student id — verifier controls', () => {
+  function adminPrisma() {
+    const prisma = buildPrisma();
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+    return prisma;
+  }
+
+  it('serves a tenant-wide administrator a sibling-school learner of its tenant', async () => {
+    const prisma = adminPrisma();
+    const service = new TimetableStudentService(prisma as never);
+
+    await expect(
+      service.getStudentSchedule('admin-a', 'learner-b'),
+    ).resolves.toEqual([{ id: 'entry-1' }]);
+    expect(prisma.timetables.findFirst.mock.calls[0][0].where).toEqual({
+      tenant_id: TENANT_A,
+      organization_id: 'org-b',
+      is_active: true,
+    });
+  });
+
+  it.each(['learner-x', 'learner-missing'])(
+    'refuses a tenant-wide administrator %s with the same 403',
+    async (studentId) => {
+      const prisma = adminPrisma();
+      const service = new TimetableStudentService(prisma as never);
+
+      await expect(
+        service.getStudentSchedule('admin-a', studentId),
+      ).rejects.toThrow(REFUSAL);
+      expect(prisma.timetable_entries.findMany).not.toHaveBeenCalled();
+    },
+  );
+});

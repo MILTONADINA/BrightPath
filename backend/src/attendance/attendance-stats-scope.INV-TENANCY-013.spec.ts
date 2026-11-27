@@ -273,3 +273,75 @@ describe('INV-TENANCY-013 attendance stats by learner / class id', () => {
     expect(policySchools(prisma)).toEqual([SCHOOL_A, SCHOOL_A, SCHOOL_A]);
   });
 });
+
+describe('INV-TENANCY-013 attendance stats — verifier positive controls', () => {
+  const ADMIN_TENANT_WIDE = [{ role: 'admin', organization_id: null }];
+
+  it('serves a tenant-wide administrator a sibling-school learner and class inside its tenant', async () => {
+    const prisma = buildPrisma(ADMIN_TENANT_WIDE);
+    const service = new AttendanceStatsService(prisma as never);
+
+    const learner = await service.getStudentStats(
+      'admin-a',
+      'learner-b',
+      undefined,
+      undefined,
+      ['admin'],
+    );
+    const klass = await service.getClassStats('admin-a', 'class-b', undefined, [
+      'admin',
+    ]);
+
+    expect(learner.present).toBe(7);
+    expect(klass.present).toBe(7);
+    expect(prisma.students.findFirst.mock.calls[0][0].where).toMatchObject({
+      id: 'learner-b',
+      tenant_id: TENANT_A,
+    });
+    expect(policySchools(prisma)).not.toContain(SCHOOL_X);
+  });
+
+  it.each(['learner-x', 'learner-missing'])(
+    'refuses a tenant-wide administrator %s with the same 403 as a teacher',
+    async (studentId) => {
+      const prisma = buildPrisma(ADMIN_TENANT_WIDE);
+      const service = new AttendanceStatsService(prisma as never);
+
+      await expect(
+        service.getStudentStats('admin-a', studentId, undefined, undefined, [
+          'admin',
+        ]),
+      ).rejects.toThrow('Attendance learner is outside your scope');
+      expect(prisma.attendance_entries.groupBy).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([['parent'], ['student']])(
+    'serves a %s caller (decided by ParentChildGuard) without the staff predicate',
+    async (role) => {
+      const prisma = buildPrisma([{ role, organization_id: SCHOOL_A }]);
+      const service = new AttendanceStatsService(prisma as never);
+
+      const stats = await service.getStudentStats(
+        `user-${role}`,
+        'learner-a',
+        undefined,
+        undefined,
+        [role],
+      );
+      const records = await findStudentAttendanceRecords(
+        prisma as never,
+        `user-${role}`,
+        'learner-a',
+        { page: 1, limit: 25, roles: [role] },
+      );
+
+      expect(stats.present).toBe(7);
+      expect(records.data).toEqual([{ status: 'present', date: '2026-04-15' }]);
+      expect(prisma.students.findFirst.mock.calls[0][0].where).toEqual({
+        id: 'learner-a',
+        tenant_id: TENANT_A,
+      });
+    },
+  );
+});

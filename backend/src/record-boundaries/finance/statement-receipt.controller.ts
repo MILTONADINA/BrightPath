@@ -52,7 +52,9 @@ import * as StatementReceiptSwagger from './statement-receipt.controller.swagger
 @Controller('finance/statement-receipts')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class RecordBoundaryStatementReceiptController {
-  constructor(private readonly receipts: RecordBoundaryStatementReceiptService) {}
+  constructor(
+    private readonly receipts: RecordBoundaryStatementReceiptService,
+  ) {}
 
   @Post()
   @Roles(...recordBoundaryRoles(OPS.STATEMENT_RECEIPT_ISSUE))
@@ -60,7 +62,10 @@ export class RecordBoundaryStatementReceiptController {
   @ApiOperation(StatementReceiptSwagger.ISSUE_OPERATION)
   @ApiCreatedResponse({ type: RecordBoundaryReceiptResponseDto })
   @ApiConflictResponse(StatementReceiptSwagger.ISSUE_CONFLICT)
-  issue(@Req() req: RoleScopedRequest, @Body() dto: RecordBoundaryReceiptIssueDto) {
+  issue(
+    @Req() req: RoleScopedRequest,
+    @Body() dto: RecordBoundaryReceiptIssueDto,
+  ) {
     return this.receipts.issue(
       requestActorId(req),
       requestTenantId(req),
@@ -121,7 +126,11 @@ export class RecordBoundaryStatementReceiptController {
     @Req() req: RoleScopedRequest,
     @Param('deliveryId', ParseUUIDPipe) deliveryId: string,
   ) {
-    return this.receipts.getDelivered(requestActorId(req), requestTenantId(req), deliveryId);
+    return this.receipts.getDelivered(
+      requestActorId(req),
+      requestTenantId(req),
+      deliveryId,
+    );
   }
 
   @Get(':id')

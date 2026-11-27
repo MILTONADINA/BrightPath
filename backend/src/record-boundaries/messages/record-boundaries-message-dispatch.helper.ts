@@ -3,7 +3,12 @@ import type { SnapshotRow } from './message-audience-snapshot.helper';
 
 export type DispatchTarget = Pick<
   SnapshotRow,
-  'id' | 'tenant_id' | 'organization_id' | 'kind' | 'sender_user_id' | 'target_class_id'
+  | 'id'
+  | 'tenant_id'
+  | 'organization_id'
+  | 'kind'
+  | 'sender_user_id'
+  | 'target_class_id'
 >;
 
 /** The tenant, organization and snapshot predicate every dispatch query repeats. */
@@ -16,7 +21,10 @@ export function scope(snapshot: DispatchTarget) {
 }
 
 /** Mark the snapshot complete once no pending or claimed operation remains. */
-export async function closeIfDrained(prisma: PrismaService, snapshot: DispatchTarget): Promise<void> {
+export async function closeIfDrained(
+  prisma: PrismaService,
+  snapshot: DispatchTarget,
+): Promise<void> {
   const open = await prisma.message_recipient_operations.findFirst({
     where: {
       ...scope(snapshot),

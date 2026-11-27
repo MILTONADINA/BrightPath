@@ -30,7 +30,9 @@ import {
  */
 @Injectable()
 export class RecordBoundariesMessageDispatchService {
-  private readonly logger = new Logger(RecordBoundariesMessageDispatchService.name);
+  private readonly logger = new Logger(
+    RecordBoundariesMessageDispatchService.name,
+  );
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -92,7 +94,11 @@ export class RecordBoundariesMessageDispatchService {
       data: { dispatch_state: 'dispatching' },
     });
     const won = await this.prisma.message_recipient_operations.findMany({
-      where: { ...scope(snapshot), claim_token: claim, dispatch_state: 'claimed' },
+      where: {
+        ...scope(snapshot),
+        claim_token: claim,
+        dispatch_state: 'claimed',
+      },
       select: { id: true, recipient_user_id: true },
       take: MESSAGE_DISPATCH_BATCH,
     });
@@ -113,15 +119,29 @@ export class RecordBoundariesMessageDispatchService {
         )
       : new Set<string>();
     const allowed = claimed.filter((row) => current.has(row.recipient_user_id));
-    const withheld = claimed.filter((row) => !current.has(row.recipient_user_id));
+    const withheld = claimed.filter(
+      (row) => !current.has(row.recipient_user_id),
+    );
     const now = new Date();
-    const owned = { ...scope(snapshot), claim_token: claim, dispatch_state: 'claimed' };
-    const release = { claim_token: null, lease_until: null, revalidated_at: now };
+    const owned = {
+      ...scope(snapshot),
+      claim_token: claim,
+      dispatch_state: 'claimed',
+    };
+    const release = {
+      claim_token: null,
+      lease_until: null,
+      revalidated_at: now,
+    };
     await this.prisma.$transaction(async (tx) => {
       if (allowed.length) {
         await tx.message_recipient_operations.updateMany({
           where: { ...owned, id: { in: allowed.map((row) => row.id) } },
-          data: { ...release, dispatch_state: 'dispatched', dispatched_at: now },
+          data: {
+            ...release,
+            dispatch_state: 'dispatched',
+            dispatched_at: now,
+          },
         });
       }
       if (withheld.length) {
@@ -130,7 +150,9 @@ export class RecordBoundariesMessageDispatchService {
           data: {
             ...release,
             dispatch_state: 'withheld',
-            withheld_reason: senderOk ? 'relationship_revoked' : 'sender_authority_revoked',
+            withheld_reason: senderOk
+              ? 'relationship_revoked'
+              : 'sender_authority_revoked',
           },
         });
       }

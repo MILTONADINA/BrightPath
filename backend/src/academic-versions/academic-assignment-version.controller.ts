@@ -29,17 +29,14 @@ import {
   requestRoleScope,
   requestTenantId,
 } from '../common/request-identity';
+import * as S from './academic-assignment-version.controller.swagger';
 import { AcademicAssignmentVersionService } from './academic-assignment-version.service';
 import {
   RecordBoundaryAssignmentEndDto,
   RecordBoundaryAssignmentListQueryDto,
   RecordBoundaryAssignmentPublishDto,
   RecordBoundaryAssignmentSupersedeDto,
-  RecordBoundaryAssignmentViewDto,
 } from './dto/record-boundary-assignment.dto';
-
-const CONFLICTS =
-  'ACADEMIC_VERSION_STALE, ACADEMIC_VERSION_INTENT_REUSED, ACADEMIC_ASSIGNMENT_OVERLAP or ACADEMIC_ASSIGNMENT_EMPLOYMENT_STALE';
 
 /**
  * Staff subject/cohort/period assignments (BP-ACADEMIC-ASSIGNMENT-001, FR-001,
@@ -59,18 +56,18 @@ export class AcademicAssignmentVersionController {
   constructor(private readonly assignments: AcademicAssignmentVersionService) {}
 
   @Post()
-  @ApiOperation({ summary: 'Assign a staff member to a subject and cohort (idempotent by intent_id)' })
-  @ApiResponse({ status: 201, type: RecordBoundaryAssignmentViewDto })
-  @ApiResponse({ status: 409, description: CONFLICTS })
-  @ApiResponse({ status: 404, description: 'Staff member or cohort version not found at this school' })
+  @ApiOperation(S.PUBLISH_OPERATION)
+  @ApiResponse(S.PUBLISH_CREATED)
+  @ApiResponse(S.PUBLISH_CONFLICT)
+  @ApiResponse(S.PUBLISH_NOT_FOUND)
   publish(@Req() req: SchoolCapabilityRequest, @Body() dto: RecordBoundaryAssignmentPublishDto) {
     return this.assignments.publish(requestGrantPrincipalId(req), requestTenantId(req), requestRoleScope(req), dto);
   }
 
   @Post(':assignmentKey/supersede')
-  @ApiOperation({ summary: 'Supersede the reviewed version of one assignment' })
-  @ApiResponse({ status: 201, type: RecordBoundaryAssignmentViewDto })
-  @ApiResponse({ status: 409, description: CONFLICTS })
+  @ApiOperation(S.SUPERSEDE_OPERATION)
+  @ApiResponse(S.SUPERSEDE_CREATED)
+  @ApiResponse(S.SUPERSEDE_CONFLICT)
   supersede(
     @Req() req: SchoolCapabilityRequest,
     @Param('assignmentKey', ParseUUIDPipe) assignmentKey: string,
@@ -86,10 +83,10 @@ export class AcademicAssignmentVersionController {
   }
 
   @Post(':assignmentKey/end')
-  @ApiOperation({ summary: 'End an assignment from a day on (appends a version)' })
-  @ApiResponse({ status: 201, type: RecordBoundaryAssignmentViewDto })
-  @ApiResponse({ status: 409, description: CONFLICTS })
-  @ApiResponse({ status: 422, description: 'ACADEMIC_ASSIGNMENT_RANGE_INVALID' })
+  @ApiOperation(S.END_OPERATION)
+  @ApiResponse(S.END_CREATED)
+  @ApiResponse(S.END_CONFLICT)
+  @ApiResponse(S.END_RANGE_INVALID)
   end(
     @Req() req: SchoolCapabilityRequest,
     @Param('assignmentKey', ParseUUIDPipe) assignmentKey: string,
@@ -105,15 +102,15 @@ export class AcademicAssignmentVersionController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Current assignments of this school (max 100 per page)' })
-  @ApiOkResponse({ description: 'Cursor page of published assignment versions' })
+  @ApiOperation(S.LIST_OPERATION)
+  @ApiOkResponse(S.LIST_OK)
   list(@Req() req: SchoolCapabilityRequest, @Query() query: RecordBoundaryAssignmentListQueryDto) {
     return this.assignments.list(requestGrantPrincipalId(req), requestTenantId(req), requestRoleScope(req), query);
   }
 
   @Get(':assignmentKey/versions')
-  @ApiOperation({ summary: 'Every version of one assignment, newest first' })
-  @ApiOkResponse({ type: [RecordBoundaryAssignmentViewDto] })
+  @ApiOperation(S.HISTORY_OPERATION)
+  @ApiOkResponse(S.HISTORY_OK)
   history(@Req() req: SchoolCapabilityRequest, @Param('assignmentKey', ParseUUIDPipe) assignmentKey: string) {
     return this.assignments.history(requestGrantPrincipalId(req), requestTenantId(req), requestRoleScope(req), assignmentKey);
   }

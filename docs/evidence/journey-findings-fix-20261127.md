@@ -43,6 +43,7 @@ platform grant the resolver can answer), real `HttpExceptionFilter`:
 |---|---|---|---|
 | (a) operator, every platform grant | 403 | `LIFECYCLE.OPERATION.NOT_GRANTED`, details `{capability: saas.catalog.manage}` | `error.lifecycle.operation.not_granted` |
 | (b) school administrator (no platform role) | 403 | `FORBIDDEN` (RolesGuard, no code of its own) | `error.unregistered` |
+| (b2) tenant user with no role row (added by the verifier) | 403 | `FORBIDDEN` (RolesGuard "No roles assigned to this user") | `error.unregistered` |
 | (c) no credential (real `SupabaseGuard` + `SupabaseStrategy`) | 401 | `AUTH.SESSION.REQUIRED` | `error.auth.session.required` |
 
 Mutation: removing `assertGranted(..., 'saas.catalog.manage')` from `list()` makes (a) fail (`Expected: 403`,

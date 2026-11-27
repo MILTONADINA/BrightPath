@@ -43,11 +43,16 @@ const ROUTE = '/api/v1/platform/commercial-offers';
 const TENANT = '5e1f0001-0000-4000-8000-000000000001';
 const OPERATOR = '5e1f000d-0000-4000-8000-000000000001';
 const ADMIN = '5e1f000d-0000-4000-8000-000000000002';
+const NO_ROLE = '5e1f000d-0000-4000-8000-000000000003';
 
 /** Live rows RolesGuard's one request snapshot reads, per seeded principal. */
-const PRINCIPALS: Record<string, { tenant: string | null; role: string }> = {
+const PRINCIPALS: Record<
+  string,
+  { tenant: string | null; role: string | null }
+> = {
   [OPERATOR]: { tenant: null, role: 'platform_admin' },
   [ADMIN]: { tenant: TENANT, role: 'admin' },
+  [NO_ROLE]: { tenant: TENANT, role: null },
 };
 
 function snapshotPrisma() {
@@ -67,9 +72,11 @@ function snapshotPrisma() {
     user_roles: {
       findMany: jest.fn(({ where }: { where: { user_id: string } }) => {
         const p = who(where.user_id);
-        return Promise.resolve([
-          { role: p.role, tenant_id: p.tenant, organization_id: null },
-        ]);
+        return Promise.resolve(
+          p.role === null
+            ? []
+            : [{ role: p.role, tenant_id: p.tenant, organization_id: null }],
+        );
       }),
       findFirst: jest.fn().mockResolvedValue(null),
     },
@@ -165,6 +172,18 @@ async function build(authenticate: boolean): Promise<INestApplication> {
 
 describe(`${REQ} GET /platform/commercial-offers refusal (feature 36 FR-009, List C)`, () => {
   let app: INestApplication;
+  const savedEnv = {
+    SUPABASE_JWT_SECRET: process.env.SUPABASE_JWT_SECRET,
+    SUPABASE_URL: process.env.SUPABASE_URL,
+  };
+
+  afterAll(() => {
+    // (c) sets these for the real strategy; do not leak them to other suites.
+    for (const [key, value] of Object.entries(savedEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
 
   afterEach(async () => {
     await app.close();
@@ -211,6 +230,29 @@ describe(`${REQ} GET /platform/commercial-offers refusal (feature 36 FR-009, Lis
       ...envelopeIds(res.body.error),
       code: 'FORBIDDEN',
       message: 'Insufficient permissions. Required: platform_admin',
+      message_key: 'error.unregistered',
+      envelope_version: 1,
+      retryable: false,
+      retryability: 'never',
+      reconciliation: 'read_status_by_intent',
+      client_transition: 'unavailable',
+    });
+    expect(JSON.stringify(res.body)).not.toContain('saas.catalog');
+    expect(resolver.holdsOnPlatform).not.toHaveBeenCalled();
+    expect(offers.listForOperator).not.toHaveBeenCalled();
+  });
+
+  it(`${REQ} (b2): a tenant user with no role row at all is refused by RolesGuard with 403 before any grant read`, async () => {
+    app = await build(true);
+    const res = await request(app.getHttpServer())
+      .get(ROUTE)
+      .set('x-test-subject', NO_ROLE);
+    expect(res.status).toBe(403);
+    // Same unregistered status fallback as (b), with RolesGuard's own message.
+    expect(res.body.error).toEqual({
+      ...envelopeIds(res.body.error),
+      code: 'FORBIDDEN',
+      message: 'No roles assigned to this user',
       message_key: 'error.unregistered',
       envelope_version: 1,
       retryable: false,

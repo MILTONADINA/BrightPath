@@ -124,9 +124,14 @@ test('pre-existing history without a guard is named debt, not a review failure',
   const r = replay(files);
   assert.deepEqual(historyDebt(r, new Set([files[0].name])), [{ table: 'fee_payments', class: 'financial', file: '20200101000000_old.sql' }]);
   const preexisting = populationOf([files[0]]);
-  const result = evaluate(files, { preexisting, ceiling: 0, entries: [] });
+  const result = evaluate(files, { preexisting, ceiling: 0, entries: [], historyDebtCeiling: 1 });
   assert.deepEqual(result.problems, []);
   assert.equal(result.debt.length, 1);
+  // A missing or null ceiling is a failure, not "no ceiling" (gate 73 panel finding 6).
+  for (const ceiling of [undefined, null]) {
+    const unpinned = evaluate(files, { preexisting, ceiling: 0, entries: [], historyDebtCeiling: ceiling });
+    assert.match(unpinned.problems.join('\n'), /baseline\.historyDebtCeiling must pin the FR-015 history debt/);
+  }
   const pinned = evaluate(files, { preexisting, ceiling: 0, entries: [], historyDebtCeiling: 0 });
   assert.match(pinned.problems.join('\n'), /FR-015 history debt grew to 1 above the pinned ceiling 0/);
 });

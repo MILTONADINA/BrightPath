@@ -76,6 +76,7 @@
  *   node scripts/check-migration-review.mjs --print-history-classification-pin
  *   node scripts/check-migration-review.mjs --print-reviewed-dynamic-blocks-pin
  */
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -1073,7 +1074,10 @@ export function evaluate(files, baseline, options = {}) {
     if (!used.has(k)) problems.push(`stale or unjustified baseline entry ${e.table}:${e.reason} (delete it once fixed; "why" needs 20+ chars)`);
   });
   const debt = historyDebt(replayed, preexistingFiles);
-  if (typeof baseline.historyDebtCeiling === 'number' && debt.length > baseline.historyDebtCeiling) {
+  // A population-pinned baseline must pin the debt ceiling: a missing or null ceiling is a failure, not "no ceiling".
+  if (baseline.preexisting && !(Number.isInteger(baseline.historyDebtCeiling) && baseline.historyDebtCeiling >= 0)) {
+    problems.push(`baseline.historyDebtCeiling must pin the FR-015 history debt as a non-negative integer (got ${JSON.stringify(baseline.historyDebtCeiling ?? null)}); a missing or null ceiling fails`);
+  } else if (typeof baseline.historyDebtCeiling === 'number' && debt.length > baseline.historyDebtCeiling) {
     problems.push(`FR-015 history debt grew to ${debt.length} above the pinned ceiling ${baseline.historyDebtCeiling}`);
   }
   return { problems, findings, accepted, debt, reviewed, preexistingFiles, stateTables, reviewedBlocks };
@@ -1260,7 +1264,7 @@ export function populationSelftest() {
   const failures = [];
   const old = { name: '20200101000000_old.sql', sql: 'CREATE TABLE public.legacy_thing (id uuid PRIMARY KEY);\n' };
   const pin = populationOf([old]);
-  const baseline = { preexisting: pin, ceiling: 0, entries: [] };
+  const baseline = { preexisting: pin, ceiling: 0, entries: [], historyDebtCeiling: 0 };
   const check = (label, ok) => { if (!ok) failures.push(`population: ${label}`); };
   const base = evaluate([old], baseline);
   check('the pinned file is pre-existing and not reviewed', base.problems.length === 0 && !base.reviewed.includes('legacy_thing'));
@@ -1288,6 +1292,10 @@ export function populationSelftest() {
     && tampered.problems.some((p) => p.startsWith('pre-existing population list does not match its pin')));
   const cutoff = evaluate([old], { ...baseline, reviewFrom: '20261110184417' });
   check('a timestamp cutoff is refused', cutoff.problems.some((p) => p.startsWith('baseline.reviewFrom is retired')));
+  for (const ceiling of [undefined, null, -1, 1.5, '43']) {
+    const r = evaluate([old], { ...baseline, historyDebtCeiling: ceiling });
+    check(`a ${JSON.stringify(ceiling ?? null)} historyDebtCeiling fails`, r.problems.some((p) => p.startsWith('baseline.historyDebtCeiling must pin')));
+  }
   return failures;
 }
 
@@ -1353,6 +1361,69 @@ CREATE TRIGGER fixture_guarded_receipts_append_only BEFORE UPDATE OR DELETE ON p
   return failures;
 }
 
+// ------------------------------------------------- population source
+
+/** The commit whose migrations (minus feature 14's own, named 20261110184417_... at that commit) are the pre-existing population. */
+export const POPULATION_SOURCE_COMMIT = '68076acae8';
+export const FEATURE_14_MIGRATION = '20261110184417_14_domain_persistence.sql';
+
+const git = (root, args, input) => spawnSync('git', ['-C', root, ...args], { input, maxBuffer: 1 << 30, encoding: input ? undefined : 'utf8' });
+
+/**
+ * Bind baseline.preexisting.files to git: the listed {name, sha256} set must equal the top-level migration
+ * files of POPULATION_SOURCE_COMMIT minus FEATURE_14_MIGRATION, with the same blob contents, so a pull request
+ * cannot add a 265th "pre-existing" pair and re-pin its count and digest in the same file. Fails closed when
+ * the commit cannot be read, except in a shallow clone (the CI checkouts are depth 1), where the population
+ * count, digest and history debt ceiling are bound instead by constants in scripts/shrink-only-ratchet.test.mjs
+ * (a run_proof of .github/workflows/gate-integrity.yml). Returns { problems, notes, verified }.
+ */
+export function verifyPopulationSource(baseline, root = REPO_ROOT) {
+  const problems = [];
+  const notes = [];
+  const fail = (why) => ({ problems: [`population source: ${why}; the pre-existing population cannot be verified against ${POPULATION_SOURCE_COMMIT} (fail closed)`], notes, verified: false });
+  if (!baseline.preexisting) return { problems, notes, verified: false };
+  const inside = git(root, ['rev-parse', '--is-inside-work-tree']);
+  if (inside.status !== 0 || inside.stdout.trim() !== 'true') return fail('no git work tree');
+  const commit = git(root, ['cat-file', '-e', `${POPULATION_SOURCE_COMMIT}^{commit}`]);
+  if (commit.status !== 0) {
+    const shallow = git(root, ['rev-parse', '--is-shallow-repository']);
+    if (shallow.status === 0 && shallow.stdout.trim() === 'true') {
+      notes.push(`population source ${POPULATION_SOURCE_COMMIT} is not in this shallow clone; count, digest and history debt ceiling ` +
+        'are bound by scripts/shrink-only-ratchet.test.mjs (gate-integrity)');
+      return { problems, notes, verified: false };
+    }
+    return fail(`commit ${POPULATION_SOURCE_COMMIT} cannot be read`);
+  }
+  const tree = git(root, ['ls-tree', '-r', POPULATION_SOURCE_COMMIT, '--', MIGRATIONS_DIR]);
+  if (tree.status !== 0) return fail(`git ls-tree ${POPULATION_SOURCE_COMMIT} failed`);
+  const blobs = tree.stdout.split('\n').filter(Boolean).map((line) => {
+    const [meta, path] = line.split('\t');
+    return { blob: meta.split(' ')[2], path };
+  }).filter((b) => b.path.startsWith(`${MIGRATIONS_DIR}/`) && !b.path.slice(MIGRATIONS_DIR.length + 1).includes('/'))
+    .map((b) => ({ ...b, name: b.path.slice(MIGRATIONS_DIR.length + 1) }))
+    .filter((b) => MIGRATION_NAME.test(b.name) && b.name !== FEATURE_14_MIGRATION);
+  const batch = git(root, ['cat-file', '--batch'], Buffer.from(blobs.map((b) => `${b.blob}\n`).join('')));
+  if (batch.status !== 0) return fail('git cat-file --batch failed');
+  const out = batch.stdout;
+  const source = new Map();
+  let at = 0;
+  for (const b of blobs) {
+    const nl = out.indexOf(10, at);
+    const size = Number(out.subarray(at, nl).toString('utf8').split(' ')[2]);
+    source.set(b.name, createHash('sha256').update(out.subarray(nl + 1, nl + 1 + size)).digest('hex'));
+    at = nl + 1 + size + 1;
+  }
+  const listed = new Map((baseline.preexisting.files ?? []).map((p) => [p.name, p.sha256]));
+  for (const [name, sha] of listed) {
+    if (!source.has(name)) problems.push(`population source: ${name} is listed as pre-existing but is not a migration of ${POPULATION_SOURCE_COMMIT}`);
+    else if (source.get(name) !== sha) problems.push(`population source: ${name} is listed with sha256 ${sha} but its ${POPULATION_SOURCE_COMMIT} blob has ${source.get(name)}`);
+  }
+  for (const name of source.keys()) {
+    if (!listed.has(name)) problems.push(`population source: migration ${name} of ${POPULATION_SOURCE_COMMIT} is missing from baseline.preexisting.files`);
+  }
+  return { problems, notes, verified: problems.length === 0 };
+}
+
 function argValue(argv, flag) {
   const i = argv.indexOf(flag);
   return i >= 0 ? argv[i + 1] : undefined;
@@ -1389,8 +1460,11 @@ function main(argv = process.argv.slice(2)) {
     return;
   }
   for (const d of result.debt) console.log(`  DEBT FR-015 ${d.table} (${d.class}, ${d.file}): history is not append-only or superseding`);
-  if (typeof baseline.historyDebtCeiling !== 'number') {
-    console.log(`  NOTE FR-015 history debt ceiling is not pinned yet (${result.debt.length} named debt tables)`);
+  if (!reviewAll) {
+    const source = verifyPopulationSource(baseline);
+    for (const n of source.notes) console.log(`  NOTE ${n}`);
+    if (source.verified) console.log(`  population source: ${baseline.preexisting.files.length} pre-existing pairs equal the migrations of ${POPULATION_SOURCE_COMMIT}`);
+    result.problems.push(...source.problems);
   }
   if (result.problems.length) {
     console.error('FAIL: migration review (FR-007 / FR-015)');

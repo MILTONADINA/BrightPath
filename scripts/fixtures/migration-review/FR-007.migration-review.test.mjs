@@ -2,7 +2,9 @@
 // required index or a restore path fails migration review with a named reason.
 // Run: node --test scripts/fixtures/migration-review/FR-007.migration-review.test.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -17,6 +19,7 @@ import {
   identityExposure,
   reviewedDynamicBlockSelftest,
   reviewedDynamicBlocksPin,
+  verifyPopulationSource,
   populationDigest,
   populationOf,
   populationSelftest,
@@ -120,7 +123,7 @@ test('a later migration disabling RLS on a reviewed table is caught by replay', 
 });
 
 const OLD = { name: '20200101000000_old.sql', sql: 'CREATE TABLE public.legacy_thing (id uuid PRIMARY KEY);' };
-const OLD_BASELINE = { preexisting: populationOf([OLD]), ceiling: 0, entries: [] };
+const OLD_BASELINE = { preexisting: populationOf([OLD]), ceiling: 0, entries: [], historyDebtCeiling: 0 };
 const sneakyProblems = (result) => result.problems.filter((p) => / sneaky: /.test(p));
 
 test('ratchet: pinned pre-existing files are not reviewed, and a back-dated migration is reviewed', () => {
@@ -411,4 +414,31 @@ test('mutation: a one-comment edit of 20261110124440 reopens its DYNAMIC_DDL fin
   const r = evaluate(files, BASELINE, { historyRegistry: REGISTRY, controlPlaneAllowlist: ALLOWLIST });
   assert.deepEqual(r.findings.filter((f) => f.reason === 'DYNAMIC_DDL').map((f) => f.file), [UX_NAME]);
   assert.match(r.problems.join('\n'), /20261110124440_40_ux_evidence_records\.sql: reviewed dynamic block no longer matches the file/);
+});
+
+// Gate [73] panel finding 6: the population list is bound to commit 68076acae8, not only to its own pin.
+test('population source: the committed list equals the migrations of 68076acae8; a co-edited 265th pair fails', () => {
+  assert.deepEqual(verifyPopulationSource(BASELINE), { problems: [], notes: [], verified: true });
+  const extra = { name: '20261111000000_sneaked_in.sql', sha256: 'e'.repeat(64) };
+  const files = [...BASELINE.preexisting.files, extra];
+  const coEdited = { ...BASELINE, preexisting: { ...BASELINE.preexisting, files, count: files.length, sha256: populationDigest(files) } };
+  assert.deepEqual(classifyPopulation([], coEdited.preexisting).problems.filter((p) => /does not match its pin/.test(p)), []);
+  assert.deepEqual(verifyPopulationSource(coEdited).problems,
+    ['population source: 20261111000000_sneaked_in.sql is listed as pre-existing but is not a migration of 68076acae8']);
+  const changed = { ...BASELINE, preexisting: { ...BASELINE.preexisting, files: BASELINE.preexisting.files.map((p, i) => (i === 0 ? { ...p, sha256: 'f'.repeat(64) } : p)) } };
+  assert.match(verifyPopulationSource(changed).problems.join('\n'), /is listed with sha256 f{64} but its 68076acae8 blob has/);
+  const dropped = { ...BASELINE, preexisting: { ...BASELINE.preexisting, files: BASELINE.preexisting.files.slice(1) } };
+  assert.match(verifyPopulationSource(dropped).problems.join('\n'), /of 68076acae8 is missing from baseline\.preexisting\.files/);
+});
+
+test('population source: fails closed without git or without the commit; a shallow clone defers to the constants', () => {
+  const bare = mkdtempSync(join(tmpdir(), 'bp-g73-nogit-'));
+  assert.match(verifyPopulationSource(BASELINE, bare).problems.join('\n'), /no git work tree.*fail closed/);
+  const repo = mkdtempSync(join(tmpdir(), 'bp-g73-git-'));
+  assert.equal(spawnSync('git', ['init', '-q', repo]).status, 0);
+  assert.match(verifyPopulationSource(BASELINE, repo).problems.join('\n'), /commit 68076acae8 cannot be read.*fail closed/);
+  writeFileSync(join(repo, '.git', 'shallow'), `${'0'.repeat(40)}\n`);
+  const shallow = verifyPopulationSource(BASELINE, repo);
+  assert.deepEqual(shallow.problems, []);
+  assert.match(shallow.notes.join('\n'), /shallow clone.*scripts\/shrink-only-ratchet\.test\.mjs/);
 });

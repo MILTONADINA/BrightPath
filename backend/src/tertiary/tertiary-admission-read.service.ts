@@ -4,7 +4,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   TertiaryAdmissionCaseListQueryDto,
   TertiaryAdmissionCasePageView,
-  TertiaryAdmissionIdentifierReadView, TertiaryAdmissionOfferView, TertiaryCaseWaitlistView,
+  TertiaryAdmissionIdentifierReadView,
+  TertiaryAdmissionOfferView,
+  TertiaryCaseWaitlistView,
   TertiaryWaitlistPositionListQueryDto,
   TertiaryWaitlistPositionPageView,
 } from './dto/tertiary-admission-read.dto';
@@ -42,7 +44,11 @@ export class TertiaryAdmissionReadService {
     actor: TertiaryActor,
     query: TertiaryAdmissionCaseListQueryDto,
   ): Promise<TertiaryAdmissionCasePageView> {
-    const ctx = await resolveTertiaryCtx(this.prisma, actor, query.organization_id);
+    const ctx = await resolveTertiaryCtx(
+      this.prisma,
+      actor,
+      query.organization_id,
+    );
     const page = await keysetPage(
       (p) =>
         this.prisma.tertiary_admission_cases.findMany({
@@ -102,20 +108,25 @@ export class TertiaryAdmissionReadService {
     offeringId: string,
     query: TertiaryWaitlistPositionListQueryDto,
   ): Promise<TertiaryWaitlistPositionPageView> {
-    const ctx = await resolveTertiaryCtx(this.prisma, actor, query.organization_id);
+    const ctx = await resolveTertiaryCtx(
+      this.prisma,
+      actor,
+      query.organization_id,
+    );
     const size = pageSize(query.limit);
-    const rows = await this.prisma.tertiary_admission_waitlist_positions.findMany({
-      where: {
-        ...scopeWhere(ctx),
-        offering_id: offeringId,
-        ...(query.after_rank !== undefined
-          ? { priority_rank: { gt: query.after_rank } }
-          : {}),
-      },
-      select: WAITLIST_POSITION_SELECT,
-      orderBy: [{ priority_rank: 'asc' }],
-      take: size + 1,
-    });
+    const rows =
+      await this.prisma.tertiary_admission_waitlist_positions.findMany({
+        where: {
+          ...scopeWhere(ctx),
+          offering_id: offeringId,
+          ...(query.after_rank !== undefined
+            ? { priority_rank: { gt: query.after_rank } }
+            : {}),
+        },
+        select: WAITLIST_POSITION_SELECT,
+        orderBy: [{ priority_rank: 'asc' }],
+        take: size + 1,
+      });
     const data = rows.slice(0, size);
     const last = data[data.length - 1];
     return {

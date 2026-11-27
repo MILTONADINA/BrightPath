@@ -9,7 +9,11 @@ import {
   offerVersionView,
 } from './tertiary-admission-read.helper';
 import { tertiaryClock } from './tertiary-db.helper';
-import { scopeWhere, tertiaryNotFound, type TertiaryCtx } from './tertiary-scope.helper';
+import {
+  scopeWhere,
+  tertiaryNotFound,
+  type TertiaryCtx,
+} from './tertiary-scope.helper';
 
 /** Body of TertiaryAdmissionReadService.caseOffer after scope resolution. */
 export async function readCaseOffer(

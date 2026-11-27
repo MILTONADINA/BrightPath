@@ -38,6 +38,14 @@ triaged identities out of the shrink-only baseline, and fails when
 - the row set does not match `TRIAGE_SIZE` / `TRIAGE_SHA256` in
   `scripts/check-tenancy-invariants.mjs`.
 
+Reviewed additions after the first triage (each one is a pin change in the same diff):
+
+- 2026-11-27, 304 to 306 rows: the invitation account-setup ceremony
+  (`backend/src/auth/web-ceremonies/invitation-setup.helper.ts`), on `dev` since
+  2026-11-21, was never triaged. Its token lookup and its tenant-less profile
+  create run before any membership exists, the same two shapes already accepted
+  for invitation acceptance and for provisioning a new identity.
+
 Row format: `identity | class | <file>:<line> — reason`.
 
 ## Classes
@@ -151,6 +159,8 @@ TENANCY-001|backend/src/auth/passkey-authentication.helper.ts|profiles.findMany|
 TENANCY-001|backend/src/auth/passkey-authentication.helper.ts|profiles.findUnique|where:id | BASELINE | backend/src/auth/passkey-authentication.helper.ts:118 — beginPasskeyAuthentication() reads only id, tenant_id, status for the caller's own auth id (input.userId); profiles.id is the auth_users identity key, so the tenant cannot be a predicate before this identity row is read.
 TENANCY-001|backend/src/auth/passkey-registration.helper.ts|webauthn_user_handles.upsert|where:user_id | BASELINE | backend/src/auth/passkey-registration.helper.ts:80 — backend/src/auth/passkey-registration.helper.ts:80 the WebAuthn handle is keyed by the actor identity itself (webauthn_user_handles.user_id is the PK) and create binds the actor tenant..
 TENANCY-001|backend/src/auth/request-authorization-snapshot.helper.ts|profiles.findUnique|where:id | BASELINE | backend/src/auth/request-authorization-snapshot.helper.ts:194 — buildRequestAuthorizationSnapshot() reads only tenant_id, organization_id, status, updated_at, must_change_password, for the caller's own auth id (subjectId); profiles.id is the auth_users identity key, so the tenant cannot be a predicate before this identity row is read.
+TENANCY-001|backend/src/auth/web-ceremonies/invitation-setup.helper.ts|identity_invitations.findUnique|where:token_hash | BASELINE | backend/src/auth/web-ceremonies/invitation-setup.helper.ts:148 — account setup is pre-membership and unauthenticated: the caller holds only the invitation token, so no tenant exists to predicate on; the row is keyed by the unguessable token hash, the select returns only id, state, expires_at and the contact digest, and every refusal answers the same invalid-link error after the same time floor.
+TENANCY-001|backend/src/auth/web-ceremonies/invitation-setup.helper.ts|profiles.upsert|where:id | BASELINE | backend/src/auth/web-ceremonies/invitation-setup.helper.ts:225 — the where is the auth subject id this ceremony just created or resolved for the invited contact; update is empty, so an existing profile and its tenant are never changed, and create writes a tenant-less row (tenant_id null) that the acceptance transaction binds later; no tenant data is read or written.
 TENANCY-001|backend/src/billing/billing-bank-transfers.service.ts|profiles.findUnique|where:id | BASELINE | backend/src/billing/billing-bank-transfers.service.ts:41 — tenant() reads only tenant_id for the caller's own auth id (userId); profiles.id is the auth_users identity key, so the tenant cannot be a predicate before this identity row is read.
 TENANCY-001|backend/src/billing/billing-customer-orgs.service.ts|profiles.findUnique|where:id | BASELINE | backend/src/billing/billing-customer-orgs.service.ts:31 — tenantOf() reads only tenant_id for the caller's own auth id (userId); profiles.id is the auth_users identity key, so the tenant cannot be a predicate before this identity row is read.
 TENANCY-001|backend/src/billing/billing-payment-methods.service.ts|profiles.findUnique|where:id | BASELINE | backend/src/billing/billing-payment-methods.service.ts:29 — tenant() reads only tenant_id for the caller's own auth id (userId); profiles.id is the auth_users identity key, so the tenant cannot be a predicate before this identity row is read.

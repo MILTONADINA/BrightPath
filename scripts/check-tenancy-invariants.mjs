@@ -730,8 +730,8 @@ export const TRIAGE_CLASSES = Object.freeze([
 // site. 1 FIX (the proven deprovision leak, so deleting its predicate again is a
 // gate failure), 0 IDENTITY_LIFECYCLE (those were already catalogued), 303
 // BASELINE with a reason and a citation each.
-export const TRIAGE_SIZE = 304;
-export const TRIAGE_SHA256 = '849eed245d4a759279b8c5414e6bc1b4267c341f77da8bad12a0b7453c2fe331';
+export const TRIAGE_SIZE = 306;
+export const TRIAGE_SHA256 = '309c65462aace214e8a0de1f9687f88ef55387ed2a68251023e9e442b4f1e676';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

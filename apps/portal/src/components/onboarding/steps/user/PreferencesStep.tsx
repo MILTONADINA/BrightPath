@@ -1,7 +1,7 @@
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { updateNotificationPreferences } from "@/lib/api/notifications";
 import { upsertAccessibilityPreferences } from "@/lib/api/analytics";
@@ -35,7 +35,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
     setValue,
     handleSubmit,
   } = useForm<PreferencesForm>({
-    resolver: zodResolver(preferencesSchema),
+    resolver: zodFormResolver(preferencesSchema),
     defaultValues: {
       emailNotifications: true,
       smsNotifications: false,

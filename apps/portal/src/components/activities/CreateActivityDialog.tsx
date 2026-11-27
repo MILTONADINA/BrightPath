@@ -6,7 +6,7 @@
 import { useEffect } from 'react';
 import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodFormResolver } from '@/lib/forms/zodFormResolver';
 import { z } from 'zod';
 import {
     Dialog,
@@ -87,7 +87,7 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
         reset,
         formState: { errors },
     } = useForm<ActivityFormData>({
-        resolver: zodResolver(activitySchema),
+        resolver: zodFormResolver(activitySchema),
         defaultValues: EMPTY_ACTIVITY_FORM,
     });
 

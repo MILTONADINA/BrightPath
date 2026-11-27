@@ -1,5 +1,5 @@
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodFormResolver } from '@/lib/forms/zodFormResolver';
 import { z } from 'zod';
 import Box from "@mui/material/Box";
 import {
@@ -67,7 +67,7 @@ export function AddGradeDialog({
     const createGrade = useUpsertGrade();
 
     const form = useForm<GradeFormData>({
-        resolver: zodResolver(gradeSchema),
+        resolver: zodFormResolver(gradeSchema),
         defaultValues: {
             student_id: studentId || '',
             subject_id: subjectId || '',

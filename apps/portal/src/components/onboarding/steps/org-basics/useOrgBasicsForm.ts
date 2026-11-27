@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { getUser as getCurrentUser } from "@/lib/auth/authService";
 import {
   loadCountryPresets as apiLoadCountryPresets,
@@ -24,7 +24,7 @@ export function useOrgBasicsForm(onNext?: () => void) {
     watch,
     formState: { errors },
   } = useForm<OrgBasicsForm>({
-    resolver: zodResolver(orgBasicsSchema),
+    resolver: zodFormResolver(orgBasicsSchema),
     defaultValues: {
       countryPresetId: "",
       locale: "en-US",

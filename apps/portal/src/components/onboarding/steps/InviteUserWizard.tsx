@@ -4,7 +4,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CheckIcon from "@mui/icons-material/Check";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import {
   Dialog,
@@ -58,7 +58,7 @@ export function InviteUserWizard({
     formState: { errors },
     reset,
   } = useForm<InviteFormData>({
-    resolver: zodResolver(inviteSchema),
+    resolver: zodFormResolver(inviteSchema),
     defaultValues: {
       role: "teacher",
     },

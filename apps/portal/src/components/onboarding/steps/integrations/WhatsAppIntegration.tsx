@@ -4,7 +4,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import InfoIcon from "@mui/icons-material/Info";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/useToast";
@@ -50,7 +50,7 @@ export function WhatsAppIntegration({
     handleSubmit,
     formState: { errors },
   } = useForm<WhatsAppForm>({
-    resolver: zodResolver(whatsappSchema),
+    resolver: zodFormResolver(whatsappSchema),
     defaultValues: {
       testMessage: "Hello! This is a test message from your school.",
     },

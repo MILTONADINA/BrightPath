@@ -509,7 +509,7 @@ function assertPortalSecurityLane(section) {
   );
   assert.doesNotMatch(section, /playwright test \\\s+e2e\//);
   assert.match(section, /security-spec-assertions\.check\.ts 9/);
-  assert.match(section, /verify-portal-security-report\.test\.mjs 14/);
+  assert.match(section, /verify-portal-security-report\.test\.mjs 19/);
   assert.match(section, /E2E_SERVE_BUILD=true/);
   assert.match(section, /APP_URL=http:\/\/127\.0\.0\.1:8080/);
   assert.match(section, /API_URL=http:\/\/127\.0\.0\.1:1\/api\/v1/);
@@ -622,8 +622,8 @@ test('portal security wiring proof rejects report and identity-proof mutations',
     ['runtime verifier removed', 'node scripts/verify-portal-security-report.mjs', 'node -e true'],
     [
       'verifier mutation suite removed',
-      'scripts/verify-portal-security-report.test.mjs 14',
-      'scripts/removed.test.mjs 14',
+      'scripts/verify-portal-security-report.test.mjs 19',
+      'scripts/removed.test.mjs 19',
     ],
     [
       'helper contract suite weakened',
@@ -679,8 +679,8 @@ test('portal full-suite wiring rejects production-mode and suite-narrowing mutat
 function assertPortalReportContract(verifier, manifest, config) {
   assert.equal(
     manifest.match(/^  Object\.freeze\(\[/gm)?.length,
-    106,
-    'the exact portal E2E manifest must bind all 106 tests'
+    140,
+    'the exact portal E2E manifest must bind all 140 tests'
   );
   assert.match(verifier, /import \{ EXPECTED_E2E_TESTS \} from '\.\/portal-e2e-manifest\.mjs'/);
   assert.match(

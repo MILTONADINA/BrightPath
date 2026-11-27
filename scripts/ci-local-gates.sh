@@ -1477,7 +1477,7 @@ hr; echo "[32] Portal full Chromium E2E executes against a fresh production buil
 # `if (!response) continue` when the API was unreachable, so all four probes
 # skipped their expect() and Playwright reported PASS — on the production
 # deploy path. Retain that mutation-sensitive contract check, then run the
-# complete 18-file Chromium suite. API- and credential-backed probes are
+# complete 32-file Chromium suite. API- and credential-backed probes are
 # deliberately given no live service or secrets and may skip only with the
 # verifier's exact NOT VERIFIED allocation. The PWA case likewise runs here
 # but is NOT VERIFIED because gate [40] separately rebuilds with PWA enabled
@@ -1487,7 +1487,7 @@ node_test_floor 'portal security E2E assertion contract' \
   apps/portal/e2e/security-spec-assertions.check.ts 9
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal full E2E JSON report contract' \
-  scripts/verify-portal-security-report.test.mjs 14
+  scripts/verify-portal-security-report.test.mjs 19
 [ $? -ne 0 ] && fail=1
 
 PORTAL_SECURITY_BUILD_OUT=$(env \

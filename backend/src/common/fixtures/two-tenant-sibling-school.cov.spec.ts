@@ -169,7 +169,10 @@ describe('two-tenant sibling-school fixture mirrors the product scope-predicate 
   });
 
   it('turns every predicate the policy reports missing into an observable widening', () => {
-    for (const field of Object.keys(full) as (keyof typeof full)[]) {
+    const fields = Object.keys(full) as (keyof typeof full)[];
+    // The loop below proves nothing if it never runs.
+    expect(fields.length).toBeGreaterThan(0);
+    for (const field of fields) {
       const where = without(field);
       const defects = scopePredicateDefects(contract, expected, {
         kind: 'READ',

@@ -74,10 +74,17 @@ export function createInstitutionRows(
       school_id: school.id,
       organization_type: INSTITUTION_LEAF_TYPE,
     });
-    await auditSetup(tx, ctx, 'taxonomy.version.appended', 'institution_taxonomy_version', taxonomy.id, {
-      version_no: 1,
-      institution_type: dto.institution_type,
-    });
+    await auditSetup(
+      tx,
+      ctx,
+      'taxonomy.version.appended',
+      'institution_taxonomy_version',
+      taxonomy.id,
+      {
+        version_no: 1,
+        institution_type: dto.institution_type,
+      },
+    );
     return institutionView(org.id, org.type, school.id, taxonomy);
   });
 }

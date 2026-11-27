@@ -34,40 +34,80 @@ export async function proposeMerchantBinding(
 ) {
   const leaf = dto.organization_id;
   const requestDigest = authorityDigest({
-    organization_id: leaf, provider_operation_id: dto.provider_operation_id, environment: dto.environment,
-    merchant_owner_ref: dto.merchant_owner_ref, merchant_account_ref: dto.merchant_account_ref,
+    organization_id: leaf,
+    provider_operation_id: dto.provider_operation_id,
+    environment: dto.environment,
+    merchant_owner_ref: dto.merchant_owner_ref,
+    merchant_account_ref: dto.merchant_account_ref,
   });
   return requireAppliedSchema(...AUTHORITY_SCHEMA, async () => {
-    await assertLeafAuthority(prisma, actor, leaf, OPS.MERCHANT_BINDING_PROPOSE);
+    await assertLeafAuthority(
+      prisma,
+      actor,
+      leaf,
+      OPS.MERCHANT_BINDING_PROPOSE,
+    );
     if (!isProviderOperationAdmitted(dto.provider_operation_id)) {
-      throw authorityError('PROVIDER_OPERATION_NOT_ADMITTED', 'That provider operation is not admitted');
+      throw authorityError(
+        'PROVIDER_OPERATION_NOT_ADMITTED',
+        'That provider operation is not admitted',
+      );
     }
     const prior = await prisma.merchant_bindings.findFirst({
-      where: { tenant_id: actor.tenantId, organization_id: leaf, intent_id: dto.intent_id },
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: leaf,
+        intent_id: dto.intent_id,
+      },
       select: { ...SELECT, intent_digest: true },
     });
     if (prior) {
-      if (prior.intent_digest !== requestDigest) throw authorityError('INTENT_CONFLICT', 'Intent already used for a different request');
+      if (prior.intent_digest !== requestDigest)
+        throw authorityError(
+          'INTENT_CONFLICT',
+          'Intent already used for a different request',
+        );
       return projectBinding(prior);
     }
     const id = randomUUID();
     const identity = {
-      binding_id: id, organization_id: leaf, provider_operation_id: dto.provider_operation_id,
-      environment: dto.environment, merchant_owner_ref: dto.merchant_owner_ref, merchant_account_ref: dto.merchant_account_ref,
+      binding_id: id,
+      organization_id: leaf,
+      provider_operation_id: dto.provider_operation_id,
+      environment: dto.environment,
+      merchant_owner_ref: dto.merchant_owner_ref,
+      merchant_account_ref: dto.merchant_account_ref,
     };
     return prisma.$transaction(async (tx) => {
       const row = await tx.merchant_bindings.create({
         data: {
-          id, tenant_id: actor.tenantId, organization_id: leaf, provider_operation_id: dto.provider_operation_id,
-          environment: dto.environment, merchant_owner_ref: dto.merchant_owner_ref, merchant_account_ref: dto.merchant_account_ref,
-          state: 'proposed', binding_digest: merchantBindingDigest(identity), proposed_by: actor.userId,
-          intent_id: dto.intent_id, intent_digest: requestDigest,
+          id,
+          tenant_id: actor.tenantId,
+          organization_id: leaf,
+          provider_operation_id: dto.provider_operation_id,
+          environment: dto.environment,
+          merchant_owner_ref: dto.merchant_owner_ref,
+          merchant_account_ref: dto.merchant_account_ref,
+          state: 'proposed',
+          binding_digest: merchantBindingDigest(identity),
+          proposed_by: actor.userId,
+          intent_id: dto.intent_id,
+          intent_digest: requestDigest,
         },
         select: SELECT,
       });
-      await auditAuthority(tx, actor, leaf, 'merchant.binding.proposed', 'merchant_binding', id, {
-        provider_operation_id: dto.provider_operation_id, environment: dto.environment,
-      });
+      await auditAuthority(
+        tx,
+        actor,
+        leaf,
+        'merchant.binding.proposed',
+        'merchant_binding',
+        id,
+        {
+          provider_operation_id: dto.provider_operation_id,
+          environment: dto.environment,
+        },
+      );
       return projectBinding(row);
     });
   });
@@ -82,43 +122,100 @@ export async function approveMerchantBinding(
 ) {
   const leaf = dto.organization_id;
   return requireAppliedSchema(...AUTHORITY_SCHEMA, async () => {
-    await assertLeafAuthority(prisma, actor, leaf, OPS.MERCHANT_BINDING_APPROVE);
+    await assertLeafAuthority(
+      prisma,
+      actor,
+      leaf,
+      OPS.MERCHANT_BINDING_APPROVE,
+    );
     const row = await loadMerchantBinding(prisma, actor, leaf, id);
-    if (row.state === 'active' && row.approval_intent_id === dto.intent_id) return projectBinding(row);
+    if (row.state === 'active' && row.approval_intent_id === dto.intent_id)
+      return projectBinding(row);
     if (row.proposed_by === actor.userId) {
-      throw authorityError('SELF_APPROVAL', 'The maker of a binding cannot approve it');
+      throw authorityError(
+        'SELF_APPROVAL',
+        'The maker of a binding cannot approve it',
+      );
     }
-    if (row.state !== 'proposed') throw authorityError('BINDING_NOT_PROPOSED', 'Only a proposed binding can be approved');
+    if (row.state !== 'proposed')
+      throw authorityError(
+        'BINDING_NOT_PROPOSED',
+        'Only a proposed binding can be approved',
+      );
     if (dto.reviewed_digest !== row.binding_digest || !bindingIntact(row)) {
-      throw authorityError('BINDING_SUBSTITUTED', 'The binding differs from the one reviewed');
+      throw authorityError(
+        'BINDING_SUBSTITUTED',
+        'The binding differs from the one reviewed',
+      );
     }
     if (!dto.owner_verified || !dto.owner_verification_ref) {
-      throw authorityError('UNVERIFIED_OWNER', 'Merchant owner verification evidence is required');
+      throw authorityError(
+        'UNVERIFIED_OWNER',
+        'Merchant owner verification evidence is required',
+      );
     }
     const scope = { tenant_id: actor.tenantId, organization_id: leaf };
     try {
-      return await prisma.$transaction(async (tx) => {
-        const now = new Date();
-        // Supersede first (one-active unique index); a failed CAS below rolls it back.
-        await tx.merchant_bindings.updateMany({
-          where: { ...scope, provider_operation_id: row.provider_operation_id, state: 'active', id: { not: id } },
-          data: { state: 'superseded', effective_to: now, updated_at: now },
-        });
-        const moved = await tx.merchant_bindings.updateMany({
-          where: { ...scope, id, state: 'proposed', binding_digest: dto.reviewed_digest, revoked_at: null },
-          data: {
-            state: 'active', approved_by: actor.userId, approved_at: now, effective_from: now,
-            owner_verification_ref: dto.owner_verification_ref, approval_intent_id: dto.intent_id, updated_at: now,
-          },
-        });
-        if (moved.count !== 1) throw authorityError('BINDING_NOT_PROPOSED', 'The binding changed or was revoked before activation');
-        await auditAuthority(tx, actor, leaf, 'merchant.binding.configured', 'merchant_binding', id, {
-          provider_operation_id: row.provider_operation_id, environment: row.environment,
-        });
-        return projectBinding(await loadMerchantBinding(prisma, actor, leaf, id, tx));
-      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      return await prisma.$transaction(
+        async (tx) => {
+          const now = new Date();
+          // Supersede first (one-active unique index); a failed CAS below rolls it back.
+          await tx.merchant_bindings.updateMany({
+            where: {
+              ...scope,
+              provider_operation_id: row.provider_operation_id,
+              state: 'active',
+              id: { not: id },
+            },
+            data: { state: 'superseded', effective_to: now, updated_at: now },
+          });
+          const moved = await tx.merchant_bindings.updateMany({
+            where: {
+              ...scope,
+              id,
+              state: 'proposed',
+              binding_digest: dto.reviewed_digest,
+              revoked_at: null,
+            },
+            data: {
+              state: 'active',
+              approved_by: actor.userId,
+              approved_at: now,
+              effective_from: now,
+              owner_verification_ref: dto.owner_verification_ref,
+              approval_intent_id: dto.intent_id,
+              updated_at: now,
+            },
+          });
+          if (moved.count !== 1)
+            throw authorityError(
+              'BINDING_NOT_PROPOSED',
+              'The binding changed or was revoked before activation',
+            );
+          await auditAuthority(
+            tx,
+            actor,
+            leaf,
+            'merchant.binding.configured',
+            'merchant_binding',
+            id,
+            {
+              provider_operation_id: row.provider_operation_id,
+              environment: row.environment,
+            },
+          );
+          return projectBinding(
+            await loadMerchantBinding(prisma, actor, leaf, id, tx),
+          );
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
     } catch (error) {
-      if (isSerializationConflict(error)) throw authorityError('CONCURRENT_CHANGE', 'A concurrent binding change won; reload and review again');
+      if (isSerializationConflict(error))
+        throw authorityError(
+          'CONCURRENT_CHANGE',
+          'A concurrent binding change won; reload and review again',
+        );
       throw error;
     }
   });
@@ -136,21 +233,49 @@ export async function revokeMerchantBinding(
     await assertLeafAuthority(prisma, actor, leaf, OPS.MERCHANT_BINDING_REVOKE);
     const row = await loadMerchantBinding(prisma, actor, leaf, id);
     if (row.state === 'revoked') {
-      if (row.revocation_intent_id === dto.intent_id) return projectBinding(row);
-      throw authorityError('BINDING_ALREADY_REVOKED', 'Binding is already revoked');
+      if (row.revocation_intent_id === dto.intent_id)
+        return projectBinding(row);
+      throw authorityError(
+        'BINDING_ALREADY_REVOKED',
+        'Binding is already revoked',
+      );
     }
     return prisma.$transaction(async (tx) => {
       const now = new Date();
       const moved = await tx.merchant_bindings.updateMany({
-        where: { id, tenant_id: actor.tenantId, organization_id: leaf, state: { in: ['proposed', 'active'] } },
+        where: {
+          id,
+          tenant_id: actor.tenantId,
+          organization_id: leaf,
+          state: { in: ['proposed', 'active'] },
+        },
         data: {
-          state: 'revoked', revoked_at: now, revoked_by: actor.userId, revocation_reason: dto.reason,
-          revocation_intent_id: dto.intent_id, effective_to: now, updated_at: now,
+          state: 'revoked',
+          revoked_at: now,
+          revoked_by: actor.userId,
+          revocation_reason: dto.reason,
+          revocation_intent_id: dto.intent_id,
+          effective_to: now,
+          updated_at: now,
         },
       });
-      if (moved.count !== 1) throw authorityError('BINDING_ALREADY_REVOKED', 'Binding is no longer revocable');
-      await auditAuthority(tx, actor, leaf, 'merchant.binding.revoked', 'merchant_binding', id, { prior_state: row.state });
-      return projectBinding(await loadMerchantBinding(prisma, actor, leaf, id, tx));
+      if (moved.count !== 1)
+        throw authorityError(
+          'BINDING_ALREADY_REVOKED',
+          'Binding is no longer revocable',
+        );
+      await auditAuthority(
+        tx,
+        actor,
+        leaf,
+        'merchant.binding.revoked',
+        'merchant_binding',
+        id,
+        { prior_state: row.state },
+      );
+      return projectBinding(
+        await loadMerchantBinding(prisma, actor, leaf, id, tx),
+      );
     });
   });
 }

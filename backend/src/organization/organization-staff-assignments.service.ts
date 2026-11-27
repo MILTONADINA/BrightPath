@@ -31,11 +31,18 @@ import {
 export class OrganizationStaffAssignmentsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(actor: AuthorityActor, dto: InstitutionModelStaffAssignmentCreateDto) {
+  async create(
+    actor: AuthorityActor,
+    dto: InstitutionModelStaffAssignmentCreateDto,
+  ) {
     return createStaffAssignment(this.prisma, actor, dto);
   }
 
-  async revoke(actor: AuthorityActor, id: string, dto: InstitutionModelRevocationDto) {
+  async revoke(
+    actor: AuthorityActor,
+    id: string,
+    dto: InstitutionModelRevocationDto,
+  ) {
     return revokeStaffAssignment(this.prisma, actor, id, dto);
   }
 
@@ -43,11 +50,19 @@ export class OrganizationStaffAssignmentsService {
     const leaf = query.organization_id;
     const limit = query.limit ?? 25;
     return requireAppliedSchema(...AUTHORITY_SCHEMA, async () => {
-      await assertLeafAuthority(this.prisma, actor, leaf, OPS.STAFF_ASSIGNMENT_READ);
+      await assertLeafAuthority(
+        this.prisma,
+        actor,
+        leaf,
+        OPS.STAFF_ASSIGNMENT_READ,
+      );
       const where = { tenant_id: actor.tenantId, organization_id: leaf };
       const [rows, total] = await Promise.all([
         this.prisma.staff_leaf_assignments.findMany({
-          where: { ...where, ...(query.after ? { id: { gt: query.after } } : {}) },
+          where: {
+            ...where,
+            ...(query.after ? { id: { gt: query.after } } : {}),
+          },
           select: SELECT,
           orderBy: { id: 'asc' },
           take: limit + 1,

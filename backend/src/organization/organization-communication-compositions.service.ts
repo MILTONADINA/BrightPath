@@ -3,7 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { type AuthorityActor } from '../common/capabilities/institution-model-authority.capabilities';
 import { InstitutionModelSandboxAdapter } from '../institution-model/institution-model-sandbox-adapter';
 import { rejectClientRecipients } from './organization-communication-audience.helper';
-import { composeComposition, listCompositionAudience } from './organization-communication-compositions.helper';
+import {
+  composeComposition,
+  listCompositionAudience,
+} from './organization-communication-compositions.helper';
 import { dispatchComposition } from './organization-communication-dispatch.helper';
 import {
   InstitutionModelCompositionCreateDto,
@@ -26,16 +29,27 @@ export class OrganizationCommunicationCompositionsService {
     private readonly sandbox: InstitutionModelSandboxAdapter,
   ) {}
 
-  async compose(actor: AuthorityActor, dto: InstitutionModelCompositionCreateDto) {
+  async compose(
+    actor: AuthorityActor,
+    dto: InstitutionModelCompositionCreateDto,
+  ) {
     rejectClientRecipients(dto);
     return composeComposition(this.prisma, actor, dto);
   }
 
-  async audience(actor: AuthorityActor, id: string, query: InstitutionModelLeafPageQueryDto) {
+  async audience(
+    actor: AuthorityActor,
+    id: string,
+    query: InstitutionModelLeafPageQueryDto,
+  ) {
     return listCompositionAudience(this.prisma, actor, id, query);
   }
 
-  async dispatch(actor: AuthorityActor, id: string, dto: InstitutionModelDispatchDto) {
+  async dispatch(
+    actor: AuthorityActor,
+    id: string,
+    dto: InstitutionModelDispatchDto,
+  ) {
     return dispatchComposition(this.prisma, this.sandbox, actor, id, dto);
   }
 }

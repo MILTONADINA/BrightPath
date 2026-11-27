@@ -9,8 +9,14 @@ import {
   authorityError,
 } from '../common/capabilities/institution-model-authority.capabilities';
 import { InstitutionModelSandboxAdapter } from '../institution-model/institution-model-sandbox-adapter';
-import { compositionDigest, recheckRecipient } from './organization-communication-audience.helper';
-import { compositionDispatchSummary, loadComposition } from './organization-communication-compositions.helper';
+import {
+  compositionDigest,
+  recheckRecipient,
+} from './organization-communication-audience.helper';
+import {
+  compositionDispatchSummary,
+  loadComposition,
+} from './organization-communication-compositions.helper';
 import { InstitutionModelDispatchDto } from './dto/organization-authority.dto';
 
 /**
@@ -26,24 +32,52 @@ export async function dispatchComposition(
 ) {
   const leaf = dto.organization_id;
   const scope = { tenantId: actor.tenantId, organizationId: leaf };
-  const where = { tenant_id: actor.tenantId, organization_id: leaf, composition_id: id };
+  const where = {
+    tenant_id: actor.tenantId,
+    organization_id: leaf,
+    composition_id: id,
+  };
   return requireAppliedSchema(...AUTHORITY_SCHEMA, async () => {
     await assertLeafAuthority(prisma, actor, leaf, OPS.COMMUNICATION_DISPATCH);
     const composition = await loadComposition(prisma, actor, leaf, id);
     // The author's authority is rechecked too: a revoked author's content is not sent.
-    await assertLeafAuthority(prisma, { tenantId: actor.tenantId, userId: composition.author_id }, leaf, OPS.COMMUNICATION_COMPOSE);
+    await assertLeafAuthority(
+      prisma,
+      { tenantId: actor.tenantId, userId: composition.author_id },
+      leaf,
+      OPS.COMMUNICATION_COMPOSE,
+    );
     if (compositionDigest(composition) !== composition.content_digest) {
-      throw authorityError('COMPOSITION_ALTERED', 'Composed content no longer matches its digest');
+      throw authorityError(
+        'COMPOSITION_ALTERED',
+        'Composed content no longer matches its digest',
+      );
     }
-    const replay = await prisma.communication_audience_snapshots.count({ where: { ...where, dispatch_intent_id: dto.intent_id } });
+    const replay = await prisma.communication_audience_snapshots.count({
+      where: { ...where, dispatch_intent_id: dto.intent_id },
+    });
     if (replay === 0) {
       const pending = await prisma.communication_audience_snapshots.findMany({
         where: { ...where, status: 'eligible' },
-        select: { id: true, consent_id: true, subject_id: true, recipient_id: true },
-        orderBy: { id: 'asc' }, take: dto.limit ?? 25,
+        select: {
+          id: true,
+          consent_id: true,
+          subject_id: true,
+          recipient_id: true,
+        },
+        orderBy: { id: 'asc' },
+        take: dto.limit ?? 25,
       });
       for (const snapshot of pending) {
-        await dispatchOneRecipient(prisma, sandbox, actor, composition, snapshot, dto.intent_id, scope);
+        await dispatchOneRecipient(
+          prisma,
+          sandbox,
+          actor,
+          composition,
+          snapshot,
+          dto.intent_id,
+          scope,
+        );
       }
     }
     return compositionDispatchSummary(prisma, actor, leaf, id, dto.intent_id);
@@ -55,19 +89,38 @@ export async function dispatchOneRecipient(
   sandbox: InstitutionModelSandboxAdapter,
   actor: AuthorityActor,
   composition: { id: string; purpose_id: string; channel: string },
-  snapshot: { id: string; consent_id: string; subject_id: string; recipient_id: string },
+  snapshot: {
+    id: string;
+    consent_id: string;
+    subject_id: string;
+    recipient_id: string;
+  },
   intentId: string,
   scope: { tenantId: string; organizationId: string },
 ) {
-  const rowWhere = { id: snapshot.id, tenant_id: scope.tenantId, organization_id: scope.organizationId };
+  const rowWhere = {
+    id: snapshot.id,
+    tenant_id: scope.tenantId,
+    organization_id: scope.organizationId,
+  };
   // Claim first so a concurrent dispatcher can never produce a second effect;
   // a crash after the claim leaves 'dispatching' for reconciliation, never a resend.
   const claimed = await prisma.communication_audience_snapshots.updateMany({
     where: { ...rowWhere, status: 'eligible' },
-    data: { status: 'dispatching', dispatch_intent_id: intentId, dispatched_by: actor.userId },
+    data: {
+      status: 'dispatching',
+      dispatch_intent_id: intentId,
+      dispatched_by: actor.userId,
+    },
   });
   if (claimed.count !== 1) return;
-  const verdict = await recheckRecipient(prisma, scope, snapshot, composition.purpose_id, composition.channel);
+  const verdict = await recheckRecipient(
+    prisma,
+    scope,
+    snapshot,
+    composition.purpose_id,
+    composition.channel,
+  );
   const receipt = verdict.allowed ? sandbox.send(snapshot.id).receiptRef : null;
   await prisma.$transaction(async (tx) => {
     await tx.communication_audience_snapshots.updateMany({
@@ -79,8 +132,17 @@ export async function dispatchOneRecipient(
         dispatched_at: new Date(),
       },
     });
-    await auditAuthority(tx, actor, scope.organizationId, 'communication.audience.rechecked', 'communication_audience_snapshot', snapshot.id, {
-      composition_id: composition.id, outcome: verdict.allowed ? 'sent_sandbox' : verdict.reason,
-    });
+    await auditAuthority(
+      tx,
+      actor,
+      scope.organizationId,
+      'communication.audience.rechecked',
+      'communication_audience_snapshot',
+      snapshot.id,
+      {
+        composition_id: composition.id,
+        outcome: verdict.allowed ? 'sent_sandbox' : verdict.reason,
+      },
+    );
   });
 }

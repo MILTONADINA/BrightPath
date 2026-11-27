@@ -40,7 +40,10 @@ export async function appendTaxonomyVersion(
     institution_type: dto.institution_type,
     local_label: dto.local_label ?? null,
   });
-  const scope = { tenant_id: ctx.tenantId, organization_id: ctx.organizationId };
+  const scope = {
+    tenant_id: ctx.tenantId,
+    organization_id: ctx.organizationId,
+  };
   return requireAppliedSchema(feature, migration, async () => {
     const findPrior = () =>
       prisma.institution_taxonomy_versions.findFirst({
@@ -70,10 +73,17 @@ export async function appendTaxonomyVersion(
             created_by: ctx.userId,
           },
         });
-        await auditSetup(tx, ctx, 'taxonomy.version.appended', 'institution_taxonomy_version', row.id, {
-          version_no: row.version_no,
-          institution_type: row.institution_type,
-        });
+        await auditSetup(
+          tx,
+          ctx,
+          'taxonomy.version.appended',
+          'institution_taxonomy_version',
+          row.id,
+          {
+            version_no: row.version_no,
+            institution_type: row.institution_type,
+          },
+        );
         return { ...taxonomyView(row), enabled_operations: [] as string[] };
       });
     } catch (error) {
@@ -83,7 +93,9 @@ export async function appendTaxonomyVersion(
         return { ...taxonomyView(raced), enabled_operations: [] as string[] };
       }
       if (raced) throw idempotencyConflict();
-      throw versionConflict((await latestTaxonomyVersion(prisma, ctx))?.version_no ?? null);
+      throw versionConflict(
+        (await latestTaxonomyVersion(prisma, ctx))?.version_no ?? null,
+      );
     }
   });
 }

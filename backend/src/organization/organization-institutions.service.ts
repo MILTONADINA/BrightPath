@@ -87,7 +87,14 @@ export class OrganizationInstitutionsService {
       if (prior) return this.replay(actor, prior, digest);
       if (parentId) await this.assertGroupRoot(actor, parentId);
       try {
-        return await createInstitutionRows(this.prisma, actor, dto, parentId, digest, idempotencyKey);
+        return await createInstitutionRows(
+          this.prisma,
+          actor,
+          dto,
+          parentId,
+          digest,
+          idempotencyKey,
+        );
       } catch (error) {
         if (!isUniqueViolation(error)) throw error;
         const raced = await this.findPrior(actor, dto.intent_id);
@@ -118,9 +125,17 @@ export class OrganizationInstitutionsService {
       select: { id: true },
     });
     if (!school) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Institution not found');
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Institution not found',
+      );
     }
-    return institutionView(prior.organization_id, INSTITUTION_LEAF_TYPE, school.id, prior);
+    return institutionView(
+      prior.organization_id,
+      INSTITUTION_LEAF_TYPE,
+      school.id,
+      prior,
+    );
   }
 
   private async assertGroupRoot(actor: SetupActor, parentId: string) {
@@ -129,7 +144,10 @@ export class OrganizationInstitutionsService {
       select: { id: true },
     });
     if (!parent) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Group root not found');
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Group root not found',
+      );
     }
   }
 }

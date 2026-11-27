@@ -64,7 +64,13 @@ export class OrganizationInstitutionsTaxonomyService {
       this.activation,
       organizationId,
     );
-    await authorizeSetup(this.prisma, this.grants, actor, capability, organizationId);
+    await authorizeSetup(
+      this.prisma,
+      this.grants,
+      actor,
+      capability,
+      organizationId,
+    );
     const ctx = { ...actor, organizationId };
     await loadLeaf(this.prisma, ctx);
     return ctx;
@@ -80,8 +86,19 @@ export class OrganizationInstitutionsTaxonomyService {
     dto: InstitutionModelAppendTaxonomyDto,
     idempotencyKey: string,
   ) {
-    const ctx = await this.enter(actor, organizationId, CAP.TAXONOMY_APPEND, dto.institution_type);
-    return appendTaxonomyVersion(this.prisma, ctx, organizationId, dto, idempotencyKey);
+    const ctx = await this.enter(
+      actor,
+      organizationId,
+      CAP.TAXONOMY_APPEND,
+      dto.institution_type,
+    );
+    return appendTaxonomyVersion(
+      this.prisma,
+      ctx,
+      organizationId,
+      dto,
+      idempotencyKey,
+    );
   }
 
   async list(
@@ -113,8 +130,16 @@ export class OrganizationInstitutionsTaxonomyService {
    * classification. The taxonomy can only add a tier dependency; it never
    * removes one, so a change of type cannot turn an operation on.
    */
-  async operationAccess(actor: SetupActor, organizationId: string, operation: string) {
-    const ctx = await this.enter(actor, organizationId, CAP.OPERATION_ACCESS_READ);
+  async operationAccess(
+    actor: SetupActor,
+    organizationId: string,
+    operation: string,
+  ) {
+    const ctx = await this.enter(
+      actor,
+      organizationId,
+      CAP.OPERATION_ACCESS_READ,
+    );
     return requireAppliedSchema(feature, migration, async () => {
       const current = await this.latest(ctx);
       const rowId = (ROW as Record<string, string>)[operation] ?? '';
@@ -122,7 +147,8 @@ export class OrganizationInstitutionsTaxonomyService {
         {
           operation,
           rowId,
-          institutionType: (current?.institution_type as InstitutionType) ?? null,
+          institutionType:
+            (current?.institution_type as InstitutionType) ?? null,
         },
         this.activation,
       );
@@ -130,7 +156,10 @@ export class OrganizationInstitutionsTaxonomyService {
         operation,
         allowed: verdict.allowed,
         refusal: verdict.refusal,
-        blockers: verdict.applicability.blockers.map((b) => ({ cell: b.cell, reason: b.reason })),
+        blockers: verdict.applicability.blockers.map((b) => ({
+          cell: b.cell,
+          reason: b.reason,
+        })),
       };
     });
   }

@@ -39,12 +39,19 @@ export async function publishPolicyVersion(
   missing: string[],
 ) {
   if (missing.length > 0) {
-    throw new DomainException(ErrorCode.POLICY_INCOMPLETE, `Policy is incomplete: ${missing.join(', ')}`, { missing });
+    throw new DomainException(
+      ErrorCode.POLICY_INCOMPLETE,
+      `Policy is incomplete: ${missing.join(', ')}`,
+      { missing },
+    );
   }
   const from = new Date(dto.effective_from);
   const to = dto.effective_to ? new Date(dto.effective_to) : null;
   if (to && to.getTime() <= from.getTime()) {
-    throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'effective_to must be after effective_from');
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'effective_to must be after effective_from',
+    );
   }
   const elements = {
     age_policy: { ...dto.age },
@@ -60,10 +67,15 @@ export async function publishPolicyVersion(
     effective_to: to?.toISOString() ?? null,
     elements: JSON.stringify(elements),
   });
-  const scope = { tenant_id: ctx.tenantId, organization_id: ctx.organizationId };
+  const scope = {
+    tenant_id: ctx.tenantId,
+    organization_id: ctx.organizationId,
+  };
   return requireAppliedSchema(feature, migration, async () => {
     const findPrior = () =>
-      prisma.institution_policy_versions.findFirst({ where: { ...scope, intent_id: dto.intent_id } });
+      prisma.institution_policy_versions.findFirst({
+        where: { ...scope, intent_id: dto.intent_id },
+      });
     const prior = await findPrior();
     if (prior) {
       if (prior.intent_digest !== digest) throw idempotencyConflict();
@@ -92,17 +104,25 @@ export async function publishPolicyVersion(
             guardian_policy: elements.guardian_policy as Prisma.InputJsonValue,
             calendar_policy: elements.calendar_policy as Prisma.InputJsonValue,
             grading_policy: elements.grading_policy as Prisma.InputJsonValue,
-            attendance_policy: elements.attendance_policy as Prisma.InputJsonValue,
+            attendance_policy:
+              elements.attendance_policy as Prisma.InputJsonValue,
             intent_id: dto.intent_id,
             intent_digest: digest,
             idempotency_key: idempotencyKey,
             created_by: ctx.userId,
           },
         });
-        await auditSetup(tx, ctx, 'policy.version.published', 'institution_policy_version', row.id, {
-          version_no: row.version_no,
-          effective_from: from.toISOString(),
-        });
+        await auditSetup(
+          tx,
+          ctx,
+          'policy.version.published',
+          'institution_policy_version',
+          row.id,
+          {
+            version_no: row.version_no,
+            effective_from: from.toISOString(),
+          },
+        );
         return policyView(row);
       });
     } catch (error) {
@@ -110,7 +130,9 @@ export async function publishPolicyVersion(
       const raced = await findPrior();
       if (raced && raced.intent_digest === digest) return policyView(raced);
       if (raced) throw idempotencyConflict();
-      throw versionConflict((await latestPolicyVersion(prisma, ctx))?.version_no ?? null);
+      throw versionConflict(
+        (await latestPolicyVersion(prisma, ctx))?.version_no ?? null,
+      );
     }
   });
 }

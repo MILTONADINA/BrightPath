@@ -13,7 +13,10 @@ import {
   type InstitutionActivationSource,
   assertInstitutionOperationAdmitted,
 } from './organization-activation-applicability.helper';
-import { DEFAULT_PAGE, INSTITUTION_SETUP_SCHEMA } from './organization-institutions-taxonomy.constants';
+import {
+  DEFAULT_PAGE,
+  INSTITUTION_SETUP_SCHEMA,
+} from './organization-institutions-taxonomy.constants';
 import {
   type LeafContext,
   type SetupActor,
@@ -52,25 +55,53 @@ export class OrganizationInstitutionPolicyService {
     private readonly activation: InstitutionActivationSource,
   ) {}
 
-  private async enter(actor: SetupActor, organizationId: string, capability: InstitutionSetupCapability) {
+  private async enter(
+    actor: SetupActor,
+    organizationId: string,
+    capability: InstitutionSetupCapability,
+  ) {
     assertInstitutionOperationAdmitted(
       { operation: capability, rowId: ROW[capability] },
       this.activation,
       organizationId,
     );
-    await authorizeSetup(this.prisma, this.grants, actor, capability, organizationId);
+    await authorizeSetup(
+      this.prisma,
+      this.grants,
+      actor,
+      capability,
+      organizationId,
+    );
     const ctx: LeafContext = { ...actor, organizationId };
     await loadLeaf(this.prisma, ctx);
     return ctx;
   }
 
-  async publish(actor: SetupActor, organizationId: string, dto: InstitutionModelPublishPolicyDto, idempotencyKey: string) {
+  async publish(
+    actor: SetupActor,
+    organizationId: string,
+    dto: InstitutionModelPublishPolicyDto,
+    idempotencyKey: string,
+  ) {
     const ctx = await this.enter(actor, organizationId, CAP.POLICY_PUBLISH);
-    const missing = findMissingPolicyElements(dto as unknown as Record<string, Record<string, unknown>>);
-    return publishPolicyVersion(this.prisma, ctx, organizationId, dto, idempotencyKey, missing);
+    const missing = findMissingPolicyElements(
+      dto as unknown as Record<string, Record<string, unknown>>,
+    );
+    return publishPolicyVersion(
+      this.prisma,
+      ctx,
+      organizationId,
+      dto,
+      idempotencyKey,
+      missing,
+    );
   }
 
-  async history(actor: SetupActor, organizationId: string, query: InstitutionModelKeysetQueryDto) {
+  async history(
+    actor: SetupActor,
+    organizationId: string,
+    query: InstitutionModelKeysetQueryDto,
+  ) {
     const ctx = await this.enter(actor, organizationId, CAP.POLICY_READ);
     const limit = query.limit ?? DEFAULT_PAGE;
     return requireAppliedSchema(feature, migration, async () => {
@@ -78,7 +109,9 @@ export class OrganizationInstitutionPolicyService {
         where: {
           tenant_id: ctx.tenantId,
           organization_id: ctx.organizationId,
-          ...(query.before_version_no ? { version_no: { lt: query.before_version_no } } : {}),
+          ...(query.before_version_no
+            ? { version_no: { lt: query.before_version_no } }
+            : {}),
         },
         orderBy: { version_no: 'desc' },
         take: limit + 1,
@@ -93,14 +126,27 @@ export class OrganizationInstitutionPolicyService {
    * CURRENT relationship facts, read with its own tenant + leaf predicates.
    * Institution type is never read here.
    */
-  async resolveForSubject(actor: SetupActor, organizationId: string, subject: SubjectRelationshipFacts, at: Date): Promise<PolicyResolution> {
+  async resolveForSubject(
+    actor: SetupActor,
+    organizationId: string,
+    subject: SubjectRelationshipFacts,
+    at: Date,
+  ): Promise<PolicyResolution> {
     const ctx = await this.enter(actor, organizationId, CAP.POLICY_RESOLVE);
     return requireAppliedSchema(feature, migration, async () => {
-      const effective = await this.prisma.institution_policy_versions.findFirst({
-        where: { tenant_id: ctx.tenantId, organization_id: ctx.organizationId, effective_from: { lte: at } },
-        orderBy: { effective_from: 'desc' },
-      });
-      const versions = effective ? [effective as unknown as PolicyVersionFacts] : [];
+      const effective = await this.prisma.institution_policy_versions.findFirst(
+        {
+          where: {
+            tenant_id: ctx.tenantId,
+            organization_id: ctx.organizationId,
+            effective_from: { lte: at },
+          },
+          orderBy: { effective_from: 'desc' },
+        },
+      );
+      const versions = effective
+        ? [effective as unknown as PolicyVersionFacts]
+        : [];
       return resolvePolicyForSubject(versions, subject, at);
     });
   }

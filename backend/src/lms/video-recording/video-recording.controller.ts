@@ -29,6 +29,7 @@ import {
 import { LmsVideoRecordingStateResponseDto } from './dto/lms-video-recording-response.dto';
 import { VideoRecordingIdempotencyKeyGuard } from './video-recording-idempotency.guard';
 import { VideoRecordingService } from './video-recording.service';
+import * as docs from './video-recording.swagger';
 import type { RecordingIdentity } from './video-recording-host.helper';
 
 export function recordingIdentity(req: Request): RecordingIdentity {
@@ -59,13 +60,13 @@ export class VideoRecordingController {
 
   @Post('start')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Start recording a lesson (off by default)' })
-  @ApiParam({ name: 'id', format: 'uuid', description: 'Lesson id' })
-  @ApiOkResponse({ type: LmsVideoRecordingStateResponseDto, description: 'Recording started (or the original result of a replayed intent)' })
-  @ApiResponse({ status: 400, description: 'Invalid body or missing Idempotency-Key' })
-  @ApiResponse({ status: 403, description: 'LMS.VIDEO.RECORDING_NOT_AUTHORIZED: the record operation is disabled, or host authority, lawful-purpose/consent grant, notice, minor protection, retention, captions/transcript, provider controls or emergency stop is missing or withdrawn' })
-  @ApiResponse({ status: 404, description: 'RESOURCE.NOT_FOUND: unknown or out-of-scope lesson' })
-  @ApiResponse({ status: 409, description: 'A recording is already active or a concurrent transition won' })
+  @ApiOperation(docs.START_OP)
+  @ApiParam(docs.LESSON_ID_PARAM)
+  @ApiOkResponse(docs.START_OK)
+  @ApiResponse(docs.BAD_REQUEST)
+  @ApiResponse(docs.START_FORBIDDEN)
+  @ApiResponse(docs.LESSON_NOT_FOUND)
+  @ApiResponse(docs.START_CONFLICT)
   start(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
@@ -76,13 +77,13 @@ export class VideoRecordingController {
 
   @Post('stop')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Stop the active recording (host only)' })
-  @ApiParam({ name: 'id', format: 'uuid', description: 'Lesson id' })
-  @ApiOkResponse({ type: LmsVideoRecordingStateResponseDto, description: 'Recording stopped, or already not recording' })
-  @ApiResponse({ status: 400, description: 'Invalid body or missing Idempotency-Key' })
-  @ApiResponse({ status: 403, description: 'LMS.VIDEO.RECORDING_NOT_AUTHORIZED: caller is not the current lesson host' })
-  @ApiResponse({ status: 404, description: 'RESOURCE.NOT_FOUND: unknown or out-of-scope lesson' })
-  @ApiResponse({ status: 409, description: 'A concurrent transition won' })
+  @ApiOperation(docs.STOP_OP)
+  @ApiParam(docs.LESSON_ID_PARAM)
+  @ApiOkResponse(docs.STOP_OK)
+  @ApiResponse(docs.BAD_REQUEST)
+  @ApiResponse(docs.STOP_FORBIDDEN)
+  @ApiResponse(docs.LESSON_NOT_FOUND)
+  @ApiResponse(docs.TRANSITION_CONFLICT)
   stop(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
@@ -93,13 +94,13 @@ export class VideoRecordingController {
 
   @Post('emergency-stop')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Emergency-stop recording (host or emergency-stop capability holder)' })
-  @ApiParam({ name: 'id', format: 'uuid', description: 'Lesson id' })
-  @ApiOkResponse({ type: LmsVideoRecordingStateResponseDto, description: 'Recording emergency-stopped, or nothing was recording (the attempt is audited)' })
-  @ApiResponse({ status: 400, description: 'Invalid body or missing Idempotency-Key' })
-  @ApiResponse({ status: 403, description: 'LMS.VIDEO.RECORDING_NOT_AUTHORIZED: neither the current host nor an emergency-stop holder' })
-  @ApiResponse({ status: 404, description: 'RESOURCE.NOT_FOUND: unknown or out-of-scope lesson' })
-  @ApiResponse({ status: 409, description: 'A concurrent transition won' })
+  @ApiOperation(docs.EMERGENCY_STOP_OP)
+  @ApiParam(docs.LESSON_ID_PARAM)
+  @ApiOkResponse(docs.EMERGENCY_STOP_OK)
+  @ApiResponse(docs.BAD_REQUEST)
+  @ApiResponse(docs.EMERGENCY_STOP_FORBIDDEN)
+  @ApiResponse(docs.LESSON_NOT_FOUND)
+  @ApiResponse(docs.TRANSITION_CONFLICT)
   emergencyStop(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,

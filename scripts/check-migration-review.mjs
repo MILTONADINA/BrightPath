@@ -1095,6 +1095,17 @@ export function readMigrationDir(dir) {
     });
 }
 
+/**
+ * Panel finding 7: a `.sql` file directly under the migrations directory whose name does not match
+ * MIGRATION_NAME would be skipped by the replay (and by the migration tooling), so it is a problem, not silence.
+ */
+export function nonConformingMigrationNames(dir) {
+  return readdirSync(dir)
+    .filter((n) => /\.sql$/i.test(n) && !MIGRATION_NAME.test(n) && statSync(join(dir, n)).isFile())
+    .sort()
+    .map((n) => `${n}: a .sql file in the migrations directory whose name does not match <14-digit timestamp>_<name>.sql is never replayed or reviewed; rename it or move it out`);
+}
+
 function loadBaseline() {
   const path = join(REPO_ROOT, BASELINE_FILE);
   if (!existsSync(path)) throw new Error(`${BASELINE_FILE} is missing`);
@@ -1455,6 +1466,7 @@ function main(argv = process.argv.slice(2)) {
   const controlPlaneAllowlist = loadJsonIfPresent(join(REPO_ROOT, CONTROL_PLANE_ALLOWLIST_FILE));
   const result = evaluate(files, baseline, reviewAll ? { controlPlaneAllowlist }
     : { historyRegistry: loadHistoryRegistry(), specExists, controlPlaneAllowlist });
+  result.problems.push(...nonConformingMigrationNames(dir));
   if (argv.includes('--print-history-debt')) {
     console.log(JSON.stringify({ count: result.debt.length, debt: result.debt }, null, 2));
     return;

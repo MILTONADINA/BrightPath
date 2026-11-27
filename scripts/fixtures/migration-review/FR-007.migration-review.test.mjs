@@ -3,7 +3,7 @@
 // Run: node --test scripts/fixtures/migration-review/FR-007.migration-review.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +17,7 @@ import {
   dynamicVerdict,
   evaluate,
   identityExposure,
+  nonConformingMigrationNames,
   reviewedDynamicBlockSelftest,
   reviewedDynamicBlocksPin,
   verifyPopulationSource,
@@ -441,4 +442,15 @@ test('population source: fails closed without git or without the commit; a shall
   const shallow = verifyPopulationSource(BASELINE, repo);
   assert.deepEqual(shallow.problems, []);
   assert.match(shallow.notes.join('\n'), /shallow clone.*scripts\/shrink-only-ratchet\.test\.mjs/);
+});
+
+// Gate [73] panel finding 7: a non-conforming .sql name is a problem, not silently skipped.
+test('a .sql file whose name is not a migration name is a problem; the live directory has none', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bp-g73-names-'));
+  for (const n of ['20990101000000_ok.sql', '2099_short.sql', '20990101000001-dash.sql', 'notes.SQL', 'README.md']) writeFileSync(join(dir, n), '');
+  mkdirSync(join(dir, 'tests'));
+  writeFileSync(join(dir, 'tests', 'fixture.sql'), '');
+  assert.deepEqual(nonConformingMigrationNames(dir).map((p) => p.split(':')[0]), ['20990101000001-dash.sql', '2099_short.sql', 'notes.SQL']);
+  assert.deepEqual(readMigrationDir(dir).map((f) => f.name), ['20990101000000_ok.sql']);
+  assert.deepEqual(nonConformingMigrationNames(join(ROOT, 'supabase', 'migrations')), []);
 });

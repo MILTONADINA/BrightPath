@@ -119,10 +119,18 @@ const FS_CALL = /\b(readFileSync|readdirSync|existsSync|globSync|statSync)\s*\(/
  */
 export function stripTypeOnlyImports(source) {
   IMPORT_FROM.lastIndex = 0;
-  return source.replace(IMPORT_FROM, (whole, clause) =>
-    isTypeOnlyClause(clause) ? '' : whole,
-  );
+  EXPORT_FROM.lastIndex = 0;
+  return source
+    .replace(IMPORT_FROM, (whole, clause) => (isTypeOnlyClause(clause) ? '' : whole))
+    .replace(EXPORT_FROM, (whole, clause) => (isTypeOnlyClause(clause) ? '' : whole));
 }
+
+/**
+ * A re-export (`export { x } from '…'`, `export * from '…'`). Fixtures are
+ * followed transitively, so `export type { Row } from '@/pages/x'` must be
+ * erased exactly like `import type`: it loads no product byte at runtime.
+ */
+const EXPORT_FROM = /\bexport\s+((?:type\s+)?\{[^}]*\}|type\s+\*[^'"]*?|\*[^'"]*?)\s*\bfrom\s*['"]([^'"]+)['"]/g;
 
 function resolveSourceFile(base) {
   for (const extension of SOURCE_EXTENSIONS) {
@@ -190,7 +198,7 @@ function helperReachesProduct(helper, suiteMockedTargets, seen = new Set()) {
   if (seen.has(helper)) return false;
   seen.add(helper);
   return runtimeSpecifiersOf(helper).some((spec) => {
-    if (spec.startsWith('@brightpath/')) return true;
+    if (spec.startsWith('@brightpath/')) return !suiteMockedTargets.has(spec);
     const target = resolveSuiteSpecifier(spec, helper);
     if (!target || suiteMockedTargets.has(target)) return false;
     if (!TEST_ONLY_SEGMENT.test(target)) return true;
@@ -273,13 +281,16 @@ export function classify(source, filePath) {
   }
   source = stripTypeOnlyImports(source);
   const whollyMocked = new Set(whollyMockedSpecifiers(source));
-  const mockedTargets = new Set(
-    filePath
+  // Resolved first-party paths, plus raw `@brightpath/…` package specifiers
+  // (which have no file to resolve to) — a fixture reaching either is mocked.
+  const mockedTargets = new Set([
+    ...[...whollyMocked].filter((spec) => spec.startsWith('@brightpath/')),
+    ...(filePath
       ? [...whollyMocked]
           .map((spec) => resolveSuiteSpecifier(spec, resolve(filePath)))
           .filter(Boolean)
-      : [],
-  );
+      : []),
+  ]);
   SPECIFIER.lastIndex = 0;
   let m;
   while ((m = SPECIFIER.exec(source)) !== null) {
@@ -421,6 +432,11 @@ const SELFTEST_CASES = [
   { want: 'running-product', file: 'e2e/delegating.spec.ts', name: 'Playwright spec whose journey module navigates through the auth fixture', src: "import { declareJourney } from './journey-module';\ndeclareJourney();\n" },
   { want: 'orphan', file: 'e2e/delegating-idle.spec.ts', name: 'TRUE ORPHAN: spec delegating to a module that never navigates', src: "import { declareNothing } from './idle-module';\ndeclareNothing();\n" },
   { want: 'orphan', file: 'e2e/delegating-noplaywright.spec.ts', name: 'spec delegating to a module that calls goto( without Playwright loaded', src: "import { fake } from './fake-goto-module';\nfake();\n" },
+  { want: 'orphan', file: 'tests/fx/i.test.ts', name: 'harness that only RE-EXPORTS a product type (export type { … } from)', src: "import { make } from './harness-typeexport';\nit('y', () => expect(make()).toBeNull());" },
+  { want: 'orphan', file: 'tests/fx/j.test.ts', name: 'harness re-exporting only type-prefixed bindings (export { type A } from)', src: "import { make } from './harness-typeexport-named';\nit('y', () => expect(make()).toBeNull());" },
+  { want: 'first-party', file: 'tests/fx/k.test.ts', name: 'harness re-exporting a VALUE beside a type still loads product', src: "import { helper } from './harness-mixed-export';\nit('y', () => expect(helper()).toBe(1));" },
+  { want: 'orphan', file: 'tests/fx/l.test.ts', name: 'harness reaching a @brightpath package the suite wholly mocks', src: "vi.mock('@brightpath/shared');\nimport { role } from './harness-shared';\nit('y', () => expect(role()).toBeUndefined());" },
+  { want: 'first-party', file: 'tests/fx/m.test.ts', name: 'harness reaching an unmocked @brightpath package', src: "import { role } from './harness-shared';\nit('y', () => expect(role()).toBeTruthy());" },
 ];
 
 /** Test-only modules the fixture-mediated selftest cases import. */
@@ -430,6 +446,10 @@ const SELFTEST_HELPERS = {
   'tests/fx/harness-plumbing.tsx': "import { render } from '@testing-library/react';\nexport const mount = (x) => render(x);\n",
   'tests/fx/harness-typeonly.ts': "import type { Helper } from '../../lib/helper';\nexport const make = (): Helper | null => null;\n",
   'tests/fx/harness-mocked.ts': "import { helper } from '../../lib/helper';\nexport const h = helper;\n",
+  'tests/fx/harness-typeexport.ts': "export type { Helper } from '../../lib/helper';\nexport const make = () => null;\n",
+  'tests/fx/harness-typeexport-named.ts': "export { type Helper, type Other } from '../../lib/helper';\nexport const make = () => null;\n",
+  'tests/fx/harness-mixed-export.ts': "export { type Helper, helper } from '../../lib/helper';\n",
+  'tests/fx/harness-shared.ts': "import { UserRole } from '@brightpath/shared';\nexport const role = () => UserRole;\n",
   'tests/fx/cycle-a.ts': "import { b } from './cycle-b';\nexport const a = b;\n",
   'tests/fx/cycle-b.ts': "import { a } from './cycle-a';\nexport const b = 1;\nexport { a };\n",
   'e2e/principals.ts': 'export const principals = () => [];\n',

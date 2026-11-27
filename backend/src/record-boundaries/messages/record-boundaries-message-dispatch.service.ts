@@ -6,18 +6,17 @@ import {
   currentRecipients,
   senderStillAuthorized,
 } from './message-audience-revalidate.helper';
-import type { SnapshotRow } from './message-audience-snapshot.helper';
+import {
+  closeIfDrained,
+  scope,
+  type DispatchTarget,
+} from './record-boundaries-message-dispatch.helper';
 import {
   MESSAGE_AUDIT,
   MESSAGE_DISPATCH_BATCH,
   MESSAGE_DISPATCH_LEASE_MS,
   MESSAGE_DISPATCH_MAX_ROUNDS,
 } from './record-boundaries-messages.constants';
-
-type DispatchTarget = Pick<
-  SnapshotRow,
-  'id' | 'tenant_id' | 'organization_id' | 'kind' | 'sender_user_id' | 'target_class_id'
->;
 
 /**
  * Per-recipient dispatch of an accepted audience (FR-026; BLUEPRINT 10.7/17.7).
@@ -31,7 +30,9 @@ type DispatchTarget = Pick<
  */
 @Injectable()
 export class RecordBoundariesMessageDispatchService {
-  private readonly logger = new Logger(RecordBoundariesMessageDispatchService.name);
+  private readonly logger = new Logger(
+    RecordBoundariesMessageDispatchService.name,
+  );
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -46,21 +47,13 @@ export class RecordBoundariesMessageDispatchService {
     }
   }
 
-  private scope(snapshot: DispatchTarget) {
-    return {
-      tenant_id: snapshot.tenant_id,
-      organization_id: snapshot.organization_id,
-      snapshot_id: snapshot.id,
-    };
-  }
-
   private async dispatch(snapshot: DispatchTarget): Promise<void> {
     for (let round = 0; round < MESSAGE_DISPATCH_MAX_ROUNDS; round += 1) {
       const claimed = await this.claimBatch(snapshot);
       if (claimed.length === 0) break;
       await this.settleBatch(snapshot, claimed);
     }
-    await this.closeIfDrained(snapshot);
+    await closeIfDrained(this.prisma, snapshot);
   }
 
   private async claimBatch(
@@ -68,7 +61,7 @@ export class RecordBoundariesMessageDispatchService {
   ): Promise<Array<{ id: string; recipient_user_id: string; claim: string }>> {
     const now = new Date();
     const claimable = {
-      ...this.scope(snapshot),
+      ...scope(snapshot),
       OR: [
         { dispatch_state: 'pending' },
         { dispatch_state: 'claimed', lease_until: { lt: now } },
@@ -101,7 +94,11 @@ export class RecordBoundariesMessageDispatchService {
       data: { dispatch_state: 'dispatching' },
     });
     const won = await this.prisma.message_recipient_operations.findMany({
-      where: { ...this.scope(snapshot), claim_token: claim, dispatch_state: 'claimed' },
+      where: {
+        ...scope(snapshot),
+        claim_token: claim,
+        dispatch_state: 'claimed',
+      },
       select: { id: true, recipient_user_id: true },
       take: MESSAGE_DISPATCH_BATCH,
     });
@@ -122,15 +119,29 @@ export class RecordBoundariesMessageDispatchService {
         )
       : new Set<string>();
     const allowed = claimed.filter((row) => current.has(row.recipient_user_id));
-    const withheld = claimed.filter((row) => !current.has(row.recipient_user_id));
+    const withheld = claimed.filter(
+      (row) => !current.has(row.recipient_user_id),
+    );
     const now = new Date();
-    const owned = { ...this.scope(snapshot), claim_token: claim, dispatch_state: 'claimed' };
-    const release = { claim_token: null, lease_until: null, revalidated_at: now };
+    const owned = {
+      ...scope(snapshot),
+      claim_token: claim,
+      dispatch_state: 'claimed',
+    };
+    const release = {
+      claim_token: null,
+      lease_until: null,
+      revalidated_at: now,
+    };
     await this.prisma.$transaction(async (tx) => {
       if (allowed.length) {
         await tx.message_recipient_operations.updateMany({
           where: { ...owned, id: { in: allowed.map((row) => row.id) } },
-          data: { ...release, dispatch_state: 'dispatched', dispatched_at: now },
+          data: {
+            ...release,
+            dispatch_state: 'dispatched',
+            dispatched_at: now,
+          },
         });
       }
       if (withheld.length) {
@@ -139,7 +150,9 @@ export class RecordBoundariesMessageDispatchService {
           data: {
             ...release,
             dispatch_state: 'withheld',
-            withheld_reason: senderOk ? 'relationship_revoked' : 'sender_authority_revoked',
+            withheld_reason: senderOk
+              ? 'relationship_revoked'
+              : 'sender_authority_revoked',
           },
         });
       }
@@ -152,26 +165,6 @@ export class RecordBoundariesMessageDispatchService {
         resourceId: snapshot.id,
         changes: { dispatched: allowed.length, withheld: withheld.length },
       });
-    });
-  }
-
-  private async closeIfDrained(snapshot: DispatchTarget): Promise<void> {
-    const open = await this.prisma.message_recipient_operations.findFirst({
-      where: {
-        ...this.scope(snapshot),
-        dispatch_state: { in: ['pending', 'claimed'] },
-      },
-      select: { id: true },
-    });
-    if (open) return;
-    await this.prisma.message_audience_snapshots.updateMany({
-      where: {
-        id: snapshot.id,
-        tenant_id: snapshot.tenant_id,
-        organization_id: snapshot.organization_id,
-        dispatch_state: { in: ['accepted', 'dispatching'] },
-      },
-      data: { dispatch_state: 'complete', completed_at: new Date() },
     });
   }
 }

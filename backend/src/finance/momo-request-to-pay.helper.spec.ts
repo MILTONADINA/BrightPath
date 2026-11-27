@@ -1,3 +1,4 @@
+import { promises as dns } from 'node:dns';
 import axios from 'axios';
 import {
   raiseMomoRequestToPay,
@@ -17,6 +18,14 @@ const args: MomoRequestToPayArgs = {
 };
 
 describe('raiseMomoRequestToPay provider outcome boundary', () => {
+  // INV-SEC-081: collection_url egress resolves DNS first; answer with a
+  // public address so these specs exercise the provider contract offline.
+  beforeEach(() => {
+    jest
+      .spyOn(dns, 'lookup')
+      .mockResolvedValue([{ address: '93.184.216.34', family: 4 }] as never);
+  });
+
   afterEach(() => jest.clearAllMocks());
 
   it('preserves an ambiguous post-send timeout as unknown for reconciliation', async () => {

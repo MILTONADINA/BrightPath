@@ -1,5 +1,6 @@
 import { classifyMpesaResultCode } from '../financial/mpesa-result-code';
 import { fromStripeMinorUnit } from './stripe-currency-amount.helper';
+import { providerEgressGet } from './provider-egress.helper';
 
 export type ProviderStatus = 'completed' | 'failed' | 'pending' | 'unknown';
 
@@ -292,16 +293,26 @@ export async function queryMtnWithConfig(
   if (!accessToken) return observation('unknown', referenceId);
   const requestToPayUrl =
     collectionUrl ?? `${providerBase}/collection/v1_0/requesttopay`;
-  const response = await fetch(statusUrl(requestToPayUrl, referenceId), {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      ...(subscriptionKey
-        ? { 'Ocp-Apim-Subscription-Key': subscriptionKey }
-        : {}),
-      'X-Target-Environment': environment,
-    },
-    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
-  });
+  const queryHeaders = {
+    Authorization: `Bearer ${accessToken}`,
+    ...(subscriptionKey
+      ? { 'Ocp-Apim-Subscription-Key': subscriptionKey }
+      : {}),
+    'X-Target-Environment': environment,
+  };
+  const queryTarget = statusUrl(requestToPayUrl, referenceId);
+  // INV-SEC-081: a tenant collection_url is vetted, pinned and never
+  // redirect-followed; only the fixed official MTN host uses plain fetch.
+  const response = collectionUrl
+    ? await providerEgressGet(queryTarget, {
+        headers: queryHeaders,
+        timeoutMs: PROVIDER_TIMEOUT_MS,
+      })
+    : await fetch(queryTarget, {
+        headers: queryHeaders,
+        redirect: 'error',
+        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+      });
   const data = await body(response);
   const status =
     typeof data.status === 'string' ? data.status.toUpperCase() : '';
@@ -321,10 +332,14 @@ export async function queryAirtelWithConfig(
   let data: Record<string, unknown>;
 
   if (collectionUrl && apiKey) {
-    const response = await fetch(statusUrl(collectionUrl, transactionId), {
-      headers: { Authorization: `Bearer ${apiKey}` },
-      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
-    });
+    // INV-SEC-081: tenant collection_url egress is vetted, pinned, no redirects.
+    const response = await providerEgressGet(
+      statusUrl(collectionUrl, transactionId),
+      {
+        headers: { Authorization: `Bearer ${apiKey}` },
+        timeoutMs: PROVIDER_TIMEOUT_MS,
+      },
+    );
     data = await body(response);
   } else {
     const clientId = text(config, 'client_id');

@@ -8,6 +8,7 @@ import type {
   FileTransferCapability,
   StoredObjectInspection,
 } from './file-object-store';
+import { PROVIDER_SIGNED_UPLOAD_LIFETIME_SECONDS } from './file-lifecycle-policy';
 
 type Row = Record<string, any>;
 
@@ -53,7 +54,10 @@ export class FakeLifecycleDb {
 
   private withObject = (row: Row | undefined) =>
     row
-      ? { ...row, file_objects: { ...this.objects.find((o) => o.id === row.object_id) } }
+      ? {
+          ...row,
+          file_objects: { ...this.objects.find((o) => o.id === row.object_id) },
+        }
       : null;
 
   readonly client: any = {
@@ -65,14 +69,22 @@ export class FakeLifecycleDb {
     file_objects: {
       create: ({ data }: { data: Row }) => {
         const now = new Date();
-        const row = { legal_hold: false, policy_version: null, created_at: now, updated_at: now, ...data };
+        const row = {
+          legal_hold: false,
+          policy_version: null,
+          created_at: now,
+          updated_at: now,
+          ...data,
+        };
         this.objects.push(row);
         return Promise.resolve(row);
       },
       findUnique: ({ where }: { where: Row }) =>
         Promise.resolve(this.objects.find((o) => o.id === where.id) ?? null),
       findFirst: ({ where }: { where: Row }) =>
-        Promise.resolve(this.objects.find((o) => this.matchObject(o, where)) ?? null),
+        Promise.resolve(
+          this.objects.find((o) => this.matchObject(o, where)) ?? null,
+        ),
       updateMany: ({ where, data }: { where: Row; data: Row }) => {
         const hits = this.objects.filter((o) => this.matchObject(o, where));
         hits.forEach((o) => Object.assign(o, data));
@@ -93,21 +105,32 @@ export class FakeLifecycleDb {
       },
       findFirst: ({ where }: { where: Row }) =>
         Promise.resolve(
-          this.withObject(this.reservations.find((r) => this.matchReservation(r, where))),
+          this.withObject(
+            this.reservations.find((r) => this.matchReservation(r, where)),
+          ),
         ),
       count: ({ where }: { where: Row }) =>
-        Promise.resolve(this.reservations.filter((r) => this.matchReservation(r, where)).length),
+        Promise.resolve(
+          this.reservations.filter((r) => this.matchReservation(r, where))
+            .length,
+        ),
       updateMany: ({ where, data }: { where: Row; data: Row }) => {
-        const hits = this.reservations.filter((r) => this.matchReservation(r, where));
+        const hits = this.reservations.filter((r) =>
+          this.matchReservation(r, where),
+        );
         hits.forEach((r) => Object.assign(r, data));
         return Promise.resolve({ count: hits.length });
       },
     },
     file_scan_evidence: {
       findFirst: ({ where }: { where: Row }) =>
-        Promise.resolve(this.evidence.find((e) => this.matchPlain(e, where)) ?? null),
+        Promise.resolve(
+          this.evidence.find((e) => this.matchPlain(e, where)) ?? null,
+        ),
       findMany: ({ where, take }: { where: Row; take: number }) =>
-        Promise.resolve(this.evidence.filter((e) => this.matchPlain(e, where)).slice(0, take)),
+        Promise.resolve(
+          this.evidence.filter((e) => this.matchPlain(e, where)).slice(0, take),
+        ),
       create: ({ data }: { data: Row }) => {
         const row = { created_at: new Date(), ...data };
         this.evidence.push(row);
@@ -121,7 +144,9 @@ export class FakeLifecycleDb {
     organizations: {
       findFirst: ({ where }: { where: Row }) =>
         Promise.resolve(
-          this.schools.find((s) => s.tenant_id === where.tenant_id && s.id === where.id) ?? null,
+          this.schools.find(
+            (s) => s.tenant_id === where.tenant_id && s.id === where.id,
+          ) ?? null,
         ),
     },
   };
@@ -130,21 +155,31 @@ export class FakeLifecycleDb {
 /** Storage fake that records issued capabilities and serves stored bytes. */
 export class FakeObjectStore implements FileObjectStore {
   issued: { path: string; capability: FileTransferCapability }[] = [];
-  stored = new Map<string, StoredObjectInspection>();
+  stored = new Map<
+    string,
+    Omit<StoredObjectInspection, 'created_at'> &
+      Partial<Pick<StoredObjectInspection, 'created_at'>>
+  >();
   private counter = 0;
 
-  issueUploadCapability(path: string, expiresAt: Date): Promise<FileTransferCapability> {
+  issueUploadCapability(path: string): Promise<FileTransferCapability> {
     this.counter += 1;
     const capability = {
       url: `https://storage.example.test/upload/sign/opaque-${this.counter}?token=secret-${this.counter}`,
-      expires_at: expiresAt,
+      expires_at: new Date(
+        Date.now() + PROVIDER_SIGNED_UPLOAD_LIFETIME_SECONDS * 1000,
+      ),
     };
     this.issued.push({ path, capability });
     return Promise.resolve(capability);
   }
 
+  /** Bytes stored without an explicit creation time count as just written. */
   inspect(path: string): Promise<StoredObjectInspection | null> {
-    return Promise.resolve(this.stored.get(path) ?? null);
+    const stored = this.stored.get(path);
+    return Promise.resolve(
+      stored ? { created_at: new Date(), ...stored } : null,
+    );
   }
 }
 
@@ -154,11 +189,21 @@ export const SCHOOL_B = '33333333-3333-4333-8333-333333333333';
 export const STAFF = '44444444-4444-4444-8444-444444444444';
 export const OTHER_STAFF = '55555555-5555-4555-8555-555555555555';
 
-export const PDF_HEAD = Uint8Array.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
+export const PDF_HEAD = Uint8Array.from([
+  0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37,
+]);
 
 export function seedSchoolAuthority(db: FakeLifecycleDb, userId = STAFF): void {
-  db.schools.push({ id: SCHOOL_A, tenant_id: TENANT }, { id: SCHOOL_B, tenant_id: TENANT });
-  db.roles.push({ user_id: userId, tenant_id: TENANT, role: 'teacher', organization_id: SCHOOL_A });
+  db.schools.push(
+    { id: SCHOOL_A, tenant_id: TENANT },
+    { id: SCHOOL_B, tenant_id: TENANT },
+  );
+  db.roles.push({
+    user_id: userId,
+    tenant_id: TENANT,
+    role: 'teacher',
+    organization_id: SCHOOL_A,
+  });
 }
 
 export function callerFor(userId = STAFF, organizationIds = [SCHOOL_A]) {

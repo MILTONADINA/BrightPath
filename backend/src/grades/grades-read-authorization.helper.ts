@@ -392,6 +392,28 @@ export async function gradeStaffSchoolWhere(
 }
 
 /**
+ * The same staff school scope as a predicate on the STUDENT row itself, for a
+ * by-id read keyed by a student id (INV-TENANCY-013): spread into a
+ * `students.findFirst` so a sibling school's learner is the same 404 as a
+ * missing one.
+ */
+export async function gradeStaffStudentWhere(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+): Promise<Prisma.studentsWhereInput> {
+  const scope = await staffGradeOrganizationScope(
+    prisma,
+    tenantId,
+    userId,
+    'read',
+  );
+  return scope.tenantWide
+    ? {}
+    : { organization_id: { in: scope.organizationIds } };
+}
+
+/**
  * FR-016: the same staff school scope, pinned to the grade ROW's leaf. Used by
  * update/delete/publish so a write authorized for school A cannot reach a row
  * stamped school B inside the same tenant.

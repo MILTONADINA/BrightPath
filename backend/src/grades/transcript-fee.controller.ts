@@ -76,7 +76,7 @@ export class TranscriptFeeController {
     @Req() req: RoleScopedRequest,
   ): Promise<TranscriptFeeObligationResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
-    return this.fees.getCurrentObligation(id, tenantId);
+    return this.fees.getCurrentObligation(id, tenantId, req.user.sub);
   }
 
   @Get(':id/retrieval-access')
@@ -96,6 +96,7 @@ export class TranscriptFeeController {
     return this.feeAccess.decideRetrievalAccess(
       id,
       tenantId,
+      req.user.sub,
       query.protected_right === 'true',
     );
   }
@@ -113,6 +114,10 @@ export class TranscriptFeeController {
     @Req() req: RoleScopedRequest,
   ): Promise<TranscriptFeeTotalResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
-    return this.feeAccess.totalCurrentObligations(studentId, tenantId);
+    return this.feeAccess.totalCurrentObligations(
+      studentId,
+      tenantId,
+      req.user.sub,
+    );
   }
 }

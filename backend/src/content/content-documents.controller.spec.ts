@@ -30,11 +30,15 @@ describe('ContentDocumentsController', () => {
     const req: any = {
       user: { sub: 'u1', tenant_id: 't1' },
       userRoles: ['hod'],
+      organizationScope: { tenantWide: false, organizationIds: ['org-a'] },
     };
 
     const result = await controller.remove('d1', req);
 
-    expect(service.remove).toHaveBeenCalledWith('d1', 'u1', ['hod']);
+    expect(service.remove).toHaveBeenCalledWith('d1', 'u1', ['hod'], {
+      tenantWide: false,
+      organizationIds: ['org-a'],
+    });
     expect(result).toEqual({ id: 'd1', deleted: true });
   });
 

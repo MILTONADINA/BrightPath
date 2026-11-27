@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CalculateGpaDto } from './dto/calculate-gpa.dto';
 import {
@@ -19,7 +19,10 @@ import {
   resolveProfileTenantId,
 } from './grades-current-student.helper';
 import { subjectPerformance } from './grades-academic-performance.helper';
-import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
+import {
+  gradeStaffSchoolWhere,
+  gradeStaffStudentWhere,
+} from './grades-read-authorization.helper';
 
 /**
  * Academic-standing surfaces: stored per-program GPA records, a live GPA from
@@ -129,8 +132,23 @@ export class GradesAcademicStandingService {
     };
     const tenantId = await resolveProfileTenantId(this.prisma, userId);
     if (!tenantId) return empty;
+    // INV-TENANCY-013 (ADR-006): the student id is caller-supplied; a learner
+    // outside the caller's schools is the same 404 as a missing one, and the
+    // reduced enrolment rows carry the same school predicate.
+    const students = await gradeStaffStudentWhere(
+      this.prisma,
+      tenantId,
+      userId,
+    );
+    const student = await this.prisma.students.findFirst({
+      where: { id: studentId, tenant_id: tenantId, ...students },
+      select: { id: true },
+    });
+    if (!student) throw new NotFoundException('Student not found');
     // INV-TRUTH-004: loadCompleteGpaRows follows every page before reduction.
-    const rows = await loadCompleteGpaRows(this.prisma, tenantId, studentId);
+    const rows = await loadCompleteGpaRows(this.prisma, tenantId, studentId, {
+      students,
+    });
     const summary = calculateGpaSummary(
       rows,
       dto.termId,

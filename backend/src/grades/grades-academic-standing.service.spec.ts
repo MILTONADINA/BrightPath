@@ -38,7 +38,7 @@ describe('GradesAcademicStandingService', () => {
   let service: GradesAcademicStandingService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
-    students: { findMany: jest.Mock };
+    students: { findMany: jest.Mock; findFirst: jest.Mock };
     student_program_enrollments: { findMany: jest.Mock };
     student_course_enrollments: { findMany: jest.Mock };
     grades: { findMany: jest.Mock; groupBy: jest.Mock; aggregate: jest.Mock };
@@ -52,6 +52,8 @@ describe('GradesAcademicStandingService', () => {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       students: {
         findMany: jest.fn().mockResolvedValue([{ id: 'student-row-1' }]),
+        // INV-TENANCY-013: calculateGpa resolves the student in the caller scope.
+        findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }),
       },
       student_program_enrollments: {
         findMany: jest.fn().mockResolvedValue([]),

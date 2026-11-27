@@ -2680,7 +2680,7 @@ the only boundary (INV-TENANCY-001/002). Reads that already compared the school
 after the fetch answered `403` for a sibling school, which confirms the record
 exists.
 
-**Enforced by:** `backend/src/enrollments/learner-batch/learner-batch-section-school.INV-TENANCY-013.spec.ts` (a learner batch may target only a class section whose class belongs to the batch school, at validation and in the commit-time section lock; a tenant-wide grade level never admits a sibling school's section); `backend/src/students/students-profile-access.spec.ts` (an unlinked child answers the by-profile read exactly like a missing one, and a linked parent still reads the record); gate `[28]` (the canonical backend verification receipt, whose
+**Enforced by:** `backend/src/enrollments/learner-batch/learner-batch-section-school.INV-TENANCY-013.spec.ts` (a learner batch may target only a class section whose class belongs to the batch school, at validation and in the commit-time section lock; a tenant-wide grade level never admits a sibling school's section); `backend/src/students/students-profile-access.spec.ts` (an unlinked child answers the by-profile read exactly like a missing one, and a linked parent still reads the record); `backend/src/content/documents-school-scope.INV-TENANCY-013.spec.ts` (`documents` carries no school column, so a caller whose route-authorizing rows are bound to schools lists, reads, downloads, edits and deletes only the documents they uploaded, and every other tenant document answers like a missing one with no signed URL and no access receipt; a tenant-wide grant keeps tenant-wide visibility and a missing scope fails closed); `backend/src/organization/organization-schools-with-counts.INV-TENANCY-013.spec.ts` (`GET /organization/schools-with-counts` is a school-administration read, not open to every authenticated role, and a school-bound principal lists and counts only its own schools); gate `[28]` (the canonical backend verification receipt, whose
 backend jest run collects every spec named here) and gate `[6]` (backend
 compile) hold the swept set below; no gate detects an unswept school-owned read
 (see the coverage limit at the end of this list). The subject PATCH of an id missing from the caller's tenant is 404, never 200 `{count:0}`, pinned by `backend/src/academic/subjects-admin.controller.spec.ts`. The in-memory-WHERE evaluators in
@@ -2689,7 +2689,14 @@ compile) hold the swept set below; no gate detects an unswept school-owned read
 learner predicates are proven by
 `backend/src/grades/grades-academic-standing-school.spec.ts`,
 `backend/src/grades/grades-academic-reports-school.spec.ts` and
-`backend/src/grades/grades-read-authorization-learner.spec.ts`. The in-memory-WHERE evaluators in
+`backend/src/grades/grades-read-authorization-learner.spec.ts`;
+`backend/src/grades/grades-gpa-calculate-school.INV-TENANCY-013.spec.ts` proves
+`POST /grades/students/:studentId/gpa/calculate` answers a sibling-school
+learner with the same 404 as a missing one and reduces only in-scope
+enrolment rows, and
+`backend/src/grades/transcript-fee-school-scope.INV-TENANCY-013.spec.ts` proves
+the transcript fee reads (current obligation, retrieval access, student fee
+total) carry the caller's school predicate. The in-memory-WHERE evaluators in
 `backend/src/common/guards/school-scoped-resource.guards.spec.ts`,
 `backend/src/classes/class-scoped-read.helper.spec.ts`,
 `backend/src/organization/organization-school-basic.helper.spec.ts`,
@@ -6849,6 +6856,43 @@ old-object and public-URL probes remain Owner Actions receipts; repository
 evidence alone is `FIXED_NOT_LIVE`, and `BP-FILE-001` remains an activation
 blocker.
 
+### INV-STORAGE-010 — A transfer capability MUST disclose its real lifetime, and bytes written outside the application window MUST never be accepted or retained
+
+**Applies to:** backend (every issuer of a provider upload capability and every
+confirm/cleanup path for the bytes it can write)
+
+**Normative:** When a storage provider fixes a transfer capability's lifetime
+independently of the application window that issued it (reservation, intent or
+session), the server MUST NOT report the application window as the
+capability's expiry or claim that the capability cannot outlive it. The
+disclosed capability expiry MUST be the provider's actual expiry (read from the
+issued credential when available, otherwise the provider's documented
+lifetime). Because the capability can write after the application window
+closes, confirmation MUST refuse an object whose provider creation time is
+unknown or falls outside that window, and a reconciler MUST retire every
+unconfirmed reservation once its last capability can no longer write, so the
+bytes it could have written are purged rather than accumulating.
+
+**Falsified by:** returning the reservation or intent expiry as the capability
+`expires_at`/`expiresIn` while the provider token stays valid longer; a confirm
+that accepts bytes without checking their creation time against the window; or
+an unconfirmed reservation whose object stays in a non-purgeable state forever.
+
+**Why:** The red-team sec-upload-capability review found the feature 15
+reservation returning its 600 s reservation expiry as the capability expiry
+while Supabase signed upload URLs (`createSignedUploadUrl` accepts no expiry)
+stay valid for about 2 h, the policy comment claiming the capability "never
+outlives" the reservation, the legacy upload URL reporting `expiresIn: 600`, and
+no path ever retiring an abandoned RESERVED object.
+
+**Enforced by:** `backend/src/files/lifecycle/sec-upload-capability-lifetime.spec.ts`,
+`backend/src/files/storage-adapters.cov.spec.ts`,
+`backend/src/files/files-upload.service.spec.ts` and
+`backend/src/files/files.service.spec.ts`. Provider bucket `file_size_limit`
+and `allowed_mime_types` for the quarantine/staging buckets are Owner Actions
+receipts (see `docs/ops/RUNBOOKS/FILE_BUCKET_PROVISIONING.md`); repository evidence alone is
+`FIXED_NOT_LIVE`.
+
 ### INV-STORAGE-009 — The portal MUST NOT persist business data in IndexedDB
 
 **Applies to:** `apps/portal/src/**` non-test source and the portal start-up code.
@@ -7817,6 +7861,41 @@ by the BFF cutover is a new violation if it returns", mutation-proved against de
 **Why:** Measured on local staging 2026-11-21: the route carried `@Throttle({ long: { ttl: 60000, limit: 10 } })`, while the same route already charges the durable per-identifier (5/900 s), per-address (60/60 s) and global (300/min) password-login budgets. Fifteen staff behind one school NAT signing in over a morning get 429 after the tenth attempt — the hard-coded decorator silently overrode the declared address budget the operator configures. The same symptom returns from the other direction if an operator sets `RELEASE_PREGATE_LIMIT` below the login address budget: the pre-gate counts the school's ordinary portal and sync traffic against the same address, so the binding ceiling must be the configured budget and the process must refuse to boot when the pre-gate is tighter.
 
 **Enforced by:** `backend/src/auth/bff-web-session.http.spec.ts` tests titled `INV-SEC-080` (15 distinct accounts from one address all reach the credential check with the real module tier list installed via `throttlerTiers`; every configured tier is named in the login skip list; the configured source budget, the per-identifier 5/900 s limit and the global ceiling each still refuse) — mutation-proved: deleting the login `@SkipThrottle` fails the 15-account test (200 for attempts 1-5, 429 for the rest from the `short` tier) and the tier-binding test. `backend/src/auth/inv-sec-080-login-address-ceiling.spec.ts` (the boot assertion reads the real `deploy/selfhost/.env.example` values and the documented pre-gate default, rate-normalised across `RELEASE_PREGATE_TTL_MS`; the feature-55 `auth.login` claim is bound to `ABUSE_BUDGET_CONFIG` and the handler metadata) — mutation-proved: removing the `validateAppEnv` assertion fails the boot test.
+
+### INV-SEC-082 — An identity-sensitive refusal MUST NOT be distinguishable by latency
+
+**Applies to:** every unauthenticated or pre-authentication operation whose refusal could otherwise reveal whether an account, identifier or protected resource exists (password sign-in, invitation acceptance, recovery start and similar ceremonies), in every client channel.
+
+**Normative:** When the work a refusal performs depends on whether the protected identifier exists (for example an early return after a lookup misses, versus an attempt write and a provider credential check when it hits), the operation MUST equalise the branches: either every refusal performs the same fixed-cost work, or every refusal finishes no earlier than one documented floor measured on a monotonic clock from before the first identity-dependent step. The floor MUST sit above the expected latency of the most expensive refusal branch and be recalibrated from measurement; work that only the existing-identifier branch performs and that cannot be padded MUST be detached from the response. Identical status and body are necessary but not sufficient.
+
+**Falsified by:** an unknown-address sign-in refusal that returns after one query while a registered address's refusal also pays a provider password verification, with no floor or dummy work between them; or a floor clock that starts after the identity lookup.
+
+**Why:** The 2026-11-26 red-team review found `BffSessionLifecycle.passwordLogin` answering an unknown address straight after one SELECT while a registered address also ran `beginLogin` and the GoTrue password grant (bcrypt, typically 100+ ms) before the same 401. The latency gap enumerated registered staff, parents and learners in every tenant even though INV-SEC-020 held for body and status; invitation acceptance already padded refusals to a floor (FR-026).
+
+**Enforced by:** `backend/src/auth/bff-session-lifecycle.timing.spec.ts` (unknown, ambiguous and wrong-password refusals and a redacted outage all finish at the same floor on an injected monotonic clock; no extra wait once the floor has passed; an invalid floor fails construction) — mutation-proved: removing the `padToLoginFloor` call from `BffSessionLifecycle.passwordLogin` fails the equal-latency test. The invitation-accept floor is covered by its own FR-026 specs.
+
+### INV-SEC-083 — A guess-limited attempt MUST be counted atomically before the guess is evaluated
+
+**Applies to:** every server-side secret-guess budget (one-time codes, proof codes, claim tokens, verification challenges) whose counter lives in a shared row.
+
+**Normative:** Each attempt MUST spend one unit of the budget in a single atomic statement that both increments the counter and refuses when the budget is already spent (`SET n = n + 1 WHERE ... AND n < limit`), and the presented secret MUST be compared only after that statement succeeded. A counter written by a read-then-compare-and-set on a version or on the previously read value is a violation: concurrent losers of the compare-and-set are evaluated but never counted, so one wave of N requests spends one attempt and the effective budget becomes the limit times the wave width. The spend that reaches the limit MUST make the secret unusable.
+
+**Falsified by:** N concurrent wrong guesses against one row evaluating more than the configured limit of secrets, or leaving the counter below `min(N, limit)`; or a correct secret accepted after the budget was spent.
+
+**Why:** The 2026-11-26 red-team review found the US-21.4 contact-change proof legs comparing the guessed code first and then counting it through a version compare-and-set whose losers threw the same refusal uncounted, so a session thief with a fresh re-authentication proof could multiply the per-leg guess budget by the request wave width. The auth-ceremony store's `attempt()` already counted with `attempt_count < limit` in the WHERE clause.
+
+**Enforced by:** `backend/src/identity/identity-contact-change-proof.attempts.spec.ts` (a six-request concurrent wave against a limit of three on each leg evaluates exactly three codes, leaves the counter at the limit and cancels the change; the right code still works on the last attempt and is refused uncompared once spent) — mutation-proved: restoring the compare-then-CAS counting in the contact-change `verifyLeg` fails both wave tests.
+### INV-SEC-081 — A server-side request to a tenant- or caller-chosen destination MUST be vetted at egress, pinned to the vetted address and never follow a redirect
+
+**Applies to:** every backend egress whose URL or host is supplied or stored by a tenant or caller (payment-gateway `collection_url` request-to-pay and status queries in `backend/src/finance/momo-request-to-pay.helper.ts` and `backend/src/finance/payment-provider-query-http.helper.ts` through `backend/src/finance/provider-egress.helper.ts`; provider webhooks; SMTP and other connection tests; any future fetch of a caller URL), and the shared non-public address list in `backend/src/common/ssrf-guard.ts` that all of them consume.
+
+**Normative:** A write-time validator may only reject IP literals; the destination decision is made at the moment of the request. The backend MUST resolve the host once, refuse unless every answer is a public unicast address, connect only to the vetted address (a pinned lookup, so the client cannot re-resolve into a rebinding answer, and no environment proxy that would resolve on its behalf) and MUST NOT follow a redirect: a 3xx is a refusal, never a hop. A refusal raised before anything is sent is a definite failure. "Non-public" is one authoritative list in `ssrf-guard.ts`: loopback, RFC 1918, link-local and metadata, `0/8`, `100.64/10` shared CGNAT, `192.0.0/24`, the TEST-NETs, `198.18/15`, `224/4` and above; IPv6 unspecified, loopback, IPv4-mapped or compatible forms of any of those, `fe80::/10`, `fc00::/7`, `ff00::/8`, `2001:db8::/32` and the translation prefixes `64:ff9b::/96`, `64:ff9b:1::/48` and `2002::/16`. A consumer may refuse more, never less.
+
+**Falsified by:** a tenant-chosen hostname resolving to `10.0.0.1` (or any listed range) that receives a request; a provider answer of `302 Location: http://169.254.169.254/...` that is followed; a request whose socket address differs from the vetted answer; any listed address accepted by `isBlockedAddress`.
+
+**Why:** red-team review at dev `d61d06ebcc`: the gateway configure DTO rejected only IP literals and pointed at an egress check that did not exist. `raiseMomoRequestToPay` sent `axios.post(collection_url)` with the gateway bearer, default redirect following and its own DNS lookup, and the MTN/Airtel status queries `fetch`ed `collection_url` the same way, so a tenant admin could pivot the backend onto internal or metadata endpoints. The shared guard also accepted `100.100.100.200` (a cloud metadata address), CGNAT overlay hosts, multicast and NAT64/6to4 forms that embed a private IPv4.
+
+**Enforced by:** `backend/src/finance/provider-egress.ssrf.spec.ts` (a name resolving to `10.0.0.1` is refused before any POST or GET; request-to-pay carries `maxRedirects: 0`, `proxy: false` and an agent pinned to the vetted address; a `302` to the metadata address is refused) and `backend/src/common/ssrf-guard.non-public-ranges.spec.ts` (every listed range is refused, adjacent public addresses are allowed). Mutation-proved: removing the egress vet or the added ranges fails these specs.
 
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 

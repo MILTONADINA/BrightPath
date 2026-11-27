@@ -8,6 +8,9 @@ import {
   timestampMatchesVersion,
 } from '../common/timestamp-version';
 
+/** A tenant-wide grant (organization_id IS NULL): INV-TENANCY-013 adds no school predicate. */
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] as string[] };
+
 describe('ContentDocumentsService', () => {
   let service: ContentDocumentsService;
   let prisma: any;
@@ -43,7 +46,7 @@ describe('ContentDocumentsService', () => {
     });
     prisma.documents.updateMany.mockResolvedValue({ count: 1 });
 
-    const result = await service.remove('d1', 'u1');
+    const result = await service.remove('d1', 'u1', undefined, TENANT_WIDE);
 
     expect(prisma.documents.findFirst).toHaveBeenCalledWith({
       where: { id: 'd1', tenant_id: 't1', deleted_at: null },

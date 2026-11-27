@@ -5,6 +5,16 @@ import {
   queryStripeWithConfig,
 } from './payment-provider-query-http.helper';
 
+// INV-SEC-081: the pinned, redirect-refusing collection_url transport is
+// proven in provider-egress.ssrf.spec.ts; here it is routed to the fetch mock
+// so the provider request/response contract stays observable.
+jest.mock('./provider-egress.helper', () => ({
+  providerEgressGet: (
+    url: string,
+    init: { headers: Record<string, string> },
+  ): Promise<Response> => globalThis.fetch(url, { headers: init.headers }),
+}));
+
 const response = (data: Record<string, unknown>, ok = true): Response =>
   ({ ok, json: jest.fn().mockResolvedValue(data) }) as unknown as Response;
 

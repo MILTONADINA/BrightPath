@@ -1,3 +1,4 @@
+import { promises as dns } from 'node:dns';
 import axios from 'axios';
 import { raiseMomoAndRecordOutcome } from './momo-initiation-outcome.helper';
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
@@ -55,6 +56,14 @@ const args = {
 };
 
 describe('MoMo initiation outcome branches', () => {
+  // INV-SEC-081: collection_url egress resolves DNS first; answer with a
+  // public address so these specs exercise the provider contract offline.
+  beforeEach(() => {
+    jest
+      .spyOn(dns, 'lookup')
+      .mockResolvedValue([{ address: '93.184.216.34', family: 4 }] as never);
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockedAxios.post.mockRejectedValue(new Error('definitive rejection'));

@@ -14,6 +14,7 @@ import { RetrievalAccessQueryDto } from './dto/transcript-fee.dto';
 const TENANT = 'tenant-A';
 const REQUEST = '3b9e5d1a-2c4f-4a7b-9d8e-1f2a3b4c5d6e';
 const STUDENT = '7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
+const USER = 'u1';
 
 const row = (over: Record<string, unknown>) => ({
   request_id: REQUEST,
@@ -30,6 +31,12 @@ function setup(opts: {
   rows?: Record<string, unknown>[];
 }) {
   const prisma = {
+    // ADR-006: the school predicate reads the caller's staff rows (tenant-wide here).
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'registrar', organization_id: null }]),
+    },
     transcript_requests: {
       findFirst: jest
         .fn()
@@ -53,7 +60,7 @@ describe('FR-020 retrieval access: a fee never silently denies a protected right
   it('FR-020 grants a protected right even when a fee obligation is outstanding', async () => {
     const { service } = setup({ obligation: { id: 'f1' } });
     await expect(
-      service.decideRetrievalAccess(REQUEST, TENANT, true),
+      service.decideRetrievalAccess(REQUEST, TENANT, USER, true),
     ).resolves.toEqual({
       request_id: REQUEST,
       access: 'granted',
@@ -64,20 +71,20 @@ describe('FR-020 retrieval access: a fee never silently denies a protected right
   it('FR-020 holds an unprotected retrieval while the fee is outstanding', async () => {
     const { service } = setup({ obligation: { id: 'f1' } });
     await expect(
-      service.decideRetrievalAccess(REQUEST, TENANT, false),
+      service.decideRetrievalAccess(REQUEST, TENANT, USER, false),
     ).resolves.toMatchObject({ access: 'held', fee_status: 'outstanding' });
   });
 
   it('FR-020 grants an unprotected retrieval when no fee obligation is recorded', async () => {
     const { service } = setup({ obligation: null });
     await expect(
-      service.decideRetrievalAccess(REQUEST, TENANT, false),
+      service.decideRetrievalAccess(REQUEST, TENANT, USER, false),
     ).resolves.toMatchObject({ access: 'granted', fee_status: 'settled' });
   });
 
   it('FR-020 reads the request and obligation only within the caller tenant', async () => {
     const { service, prisma } = setup({ obligation: null });
-    await service.decideRetrievalAccess(REQUEST, TENANT, true);
+    await service.decideRetrievalAccess(REQUEST, TENANT, USER, true);
     expect(prisma.transcript_requests.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: REQUEST, tenant_id: TENANT },
@@ -93,7 +100,7 @@ describe('FR-020 retrieval access: a fee never silently denies a protected right
   it('FR-020 refuses an access decision for a request outside the tenant', async () => {
     const { service } = setup({ request: null });
     await expect(
-      service.decideRetrievalAccess(REQUEST, TENANT, true),
+      service.decideRetrievalAccess(REQUEST, TENANT, USER, true),
     ).rejects.toMatchObject({ status: 404 });
   });
 });
@@ -109,7 +116,7 @@ describe('FR-020 student fee total sums only same-currency current obligations',
       ],
     });
     await expect(
-      service.totalCurrentObligations(STUDENT, TENANT),
+      service.totalCurrentObligations(STUDENT, TENANT, USER),
     ).resolves.toEqual({ currency: 'KES', amount: '750.50', request_count: 2 });
   });
 
@@ -119,10 +126,10 @@ describe('FR-020 student fee total sums only same-currency current obligations',
       rows: [row({}), row({ request_id: 'req-2', currency: 'USD' })],
     });
     await expect(
-      service.totalCurrentObligations(STUDENT, TENANT),
+      service.totalCurrentObligations(STUDENT, TENANT, USER),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
     await expect(
-      service.totalCurrentObligations(STUDENT, TENANT),
+      service.totalCurrentObligations(STUDENT, TENANT, USER),
     ).rejects.toMatchObject({
       response: { code: 'MONEY.CURRENCY.MISMATCH' },
     });
@@ -131,7 +138,7 @@ describe('FR-020 student fee total sums only same-currency current obligations',
   it('FR-020 reports no currency when the student has no transcript requests', async () => {
     const { service } = setup({ requests: [] });
     await expect(
-      service.totalCurrentObligations(STUDENT, TENANT),
+      service.totalCurrentObligations(STUDENT, TENANT, USER),
     ).resolves.toEqual({ currency: null, amount: null, request_count: 0 });
   });
 
@@ -141,7 +148,7 @@ describe('FR-020 student fee total sums only same-currency current obligations',
     }));
     const { service } = setup({ requests });
     await expect(
-      service.totalCurrentObligations(STUDENT, TENANT),
+      service.totalCurrentObligations(STUDENT, TENANT, USER),
     ).rejects.toMatchObject({
       response: { code: 'TRANSCRIPT.FEE.TOTAL_TOO_LARGE' },
     });
@@ -164,6 +171,7 @@ describe('FR-020 routes pass the authenticated tenant to the access service', ()
     expect(feeAccess.decideRetrievalAccess).toHaveBeenCalledWith(
       REQUEST,
       TENANT,
+      USER,
       true,
     );
   });
@@ -183,6 +191,7 @@ describe('FR-020 routes pass the authenticated tenant to the access service', ()
     expect(feeAccess.totalCurrentObligations).toHaveBeenCalledWith(
       STUDENT,
       TENANT,
+      USER,
     );
   });
 

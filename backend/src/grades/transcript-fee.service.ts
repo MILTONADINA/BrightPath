@@ -100,12 +100,29 @@ export class TranscriptFeeService {
     }
   }
 
-  /** The obligation in force: the highest schedule_version for the request. */
-  async getCurrentObligation(requestId: string, tenantId: string) {
-    const row = await this.prisma.transcript_fee_obligations.findFirst({
-      where: { tenant_id: tenantId, request_id: requestId },
-      orderBy: { schedule_version: 'desc' },
+  /**
+   * The obligation in force: the highest schedule_version for the request.
+   * INV-TENANCY-013: a request outside the caller's schools reads as having no
+   * obligation, the same 404 as a missing request.
+   */
+  async getCurrentObligation(
+    requestId: string,
+    tenantId: string,
+    userId: string,
+  ) {
+    const request = await this.prisma.transcript_requests.findFirst({
+      where: {
+        id: requestId,
+        ...(await transcriptRequestSchoolWhere(this.prisma, tenantId, userId)),
+      },
+      select: { id: true },
     });
+    const row =
+      request &&
+      (await this.prisma.transcript_fee_obligations.findFirst({
+        where: { tenant_id: tenantId, request_id: requestId },
+        orderBy: { schedule_version: 'desc' },
+      }));
     if (!row)
       throw new NotFoundException(
         'No fee obligation is recorded for this request',

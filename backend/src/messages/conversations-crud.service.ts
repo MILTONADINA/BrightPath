@@ -19,6 +19,7 @@ import {
 } from './conversation-write-concurrency.helper';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
 import { updateOwnMessageWithHistory } from './conversation-message-history.helper';
+import { sanitizeMessageForHistory } from './conversation-message-sanitizer.helper';
 import {
   projectMessagesForViewer,
   visibleConversationHistoryWhere,
@@ -169,7 +170,7 @@ export class ConversationsCrudService {
       tenantId,
       'edited',
       (msg) => ({
-        content: dto.content,
+        content: sanitizeMessageForHistory(dto.content), // FR-025
         is_edited: true,
         updated_at: new Date(),
         attachments: (msg.attachments as Prisma.JsonObject | null) ?? {},

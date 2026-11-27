@@ -1,6 +1,7 @@
 import { backendApi } from "@/lib/api/backendApi";
 import { onWebSessionChange, webSessionLogout } from "@/lib/api/auth/web-session";
 import { prodConsole } from "@/lib/production-logger";
+import { isPublicRoutePath } from "@/lib/auth/public-route-paths";
 
 type RetriedUnauthorizedError = {
   response?: { status?: number };
@@ -13,6 +14,15 @@ let resetOnNextSignIn = false;
 
 function isObject(value: unknown): value is object {
   return typeof value === "object" && value !== null;
+}
+
+/**
+ * A public route's 401 is the anonymous answer, not a revocation: purging,
+ * signing out (a session-bound call) or leaving for /auth would destroy a
+ * recovery/setup link the visitor has not used yet.
+ */
+function isOnPublicRoute(): boolean {
+  return typeof window !== "undefined" && isPublicRoutePath(window.location.pathname);
 }
 
 function isTerminalUnauthorized(
@@ -77,7 +87,7 @@ onWebSessionChange((event) => {
 // means refresh/recovery was exhausted, while an ordinary expired token still
 // gets its single transparent refresh attempt.
 backendApi.interceptors.response.use(undefined, async (error: unknown) => {
-  if (!isTerminalUnauthorized(error) || handledErrors.has(error)) {
+  if (!isTerminalUnauthorized(error) || handledErrors.has(error) || isOnPublicRoute()) {
     return Promise.reject(error);
   }
 

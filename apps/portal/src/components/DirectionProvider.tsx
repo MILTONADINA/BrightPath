@@ -7,6 +7,7 @@ import rtlPlugin from "stylis-plugin-rtl";
 import i18n from "@/i18n/config";
 import { createAppTheme } from "@/theme/muiTheme";
 import { fetchTenantConfigTable } from "@/lib/api/tenant";
+import { currentWebSessionPrincipal, onWebSessionChange } from "@/lib/api/auth/web-session";
 import type { TenantBranding } from "@/theme/muiTheme";
 
 /**
@@ -39,20 +40,35 @@ export function DirectionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    void fetchTenantConfigTable()
-      .then((config: unknown) => {
-        if (!active || !config || typeof config !== "object") return;
-        const stored = config as Record<string, unknown>;
-        setTenantBranding({
-          primaryColor: typeof stored.primary_color === "string" ? stored.primary_color : undefined,
-          secondaryColor: typeof stored.secondary_color === "string" ? stored.secondary_color : undefined,
+    // Tenant branding is a session-bound read (organization/config/detailed is
+    // guarded server-side). This provider wraps the public routes too, so it
+    // reads only once the BFF reports a principal: an anonymous visitor on
+    // /reset-password must never send it (feature-05 FR-003, US-05.3).
+    let loadedFor: string | null = null;
+    const load = (userId: string | null) => {
+      if (userId === loadedFor) return;
+      loadedFor = userId;
+      if (userId === null) return;
+      void fetchTenantConfigTable()
+        .then((config: unknown) => {
+          if (!active || !config || typeof config !== "object") return;
+          const stored = config as Record<string, unknown>;
+          setTenantBranding({
+            primaryColor: typeof stored.primary_color === "string" ? stored.primary_color : undefined,
+            secondaryColor: typeof stored.secondary_color === "string" ? stored.secondary_color : undefined,
+          });
+        })
+        .catch(() => {
+          // Authentication/bootstrap errors retain the neutral theme; they are
+          // surfaced by the owning auth route rather than fabricated as branding.
         });
-      })
-      .catch(() => {
-        // Authentication/bootstrap errors retain the neutral theme; they are
-        // surfaced by the owning auth route rather than fabricated as branding.
-      });
-    return () => { active = false; };
+    };
+    load(currentWebSessionPrincipal()?.userId ?? null);
+    const unsubscribe = onWebSessionChange((_event, principal) => load(principal?.userId ?? null));
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {

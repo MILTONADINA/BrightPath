@@ -110,3 +110,179 @@ The `requireApi`-guarded probes above assert the reachable parts when
 and logout-replay properties need a credentialed run (the `auth.fixture.ts` /
 `list-p3-bff.ts` journeys on the local staging stack). They are NOT VERIFIED
 here.
+
+## Part 2 — B1, B2 and C1 (product and manifest fixes)
+
+Lanes for this part: `apps/portal/**`, `scripts/**`, `docs/**`. No backend
+change was needed. Runs used gate [32]'s block of `scripts/ci-local-gates.sh`,
+copied unchanged into a scratch runner. Three things were added: the JSON report
+was kept, the Playwright output was saved, and `--workers=2` was passed.
+
+### B1. Sign-in password field: `current-password`
+
+`PasswordInput` (`apps/portal/src/components/auth/PasswordInput.tsx`) now takes
+a typed prop, `autoCompleteMode?: "new-password" | "current-password"`. It
+defaults to `"new-password"`, so no other form changed. `pages/Auth.tsx` passes
+`"current-password"`. It uses the line of the redundant `placeholder=""`, which
+equalled the default, so the file stays at 300 lines.
+
+Tests:
+
+- `src/tests/components/auth/PasswordInput.test.tsx` covers the default mode,
+  both explicit modes, and checks that the mode survives the reveal toggle.
+- `src/tests/components/auth/PasswordInput.autocomplete-forms.test.tsx` renders
+  each form with the real component and asserts the actual attribute. It also
+  fails if a new source file starts rendering `PasswordInput` without being
+  listed.
+
+| Form | Field(s) | `autocomplete` |
+| --- | --- | --- |
+| `pages/Auth.tsx` (sign-in) | `#password` | `current-password` |
+| `web-session/StepUpDialog.tsx` | `#step-up-password` ("Current password") | `new-password` (default, unchanged; see open question) |
+| `web-session/LinkCompletionForm.tsx` (recovery, setup) | both fields | `new-password` |
+| `pages/ResetPassword.tsx` | `#new-password` | `new-password` |
+| `auth/ChangePasswordPrompt.tsx` | `#new-password`, `#confirm-password` | `new-password` |
+| `auth/signup/SignupForm.tsx` | both fields | `new-password` |
+| `pages/SchoolAdminSignup.tsx` | password | `new-password` |
+| `pages/SchoolAdminSignupPersonalInfo.tsx` | password | `new-password` |
+| `pages/NewSignupPasswordStep.tsx` | both fields | `new-password` |
+
+Open question: the step-up dialog asks for the user's *current* password. By
+the same spec sentence it would also want `current-password`. The task said
+"default unchanged so no other form changes", so it was left as is.
+
+### B2. An anonymous visitor on `/reset-password` was sent to `/auth`
+
+Root cause, traced in source:
+
+1. `AuthenticatedApplication.tsx` wraps **every** non-`/` route, public ones
+   included, in `DirectionProvider`. On mount, `DirectionProvider` called
+   `fetchTenantConfigTable()` → `GET /api/v1/organization/config/detailed`
+   with no regard to whether a session exists. The backend guards that route
+   (`SupabaseGuard, RolesGuard`), so an anonymous caller gets 401.
+2. The shared transport (`packages/shared/src/api/client.ts`) answers a 401 by
+   setting `config._retry = true` and calling the BFF refresh. For an
+   anonymous visitor the refresh returns `reauth_required` → `null`, and the
+   original error is rejected with `_retry === true`.
+3. `lib/auth/terminal-unauthorized-handler.ts` treats any retried 401 as a
+   revoked session. It purges client data, calls `webSessionLogout()` and runs
+   `window.location.assign("/auth")` on every path except `/auth`. The emailed
+   token had already been stripped from the URL, so the link was lost.
+
+Fix at the cause:
+
+- `DirectionProvider` reads tenant branding only after the BFF reports a
+  principal (`currentWebSessionPrincipal()` / `onWebSessionChange`), once per
+  user. An anonymous visitor sends no session-bound call.
+- `lib/auth/public-route-paths.ts` names the pre-principal and informational
+  routes: `/`, `/auth`, `/auth/recovery`, `/auth/setup`, `/reset-password`,
+  `/accept*`, `/contact`, `/privacy`, `/terms`, `/security-info`, `/help`,
+  `/forbidden` and `/verify-certificate/*`. On these routes the terminal
+  handler only rejects. It does not purge, call logout or redirect.
+  Deliberately not listed: onboarding, `/setup`, `/setup-required`,
+  `/auth/mfa`, `/auth/callback` and unknown paths.
+- `src/tests/lib/auth/public-route-paths.test.tsx` checks each entry against
+  `getPublicRoutes()`. Every entry must be rendered in the public layout, and
+  no route rendered in the protected layout may be exempt.
+
+Tests in `src/tests/lib/api/backend-api-client.public-route.test.ts` go
+through the real `backendApi` interceptor chain:
+
+- An anonymous 401 on seven public paths leaves the page alone: no purge, no
+  logout, no redirect. The same holds for a 401 that survives a refresh on
+  `/reset-password`.
+- A terminal 401 on `/dashboard`, `/admin/dashboard`,
+  `/onboarding/school-admin` or `/auth/mfa` still purges, logs out once and
+  assigns `/auth`. So does a 401 whose refresh finds no session on
+  `/dashboard`. This is the existing signed-in behaviour, unchanged.
+  `src/tests/components/DirectionProvider.test.tsx` covers the anonymous
+  no-read case and the read-after-sign-in case.
+
+The enumeration assertion is unchanged and passes. In `auth-recovery.spec.ts`,
+BP-IDENTITY-RECOVERY-AC-001 compares the existing-account and missing-account
+confirmations.
+
+Mutation runs: with the guard removed (`|| isOnPublicRoute()`), with the
+mount-time read restored in `DirectionProvider`, or with `Auth.tsx` back to the
+default mode, 11 of the new tests fail. The signed-in-tree cases still pass
+under these mutations. Each file was then restored, and all 62 tests in the 5
+touched files pass.
+
+### C1. The manifest pinned 19 of the 32 files
+
+Contract, from the scripts and their history: `EXPECTED_E2E_FILE_OUTCOMES`
+must equal the root files of gate [32]'s report exactly (`exactKeys`).
+`EXPECTED_E2E_TESTS` must equal every test identity, with its outcome
+category. Gate [32] runs `playwright test` with no file filter
+(`testIgnore: ['roles/**']` only), so every file in `e2e/` is in this gate's
+run. There is no exclusion mechanism and no update script. The precedent is
+1a532c908d, which added the missing `pwa-disabled.spec.ts` to both files and
+raised the exact contract. No `run_proof` line in
+`.github/workflows/gate-integrity.yml` or `workflow-guard-tests.yml` names
+either script. They are executed by gate [32] (`node_test_floor`) and bound by
+`scripts/r122-verification-wiring.test.mjs` (gate [27a], floor 43).
+
+All 13 files are therefore pinned, with their exact gate-[32] outcomes:
+
+| File | tests / pass / skip | Categories |
+| --- | --- | --- |
+| auth-mfa-totp | 4 / 0 / 4 | `admin` |
+| auth-password-signin | 3 / 3 / 0 | `pass` |
+| auth-recovery | 4 / 4 / 0 | `pass` |
+| bff-credential-canary | 1 / 1 / 0 | `pass_bff_build_unconfirmed` (pinned `NOT VERIFIED: E2E_BFF_WEB_SESSION is not true…` annotation) |
+| full-commercial-platform | 2 / 2 / 0 | `pass` (the List-A journeys are declared only under `E2E_LIST_A_JOURNEYS=true`) |
+| full-school-ops-a | 5 / 0 / 5 | `not_proven` (`test.skip('NOT_PROVEN: …')`, title prefix checked) |
+| pwa-offline-boundary | 2 / 2 / 0 | `pass` |
+| ux-accessibility-critical-journeys | 3 / 0 / 3 | `ux_harness`, `ux_audit`, `ux_audit_teacher` |
+| ux-attendance-lowend-usability | 2 / 0 / 2 | `ux_harness`, `teacher_attendance_class` |
+| ux-deployed-journey-synthetics | 2 / 0 / 2 | `ux_harness` |
+| ux-effect-confirmation | 2 / 0 / 2 | `ux_harness` |
+| ux-release-gate-evidence | 2 / 0 / 2 | `ux_harness` |
+| ux-responsive-layout | 2 / 1 / 1 | `pass_ux_responsive_report` (six pinned 360/768/1280 × scale 1/2 measurements), `ux_harness` |
+
+Each new category binds its exact, ordered reasons and the spec-file skip
+location. Two existing drifts were found and corrected:
+
+- The principal skip reasons for admin/teacher/student/finance had changed in
+  `e2e/auth-principals.ts`; they now include the `SYNTH_*` seed alternatives.
+- `auth.spec.ts` AUTH-02 is now nested under `AUTH-02 sign-out` (4373cde3b3).
+
+No entry or check was removed. The contract rose from 19/106/61 to
+32/140/74 (66 skips). The verifier suite went from 14 to 19 tests, and its
+gate-[32] floor went from 14 to 19. `r122-verification-wiring.test.mjs` now
+pins 140 manifest rows and floor 19. Mutation run: dropping
+`auth-recovery.spec.ts` from the verifier fails 17 of 19 verifier tests.
+Restored, 19/19 pass.
+
+### Result
+
+| Run | Playwright stats | Verifier line |
+| --- | --- | --- |
+| Part 1 (d0e5d7229d) | expected 69, skipped 66, unexpected 5 | `FAIL: portal E2E report: expected-pass total is 69` |
+| Part 2 | expected 72, skipped 66, unexpected 2 | `FAIL: portal E2E report: expected-pass total is 72` |
+
+B1 (#10) and B2 (#11, #12, plus the two recovery tests B2 had turned red) now
+pass. `playwright test --list` shows `Total: 140 tests in 32 files` before and
+after.
+
+**Remaining (2), not fixed: they need an owner decision.**
+`multi-role-dashboard.spec.ts` `unauthenticated /parent/home redirects
+gracefully` and `… /student/home …`. Gate [32] serves a production build.
+There, `/parent/*` and `/student/*` are `ABSENT` from FIRST_SCHOOL_PORTAL_V1
+(`src/routes/release-profile-routes.ts`, feature 21 FR-005 / Q-07), so the
+path renders the public 404 page (error context: `heading "404"`, `Page not
+found`). Feature 13 states "Absent routes answer like unknown routes (`404`)".
+These two tests passed in Part 1 only through the B2 defect: the anonymous
+401 on the branding read ran the revocation redirect from the 404 page. The
+redirect assertion conflicts with the release profile for absent routes. Two
+resolutions are possible, and either is an owner change:
+
+- the spec asserts the not-found answer for release-absent routes;
+- the product sends anonymous visitors on unknown routes to sign-in. This
+  contradicts `navigation.spec.ts` `404 page renders for invalid routes`.
+
+Not changed in this part: `PLATFORM_INVARIANTS_SPEC.md` INV-VERIFY-008 still
+describes the "full 104-test Chromium inventory" (already stale before this
+change at 106). It is left for the spec owner, because that document is read by the
+`scripts/masterpiece` control plane, and this part did not re-seal the corpus.
+

@@ -9,6 +9,12 @@ import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
 import Typography from "@mui/material/Typography";
 
+/**
+ * What a password manager should do with the field: fill the saved password
+ * (sign-in, re-authentication) or offer to create one (set, reset, change).
+ */
+export type PasswordAutocompleteMode = "new-password" | "current-password";
+
 interface PasswordInputProps {
   id: string;
   value: string;
@@ -22,6 +28,8 @@ interface PasswordInputProps {
   onClear?: () => void;
   error?: boolean;
   helperText?: string;
+  /** Defaults to "new-password"; the sign-in form passes "current-password". */
+  autoCompleteMode?: PasswordAutocompleteMode;
 }
 
 export function PasswordInput({
@@ -37,6 +45,7 @@ export function PasswordInput({
   onClear,
   error = false,
   helperText,
+  autoCompleteMode = "new-password",
 }: PasswordInputProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -90,7 +99,7 @@ export function PasswordInput({
         required={required}
         fullWidth
         size="small"
-        autoComplete="new-password"
+        autoComplete={autoCompleteMode}
         error={error}
         helperText={helperText}
         slotProps={{

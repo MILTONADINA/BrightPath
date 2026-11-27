@@ -239,7 +239,7 @@ function Auth() {
             id="password"
             value={password}
             onChange={setPassword}
-            placeholder=""
+            autoCompleteMode="current-password"
             required
             showStrength={false}
             label="Password"

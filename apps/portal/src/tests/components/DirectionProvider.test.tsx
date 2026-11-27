@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@mui/material/styles', () => ({
@@ -15,13 +15,33 @@ vi.mock('@/i18n/config', () => ({
 }));
 vi.mock('@/theme/muiTheme', () => ({ createAppTheme: vi.fn(() => ({})) }));
 vi.mock('@/lib/api/tenant', () => ({ fetchTenantConfigTable: vi.fn() }));
+type Principal = { userId: string } | null;
+const session = vi.hoisted(() => ({
+  principal: null as { userId: string } | null,
+  listeners: new Set<(event: string, principal: { userId: string } | null) => void>(),
+}));
+vi.mock('@/lib/api/auth/web-session', () => ({
+  currentWebSessionPrincipal: () => session.principal,
+  onWebSessionChange: (listener: (event: string, principal: { userId: string } | null) => void) => {
+    session.listeners.add(listener);
+    return () => session.listeners.delete(listener);
+  },
+}));
+function emit(event: string, principal: Principal) {
+  session.principal = principal;
+  act(() => { for (const listener of session.listeners) listener(event, principal); });
+}
 
 import { DirectionProvider } from '@/components/DirectionProvider';
 import { fetchTenantConfigTable } from '@/lib/api/tenant';
 import { createAppTheme } from '@/theme/muiTheme';
 
 describe('DirectionProvider tenant branding', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    session.principal = { userId: 'user-1' };
+    session.listeners.clear();
+  });
 
   it('applies authoritative tenant colors while ignoring unrelated config', async () => {
     vi.mocked(fetchTenantConfigTable).mockResolvedValue({
@@ -48,5 +68,38 @@ describe('DirectionProvider tenant branding', () => {
     await waitFor(() => {
       expect(createAppTheme).toHaveBeenLastCalledWith('light', undefined, 'ltr');
     });
+  });
+
+  it('sends no session-bound branding read for an anonymous visitor (public routes)', async () => {
+    session.principal = null;
+    vi.mocked(fetchTenantConfigTable).mockResolvedValue({ primary_color: '#0066cc' } as never);
+
+    render(<DirectionProvider><div>child</div></DirectionProvider>);
+    await act(async () => { await Promise.resolve(); });
+
+    expect(fetchTenantConfigTable).not.toHaveBeenCalled();
+    expect(createAppTheme).toHaveBeenLastCalledWith('light', undefined, 'ltr');
+  });
+
+  it('reads branding once the BFF reports a signed-in principal, once per user', async () => {
+    session.principal = null;
+    vi.mocked(fetchTenantConfigTable).mockResolvedValue({ primary_color: '#0066cc' } as never);
+    render(<DirectionProvider><div>child</div></DirectionProvider>);
+    expect(fetchTenantConfigTable).not.toHaveBeenCalled();
+
+    emit('SIGNED_IN', { userId: 'user-1' });
+    emit('REFRESHED', { userId: 'user-1' });
+    await waitFor(() => {
+      expect(createAppTheme).toHaveBeenLastCalledWith('light', {
+        primaryColor: '#0066cc',
+        secondaryColor: undefined,
+      }, 'ltr');
+    });
+    expect(fetchTenantConfigTable).toHaveBeenCalledTimes(1);
+
+    emit('SIGNED_OUT', null);
+    expect(fetchTenantConfigTable).toHaveBeenCalledTimes(1);
+    emit('SIGNED_IN', { userId: 'user-2' });
+    expect(fetchTenantConfigTable).toHaveBeenCalledTimes(2);
   });
 });

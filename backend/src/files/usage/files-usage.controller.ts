@@ -32,12 +32,21 @@ import type { Request, Response } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
-import { FilesUseOperationGate, FilesUseProfileGuard } from './files-use-profile.guard';
+import {
+  FilesUseOperationGate,
+  FilesUseProfileGuard,
+} from './files-use-profile.guard';
 import { DurableMutation } from '../../common/durable-process/durable-mutation.decorator';
 import { FilesAttachService } from './files-attach.service';
 import { FilesReadService } from './files-read.service';
-import { DurableProcessAttachFileDto, DurableProcessAttachmentResponseDto } from './dto/files-use-attach.dto';
-import { DurableProcessReadEnvelopeDto, DurableProcessReadFileQueryDto } from './dto/files-use-read.dto';
+import {
+  DurableProcessAttachFileDto,
+  DurableProcessAttachmentResponseDto,
+} from './dto/files-use-attach.dto';
+import {
+  DurableProcessReadEnvelopeDto,
+  DurableProcessReadFileQueryDto,
+} from './dto/files-use-read.dto';
 import { filesUseCaller, readFileOrChunk } from './files-usage-routes.helper';
 
 export { filesUseCaller };
@@ -52,7 +61,10 @@ export { filesUseCaller };
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiNotFoundResponse({ description: 'Not found, not visible, or operation disabled (RELEASE.OPERATION.DISABLED)' })
+@ApiNotFoundResponse({
+  description:
+    'Not found, not visible, or operation disabled (RELEASE.OPERATION.DISABLED)',
+})
 @Controller('files')
 @UseGuards(FilesUseProfileGuard, SupabaseGuard, RolesGuard)
 export class FilesUsageController {
@@ -66,11 +78,18 @@ export class FilesUsageController {
   @SkipRoles()
   @FilesUseOperationGate('attach')
   @DurableMutation('file.attach')
-  @ApiOperation({ summary: 'Attach a usable file to an authorized business record (FR-006)' })
+  @ApiOperation({
+    summary: 'Attach a usable file to an authorized business record (FR-006)',
+  })
   @ApiParam({ name: 'id', description: 'File object UUID', type: String })
   @ApiCreatedResponse({ type: DurableProcessAttachmentResponseDto })
-  @ApiConflictResponse({ description: 'Not usable, duplicate link, linked elsewhere or intent conflict' })
-  @ApiUnprocessableEntityResponse({ description: 'Purpose mismatch or unsupported record type' })
+  @ApiConflictResponse({
+    description:
+      'Not usable, duplicate link, linked elsewhere or intent conflict',
+  })
+  @ApiUnprocessableEntityResponse({
+    description: 'Purpose mismatch or unsupported record type',
+  })
   attach(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() dto: DurableProcessAttachFileDto,
@@ -94,9 +113,17 @@ export class FilesUsageController {
   })
   @ApiParam({ name: 'id', description: 'File object UUID', type: String })
   @ApiProduces('application/json', 'application/octet-stream')
-  @ApiOkResponse({ type: DurableProcessReadEnvelopeDto, description: 'Read envelope, or one proxied chunk' })
-  @ApiConflictResponse({ description: 'Object changed since the envelope (FILE.READ.VERSION_MISMATCH)' })
-  @ApiUnprocessableEntityResponse({ description: 'Chunk out of range or wrong mode' })
+  @ApiOkResponse({
+    type: DurableProcessReadEnvelopeDto,
+    description: 'Read envelope, or one proxied chunk',
+  })
+  @ApiConflictResponse({
+    description:
+      'Object changed since the envelope (FILE.READ.VERSION_MISMATCH)',
+  })
+  @ApiUnprocessableEntityResponse({
+    description: 'Chunk out of range or wrong mode',
+  })
   async read(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Query() query: DurableProcessReadFileQueryDto,

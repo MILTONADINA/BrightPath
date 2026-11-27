@@ -26,7 +26,11 @@ export async function reserveFile(
   dto: FileIssuanceReserveDto,
   req: Request,
 ) {
-  const scope = await resolveFileLifecycleScope(prisma, req, dto.organization_id);
+  const scope = await resolveFileLifecycleScope(
+    prisma,
+    req,
+    dto.organization_id,
+  );
   return reservations.reserve(scope, {
     category: dto.category,
     fileName: dto.file_name,
@@ -43,7 +47,11 @@ export async function confirmFile(
   dto: FileIssuanceConfirmDto,
   req: Request,
 ) {
-  const scope = await resolveFileLifecycleScope(prisma, req, dto.organization_id);
+  const scope = await resolveFileLifecycleScope(
+    prisma,
+    req,
+    dto.organization_id,
+  );
   return confirmation.confirmIntoQuarantine(scope, id);
 }
 
@@ -56,7 +64,11 @@ export async function promoteFile(
   key?: string,
 ) {
   requireProviderCustodyIdempotencyKey(key);
-  const scope = await resolveFileLifecycleScope(prisma, req, dto.organization_id);
+  const scope = await resolveFileLifecycleScope(
+    prisma,
+    req,
+    dto.organization_id,
+  );
   return promotion.promote(scope, id);
 }
 
@@ -67,7 +79,11 @@ export async function scanFile(
   dto: FileIssuanceSchoolScopeDto,
   req: Request,
 ) {
-  const scope = await resolveFileLifecycleScope(prisma, req, dto.organization_id);
+  const scope = await resolveFileLifecycleScope(
+    prisma,
+    req,
+    dto.organization_id,
+  );
   return scanAttach.scan(scope, id);
 }
 
@@ -80,6 +96,13 @@ export async function attachFile(
   key?: string,
 ) {
   requireProviderCustodyIdempotencyKey(key);
-  const scope = await resolveFileLifecycleScope(prisma, req, dto.organization_id);
-  return scanAttach.attach(scope, id, { entityType: dto.entity_type, entityId: dto.entity_id });
+  const scope = await resolveFileLifecycleScope(
+    prisma,
+    req,
+    dto.organization_id,
+  );
+  return scanAttach.attach(scope, id, {
+    entityType: dto.entity_type,
+    entityId: dto.entity_id,
+  });
 }

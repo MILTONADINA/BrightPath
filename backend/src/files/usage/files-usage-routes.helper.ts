@@ -30,7 +30,10 @@ export async function readFileOrChunk(
   const part = await readService.chunk(id, query, caller);
   res.setHeader('X-BrightPath-Object-Version', part.objectVersion);
   res.setHeader('X-BrightPath-Chunk', String(part.chunk));
-  res.setHeader('X-BrightPath-Chunk-Range', `${part.start}-${part.endInclusive}/${part.totalBytes}`);
+  res.setHeader(
+    'X-BrightPath-Chunk-Range',
+    `${part.start}-${part.endInclusive}/${part.totalBytes}`,
+  );
   res.setHeader('X-BrightPath-Next-Check', 'next-chunk-request');
   res.setHeader('X-BrightPath-Residual-Exposure', PROXY_RESIDUAL_STATEMENT);
   // The server-assigned id, never a stored or caller-supplied filename.

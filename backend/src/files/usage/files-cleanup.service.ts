@@ -74,8 +74,15 @@ export class FilesCleanupService {
     try {
       outcome = await this.reconcile(candidate, claim);
     } catch (e) {
-      this.logger.error(`Cleanup of object ${candidate.id} aborted: ${String(e)}`);
-      await closeClaim(this.prisma, claim, 'INDETERMINATE', CLEANUP_RETRY_DELAY_MS);
+      this.logger.error(
+        `Cleanup of object ${candidate.id} aborted: ${String(e)}`,
+      );
+      await closeClaim(
+        this.prisma,
+        claim,
+        'INDETERMINATE',
+        CLEANUP_RETRY_DELAY_MS,
+      );
       outcome = 'INDETERMINATE';
     }
     return this.result(outcome, candidate.id, recovered, 1);
@@ -85,7 +92,11 @@ export class FilesCleanupService {
     candidate: CleanupCandidate,
     claim: CleanupClaim,
   ): Promise<FileCleanupOutcome> {
-    const parked = await preflightCleanupCandidate(this.prisma, candidate, this.logger);
+    const parked = await preflightCleanupCandidate(
+      this.prisma,
+      candidate,
+      this.logger,
+    );
     if (parked) return this.close(claim, parked, null);
 
     const blocked = await this.prisma.$transaction(async (tx) => {
@@ -98,8 +109,10 @@ export class FilesCleanupService {
       ) {
         return 'STATE_CHANGED' as const;
       }
-      if (locked.legal_hold || (await hasBlockingHold(tx, candidate))) return 'BLOCKED_HOLD' as const;
-      if (await hasActiveReference(tx, candidate)) return 'BLOCKED_REFERENCE' as const;
+      if (locked.legal_hold || (await hasBlockingHold(tx, candidate)))
+        return 'BLOCKED_HOLD' as const;
+      if (await hasActiveReference(tx, candidate))
+        return 'BLOCKED_REFERENCE' as const;
       return null;
     });
     if (blocked === 'STATE_CHANGED') return this.close(claim, blocked, 0);
@@ -110,11 +123,20 @@ export class FilesCleanupService {
       FILE_QUARANTINE_BUCKET,
       candidate.server_path,
     );
-    if (removal === 'failed') return this.close(claim, 'PROVIDER_FAILED', CLEANUP_RETRY_DELAY_MS);
-    if (removal === 'indeterminate') return this.close(claim, 'INDETERMINATE', CLEANUP_RETRY_DELAY_MS);
+    if (removal === 'failed')
+      return this.close(claim, 'PROVIDER_FAILED', CLEANUP_RETRY_DELAY_MS);
+    if (removal === 'indeterminate')
+      return this.close(claim, 'INDETERMINATE', CLEANUP_RETRY_DELAY_MS);
 
-    const outcome: FileCleanupOutcome = removal === 'removed' ? 'PURGED' : 'PURGED_ALREADY_ABSENT';
-    return finalizeCleanupPurge(this.prisma, this.logger, candidate, claim, outcome);
+    const outcome: FileCleanupOutcome =
+      removal === 'removed' ? 'PURGED' : 'PURGED_ALREADY_ABSENT';
+    return finalizeCleanupPurge(
+      this.prisma,
+      this.logger,
+      candidate,
+      claim,
+      outcome,
+    );
   }
 
   private async close(
@@ -132,6 +154,11 @@ export class FilesCleanupService {
     recovered: number,
     reconciled: number,
   ): DurableProcessCleanupResultDto {
-    return { reconciled, outcome, object_id: objectId, recovered_stale_claims: recovered };
+    return {
+      reconciled,
+      outcome,
+      object_id: objectId,
+      recovered_stale_claims: recovered,
+    };
   }
 }

@@ -35,7 +35,8 @@ export async function finalizeCleanupPurge(
         },
         data: { state: FILE_STATE.PURGED, updated_at: new Date() },
       });
-      if (moved.count !== 1) throw new Error('object state changed after removal');
+      if (moved.count !== 1)
+        throw new Error('object state changed after removal');
       if (!(await closeClaim(tx, claim, outcome, null))) {
         throw new Error('claim no longer held');
       }
@@ -46,7 +47,11 @@ export async function finalizeCleanupPurge(
         action: 'file.cleanup.purge',
         resourceType: 'file_object',
         resourceId: candidate.id,
-        changes: { from_state: candidate.state, outcome, attempt_id: claim.attemptId },
+        changes: {
+          from_state: candidate.state,
+          outcome,
+          attempt_id: claim.attemptId,
+        },
       });
     });
     return outcome;

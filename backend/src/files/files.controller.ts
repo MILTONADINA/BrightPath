@@ -1,4 +1,12 @@
-import { Controller, Post, Body, Req, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Req,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -22,7 +30,10 @@ import {
 import { confirmUploadFor, requestUploadUrlFor } from './files-routes.helper';
 import { UploadAdmissionGuard } from '../common/guards/upload-admission.guard';
 import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
-import { DurableProcessAdmissionGuard as Admission, DurableProcessOperation as Op } from '../common/durable-process/durable-process-admission.guard';
+import {
+  DurableProcessAdmissionGuard as Admission,
+  DurableProcessOperation as Op,
+} from '../common/durable-process/durable-process-admission.guard';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')

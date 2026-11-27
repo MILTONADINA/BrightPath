@@ -13014,7 +13014,7 @@ class FinanceApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financeRefundsWorkflowControllerDeleteRefund({
-    required JsonObject id,
+    required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -13026,11 +13026,7 @@ class FinanceApi {
       '{'
       r'id'
       '}',
-      encodeQueryParameter(
-        _serializers,
-        id,
-        const FullType(JsonObject),
-      ).toString(),
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
     );
     final _options = Options(
       method: r'DELETE',

@@ -31,7 +31,6 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { lmsOfflineActor } from '../lms/lms-offline-actor';
 import { LmsOfflineIdempotencyGuard } from '../lms/lms-offline-idempotency.guard';
 import { LmsOfflineProfileGuard } from '../lms/lms-offline-profile.guard';
 import {
@@ -50,7 +49,7 @@ import {
   operationDisabled,
 } from './offline-lms-gate.helper';
 import { OfflinePacksService, OfflinePackView } from './offline-packs.service';
-import { assertOfflinePacksAdmitted } from './offline-boundaries.helper';
+import { createOfflinePack, downloadOfflinePack, listOfflinePacks } from './offline-pack-actions.helper';
 
 /**
  * Legacy offline packs + PWA install: feature-69 LMS offline authorization
@@ -77,14 +76,7 @@ export class OfflineController {
     @Req() req: RoleScopedRequest,
     @Query() query: LmsOfflinePackListQueryDto,
   ): Promise<OfflinePackView[]> {
-    const actor = lmsOfflineActor(req);
-    assertOfflinePacksAdmitted('offline.packs.list'); // feature 27 FR-010
-    const org = await this.gate.assertSchoolGrant(
-      actor,
-      query.organization_id,
-      'lms.offline.pack.list',
-    );
-    return this.packs.list(actor.tenantId, org, query, actor.actorId);
+    return listOfflinePacks(this.packs, this.gate, req, query);
   }
 
   @Post('offline/packs')
@@ -99,14 +91,7 @@ export class OfflineController {
     @Req() req: RoleScopedRequest,
     @Body() dto: CreateOfflinePackDto,
   ): Promise<OfflinePackView> {
-    const actor = lmsOfflineActor(req);
-    assertOfflinePacksAdmitted('offline.packs.create'); // feature 27 FR-010
-    const org = await this.gate.assertSchoolGrant(
-      actor,
-      dto.school_id,
-      'lms.offline.pack.create',
-    );
-    return this.packs.create(actor.tenantId, org, dto, actor.actorId);
+    return createOfflinePack(this.packs, this.gate, req, dto);
   }
 
   @Post('offline/packs/:id/download')
@@ -129,14 +114,7 @@ export class OfflineController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsOfflinePackDownloadDto,
   ): Promise<LmsOfflinePackDownloadResultDto> {
-    const actor = lmsOfflineActor(req);
-    assertOfflinePacksAdmitted('offline.packs.download'); // feature 27 FR-010
-    const stamp = await this.packs.assertDownloadAdmitted(
-      actor.tenantId,
-      actor.actorId,
-      id,
-    );
-    return this.gate.download(actor, id, dto, stamp);
+    return downloadOfflinePack(this.packs, this.gate, req, id, dto);
   }
 
   @Post('pwa/install')

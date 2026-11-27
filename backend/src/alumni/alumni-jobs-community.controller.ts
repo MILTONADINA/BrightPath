@@ -1,5 +1,27 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -12,10 +34,12 @@ import {
   AlumniJobsModerationDto,
   AlumniJobsReportDto,
 } from './dto/alumni-jobs-community.dto';
-import { ALUMNI_JOBS_COMMUNITY_PORTS, alumniJcActorFrom, type AlumniJcDeps, type AlumniJobsCommunityPorts } from './alumni-jobs-community.ports';
-import { createJobPosting, moderateJobPosting } from './alumni-job-postings.helper';
-import { listVisibleJobs } from './alumni-job-visibility.helper';
-import { issueHandoff, readHandoffNotice, reportJobPosting } from './alumni-job-handoff.helper';
+import {
+  ALUMNI_JOBS_COMMUNITY_PORTS,
+  type AlumniJcDeps,
+  type AlumniJobsCommunityPorts,
+} from './alumni-jobs-community.ports';
+import * as routes from './alumni-jobs-community-routes.helper';
 import {
   AlumniJcHandoffDto,
   AlumniJcHandoffNoticeDto,
@@ -24,6 +48,7 @@ import {
   AlumniJcStaffPostingDto,
   AlumniJcViewerPostingPageDto,
 } from './dto/alumni-jobs-community-response.dto';
+import * as docs from './alumni-jobs-community.swagger';
 
 /**
  * BPB-ALUMNI-JOBS-COMMUNITY jobs (FR-001..FR-004, US-47.1, US-47.2).
@@ -44,7 +69,8 @@ export class AlumniJobsCommunityController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    @Inject(ALUMNI_JOBS_COMMUNITY_PORTS) private readonly ports: AlumniJobsCommunityPorts,
+    @Inject(ALUMNI_JOBS_COMMUNITY_PORTS)
+    private readonly ports: AlumniJobsCommunityPorts,
   ) {}
 
   private get deps(): AlumniJcDeps {
@@ -53,68 +79,68 @@ export class AlumniJobsCommunityController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Draft a job posting for moderation (alumni.job.post)' })
+  @ApiOperation(docs.CREATE_OPERATION)
   @ApiCreatedResponse({ type: AlumniJcStaffPostingDto })
   create(
     @Body() body: AlumniJobsCreatePostingDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniJcStaffPostingDto> {
-    return createJobPosting(this.deps, alumniJcActorFrom(req), body, new Date());
+    return routes.createPostingRoute(this.deps, body, req);
   }
 
   @Post(':id/moderation')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Record a moderation decision (alumni.job.moderate; not the poster)' })
+  @ApiOperation(docs.MODERATE_OPERATION)
   @ApiOkResponse({ type: AlumniJcModerationResultDto })
   moderate(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniJobsModerationDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniJcModerationResultDto> {
-    return moderateJobPosting(this.deps, alumniJcActorFrom(req), id, body, new Date());
+    return routes.moderatePostingRoute(this.deps, id, body, req);
   }
 
   @Get()
-  @ApiOperation({ summary: 'Keyset-paged discovery of moderated postings in the viewer audience' })
+  @ApiOperation(docs.LIST_OPERATION)
   @ApiOkResponse({ type: AlumniJcViewerPostingPageDto })
   list(
     @Query() query: AlumniJobsListQueryDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniJcViewerPostingPageDto> {
-    return listVisibleJobs(this.deps, alumniJcActorFrom(req), query, new Date());
+    return routes.listJobsRoute(this.deps, query, req);
   }
 
   @Get(':id/handoff-notice')
-  @ApiOperation({ summary: 'Read the reviewed external hand-off notice (no side effect)' })
+  @ApiOperation(docs.NOTICE_OPERATION)
   @ApiOkResponse({ type: AlumniJcHandoffNoticeDto })
   notice(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniJcHandoffNoticeDto> {
-    return readHandoffNotice(this.deps, alumniJcActorFrom(req), id, new Date());
+    return routes.readNoticeRoute(this.deps, id, req);
   }
 
   @Post(':id/handoffs')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Issue a single-use external hand-off token after re-validation' })
+  @ApiOperation(docs.HANDOFF_OPERATION)
   @ApiCreatedResponse({ type: AlumniJcHandoffDto })
   handoff(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniJobsHandoffDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniJcHandoffDto> {
-    return issueHandoff(this.deps, alumniJcActorFrom(req), id, body, new Date());
+    return routes.issueHandoffRoute(this.deps, id, body, req);
   }
 
   @Post(':id/reports')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Report an abusive or unsafe posting' })
+  @ApiOperation(docs.REPORT_OPERATION)
   @ApiCreatedResponse({ type: AlumniJcPostingReportReceiptDto })
   report(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniJobsReportDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniJcPostingReportReceiptDto> {
-    return reportJobPosting(this.deps, alumniJcActorFrom(req), id, body, new Date());
+    return routes.reportPostingRoute(this.deps, id, body, req);
   }
 }

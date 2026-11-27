@@ -60,10 +60,30 @@ export type Subject = 'valid' | 'unknown' | 'disabled' | 'credential-less';
 export class SandboxPasswordProvider {
   calls: Array<{ email: string; password: string }> = [];
   outage = false;
-  readonly accounts = new Map<string, { id: string; password: string | null; disabled: boolean }>([
-    ['staff@school.example', { id: STAFF_ID, password: 'correct horse', disabled: false }],
-    ['disabled@school.example', { id: '20000000-0000-4000-8000-000000000002', password: 'x', disabled: true }],
-    ['nocred@school.example', { id: '20000000-0000-4000-8000-000000000003', password: null, disabled: false }],
+  readonly accounts = new Map<
+    string,
+    { id: string; password: string | null; disabled: boolean }
+  >([
+    [
+      'staff@school.example',
+      { id: STAFF_ID, password: 'correct horse', disabled: false },
+    ],
+    [
+      'disabled@school.example',
+      {
+        id: '20000000-0000-4000-8000-000000000002',
+        password: 'x',
+        disabled: true,
+      },
+    ],
+    [
+      'nocred@school.example',
+      {
+        id: '20000000-0000-4000-8000-000000000003',
+        password: null,
+        disabled: false,
+      },
+    ],
   ]);
 
   setPassword(email: string, password: string) {
@@ -93,7 +113,12 @@ export interface Harness {
   lifecycle: BffSessionLifecycle;
   writes: unknown[];
   /** Guard-then-lifecycle, as BffWebSessionController.login composes them. */
-  signIn(email: string, password: string, source: string, instance?: 0 | 1): Promise<unknown>;
+  signIn(
+    email: string,
+    password: string,
+    source: string,
+    instance?: 0 | 1,
+  ): Promise<unknown>;
 }
 
 export function passwordLoginHarness(
@@ -138,7 +163,11 @@ export function passwordLoginHarness(
     }),
   };
   const authenticator = {
-    authenticate: async () => ({ userId: STAFF_ID, tenant_id: TENANT_ID, role: 'teacher' }),
+    authenticate: async () => ({
+      userId: STAFF_ID,
+      tenant_id: TENANT_ID,
+      role: 'teacher',
+    }),
   };
   const lifecycle = new BffSessionLifecycle(
     db as never,
@@ -146,7 +175,12 @@ export function passwordLoginHarness(
     provider,
     strategy as never,
     authenticator as never,
-    { idleMs: 600000, absoluteMs: 3600000, loginAttemptMs: 30000, refreshAttemptMs: 10000 },
+    {
+      idleMs: 600000,
+      absoluteMs: 3600000,
+      loginAttemptMs: 30000,
+      refreshAttemptMs: 10000,
+    },
     () => 0,
     // The INV-SEC-082 refusal floor has its own spec; these budget cases send
     // many sequential refusals and assert outcomes, not latency.
@@ -170,12 +204,17 @@ export function passwordLoginHarness(
 }
 
 /** Captures the HTTP-visible shape of a thrown Nest/Domain exception. */
-export async function outcome(p: Promise<unknown>): Promise<{ status: number; body: unknown }> {
+export async function outcome(
+  p: Promise<unknown>,
+): Promise<{ status: number; body: unknown }> {
   try {
     await p;
     return { status: 200, body: null };
   } catch (e) {
     const err = e as { getStatus?: () => number; getResponse?: () => unknown };
-    return { status: err.getStatus?.() ?? 500, body: err.getResponse?.() ?? null };
+    return {
+      status: err.getStatus?.() ?? 500,
+      body: err.getResponse?.() ?? null,
+    };
   }
 }

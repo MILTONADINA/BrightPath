@@ -25,23 +25,41 @@ describe('claim controllers', () => {
 
     it('checks the capability then delegates with the caller as actor and the caller tenant', async () => {
       const dto = { intent_id: 'i' } as never;
-      expect(await c.request(TENANT, { domain: 'a.example.org', intent_id: 'i' } as never, req())).toEqual({ id: 'r' });
+      expect(
+        await c.request(
+          TENANT,
+          { domain: 'a.example.org', intent_id: 'i' } as never,
+          req(),
+        ),
+      ).toEqual({ id: 'r' });
       expect(await c.verify(TENANT, CLAIM, dto, req())).toEqual({ id: 'v' });
       expect(await c.rotate(TENANT, CLAIM, dto, req())).toEqual({ id: 'ro' });
       expect(await c.remove(TENANT, CLAIM, dto, req())).toEqual({ id: 'rm' });
       expect(authority.assertGranted).toHaveBeenCalledTimes(4);
-      expect(authority.assertGranted).toHaveBeenCalledWith(ACTOR, 'tenant.domain.claim');
+      expect(authority.assertGranted).toHaveBeenCalledWith(
+        ACTOR,
+        'tenant.domain.claim',
+      );
       expect(domains.verify).toHaveBeenCalledWith(TENANT, CLAIM, ACTOR, dto);
       expect(domains.rotate).toHaveBeenCalledWith(TENANT, CLAIM, ACTOR, dto);
       expect(domains.remove).toHaveBeenCalledWith(TENANT, CLAIM, ACTOR, dto);
     });
 
     it('refuses another tenant before the capability check or any service call', async () => {
-      const err = await c.verify('44444444-4444-4444-8444-444444444444', CLAIM, {} as never, req()).catch((e) => e);
+      const err = await c
+        .verify(
+          '44444444-4444-4444-8444-444444444444',
+          CLAIM,
+          {} as never,
+          req(),
+        )
+        .catch((e) => e);
       expect(err).toBeInstanceOf(DomainException);
       expect(err.code).toBe(ErrorCode.TENANT_NOT_FOUND);
       expect(authority.assertGranted).not.toHaveBeenCalled();
-      await expect(c.remove(TENANT, CLAIM, {} as never, req(null))).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        c.remove(TENANT, CLAIM, {} as never, req(null)),
+      ).rejects.toBeInstanceOf(ForbiddenException);
     });
   });
 
@@ -55,16 +73,32 @@ describe('claim controllers', () => {
 
     it('checks the slug capability then delegates', async () => {
       const dto = { intent_id: 'i' } as never;
-      expect(await c.reserve(TENANT, { slug: 'green', intent_id: 'i' } as never, req())).toEqual({ id: 'r' });
+      expect(
+        await c.reserve(
+          TENANT,
+          { slug: 'green', intent_id: 'i' } as never,
+          req(),
+        ),
+      ).toEqual({ id: 'r' });
       expect(await c.confirm(TENANT, CLAIM, dto, req())).toEqual({ id: 'c' });
       expect(await c.release(TENANT, CLAIM, dto, req())).toEqual({ id: 'rl' });
-      expect(authority.assertGranted).toHaveBeenCalledWith(ACTOR, 'tenant.slug.claim');
+      expect(authority.assertGranted).toHaveBeenCalledWith(
+        ACTOR,
+        'tenant.slug.claim',
+      );
       expect(slugs.confirm).toHaveBeenCalledWith(TENANT, CLAIM, ACTOR, dto);
       expect(slugs.release).toHaveBeenCalledWith(TENANT, CLAIM, ACTOR, dto);
     });
 
     it('refuses a path tenant that is not the caller tenant', async () => {
-      const err = await c.release('44444444-4444-4444-8444-444444444444', CLAIM, {} as never, req()).catch((e) => e);
+      const err = await c
+        .release(
+          '44444444-4444-4444-8444-444444444444',
+          CLAIM,
+          {} as never,
+          req(),
+        )
+        .catch((e) => e);
       expect(err.code).toBe(ErrorCode.TENANT_NOT_FOUND);
       expect(slugs.release).not.toHaveBeenCalled();
     });

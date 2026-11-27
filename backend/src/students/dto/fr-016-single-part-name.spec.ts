@@ -9,7 +9,10 @@ import { validate } from 'class-validator';
 import { CreateStudentDto } from './create-student.dto';
 import { UpdateStudentDto } from './update-student.dto';
 import { CreateStudentWithProfileDto } from './create-student-with-profile.dto';
-import { CreateDriverDto, UpdateDriverDto } from '../../transport/dto/transport.dto';
+import {
+  CreateDriverDto,
+  UpdateDriverDto,
+} from '../../transport/dto/transport.dto';
 import {
   singlePartNameVerdict,
   splitFullName,
@@ -25,19 +28,26 @@ async function nameErrors<T extends object>(cls: new () => T, plain: object) {
 
 describe('FR-016 single-part names (BP-UX-PLAIN-CONTENT-001)', () => {
   it('FR-016 a student with only a given name is valid; last_name is optional', async () => {
-    expect(await nameErrors(CreateStudentDto, { first_name: 'Amina' })).toEqual([]);
+    expect(await nameErrors(CreateStudentDto, { first_name: 'Amina' })).toEqual(
+      [],
+    );
     const dto = plainToInstance(CreateStudentDto, { first_name: 'Amina' });
     expect(dto.last_name).toBeUndefined();
   });
 
   it('FR-016 a student with only a family name is valid', async () => {
     expect(
-      await nameErrors(CreateStudentDto, { first_name: '', last_name: 'Wanjiru' }),
+      await nameErrors(CreateStudentDto, {
+        first_name: '',
+        last_name: 'Wanjiru',
+      }),
     ).toEqual([]);
   });
 
   it('FR-016 a student with no name part is refused on the given-name field', async () => {
-    expect(await nameErrors(CreateStudentDto, { first_name: '   ' })).toEqual(['first_name']);
+    expect(await nameErrors(CreateStudentDto, { first_name: '   ' })).toEqual([
+      'first_name',
+    ]);
     expect(
       await nameErrors(CreateStudentDto, { first_name: '', last_name: ' ' }),
     ).toEqual(['first_name']);
@@ -55,16 +65,27 @@ describe('FR-016 single-part names (BP-UX-PLAIN-CONTENT-001)', () => {
     expect(await nameErrors(UpdateStudentDto, { last_name: '' })).toEqual([]);
     expect(await nameErrors(UpdateStudentDto, {})).toEqual([]);
     expect(
-      await nameErrors(UpdateStudentDto, { first_name: '', last_name: 'Okafor' }),
+      await nameErrors(UpdateStudentDto, {
+        first_name: '',
+        last_name: 'Okafor',
+      }),
     ).toEqual([]);
-    const both = await nameErrors(UpdateStudentDto, { first_name: '', last_name: '' });
+    const both = await nameErrors(UpdateStudentDto, {
+      first_name: '',
+      last_name: '',
+    });
     expect(both).toContain('first_name');
-    expect(await nameErrors(UpdateStudentDto, { first_name: '' })).toEqual(['first_name']);
+    expect(await nameErrors(UpdateStudentDto, { first_name: '' })).toEqual([
+      'first_name',
+    ]);
   });
 
   it('FR-016 a single-token full name is valid and splits with an empty family part', async () => {
     expect(splitFullName('Amina')).toEqual({ given: 'Amina', family: '' });
-    expect(splitFullName('Amina Njeri Wanjiru')).toEqual({ given: 'Amina', family: 'Wanjiru' });
+    expect(splitFullName('Amina Njeri Wanjiru')).toEqual({
+      given: 'Amina',
+      family: 'Wanjiru',
+    });
     expect(
       await nameErrors(CreateStudentWithProfileDto, { p_full_name: 'Amina' }),
     ).toEqual([]);
@@ -85,10 +106,14 @@ describe('FR-016 single-part names (BP-UX-PLAIN-CONTENT-001)', () => {
   });
 
   it('FR-016 a driver with a single name is valid and defaults the family part to ""', async () => {
-    expect(await nameErrors(CreateDriverDto, { first_name: 'Baraka' })).toEqual([]);
+    expect(await nameErrors(CreateDriverDto, { first_name: 'Baraka' })).toEqual(
+      [],
+    );
     const dto = plainToInstance(CreateDriverDto, { first_name: 'Baraka' });
     expect(dto.last_name).toBe('');
-    expect(await nameErrors(CreateDriverDto, { first_name: '' })).toEqual(['first_name']);
+    expect(await nameErrors(CreateDriverDto, { first_name: '' })).toEqual([
+      'first_name',
+    ]);
     expect(await nameErrors(UpdateDriverDto, { last_name: '' })).toEqual([]);
     expect(
       await nameErrors(UpdateDriverDto, { first_name: ' ', last_name: '' }),

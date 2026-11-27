@@ -25,7 +25,6 @@ function admittingIssuance(): OfflineRecoveryIssuance {
   };
 }
 
-
 // FR-029: GET /offline/preload is refused by the release-profile gate before any
 // read (see offline-fr029-unlisted-preload-refusal.spec.ts). These cases keep
 // the gated legacy bundle logic covered, so the gate is opened here only.

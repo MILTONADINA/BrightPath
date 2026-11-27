@@ -49,28 +49,43 @@ export class CommercialOfferController {
   ) {}
 
   @Get()
-  @ApiOperation({ summary: 'List versioned offers (keyset, at most 100 per page)' })
+  @ApiOperation({
+    summary: 'List versioned offers (keyset, at most 100 per page)',
+  })
   @ApiResponse({ status: 200, description: 'One page of offers' })
   async list(
     @Query() query: TenancyLifecycleListOffersQueryDto,
     @Req() req: Request,
   ) {
-    await this.authority.assertGranted(requestGrantPrincipalId(req), 'saas.catalog.manage');
+    await this.authority.assertGranted(
+      requestGrantPrincipalId(req),
+      'saas.catalog.manage',
+    );
     return this.offers.listForOperator(query);
   }
 
   @Post()
-  @ApiOperation({ summary: 'Draft one versioned offer (never visible until approved)' })
-  @ApiResponse({ status: 201, description: 'Draft recorded (replay returns it)' })
+  @ApiOperation({
+    summary: 'Draft one versioned offer (never visible until approved)',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Draft recorded (replay returns it)',
+  })
   @ApiConflictResponse({ description: 'Intent reuse or a concurrent version' })
-  async create(@Body() dto: TenancyLifecycleCreateOfferDto, @Req() req: Request) {
+  async create(
+    @Body() dto: TenancyLifecycleCreateOfferDto,
+    @Req() req: Request,
+  ) {
     const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'saas.catalog.manage');
     return this.offers.createDraft(actor, dto);
   }
 
   @Post(':offerId/approve')
-  @ApiOperation({ summary: 'Approve a draft offer (approver must differ from author)' })
+  @ApiOperation({
+    summary: 'Approve a draft offer (approver must differ from author)',
+  })
   @ApiParam({ name: 'offerId', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Offer approved and immutable' })
   @ApiConflictResponse({ description: 'SAAS.OFFER.APPROVAL_CONFLICT' })

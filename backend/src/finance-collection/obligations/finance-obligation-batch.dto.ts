@@ -21,7 +21,10 @@ export const FINANCE_OBLIGATION_REFUSAL_REASONS = [
 export type FinanceObligationRefusalReason =
   (typeof FINANCE_OBLIGATION_REFUSAL_REASONS)[number];
 
-export const FINANCE_OBLIGATION_BATCH_STATUSES = ['running', 'completed'] as const;
+export const FINANCE_OBLIGATION_BATCH_STATUSES = [
+  'running',
+  'completed',
+] as const;
 
 /** Issue one obligation cohort from one published fee-policy version (FR-019). */
 export class FinanceObligationBatchCreateDto {
@@ -51,7 +54,10 @@ export class FinanceObligationBatchCreateDto {
 
 /** Continue an interrupted batch; issued and refused items are never redone. */
 export class FinanceObligationBatchResumeDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id of this resume' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id of this resume',
+  })
   @IsUUID()
   intent_id!: string;
 }

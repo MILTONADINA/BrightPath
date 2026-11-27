@@ -14,11 +14,7 @@ export const FINANCE_DUE_CONSEQUENCES = ['overdue_label', 'reminder'] as const;
 export type FinanceDueConsequence = (typeof FINANCE_DUE_CONSEQUENCES)[number];
 
 export type FinanceSettlementState =
-  | 'unsettled'
-  | 'partial'
-  | 'disputed'
-  | 'indeterminate'
-  | 'settled';
+  'unsettled' | 'partial' | 'disputed' | 'indeterminate' | 'settled';
 
 export interface FinanceDuePolicyDecisions {
   grace_days: number | null;

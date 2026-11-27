@@ -9,7 +9,10 @@ import { lockFinanceTenantWriter } from '../../finance/finance-exact-relation-gu
 import { PrismaService } from '../../prisma/prisma.service';
 import type { VerifiedProviderEvent } from './provider-adapter.interface';
 import type { ProviderOperationAdmission } from './provider-admission.register';
-import { ProviderAdmissionService, PROVIDER_ROW } from './provider-admission.service';
+import {
+  ProviderAdmissionService,
+  PROVIDER_ROW,
+} from './provider-admission.service';
 import { writeProviderAudit } from './provider-audit.helper';
 import {
   applyEvidence,
@@ -44,12 +47,22 @@ export class ProviderCallbackService {
     private readonly admissions: ProviderAdmissionService,
   ) {}
 
-  async receive(operationId: string, rawBody: unknown, headers: Headers): Promise<void> {
-    if (!Buffer.isBuffer(rawBody) || rawBody.length === 0 || rawBody.length > PROVIDER_CALLBACK_MAX_BYTES) {
+  async receive(
+    operationId: string,
+    rawBody: unknown,
+    headers: Headers,
+  ): Promise<void> {
+    if (
+      !Buffer.isBuffer(rawBody) ||
+      rawBody.length === 0 ||
+      rawBody.length > PROVIDER_CALLBACK_MAX_BYTES
+    ) {
       this.logger.warn('callback rejected reason=malformed');
       return;
     }
-    const admitted = this.admissions.find(operationId, 'inbound_collection', [PROVIDER_ROW.CALLBACK]);
+    const admitted = this.admissions.find(operationId, 'inbound_collection', [
+      PROVIDER_ROW.CALLBACK,
+    ]);
     if (!admitted) {
       this.logger.warn('callback rejected reason=not_admitted');
       return;
@@ -68,7 +81,10 @@ export class ProviderCallbackService {
     try {
       await this.record(admission, verification.event, digest, settleActive);
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
         return; // concurrent delivery of the same event: already recorded
       }
       this.logger.error('callback recording failed reason=internal');
@@ -97,8 +113,15 @@ export class ProviderCallbackService {
       if (prior) {
         if (prior.canonical_digest !== digest && intent) {
           await tx.provider_intents.updateMany({
-            where: { id: intent.id, tenant_id: intent.tenant_id, organization_id: intent.organization_id },
-            data: { evidence_conflict: 'contradictory_evidence', updated_at: new Date() },
+            where: {
+              id: intent.id,
+              tenant_id: intent.tenant_id,
+              organization_id: intent.organization_id,
+            },
+            data: {
+              evidence_conflict: 'contradictory_evidence',
+              updated_at: new Date(),
+            },
           });
           await this.auditRejection(admission, 'replayed_event_conflict', tx);
         }
@@ -117,20 +140,36 @@ export class ProviderCallbackService {
           canonical_digest: digest,
           verification,
           kind: event.status,
-          reported_amount: event.amount && EXACT.test(event.amount) ? new Prisma.Decimal(event.amount) : null,
-          reported_currency: event.currency && CURRENCY.test(event.currency) ? event.currency : null,
+          reported_amount:
+            event.amount && EXACT.test(event.amount)
+              ? new Prisma.Decimal(event.amount)
+              : null,
+          reported_currency:
+            event.currency && CURRENCY.test(event.currency)
+              ? event.currency
+              : null,
         },
       });
       await writeProviderAudit(tx, {
         tenantId: admission.tenant_id,
         organizationId: admission.organization_id,
         actorId: null,
-        action: verification === 'verified' ? 'payment.evidence.accepted' : 'payment.evidence.rejected',
+        action:
+          verification === 'verified'
+            ? 'payment.evidence.accepted'
+            : 'payment.evidence.rejected',
         resourceType: 'FinanceProviderEvidence',
         resourceId: evidence.id,
         reasonClass: verification === 'verified' ? undefined : verification,
       });
-      await applyEvidence(tx, intent, evidence, verification, event.status, settleActive);
+      await applyEvidence(
+        tx,
+        intent,
+        evidence,
+        verification,
+        event.status,
+        settleActive,
+      );
     });
   }
 

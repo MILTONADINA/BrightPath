@@ -5,7 +5,12 @@ import { CUSTODY_NOT_EVALUATED } from '../common/session-custody/session-custody
 import { HealthController } from '../common/health.controller';
 import { HealthAdminController } from '../common/health-admin.controller';
 
-const HEALTH = { database: 'healthy', storage: 'healthy', functions: 'healthy', lastChecked: 'x' };
+const HEALTH = {
+  database: 'healthy',
+  storage: 'healthy',
+  functions: 'healthy',
+  lastChecked: 'x',
+};
 
 function build(custody?: { getCustodyBlock: jest.Mock }) {
   const auditJobs = { getSystemHealth: jest.fn().mockResolvedValue(HEALTH) };
@@ -21,9 +26,17 @@ function build(custody?: { getCustodyBlock: jest.Mock }) {
 
 describe('BPA-SESSION-CUSTODY operator readiness: custody block on /platform/system/health', () => {
   it('adds the custody block (counts and version only) to the operator health response', async () => {
-    const block = { ...CUSTODY_NOT_EVALUATED, evaluated: true, profileVersion: 2, activationAllowed: true };
+    const block = {
+      ...CUSTODY_NOT_EVALUATED,
+      evaluated: true,
+      profileVersion: 2,
+      activationAllowed: true,
+    };
     const svc = build({ getCustodyBlock: jest.fn().mockResolvedValue(block) });
-    await expect(svc.getSystemHealth()).resolves.toEqual({ ...HEALTH, custody: block });
+    await expect(svc.getSystemHealth()).resolves.toEqual({
+      ...HEALTH,
+      custody: block,
+    });
   });
 
   it('reports "not evaluated" when the readiness service is not wired', async () => {
@@ -31,15 +44,27 @@ describe('BPA-SESSION-CUSTODY operator readiness: custody block on /platform/sys
       ...HEALTH,
       custody: CUSTODY_NOT_EVALUATED,
     });
-    expect(CUSTODY_NOT_EVALUATED).toMatchObject({ accepted: false, evaluated: false, activationAllowed: false });
+    expect(CUSTODY_NOT_EVALUATED).toMatchObject({
+      accepted: false,
+      evaluated: false,
+      activationAllowed: false,
+    });
   });
 
   it('the public /health probes gain no custody, parameter or legacy-column field', () => {
     for (const src of [
-      readFileSync(join(__dirname, '..', 'common', 'health.controller.ts'), 'utf8'),
-      readFileSync(join(__dirname, '..', 'common', 'health-admin.controller.ts'), 'utf8'),
+      readFileSync(
+        join(__dirname, '..', 'common', 'health.controller.ts'),
+        'utf8',
+      ),
+      readFileSync(
+        join(__dirname, '..', 'common', 'health-admin.controller.ts'),
+        'utf8',
+      ),
     ]) {
-      expect(src).not.toMatch(/custody|session-custody|security_profile|legacy_credential/i);
+      expect(src).not.toMatch(
+        /custody|session-custody|security_profile|legacy_credential/i,
+      );
     }
   });
 
@@ -62,7 +87,9 @@ describe('BPA-SESSION-CUSTODY operator readiness: custody block on /platform/sys
     const health = new HealthController(prisma as never, cache as never);
     const liveness = health.getHealth();
     expect(Object.keys(liveness).sort()).toEqual(['status', 'timestamp']);
-    const detailed = await health.getDetailedHealth({ status: jest.fn() } as never);
+    const detailed = await health.getDetailedHealth({
+      status: jest.fn(),
+    } as never);
     expect(detailed.checks.database).toEqual({ status: 'up' });
     const admin = new HealthAdminController(prisma as never, cache as never);
     const rls = await admin.checkRlsPolicies();

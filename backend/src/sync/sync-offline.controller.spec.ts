@@ -1,6 +1,4 @@
-import {
-  filterException as f25Filter,
-} from '../common/filters/error-envelope.fixture';
+import { filterException as f25Filter } from '../common/filters/error-envelope.fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -62,7 +60,11 @@ describe('SyncOfflineController', () => {
         // offline/offline-envelope-admission.fr-001.spec.ts.
         {
           provide: OfflineEnvelopeAdmissionHelper,
-          useValue: { requireAdmitted: jest.fn().mockReturnValue({ journey_id: 'legacy.sync.offline_pack' }) },
+          useValue: {
+            requireAdmitted: jest
+              .fn()
+              .mockReturnValue({ journey_id: 'legacy.sync.offline_pack' }),
+          },
         },
         { provide: ConfigService, useValue: { get: () => TEST_CURSOR_SECRET } },
         SyncPullCursorService,
@@ -485,7 +487,9 @@ describe('SyncOfflineController', () => {
 
     it('answers RELEASE.OPERATION.DISABLED before any read while no offline journey is admitted', async () => {
       await expect(
-        controller.getOfflinePack(mockReq, { tables: ['students', 'classes'] } as any),
+        controller.getOfflinePack(mockReq, {
+          tables: ['students', 'classes'],
+        } as any),
       ).rejects.toMatchObject({
         status: 404,
         response: { code: 'RELEASE.OPERATION.DISABLED' },
@@ -501,7 +505,11 @@ describe('SyncOfflineController', () => {
         admission.assertSyncOfflinePackAdmitted({
           ...base,
           nativeOperations: [
-            { catalogueOperationId: 'attendance.capture.commit', offline: true, effectfulProvider: false },
+            {
+              catalogueOperationId: 'attendance.capture.commit',
+              offline: true,
+              effectfulProvider: false,
+            },
           ],
         }),
       ).not.toThrow();

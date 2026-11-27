@@ -83,10 +83,22 @@ export async function lockSettlement(
   tx: Db,
   p: FinanceAdjustmentsPrincipal,
   settlementId: string,
-): Promise<{ id: string; amount_minor: bigint; currency: string; payer_ref: string; student_id: string }> {
+): Promise<{
+  id: string;
+  amount_minor: bigint;
+  currency: string;
+  payer_ref: string;
+  student_id: string;
+}> {
   await lockFinanceTenantWriter(tx, p.tenantId);
   const rows = await tx.$queryRaw<
-    Array<{ id: string; amount_minor: bigint; currency: string; payer_ref: string; student_id: string }>
+    Array<{
+      id: string;
+      amount_minor: bigint;
+      currency: string;
+      payer_ref: string;
+      student_id: string;
+    }>
   >`SELECT id, amount_minor, currency, payer_ref, student_id
       FROM public.ledger_settlements
      WHERE id = ${settlementId}::uuid

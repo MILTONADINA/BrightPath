@@ -9,7 +9,10 @@ import { ForbiddenException } from '@nestjs/common';
 import { AcademicStandingDecisionController } from './academic-standing-decision.controller';
 import { AcademicStandingDecisionService } from './academic-standing-decision.service';
 import { GradesAcademicStandingService } from './grades-academic-standing.service';
-import { fakePrisma, makeTable } from './transcript-issuer-key-fake.spec-helper';
+import {
+  fakePrisma,
+  makeTable,
+} from './transcript-issuer-key-fake.spec-helper';
 import type { Row } from './transcript-issuer-key-fake.spec-helper';
 
 function routeRoles(target: object, method: string): string[] {
@@ -91,13 +94,39 @@ describe('grades role contract standing', () => {
     ];
     const db = fakePrisma({
       students: makeTable([
-        { id: LEARNER, tenant_id: TENANT, organization_id: SCHOOL, profile_id: LEARNER_USER, deleted_at: null },
+        {
+          id: LEARNER,
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          profile_id: LEARNER_USER,
+          deleted_at: null,
+        },
       ]),
       user_roles: makeTable([
-        { user_id: REGISTRAR, tenant_id: TENANT, role: 'registrar', organization_id: SCHOOL },
-        { user_id: OUTSIDER, tenant_id: TENANT, role: 'registrar', organization_id: SIBLING },
-        { user_id: TEACHER, tenant_id: TENANT, role: 'teacher', organization_id: SCHOOL },
-        { user_id: LEARNER_USER, tenant_id: TENANT, role: 'student', organization_id: SCHOOL },
+        {
+          user_id: REGISTRAR,
+          tenant_id: TENANT,
+          role: 'registrar',
+          organization_id: SCHOOL,
+        },
+        {
+          user_id: OUTSIDER,
+          tenant_id: TENANT,
+          role: 'registrar',
+          organization_id: SIBLING,
+        },
+        {
+          user_id: TEACHER,
+          tenant_id: TENANT,
+          role: 'teacher',
+          organization_id: SCHOOL,
+        },
+        {
+          user_id: LEARNER_USER,
+          tenant_id: TENANT,
+          role: 'student',
+          organization_id: SCHOOL,
+        },
       ]),
       student_program_enrollments: makeTable(enrolments),
       academic_standing_decisions: makeTable(
@@ -124,7 +153,10 @@ describe('grades role contract standing', () => {
       ),
       records: new GradesAcademicStandingService(db.client as never),
       as: (userId: string, roles: string[]) =>
-        ({ user: { sub: userId, tenant_id: TENANT }, authorizedRoles: roles }) as never,
+        ({
+          user: { sub: userId, tenant_id: TENANT },
+          authorizedRoles: roles,
+        }) as never,
     };
   }
   const decision = (over: Record<string, unknown> = {}) =>
@@ -142,7 +174,10 @@ describe('grades role contract standing', () => {
 
   it('BP-BLUEPRINT-0590-AC-001 keeps standing a reasoned appealable decision not imposed by a cached GPA', async () => {
     // Route contract: learners, guardians and teachers cannot reach the decision route.
-    const deciders = routeRoles(AcademicStandingDecisionController.prototype, 'decide');
+    const deciders = routeRoles(
+      AcademicStandingDecisionController.prototype,
+      'decide',
+    );
     expect(deciders).toEqual(
       expect.arrayContaining([UserRole.REGISTRAR, UserRole.PRINCIPAL]),
     );
@@ -181,7 +216,10 @@ describe('grades role contract standing', () => {
     expect(env.decisions).toHaveLength(0);
 
     // The authorized, reasoned decision is recorded with its notice and appeal route.
-    const recorded = await env.controller.decide(decision(), env.as(REGISTRAR, ['registrar']));
+    const recorded = await env.controller.decide(
+      decision(),
+      env.as(REGISTRAR, ['registrar']),
+    );
     expect(recorded).toMatchObject({
       decision_no: 1,
       standing_code: 'probation',

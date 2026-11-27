@@ -215,7 +215,11 @@ export class TimetableVersionPublishDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Draft revision that was validated' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Draft revision that was validated',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)

@@ -12,7 +12,9 @@ import { PlatformTransfersService } from './platform-transfers.service';
  */
 function assuranceTx() {
   return {
-    session_elevations: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    session_elevations: {
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
     user_sessions: {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       create: jest.fn(),
@@ -27,16 +29,18 @@ function assuranceTx() {
  * the same transaction; every other raw read is answered by `inner`.
  */
 function assuranceRaw(inner: jest.Mock): jest.Mock {
-  return jest.fn((query: { strings?: readonly string[] }, ...rest: unknown[]) => {
-    const text = (query?.strings ?? []).join('?');
-    if (text.includes('authority_generations')) return Promise.resolve([{ generation: 1n }]);
-    if (text.includes('to_regclass') || text.includes('to_regprocedure')) {
-      return Promise.resolve([{ installed: false }]);
-    }
-    return inner(query, ...rest);
-  });
+  return jest.fn(
+    (query: { strings?: readonly string[] }, ...rest: unknown[]) => {
+      const text = (query?.strings ?? []).join('?');
+      if (text.includes('authority_generations'))
+        return Promise.resolve([{ generation: 1n }]);
+      if (text.includes('to_regclass') || text.includes('to_regprocedure')) {
+        return Promise.resolve([{ installed: false }]);
+      }
+      return inner(query, ...rest);
+    },
+  );
 }
-
 
 /**
  * reviewTransferRequest TOCTOU: the pending check is advisory; the status flip
@@ -128,7 +132,9 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({ id: 'target-principal-role' }),
       },
-      $queryRaw: assuranceRaw(jest.fn().mockResolvedValue([{ id: 'target-staff' }])),
+      $queryRaw: assuranceRaw(
+        jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
+      ),
       $executeRaw: jest.fn(),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
@@ -147,7 +153,11 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
     // Feature 42 FR-016: the source principal's tenant assurance ends in the same tx.
     expect(tx.session_elevations.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: 't1', user_id: 'from', revoked_at: null }),
+        where: expect.objectContaining({
+          tenant_id: 't1',
+          user_id: 'from',
+          revoked_at: null,
+        }),
       }),
     );
     // CAS guard keyed on the pending source state.
@@ -211,7 +221,9 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({ id: 'illicit-principal-grant' }),
       },
-      $queryRaw: assuranceRaw(jest.fn().mockResolvedValue([{ id: 'target-staff' }])),
+      $queryRaw: assuranceRaw(
+        jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
+      ),
       $executeRaw: jest.fn().mockResolvedValue(1),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(illicitTx));
@@ -247,7 +259,9 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({ id: 'new-tvet-role' }),
       },
-      $queryRaw: assuranceRaw(jest.fn().mockResolvedValue([{ id: 'target-staff' }])),
+      $queryRaw: assuranceRaw(
+        jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
+      ),
       $executeRaw: jest.fn().mockResolvedValue(1),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
@@ -297,7 +311,9 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
-      $queryRaw: assuranceRaw(jest.fn().mockResolvedValue([{ id: 'target-staff' }])),
+      $queryRaw: assuranceRaw(
+        jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
+      ),
       $executeRaw: jest.fn(),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
@@ -329,11 +345,13 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn(),
       },
-      $queryRaw: assuranceRaw(jest
-        .fn()
-        .mockResolvedValueOnce([{ is_future: false }])
-        .mockResolvedValueOnce([{ id: 'school-claimed' }])
-        .mockResolvedValueOnce([])),
+      $queryRaw: assuranceRaw(
+        jest
+          .fn()
+          .mockResolvedValueOnce([{ is_future: false }])
+          .mockResolvedValueOnce([{ id: 'school-claimed' }])
+          .mockResolvedValueOnce([]),
+      ),
       $executeRaw: jest.fn(),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));

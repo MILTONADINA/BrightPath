@@ -4,7 +4,10 @@ import { FileScanResultController } from './file-scan-result.controller';
 import { FileReservationService } from './file-reservation.service';
 import { FileConfirmationService } from './file-confirmation.service';
 import { FileScanResultService } from './file-scan-result.service';
-import { FILE_OBJECT_STORE, SupabaseFileObjectStore } from './file-object-store';
+import {
+  FILE_OBJECT_STORE,
+  SupabaseFileObjectStore,
+} from './file-object-store';
 import {
   FILE_SCANNER_ADAPTER,
   NoLiveFileScannerAdapter,

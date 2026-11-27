@@ -22,25 +22,37 @@ describe('durable-process release/comms capabilities (deny by default)', () => {
   it('no role holds any capability while grants are empty', () => {
     expect(Object.values(CAP).length).toBeGreaterThan(0);
     for (const cap of Object.values(CAP)) {
-      expect(holdsDurableProcessCapability(cap, ['admin', 'super_admin'])).toBe(false);
+      expect(holdsDurableProcessCapability(cap, ['admin', 'super_admin'])).toBe(
+        false,
+      );
       expect(holdsDurableProcessCapability(cap, undefined)).toBe(false);
     }
   });
 
   it('capability denial names only the operation', () => {
-    const body = codeOf(() => assertDurableProcessCapability(CAP.MESSAGE_EDIT, ['admin']));
+    const body = codeOf(() =>
+      assertDurableProcessCapability(CAP.MESSAGE_EDIT, ['admin']),
+    );
     expect(JSON.stringify(body)).toContain(ErrorCode.OPERATION_NOT_PERMITTED);
     expect(JSON.stringify(body)).toContain(CAP.MESSAGE_EDIT);
     expect(JSON.stringify(body)).not.toContain('admin');
   });
 
   it('admission refuses every operation absent from the release profile', () => {
-    const body = codeOf(() => assertDurableCommsOperationAdmitted(CAP.ANNOUNCEMENT_PUBLISH));
-    expect(JSON.stringify(body)).toContain(ErrorCode.RELEASE_OPERATION_DISABLED);
+    const body = codeOf(() =>
+      assertDurableCommsOperationAdmitted(CAP.ANNOUNCEMENT_PUBLISH),
+    );
+    expect(JSON.stringify(body)).toContain(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+    );
   });
 
   it('authorize checks admission before capability', () => {
-    const body = codeOf(() => authorizeDurableCommsOperation(CAP.MESSAGE_RETRACT, ['admin']));
-    expect(JSON.stringify(body)).toContain(ErrorCode.RELEASE_OPERATION_DISABLED);
+    const body = codeOf(() =>
+      authorizeDurableCommsOperation(CAP.MESSAGE_RETRACT, ['admin']),
+    );
+    expect(JSON.stringify(body)).toContain(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+    );
   });
 });

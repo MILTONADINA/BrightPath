@@ -43,7 +43,10 @@ export class AlumniEventOpsFeedbackReceiptResponseDto {
   @ApiProperty({ description: 'Retained response version', minimum: 1 })
   version!: number;
 
-  @ApiProperty({ format: 'uuid', description: 'Receipt for the one submission under this grant' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Receipt for the one submission under this grant',
+  })
   receipt_id!: string;
 
   @ApiProperty({ description: 'Audience recorded on the effective grant' })
@@ -77,10 +80,17 @@ type ResponseRow = {
 function normaliseAnswers(answers: FeedbackInput['answers']) {
   return answers
     .map((a) => ({ question_ref: a.question_ref, choice_ref: a.choice_ref }))
-    .sort((a, b) => a.question_ref.localeCompare(b.question_ref) || a.choice_ref.localeCompare(b.choice_ref));
+    .sort(
+      (a, b) =>
+        a.question_ref.localeCompare(b.question_ref) ||
+        a.choice_ref.localeCompare(b.choice_ref),
+    );
 }
 
-function receipt(row: ResponseRow, audience: string): AlumniEventOpsFeedbackReceiptResponseDto {
+function receipt(
+  row: ResponseRow,
+  audience: string,
+): AlumniEventOpsFeedbackReceiptResponseDto {
   return {
     id: row.id,
     event_id: row.event_id,
@@ -92,9 +102,16 @@ function receipt(row: ResponseRow, audience: string): AlumniEventOpsFeedbackRece
 }
 
 /** The principal must be the bound graduate of this registration. */
-async function principalIsParticipant(deps: AlumniOecDeps, input: FeedbackInput): Promise<boolean> {
+async function principalIsParticipant(
+  deps: AlumniOecDeps,
+  input: FeedbackInput,
+): Promise<boolean> {
   const binding = await deps.prisma.alumni_identity_bindings.findFirst({
-    where: { tenant_id: input.tenantId, organization_id: input.organizationId, principal_id: input.principalId },
+    where: {
+      tenant_id: input.tenantId,
+      organization_id: input.organizationId,
+      principal_id: input.principalId,
+    },
     select: { student_id: true },
   });
   if (!binding) return false;
@@ -117,7 +134,10 @@ async function principalIsParticipant(deps: AlumniOecDeps, input: FeedbackInput)
 }
 
 async function replayCommitted(deps: AlumniOecDeps, input: FeedbackInput) {
-  const scope = { tenant_id: input.tenantId, organization_id: input.organizationId };
+  const scope = {
+    tenant_id: input.tenantId,
+    organization_id: input.organizationId,
+  };
   const prior = (await deps.prisma.alumni_event_feedback_responses.findFirst({
     where: { ...scope, intent_id: input.intentId },
   })) as ResponseRow | null;
@@ -125,7 +145,8 @@ async function replayCommitted(deps: AlumniOecDeps, input: FeedbackInput) {
   const same =
     prior.event_id === input.eventId &&
     prior.participant_id === input.participantId &&
-    requestDigest(prior.answers) === requestDigest(normaliseAnswers(input.answers));
+    requestDigest(prior.answers) ===
+      requestDigest(normaliseAnswers(input.answers));
   if (!same) throw domainError(ErrorCode.ALUMNI_INTENT_REUSED);
   const grant = await deps.prisma.alumni_event_feedback_grants.findFirst({
     where: { ...scope, id: prior.grant_id },
@@ -139,8 +160,15 @@ export async function submitEventFeedback(
   input: FeedbackInput,
   now: Date = new Date(),
 ): Promise<AlumniEventOpsFeedbackReceiptResponseDto> {
-  const scope = { tenant_id: input.tenantId, organization_id: input.organizationId };
-  const actor = { tenantId: input.tenantId, organizationId: input.organizationId, userId: input.principalId };
+  const scope = {
+    tenant_id: input.tenantId,
+    organization_id: input.organizationId,
+  };
+  const actor = {
+    tenantId: input.tenantId,
+    organizationId: input.organizationId,
+    userId: input.principalId,
+  };
 
   // The participant relationship is checked first: an unrelated principal
   // learns nothing about the intent, event or grant (404).
@@ -150,7 +178,8 @@ export async function submitEventFeedback(
   if (committed) return committed;
 
   // Attendance and registration never stand in for the grant.
-  if (permissionsFromParticipation().feedback) throw domainError(ErrorCode.ALUMNI_CONSENT_MISSING);
+  if (permissionsFromParticipation().feedback)
+    throw domainError(ErrorCode.ALUMNI_CONSENT_MISSING);
 
   const grant = await deps.prisma.alumni_event_feedback_grants.findFirst({
     where: {
@@ -161,7 +190,8 @@ export async function submitEventFeedback(
     },
     orderBy: { granted_at: 'desc' },
   });
-  const effective = grant && grant.granted_at.getTime() <= now.getTime() ? grant : null;
+  const effective =
+    grant && grant.granted_at.getTime() <= now.getTime() ? grant : null;
   const existing = effective
     ? await deps.prisma.alumni_event_feedback_responses.findFirst({
         where: { ...scope, grant_id: effective.id },
@@ -189,16 +219,26 @@ export async function submitEventFeedback(
       // Compare-and-set on the grant: a withdrawal that lands between the read
       // and this write leaves the grant unmatched and the submission refused.
       const stillCurrent = await tx.alumni_event_feedback_grants.count({
-        where: { ...scope, id: g.id, event_id: input.eventId, participant_id: input.participantId, purpose: FEEDBACK_PURPOSE, withdrawn_at: null },
+        where: {
+          ...scope,
+          id: g.id,
+          event_id: input.eventId,
+          participant_id: input.participantId,
+          purpose: FEEDBACK_PURPOSE,
+          withdrawn_at: null,
+        },
       });
-      if (stillCurrent !== 1) throw domainError(ErrorCode.ALUMNI_CONSENT_MISSING);
+      if (stillCurrent !== 1)
+        throw domainError(ErrorCode.ALUMNI_CONSENT_MISSING);
       const row = (await tx.alumni_event_feedback_responses.create({
         data: {
           ...scope,
           grant_id: g.id,
           event_id: input.eventId,
           participant_id: input.participantId,
-          answers: normaliseAnswers(input.answers) as unknown as Prisma.InputJsonValue,
+          answers: normaliseAnswers(
+            input.answers,
+          ) as unknown as Prisma.InputJsonValue,
           version: RESPONSE_VERSION,
           intent_id: input.intentId,
         },
@@ -212,14 +252,21 @@ export async function submitEventFeedback(
           resourceId: row.id,
           schoolId: input.organizationId,
           // Answers are not copied into the audit trail (minimum disclosure).
-          changes: { version: row.version, receipt_id: row.receipt_id, answer_count: input.answers.length },
+          changes: {
+            version: row.version,
+            receipt_id: row.receipt_id,
+            answer_count: input.answers.length,
+          },
         },
         { tx },
       );
       return receipt(row, g.audience);
     });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
       // Concurrent submission: the same intent replays; another intent on the
       // same grant is the one-response-per-grant refusal.
       const replay = await replayCommitted(deps, input);

@@ -13,7 +13,10 @@ describe('MessageVersionsController', () => {
   const ctrl = new MessageVersionsController(svc as never);
   beforeEach(() => {
     jest.resetAllMocks();
-    (toMessageVersionDto as jest.Mock).mockImplementation((row, replayed) => ({ row, replayed }));
+    (toMessageVersionDto as jest.Mock).mockImplementation((row, replayed) => ({
+      row,
+      replayed,
+    }));
   });
 
   it('edit maps the dto to the service call and projects the version', async () => {
@@ -35,11 +38,19 @@ describe('MessageVersionsController', () => {
     svc.retract.mockResolvedValue({ ok: 1 });
     svc.history.mockResolvedValue({ data: [] });
     const legacy = { user: { userId: 'user-9', tenant_id: 'tenant-9' } };
-    await expect(ctrl.retract('m1', { intent_id: 'i' } as never, legacy)).resolves.toEqual({ ok: 1 });
-    expect(svc.retract).toHaveBeenCalledWith('m1', 'i', { id: 'user-9', tenantId: 'tenant-9' });
+    await expect(
+      ctrl.retract('m1', { intent_id: 'i' } as never, legacy),
+    ).resolves.toEqual({ ok: 1 });
+    expect(svc.retract).toHaveBeenCalledWith('m1', 'i', {
+      id: 'user-9',
+      tenantId: 'tenant-9',
+    });
     const q = { limit: 5 } as never;
     await expect(ctrl.history('m1', q, req)).resolves.toEqual({ data: [] });
-    expect(svc.history).toHaveBeenCalledWith('m1', q, { id: 'user-1', tenantId: 'tenant-1' });
+    expect(svc.history).toHaveBeenCalledWith('m1', q, {
+      id: 'user-1',
+      tenantId: 'tenant-1',
+    });
   });
 
   it('rejects an unauthenticated request before touching the service', () => {

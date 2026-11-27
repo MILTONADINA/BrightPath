@@ -1,8 +1,15 @@
-jest.mock('../common/capabilities/security-keys-supply-chain.capabilities', () => ({
-  holdsSecurityKeysCapability: jest.fn(),
+jest.mock(
+  '../common/capabilities/security-keys-supply-chain.capabilities',
+  () => ({
+    holdsSecurityKeysCapability: jest.fn(),
+  }),
+);
+jest.mock('./session-reauth-proof.helper', () => ({
+  findRecentSessionReauthProof: jest.fn(),
 }));
-jest.mock('./session-reauth-proof.helper', () => ({ findRecentSessionReauthProof: jest.fn() }));
-jest.mock('./security-key-rotation-apply.helper', () => ({ applyRotationInTx: jest.fn() }));
+jest.mock('./security-key-rotation-apply.helper', () => ({
+  applyRotationInTx: jest.fn(),
+}));
 
 import { SecurityKeyRotationService } from './security-key-rotation.service';
 import { holdsSecurityKeysCapability } from '../common/capabilities/security-keys-supply-chain.capabilities';
@@ -11,8 +18,13 @@ import { applyRotationInTx } from './security-key-rotation-apply.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 
 const NOW = new Date('2026-06-01T12:00:00Z');
-const req = (user: Record<string, unknown> = { sub: 'u-1', tenant_id: 't-1', sessionId: 's-1' }) =>
-  ({ user }) as never;
+const req = (
+  user: Record<string, unknown> = {
+    sub: 'u-1',
+    tenant_id: 't-1',
+    sessionId: 's-1',
+  },
+) => ({ user }) as never;
 const dto = {
   intent_id: 'i-1',
   purpose: 'JWT_SIGNING',
@@ -48,7 +60,9 @@ describe('SecurityKeyRotationService', () => {
 
   it('denies a request without tenant principal', async () => {
     const { svc } = setup();
-    await expect(svc.request(req({ sub: 'u' }), dto, NOW)).rejects.toMatchObject({
+    await expect(
+      svc.request(req({ sub: 'u' }), dto, NOW),
+    ).rejects.toMatchObject({
       code: ErrorCode.SECURITY_CAPABILITY_DENIED,
     });
   });
@@ -83,7 +97,9 @@ describe('SecurityKeyRotationService', () => {
       status: 'PENDING_APPROVAL',
       approved_at: null,
     });
-    expect(prisma.key_rotation_requests.create.mock.calls[0][0].data).toMatchObject({
+    expect(
+      prisma.key_rotation_requests.create.mock.calls[0][0].data,
+    ).toMatchObject({
       requested_by: 'u-1',
       status: 'PENDING_APPROVAL',
     });
@@ -92,7 +108,9 @@ describe('SecurityKeyRotationService', () => {
   it('replays an identical prior request', async () => {
     const { svc, prisma } = setup();
     prisma.key_rotation_requests.findFirst.mockResolvedValue(rotationRow());
-    await expect(svc.request(req(), dto, NOW)).resolves.toMatchObject({ id: 'r-1' });
+    await expect(svc.request(req(), dto, NOW)).resolves.toMatchObject({
+      id: 'r-1',
+    });
     expect(prisma.key_rotation_requests.create).not.toHaveBeenCalled();
   });
 
@@ -111,7 +129,10 @@ describe('SecurityKeyRotationService', () => {
 
   it('approve applies the rotation inside a transaction', async () => {
     const { svc, prisma } = setup();
-    (applyRotationInTx as jest.Mock).mockResolvedValue({ id: 'r-1', status: 'APPLIED' });
+    (applyRotationInTx as jest.Mock).mockResolvedValue({
+      id: 'r-1',
+      status: 'APPLIED',
+    });
     await expect(svc.approve(req(), 'r-1', {} as never, NOW)).resolves.toEqual({
       id: 'r-1',
       status: 'APPLIED',

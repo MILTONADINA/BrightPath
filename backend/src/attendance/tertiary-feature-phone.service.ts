@@ -42,10 +42,18 @@ export class TertiaryFeaturePhoneService {
       const adapter = this.adapters.find((a) => a.provider === provider);
       if (!adapter) throw disabled();
       const verdict = await adapter.verify({ provider, headers, body: dto });
-      if (!verdict.authenticated || !verdict.tenantId || !verdict.organizationId || !verdict.providerAccountRef) {
+      if (
+        !verdict.authenticated ||
+        !verdict.tenantId ||
+        !verdict.organizationId ||
+        !verdict.providerAccountRef
+      ) {
         throw disabled();
       }
-      const scope = { tenant_id: verdict.tenantId, organization_id: verdict.organizationId };
+      const scope = {
+        tenant_id: verdict.tenantId,
+        organization_id: verdict.organizationId,
+      };
       const seen = await this.prisma.feature_phone_checkins.findFirst({
         where: { ...scope, provider, replay_key: dto.replay_key },
         select: { id: true },

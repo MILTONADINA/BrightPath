@@ -1,4 +1,8 @@
-import { activeConsent, newsletterRow, setup } from './alumni-dispatch-worker-fixture.spec-helper';
+import {
+  activeConsent,
+  newsletterRow,
+  setup,
+} from './alumni-dispatch-worker-fixture.spec-helper';
 
 /**
  * US-47.3 (AC BP-BLUEPRINT-0722-AC-001) Newsletter dispatch rejects stale or
@@ -11,7 +15,11 @@ describe('US-47.3 newsletters respect purpose and frequency', () => {
   it('Scenario: queue a newsletter, withdraw consent, dispatch rejects the stale message; history untouched', async () => {
     const { run, models, deliver } = setup([newsletterRow()]);
     models.alumni_purpose_consents.findFirst.mockResolvedValue(
-      activeConsent({ max_per_period: 1, period: 'MONTH', withdrawn_at: new Date('2026-11-10T10:00:00Z') }),
+      activeConsent({
+        max_per_period: 1,
+        period: 'MONTH',
+        withdrawn_at: new Date('2026-11-10T10:00:00Z'),
+      }),
     );
     const summary = await run();
     expect(summary).toMatchObject({ sent: 0, dropped: 1 });
@@ -21,22 +29,30 @@ describe('US-47.3 newsletters respect purpose and frequency', () => {
   });
 
   it('general alumni membership alone (no purpose consent on the row) never sends', async () => {
-    const { run, models, deliver } = setup([newsletterRow({ consent_id: null })]);
+    const { run, models, deliver } = setup([
+      newsletterRow({ consent_id: null }),
+    ]);
     const summary = await run();
     expect(summary).toMatchObject({ sent: 0, dropped: 1 });
     expect(models.alumni_newsletter_dispatches.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ dropped_reason: 'consent_missing' }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({ dropped_reason: 'consent_missing' }),
+      }),
     );
     expect(deliver).not.toHaveBeenCalled();
   });
 
   it('a consent for another purpose cannot carry the newsletter', async () => {
     const { run, models, deliver } = setup([newsletterRow()]);
-    models.alumni_purpose_consents.findFirst.mockResolvedValue(activeConsent({ purpose: 'EVENT_REMINDER' }));
+    models.alumni_purpose_consents.findFirst.mockResolvedValue(
+      activeConsent({ purpose: 'EVENT_REMINDER' }),
+    );
     const summary = await run();
     expect(summary).toMatchObject({ sent: 0, dropped: 1 });
     expect(models.alumni_newsletter_dispatches.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ dropped_reason: 'purpose_mismatch' }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({ dropped_reason: 'purpose_mismatch' }),
+      }),
     );
     expect(deliver).not.toHaveBeenCalled();
   });
@@ -50,12 +66,23 @@ describe('US-47.3 newsletters respect purpose and frequency', () => {
   });
 
   it('with alumni.comms.enabled off the scope is not touched at all (off means absent)', async () => {
-    const { run, models, deliver } = setup([newsletterRow()], { flagEnabled: async () => false });
+    const { run, models, deliver } = setup([newsletterRow()], {
+      flagEnabled: async () => false,
+    });
     const summary = await run();
-    expect(summary).toMatchObject({ scopes: 1, disabled: 1, batches: 0, sent: 0 });
-    expect(models.alumni_dispatch_scope_leases.createMany).not.toHaveBeenCalled();
+    expect(summary).toMatchObject({
+      scopes: 1,
+      disabled: 1,
+      batches: 0,
+      sent: 0,
+    });
+    expect(
+      models.alumni_dispatch_scope_leases.createMany,
+    ).not.toHaveBeenCalled();
     expect(models.alumni_newsletter_dispatches.findMany).not.toHaveBeenCalled();
-    expect(models.alumni_newsletter_dispatches.updateMany).not.toHaveBeenCalled();
+    expect(
+      models.alumni_newsletter_dispatches.updateMany,
+    ).not.toHaveBeenCalled();
     expect(deliver).not.toHaveBeenCalled();
   });
 });

@@ -127,7 +127,8 @@ export function planReceiptLines(input: {
     lines.push({ kind: 'ACCEPTED', quantity: accepted, reason: null });
   }
   if (excess.gt(0)) {
-    const kind = input.excessPolicy === 'ACCEPT_EXCESS' ? 'ACCEPTED_EXCESS' : 'REFUSED';
+    const kind =
+      input.excessPolicy === 'ACCEPT_EXCESS' ? 'ACCEPTED_EXCESS' : 'REFUSED';
     if (kind === 'ACCEPTED_EXCESS' && !input.excessReason) {
       throw new DomainException(
         ErrorCode.VALIDATION_FIELD_REQUIRED,

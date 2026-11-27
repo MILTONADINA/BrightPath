@@ -56,11 +56,18 @@ export class TvetCertificationDecisionController {
     summary:
       'Decide certification for one assessment under the exact certification rule version of its programme',
   })
-  @ApiParam({ name: 'id', format: 'uuid', description: 'Competency assessment id' })
+  @ApiParam({
+    name: 'id',
+    format: 'uuid',
+    description: 'Competency assessment id',
+  })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiCreatedResponse({ type: InstitutionRulesCertificationDecisionResponseDto })
+  @ApiCreatedResponse({
+    type: InstitutionRulesCertificationDecisionResponseDto,
+  })
   @ApiConflictResponse({
-    description: 'INSTITUTION.RULE_VERSION.CONFLICT or INSTITUTION.RULE_INTENT.CONFLICT',
+    description:
+      'INSTITUTION.RULE_VERSION.CONFLICT or INSTITUTION.RULE_INTENT.CONFLICT',
   })
   @ApiUnprocessableEntityResponse({
     description: 'INSTITUTION.AUTHORITY.REQUIRED or INSTITUTION.RULE.INVALID',

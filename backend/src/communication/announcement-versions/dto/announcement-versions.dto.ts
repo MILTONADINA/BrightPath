@@ -28,7 +28,8 @@ export const DURABLE_PROCESS_AUDIENCE_REFS = [
   'staff',
   'class',
 ] as const;
-export type DurableProcessAudienceRef = (typeof DURABLE_PROCESS_AUDIENCE_REFS)[number];
+export type DurableProcessAudienceRef =
+  (typeof DURABLE_PROCESS_AUDIENCE_REFS)[number];
 
 export const ANNOUNCEMENT_VERSION_KINDS = [
   'PUBLISH',
@@ -36,7 +37,8 @@ export const ANNOUNCEMENT_VERSION_KINDS = [
   'WITHDRAWAL',
   'REPUBLISH',
 ] as const;
-export type AnnouncementVersionKind = (typeof ANNOUNCEMENT_VERSION_KINDS)[number];
+export type AnnouncementVersionKind =
+  (typeof ANNOUNCEMENT_VERSION_KINDS)[number];
 
 export class DurableProcessPublishAnnouncementDto {
   @ApiProperty({ maxLength: 500 })
@@ -55,7 +57,10 @@ export class DurableProcessPublishAnnouncementDto {
   @IsIn(DURABLE_PROCESS_AUDIENCE_REFS as unknown as string[])
   audience_ref!: DurableProcessAudienceRef;
 
-  @ApiPropertyOptional({ format: 'uuid', description: "Required when audience_ref is 'class'" })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: "Required when audience_ref is 'class'",
+  })
   @IsOptional()
   @IsUUID()
   class_id?: string;
@@ -115,7 +120,11 @@ export class DurableProcessAnnouncementLifecycleDto {
 }
 
 export class DurableProcessAnnouncementHistoryQueryDto {
-  @ApiPropertyOptional({ maximum: 2147483647, minimum: 1, description: 'Return versions below this number' })
+  @ApiPropertyOptional({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Return versions below this number',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -136,14 +145,19 @@ export class DurableProcessAudienceMaterializationDto {
   @ApiPropertyOptional({
     nullable: true,
     type: Number,
-    description: 'Server estimate; null when not yet estimated. Never a caller count.',
+    description:
+      'Server estimate; null when not yet estimated. Never a caller count.',
   })
   estimated!: number | null;
 
-  @ApiProperty({ description: 'Recipients with a committed recipient/channel operation' })
+  @ApiProperty({
+    description: 'Recipients with a committed recipient/channel operation',
+  })
   committed!: number;
 
-  @ApiProperty({ description: 'Recipients excluded by policy at materialization' })
+  @ApiProperty({
+    description: 'Recipients excluded by policy at materialization',
+  })
   excluded!: number;
 
   @ApiProperty({ enum: ['NOT_MATERIALIZED', 'PARTIAL', 'COMPLETE'] })

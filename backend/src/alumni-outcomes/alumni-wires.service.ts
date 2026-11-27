@@ -32,7 +32,9 @@ const ATTEMPT = {
   amount_minor: true,
 } as const;
 
-type AttemptRow = Prisma.alumni_wire_attemptsGetPayload<{ select: typeof ATTEMPT }>;
+type AttemptRow = Prisma.alumni_wire_attemptsGetPayload<{
+  select: typeof ATTEMPT;
+}>;
 
 function attemptView(row: AttemptRow) {
   return {
@@ -57,7 +59,10 @@ export class AlumniWiresService {
    * outcome; it never creates a new effect, and an INDETERMINATE prior
    * attempt is returned for reconciliation instead of being retried.
    */
-  async initiate(ctx: AlumniOutcomesContext, dto: AlumniOutcomesInitiateWireDto) {
+  async initiate(
+    ctx: AlumniOutcomesContext,
+    dto: AlumniOutcomesInitiateWireDto,
+  ) {
     const { intent_id, organization_id, ...request } = dto;
     void organization_id;
     const digest = requestDigest(request);
@@ -65,7 +70,11 @@ export class AlumniWiresService {
     if (assertFaithfulReplay(prior, digest) && prior) return this.answer(prior);
     const prerequisite = COUNTRY_SAFE.test(request.country_code)
       ? await this.prisma.alumni_wire_prerequisites.findFirst({
-          where: { ...leafWhere(ctx), country_code: request.country_code, currency: request.currency },
+          where: {
+            ...leafWhere(ctx),
+            country_code: request.country_code,
+            currency: request.currency,
+          },
           orderBy: { verified_at: 'desc' },
         })
       : null;
@@ -91,10 +100,16 @@ export class AlumniWiresService {
           },
           select: ATTEMPT,
         });
-        await auditAlumniOutcomes(tx, ctx, 'alumni.wire.denied', {
-          type: 'alumni_wire_attempt',
-          id: created.id,
-        }, { reasons });
+        await auditAlumniOutcomes(
+          tx,
+          ctx,
+          'alumni.wire.denied',
+          {
+            type: 'alumni_wire_attempt',
+            id: created.id,
+          },
+          { reasons },
+        );
         return created;
       });
     } catch (error) {
@@ -110,7 +125,10 @@ export class AlumniWiresService {
   async reconcile(ctx: AlumniOutcomesContext, intentId: string) {
     const row = await this.findAttempt(ctx, intentId);
     if (!row) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Wire attempt not found.');
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Wire attempt not found.',
+      );
     }
     return attemptView(row);
   }

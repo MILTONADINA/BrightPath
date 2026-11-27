@@ -10,7 +10,8 @@ describe('FR-008 one applicability entry per global criterion; PENDING blocks ac
     expect(Array.from(FINANCE_ADJUSTMENTS_OPERATIONS).length).toBeGreaterThan(
       0,
     );
-    for (const op of FINANCE_ADJUSTMENTS_OPERATIONS) expect(op.globalAc).toHaveLength(13);
+    for (const op of FINANCE_ADJUSTMENTS_OPERATIONS)
+      expect(op.globalAc).toHaveLength(13);
   });
 
   it('operation ids are unique and capabilities come from the backend vocabulary', () => {
@@ -26,13 +27,20 @@ describe('FR-008 one applicability entry per global criterion; PENDING blocks ac
     const enabled: FinanceAdjustmentsOperation = { ...op, release: 'ENABLED' };
     expect(enabled.globalAc).toContain('PENDING');
     expect(isFinanceAdjustmentsOperationAdmitted(enabled, true)).toBe(false);
-    const allApplies: FinanceAdjustmentsOperation = { ...enabled, globalAc: enabled.globalAc.map(() => 'APPLIES') };
+    const allApplies: FinanceAdjustmentsOperation = {
+      ...enabled,
+      globalAc: enabled.globalAc.map(() => 'APPLIES'),
+    };
     expect(isFinanceAdjustmentsOperationAdmitted(allApplies, true)).toBe(true);
   });
 
   it('control and plan rows keep 001..012 PENDING', () => {
-    const plan = FINANCE_ADJUSTMENTS_OPERATIONS.find((o) => o.row === 'BP-FINANCE-PAYMENT-PLAN-001');
-    expect(plan?.globalAc.slice(0, 12).every((c) => c === 'PENDING')).toBe(true);
+    const plan = FINANCE_ADJUSTMENTS_OPERATIONS.find(
+      (o) => o.row === 'BP-FINANCE-PAYMENT-PLAN-001',
+    );
+    expect(plan?.globalAc.slice(0, 12).every((c) => c === 'PENDING')).toBe(
+      true,
+    );
     expect(plan?.globalAc[12]).toBe('APPLIES');
   });
 });

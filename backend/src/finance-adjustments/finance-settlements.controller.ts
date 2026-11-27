@@ -1,9 +1,28 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { FinanceAdjustmentsOperation, type FinanceAdjustmentsPrincipal } from './finance-adjustments-admission.guard';
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import {
+  FinanceAdjustmentsOperation,
+  type FinanceAdjustmentsPrincipal,
+} from './finance-adjustments-admission.guard';
 import { FinanceAdjustmentsActor } from './finance-adjustments-principal.decorator';
-import { FinanceAdjustmentsControllerDocs, FinanceAdjustmentsMutationDocs } from './finance-adjustments-swagger.helper';
+import {
+  FinanceAdjustmentsControllerDocs,
+  FinanceAdjustmentsMutationDocs,
+} from './finance-adjustments-swagger.helper';
 import { FinanceSettlementsService } from './finance-settlements.service';
 import { FinanceCorrectionsService } from './finance-corrections.service';
 import {
@@ -30,7 +49,9 @@ export class FinanceSettlementsController {
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @FinanceAdjustmentsOperation('finance.settlement.record_manual')
   @FinanceAdjustmentsMutationDocs()
-  @ApiOperation({ summary: 'Record one approved cash or bank settlement (no provider state)' })
+  @ApiOperation({
+    summary: 'Record one approved cash or bank settlement (no provider state)',
+  })
   @ApiCreatedResponse({ type: FinanceAdjustmentsSettlementResponseDto })
   record(
     @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,
@@ -55,7 +76,9 @@ export class FinanceSettlementsController {
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @FinanceAdjustmentsOperation('finance.correction.prepare')
   @FinanceAdjustmentsMutationDocs()
-  @ApiOperation({ summary: 'Prepare one linked correction against a settlement' })
+  @ApiOperation({
+    summary: 'Prepare one linked correction against a settlement',
+  })
   @ApiCreatedResponse({ type: FinanceAdjustmentsCorrectionResponseDto })
   prepare(
     @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,
@@ -69,7 +92,9 @@ export class FinanceSettlementsController {
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @FinanceAdjustmentsOperation('finance.correction.approve')
   @FinanceAdjustmentsMutationDocs()
-  @ApiOperation({ summary: 'Approve or refuse a correction (approver differs from preparer)' })
+  @ApiOperation({
+    summary: 'Approve or refuse a correction (approver differs from preparer)',
+  })
   @ApiOkResponse({ type: FinanceAdjustmentsCorrectionResponseDto })
   decide(
     @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,

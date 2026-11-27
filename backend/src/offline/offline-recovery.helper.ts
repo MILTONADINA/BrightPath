@@ -171,7 +171,8 @@ export class ProfileAdmissionPolicy {
     organizationId: string,
     operation: OfflineRecoveryOperation,
   ): Promise<void> {
-    if (!this.anyTupleFor(operation)) return this.deny(operation, 'tuple_absent');
+    if (!this.anyTupleFor(operation))
+      return this.deny(operation, 'tuple_absent');
     const tenant = await this.prisma.tenants.findUnique({
       where: { id: tenantId },
       select: { country_code: true },
@@ -198,7 +199,8 @@ export class ProfileAdmissionPolicy {
     operation: OfflineRecoveryOperation,
   ): Promise<void> {
     // In-process short-circuit: no tuple for the operation means no I/O.
-    if (!this.anyTupleFor(operation)) return this.deny(operation, 'tuple_absent');
+    if (!this.anyTupleFor(operation))
+      return this.deny(operation, 'tuple_absent');
     const keys = await deriveOfflineRecoveryProfileKeys(
       this.prisma,
       tenantId,
@@ -283,11 +285,10 @@ export class OfflineRecoveryAdmissionGuard implements CanActivate {
       throw offlineRecoveryUnavailable();
     }
     const req = context.switchToHttp().getRequest<OfflineRecoveryRequest>();
-    await new ProfileAdmissionPolicy(this.lazyPrisma(), this.policyInput()).assertForActor(
-      req.user?.tenant_id,
-      req.user?.sub,
-      operation,
-    );
+    await new ProfileAdmissionPolicy(
+      this.lazyPrisma(),
+      this.policyInput(),
+    ).assertForActor(req.user?.tenant_id, req.user?.sub, operation);
     return true;
   }
 
@@ -419,7 +420,8 @@ export function pageOfflineRecoveryAdmissions(
       profile_generation: t.profileGeneration,
       stale:
         !cohort ||
-        (!!cohort.supersededAt && cohort.supersededAt.getTime() <= now.getTime()),
+        (!!cohort.supersededAt &&
+          cohort.supersededAt.getTime() <= now.getTime()),
     };
   });
   const next = offset + slice.length;

@@ -42,14 +42,12 @@ function setup(opts: {
     },
   };
   const bucket = {
-    list: jest
-      .fn()
-      .mockResolvedValue({
-        // The listing is a substring search; the version is read only from
-        // the entry whose name equals the staged object exactly.
-        data: [{ name: 'f1.pdf', metadata: { eTag: opts.version ?? 'etag-1' } }],
-        error: null,
-      }),
+    list: jest.fn().mockResolvedValue({
+      // The listing is a substring search; the version is read only from
+      // the entry whose name equals the staged object exactly.
+      data: [{ name: 'f1.pdf', metadata: { eTag: opts.version ?? 'etag-1' } }],
+      error: null,
+    }),
     copy: jest
       .fn()
       .mockResolvedValue(
@@ -184,26 +182,42 @@ describe('FR-008 concurrent transitions have exactly one winner', () => {
     };
     return {
       prisma,
-      service: new FileLifecycleService(prisma, { getClient: jest.fn() } as any, scanner as any),
+      service: new FileLifecycleService(
+        prisma,
+        { getClient: jest.fn() } as any,
+        scanner as any,
+      ),
     };
   }
-  const base = { id: 'f1', path: 'p', confirmed_hash: sha256Hex(GOOD), confirmed_version: 'e' };
+  const base = {
+    id: 'f1',
+    path: 'p',
+    confirmed_hash: sha256Hex(GOOD),
+    confirmed_version: 'e',
+  };
 
   it('reject loses the race: FILE_NOT_USABLE changed_elsewhere, conditioned on the read state', async () => {
-    const { service, prisma } = raced({ ...base, lifecycle_state: 'QUARANTINED' });
+    const { service, prisma } = raced({
+      ...base,
+      lifecycle_state: 'QUARANTINED',
+    });
     await expect(service.reject('t1', 'f1', 'admin')).rejects.toMatchObject({
       code: ErrorCode.FILE_NOT_USABLE,
       details: { reason: 'changed_elsewhere' },
     });
-    expect(prisma.file_records.updateMany.mock.calls[0][0].where).toMatchObject({
-      tenant_id: 't1',
-      lifecycle_state: 'QUARANTINED',
-    });
+    expect(prisma.file_records.updateMany.mock.calls[0][0].where).toMatchObject(
+      {
+        tenant_id: 't1',
+        lifecycle_state: 'QUARANTINED',
+      },
+    );
   });
 
   it('attach loses the race when the file stops being USABLE between read and write', async () => {
     const { service } = raced({ ...base, lifecycle_state: 'USABLE' });
-    await expect(service.attach('t1', 'f1', 'student', 's1')).rejects.toMatchObject({
+    await expect(
+      service.attach('t1', 'f1', 'student', 's1'),
+    ).rejects.toMatchObject({
       code: ErrorCode.FILE_NOT_USABLE,
     });
   });
@@ -218,7 +232,10 @@ describe('FR-008 concurrent transitions have exactly one winner', () => {
 
   it('promote refuses to scan a quarantined file that has no confirmed hash', async () => {
     const scanner = { policy_version: 'p', scan: jest.fn() };
-    const { service } = raced({ ...base, confirmed_hash: null, lifecycle_state: 'QUARANTINED' }, scanner);
+    const { service } = raced(
+      { ...base, confirmed_hash: null, lifecycle_state: 'QUARANTINED' },
+      scanner,
+    );
     await expect(service.promote('t1', 'f1', 'admin')).rejects.toMatchObject({
       code: ErrorCode.FILE_NOT_USABLE,
       details: { reason: 'hash_missing' },

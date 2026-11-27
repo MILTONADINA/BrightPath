@@ -113,8 +113,8 @@ export class LocalePolicySubjectDto {
   @ApiProperty({ format: 'uuid' }) schema_variant_id!: string;
   @ApiProperty({ enum: ['active', 'superseded', 'archived'] }) status!: string;
   @ApiProperty() version_no!: number;
-  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true }) prior_version_id!:
-    string | null;
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
+  prior_version_id!: string | null;
 }
 
 export class LocalePolicySubjectPageDto {

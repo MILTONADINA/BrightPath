@@ -3,7 +3,10 @@ import {
   type SecurityScanResult,
 } from './graph-security-operations-incidents-policy-helper';
 
-const ALLOWLIST = { id: 'dast-staging', origins: ['https://staging.example.test'] };
+const ALLOWLIST = {
+  id: 'dast-staging',
+  origins: ['https://staging.example.test'],
+};
 const GOOD: SecurityScanResult = {
   scanner: 'zap',
   target: 'https://staging.example.test',
@@ -27,14 +30,23 @@ describe('US-81.3 a scanner cannot report success against an empty target or wit
   });
 
   it('US-81.3 a suppressed, missing or non-zero exit stays failed', () => {
-    expect(evaluateScanResult({ ...GOOD, exitSuppressed: true }, ALLOWLIST).reasons).toContain('exit_suppressed');
-    expect(evaluateScanResult({ ...GOOD, exitStatus: null }, ALLOWLIST).reasons).toContain('exit_status_missing');
-    expect(evaluateScanResult({ ...GOOD, exitStatus: 2 }, ALLOWLIST).reasons).toContain('nonzero_exit');
+    expect(
+      evaluateScanResult({ ...GOOD, exitSuppressed: true }, ALLOWLIST).reasons,
+    ).toContain('exit_suppressed');
+    expect(
+      evaluateScanResult({ ...GOOD, exitStatus: null }, ALLOWLIST).reasons,
+    ).toContain('exit_status_missing');
+    expect(
+      evaluateScanResult({ ...GOOD, exitStatus: 2 }, ALLOWLIST).reasons,
+    ).toContain('nonzero_exit');
   });
 
   it('US-81.3 a target outside the allowlist, or no allowlist at all, stays failed', () => {
     expect(
-      evaluateScanResult({ ...GOOD, target: 'https://prod.example.test' }, ALLOWLIST).reasons,
+      evaluateScanResult(
+        { ...GOOD, target: 'https://prod.example.test' },
+        ALLOWLIST,
+      ).reasons,
     ).toContain('target_not_allowlisted');
     expect(evaluateScanResult(GOOD, null).verdict).toBe('FAILED');
   });

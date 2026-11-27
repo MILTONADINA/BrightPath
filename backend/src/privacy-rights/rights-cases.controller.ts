@@ -9,7 +9,12 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiOkResponse,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -19,12 +24,8 @@ import { privacyGrants } from '../common/capabilities/privacy-rights.capabilitie
 import { RightsCaseIntakeService } from './rights-case-intake.service';
 import { RightsCaseDecisionService } from './rights-case-decision.service';
 import { privacyActor } from './privacy-actor.helper';
-import {
-  RightsCaseTransition,
-} from './rights-case-api-helper';
-import {
-  PrivacyListRightsCasesQueryDto,
-} from './dto/privacy-rights-case.dto';
+import { RightsCaseTransition } from './rights-case-api-helper';
+import { PrivacyListRightsCasesQueryDto } from './dto/privacy-rights-case.dto';
 import {
   PrivacyAppealRightsCaseDto,
   PrivacyDecideRightsCaseDto,

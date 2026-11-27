@@ -18,7 +18,9 @@ describe('containsCardNumber', () => {
   });
 
   it('never treats an opaque uuid as card data', () => {
-    expect(containsCardNumber('41111111-1111-4111-8111-111111111111')).toBe(false);
+    expect(containsCardNumber('41111111-1111-4111-8111-111111111111')).toBe(
+      false,
+    );
   });
 });
 
@@ -28,7 +30,9 @@ describe('holdsCardOrCredential', () => {
     expect(holdsCardOrCredential({ Client_Secret: 'x' })).toBe(true);
     expect(holdsCardOrCredential({ a: { b: [{ note: VISA }] } })).toBe(true);
     expect(holdsCardOrCredential([NOT_LUHN, 'ok', 7, null])).toBe(false);
-    expect(holdsCardOrCredential({ amount: '10.00', currency: 'KES', ref: null })).toBe(false);
+    expect(
+      holdsCardOrCredential({ amount: '10.00', currency: 'KES', ref: null }),
+    ).toBe(false);
     expect(holdsCardOrCredential(undefined)).toBe(false);
   });
 
@@ -58,7 +62,9 @@ describe('redactForLog', () => {
   it('masks card numbers and long key-like strings, keeping short identifiers', () => {
     expect(redactForLog(`card ${VISA} ok`)).toBe('card [redacted]ok');
     expect(redactForLog(`id ${NOT_LUHN}`)).toContain(NOT_LUHN);
-    expect(redactForLog(`key ${'A'.repeat(41)} end`)).toBe('key [redacted] end');
+    expect(redactForLog(`key ${'A'.repeat(41)} end`)).toBe(
+      'key [redacted] end',
+    );
     expect(redactForLog('evt_123')).toBe('evt_123');
   });
 

@@ -10,8 +10,14 @@ describe('FR-017 repeat decision', () => {
   it('closes the prior membership as repeated and opens the repeat membership', async () => {
     const world = buildLearnerMembershipWorld();
     const { learnerId, membershipId } = world.addLearner();
-    await world.decisions.record(world.ids.tenant, world.ids.decider, world.decisionDto(learnerId, { kind: 'repeat' }));
-    expect(world.memberships(learnerId).find((m) => m.id === membershipId)).toMatchObject({
+    await world.decisions.record(
+      world.ids.tenant,
+      world.ids.decider,
+      world.decisionDto(learnerId, { kind: 'repeat' }),
+    );
+    expect(
+      world.memberships(learnerId).find((m) => m.id === membershipId),
+    ).toMatchObject({
       status: 'closed',
       closed_reason: 'repeated',
     });
@@ -26,7 +32,9 @@ describe('FR-017 repeat decision', () => {
     expect(promote.source_membership_id).toBe(membershipId);
 
     await world.decisions.record(world.ids.tenant, world.ids.decider, repeat);
-    await expect(world.decisions.record(world.ids.tenant, world.ids.decider, promote)).rejects.toMatchObject({
+    await expect(
+      world.decisions.record(world.ids.tenant, world.ids.decider, promote),
+    ).rejects.toMatchObject({
       code: ErrorCode.PROGRESSION_TRANSITION_CONFLICT,
     });
     expect(world.activeMemberships(learnerId)).toHaveLength(1);
@@ -42,12 +50,28 @@ describe('FR-017 repeat decision', () => {
       world.ids.decider,
       world.decisionDto(learnerId, { kind: 'repeat', apply_mode: 'batch' }),
     );
-    await world.decisions.record(world.ids.tenant, world.ids.decider, world.decisionDto(learnerId));
-    const batch = await world.batches.create(world.ids.tenant, world.ids.decider, {
-      items: [{ decision_id: repeat.id, item_intent_id: '0f8fad5b-d9cb-469f-a165-70867728950e' }],
-      intent_id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+    await world.decisions.record(
+      world.ids.tenant,
+      world.ids.decider,
+      world.decisionDto(learnerId),
+    );
+    const batch = await world.batches.create(
+      world.ids.tenant,
+      world.ids.decider,
+      {
+        items: [
+          {
+            decision_id: repeat.id,
+            item_intent_id: '0f8fad5b-d9cb-469f-a165-70867728950e',
+          },
+        ],
+        intent_id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+      },
+    );
+    expect(batch.items[0]).toMatchObject({
+      outcome: 'failed',
+      outcome_reason: 'conflict',
     });
-    expect(batch.items[0]).toMatchObject({ outcome: 'failed', outcome_reason: 'conflict' });
     expect(world.activeMemberships(learnerId)).toHaveLength(1);
   });
 });

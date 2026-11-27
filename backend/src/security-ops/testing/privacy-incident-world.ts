@@ -20,10 +20,13 @@ export const NOW = new Date('2026-11-10T12:00:00.000Z');
  * the (normally deny-by-default) report/grant/decision capabilities, the
  * handler holds a live view+handle grant, the stranger holds nothing.
  */
-export async function privacyIncidentWorld(options: { capabilities?: boolean } = {}) {
+export async function privacyIncidentWorld(
+  options: { capabilities?: boolean } = {},
+) {
   const prisma = createPrivacyIncidentPrismaFake();
   const caps = {
-    has: (actor: string) => options.capabilities !== false && actor === AUTHORITY,
+    has: (actor: string) =>
+      options.capabilities !== false && actor === AUTHORITY,
   } as unknown as PrivacyIncidentCapabilitySource;
   const helper = new SecurityOperationsIncidentsHelper(prisma as never, caps);
   const reported = await helper.report(
@@ -62,7 +65,10 @@ export async function privacyIncidentWorld(options: { capabilities?: boolean } =
   });
   let version = 1;
   let n = 0;
-  const step = async (to: IncidentState, extra: Record<string, unknown> = {}) => {
+  const step = async (
+    to: IncidentState,
+    extra: Record<string, unknown> = {},
+  ) => {
     const v = await helper.transition(
       HANDLER,
       reported.id,
@@ -105,7 +111,12 @@ export async function privacyIncidentWorld(options: { capabilities?: boolean } =
         await helper.setItem(
           HANDLER,
           reported.id,
-          { intent_id: randomUUID(), item, status: 'RESOLVED', baseVersion: version },
+          {
+            intent_id: randomUUID(),
+            item,
+            status: 'RESOLVED',
+            baseVersion: version,
+          },
           `item-${++n}`,
           NOW,
         ),
@@ -114,5 +125,13 @@ export async function privacyIncidentWorld(options: { capabilities?: boolean } =
     await step('RECOVERY');
     return step('CORRECTION');
   };
-  return { prisma, helper, id: reported.id, step, sync, toCorrection, version: () => version };
+  return {
+    prisma,
+    helper,
+    id: reported.id,
+    step,
+    sync,
+    toCorrection,
+    version: () => version,
+  };
 }

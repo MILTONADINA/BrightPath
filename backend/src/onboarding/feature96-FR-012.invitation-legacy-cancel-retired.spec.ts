@@ -35,8 +35,7 @@ function routesOf(controller: ControllerClass) {
         handler: name,
         path: Reflect.getMetadata(PATH_METADATA, handler) as string | undefined,
         method: Reflect.getMetadata(METHOD_METADATA, handler) as
-          | RequestMethod
-          | undefined,
+          RequestMethod | undefined,
       };
     })
     .filter((route) => route.path !== undefined);
@@ -53,14 +52,19 @@ describe('feature 96 FR-012: legacy invitation cancel is retired', () => {
   // denied at the server". The merged tree keeps the legacy cancel and resend
   // as server-denied stubs; either form leaves no reachable success path.
   async function deniedOrAbsent(handlerName: string) {
-    const handler = (InvitationsController.prototype as unknown as Record<
-      string,
-      ((...args: unknown[]) => unknown) | undefined
-    >)[handlerName];
+    const handler = (
+      InvitationsController.prototype as unknown as Record<
+        string,
+        ((...args: unknown[]) => unknown) | undefined
+      >
+    )[handlerName];
     if (handler === undefined) return 'absent';
     let refusal: unknown;
     try {
-      await handler.call(Object.create(InvitationsController.prototype), 'inv-1');
+      await handler.call(
+        Object.create(InvitationsController.prototype),
+        'inv-1',
+      );
     } catch (error) {
       refusal = error;
     }
@@ -84,7 +88,9 @@ describe('feature 96 FR-012: legacy invitation cancel is retired', () => {
 
   it('InvitationsController is read-only: every route but GET /invitations is server-denied', async () => {
     const routes = routesOf(InvitationsController);
-    expect(routes.filter((r) => r.method === RequestMethod.GET).map((r) => r.path)).toEqual(['/']);
+    expect(
+      routes.filter((r) => r.method === RequestMethod.GET).map((r) => r.path),
+    ).toEqual(['/']);
     for (const route of routes.filter((r) => r.method !== RequestMethod.GET)) {
       await expect(deniedOrAbsent(route.handler)).resolves.toBe('denied');
     }

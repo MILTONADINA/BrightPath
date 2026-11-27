@@ -42,7 +42,11 @@ export const NON_EVIDENCE = [
  * mobile-ready claim needs one of those surfaces (a responsive portal is not
  * one), so MOBILE_READY is refused on the same decision.
  */
-const DECIDED_REFUSED: readonly AlumniReleaseClaim[] = ['MOBILE_READY', 'NATIVE', 'PWA'];
+const DECIDED_REFUSED: readonly AlumniReleaseClaim[] = [
+  'MOBILE_READY',
+  'NATIVE',
+  'PWA',
+];
 /** OWNER-PROVIDER-001: no payment, SMS, WhatsApp or push provider in release 1. */
 const PROVIDER_CLAIMS: readonly AlumniReleaseClaim[] = [
   'MPESA_DONATION',
@@ -70,19 +74,25 @@ export function evaluateReleaseClaim(
   if (basis.some((b) => (NON_EVIDENCE as readonly string[]).includes(b))) {
     reasons.push('APPEARANCE_IS_NOT_EVIDENCE');
   }
-  if (DECIDED_REFUSED.includes(claim)) reasons.push('O_49_3_NO_NATIVE_OR_PWA_JOURNEY');
-  if (PROVIDER_CLAIMS.includes(claim)) reasons.push('OWNER_PROVIDER_001_NO_PROVIDER');
+  if (DECIDED_REFUSED.includes(claim))
+    reasons.push('O_49_3_NO_NATIVE_OR_PWA_JOURNEY');
+  if (PROVIDER_CLAIMS.includes(claim))
+    reasons.push('OWNER_PROVIDER_001_NO_PROVIDER');
   const surface = SURFACE_FOR[claim];
   const admitted = evidence.filter(
     (e) => !!e.admitted_in_profile && (!surface || e.surface === surface),
   );
   if (admitted.length === 0) reasons.push('NO_ADMITTED_JOURNEY');
   for (const e of admitted) {
-    if (!e.consent_evidence_ref) reasons.push(`CONSENT_EVIDENCE_MISSING:${e.journey}`);
-    if (!e.privacy_evidence_ref) reasons.push(`PRIVACY_EVIDENCE_MISSING:${e.journey}`);
-    if (!e.recovery_evidence_ref) reasons.push(`RECOVERY_EVIDENCE_MISSING:${e.journey}`);
+    if (!e.consent_evidence_ref)
+      reasons.push(`CONSENT_EVIDENCE_MISSING:${e.journey}`);
+    if (!e.privacy_evidence_ref)
+      reasons.push(`PRIVACY_EVIDENCE_MISSING:${e.journey}`);
+    if (!e.recovery_evidence_ref)
+      reasons.push(`RECOVERY_EVIDENCE_MISSING:${e.journey}`);
     if (PROVIDER_CLAIMS.includes(claim)) {
-      if (e.provider_evidence_refs.length === 0) reasons.push(`PROVIDER_EVIDENCE_MISSING:${e.journey}`);
+      if (e.provider_evidence_refs.length === 0)
+        reasons.push(`PROVIDER_EVIDENCE_MISSING:${e.journey}`);
       if (claim === 'MPESA_DONATION' && !e.merchant_evidence_ref) {
         reasons.push(`MERCHANT_EVIDENCE_MISSING:${e.journey}`);
       }
@@ -109,10 +119,15 @@ export function evaluateCompletionClaim(e: CompletionEvidence): {
   if (!e.privacy_evidence_ref) missing.push('PRIVACY');
   if (!e.money_evidence_ref) missing.push('MONEY');
   if (!e.release_evidence_ref) missing.push('RELEASE');
-  if ((e.basis ?? []).some((b) => (NON_EVIDENCE as readonly string[]).includes(b))) {
+  if (
+    (e.basis ?? []).some((b) => (NON_EVIDENCE as readonly string[]).includes(b))
+  ) {
     missing.push('APPEARANCE_IS_NOT_EVIDENCE');
   }
-  return { status: missing.length === 0 ? 'SUPPORTED' : 'UNSUPPORTED', missing };
+  return {
+    status: missing.length === 0 ? 'SUPPORTED' : 'UNSUPPORTED',
+    missing,
+  };
 }
 
 /** Bound on any signed cached projection (FR-013, provisional). */

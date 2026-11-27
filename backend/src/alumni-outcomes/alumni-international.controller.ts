@@ -62,8 +62,14 @@ export class AlumniInternationalController {
 
   @Get('journeys')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @AlumniOutcomesOperation({ row: 'BP-BLUEPRINT-0729-001', capability: CAP.JOURNEY_EVIDENCE_READ })
-  @ApiOperation({ summary: 'Journey evidence records with effective mode and supported claims' })
+  @AlumniOutcomesOperation({
+    row: 'BP-BLUEPRINT-0729-001',
+    capability: CAP.JOURNEY_EVIDENCE_READ,
+  })
+  @ApiOperation({
+    summary:
+      'Journey evidence records with effective mode and supported claims',
+  })
   @ApiOkResponse({ type: AlumniOutcomesJourneyPageDto })
   listJourneys(
     @Query() query: AlumniOutcomesChapterListQueryDto,
@@ -75,11 +81,18 @@ export class AlumniInternationalController {
 
   @Post('international/wires')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @AlumniOutcomesOperation({ row: 'BP-BLUEPRINT-0730-001', capability: CAP.WIRE_INITIATE })
-  @ApiOperation({ summary: 'Initiate an international wire (disabled; denies on any missing prerequisite)' })
+  @AlumniOutcomesOperation({
+    row: 'BP-BLUEPRINT-0730-001',
+    capability: CAP.WIRE_INITIATE,
+  })
+  @ApiOperation({
+    summary:
+      'Initiate an international wire (disabled; denies on any missing prerequisite)',
+  })
   @ApiCreatedResponse({
     type: AlumniOutcomesWireAttemptDto,
-    description: 'Only a prior non-denied attempt; a denied attempt answers ALUMNI_WIRE_PREREQUISITE_MISSING',
+    description:
+      'Only a prior non-denied attempt; a denied attempt answers ALUMNI_WIRE_PREREQUISITE_MISSING',
   })
   initiateWire(
     @Body() dto: AlumniOutcomesInitiateWireDto,
@@ -91,7 +104,10 @@ export class AlumniInternationalController {
 
   @Get('international/wires/:intentId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @AlumniOutcomesOperation({ row: 'BP-BLUEPRINT-0730-001', capability: CAP.WIRE_RECONCILE_READ })
+  @AlumniOutcomesOperation({
+    row: 'BP-BLUEPRINT-0730-001',
+    capability: CAP.WIRE_RECONCILE_READ,
+  })
   @ApiOperation({ summary: 'Reconciliation read for a prior wire attempt' })
   @ApiParam({ name: 'intentId', format: 'uuid' })
   @ApiOkResponse({ type: AlumniOutcomesWireAttemptDto })

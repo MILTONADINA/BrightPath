@@ -44,8 +44,19 @@ export interface QrLearnerContext {
 }
 
 export type QrVerdict =
-  | { outcome: 'review'; code: null; recordsPresence: false; correctionPreserved: boolean; risk: boolean }
-  | { outcome: 'rejected'; code: ErrorCode; recordsPresence: false; reason: string };
+  | {
+      outcome: 'review';
+      code: null;
+      recordsPresence: false;
+      correctionPreserved: boolean;
+      risk: boolean;
+    }
+  | {
+      outcome: 'rejected';
+      code: ErrorCode;
+      recordsPresence: false;
+      reason: string;
+    };
 
 function rejected(reason: string): QrVerdict {
   return {

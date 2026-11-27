@@ -26,10 +26,17 @@ import {
   isLmsVideoProviderGranted,
   isVideoOperationListedByReleaseProfile,
 } from '../common/capabilities/lms-video-provider.capabilities';
-import { profileRowToFacts, toOperationStatus, type ProfileFactRow } from './lms-video-provider.helper';
+import {
+  profileRowToFacts,
+  toOperationStatus,
+  type ProfileFactRow,
+} from './lms-video-provider.helper';
 import { SandboxVideoProviderAdapter } from './video-adapters/sandbox-video-provider.adapter';
 
-const FIELD: Record<Exclude<VideoApprovalInput, 'release_profile'>, keyof ProfileFactRow> = {
+const FIELD: Record<
+  Exclude<VideoApprovalInput, 'release_profile'>,
+  keyof ProfileFactRow
+> = {
   provider: 'provider_ref',
   account: 'account_ref',
   country: 'country_code',
@@ -64,9 +71,14 @@ function row(operation: string): ProfileFactRow {
 }
 
 /** Facts as if a signed profile listed the operation (to isolate one input). */
-function listed(facts: VideoProviderProfileFacts | null): VideoProviderProfileFacts {
+function listed(
+  facts: VideoProviderProfileFacts | null,
+): VideoProviderProfileFacts {
   expect(facts).not.toBeNull();
-  return { ...(facts as VideoProviderProfileFacts), release_profile_lists_operation: true };
+  return {
+    ...(facts as VideoProviderProfileFacts),
+    release_profile_lists_operation: true,
+  };
 }
 
 describe('FR-001 each video operation is approved independently (BP-BLUEPRINT-0663-001)', () => {
@@ -79,7 +91,9 @@ describe('FR-001 each video operation is approved independently (BP-BLUEPRINT-06
         enabled: false,
         missing: ['release_profile'],
       });
-      expect(evaluateVideoOperation(operation, listed(facts)).enabled).toBe(true);
+      expect(evaluateVideoOperation(operation, listed(facts)).enabled).toBe(
+        true,
+      );
     }
     expect(LMS_VIDEO_RELEASE_PROFILE_LISTED.size).toBe(0);
     for (const operation of VIDEO_OPERATIONS) {
@@ -88,8 +102,13 @@ describe('FR-001 each video operation is approved independently (BP-BLUEPRINT-06
   });
 
   it('FR-001: a forged release-approval column on the stored row is ignored', () => {
-    const forged = { ...row('schedule'), release_profile_lists_operation: true } as ProfileFactRow;
-    expect(profileRowToFacts(forged)?.release_profile_lists_operation).toBe(false);
+    const forged = {
+      ...row('schedule'),
+      release_profile_lists_operation: true,
+    } as ProfileFactRow;
+    expect(profileRowToFacts(forged)?.release_profile_lists_operation).toBe(
+      false,
+    );
   });
 
   it.each(
@@ -98,21 +117,35 @@ describe('FR-001 each video operation is approved independently (BP-BLUEPRINT-06
         [null, '', '   '].map((blank) => [operation, input, blank] as const),
       ),
     ),
-  )('FR-001: %s stays disabled and names %s when it is %p', (operation, input, blank) => {
-    const facts = listed(profileRowToFacts({ ...row(operation), [FIELD[input]]: blank }));
-    const verdict = evaluateVideoOperation(operation, facts);
-    expect(verdict.enabled).toBe(false);
-    expect(verdict.missing).toEqual([input]);
-    const status = toOperationStatus(verdict, true);
-    expect(status.missing).toEqual([input]);
-    expect(status.present).not.toContain(input);
-  });
+  )(
+    'FR-001: %s stays disabled and names %s when it is %p',
+    (operation, input, blank) => {
+      const facts = listed(
+        profileRowToFacts({ ...row(operation), [FIELD[input]]: blank }),
+      );
+      const verdict = evaluateVideoOperation(operation, facts);
+      expect(verdict.enabled).toBe(false);
+      expect(verdict.missing).toEqual([input]);
+      const status = toOperationStatus(verdict, true);
+      expect(status.missing).toEqual([input]);
+      expect(status.present).not.toContain(input);
+    },
+  );
 
   it('FR-001: several omitted inputs are all named, in the stable vocabulary order', () => {
     const facts = listed(
-      profileRowToFacts({ ...row('record'), outage_ref: null, account_ref: null, cost_owner_ref: null }),
+      profileRowToFacts({
+        ...row('record'),
+        outage_ref: null,
+        account_ref: null,
+        cost_owner_ref: null,
+      }),
     );
-    expect(evaluateVideoOperation('record', facts).missing).toEqual(['account', 'outage', 'cost_owner']);
+    expect(evaluateVideoOperation('record', facts).missing).toEqual([
+      'account',
+      'outage',
+      'cost_owner',
+    ]);
   });
 
   it('FR-001: a tripped kill switch disables the operation even with every input present', () => {
@@ -120,9 +153,15 @@ describe('FR-001 each video operation is approved independently (BP-BLUEPRINT-06
     for (const operation of VIDEO_OPERATIONS) {
       const verdict = evaluateVideoOperation(
         operation,
-        listed(profileRowToFacts({ ...row(operation), kill_switch_tripped: true })),
+        listed(
+          profileRowToFacts({ ...row(operation), kill_switch_tripped: true }),
+        ),
       );
-      expect(verdict).toMatchObject({ enabled: false, kill_switch_tripped: true, missing: [] });
+      expect(verdict).toMatchObject({
+        enabled: false,
+        kill_switch_tripped: true,
+        missing: [],
+      });
     }
   });
 
@@ -138,7 +177,9 @@ describe('FR-001 each video operation is approved independently (BP-BLUEPRINT-06
         }
       }
       for (const other of VIDEO_OPERATIONS.filter((o) => o !== source)) {
-        expect(evaluateVideoOperation(other as VideoOperation, facts).enabled).toBe(false);
+        expect(
+          evaluateVideoOperation(other as VideoOperation, facts).enabled,
+        ).toBe(false);
       }
     }
   });
@@ -146,16 +187,26 @@ describe('FR-001 each video operation is approved independently (BP-BLUEPRINT-06
   it.each(['Zoom', 'Google Meet', 'Microsoft Teams', 'Jitsi'])(
     'FR-001: naming the listed candidate brand %s enables nothing and supplies no other input',
     (brand) => {
-      const brandOnly = { ...row('schedule') } as unknown as Record<string, unknown>;
+      const brandOnly = { ...row('schedule') } as unknown as Record<
+        string,
+        unknown
+      >;
       expect(Object.values(FIELD).length).toBeGreaterThan(0);
       for (const field of Object.values(FIELD)) brandOnly[field] = null;
       brandOnly.provider_ref = brand;
       for (const operation of VIDEO_OPERATIONS) {
-        const facts = listed(profileRowToFacts({ ...(brandOnly as unknown as ProfileFactRow), operation }));
+        const facts = listed(
+          profileRowToFacts({
+            ...(brandOnly as unknown as ProfileFactRow),
+            operation,
+          }),
+        );
         const verdict = evaluateVideoOperation(operation, facts);
         expect(verdict.enabled).toBe(false);
         expect(verdict.missing).toEqual(
-          VIDEO_APPROVAL_INPUTS.filter((i) => i !== 'release_profile' && i !== 'provider'),
+          VIDEO_APPROVAL_INPUTS.filter(
+            (i) => i !== 'release_profile' && i !== 'provider',
+          ),
         );
       }
     },
@@ -196,7 +247,14 @@ describe('FR-001 each video operation is approved independently (BP-BLUEPRINT-06
     }
     for (const capability of Object.values(ops)) {
       expect(LMS_VIDEO_PROVIDER_GRANTS[capability]).toEqual([]);
-      expect(isLmsVideoProviderGranted(capability, ['admin', 'super_admin', 'teacher', 'principal'])).toBe(false);
+      expect(
+        isLmsVideoProviderGranted(capability, [
+          'admin',
+          'super_admin',
+          'teacher',
+          'principal',
+        ]),
+      ).toBe(false);
     }
   });
 

@@ -11,12 +11,17 @@ describe('US-85.8 biometric activation requires every prerequisite', () => {
     expect(biometricActivationAllowed(all).allowed).toBe(true);
   });
 
-  it.each(BIOMETRIC_PREREQUISITES)('denies and names %s when it is removed', (p) => {
-    const v = biometricActivationAllowed({ ...all, [p]: false });
-    expect(v.allowed).toBe(false);
-    expect(v.missing).toEqual([p]);
-    expect(v.code).toBe(ErrorCode.TERTIARY_ATTENDANCE_BIOMETRIC_PREREQUISITE_MISSING);
-  });
+  it.each(BIOMETRIC_PREREQUISITES)(
+    'denies and names %s when it is removed',
+    (p) => {
+      const v = biometricActivationAllowed({ ...all, [p]: false });
+      expect(v.allowed).toBe(false);
+      expect(v.missing).toEqual([p]);
+      expect(v.code).toBe(
+        ErrorCode.TERTIARY_ATTENDANCE_BIOMETRIC_PREREQUISITE_MISSING,
+      );
+    },
+  );
 
   it('denies with nothing approved or with null input', () => {
     expect(biometricActivationAllowed(null).missing).toHaveLength(

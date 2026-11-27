@@ -38,7 +38,8 @@ export const LMS_DEADLINE_CONFLICT_REASONS = [
   'extension_after_deadline',
   'concurrent_change',
 ] as const;
-export type LmsDeadlineConflictReason = (typeof LMS_DEADLINE_CONFLICT_REASONS)[number];
+export type LmsDeadlineConflictReason =
+  (typeof LMS_DEADLINE_CONFLICT_REASONS)[number];
 
 export const LMS_INDETERMINATE_PHASES = ['observed', 'reconciled'] as const;
 export type LmsIndeterminatePhase = (typeof LMS_INDETERMINATE_PHASES)[number];
@@ -81,20 +82,34 @@ function opaqueId(value: string): string {
   return UUID.test(value) ? value.toLowerCase() : 'invalid';
 }
 
-function member<T extends string>(allowed: readonly T[], value: string): T | 'other' {
-  return (allowed as readonly string[]).includes(value) ? (value as T) : 'other';
+function member<T extends string>(
+  allowed: readonly T[],
+  value: string,
+): T | 'other' {
+  return (allowed as readonly string[]).includes(value)
+    ? (value as T)
+    : 'other';
 }
 
 function wholeNumber(value: number): number {
   return Number.isFinite(value) ? Math.round(value) : 0;
 }
 
-function emit(signal: LmsQuizSignalName, dimensions: Record<string, string | number>): void {
-  logger.log(JSON.stringify({ message: LMS_QUIZ_SIGNAL_MESSAGE, signal, ...dimensions }));
+function emit(
+  signal: LmsQuizSignalName,
+  dimensions: Record<string, string | number>,
+): void {
+  logger.log(
+    JSON.stringify({ message: LMS_QUIZ_SIGNAL_MESSAGE, signal, ...dimensions }),
+  );
 }
 
 /** Acknowledged versus expected sequence: how many saves the client must resend. */
-export function signalAnswerSaveGap(attemptId: string, acknowledged: number, received: number): void {
+export function signalAnswerSaveGap(
+  attemptId: string,
+  acknowledged: number,
+  received: number,
+): void {
   emit('answer_save_gap', {
     attempt_id: opaqueId(attemptId),
     acknowledged_sequence: wholeNumber(acknowledged),
@@ -127,13 +142,18 @@ export function signalIndeterminateAge(
 ): void {
   emit('quiz_submission_indeterminate_age', {
     attempt_id: opaqueId(attemptId),
-    age_seconds: Math.max(0, Math.floor((serverNow.getTime() - deadline.getTime()) / 1000)),
+    age_seconds: Math.max(
+      0,
+      Math.floor((serverNow.getTime() - deadline.getTime()) / 1000),
+    ),
     phase: member(LMS_INDETERMINATE_PHASES, phase),
   });
 }
 
 /** Refusal counts by reason class only: no question id, policy ref or detail text. */
-export function signalPublicationRefused(reasons: readonly LmsQuizPublishReason[]): void {
+export function signalPublicationRefused(
+  reasons: readonly LmsQuizPublishReason[],
+): void {
   const counts: Record<string, number> = {};
   for (const reason of reasons) {
     const key = `refused_${member(LMS_PUBLISH_REASON_CLASSES, reason.class)}`;
@@ -146,7 +166,11 @@ export function signalPublicationRefused(reasons: readonly LmsQuizPublishReason[
  * Server minus client clock offset, aggregate only: no attempt, learner or publication id is
  * attached, so a sample can never be joined back to a person.
  */
-export function signalClockOffset(serverMs: number, clientMs: number, source: LmsClockSource): void {
+export function signalClockOffset(
+  serverMs: number,
+  clientMs: number,
+  source: LmsClockSource,
+): void {
   emit('attempt_clock_offset', {
     offset_ms: wholeNumber(serverMs - clientMs),
     source: member(LMS_CLOCK_SOURCES, source),
@@ -154,7 +178,10 @@ export function signalClockOffset(serverMs: number, clientMs: number, source: Lm
 }
 
 /** Authorization denial without protected identifiers or payloads (CLAUDE.md rule 8). */
-export function signalAuthorizationDenied(operation: LmsDenialOperation, reason: string): void {
+export function signalAuthorizationDenied(
+  operation: LmsDenialOperation,
+  reason: string,
+): void {
   emit('lms_quiz_authorization_denied', {
     operation: member(LMS_DENIAL_OPERATIONS, operation),
     reason: member(LMS_DENIAL_REASONS, reason),
@@ -168,8 +195,14 @@ interface LmsSignalAttempt {
   server_deadline_at: Date;
 }
 
-function pastDeadlineAndOpen(attempt: LmsSignalAttempt, serverNow: Date): boolean {
-  return attempt.status === 'in_progress' && serverNow.getTime() >= attempt.server_deadline_at.getTime();
+function pastDeadlineAndOpen(
+  attempt: LmsSignalAttempt,
+  serverNow: Date,
+): boolean {
+  return (
+    attempt.status === 'in_progress' &&
+    serverNow.getTime() >= attempt.server_deadline_at.getTime()
+  );
 }
 
 /** Emits the indeterminate age when an attempt is past its deadline yet still not final. */
@@ -179,7 +212,12 @@ export function signalIfIndeterminate(
   phase: LmsIndeterminatePhase,
 ): void {
   if (pastDeadlineAndOpen(attempt, serverNow)) {
-    signalIndeterminateAge(attempt.id, attempt.server_deadline_at, serverNow, phase);
+    signalIndeterminateAge(
+      attempt.id,
+      attempt.server_deadline_at,
+      serverNow,
+      phase,
+    );
   }
 }
 
@@ -201,11 +239,20 @@ export function signalSaveClockOffset(
   clientElapsedMs: number | undefined,
 ): void {
   if (clientElapsedMs === undefined) return;
-  signalClockOffset(serverNow.getTime() - serverStartedAt.getTime(), clientElapsedMs, 'monotonic_elapsed');
+  signalClockOffset(
+    serverNow.getTime() - serverStartedAt.getTime(),
+    clientElapsedMs,
+    'monotonic_elapsed',
+  );
 }
 
 /** Clock-offset sample of a submit: server now minus the client-reported wall-clock instant. */
-export function signalSubmitClockOffset(serverNow: Date, clientReportedAt: string | undefined): void {
-  const client = clientReportedAt === undefined ? Number.NaN : Date.parse(clientReportedAt);
-  if (Number.isFinite(client)) signalClockOffset(serverNow.getTime(), client, 'wall_clock');
+export function signalSubmitClockOffset(
+  serverNow: Date,
+  clientReportedAt: string | undefined,
+): void {
+  const client =
+    clientReportedAt === undefined ? Number.NaN : Date.parse(clientReportedAt);
+  if (Number.isFinite(client))
+    signalClockOffset(serverNow.getTime(), client, 'wall_clock');
 }

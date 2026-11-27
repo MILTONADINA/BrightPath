@@ -223,12 +223,10 @@ describe('US-59.2 asset identity, custody and value are derived', () => {
     it('the custody history reports the legal owner from ownership transactions, not from custody', async () => {
       const db: any = {
         assets: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValue({
-              id: ASSET,
-              legal_owner_organization_id: SCHOOL_A,
-            }),
+          findFirst: jest.fn().mockResolvedValue({
+            id: ASSET,
+            legal_owner_organization_id: SCHOOL_A,
+          }),
         },
         asset_custody_events: { findMany: jest.fn().mockResolvedValue([]) },
         asset_ownership_transactions: {
@@ -251,12 +249,10 @@ describe('US-59.2 asset identity, custody and value are derived', () => {
     it('custody history pages are at most 100', async () => {
       const db: any = {
         assets: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValue({
-              id: ASSET,
-              legal_owner_organization_id: null,
-            }),
+          findFirst: jest.fn().mockResolvedValue({
+            id: ASSET,
+            legal_owner_organization_id: null,
+          }),
         },
         asset_custody_events: { findMany: jest.fn().mockResolvedValue([]) },
         asset_ownership_transactions: {

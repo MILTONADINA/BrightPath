@@ -21,11 +21,16 @@ jest.mock('./file-lifecycle-policy', () => ({
   FILE_OPERATIONS_ENABLED: true,
   FILE_TENANT_BYTE_QUOTA: BigInt(1_000_000_000),
 }));
-jest.mock('../../common/capabilities/durable-process-files-intake.capabilities', () => ({
-  ...jest.requireActual('../../common/capabilities/durable-process-files-intake.capabilities'),
-  isDurableProcessFilesIntakeGranted: (_op: string, roles: string[]) =>
-    roles.includes('teacher'),
-}));
+jest.mock(
+  '../../common/capabilities/durable-process-files-intake.capabilities',
+  () => ({
+    ...jest.requireActual(
+      '../../common/capabilities/durable-process-files-intake.capabilities',
+    ),
+    isDurableProcessFilesIntakeGranted: (_op: string, roles: string[]) =>
+      roles.includes('teacher'),
+  }),
+);
 
 const reserveDto = () =>
   Object.assign(new DurableProcessReserveFileDto(), {
@@ -62,19 +67,28 @@ describe('FR-007 capability custody and reacquisition', () => {
 
   it('no issued capability is ever written to a durable row', async () => {
     const first = await service.reserve(reserveDto(), callerFor());
-    const again = await service.reacquire(first.reservation_ref, { offset: 0 }, callerFor());
+    const again = await service.reacquire(
+      first.reservation_ref,
+      { offset: 0 },
+      callerFor(),
+    );
     const rows = JSON.stringify([db.objects, db.reservations], (_k, v) =>
       typeof v === 'bigint' ? v.toString() : v,
     );
-    for (const { capability } of store.issued) expect(rows).not.toContain(capability.url);
+    for (const { capability } of store.issued)
+      expect(rows).not.toContain(capability.url);
     expect(rows).not.toContain(again.capability.url);
   });
 
-  it('a principal switch cannot use another caller\'s ref (typed not-found, no leak)', async () => {
+  it("a principal switch cannot use another caller's ref (typed not-found, no leak)", async () => {
     const first = await service.reserve(reserveDto(), callerFor());
     seedSchoolAuthority(db, OTHER_STAFF);
     await expect(
-      service.reacquire(first.reservation_ref, { offset: 0 }, callerFor(OTHER_STAFF)),
+      service.reacquire(
+        first.reservation_ref,
+        { offset: 0 },
+        callerFor(OTHER_STAFF),
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_FOUND });
   });
 
@@ -103,7 +117,11 @@ describe('FR-007 capability custody and reacquisition', () => {
 
   it('a stale or concurrent offset loses the CAS instead of widening access', async () => {
     const first = await service.reserve(reserveDto(), callerFor());
-    await service.reacquire(first.reservation_ref, { offset: 2048 }, callerFor());
+    await service.reacquire(
+      first.reservation_ref,
+      { offset: 2048 },
+      callerFor(),
+    );
     await expect(
       service.reacquire(first.reservation_ref, { offset: 1024 }, callerFor()),
     ).rejects.toMatchObject({ code: ErrorCode.FILE_STATE_CONFLICT });
@@ -120,5 +138,4 @@ describe('FR-007 capability custody and reacquisition', () => {
       service.reacquire('A'.repeat(43), { offset: 0 }, callerFor()),
     ).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_FOUND });
   });
-
 });

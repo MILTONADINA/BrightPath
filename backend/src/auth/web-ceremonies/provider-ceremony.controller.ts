@@ -25,8 +25,14 @@ import {
   WebCeremonyProviderStartResultDto,
 } from './dto/web-ceremony-provider.dto';
 import { requestCreationFacts } from './session-creation.gate';
-import { WEB_CEREMONIES_RUNTIME, type WebCeremoniesRuntime } from './web-ceremonies.runtime';
-import { CEREMONY_THROTTLE, WebCeremonyApiErrors } from './web-ceremonies.swagger';
+import {
+  WEB_CEREMONIES_RUNTIME,
+  type WebCeremoniesRuntime,
+} from './web-ceremonies.runtime';
+import {
+  CEREMONY_THROTTLE,
+  WebCeremonyApiErrors,
+} from './web-ceremonies.swagger';
 
 /**
  * Feature 42 FR-001 / US-42.1 provider start/callback (OAuth, passkey, magic
@@ -68,8 +74,14 @@ export class ProviderCeremonyController {
     @Req() req: Request,
   ): Promise<WebCeremonyProviderStartResultDto> {
     const { runtime } = this.live();
-    const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
-    const started = await runtime.providerFlow.start(dto.ceremony, dto.redirect, '', origin);
+    const origin =
+      typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
+    const started = await runtime.providerFlow.start(
+      dto.ceremony,
+      dto.redirect,
+      '',
+      origin,
+    );
     return { authorize_url: started.authorizeUrl };
   }
 
@@ -87,7 +99,8 @@ export class ProviderCeremonyController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<BffSessionStatusDto> {
     const { runtime, bff } = this.live();
-    const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+    const origin =
+      typeof req.headers.origin === 'string' ? req.headers.origin : '';
     const session = await runtime.providerFlow.callback(
       {
         ceremony: dto.ceremony,

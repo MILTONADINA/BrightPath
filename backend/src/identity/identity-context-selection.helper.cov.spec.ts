@@ -13,12 +13,27 @@ const SESSION = '33333333-3333-4333-8333-333333333333';
 const ORG = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const INTENT = '44444444-4444-4444-8444-444444444444';
 const ON = { [IDENTITY_CONTEXT_SELECTION_FLAG_ENV]: 'on' };
-const ctx = { tenantId: TENANT, principalId: PRINCIPAL, sessionId: SESSION, now: new Date('2026-11-12T08:00:00Z') };
-const uniqueError = () => new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'test' });
+const ctx = {
+  tenantId: TENANT,
+  principalId: PRINCIPAL,
+  sessionId: SESSION,
+  now: new Date('2026-11-12T08:00:00Z'),
+};
+const uniqueError = () =>
+  new Prisma.PrismaClientKnownRequestError('unique', {
+    code: 'P2002',
+    clientVersion: 'test',
+  });
 const live = [{ role: 'teacher', organization_id: ORG }];
 const body = { intent_id: INTENT, organization_id: ORG } as never;
 
-function build(over: { findFirst?: jest.Mock; create?: jest.Mock; auditCreate?: jest.Mock } = {}) {
+function build(
+  over: {
+    findFirst?: jest.Mock;
+    create?: jest.Mock;
+    auditCreate?: jest.Mock;
+  } = {},
+) {
   const prisma = {
     identity_context_selections: {
       findFirst: over.findFirst ?? jest.fn().mockResolvedValue(null),
@@ -36,9 +51,22 @@ describe('bound context selection concurrency and failure handling', () => {
     const findFirst = jest
       .fn()
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'sel-1', tenant_id: TENANT, organization_id: ORG, request_digest: digest });
-    const prisma = build({ findFirst, create: jest.fn().mockRejectedValue(uniqueError()) });
-    const out = await selectBoundContext({ prisma: prisma as never, env: ON }, ctx, live, body);
+      .mockResolvedValueOnce({
+        id: 'sel-1',
+        tenant_id: TENANT,
+        organization_id: ORG,
+        request_digest: digest,
+      });
+    const prisma = build({
+      findFirst,
+      create: jest.fn().mockRejectedValue(uniqueError()),
+    });
+    const out = await selectBoundContext(
+      { prisma: prisma as never, env: ON },
+      ctx,
+      live,
+      body,
+    );
     expect(out).toEqual({ tenant_id: TENANT, organization_id: ORG });
     expect(findFirst).toHaveBeenCalledTimes(2);
   });
@@ -47,9 +75,19 @@ describe('bound context selection concurrency and failure handling', () => {
     const findFirst = jest
       .fn()
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'sel-1', tenant_id: TENANT, organization_id: ORG, request_digest: 'different' });
-    const prisma = build({ findFirst, create: jest.fn().mockRejectedValue(uniqueError()) });
-    await expect(selectBoundContext({ prisma: prisma as never, env: ON }, ctx, live, body)).rejects.toMatchObject({
+      .mockResolvedValueOnce({
+        id: 'sel-1',
+        tenant_id: TENANT,
+        organization_id: ORG,
+        request_digest: 'different',
+      });
+    const prisma = build({
+      findFirst,
+      create: jest.fn().mockRejectedValue(uniqueError()),
+    });
+    await expect(
+      selectBoundContext({ prisma: prisma as never, env: ON }, ctx, live, body),
+    ).rejects.toMatchObject({
       response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
     });
   });
@@ -57,16 +95,24 @@ describe('bound context selection concurrency and failure handling', () => {
   it('rethrows the unique violation when no committed twin can be found', async () => {
     const error = uniqueError();
     const prisma = build({ create: jest.fn().mockRejectedValue(error) });
-    await expect(selectBoundContext({ prisma: prisma as never, env: ON }, ctx, live, body)).rejects.toBe(error);
+    await expect(
+      selectBoundContext({ prisma: prisma as never, env: ON }, ctx, live, body),
+    ).rejects.toBe(error);
   });
 
   it('still denies, logging only the error class, when the denial audit write fails', async () => {
-    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-    const prisma = build({ auditCreate: jest.fn().mockRejectedValue(new TypeError('db down')) });
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const prisma = build({
+      auditCreate: jest.fn().mockRejectedValue(new TypeError('db down')),
+    });
     await expect(
       selectBoundContext({ prisma: prisma as never, env: ON }, ctx, [], body),
     ).rejects.toMatchObject({ code: ErrorCode.IDENTITY_CONTEXT_DENIED });
-    expect(warn).toHaveBeenCalledWith('identity.context.denied log write failed: TypeError');
+    expect(warn).toHaveBeenCalledWith(
+      'identity.context.denied log write failed: TypeError',
+    );
     warn.mockRestore();
   });
 });

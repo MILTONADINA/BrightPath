@@ -47,9 +47,7 @@ export interface TertiaryAttendanceFlagSource {
  * (FULL_SCOPE_PROPOSAL_UNAPPROVED), so every flag and every method approval is
  * off. There is deliberately no environment switch that can turn them on.
  */
-export class DenyAllTertiaryAttendanceFlagSource
-  implements TertiaryAttendanceFlagSource
-{
+export class DenyAllTertiaryAttendanceFlagSource implements TertiaryAttendanceFlagSource {
   flags(): Readonly<TertiaryAttendanceFlags> {
     return Object.freeze({
       courseAttendance: false,
@@ -93,10 +91,19 @@ export class TertiaryAttendanceAdmissionService {
   ): void {
     const flags = this.source.flags();
     const activation = attendanceActivation(flags);
-    if (activation.denial) this.deny(operation, activation.denial, 'courseAttendance');
+    if (activation.denial)
+      this.deny(operation, activation.denial, 'courseAttendance');
 
-    if (!(TERTIARY_ATTENDANCE_CAPABILITIES as readonly string[]).includes(operation)) {
-      this.deny(operation, ErrorCode.TERTIARY_ATTENDANCE_DISABLED, 'operation.unknown');
+    if (
+      !(TERTIARY_ATTENDANCE_CAPABILITIES as readonly string[]).includes(
+        operation,
+      )
+    ) {
+      this.deny(
+        operation,
+        ErrorCode.TERTIARY_ATTENDANCE_DISABLED,
+        'operation.unknown',
+      );
     }
 
     if (input.method !== undefined) {
@@ -116,13 +123,23 @@ export class TertiaryAttendanceAdmissionService {
 
     if (!holdsTertiaryAttendanceCapability(input.roles, operation)) {
       // OWNER-GRANT-001 is undecided: no role holds any capability yet.
-      this.deny(operation, ErrorCode.TERTIARY_ATTENDANCE_DISABLED, 'capability.grant');
+      this.deny(
+        operation,
+        ErrorCode.TERTIARY_ATTENDANCE_DISABLED,
+        'capability.grant',
+      );
     }
   }
 
-  private deny(operation: string, code: ErrorCode, missing: string | null): never {
+  private deny(
+    operation: string,
+    code: ErrorCode,
+    missing: string | null,
+  ): never {
     // No tenant, school, session, learner or reader identifier is logged.
-    this.logger.warn(`tertiary attendance denied: operation=${operation} code=${code}`);
+    this.logger.warn(
+      `tertiary attendance denied: operation=${operation} code=${code}`,
+    );
     throw new DomainException(
       code,
       'This tertiary attendance operation is not enabled',
@@ -131,7 +148,8 @@ export class TertiaryAttendanceAdmissionService {
   }
 }
 
-export const TERTIARY_ATTENDANCE_OPERATION_KEY = 'tertiary-attendance-operation';
+export const TERTIARY_ATTENDANCE_OPERATION_KEY =
+  'tertiary-attendance-operation';
 
 export interface TertiaryAttendanceOperationMetadata {
   readonly operation: TertiaryAttendanceCapability;

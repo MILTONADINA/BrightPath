@@ -31,10 +31,19 @@ const policy = {
   official_document: false,
 };
 
-function build(opts: { job?: Record<string, unknown> | null; policy?: unknown; sourceOverride?: Record<string, unknown>; members?: unknown[] } = {}) {
+function build(
+  opts: {
+    job?: Record<string, unknown> | null;
+    policy?: unknown;
+    sourceOverride?: Record<string, unknown>;
+    members?: unknown[];
+  } = {},
+) {
   const prisma: any = {
     export_jobs: {
-      findFirst: jest.fn().mockResolvedValue(opts.job === undefined ? { ...baseJob } : opts.job),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(opts.job === undefined ? { ...baseJob } : opts.job),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     export_snapshot_members: {
@@ -62,23 +71,50 @@ function build(opts: { job?: Record<string, unknown> | null; policy?: unknown; s
     ]),
     readRows: jest.fn().mockResolvedValue({
       versions: [
-        { source_id: 'a', source_version: 'v1', organization_id: S, tenant_id: T },
-        { source_id: 'b', source_version: 'v1', organization_id: S, tenant_id: T },
+        {
+          source_id: 'a',
+          source_version: 'v1',
+          organization_id: S,
+          tenant_id: T,
+        },
+        {
+          source_id: 'b',
+          source_version: 'v1',
+          organization_id: S,
+          tenant_id: T,
+        },
       ],
       rows: [{ id: 'a' }, { id: 'b' }],
     }),
     ...opts.sourceOverride,
   };
-  const pol = { forPurpose: jest.fn().mockReturnValue(opts.policy === undefined ? policy : opts.policy) };
+  const pol = {
+    forPurpose: jest
+      .fn()
+      .mockReturnValue(opts.policy === undefined ? policy : opts.policy),
+  };
   const store = { put: jest.fn().mockResolvedValue({ object_ref: 'obj-1' }) };
-  const svc = new CohortExportGenerationService(prisma, pol as never, [source] as never, store as never, {} as never);
+  const svc = new CohortExportGenerationService(
+    prisma,
+    pol as never,
+    [source] as never,
+    store as never,
+    {} as never,
+  );
   return { svc, prisma, source, store, pol };
 }
 const failedWith = (prisma: any, reason: string) =>
   expect(prisma.export_jobs.updateMany).toHaveBeenCalledWith(
     expect.objectContaining({
-      where: expect.objectContaining({ id: 'job-1', tenant_id: T, organization_id: S }),
-      data: expect.objectContaining({ state: 'FAILED', failure_reason: reason }),
+      where: expect.objectContaining({
+        id: 'job-1',
+        tenant_id: T,
+        organization_id: S,
+      }),
+      data: expect.objectContaining({
+        state: 'FAILED',
+        failure_reason: reason,
+      }),
     }),
   );
 
@@ -91,7 +127,9 @@ describe('CohortExportGenerationService.runOnce', () => {
   it('looks the job up by tenant and returns FAILED when absent', async () => {
     const { svc, prisma } = build({ job: null });
     await expect(svc.runOnce(T, 'job-1')).resolves.toBe('FAILED');
-    expect(prisma.export_jobs.findFirst).toHaveBeenCalledWith({ where: { id: 'job-1', tenant_id: T } });
+    expect(prisma.export_jobs.findFirst).toHaveBeenCalledWith({
+      where: { id: 'job-1', tenant_id: T },
+    });
     expect(prisma.export_jobs.updateMany).not.toHaveBeenCalled();
   });
 
@@ -111,7 +149,9 @@ describe('CohortExportGenerationService.runOnce', () => {
     (currentlyHoldsCapability as jest.Mock).mockResolvedValue(false);
     const { svc, prisma, source } = build();
     await expect(svc.runOnce(T, 'job-1')).resolves.toBe('FAILED');
-    expect((currentlyHoldsCapability as jest.Mock).mock.calls[0].slice(2)).toEqual([T, 'req-1', S, 'GRADES', 'REQUEST']);
+    expect(
+      (currentlyHoldsCapability as jest.Mock).mock.calls[0].slice(2),
+    ).toEqual([T, 'req-1', S, 'GRADES', 'REQUEST']);
     failedWith(prisma, 'REQUESTER_REVOKED');
     expect(source.resolveMembers).not.toHaveBeenCalled();
   });
@@ -119,22 +159,50 @@ describe('CohortExportGenerationService.runOnce', () => {
   it('binds the cohort under the single job school, then generates READY', async () => {
     const { svc, prisma, source, store } = build();
     await expect(svc.runOnce(T, 'job-1')).resolves.toBe('READY');
-    expect(source.resolveMembers).toHaveBeenCalledWith(T, { tenantWide: false, organizationIds: [S] }, { term: 'x' });
+    expect(source.resolveMembers).toHaveBeenCalledWith(
+      T,
+      { tenantWide: false, organizationIds: [S] },
+      { term: 'x' },
+    );
     expect(prisma.export_snapshot_members.createMany).toHaveBeenCalled();
     expect(prisma.export_snapshot_members.findMany).toHaveBeenCalledWith({
       where: { tenant_id: T, organization_id: S, export_id: 'job-1' },
       orderBy: { ordinal: 'asc' },
       take: 10,
     });
-    expect(source.readRows).toHaveBeenCalledWith(T, [S], ['a', 'b'], { term: 'x' });
-    expect(store.put).toHaveBeenCalledWith(T, expect.any(String), expect.any(Buffer));
+    expect(source.readRows).toHaveBeenCalledWith(T, [S], ['a', 'b'], {
+      term: 'x',
+    });
+    expect(store.put).toHaveBeenCalledWith(
+      T,
+      expect.any(String),
+      expect.any(Buffer),
+    );
     expect(prisma.export_artifacts.createMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: [expect.objectContaining({ tenant_id: T, organization_id: S, object_ref: 'obj-1', row_count: 2 })] }),
+      expect.objectContaining({
+        data: [
+          expect.objectContaining({
+            tenant_id: T,
+            organization_id: S,
+            object_ref: 'obj-1',
+            row_count: 2,
+          }),
+        ],
+      }),
     );
     expect(prisma.export_jobs.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: T, organization_id: S, id: 'job-1', state: 'GENERATING' },
-        data: expect.objectContaining({ state: 'READY', completeness: 'COMPLETE', artifact_row_count: 2 }),
+        where: {
+          tenant_id: T,
+          organization_id: S,
+          id: 'job-1',
+          state: 'GENERATING',
+        },
+        data: expect.objectContaining({
+          state: 'READY',
+          completeness: 'COMPLETE',
+          artifact_row_count: 2,
+        }),
       }),
     );
   });
@@ -142,21 +210,30 @@ describe('CohortExportGenerationService.runOnce', () => {
   it.each([
     [new CohortTooLargeError(5, 3), 'COHORT_TOO_LARGE'],
     [new Error('boom'), 'FILTER_REFUSED'],
-  ])('fails the job with a typed reason when binding refuses (%#)', async (err, reason) => {
-    const { svc, prisma } = build({ sourceOverride: { resolveMembers: jest.fn().mockRejectedValue(err) } });
-    await expect(svc.runOnce(T, 'job-1')).resolves.toBe('FAILED');
-    failedWith(prisma, reason);
-    expect(prisma.export_snapshot_members.createMany).not.toHaveBeenCalled();
-  });
+  ])(
+    'fails the job with a typed reason when binding refuses (%#)',
+    async (err, reason) => {
+      const { svc, prisma } = build({
+        sourceOverride: { resolveMembers: jest.fn().mockRejectedValue(err) },
+      });
+      await expect(svc.runOnce(T, 'job-1')).resolves.toBe('FAILED');
+      failedWith(prisma, reason);
+      expect(prisma.export_snapshot_members.createMany).not.toHaveBeenCalled();
+    },
+  );
 
   it('resumes a SNAPSHOT_BOUND job without re-resolving the cohort', async () => {
-    const { svc, source } = build({ job: { ...baseJob, state: 'SNAPSHOT_BOUND', cohort_row_count: 2 } });
+    const { svc, source } = build({
+      job: { ...baseJob, state: 'SNAPSHOT_BOUND', cohort_row_count: 2 },
+    });
     await expect(svc.runOnce(T, 'job-1')).resolves.toBe('READY');
     expect(source.resolveMembers).not.toHaveBeenCalled();
   });
 
   it('returns a finished job state untouched', async () => {
-    const { svc, prisma, source } = build({ job: { ...baseJob, state: 'READY' } });
+    const { svc, prisma, source } = build({
+      job: { ...baseJob, state: 'READY' },
+    });
     await expect(svc.runOnce(T, 'job-1')).resolves.toBe('READY');
     expect(prisma.export_jobs.updateMany).not.toHaveBeenCalled();
     expect(source.readRows).not.toHaveBeenCalled();
@@ -168,8 +245,18 @@ describe('CohortExportGenerationService.runOnce', () => {
       sourceOverride: {
         readRows: jest.fn().mockResolvedValue({
           versions: [
-            { source_id: 'a', source_version: 'v2', organization_id: S, tenant_id: T },
-            { source_id: 'b', source_version: 'v1', organization_id: S, tenant_id: T },
+            {
+              source_id: 'a',
+              source_version: 'v2',
+              organization_id: S,
+              tenant_id: T,
+            },
+            {
+              source_id: 'b',
+              source_version: 'v1',
+              organization_id: S,
+              tenant_id: T,
+            },
           ],
           rows: [{ id: 'a' }, { id: 'b' }],
         }),
@@ -182,7 +269,12 @@ describe('CohortExportGenerationService.runOnce', () => {
 
   it('ends PARTIAL with truncation evidence when the cohort exceeds the row cap', async () => {
     const { svc, prisma } = build({
-      job: { ...baseJob, state: 'GENERATING', cohort_row_count: 5, row_limit: 2 },
+      job: {
+        ...baseJob,
+        state: 'GENERATING',
+        cohort_row_count: 5,
+        row_limit: 2,
+      },
     });
     await expect(svc.runOnce(T, 'job-1')).resolves.toBe('PARTIAL');
     expect(prisma.export_jobs.updateMany).toHaveBeenCalledWith(
@@ -190,31 +282,48 @@ describe('CohortExportGenerationService.runOnce', () => {
         data: expect.objectContaining({
           state: 'PARTIAL',
           completeness: 'PARTIAL',
-          truncation_evidence: { cohort_row_count: 5, rendered_row_count: 2, row_cap: 2 },
+          truncation_evidence: {
+            cohort_row_count: 5,
+            rendered_row_count: 2,
+            row_cap: 2,
+          },
         }),
       }),
     );
   });
 
   it('never marks READY when the artifact exceeds the byte limit', async () => {
-    const { svc, prisma, store } = build({ job: { ...baseJob, state: 'GENERATING', byte_limit: 3 } });
+    const { svc, prisma, store } = build({
+      job: { ...baseJob, state: 'GENERATING', byte_limit: 3 },
+    });
     await expect(svc.runOnce(T, 'job-1')).resolves.toBe('FAILED');
     failedWith(prisma, 'RENDER_INCOMPLETE');
     expect(store.put).not.toHaveBeenCalled();
   });
 
   it('uses the cohort size when the job has no recorded cohort count and as_of is unset', async () => {
-    const { svc } = build({ job: { ...baseJob, state: 'GENERATING', as_of: null } });
+    const { svc } = build({
+      job: { ...baseJob, state: 'GENERATING', as_of: null },
+    });
     await expect(svc.runOnce(T, 'job-1')).resolves.toBe('READY');
   });
 
   it('issues VERIFIED (not READY) for an official document', async () => {
-    const { svc } = build({ job: { ...baseJob, state: 'GENERATING', cohort_row_count: 2, official_document: true } });
+    const { svc } = build({
+      job: {
+        ...baseJob,
+        state: 'GENERATING',
+        cohort_row_count: 2,
+        official_document: true,
+      },
+    });
     await expect(svc.runOnce(T, 'job-1')).resolves.toBe('VERIFIED');
   });
 
   it('returns FAILED when the job was cancelled while rendering', async () => {
-    const { svc, prisma } = build({ job: { ...baseJob, state: 'GENERATING', cohort_row_count: 2 } });
+    const { svc, prisma } = build({
+      job: { ...baseJob, state: 'GENERATING', cohort_row_count: 2 },
+    });
     prisma.export_jobs.updateMany
       .mockResolvedValueOnce({ count: 1 }) // markGenerating
       .mockResolvedValueOnce({ count: 0 }); // finalize CAS lost
@@ -225,7 +334,9 @@ describe('CohortExportGenerationService.runOnce', () => {
   it('fails PROCESS_FAILED when rendering throws, and TIMEOUT past the deadline', async () => {
     const a = build({
       job: { ...baseJob, state: 'GENERATING' },
-      sourceOverride: { readRows: jest.fn().mockRejectedValue(new Error('db down')) },
+      sourceOverride: {
+        readRows: jest.fn().mockRejectedValue(new Error('db down')),
+      },
     });
     await expect(a.svc.runOnce(T, 'job-1')).resolves.toBe('FAILED');
     failedWith(a.prisma, 'PROCESS_FAILED');

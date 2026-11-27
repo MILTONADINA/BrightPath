@@ -238,8 +238,6 @@ export class UpsertSmsSettingsDto {
   daily_limit?: number;
 }
 
-
-
 // ========== WhatsApp Settings ==========
 
 export class UpsertWhatsappSettingsDto {

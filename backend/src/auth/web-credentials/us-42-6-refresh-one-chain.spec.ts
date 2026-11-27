@@ -73,28 +73,39 @@ class SharedSessionDb {
   }
 
   private execute(text: string, values: unknown[]): unknown {
-    if (text.includes('bff_read_session')) return this.read(values[0] as string);
+    if (text.includes('bff_read_session'))
+      return this.read(values[0] as string);
     if (text.includes('bff_claim_refresh'))
-      return this.claim(values[0] as string, values[1] as string, values[2] as Date);
+      return this.claim(
+        values[0] as string,
+        values[1] as string,
+        values[2] as Date,
+      );
     if (text.includes('bff_finish_refresh')) return this.finish(values);
     if (text.includes('bff_fail_refresh')) return this.fail(values);
-    if (text.includes('bff_revoke_session')) return this.revoke(values[0] as string);
+    if (text.includes('bff_revoke_session'))
+      return this.revoke(values[0] as string);
     throw new Error(`unexpected statement: ${text}`);
   }
 
   private live(row: Row, at = this.now()): boolean {
-    return row.idle_expires_at.getTime() > at && row.absolute_expires_at.getTime() > at;
+    return (
+      row.idle_expires_at.getTime() > at &&
+      row.absolute_expires_at.getTime() > at
+    );
   }
 
   private read(hash: string) {
     this.calls.push('read');
-    return this.rows.filter(
-      (r) =>
-        r.handle_hash === hash &&
-        r.state === 'ACTIVE' &&
-        r.principal_epoch === this.epochs.get(r.user_id) &&
-        this.live(r),
-    ).map((r) => ({ ...r }));
+    return this.rows
+      .filter(
+        (r) =>
+          r.handle_hash === hash &&
+          r.state === 'ACTIVE' &&
+          r.principal_epoch === this.epochs.get(r.user_id) &&
+          this.live(r),
+      )
+      .map((r) => ({ ...r }));
   }
 
   private claim(hash: string, attempt: string, deadline: Date) {
@@ -116,9 +127,8 @@ class SharedSessionDb {
 
   private finish(values: unknown[]) {
     this.calls.push('finish');
-    const [session, user, attempt, generation, hash, envelope, idle] = values as [
-      string, string, string, number, string, string, Date,
-    ];
+    const [session, user, attempt, generation, hash, envelope, idle] =
+      values as [string, string, string, number, string, string, Date];
     const at = this.now();
     const row = this.rows.find((r) => r.id === session && r.user_id === user);
     const ok =
@@ -150,7 +160,12 @@ class SharedSessionDb {
 
   private fail(values: unknown[]) {
     this.calls.push('fail');
-    const [session, user, attempt, generation] = values as [string, string, string, number];
+    const [session, user, attempt, generation] = values as [
+      string,
+      string,
+      string,
+      number,
+    ];
     const row = this.rows.find((r) => r.id === session && r.user_id === user);
     const ok =
       !!row &&
@@ -274,7 +289,10 @@ describe('US-42.6 refresh produces one current chain or explicit reauthenticatio
   });
 
   it('two instances refreshing concurrently yield exactly one successor; the loser is denied without provider I/O', async () => {
-    provider.refresh.mockResolvedValue({ accessToken: 'new-access', refreshToken: 'new-refresh' });
+    provider.refresh.mockResolvedValue({
+      accessToken: 'new-access',
+      refreshToken: 'new-refresh',
+    });
     const a = instance();
     const b = instance();
 
@@ -287,17 +305,24 @@ describe('US-42.6 refresh produces one current chain or explicit reauthenticatio
     const lost = results.filter((r) => r.status === 'rejected');
     expect(won).toHaveLength(1);
     expect(lost).toHaveLength(1);
-    expect((lost[0] as PromiseRejectedResult).reason).toBeInstanceOf(UnauthorizedException);
+    expect((lost[0] as PromiseRejectedResult).reason).toBeInstanceOf(
+      UnauthorizedException,
+    );
     // Only one claim reached the provider: a refresh token is consumed once.
     expect(provider.refresh).toHaveBeenCalledTimes(1);
     expect(db.liveSuccessors()).toHaveLength(1);
     expect(db.rows[0].generation).toBe(1);
 
-    const successor = (won[0] as PromiseFulfilledResult<{ handle: string }>).value.handle;
+    const successor = (won[0] as PromiseFulfilledResult<{ handle: string }>)
+      .value.handle;
     expect(successor).not.toBe(handle);
     // The old handle can neither authenticate nor refresh again.
-    await expect(a.store.load(handle)).rejects.toBeInstanceOf(UnauthorizedException);
-    await expect(b.lifecycle.refresh(handle)).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(a.store.load(handle)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    await expect(b.lifecycle.refresh(handle)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
     expect(provider.refresh).toHaveBeenCalledTimes(1);
     // The successor is the one current chain.
     await expect(b.store.load(successor)).resolves.toMatchObject({
@@ -306,7 +331,9 @@ describe('US-42.6 refresh produces one current chain or explicit reauthenticatio
   });
 
   it('a lost provider response fences the chain terminally and the retry never replays the consumed token', async () => {
-    provider.refresh.mockRejectedValue(new Error('socket hang up (response lost)'));
+    provider.refresh.mockRejectedValue(
+      new Error('socket hang up (response lost)'),
+    );
     const a = instance();
     const b = instance();
 
@@ -317,7 +344,9 @@ describe('US-42.6 refresh produces one current chain or explicit reauthenticatio
 
     // The client retries on another instance: generic reauthentication, no
     // second provider exchange and no raw fallback path.
-    await expect(b.lifecycle.refresh(handle)).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(b.lifecycle.refresh(handle)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
     expect(provider.refresh).toHaveBeenCalledTimes(1);
     expect(provider.refresh).toHaveBeenCalledWith('old-refresh-canary');
   });
@@ -328,7 +357,10 @@ describe('US-42.6 refresh produces one current chain or explicit reauthenticatio
     const a = instance();
     const b = instance();
 
-    const racing = Promise.allSettled([a.lifecycle.refresh(handle), b.lifecycle.refresh(handle)]);
+    const racing = Promise.allSettled([
+      a.lifecycle.refresh(handle),
+      b.lifecycle.refresh(handle),
+    ]);
     // Let both instances reach their claim before the provider answers.
     await settle();
     expect(provider.refresh).toHaveBeenCalledTimes(1);
@@ -342,7 +374,10 @@ describe('US-42.6 refresh produces one current chain or explicit reauthenticatio
   });
 
   it('a finalize that commits but loses its acknowledgement revokes through history; no successor stays live', async () => {
-    provider.refresh.mockResolvedValue({ accessToken: 'new-access', refreshToken: 'new-refresh' });
+    provider.refresh.mockResolvedValue({
+      accessToken: 'new-access',
+      refreshToken: 'new-refresh',
+    });
     db.loseFinishAck = true;
     const a = instance();
 
@@ -380,8 +415,12 @@ describe('US-42.6 refresh produces one current chain or explicit reauthenticatio
     const a = instance();
     // Swap: present the generation-0 envelope as if it were generation 1.
     db.rows[0].generation = 1;
-    await expect(a.store.load(handle)).rejects.toBeInstanceOf(UnauthorizedException);
-    await expect(a.lifecycle.refresh(handle)).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(a.store.load(handle)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    await expect(a.lifecycle.refresh(handle)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
     expect(provider.refresh).not.toHaveBeenCalled();
   });
 });

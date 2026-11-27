@@ -36,8 +36,14 @@ import {
     LmsQuizKeysService,
     LmsQuizAttemptsService,
     // BPB-LMS-QUIZ-MODEL: deny-by-default until owner-approved sources exist.
-    { provide: LMS_QUIZ_CAPABILITY_GRANTS, useClass: DenyAllLmsQuizCapabilityGrants },
-    { provide: LMS_QUIZ_AUTHORITY_VERSIONS, useClass: UnresolvedLmsQuizAuthorityVersions },
+    {
+      provide: LMS_QUIZ_CAPABILITY_GRANTS,
+      useClass: DenyAllLmsQuizCapabilityGrants,
+    },
+    {
+      provide: LMS_QUIZ_AUTHORITY_VERSIONS,
+      useClass: UnresolvedLmsQuizAuthorityVersions,
+    },
   ],
   exports: [AssessmentsService],
 })

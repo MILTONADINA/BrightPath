@@ -9,7 +9,10 @@ import {
   PAYROLL_EXPORT_RETRIEVE,
   retrieveBankExport,
 } from './payroll-documents';
-import { PayrollProfileService, PayrollRuntimeProfile } from './payroll-profile';
+import {
+  PayrollProfileService,
+  PayrollRuntimeProfile,
+} from './payroll-profile';
 import { RELEASE_OPERATION_DISABLED } from './payroll-profile-gate';
 import {
   capabilitiesOf,

@@ -159,59 +159,87 @@ describe('BP-BLUEPRINT-0499-001', () => {
       findFirst: jest.fn(async ({ where }: { where: Record<string, any> }) =>
         inLeaf(where) ? { ...row } : null,
       ),
-      updateMany: jest.fn(async ({ where, data }: { where: Record<string, any>; data: Record<string, unknown> }) => {
-        if (where.id !== ASSESSMENT || where.tenant_id !== rules62.TENANT) return { count: 0 };
-        if (row.certification_rule_version_id !== null) return { count: 0 };
-        Object.assign(row, data);
-        return { count: 1 };
-      }),
+      updateMany: jest.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: Record<string, any>;
+          data: Record<string, unknown>;
+        }) => {
+          if (where.id !== ASSESSMENT || where.tenant_id !== rules62.TENANT)
+            return { count: 0 };
+          if (row.certification_rule_version_id !== null) return { count: 0 };
+          Object.assign(row, data);
+          return { count: 1 };
+        },
+      ),
     };
-    (rules.prisma as unknown as Record<string, unknown>).competency_assessments = assessments;
-    return { rules, row, assessments, service: new TvetCertificationDecisionService(rules.prisma) };
+    (
+      rules.prisma as unknown as Record<string, unknown>
+    ).competency_assessments = assessments;
+    return {
+      rules,
+      row,
+      assessments,
+      service: new TvetCertificationDecisionService(rules.prisma),
+    };
   }
 
   async function seedRule(rules: ReturnType<typeof rules62.buildRules>) {
-    const regulator = await rules.regulator.appendVersion(rules62.ctx, rules62.REGULATOR, {
-      organization_id: rules62.SCHOOL,
-      intent_id: rules62.intent(),
-      base_version_no: 0,
-      regulator_name: 'Fixture regulator (Ghana)',
-      jurisdiction_country: 'GH',
-      effective_from: '2026-01-01',
-      source_document_ref: 'reviewed-source/regulator/2026',
-    });
-    const vocabulary = await rules.vocabulary.appendVersion(rules62.ctx, rules62.ACCREDITOR_A, {
-      organization_id: rules62.SCHOOL,
-      intent_id: rules62.intent(),
-      base_version_no: 0,
-      accreditor_name: 'Fixture accreditor',
-      source_document_ref: 'reviewed-source/accreditor/2026',
-      competencies: [{ code: 'U1', title: 'Unit one', status: 'active' }],
-      result_terms: [
-        { term: 'met', label: 'Met' },
-        { term: 'unmet', label: 'Not met' },
-        { term: 'certified', label: 'Certified' },
-        { term: 'not_certified', label: 'Not certified' },
-      ],
-    });
-    const rule = await rules.certification.appendVersion(rules62.ctx, rules62.TVET_PROGRAMME, {
-      organization_id: rules62.SCHOOL,
-      intent_id: rules62.intent(),
-      base_version_no: 0,
-      source_document_ref: 'reviewed-source/programme-rule/2026',
-      regulator_authority_version_id: regulator.id,
-      accreditor_vocabulary_version_id: vocabulary.id,
-      // Not "theory AND practical both competent": theory alone suffices.
-      composition_rule: {
-        operator: 'any_of',
-        components: [
-          { evidence: 'theory', satisfying_terms: ['met'] },
-          { evidence: 'practical', satisfying_terms: ['met'] },
-        ],
-        award_term: 'certified',
-        not_awarded_term: 'not_certified',
+    const regulator = await rules.regulator.appendVersion(
+      rules62.ctx,
+      rules62.REGULATOR,
+      {
+        organization_id: rules62.SCHOOL,
+        intent_id: rules62.intent(),
+        base_version_no: 0,
+        regulator_name: 'Fixture regulator (Ghana)',
+        jurisdiction_country: 'GH',
+        effective_from: '2026-01-01',
+        source_document_ref: 'reviewed-source/regulator/2026',
       },
-    });
+    );
+    const vocabulary = await rules.vocabulary.appendVersion(
+      rules62.ctx,
+      rules62.ACCREDITOR_A,
+      {
+        organization_id: rules62.SCHOOL,
+        intent_id: rules62.intent(),
+        base_version_no: 0,
+        accreditor_name: 'Fixture accreditor',
+        source_document_ref: 'reviewed-source/accreditor/2026',
+        competencies: [{ code: 'U1', title: 'Unit one', status: 'active' }],
+        result_terms: [
+          { term: 'met', label: 'Met' },
+          { term: 'unmet', label: 'Not met' },
+          { term: 'certified', label: 'Certified' },
+          { term: 'not_certified', label: 'Not certified' },
+        ],
+      },
+    );
+    const rule = await rules.certification.appendVersion(
+      rules62.ctx,
+      rules62.TVET_PROGRAMME,
+      {
+        organization_id: rules62.SCHOOL,
+        intent_id: rules62.intent(),
+        base_version_no: 0,
+        source_document_ref: 'reviewed-source/programme-rule/2026',
+        regulator_authority_version_id: regulator.id,
+        accreditor_vocabulary_version_id: vocabulary.id,
+        // Not "theory AND practical both competent": theory alone suffices.
+        composition_rule: {
+          operator: 'any_of',
+          components: [
+            { evidence: 'theory', satisfying_terms: ['met'] },
+            { evidence: 'practical', satisfying_terms: ['met'] },
+          ],
+          award_term: 'certified',
+          not_awarded_term: 'not_certified',
+        },
+      },
+    );
     return { regulator, vocabulary, rule };
   }
 
@@ -258,7 +286,10 @@ describe('BP-BLUEPRINT-0499-001', () => {
         intent_id: intentId,
         certification_rule_version_id: rule.id,
       }),
-    ).resolves.toMatchObject({ replayed: true, regulator_authority_version_id: regulator.id });
+    ).resolves.toMatchObject({
+      replayed: true,
+      regulator_authority_version_id: regulator.id,
+    });
     await rules62.expectCode(
       h.service.record(rules62.ctx, ASSESSMENT, {
         organization_id: rules62.SCHOOL,
@@ -309,7 +340,9 @@ describe('BP-BLUEPRINT-0499-001', () => {
     ).rejects.toMatchObject({ status: 404 });
 
     // 6. The progress summary counts only bound rule decisions, never overall_result.
-    const queryRaw = jest.fn().mockResolvedValue([{ awarded: 1, not_awarded: 0, assessed: 3 }]);
+    const queryRaw = jest
+      .fn()
+      .mockResolvedValue([{ awarded: 1, not_awarded: 0, assessed: 3 }]);
     const prisma = {
       competency_units: { count: jest.fn().mockResolvedValue(4) },
       $queryRaw: queryRaw,
@@ -330,6 +363,8 @@ describe('BP-BLUEPRINT-0499-001', () => {
     const sqlText = (queryRaw.mock.calls[0][0] as { sql: string }).sql;
     expect(sqlText).not.toMatch(/overall_result/);
     expect(sqlText).toMatch(/certification_rule_versions/);
-    expect(sqlText).toMatch(/rule_id IS NOT NULL AND latest\.outcome = 'awarded'/);
+    expect(sqlText).toMatch(
+      /rule_id IS NOT NULL AND latest\.outcome = 'awarded'/,
+    );
   });
 });

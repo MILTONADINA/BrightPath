@@ -11,7 +11,10 @@
  * authorizeAction with `return this.decide(subject);`; the deny cases fail.
  */
 import { ErrorCode } from '../common/errors/error-codes';
-import { bumpPrincipalAuthority, bumpTenantAuthority } from './authority-generation-bump.helper';
+import {
+  bumpPrincipalAuthority,
+  bumpTenantAuthority,
+} from './authority-generation-bump.helper';
 import {
   type CustodyPolicyRow,
   DenyAllCustodyExceptionGrants,
@@ -20,7 +23,11 @@ import {
 import { RevocationCustodyService } from './revocation-custody.service';
 import { ADMIN_A, PRINCIPAL_A1, TENANT_A } from './testing/two-tenant.fixture';
 
-const codeOf = (p: Promise<unknown>) => p.then(() => 'ok', (e: { code?: string }) => e.code);
+const codeOf = (p: Promise<unknown>) =>
+  p.then(
+    () => 'ok',
+    (e: { code?: string }) => e.code,
+  );
 
 function bumpTx() {
   const audits: Array<{ data: { changes: Record<string, unknown> } }> = [];
@@ -28,21 +35,39 @@ function bumpTx() {
     audits,
     tx: {
       $queryRaw: jest.fn().mockResolvedValue([{ generation: BigInt(1) }]),
-      audit_logs: { create: jest.fn(async (args: { data: { changes: Record<string, unknown> } }) => audits.push(args)) },
+      audit_logs: {
+        create: jest.fn(
+          async (args: { data: { changes: Record<string, unknown> } }) =>
+            audits.push(args),
+        ),
+      },
     },
   };
 }
 
-function service(opts: { revoked?: boolean; policy?: CustodyPolicyRow | null; grant?: boolean } = {}) {
+function service(
+  opts: {
+    revoked?: boolean;
+    policy?: CustodyPolicyRow | null;
+    grant?: boolean;
+  } = {},
+) {
   const findFirst = jest
     .fn()
-    .mockResolvedValue(opts.revoked === false ? null : { generation: BigInt(2) });
+    .mockResolvedValue(
+      opts.revoked === false ? null : { generation: BigInt(2) },
+    );
   const prisma = { authority_generations: { findFirst } };
   const policies = opts.policy
     ? { policyFor: jest.fn(async () => opts.policy ?? null) }
     : new NoCustodyPolicy();
-  const grants = opts.grant ? { isGranted: jest.fn(async () => true) } : new DenyAllCustodyExceptionGrants();
-  return { svc: new RevocationCustodyService(prisma as never, policies, grants), findFirst };
+  const grants = opts.grant
+    ? { isGranted: jest.fn(async () => true) }
+    : new DenyAllCustodyExceptionGrants();
+  return {
+    svc: new RevocationCustodyService(prisma as never, policies, grants),
+    findFirst,
+  };
 }
 
 const subject = {
@@ -71,7 +96,11 @@ describe('FR-005 revocation custody wiring', () => {
 
   it('a tenant-wide bump carries no per-principal custody fact', async () => {
     const { tx, audits } = bumpTx();
-    await bumpTenantAuthority(tx as never, { tenantId: TENANT_A, reason: 'TENANT_RESTRICTION', actorUserId: null });
+    await bumpTenantAuthority(tx as never, {
+      tenantId: TENANT_A,
+      reason: 'TENANT_RESTRICTION',
+      actorUserId: null,
+    });
     expect(audits[0].data.changes.custody).toBeUndefined();
   });
 
@@ -88,17 +117,29 @@ describe('FR-005 revocation custody wiring', () => {
     const { svc } = service();
     const failing = new RevocationCustodyService(
       { authority_generations: { findFirst: jest.fn() } } as never,
-      { policyFor: jest.fn(async () => { throw new Error('down'); }) },
+      {
+        policyFor: jest.fn(async () => {
+          throw new Error('down');
+        }),
+      },
       new DenyAllCustodyExceptionGrants(),
     );
-    await expect(failing.decide(subject)).resolves.toMatchObject({ cachedData: 'lock' });
+    await expect(failing.decide(subject)).resolves.toMatchObject({
+      cachedData: 'lock',
+    });
     expect(svc).toBeDefined();
   });
 
   it('purge is refused without an approved in-force policy row', async () => {
     const { svc } = service({ grant: true });
     expect(
-      await codeOf(svc.authorizeAction(subject, { action: 'purge', target: 'cached_data' }, { userId: ADMIN_A, tenantId: TENANT_A })),
+      await codeOf(
+        svc.authorizeAction(
+          subject,
+          { action: 'purge', target: 'cached_data' },
+          { userId: ADMIN_A, tenantId: TENANT_A },
+        ),
+      ),
     ).toBe(ErrorCode.REVOCATION_CUSTODY_PATH_DENIED);
   });
 
@@ -116,7 +157,13 @@ describe('FR-005 revocation custody wiring', () => {
   it('even under an approved policy, deny-all grants refuse export/purge', async () => {
     const { svc } = service({ policy: approved });
     expect(
-      await codeOf(svc.authorizeAction(subject, { action: 'purge', target: 'cached_data' }, { userId: ADMIN_A, tenantId: TENANT_A })),
+      await codeOf(
+        svc.authorizeAction(
+          subject,
+          { action: 'purge', target: 'cached_data' },
+          { userId: ADMIN_A, tenantId: TENANT_A },
+        ),
+      ),
     ).toBe(ErrorCode.REVOCATION_CUSTODY_PATH_DENIED);
   });
 
@@ -124,16 +171,33 @@ describe('FR-005 revocation custody wiring', () => {
     const { svc } = service({ policy: approved, grant: true });
     expect(
       await codeOf(
-        svc.authorizeAction(subject, { action: 'export', target: 'unsynced_intent' }, { userId: PRINCIPAL_A1, tenantId: TENANT_A }),
+        svc.authorizeAction(
+          subject,
+          { action: 'export', target: 'unsynced_intent' },
+          { userId: PRINCIPAL_A1, tenantId: TENANT_A },
+        ),
       ),
     ).toBe(ErrorCode.REVOCATION_CUSTODY_PATH_DENIED);
   });
 
   it('a principal with no committed revocation is not a custody subject', async () => {
-    const { svc, findFirst } = service({ revoked: false, policy: approved, grant: true });
+    const { svc, findFirst } = service({
+      revoked: false,
+      policy: approved,
+      grant: true,
+    });
     expect(
-      await codeOf(svc.authorizeAction(subject, { action: 'lock', target: 'cached_data' }, null)),
+      await codeOf(
+        svc.authorizeAction(
+          subject,
+          { action: 'lock', target: 'cached_data' },
+          null,
+        ),
+      ),
     ).toBe(ErrorCode.REVOCATION_CUSTODY_PATH_DENIED);
-    expect(findFirst.mock.calls[0][0].where).toMatchObject({ tenant_id: TENANT_A, subject_kind: 'principal' });
+    expect(findFirst.mock.calls[0][0].where).toMatchObject({
+      tenant_id: TENANT_A,
+      subject_kind: 'principal',
+    });
   });
 });

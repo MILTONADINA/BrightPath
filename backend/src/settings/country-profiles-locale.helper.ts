@@ -110,15 +110,20 @@ function parsePhone(value: unknown): PhoneRuleSet | null {
   if (typeof callingCode !== 'string' || !DIGITS.test(callingCode)) return null;
   if (callingCode.length > 3 || callingCode.startsWith('0')) return null;
   const trunk = r.trunk_prefix ?? null;
-  if (trunk !== null && (typeof trunk !== 'string' || !DIGITS.test(trunk))) return null;
+  if (trunk !== null && (typeof trunk !== 'string' || !DIGITS.test(trunk)))
+    return null;
   if (!positiveInts(r.national_number_lengths)) return null;
   if (!positiveInts(r.display_groups)) return null;
   const leading = r.leading_digits ?? [];
-  if (!Array.isArray(leading) || !leading.every((d) => typeof d === 'string' && DIGITS.test(d))) {
+  if (
+    !Array.isArray(leading) ||
+    !leading.every((d) => typeof d === 'string' && DIGITS.test(d))
+  ) {
     return null;
   }
   // E.164: calling code + national significant number is at most 15 digits.
-  if (r.national_number_lengths.some((n) => n + callingCode.length > 15)) return null;
+  if (r.national_number_lengths.some((n) => n + callingCode.length > 15))
+    return null;
   return Object.freeze({
     rule_id: r.rule_id,
     calling_code: callingCode,
@@ -135,8 +140,13 @@ function parseAddress(value: unknown): AddressRuleSet | null {
   if (!r || !nonEmpty(r.rule_id)) return null;
   const { min_lines, max_lines, max_line_length } = r;
   if (!Number.isInteger(min_lines) || (min_lines as number) < 1) return null;
-  if (!Number.isInteger(max_lines) || (max_lines as number) < (min_lines as number)) return null;
-  if (!Number.isInteger(max_line_length) || (max_line_length as number) < 1) return null;
+  if (
+    !Number.isInteger(max_lines) ||
+    (max_lines as number) < (min_lines as number)
+  )
+    return null;
+  if (!Number.isInteger(max_line_length) || (max_line_length as number) < 1)
+    return null;
   return Object.freeze({
     rule_id: r.rule_id,
     min_lines: min_lines as number,
@@ -150,14 +160,26 @@ function parseName(value: unknown): NameRuleSet | null {
   if (!r || !nonEmpty(r.rule_id)) return null;
   // A rule set may never cap a name below the full_name floor, and may never
   // carry a first/last-name requirement or folding flag: only these two keys.
-  if (Object.keys(r).some((k) => k !== 'rule_id' && k !== 'max_length')) return null;
-  if (!Number.isInteger(r.max_length) || (r.max_length as number) < NAME_LENGTH_FLOOR) return null;
-  return Object.freeze({ rule_id: r.rule_id, max_length: r.max_length as number });
+  if (Object.keys(r).some((k) => k !== 'rule_id' && k !== 'max_length'))
+    return null;
+  if (
+    !Number.isInteger(r.max_length) ||
+    (r.max_length as number) < NAME_LENGTH_FLOOR
+  )
+    return null;
+  return Object.freeze({
+    rule_id: r.rule_id,
+    max_length: r.max_length as number,
+  });
 }
 
 function parseLabelSets(value: unknown): LabelSetKind[] | null {
   if (!Array.isArray(value)) return null;
-  if (!value.every((v) => (LABEL_SET_KINDS as readonly string[]).includes(v as string))) {
+  if (
+    !value.every((v) =>
+      (LABEL_SET_KINDS as readonly string[]).includes(v as string),
+    )
+  ) {
     return null;
   }
   return [...new Set(value as LabelSetKind[])];
@@ -173,7 +195,8 @@ export function parseLocaleRuleSet(rules: unknown): RuleSetParse {
   const r = obj(rules);
   if (!r) return { ruleSet: null, reasons: ['RULES_NOT_AN_OBJECT'] };
   const reasons: RuleSetRefusal[] = [];
-  if (Object.keys(r).some((k) => !RULE_KEYS.has(k))) reasons.push('RULES_UNKNOWN_KEY');
+  if (Object.keys(r).some((k) => !RULE_KEYS.has(k)))
+    reasons.push('RULES_UNKNOWN_KEY');
   const phone = parsePhone(r.phone);
   const address = parseAddress(r.address);
   const name = parseName(r.name);
@@ -186,7 +209,12 @@ export function parseLocaleRuleSet(rules: unknown): RuleSetParse {
     return { ruleSet: null, reasons: Object.freeze(reasons) };
   }
   return {
-    ruleSet: Object.freeze({ phone, address, name, label_sets: Object.freeze(labelSets) }),
+    ruleSet: Object.freeze({
+      phone,
+      address,
+      name,
+      label_sets: Object.freeze(labelSets),
+    }),
     reasons: Object.freeze([]),
   };
 }
@@ -214,7 +242,11 @@ function phoneReject(rules: PhoneRuleSet, code: string): ContactVerdict {
     canonical: null,
     display: null,
     reasons: Object.freeze([
-      Object.freeze({ code, rule_id: rules.rule_id, message: phoneNotAcceptedMessage(rules) }),
+      Object.freeze({
+        code,
+        rule_id: rules.rule_id,
+        message: phoneNotAcceptedMessage(rules),
+      }),
     ]),
   });
 }
@@ -237,14 +269,18 @@ export function formatPhoneDisplay(rules: PhoneRuleSet, nsn: string): string {
  * calling code is reported as not covered by the selected profile (O-11-3:
  * release 1 collects no international numbers) — never as a malformed number.
  */
-export function validatePhone(rules: PhoneRuleSet, raw: string): ContactVerdict {
+export function validatePhone(
+  rules: PhoneRuleSet,
+  raw: string,
+): ContactVerdict {
   const compact = raw.trim().replace(DISPLAY_SEPARATORS, '');
   let digits: string;
   // Only '+' marks international form: dialling prefixes such as "00" differ by
   // country and are therefore not assumed here.
   if (compact.startsWith('+')) {
     const international = compact.slice(1);
-    if (!DIGITS.test(international)) return phoneReject(rules, 'PHONE_NOT_DIGITS');
+    if (!DIGITS.test(international))
+      return phoneReject(rules, 'PHONE_NOT_DIGITS');
     if (!international.startsWith(rules.calling_code)) {
       return phoneReject(rules, 'PHONE_COUNTRY_NOT_IN_SELECTED_PROFILE');
     }
@@ -273,12 +309,18 @@ export function validatePhone(rules: PhoneRuleSet, raw: string): ContactVerdict 
   });
 }
 
-function addressReject(rules: AddressRuleSet, code: string, message: string): ContactVerdict {
+function addressReject(
+  rules: AddressRuleSet,
+  code: string,
+  message: string,
+): ContactVerdict {
   return Object.freeze({
     valid: false,
     canonical: null,
     display: null,
-    reasons: Object.freeze([Object.freeze({ code, rule_id: rules.rule_id, message })]),
+    reasons: Object.freeze([
+      Object.freeze({ code, rule_id: rules.rule_id, message }),
+    ]),
   });
 }
 
@@ -286,19 +328,38 @@ function addressReject(rules: AddressRuleSet, code: string, message: string): Co
  * FR-004: free-text address lines in any script. No street number, postcode or
  * Western ordering is assumed. The canonical value is the entered text verbatim.
  */
-export function validateAddress(rules: AddressRuleSet, raw: string): ContactVerdict {
+export function validateAddress(
+  rules: AddressRuleSet,
+  raw: string,
+): ContactVerdict {
   const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
   if (CONTROL_CHARS.test(raw.replace(/\r?\n/g, ''))) {
-    return addressReject(rules, 'ADDRESS_CONTROL_CHARACTER', 'This address contains a hidden character we cannot store. Retype it and try again. Nothing was changed.');
+    return addressReject(
+      rules,
+      'ADDRESS_CONTROL_CHARACTER',
+      'This address contains a hidden character we cannot store. Retype it and try again. Nothing was changed.',
+    );
   }
   if (lines.length < rules.min_lines) {
-    return addressReject(rules, 'ADDRESS_EMPTY', 'Enter the address as you would write it. Nothing was changed.');
+    return addressReject(
+      rules,
+      'ADDRESS_EMPTY',
+      'Enter the address as you would write it. Nothing was changed.',
+    );
   }
   if (lines.length > rules.max_lines) {
-    return addressReject(rules, 'ADDRESS_TOO_MANY_LINES', `Use at most ${rules.max_lines} lines for the address. Nothing was changed.`);
+    return addressReject(
+      rules,
+      'ADDRESS_TOO_MANY_LINES',
+      `Use at most ${rules.max_lines} lines for the address. Nothing was changed.`,
+    );
   }
   if (lines.some((line) => [...line].length > rules.max_line_length)) {
-    return addressReject(rules, 'ADDRESS_LINE_TOO_LONG', `Each address line can be up to ${rules.max_line_length} characters. Nothing was changed.`);
+    return addressReject(
+      rules,
+      'ADDRESS_LINE_TOO_LONG',
+      `Each address line can be up to ${rules.max_line_length} characters. Nothing was changed.`,
+    );
   }
   return Object.freeze({
     valid: true,
@@ -331,18 +392,42 @@ export interface NameVerdict {
  * specified normalization contract. Single-part, Arabic and Ethiopic names
  * are valid.
  */
-export function validateName(rules: NameRuleSet | null, raw: string): NameVerdict {
+export function validateName(
+  rules: NameRuleSet | null,
+  raw: string,
+): NameVerdict {
   const ruleId = rules?.rule_id ?? 'BP-LOCALE-NAMES-001';
-  const maxLength = Math.max(rules?.max_length ?? NAME_LENGTH_FLOOR, NAME_LENGTH_FLOOR);
+  const maxLength = Math.max(
+    rules?.max_length ?? NAME_LENGTH_FLOOR,
+    NAME_LENGTH_FLOOR,
+  );
   const reasons: LocaleReason[] = [];
   if (raw.trim().length === 0 || !LETTER_OR_MARK.test(raw)) {
-    reasons.push({ code: 'NAME_EMPTY', rule_id: ruleId, message: 'Enter the full name as it is written. If there is only one name, that is fine.' });
+    reasons.push({
+      code: 'NAME_EMPTY',
+      rule_id: ruleId,
+      message:
+        'Enter the full name as it is written. If there is only one name, that is fine.',
+    });
   } else if ([...raw].length > maxLength) {
-    reasons.push({ code: 'NAME_TOO_LONG', rule_id: ruleId, message: `A name can be up to ${maxLength} characters. Nothing was changed.` });
+    reasons.push({
+      code: 'NAME_TOO_LONG',
+      rule_id: ruleId,
+      message: `A name can be up to ${maxLength} characters. Nothing was changed.`,
+    });
   } else if (CONTROL_CHARS_WITH_NEWLINE.test(raw)) {
-    reasons.push({ code: 'NAME_CONTROL_CHARACTER', rule_id: ruleId, message: 'This name contains a hidden character we cannot store. Retype it and try again. Nothing was changed.' });
+    reasons.push({
+      code: 'NAME_CONTROL_CHARACTER',
+      rule_id: ruleId,
+      message:
+        'This name contains a hidden character we cannot store. Retype it and try again. Nothing was changed.',
+    });
   }
-  return Object.freeze({ valid: reasons.length === 0, preserved: true, reasons: Object.freeze(reasons) });
+  return Object.freeze({
+    valid: reasons.length === 0,
+    preserved: true,
+    reasons: Object.freeze(reasons),
+  });
 }
 
 /**
@@ -360,7 +445,9 @@ export const NORMALIZATION_CONTRACTS = Object.freeze({
 export type NormalizedIdentifier = keyof typeof NORMALIZATION_CONTRACTS;
 
 export function normalizeIdentifier(kind: string, value: string): string {
-  const contract = (NORMALIZATION_CONTRACTS as Record<string, (v: string) => string>)[kind];
+  const contract = (
+    NORMALIZATION_CONTRACTS as Record<string, (v: string) => string>
+  )[kind];
   if (!contract) {
     throw new Error(`No normalization contract is specified for ${kind}`);
   }
@@ -404,12 +491,16 @@ export function validateLabelSet(
   if (!nonEmpty(input.purpose_ref)) reasons.push('LABEL_PURPOSE_REQUIRED');
   if (input.values.length === 0) {
     reasons.push('LABEL_VALUES_EMPTY');
-  } else if (!input.values.every((v) => nonEmpty(v) && [...(v as string)].length <= 100)) {
+  } else if (
+    !input.values.every((v) => nonEmpty(v) && [...(v as string)].length <= 100)
+  ) {
     reasons.push('LABEL_VALUES_INVALID');
   } else {
     const values = input.values as string[];
-    if (new Set(values).size !== values.length) reasons.push('LABEL_VALUES_DUPLICATE');
-    if (!values.includes(NOT_RECORDED_LABEL)) reasons.push('LABEL_NOT_RECORDED_MISSING');
+    if (new Set(values).size !== values.length)
+      reasons.push('LABEL_VALUES_DUPLICATE');
+    if (!values.includes(NOT_RECORDED_LABEL))
+      reasons.push('LABEL_NOT_RECORDED_MISSING');
   }
   return Object.freeze(reasons);
 }

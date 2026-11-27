@@ -129,7 +129,9 @@ describe('FR-006 completion binds asset, school, local instant and findings', ()
     );
     expect(row.findings).toBe('Replaced hinge');
     expect(row.findings_detail).toEqual({
-      parts: [{ part: 'Hinge 90mm', part_ref: null, quantity: '2', unit: 'each' }],
+      parts: [
+        { part: 'Hinge 90mm', part_ref: null, quantity: '2', unit: 'each' },
+      ],
       meter_readings: [{ meter: 'run-hours', value: '1200', unit: 'h' }],
     });
     expect(db.audit_logs.create).toHaveBeenCalledTimes(1);
@@ -338,13 +340,15 @@ describe('FR-006 correction retains the original work and approval provenance', 
 describe('FR-006 asset-scoped maintenance read', () => {
   it('is refused for every caller while asset.maintenance.read has no grant', async () => {
     const db: any = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
+      },
       assets: { findFirst: jest.fn() },
     };
     const service = new AssetMaintenanceService(db as PrismaService);
-    await expect(service.maintenance(INSPECTOR, ASSET, {})).rejects.toMatchObject(
-      { response: { code: 'AUTH.ROLE.INSUFFICIENT' } },
-    );
+    await expect(
+      service.maintenance(INSPECTOR, ASSET, {}),
+    ).rejects.toMatchObject({ response: { code: 'AUTH.ROLE.INSUFFICIENT' } });
     expect(db.assets.findFirst).not.toHaveBeenCalled();
   });
 
@@ -422,13 +426,19 @@ describe('FR-006 asset-scoped maintenance read', () => {
       tenant_id: TENANT,
       organization_id: { in: [SCHOOL] },
     });
-    expect(db.maintenance_requests.findMany.mock.calls[0][0].where).toMatchObject(
-      { tenant_id: TENANT, organization_id: SCHOOL, asset_id: ASSET },
-    );
+    expect(
+      db.maintenance_requests.findMany.mock.calls[0][0].where,
+    ).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      asset_id: ASSET,
+    });
     expect(
       db.maintenance_completions.findMany.mock.calls[0][0].where,
     ).toMatchObject({ tenant_id: TENANT, organization_id: SCHOOL });
-    expect(db.maintenance_requests.findMany.mock.calls[0][0].take).toBeLessThanOrEqual(101);
+    expect(
+      db.maintenance_requests.findMany.mock.calls[0][0].take,
+    ).toBeLessThanOrEqual(101);
     const [first, second] = page.items[0].completions;
     expect(first.cost).toEqual({ amount: null, currency: null });
     expect(first.superseded_by_completion_id).toBe('c-2');

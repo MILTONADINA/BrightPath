@@ -20,7 +20,13 @@ const EXCUSE_RULE = {
   denominator_effects: ['EXCLUDED'],
   minimum_evidence_required: false,
 };
-const excuseRow = { id: 'excuse-1', session_id: SESSION, learner_id: LEARNER, outcome: 'REQUESTED', denominator_effect: null };
+const excuseRow = {
+  id: 'excuse-1',
+  session_id: SESSION,
+  learner_id: LEARNER,
+  outcome: 'REQUESTED',
+  denominator_effect: null,
+};
 const requestDto = {
   intent_id: INTENT,
   session_id: SESSION,
@@ -51,7 +57,10 @@ describe('tertiary excuses branch coverage', () => {
 
     it('replays a stored intent with the same digest as the stored outcome', async () => {
       prisma.attendance_excuses.findFirst
-        .mockResolvedValueOnce({ id: 'excuse-1', request_digest: tertiaryRequestDigest(requestDto) })
+        .mockResolvedValueOnce({
+          id: 'excuse-1',
+          request_digest: tertiaryRequestDigest(requestDto),
+        })
         .mockResolvedValue(excuseRow);
       const view = await service.request(actor(), requestDto);
       expect(view.id).toBe('excuse-1');
@@ -60,7 +69,10 @@ describe('tertiary excuses branch coverage', () => {
     });
 
     it('rejects an intent reused with a different request', async () => {
-      prisma.attendance_excuses.findFirst.mockResolvedValueOnce({ id: 'excuse-1', request_digest: 'other' });
+      prisma.attendance_excuses.findFirst.mockResolvedValueOnce({
+        id: 'excuse-1',
+        request_digest: 'other',
+      });
       await expect(service.request(actor(), requestDto)).rejects.toMatchObject({
         code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
       });
@@ -71,7 +83,11 @@ describe('tertiary excuses branch coverage', () => {
         code: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND',
       });
       expect(prisma.attendance_sessions.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: expect.objectContaining({ organization_id: actor().organizationId }) }),
+        expect.objectContaining({
+          where: expect.objectContaining({
+            organization_id: actor().organizationId,
+          }),
+        }),
       );
     });
 
@@ -95,12 +111,21 @@ describe('tertiary excuses branch coverage', () => {
       prisma.attendance_sessions.findFirst.mockResolvedValue({ id: SESSION });
       approvedRule(prisma, { EXCUSE: EXCUSE_RULE });
       prisma.attendance_excuses.create.mockResolvedValue({ id: 'excuse-1' });
-      prisma.attendance_excuses.findFirst.mockResolvedValueOnce(null).mockResolvedValue(excuseRow);
+      prisma.attendance_excuses.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue(excuseRow);
       await service.request(actor(), requestDto);
       expect(prisma.attendance_excuses.create).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ minimum_evidence: null, outcome: 'REQUESTED' }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({
+            minimum_evidence: null,
+            outcome: 'REQUESTED',
+          }),
+        }),
       );
-      expect(prisma.attendance_excuse_evidence.createMany).not.toHaveBeenCalled();
+      expect(
+        prisma.attendance_excuse_evidence.createMany,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -108,13 +133,19 @@ describe('tertiary excuses branch coverage', () => {
     beforeEach(() => grant(prisma, 'tertiary.attendance.excuse.decide'));
 
     it('answers 404 for an unknown excuse', async () => {
-      await expect(service.decide(actor(), 'excuse-1', decideDto)).rejects.toMatchObject({
+      await expect(
+        service.decide(actor(), 'excuse-1', decideDto),
+      ).rejects.toMatchObject({
         code: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND',
       });
     });
 
     it('replays a decided intent with the same digest', async () => {
-      prisma.attendance_excuses.findFirst.mockResolvedValue({ ...excuseRow, policy_rule_id: RULE, minimum_evidence: null });
+      prisma.attendance_excuses.findFirst.mockResolvedValue({
+        ...excuseRow,
+        policy_rule_id: RULE,
+        minimum_evidence: null,
+      });
       prisma.attendance_excuse_decisions.findFirst.mockResolvedValueOnce({
         id: 'd1',
         request_digest: tertiaryRequestDigest({ id: 'excuse-1', ...decideDto }),
@@ -125,19 +156,31 @@ describe('tertiary excuses branch coverage', () => {
     });
 
     it('fails closed when the excuse policy is no longer approved', async () => {
-      prisma.attendance_excuses.findFirst.mockResolvedValue({ ...excuseRow, policy_rule_id: RULE, minimum_evidence: null });
-      await expect(service.decide(actor(), 'excuse-1', decideDto)).rejects.toMatchObject({
+      prisma.attendance_excuses.findFirst.mockResolvedValue({
+        ...excuseRow,
+        policy_rule_id: RULE,
+        minimum_evidence: null,
+      });
+      await expect(
+        service.decide(actor(), 'excuse-1', decideDto),
+      ).rejects.toMatchObject({
         code: 'TERTIARY_ATTENDANCE.POLICY.MISSING',
       });
     });
 
     it('rejects a stale base version without writing', async () => {
       approvedRule(prisma, { EXCUSE: EXCUSE_RULE });
-      prisma.attendance_excuses.findFirst.mockResolvedValue({ ...excuseRow, policy_rule_id: RULE, minimum_evidence: null });
+      prisma.attendance_excuses.findFirst.mockResolvedValue({
+        ...excuseRow,
+        policy_rule_id: RULE,
+        minimum_evidence: null,
+      });
       prisma.attendance_excuse_decisions.findFirst
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce({ version_no: 3 });
-      await expect(service.decide(actor(), 'excuse-1', decideDto)).rejects.toMatchObject({
+      await expect(
+        service.decide(actor(), 'excuse-1', decideDto),
+      ).rejects.toMatchObject({
         code: 'TERTIARY_ATTENDANCE.BASE.STALE',
       });
       expect(prisma.attendance_excuse_decisions.create).not.toHaveBeenCalled();
@@ -146,47 +189,89 @@ describe('tertiary excuses branch coverage', () => {
     it('appends the next version, applies the effect and audits', async () => {
       approvedRule(prisma, { EXCUSE: EXCUSE_RULE });
       prisma.attendance_excuses.findFirst
-        .mockResolvedValueOnce({ id: 'excuse-1', policy_rule_id: RULE, minimum_evidence: null })
-        .mockResolvedValue({ ...excuseRow, outcome: 'APPROVED', denominator_effect: 'EXCLUDED' });
+        .mockResolvedValueOnce({
+          id: 'excuse-1',
+          policy_rule_id: RULE,
+          minimum_evidence: null,
+        })
+        .mockResolvedValue({
+          ...excuseRow,
+          outcome: 'APPROVED',
+          denominator_effect: 'EXCLUDED',
+        });
       await service.decide(actor(), 'excuse-1', decideDto);
       expect(prisma.attendance_excuse_decisions.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ version_no: 1, outcome: 'APPROVED', denominator_effect: 'EXCLUDED' }),
+        data: expect.objectContaining({
+          version_no: 1,
+          outcome: 'APPROVED',
+          denominator_effect: 'EXCLUDED',
+        }),
       });
       expect(prisma.attendance_excuses.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({ data: { outcome: 'APPROVED', denominator_effect: 'EXCLUDED' } }),
+        expect.objectContaining({
+          data: { outcome: 'APPROVED', denominator_effect: 'EXCLUDED' },
+        }),
       );
       expect(prisma.audit_logs.create).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ action: 'tertiary.excuse.decide' }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({ action: 'tertiary.excuse.decide' }),
+        }),
       );
     });
 
     it('drops the denominator effect on a rejection', async () => {
       approvedRule(prisma, { EXCUSE: EXCUSE_RULE });
       prisma.attendance_excuses.findFirst
-        .mockResolvedValueOnce({ id: 'excuse-1', policy_rule_id: RULE, minimum_evidence: null })
+        .mockResolvedValueOnce({
+          id: 'excuse-1',
+          policy_rule_id: RULE,
+          minimum_evidence: null,
+        })
         .mockResolvedValue({ ...excuseRow, outcome: 'REJECTED' });
-      await service.decide(actor(), 'excuse-1', { ...decideDto, outcome: 'REJECTED' });
+      await service.decide(actor(), 'excuse-1', {
+        ...decideDto,
+        outcome: 'REJECTED',
+      });
       expect(prisma.attendance_excuses.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({ data: { outcome: 'REJECTED', denominator_effect: null } }),
+        expect.objectContaining({
+          data: { outcome: 'REJECTED', denominator_effect: null },
+        }),
       );
     });
 
     it('maps a unique-key race to a state conflict', async () => {
       approvedRule(prisma, { EXCUSE: EXCUSE_RULE });
-      prisma.attendance_excuses.findFirst.mockResolvedValue({ id: 'excuse-1', policy_rule_id: RULE, minimum_evidence: null });
+      prisma.attendance_excuses.findFirst.mockResolvedValue({
+        id: 'excuse-1',
+        policy_rule_id: RULE,
+        minimum_evidence: null,
+      });
       prisma.attendance_excuse_decisions.create.mockRejectedValue(
-        new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' }),
+        new Prisma.PrismaClientKnownRequestError('dup', {
+          code: 'P2002',
+          clientVersion: 'x',
+        }),
       );
-      await expect(service.decide(actor(), 'excuse-1', decideDto)).rejects.toMatchObject({
+      await expect(
+        service.decide(actor(), 'excuse-1', decideDto),
+      ).rejects.toMatchObject({
         code: 'TERTIARY_ATTENDANCE.STATE.CONFLICT',
       });
     });
 
     it('rethrows an unexpected failure unchanged', async () => {
       approvedRule(prisma, { EXCUSE: EXCUSE_RULE });
-      prisma.attendance_excuses.findFirst.mockResolvedValue({ id: 'excuse-1', policy_rule_id: RULE, minimum_evidence: null });
-      prisma.attendance_excuse_decisions.create.mockRejectedValue(new Error('db down'));
-      await expect(service.decide(actor(), 'excuse-1', decideDto)).rejects.toThrow('db down');
+      prisma.attendance_excuses.findFirst.mockResolvedValue({
+        id: 'excuse-1',
+        policy_rule_id: RULE,
+        minimum_evidence: null,
+      });
+      prisma.attendance_excuse_decisions.create.mockRejectedValue(
+        new Error('db down'),
+      );
+      await expect(
+        service.decide(actor(), 'excuse-1', decideDto),
+      ).rejects.toThrow('db down');
     });
   });
 });

@@ -10,7 +10,12 @@ describe('FR-021 provider status never claims production enablement', () => {
   });
 
   it('passes every non-ENABLED status through unchanged', () => {
-    for (const s of ['CANDIDATE', 'SANDBOX', 'NEEDS_REVALIDATION', 'DISABLED'] as const) {
+    for (const s of [
+      'CANDIDATE',
+      'SANDBOX',
+      'NEEDS_REVALIDATION',
+      'DISABLED',
+    ] as const) {
       expect(productionSafeStatus(s)).toBe(s);
     }
   });
@@ -22,6 +27,8 @@ describe('FR-021 provider status never claims production enablement', () => {
   });
 
   it('does not flag a concrete secret value', () => {
-    expect(hasSecretPlaceholder({ secret_key: 'sk_test_51Habc123' })).toBe(false);
+    expect(hasSecretPlaceholder({ secret_key: 'sk_test_51Habc123' })).toBe(
+      false,
+    );
   });
 });

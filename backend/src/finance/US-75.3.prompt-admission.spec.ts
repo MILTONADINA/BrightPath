@@ -49,13 +49,17 @@ function harness(o: HarnessOptions) {
       findFirst: jest
         .fn()
         .mockResolvedValue(
-          o.invoice === undefined ? { organization_id: SCHOOL, currency: 'KES' } : o.invoice,
+          o.invoice === undefined
+            ? { organization_id: SCHOOL, currency: 'KES' }
+            : o.invoice,
         ),
     },
     payment_gateway_settings: {
       findFirst: jest.fn().mockResolvedValue({ test_mode: true }),
     },
-    tenants: { findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }) },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }),
+    },
     provider_operation_decisions: {
       findMany: jest.fn(({ where }) =>
         Promise.resolve(
@@ -74,7 +78,9 @@ function harness(o: HarnessOptions) {
     getForTenant: jest
       .fn()
       .mockResolvedValue(
-        o.config === undefined ? { business_shortcode: '174379', is_sandbox: true } : o.config,
+        o.config === undefined
+          ? { business_shortcode: '174379', is_sandbox: true }
+          : o.config,
       ),
   };
   const guard = new LegacyPromptAdmissionGuard(
@@ -89,7 +95,8 @@ function harness(o: HarnessOptions) {
     body: o.body ?? { invoiceId: INVOICE },
   };
   const context = {
-    getHandler: () => o.handler ?? FinanceGatewayPaymentsController.prototype.mpesa,
+    getHandler: () =>
+      o.handler ?? FinanceGatewayPaymentsController.prototype.mpesa,
     getClass: () => FinanceGatewayPaymentsController,
     switchToHttp: () => ({ getRequest: () => request }),
   } as unknown as ExecutionContext;
@@ -137,7 +144,9 @@ describe('US-75.3 mobile payment prompt is its own exactly admitted operation', 
   });
 
   it('wrong account denies before send', async () => {
-    const h = harness({ decisions: [promptDecision({ account_ref: '600000' })] });
+    const h = harness({
+      decisions: [promptDecision({ account_ref: '600000' })],
+    });
     await expectDeniedBeforeSend(
       h,
       403,
@@ -180,7 +189,9 @@ describe('US-75.3 mobile payment prompt is its own exactly admitted operation', 
   });
 
   it('a decision for another school does not admit this invoice school', async () => {
-    const h = harness({ decisions: [promptDecision({ organization_id: OTHER_SCHOOL })] });
+    const h = harness({
+      decisions: [promptDecision({ organization_id: OTHER_SCHOOL })],
+    });
     await expectDeniedBeforeSend(
       h,
       403,
@@ -193,7 +204,12 @@ describe('US-75.3 mobile payment prompt is its own exactly admitted operation', 
     const h = harness({
       decisions: [promptDecision({ valid_to: new Date(Date.now() - 1000) })],
     });
-    await expectDeniedBeforeSend(h, 409, 'PROVIDER.AUTHORITY.STALE', 'authority_stale');
+    await expectDeniedBeforeSend(
+      h,
+      409,
+      'PROVIDER.AUTHORITY.STALE',
+      'authority_stale',
+    );
   });
 
   it('client-supplied provider, account, country and currency are ignored', async () => {
@@ -236,17 +252,29 @@ describe('US-75.3 mobile payment prompt is its own exactly admitted operation', 
         }),
       }),
     );
-    expect(h.prisma.provider_operation_decisions.findMany).not.toHaveBeenCalled();
+    expect(
+      h.prisma.provider_operation_decisions.findMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('MoMo without a non-secret account_ref is an account mismatch', async () => {
     const h = harness({
       handler: FinanceGatewayPaymentsController.prototype.mtn,
       decisions: [
-        promptDecision({ provider: 'mtn', account_ref: 'mtn-1', country: 'UG', currency: 'UGX' }),
+        promptDecision({
+          provider: 'mtn',
+          account_ref: 'mtn-1',
+          country: 'UG',
+          currency: 'UGX',
+        }),
       ],
       invoice: { organization_id: SCHOOL, currency: 'UGX' },
-      config: { api_key: 'secret', collection_url: 'https://x', currency: 'UGX', country: 'UG' },
+      config: {
+        api_key: 'secret',
+        collection_url: 'https://x',
+        currency: 'UGX',
+        country: 'UG',
+      },
     });
     await expectDeniedBeforeSend(
       h,
@@ -276,7 +304,11 @@ describe('US-75.3 mobile payment prompt is its own exactly admitted operation', 
     it('falls back to the tenant country and never reads a secret field', () => {
       const ctx = promptContextFromSources('mpesa', {
         invoice: { organization_id: SCHOOL, currency: 'KES' },
-        config: { business_shortcode: ' 174379 ', consumer_secret: 'x', passkey: 'y' },
+        config: {
+          business_shortcode: ' 174379 ',
+          consumer_secret: 'x',
+          passkey: 'y',
+        },
         testMode: null,
         tenantCountry: 'ke',
       });

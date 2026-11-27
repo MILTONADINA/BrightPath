@@ -21,27 +21,47 @@ describe('verifyQuorum coverage gaps', () => {
       quorum: { ADMIT: { role: 'release_approver', threshold: 1 } },
     }) as never;
   const now = new Date('2026-11-10T12:00:00Z');
-  const goodSig = sign(null, Buffer.from('payload'), privateKey).toString('base64');
+  const goodSig = sign(null, Buffer.from('payload'), privateKey).toString(
+    'base64',
+  );
 
   it('rejects a signature whose algorithm differs from the pinned key algorithm', () => {
-    const sigs = [{ key_id: 'k1', algorithm: 'rsa', signature: goodSig }] as never;
-    expect(verifyQuorum('payload', sigs, reg(key()), 'ADMIT', now)).toBe('SIGNATURE_INVALID');
+    const sigs = [
+      { key_id: 'k1', algorithm: 'rsa', signature: goodSig },
+    ] as never;
+    expect(verifyQuorum('payload', sigs, reg(key()), 'ADMIT', now)).toBe(
+      'SIGNATURE_INVALID',
+    );
   });
 
   it('rejects a signature that is not 64 bytes', () => {
-    const sigs = [{ key_id: 'k1', algorithm: 'ed25519', signature: 'AAAA' }] as never;
-    expect(verifyQuorum('payload', sigs, reg(key()), 'ADMIT', now)).toBe('SIGNATURE_INVALID');
+    const sigs = [
+      { key_id: 'k1', algorithm: 'ed25519', signature: 'AAAA' },
+    ] as never;
+    expect(verifyQuorum('payload', sigs, reg(key()), 'ADMIT', now)).toBe(
+      'SIGNATURE_INVALID',
+    );
   });
 
   it('rejects when the pinned PEM cannot be parsed', () => {
-    const sigs = [{ key_id: 'k1', algorithm: 'ed25519', signature: goodSig }] as never;
+    const sigs = [
+      { key_id: 'k1', algorithm: 'ed25519', signature: goodSig },
+    ] as never;
     expect(
-      verifyQuorum('payload', sigs, reg(key({ public_key_pem: 'garbage' })), 'ADMIT', now),
+      verifyQuorum(
+        'payload',
+        sigs,
+        reg(key({ public_key_pem: 'garbage' })),
+        'ADMIT',
+        now,
+      ),
     ).toBe('SIGNATURE_INVALID');
   });
 
   it('accepts a valid signature', () => {
-    const sigs = [{ key_id: 'k1', algorithm: 'ed25519', signature: goodSig }] as never;
+    const sigs = [
+      { key_id: 'k1', algorithm: 'ed25519', signature: goodSig },
+    ] as never;
     expect(verifyQuorum('payload', sigs, reg(key()), 'ADMIT', now)).toBeNull();
   });
 });

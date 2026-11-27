@@ -12,7 +12,10 @@ export class TenancyLifecycleRenameSchoolDto {
   @Length(1, 255)
   display_name!: string;
 
-  @ApiProperty({ maximum: 2147483647, description: 'Current display-name version (0 when none recorded yet)' })
+  @ApiProperty({
+    maximum: 2147483647,
+    description: 'Current display-name version (0 when none recorded yet)',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(0)

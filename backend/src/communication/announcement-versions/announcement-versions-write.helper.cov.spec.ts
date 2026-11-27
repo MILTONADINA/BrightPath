@@ -8,13 +8,19 @@ import { ErrorCode } from '../../common/errors/error-codes';
 
 jest.mock('../../common/pending-schema.helper', () => {
   const actual = jest.requireActual('../../common/pending-schema.helper');
-  return { ...actual, requireAppliedSchema: (_l: string, _m: unknown, fn: () => unknown) => fn() };
+  return {
+    ...actual,
+    requireAppliedSchema: (_l: string, _m: unknown, fn: () => unknown) => fn(),
+  };
 });
 
 const TENANT = 't1';
 const ANN = 'a1';
 const p2002 = () =>
-  new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' });
+  new Prisma.PrismaClientKnownRequestError('dup', {
+    code: 'P2002',
+    clientVersion: 'x',
+  });
 
 const latest = {
   tenant_id: TENANT,
@@ -55,15 +61,27 @@ const pubInput = {
 
 describe('announcement write helper race handling', () => {
   it('publish: a unique violation with a matching prior intent replays it', async () => {
-    const prior = { ...latest, kind: 'PUBLISH', content_digest: digestFor('PUBLISH') };
-    const findFirst = jest.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(prior);
+    const prior = {
+      ...latest,
+      kind: 'PUBLISH',
+      content_digest: digestFor('PUBLISH'),
+    };
+    const findFirst = jest
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(prior);
     const prisma = {
       announcement_versions: { findFirst },
       $transaction: jest.fn().mockRejectedValue(p2002()),
     };
-    const result = await publishVersionedAnnouncement(prisma as never, pubInput);
+    const result = await publishVersionedAnnouncement(
+      prisma as never,
+      pubInput,
+    );
     expect(result).toEqual({ row: prior, replayed: true });
-    expect(findFirst).toHaveBeenLastCalledWith({ where: { tenant_id: TENANT, intent_id: 'i1' } });
+    expect(findFirst).toHaveBeenLastCalledWith({
+      where: { tenant_id: TENANT, intent_id: 'i1' },
+    });
   });
 
   it('publish: a unique violation with no prior intent rethrows the original error', async () => {
@@ -72,7 +90,9 @@ describe('announcement write helper race handling', () => {
       announcement_versions: { findFirst: jest.fn().mockResolvedValue(null) },
       $transaction: jest.fn().mockRejectedValue(err),
     };
-    await expect(publishVersionedAnnouncement(prisma as never, pubInput)).rejects.toBe(err);
+    await expect(
+      publishVersionedAnnouncement(prisma as never, pubInput),
+    ).rejects.toBe(err);
   });
 
   it('publish: a non-unique failure is rethrown without a replay lookup', async () => {
@@ -82,7 +102,9 @@ describe('announcement write helper race handling', () => {
       announcement_versions: { findFirst },
       $transaction: jest.fn().mockRejectedValue(err),
     };
-    await expect(publishVersionedAnnouncement(prisma as never, pubInput)).rejects.toBe(err);
+    await expect(
+      publishVersionedAnnouncement(prisma as never, pubInput),
+    ).rejects.toBe(err);
     expect(findFirst).toHaveBeenCalledTimes(1);
   });
 
@@ -99,7 +121,10 @@ describe('announcement write helper race handling', () => {
   it('lifecycle: unknown announcement is not found and is school-scoped', async () => {
     const findFirst = jest.fn().mockResolvedValue(null);
     await expect(
-      appendAnnouncementVersion({ announcement_versions: { findFirst } } as never, lifeInput),
+      appendAnnouncementVersion(
+        { announcement_versions: { findFirst } } as never,
+        lifeInput,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
     expect(findFirst.mock.calls[0][0].where).toEqual({
       tenant_id: TENANT,
@@ -117,14 +142,24 @@ describe('announcement write helper race handling', () => {
       announcement_versions: { findFirst },
       $transaction: jest.fn().mockRejectedValue(p2002()),
     };
-    await expect(appendAnnouncementVersion(prisma as never, lifeInput)).rejects.toMatchObject({
+    await expect(
+      appendAnnouncementVersion(prisma as never, lifeInput),
+    ).rejects.toMatchObject({
       code: ErrorCode.ANNOUNCEMENT_VERSION_STALE_BASE,
     });
   });
 
   it('lifecycle: a lost race whose intent matches replays the recorded row', async () => {
-    const prior = { ...latest, kind: 'WITHDRAWAL', content_digest: digestFor('WITHDRAWAL') };
-    const findFirst = jest.fn().mockResolvedValueOnce(latest).mockResolvedValueOnce(null).mockResolvedValueOnce(prior);
+    const prior = {
+      ...latest,
+      kind: 'WITHDRAWAL',
+      content_digest: digestFor('WITHDRAWAL'),
+    };
+    const findFirst = jest
+      .fn()
+      .mockResolvedValueOnce(latest)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(prior);
     const prisma = {
       announcement_versions: { findFirst },
       $transaction: jest.fn().mockRejectedValue(p2002()),
@@ -136,23 +171,39 @@ describe('announcement write helper race handling', () => {
   it('lifecycle: other transaction errors propagate', async () => {
     const err = new Error('db');
     const prisma = {
-      announcement_versions: { findFirst: jest.fn().mockResolvedValueOnce(latest).mockResolvedValueOnce(null) },
+      announcement_versions: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValueOnce(latest)
+          .mockResolvedValueOnce(null),
+      },
       $transaction: jest.fn().mockRejectedValue(err),
     };
-    await expect(appendAnnouncementVersion(prisma as never, lifeInput)).rejects.toBe(err);
+    await expect(
+      appendAnnouncementVersion(prisma as never, lifeInput),
+    ).rejects.toBe(err);
   });
 
   it('lifecycle: a missing projection row aborts as a state conflict', async () => {
     const tx = {
-      announcement_versions: { create: jest.fn().mockResolvedValue({ id: 'v2' }) },
+      announcement_versions: {
+        create: jest.fn().mockResolvedValue({ id: 'v2' }),
+      },
       announcements: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
       audit_logs: { create: jest.fn() },
     };
     const prisma = {
-      announcement_versions: { findFirst: jest.fn().mockResolvedValueOnce(latest).mockResolvedValueOnce(null) },
+      announcement_versions: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValueOnce(latest)
+          .mockResolvedValueOnce(null),
+      },
       $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
     };
-    await expect(appendAnnouncementVersion(prisma as never, lifeInput)).rejects.toMatchObject({
+    await expect(
+      appendAnnouncementVersion(prisma as never, lifeInput),
+    ).rejects.toMatchObject({
       code: ErrorCode.ANNOUNCEMENT_STATE_CONFLICT,
     });
     expect(tx.audit_logs.create).not.toHaveBeenCalled();

@@ -55,14 +55,20 @@ export class WebhookProcessor {
   constructor(
     private readonly prisma: PrismaService,
     private readonly encryption: EncryptionService,
-    @Optional() @Inject(WEBHOOK_RESOLVER)
+    @Optional()
+    @Inject(WEBHOOK_RESOLVER)
     private readonly resolver: WebhookResolver = systemWebhookResolver,
-    @Optional() @Inject(WEBHOOK_PINNED_POST)
+    @Optional()
+    @Inject(WEBHOOK_PINNED_POST)
     private readonly post: PinnedPost = pinnedHttpsPost,
   ) {}
 
   /** Claim up to `batch` due or lease-expired deliveries and attempt each. */
-  async drain(workerId: string = randomUUID(), batch = 10, now: Date = new Date()): Promise<number> {
+  async drain(
+    workerId: string = randomUUID(),
+    batch = 10,
+    now: Date = new Date(),
+  ): Promise<number> {
     if (!isWebhookFeatureAdmitted()) return 0; // kill switch: FR-001
     const candidates = await this.prisma.webhook_deliveries.findMany({
       where: {
@@ -79,7 +85,8 @@ export class WebhookProcessor {
     for (const c of candidates) {
       const claimed = await this.claim(c, workerId, now);
       if (!claimed) continue;
-      if (c.status === 'IN_FLIGHT') this.logger.warn('webhook_lease_reclaimed_total +1');
+      if (c.status === 'IN_FLIGHT')
+        this.logger.warn('webhook_lease_reclaimed_total +1');
       await this.attempt(claimed, workerId);
       attempted += 1;
     }
@@ -108,12 +115,22 @@ export class WebhookProcessor {
     if (res.count !== 1) return null;
     return this.prisma.webhook_deliveries.findFirst({
       where: { id: c.id, tenant_id: c.tenant_id, lease_owner: workerId },
-      select: { id: true, tenant_id: true, organization_id: true, outbox_id: true, subscription_id: true, attempt: true },
+      select: {
+        id: true,
+        tenant_id: true,
+        organization_id: true,
+        outbox_id: true,
+        subscription_id: true,
+        attempt: true,
+      },
     });
   }
 
   async attempt(d: ClaimedDelivery, workerId: string): Promise<void> {
-    const scope = { tenant_id: d.tenant_id, organization_id: d.organization_id };
+    const scope = {
+      tenant_id: d.tenant_id,
+      organization_id: d.organization_id,
+    };
     const sub = await this.prisma.webhook_subscriptions.findFirst({
       where: { id: d.subscription_id, ...scope },
       select: { status: true, url: true, verified_at: true },
@@ -124,25 +141,49 @@ export class WebhookProcessor {
     });
     if (!pre.proceed || !sub) {
       // Revoked or disabled between enqueue and attempt: skipped and recorded.
-      await this.finish(d, workerId, { status: 'CANCELLED', last_status_class: `denied:${pre.proceed ? 'revoked' : pre.reason}` });
+      await this.finish(d, workerId, {
+        status: 'CANCELLED',
+        last_status_class: `denied:${pre.proceed ? 'revoked' : pre.reason}`,
+      });
       return;
     }
-    const decision = await resolveAndVet(sub.url, this.resolver, sub.verified_at !== null);
+    const decision = await resolveAndVet(
+      sub.url,
+      this.resolver,
+      sub.verified_at !== null,
+    );
     if (!decision.allow) {
-      this.logger.warn(`webhook_delivery_denied_total reason=${decision.reason}`);
-      await this.record(d, workerId, { kind: 'denied', reason: decision.reason }, null, 0);
+      this.logger.warn(
+        `webhook_delivery_denied_total reason=${decision.reason}`,
+      );
+      await this.record(
+        d,
+        workerId,
+        { kind: 'denied', reason: decision.reason },
+        null,
+        0,
+      );
       return;
     }
     const event = await this.prisma.webhook_outbox.findFirst({
       where: { id: d.outbox_id, ...scope },
-      select: { id: true, event_type: true, schema_version: true, occurred_at: true, payload: true },
+      select: {
+        id: true,
+        event_type: true,
+        schema_version: true,
+        occurred_at: true,
+        payload: true,
+      },
     });
     const now = new Date();
     const keys = await this.prisma.webhook_signing_keys.findMany({
       where: {
         subscription_id: d.subscription_id,
         ...scope,
-        OR: [{ state: 'CURRENT' }, { state: 'PREVIOUS', valid_until: { gt: now } }],
+        OR: [
+          { state: 'CURRENT' },
+          { state: 'PREVIOUS', valid_until: { gt: now } },
+        ],
       },
       orderBy: { created_at: 'desc' },
       select: { id: true, state: true, secret_encrypted: true },
@@ -150,7 +191,10 @@ export class WebhookProcessor {
     });
     const current = keys.find((k) => k.state === 'CURRENT');
     if (!event || !current) {
-      await this.finish(d, workerId, { status: 'FAILED', last_status_class: 'denied:disabled' });
+      await this.finish(d, workerId, {
+        status: 'FAILED',
+        last_status_class: 'denied:disabled',
+      });
       return;
     }
     const body = buildEventBody({
@@ -176,7 +220,14 @@ export class WebhookProcessor {
       body,
       timeoutMs: WEBHOOK_ATTEMPT_TIMEOUT_MS,
     });
-    await this.record(d, workerId, result, current.id, Date.now() - started, decision.family === 6 ? 'public_v6' : 'public_v4');
+    await this.record(
+      d,
+      workerId,
+      result,
+      current.id,
+      Date.now() - started,
+      decision.family === 6 ? 'public_v6' : 'public_v4',
+    );
   }
 
   private async record(
@@ -188,9 +239,14 @@ export class WebhookProcessor {
     addrClass: string | null = null,
   ): Promise<void> {
     const cls = classifyAttempt(result);
-    const next = cls === 'RETRY' || cls === 'INDETERMINATE' ? nextAttemptAt(d.attempt, new Date()) : null;
-    const status = cls === 'DELIVERED' ? 'DELIVERED' : next ? 'PENDING' : 'FAILED';
-    if (cls === 'INDETERMINATE') this.logger.warn('webhook_indeterminate_total +1');
+    const next =
+      cls === 'RETRY' || cls === 'INDETERMINATE'
+        ? nextAttemptAt(d.attempt, new Date())
+        : null;
+    const status =
+      cls === 'DELIVERED' ? 'DELIVERED' : next ? 'PENDING' : 'FAILED';
+    if (cls === 'INDETERMINATE')
+      this.logger.warn('webhook_indeterminate_total +1');
     await this.finish(d, workerId, {
       status,
       last_status_class: statusClass(result),
@@ -210,8 +266,18 @@ export class WebhookProcessor {
     data: Prisma.webhook_deliveriesUncheckedUpdateManyInput,
   ): Promise<void> {
     await this.prisma.webhook_deliveries.updateMany({
-      where: { id: d.id, tenant_id: d.tenant_id, organization_id: d.organization_id, lease_owner: workerId },
-      data: { ...data, lease_owner: null, lease_expires_at: null, updated_at: new Date() },
+      where: {
+        id: d.id,
+        tenant_id: d.tenant_id,
+        organization_id: d.organization_id,
+        lease_owner: workerId,
+      },
+      data: {
+        ...data,
+        lease_owner: null,
+        lease_expires_at: null,
+        updated_at: new Date(),
+      },
     });
   }
 }

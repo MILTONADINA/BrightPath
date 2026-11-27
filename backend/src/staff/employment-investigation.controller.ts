@@ -119,8 +119,13 @@ export class EmploymentInvestigationController {
       'Mark an investigation complete; only the assigned, conflict-checked investigator; creates no finding',
   })
   @ApiOkResponse({ type: EmploymentInvestigationCompletionRecordDto })
-  @ApiNotFoundResponse({ description: 'Not in scope or not the assigned investigator' })
-  @ApiResponse({ status: 409, description: 'Already completed or intent id reused' })
+  @ApiNotFoundResponse({
+    description: 'Not in scope or not the assigned investigator',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Already completed or intent id reused',
+  })
   @ApiResponse({ status: 422, description: 'Investigator is conflicted' })
   complete(
     @Param('id', ParseUUIDPipe) id: string,

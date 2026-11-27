@@ -10,8 +10,10 @@ describe('health admin response dto swagger thunks', () => {
     const resolved: unknown[] = [];
     for (const cls of classes) {
       const props = (
-        (Reflect.getMetadata('swagger/apiModelPropertiesArray', cls.prototype) ??
-          []) as string[]
+        (Reflect.getMetadata(
+          'swagger/apiModelPropertiesArray',
+          cls.prototype,
+        ) ?? []) as string[]
       ).map((name) => name.replace(/^:/, ''));
       for (const prop of props) {
         const meta = Reflect.getMetadata(

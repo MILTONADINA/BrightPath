@@ -44,7 +44,9 @@ export async function activeLeafSchools(
   });
   return new Set(
     orgs
-      .filter((o) => o.type === 'school' && o.is_active !== false && !o.archived_at)
+      .filter(
+        (o) => o.type === 'school' && o.is_active !== false && !o.archived_at,
+      )
       .map((o) => o.id),
   );
 }
@@ -62,7 +64,9 @@ export async function schoolCapabilityGrants(
   if (!input.tenantId || !input.principalId) return [];
   const rolesByCapability = new Map<RoleCapability, FirstSchoolRole[]>();
   for (const capability of input.capabilities) {
-    const roles = rolesHolding(capability).filter((r) => r !== 'platform_operator');
+    const roles = rolesHolding(capability).filter(
+      (r) => r !== 'platform_operator',
+    );
     if (roles.length > 0) rolesByCapability.set(capability, roles);
   }
   const roles = [...new Set([...rolesByCapability.values()].flat())];
@@ -83,7 +87,10 @@ export async function schoolCapabilityGrants(
   })) as Pick<RoleGrantRow, 'id' | 'organization_id' | 'role'>[];
   if (rows.length === 0) return [];
   const revoked = await client.access_grant_revocations.findMany({
-    where: { tenant_id: input.tenantId, grant_id: { in: rows.map((r) => r.id) } },
+    where: {
+      tenant_id: input.tenantId,
+      grant_id: { in: rows.map((r) => r.id) },
+    },
     select: { grant_id: true },
     take: SCHOOL_GRANT_MAX,
   });
@@ -109,7 +116,9 @@ export async function schoolCapabilityGrants(
 }
 
 /** The distinct leaf schools a grant list covers, in stable order. */
-export function grantSchools(grants: readonly SchoolCapabilityGrant[]): string[] {
+export function grantSchools(
+  grants: readonly SchoolCapabilityGrant[],
+): string[] {
   return [...new Set(grants.map((g) => g.organizationId))].sort();
 }
 

@@ -53,7 +53,11 @@ export class PlatformTenantsService {
    * never written here (FR-021): it binds only through a verified domain claim.
    * The tier column keeps its schema default; no client tier is accepted.
    */
-  async createTenant(input: CreateTenantInput, actorUserId: string, now = new Date()) {
+  async createTenant(
+    input: CreateTenantInput,
+    actorUserId: string,
+    now = new Date(),
+  ) {
     if (input.custom_domain) {
       throw legacyOperationRetired('custom_domain at tenant create', [
         LEGACY_REPLACEMENTS.domain,
@@ -61,7 +65,9 @@ export class PlatformTenantsService {
     }
     // FR-022: an inactive tenant is a catalogued restriction, not a create flag.
     if (input.active === false) {
-      throw legacyOperationRetired('inactive tenant at create', [LEGACY_REPLACEMENTS.restrict]);
+      throw legacyOperationRetired('inactive tenant at create', [
+        LEGACY_REPLACEMENTS.restrict,
+      ]);
     }
     // FR-006/FR-012: a client-chosen tier is plan text; it grants nothing.
     if (input.tier) {
@@ -135,7 +141,11 @@ export class PlatformTenantsService {
    * happens only through a verified domain claim and status changes only
    * through the catalogued restrict/lift transitions.
    */
-  async updateTenant(id: string, data: PlatformTenantUpdateInput, _actorId?: string) {
+  async updateTenant(
+    id: string,
+    data: PlatformTenantUpdateInput,
+    _actorId?: string,
+  ) {
     assertNoRetiredTenantFields(data as Record<string, unknown>);
     // Explicit allowlist — only real tenants columns reach Prisma. No spread.
     const update: Record<string, unknown> = {};

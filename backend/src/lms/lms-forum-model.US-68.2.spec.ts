@@ -27,7 +27,10 @@ const outsider = {
   roleRows: [{ role: 'teacher', organization_id: 'other-school' }],
 };
 
-function readable(prisma: ReturnType<typeof prismaMock>, counters = { view_count: 5, reply_count: 2 }) {
+function readable(
+  prisma: ReturnType<typeof prismaMock>,
+  counters = { view_count: 5, reply_count: 2 },
+) {
   prisma.lms_topics.findFirst.mockResolvedValue(topicRow());
   prisma.$queryRaw.mockResolvedValue([forumRow()]);
   prisma.lms_topic_versions.findFirst.mockResolvedValue({
@@ -47,14 +50,23 @@ describe('US-68.2 audience and counters never grant access; markup is inert', ()
       audience: 'class-7a',
       author_id: 'someone',
     });
-    const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
-    expect(errors.map((e) => e.property).sort()).toEqual(['audience', 'author_id']);
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors.map((e) => e.property).sort()).toEqual([
+      'audience',
+      'author_id',
+    ]);
   });
 
   it('a non-member of the school gets 404 regardless of a high view count', async () => {
     const prisma = prismaMock();
     prisma.lms_topics.findFirst.mockResolvedValue(null);
-    prisma.lms_topic_counters.findFirst.mockResolvedValue({ view_count: 999999, reply_count: 0 });
+    prisma.lms_topic_counters.findFirst.mockResolvedValue({
+      view_count: 999999,
+      reply_count: 0,
+    });
     await expect(
       readForumTopic(prisma as any, NO_GRANTS, outsider, TOPIC, {}),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -65,26 +77,50 @@ describe('US-68.2 audience and counters never grant access; markup is inert', ()
 
   it('a hidden topic is 404 even to an in-school caller', async () => {
     const prisma = prismaMock();
-    prisma.lms_topics.findFirst.mockResolvedValue(topicRow({ moderation_state: 'hidden' }));
-    await expect(readForumTopic(prisma as any, NO_GRANTS, teacher, TOPIC, {})).rejects.toBeInstanceOf(
-      NotFoundException,
+    prisma.lms_topics.findFirst.mockResolvedValue(
+      topicRow({ moderation_state: 'hidden' }),
     );
+    await expect(
+      readForumTopic(prisma as any, NO_GRANTS, teacher, TOPIC, {}),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('reads render inert HTML and expose pin/lock only with the capability', async () => {
     const prisma = prismaMock();
     readable(prisma);
-    const out = await readForumTopic(prisma as any, grantsFor(LMS_FORUM_CAPABILITY.TOPIC_PIN), teacher, TOPIC, {});
+    const out = await readForumTopic(
+      prisma as any,
+      grantsFor(LMS_FORUM_CAPABILITY.TOPIC_PIN),
+      teacher,
+      TOPIC,
+      {},
+    );
     expect(out.body_html).toBe('<p>&lt;script&gt;steal()&lt;/script&gt;</p>');
-    expect(out.capabilities).toEqual({ can_pin: true, can_lock: false, can_endorse: false });
+    expect(out.capabilities).toEqual({
+      can_pin: true,
+      can_lock: false,
+      can_endorse: false,
+    });
     expect(out.counters).toEqual({ views: 5, replies: 2 });
   });
 
   it('counters stay within the declared bound', async () => {
     const prisma = prismaMock();
-    readable(prisma, { view_count: COUNTER_BOUND + 50, reply_count: COUNTER_BOUND + 1 });
-    const out = await readForumTopic(prisma as any, NO_GRANTS, teacher, TOPIC, {});
-    expect(out.counters).toEqual({ views: COUNTER_BOUND, replies: COUNTER_BOUND });
+    readable(prisma, {
+      view_count: COUNTER_BOUND + 50,
+      reply_count: COUNTER_BOUND + 1,
+    });
+    const out = await readForumTopic(
+      prisma as any,
+      NO_GRANTS,
+      teacher,
+      TOPIC,
+      {},
+    );
+    expect(out.counters).toEqual({
+      views: COUNTER_BOUND,
+      replies: COUNTER_BOUND,
+    });
   });
 
   it('a deduplicated view does not increment the counter', async () => {
@@ -106,6 +142,8 @@ describe('US-68.2 audience and counters never grant access; markup is inert', ()
       intent_id: 'intent-3002',
     });
     const data = prisma.lms_topics.create.mock.calls[0][0].data;
-    expect(data).toEqual(expect.objectContaining({ organization_id: S, created_by: ME }));
+    expect(data).toEqual(
+      expect.objectContaining({ organization_id: S, created_by: ME }),
+    );
   });
 });

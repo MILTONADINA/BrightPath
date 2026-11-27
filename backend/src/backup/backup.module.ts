@@ -18,7 +18,10 @@ import {
     BackupExportService,
     // Feature 81 FR-001: no live provider adapter; the sandbox lookup keeps
     // every post-restore effect INDETERMINATE and can never re-send one.
-    { provide: PROVIDER_EFFECT_LOOKUP, useClass: UnconfiguredProviderEffectLookup },
+    {
+      provide: PROVIDER_EFFECT_LOOKUP,
+      useClass: UnconfiguredProviderEffectLookup,
+    },
   ],
   exports: [BackupService],
 })

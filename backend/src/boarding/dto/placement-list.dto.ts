@@ -39,7 +39,8 @@ export class BoardingPlacementListQueryDto {
   limit?: number;
 
   @ApiPropertyOptional({
-    description: 'Opaque keyset cursor from the previous page (meta.nextCursor)',
+    description:
+      'Opaque keyset cursor from the previous page (meta.nextCursor)',
     maxLength: 512,
   })
   @IsOptional()

@@ -30,7 +30,11 @@ describe('admissions outbox test double edges', () => {
         event_type: 'FILED',
       },
     });
-    expect(created).toMatchObject({ delivery_state: 'PENDING', attempts: 0, id: 'outbox-1' });
+    expect(created).toMatchObject({
+      delivery_state: 'PENDING',
+      attempts: 0,
+      id: 'outbox-1',
+    });
     await expect(
       outbox.create({
         data: {
@@ -54,15 +58,28 @@ describe('admissions outbox test double edges', () => {
   it('uses an internal delivery-attempt table and refuses a duplicate channel attempt', async () => {
     const attempts = deliveryAttemptsDelegate();
     const row = await attempts.create({
-      data: { tenant_id: 'tenant-1', outbox_id: 'outbox-1', channel: 'email', attempt_no: 1 },
+      data: {
+        tenant_id: 'tenant-1',
+        outbox_id: 'outbox-1',
+        channel: 'email',
+        attempt_no: 1,
+      },
     });
     expect(row.id).toBe('attempt-1');
     await expect(
       attempts.create({
-        data: { tenant_id: 'tenant-1', outbox_id: 'outbox-1', channel: 'email', attempt_no: 1 },
+        data: {
+          tenant_id: 'tenant-1',
+          outbox_id: 'outbox-1',
+          channel: 'email',
+          attempt_no: 1,
+        },
       }),
     ).rejects.toMatchObject({ code: 'P2002' });
-    const found = await attempts.findMany({ where: { channel: 'email' }, take: 5 });
+    const found = await attempts.findMany({
+      where: { channel: 'email' },
+      take: 5,
+    });
     expect(found).toHaveLength(1);
     expect(attempts.all()).toHaveLength(1);
   });

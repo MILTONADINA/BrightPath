@@ -25,7 +25,11 @@ async function realPoolAcquireTimeout(): Promise<Error> {
       return Promise.resolve();
     }
   }
-  const pool = new Pool({ max: 1, connectionTimeoutMillis: 50, Client: InstantClient as never });
+  const pool = new Pool({
+    max: 1,
+    connectionTimeoutMillis: 50,
+    Client: InstantClient as never,
+  });
   const held = await pool.connect();
   try {
     await pool.connect();
@@ -38,7 +42,12 @@ async function realPoolAcquireTimeout(): Promise<Error> {
   }
 }
 
-function run(exception: unknown, method: string, started = false, viaInterceptor = false) {
+function run(
+  exception: unknown,
+  method: string,
+  started = false,
+  viaInterceptor = false,
+) {
   const headers: Record<string, string> = {};
   const res = {
     headersSent: false,
@@ -47,12 +56,21 @@ function run(exception: unknown, method: string, started = false, viaInterceptor
     status: jest.fn().mockReturnThis(),
     json: jest.fn(),
   };
-  const req = { method, path: '/api/v1/attendance/sessions', url: '/api/v1/attendance/sessions', headers: {} };
+  const req = {
+    method,
+    path: '/api/v1/attendance/sessions',
+    url: '/api/v1/attendance/sessions',
+    headers: {},
+  };
   if (started && !viaInterceptor) markHandlerStarted(req);
   if (started && viaInterceptor) {
     // The real global interceptor marks the request when the handler starts.
-    const ctx = { switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }) };
-    new ResponseInterceptor().intercept(ctx as never, { handle: () => of(null) } as never).subscribe();
+    const ctx = {
+      switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }),
+    };
+    new ResponseInterceptor()
+      .intercept(ctx as never, { handle: () => of(null) } as never)
+      .subscribe();
   }
   const host = {
     switchToHttp: () => ({ getResponse: () => res, getRequest: () => req }),
@@ -75,9 +93,16 @@ describe('SCALE-5 load shedding on pool saturation (INV-SCALE-004)', () => {
     const real = await realPoolAcquireTimeout();
     expect(isPoolSaturation(real)).toBe(true);
     expect(
-      isPoolSaturation(new Prisma.PrismaClientKnownRequestError('pool', { code: 'P2024', clientVersion: 'x' })),
+      isPoolSaturation(
+        new Prisma.PrismaClientKnownRequestError('pool', {
+          code: 'P2024',
+          clientVersion: 'x',
+        }),
+      ),
     ).toBe(true);
-    expect(isPoolSaturation(new Error('Connection terminated unexpectedly'))).toBe(false);
+    expect(
+      isPoolSaturation(new Error('Connection terminated unexpectedly')),
+    ).toBe(false);
   });
 
   it('SCALE-5-shed-read: a read on a saturated pool answers 503 with Retry-After, never 500', async () => {

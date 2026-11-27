@@ -1,7 +1,9 @@
 import { AuditIntegrityCronController } from './audit-integrity-cron.controller';
 import { runAuditIntegrityPass } from './audit-integrity-pass.helper';
 
-jest.mock('./audit-integrity-pass.helper', () => ({ runAuditIntegrityPass: jest.fn() }));
+jest.mock('./audit-integrity-pass.helper', () => ({
+  runAuditIntegrityPass: jest.fn(),
+}));
 
 describe('AuditIntegrityCronController', () => {
   it('runs one integrity pass with the injected collaborators and returns its summary', async () => {
@@ -12,7 +14,13 @@ describe('AuditIntegrityCronController', () => {
     const mirror = {} as never;
     const verify = {} as never;
     const alerts = {} as never;
-    const controller = new AuditIntegrityCronController(prisma, signer, mirror, verify, alerts);
+    const controller = new AuditIntegrityCronController(
+      prisma,
+      signer,
+      mirror,
+      verify,
+      alerts,
+    );
 
     await expect(controller.run()).resolves.toBe(summary);
 
@@ -22,8 +30,16 @@ describe('AuditIntegrityCronController', () => {
   });
 
   it('propagates a failed pass instead of swallowing it', async () => {
-    (runAuditIntegrityPass as jest.Mock).mockRejectedValue(new Error('lease lost'));
-    const controller = new AuditIntegrityCronController({} as never, {} as never, {} as never, {} as never, {} as never);
+    (runAuditIntegrityPass as jest.Mock).mockRejectedValue(
+      new Error('lease lost'),
+    );
+    const controller = new AuditIntegrityCronController(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
     await expect(controller.run()).rejects.toThrow('lease lost');
   });
 });

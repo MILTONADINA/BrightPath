@@ -1,11 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsIn,
-  IsNotEmpty,
-  IsString,
-  IsUUID,
-  MaxLength,
-} from 'class-validator';
+import { IsIn, IsNotEmpty, IsString, IsUUID, MaxLength } from 'class-validator';
 import {
   CONDUCT_OBLIGATION_KINDS,
   type ConductObligationKind,
@@ -40,7 +34,10 @@ export class ConductOutcomeObligationCreateDto {
   @IsUUID()
   linked_record_id!: string;
 
-  @ApiProperty({ description: 'Reason for the linked obligation', maxLength: 2000 })
+  @ApiProperty({
+    description: 'Reason for the linked obligation',
+    maxLength: 2000,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(2000)

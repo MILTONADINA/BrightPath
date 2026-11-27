@@ -21,7 +21,10 @@ import type { ProviderEntitlementPorts } from '../../finance/provider-operation-
  * (SC-003).
  */
 export type FixtureScript = Partial<
-  Record<ProviderDispatchRequest['operation'], ProviderDispatchResult['outcome']>
+  Record<
+    ProviderDispatchRequest['operation'],
+    ProviderDispatchResult['outcome']
+  >
 >;
 
 export interface FixtureCall {
@@ -103,7 +106,9 @@ export class RevocableFixtureProvider extends FixtureProvider {
   readonly revokes: ProviderDispatchRequest[] = [];
   revokeOutcome: ProviderDispatchResult['outcome'] = 'SUCCEEDED';
 
-  revokeMandate(request: ProviderDispatchRequest): Promise<ProviderDispatchResult> {
+  revokeMandate(
+    request: ProviderDispatchRequest,
+  ): Promise<ProviderDispatchResult> {
     this.revokes.push(request);
     return Promise.resolve({
       outcome: this.revokeOutcome,
@@ -122,8 +127,15 @@ export class FixturePayoutEntitlementReserver implements PayoutEntitlementReserv
   readonly reserved: string[] = [];
   deny = false;
 
-  reserve(_tx: unknown, intent: { id: string }): Promise<PayoutEntitlementVerdict> {
-    if (this.deny) return Promise.resolve({ outcome: 'deny', reason: 'payout_entitlement_denied' });
+  reserve(
+    _tx: unknown,
+    intent: { id: string },
+  ): Promise<PayoutEntitlementVerdict> {
+    if (this.deny)
+      return Promise.resolve({
+        outcome: 'deny',
+        reason: 'payout_entitlement_denied',
+      });
     this.reserved.push(intent.id);
     return Promise.resolve({
       outcome: 'reserved',

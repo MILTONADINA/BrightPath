@@ -30,17 +30,26 @@ describe('StaffSeatReservation (feature 36 FR-002)', () => {
     reservations.reserve.mockResolvedValue({ id: 'r1', state: 'held' });
     await expect(seats.holdBeforeInvite('t1', 'saga-1')).resolves.toBe('r1');
     const [tenant, key, qty, intent] = reservations.reserve.mock.calls[0];
-    expect([tenant, key, qty, intent]).toEqual(['t1', QuotaCounterKey.MAX_STAFF, 1, 'intent:saga-1']);
+    expect([tenant, key, qty, intent]).toEqual([
+      't1',
+      QuotaCounterKey.MAX_STAFF,
+      1,
+      'intent:saga-1',
+    ]);
   });
 
   it('refuses a reservation that is already settled', async () => {
     reservations.reserve.mockResolvedValue({ id: 'r1', state: 'committed' });
-    await expect(seats.holdBeforeInvite('t1', 's')).rejects.toBeInstanceOf(DomainException);
+    await expect(seats.holdBeforeInvite('t1', 's')).rejects.toBeInstanceOf(
+      DomainException,
+    );
   });
 
   it('holdOrCloseSaga returns the hold on success without compensation', async () => {
     reservations.reserve.mockResolvedValue({ id: 'r1', state: 'held' });
-    await expect(seats.holdOrCloseSaga('t1', { id: 's' } as any)).resolves.toBe('r1');
+    await expect(seats.holdOrCloseSaga('t1', { id: 's' } as any)).resolves.toBe(
+      'r1',
+    );
     expect(compensate).not.toHaveBeenCalled();
   });
 
@@ -48,12 +57,20 @@ describe('StaffSeatReservation (feature 36 FR-002)', () => {
     const denial = new Error('seat limit');
     reservations.reserve.mockRejectedValue(denial);
     compensate.mockImplementation(async (_p, _s, rollback) => rollback());
-    await expect(seats.holdOrCloseSaga('t1', { id: 's' } as any)).rejects.toBe(denial);
-    expect(compensate).toHaveBeenCalledWith(prisma, { id: 's' }, expect.any(Function));
+    await expect(seats.holdOrCloseSaga('t1', { id: 's' } as any)).rejects.toBe(
+      denial,
+    );
+    expect(compensate).toHaveBeenCalledWith(
+      prisma,
+      { id: 's' },
+      expect.any(Function),
+    );
   });
 
   it('guardEffect returns the effect result', async () => {
-    await expect(seats.guardEffect('t1', 'r1', 's', async () => 42)).resolves.toBe(42);
+    await expect(
+      seats.guardEffect('t1', 'r1', 's', async () => 42),
+    ).resolves.toBe(42);
     expect(proof).not.toHaveBeenCalled();
   });
 
@@ -70,7 +87,9 @@ describe('StaffSeatReservation (feature 36 FR-002)', () => {
 
   it('keeps the hold on an indeterminate outcome', async () => {
     proof.mockResolvedValue({ kind: 'indeterminate' });
-    await expect(seats.settleAfterFailure('t1', 'r1', 's')).resolves.toBe('held');
+    await expect(seats.settleAfterFailure('t1', 'r1', 's')).resolves.toBe(
+      'held',
+    );
     expect(reservations.recordOutcome).not.toHaveBeenCalled();
   });
 
@@ -83,7 +102,9 @@ describe('StaffSeatReservation (feature 36 FR-002)', () => {
     const p = { kind: 'not_effected', proof_ref: 'x' };
     proof.mockResolvedValue(p);
     reservations.recordOutcome.mockResolvedValue(settled);
-    await expect(seats.settleAfterFailure('t1', 'r1', 's')).resolves.toBe(expected);
+    await expect(seats.settleAfterFailure('t1', 'r1', 's')).resolves.toBe(
+      expected,
+    );
     expect(reservations.recordOutcome).toHaveBeenCalledWith('t1', 'r1', p);
   });
 });

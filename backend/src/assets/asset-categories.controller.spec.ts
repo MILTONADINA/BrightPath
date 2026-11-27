@@ -133,7 +133,11 @@ it('BP-BLUEPRINT-0750-001 BP-BLUEPRINT-0750-AC-001: Valuation uses approved poli
   await expect(asVersion(version)).resolves.toBeInstanceOf(
     AssetPolicyVersionDto,
   );
-  for (const missing of ['valuationCurrency', 'accountingPolicyRef', 'effectiveFrom']) {
+  for (const missing of [
+    'valuationCurrency',
+    'accountingPolicyRef',
+    'effectiveFrom',
+  ]) {
     const body: Record<string, unknown> = { ...version };
     delete body[missing];
     await expect(asVersion(body)).rejects.toBeInstanceOf(BadRequestException);
@@ -142,14 +146,19 @@ it('BP-BLUEPRINT-0750-001 BP-BLUEPRINT-0750-AC-001: Valuation uses approved poli
     asVersion({ ...version, depreciation_rate: '10' }),
   ).rejects.toBeInstanceOf(BadRequestException);
   await expect(
-    asVersion({ category_name: 'Furniture', asset_class_code: 'ORDINARY_FURNITURE' }),
+    asVersion({
+      category_name: 'Furniture',
+      asset_class_code: 'ORDINARY_FURNITURE',
+    }),
   ).rejects.toBeInstanceOf(BadRequestException);
 
   // GET /assets/categories/:id/policy-status: a category that carries only a
   // class label (no unit, currency, rule or window) is not operable, and the
   // answer names what is missing.
   const db = {
-    profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }) },
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
+    },
     asset_categories: {
       findFirst: jest.fn().mockResolvedValue({
         id: CATEGORY,

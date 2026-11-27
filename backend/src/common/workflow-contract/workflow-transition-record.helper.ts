@@ -33,7 +33,8 @@ export function logWorkflowTransition(
   const parts = [event, `transition=${ids.transitionId}`];
   if (ids.recordId) parts.push(`record=${ids.recordId}`);
   if (ids.code) parts.push(`code=${ids.code}`);
-  if (event === 'workflow.transition.committed') auditLogger.log(parts.join(' '));
+  if (event === 'workflow.transition.committed')
+    auditLogger.log(parts.join(' '));
   else auditLogger.warn(parts.join(' '));
 }
 
@@ -116,8 +117,7 @@ export async function recordWorkflowTransition(
     !input.tenantId ||
     !input.organizationId ||
     !(input.resultVersion > input.baseVersion) ||
-    (input.reason != null &&
-      input.reason.length > TRANSITION_RECORD_REASON_MAX)
+    (input.reason != null && input.reason.length > TRANSITION_RECORD_REASON_MAX)
   ) {
     // A server-side programming error, not a client input: fail closed.
     throw new Error('workflow.transition_record_invalid');

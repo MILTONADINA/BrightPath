@@ -57,18 +57,14 @@ export interface RightsExportCapabilityPolicyPort {
 }
 
 @Injectable()
-export class DisabledRightsSourceInventory
-  implements RightsSourceInventoryPort
-{
+export class DisabledRightsSourceInventory implements RightsSourceInventoryPort {
   async collect(): Promise<SourceRecord[] | null> {
     return null;
   }
 }
 
 @Injectable()
-export class DisabledRightsExportArtifactStore
-  implements RightsExportArtifactStorePort
-{
+export class DisabledRightsExportArtifactStore implements RightsExportArtifactStorePort {
   async put(): Promise<string | null> {
     return null;
   }
@@ -79,9 +75,7 @@ export class DisabledRightsExportArtifactStore
 }
 
 @Injectable()
-export class UndecidedRightsExportCapabilityPolicy
-  implements RightsExportCapabilityPolicyPort
-{
+export class UndecidedRightsExportCapabilityPolicy implements RightsExportCapabilityPolicyPort {
   lifetimeMs(): number | null {
     return null;
   }

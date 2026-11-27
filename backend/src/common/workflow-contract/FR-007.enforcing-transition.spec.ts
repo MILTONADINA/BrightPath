@@ -98,12 +98,15 @@ describe('FR-007 enforcing-mode transition admission', () => {
       ErrorCode.WORKFLOW_VERSION_UNKNOWN,
       422,
     ],
-  ])('refuses %s with its typed code and status', (_label, overrides, code, status) => {
-    const refusal = refusalOf(request(overrides));
-    expect(refusal.code).toBe(code);
-    expect(refusal.getStatus()).toBe(status);
-    expect(ERROR_STATUS_MAP[code]).toBe(status);
-  });
+  ])(
+    'refuses %s with its typed code and status',
+    (_label, overrides, code, status) => {
+      const refusal = refusalOf(request(overrides));
+      expect(refusal.code).toBe(code);
+      expect(refusal.getStatus()).toBe(status);
+      expect(ERROR_STATUS_MAP[code]).toBe(status);
+    },
+  );
 
   it.each([
     ['a timestamp', new Date('2026-11-12T08:00:00Z')],

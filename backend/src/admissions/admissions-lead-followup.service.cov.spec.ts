@@ -7,7 +7,10 @@ jest.mock('./admissions-lead-latest.helper', () => ({
 }));
 
 function dup() {
-  return new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' });
+  return new Prisma.PrismaClientKnownRequestError('dup', {
+    code: 'P2002',
+    clientVersion: 'test',
+  });
 }
 
 const scope = {
@@ -27,7 +30,9 @@ const dto = {
 describe('admissions lead follow-up edges', () => {
   it('hides a lead past retention and a replay whose lead is gone', async () => {
     const prisma = {
-      admission_lead_followups: { findFirst: jest.fn().mockResolvedValue(null) },
+      admission_lead_followups: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       admission_leads: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'lead-1',
@@ -38,8 +43,14 @@ describe('admissions lead follow-up edges', () => {
         }),
       },
     };
-    const service = new AdmissionsLeadFollowUpService(prisma as never, audit as never, scope as never);
-    await expect(service.record('tenant-1', 'lead-1', dto as never, 'actor-1')).rejects.toMatchObject({
+    const service = new AdmissionsLeadFollowUpService(
+      prisma as never,
+      audit as never,
+      scope as never,
+    );
+    await expect(
+      service.record('tenant-1', 'lead-1', dto as never, 'actor-1'),
+    ).rejects.toMatchObject({
       code: ErrorCode.RESOURCE_NOT_FOUND,
     });
 
@@ -53,14 +64,18 @@ describe('admissions lead follow-up edges', () => {
       intent_id: 'idem-test-1',
     });
     prisma.admission_leads.findFirst.mockResolvedValue(null);
-    await expect(service.record('tenant-1', 'lead-1', dto as never, 'actor-1')).rejects.toMatchObject({
+    await expect(
+      service.record('tenant-1', 'lead-1', dto as never, 'actor-1'),
+    ).rejects.toMatchObject({
       code: ErrorCode.RESOURCE_NOT_FOUND,
     });
   });
 
   it('refuses a reused intent that did not persist a follow-up', async () => {
     const prisma = {
-      admission_lead_followups: { findFirst: jest.fn().mockResolvedValue(null) },
+      admission_lead_followups: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       admission_leads: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'lead-1',
@@ -72,8 +87,14 @@ describe('admissions lead follow-up edges', () => {
       },
       $transaction: jest.fn().mockRejectedValue(dup()),
     };
-    const service = new AdmissionsLeadFollowUpService(prisma as never, audit as never, scope as never);
-    await expect(service.record('tenant-1', 'lead-1', dto as never, 'actor-1')).rejects.toMatchObject({
+    const service = new AdmissionsLeadFollowUpService(
+      prisma as never,
+      audit as never,
+      scope as never,
+    );
+    await expect(
+      service.record('tenant-1', 'lead-1', dto as never, 'actor-1'),
+    ).rejects.toMatchObject({
       code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
     });
   });

@@ -42,7 +42,11 @@ describe('FR-003 honest employment denominators', () => {
   });
 
   it('binds cohort, period, provenance and the selection-bias note', () => {
-    const r = buildEmploymentReport(COHORT, { employmentGranted: 0, employed: 0, industries: [] }, {});
+    const r = buildEmploymentReport(
+      COHORT,
+      { employmentGranted: 0, employed: 0, industries: [] },
+      {},
+    );
     expect(r.cohort).toMatchObject({
       id: 'c-1',
       provenance_ref: 'registrar-export-2025',
@@ -52,8 +56,16 @@ describe('FR-003 honest employment denominators', () => {
 
   it('refuses a numerator larger than the approved denominator', () => {
     expect(() =>
-      buildEmploymentReport(COHORT, { employmentGranted: 101, employed: 50, industries: [] }, {}),
-    ).toThrow(expect.objectContaining({ code: ErrorCode.ALUMNI_OUTCOME_DENOMINATOR_REJECTED }));
+      buildEmploymentReport(
+        COHORT,
+        { employmentGranted: 101, employed: 50, industries: [] },
+        {},
+      ),
+    ).toThrow(
+      expect.objectContaining({
+        code: ErrorCode.ALUMNI_OUTCOME_DENOMINATOR_REJECTED,
+      }),
+    );
   });
 
   it('a cohort changed since freezing is a typed conflict (re-run)', async () => {
@@ -69,11 +81,19 @@ describe('FR-003 honest employment denominators', () => {
       alumni: { findMany: jest.fn().mockResolvedValue([{ id: 'a' }]) },
     };
     const grants = { grantedAlumni: jest.fn() };
-    const service = new AlumniEmploymentOutcomesService(prisma as never, grants);
+    const service = new AlumniEmploymentOutcomesService(
+      prisma as never,
+      grants,
+    );
     await expect(
-      service.employmentReport(CTX, { organization_id: 'o-1', cohort_id: 'c-1' }),
+      service.employmentReport(CTX, {
+        organization_id: 'o-1',
+        cohort_id: 'c-1',
+      }),
     ).rejects.toMatchObject({ code: ErrorCode.ALUMNI_COHORT_DIGEST_MISMATCH });
-    expect(prisma.alumni_outcome_cohorts.findFirst.mock.calls[0][0].where).toEqual({
+    expect(
+      prisma.alumni_outcome_cohorts.findFirst.mock.calls[0][0].where,
+    ).toEqual({
       tenant_id: 't-1',
       organization_id: 'o-1',
       id: 'c-1',
@@ -96,15 +116,25 @@ describe('FR-003 honest employment denominators', () => {
           member_digest: memberDigest(ids),
         }),
       },
-      alumni: { findMany: jest.fn().mockResolvedValue(ids.map((id) => ({ id }))) },
+      alumni: {
+        findMany: jest.fn().mockResolvedValue(ids.map((id) => ({ id }))),
+      },
       alumni_employment: { groupBy: jest.fn(), findMany: jest.fn() },
-      alumni_report_reads: { findMany: jest.fn().mockResolvedValue([]), create: jest.fn() },
+      alumni_report_reads: {
+        findMany: jest.fn().mockResolvedValue([]),
+        create: jest.fn(),
+      },
       audit_logs: { create: jest.fn() },
       $transaction: jest.fn(),
     };
-    prisma.$transaction.mockImplementation((fn: (t: unknown) => unknown) => fn(prisma));
+    prisma.$transaction.mockImplementation((fn: (t: unknown) => unknown) =>
+      fn(prisma),
+    );
     const grants = { grantedAlumni: jest.fn().mockResolvedValue(new Set()) };
-    const service = new AlumniEmploymentOutcomesService(prisma as never, grants);
+    const service = new AlumniEmploymentOutcomesService(
+      prisma as never,
+      grants,
+    );
     const report = await service.employmentReport(CTX, {
       organization_id: 'o-1',
       cohort_id: 'c-1',

@@ -13,7 +13,14 @@ describe('unread conversation count delegation', () => {
     };
     const read = new MessagesReadService(prisma as never, {} as never);
     await expect(read.unreadCount(USER, TENANT)).resolves.toEqual({ count: 0 });
-    const messages = new MessagesService({} as never, {} as never, read, {} as never);
-    await expect(messages.unreadConversationCount(USER, TENANT)).resolves.toEqual({ count: 0 });
+    const messages = new MessagesService(
+      {} as never,
+      {} as never,
+      read,
+      {} as never,
+    );
+    await expect(
+      messages.unreadConversationCount(USER, TENANT),
+    ).resolves.toEqual({ count: 0 });
   });
 });

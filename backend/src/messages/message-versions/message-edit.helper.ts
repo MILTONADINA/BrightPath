@@ -50,9 +50,16 @@ export async function appendMessageEdit(
   try {
     return await prisma.$transaction(
       async (tx) => {
-        const message = await loadVersionedMessage(tx, input.messageId, input.tenantId);
+        const message = await loadVersionedMessage(
+          tx,
+          input.messageId,
+          input.tenantId,
+        );
         if (message.is_deleted) {
-          throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Message not found');
+          throw new DomainException(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            'Message not found',
+          );
         }
         assertMessageSender(message.sender_id, input.actorId);
         const audienceNow = await currentConversationAudience(
@@ -61,7 +68,9 @@ export async function appendMessageEdit(
           input.tenantId,
         );
         if (!audienceNow.includes(input.actorId)) {
-          throw policyDenied('You are no longer a participant of this conversation.');
+          throw policyDenied(
+            'You are no longer a participant of this conversation.',
+          );
         }
         const conversation = await tx.conversations.findFirst({
           where: { id: message.conversation_id, tenant_id: input.tenantId },
@@ -99,9 +108,15 @@ export async function appendMessageEdit(
             return { version: prior, message: current, replayed: true };
           }
         }
-        const latest = await ensureOriginalMessageVersion(tx, message, organizationId);
-        if (latest.kind === 'RETRACTION') throw policyDenied('The message was retracted.');
-        if (latest.version_no !== baseVersion) throw staleBase(latest.version_no);
+        const latest = await ensureOriginalMessageVersion(
+          tx,
+          message,
+          organizationId,
+        );
+        if (latest.kind === 'RETRACTION')
+          throw policyDenied('The message was retracted.');
+        if (latest.version_no !== baseVersion)
+          throw staleBase(latest.version_no);
 
         const version = await tx.message_versions.create({
           data: {
@@ -115,14 +130,21 @@ export async function appendMessageEdit(
             content_digest: digest,
             // Accepted attachment identities are carried, never replaced.
             attachments: (latest.attachments ?? []) as Prisma.InputJsonValue,
-            audience_user_ids: narrowedAudience(latest.audience_user_ids, audienceNow),
+            audience_user_ids: narrowedAudience(
+              latest.audience_user_ids,
+              audienceNow,
+            ),
             editor_id: input.actorId,
             intent_id: input.intentId ?? null,
           },
         });
         const updated = await tx.conversation_messages.update({
           where: { id: message.id, tenant_id: input.tenantId },
-          data: { content: input.body, is_edited: true, updated_at: new Date() },
+          data: {
+            content: input.body,
+            is_edited: true,
+            updated_at: new Date(),
+          },
           include: { users: true },
         });
         await tx.audit_logs.create({

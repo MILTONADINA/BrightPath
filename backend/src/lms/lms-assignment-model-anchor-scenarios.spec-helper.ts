@@ -167,8 +167,7 @@ export type LmsLearnerPortFactory = (s: LmsLearnerServices) => LmsLearnerPort;
 
 const directPort: LmsLearnerPortFactory = (s) => ({
   createDraft: (u, a, b, k) => s.lifecycle.createDraft(u, a, b, k),
-  submit: (u, a, b, k) =>
-    s.submit.submit(u, a, b, k).then(committedSubmitView),
+  submit: (u, a, b, k) => s.submit.submit(u, a, b, k).then(committedSubmitView),
   withdraw: (u, a, id, b, k) => s.withdraw.withdraw(u, a, id, b, k),
 });
 
@@ -877,17 +876,20 @@ export async function scenario0637(port?: LmsLearnerPortFactory) {
     const before = w.tables.lms_assignment_attempts.rows.map(
       (r: any) => r.state,
     );
-    const grading = new AssignmentSubmissionsService({
-      assignment_submissions: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'legacy-row',
-          lms_assignments: {
-            anchor_kind: 'class_subject',
-            created_by: 'u-teacher',
-          },
-        }),
-      },
-    } as never, {} as never);
+    const grading = new AssignmentSubmissionsService(
+      {
+        assignment_submissions: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'legacy-row',
+            lms_assignments: {
+              anchor_kind: 'class_subject',
+              created_by: 'u-teacher',
+            },
+          }),
+        },
+      } as never,
+      {} as never,
+    );
     for (const call of [
       () =>
         grading.grade(

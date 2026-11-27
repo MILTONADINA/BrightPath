@@ -34,9 +34,7 @@ export interface VoiceChannelProfileSource {
 }
 
 /** The only binding until an owner approves a voice provider profile. */
-export class DisabledVoiceChannelProfileSource
-  implements VoiceChannelProfileSource
-{
+export class DisabledVoiceChannelProfileSource implements VoiceChannelProfileSource {
   current(): Promise<VoiceChannelProfile | null> {
     return Promise.resolve(null);
   }

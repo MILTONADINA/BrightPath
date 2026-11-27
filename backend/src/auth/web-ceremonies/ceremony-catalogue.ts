@@ -16,7 +16,11 @@
 export const LINK_CEREMONIES = ['PASSWORD_RECOVERY', 'ACCOUNT_SETUP'] as const;
 export type LinkCeremony = (typeof LINK_CEREMONIES)[number];
 
-export const MFA_CEREMONIES = ['MFA_ENROLL', 'MFA_VERIFY', 'MFA_REPLACE'] as const;
+export const MFA_CEREMONIES = [
+  'MFA_ENROLL',
+  'MFA_VERIFY',
+  'MFA_REPLACE',
+] as const;
 export type MfaCeremony = (typeof MFA_CEREMONIES)[number];
 
 /** Provider start/callback ceremonies. All disabled (OWNER-IDENTITY-001). */
@@ -33,14 +37,11 @@ export const SESSION_ISSUING_CEREMONIES = [
   'PASSWORD_LOGIN',
   ...PROVIDER_CEREMONIES,
 ] as const;
-export type SessionIssuingCeremony = (typeof SESSION_ISSUING_CEREMONIES)[number];
+export type SessionIssuingCeremony =
+  (typeof SESSION_ISSUING_CEREMONIES)[number];
 
 export type WebCeremony =
-  | LinkCeremony
-  | MfaCeremony
-  | ProviderCeremony
-  | 'PASSWORD_LOGIN'
-  | 'ELEVATE';
+  LinkCeremony | MfaCeremony | ProviderCeremony | 'PASSWORD_LOGIN' | 'ELEVATE';
 
 /**
  * OWNER-IDENTITY-001 Option A (DECIDED 2026-11-17): the closed set of web
@@ -76,7 +77,6 @@ export const ENABLED_PROVIDER_CEREMONIES: ReadonlySet<ProviderCeremony> =
       PROVIDER_CEREMONIES.filter((c) => RELEASE_1_WEB_CEREMONIES.has(c)),
     ),
   ) as ReadonlySet<ProviderCeremony>;
-
 
 /** AUTH-CEREMONY-LIFETIMES and OPS-KEYS-001 values (milliseconds). */
 export const CEREMONY_LIMITS = Object.freeze({

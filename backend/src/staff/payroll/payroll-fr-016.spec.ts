@@ -47,15 +47,19 @@ describe('payroll initiation is ZERO_OR_ONE under one intent (FR-016)', () => {
   afterEach(() => f?.restoreEnv());
 
   const states = async () =>
-    (await f.controller
-      .paymentSummary(f.req(APPROVER), runId))
-      .instructions.map((i) => i.state);
+    (
+      await f.controller.paymentSummary(f.req(APPROVER), runId)
+    ).instructions.map((i) => i.state);
 
   it('FR-016: BP-PAYROLL-PAYMENT-INITIATE-AC-001 each instruction reaches the provider once with a server-issued effect id', async () => {
     await approvedRun(false);
-    const result = await f.controller.createInstructions(f.req(APPROVER), runId, {
-      intentId: 'intent-accept-01',
-    });
+    const result = await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      {
+        intentId: 'intent-accept-01',
+      },
+    );
     expect(result).toEqual({ created: 2, instructions: 2 });
     expect(provider.calls).toHaveLength(2);
     for (const call of provider.calls) {
@@ -66,7 +70,8 @@ describe('payroll initiation is ZERO_OR_ONE under one intent (FR-016)', () => {
     // Acknowledged for processing is not settlement: no wage is marked paid.
     expect(await states()).toEqual(['INSTRUCTED', 'INSTRUCTED']);
     expect(
-      (await f.controller.paymentSummary(f.req(APPROVER), runId)).currencies[0].settled,
+      (await f.controller.paymentSummary(f.req(APPROVER), runId)).currencies[0]
+        .settled,
     ).toBe('0.00');
   });
 
@@ -82,7 +87,11 @@ describe('payroll initiation is ZERO_OR_ONE under one intent (FR-016)', () => {
   it('FR-016: a retry with the same intent after a lost response never calls the provider again and keeps the effect identity', async () => {
     await approvedRun(true);
     const body = { intentId: 'intent-lost-02' };
-    const first = await f.controller.createInstructions(f.req(APPROVER), runId, body);
+    const first = await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      body,
+    );
     const effectIds = provider.calls.map((c) => c.effectId);
     const replay = await f.controller.createInstructions(
       f.req(APPROVER),
@@ -100,7 +109,8 @@ describe('payroll initiation is ZERO_OR_ONE under one intent (FR-016)', () => {
     await f.controller.createInstructions(f.req(APPROVER), runId, {
       intentId: 'intent-lost-03',
     });
-    await expect(f.controller.createInstructions(f.req(APPROVER), runId, {
+    await expect(
+      f.controller.createInstructions(f.req(APPROVER), runId, {
         intentId: 'intent-lost-04',
       }),
     ).rejects.toThrow(ConflictException);

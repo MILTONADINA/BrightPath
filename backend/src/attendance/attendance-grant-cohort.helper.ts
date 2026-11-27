@@ -40,9 +40,19 @@ export async function resolveGrantedAttendanceCohort(
   if (!cohort) throw new ForbiddenException(ATTENDANCE_CLASS_SCOPE_UNRESOLVED);
   const organizationId = cohort.organization_id;
   const here = grantsAt(grants, organizationId);
-  if (here.length === 0) throw new ForbiddenException(ATTENDANCE_SCHOOL_SCOPE_DENIED);
+  if (here.length === 0)
+    throw new ForbiddenException(ATTENDANCE_SCHOOL_SCOPE_DENIED);
   if (here.some((g) => g.role !== 'teacher')) return organizationId;
-  if (await teacherAssignedToCohort(prisma, actorId, tenantId, organizationId, cohortId, cohort.class_teacher_id)) {
+  if (
+    await teacherAssignedToCohort(
+      prisma,
+      actorId,
+      tenantId,
+      organizationId,
+      cohortId,
+      cohort.class_teacher_id,
+    )
+  ) {
     return organizationId;
   }
   throw new ForbiddenException(ATTENDANCE_COHORT_NOT_ASSIGNED);
@@ -67,14 +77,23 @@ async function teacherAssignedToCohort(
   if (staff && homeroomStaffId === staff.id) return true;
   if (staff) {
     const section = await prisma.class_sections.findFirst({
-      where: { class_id: cohortId, tenant_id: tenantId, class_teacher_id: staff.id },
+      where: {
+        class_id: cohortId,
+        tenant_id: tenantId,
+        class_teacher_id: staff.id,
+      },
       select: { id: true },
     });
     if (section) return true;
   }
-  const assignments = await loadEffectiveTeachingAssignments(prisma, tenantId, actorId, {
-    tenantWide: false,
-    organizationIds: [organizationId],
-  });
+  const assignments = await loadEffectiveTeachingAssignments(
+    prisma,
+    tenantId,
+    actorId,
+    {
+      tenantWide: false,
+      organizationIds: [organizationId],
+    },
+  );
   return assignments.some((a) => a.parentClassId === cohortId);
 }

@@ -79,7 +79,10 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
     // Separately enabled: every unlocking route (writes and reads) runs the
     // enablement guard ahead of the capability guard, and the only bound
     // enablement source refuses.
-    for (const controller of [LmsUnlockingController, LmsUnlockingReadController]) {
+    for (const controller of [
+      LmsUnlockingController,
+      LmsUnlockingReadController,
+    ]) {
       // Feature 66 FR-001: the shared LMS capability-profile guard (the
       // 'discussion' release-profile capability) runs first.
       expect(Reflect.getMetadata(GUARDS_METADATA, controller)).toEqual([
@@ -96,7 +99,10 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
       new LmsNoApprovedSequentialUnlockingEnablement(),
     ).canActivate(
       new ExecutionContextHost([
-        { user: { sub: teacherId, tenant_id: F67_TENANT }, params: { id: course } },
+        {
+          user: { sub: teacherId, tenant_id: F67_TENANT },
+          params: { id: course },
+        },
       ]),
     );
     expect(await f67CodeOf(disabled)).toBe('OPERATION.NOT_PERMITTED');
@@ -143,7 +149,10 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
           intent_id: f67Uuid(),
           organization_id: F67_SCHOOL,
           base_version: base,
-          edges: edges.map(([m, r]) => ({ module_id: m, requires_module_id: r })),
+          edges: edges.map(([m, r]) => ({
+            module_id: m,
+            requires_module_id: r,
+          })),
         },
         req(teacherId),
       );

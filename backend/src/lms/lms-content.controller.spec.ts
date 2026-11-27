@@ -38,34 +38,44 @@ const matches = (row: StoredPolicy, where: Record<string, unknown>) =>
 function build(rows: StoredPolicy[] = []) {
   const audit: unknown[] = [];
   const table = {
-    findFirst: jest.fn(async ({ where }: { where: Record<string, unknown> }) =>
-      [...rows]
-        .filter((row) => matches(row, where))
-        .sort((a, b) => b.version_no - a.version_no)[0] ?? null,
+    findFirst: jest.fn(
+      async ({ where }: { where: Record<string, unknown> }) =>
+        [...rows]
+          .filter((row) => matches(row, where))
+          .sort((a, b) => b.version_no - a.version_no)[0] ?? null,
     ),
-    create: jest.fn(async ({ data }: { data: Omit<StoredPolicy, 'id' | 'created_at'> }) => {
-      const row: StoredPolicy = {
-        ...data,
-        id: `policy-${rows.length + 1}`,
-        created_at: new Date('2026-11-12T00:00:00Z'),
-      };
-      rows.push(row);
-      return row;
-    }),
+    create: jest.fn(
+      async ({ data }: { data: Omit<StoredPolicy, 'id' | 'created_at'> }) => {
+        const row: StoredPolicy = {
+          ...data,
+          id: `policy-${rows.length + 1}`,
+          created_at: new Date('2026-11-12T00:00:00Z'),
+        };
+        rows.push(row);
+        return row;
+      },
+    ),
   };
   const prisma: any = {
     lms_content_policies: table,
     organizations: {
-      findFirst: jest.fn(async ({ where }: { where: { id: string; tenant_id: string } }) =>
-        where.tenant_id === TENANT && [SCHOOL_A, SCHOOL_B].includes(where.id)
-          ? { id: where.id }
-          : null,
+      findFirst: jest.fn(
+        async ({ where }: { where: { id: string; tenant_id: string } }) =>
+          where.tenant_id === TENANT && [SCHOOL_A, SCHOOL_B].includes(where.id)
+            ? { id: where.id }
+            : null,
       ),
     },
-    audit_logs: { create: jest.fn(async ({ data }: { data: unknown }) => audit.push(data)) },
+    audit_logs: {
+      create: jest.fn(async ({ data }: { data: unknown }) => audit.push(data)),
+    },
   };
-  prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
-  const controller = new LmsContentController(new LmsContentPolicyService(prisma));
+  prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) =>
+    fn(prisma),
+  );
+  const controller = new LmsContentController(
+    new LmsContentPolicyService(prisma),
+  );
   return { controller, prisma, rows, audit };
 }
 
@@ -75,7 +85,9 @@ const req = (userId = 'principal-a'): any => ({
   organizationScope: { tenantWide: false, organizationIds: [SCHOOL_A] },
 });
 
-const body = (over: Partial<LmsContentPolicySignDto> = {}): LmsContentPolicySignDto => ({
+const body = (
+  over: Partial<LmsContentPolicySignDto> = {},
+): LmsContentPolicySignDto => ({
   organization_id: SCHOOL_A,
   base_version: 0,
   intent_id: INTENT,
@@ -87,32 +99,54 @@ const body = (over: Partial<LmsContentPolicySignDto> = {}): LmsContentPolicySign
   ...over,
 });
 
-function contextFor(handler: keyof LmsContentController, tenantId = TENANT): ExecutionContext {
+function contextFor(
+  handler: keyof LmsContentController,
+  tenantId = TENANT,
+): ExecutionContext {
   return {
     getHandler: () => LmsContentController.prototype[handler],
     getClass: () => LmsContentController,
-    switchToHttp: () => ({ getRequest: () => ({ user: { tenant_id: tenantId } }) }),
+    switchToHttp: () => ({
+      getRequest: () => ({ user: { tenant_id: tenantId } }),
+    }),
   } as unknown as ExecutionContext;
 }
 
 describe('LmsContentController (FR-006 / US-66.3 school-signed content policy)', () => {
   it('FR-006: every route sits behind LmsCapabilityGuard for materials and the controller is registered', () => {
-    const guards = Reflect.getMetadata(GUARDS_METADATA, LmsContentController) as unknown[];
+    const guards = Reflect.getMetadata(
+      GUARDS_METADATA,
+      LmsContentController,
+    ) as unknown[];
     expect(guards).toContain(LmsCapabilityGuard);
-    expect(Reflect.getMetadata(LMS_CAPABILITY_METADATA_KEY, LmsContentController)).toBe('materials');
-    expect(Reflect.getMetadata('controllers', LmsModule)).toContain(LmsContentController);
-    expect(Reflect.getMetadata('providers', LmsModule)).toContain(LmsContentPolicyService);
+    expect(
+      Reflect.getMetadata(LMS_CAPABILITY_METADATA_KEY, LmsContentController),
+    ).toBe('materials');
+    expect(Reflect.getMetadata('controllers', LmsModule)).toContain(
+      LmsContentController,
+    );
+    expect(Reflect.getMetadata('providers', LmsModule)).toContain(
+      LmsContentPolicyService,
+    );
   });
 
   it('FR-006: a tenant whose profile does not enable materials gets 404 RELEASE.OPERATION.DISABLED before any domain read', async () => {
-    const findMany = jest.fn().mockResolvedValue([
-      { capability: 'assessment', enabled: true, outcome_id: 'OUT-1' },
-    ]);
+    const findMany = jest
+      .fn()
+      .mockResolvedValue([
+        { capability: 'assessment', enabled: true, outcome_id: 'OUT-1' },
+      ]);
     const guard = new LmsCapabilityGuard(new Reflector(), {
       lms_capability_profile: { findMany },
     } as never);
-    for (const handler of ['currentPolicy', 'signPolicy', 'sourceRules'] as const) {
-      await expect(guard.canActivate(contextFor(handler))).rejects.toMatchObject({
+    for (const handler of [
+      'currentPolicy',
+      'signPolicy',
+      'sourceRules',
+    ] as const) {
+      await expect(
+        guard.canActivate(contextFor(handler)),
+      ).rejects.toMatchObject({
         status: 404,
         response: { code: 'RELEASE.OPERATION.DISABLED' },
       });
@@ -132,25 +166,50 @@ describe('LmsContentController (FR-006 / US-66.3 school-signed content policy)',
   it('FR-006: signing version 1 then reading returns the signed value, tenant AND school predicated, with an in-transaction audit row', async () => {
     const { controller, prisma, audit } = build();
     const signed = await controller.signPolicy(req(), body(), KEY);
-    expect(signed).toMatchObject({ organization_id: SCHOOL_A, version_no: 1, categories: ['notes', 'worksheet'] });
-    const read = await controller.currentPolicy(req(), { organization_id: SCHOOL_A });
+    expect(signed).toMatchObject({
+      organization_id: SCHOOL_A,
+      version_no: 1,
+      categories: ['notes', 'worksheet'],
+    });
+    const read = await controller.currentPolicy(req(), {
+      organization_id: SCHOOL_A,
+    });
     expect(read.version_no).toBe(1);
-    const readWhere = prisma.lms_content_policies.findFirst.mock.calls.at(-1)[0].where;
+    const readWhere =
+      prisma.lms_content_policies.findFirst.mock.calls.at(-1)[0].where;
     expect(readWhere).toEqual({ tenant_id: TENANT, organization_id: SCHOOL_A });
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(audit).toEqual([
-      expect.objectContaining({ tenant_id: TENANT, action: 'LMS_CONTENT_POLICY_SIGNED', school_id: SCHOOL_A }),
+      expect.objectContaining({
+        tenant_id: TENANT,
+        action: 'LMS_CONTENT_POLICY_SIGNED',
+        school_id: SCHOOL_A,
+      }),
     ]);
   });
 
   it('FR-006: an invalid policy (duplicate categories, markup) is refused with LMS.CONTENT_POLICY.INVALID', async () => {
     const { controller, rows } = build();
     await expect(
-      controller.signPolicy(req(), body({ categories: ['Notes', 'notes'] }), KEY),
-    ).rejects.toMatchObject({ status: 400, response: { code: 'LMS.CONTENT_POLICY.INVALID' } });
+      controller.signPolicy(
+        req(),
+        body({ categories: ['Notes', 'notes'] }),
+        KEY,
+      ),
+    ).rejects.toMatchObject({
+      status: 400,
+      response: { code: 'LMS.CONTENT_POLICY.INVALID' },
+    });
     await expect(
-      controller.signPolicy(req(), body({ categories: ['<script>x</script>'] }), KEY),
-    ).rejects.toMatchObject({ status: 400, response: { code: 'LMS.CONTENT_POLICY.INVALID' } });
+      controller.signPolicy(
+        req(),
+        body({ categories: ['<script>x</script>'] }),
+        KEY,
+      ),
+    ).rejects.toMatchObject({
+      status: 400,
+      response: { code: 'LMS.CONTENT_POLICY.INVALID' },
+    });
     expect(rows).toEqual([]);
   });
 
@@ -160,7 +219,10 @@ describe('LmsContentController (FR-006 / US-66.3 school-signed content policy)',
     await expect(
       controller.signPolicy(
         req(),
-        body({ intent_id: '44444444-4444-4444-8444-444444444444', base_version: 0 }),
+        body({
+          intent_id: '44444444-4444-4444-8444-444444444444',
+          base_version: 0,
+        }),
         'sign-policy-0002',
       ),
     ).rejects.toMatchObject({
@@ -208,15 +270,26 @@ describe('LmsContentController (FR-006 / US-66.3 school-signed content policy)',
 
   it('FR-006: a missing or malformed Idempotency-Key is refused before the service runs', async () => {
     const { controller, prisma } = build();
-    await expect(controller.signPolicy(req(), body(), undefined)).rejects.toMatchObject({ status: 400 });
-    await expect(controller.signPolicy(req(), body(), 'short')).rejects.toMatchObject({ status: 400 });
+    await expect(
+      controller.signPolicy(req(), body(), undefined),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      controller.signPolicy(req(), body(), 'short'),
+    ).rejects.toMatchObject({ status: 400 });
     expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
   });
 
   it('FR-006: the sign DTO refuses unknown fields such as a caller-chosen tenant_id', async () => {
-    const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
     await expect(
-      pipe.transform({ ...body(), tenant_id: 'other' }, { type: 'body', metatype: LmsContentPolicySignDto }),
+      pipe.transform(
+        { ...body(), tenant_id: 'other' },
+        { type: 'body', metatype: LmsContentPolicySignDto },
+      ),
     ).rejects.toMatchObject({ status: 400 });
   });
 
@@ -225,7 +298,9 @@ describe('LmsContentController (FR-006 / US-66.3 school-signed content policy)',
     const { rules } = controller.sourceRules();
     expect(rules.length).toBeGreaterThan(0);
     for (const rule of rules) {
-      expect(rule.allowed_sources.every((s) => s === 'object' || s === 'external')).toBe(true);
+      expect(
+        rule.allowed_sources.every((s) => s === 'object' || s === 'external'),
+      ).toBe(true);
     }
   });
 });

@@ -42,7 +42,9 @@ describe('membership transition gaps', () => {
     await expect(
       assertSourceMembershipActive(tx as never, scope, 'learner-1', 'mem-1'),
     ).rejects.toMatchObject({ code: ErrorCode.PROGRESSION_RESOURCE_NOT_FOUND });
-    await expect(loadActiveMembership(tx as never, scope, 'learner-1')).rejects.toMatchObject({
+    await expect(
+      loadActiveMembership(tx as never, scope, 'learner-1'),
+    ).rejects.toMatchObject({
       code: ErrorCode.PROGRESSION_MEMBERSHIP_NOT_ACTIVE,
     });
   });

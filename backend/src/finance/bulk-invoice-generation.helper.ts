@@ -297,12 +297,12 @@ export async function bulkGenerateInvoices(args: {
   // a partially billed cohort.
   const { structures, currency, scope, version } =
     await resolveBulkInvoicePreflight({
-    prisma,
-    tenantId,
-    userId,
-    dto,
-    authorizedRoleRows: args.authorizedRoleRows,
-  });
+      prisma,
+      tenantId,
+      userId,
+      dto,
+      authorizedRoleRows: args.authorizedRoleRows,
+    });
   // US-19.2: billed name and amount come from the frozen published version,
   // never from the live, editable fee structure.
   const lines = structures.map((fee) => {
@@ -385,36 +385,32 @@ export async function bulkGenerateInvoices(args: {
         items: lines,
         fee_policy_version_id: version.id,
       };
-      const invoice = await invoices.create(
-        userId,
-        invoiceData,
-        {
-          authorizedRoleRows: args.authorizedRoleRows,
-          capabilityRoles: BULK_INVOICE_ROLES,
-          currency,
-          beforeInsert: (tx, lockedStudent) =>
-            assertBulkInvoiceApplicabilityLocked(tx, {
-              tenantId,
-              studentId,
-              academicYearId: dto.academicYearId,
-              termId: dto.termId,
-              structures,
-              scope,
-              lockedStudent,
-            }),
-          // FR-004: one audit fact per issued invoice, on the insert's own
-          // transaction client; opaque ids only (no amount, name or payer).
-          afterInsert: (tx, issued) =>
-            writeFinanceLegacyAudit(tx, {
-              tenantId,
-              actorId: userId,
-              resourceType: 'Invoice',
-              resourceId: issued.id,
-              organizationId: issued.organization_id,
-              action: 'finance.invoice.bulk_issued',
-            }),
-        },
-      );
+      const invoice = await invoices.create(userId, invoiceData, {
+        authorizedRoleRows: args.authorizedRoleRows,
+        capabilityRoles: BULK_INVOICE_ROLES,
+        currency,
+        beforeInsert: (tx, lockedStudent) =>
+          assertBulkInvoiceApplicabilityLocked(tx, {
+            tenantId,
+            studentId,
+            academicYearId: dto.academicYearId,
+            termId: dto.termId,
+            structures,
+            scope,
+            lockedStudent,
+          }),
+        // FR-004: one audit fact per issued invoice, on the insert's own
+        // transaction client; opaque ids only (no amount, name or payer).
+        afterInsert: (tx, issued) =>
+          writeFinanceLegacyAudit(tx, {
+            tenantId,
+            actorId: userId,
+            resourceType: 'Invoice',
+            resourceId: issued.id,
+            organizationId: issued.organization_id,
+            action: 'finance.invoice.bulk_issued',
+          }),
+      });
       if (isTerminalBulkInvoice(invoice)) {
         throw new BadRequestException('Terminal invoice is not a replay');
       }

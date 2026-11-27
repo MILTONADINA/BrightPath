@@ -31,7 +31,8 @@ import {
 } from './release-control-runtime.helper';
 import { RELEASE_CONTROL_MAX_MANIFEST_OPERATIONS } from './dto/release-control.dto';
 
-export type ReleaseAction = 'ADMIT' | 'ACTIVATE' | 'ROLLBACK' | 'EMERGENCY_DISABLE';
+export type ReleaseAction =
+  'ADMIT' | 'ACTIVATE' | 'ROLLBACK' | 'EMERGENCY_DISABLE';
 type Db = PrismaService | Prisma.TransactionClient;
 
 export const STATE_ROW_ID = 1;
@@ -121,9 +122,14 @@ export async function buildManifestContext(
   targetTenantId: string,
   now: Date,
 ): Promise<ManifestContext> {
-  const opIds = Array.isArray(manifest.activate_operation_ids) ? manifest.activate_operation_ids : [];
+  const opIds = Array.isArray(manifest.activate_operation_ids)
+    ? manifest.activate_operation_ids
+    : [];
   if (opIds.length > RELEASE_CONTROL_MAX_MANIFEST_OPERATIONS) {
-    throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'Manifest lists too many operations.');
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'Manifest lists too many operations.',
+    );
   }
   const [catalogue, state, seen] = await Promise.all([
     db.release_operation_catalogue.findMany({
@@ -131,7 +137,10 @@ export async function buildManifestContext(
       select: { catalogue_operation_id: true },
       take: RELEASE_CONTROL_MAX_MANIFEST_OPERATIONS,
     }),
-    db.release_control_state.findUnique({ where: { id: STATE_ROW_ID }, select: { active_generation: true } }),
+    db.release_control_state.findUnique({
+      where: { id: STATE_ROW_ID },
+      select: { active_generation: true },
+    }),
     db.release_profile_manifests.findUnique({
       where: { manifest_id: String(manifest.manifest_id ?? '') },
       select: { manifest_id: true },
@@ -147,7 +156,9 @@ export async function buildManifestContext(
     required_requirement_ids: requiredReleaseRequirementIds(),
     catalogue_ids: new Set(catalogue.map((c) => c.catalogue_operation_id)),
     keys: loadTrustedKeyRegistry(),
-    revoked_authorities: loadRevokedAuthorities() ?? new Set([String(manifest.authority?.authority_id ?? '')]),
+    revoked_authorities:
+      loadRevokedAuthorities() ??
+      new Set([String(manifest.authority?.authority_id ?? '')]),
     quorum: RELEASE_SIGNER_QUORUM,
     current_generation: state?.active_generation ?? Number.MAX_SAFE_INTEGER,
     seen_manifest_ids: new Set(seen ? [seen.manifest_id] : []),
@@ -194,22 +205,51 @@ export async function commitActivation(
   receipt: Parameters<typeof writeReceipt>[1],
 ): Promise<ReceiptRow> {
   return prisma.$transaction(async (tx) => {
-    const state = await tx.release_control_state.findUnique({ where: { id: STATE_ROW_ID } });
+    const state = await tx.release_control_state.findUnique({
+      where: { id: STATE_ROW_ID },
+    });
     const verdict = reconcileActivation(
-      { generation: state?.active_generation ?? -1, manifest_id: state?.active_manifest_id ?? null, committed_intents: new Map() },
-      { intent_id: receipt.intent_id, request_digest: receipt.request_digest, manifest_id: target.manifest_id, target_generation: target.generation, expected_prior_generation: expectedPrior },
+      {
+        generation: state?.active_generation ?? -1,
+        manifest_id: state?.active_manifest_id ?? null,
+        committed_intents: new Map(),
+      },
+      {
+        intent_id: receipt.intent_id,
+        request_digest: receipt.request_digest,
+        manifest_id: target.manifest_id,
+        target_generation: target.generation,
+        expected_prior_generation: expectedPrior,
+      },
     );
     if (verdict.outcome !== 'APPLY') {
-      throw new DomainException(ErrorCode.RELEASE_STATE_CONFLICT, 'Release state moved; reload and retry.', { outcome: verdict.outcome });
+      throw new DomainException(
+        ErrorCode.RELEASE_STATE_CONFLICT,
+        'Release state moved; reload and retry.',
+        { outcome: verdict.outcome },
+      );
     }
     const moved = await tx.release_control_state.updateMany({
       where: { id: STATE_ROW_ID, active_generation: expectedPrior },
-      data: { active_generation: target.generation, active_manifest_id: target.manifest_id, emergency_disabled: false, disabled_reason: null, version: { increment: 1 } },
+      data: {
+        active_generation: target.generation,
+        active_manifest_id: target.manifest_id,
+        emergency_disabled: false,
+        disabled_reason: null,
+        version: { increment: 1 },
+      },
     });
     if (moved.count !== 1) {
-      throw new DomainException(ErrorCode.RELEASE_STATE_CONFLICT, 'Release state moved; reload and retry.');
+      throw new DomainException(
+        ErrorCode.RELEASE_STATE_CONFLICT,
+        'Release state moved; reload and retry.',
+      );
     }
-    return writeReceipt(tx, { ...receipt, manifest_id: target.manifest_id, generation: target.generation });
+    return writeReceipt(tx, {
+      ...receipt,
+      manifest_id: target.manifest_id,
+      generation: target.generation,
+    });
   });
 }
 

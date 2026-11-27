@@ -13,15 +13,18 @@ import {
 // (covered by the FR-017 specs). This spec checks the salary format rules
 // under a signed profile whose staff_account row admits them.
 beforeAll(() => {
-  bindStaffV1ProfileSource(() => ({
-    signed: true,
-    dataClasses: [
-      {
-        data_class: STAFF_ACCOUNT_DATA_CLASS,
-        admitted_fields: [...STAFF_ACCOUNT_CORE_FIELDS, 'compensation'],
-      },
-    ],
-  }) as ActiveReleaseProfile);
+  bindStaffV1ProfileSource(
+    () =>
+      ({
+        signed: true,
+        dataClasses: [
+          {
+            data_class: STAFF_ACCOUNT_DATA_CLASS,
+            admitted_fields: [...STAFF_ACCOUNT_CORE_FIELDS, 'compensation'],
+          },
+        ],
+      }) as ActiveReleaseProfile,
+  );
 });
 afterAll(() => bindStaffV1ProfileSource(null));
 

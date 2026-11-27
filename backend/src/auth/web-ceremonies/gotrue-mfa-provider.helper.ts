@@ -121,9 +121,12 @@ export class GoTrueMfaProvider extends DisabledWebCeremonyProvider {
     ) {
       // Best effort: do not leave an unusable unverified factor behind.
       if (id)
-        await this.request(`/factors/${id}`, before.credentials.accessToken, undefined, 'DELETE').catch(
-          () => undefined,
-        );
+        await this.request(
+          `/factors/${id}`,
+          before.credentials.accessToken,
+          undefined,
+          'DELETE',
+        ).catch(() => undefined);
       throw ceremonyUnavailable();
     }
     return { factorId: id, otpauthUri: totp.uri };

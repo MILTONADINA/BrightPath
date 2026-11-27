@@ -68,7 +68,8 @@ export class LmsContentPolicySignDto {
     isArray: true,
     minItems: 1,
     maxItems: 20,
-    description: 'Approved description language tags (BCP 47, e.g. en, sw, fr-CM).',
+    description:
+      'Approved description language tags (BCP 47, e.g. en, sw, fr-CM).',
   })
   @IsArray()
   @ArrayMinSize(1)

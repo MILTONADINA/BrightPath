@@ -43,34 +43,73 @@ describe('assertTvetCompetencyRuleValid refusals', () => {
     expect(() => assertTvetCompetencyRuleValid(valid())).not.toThrow();
   });
   it('refuses empty competent vocabulary', () => {
-    expect(refusal((r) => (r.vocabulary.competent = []))).toContain('vocabulary.competent');
+    expect(refusal((r) => (r.vocabulary.competent = []))).toContain(
+      'vocabulary.competent',
+    );
   });
   it('refuses empty not-yet-competent vocabulary', () => {
-    expect(refusal((r) => (r.vocabulary.notYetCompetent = []))).toContain('vocabulary.notYetCompetent');
+    expect(refusal((r) => (r.vocabulary.notYetCompetent = []))).toContain(
+      'vocabulary.notYetCompetent',
+    );
   });
   it('refuses overlapping vocabulary', () => {
-    expect(refusal((r) => (r.vocabulary.notYetCompetent = ['C']))).toContain('overlap');
+    expect(refusal((r) => (r.vocabulary.notYetCompetent = ['C']))).toContain(
+      'overlap',
+    );
   });
   it('refuses duplicate or empty components', () => {
     expect(refusal((r) => (r.components = []))).toContain('unique');
-    expect(refusal((r) => r.components.push({ key: 'a', evidenceForms: [] }))).toContain('unique');
+    expect(
+      refusal((r) => r.components.push({ key: 'a', evidenceForms: [] })),
+    ).toContain('unique');
   });
   it('refuses an empty composition and unknown composed keys', () => {
-    expect(refusal((r) => (r.composition = { kind: 'all', components: [] }))).toContain('empty');
-    expect(refusal((r) => (r.composition = { kind: 'any', components: ['zz'] }))).toContain('unknown zz');
+    expect(
+      refusal((r) => (r.composition = { kind: 'all', components: [] })),
+    ).toContain('empty');
+    expect(
+      refusal((r) => (r.composition = { kind: 'any', components: ['zz'] })),
+    ).toContain('unknown zz');
   });
   it('refuses at_least n out of range', () => {
-    expect(refusal((r) => (r.composition = { kind: 'at_least', n: 0, components: ['a'] }))).toContain('n out of range');
-    expect(refusal((r) => (r.composition = { kind: 'at_least', n: 3, components: ['a', 'b'] }))).toContain('n out of range');
-    expect(refusal((r) => (r.composition = { kind: 'at_least', n: 1.5, components: ['a', 'b'] }))).toContain('n out of range');
+    expect(
+      refusal(
+        (r) => (r.composition = { kind: 'at_least', n: 0, components: ['a'] }),
+      ),
+    ).toContain('n out of range');
+    expect(
+      refusal(
+        (r) =>
+          (r.composition = { kind: 'at_least', n: 3, components: ['a', 'b'] }),
+      ),
+    ).toContain('n out of range');
+    expect(
+      refusal(
+        (r) =>
+          (r.composition = {
+            kind: 'at_least',
+            n: 1.5,
+            components: ['a', 'b'],
+          }),
+      ),
+    ).toContain('n out of range');
   });
   it('refuses a bad attempt interval but allows null and valid values', () => {
     const policy = (minIntervalDays: number | null) => ({
-      maxAttempts: 3, windowDays: null, minIntervalDays, costRequired: false,
-      safetyPreconditions: [], appealRoute: 'x', remedialSupport: null,
+      maxAttempts: 3,
+      windowDays: null,
+      minIntervalDays,
+      costRequired: false,
+      safetyPreconditions: [],
+      appealRoute: 'x',
+      remedialSupport: null,
     });
-    expect(refusal((r) => (r.attemptPolicy = policy(-1)))).toContain('minIntervalDays');
-    expect(refusal((r) => (r.attemptPolicy = policy(1.2)))).toContain('minIntervalDays');
+    expect(refusal((r) => (r.attemptPolicy = policy(-1)))).toContain(
+      'minIntervalDays',
+    );
+    expect(refusal((r) => (r.attemptPolicy = policy(1.2)))).toContain(
+      'minIntervalDays',
+    );
     const ok = valid();
     ok.attemptPolicy = policy(null);
     expect(() => assertTvetCompetencyRuleValid(ok)).not.toThrow();
@@ -79,7 +118,13 @@ describe('assertTvetCompetencyRuleValid refusals', () => {
   });
   it('refuses an accommodation naming an unknown component', () => {
     expect(
-      refusal((r) => r.accommodations.push({ key: 'acc1', componentKey: 'nope', evidenceForm: 'oral' })),
+      refusal((r) =>
+        r.accommodations.push({
+          key: 'acc1',
+          componentKey: 'nope',
+          evidenceForm: 'oral',
+        }),
+      ),
     ).toContain('accommodation acc1');
   });
 });

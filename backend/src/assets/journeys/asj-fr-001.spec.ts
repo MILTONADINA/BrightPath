@@ -36,7 +36,11 @@ describe('FR-001 acquisition proceeds through separate recorded stages', () => {
   });
 
   it('never implies a later stage: a commitment does not record a receipt', () => {
-    const recorded = new Set<AcquisitionStage>(['REQUEST', 'APPROVAL', 'COMMITMENT']);
+    const recorded = new Set<AcquisitionStage>([
+      'REQUEST',
+      'APPROVAL',
+      'COMMITMENT',
+    ]);
     expect(() => assertStageOrder('IDENTITY', recorded)).toThrow();
   });
 

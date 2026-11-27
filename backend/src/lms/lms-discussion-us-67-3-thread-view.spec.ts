@@ -178,12 +178,13 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING US-67.3 / US-67.4 thread view: capabiliti
     const block = await new LmsDiscussionBlockService(db.engine(), port).block(
       actorOf(moderator),
       author,
-      transition({ topic_id: topic, base_version: before?.participant_version }),
+      transition({
+        topic_id: topic,
+        base_version: before?.participant_version,
+      }),
     );
     page = await read(moderator);
-    expect(page.items.find((i) => i.id === reply)?.participant_version).toBe(
-      2,
-    );
+    expect(page.items.find((i) => i.id === reply)?.participant_version).toBe(2);
     const own = await read(author);
     const ownReply = own.items.find((i) => i.id === reply);
     expect(ownReply?.participant_version).toBe(2);
@@ -191,14 +192,20 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING US-67.3 / US-67.4 thread view: capabiliti
       transition_id: block.transition_id,
       operation: 'block',
     });
-    expect(own.items.find((i) => i.id === topic)?.participant_version).toBeNull();
+    expect(
+      own.items.find((i) => i.id === topic)?.participant_version,
+    ).toBeNull();
   });
 
   it('US-67.4 / FR-008 thread lock state and topic version come from the lock transitions', async () => {
     const locks = new LmsDiscussionLockService(db.engine(), port);
     await locks.lock(actorOf(moderator), topic, transition());
     expect((await read(reader)).thread).toEqual({ locked: true, version: 2 });
-    await locks.reopen(actorOf(moderator), topic, transition({ base_version: 2 }));
+    await locks.reopen(
+      actorOf(moderator),
+      topic,
+      transition({ base_version: 2 }),
+    );
     expect((await read(reader)).thread).toEqual({ locked: false, version: 3 });
   });
 
@@ -206,9 +213,11 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING US-67.3 / US-67.4 thread view: capabiliti
     const elsewhere = new LmsDiscussionReadService(
       db.engine(),
       {
-        has: jest.fn().mockImplementation((_t, org: string) =>
-          Promise.resolve(org !== SCHOOL),
-        ),
+        has: jest
+          .fn()
+          .mockImplementation((_t, org: string) =>
+            Promise.resolve(org !== SCHOOL),
+          ),
         organizationsWith: jest.fn(),
       } as unknown as LmsDiscussionCapabilityService,
       port,

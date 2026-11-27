@@ -265,8 +265,14 @@ it('BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only t
         effective_from: '2026-01-01T00:00:00Z',
       }) as never;
 
-    const a = await controller.create(req, body(F62A.LEAF_A, '8f000000-0000-4000-8000-0000000000a1'));
-    await controller.create(req, body(F62A.LEAF_B, '8f000000-0000-4000-8000-0000000000b1'));
+    const a = await controller.create(
+      req,
+      body(F62A.LEAF_A, '8f000000-0000-4000-8000-0000000000a1'),
+    );
+    await controller.create(
+      req,
+      body(F62A.LEAF_B, '8f000000-0000-4000-8000-0000000000b1'),
+    );
     await controller.revoke(req, a.id, {
       organization_id: F62A.LEAF_A,
       intent_id: '8f000000-0000-4000-8000-0000000000a2',
@@ -276,7 +282,11 @@ it('BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only t
     const staff = { tenantId: F62A.TENANT, userId: STAFF };
     const at = new Date('2026-06-01T00:00:00Z');
     const status = async (leaf: string, op: string) =>
-      (await F62A.statusOf(f62AssertCurrentAssignment(prisma, staff, leaf, op as never, at))).status;
+      (
+        await F62A.statusOf(
+          f62AssertCurrentAssignment(prisma, staff, leaf, op as never, at),
+        )
+      ).status;
     expect(await status(F62A.LEAF_A, F62OPS.COMMUNICATION_COMPOSE)).toBe(403);
     expect(await status(F62A.LEAF_B, F62OPS.COMMUNICATION_COMPOSE)).toBe(200);
     expect(await status(F62A.LEAF_B, F62OPS.COMMUNICATION_DISPATCH)).toBe(403);
@@ -286,9 +296,14 @@ it('BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only t
     const groupReq = { user: { sub: STAFF, tenant_id: F62A.TENANT } } as never;
     F62A.grantRole(prisma, STAFF, F62A.GROUP_ROOT, 'principal');
     expect(
-      (await F62A.statusOf(
-        controller.create(groupReq, body(F62A.LEAF_C, '8f000000-0000-4000-8000-0000000000c1')),
-      )).status,
+      (
+        await F62A.statusOf(
+          controller.create(
+            groupReq,
+            body(F62A.LEAF_C, '8f000000-0000-4000-8000-0000000000c1'),
+          ),
+        )
+      ).status,
     ).toBe(403);
   } finally {
     restore();

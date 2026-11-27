@@ -14,7 +14,10 @@ import { SlugClaimController } from './slug-claim.controller';
 import { SlugClaimService } from './slug-claim.service';
 import { DomainClaimController } from './domain-claim.controller';
 import { DomainClaimService } from './domain-claim.service';
-import { TENANT_DOMAIN_PROOF, UnconfiguredDomainProof } from './domain-proof.port';
+import {
+  TENANT_DOMAIN_PROOF,
+  UnconfiguredDomainProof,
+} from './domain-proof.port';
 import { DeletionPlanController } from './deletion-plan.controller';
 import { DeletionPlanService } from './deletion-plan.service';
 import {
@@ -36,16 +39,32 @@ import {
  */
 @Module({
   imports: [SupabaseModule, PrismaModule, CacheModule, RoleGrantsModule],
-  controllers: [SlugClaimController, DomainClaimController, DeletionPlanController],
+  controllers: [
+    SlugClaimController,
+    DomainClaimController,
+    DeletionPlanController,
+  ],
   providers: [
     // OWNER-GRANT-001: list A rows 2-3 resolve from the role-grant store.
-    { provide: TENANCY_LIFECYCLE_GRANTS, useExisting: RoleGrantTenancyLifecycleGrants },
-    { provide: TENANCY_LIFECYCLE_STEP_UP, useClass: UnverifiedTenancyLifecycleStepUp },
+    {
+      provide: TENANCY_LIFECYCLE_GRANTS,
+      useExisting: RoleGrantTenancyLifecycleGrants,
+    },
+    {
+      provide: TENANCY_LIFECYCLE_STEP_UP,
+      useClass: UnverifiedTenancyLifecycleStepUp,
+    },
     { provide: TENANT_DOMAIN_PROOF, useClass: UnconfiguredDomainProof },
     { provide: DELETION_RETENTION_POLICY, useClass: NoCounselRetentionPolicy },
     { provide: DELETION_LEGAL_HOLDS, useClass: UnknownLegalHolds },
-    { provide: DELETION_EXECUTION_ADMISSION, useClass: DeletionExecutionNotAdmitted },
-    { provide: DELETION_STORE_EXECUTOR, useClass: UnconfiguredDeletionStoreExecutor },
+    {
+      provide: DELETION_EXECUTION_ADMISSION,
+      useClass: DeletionExecutionNotAdmitted,
+    },
+    {
+      provide: DELETION_STORE_EXECUTOR,
+      useClass: UnconfiguredDeletionStoreExecutor,
+    },
     TenancyLifecycleAuthority,
     SlugClaimService,
     DomainClaimService,

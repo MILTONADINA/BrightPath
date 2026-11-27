@@ -93,9 +93,11 @@ function buildOpen(
     employment_decisions: { findFirst: jest.fn().mockResolvedValue(null) },
     staff: { findFirst: staffFindFirst({ actorStaffId: opts.actorStaffId }) },
     employment_investigations: {
-      findFirst: jest.fn().mockImplementation(({ where }) =>
-        Promise.resolve(where.intent_id ? (opts.replay ?? null) : null),
-      ),
+      findFirst: jest
+        .fn()
+        .mockImplementation(({ where }) =>
+          Promise.resolve(where.intent_id ? (opts.replay ?? null) : null),
+        ),
       create: jest
         .fn()
         .mockImplementation(({ data }) =>

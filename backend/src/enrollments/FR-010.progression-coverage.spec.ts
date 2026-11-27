@@ -15,11 +15,19 @@ import {
   LIFECYCLE_DECISIONS,
 } from '../common/graph-domain-persistence-policy-helper';
 
-const CORE = ['promotion', 'repetition', 'withdrawal', 'graduation', 're-entry'];
+const CORE = [
+  'promotion',
+  'repetition',
+  'withdrawal',
+  'graduation',
+  're-entry',
+];
 
 describe('FR-010 progression lifecycle coverage', () => {
   it('reports STANDING, PROBATION and DEFERRAL as distinct missing requirements', () => {
-    const report = reportProgressionLifecycleCoverage(CORE.map((decision) => ({ decision })));
+    const report = reportProgressionLifecycleCoverage(
+      CORE.map((decision) => ({ decision })),
+    );
     expect(report.complete).toBe(false);
     expect(report.missing.map((m) => m.code)).toEqual([
       'MISSING_STANDING_DECISION',
@@ -35,7 +43,11 @@ describe('FR-010 progression lifecycle coverage', () => {
     );
     expect(report.complete).toBe(false);
     expect(report.missing).toEqual([
-      { decision: 'probation', code: 'MISSING_PROBATION_DECISION', independent: true },
+      {
+        decision: 'probation',
+        code: 'MISSING_PROBATION_DECISION',
+        independent: true,
+      },
     ]);
   });
 
@@ -49,9 +61,15 @@ describe('FR-010 progression lifecycle coverage', () => {
     const report = reportProgressionLifecycleCoverage(mapping);
     expect(report.complete).toBe(false);
     expect(report.covered).not.toContain('probation');
-    expect(report.missing.map((m) => m.code)).toContain('MISSING_PROBATION_DECISION');
+    expect(report.missing.map((m) => m.code)).toContain(
+      'MISSING_PROBATION_DECISION',
+    );
     expect(report.rejected).toEqual([
-      { decision: 'probation', reason: 'DERIVED_FROM_OTHER_DECISION', derived_from: 'repetition' },
+      {
+        decision: 'probation',
+        reason: 'DERIVED_FROM_OTHER_DECISION',
+        derived_from: 'repetition',
+      },
     ]);
     expect(claimsProbationCoverage(mapping)).toBe(false);
   });
@@ -62,7 +80,11 @@ describe('FR-010 progression lifecycle coverage', () => {
     );
     expect(report.complete).toBe(true);
     expect(report.missing).toEqual([]);
-    expect(claimsProbationCoverage(LIFECYCLE_DECISIONS.map((decision) => ({ decision })))).toBe(true);
+    expect(
+      claimsProbationCoverage(
+        LIFECYCLE_DECISIONS.map((decision) => ({ decision })),
+      ),
+    ).toBe(true);
   });
 
   it('rejects unknown and duplicate entries without counting them as coverage', () => {
@@ -71,7 +93,10 @@ describe('FR-010 progression lifecycle coverage', () => {
       { decision: 'promotion' },
       { decision: 'promotion' },
     ]);
-    expect(report.rejected.map((r) => r.reason)).toEqual(['UNKNOWN_DECISION', 'DUPLICATE_DECISION']);
+    expect(report.rejected.map((r) => r.reason)).toEqual([
+      'UNKNOWN_DECISION',
+      'DUPLICATE_DECISION',
+    ]);
     expect(report.covered).toEqual(['promotion']);
   });
 

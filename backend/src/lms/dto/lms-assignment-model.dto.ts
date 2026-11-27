@@ -121,7 +121,10 @@ export class LmsAssignmentModelPolicyFieldsDto {
   @Type(() => LmsAssignmentModelFilePolicyDto)
   file_policy?: LmsAssignmentModelFilePolicyDto;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Opaque id of an lms_accommodation_partitions row (FR-004).' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Opaque id of an lms_accommodation_partitions row (FR-004).',
+  })
   @IsOptional()
   @IsUUID()
   accommodation_rule_ref?: string;
@@ -160,7 +163,11 @@ export class LmsAssignmentModelPublishDto extends LmsAssignmentModelPolicyFields
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'The draft assignment_version.' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'The draft assignment_version.',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)

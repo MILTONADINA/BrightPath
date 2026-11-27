@@ -76,8 +76,14 @@ import { AlumniEventCheckInController } from './alumni-event-checkin.controller'
 import { AlumniEventMediaController } from './alumni-event-media.controller';
 import { AlumniEventFeedbackController } from './alumni-event-feedback.controller';
 import { AlumniEventThanksController } from './alumni-event-thanks.controller';
-import { AlumniEligibilityAwardHook, ALUMNI_ONBOARDING_PORTS } from './alumni-eligibility-award.hook';
-import { AlumniInvitationExpiryCronController, AlumniInvitationExpiryJob } from './alumni-invitation-expiry.job';
+import {
+  AlumniEligibilityAwardHook,
+  ALUMNI_ONBOARDING_PORTS,
+} from './alumni-eligibility-award.hook';
+import {
+  AlumniInvitationExpiryCronController,
+  AlumniInvitationExpiryJob,
+} from './alumni-invitation-expiry.job';
 import { UNCONFIGURED_ONBOARDING_PORTS } from './alumni-onboarding-invitation.helper';
 import { AlumniSelfConsentController } from './alumni-self-consent.controller';
 import { AlumniSelfProfileController } from './alumni-self-profile.controller';
@@ -146,7 +152,10 @@ import { EncryptionService } from '../common/encryption.service';
     ...ALUMNI_OEC_PROVIDERS,
     // FR-001 / FR-002: onboarding ports stay unconfigured (deny by default)
     // until BPA-ACADEMIC-PUBLICATION and the LB-08 purpose row exist.
-    { provide: ALUMNI_ONBOARDING_PORTS, useValue: UNCONFIGURED_ONBOARDING_PORTS },
+    {
+      provide: ALUMNI_ONBOARDING_PORTS,
+      useValue: UNCONFIGURED_ONBOARDING_PORTS,
+    },
     AlumniEligibilityAwardHook,
     AlumniInvitationExpiryJob,
     AlumniService,

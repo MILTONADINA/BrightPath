@@ -66,7 +66,10 @@ const codeOf = (e: unknown) => (e as DomainException).code;
 describe('FR-001 forum on exactly one anchor with a non-active lifecycle', () => {
   it('refuses no anchor and both anchors before any read', async () => {
     const prisma = prismaMock();
-    for (const anchors of [{}, { class_id: CLASS, course_offering_id: CLASS }]) {
+    for (const anchors of [
+      {},
+      { class_id: CLASS, course_offering_id: CLASS },
+    ]) {
       const err = await createDraftForum(prisma as any, actor, {
         title: 'x',
         intent_id: 'intent-0001',
@@ -90,7 +93,9 @@ describe('FR-001 forum on exactly one anchor with a non-active lifecycle', () =>
 
   it('answers a uniform 404 for a cross-school or foreign class anchor', async () => {
     const prisma = prismaMock();
-    prisma.classes.findFirst.mockResolvedValueOnce({ organization_id: OTHER_S });
+    prisma.classes.findFirst.mockResolvedValueOnce({
+      organization_id: OTHER_S,
+    });
     await expect(
       createDraftForum(prisma as any, actor, {
         title: 'x',
@@ -135,7 +140,9 @@ describe('FR-001 forum on exactly one anchor with a non-active lifecycle', () =>
 
   it('denies every transition by default: grants are empty (OWNER-GRANT-001)', async () => {
     const prisma = prismaMock();
-    prisma.$queryRaw.mockResolvedValueOnce([forumRow({ lifecycle_state: 'reviewed' })]);
+    prisma.$queryRaw.mockResolvedValueOnce([
+      forumRow({ lifecycle_state: 'reviewed' }),
+    ]);
     const err = await applyForumTransition(
       prisma as any,
       LMS_FORUM_CAPABILITY_GRANTS,
@@ -151,7 +158,9 @@ describe('FR-001 forum on exactly one anchor with a non-active lifecycle', () =>
   it('a transition stores actor, authority, base version and reason', async () => {
     const prisma = prismaMock();
     prisma.$queryRaw
-      .mockResolvedValueOnce([forumRow({ lifecycle_state: 'active', lifecycle_version: 3 })])
+      .mockResolvedValueOnce([
+        forumRow({ lifecycle_state: 'active', lifecycle_version: 3 }),
+      ])
       .mockResolvedValueOnce([]);
     prisma.tx.$queryRaw.mockResolvedValue([
       forumRow({ lifecycle_state: 'suspended', lifecycle_version: 4 }),
@@ -174,13 +183,22 @@ describe('FR-001 forum on exactly one anchor with a non-active lifecycle', () =>
   it('a stale base version is a typed conflict with no write', async () => {
     const prisma = prismaMock();
     prisma.$queryRaw
-      .mockResolvedValueOnce([forumRow({ lifecycle_state: 'active', lifecycle_version: 5 })])
+      .mockResolvedValueOnce([
+        forumRow({ lifecycle_state: 'active', lifecycle_version: 5 }),
+      ])
       .mockResolvedValueOnce([]);
-    const err = await applyForumTransition(prisma as any, ALL_GRANTS, actor, 'close', FORUM, {
-      base_version: 4,
-      reason: 'end of term',
-      intent_id: 'intent-0008',
-    }).catch((e) => e);
+    const err = await applyForumTransition(
+      prisma as any,
+      ALL_GRANTS,
+      actor,
+      'close',
+      FORUM,
+      {
+        base_version: 4,
+        reason: 'end of term',
+        intent_id: 'intent-0008',
+      },
+    ).catch((e) => e);
     expect(codeOf(err)).toBe(ErrorCode.FORUM_VERSION_CONFLICT);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });

@@ -12,13 +12,40 @@ import {
 import { EmploymentSafeguardingMineQueryDto } from './employment-safeguarding.dto';
 import { PayrollPayslipListQueryDto } from './payroll-documents.dto';
 import { PayrollRunListQueryDto } from './payroll-runs-read.dto';
-import { PayrollAdjustmentDto, PayrollAmountDto, PayrollGrantDto, PayrollMemberDto, PayrollRunCreateDto, PayrollSourceChangeDto } from './payroll.dto';
+import {
+  PayrollAdjustmentDto,
+  PayrollAmountDto,
+  PayrollGrantDto,
+  PayrollMemberDto,
+  PayrollRunCreateDto,
+  PayrollSourceChangeDto,
+} from './payroll.dto';
 import { StaffHireRecordResponseDto } from './staff-mutation-response.dto';
 import { EmploymentRelationshipsStaffHireAccessDto } from '../staff-mutation-contract.helper';
-import { WorkLeaveCriterionDto, WorkLeavePublishCriteriaDto, WorkLeaveRatingDto, WorkLeaveRecordAssessmentDto, WorkLeaveSourceRefDto } from '../work-leave/dto/work-leave-assessment.dto';
-import { WorkLeaveCreateLeaveRequestDto, WorkLeaveEvidenceDto, WorkLeaveLeaveListQueryDto, WorkLeaveLeaveTypeDto, WorkLeavePublishLeavePolicyDto } from '../work-leave/dto/work-leave-leave.dto';
-import { WorkLeaveDraftScheduleDto, WorkLeaveShiftDto, WorkLeaveVersionPageQueryDto } from '../work-leave/dto/work-leave-terms.dto';
-import { WorkLeaveCorrectTimesheetDto, WorkLeavePayrollTimeInputDto, WorkLeaveTimesheetEntryDto } from '../work-leave/dto/work-leave-timesheet.dto';
+import {
+  WorkLeaveCriterionDto,
+  WorkLeavePublishCriteriaDto,
+  WorkLeaveRatingDto,
+  WorkLeaveRecordAssessmentDto,
+  WorkLeaveSourceRefDto,
+} from '../work-leave/dto/work-leave-assessment.dto';
+import {
+  WorkLeaveCreateLeaveRequestDto,
+  WorkLeaveEvidenceDto,
+  WorkLeaveLeaveListQueryDto,
+  WorkLeaveLeaveTypeDto,
+  WorkLeavePublishLeavePolicyDto,
+} from '../work-leave/dto/work-leave-leave.dto';
+import {
+  WorkLeaveDraftScheduleDto,
+  WorkLeaveShiftDto,
+  WorkLeaveVersionPageQueryDto,
+} from '../work-leave/dto/work-leave-terms.dto';
+import {
+  WorkLeaveCorrectTimesheetDto,
+  WorkLeavePayrollTimeInputDto,
+  WorkLeaveTimesheetEntryDto,
+} from '../work-leave/dto/work-leave-timesheet.dto';
 
 describe('staff query DTOs coerce numeric query strings', () => {
   it.each([
@@ -43,27 +70,53 @@ describe('staff query DTOs coerce numeric query strings', () => {
 describe('staff body DTOs build nested instances for validation', () => {
   it('payroll run, member and source-change bodies', () => {
     const member = { base: { amount: '1.00' }, adjustments: [{ code: 'A' }] };
-    const run = plainToInstance(PayrollRunCreateDto, { members: [member], grants: [{ capability: 'x' }] });
+    const run = plainToInstance(PayrollRunCreateDto, {
+      members: [member],
+      grants: [{ capability: 'x' }],
+    });
     expect(run.members[0]).toBeInstanceOf(PayrollMemberDto);
     expect(run.members[0].base).toBeInstanceOf(PayrollAmountDto);
     expect(run.members[0].adjustments[0]).toBeInstanceOf(PayrollAdjustmentDto);
     expect(run.grants[0]).toBeInstanceOf(PayrollGrantDto);
-    expect(plainToInstance(PayrollSourceChangeDto, { members: [member] }).members[0]).toBeInstanceOf(PayrollMemberDto);
+    expect(
+      plainToInstance(PayrollSourceChangeDto, { members: [member] }).members[0],
+    ).toBeInstanceOf(PayrollMemberDto);
   });
 
   it('work-and-leave assessment, leave, schedule and timesheet bodies', () => {
-    expect(plainToInstance(WorkLeavePublishCriteriaDto, { criteria: [{}] }).criteria[0]).toBeInstanceOf(WorkLeaveCriterionDto);
-    const rec = plainToInstance(WorkLeaveRecordAssessmentDto, { source_refs: [{}], ratings: [{}] });
+    expect(
+      plainToInstance(WorkLeavePublishCriteriaDto, { criteria: [{}] })
+        .criteria[0],
+    ).toBeInstanceOf(WorkLeaveCriterionDto);
+    const rec = plainToInstance(WorkLeaveRecordAssessmentDto, {
+      source_refs: [{}],
+      ratings: [{}],
+    });
     expect(rec.source_refs[0]).toBeInstanceOf(WorkLeaveSourceRefDto);
     expect(rec.ratings[0]).toBeInstanceOf(WorkLeaveRatingDto);
-    expect(plainToInstance(WorkLeavePublishLeavePolicyDto, { leave_types: [{}] }).leave_types[0]).toBeInstanceOf(WorkLeaveLeaveTypeDto);
-    expect(plainToInstance(WorkLeaveCreateLeaveRequestDto, { evidence: {} }).evidence).toBeInstanceOf(WorkLeaveEvidenceDto);
-    expect(plainToInstance(WorkLeaveDraftScheduleDto, { shifts: [{}] }).shifts[0]).toBeInstanceOf(WorkLeaveShiftDto);
-    expect(plainToInstance(WorkLeaveCorrectTimesheetDto, { entries: [{}] }).entries[0]).toBeInstanceOf(WorkLeaveTimesheetEntryDto);
+    expect(
+      plainToInstance(WorkLeavePublishLeavePolicyDto, { leave_types: [{}] })
+        .leave_types[0],
+    ).toBeInstanceOf(WorkLeaveLeaveTypeDto);
+    expect(
+      plainToInstance(WorkLeaveCreateLeaveRequestDto, { evidence: {} })
+        .evidence,
+    ).toBeInstanceOf(WorkLeaveEvidenceDto);
+    expect(
+      plainToInstance(WorkLeaveDraftScheduleDto, { shifts: [{}] }).shifts[0],
+    ).toBeInstanceOf(WorkLeaveShiftDto);
+    expect(
+      plainToInstance(WorkLeaveCorrectTimesheetDto, { entries: [{}] })
+        .entries[0],
+    ).toBeInstanceOf(WorkLeaveTimesheetEntryDto);
   });
 
   it('hire response documents its nested access type', () => {
-    const meta = Reflect.getMetadata('swagger/apiModelProperties', StaffHireRecordResponseDto.prototype, 'access') as { type: () => unknown };
+    const meta = Reflect.getMetadata(
+      'swagger/apiModelProperties',
+      StaffHireRecordResponseDto.prototype,
+      'access',
+    ) as { type: () => unknown };
     expect(meta.type()).toBe(EmploymentRelationshipsStaffHireAccessDto);
   });
 });
@@ -73,15 +126,29 @@ describe('conditional validation', () => {
     (await validate(plainToInstance(cls, plain))).map((e) => e.property);
 
   it('a notice reference is required only when notice is required', async () => {
-    expect(await props(WorkLeaveDraftScheduleDto, { notice_required: true, notice_ref: 5 })).toContain('notice_ref');
-    expect(await props(WorkLeaveDraftScheduleDto, { notice_required: false, notice_ref: 5 })).not.toContain('notice_ref');
+    expect(
+      await props(WorkLeaveDraftScheduleDto, {
+        notice_required: true,
+        notice_ref: 5,
+      }),
+    ).toContain('notice_ref');
+    expect(
+      await props(WorkLeaveDraftScheduleDto, {
+        notice_required: false,
+        notice_ref: 5,
+      }),
+    ).not.toContain('notice_ref');
   });
 
   it('a payroll time input names exactly the source id its kind requires', async () => {
-    const t = await props(WorkLeavePayrollTimeInputDto, { source_kind: 'TIMESHEET' });
+    const t = await props(WorkLeavePayrollTimeInputDto, {
+      source_kind: 'TIMESHEET',
+    });
     expect(t).toContain('source_timesheet_version_id');
     expect(t).not.toContain('source_leave_decision_id');
-    const l = await props(WorkLeavePayrollTimeInputDto, { source_kind: 'LEAVE' });
+    const l = await props(WorkLeavePayrollTimeInputDto, {
+      source_kind: 'LEAVE',
+    });
     expect(l).toContain('source_leave_decision_id');
     expect(l).not.toContain('source_timesheet_version_id');
   });

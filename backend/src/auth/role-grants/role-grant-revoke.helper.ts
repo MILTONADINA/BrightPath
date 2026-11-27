@@ -13,7 +13,10 @@ import {
   toRoleGrantView,
 } from './role-grant-rules.helper';
 import type { RoleGrantRoot } from './role-grant-issue.helper';
-import type { RoleGrantRevokeDto, RoleGrantViewDto } from './dto/role-grants.dto';
+import type {
+  RoleGrantRevokeDto,
+  RoleGrantViewDto,
+} from './dto/role-grants.dto';
 
 /**
  * BP-GRANT-REVOKE-001 (OWNER-GRANT-001): revoke one role grant by appending a
@@ -88,12 +91,19 @@ async function authorize(
   grantId: string,
   now: Date,
 ): Promise<GrantWithVersion> {
-  const notFound = (): never => refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
+  const notFound = (): never =>
+    refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
   const grant = (await prisma.access_grants.findFirst({
-    where: { id: grantId, tenant_id: tenantId, scope_kind: 'SCHOOL', role: { not: null } },
+    where: {
+      id: grantId,
+      tenant_id: tenantId,
+      scope_kind: 'SCHOOL',
+      role: { not: null },
+    },
     select: GRANT_SELECT,
   })) as GrantWithVersion | null;
-  if (!grant || !isSchoolRole(grant.role) || !grant.organization_id) return notFound();
+  if (!grant || !isSchoolRole(grant.role) || !grant.organization_id)
+    return notFound();
   const grantor = await grantorAuthorized(prisma, {
     actorId: actor.principalId,
     role: grant.role,
@@ -116,7 +126,10 @@ async function authorize(
       })
     ).length > 0;
   if (adminHere) {
-    refuse(ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED, 'This grant exceeds your own authority');
+    refuse(
+      ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
+      'This grant exceeds your own authority',
+    );
   }
   return notFound();
 }
@@ -151,7 +164,10 @@ export async function revokeRoleGrant(
         select: { id: true },
       });
       if (already) {
-        refuse(ErrorCode.ACCESS_GRANT_VERSION_CONFLICT, 'This grant is already revoked');
+        refuse(
+          ErrorCode.ACCESS_GRANT_VERSION_CONFLICT,
+          'This grant is already revoked',
+        );
       }
       await assertNotLastAdministrator(tx, grant, now);
       await tx.access_grant_revocations.create({
@@ -202,6 +218,9 @@ export async function revokeRoleGrant(
     // A concurrent revoke won the one-fact-per-grant race: replay or conflict.
     const winner = await replay(prisma, tenantId, grant, dto.intent_id, digest);
     if (winner) return winner;
-    return refuse(ErrorCode.ACCESS_GRANT_VERSION_CONFLICT, 'This grant is already revoked');
+    return refuse(
+      ErrorCode.ACCESS_GRANT_VERSION_CONFLICT,
+      'This grant is already revoked',
+    );
   }
 }

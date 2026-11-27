@@ -81,7 +81,9 @@ describe('FR-007 legacy risk alerts are review-required cues', () => {
   });
 
   it('FR-007 a missing creation time stays null instead of being invented', () => {
-    expect(toRiskAlertCueRow(legacyRow({ created_at: null })).createdAt).toBeNull();
+    expect(
+      toRiskAlertCueRow(legacyRow({ created_at: null })).createdAt,
+    ).toBeNull();
   });
 
   it('FR-007 an unknown alert type maps to the generic legacy reason code', () => {
@@ -104,7 +106,10 @@ describe('FR-007 the query has no severity filter', () => {
 
   it('FR-007 accepts a cue state and refuses CONFIRMED_BY_HUMAN as a filter', async () => {
     const ok = await validate(
-      plainToInstance(RiskAlertsQueryDto, { state: 'UNDER_REVIEW', limit: 100 }),
+      plainToInstance(RiskAlertsQueryDto, {
+        state: 'UNDER_REVIEW',
+        limit: 100,
+      }),
       options,
     );
     expect(ok).toEqual([]);
@@ -162,16 +167,20 @@ describe('FR-007 GET /analytics/risk/alerts route and service', () => {
 
   it('FR-007 the route maps a cue state to the legacy flag filter', async () => {
     const service = {
-      listAlerts: jest
-        .fn()
-        .mockResolvedValue({ data: [], meta: { limit: 25, hasMore: false, nextCursor: null } }),
+      listAlerts: jest.fn().mockResolvedValue({
+        data: [],
+        meta: { limit: 25, hasMore: false, nextCursor: null },
+      }),
     };
     const controller = new AnalyticsRiskController(service as never);
     const req = {
       user: { sub: 'u1', tenant_id: 't1' },
       authorizedRoleRows: [{ role: 'admin', organization_id: 'school-a' }],
     };
-    await controller.listAlerts({ state: 'DISMISSED', limit: 25 }, req as never);
+    await controller.listAlerts(
+      { state: 'DISMISSED', limit: 25 },
+      req as never,
+    );
     expect(service.listAlerts).toHaveBeenCalledWith(
       'u1',
       'resolved',
@@ -192,8 +201,8 @@ describe('FR-007 GET /analytics/risk/alerts route and service', () => {
       user: { sub: 'u1', tenant_id: 't1' },
       authorizedRoleRows: [{ role: 'admin', organization_id: 'school-a' }],
     };
-    await expect(controller.listAlerts({}, req as never)).rejects.toBeInstanceOf(
-      InternalServerErrorException,
-    );
+    await expect(
+      controller.listAlerts({}, req as never),
+    ).rejects.toBeInstanceOf(InternalServerErrorException);
   });
 });

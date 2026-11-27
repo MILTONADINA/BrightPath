@@ -6,7 +6,11 @@ const SUBJECT = '33333333-3333-4333-8333-333333333333';
 
 function tx(opts: {
   mirror?: { tenant_id: string | null } | null;
-  profile?: { email: string | null; full_name: string | null; phone: string | null } | null;
+  profile?: {
+    email: string | null;
+    full_name: string | null;
+    phone: string | null;
+  } | null;
   conflict?: boolean;
 }) {
   return {
@@ -20,8 +24,16 @@ function tx(opts: {
 
 describe('BP-INVITATION-ACCEPT-001 US-21.3 accepted invitee public.users mirror', () => {
   it('creates the mirror from the invitee profile in the invitation tenant', async () => {
-    const t = tx({ profile: { email: ' New.Admin@Example.test ', full_name: 'Ama  Kofi Mensah', phone: null } });
-    await expect(ensureAcceptedInviteeMirror(t as never, SUBJECT, TENANT)).resolves.toBe(SUBJECT);
+    const t = tx({
+      profile: {
+        email: ' New.Admin@Example.test ',
+        full_name: 'Ama  Kofi Mensah',
+        phone: null,
+      },
+    });
+    await expect(
+      ensureAcceptedInviteeMirror(t as never, SUBJECT, TENANT),
+    ).resolves.toBe(SUBJECT);
     expect(t.profiles.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: SUBJECT, tenant_id: TENANT } }),
     );
@@ -39,7 +51,9 @@ describe('BP-INVITATION-ACCEPT-001 US-21.3 accepted invitee public.users mirror'
   });
 
   it('leaves names empty rather than inventing them when the profile has none', async () => {
-    const t = tx({ profile: { email: 'a@example.test', full_name: null, phone: null } });
+    const t = tx({
+      profile: { email: 'a@example.test', full_name: null, phone: null },
+    });
     await ensureAcceptedInviteeMirror(t as never, SUBJECT, TENANT);
     expect(t.public_users.createMany).toHaveBeenCalledWith({
       skipDuplicates: true,
@@ -49,25 +63,39 @@ describe('BP-INVITATION-ACCEPT-001 US-21.3 accepted invitee public.users mirror'
 
   it('reuses an existing mirror in the same tenant untouched', async () => {
     const t = tx({ mirror: { tenant_id: TENANT } });
-    await expect(ensureAcceptedInviteeMirror(t as never, SUBJECT, TENANT)).resolves.toBe(SUBJECT);
+    await expect(
+      ensureAcceptedInviteeMirror(t as never, SUBJECT, TENANT),
+    ).resolves.toBe(SUBJECT);
     expect(t.public_users.createMany).not.toHaveBeenCalled();
   });
 
   it('never rehomes a mirror held by another tenant (null actor)', async () => {
     const t = tx({ mirror: { tenant_id: OTHER } });
-    await expect(ensureAcceptedInviteeMirror(t as never, SUBJECT, TENANT)).resolves.toBeNull();
+    await expect(
+      ensureAcceptedInviteeMirror(t as never, SUBJECT, TENANT),
+    ).resolves.toBeNull();
     expect(t.public_users.createMany).not.toHaveBeenCalled();
   });
 
   it('never merges with another identity that already holds the e-mail (null actor)', async () => {
-    const t = tx({ profile: { email: 'a@example.test', full_name: 'A B', phone: null }, conflict: true });
-    await expect(ensureAcceptedInviteeMirror(t as never, SUBJECT, TENANT)).resolves.toBeNull();
+    const t = tx({
+      profile: { email: 'a@example.test', full_name: 'A B', phone: null },
+      conflict: true,
+    });
+    await expect(
+      ensureAcceptedInviteeMirror(t as never, SUBJECT, TENANT),
+    ).resolves.toBeNull();
   });
 
   it('writes nothing when the profile is outside the tenant or has no e-mail', async () => {
-    for (const profile of [null, { email: null, full_name: 'A', phone: null }]) {
+    for (const profile of [
+      null,
+      { email: null, full_name: 'A', phone: null },
+    ]) {
       const t = tx({ profile });
-      await expect(ensureAcceptedInviteeMirror(t as never, SUBJECT, TENANT)).resolves.toBeNull();
+      await expect(
+        ensureAcceptedInviteeMirror(t as never, SUBJECT, TENANT),
+      ).resolves.toBeNull();
       expect(t.public_users.createMany).not.toHaveBeenCalled();
     }
   });

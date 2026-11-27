@@ -82,7 +82,11 @@ export class UniversityResearchSupervisionReadService {
     if (!supervisor) throw new NotFoundException('Supervisor not found');
 
     const ruleRow = await this.prisma.supervision_rules.findFirst({
-      where: { ...scope, programme_id: project.programId, AND: effectiveAt(now) },
+      where: {
+        ...scope,
+        programme_id: project.programId,
+        AND: effectiveAt(now),
+      },
       orderBy: { version: 'desc' },
       select: {
         id: true,

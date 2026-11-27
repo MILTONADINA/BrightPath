@@ -136,7 +136,10 @@ export class NativeOfflineJourneysRegistryPageDto {
 const DIGEST = /^[a-f0-9]{64}$/;
 
 export class NativeOfflineJourneysRegisterIntentDto {
-  @ApiProperty({ format: 'uuid', description: 'Client-minted durable intent id' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client-minted durable intent id',
+  })
   @IsUUID('4')
   intent_id!: string;
 

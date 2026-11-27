@@ -69,7 +69,13 @@ const WRITE_METHODS = new Set([
 ]);
 
 function leaf(id: string, tenant: string, parent: string | null): Row {
-  return { id, tenant_id: tenant, type: 'school', is_active: true, parent_organization_id: parent };
+  return {
+    id,
+    tenant_id: tenant,
+    type: 'school',
+    is_active: true,
+    parent_organization_id: parent,
+  };
 }
 
 export function makeTransferWorld(
@@ -82,14 +88,31 @@ export function makeTransferWorld(
     failAuditOnce: options.failAuditOnce ?? false,
   };
   const organizations: Row[] = [
-    { id: T.GROUP, tenant_id: T.TENANT, type: 'group', is_active: true, parent_organization_id: null },
-    { id: T.OTHER_GROUP, tenant_id: T.TENANT, type: 'group', is_active: true, parent_organization_id: null },
+    {
+      id: T.GROUP,
+      tenant_id: T.TENANT,
+      type: 'group',
+      is_active: true,
+      parent_organization_id: null,
+    },
+    {
+      id: T.OTHER_GROUP,
+      tenant_id: T.TENANT,
+      type: 'group',
+      is_active: true,
+      parent_organization_id: null,
+    },
     leaf(T.SOURCE, T.TENANT, T.GROUP),
     leaf(T.DESTINATION, T.TENANT, T.GROUP),
     leaf(T.OTHER_GROUP_SCHOOL, T.TENANT, T.OTHER_GROUP),
   ];
   const students: Row[] = [
-    { id: T.LEARNER, tenant_id: T.TENANT, organization_id: T.SOURCE, deleted_at: null },
+    {
+      id: T.LEARNER,
+      tenant_id: T.TENANT,
+      organization_id: T.SOURCE,
+      deleted_at: null,
+    },
   ];
   const role = (tenant: string, org: string | null) => ({
     tenant_id: tenant,
@@ -114,12 +137,16 @@ export function makeTransferWorld(
           .map((r) => ({ role: r.role, organization_id: r.organization_id })),
     },
     organizations: {
-      findMany: ({ where }) => organizations.filter((o) => matches(o, where as Where)),
-      findFirst: ({ where }) => organizations.find((o) => matches(o, where as Where)) ?? null,
-      count: ({ where }) => organizations.filter((o) => matches(o, where as Where)).length,
+      findMany: ({ where }) =>
+        organizations.filter((o) => matches(o, where as Where)),
+      findFirst: ({ where }) =>
+        organizations.find((o) => matches(o, where as Where)) ?? null,
+      count: ({ where }) =>
+        organizations.filter((o) => matches(o, where as Where)).length,
     },
     students: {
-      findFirst: ({ where }) => students.find((s) => matches(s, where as Where)) ?? null,
+      findFirst: ({ where }) =>
+        students.find((s) => matches(s, where as Where)) ?? null,
     },
     internal_transfers: {
       findFirst: ({ where }) => {
@@ -129,11 +156,18 @@ export function makeTransferWorld(
       create: ({ data }) => {
         const row: Row = {
           id: randomUUID(),
-          source_decision: null, source_decided_by: null, source_decided_at: null,
-          source_reason: null, source_intent_id: null, source_digest: null,
-          destination_decision: null, destination_decided_by: null,
-          destination_decided_at: null, destination_reason: null,
-          destination_intent_id: null, destination_digest: null,
+          source_decision: null,
+          source_decided_by: null,
+          source_decided_at: null,
+          source_reason: null,
+          source_intent_id: null,
+          source_digest: null,
+          destination_decision: null,
+          destination_decided_by: null,
+          destination_decided_at: null,
+          destination_reason: null,
+          destination_intent_id: null,
+          destination_digest: null,
           created_at: new Date('2026-11-12T08:00:00Z'),
           ...(data as Row),
         };
@@ -180,7 +214,8 @@ export function makeTransferWorld(
       return new Proxy({} as Row, {
         get(_t, method: string) {
           return async (args: Row = {}) => {
-            if (WRITE_METHODS.has(method)) state.writes.push([delegate, method]);
+            if (WRITE_METHODS.has(method))
+              state.writes.push([delegate, method]);
             const impl = known[delegate]?.[method];
             return impl ? impl(args) : null;
           };

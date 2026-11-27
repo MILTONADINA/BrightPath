@@ -85,7 +85,8 @@ export class FilesManagementController {
   )
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({
-    summary: 'Read a file (legacy alias of GET /files/:id/read?variant=original)',
+    summary:
+      'Read a file (legacy alias of GET /files/:id/read?variant=original)',
     description:
       'Returns the FR-010 read envelope {mode: CAPABILITY|PROXY, ...}. Kept so ' +
       'existing clients migrate onto one file API; new clients use /files/:id/read.',
@@ -97,7 +98,10 @@ export class FilesManagementController {
     description: 'Read envelope',
     type: DurableProcessReadEnvelopeDto,
   })
-  @ApiResponse({ status: 404, description: 'File not found or operation disabled' })
+  @ApiResponse({
+    status: 404,
+    description: 'File not found or operation disabled',
+  })
   async getFile(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Req() req: Request,

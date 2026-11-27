@@ -19,20 +19,16 @@ describe('recordLibraryIntentConflict', () => {
   it('writes nothing unless the failure is a new custody conflict', async () => {
     const create = jest.fn();
     const prisma = { library_intent_conflicts: { create } };
-    await recordLibraryIntentConflict(prisma as never, undefined, new Error('x'));
     await recordLibraryIntentConflict(
       prisma as never,
-      context,
+      undefined,
       new Error('x'),
     );
+    await recordLibraryIntentConflict(prisma as never, context, new Error('x'));
     await recordLibraryIntentConflict(
       prisma as never,
       context,
-      new LibraryCustodyConflictException(
-        'copy_on_loan',
-        'on loan',
-        true,
-      ),
+      new LibraryCustodyConflictException('copy_on_loan', 'on loan', true),
     );
     expect(create).not.toHaveBeenCalled();
   });

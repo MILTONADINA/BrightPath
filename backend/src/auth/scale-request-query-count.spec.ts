@@ -42,19 +42,48 @@ function counting(rec: Rec): PrismaService {
       updated_at: new Date('2026-11-01T00:00:00Z'),
       must_change_password: false,
     }),
-    'tenants.findUnique': () => ({ status: 'active', is_active: true, subscription_status: 'active' }),
-    'tenants.findFirst': () => ({ status: 'active', is_active: true, subscription_status: 'active' }),
-    'user_roles.findMany': () => [{ role: 'teacher', tenant_id: TENANT, organization_id: SCHOOL }],
-    'organizations.findFirst': () => ({ id: SCHOOL, type: 'school', is_active: true }),
-    'organizations.findMany': () => [{ id: SCHOOL, type: 'school', is_active: true, archived_at: null }],
+    'tenants.findUnique': () => ({
+      status: 'active',
+      is_active: true,
+      subscription_status: 'active',
+    }),
+    'tenants.findFirst': () => ({
+      status: 'active',
+      is_active: true,
+      subscription_status: 'active',
+    }),
+    'user_roles.findMany': () => [
+      { role: 'teacher', tenant_id: TENANT, organization_id: SCHOOL },
+    ],
+    'organizations.findFirst': () => ({
+      id: SCHOOL,
+      type: 'school',
+      is_active: true,
+    }),
+    'organizations.findMany': () => [
+      { id: SCHOOL, type: 'school', is_active: true, archived_at: null },
+    ],
     'tenant_security_settings.findUnique': () => ({ require_mfa: false }),
-    'public_users.findFirst': () => ({ status: 'active', deleted_at: null, tenant_id: TENANT }),
+    'public_users.findFirst': () => ({
+      status: 'active',
+      deleted_at: null,
+      tenant_id: TENANT,
+    }),
     'user_sessions.updateMany': () => ({ count: 1 }),
     'access_grants.findMany': (args) =>
-      args?.where?.scope_kind === 'SCHOOL' && args?.where?.role !== 'school_administrator'
-        ? [{ id: GRANT, organization_id: SCHOOL, role: 'teacher', tenant_id: TENANT }]
+      args?.where?.scope_kind === 'SCHOOL' &&
+      args?.where?.role !== 'school_administrator'
+        ? [
+            {
+              id: GRANT,
+              organization_id: SCHOOL,
+              role: 'teacher',
+              tenant_id: TENANT,
+            },
+          ]
         : [],
-    'access_grant_revocations.findMany': () => (rec.revokeGrant ? [{ grant_id: GRANT }] : []),
+    'access_grant_revocations.findMany': () =>
+      rec.revokeGrant ? [{ grant_id: GRANT }] : [],
   };
   const model = (name: string) =>
     new Proxy(
@@ -67,7 +96,8 @@ function counting(rec: Rec): PrismaService {
             const hit = data[key];
             if (hit) return hit(args);
             if (method === 'findMany') return [];
-            if (method.endsWith('Many') || method === 'upsert') return { count: 0 };
+            if (method.endsWith('Many') || method === 'upsert')
+              return { count: 0 };
             return null;
           }),
       },
@@ -76,7 +106,11 @@ function counting(rec: Rec): PrismaService {
   const proxy: unknown = new Proxy(root, {
     get: (_t, prop: string) => {
       if (prop === 'then') return undefined;
-      if (prop === '$queryRaw' || prop === '$executeRaw' || prop === '$queryRawUnsafe') {
+      if (
+        prop === '$queryRaw' ||
+        prop === '$executeRaw' ||
+        prop === '$queryRawUnsafe'
+      ) {
         return jest.fn(async () => {
           rec.calls.push(prop);
           return prop === '$executeRaw' ? 0 : [];
@@ -84,7 +118,9 @@ function counting(rec: Rec): PrismaService {
       }
       if (prop === '$transaction') {
         return jest.fn(async (fn: unknown) =>
-          typeof fn === 'function' ? (fn as (tx: unknown) => unknown)(proxy) : Promise.all(fn as unknown[]),
+          typeof fn === 'function'
+            ? (fn as (tx: unknown) => unknown)(proxy)
+            : Promise.all(fn as unknown[]),
         );
       }
       return (root[prop] ??= model(prop));
@@ -94,7 +130,11 @@ function counting(rec: Rec): PrismaService {
 }
 
 const handler = () => undefined;
-Reflect.defineMetadata(SCHOOL_CAPABILITY_KEY, ['BP-ATTENDANCE-PROJECTION-001'], handler);
+Reflect.defineMetadata(
+  SCHOOL_CAPABILITY_KEY,
+  ['BP-ATTENDANCE-PROJECTION-001'],
+  handler,
+);
 class AttendanceRoute {}
 
 function ctx(req: object): ExecutionContext {
@@ -112,10 +152,12 @@ function signedInRequest() {
     query: {},
     body: {},
     originalUrl: '/api/attendance/sessions',
-    user: { sub: TEACHER, userId: TEACHER, sessionId: 'session-5c1', iat: 1_800_000_000 } as Record<
-      string,
-      unknown
-    >,
+    user: {
+      sub: TEACHER,
+      userId: TEACHER,
+      sessionId: 'session-5c1',
+      iat: 1_800_000_000,
+    } as Record<string, unknown>,
   };
 }
 
@@ -125,13 +167,16 @@ async function oneRequest(prisma: PrismaService): Promise<boolean> {
   const req = signedInRequest();
   await new MustChangePasswordGuard(reflector, prisma).canActivate(ctx(req));
   await new MfaPolicyGuard(reflector, prisma).canActivate(ctx(req));
-  const principal = await new SupabaseStrategy(prisma).validate(req as never, {
-    sub: TEACHER,
-    role: 'authenticated',
-    session_id: 'session-5c1',
-    iat: 1_800_000_000,
-    exp: 1_900_000_000,
-  } as never);
+  const principal = await new SupabaseStrategy(prisma).validate(
+    req as never,
+    {
+      sub: TEACHER,
+      role: 'authenticated',
+      session_id: 'session-5c1',
+      iat: 1_800_000_000,
+      exp: 1_900_000_000,
+    } as never,
+  );
   Object.assign(req.user, principal);
   return new SchoolCapabilityGuard(reflector, prisma).canActivate(ctx(req));
 }
@@ -150,15 +195,21 @@ describe('SCALE-1 signed-in request query count (INV-SCALE-001)', () => {
     const rec: Rec = { calls: [], revokeGrant: false };
     await expect(oneRequest(counting(rec))).resolves.toBe(true);
     // Printed for the measurement record.
-    console.log(`SCALE-1 queries=${rec.calls.length} ${JSON.stringify(rec.calls)}`);
+    console.log(
+      `SCALE-1 queries=${rec.calls.length} ${JSON.stringify(rec.calls)}`,
+    );
     expect(rec.calls.length).toBeLessThanOrEqual(SCALE_SIGNED_IN_QUERY_CEILING);
   });
 
   it('SCALE-1-no-duplicate-row-read: the same public_users row is read once per request', async () => {
     const rec: Rec = { calls: [], revokeGrant: false };
     await oneRequest(counting(rec));
-    expect(rec.calls.filter((c) => c === 'public_users.findFirst')).toHaveLength(1);
-    expect(rec.calls.filter((c) => c === 'profiles.findUnique')).toHaveLength(1);
+    expect(
+      rec.calls.filter((c) => c === 'public_users.findFirst'),
+    ).toHaveLength(1);
+    expect(rec.calls.filter((c) => c === 'profiles.findUnique')).toHaveLength(
+      1,
+    );
   });
 
   it('SCALE-1-no-cross-request-cache: a revocation landing between requests denies the next one', async () => {
@@ -175,7 +226,11 @@ describe('SCALE-1 signed-in request query count (INV-SCALE-001)', () => {
   it('SCALE-1-pre-scope-reuse: only a same-subject same-session snapshot replaces the live read', async () => {
     const rec: Rec = { calls: [], revokeGrant: false };
     const prisma = counting(rec);
-    const payload = { sub: TEACHER, session_id: 'session-5c1', iat: 1_800_000_000 };
+    const payload = {
+      sub: TEACHER,
+      session_id: 'session-5c1',
+      iat: 1_800_000_000,
+    };
     await expect(
       assertBearerSessionLiveBeforeScope(prisma, payload, undefined, {
         subjectId: TEACHER,

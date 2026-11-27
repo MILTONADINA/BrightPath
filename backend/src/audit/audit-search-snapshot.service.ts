@@ -157,7 +157,9 @@ export class AuditSearchSnapshotService {
     // Authority changed since the snapshot was made: typed restart, no rows.
     if (snapshot.scope_digest !== scopeDigest(scope)) throw snapshotExpired();
     if (snapshot.expires_at.getTime() <= now) throw snapshotExpired();
-    const filters = canonicalFilters(snapshot.filter as unknown as AuditSearchFilters);
+    const filters = canonicalFilters(
+      snapshot.filter as unknown as AuditSearchFilters,
+    );
     const where = boundToAsOf(
       buildAuditSearchWhere(scope, filters),
       snapshot.as_of,
@@ -173,11 +175,17 @@ export class AuditSearchSnapshotService {
     const live = await this.prisma.audit_logs.count({ where });
     assertSnapshotStable(snapshot, live, now);
     const rows = await fetchAuditSearchRows(this.prisma, where, limit, seek);
-    const page = toBoundPage(rows, limit, binding, snapshot.expires_at.getTime(), {
-      total: snapshot.cohort_count,
-      as_of: snapshot.as_of.toISOString(),
-      snapshot_id: snapshot.id,
-    });
+    const page = toBoundPage(
+      rows,
+      limit,
+      binding,
+      snapshot.expires_at.getTime(),
+      {
+        total: snapshot.cohort_count,
+        as_of: snapshot.as_of.toISOString(),
+        snapshot_id: snapshot.id,
+      },
+    );
     return finalizeAuditSearchPage(
       { prisma: this.prisma, integrity: this.integrity },
       { scope, principalId: caller.principalId, binding, page },

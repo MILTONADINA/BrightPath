@@ -36,7 +36,9 @@ export class LmsQuizJourneyListQueryDto extends LmsQuizJourneyScopeQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ description: 'Opaque keyset cursor (id of the last row)' })
+  @ApiPropertyOptional({
+    description: 'Opaque keyset cursor (id of the last row)',
+  })
   @IsOptional()
   @IsString()
   @Matches(CURSOR, { message: 'cursor is invalid' })
@@ -44,7 +46,11 @@ export class LmsQuizJourneyListQueryDto extends LmsQuizJourneyScopeQueryDto {
 }
 
 export class LmsQuizJourneyAttemptListQueryDto extends LmsQuizJourneyListQueryDto {
-  @ApiPropertyOptional({ maximum: 2147483647, minimum: 1, description: 'Published version; default the latest' })
+  @ApiPropertyOptional({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Published version; default the latest',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -58,33 +64,52 @@ export class LmsQuizJourneyPublishDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Durable intent bound to the Idempotency-Key' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Durable intent bound to the Idempotency-Key',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'Draft version the publication compares against' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 0,
+    description: 'Draft version the publication compares against',
+  })
   @IsInt()
   @Min(0)
   @Max(2147483647)
   base_version!: number;
 
-  @ApiProperty({ example: '2026-11-20T08:00', description: 'School-local opening wall time' })
+  @ApiProperty({
+    example: '2026-11-20T08:00',
+    description: 'School-local opening wall time',
+  })
   @IsString()
   @Matches(LOCAL_DATETIME)
   window_opens_local!: string;
 
-  @ApiProperty({ example: '2026-11-20T17:00', description: 'School-local closing wall time' })
+  @ApiProperty({
+    example: '2026-11-20T17:00',
+    description: 'School-local closing wall time',
+  })
   @IsString()
   @Matches(LOCAL_DATETIME)
   window_closes_local!: string;
 
-  @ApiProperty({ example: 'Africa/Nairobi', description: 'IANA timezone of the school' })
+  @ApiProperty({
+    example: 'Africa/Nairobi',
+    description: 'IANA timezone of the school',
+  })
   @IsString()
   @MinLength(3)
   @MaxLength(64)
   timezone!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'School calendar version the window is read in' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'School calendar version the window is read in',
+  })
   @IsUUID()
   calendar_version_id!: string;
 }
@@ -98,7 +123,11 @@ export class LmsQuizJourneyStartDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'The exact published version the learner opened' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'The exact published version the learner opened',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -110,19 +139,27 @@ export class LmsQuizJourneyAnswerDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Per-attempt save sequence; exactly last + 1' })
+  @ApiProperty({
+    minimum: 1,
+    description: 'Per-attempt save sequence; exactly last + 1',
+  })
   @IsInt()
   @Min(1)
   @Max(1_000_000)
   sequence!: number;
 
-  @ApiProperty({ type: 'object', additionalProperties: true, description: 'Answer payload' })
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Answer payload',
+  })
   @IsObject()
   response!: Record<string, unknown>;
 
   @ApiPropertyOptional({
     minimum: 0,
-    description: 'Client monotonic elapsed ms since start; evidence only, never authority',
+    description:
+      'Client monotonic elapsed ms since start; evidence only, never authority',
   })
   @IsOptional()
   @IsInt()
@@ -140,7 +177,9 @@ export class LmsQuizJourneySubmitDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiPropertyOptional({ description: 'Client-reported local time; stored as evidence only' })
+  @ApiPropertyOptional({
+    description: 'Client-reported local time; stored as evidence only',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(40)
@@ -156,7 +195,11 @@ export class LmsQuizJourneyExtensionDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, maximum: 86400, description: 'Seconds added to the deadline' })
+  @ApiProperty({
+    minimum: 1,
+    maximum: 86400,
+    description: 'Seconds added to the deadline',
+  })
   @IsInt()
   @Min(1)
   @Max(86_400)
@@ -168,7 +211,10 @@ export class LmsQuizJourneyExtensionDto {
   @MaxLength(500)
   reason!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Approved accommodation version' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Approved accommodation version',
+  })
   @IsOptional()
   @IsUUID()
   accommodation_version_id?: string;
@@ -207,7 +253,13 @@ export class LmsQuizJourneyAttemptDto {
   @ApiProperty({ format: 'uuid' }) publication_id!: string;
   @ApiProperty() attempt_no!: number;
   @ApiProperty({
-    enum: ['in_progress', 'submitted', 'auto_submitted', 'expired', 'invalidated'],
+    enum: [
+      'in_progress',
+      'submitted',
+      'auto_submitted',
+      'expired',
+      'invalidated',
+    ],
   })
   status!: string;
   @ApiProperty() server_now!: string;
@@ -217,7 +269,8 @@ export class LmsQuizJourneyAttemptDto {
   remaining_ms!: number;
   @ApiProperty({ description: 'Highest acknowledged save sequence' })
   last_sequence!: number;
-  @ApiPropertyOptional({ type: String, nullable: true }) final_at!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) final_at!:
+    string | null;
   @ApiProperty({ description: 'Always false until the result policy opens' })
   results_available!: boolean;
   @ApiPropertyOptional({ type: [LmsQuizJourneyQuestionRefDto] })

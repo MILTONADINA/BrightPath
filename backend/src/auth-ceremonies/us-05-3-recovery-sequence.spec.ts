@@ -23,7 +23,10 @@ describe('US-05.3 identity-opaque recovery sequence', () => {
     // This sequence presents one link four times (swap, lost race, win,
     // replay); FR-013 counts every presentation as a verification, so the
     // window here admits exactly four and the fifth is proven refused below.
-    const config = loadCeremonyConfig({ ...APPROVED_ENV, AUTH_CEREMONY_VERIFICATION_LIMIT: '4' });
+    const config = loadCeremonyConfig({
+      ...APPROVED_ENV,
+      AUTH_CEREMONY_VERIFICATION_LIMIT: '4',
+    });
     const store = new MemoryCeremonyStore();
     const budgets = new MemoryBudgets() as unknown as AuthAbuseBudgetService;
     const provider = new SandboxProvider();
@@ -31,14 +34,31 @@ describe('US-05.3 identity-opaque recovery sequence', () => {
     const { db } = prismaDouble({
       public_users: {
         findFirst: async (q: { where: { email: { equals: string } } }) =>
-          q.where.email.equals === 'alice@school.example' ? { id: ALICE } : null,
+          q.where.email.equals === 'alice@school.example'
+            ? { id: ALICE }
+            : null,
       },
     });
     const prisma = db as unknown as PrismaService;
-    const recovery = new RecoveryService(prisma, budgets, store.asStore(), config, {
-      send: async (m) => { tokens.push(m.token); return true; },
-    });
-    const completion = new RecoveryCompletionService(prisma, budgets, store.asStore(), config, provider);
+    const recovery = new RecoveryService(
+      prisma,
+      budgets,
+      store.asStore(),
+      config,
+      {
+        send: async (m) => {
+          tokens.push(m.token);
+          return true;
+        },
+      },
+    );
+    const completion = new RecoveryCompletionService(
+      prisma,
+      budgets,
+      store.asStore(),
+      config,
+      provider,
+    );
 
     const known = await recovery.request('alice@school.example', CTX);
     const unknown = await recovery.request('mallory@school.example', CTX);
@@ -47,23 +67,49 @@ describe('US-05.3 identity-opaque recovery sequence', () => {
     const [token] = tokens;
 
     // Swap: completing from another origin is refused and spends nothing.
-    await expect(completion.complete('recovery', { token, new_password: 'a', intent_id: 'intent-swap-0001' }, { ...CTX, origin: 'https://evil.example' })).rejects.toBeDefined();
+    await expect(
+      completion.complete(
+        'recovery',
+        { token, new_password: 'a', intent_id: 'intent-swap-0001' },
+        { ...CTX, origin: 'https://evil.example' },
+      ),
+    ).rejects.toBeDefined();
 
     // Race: a second holder claims first; this completion loses without effect.
     await store.claim(store.rows[0].id, 'intent-race-0001');
-    await expect(completion.complete('recovery', { token, new_password: 'b', intent_id: 'intent-mine-0001' }, CTX)).rejects.toBeDefined();
+    await expect(
+      completion.complete(
+        'recovery',
+        { token, new_password: 'b', intent_id: 'intent-mine-0001' },
+        CTX,
+      ),
+    ).rejects.toBeDefined();
     expect(provider.passwords.size).toBe(0);
 
     // The winner's response is dropped; it replays with its own intent.
-    const won = await completion.complete('recovery', { token, new_password: 'c', intent_id: 'intent-race-0001' }, CTX);
-    const replay = await completion.complete('recovery', { token, new_password: 'c', intent_id: 'intent-race-0001' }, CTX);
+    const won = await completion.complete(
+      'recovery',
+      { token, new_password: 'c', intent_id: 'intent-race-0001' },
+      CTX,
+    );
+    const replay = await completion.complete(
+      'recovery',
+      { token, new_password: 'c', intent_id: 'intent-race-0001' },
+      CTX,
+    );
     expect(replay).toEqual(won);
     expect([...provider.passwords.keys()]).toEqual([ALICE]);
-    expect(store.events.filter((e) => e.kind === 'link.completed')).toHaveLength(1);
+    expect(
+      store.events.filter((e) => e.kind === 'link.completed'),
+    ).toHaveLength(1);
 
     // FR-013: a fifth presentation inside the window is refused by the budget.
     await expect(
-      completion.complete('recovery', { token, new_password: 'c', intent_id: 'intent-race-0001' }, CTX),
+      completion.complete(
+        'recovery',
+        { token, new_password: 'c', intent_id: 'intent-race-0001' },
+        CTX,
+      ),
     ).rejects.toMatchObject({ code: 'AUTH.CEREMONY.BUDGET_EXHAUSTED' });
   });
 });

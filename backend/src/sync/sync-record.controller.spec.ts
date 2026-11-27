@@ -1,8 +1,6 @@
 import { DomainException as F25DomainException } from '../common/errors/domain.exception';
 import { ErrorCode as F25ErrorCode } from '../common/errors/error-codes';
-import {
-  filterException as f25Filter,
-} from '../common/filters/error-envelope.fixture';
+import { filterException as f25Filter } from '../common/filters/error-envelope.fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
@@ -271,10 +269,15 @@ describe('SyncRecordController', () => {
     // Real gate, compiled FIRST_SCHOOL_PORTAL_V1 profile: no custody approval,
     // no admitted journey, no admitted native operation.
     admissionSpy.mockRestore();
-    const deny = { status: 404, response: { code: 'RELEASE.OPERATION.DISABLED' } };
+    const deny = {
+      status: 404,
+      response: { code: 'RELEASE.OPERATION.DISABLED' },
+    };
     // A record type inside the generated allowlist but not admitted is refused.
     await expect(
-      controller.syncRecordCreate(mockReq, 'attendance_records', { id: 'a1' } as any),
+      controller.syncRecordCreate(mockReq, 'attendance_records', {
+        id: 'a1',
+      } as any),
     ).rejects.toMatchObject(deny);
     await expect(
       controller.syncRecordUpdate(mockReq, 'grades', 'g1', {} as any),
@@ -284,7 +287,13 @@ describe('SyncRecordController', () => {
     ).rejects.toMatchObject(deny);
     // A record type outside the generated allowlist (an arbitrary HTTP
     // replay target) is refused the same way and never reaches a handler.
-    for (const table of ['messages', 'payments', 'http', '__proto__', 'constructor']) {
+    for (const table of [
+      'messages',
+      'payments',
+      'http',
+      '__proto__',
+      'constructor',
+    ]) {
       await expect(
         controller.syncRecordCreate(mockReq, table, { id: 'x' } as any),
       ).rejects.toMatchObject(deny);
@@ -298,10 +307,16 @@ describe('SyncRecordController', () => {
     const profile = {
       ...FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY,
       nativeOperations: [
-        { catalogueOperationId: 'attendance.capture.commit', offline: true, effectfulProvider: false },
+        {
+          catalogueOperationId: 'attendance.capture.commit',
+          offline: true,
+          effectfulProvider: false,
+        },
       ],
     };
-    expect(admission.syncReplayAdmitted('attendance_records', profile)).toBe(true);
+    expect(admission.syncReplayAdmitted('attendance_records', profile)).toBe(
+      true,
+    );
     expect(admission.syncReplayAdmitted('grades', profile)).toBe(false);
     expect(admission.syncReplayAdmitted('messages', profile)).toBe(false);
     expect(admission.syncReplayAdmitted('toString', profile)).toBe(false);

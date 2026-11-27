@@ -21,23 +21,45 @@ const FIXED_2 = '^\\d+\\.\\d{2}$';
  * absorbed.
  */
 export class RecordBoundaryWriteoffPrepareDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a replay returns the same preparation' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a replay returns the same preparation',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'The obligation (invoice) to write down' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'The obligation (invoice) to write down',
+  })
   @IsUUID()
   invoice_id!: string;
 
-  @ApiProperty({ type: String, pattern: FIXED_2, example: '1500.00', description: 'Exact amount in the invoice currency' })
-  @Matches(MONEY, { message: 'amount must be an exact decimal string with two places' })
+  @ApiProperty({
+    type: String,
+    pattern: FIXED_2,
+    example: '1500.00',
+    description: 'Exact amount in the invoice currency',
+  })
+  @Matches(MONEY, {
+    message: 'amount must be an exact decimal string with two places',
+  })
   amount!: string;
 
-  @ApiProperty({ minLength: 3, maxLength: 3, example: 'KES', description: 'Must equal the invoice currency; never converted' })
+  @ApiProperty({
+    minLength: 3,
+    maxLength: 3,
+    example: 'KES',
+    description: 'Must equal the invoice currency; never converted',
+  })
   @Matches(/^[A-Z]{3}$/)
   currency!: string;
 
-  @ApiProperty({ type: String, pattern: FIXED_2, description: 'amount_paid of the invoice as the preparer saw it' })
+  @ApiProperty({
+    type: String,
+    pattern: FIXED_2,
+    description: 'amount_paid of the invoice as the preparer saw it',
+  })
   @Matches(MONEY)
   expected_amount_paid!: string;
 
@@ -50,7 +72,10 @@ export class RecordBoundaryWriteoffPrepareDto {
 
 /** Approve a prepared write-off. The approver must not be the preparer. */
 export class RecordBoundaryWriteoffApproveDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a replay returns the same approval' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a replay returns the same approval',
+  })
   @IsUUID()
   intent_id!: string;
 }
@@ -60,7 +85,10 @@ export class RecordBoundaryWriteoffListQueryDto {
   @IsUUID()
   invoice_id!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Last write-off id of the previous page' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Last write-off id of the previous page',
+  })
   @IsOptional()
   @IsUUID()
   after?: string;
@@ -81,14 +109,17 @@ export class RecordBoundaryWriteoffResponseDto {
   @ApiProperty({ minLength: 3, maxLength: 3 }) currency!: string;
   @ApiProperty({ type: String, pattern: FIXED_2 }) amount!: string;
   @ApiProperty() reason!: string;
-  @ApiProperty({ enum: ['PREPARED', 'APPROVED'] }) state!: 'PREPARED' | 'APPROVED';
+  @ApiProperty({ enum: ['PREPARED', 'APPROVED'] }) state!:
+    'PREPARED' | 'APPROVED';
   @ApiProperty({ format: 'uuid' }) policy_version_id!: string;
   @ApiProperty({ type: String, pattern: FIXED_2 }) basis_total_amount!: string;
   @ApiProperty({ type: String, pattern: FIXED_2 }) basis_amount_paid!: string;
   @ApiProperty({ format: 'uuid' }) prepared_by!: string;
   @ApiProperty({ type: String, format: 'date-time' }) prepared_at!: string;
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) approved_by!: string | null;
-  @ApiProperty({ type: String, format: 'date-time', nullable: true }) approved_at!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) approved_by!:
+    string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  approved_at!: string | null;
 }
 
 export class RecordBoundaryWriteoffPageDto {

@@ -47,11 +47,13 @@ export const EMERGENCY_CONFIRMER_NOT_DISTINCT =
   'EMERGENCY_CONFIRMER_NOT_DISTINCT';
 export const EMERGENCY_REASON_REQUIRED = 'EMERGENCY_REASON_REQUIRED';
 export const EMERGENCY_FALLBACK_REQUIRED = 'EMERGENCY_FALLBACK_REQUIRED';
-export const EMERGENCY_AFTER_ACTION_REQUIRED = 'EMERGENCY_AFTER_ACTION_REQUIRED';
+export const EMERGENCY_AFTER_ACTION_REQUIRED =
+  'EMERGENCY_AFTER_ACTION_REQUIRED';
 export const EMERGENCY_ACK_NOT_HUMAN = 'EMERGENCY_ACK_NOT_HUMAN';
 export const EMERGENCY_ACK_NOT_RECIPIENT = 'EMERGENCY_ACK_NOT_RECIPIENT';
 export const EMERGENCY_ACK_DUPLICATE = 'EMERGENCY_ACK_DUPLICATE';
-export const EMERGENCY_TEMPLATE_NOT_APPROVED = 'EMERGENCY_TEMPLATE_NOT_APPROVED';
+export const EMERGENCY_TEMPLATE_NOT_APPROVED =
+  'EMERGENCY_TEMPLATE_NOT_APPROVED';
 export const EMERGENCY_TEMPLATE_CLAIM_UNBACKED =
   'EMERGENCY_TEMPLATE_CLAIM_UNBACKED';
 export const EMERGENCY_INTENT_REUSED = 'EMERGENCY_INTENT_REUSED';
@@ -66,16 +68,18 @@ export const HUMAN_ACK_SOURCE = 'recipient_authenticated' as const;
 export type EmergencyAckSource = typeof HUMAN_ACK_SOURCE;
 
 /** States each step kind may be appended in. INITIATE creates the incident. */
-export const ALLOWED_FROM: Record<EmergencyStepKind, readonly EmergencyState[]> =
-  {
-    INITIATE: [],
-    CONFIRM: ['initiated'],
-    EXCEPTION: ['initiated'],
-    ESCALATE: ['confirmed', 'escalated', 'acknowledged'],
-    ACKNOWLEDGE: ['escalated', 'acknowledged'],
-    CANCEL: ['initiated', 'confirmed', 'escalated', 'acknowledged'],
-    CLOSE: ['acknowledged', 'cancelled'],
-  };
+export const ALLOWED_FROM: Record<
+  EmergencyStepKind,
+  readonly EmergencyState[]
+> = {
+  INITIATE: [],
+  CONFIRM: ['initiated'],
+  EXCEPTION: ['initiated'],
+  ESCALATE: ['confirmed', 'escalated', 'acknowledged'],
+  ACKNOWLEDGE: ['escalated', 'acknowledged'],
+  CANCEL: ['initiated', 'confirmed', 'escalated', 'acknowledged'],
+  CLOSE: ['acknowledged', 'cancelled'],
+};
 
 /**
  * No school-approved emergency template exists (LB-07-SCHOOL-FACTS). The list stays
@@ -240,7 +244,9 @@ export function templateClaimViolation(
       (EVIDENCE_REQUIRED_CLAIMS as readonly string[]).includes(claim) &&
       !evidence.has(claim),
   );
-  const keyClaims = templateKey ? RESTRICTED_KEY_PATTERN.test(templateKey) : false;
+  const keyClaims = templateKey
+    ? RESTRICTED_KEY_PATTERN.test(templateKey)
+    : false;
   if (unbacked || (keyClaims && evidence.size === 0)) {
     return { code: EMERGENCY_TEMPLATE_CLAIM_UNBACKED, status: 'unprocessable' };
   }

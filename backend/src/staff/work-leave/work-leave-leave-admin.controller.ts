@@ -24,7 +24,10 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { WorkLeaveDepsProvider, actorOf } from './work-leave-deps.provider';
-import { publishLeavePolicy, recordAccrual } from './work-leave-leave-policy.helper';
+import {
+  publishLeavePolicy,
+  recordAccrual,
+} from './work-leave-leave-policy.helper';
 import {
   reconcileEmergencyLeave,
   recordEmergencyLeave,
@@ -53,15 +56,23 @@ export class WorkLeaveLeaveAdminController {
 
   @Post('policy-versions')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Publish the school-signed leave policy version (no code defaults)' })
+  @ApiOperation({
+    summary:
+      'Publish the school-signed leave policy version (no code defaults)',
+  })
   @ApiCreatedResponse({ description: 'The published policy version' })
-  publishPolicy(@Body() body: WorkLeavePublishLeavePolicyDto, @Req() req: Request) {
+  publishPolicy(
+    @Body() body: WorkLeavePublishLeavePolicyDto,
+    @Req() req: Request,
+  ) {
     return publishLeavePolicy(this.ctx.deps, actorOf(req), body);
   }
 
   @Post('accruals')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Append an accrual ledger entry bounded by the effective policy' })
+  @ApiOperation({
+    summary: 'Append an accrual ledger entry bounded by the effective policy',
+  })
   @ApiCreatedResponse({ description: 'The appended ACCRUAL ledger entry' })
   accrue(@Body() body: WorkLeaveAccrualDto, @Req() req: Request) {
     return recordAccrual(this.ctx.deps, actorOf(req), body);
@@ -69,15 +80,23 @@ export class WorkLeaveLeaveAdminController {
 
   @Post('emergency-records')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Record manual emergency leave (minimum identity) during an outage' })
+  @ApiOperation({
+    summary:
+      'Record manual emergency leave (minimum identity) during an outage',
+  })
   @ApiCreatedResponse({ description: 'The emergency record' })
-  recordEmergency(@Body() body: WorkLeaveEmergencyRecordDto, @Req() req: Request) {
+  recordEmergency(
+    @Body() body: WorkLeaveEmergencyRecordDto,
+    @Req() req: Request,
+  ) {
     return recordEmergencyLeave(this.ctx.deps, actorOf(req), body);
   }
 
   @Post('emergency-records/:id/reconcile')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Reconcile an emergency record to its leave request exactly once' })
+  @ApiOperation({
+    summary: 'Reconcile an emergency record to its leave request exactly once',
+  })
   @ApiOkResponse({ description: 'The reconciled emergency record' })
   reconcile(
     @Param('id', ParseUUIDPipe) recordId: string,

@@ -22,7 +22,9 @@ function build(over: {
       updateMany: jest.fn().mockResolvedValue(over.moved ?? { count: 1 }),
     },
   };
-  const prisma = { $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)) };
+  const prisma = {
+    $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
+  };
   return { tx, prisma: prisma as never };
 }
 
@@ -45,7 +47,9 @@ describe('disputeRecipientAuthorization refusals', () => {
     ).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'INTENT_CONFLICT' }),
     });
-    expect(tx.boarding_recipient_authorizations.findFirst).not.toHaveBeenCalled();
+    expect(
+      tx.boarding_recipient_authorizations.findFirst,
+    ).not.toHaveBeenCalled();
   });
 
   it('refuses an authorization that is not currently active', async () => {
@@ -56,7 +60,9 @@ describe('disputeRecipientAuthorization refusals', () => {
       response: expect.objectContaining({ code: 'RECIPIENT_NOT_AUTHORIZED' }),
     });
     expect(lockLiveBoardingStudent).toHaveBeenCalledWith(tx, 's1', 't1');
-    expect(tx.boarding_recipient_authorizations.updateMany).not.toHaveBeenCalled();
+    expect(
+      tx.boarding_recipient_authorizations.updateMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('refuses when a concurrent dispute already moved the authorization', async () => {
@@ -67,7 +73,9 @@ describe('disputeRecipientAuthorization refusals', () => {
       response: expect.objectContaining({ code: 'ALREADY_DISPUTED' }),
     });
     expect(tx.boarding_handover_disputes.create).not.toHaveBeenCalled();
-    expect(tx.boarding_recipient_authorizations.updateMany).toHaveBeenCalledWith(
+    expect(
+      tx.boarding_recipient_authorizations.updateMany,
+    ).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ tenant_id: 't1', status: 'active' }),
       }),

@@ -57,7 +57,10 @@ export class AlumniChaptersController {
   @Post()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.CHAPTER_CREATE })
-  @ApiOperation({ summary: 'Create a regional chapter pending separate approval; no inferred members' })
+  @ApiOperation({
+    summary:
+      'Create a regional chapter pending separate approval; no inferred members',
+  })
   @ApiResponse({ status: 201, description: 'Chapter pending approval' })
   create(
     @Body() dto: AlumniOutcomesCreateChapterDto,
@@ -70,7 +73,9 @@ export class AlumniChaptersController {
   @Post(':chapterId/approve')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.CHAPTER_APPROVE })
-  @ApiOperation({ summary: 'Approve a chapter (approver must differ from creator)' })
+  @ApiOperation({
+    summary: 'Approve a chapter (approver must differ from creator)',
+  })
   @ApiParam({ name: 'chapterId', format: 'uuid' })
   @ApiCreatedResponse({ type: AlumniOutcomesChapterViewDto })
   approve(

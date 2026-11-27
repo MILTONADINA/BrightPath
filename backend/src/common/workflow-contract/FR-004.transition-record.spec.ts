@@ -132,9 +132,9 @@ describe('FR-004 durable TransitionRecord', () => {
       recordWorkflowTransition(tx as unknown as TransitionRecordTx, input()),
     ).rejects.toMatchObject({ code: ErrorCode.WORKFLOW_VERSION_STALE });
     expect(tx.transition_records.create).not.toHaveBeenCalled();
-    expect(logs.some((l) => l.startsWith('workflow.transition.conflicted'))).toBe(
-      true,
-    );
+    expect(
+      logs.some((l) => l.startsWith('workflow.transition.conflicted')),
+    ).toBe(true);
   });
 
   it('maps a unique-key race (result version or intent taken) to a typed conflict', async () => {
@@ -171,7 +171,10 @@ describe('FR-004 durable TransitionRecord', () => {
     tx.transition_records.findFirst.mockResolvedValueOnce(null);
     tx.transition_records.create.mockResolvedValueOnce(storedRecord());
 
-    await recordWorkflowTransition(tx as unknown as TransitionRecordTx, input());
+    await recordWorkflowTransition(
+      tx as unknown as TransitionRecordTx,
+      input(),
+    );
 
     const joined = logs.join('\n');
     expect(joined).toContain('workflow.transition.committed');

@@ -19,7 +19,9 @@ describe('FR-005 / US-86.4 late semantics come only from the approved session po
   beforeEach(() => {
     prisma = prismaMock();
     service = new TertiaryLatePolicyService(asPrisma(prisma));
-    prisma.attendance_policy_versions.findFirst.mockResolvedValue({ id: POLICY });
+    prisma.attendance_policy_versions.findFirst.mockResolvedValue({
+      id: POLICY,
+    });
   });
 
   it('FR-005 no late policy row means no grace and no late conversion', async () => {
@@ -30,7 +32,9 @@ describe('FR-005 / US-86.4 late semantics come only from the approved session po
       grace_interval_minutes: null,
     });
     for (const minutes of [0, 10, 15, 45]) {
-      await expect(service.lateStateOf(actor(), POLICY, minutes)).resolves.toEqual({
+      await expect(
+        service.lateStateOf(actor(), POLICY, minutes),
+      ).resolves.toEqual({
         state: 'NO_LATE_SEMANTICS',
         minutes,
       });

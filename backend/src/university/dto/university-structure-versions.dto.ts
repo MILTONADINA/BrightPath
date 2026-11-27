@@ -38,7 +38,10 @@ export class InstitutionModelVersionPageQueryDto {
 }
 
 export class InstitutionModelFacultyVersionCreateDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (idempotency).' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (idempotency).',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -70,7 +73,10 @@ export class InstitutionModelFacultyVersionCreateDto {
 }
 
 export class InstitutionModelDepartmentVersionCreateDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (idempotency).' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (idempotency).',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -118,7 +124,10 @@ export class InstitutionModelDepartmentVersionCreateDto {
 }
 
 export class InstitutionModelVersionPublishDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (idempotency).' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (idempotency).',
+  })
   @IsUUID()
   intent_id!: string;
 }

@@ -38,4 +38,6 @@ export interface FeaturePhoneProviderAdapter {
 }
 
 /** Nest injection token for the registered adapters (empty by default). */
-export const FEATURE_PHONE_PROVIDER_ADAPTERS = Symbol('FEATURE_PHONE_PROVIDER_ADAPTERS');
+export const FEATURE_PHONE_PROVIDER_ADAPTERS = Symbol(
+  'FEATURE_PHONE_PROVIDER_ADAPTERS',
+);

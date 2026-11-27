@@ -10,7 +10,10 @@ export type JitterRandom = () => number;
  * as one burst; spreading each retry over its whole window removes that
  * synchronisation. The ceiling still grows exactly as the declared schedule.
  */
-export function fullJitterMs(ceilingMs: number, random: JitterRandom = Math.random): number {
+export function fullJitterMs(
+  ceilingMs: number,
+  random: JitterRandom = Math.random,
+): number {
   if (!(ceilingMs > 0)) return 0;
   const draw = random();
   const unit = Number.isFinite(draw) ? Math.min(Math.max(draw, 0), 1) : 1;
@@ -19,7 +22,8 @@ export function fullJitterMs(ceilingMs: number, random: JitterRandom = Math.rand
 
 /** Retry-delay ceiling: email → 2s · 2^(n-1); sms → fixed 5s; else → 2s. */
 export function retryCeilingMs(queue: string, attempts: number): number {
-  if (queue === QUEUE_NAMES.EMAIL) return 2000 * Math.pow(2, Math.max(0, attempts - 1));
+  if (queue === QUEUE_NAMES.EMAIL)
+    return 2000 * Math.pow(2, Math.max(0, attempts - 1));
   if (queue === QUEUE_NAMES.SMS) return 5000;
   return 2000;
 }
@@ -30,5 +34,7 @@ export function nextRunAfter(
   attempts: number,
   random: JitterRandom = Math.random,
 ): Date {
-  return new Date(Date.now() + fullJitterMs(retryCeilingMs(queue, attempts), random));
+  return new Date(
+    Date.now() + fullJitterMs(retryCeilingMs(queue, attempts), random),
+  );
 }

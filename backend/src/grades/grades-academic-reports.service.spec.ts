@@ -408,15 +408,16 @@ describe('GradesAcademicReportsService verification', () => {
       expect(byCode.get(code)?.status).toBe('passed');
     }
     // Snapshot and appeal race families are not proven in-process; activation stays blocked.
-    expect(
-      byCode.get('FR026.snapshot.repeat_correction_race')?.status,
-    ).toBe('not_evidenced');
+    expect(byCode.get('FR026.snapshot.repeat_correction_race')?.status).toBe(
+      'not_evidenced',
+    );
     expect(
       byCode.get('FR026.appeal.identity_conflict_and_publication_race')?.status,
     ).toBe('not_evidenced');
     expect(status).toBe('blocked');
     // FR-027: every case names its recovery.
-    for (const c of cases) expect(c.recovery.operator.length).toBeGreaterThan(0);
+    for (const c of cases)
+      expect(c.recovery.operator.length).toBeGreaterThan(0);
     // FR-026: official issuance is refused while blocked.
     await expect(assertTranscriptActivationEvidenced()).rejects.toBeInstanceOf(
       ConflictException,

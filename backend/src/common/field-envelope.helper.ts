@@ -61,12 +61,22 @@ export class FieldKeyring {
     this.#purpose = config.purpose;
     const active = config.versions.filter((v) => v.state === 'ACTIVE');
     if (active.length !== 1)
-      throw new Error(`keyring ${config.purpose} needs exactly one ACTIVE version`);
+      throw new Error(
+        `keyring ${config.purpose} needs exactly one ACTIVE version`,
+      );
     for (const v of config.versions) {
       if (!v.secret || v.secret.length < 32)
-        throw new Error(`keyring ${config.purpose} version ${v.key_id} is too short`);
+        throw new Error(
+          `keyring ${config.purpose} version ${v.key_id} is too short`,
+        );
       const key = Buffer.from(
-        hkdfSync('sha256', v.secret, `brightpath/${config.purpose}`, v.key_id, 32),
+        hkdfSync(
+          'sha256',
+          v.secret,
+          `brightpath/${config.purpose}`,
+          v.key_id,
+          32,
+        ),
       );
       this.#keys.set(v.key_id, { state: v.state, key });
     }
@@ -89,15 +99,21 @@ export class FieldKeyring {
       authTagLength: TAG_BYTES,
     });
     if (aad) cipher.setAAD(Buffer.from(aad, 'utf8'));
-    const ct = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
-    const payload = Buffer.concat([iv, cipher.getAuthTag(), ct]).toString('base64url');
+    const ct = Buffer.concat([
+      cipher.update(plaintext, 'utf8'),
+      cipher.final(),
+    ]);
+    const payload = Buffer.concat([iv, cipher.getAuthTag(), ct]).toString(
+      'base64url',
+    );
     return formatEnvelope('A256GCM', this.#activeId, payload);
   }
 
   /** Throws DecryptionFailedError for legacy, malformed, unknown, retired or tampered input. */
   decrypt(stored: string, aad?: string): string {
     const parsed = parseEnvelope(stored);
-    if (parsed.kind !== 'ENVELOPE') throw new DecryptionFailedError(this.#purpose);
+    if (parsed.kind !== 'ENVELOPE')
+      throw new DecryptionFailedError(this.#purpose);
     const entry = this.#keys.get(parsed.keyId);
     if (!entry || !canDecryptWith(entry.state))
       throw new DecryptionFailedError(this.#purpose);
@@ -124,7 +140,9 @@ export class FieldKeyring {
   /** HMAC under a subkey of the active version, separated by `domain`. */
   macActive(domain: string, input: string): string {
     const { key } = this.#keys.get(this.#activeId)!;
-    const sub = Buffer.from(hkdfSync('sha256', key, 'brightpath/mac', domain, 32));
+    const sub = Buffer.from(
+      hkdfSync('sha256', key, 'brightpath/mac', domain, 32),
+    );
     return createHmac('sha256', sub).update(input, 'utf8').digest('base64url');
   }
 

@@ -30,12 +30,16 @@ function passkeyHarness(known: boolean) {
       findMany: jest
         .fn()
         .mockResolvedValue(
-          known ? [{ id: USER_ID, tenant_id: TENANT_ID, status: 'active' }] : [],
+          known
+            ? [{ id: USER_ID, tenant_id: TENANT_ID, status: 'active' }]
+            : [],
         ),
       findUnique: jest.fn(),
     },
     tenants: {
-      findUnique: jest.fn().mockResolvedValue({ status: 'active', is_active: true }),
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ status: 'active', is_active: true }),
     },
     webauthn_credentials: {
       findMany: jest.fn().mockResolvedValue(
@@ -43,20 +47,23 @@ function passkeyHarness(known: boolean) {
           ? [
               {
                 id: '000000000001',
-                credential_id: Buffer.from('known-credential').toString('base64url'),
+                credential_id:
+                  Buffer.from('known-credential').toString('base64url'),
                 transports: ['internal'],
               },
             ]
           : [],
       ),
     },
-    webauthn_ceremonies: { create: jest.fn().mockResolvedValue({ id: 'ceremony' }) },
+    webauthn_ceremonies: {
+      create: jest.fn().mockResolvedValue({ id: 'ceremony' }),
+    },
     // INV-TRUTH-004/006: the credential inventory is read completely in one
     // repeatable-read transaction over this same client.
     $transaction: jest.fn(),
   };
-  prisma.$transaction.mockImplementation((work: (tx: typeof prisma) => unknown) =>
-    work(prisma),
+  prisma.$transaction.mockImplementation(
+    (work: (tx: typeof prisma) => unknown) => work(prisma),
   );
   return {
     prisma,
@@ -104,11 +111,15 @@ describe('FR-009 pre-auth non-disclosure (BP-UX-ERROR-RECOVERY-001)', () => {
       Buffer.from('known-credential').toString('base64url'),
     );
     // The owner stays bound server-side only.
-    expect(known.prisma.webauthn_ceremonies.create.mock.calls[0][0].data).toMatchObject({
+    expect(
+      known.prisma.webauthn_ceremonies.create.mock.calls[0][0].data,
+    ).toMatchObject({
       user_id: USER_ID,
       tenant_id: TENANT_ID,
     });
-    expect(unknown.prisma.webauthn_ceremonies.create.mock.calls[0][0].data).toMatchObject({
+    expect(
+      unknown.prisma.webauthn_ceremonies.create.mock.calls[0][0].data,
+    ).toMatchObject({
       user_id: null,
       tenant_id: null,
     });
@@ -136,9 +147,9 @@ describe('FR-009 pre-auth non-disclosure (BP-UX-ERROR-RECOVERY-001)', () => {
       expect(answer).toEqual({ ...PRE_AUTH_CEREMONY_NEUTRAL_ERROR });
     }
     const login = new UnauthorizedException('Authentication failed');
-    expect(neutralizePreAuthCeremonyError('UNAUTHORIZED', login.getStatus())).toEqual(
-      answers[0],
-    );
+    expect(
+      neutralizePreAuthCeremonyError('UNAUTHORIZED', login.getStatus()),
+    ).toEqual(answers[0]);
   });
 
   it('FR-009 public username resolution answers the same for any username', async () => {

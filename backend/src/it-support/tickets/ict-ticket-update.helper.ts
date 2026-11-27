@@ -32,22 +32,43 @@ import {
   type IctResolutionEvidenceClass,
   type IctTicketStatus,
 } from '../dto/ict-ticket-vocabulary';
-import { type IctActorContext, ictNotFound, ictScope, leafScopeWhere } from './ict-ticket-access.helper';
+import {
+  type IctActorContext,
+  ictNotFound,
+  ictScope,
+  leafScopeWhere,
+} from './ict-ticket-access.helper';
 import {
   type IctTicketAuditAction,
   type IctTicketAuditFacts,
   writeIctTicketAudit,
 } from './ict-ticket-audit.helper';
-import { clampCodePoints, contentRedactedNotice, screenIctTicketText } from './ict-ticket-content-screen.helper';
-import { findIctIntent, ictIntentDigest, isUniqueViolation, recordIctIntent } from './ict-ticket-intent.helper';
-import { ICT_TICKET_SELECT, type IctTicketRow, readTicketInLeaf, toIctTicketDto } from './ict-ticket-projection.helper';
+import {
+  clampCodePoints,
+  contentRedactedNotice,
+  screenIctTicketText,
+} from './ict-ticket-content-screen.helper';
+import {
+  findIctIntent,
+  ictIntentDigest,
+  isUniqueViolation,
+  recordIctIntent,
+} from './ict-ticket-intent.helper';
+import {
+  ICT_TICKET_SELECT,
+  type IctTicketRow,
+  readTicketInLeaf,
+  toIctTicketDto,
+} from './ict-ticket-projection.helper';
 
 type Notice = ReturnType<typeof contentRedactedNotice>;
 
 interface Plan {
   semantic: Record<string, unknown>;
   /** Validates the current row and returns the column changes. */
-  change: (row: IctTicketRow) => Prisma.ict_support_ticketsUpdateManyMutationInput;
+  change: (
+    row: IctTicketRow,
+  ) => Prisma.ict_support_ticketsUpdateManyMutationInput;
   audit: (
     row: IctTicketRow,
     before: IctTicketRow,
@@ -64,7 +85,9 @@ async function runTicketMutation(
   expectedVersion: number,
   plan: Plan,
 ): Promise<IctSupportTicketMutationDto> {
-  const granted = op.capability ? leafScopeWhere(ictScope(ctx, op.capability)) : null;
+  const granted = op.capability
+    ? leafScopeWhere(ictScope(ctx, op.capability))
+    : null;
   if (!granted) throw ictNotFound(op.operationId);
   const ticket = (await prisma.ict_support_tickets.findFirst({
     where: { id: ticketId, tenant_id: ctx.tenantId, AND: [granted] },
@@ -78,23 +101,46 @@ async function runTicketMutation(
     actorId: ctx.actorId,
     intentId,
     operation: op,
-    digest: ictIntentDigest(op, ctx.actorId, { organizationId: leafId, ticketId }, plan.semantic),
+    digest: ictIntentDigest(
+      op,
+      ctx.actorId,
+      { organizationId: leafId, ticketId },
+      plan.semantic,
+    ),
   };
   const replay = async (): Promise<IctSupportTicketMutationDto> => {
     const row = await readTicketInLeaf(prisma, ctx.tenantId, leafId, ticketId);
     if (!row) throw ictNotFound(op.operationId);
-    return { ticket: toIctTicketDto(row), notices: plan.notices, replayed: true };
+    return {
+      ticket: toIctTicketDto(row),
+      notices: plan.notices,
+      replayed: true,
+    };
   };
 
   try {
     const outcome = await prisma.$transaction(async (tx) => {
       if (await findIctIntent(tx, binding)) return null;
-      const current = await readTicketInLeaf(tx, ctx.tenantId, leafId, ticketId);
+      const current = await readTicketInLeaf(
+        tx,
+        ctx.tenantId,
+        leafId,
+        ticketId,
+      );
       if (!current) throw ictNotFound(op.operationId);
       if (current.version !== expectedVersion) throw versionConflict();
       const updated = await tx.ict_support_tickets.updateMany({
-        where: { id: ticketId, tenant_id: ctx.tenantId, organization_id: leafId, version: expectedVersion },
-        data: { ...plan.change(current), version: { increment: 1 }, updated_at: new Date() },
+        where: {
+          id: ticketId,
+          tenant_id: ctx.tenantId,
+          organization_id: leafId,
+          version: expectedVersion,
+        },
+        data: {
+          ...plan.change(current),
+          version: { increment: 1 },
+          updated_at: new Date(),
+        },
       });
       if (updated.count !== 1) throw versionConflict();
       const row = await readTicketInLeaf(tx, ctx.tenantId, leafId, ticketId);
@@ -107,12 +153,21 @@ async function runTicketMutation(
         actorId: ctx.actorId,
         ticketId,
         action: audit.action,
-        facts: { ...audit.facts, operation_id: op.operationId, intent_id: intentId, version: row.version },
+        facts: {
+          ...audit.facts,
+          operation_id: op.operationId,
+          intent_id: intentId,
+          version: row.version,
+        },
       });
       return row;
     });
     if (!outcome) return replay();
-    return { ticket: toIctTicketDto(outcome), notices: plan.notices, replayed: false };
+    return {
+      ticket: toIctTicketDto(outcome),
+      notices: plan.notices,
+      replayed: false,
+    };
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
     if (!(await findIctIntent(prisma, binding))) throw error;
@@ -134,22 +189,42 @@ export async function assignIctTicket(
   ticketId: string,
   dto: IctSupportAssignTicketDto,
 ): Promise<IctSupportTicketMutationDto> {
-  const assigneeScope = resolveIctCapabilityScope(assigneeGrants, ICT_CAPABILITY.TICKET_READ);
-  return runTicketMutation(prisma, ctx, ticketId, ICT_OPERATION.TICKET_ASSIGN, dto.intent_id, dto.version, {
-    semantic: { assignee_id: dto.assignee_id, version: dto.version },
-    notices: [],
-    change: (row) => {
-      if (!(ICT_TICKET_OPEN_STATUSES as readonly string[]).includes(row.status)) {
-        throw assignmentConflict('A resolved or closed ticket cannot be assigned.');
-      }
-      // The assignee must hold an ICT grant for this ticket's leaf.
-      if (!scopeCoversLeaf(assigneeScope, row.organization_id)) {
-        throw assignmentConflict('This person cannot take tickets for this school.');
-      }
-      return { assigned_to: dto.assignee_id };
+  const assigneeScope = resolveIctCapabilityScope(
+    assigneeGrants,
+    ICT_CAPABILITY.TICKET_READ,
+  );
+  return runTicketMutation(
+    prisma,
+    ctx,
+    ticketId,
+    ICT_OPERATION.TICKET_ASSIGN,
+    dto.intent_id,
+    dto.version,
+    {
+      semantic: { assignee_id: dto.assignee_id, version: dto.version },
+      notices: [],
+      change: (row) => {
+        if (
+          !(ICT_TICKET_OPEN_STATUSES as readonly string[]).includes(row.status)
+        ) {
+          throw assignmentConflict(
+            'A resolved or closed ticket cannot be assigned.',
+          );
+        }
+        // The assignee must hold an ICT grant for this ticket's leaf.
+        if (!scopeCoversLeaf(assigneeScope, row.organization_id)) {
+          throw assignmentConflict(
+            'This person cannot take tickets for this school.',
+          );
+        }
+        return { assigned_to: dto.assignee_id };
+      },
+      audit: () => ({
+        action: 'ict.ticket.assigned',
+        facts: { assignee_id: dto.assignee_id },
+      }),
     },
-    audit: () => ({ action: 'ict.ticket.assigned', facts: { assignee_id: dto.assignee_id } }),
-  });
+  );
 }
 
 function assignmentConflict(message: string): DomainException {
@@ -161,7 +236,9 @@ export function closureEvidenceClass(
   evidenceRef: string | undefined,
 ): IctResolutionEvidenceClass | null {
   if (!ICT_TICKET_CLOSING_STATUSES.includes(status)) return null;
-  return evidenceRef ? 'EVIDENCE_REFERENCED' : 'RESOLVED_LOCALLY_NO_PROVIDER_EFFECT_EVIDENCED';
+  return evidenceRef
+    ? 'EVIDENCE_REFERENCED'
+    : 'RESOLVED_LOCALLY_NO_PROVIDER_EFFECT_EVIDENCED';
 }
 
 export async function changeIctTicketStatus(
@@ -172,28 +249,47 @@ export async function changeIctTicketStatus(
 ): Promise<IctSupportTicketMutationDto> {
   const screened = screenIctTicketText(dto.resolution_note);
   const note =
-    screened.text === null ? undefined : clampCodePoints(screened.text, ICT_TICKET_BOUNDS.RESOLUTION_NOTE_MAX);
+    screened.text === null
+      ? undefined
+      : clampCodePoints(screened.text, ICT_TICKET_BOUNDS.RESOLUTION_NOTE_MAX);
   const evidenceClass = closureEvidenceClass(dto.status, dto.evidence_ref);
   const closing = evidenceClass !== null;
-  return runTicketMutation(prisma, ctx, ticketId, ICT_OPERATION.TICKET_STATUS, dto.intent_id, dto.version, {
-    semantic: { status: dto.status, version: dto.version, note: note ?? null, evidence_ref: dto.evidence_ref ?? null },
-    notices: screened.removed.length ? [contentRedactedNotice(screened.removed)] : [],
-    change: (row) => ({
-      status: dto.status,
-      ...(note !== undefined ? { resolution_note: note } : {}),
-      resolution_evidence_class: evidenceClass,
-      resolution_evidence_ref: closing ? (dto.evidence_ref ?? null) : null,
-      // Reopening clears the closure; the earlier closure stays in the audit trail.
-      resolved_at: closing ? (row.resolved_at ?? new Date()) : null,
-    }),
-    audit: (row, before) => ({
-      action: closing ? 'ict.ticket.closed' : 'ict.ticket.status_changed',
-      facts: {
-        from_status: before.status,
-        to_status: row.status,
-        ...(evidenceClass ? { evidence_class: evidenceClass } : {}),
-        ...(screened.removed.length ? { redacted_classes: screened.removed } : {}),
+  return runTicketMutation(
+    prisma,
+    ctx,
+    ticketId,
+    ICT_OPERATION.TICKET_STATUS,
+    dto.intent_id,
+    dto.version,
+    {
+      semantic: {
+        status: dto.status,
+        version: dto.version,
+        note: note ?? null,
+        evidence_ref: dto.evidence_ref ?? null,
       },
-    }),
-  });
+      notices: screened.removed.length
+        ? [contentRedactedNotice(screened.removed)]
+        : [],
+      change: (row) => ({
+        status: dto.status,
+        ...(note !== undefined ? { resolution_note: note } : {}),
+        resolution_evidence_class: evidenceClass,
+        resolution_evidence_ref: closing ? (dto.evidence_ref ?? null) : null,
+        // Reopening clears the closure; the earlier closure stays in the audit trail.
+        resolved_at: closing ? (row.resolved_at ?? new Date()) : null,
+      }),
+      audit: (row, before) => ({
+        action: closing ? 'ict.ticket.closed' : 'ict.ticket.status_changed',
+        facts: {
+          from_status: before.status,
+          to_status: row.status,
+          ...(evidenceClass ? { evidence_class: evidenceClass } : {}),
+          ...(screened.removed.length
+            ? { redacted_classes: screened.removed }
+            : {}),
+        },
+      }),
+    },
+  );
 }

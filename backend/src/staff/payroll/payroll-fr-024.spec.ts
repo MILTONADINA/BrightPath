@@ -39,10 +39,12 @@ describe('payslip issue scoping (FR-024)', () => {
     expect(text).not.toContain('paid');
 
     // The approved run does not expose emp-1's slip to the unrelated employee.
-    await expect(f.payslips.payslip(f.req(EMP2_USER), run.runId, 'emp-1'),
+    await expect(
+      f.payslips.payslip(f.req(EMP2_USER), run.runId, 'emp-1'),
     ).rejects.toThrow(NotFoundException);
     // Another tenant cannot see the run at all.
-    await expect(f.payslips.payslip(f.req(EMP1_USER, 'tenant-b'), run.runId, 'emp-1'),
+    await expect(
+      f.payslips.payslip(f.req(EMP1_USER, 'tenant-b'), run.runId, 'emp-1'),
     ).rejects.toThrow(NotFoundException);
   });
 
@@ -51,19 +53,25 @@ describe('payslip issue scoping (FR-024)', () => {
     await f.controller.calculate(f.req(PREPARER), run.runId);
     await f.controller.approve(f.req(APPROVER), run.runId);
     expect(
-      (await f.payslips.payslip(f.req(EMP1_USER), run.runId, 'emp-1')).employeeId,
+      (await f.payslips.payslip(f.req(EMP1_USER), run.runId, 'emp-1'))
+        .employeeId,
     ).toBe('emp-1');
 
-    const changed = await f.controller.sourceChange(f.req(PREPARER), run.runId, {
-      members: createRunDto().members.map((m) =>
-        m.employeeId === 'emp-1'
-          ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
-          : m,
-      ),
-    });
+    const changed = await f.controller.sourceChange(
+      f.req(PREPARER),
+      run.runId,
+      {
+        members: createRunDto().members.map((m) =>
+          m.employeeId === 'emp-1'
+            ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
+            : m,
+        ),
+      },
+    );
     expect(changed.changed).toBe(true);
 
-    await expect(f.payslips.payslip(f.req(EMP1_USER), run.runId, 'emp-1'),
+    await expect(
+      f.payslips.payslip(f.req(EMP1_USER), run.runId, 'emp-1'),
     ).rejects.toThrow(NotFoundException);
   });
 });

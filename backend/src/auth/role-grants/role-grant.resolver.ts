@@ -18,7 +18,10 @@ import {
  */
 export type RoleGrantClient = Pick<
   Prisma.TransactionClient,
-  'access_grants' | 'access_grant_revocations' | 'platform_grant_revocations' | 'profiles'
+  | 'access_grants'
+  | 'access_grant_revocations'
+  | 'platform_grant_revocations'
+  | 'profiles'
 >;
 
 export interface RoleGrantRow {
@@ -121,7 +124,8 @@ export async function liveSchoolRoleGrants(
  * other live operator" in the last-operator rule (grant-rewire review F5).
  */
 export function isLiveOperatorProfile(
-  profile: { status?: string | null; archived_at?: Date | null } | null | undefined,
+  profile:
+    { status?: string | null; archived_at?: Date | null } | null | undefined,
 ): boolean {
   if (!profile || profile.archived_at) return false;
   return profile.status == null || profile.status === 'active';
@@ -161,7 +165,10 @@ export async function livePlatformRoleGrants(
     orderBy: { id: 'asc' },
     take: LIVE_ROLE_GRANT_MAX,
   })) as RoleGrantRow[];
-  return withLiveOperatorProfiles(client, await withoutRevoked(client, rows, null));
+  return withLiveOperatorProfiles(
+    client,
+    await withoutRevoked(client, rows, null),
+  );
 }
 
 /** Every current PLATFORM operator grant (any principal), revocations and profile liveness honoured. */
@@ -181,7 +188,10 @@ export async function liveOperatorGrants(
     orderBy: { id: 'asc' },
     take: LIVE_ROLE_GRANT_MAX,
   })) as RoleGrantRow[];
-  return withLiveOperatorProfiles(client, await withoutRevoked(client, rows, null));
+  return withLiveOperatorProfiles(
+    client,
+    await withoutRevoked(client, rows, null),
+  );
 }
 
 /**

@@ -9,7 +9,12 @@
  */
 
 import { sortFindings, type ContractFinding } from './contract-findings.helper';
-import { reviewJsonColumns, type JsonBoundaryEvidence, type JsonExtensionRegistration, JSON_EXTENSION_REGISTRY } from './json-boundary.helper';
+import {
+  reviewJsonColumns,
+  type JsonBoundaryEvidence,
+  type JsonExtensionRegistration,
+  JSON_EXTENSION_REGISTRY,
+} from './json-boundary.helper';
 import {
   parseScopeClassDeclarations,
   replayMigrationColumns,
@@ -41,25 +46,36 @@ export interface ContractGateInputs {
   reviewedContracts?: readonly ReviewedClosedCatalogueContract[];
 }
 
-export function runDomainPersistenceContract(inputs: ContractGateInputs): ContractFinding[] {
+export function runDomainPersistenceContract(
+  inputs: ContractGateInputs,
+): ContractFinding[] {
   const models = parsePrismaModels(inputs.schemaPrisma);
   const migrationColumns = replayMigrationColumns(inputs.migrations);
   const declarations = parseScopeClassDeclarations(inputs.migrations);
   const dtoClasses = new Map<string, string[]>();
   for (const source of inputs.dtoSources) {
     for (const [name, fields] of parseDtoClassFields(source)) {
-      dtoClasses.set(name, [...new Set([...(dtoClasses.get(name) ?? []), ...fields])]);
+      dtoClasses.set(name, [
+        ...new Set([...(dtoClasses.get(name) ?? []), ...fields]),
+      ]);
     }
   }
   return sortFindings([
-    ...reviewSchemaContract(inputs.intendedEntities ?? FEATURE_14_INTENDED_ENTITIES, {
-      models,
-      migrationColumns,
-      dtoClasses,
-      openapi: inputs.openapi,
-    }),
+    ...reviewSchemaContract(
+      inputs.intendedEntities ?? FEATURE_14_INTENDED_ENTITIES,
+      {
+        models,
+        migrationColumns,
+        dtoClasses,
+        openapi: inputs.openapi,
+      },
+    ),
     ...reviewNamespaceUniques(models),
-    ...reviewJsonColumns(models, inputs.evidence, inputs.jsonRegistry ?? JSON_EXTENSION_REGISTRY),
+    ...reviewJsonColumns(
+      models,
+      inputs.evidence,
+      inputs.jsonRegistry ?? JSON_EXTENSION_REGISTRY,
+    ),
     ...reviewSchemaScopes(
       models,
       declarations,

@@ -1,7 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DomainException } from '../../common/errors';
-import { appendAuditFact, runAuditedTransaction } from './audit-fact-writer.helper';
+import {
+  appendAuditFact,
+  runAuditedTransaction,
+} from './audit-fact-writer.helper';
 import {
   AUDIT_EVENTS_SELECT,
   buildAuditEventsWhere,
@@ -62,7 +65,10 @@ export class AuditEventsService {
             : null,
         },
       };
-      return { result, facts: [this.accessFact(caller, scope, 'ALLOWED', 'granted')] };
+      return {
+        result,
+        facts: [this.accessFact(caller, scope, 'ALLOWED', 'granted')],
+      };
     });
   }
 
@@ -103,7 +109,9 @@ export class AuditEventsService {
     const held = caller.organizationIds;
     let organizationId: string | null = null;
     if (!caller.operator && query.organization_id) {
-      organizationId = held.includes(query.organization_id) ? query.organization_id : null;
+      organizationId = held.includes(query.organization_id)
+        ? query.organization_id
+        : null;
     } else if (!caller.operator && held.length === 1) {
       organizationId = held[0];
     }

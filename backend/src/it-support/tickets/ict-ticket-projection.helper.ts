@@ -56,7 +56,8 @@ const iso = (value: Date | null | undefined): string | null =>
   value ? value.toISOString() : null;
 
 export function toIctTicketDto(row: IctTicketRow): IctSupportTicketDto {
-  const evidence = row.resolution_evidence_class as IctResolutionEvidenceClass | null;
+  const evidence =
+    row.resolution_evidence_class as IctResolutionEvidenceClass | null;
   return {
     id: row.id,
     organization_id: row.organization_id,
@@ -69,7 +70,9 @@ export function toIctTicketDto(row: IctTicketRow): IctSupportTicketDto {
     assigned_to: row.assigned_to ?? null,
     resolution_note: row.resolution_note ?? null,
     resolution_evidence_class: evidence ?? null,
-    resolution_outcome: evidence ? ICT_RESOLUTION_EVIDENCE_LABEL[evidence] : null,
+    resolution_outcome: evidence
+      ? ICT_RESOLUTION_EVIDENCE_LABEL[evidence]
+      : null,
     escalation_class: row.escalation_class as IctTicketEscalationClass,
     version: row.version,
     resolved_at: iso(row.resolved_at),
@@ -86,7 +89,11 @@ export async function readTicketInLeaf(
   ticketId: string,
 ): Promise<IctTicketRow | null> {
   return (await tx.ict_support_tickets.findFirst({
-    where: { id: ticketId, tenant_id: tenantId, organization_id: organizationId },
+    where: {
+      id: ticketId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
     select: ICT_TICKET_SELECT,
   })) as IctTicketRow | null;
 }

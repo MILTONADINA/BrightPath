@@ -6,10 +6,7 @@
  */
 
 export type LatenessClassification =
-  | 'ON_TIME'
-  | 'LATE'
-  | 'WITHIN_EXTENSION'
-  | 'REVIEW_REQUIRED';
+  'ON_TIME' | 'LATE' | 'WITHIN_EXTENSION' | 'REVIEW_REQUIRED';
 export type LatenessReviewState = 'NONE' | 'OPEN' | 'REVIEWED';
 
 export interface LatenessInput {
@@ -38,7 +35,12 @@ export function classifyLateness(input: LatenessInput): LatenessFact {
     input.extensionDueAt ? input.extensionDueAt.getTime() : 0,
   );
   const started = input.transferStartedAt?.getTime();
-  if (started !== undefined && Number.isFinite(started) && started <= effectiveDue && started <= receipt) {
+  if (
+    started !== undefined &&
+    Number.isFinite(started) &&
+    started <= effectiveDue &&
+    started <= receipt
+  ) {
     return { classification: 'REVIEW_REQUIRED', reviewState: 'OPEN' };
   }
   // No approved policy exists (FR-012): late work is a fact routed to review, never rejected.

@@ -1,4 +1,7 @@
-import { loadAllParentPhones, loadScopedGuardianPhones } from './sms-recipient-materialization.helper';
+import {
+  loadAllParentPhones,
+  loadScopedGuardianPhones,
+} from './sms-recipient-materialization.helper';
 import { dropExplicitSmsOptOuts } from './sms-consent.helper';
 
 jest.mock('./sms-consent.helper', () => ({
@@ -21,9 +24,13 @@ describe('loadAllParentPhones', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('reads only opted-in guardians of the tenant, ordered, and maps name and phone', async () => {
-    const prisma = { guardians: { findMany: jest.fn().mockResolvedValue([guardian(1)]) } };
+    const prisma = {
+      guardians: { findMany: jest.fn().mockResolvedValue([guardian(1)]) },
+    };
     const out = await loadAllParentPhones(prisma as never, TENANT, intent);
-    expect(out).toEqual([{ phone: guardian(1).phone_primary, name: 'First L1' }]);
+    expect(out).toEqual([
+      { phone: guardian(1).phone_primary, name: 'First L1' },
+    ]);
     expect(prisma.guardians.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { tenant_id: TENANT, sms_opt_in: true },
@@ -43,22 +50,33 @@ describe('loadAllParentPhones', () => {
     const full = Array.from({ length: 500 }, (_, i) => guardian(i + 1));
     const prisma = {
       guardians: {
-        findMany: jest.fn().mockResolvedValueOnce(full).mockResolvedValueOnce([guardian(501)]),
+        findMany: jest
+          .fn()
+          .mockResolvedValueOnce(full)
+          .mockResolvedValueOnce([guardian(501)]),
       },
     };
     const out = await loadAllParentPhones(prisma as never, TENANT, intent);
     expect(out).toHaveLength(501);
     expect(prisma.guardians.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        where: { tenant_id: TENANT, sms_opt_in: true, id: { gt: full[499].id } },
+        where: {
+          tenant_id: TENANT,
+          sms_opt_in: true,
+          id: { gt: full[499].id },
+        },
       }),
     );
   });
 
   it('refuses an audience beyond the materialization limit instead of truncating', async () => {
     const full = Array.from({ length: 500 }, (_, i) => guardian(i + 1));
-    const prisma = { guardians: { findMany: jest.fn().mockResolvedValue(full) } };
-    await expect(loadAllParentPhones(prisma as never, TENANT, intent)).rejects.toBeDefined();
+    const prisma = {
+      guardians: { findMany: jest.fn().mockResolvedValue(full) },
+    };
+    await expect(
+      loadAllParentPhones(prisma as never, TENANT, intent),
+    ).rejects.toBeDefined();
     expect(dropExplicitSmsOptOuts).not.toHaveBeenCalled();
   });
 });
@@ -83,7 +101,9 @@ describe('loadScopedGuardianPhones', () => {
       student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
       student_guardians: { findMany: jest.fn() },
     };
-    expect(await loadScopedGuardianPhones(prisma as never, TENANT, where, intent)).toEqual([]);
+    expect(
+      await loadScopedGuardianPhones(prisma as never, TENANT, where, intent),
+    ).toEqual([]);
     expect(prisma.student_guardians.findMany).not.toHaveBeenCalled();
   });
 
@@ -104,7 +124,12 @@ describe('loadScopedGuardianPhones', () => {
         ]),
       },
     };
-    const out = await loadScopedGuardianPhones(prisma as never, TENANT, where, intent);
+    const out = await loadScopedGuardianPhones(
+      prisma as never,
+      TENANT,
+      where,
+      intent,
+    );
     expect(out).toEqual([{ phone: '+254700000001', name: 'A B' }]);
     expect(prisma.student_guardians.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -127,16 +152,29 @@ describe('loadScopedGuardianPhones', () => {
     );
     const prisma = {
       student_enrollments: {
-        findMany: jest.fn().mockResolvedValueOnce(enrolments).mockResolvedValueOnce([]),
+        findMany: jest
+          .fn()
+          .mockResolvedValueOnce(enrolments)
+          .mockResolvedValueOnce([]),
       },
       student_guardians: {
-        findMany: jest.fn().mockResolvedValueOnce(links).mockResolvedValueOnce([]),
+        findMany: jest
+          .fn()
+          .mockResolvedValueOnce(links)
+          .mockResolvedValueOnce([]),
       },
     };
-    const out = await loadScopedGuardianPhones(prisma as never, TENANT, where, intent);
+    const out = await loadScopedGuardianPhones(
+      prisma as never,
+      TENANT,
+      where,
+      intent,
+    );
     expect(out).toHaveLength(500);
     expect(prisma.student_enrollments.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ where: { ...(where as object), id: { gt: 'e0499' } } }),
+      expect.objectContaining({
+        where: { ...(where as object), id: { gt: 'e0499' } },
+      }),
     );
     expect(prisma.student_guardians.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({

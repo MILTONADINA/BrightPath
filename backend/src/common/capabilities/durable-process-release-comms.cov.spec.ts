@@ -1,7 +1,10 @@
 import * as caps from './durable-process-release-comms.capabilities';
 
 describe('durable process comms capability gaps', () => {
-  const grants = caps.DURABLE_PROCESS_RELEASE_COMMS_GRANTS as unknown as Record<string, readonly string[]>;
+  const grants = caps.DURABLE_PROCESS_RELEASE_COMMS_GRANTS as unknown as Record<
+    string,
+    readonly string[]
+  >;
   const name = Object.keys(grants)[0] as never;
 
   beforeEach(() => {
@@ -21,7 +24,11 @@ describe('durable process comms capability gaps', () => {
 
   it('authorizes an admitted operation only for a granted role', () => {
     (caps.DURABLE_PROCESS_COMMS_ADMITTED_OPERATIONS as Set<unknown>).add(name);
-    expect(() => caps.authorizeDurableCommsOperation(name, ['admin'])).not.toThrow();
-    expect(() => caps.authorizeDurableCommsOperation(name, ['teacher'])).toThrow();
+    expect(() =>
+      caps.authorizeDurableCommsOperation(name, ['admin']),
+    ).not.toThrow();
+    expect(() =>
+      caps.authorizeDurableCommsOperation(name, ['teacher']),
+    ).toThrow();
   });
 });

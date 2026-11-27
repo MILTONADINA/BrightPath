@@ -43,7 +43,8 @@ import {
 const IDEMPOTENCY_HEADER = {
   name: 'Idempotency-Key',
   required: true,
-  description: 'Bound to intent_id; a reused key with a different body answers 409.',
+  description:
+    'Bound to intent_id; a reused key with a different body answers 409.',
 };
 
 /** Feature 62 FR-003 / FR-004: institution creation and taxonomy versions. */
@@ -83,7 +84,8 @@ export class OrganizationInstitutionsController {
   @ApiHeader(IDEMPOTENCY_HEADER)
   @ApiParam({ name: 'id', format: 'uuid', description: 'Leaf organization id' })
   @ApiOperation({
-    summary: 'Append a taxonomy version (classification only; enables no operation)',
+    summary:
+      'Append a taxonomy version (classification only; enables no operation)',
   })
   @ApiCreatedResponse({ type: InstitutionModelTaxonomyVersionResponseDto })
   appendTaxonomy(

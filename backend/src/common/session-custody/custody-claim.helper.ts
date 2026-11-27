@@ -44,9 +44,7 @@ export interface CustodyEvidenceRegistry {
 }
 
 export type CustodyMissingEvidence =
-  | 'clause_absent'
-  | 'threat_model_absent'
-  | 'adr_absent';
+  'clause_absent' | 'threat_model_absent' | 'adr_absent';
 
 export type CustodyClaimVerdict =
   | { readonly kind: 'no_claim'; readonly source: string }

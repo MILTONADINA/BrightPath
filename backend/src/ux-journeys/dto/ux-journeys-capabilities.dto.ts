@@ -10,7 +10,11 @@ import {
   Min,
 } from 'class-validator';
 
-export const UX_JOURNEYS_PROJECTION_SURFACES = ['portal', 'native', 'pwa'] as const;
+export const UX_JOURNEYS_PROJECTION_SURFACES = [
+  'portal',
+  'native',
+  'pwa',
+] as const;
 export type UxJourneysProjectionSurface =
   (typeof UX_JOURNEYS_PROJECTION_SURFACES)[number];
 

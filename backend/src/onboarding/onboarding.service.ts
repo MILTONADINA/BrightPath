@@ -32,7 +32,8 @@ export class OnboardingService {
     private readonly configService: ConfigService,
     private readonly otpService: OnboardingOtpService,
     private readonly redirects: RedirectAllowlistService,
-    @Optional() private readonly setupLinks?: OnboardingInvitationSetupLinkIssuer,
+    @Optional()
+    private readonly setupLinks?: OnboardingInvitationSetupLinkIssuer,
   ) {}
 
   async createInvitation(

@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { isRecordBoundaryGranted } from '../../common/capabilities/record-boundaries.capabilities';
 import { PrismaService } from '../../prisma/prisma.service';
-import { recordNotFound, withRecordSchema } from '../record-boundary-common.helper';
+import {
+  recordNotFound,
+  withRecordSchema,
+} from '../record-boundary-common.helper';
 import type {
   RecordBoundariesMessageInboxItemDto,
   RecordBoundariesMessageInboxPageDto,

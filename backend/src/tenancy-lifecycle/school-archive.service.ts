@@ -73,11 +73,18 @@ export class SchoolArchiveService {
         'school-archive',
         [tenantId, organizationId],
         async (tx) => {
-          const leaf = await loadTenantNode(tx, tenantId, organizationId, 'School');
+          const leaf = await loadTenantNode(
+            tx,
+            tenantId,
+            organizationId,
+            'School',
+          );
           assertScopeCoversOrganization(actorScope, leaf.id, 'that school');
           const replay = replayOrRefuse(
             await tx.school_archives.findUnique({
-              where: { tenant_id_intent_id: { tenant_id: tenantId, intent_id } },
+              where: {
+                tenant_id_intent_id: { tenant_id: tenantId, intent_id },
+              },
             }),
             digest,
           );
@@ -114,7 +121,9 @@ export class SchoolArchiveService {
       );
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
-      throw archiveUniqueConflict(error as Prisma.PrismaClientKnownRequestError);
+      throw archiveUniqueConflict(
+        error as Prisma.PrismaClientKnownRequestError,
+      );
     }
   }
 }

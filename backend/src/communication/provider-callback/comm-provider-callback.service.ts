@@ -28,10 +28,7 @@ export const COMM_PROVIDER_STATUS_CONFLICT = 'COMM_PROVIDER_STATUS_CONFLICT';
 
 /** Bounded reason categories for comm_provider_callback_rejected_total{reason}. */
 export type ProviderCallbackRejection =
-  | 'no_verifier'
-  | 'no_raw_body'
-  | 'signature_or_account'
-  | 'verifier_error';
+  'no_verifier' | 'no_raw_body' | 'signature_or_account' | 'verifier_error';
 
 /**
  * features/feature-09 FR-013 (BP-COMMS-PROVIDER-CHANNEL-001). Receives one provider

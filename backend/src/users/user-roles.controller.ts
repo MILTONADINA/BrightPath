@@ -55,7 +55,8 @@ export class UserRolesController {
   @ApiResponse({ status: 400, description: 'Invalid role' })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden — insufficient role, or AUTH.REAUTH.REQUIRED step-up',
+    description:
+      'Forbidden — insufficient role, or AUTH.REAUTH.REQUIRED step-up',
   })
   assignRole(
     @CurrentUser() user: UsersAdminPrincipal,
@@ -128,7 +129,8 @@ export class UserRolesController {
   @ApiResponse({ status: 400, description: 'Invalid role in set' })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden — insufficient role, or AUTH.REAUTH.REQUIRED step-up',
+    description:
+      'Forbidden — insufficient role, or AUTH.REAUTH.REQUIRED step-up',
   })
   setRoles(
     @CurrentUser() user: UsersAdminPrincipal,

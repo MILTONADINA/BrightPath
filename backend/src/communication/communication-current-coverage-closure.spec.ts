@@ -350,10 +350,12 @@ describe('communication current canonical coverage closure', () => {
         // FR-001 hidden-counterpart lookups: no block, no counterpart roles, so
         // nothing is hidden from the sender's view.
         message_recipients: {
-          findMany: jest.fn().mockResolvedValue([
-            { recipient_id: 'recipient-a' },
-            { recipient_id: 'recipient-b' },
-          ]),
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { recipient_id: 'recipient-a' },
+              { recipient_id: 'recipient-b' },
+            ]),
         },
         comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
         user_roles: { findMany: jest.fn().mockResolvedValue([]) },

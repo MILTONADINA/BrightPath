@@ -200,15 +200,18 @@ function service(
 describe('FR-009 anonymized label requires an independently reviewed disclosure analysis', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    resolveSection.mockResolvedValue({ classId: 'class-1', organizationId: SCHOOL });
+    resolveSection.mockResolvedValue({
+      classId: 'class-1',
+      organizationId: SCHOOL,
+    });
     buildDataset.mockResolvedValue(syntheticDataset(12));
   });
 
   it('FR-009 denies by default (no reviewed analysis store) before any learner read', async () => {
     const { svc } = service(undefined);
-    await expect(denialReason(svc.anonymizedAttendance(ctx, query))).resolves.toBe(
-      'DISCLOSURE.ANALYSIS.MISSING',
-    );
+    await expect(
+      denialReason(svc.anonymizedAttendance(ctx, query)),
+    ).resolves.toBe('DISCLOSURE.ANALYSIS.MISSING');
     expect(buildDataset).not.toHaveBeenCalled();
   });
 
@@ -231,20 +234,25 @@ describe('FR-009 anonymized label requires an independently reviewed disclosure 
     [{ cohortRef: 'class_section:other' }, 'DISCLOSURE.SCOPE.NOT_ANALYSED'],
     [{ recipientContext: 'public' }, 'DISCLOSURE.SCOPE.NOT_ANALYSED'],
     [{ projectionId: 'other.projection' }, 'DISCLOSURE.ANALYSIS.MISSING'],
-  ])('FR-009 refuses an analysis %o with %s and reads no learner data', async (over, reason) => {
-    const { svc } = service(
-      approvedAnalysis(over as Partial<DisclosureAnalysis>),
-      ledgerWith([]),
-    );
-    await expect(denialReason(svc.anonymizedAttendance(ctx, query))).resolves.toBe(reason as string);
-    expect(buildDataset).not.toHaveBeenCalled();
-  });
+  ])(
+    'FR-009 refuses an analysis %o with %s and reads no learner data',
+    async (over, reason) => {
+      const { svc } = service(
+        approvedAnalysis(over as Partial<DisclosureAnalysis>),
+        ledgerWith([]),
+      );
+      await expect(
+        denialReason(svc.anonymizedAttendance(ctx, query)),
+      ).resolves.toBe(reason as string);
+      expect(buildDataset).not.toHaveBeenCalled();
+    },
+  );
 
   it('FR-009 stays disabled without a recipient query ledger even when approved', async () => {
     const { svc } = service(approvedAnalysis());
-    await expect(denialReason(svc.anonymizedAttendance(ctx, query))).resolves.toBe(
-      'DISCLOSURE.LEDGER.UNAVAILABLE',
-    );
+    await expect(
+      denialReason(svc.anonymizedAttendance(ctx, query)),
+    ).resolves.toBe('DISCLOSURE.LEDGER.UNAVAILABLE');
   });
 
   it('FR-009 keeps the identified staff datasets free of any anonymized label', async () => {
@@ -275,7 +283,10 @@ describe('FR-009 anonymized label requires an independently reviewed disclosure 
 describe('US-83.6 linkage and adjacent-cohort differencing cannot re-identify a learner', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    resolveSection.mockResolvedValue({ classId: 'class-1', organizationId: SCHOOL });
+    resolveSection.mockResolvedValue({
+      classId: 'class-1',
+      organizationId: SCHOOL,
+    });
     buildDataset.mockResolvedValue(syntheticDataset(12));
   });
 
@@ -312,9 +323,9 @@ describe('US-83.6 linkage and adjacent-cohort differencing cannot re-identify a 
     const prior = new Set(Array.from({ length: 13 }, (_, i) => `learner-${i}`));
     const ledger = ledgerWith([prior]);
     const { svc } = service(approvedAnalysis(), ledger);
-    await expect(denialReason(svc.anonymizedAttendance(ctx, query))).resolves.toBe(
-      'DISCLOSURE.DIFFERENCING.DENIED',
-    );
+    await expect(
+      denialReason(svc.anonymizedAttendance(ctx, query)),
+    ).resolves.toBe('DISCLOSURE.DIFFERENCING.DENIED');
     expect(ledger.record).not.toHaveBeenCalled();
   });
 
@@ -329,18 +340,21 @@ describe('US-83.6 linkage and adjacent-cohort differencing cannot re-identify a 
   it('US-83.6 denies once repeated overlapping queries reach the analysed bound', async () => {
     const same = new Set(Array.from({ length: 12 }, (_, i) => `learner-${i}`));
     const ledger = ledgerWith([same, same]);
-    const { svc } = service(approvedAnalysis({ repeatedQueryBound: 2 }), ledger);
-    await expect(denialReason(svc.anonymizedAttendance(ctx, query))).resolves.toBe(
-      'DISCLOSURE.QUERY_BOUND.EXCEEDED',
+    const { svc } = service(
+      approvedAnalysis({ repeatedQueryBound: 2 }),
+      ledger,
     );
+    await expect(
+      denialReason(svc.anonymizedAttendance(ctx, query)),
+    ).resolves.toBe('DISCLOSURE.QUERY_BOUND.EXCEEDED');
     expect(ledger.record).not.toHaveBeenCalled();
   });
 
   it('US-83.6 denies a cohort smaller than the analysed minimum', async () => {
     buildDataset.mockResolvedValue(syntheticDataset(4));
     const { svc } = service(approvedAnalysis(), ledgerWith([]));
-    await expect(denialReason(svc.anonymizedAttendance(ctx, query))).resolves.toBe(
-      'DISCLOSURE.COHORT.TOO_SMALL',
-    );
+    await expect(
+      denialReason(svc.anonymizedAttendance(ctx, query)),
+    ).resolves.toBe('DISCLOSURE.COHORT.TOO_SMALL');
   });
 });

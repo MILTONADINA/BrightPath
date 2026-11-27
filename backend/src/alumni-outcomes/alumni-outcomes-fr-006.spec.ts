@@ -61,25 +61,34 @@ describe('FR-006 chapters need separate approval and infer no members', () => {
       },
       audit_logs: { create: jest.fn() },
     };
-    const prisma = { $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)) };
+    const prisma = {
+      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
     const service = new AlumniChaptersService(prisma as never);
     await expect(
-      service.approve(CTX, 'ch-1', { organization_id: 'o-1', approval_ref: 'AP-1' }),
-    ).rejects.toMatchObject({ code: ErrorCode.ALUMNI_CHAPTER_APPROVAL_REQUIRED });
+      service.approve(CTX, 'ch-1', {
+        organization_id: 'o-1',
+        approval_ref: 'AP-1',
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.ALUMNI_CHAPTER_APPROVAL_REQUIRED,
+    });
     expect(tx.alumni_chapters.updateMany).not.toHaveBeenCalled();
   });
 
   it('approval by another actor still makes no implementation claim', () => {
-    expect(chapterImplementationClaim({ state: 'APPROVED', approval_ref: 'AP-1' })).toBe(
-      'APPROVED_NO_IMPLEMENTATION_CLAIM',
-    );
-    expect(chapterImplementationClaim({ state: 'APPROVED', approval_ref: null })).toBe(
-      'NOT_ACTIVE',
-    );
+    expect(
+      chapterImplementationClaim({ state: 'APPROVED', approval_ref: 'AP-1' }),
+    ).toBe('APPROVED_NO_IMPLEMENTATION_CLAIM');
+    expect(
+      chapterImplementationClaim({ state: 'APPROVED', approval_ref: null }),
+    ).toBe('NOT_ACTIVE');
   });
 
   it('chapter lists are bounded and leaf-scoped', async () => {
-    const prisma = { alumni_chapters: { findMany: jest.fn().mockResolvedValue([]) } };
+    const prisma = {
+      alumni_chapters: { findMany: jest.fn().mockResolvedValue([]) },
+    };
     const service = new AlumniChaptersService(prisma as never);
     await service.list(CTX, { organization_id: 'o-1', limit: 500 });
     const args = prisma.alumni_chapters.findMany.mock.calls[0][0];

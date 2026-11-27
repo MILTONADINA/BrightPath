@@ -2,7 +2,10 @@ import { createHash } from 'crypto';
 import { Prisma } from '@prisma/client';
 import type { FinanceAdjustmentsPrincipal } from './finance-adjustments-admission.guard';
 import { leafWhere } from './finance-adjustments-scope.helper';
-import { ledgerMoney, type LedgerMoney } from './finance-adjustments-money.helper';
+import {
+  ledgerMoney,
+  type LedgerMoney,
+} from './finance-adjustments-money.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -42,7 +45,10 @@ export interface CohortFilter {
   studentId?: string;
 }
 
-export function settlementCohortWhere(p: FinanceAdjustmentsPrincipal, f: CohortFilter) {
+export function settlementCohortWhere(
+  p: FinanceAdjustmentsPrincipal,
+  f: CohortFilter,
+) {
   return {
     ...leafWhere(p),
     created_at: { lte: f.asOf },
@@ -63,12 +69,18 @@ function correctionWhere(
     ...(f.studentId ? { student_id: f.studentId } : {}),
   };
   if (approved) {
-    return { ...base, decision: { is: { decision: 'approved', created_at: { lte: f.asOf } } } };
+    return {
+      ...base,
+      decision: { is: { decision: 'approved', created_at: { lte: f.asOf } } },
+    };
   }
   // Undecided at as-of: no decision yet, or one recorded after the as-of time.
   return {
     ...base,
-    OR: [{ decision: { is: null } }, { decision: { is: { created_at: { gt: f.asOf } } } }],
+    OR: [
+      { decision: { is: null } },
+      { decision: { is: { created_at: { gt: f.asOf } } } },
+    ],
   };
 }
 
@@ -100,8 +112,10 @@ export async function projectCohort(
   const currencies = [
     ...new Set([...settled, ...approved, ...pending].map((r) => r.currency)),
   ].sort();
-  const pick = (rows: Array<{ currency: string; _sum: { amount_minor: bigint | null } }>, c: string) =>
-    rows.find((r) => r.currency === c)?._sum.amount_minor ?? 0n;
+  const pick = (
+    rows: Array<{ currency: string; _sum: { amount_minor: bigint | null } }>,
+    c: string,
+  ) => rows.find((r) => r.currency === c)?._sum.amount_minor ?? 0n;
   const groups: CurrencyGroup[] = currencies.map((c) => {
     const s = pick(settled, c);
     const a = pick(approved, c);
@@ -115,11 +129,22 @@ export async function projectCohort(
       indeterminate: null,
     };
   });
-  const corrections = [...approved, ...pending].reduce((n, r) => n + r._count._all, 0);
+  const corrections = [...approved, ...pending].reduce(
+    (n, r) => n + r._count._all,
+    0,
+  );
   const sourceVersion = `${count}:${corrections}`;
   const asOf = f.asOf.toISOString();
   const digest = createHash('sha256')
-    .update(JSON.stringify([asOf, f.payerRef ?? null, f.studentId ?? null, sourceVersion, groups]))
+    .update(
+      JSON.stringify([
+        asOf,
+        f.payerRef ?? null,
+        f.studentId ?? null,
+        sourceVersion,
+        groups,
+      ]),
+    )
     .digest('hex');
   return {
     as_of: asOf,

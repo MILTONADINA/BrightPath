@@ -31,7 +31,10 @@ import {
   SyncDatasetPreloadParamsDto,
   SyncDatasetPreloadQueryDto,
 } from './dto/sync-dataset-preload.dto';
-import { SyncLeaseRenewDto, SyncLeaseRenewParamsDto } from './dto/sync-lease-renew.dto';
+import {
+  SyncLeaseRenewDto,
+  SyncLeaseRenewParamsDto,
+} from './dto/sync-lease-renew.dto';
 import {
   SyncDatasetPreloadPage,
   SyncDatasetPreloadService,
@@ -57,12 +60,23 @@ export class SyncDatasetPreloadController {
   @Get('datasets/:datasetId/preload')
   @Throttle({ long: { limit: 30, ttl: 60000 } })
   @ApiOperation({
-    summary: 'One bounded page of a named dataset version with descriptor and lease (FR-001, FR-003)',
+    summary:
+      'One bounded page of a named dataset version with descriptor and lease (FR-001, FR-003)',
   })
   @ApiOkResponse({ type: SyncDatasetPreloadPageDto })
-  @ApiResponse({ status: 403, description: 'Not scoped, scope revoked, lease revoked or dataset not listed' })
-  @ApiResponse({ status: 404, description: 'Unknown dataset or a school outside the tenant' })
-  @ApiResponse({ status: 409, description: 'SYNC.PRELOAD.SCOPE_NARROWED or SYNC.CURSOR.RESYNC_REQUIRED' })
+  @ApiResponse({
+    status: 403,
+    description:
+      'Not scoped, scope revoked, lease revoked or dataset not listed',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Unknown dataset or a school outside the tenant',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'SYNC.PRELOAD.SCOPE_NARROWED or SYNC.CURSOR.RESYNC_REQUIRED',
+  })
   @ApiResponse({ status: 410, description: 'SYNC.LEASE.EXPIRED' })
   @ApiResponse({ status: 422, description: 'SYNC.PRELOAD.CAPACITY' })
   @ApiResponse({ status: 503, description: 'OFFLINE.JOURNEY_NOT_ADMITTED' })
@@ -89,14 +103,29 @@ export class SyncDatasetPreloadController {
   @Post('leases/:leaseId/renew')
   @HttpCode(200)
   @Throttle({ long: { limit: 30, ttl: 60000 } })
-  @ApiOperation({ summary: 'Online-only monotonic renewal of an authorization lease (FR-003)' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'Replay key for the shared IdempotencyInterceptor' })
+  @ApiOperation({
+    summary: 'Online-only monotonic renewal of an authorization lease (FR-003)',
+  })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: 'Replay key for the shared IdempotencyInterceptor',
+  })
   @ApiOkResponse({ type: SyncDatasetLeaseSummaryDto })
-  @ApiResponse({ status: 400, description: 'Validation failed or Idempotency-Key missing' })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation failed or Idempotency-Key missing',
+  })
   @ApiResponse({ status: 403, description: 'SYNC.LEASE.REVOKED' })
-  @ApiResponse({ status: 404, description: 'Unknown lease, another principal, tenant or school' })
+  @ApiResponse({
+    status: 404,
+    description: 'Unknown lease, another principal, tenant or school',
+  })
   @ApiResponse({ status: 410, description: 'SYNC.LEASE.EXPIRED' })
-  @ApiResponse({ status: 503, description: 'SYNC.LEASE.UNAVAILABLE (duration undecided)' })
+  @ApiResponse({
+    status: 503,
+    description: 'SYNC.LEASE.UNAVAILABLE (duration undecided)',
+  })
   renew(
     @Req() req: AuthenticatedRequest,
     @Param() params: SyncLeaseRenewParamsDto,

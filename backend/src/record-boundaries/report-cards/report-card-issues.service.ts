@@ -69,7 +69,12 @@ export class RecordBoundariesReportCardIssuesService {
         dto.student_id,
       );
       const intentDigest = recordIntentDigest(OPS.REPORT_CARD_ISSUE, dto);
-      const replay = await issueByIntent(this.prisma, scope, dto.intent_id, intentDigest);
+      const replay = await issueByIntent(
+        this.prisma,
+        scope,
+        dto.intent_id,
+        intentDigest,
+      );
       if (replay) return toReportCardIssueView(replay, null, []);
 
       const target: ReportCardTarget = {
@@ -97,7 +102,11 @@ export class RecordBoundariesReportCardIssuesService {
         supersedesId: null,
         reason: null,
       });
-      return toReportCardIssueView(row, await successorOf(this.prisma, scope, row.id), []);
+      return toReportCardIssueView(
+        row,
+        await successorOf(this.prisma, scope, row.id),
+        [],
+      );
     });
   }
 
@@ -114,14 +123,22 @@ export class RecordBoundariesReportCardIssuesService {
         where: { id: issueId, tenant_id: tenantId },
         select: REPORT_CARD_ISSUE_SELECT,
       });
-      if (!prior || !scopeCoversOrganization(callerScope, prior.organization_id)) {
+      if (
+        !prior ||
+        !scopeCoversOrganization(callerScope, prior.organization_id)
+      ) {
         throw recordNotFound();
       }
       const scope = { tenantId, organizationId: prior.organization_id };
       const intentDigest = recordIntentDigest(OPS.REPORT_CARD_REISSUE, dto, {
         issue_id: issueId,
       });
-      const replay = await issueByIntent(this.prisma, scope, dto.intent_id, intentDigest);
+      const replay = await issueByIntent(
+        this.prisma,
+        scope,
+        dto.intent_id,
+        intentDigest,
+      );
       if (replay) {
         const next = await successorOf(this.prisma, scope, replay.id);
         return toReportCardIssueView(replay, next, []);
@@ -157,7 +174,11 @@ export class RecordBoundariesReportCardIssuesService {
         supersedesId: prior.id,
         reason: dto.reason.trim(),
       });
-      return toReportCardIssueView(row, await successorOf(this.prisma, scope, row.id), []);
+      return toReportCardIssueView(
+        row,
+        await successorOf(this.prisma, scope, row.id),
+        [],
+      );
     });
   }
 }

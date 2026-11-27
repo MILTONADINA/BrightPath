@@ -21,8 +21,8 @@ function harness(withSdk: boolean) {
   const prisma = {
     // FR-023: a tenant's direct send locks its covering budget row inside a
     // transaction; this approved budget never decides the cases below.
-    $transaction: jest.fn(
-      (run: (tx: unknown) => unknown): unknown => run(prisma),
+    $transaction: jest.fn((run: (tx: unknown) => unknown): unknown =>
+      run(prisma),
     ),
     $queryRaw: jest.fn(async () => [
       {

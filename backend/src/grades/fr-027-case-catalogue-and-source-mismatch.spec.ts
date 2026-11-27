@@ -77,7 +77,8 @@ describe('FR-027 every evidence case carries its catalogue definition', () => {
       'not_evidenced',
       'not_evidenced',
     ]);
-    for (const r of races) expect(r.recovery.operator).toContain('database-backed');
+    for (const r of races)
+      expect(r.recovery.operator).toContain('database-backed');
   });
 });
 
@@ -163,7 +164,9 @@ function setup(ruleVersions: number[] = [1]) {
       findFirst: jest.fn().mockResolvedValue(retained),
       create: jest
         .fn()
-        .mockImplementation(({ data }) => Promise.resolve({ id: 'proj-new', ...data })),
+        .mockImplementation(({ data }) =>
+          Promise.resolve({ id: 'proj-new', ...data }),
+        ),
     },
   };
   const prisma = {
@@ -171,11 +174,15 @@ function setup(ruleVersions: number[] = [1]) {
       findFirst: jest.fn().mockResolvedValue({ id: 'enr-1' }),
     },
     gpa_rule_versions: { findFirst: ruleFind },
-    grading_scale_versions: { findFirst: jest.fn().mockResolvedValue(SCALE_ROW) },
+    grading_scale_versions: {
+      findFirst: jest.fn().mockResolvedValue(SCALE_ROW),
+    },
     gpa_projections: {
-      findFirst: jest.fn().mockImplementation(({ orderBy }) =>
-        Promise.resolve(orderBy ? retained : null),
-      ),
+      findFirst: jest
+        .fn()
+        .mockImplementation(({ orderBy }) =>
+          Promise.resolve(orderBy ? retained : null),
+        ),
     },
     $transaction: jest.fn((fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
   };
@@ -259,10 +266,12 @@ describe('FR-027 GPA projection source mismatch is signalled and reconciled to t
     await service
       .publish(TENANT, USER, STUDENT, { intent_id: INTENT })
       .catch(() => null);
-    await expect(service.current(TENANT, USER, STUDENT)).resolves.toMatchObject({
-      id: RETAINED,
-      version_no: 1,
-    });
+    await expect(service.current(TENANT, USER, STUDENT)).resolves.toMatchObject(
+      {
+        id: RETAINED,
+        version_no: 1,
+      },
+    );
   });
 
   it('FR-027 an unchanged source appends the next version superseding the retained one, never overwriting it', async () => {

@@ -256,7 +256,9 @@ function statementDisclosure(input: {
       authorization: {
         scope,
         organizationIds:
-          scope === 'school' ? [...(input.actorScope?.organizationIds ?? [])] : [],
+          scope === 'school'
+            ? [...(input.actorScope?.organizationIds ?? [])]
+            : [],
       },
       invoiceIds: input.invoices.map((row) => row.id),
       paymentIds: input.payments.map((row) => row.id),

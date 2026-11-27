@@ -8,7 +8,10 @@ import { IsString, IsUUID, Length, Matches } from 'class-validator';
  * or role field: the transfer can never broaden what the staff member reaches.
  */
 export class TenancyLifecycleStaffTransferDto {
-  @ApiProperty({ format: 'uuid', description: 'staff.id of the person transferred' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'staff.id of the person transferred',
+  })
   @IsUUID()
   staff_id!: string;
 
@@ -20,7 +23,10 @@ export class TenancyLifecycleStaffTransferDto {
   @IsUUID()
   source_organization_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Destination sibling leaf school' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Destination sibling leaf school',
+  })
   @IsUUID()
   destination_organization_id!: string;
 
@@ -41,7 +47,10 @@ export class TenancyLifecycleStaffTransferResponseDto {
   @ApiProperty({ format: 'uuid' }) staff_id!: string;
   @ApiProperty({ format: 'uuid' }) from_organization_id!: string;
   @ApiProperty({ format: 'uuid' }) to_organization_id!: string;
-  @ApiProperty({ format: 'date-time', description: 'Server commit time of the handover' })
+  @ApiProperty({
+    format: 'date-time',
+    description: 'Server commit time of the handover',
+  })
   effective_at!: Date;
   @ApiProperty() reason!: string;
   @ApiProperty() intent_id!: string;

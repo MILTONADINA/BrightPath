@@ -18,14 +18,26 @@ describe('SCALE-6 pool sizing from validated config (INV-SCALE-005)', () => {
       allowExitOnIdle: false,
     });
     expect(resolvePoolConfig({ VERCEL: '1' })).toEqual(
-      expect.objectContaining({ max: POOL_DEFAULTS.serverlessMax, allowExitOnIdle: true }),
+      expect.objectContaining({
+        max: POOL_DEFAULTS.serverlessMax,
+        allowExitOnIdle: true,
+      }),
     );
   });
 
   it('SCALE-6-config: explicit values within bounds are used as given', () => {
     expect(
-      resolvePoolConfig({ PG_POOL_MAX: '20', PG_POOL_ACQUIRE_TIMEOUT_MS: '1500', PG_POOL_IDLE_TIMEOUT_MS: '30000' }),
-    ).toEqual({ max: 20, acquireTimeoutMs: 1500, idleTimeoutMs: 30000, allowExitOnIdle: false });
+      resolvePoolConfig({
+        PG_POOL_MAX: '20',
+        PG_POOL_ACQUIRE_TIMEOUT_MS: '1500',
+        PG_POOL_IDLE_TIMEOUT_MS: '30000',
+      }),
+    ).toEqual({
+      max: 20,
+      acquireTimeoutMs: 1500,
+      idleTimeoutMs: 30000,
+      allowExitOnIdle: false,
+    });
   });
 
   it.each([
@@ -42,10 +54,20 @@ describe('SCALE-6 pool sizing from validated config (INV-SCALE-005)', () => {
 
   it('SCALE-6-budget: the self-host pool must fit the declared Postgres connection budget', () => {
     expect(() =>
-      resolvePoolConfig({ PG_POOL_MAX: '40', BACKEND_INSTANCES: '2', PG_RESERVED_CONNECTIONS: '30', PG_MAX_CONNECTIONS: '100' }),
+      resolvePoolConfig({
+        PG_POOL_MAX: '40',
+        BACKEND_INSTANCES: '2',
+        PG_RESERVED_CONNECTIONS: '30',
+        PG_MAX_CONNECTIONS: '100',
+      }),
     ).toThrow(/exceeds PG_MAX_CONNECTIONS/);
     expect(
-      resolvePoolConfig({ PG_POOL_MAX: '35', BACKEND_INSTANCES: '2', PG_RESERVED_CONNECTIONS: '30', PG_MAX_CONNECTIONS: '100' }).max,
+      resolvePoolConfig({
+        PG_POOL_MAX: '35',
+        BACKEND_INSTANCES: '2',
+        PG_RESERVED_CONNECTIONS: '30',
+        PG_MAX_CONNECTIONS: '100',
+      }).max,
     ).toBe(35);
     // No declared budget: none is guessed.
     expect(resolvePoolConfig({ PG_POOL_MAX: '100' }).max).toBe(100);

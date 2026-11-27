@@ -1,5 +1,8 @@
 import { ErrorCode } from '../common/errors/error-codes';
-import { submitEventFeedback, type FeedbackInput } from './alumni-event-feedback.helper';
+import {
+  submitEventFeedback,
+  type FeedbackInput,
+} from './alumni-event-feedback.helper';
 
 /**
  * FR-013 / US-48.8 behaviour: feedback needs the exact grant for event,
@@ -52,29 +55,67 @@ const grant = (participantId: string, over: Partial<Grant> = {}): Grant => ({
 /** principal-1 is bound to P1's graduate, principal-2 to P2's. */
 function makeDeps(grants: Grant[], opts: { attendedOnly?: boolean } = {}) {
   const responses: Array<Record<string, unknown>> = [];
-  const matches = (row: Record<string, unknown>, where: Record<string, unknown>) =>
-    Object.entries(where).every(([k, v]) => row[k] === v);
+  const matches = (
+    row: Record<string, unknown>,
+    where: Record<string, unknown>,
+  ) => Object.entries(where).every(([k, v]) => row[k] === v);
   const prisma = {
     alumni_identity_bindings: {
-      findFirst: jest.fn(async ({ where }: { where: { principal_id: string } }) =>
-        where.principal_id === 'principal-1' ? { student_id: 'stu-1' } : where.principal_id === 'principal-2' ? { student_id: 'stu-2' } : null),
+      findFirst: jest.fn(
+        async ({ where }: { where: { principal_id: string } }) =>
+          where.principal_id === 'principal-1'
+            ? { student_id: 'stu-1' }
+            : where.principal_id === 'principal-2'
+              ? { student_id: 'stu-2' }
+              : null,
+      ),
     },
     alumni_event_registrations: {
-      findFirst: jest.fn(async ({ where }: { where: { id: string; event_id: string; alumni: { is: { student_id: string } } } }) => {
-        const owner: Record<string, string> = { [P1]: 'stu-1', [P2]: 'stu-2' };
-        return where.event_id === EVENT && owner[where.id] === where.alumni.is.student_id ? { id: where.id } : null;
-      }),
+      findFirst: jest.fn(
+        async ({
+          where,
+        }: {
+          where: {
+            id: string;
+            event_id: string;
+            alumni: { is: { student_id: string } };
+          };
+        }) => {
+          const owner: Record<string, string> = {
+            [P1]: 'stu-1',
+            [P2]: 'stu-2',
+          };
+          return where.event_id === EVENT &&
+            owner[where.id] === where.alumni.is.student_id
+            ? { id: where.id }
+            : null;
+        },
+      ),
     },
     alumni_event_feedback_grants: {
-      findFirst: jest.fn(async ({ where }: { where: Record<string, unknown> }) =>
-        opts.attendedOnly ? null : grants.find((g) => matches(g, where)) ?? null),
-      count: jest.fn(async ({ where }: { where: Record<string, unknown> }) =>
-        grants.filter((g) => matches(g, where)).length),
+      findFirst: jest.fn(
+        async ({ where }: { where: Record<string, unknown> }) =>
+          opts.attendedOnly
+            ? null
+            : (grants.find((g) => matches(g, where)) ?? null),
+      ),
+      count: jest.fn(
+        async ({ where }: { where: Record<string, unknown> }) =>
+          grants.filter((g) => matches(g, where)).length,
+      ),
     },
     alumni_event_feedback_responses: {
-      findFirst: jest.fn(async ({ where }: { where: Record<string, unknown> }) => responses.find((r) => matches(r, where)) ?? null),
+      findFirst: jest.fn(
+        async ({ where }: { where: Record<string, unknown> }) =>
+          responses.find((r) => matches(r, where)) ?? null,
+      ),
       create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
-        const row = { id: `resp-${responses.length + 1}`, receipt_id: `rcpt-${responses.length + 1}`, created_at: NOW, ...data };
+        const row = {
+          id: `resp-${responses.length + 1}`,
+          receipt_id: `rcpt-${responses.length + 1}`,
+          created_at: NOW,
+          ...data,
+        };
         responses.push(row);
         return row;
       }),
@@ -82,7 +123,12 @@ function makeDeps(grants: Grant[], opts: { attendedOnly?: boolean } = {}) {
     $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
   };
   const audit = { logAwait: jest.fn(async () => undefined) };
-  return { deps: { prisma: prisma as never, audit: audit as never }, prisma, audit, responses };
+  return {
+    deps: { prisma: prisma as never, audit: audit as never },
+    prisma,
+    audit,
+    responses,
+  };
 }
 
 const input = (over: Partial<FeedbackInput> = {}): FeedbackInput => ({
@@ -92,7 +138,10 @@ const input = (over: Partial<FeedbackInput> = {}): FeedbackInput => ({
   eventId: EVENT,
   intentId: 'feedback-intent-0001',
   participantId: P1,
-  answers: [{ question_ref: 'venue', choice_ref: 'good' }, { question_ref: 'agenda', choice_ref: 'ok' }],
+  answers: [
+    { question_ref: 'venue', choice_ref: 'good' },
+    { question_ref: 'agenda', choice_ref: 'ok' },
+  ],
   ...over,
 });
 
@@ -108,9 +157,19 @@ describe('FR-013 US-48.8 event feedback under the exact grant', () => {
       audience: 'EVENT_ORGANISERS',
       submitted_at: NOW.toISOString(),
     });
-    const created = h.prisma.alumni_event_feedback_responses.create.mock.calls[0][0].data;
-    expect(created).toMatchObject({ tenant_id: T, organization_id: ORG, grant_id: 'grant-1', version: 1 });
-    const auditEntry = h.audit.logAwait.mock.calls.find(([e]) => (e as { resourceType: string }).resourceType === 'alumni.event.feedback.submitted');
+    const created =
+      h.prisma.alumni_event_feedback_responses.create.mock.calls[0][0].data;
+    expect(created).toMatchObject({
+      tenant_id: T,
+      organization_id: ORG,
+      grant_id: 'grant-1',
+      version: 1,
+    });
+    const auditEntry = h.audit.logAwait.mock.calls.find(
+      ([e]) =>
+        (e as { resourceType: string }).resourceType ===
+        'alumni.event.feedback.submitted',
+    );
     expect(auditEntry?.[1]).toHaveProperty('tx');
     expect(JSON.stringify(auditEntry?.[0])).not.toContain('good');
   });
@@ -118,36 +177,75 @@ describe('FR-013 US-48.8 event feedback under the exact grant', () => {
   it('US-48.8 a retry of the same intent answers the committed receipt without a second response', async () => {
     const h = makeDeps([grant(P1)]);
     const first = await submitEventFeedback(h.deps, input(), NOW);
-    const retry = await submitEventFeedback(h.deps, input({ answers: [...input().answers].reverse() }), NOW);
+    const retry = await submitEventFeedback(
+      h.deps,
+      input({ answers: [...input().answers].reverse() }),
+      NOW,
+    );
     expect(retry).toEqual(first);
-    expect(h.prisma.alumni_event_feedback_responses.create).toHaveBeenCalledTimes(1);
+    expect(
+      h.prisma.alumni_event_feedback_responses.create,
+    ).toHaveBeenCalledTimes(1);
   });
 
   it('FR-013 a second response under the same grant with another intent is refused', async () => {
     const h = makeDeps([grant(P1)]);
     await submitEventFeedback(h.deps, input(), NOW);
-    expect(await codeOf(submitEventFeedback(h.deps, input({ intentId: 'feedback-intent-0002' }), NOW)))
-      .toBe(ErrorCode.ALUMNI_INTENT_REUSED);
-    expect(await codeOf(submitEventFeedback(h.deps, input({ answers: [{ question_ref: 'venue', choice_ref: 'poor' }] }), NOW)))
-      .toBe(ErrorCode.ALUMNI_INTENT_REUSED);
+    expect(
+      await codeOf(
+        submitEventFeedback(
+          h.deps,
+          input({ intentId: 'feedback-intent-0002' }),
+          NOW,
+        ),
+      ),
+    ).toBe(ErrorCode.ALUMNI_INTENT_REUSED);
+    expect(
+      await codeOf(
+        submitEventFeedback(
+          h.deps,
+          input({ answers: [{ question_ref: 'venue', choice_ref: 'poor' }] }),
+          NOW,
+        ),
+      ),
+    ).toBe(ErrorCode.ALUMNI_INTENT_REUSED);
   });
 
   it('US-48.8 a withdrawn participant is excluded, including a queued or offline retry composed before withdrawal', async () => {
-    const h = makeDeps([grant(P1), grant(P2, { withdrawn_at: new Date('2026-11-11T00:00:00Z') })]);
-    const queued = input({ principalId: 'principal-2', participantId: P2, intentId: 'offline-queued-0001' });
-    expect(await codeOf(submitEventFeedback(h.deps, queued, NOW))).toBe(ErrorCode.ALUMNI_CONSENT_MISSING);
-    expect(await codeOf(submitEventFeedback(h.deps, queued, NOW))).toBe(ErrorCode.ALUMNI_CONSENT_MISSING);
-    const signals = h.audit.logAwait.mock.calls.map(([e]) => (e as { changes?: { signal?: string } }).changes?.signal);
+    const h = makeDeps([
+      grant(P1),
+      grant(P2, { withdrawn_at: new Date('2026-11-11T00:00:00Z') }),
+    ]);
+    const queued = input({
+      principalId: 'principal-2',
+      participantId: P2,
+      intentId: 'offline-queued-0001',
+    });
+    expect(await codeOf(submitEventFeedback(h.deps, queued, NOW))).toBe(
+      ErrorCode.ALUMNI_CONSENT_MISSING,
+    );
+    expect(await codeOf(submitEventFeedback(h.deps, queued, NOW))).toBe(
+      ErrorCode.ALUMNI_CONSENT_MISSING,
+    );
+    const signals = h.audit.logAwait.mock.calls.map(
+      ([e]) => (e as { changes?: { signal?: string } }).changes?.signal,
+    );
     expect(signals).toEqual(['purpose_grant_missing', 'purpose_grant_missing']);
     // Other event outcomes are unchanged: participant 1 still completes.
-    await expect(submitEventFeedback(h.deps, input(), NOW)).resolves.toMatchObject({ version: 1 });
+    await expect(
+      submitEventFeedback(h.deps, input(), NOW),
+    ).resolves.toMatchObject({ version: 1 });
     expect(h.responses).toHaveLength(1);
   });
 
   it('FR-013 a participant who declined (no grant) is excluded and attendance alone never authorizes', async () => {
     const h = makeDeps([], { attendedOnly: true });
-    expect(await codeOf(submitEventFeedback(h.deps, input(), NOW))).toBe(ErrorCode.ALUMNI_CONSENT_MISSING);
-    expect(h.prisma.alumni_event_feedback_responses.create).not.toHaveBeenCalled();
+    expect(await codeOf(submitEventFeedback(h.deps, input(), NOW))).toBe(
+      ErrorCode.ALUMNI_CONSENT_MISSING,
+    );
+    expect(
+      h.prisma.alumni_event_feedback_responses.create,
+    ).not.toHaveBeenCalled();
   });
 
   it('FR-013 a grant for another event, another purpose or not yet effective does not authorize', async () => {
@@ -157,35 +255,57 @@ describe('FR-013 US-48.8 event feedback under the exact grant', () => {
       grant(P1, { granted_at: new Date('2026-11-13T00:00:00Z') }),
     ]) {
       const h = makeDeps([g]);
-      expect(await codeOf(submitEventFeedback(h.deps, input(), NOW))).toBe(ErrorCode.ALUMNI_CONSENT_MISSING);
+      expect(await codeOf(submitEventFeedback(h.deps, input(), NOW))).toBe(
+        ErrorCode.ALUMNI_CONSENT_MISSING,
+      );
     }
   });
 
   it('FR-013 a withdrawal racing the write leaves the submission refused (compare-and-set on the grant)', async () => {
     const g = grant(P1);
     const h = makeDeps([g]);
-    h.prisma.alumni_event_feedback_grants.count.mockImplementationOnce(async () => 0);
-    expect(await codeOf(submitEventFeedback(h.deps, input(), NOW))).toBe(ErrorCode.ALUMNI_CONSENT_MISSING);
-    expect(h.prisma.alumni_event_feedback_responses.create).not.toHaveBeenCalled();
+    h.prisma.alumni_event_feedback_grants.count.mockImplementationOnce(
+      async () => 0,
+    );
+    expect(await codeOf(submitEventFeedback(h.deps, input(), NOW))).toBe(
+      ErrorCode.ALUMNI_CONSENT_MISSING,
+    );
+    expect(
+      h.prisma.alumni_event_feedback_responses.create,
+    ).not.toHaveBeenCalled();
   });
 
   it('FR-013 a principal who is not the participant (or another participant id) answers 404', async () => {
     const h = makeDeps([grant(P1), grant(P2)]);
-    expect(await codeOf(submitEventFeedback(h.deps, input({ principalId: 'principal-2' }), NOW))).toBe(ErrorCode.RESOURCE_NOT_FOUND);
-    expect(await codeOf(submitEventFeedback(h.deps, input({ principalId: 'stranger' }), NOW))).toBe(ErrorCode.RESOURCE_NOT_FOUND);
-    expect(h.prisma.alumni_event_feedback_grants.findFirst).not.toHaveBeenCalled();
+    expect(
+      await codeOf(
+        submitEventFeedback(h.deps, input({ principalId: 'principal-2' }), NOW),
+      ),
+    ).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+    expect(
+      await codeOf(
+        submitEventFeedback(h.deps, input({ principalId: 'stranger' }), NOW),
+      ),
+    ).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+    expect(
+      h.prisma.alumni_event_feedback_grants.findFirst,
+    ).not.toHaveBeenCalled();
   });
 
   it('FR-013 every read carries the tenant and leaf-school predicates', async () => {
     const h = makeDeps([grant(P1)]);
     await submitEventFeedback(h.deps, input(), NOW);
-    for (const [args] of h.prisma.alumni_event_feedback_grants.findFirst.mock.calls) {
+    for (const [args] of h.prisma.alumni_event_feedback_grants.findFirst.mock
+      .calls) {
       expect(args.where).toMatchObject({ tenant_id: T, organization_id: ORG });
     }
-    for (const [args] of h.prisma.alumni_event_feedback_responses.findFirst.mock.calls) {
+    for (const [args] of h.prisma.alumni_event_feedback_responses.findFirst.mock
+      .calls) {
       expect(args.where).toMatchObject({ tenant_id: T, organization_id: ORG });
     }
-    expect(h.prisma.alumni_identity_bindings.findFirst.mock.calls[0][0].where).toMatchObject({ tenant_id: T, organization_id: ORG });
+    expect(
+      h.prisma.alumni_identity_bindings.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({ tenant_id: T, organization_id: ORG });
   });
 
   it('FR-013 a concurrent same-intent submission that lost the unique race answers the winner receipt', async () => {
@@ -193,23 +313,46 @@ describe('FR-013 US-48.8 event feedback under the exact grant', () => {
     const h = makeDeps([grant(P1)]);
     const create = h.prisma.alumni_event_feedback_responses.create;
     const real = create.getMockImplementation()!;
-    create.mockImplementationOnce(async (args: { data: Record<string, unknown> }) => {
-      await real(args);
-      throw new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'x' });
-    });
+    create.mockImplementationOnce(
+      async (args: { data: Record<string, unknown> }) => {
+        await real(args);
+        throw new Prisma.PrismaClientKnownRequestError('unique', {
+          code: 'P2002',
+          clientVersion: 'x',
+        });
+      },
+    );
     const result = await submitEventFeedback(h.deps, input(), NOW);
-    expect(result).toMatchObject({ id: 'resp-1', event_id: EVENT, version: 1, receipt_id: 'rcpt-1' });
+    expect(result).toMatchObject({
+      id: 'resp-1',
+      event_id: EVENT,
+      version: 1,
+      receipt_id: 'rcpt-1',
+    });
     expect(h.responses).toHaveLength(1);
   });
 
   it('FR-013 a unique race lost to another intent is the one-response-per-grant refusal; other failures rethrow', async () => {
     const { Prisma } = await import('@prisma/client');
     const h = makeDeps([grant(P1)]);
-    h.prisma.alumni_event_feedback_responses.create.mockImplementationOnce(async () => {
-      throw new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'x' });
-    });
-    expect(await codeOf(submitEventFeedback(h.deps, input(), NOW))).toBe(ErrorCode.ALUMNI_INTENT_REUSED);
-    h.prisma.alumni_event_feedback_responses.create.mockImplementationOnce(async () => { throw new Error('boom'); });
-    await expect(submitEventFeedback(h.deps, input(), NOW)).rejects.toThrow('boom');
+    h.prisma.alumni_event_feedback_responses.create.mockImplementationOnce(
+      async () => {
+        throw new Prisma.PrismaClientKnownRequestError('unique', {
+          code: 'P2002',
+          clientVersion: 'x',
+        });
+      },
+    );
+    expect(await codeOf(submitEventFeedback(h.deps, input(), NOW))).toBe(
+      ErrorCode.ALUMNI_INTENT_REUSED,
+    );
+    h.prisma.alumni_event_feedback_responses.create.mockImplementationOnce(
+      async () => {
+        throw new Error('boom');
+      },
+    );
+    await expect(submitEventFeedback(h.deps, input(), NOW)).rejects.toThrow(
+      'boom',
+    );
   });
 });

@@ -25,16 +25,24 @@ describe('US-05.7 OAuth and passkey only when the profile approves', () => {
       const saved = { ...process.env };
       Object.assign(process.env, ON);
       try {
-        const handler = ((controller as { prototype: Record<string, unknown> }).prototype)[name as string];
-        const ctx = { getHandler: () => handler, getClass: () => controller } as unknown as ExecutionContext;
+        const handler = (controller as { prototype: Record<string, unknown> })
+          .prototype[name as string];
+        const ctx = {
+          getHandler: () => handler,
+          getClass: () => controller,
+        } as unknown as ExecutionContext;
         let thrown: unknown;
         try {
           new CeremonyReleaseGuard(new Reflector()).canActivate(ctx);
         } catch (e) {
           thrown = e;
         }
-        expect(thrown).toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
-        expect(JSON.stringify((thrown as { getResponse(): unknown }).getResponse())).not.toMatch(/sms|email|otp/i);
+        expect(thrown).toMatchObject({
+          code: ErrorCode.RELEASE_OPERATION_DISABLED,
+        });
+        expect(
+          JSON.stringify((thrown as { getResponse(): unknown }).getResponse()),
+        ).not.toMatch(/sms|email|otp/i);
       } finally {
         process.env = saved;
       }

@@ -51,10 +51,18 @@ export class SecurityRoundObservationsService {
   ) {
     const capturedAt = new Date(dto.captured_at);
     if (isCaptureAhead(capturedAt, now)) throw roundTimeAhead(now);
-    const digest = securityIntentDigest('security_round_observation.record', actor, { roundId, ...dto });
+    const digest = securityIntentDigest(
+      'security_round_observation.record',
+      actor,
+      { roundId, ...dto },
+    );
     const prior = await this.findObservation(actor, dto.id);
     if (prior) return this.reconcile(actor, prior, roundId, digest);
-    const assignment = await requireOwnRoundAssignment(this.prisma, actor, roundId);
+    const assignment = await requireOwnRoundAssignment(
+      this.prisma,
+      actor,
+      roundId,
+    );
     const late = isLateSync(now, assignment.window_end);
     try {
       const row = await this.prisma.$transaction(async (tx) => {
@@ -83,7 +91,10 @@ export class SecurityRoundObservationsService {
         });
         return created;
       });
-      return { outcome: 'recorded' as const, observation: projectRoundObservation(row) };
+      return {
+        outcome: 'recorded' as const,
+        observation: projectRoundObservation(row),
+      };
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       const winner = await this.findObservation(actor, dto.id);
@@ -93,16 +104,21 @@ export class SecurityRoundObservationsService {
   }
 
   async get(actor: SecurityActor, roundId: string) {
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.schoolId };
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.schoolId,
+    };
     const assignment = await this.prisma.security_round_assignments.findFirst({
       where: { ...scope, round_id: roundId, officer_id: actor.userId },
     });
     if (!assignment) throw securityRecordNotFound();
-    const observations = await this.prisma.security_round_observations.findMany({
-      where: { ...scope, round_id: roundId, officer_id: actor.userId },
-      orderBy: [{ captured_at: 'asc' }, { id: 'asc' }],
-      take: ROUND_OBSERVATION_READ_CAP,
-    });
+    const observations = await this.prisma.security_round_observations.findMany(
+      {
+        where: { ...scope, round_id: roundId, officer_id: actor.userId },
+        orderBy: [{ captured_at: 'asc' }, { id: 'asc' }],
+        take: ROUND_OBSERVATION_READ_CAP,
+      },
+    );
     return roundView(
       assignment as RoundAssignmentRow,
       observations as RoundObservationRow[],
@@ -110,7 +126,10 @@ export class SecurityRoundObservationsService {
   }
 
   /** The caller's own assignments (preload authority = own window only). */
-  async listOwnAssignments(actor: SecurityActor, query: SecurityOpsCursorQueryDto) {
+  async listOwnAssignments(
+    actor: SecurityActor,
+    query: SecurityOpsCursorQueryDto,
+  ) {
     const limit = securityPageLimit(query.limit);
     const rows = await this.prisma.security_round_assignments.findMany({
       where: {

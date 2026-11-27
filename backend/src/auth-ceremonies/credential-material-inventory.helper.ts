@@ -84,9 +84,13 @@ export async function inventoryCredentialMaterial(
     }
     const populatedRows =
       table === 'users'
-        ? await countLegacyCredentialColumn(db, column as LegacyCredentialColumn)
+        ? await countLegacyCredentialColumn(
+            db,
+            column as LegacyCredentialColumn,
+          )
         : Number(
-            (await db.$queryRaw<Array<{ n: number }>>(COUNT_SQL[id]))?.[0]?.n ?? 0,
+            (await db.$queryRaw<Array<{ n: number }>>(COUNT_SQL[id]))?.[0]?.n ??
+              0,
           );
     entries.push({ table, column, present: true, populatedRows });
   }

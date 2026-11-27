@@ -6,7 +6,10 @@ import {
   type AuditCheckpointRef,
   type AuditVerification,
 } from '../common/graph-security-audit-policy-helper';
-import type { AuditCheckpointMirror, AuditCheckpointSigner } from './audit-checkpoint.port';
+import type {
+  AuditCheckpointMirror,
+  AuditCheckpointSigner,
+} from './audit-checkpoint.port';
 import {
   AUDIT_SEAL_BATCH,
   latestAuditCheckpoint,
@@ -70,7 +73,8 @@ export interface AuditChainTarget {
   tenantId: string | null;
 }
 
-export type AuditCheckpointStatus = 'WRITTEN' | 'CURRENT' | 'NOT_DUE' | 'UNAVAILABLE';
+export type AuditCheckpointStatus =
+  'WRITTEN' | 'CURRENT' | 'NOT_DUE' | 'UNAVAILABLE';
 
 export interface AuditScopePassResult {
   chain_scope: string;
@@ -115,7 +119,10 @@ export async function acquireAuditIntegrityLease(
   return rows.length === 1 && rows[0].holder === holder;
 }
 
-export async function releaseAuditIntegrityLease(prisma: PrismaService, holder: string) {
+export async function releaseAuditIntegrityLease(
+  prisma: PrismaService,
+  holder: string,
+) {
   await prisma.$executeRaw`
     UPDATE public.audit_integrity_leases SET expires_at = now()
      WHERE lease_key = ${AUDIT_INTEGRITY_LEASE_KEY} AND holder = ${holder}`;
@@ -149,11 +156,17 @@ export async function selectAuditChainTargets(
     : [];
   return [
     { chainScope: AUDIT_PLATFORM_CHAIN_SCOPE, tenantId: null },
-    ...rows.map((r) => ({ chainScope: auditChainScope(r.tenant_id), tenantId: r.tenant_id })),
+    ...rows.map((r) => ({
+      chainScope: auditChainScope(r.tenant_id),
+      tenantId: r.tenant_id,
+    })),
   ];
 }
 
-async function sealScope(prisma: PrismaService, target: AuditChainTarget): Promise<number> {
+async function sealScope(
+  prisma: PrismaService,
+  target: AuditChainTarget,
+): Promise<number> {
   let sealed = 0;
   for (let i = 0; i < AUDIT_INTEGRITY_CADENCE.sealBatchesPerScope; i += 1) {
     const n = target.tenantId
@@ -173,11 +186,19 @@ export function auditCheckpointDue(
 ): boolean {
   const since = headSequence - (latest?.through_sequence ?? 0);
   if (since <= 0) return false;
-  if (!latest || since >= AUDIT_INTEGRITY_CADENCE.checkpointEveryFacts) return true;
-  return nowMs - Date.parse(latest.created_at) >= AUDIT_INTEGRITY_CADENCE.checkpointMaxAgeMs;
+  if (!latest || since >= AUDIT_INTEGRITY_CADENCE.checkpointEveryFacts)
+    return true;
+  return (
+    nowMs - Date.parse(latest.created_at) >=
+    AUDIT_INTEGRITY_CADENCE.checkpointMaxAgeMs
+  );
 }
 
-async function checkpointScope(deps: AuditIntegrityPassDeps, target: AuditChainTarget, nowMs: number) {
+async function checkpointScope(
+  deps: AuditIntegrityPassDeps,
+  target: AuditChainTarget,
+  nowMs: number,
+) {
   const { prisma, signer, mirror } = deps;
   const head = target.tenantId
     ? await readChainHead(prisma, target.tenantId)
@@ -185,7 +206,10 @@ async function checkpointScope(deps: AuditIntegrityPassDeps, target: AuditChainT
   let latest = target.tenantId
     ? await latestAuditCheckpoint(prisma, target.tenantId)
     : await latestPlatformAuditCheckpoint(prisma);
-  let status: AuditCheckpointStatus = latest && latest.through_sequence >= head.lastSequence ? 'CURRENT' : 'NOT_DUE';
+  let status: AuditCheckpointStatus =
+    latest && latest.through_sequence >= head.lastSequence
+      ? 'CURRENT'
+      : 'NOT_DUE';
   if (auditCheckpointDue(head.lastSequence, latest, nowMs)) {
     try {
       const written = target.tenantId
@@ -198,15 +222,27 @@ async function checkpointScope(deps: AuditIntegrityPassDeps, target: AuditChainT
       status = 'UNAVAILABLE';
     }
   }
-  const age = latest ? Math.max(0, Math.round((nowMs - Date.parse(latest.created_at)) / 1000)) : null;
+  const age = latest
+    ? Math.max(0, Math.round((nowMs - Date.parse(latest.created_at)) / 1000))
+    : null;
   const uncovered = head.lastSequence - (latest?.through_sequence ?? 0) > 0;
-  const stale = uncovered && (age === null || age > AUDIT_INTEGRITY_CADENCE.checkpointAgeAlertSeconds);
+  const stale =
+    uncovered &&
+    (age === null || age > AUDIT_INTEGRITY_CADENCE.checkpointAgeAlertSeconds);
   return { head, status, age, stale };
 }
 
-async function nextScheduledFrom(prisma: PrismaService, target: AuditChainTarget, headSequence: number) {
+async function nextScheduledFrom(
+  prisma: PrismaService,
+  target: AuditChainTarget,
+  headSequence: number,
+) {
   const lastRun = await prisma.audit_verification_runs.findFirst({
-    where: { chain_scope: target.chainScope, tenant_id: target.tenantId, mode: 'SCHEDULED' },
+    where: {
+      chain_scope: target.chainScope,
+      tenant_id: target.tenantId,
+      mode: 'SCHEDULED',
+    },
     orderBy: { created_at: 'desc' },
     select: { through_sequence: true },
   });
@@ -223,13 +259,28 @@ export async function runAuditIntegrityScope(
 ): Promise<AuditScopePassResult> {
   const sealed = await sealScope(deps.prisma, target);
   const cp = await checkpointScope(deps, target, nowMs);
-  const from = await nextScheduledFrom(deps.prisma, target, cp.head.lastSequence);
+  const from = await nextScheduledFrom(
+    deps.prisma,
+    target,
+    cp.head.lastSequence,
+  );
   let result: AuditVerification;
   if (target.tenantId) {
     // Records the run and pages on a break (AuditIntegrityAlertService).
-    result = await deps.verify.verifyLiveRange(target.tenantId, from, cp.head.lastSequence, 'SCHEDULED');
+    result = await deps.verify.verifyLiveRange(
+      target.tenantId,
+      from,
+      cp.head.lastSequence,
+      'SCHEDULED',
+    );
   } else {
-    const platform = await verifyPlatformLiveRange(deps.prisma, deps.signer, deps.mirror, from, cp.head.lastSequence);
+    const platform = await verifyPlatformLiveRange(
+      deps.prisma,
+      deps.signer,
+      deps.mirror,
+      from,
+      cp.head.lastSequence,
+    );
     result = platform.result;
     await deps.alerts.recordRun(null, 'SCHEDULED', platform.range, result);
   }
@@ -253,7 +304,9 @@ export async function runAuditIntegrityScope(
  * `audit_integrity_break_total`. Lines carry scope, sequence and class only,
  * never a payload. One failing chain never stops the others.
  */
-export async function runAuditIntegrityPass(deps: AuditIntegrityPassDeps): Promise<AuditIntegrityPassSummary> {
+export async function runAuditIntegrityPass(
+  deps: AuditIntegrityPassDeps,
+): Promise<AuditIntegrityPassSummary> {
   const now = deps.now ?? Date.now;
   const holder = deps.holder ?? randomUUID();
   const summary: AuditIntegrityPassSummary = {
@@ -268,14 +321,28 @@ export async function runAuditIntegrityPass(deps: AuditIntegrityPassDeps): Promi
     stale_checkpoints: 0,
     max_checkpoint_age_seconds: null,
   };
-  if (!(await acquireAuditIntegrityLease(deps.prisma, holder, AUDIT_INTEGRITY_CADENCE.leaseTtlSeconds))) {
-    deps.logger.log(JSON.stringify({ event: 'audit.integrity.pass.skipped', reason: 'LEASE_HELD' }));
+  if (
+    !(await acquireAuditIntegrityLease(
+      deps.prisma,
+      holder,
+      AUDIT_INTEGRITY_CADENCE.leaseTtlSeconds,
+    ))
+  ) {
+    deps.logger.log(
+      JSON.stringify({
+        event: 'audit.integrity.pass.skipped',
+        reason: 'LEASE_HELD',
+      }),
+    );
     return summary;
   }
   summary.lease = 'ACQUIRED';
   const started = now();
   try {
-    const targets = await selectAuditChainTargets(deps.prisma, AUDIT_INTEGRITY_CADENCE.scopesPerInvocation);
+    const targets = await selectAuditChainTargets(
+      deps.prisma,
+      AUDIT_INTEGRITY_CADENCE.scopesPerInvocation,
+    );
     for (const target of targets) {
       if (now() - started > AUDIT_INTEGRITY_CADENCE.budgetMs) break;
       summary.scopes += 1;
@@ -287,9 +354,14 @@ export async function runAuditIntegrityPass(deps: AuditIntegrityPassDeps): Promi
         if (r.result === 'BROKEN') summary.audit_integrity_break_total += 1;
         if (r.checkpoint_stale) summary.stale_checkpoints += 1;
         if (r.audit_checkpoint_age_seconds !== null) {
-          summary.max_checkpoint_age_seconds = Math.max(summary.max_checkpoint_age_seconds ?? 0, r.audit_checkpoint_age_seconds);
+          summary.max_checkpoint_age_seconds = Math.max(
+            summary.max_checkpoint_age_seconds ?? 0,
+            r.audit_checkpoint_age_seconds,
+          );
         }
-        deps.logger.log(JSON.stringify({ event: 'audit.integrity.scope', ...r }));
+        deps.logger.log(
+          JSON.stringify({ event: 'audit.integrity.scope', ...r }),
+        );
       } catch (err) {
         summary.errors += 1;
         deps.logger.error(
@@ -304,7 +376,9 @@ export async function runAuditIntegrityPass(deps: AuditIntegrityPassDeps): Promi
       }
     }
   } finally {
-    await releaseAuditIntegrityLease(deps.prisma, holder).catch(() => undefined);
+    await releaseAuditIntegrityLease(deps.prisma, holder).catch(
+      () => undefined,
+    );
   }
   if (summary.stale_checkpoints > 0) {
     deps.logger.error(
@@ -318,6 +392,8 @@ export async function runAuditIntegrityPass(deps: AuditIntegrityPassDeps): Promi
       }),
     );
   }
-  deps.logger.log(JSON.stringify({ event: 'audit.integrity.pass', ...summary }));
+  deps.logger.log(
+    JSON.stringify({ event: 'audit.integrity.pass', ...summary }),
+  );
   return summary;
 }

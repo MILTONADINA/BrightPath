@@ -155,7 +155,9 @@ export class TertiaryRegistrationEvaluateResponseDto {
   @ApiProperty({ type: TertiaryRegistrationEvaluateWindowDto })
   window!: TertiaryRegistrationEvaluateWindowDto;
 
-  @ApiProperty({ description: 'True only when no offering has a failing predicate' })
+  @ApiProperty({
+    description: 'True only when no offering has a failing predicate',
+  })
   eligible!: boolean;
 
   @ApiProperty({ type: [TertiaryRegistrationEvaluateOfferingDto] })

@@ -46,7 +46,10 @@ export async function listMyAssignments(
       class_sections: {
         is_active: true,
         tenant_id: tenantId,
-        classes: { organization_id: query.organization_id, tenant_id: tenantId },
+        classes: {
+          organization_id: query.organization_id,
+          tenant_id: tenantId,
+        },
       },
       ...(query.cursor ? { id: { gt: query.cursor } } : {}),
     },
@@ -68,7 +71,9 @@ export async function listMyAssignments(
   const yearIds = [
     ...new Set(
       page.items.flatMap((row) =>
-        row.class_sections.classes ? [row.class_sections.classes.academic_year_id] : [],
+        row.class_sections.classes
+          ? [row.class_sections.classes.academic_year_id]
+          : [],
       ),
     ),
   ];

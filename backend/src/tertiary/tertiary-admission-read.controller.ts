@@ -1,4 +1,12 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
@@ -32,7 +40,8 @@ import { TertiaryAdmissionReadService } from './tertiary-admission-read.service'
 import { tertiaryActor } from './tertiary-scope.helper';
 import { TERTIARY_STAFF_THROTTLE } from './tertiary-throttle';
 
-const NOT_FOUND = 'TERTIARY.RESOURCE.NOT_FOUND (missing, other school or other tenant)';
+const NOT_FOUND =
+  'TERTIARY.RESOURCE.NOT_FOUND (missing, other school or other tenant)';
 
 /**
  * Staff read operations behind the admissions screens (feature 84 Screen
@@ -52,7 +61,8 @@ export class TertiaryAdmissionReadController {
   @Roles(...CASE_QUEUE_READ_ROLES)
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
-    summary: 'Admissions queue: cases by programme, status and caller conflict (keyset)',
+    summary:
+      'Admissions queue: cases by programme, status and caller conflict (keyset)',
   })
   @ApiOkResponse({ type: TertiaryAdmissionCasePageView })
   @ApiNotFoundResponse({ description: NOT_FOUND })
@@ -67,7 +77,8 @@ export class TertiaryAdmissionReadController {
   @Roles(...OFFER_READ_ROLES)
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
-    summary: 'Latest offer of a case with expiry, every offer version and response history',
+    summary:
+      'Latest offer of a case with expiry, every offer version and response history',
   })
   @ApiOkResponse({ type: TertiaryAdmissionOfferView })
   @ApiNotFoundResponse({ description: NOT_FOUND })
@@ -90,7 +101,11 @@ export class TertiaryAdmissionReadController {
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: TertiaryAdmissionCaseQueryDto,
   ) {
-    return this.reads.caseWaitlist(tertiaryActor(req), id, query.organization_id);
+    return this.reads.caseWaitlist(
+      tertiaryActor(req),
+      id,
+      query.organization_id,
+    );
   }
 
   @Get('offerings/:id/waitlist')
@@ -113,7 +128,8 @@ export class TertiaryAdmissionReadController {
   @Roles(...IDENTIFIER_READ_ROLES)
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
-    summary: 'Read-only admission number of an enrolment (null until allocated)',
+    summary:
+      'Read-only admission number of an enrolment (null until allocated)',
   })
   @ApiOkResponse({ type: TertiaryAdmissionIdentifierReadView })
   @ApiNotFoundResponse({ description: NOT_FOUND })
@@ -122,6 +138,10 @@ export class TertiaryAdmissionReadController {
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: TertiaryAdmissionCaseQueryDto,
   ) {
-    return this.reads.admissionIdentifier(tertiaryActor(req), id, query.organization_id);
+    return this.reads.admissionIdentifier(
+      tertiaryActor(req),
+      id,
+      query.organization_id,
+    );
   }
 }

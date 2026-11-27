@@ -106,7 +106,12 @@ const evidenceRow = (kind: string, overrides: Row = {}): Row => ({
   withdrawn_at: null,
   ...overrides,
 });
-const ALL_EVIDENCE = ['accessibility', 'safety_inspection', 'power', 'equipment'];
+const ALL_EVIDENCE = [
+  'accessibility',
+  'safety_inspection',
+  'power',
+  'equipment',
+];
 
 interface ScheduleOptions {
   timezone?: string;
@@ -167,7 +172,9 @@ function scheduleWorld(slots: Row[], opts: ScheduleOptions = {}) {
     university_exam_invigilators: {
       findMany: jest
         .fn()
-        .mockResolvedValue((opts.invigilators ?? []).map((s) => ({ staff_id: s }))),
+        .mockResolvedValue(
+          (opts.invigilators ?? []).map((s) => ({ staff_id: s })),
+        ),
     },
     staff: {
       findMany: jest
@@ -233,7 +240,10 @@ function scheduleWorld(slots: Row[], opts: ScheduleOptions = {}) {
   };
   const service = new UniversityExamScheduleVersionService(db(prisma));
   const publish = (slotIds: string[], n: number) =>
-    service.publishVersion(context, { slot_ids: slotIds, intent_id: intent(n) });
+    service.publishVersion(context, {
+      slot_ids: slotIds,
+      intent_id: intent(n),
+    });
   return { world, tx, prisma, service, publish };
 }
 
@@ -259,7 +269,9 @@ function seatWorld() {
     },
     university_exam_seat_reservations: {
       findFirst: jest.fn(({ where }: { where: Row }) =>
-        Promise.resolve(seats.find((s) => s.intent_id === where.intent_id) ?? null),
+        Promise.resolve(
+          seats.find((s) => s.intent_id === where.intent_id) ?? null,
+        ),
       ),
       findMany: jest.fn(() => Promise.resolve([...seats])),
       count: jest.fn(() => Promise.resolve(seats.length)),
@@ -300,7 +312,11 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
         findFirst: jest.fn(({ where }: { where: Row }) =>
           Promise.resolve(
             where.exam_mode === 'written'
-              ? { exam_mode: 'written', status: 'approved', activation_version: 1 }
+              ? {
+                  exam_mode: 'written',
+                  status: 'approved',
+                  activation_version: 1,
+                }
               : null,
           ),
         ),
@@ -319,12 +335,16 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
       }) as CreateExamTimetableDto;
 
     for (const mode of ['oral', 'digital', 'practical']) {
-      await expect(service.createTimetableEntry(context, dto(mode))).rejects.toThrow(
-        `Exam mode ${mode} is not approved for this tenant`,
-      );
+      await expect(
+        service.createTimetableEntry(context, dto(mode)),
+      ).rejects.toThrow(`Exam mode ${mode} is not approved for this tenant`);
       // The gate read ONLY the requested mode: no written approval was borrowed.
-      expect(prisma.university_exam_mode_activations.findFirst).toHaveBeenLastCalledWith(
-        expect.objectContaining({ where: { tenant_id: TENANT, exam_mode: mode } }),
+      expect(
+        prisma.university_exam_mode_activations.findFirst,
+      ).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: TENANT, exam_mode: mode },
+        }),
       );
       expect(
         policy.examModeEnabled(mode, [
@@ -369,7 +389,9 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
         .map((v) => v.relation),
     );
     for (const r of relations) {
-      expect(leafless.has(r.relation)).toBe(!r.columns.includes('organization_id'));
+      expect(leafless.has(r.relation)).toBe(
+        !r.columns.includes('organization_id'),
+      );
     }
     expect(leafless.has('university_exam_registrations')).toBe(true);
     expect(
@@ -411,7 +433,9 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
       window_end_inclusive: false,
     };
     const prisma = {
-      university_exam_periods: { findFirst: jest.fn().mockResolvedValue(period) },
+      university_exam_periods: {
+        findFirst: jest.fn().mockResolvedValue(period),
+      },
       tenants: { findFirst: jest.fn().mockResolvedValue({ timezone: TZ }) },
       university_exam_registrations: {
         create: jest.fn(({ data }: { data: Row }) => Promise.resolve(data)),
@@ -450,7 +474,9 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     await expect(at(OPENS)).rejects.toThrow(
       'Exam period is not open for registration',
     );
-    expect(prisma.university_exam_registrations.create).toHaveBeenCalledTimes(2);
+    expect(prisma.university_exam_registrations.create).toHaveBeenCalledTimes(
+      2,
+    );
 
     // Supersession keeps the prior published window and drafts a new version.
     jest.useRealTimers();
@@ -529,7 +555,8 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
       payment_flag: 'paid',
       diagnosis: 'clinical-code',
     } as never);
-    const written = prisma.university_exam_registrations.create.mock.calls[0][0].data;
+    const written =
+      prisma.university_exam_registrations.create.mock.calls[0][0].data;
     expect(written).not.toHaveProperty('payment_flag');
     expect(written).not.toHaveProperty('diagnosis');
     expect(written.status).toBe('pending');
@@ -538,7 +565,9 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     // attendance, settlement, custody or result table exists on this double.
     const decisions = {
       university_exam_registrations: {
-        findFirst: jest.fn().mockResolvedValue({ id: REG, status: 'registered' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: REG, status: 'registered' }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       university_exam_registration_decisions: {
@@ -553,7 +582,10 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
       reason: 'Eligible',
       intent_id: intent(1),
     })) as Row;
-    expect(decided).toMatchObject({ from_status: 'pending', to_status: 'approved' });
+    expect(decided).toMatchObject({
+      from_status: 'pending',
+      to_status: 'approved',
+    });
     await expect(
       service.recordDecision(context, REG, {
         to_status: 'paid',
@@ -576,7 +608,9 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
               attempts.find((a) => a.intent_id === where.intent_id) ?? null,
             );
           }
-          const own = attempts.filter((a) => a.registration_id === where.registration_id);
+          const own = attempts.filter(
+            (a) => a.registration_id === where.registration_id,
+          );
           const max = own.reduce((m, a) => Math.max(m, a.attempt_no), 0);
           return Promise.resolve(max ? { attempt_no: max } : null);
         }),
@@ -588,7 +622,11 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     };
     prisma.$transaction = jest.fn((fn: (t: unknown) => unknown) => fn(prisma));
     const service = new UniversityExamAttemptsService(db(prisma));
-    const body = { attempt_kind: 'supplementary' as const, reason: 'Board', intent_id: intent(1) };
+    const body = {
+      attempt_kind: 'supplementary' as const,
+      reason: 'Board',
+      intent_id: intent(1),
+    };
 
     const first = (await service.recordAttempt(context, REG, body)) as Row;
     const replay = (await service.recordAttempt(context, REG, body)) as Row;
@@ -602,7 +640,10 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
       intent_id: intent(2),
     })) as Row;
     expect(retake.attempt_no).toBe(3);
-    expect(attempts.map((a) => a.attempt_kind)).toEqual(['supplementary', 'retake']);
+    expect(attempts.map((a) => a.attempt_kind)).toEqual([
+      'supplementary',
+      'retake',
+    ]);
     await expect(
       service.recordAttempt(context, REG, { ...body, attempt_kind: 'retake' }),
     ).rejects.toThrow('intent_id was already used for another attempt');
@@ -632,7 +673,9 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
           .mockResolvedValue({ academic_year_id: 'ay-1', semester_number: 1 }),
       },
       course_offerings: {
-        findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'ay-1', semester: 2 }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ academic_year_id: 'ay-1', semester: 2 }),
       },
     };
     await expect(
@@ -647,7 +690,9 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
         },
         { semester_id: 'sem-1', start_date: null, end_date: null },
       ),
-    ).rejects.toThrow('Course offering is outside the exam period academic scope');
+    ).rejects.toThrow(
+      'Course offering is outside the exam period academic scope',
+    );
     await expect(
       buildExamSchedule(
         db(scope),
@@ -663,7 +708,9 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     ).rejects.toThrow('Scheduled interval must end after it starts');
 
     // School timezone changed after drafting: publication revalidates and refuses.
-    const moved = scheduleWorld([canonicalSlot(SLOT)], { timezone: 'Africa/Nairobi' });
+    const moved = scheduleWorld([canonicalSlot(SLOT)], {
+      timezone: 'Africa/Nairobi',
+    });
     await expect(moved.publish([SLOT], 1)).rejects.toThrow(
       'School timezone or calendar changed after drafting; slot is stale',
     );
@@ -687,11 +734,17 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
   it('BP-BLUEPRINT-0564-AC-001 Two legitimate components publish; an accidental replay is deduplicated', async () => {
     const components: Row[] = [];
     const prisma = {
-      university_exam_periods: { findFirst: jest.fn().mockResolvedValue({ id: PERIOD }) },
-      course_offerings: { findFirst: jest.fn().mockResolvedValue({ id: OFFERING }) },
+      university_exam_periods: {
+        findFirst: jest.fn().mockResolvedValue({ id: PERIOD }),
+      },
+      course_offerings: {
+        findFirst: jest.fn().mockResolvedValue({ id: OFFERING }),
+      },
       university_exam_components: {
         findFirst: jest.fn(({ where }: { where: Row }) =>
-          Promise.resolve(components.find((c) => c.intent_id === where.intent_id) ?? null),
+          Promise.resolve(
+            components.find((c) => c.intent_id === where.intent_id) ?? null,
+          ),
         ),
         create: jest.fn(({ data }: { data: Row }) => {
           const duplicate = components.some(
@@ -716,19 +769,27 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     });
     await service.createComponent(context, body('theory', 1));
     await service.createComponent(context, body('practical', 2));
-    expect(components.map((c) => c.component_key)).toEqual(['theory', 'practical']);
+    expect(components.map((c) => c.component_key)).toEqual([
+      'theory',
+      'practical',
+    ]);
 
-    const replay = (await service.createComponent(context, body('theory', 1))) as Row;
+    const replay = (await service.createComponent(
+      context,
+      body('theory', 1),
+    )) as Row;
     expect(replay.component_key).toBe('theory');
     expect(prisma.university_exam_components.create).toHaveBeenCalledTimes(2);
 
-    await expect(service.createComponent(context, body('theory', 3))).rejects.toThrow(
+    await expect(
+      service.createComponent(context, body('theory', 3)),
+    ).rejects.toThrow(
       'This component key already exists for the course and period',
     );
     expect(components).toHaveLength(2);
-    expect(policy.componentIdentity(body('theory', 3), components as never).outcome).toBe(
-      'duplicate',
-    );
+    expect(
+      policy.componentIdentity(body('theory', 3), components as never).outcome,
+    ).toBe('duplicate');
   });
 
   it('BP-BLUEPRINT-0565-AC-001 Venue without current safety and accessibility approval is unschedulable', async () => {
@@ -748,7 +809,10 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     const withdrawn = scheduleWorld([slot], {
       venue,
       evidence: ALL_EVIDENCE.map((k) =>
-        evidenceRow(k, k === 'accessibility' ? { withdrawn_at: new Date() } : {}),
+        evidenceRow(
+          k,
+          k === 'accessibility' ? { withdrawn_at: new Date() } : {},
+        ),
       ),
     });
     await expect(withdrawn.publish([SLOT], 2)).rejects.toThrow(
@@ -841,9 +905,10 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
         create: jest.fn(({ data }: { data: Row }) => Promise.resolve(data)),
       },
       university_exam_invigilator_policies: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ policy_version: 1, acknowledgment_required: true }),
+        findFirst: jest.fn().mockResolvedValue({
+          policy_version: 1,
+          acknowledgment_required: true,
+        }),
       },
       university_exam_invigilator_acknowledgments: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -851,7 +916,10 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     };
     prisma.$transaction = jest.fn((fn: (t: unknown) => unknown) => fn(prisma));
     const lifecycle = new UniversityExamInvigilatorLifecycleService(db(prisma));
-    const replace = new UniversityExamInvigilatorReplaceService(db(prisma), lifecycle);
+    const replace = new UniversityExamInvigilatorReplaceService(
+      db(prisma),
+      lifecycle,
+    );
     const body = {
       expected_version: 2,
       replacement_staff_id: '00000000-0000-4000-8000-0000000000b1',
@@ -868,16 +936,24 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     );
     // History preserved: nothing moved and no transition was appended.
     expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(prisma.university_exam_invigilators.updateMany).not.toHaveBeenCalled();
-    expect(prisma.university_exam_invigilator_transitions.create).not.toHaveBeenCalled();
+    expect(
+      prisma.university_exam_invigilators.updateMany,
+    ).not.toHaveBeenCalled();
+    expect(
+      prisma.university_exam_invigilator_transitions.create,
+    ).not.toHaveBeenCalled();
 
     await expect(
       replace.replace(context, 'inv-1', { ...body, expected_version: 1 }),
-    ).rejects.toThrow('Invigilator assignment changed; re-read it before transitioning');
+    ).rejects.toThrow(
+      'Invigilator assignment changed; re-read it before transitioning',
+    );
 
-    prisma.university_exam_invigilator_acknowledgments.findFirst.mockResolvedValue({
-      id: 'ack-1',
-    });
+    prisma.university_exam_invigilator_acknowledgments.findFirst.mockResolvedValue(
+      {
+        id: 'ack-1',
+      },
+    );
     const done = (await replace.replace(context, 'inv-1', body)) as Row;
     expect(done.replaced).toMatchObject({
       operation: 'replace',
@@ -898,34 +974,50 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
       invigilators: [STAFF],
       failAudit: true,
     });
-    await expect(failing.publish([SLOT], 1)).rejects.toThrow('audit write failed');
+    await expect(failing.publish([SLOT], 1)).rejects.toThrow(
+      'audit write failed',
+    );
     expect(failing.world.committed).toEqual([]);
     expect(
       failing.prisma.university_exam_publication_notifications.createMany,
     ).not.toHaveBeenCalled();
-    expect(policy.publicationOutcome({ committed: false }, { status: 'not_attempted' }))
-      .toMatchObject({ publication: 'none', dispatchable: false });
+    expect(
+      policy.publicationOutcome(
+        { committed: false },
+        { status: 'not_attempted' },
+      ),
+    ).toMatchObject({ publication: 'none', dispatchable: false });
 
-    const world = scheduleWorld([canonicalSlot(SLOT)], { invigilators: [STAFF] });
+    const world = scheduleWorld([canonicalSlot(SLOT)], {
+      invigilators: [STAFF],
+    });
     const published = await world.publish([SLOT], 1);
     expect(published).toMatchObject({ schedule_version: 1, replayed: false });
     // Provider outage after commit: retry is a replay, never a second publication.
     const retry = await world.publish([SLOT], 1);
     expect(retry).toMatchObject({ schedule_version: 1, replayed: true });
     expect(world.prisma.$transaction).toHaveBeenCalledTimes(1);
-    expect(world.world.committed.filter((r) => r.table === 'versions')).toHaveLength(1);
+    expect(
+      world.world.committed.filter((r) => r.table === 'versions'),
+    ).toHaveLength(1);
     expect(
       world.world.committed.find((r) => r.table === 'notifications'),
     ).toMatchObject({ recipient_staff_id: STAFF, dispatch_status: 'pending' });
   });
 
   it('BP-BLUEPRINT-0568-FRESH019-AC-001 Fresh rollback-and-outage check on the immutable publication (second proof)', async () => {
-    const world = scheduleWorld([canonicalSlot(SLOT), canonicalSlot(SLOT_2, {
-      start_instant: localWallTimeToInstant(EXAM_DAY, '13:00:00', TZ),
-      end_instant: localWallTimeToInstant(EXAM_DAY, '15:00:00', TZ),
-      start_time: new Date('1970-01-01T13:00:00.000Z'),
-      end_time: new Date('1970-01-01T15:00:00.000Z'),
-    })], { invigilators: [STAFF] });
+    const world = scheduleWorld(
+      [
+        canonicalSlot(SLOT),
+        canonicalSlot(SLOT_2, {
+          start_instant: localWallTimeToInstant(EXAM_DAY, '13:00:00', TZ),
+          end_instant: localWallTimeToInstant(EXAM_DAY, '15:00:00', TZ),
+          start_time: new Date('1970-01-01T13:00:00.000Z'),
+          end_time: new Date('1970-01-01T15:00:00.000Z'),
+        }),
+      ],
+      { invigilators: [STAFF] },
+    );
     const first = await world.publish([SLOT_2, SLOT], 7);
     const before = world.world.committed.length;
     for (let i = 0; i < 3; i += 1) {
@@ -940,7 +1032,9 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     await expect(world.publish([SLOT], 7)).rejects.toThrow(
       'intent_id was already used for another schedule version',
     );
-    const notification = world.world.committed.find((r) => r.table === 'notifications');
+    const notification = world.world.committed.find(
+      (r) => r.table === 'notifications',
+    );
     const outcome = policy.publicationOutcome(
       { committed: true, version_id: first.id, replay: true },
       { status: 'outage' },
@@ -955,13 +1049,19 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
   });
 
   it('BP-BLUEPRINT-0569-AC-001 Exam card requires current approval; arrangements request is not approval; waiver registers without settlement', async () => {
-    const registration: Row = { id: REG, status: 'pending', student_id: STUDENT };
+    const registration: Row = {
+      id: REG,
+      status: 'pending',
+      student_id: STUDENT,
+    };
     const prisma: Row = {
       tenants: { findFirst: jest.fn().mockResolvedValue({ timezone: TZ }) },
       university_exam_registrations: {
         findFirst: jest.fn(({ where }: { where: Row }) =>
           Promise.resolve(
-            where.status && where.status !== registration.status ? null : registration,
+            where.status && where.status !== registration.status
+              ? null
+              : registration,
           ),
         ),
       },
@@ -981,14 +1081,21 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
       { reason: 'Needs a scribe', intent_id: intent(1) },
     );
     const slips = new UniversityExamSlipsService(db(prisma));
-    await expect(slips.issueSlip(context, REG, { intent_id: intent(2) })).rejects.toThrow(
+    await expect(
+      slips.issueSlip(context, REG, { intent_id: intent(2) }),
+    ).rejects.toThrow(
       'A slip needs an approved registration; it is not issued while under review',
     );
     expect(prisma.university_exam_slips.create).not.toHaveBeenCalled();
 
     registration.status = 'approved';
-    const slip = (await slips.issueSlip(context, REG, { intent_id: intent(3) })) as Row;
-    expect(slip).toMatchObject({ registration_id: REG, recipient_student_id: STUDENT });
+    const slip = (await slips.issueSlip(context, REG, {
+      intent_id: intent(3),
+    })) as Row;
+    expect(slip).toMatchObject({
+      registration_id: REG,
+      recipient_student_id: STUDENT,
+    });
     for (const key of Object.keys(slip)) {
       expect(key).not.toMatch(/pay|settle|fee|waiver|amount/);
     }
@@ -997,16 +1104,20 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
         registration_id: REG,
         student_id: STUDENT,
       }),
-    ).toMatchObject({ allowed: true, settlement_effect: 'none', proves_payment: false });
+    ).toMatchObject({
+      allowed: true,
+      settlement_effect: 'none',
+      proves_payment: false,
+    });
 
     // A denial landing between the read and the write leaves no slip.
     prisma.university_exam_registrations.findFirst.mockImplementation(
       ({ where }: { where: Row }) =>
         Promise.resolve(where.status ? null : { ...registration }),
     );
-    await expect(slips.issueSlip(context, REG, { intent_id: intent(4) })).rejects.toThrow(
-      'Registration is no longer approved; no slip was issued',
-    );
+    await expect(
+      slips.issueSlip(context, REG, { intent_id: intent(4) }),
+    ).rejects.toThrow('Registration is no longer approved; no slip was issued');
   });
 
   it('BP-BLUEPRINT-0570-AC-001 Implicit debt bar or 75 percent threshold is denied; separately approved restrictions need notice and appeal', async () => {
@@ -1024,7 +1135,9 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     const restrictions: Row[] = [];
     let policyRow: Row | null = null;
     const prisma: Row = {
-      university_exam_registrations: { findFirst: jest.fn().mockResolvedValue({ id: REG }) },
+      university_exam_registrations: {
+        findFirst: jest.fn().mockResolvedValue({ id: REG }),
+      },
       university_exam_eligibility_policy_versions: {
         findFirst: jest.fn(() => Promise.resolve(policyRow)),
       },
@@ -1032,7 +1145,9 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
         findFirst: jest.fn(({ where }: { where: Row }) =>
           Promise.resolve(
             restrictions.find((r) =>
-              where.intent_id ? r.intent_id === where.intent_id : r.id === where.id,
+              where.intent_id
+                ? r.intent_id === where.intent_id
+                : r.id === where.id,
             ) ?? null,
           ),
         ),
@@ -1065,20 +1180,30 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     await expect(service.recordRestriction(context, REG, body)).rejects.toThrow(
       'POLICY_MISSING',
     );
-    await expect(service.evaluate(context, REG)).rejects.toThrow('POLICY_MISSING');
+    await expect(service.evaluate(context, REG)).rejects.toThrow(
+      'POLICY_MISSING',
+    );
 
     policyRow = { policy_version: 1, rule_refs: ['administrative_decision'] };
-    const restriction = (await service.recordRestriction(context, REG, body)) as Row;
+    const restriction = (await service.recordRestriction(
+      context,
+      REG,
+      body,
+    )) as Row;
     expect(restriction).toMatchObject({
       restriction_scope: 'exam_sitting_only',
       restriction_status: 'in_effect',
       notice_text: body.notice_text,
       policy_version: 1,
     });
-    const appealed = (await service.appealRestriction(context, 'restriction-1', {
-      appeal_reason: 'Disputed',
-      intent_id: intent(3),
-    })) as Row;
+    const appealed = (await service.appealRestriction(
+      context,
+      'restriction-1',
+      {
+        appeal_reason: 'Disputed',
+        intent_id: intent(3),
+      },
+    )) as Row;
     expect(appealed.restriction_status).toBe('under_appeal');
     const outcome = await service.evaluate(context, REG);
     expect(outcome.eligibility).toBe('restricted');
@@ -1086,13 +1211,21 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     expect(
       policy.restrictionAllowed({
         rule_refs: ['administrative_decision'],
-        restriction: { scope: body.scope, notice_text: body.notice_text, approval_ref: body.approval_ref },
+        restriction: {
+          scope: body.scope,
+          notice_text: body.notice_text,
+          approval_ref: body.approval_ref,
+        },
       }).appeal_path,
     ).toBe('under_appeal');
   });
 
   it('BP-BLUEPRINT-0571-AC-001 Deterministic allocation proposal is not authority; plans publish only after human review', async () => {
-    const inputs = { capacity: 30, candidateIds: [REG, REG_2].sort(), staffIds: [STAFF] };
+    const inputs = {
+      capacity: 30,
+      candidateIds: [REG, REG_2].sort(),
+      staffIds: [STAFF],
+    };
     const plan: Row = {
       id: 'plan-1',
       timetable_id: SLOT,
@@ -1118,7 +1251,9 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
         }),
       },
       university_exam_venues: {
-        findFirst: jest.fn().mockResolvedValue({ capacity: 30, is_active: true }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ capacity: 30, is_active: true }),
       },
       university_exam_registrations: {
         findMany: jest.fn().mockResolvedValue([{ id: REG }, { id: REG_2 }]),
@@ -1128,28 +1263,41 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
         create: jest.fn(),
         updateMany: jest.fn(),
       },
-      university_exam_seat_reservations: { createMany: jest.fn(), deleteMany: jest.fn() },
-      university_exam_seat_plan_items: { findMany: jest.fn().mockResolvedValue([]) },
+      university_exam_seat_reservations: {
+        createMany: jest.fn(),
+        deleteMany: jest.fn(),
+      },
+      university_exam_seat_plan_items: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       security_audit_log: { create: jest.fn() },
     };
     prisma.$transaction = jest.fn((fn: (t: unknown) => unknown) => fn(prisma));
     const service = new UniversityExamSeatPlansService(db(prisma));
 
     // Inputs changed since the proposal: refused, nothing seated.
-    prisma.university_exam_registrations.findMany.mockResolvedValueOnce([{ id: REG }]);
+    prisma.university_exam_registrations.findMany.mockResolvedValueOnce([
+      { id: REG },
+    ]);
     await expect(
       service.publishPlan(context, SLOT, 'plan-1', { intent_id: intent(1) }),
     ).rejects.toThrow('Plan inputs changed since proposal; propose a new plan');
-    expect(prisma.university_exam_seat_reservations.createMany).not.toHaveBeenCalled();
+    expect(
+      prisma.university_exam_seat_reservations.createMany,
+    ).not.toHaveBeenCalled();
 
     const published = await service.publishPlan(context, SLOT, 'plan-1', {
       intent_id: intent(2),
     });
     expect(published).toMatchObject({ status: 'published', seat_count: 2 });
-    expect(prisma.university_exam_seat_reservations.createMany).toHaveBeenCalledTimes(1);
+    expect(
+      prisma.university_exam_seat_reservations.createMany,
+    ).toHaveBeenCalledTimes(1);
     // The proposal conferred no invigilator authority: no assignment was written.
     expect(prisma.university_exam_invigilators.create).not.toHaveBeenCalled();
-    expect(prisma.university_exam_invigilators.updateMany).not.toHaveBeenCalled();
+    expect(
+      prisma.university_exam_invigilators.updateMany,
+    ).not.toHaveBeenCalled();
     expect(prisma.security_audit_log.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ user_id: USER }),
@@ -1159,7 +1307,9 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     plan.status = 'superseded';
     await expect(
       service.publishPlan(context, SLOT, 'plan-1', { intent_id: intent(3) }),
-    ).rejects.toThrow('Plan is superseded; only a proposed plan can be published');
+    ).rejects.toThrow(
+      'Plan is superseded; only a proposed plan can be published',
+    );
     expect(
       policy.planPublishable(
         {
@@ -1190,25 +1340,30 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
       security_audit_log: { create: jest.fn() },
     };
     prisma.$transaction = jest.fn((fn: (t: unknown) => unknown) => fn(prisma));
-    const profile = (await new UniversityExamModeCustodyService(db(prisma)).recordProfile(
-      context,
-      {
-        exam_mode: 'digital',
-        expected_version: 0,
-        custody_ref: 'lms-vault',
-        identity_ref: 'sso-proctor',
-        accessible_participation_ref: 'screen-reader-profile',
-        timing_ref: 'server-clock',
-        submission_receipt_ref: 'hash-receipt',
-        interruption_recovery_ref: 'autosave-resume',
-        intent_id: intent(2),
-      },
-    )) as Row;
+    const profile = (await new UniversityExamModeCustodyService(
+      db(prisma),
+    ).recordProfile(context, {
+      exam_mode: 'digital',
+      expected_version: 0,
+      custody_ref: 'lms-vault',
+      identity_ref: 'sso-proctor',
+      accessible_participation_ref: 'screen-reader-profile',
+      timing_ref: 'server-clock',
+      submission_receipt_ref: 'hash-receipt',
+      interruption_recovery_ref: 'autosave-resume',
+      intent_id: intent(2),
+    })) as Row;
     expect(profile).toMatchObject({ exam_mode: 'digital', profile_version: 1 });
-    expect(policy.modeCustodyComplete('digital', [profile as never]).allowed).toBe(true);
+    expect(
+      policy.modeCustodyComplete('digital', [profile as never]).allowed,
+    ).toBe(true);
 
-    const withDigital = scheduleWorld([digitalSlot], { profiles: ['written', 'digital'] });
-    await expect(withDigital.publish([SLOT], 3)).resolves.toMatchObject({ slot_count: 1 });
+    const withDigital = scheduleWorld([digitalSlot], {
+      profiles: ['written', 'digital'],
+    });
+    await expect(withDigital.publish([SLOT], 3)).resolves.toMatchObject({
+      slot_count: 1,
+    });
   });
 
   it('BP-BLUEPRINT-0573-AC-001 Unmoderated mark does not publish and no retake is scheduled automatically', async () => {
@@ -1225,31 +1380,56 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
         create: jest.fn(({ data }: { data: Row }) => Promise.resolve(data)),
       },
       university_exam_mark_entries: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'mark-1', registration_id: REG }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'mark-1', registration_id: REG }),
       },
-      university_exam_grading_policies: { findFirst: jest.fn(() => Promise.resolve(grading)) },
-      university_exam_result_approvals: { findMany: jest.fn(() => Promise.resolve(approvals)) },
+      university_exam_grading_policies: {
+        findFirst: jest.fn(() => Promise.resolve(grading)),
+      },
+      university_exam_result_approvals: {
+        findMany: jest.fn(() => Promise.resolve(approvals)),
+      },
       security_audit_log: { create: jest.fn() },
     };
     prisma.$transaction = jest.fn((fn: (t: unknown) => unknown) => fn(prisma));
     const service = new UniversityExamResultsPublishService(db(prisma));
 
-    const unmoderated = await service.publish(context, 'mark-1', intent(1)).catch((e) => e);
+    const unmoderated = await service
+      .publish(context, 'mark-1', intent(1))
+      .catch((e) => e);
     expect(unmoderated).toBeInstanceOf(DomainException);
-    expect((unmoderated as DomainException).code).toBe(ErrorCode.STATE_CONFLICT);
+    expect((unmoderated as DomainException).code).toBe(
+      ErrorCode.STATE_CONFLICT,
+    );
     expect((unmoderated as Error).message).toContain('NOT_MODERATED');
     expect(prisma.$transaction).not.toHaveBeenCalled();
     // No retake/supplementary decision table exists on this double: nothing is scheduled.
     expect(prisma.university_exam_result_decisions).toBeUndefined();
 
     grading = null;
-    const missing = await service.publish(context, 'mark-1', intent(2)).catch((e) => e);
+    const missing = await service
+      .publish(context, 'mark-1', intent(2))
+      .catch((e) => e);
     expect((missing as DomainException).code).toBe(ErrorCode.POLICY_MISSING);
 
-    grading = { policy_version: 1, moderation_required: true, board_approval_required: false, separation_required: true };
+    grading = {
+      policy_version: 1,
+      moderation_required: true,
+      board_approval_required: false,
+      separation_required: true,
+    };
     approvals.push({ approval_kind: 'moderation' });
-    const version = (await service.publish(context, 'mark-1', intent(3))) as Row;
-    expect(version).toMatchObject({ result_version: 1, supersedes_id: null, mark_id: 'mark-1' });
+    const version = (await service.publish(
+      context,
+      'mark-1',
+      intent(3),
+    )) as Row;
+    expect(version).toMatchObject({
+      result_version: 1,
+      supersedes_id: null,
+      mark_id: 'mark-1',
+    });
     expect(
       policy.resultPublishable({
         policy: grading as never,
@@ -1282,8 +1462,12 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
       university_exam_integrity_evidence: { create: jest.fn() },
     };
     const prisma = {
-      university_exam_timetable: { findFirst: jest.fn().mockResolvedValue({ id: SLOT }) },
-      university_exam_registrations: { findFirst: jest.fn().mockResolvedValue({ id: REG }) },
+      university_exam_timetable: {
+        findFirst: jest.fn().mockResolvedValue({ id: SLOT }),
+      },
+      university_exam_registrations: {
+        findFirst: jest.fn().mockResolvedValue({ id: REG }),
+      },
       university_exam_integrity_incidents: {
         findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([stored]),
@@ -1304,23 +1488,31 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
       data: expect.objectContaining({ incident_status: 'suspected' }),
     });
     expect(tx.university_exam_integrity_evidence.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ incident_id: 'inc-1', evidence_ref: 'cctv-clip-9' }),
+      data: expect.objectContaining({
+        incident_id: 'inc-1',
+        evidence_ref: 'cctv-clip-9',
+      }),
     });
     const listed = await service.listIncidents(context, SLOT);
     for (const view of [recorded, ...listed]) {
       expect(Object.keys(view).sort()).toEqual(
-        policy.integrityVisibility({ kind: 'integrity_officer' }).incident_fields.sort(),
+        policy
+          .integrityVisibility({ kind: 'integrity_officer' })
+          .incident_fields.sort(),
       );
       expect(JSON.stringify(view)).not.toContain('cctv-clip-9');
     }
     expect(
-      policy.integrityVisibility({ kind: 'ordinary_result_viewer' }).incident_fields,
+      policy.integrityVisibility({ kind: 'ordinary_result_viewer' })
+        .incident_fields,
     ).toEqual([]);
   });
 
   it('BP-BLUEPRINT-0575-AC-001 Invigilator receives only operational accommodation fields', async () => {
     const prisma = {
-      university_exam_timetable: { findFirst: jest.fn().mockResolvedValue({ id: SLOT }) },
+      university_exam_timetable: {
+        findFirst: jest.fn().mockResolvedValue({ id: SLOT }),
+      },
       university_exam_seat_reservations: {
         findMany: jest.fn().mockResolvedValue([
           { registration_id: REG, seat_number: 1 },
@@ -1385,7 +1577,9 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     let reportPolicy: Row | null = { policy_version: 2, min_cohort_size: 5 };
     const stamp = new Date('2026-11-25T00:00:00.000Z');
     const tx = {
-      university_exam_report_policies: { findFirst: jest.fn(() => Promise.resolve(reportPolicy)) },
+      university_exam_report_policies: {
+        findFirst: jest.fn(() => Promise.resolve(reportPolicy)),
+      },
       university_exam_mark_entries: {
         groupBy: jest.fn().mockResolvedValue([
           { mark_version: 1, _count: { _all: 3 } },
@@ -1395,12 +1589,16 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
         aggregate: jest.fn().mockResolvedValue({ _max: { created_at: stamp } }),
       },
       university_exam_result_versions: {
-        groupBy: jest.fn().mockResolvedValue([{ result_version: 1, _count: { _all: 4 } }]),
+        groupBy: jest
+          .fn()
+          .mockResolvedValue([{ result_version: 1, _count: { _all: 4 } }]),
         count: jest.fn().mockResolvedValue(4),
         aggregate: jest.fn().mockResolvedValue({ _max: { created_at: null } }),
       },
     };
-    const prisma = { $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)) };
+    const prisma = {
+      $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
+    };
     const service = new UniversityExamReportsSittingsService(db(prisma));
     const report = (await service.gradingVersionReport(context)) as Row;
     expect(report).toMatchObject({
@@ -1412,14 +1610,22 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     });
     const raw = [3, 7, 4];
     report.rows.forEach((row: Row, i: number) => {
-      const expected = policy.distributionSuppressed({ count: raw[i] }, { min_cohort_size: 5 });
-      expect(row.count).toEqual({ value: expected.value, suppressed: expected.suppressed });
+      const expected = policy.distributionSuppressed(
+        { count: raw[i] },
+        { min_cohort_size: 5 },
+      );
+      expect(row.count).toEqual({
+        value: expected.value,
+        suppressed: expected.suppressed,
+      });
     });
     // A second read (the export path reuses the same builder) is identical.
     expect(await service.gradingVersionReport(context)).toEqual(report);
 
     reportPolicy = null;
-    await expect(service.gradingVersionReport(context)).rejects.toThrow('POLICY_MISSING');
+    await expect(service.gradingVersionReport(context)).rejects.toThrow(
+      'POLICY_MISSING',
+    );
   });
 
   it('BP-BLUEPRINT-0577-AC-001 Uncached first load offline and replay after revocation show explicit connected or denied paths', async () => {
@@ -1435,7 +1641,12 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     expect(empty.views.every((v) => v.mode === 'connected_only')).toBe(true);
     expect(empty.uncached_first_load_offline).toBe('connected_path');
     expect(empty.purge_on).toEqual(
-      expect.arrayContaining(['logout', 'principal_switch', 'revocation', 'device_loss']),
+      expect.arrayContaining([
+        'logout',
+        'principal_switch',
+        'revocation',
+        'device_loss',
+      ]),
     );
     expect(empty.principal_id).toBe(USER);
 
@@ -1447,7 +1658,9 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
       max_exposure_seconds: 3600,
     });
     const manifest = await service.manifest(context, NOW);
-    const timetable = manifest.views.find((v) => v.view_key === 'exam_timetable');
+    const timetable = manifest.views.find(
+      (v) => v.view_key === 'exam_timetable',
+    );
     expect(timetable).toMatchObject({ mode: 'cached', policy_version: 1 });
     const cached = {
       view_key: 'exam_timetable',
@@ -1456,14 +1669,24 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
       tenant_id: manifest.tenant_id,
       expires_at: new Date(timetable?.expires_at as string),
     };
-    const session = { principal_id: USER, tenant_id: TENANT, now: NOW, online: false };
-    expect(policy.cachedViewAllowed(cached, session).outcome).toBe('serve_cached');
+    const session = {
+      principal_id: USER,
+      tenant_id: TENANT,
+      now: NOW,
+      online: false,
+    };
+    expect(policy.cachedViewAllowed(cached, session).outcome).toBe(
+      'serve_cached',
+    );
     expect(
-      policy.cachedViewAllowed(cached, { ...session, ended_by: 'revocation' }).outcome,
+      policy.cachedViewAllowed(cached, { ...session, ended_by: 'revocation' })
+        .outcome,
     ).toBe('denied_purge');
     expect(
-      policy.cachedViewAllowed({ ...cached, view_key: 'exam_periods', cached: false }, session)
-        .outcome,
+      policy.cachedViewAllowed(
+        { ...cached, view_key: 'exam_periods', cached: false },
+        session,
+      ).outcome,
     ).toBe('connected_path');
     expect(
       policy.cachedViewAllowed(cached, {
@@ -1489,8 +1712,14 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
     // Sources are repository-relative ('backend/...'); resolve them from this
     // package root so the canonical backend-only mount checks the same files.
     const backendRoot = resolve(__dirname, '../..');
-    for (const entry of TERTIARY_EXAM_ADVERSE_SUITE.filter((e) => e.status === 'covered')) {
-      expect(existsSync(resolve(backendRoot, relative('backend', entry.source as string)))).toBe(true);
+    for (const entry of TERTIARY_EXAM_ADVERSE_SUITE.filter(
+      (e) => e.status === 'covered',
+    )) {
+      expect(
+        existsSync(
+          resolve(backendRoot, relative('backend', entry.source as string)),
+        ),
+      ).toBe(true);
     }
 
     // Seat race: the loser is refused and the winner's seat stands.
@@ -1507,15 +1736,21 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
         intent_id: intent(2),
       }),
     ).rejects.toThrow(ConflictException);
-    expect(seats.seats).toEqual([expect.objectContaining({ registration_id: REG })]);
+    expect(seats.seats).toEqual([
+      expect.objectContaining({ registration_id: REG }),
+    ]);
 
     // Result supersession: a decision on the superseded version is refused.
     const prisma: Row = {
-      university_exam_result_decisions: { findFirst: jest.fn().mockResolvedValue(null) },
+      university_exam_result_decisions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       university_exam_result_versions: {
         findFirst: jest.fn(({ where }: { where: Row }) =>
           Promise.resolve(
-            where.supersedes_id ? { id: 'version-2' } : { id: 'version-1', registration_id: REG },
+            where.supersedes_id
+              ? { id: 'version-2' }
+              : { id: 'version-1', registration_id: REG },
           ),
         ),
       },

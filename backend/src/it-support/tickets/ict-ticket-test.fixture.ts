@@ -5,7 +5,10 @@
  * that tenant AND leaf predicates are present on each query.
  */
 import { randomUUID } from 'node:crypto';
-import type { IctGrantRow, IctGrantSource } from '../../common/capabilities/ict-support.capabilities';
+import type {
+  IctGrantRow,
+  IctGrantSource,
+} from '../../common/capabilities/ict-support.capabilities';
 import type { IctActorContext } from './ict-ticket-access.helper';
 
 type Row = Record<string, unknown>;
@@ -37,7 +40,9 @@ function matches(row: Row, where: Where | undefined): boolean {
 
 function pick(row: Row, select?: Record<string, boolean>): Row {
   if (!select) return { ...row };
-  return Object.fromEntries(Object.keys(select).map((k) => [k, row[k] ?? null]));
+  return Object.fromEntries(
+    Object.keys(select).map((k) => [k, row[k] ?? null]),
+  );
 }
 
 export class FakeIctPrisma {
@@ -46,7 +51,9 @@ export class FakeIctPrisma {
   audits: Row[] = [];
   staffRows: Row[] = [];
   wheres: Where[] = [];
-  $queryRaw: (...args: unknown[]) => Promise<unknown> = async () => [{ count: 0n }];
+  $queryRaw: (...args: unknown[]) => Promise<unknown> = async () => [
+    { count: 0n },
+  ];
   private clock = Date.UTC(2026, 10, 1);
 
   staff = {
@@ -55,7 +62,13 @@ export class FakeIctPrisma {
   };
 
   ict_support_tickets = {
-    findFirst: async ({ where, select }: { where: Where; select?: Record<string, boolean> }) => {
+    findFirst: async ({
+      where,
+      select,
+    }: {
+      where: Where;
+      select?: Record<string, boolean>;
+    }) => {
       this.wheres.push(where);
       const row = this.tickets.find((r) => matches(r, where));
       return row ? pick(row, select) : null;
@@ -70,20 +83,37 @@ export class FakeIctPrisma {
       this.wheres.push(args.where);
       const sorted = this.tickets
         .filter((r) => matches(r, args.where))
-        .sort((a, b) =>
-          (b.created_at as Date).getTime() - (a.created_at as Date).getTime() ||
-          String(b.id).localeCompare(String(a.id)),
+        .sort(
+          (a, b) =>
+            (b.created_at as Date).getTime() -
+              (a.created_at as Date).getTime() ||
+            String(b.id).localeCompare(String(a.id)),
         );
       let start = 0;
-      if (args.cursor) start = sorted.findIndex((r) => r.id === args.cursor?.id) + (args.skip ?? 0);
-      return sorted.slice(start, start + args.take).map((r) => pick(r, args.select));
+      if (args.cursor)
+        start =
+          sorted.findIndex((r) => r.id === args.cursor?.id) + (args.skip ?? 0);
+      return sorted
+        .slice(start, start + args.take)
+        .map((r) => pick(r, args.select));
     },
     count: async ({ where }: { where: Where }) => {
       this.wheres.push(where);
       return this.tickets.filter((r) => matches(r, where)).length;
     },
-    create: async ({ data, select }: { data: Row; select?: Record<string, boolean> }) => {
-      if (this.tickets.some((t) => t.tenant_id === data.tenant_id && t.intent_id === data.intent_id)) {
+    create: async ({
+      data,
+      select,
+    }: {
+      data: Row;
+      select?: Record<string, boolean>;
+    }) => {
+      if (
+        this.tickets.some(
+          (t) =>
+            t.tenant_id === data.tenant_id && t.intent_id === data.intent_id,
+        )
+      ) {
         throw Object.assign(new Error('unique'), { code: 'P2002' });
       }
       const now = new Date((this.clock += 1000));
@@ -107,7 +137,8 @@ export class FakeIctPrisma {
       for (const row of rows) {
         for (const [k, v] of Object.entries(data)) {
           if (v && typeof v === 'object' && 'increment' in (v as Row)) {
-            row[k] = (row[k] as number) + ((v as { increment: number }).increment);
+            row[k] =
+              (row[k] as number) + (v as { increment: number }).increment;
           } else row[k] = v;
         }
       }
@@ -119,7 +150,12 @@ export class FakeIctPrisma {
     findFirst: async ({ where }: { where: Where }) =>
       this.intents.find((r) => matches(r, where)) ?? null,
     create: async ({ data }: { data: Row }) => {
-      if (this.intents.some((i) => i.tenant_id === data.tenant_id && i.intent_id === data.intent_id)) {
+      if (
+        this.intents.some(
+          (i) =>
+            i.tenant_id === data.tenant_id && i.intent_id === data.intent_id,
+        )
+      ) {
         throw Object.assign(new Error('unique'), { code: 'P2002' });
       }
       this.intents.push({ ...data });
@@ -164,15 +200,30 @@ export class FakeIctPrisma {
   }
 
   addStaff(userId: string, tenantId: string, organizationId: string) {
-    this.staffRows.push({ user_id: userId, tenant_id: tenantId, organization_id: organizationId, deleted_at: null });
+    this.staffRows.push({
+      user_id: userId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      deleted_at: null,
+    });
   }
 }
 
-export function grantRows(capabilities: string[], organizationId: string | null, tenantWide = false): IctGrantRow[] {
-  return capabilities.map((capability) => ({ capability, organization_id: organizationId, tenant_wide: tenantWide }));
+export function grantRows(
+  capabilities: string[],
+  organizationId: string | null,
+  tenantWide = false,
+): IctGrantRow[] {
+  return capabilities.map((capability) => ({
+    capability,
+    organization_id: organizationId,
+    tenant_wide: tenantWide,
+  }));
 }
 
-export function staticGrantSource(byActor: Record<string, IctGrantRow[]>): IctGrantSource {
+export function staticGrantSource(
+  byActor: Record<string, IctGrantRow[]>,
+): IctGrantSource {
   return { listGrants: async (_tenant, actor) => byActor[actor] ?? [] };
 }
 

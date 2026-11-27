@@ -1,9 +1,29 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { FinanceAdjustmentsOperation, type FinanceAdjustmentsPrincipal } from './finance-adjustments-admission.guard';
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import {
+  FinanceAdjustmentsOperation,
+  type FinanceAdjustmentsPrincipal,
+} from './finance-adjustments-admission.guard';
 import { FinanceAdjustmentsActor } from './finance-adjustments-principal.decorator';
-import { FinanceAdjustmentsControllerDocs, FinanceAdjustmentsMutationDocs } from './finance-adjustments-swagger.helper';
+import {
+  FinanceAdjustmentsControllerDocs,
+  FinanceAdjustmentsMutationDocs,
+} from './finance-adjustments-swagger.helper';
 import { FinanceReportsService } from './finance-reports.service';
 import { FinanceExportsService } from './finance-exports.service';
 import {
@@ -29,7 +49,9 @@ export class FinanceLedgerReportsController {
   @Get('ledger-reports/:kind')
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
   @FinanceAdjustmentsOperation('finance.report.view')
-  @ApiOperation({ summary: 'Complete as-of cohort, currency-grouped, with one keyset page' })
+  @ApiOperation({
+    summary: 'Complete as-of cohort, currency-grouped, with one keyset page',
+  })
   @ApiOkResponse({ type: FinanceAdjustmentsReportResponseDto })
   view(
     @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,
@@ -43,7 +65,9 @@ export class FinanceLedgerReportsController {
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @FinanceAdjustmentsOperation('finance.export.generate')
   @FinanceAdjustmentsMutationDocs()
-  @ApiOperation({ summary: 'Generate one snapshot export of a complete as-of cohort' })
+  @ApiOperation({
+    summary: 'Generate one snapshot export of a complete as-of cohort',
+  })
   @ApiCreatedResponse({ type: FinanceAdjustmentsExportResponseDto })
   generate(
     @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,
@@ -55,7 +79,10 @@ export class FinanceLedgerReportsController {
   @Get('exports/:id')
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @FinanceAdjustmentsOperation('finance.export.retrieve')
-  @ApiOperation({ summary: 'Retrieve a ready export (authority, expiry and revocation revalidated)' })
+  @ApiOperation({
+    summary:
+      'Retrieve a ready export (authority, expiry and revocation revalidated)',
+  })
   @ApiOkResponse({ type: FinanceAdjustmentsExportSnapshotDto })
   retrieve(
     @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,
@@ -69,7 +96,10 @@ export class FinanceLedgerReportsController {
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @FinanceAdjustmentsOperation('finance.export.revoke')
   @FinanceAdjustmentsMutationDocs()
-  @ApiOperation({ summary: 'Revoke future downloads of an export (disclosed bytes are not recalled)' })
+  @ApiOperation({
+    summary:
+      'Revoke future downloads of an export (disclosed bytes are not recalled)',
+  })
   @ApiOkResponse({ type: FinanceAdjustmentsExportResponseDto })
   revoke(
     @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,

@@ -24,7 +24,8 @@ const CURSOR_PATTERN = /^v1\.[A-Za-z0-9_-]{43}$/;
 
 export class WebNativeCredentialsListQueryDto {
   @ApiPropertyOptional({
-    description: 'Opaque keyset cursor returned as next_cursor by the previous page.',
+    description:
+      'Opaque keyset cursor returned as next_cursor by the previous page.',
     pattern: CURSOR_PATTERN.source,
   })
   @IsOptional()
@@ -62,7 +63,10 @@ export class WebNativeCredentialsListQueryDto {
 }
 
 export class WebNativeCredentialsRefParamDto {
-  @ApiProperty({ description: 'Opaque revoke reference from the session list.', pattern: REF_PATTERN.source })
+  @ApiProperty({
+    description: 'Opaque revoke reference from the session list.',
+    pattern: REF_PATTERN.source,
+  })
   @IsString()
   @Matches(REF_PATTERN)
   ref!: string;
@@ -91,19 +95,38 @@ export enum WebNativeCredentialsDeviceClass {
 }
 
 export class WebNativeCredentialsSessionFactDto {
-  @ApiProperty({ description: 'Opaque revoke reference (useless to any other principal).', pattern: REF_PATTERN.source })
+  @ApiProperty({
+    description: 'Opaque revoke reference (useless to any other principal).',
+    pattern: REF_PATTERN.source,
+  })
   ref!: string;
 
-  @ApiProperty({ enum: WebNativeCredentialsSurface, enumName: 'WebNativeCredentialsSurface' })
+  @ApiProperty({
+    enum: WebNativeCredentialsSurface,
+    enumName: 'WebNativeCredentialsSurface',
+  })
   surface!: WebNativeCredentialsSurface;
 
-  @ApiProperty({ enum: WebNativeCredentialsDeviceClass, enumName: 'WebNativeCredentialsDeviceClass' })
+  @ApiProperty({
+    enum: WebNativeCredentialsDeviceClass,
+    enumName: 'WebNativeCredentialsDeviceClass',
+  })
   deviceClass!: WebNativeCredentialsDeviceClass;
 
-  @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'UTC hour the session started (minutes zeroed).' })
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description: 'UTC hour the session started (minutes zeroed).',
+  })
   startedHour!: string | null;
 
-  @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'UTC hour of last observed activity (minutes zeroed).' })
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description: 'UTC hour of last observed activity (minutes zeroed).',
+  })
   lastActiveHour!: string | null;
 
   @ApiProperty({ description: 'True for the session making this request.' })
@@ -123,10 +146,16 @@ export enum WebNativeCredentialsRevokeStatus {
 }
 
 export class WebNativeCredentialsRevokeOutcomeDto {
-  @ApiProperty({ enum: WebNativeCredentialsRevokeStatus, enumName: 'WebNativeCredentialsRevokeStatus' })
+  @ApiProperty({
+    enum: WebNativeCredentialsRevokeStatus,
+    enumName: 'WebNativeCredentialsRevokeStatus',
+  })
   status!: WebNativeCredentialsRevokeStatus;
 
-  @ApiProperty({ description: 'True when the requesting session was revoked (its cookie is cleared).' })
+  @ApiProperty({
+    description:
+      'True when the requesting session was revoked (its cookie is cleared).',
+  })
   current_included!: boolean;
 }
 

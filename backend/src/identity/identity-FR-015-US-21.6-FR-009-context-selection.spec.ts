@@ -81,7 +81,9 @@ function fakePrisma(opts: { failAudit?: boolean } = {}) {
   return { prisma: prisma as never, selections, audits };
 }
 
-function ctx(over: Partial<ContextSelectionContext> = {}): ContextSelectionContext {
+function ctx(
+  over: Partial<ContextSelectionContext> = {},
+): ContextSelectionContext {
   return {
     tenantId: TENANT,
     principalId: PRINCIPAL,
@@ -132,7 +134,10 @@ describe('FR-015 / US-21.6 / FR-009 bound context selection', () => {
       { prisma, env: ON },
       ctx(),
       liveAfterRemoval,
-      { intent_id: '55555555-5555-4555-8555-555555555555', organization_id: ORG_B },
+      {
+        intent_id: '55555555-5555-4555-8555-555555555555',
+        organization_id: ORG_B,
+      },
     );
     expect(ok).toEqual({ tenant_id: TENANT, organization_id: ORG_B });
     expect(selections).toHaveLength(1);
@@ -171,7 +176,10 @@ describe('FR-015 / US-21.6 / FR-009 bound context selection', () => {
       { prisma, env: ON },
       ctx(),
       bothSchools,
-      { intent_id: '66666666-6666-4666-8666-666666666666', organization_id: FORGED_TENANT },
+      {
+        intent_id: '66666666-6666-4666-8666-666666666666',
+        organization_id: FORGED_TENANT,
+      },
     ).catch((e: unknown) => e);
     expectDenied(denied);
     expect(selections).toHaveLength(1);
@@ -191,12 +199,19 @@ describe('FR-015 / US-21.6 / FR-009 bound context selection', () => {
 
   it('the selection row and its audit fact commit together', async () => {
     const ok = fakePrisma();
-    await selectBoundContext({ prisma: ok.prisma, env: ON }, ctx(), bothSchools, {
-      intent_id: INTENT,
-      organization_id: ORG_A,
-    });
+    await selectBoundContext(
+      { prisma: ok.prisma, env: ON },
+      ctx(),
+      bothSchools,
+      {
+        intent_id: INTENT,
+        organization_id: ORG_A,
+      },
+    );
     expect(ok.selections).toHaveLength(1);
-    const fact = ok.audits.find((a) => a.action === 'identity.context.selected');
+    const fact = ok.audits.find(
+      (a) => a.action === 'identity.context.selected',
+    );
     expect(fact).toMatchObject({
       tenant_id: TENANT,
       user_id: PRINCIPAL,
@@ -208,10 +223,15 @@ describe('FR-015 / US-21.6 / FR-009 bound context selection', () => {
 
     const failing = fakePrisma({ failAudit: true });
     await expect(
-      selectBoundContext({ prisma: failing.prisma, env: ON }, ctx(), bothSchools, {
-        intent_id: INTENT,
-        organization_id: ORG_A,
-      }),
+      selectBoundContext(
+        { prisma: failing.prisma, env: ON },
+        ctx(),
+        bothSchools,
+        {
+          intent_id: INTENT,
+          organization_id: ORG_A,
+        },
+      ),
     ).rejects.toThrow('audit write failed');
     expect(failing.selections).toHaveLength(0);
     expect(failing.audits).toHaveLength(0);
@@ -220,11 +240,23 @@ describe('FR-015 / US-21.6 / FR-009 bound context selection', () => {
   it('replaying the same intent returns the same outcome and writes nothing more', async () => {
     const { prisma, selections, audits } = fakePrisma();
     const body = { intent_id: INTENT, organization_id: ORG_A };
-    const first = await selectBoundContext({ prisma, env: ON }, ctx(), bothSchools, body);
-    const second = await selectBoundContext({ prisma, env: ON }, ctx(), bothSchools, body);
+    const first = await selectBoundContext(
+      { prisma, env: ON },
+      ctx(),
+      bothSchools,
+      body,
+    );
+    const second = await selectBoundContext(
+      { prisma, env: ON },
+      ctx(),
+      bothSchools,
+      body,
+    );
     expect(second).toEqual(first);
     expect(selections).toHaveLength(1);
-    expect(audits.filter((a) => a.action === 'identity.context.selected')).toHaveLength(1);
+    expect(
+      audits.filter((a) => a.action === 'identity.context.selected'),
+    ).toHaveLength(1);
   });
 
   it('the same intent with a different request is IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST', async () => {
@@ -233,10 +265,15 @@ describe('FR-015 / US-21.6 / FR-009 bound context selection', () => {
       intent_id: INTENT,
       organization_id: ORG_A,
     });
-    const err = await selectBoundContext({ prisma, env: ON }, ctx(), bothSchools, {
-      intent_id: INTENT,
-      organization_id: ORG_B,
-    }).catch((e: unknown) => e);
+    const err = await selectBoundContext(
+      { prisma, env: ON },
+      ctx(),
+      bothSchools,
+      {
+        intent_id: INTENT,
+        organization_id: ORG_B,
+      },
+    ).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ConflictException);
     expect((err as ConflictException).getResponse()).toMatchObject({
       code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
@@ -244,17 +281,27 @@ describe('FR-015 / US-21.6 / FR-009 bound context selection', () => {
     expect(selections).toHaveLength(1);
   });
 
-  it('flag OFF keeps today\'s behaviour and writes nothing, even on denial', async () => {
+  it("flag OFF keeps today's behaviour and writes nothing, even on denial", async () => {
     const { prisma, selections, audits } = fakePrisma();
-    const out = await selectBoundContext({ prisma, env: OFF }, ctx(), bothSchools, {
-      intent_id: INTENT,
-      organization_id: ORG_A,
-    });
+    const out = await selectBoundContext(
+      { prisma, env: OFF },
+      ctx(),
+      bothSchools,
+      {
+        intent_id: INTENT,
+        organization_id: ORG_A,
+      },
+    );
     expect(out).toEqual({ tenant_id: TENANT, organization_id: ORG_A });
-    const denied = await selectBoundContext({ prisma, env: OFF }, ctx(), bothSchools, {
-      intent_id: INTENT,
-      organization_id: FORGED_TENANT,
-    }).catch((e: unknown) => e);
+    const denied = await selectBoundContext(
+      { prisma, env: OFF },
+      ctx(),
+      bothSchools,
+      {
+        intent_id: INTENT,
+        organization_id: FORGED_TENANT,
+      },
+    ).catch((e: unknown) => e);
     expectDenied(denied);
     expect(selections).toHaveLength(0);
     expect(audits).toHaveLength(0);

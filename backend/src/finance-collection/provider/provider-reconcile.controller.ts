@@ -57,7 +57,10 @@ const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Finance capability missing' })
-@ApiResponse({ status: 503, description: 'Operation not enabled for this school' })
+@ApiResponse({
+  status: 503,
+  description: 'Operation not enabled for this school',
+})
 @Controller('payments/intents')
 @FinanceCollectionRequirement('BP-PAYMENT-RECONCILE-001')
 @UseGuards(
@@ -101,9 +104,18 @@ export class ProviderReconcileController {
     summary:
       'Reconcile one intent from authenticated provider status; never creates a charge',
   })
-  @ApiResponse({ status: 200, type: FinanceCollectionProviderReconcileResultDto })
-  @ApiResponse({ status: 400, description: 'Invalid input or missing Idempotency-Key' })
-  @ApiResponse({ status: 404, description: 'Payment intent not found in scope' })
+  @ApiResponse({
+    status: 200,
+    type: FinanceCollectionProviderReconcileResultDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid input or missing Idempotency-Key',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Payment intent not found in scope',
+  })
   @ApiResponse({ status: 409, description: 'Idempotency conflict' })
   @ApiResponse({ status: 429, description: 'Too many requests' })
   reconcile(

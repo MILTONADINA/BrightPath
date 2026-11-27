@@ -44,7 +44,9 @@ import {
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'LIFECYCLE.OPERATION.NOT_GRANTED' })
-@ApiNotFoundResponse({ description: 'TENANT.NOT_FOUND or TENANT.CLAIM.NOT_FOUND' })
+@ApiNotFoundResponse({
+  description: 'TENANT.NOT_FOUND or TENANT.CLAIM.NOT_FOUND',
+})
 @Controller('platform/tenants/:tenantId/slug-claims')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.OWNER)
@@ -66,9 +68,12 @@ export class SlugClaimController {
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiCreatedResponse({
     type: TenancyLifecycleSlugClaimResponseDto,
-    description: 'Reserved (a replay of the same intent returns the same claim)',
+    description:
+      'Reserved (a replay of the same intent returns the same claim)',
   })
-  @ApiConflictResponse({ description: 'SLUG_CONFLICT or LIFECYCLE.INTENT.CONFLICT' })
+  @ApiConflictResponse({
+    description: 'SLUG_CONFLICT or LIFECYCLE.INTENT.CONFLICT',
+  })
   async reserve(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Body() dto: TenancyLifecycleReserveSlugDto,
@@ -83,7 +88,9 @@ export class SlugClaimController {
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'claimId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleSlugClaimResponseDto })
-  @ApiConflictResponse({ description: 'SLUG_CONFLICT or LIFECYCLE.INTENT.CONFLICT' })
+  @ApiConflictResponse({
+    description: 'SLUG_CONFLICT or LIFECYCLE.INTENT.CONFLICT',
+  })
   async confirm(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Param('claimId', ParseUUIDPipe) claimId: string,
@@ -99,7 +106,9 @@ export class SlugClaimController {
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'claimId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleSlugClaimResponseDto })
-  @ApiConflictResponse({ description: 'SLUG_CONFLICT or LIFECYCLE.INTENT.CONFLICT' })
+  @ApiConflictResponse({
+    description: 'SLUG_CONFLICT or LIFECYCLE.INTENT.CONFLICT',
+  })
   async release(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Param('claimId', ParseUUIDPipe) claimId: string,

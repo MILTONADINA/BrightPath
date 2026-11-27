@@ -84,7 +84,10 @@ export class LmsMaterialVersionsQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ maximum: 2147483647, description: 'Exclusive version_no cursor.' })
+  @ApiPropertyOptional({
+    maximum: 2147483647,
+    description: 'Exclusive version_no cursor.',
+  })
   @IsOptional()
   @Transform(({ value }) => Number(value))
   @IsInt()

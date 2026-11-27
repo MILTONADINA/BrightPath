@@ -11,7 +11,9 @@ describe('FR-018 reads carry catalogue_operation_id and request_id only', () => 
 
   it('fails closed on a missing or malformed catalogue id or request id', () => {
     expect(validateReadBinding({ request_id: U }).ok).toBe(false);
-    expect(validateReadBinding({ ...ok, catalogue_operation_id: 'bad id!' })).toEqual({
+    expect(
+      validateReadBinding({ ...ok, catalogue_operation_id: 'bad id!' }),
+    ).toEqual({
       ok: false,
       failure: 'MALFORMED_CATALOGUE_OPERATION_ID',
     });

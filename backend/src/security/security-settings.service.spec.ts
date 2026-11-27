@@ -8,7 +8,9 @@ import { currentArtifactIdentity } from '../release-control/release-control-runt
 // Pass-through by default (the real identity is 'unknown'); the feature 80
 // anchor below substitutes a known running artifact for one call at a time.
 jest.mock('../release-control/release-control-runtime.helper', () => {
-  const actual = jest.requireActual('../release-control/release-control-runtime.helper');
+  const actual = jest.requireActual(
+    '../release-control/release-control-runtime.helper',
+  );
   return {
     ...actual,
     currentArtifactIdentity: jest.fn(() => actual.currentArtifactIdentity()),
@@ -389,7 +391,12 @@ describe('SecuritySettingsService', () => {
     };
     const OLD_BUILD = 'b'.repeat(64);
     const now = Date.now();
-    const row = (kind: string, result: string, population_count: number, o: Record<string, unknown> = {}) => ({
+    const row = (
+      kind: string,
+      result: string,
+      population_count: number,
+      o: Record<string, unknown> = {},
+    ) => ({
       artifact_digest: RUNNING.artifact_digest,
       catalogue_digest: RUNNING.catalogue_digest,
       surface: 'backend',
@@ -464,7 +471,9 @@ describe('SecuritySettingsService', () => {
       row('SBOM', 'PASS', 340),
       row('HEADERS', 'PASS', 7),
     ]);
-    keys.mockResolvedValue(KEY_PURPOSES.map((purpose) => ({ purpose, state: 'ACTIVE' })));
+    keys.mockResolvedValue(
+      KEY_PURPOSES.map((purpose) => ({ purpose, state: 'ACTIVE' })),
+    );
     expect(await flagsOf()).toEqual({
       supply_chain_scans: true,
       build_provenance: true,

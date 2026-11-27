@@ -71,7 +71,9 @@ export async function claimLeasedJobs(
   const scan = opts.tenantSharePercent ? Math.min(limit * 4, 400) : limit;
   const leaseSeconds = Math.max(1, Math.ceil(opts.leaseMs / 1000));
   return prisma.$transaction(async (tx) => {
-    const due = await tx.$queryRaw<Array<{ id: string; tenant_id: string | null }>>(Prisma.sql`
+    const due = await tx.$queryRaw<
+      Array<{ id: string; tenant_id: string | null }>
+    >(Prisma.sql`
       SELECT id, tenant_id
       FROM public.job_queue
       WHERE status = 'pending' AND run_after <= now()
@@ -108,7 +110,11 @@ export async function claimLeasedJobs(
 }
 
 /** Lock the row only if the caller still holds a live lease (DB clock). */
-async function assertLeaseInTx(tx: Db, jobId: string, token: string): Promise<void> {
+async function assertLeaseInTx(
+  tx: Db,
+  jobId: string,
+  token: string,
+): Promise<void> {
   const held = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
     SELECT id FROM public.job_queue
     WHERE id = ${jobId}::uuid
@@ -118,7 +124,9 @@ async function assertLeaseInTx(tx: Db, jobId: string, token: string): Promise<vo
     FOR UPDATE
   `);
   if (held.length === 0) {
-    logger.warn(`metric=job_lease_lost_total job_id=${jobId} lease=${leaseTokenHash(token)}`);
+    logger.warn(
+      `metric=job_lease_lost_total job_id=${jobId} lease=${leaseTokenHash(token)}`,
+    );
     throw new JobLeaseLostError(jobId);
   }
 }
@@ -150,7 +158,9 @@ export async function heartbeatLease(
   leaseMs: number,
 ): Promise<Date> {
   const secs = Math.max(1, Math.ceil(leaseMs / 1000));
-  const rows = await prisma.$queryRaw<Array<{ lease_expires_at: Date }>>(Prisma.sql`
+  const rows = await prisma.$queryRaw<
+    Array<{ lease_expires_at: Date }>
+  >(Prisma.sql`
     UPDATE public.job_queue
     SET lease_expires_at = now() + make_interval(secs => ${secs}), updated_at = now()
     WHERE id = ${job.id}::uuid

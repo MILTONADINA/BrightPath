@@ -3,19 +3,27 @@ import { Prisma } from '@prisma/client';
 import { processDueStaffExits } from './staff-offboarding.helper';
 
 const serializationFailure = () =>
-  new Prisma.PrismaClientKnownRequestError('conflict', { code: 'P2034', clientVersion: 'test' });
+  new Prisma.PrismaClientKnownRequestError('conflict', {
+    code: 'P2034',
+    clientVersion: 'test',
+  });
 
 describe('processDueStaffExits', () => {
   const NOW = new Date('2026-06-01T00:00:00Z');
   let transitions: { findMany: jest.Mock; findFirst: jest.Mock };
-  let prisma: { hr_exit_transitions: typeof transitions; $transaction: jest.Mock };
+  let prisma: {
+    hr_exit_transitions: typeof transitions;
+    $transaction: jest.Mock;
+  };
   let errorSpy: jest.SpyInstance;
 
   beforeEach(() => {
     transitions = { findMany: jest.fn(), findFirst: jest.fn() };
     prisma = {
       hr_exit_transitions: transitions,
-      $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn({ hr_exit_transitions: transitions })),
+      $transaction: jest.fn((fn: (tx: unknown) => unknown) =>
+        fn({ hr_exit_transitions: transitions }),
+      ),
     };
     errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation();
   });
@@ -23,7 +31,9 @@ describe('processDueStaffExits', () => {
 
   it('reads only scheduled, due transitions in a bounded, ordered batch', async () => {
     transitions.findMany.mockResolvedValue([]);
-    await expect(processDueStaffExits(prisma as never, {} as never, NOW, 10_000)).resolves.toEqual({ fenced: 0, refused: 0 });
+    await expect(
+      processDueStaffExits(prisma as never, {} as never, NOW, 10_000),
+    ).resolves.toEqual({ fenced: 0, refused: 0 });
     expect(transitions.findMany).toHaveBeenCalledWith({
       where: { state: 'scheduled', effective_at: { lte: NOW } },
       select: { id: true, tenant_id: true },
@@ -41,13 +51,23 @@ describe('processDueStaffExits', () => {
       { id: 'tr-3', tenant_id: 'tenant-2' },
     ]);
     transitions.findFirst
-      .mockResolvedValueOnce({ state: 'effected', effective_at: new Date('2026-05-01') })
+      .mockResolvedValueOnce({
+        state: 'effected',
+        effective_at: new Date('2026-05-01'),
+      })
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ state: 'scheduled', effective_at: new Date('2027-01-01') });
+      .mockResolvedValueOnce({
+        state: 'scheduled',
+        effective_at: new Date('2027-01-01'),
+      });
     const out = await processDueStaffExits(prisma as never, {} as never, NOW);
     expect(out).toEqual({ fenced: 1, refused: 1 });
-    expect(transitions.findFirst).toHaveBeenNthCalledWith(1, { where: { id: 'tr-1', tenant_id: 'tenant-1' } });
-    expect(transitions.findFirst).toHaveBeenNthCalledWith(3, { where: { id: 'tr-3', tenant_id: 'tenant-2' } });
+    expect(transitions.findFirst).toHaveBeenNthCalledWith(1, {
+      where: { id: 'tr-1', tenant_id: 'tenant-1' },
+    });
+    expect(transitions.findFirst).toHaveBeenNthCalledWith(3, {
+      where: { id: 'tr-3', tenant_id: 'tenant-2' },
+    });
     expect(errorSpy).toHaveBeenCalledTimes(1);
     expect(String(errorSpy.mock.calls[0][0])).toContain('tr-2');
   });
@@ -64,7 +84,9 @@ describe('processDueStaffExits', () => {
   it('records an opaque name for non-Error rejections', async () => {
     transitions.findMany.mockResolvedValue([{ id: 'tr-8', tenant_id: 't' }]);
     prisma.$transaction.mockRejectedValue('boom');
-    await expect(processDueStaffExits(prisma as never, {} as never, NOW)).resolves.toEqual({ fenced: 0, refused: 1 });
+    await expect(
+      processDueStaffExits(prisma as never, {} as never, NOW),
+    ).resolves.toEqual({ fenced: 0, refused: 1 });
     expect(String(errorSpy.mock.calls[0][0])).toContain('UnknownError');
   });
 });

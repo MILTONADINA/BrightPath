@@ -1,6 +1,13 @@
 import { NotFoundException } from '@nestjs/common';
 import { submitStudentAssignment } from '../../assignment-submit.helper';
-import { ASSIGNMENT, LEARNER, STUDENT, TENANT, asPrisma, journeyPrismaMock } from '../lms-assignment-journey.spec-helper';
+import {
+  ASSIGNMENT,
+  LEARNER,
+  STUDENT,
+  TENANT,
+  asPrisma,
+  journeyPrismaMock,
+} from '../lms-assignment-journey.spec-helper';
 
 /**
  * US-64.2 (legacy route after DC-1, stage3 merge a39639c17): the attempt contract is feature
@@ -15,7 +22,9 @@ function setup(legacyStatus: string | null = null, anchorKind = 'legacy') {
     student_enrollments: Record<string, jest.Mock>;
   };
   prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
-  prisma.student_enrollments = { findFirst: jest.fn().mockResolvedValue({ id: 'enr-1' }) };
+  prisma.student_enrollments = {
+    findFirst: jest.fn().mockResolvedValue({ id: 'enr-1' }),
+  };
   prisma.lms_assignments.findFirst.mockResolvedValue({
     id: ASSIGNMENT,
     class_id: 'class-1',
@@ -24,10 +33,18 @@ function setup(legacyStatus: string | null = null, anchorKind = 'legacy') {
     anchor_kind: anchorKind,
   });
   const existing = legacyStatus
-    ? { id: 'l1', status: legacyStatus, updated_at: new Date('2026-11-01T00:00:00Z'), graded_at: null }
+    ? {
+        id: 'l1',
+        status: legacyStatus,
+        updated_at: new Date('2026-11-01T00:00:00Z'),
+        graded_at: null,
+      }
     : null;
   prisma.assignment_submissions = {
-    findUnique: jest.fn().mockResolvedValueOnce(existing).mockResolvedValue({ id: 'l1', status: 'submitted' }),
+    findUnique: jest
+      .fn()
+      .mockResolvedValueOnce(existing)
+      .mockResolvedValue({ id: 'l1', status: 'submitted' }),
     create: jest.fn().mockResolvedValue({ id: 'l1', status: 'submitted' }),
     updateMany: jest.fn().mockResolvedValue({ count: 1 }),
   };
@@ -46,7 +63,9 @@ describe('US-64.2 legacy submit shows truthful states', () => {
     'a %s-anchored (versioned) assignment is never served and writes no legacy row',
     async (anchor) => {
       const prisma = setup(null, anchor);
-      await expect(submitStudentAssignment(asPrisma(prisma), input)).rejects.toThrow(NotFoundException);
+      await expect(
+        submitStudentAssignment(asPrisma(prisma), input),
+      ).rejects.toThrow(NotFoundException);
       expect(prisma.assignment_submissions.create).not.toHaveBeenCalled();
       expect(prisma.assignment_submissions.updateMany).not.toHaveBeenCalled();
     },
@@ -54,17 +73,25 @@ describe('US-64.2 legacy submit shows truthful states', () => {
 
   it('a written legacy row reads as submitted and never carries file_urls', async () => {
     const prisma = setup();
-    const out = (await submitStudentAssignment(asPrisma(prisma), input)) as { status: string };
+    const out = (await submitStudentAssignment(asPrisma(prisma), input)) as {
+      status: string;
+    };
     expect(out.status).toBe('submitted');
     const data = prisma.assignment_submissions.create.mock.calls[0][0].data;
-    expect(data).toMatchObject({ status: 'submitted', tenant_id: TENANT, student_id: STUDENT });
+    expect(data).toMatchObject({
+      status: 'submitted',
+      tenant_id: TENANT,
+      student_id: STUDENT,
+    });
     expect(data).not.toHaveProperty('file_urls');
   });
 
   it('an existing draft becomes the submission; only from draft, compare-and-set', async () => {
     const prisma = setup('draft');
     await submitStudentAssignment(asPrisma(prisma), input);
-    expect(prisma.assignment_submissions.updateMany.mock.calls[0][0].where).toMatchObject({
+    expect(
+      prisma.assignment_submissions.updateMany.mock.calls[0][0].where,
+    ).toMatchObject({
       id: 'l1',
       tenant_id: TENANT,
       status: 'draft',

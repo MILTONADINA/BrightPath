@@ -1,5 +1,14 @@
 import { requestGrantPrincipalId } from '../../common/request-identity';
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -38,7 +47,8 @@ import {
   description: 'LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED',
 })
 @ApiNotFoundResponse({
-  description: 'TENANT.NOT_FOUND, TENANT.DELETION.PLAN_NOT_FOUND or RELEASE.OPERATION.DISABLED',
+  description:
+    'TENANT.NOT_FOUND, TENANT.DELETION.PLAN_NOT_FOUND or RELEASE.OPERATION.DISABLED',
 })
 @Controller('platform/tenants/:tenantId/deletion-plans')
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -50,13 +60,18 @@ export class DeletionPlanController {
   ) {}
 
   @Post()
-  @ApiOperation({ summary: 'Create a dry-run deletion plan (TENANT_DELETE_PLAN)' })
+  @ApiOperation({
+    summary: 'Create a dry-run deletion plan (TENANT_DELETE_PLAN)',
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiCreatedResponse({
     type: TenancyLifecycleDeletionPlanResponseDto,
-    description: 'Dry-run inventory of every store (a replay returns the same plan)',
+    description:
+      'Dry-run inventory of every store (a replay returns the same plan)',
   })
-  @ApiConflictResponse({ description: 'TENANT.DELETION.POLICY_REQUIRED or LIFECYCLE.INTENT.CONFLICT' })
+  @ApiConflictResponse({
+    description: 'TENANT.DELETION.POLICY_REQUIRED or LIFECYCLE.INTENT.CONFLICT',
+  })
   async create(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Body() dto: TenancyLifecycleCreateDeletionPlanDto,
@@ -68,7 +83,9 @@ export class DeletionPlanController {
   }
 
   @Get(':planId')
-  @ApiOperation({ summary: 'Read a deletion plan and its per-store outcomes (<= 100 items)' })
+  @ApiOperation({
+    summary: 'Read a deletion plan and its per-store outcomes (<= 100 items)',
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'planId', format: 'uuid' })
   @ApiOkResponse({ type: TenancyLifecycleDeletionPlanResponseDto })
@@ -83,11 +100,16 @@ export class DeletionPlanController {
   }
 
   @Post(':planId/execute')
-  @ApiOperation({ summary: 'Run one resumable execution pass (TENANT_DELETE_EXECUTE; disabled)' })
+  @ApiOperation({
+    summary:
+      'Run one resumable execution pass (TENANT_DELETE_EXECUTE; disabled)',
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'planId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleDeletionPlanResponseDto })
-  @ApiConflictResponse({ description: 'TENANT.DELETION.POLICY_REQUIRED or LIFECYCLE.INTENT.CONFLICT' })
+  @ApiConflictResponse({
+    description: 'TENANT.DELETION.POLICY_REQUIRED or LIFECYCLE.INTENT.CONFLICT',
+  })
   async execute(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Param('planId', ParseUUIDPipe) planId: string,

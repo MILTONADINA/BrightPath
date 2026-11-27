@@ -22,7 +22,8 @@ import {
  * re-executed: it only goes to reconciliation (FR-004).
  */
 
-export type QueuedIntentState = 'queued' | 'initiated' | 'indeterminate' | 'settled';
+export type QueuedIntentState =
+  'queued' | 'initiated' | 'indeterminate' | 'settled';
 
 export interface QueuedIntentAuthority {
   principalId: string;
@@ -69,7 +70,11 @@ export async function assertQueuedIntentAuthority(
     return { kind: 'reconcile_only' };
   }
   const tenantId = intent.scope.tenantId;
-  const observed = decodeGenerationStamp(intent.generationStamp, tenantId, intent.principalId);
+  const observed = decodeGenerationStamp(
+    intent.generationStamp,
+    tenantId,
+    intent.principalId,
+  );
   if (!observed) throw revoked('missing_stamp');
 
   let snapshot: AuthoritySnapshot;
@@ -80,7 +85,10 @@ export async function assertQueuedIntentAuthority(
       observed,
     );
   } catch (error) {
-    if (error instanceof DomainException && error.code === ErrorCode.AUTHORITY_GENERATION_STALE) {
+    if (
+      error instanceof DomainException &&
+      error.code === ErrorCode.AUTHORITY_GENERATION_STALE
+    ) {
       throw revoked('stale_generation');
     }
     throw error;
@@ -114,6 +122,10 @@ export async function fenceGenerationInTransaction(
         OR (subject_kind = 'principal' AND subject_id = ${expected.principalId}::uuid))
     FOR SHARE
   `);
-  const committed = snapshotFromRows(expected.tenantId, expected.principalId, rows);
+  const committed = snapshotFromRows(
+    expected.tenantId,
+    expected.principalId,
+    rows,
+  );
   if (!isSnapshotCurrent(expected, committed)) throw revoked('stale_at_effect');
 }

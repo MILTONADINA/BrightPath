@@ -91,11 +91,16 @@ export class FinanceLedgerCreditController {
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @RequiresFinanceCollectionCapability(LEDGER_CAPABILITY.CREDIT_APPLY)
-  @ApiOperation({ summary: 'Apply or reject a requested credit (not the requester)' })
+  @ApiOperation({
+    summary: 'Apply or reject a requested credit (not the requester)',
+  })
   @ApiResponse({ status: 200, type: FinanceLedgerAdjustmentResponseDto })
   @ApiResponse({ status: 403, description: 'Requester cannot decide' })
   @ApiResponse({ status: 404, description: 'Credit not found in scope' })
-  @ApiResponse({ status: 409, description: 'Already decided, headroom or intent conflict' })
+  @ApiResponse({
+    status: 409,
+    description: 'Already decided, headroom or intent conflict',
+  })
   decide(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: FinanceLedgerAdjustmentDecisionDto,

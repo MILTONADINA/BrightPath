@@ -2,7 +2,10 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { claimNotFound } from './claim-event.helper';
-import type { DomainChallenge, DomainProofObservation } from './domain-proof.port';
+import type {
+  DomainChallenge,
+  DomainProofObservation,
+} from './domain-proof.port';
 import type {
   TenancyLifecycleDomainClaimResponseDto,
   TenantDomainClaimState,
@@ -63,7 +66,8 @@ export function projectDomainClaim(
     domain: row.domain,
     state: row.state as TenantDomainClaimState,
     challenge_ref: row.state === 'pending' ? row.challenge_ref : null,
-    challenge_expires_at: row.state === 'pending' ? row.challenge_expires_at : null,
+    challenge_expires_at:
+      row.state === 'pending' ? row.challenge_expires_at : null,
     verified_at: row.verified_at,
     removed_at: row.removed_at,
     version: row.version,

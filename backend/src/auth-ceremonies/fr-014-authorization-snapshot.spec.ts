@@ -14,26 +14,60 @@ const TENANT = '10000000-0000-4000-8000-000000000003';
 const SCHOOL = '20000000-0000-4000-8000-000000000003';
 const SUBJECT = '30000000-0000-4000-8000-000000000003';
 
-function live(over: Partial<{ user: boolean; tenant: boolean; sub: boolean; revoked: boolean }> = {}) {
+function live(
+  over: Partial<{
+    user: boolean;
+    tenant: boolean;
+    sub: boolean;
+    revoked: boolean;
+  }> = {},
+) {
   const calls = { user: 0, tenant: 0, grants: 0, revoked: 0 };
   const src: AuthorizationSources = {
-    user: async () => { calls.user++; return { active: over.user ?? true, tenantId: TENANT }; },
-    tenant: async () => { calls.tenant++; return { active: over.tenant ?? true, subscriptionActive: over.sub ?? true }; },
-    grants: async () => { calls.grants++; return ['application.submit']; },
-    revoked: async () => { calls.revoked++; return over.revoked ?? false; },
+    user: async () => {
+      calls.user++;
+      return { active: over.user ?? true, tenantId: TENANT };
+    },
+    tenant: async () => {
+      calls.tenant++;
+      return {
+        active: over.tenant ?? true,
+        subscriptionActive: over.sub ?? true,
+      };
+    },
+    grants: async () => {
+      calls.grants++;
+      return ['application.submit'];
+    },
+    revoked: async () => {
+      calls.revoked++;
+      return over.revoked ?? false;
+    },
   };
   return { src, calls };
 }
 
-const session = { subjectId: SUBJECT, assurance: 'aal1' as const, leafSchoolId: SCHOOL };
-const need = { capability: 'application.submit', tenantId: TENANT, leafSchoolId: SCHOOL };
+const session = {
+  subjectId: SUBJECT,
+  assurance: 'aal1' as const,
+  leafSchoolId: SCHOOL,
+};
+const need = {
+  capability: 'application.submit',
+  tenantId: TENANT,
+  leafSchoolId: SCHOOL,
+};
 
 describe('FR-014 one immutable per-request authorization snapshot', () => {
   it('is deep-frozen: no field or capability can be changed after it is taken', async () => {
     const s = await buildAuthorizationSnapshot(live().src, session);
     expect(Object.isFrozen(s)).toBe(true);
-    expect(() => { (s as { tenantId: string }).tenantId = 'x'; }).toThrow();
-    expect((s.capabilities as unknown as { add?: unknown }).add).toBeUndefined();
+    expect(() => {
+      (s as { tenantId: string }).tenantId = 'x';
+    }).toThrow();
+    expect(
+      (s.capabilities as unknown as { add?: unknown }).add,
+    ).toBeUndefined();
   });
 
   it('reads each live source once and attaches once per request', async () => {
@@ -56,11 +90,18 @@ describe('FR-014 one immutable per-request authorization snapshot', () => {
 
   it('enforces aal2 from the verified session, not a client claim', async () => {
     const s = await buildAuthorizationSnapshot(live().src, session);
-    expect(decideOperation(s, { ...need, minimumAssurance: 'aal2' })).toMatchObject({ reason: 'ASSURANCE' });
+    expect(
+      decideOperation(s, { ...need, minimumAssurance: 'aal2' }),
+    ).toMatchObject({ reason: 'ASSURANCE' });
   });
 
   it('treats a null leaf school as no school, never a wildcard', async () => {
-    const s = await buildAuthorizationSnapshot(live().src, { ...session, leafSchoolId: null });
-    expect(decideOperation(s, need)).toMatchObject({ reason: 'SCOPE_MISMATCH' });
+    const s = await buildAuthorizationSnapshot(live().src, {
+      ...session,
+      leafSchoolId: null,
+    });
+    expect(decideOperation(s, need)).toMatchObject({
+      reason: 'SCOPE_MISMATCH',
+    });
   });
 });

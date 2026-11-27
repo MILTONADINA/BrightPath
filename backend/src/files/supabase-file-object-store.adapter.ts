@@ -15,7 +15,10 @@ import type {
 export class SupabaseFileObjectStoreAdapter implements FileObjectStorePort {
   constructor(private readonly supabase: SupabaseService) {}
 
-  async readObject(bucket: string, path: string): Promise<StoredObjectVersion | null> {
+  async readObject(
+    bucket: string,
+    path: string,
+  ): Promise<StoredObjectVersion | null> {
     const storage = this.supabase.getClient().storage.from(bucket);
     const slash = path.lastIndexOf('/');
     const { data: listed, error: listError } = await storage.list(
@@ -29,11 +32,14 @@ export class SupabaseFileObjectStoreAdapter implements FileObjectStorePort {
     if (error || !data) return null;
     const meta = (entry.metadata ?? {}) as Record<string, unknown>;
     const version =
-      typeof meta.eTag === 'string' ? meta.eTag : String(entry.updated_at ?? '');
+      typeof meta.eTag === 'string'
+        ? meta.eTag
+        : String(entry.updated_at ?? '');
     return {
       version,
       bytes: Buffer.from(await data.arrayBuffer()),
-      contentType: typeof meta.mimetype === 'string' ? meta.mimetype : undefined,
+      contentType:
+        typeof meta.mimetype === 'string' ? meta.mimetype : undefined,
     };
   }
 

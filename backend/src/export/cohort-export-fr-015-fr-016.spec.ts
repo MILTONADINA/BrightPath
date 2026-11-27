@@ -123,12 +123,10 @@ function world(w: World = {}) {
       ),
     },
     export_artifacts: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          object_ref: 'tenant/secret-path.csv',
-          size_bytes: 10,
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        object_ref: 'tenant/secret-path.csv',
+        size_bytes: 10,
+      }),
     },
     export_retrievals: {
       findFirst: jest.fn().mockResolvedValue(w.existingGrant ?? null),

@@ -7,7 +7,10 @@ import {
   CLINICAL_DETAIL_RELEASE_OPERATION,
   readClinicalEncounterDetail,
 } from './clinical-detail.helper';
-import { CLINICAL_RELEASE_OPERATION, type ClinicalReadPurposePort } from './clinical.helper';
+import {
+  CLINICAL_RELEASE_OPERATION,
+  type ClinicalReadPurposePort,
+} from './clinical.helper';
 import { ClinicalProjection } from './dto/clinical.dto';
 
 /**
@@ -188,7 +191,11 @@ describe('US-07.2 encounter detail read (GET /clinical/encounters/{id})', () => 
     expect(body.versions_truncated).toBe(false);
     const versionQuery = tx.clinic_visit_versions.findMany.mock.calls[0][0];
     expect(versionQuery).toMatchObject({
-      where: { tenant_id: TENANT, organization_id: SCHOOL_A, visit_id: ENCOUNTER },
+      where: {
+        tenant_id: TENANT,
+        organization_id: SCHOOL_A,
+        visit_id: ENCOUNTER,
+      },
       orderBy: [{ version_no: 'asc' }],
     });
     expect(versionQuery.take).toBeLessThanOrEqual(101);
@@ -235,13 +242,21 @@ describe('US-07.2 encounter detail read (GET /clinical/encounters/{id})', () => 
 
   it('every query predicates tenant, the learner leaf, the resource id and deleted_at null', async () => {
     const { db, prisma, tx } = world();
-    await readClinicalEncounterDetail(db, grant(true), ctx(), ENCOUNTER, PURPOSE);
-    expect(prisma.clinic_visits.findFirst.mock.calls[0][0].where).toMatchObject({
-      id: ENCOUNTER,
-      tenant_id: TENANT,
-      deleted_at: null,
-      organization_id: { in: [SCHOOL_A] },
-    });
+    await readClinicalEncounterDetail(
+      db,
+      grant(true),
+      ctx(),
+      ENCOUNTER,
+      PURPOSE,
+    );
+    expect(prisma.clinic_visits.findFirst.mock.calls[0][0].where).toMatchObject(
+      {
+        id: ENCOUNTER,
+        tenant_id: TENANT,
+        deleted_at: null,
+        organization_id: { in: [SCHOOL_A] },
+      },
+    );
     expect(tx.clinic_visits.findFirst.mock.calls[0][0].where).toEqual({
       id: ENCOUNTER,
       tenant_id: TENANT,
@@ -249,11 +264,13 @@ describe('US-07.2 encounter detail read (GET /clinical/encounters/{id})', () => 
       student_id: LEARNER,
       deleted_at: null,
     });
-    expect(tx.clinic_visit_items.findMany.mock.calls[0][0].where).toMatchObject({
-      tenant_id: TENANT,
-      organization_id: SCHOOL_A,
-      visit_id: ENCOUNTER,
-    });
+    expect(tx.clinic_visit_items.findMany.mock.calls[0][0].where).toMatchObject(
+      {
+        tenant_id: TENANT,
+        organization_id: SCHOOL_A,
+        visit_id: ENCOUNTER,
+      },
+    );
   });
 
   it('cross-tenant, cross-school and unknown ids answer one indistinguishable 404', async () => {
@@ -265,7 +282,13 @@ describe('US-07.2 encounter detail read (GET /clinical/encounters/{id})', () => 
     ] as const) {
       const { db, tx } = world();
       const err = await failure(
-        readClinicalEncounterDetail(db, grant(true), ctx(scope, tenant), id, PURPOSE),
+        readClinicalEncounterDetail(
+          db,
+          grant(true),
+          ctx(scope, tenant),
+          id,
+          PURPOSE,
+        ),
       );
       expect(err.getStatus()).toBe(404);
       expect(tx.audit_logs.create).not.toHaveBeenCalled();
@@ -273,7 +296,9 @@ describe('US-07.2 encounter detail read (GET /clinical/encounters/{id})', () => 
     }
     expect(bodies[1]).toEqual(bodies[0]);
     expect(bodies[2]).toEqual(bodies[0]);
-    expect((bodies[0] as { code?: string }).code).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+    expect((bodies[0] as { code?: string }).code).toBe(
+      ErrorCode.RESOURCE_NOT_FOUND,
+    );
     expect(JSON.stringify(bodies[0])).not.toContain(ENCOUNTER);
   });
 
@@ -315,7 +340,13 @@ describe('US-07.2 encounter detail read (GET /clinical/encounters/{id})', () => 
 
   it('FR-012: the read audit fact carries no clinical content and no learner id', async () => {
     const { db, tx } = world();
-    await readClinicalEncounterDetail(db, grant(true), ctx(), ENCOUNTER, PURPOSE);
+    await readClinicalEncounterDetail(
+      db,
+      grant(true),
+      ctx(),
+      ENCOUNTER,
+      PURPOSE,
+    );
     expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
     const fact = JSON.stringify(tx.audit_logs.create.mock.calls[0][0]);
     for (const secret of [DIAGNOSIS, NOTES, COMPLAINT, REASON, LEARNER]) {
@@ -333,7 +364,10 @@ describe('US-07.2 encounter detail read (GET /clinical/encounters/{id})', () => 
 
   it('FR-009: the route is release-gated (disabled metadata present)', () => {
     expect(
-      Reflect.getMetadata(RELEASE_OPERATION_DISABLED_KEY, ClinicalDetailController),
+      Reflect.getMetadata(
+        RELEASE_OPERATION_DISABLED_KEY,
+        ClinicalDetailController,
+      ),
     ).toBe(CLINICAL_RELEASE_OPERATION.FAMILY);
     expect(
       Reflect.getMetadata(

@@ -37,7 +37,11 @@ export interface AuthorizationSources {
   user(subjectId: string): Promise<LiveUserState | null>;
   tenant(tenantId: string): Promise<LiveTenantState | null>;
   /** Live grants of exact capabilities; deny-by-default until OWNER-GRANT-001. */
-  grants(subjectId: string, tenantId: string, leafSchoolId: string | null): Promise<string[]>;
+  grants(
+    subjectId: string,
+    tenantId: string,
+    leafSchoolId: string | null,
+  ): Promise<string[]>;
   revoked(subjectId: string): Promise<boolean>;
 }
 
@@ -94,7 +98,10 @@ const SNAPSHOT = Symbol.for('brightpath.authorizationSnapshot');
 
 type Holder = { [SNAPSHOT]?: AuthorizationSnapshot };
 
-export function attachSnapshot(req: object, snapshot: AuthorizationSnapshot): void {
+export function attachSnapshot(
+  req: object,
+  snapshot: AuthorizationSnapshot,
+): void {
   const holder = req as Holder;
   if (holder[SNAPSHOT] !== undefined) {
     throw new Error('authorization snapshot already taken for this request');

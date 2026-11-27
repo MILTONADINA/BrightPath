@@ -41,13 +41,18 @@ export class AuthorityFieldGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     if (context.getType() !== 'http') return true;
-    const body: unknown = context.switchToHttp().getRequest<{ body?: unknown }>().body;
-    if (body === undefined || body === null || typeof body !== 'object') return true;
-    const policy = this.reflector.getAllAndOverride<AuthorityFieldPolicyOptions | undefined>(
-      AUTHORITY_FIELD_POLICY_KEY,
-      [context.getHandler(), context.getClass()],
-    );
-    const findings = findAuthorityFields(body, policy?.reviewedExemptions ?? []).filter(
+    const body: unknown = context
+      .switchToHttp()
+      .getRequest<{ body?: unknown }>().body;
+    if (body === undefined || body === null || typeof body !== 'object')
+      return true;
+    const policy = this.reflector.getAllAndOverride<
+      AuthorityFieldPolicyOptions | undefined
+    >(AUTHORITY_FIELD_POLICY_KEY, [context.getHandler(), context.getClass()]);
+    const findings = findAuthorityFields(
+      body,
+      policy?.reviewedExemptions ?? [],
+    ).filter(
       (f) => policy !== undefined || f.fieldClass === 'prototype_pollution',
     );
     if (findings.length === 0) return true;

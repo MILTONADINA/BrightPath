@@ -42,13 +42,41 @@ const invoice = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function build(opts: { inv?: unknown; payments?: unknown[]; disputes?: number; tz?: string | null; policy?: unknown } = {}) {
+function build(
+  opts: {
+    inv?: unknown;
+    payments?: unknown[];
+    disputes?: number;
+    tz?: string | null;
+    policy?: unknown;
+  } = {},
+) {
   const prisma: any = {
-    invoices: { findFirst: jest.fn().mockResolvedValue(opts.inv === undefined ? invoice() : opts.inv) },
+    invoices: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(opts.inv === undefined ? invoice() : opts.inv),
+    },
     payments: { findMany: jest.fn().mockResolvedValue(opts.payments ?? []) },
-    finance_payment_disputes: { count: jest.fn().mockResolvedValue(opts.disputes ?? 0) },
-    tenants: { findUnique: jest.fn().mockResolvedValue(opts.tz === undefined ? { timezone: 'Africa/Lagos' } : opts.tz === null ? null : { timezone: opts.tz }) },
-    finance_due_policies: { findFirst: jest.fn().mockResolvedValue(opts.policy === undefined ? policyRow : opts.policy) },
+    finance_payment_disputes: {
+      count: jest.fn().mockResolvedValue(opts.disputes ?? 0),
+    },
+    tenants: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue(
+          opts.tz === undefined
+            ? { timezone: 'Africa/Lagos' }
+            : opts.tz === null
+              ? null
+              : { timezone: opts.tz },
+        ),
+    },
+    finance_due_policies: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(opts.policy === undefined ? policyRow : opts.policy),
+    },
   };
   return prisma;
 }
@@ -81,34 +109,60 @@ describe('evaluateObligation', () => {
 
   it('refuses an invoice outside the actor schools and reads nothing else', async () => {
     const prisma = build({ inv: null });
-    await expect(evaluateObligation(prisma, T, scope, 'inv-1', NOW)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      evaluateObligation(prisma, T, scope, 'inv-1', NOW),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.invoices.findFirst.mock.calls[0][0].where).toEqual({
-      id: 'inv-1', tenant_id: T, organization_id: { in: [S] }, deleted_at: null,
+      id: 'inv-1',
+      tenant_id: T,
+      organization_id: { in: [S] },
+      deleted_at: null,
     });
     expect(prisma.finance_due_policies.findFirst).not.toHaveBeenCalled();
   });
 
   it('refuses a legacy invoice with no school', async () => {
     const prisma = build({ inv: invoice({ organization_id: null }) });
-    await expect(evaluateObligation(prisma, T, scope, 'inv-1', NOW)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      evaluateObligation(prisma, T, scope, 'inv-1', NOW),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('passes an unsettled settlement, the date, the valid tenant timezone and an unknown appeal state', async () => {
     const prisma = build();
     const res = await evaluateObligation(prisma, T, scope, 'inv-1', NOW);
-    expect(res).toEqual({ invoice_id: 'inv-1', outcome: 'none', restrictions: [] });
+    expect(res).toEqual({
+      invoice_id: 'inv-1',
+      outcome: 'none',
+      restrictions: [],
+    });
     expect(settlementOf()).toMatchObject({
-      policy: policyRow, dueDate: '2026-03-01', timezone: 'Africa/Lagos', now: NOW,
-      settlement: 'unsettled', appealOpen: null,
+      policy: policyRow,
+      dueDate: '2026-03-01',
+      timezone: 'Africa/Lagos',
+      now: NOW,
+      settlement: 'unsettled',
+      appealOpen: null,
     });
     expect(prisma.payments.findMany.mock.calls[0][0]).toMatchObject({
-      where: { tenant_id: T, invoice_id: 'inv-1', deleted_at: null, OR: [{ organization_id: S }, { organization_id: null }] },
+      where: {
+        tenant_id: T,
+        invoice_id: 'inv-1',
+        deleted_at: null,
+        OR: [{ organization_id: S }, { organization_id: null }],
+      },
       take: 201,
     });
   });
 
   it('uses no timezone when the tenant zone is invalid or the tenant is missing', async () => {
-    await evaluateObligation(build({ tz: 'Mars/Base' }), T, scope, 'inv-1', NOW);
+    await evaluateObligation(
+      build({ tz: 'Mars/Base' }),
+      T,
+      scope,
+      'inv-1',
+      NOW,
+    );
     expect(settlementOf().timezone).toBeNull();
     (evaluateDuePolicy as jest.Mock).mockClear();
     await evaluateObligation(build({ tz: null }), T, scope, 'inv-1', NOW);
@@ -118,10 +172,28 @@ describe('evaluateObligation', () => {
   it.each([
     ['a terminal credit status', { status: 'void' }, [], 0, 'settled'],
     ['a missing currency', { currency: null }, [], 0, 'indeterminate'],
-    ['a payment of unknown outcome', {}, [{ id: 'a', status: 'processing' }], 0, 'indeterminate'],
+    [
+      'a payment of unknown outcome',
+      {},
+      [{ id: 'a', status: 'processing' }],
+      0,
+      'indeterminate',
+    ],
     ['an open dispute', {}, [{ id: 'a', status: 'completed' }], 1, 'disputed'],
-    ['full payment', { amount_paid: new Prisma.Decimal('100.00') }, [{ id: 'a', status: 'completed' }], 0, 'settled'],
-    ['part payment', { amount_paid: new Prisma.Decimal('40.00') }, [{ id: 'a', status: 'completed' }], 0, 'partial'],
+    [
+      'full payment',
+      { amount_paid: new Prisma.Decimal('100.00') },
+      [{ id: 'a', status: 'completed' }],
+      0,
+      'settled',
+    ],
+    [
+      'part payment',
+      { amount_paid: new Prisma.Decimal('40.00') },
+      [{ id: 'a', status: 'completed' }],
+      0,
+      'partial',
+    ],
     ['null amount_paid', { amount_paid: null }, [], 0, 'unsettled'],
   ])('derives %s as %s', async (_n, over, payments, disputes, expected) => {
     (evaluateDuePolicy as jest.Mock).mockClear();
@@ -130,15 +202,25 @@ describe('evaluateObligation', () => {
     expect(settlementOf().settlement).toBe(expected);
     if (expected === 'disputed') {
       expect(prisma.finance_payment_disputes.count).toHaveBeenCalledWith({
-        where: { tenant_id: T, organization_id: S, payment_id: { in: ['a'] }, status: 'open' },
+        where: {
+          tenant_id: T,
+          organization_id: S,
+          payment_id: { in: ['a'] },
+          status: 'open',
+        },
       });
     }
-    if (expected === 'settled' && over.status) expect(prisma.payments.findMany).not.toHaveBeenCalled();
-    if (expected === 'indeterminate' && over.currency === null) expect(prisma.payments.findMany).not.toHaveBeenCalled();
+    if (expected === 'settled' && over.status)
+      expect(prisma.payments.findMany).not.toHaveBeenCalled();
+    if (expected === 'indeterminate' && over.currency === null)
+      expect(prisma.payments.findMany).not.toHaveBeenCalled();
   });
 
   it('treats more payments than the read ceiling as indeterminate without a dispute lookup', async () => {
-    const payments = Array.from({ length: 201 }, (_, i) => ({ id: `p${i}`, status: 'completed' }));
+    const payments = Array.from({ length: 201 }, (_, i) => ({
+      id: `p${i}`,
+      status: 'completed',
+    }));
     const prisma = build({ payments });
     await evaluateObligation(prisma, T, scope, 'inv-1', NOW);
     expect(settlementOf().settlement).toBe('indeterminate');

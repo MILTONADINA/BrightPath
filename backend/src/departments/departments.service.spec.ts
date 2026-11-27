@@ -916,7 +916,9 @@ describe('DepartmentsService', () => {
         schools: {
           findMany: jest
             .fn()
-            .mockResolvedValue([{ id: 'school-row-1', organization_id: 'school-1' }]),
+            .mockResolvedValue([
+              { id: 'school-row-1', organization_id: 'school-1' },
+            ]),
         },
       };
       mockPrismaService.$transaction.mockImplementation((fn: any) => fn(tx));
@@ -988,8 +990,9 @@ const DEPARTMENT_EXEMPLAR_ROW: DepartmentAtomicRow = {
  * The register cells of BP-BLUEPRINT-0171-001 as committed in
  * docs/product/PRODUCT_REQUIREMENT_REGISTER.csv: 013 APPLIES, 001..012 PENDING.
  */
-const DEPARTMENT_EXEMPLAR_REGISTER: readonly ApplicabilityRow[] =
-  Array.from({ length: 13 }, (_, i) => {
+const DEPARTMENT_EXEMPLAR_REGISTER: readonly ApplicabilityRow[] = Array.from(
+  { length: 13 },
+  (_, i) => {
     const criterion = `BP_GLOBAL_AC_${String(i + 1).padStart(3, '0')}`;
     return {
       requirement_id: DEPARTMENT_EXEMPLAR_REQUIREMENT,
@@ -997,14 +1000,19 @@ const DEPARTMENT_EXEMPLAR_REGISTER: readonly ApplicabilityRow[] =
       decision: criterion === 'BP_GLOBAL_AC_013' ? 'APPLIES' : 'PENDING',
       receipt_ref: null,
     } as const;
-  });
+  },
+);
 
 /** Same row with every global cell decided, to isolate evidence verdicts. */
 const DEPARTMENT_DECIDED_REGISTER: readonly ApplicabilityRow[] =
-  DEPARTMENT_EXEMPLAR_REGISTER.map((c) => ({ ...c, decision: 'APPLIES' as const }));
+  DEPARTMENT_EXEMPLAR_REGISTER.map((c) => ({
+    ...c,
+    decision: 'APPLIES' as const,
+  }));
 
 interface DepartmentManifestEntry {
-  readonly file: 'departments.service.spec.ts' | 'departments.controller.spec.ts';
+  readonly file:
+    'departments.service.spec.ts' | 'departments.controller.spec.ts';
   readonly title: string;
   readonly category: DepartmentAdverseCategory | 'success_path';
   readonly asserted_outcome: 'ALLOWED' | 'DENIED';
@@ -1026,24 +1034,26 @@ const DEPARTMENT_SERVICE_LEGACY_MANIFEST: readonly DepartmentManifestEntry[] = [
   },
   {
     file: 'departments.service.spec.ts',
-    title: 'R15-02: rejects a cross-tenant head_of_department_id and does not write',
+    title:
+      'R15-02: rejects a cross-tenant head_of_department_id and does not write',
     category: 'wrong_resource_or_relationship',
     asserted_outcome: 'DENIED',
   },
   {
     file: 'departments.service.spec.ts',
-    title: 'PII clamp: staff projection is a narrow select with no financial/identity columns',
+    title:
+      'PII clamp: staff projection is a narrow select with no financial/identity columns',
     category: 'sensitive_field_disclosure',
     asserted_outcome: 'ALLOWED',
   },
   {
     file: 'departments.service.spec.ts',
-    title: 'blocks the delete with 409 when an active staff membership exists (R11-07)',
+    title:
+      'blocks the delete with 409 when an active staff membership exists (R11-07)',
     category: 'retention_or_deletion',
     asserted_outcome: 'DENIED',
   },
 ];
-
 
 const sourceCache = new Map<string, string>();
 function specSource(file: string): string {
@@ -1062,11 +1072,14 @@ function manifestEvidence(
     const digest = `title:${entry.file}::${entry.title}`;
     return {
       category: entry.category,
-      success_or_adverse: entry.category === 'success_path' ? 'SUCCESS_PATH' : 'ADVERSE',
+      success_or_adverse:
+        entry.category === 'success_path' ? 'SUCCESS_PATH' : 'ADVERSE',
       asserted_outcome: entry.asserted_outcome,
       test_anchor: `JEST-CASE backend/src/departments/${entry.file}::${entry.title}`,
       reviewed_digest: digest,
-      current_digest: specSource(entry.file).includes(entry.title) ? digest : null,
+      current_digest: specSource(entry.file).includes(entry.title)
+        ? digest
+        : null,
       author,
       author_authority: 'ACTIVE',
       catalogue_operation_ids: [DEPARTMENT_EXEMPLAR_OPERATION],
@@ -1081,7 +1094,9 @@ describe('department acceptance server primitives', () => {
   it('BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit', () => {
     const evidence = manifestEvidence(DEPARTMENT_SERVICE_LEGACY_MANIFEST);
     // Every legacy title still exists in this file (otherwise it is stale).
-    expect(evidence.every((e) => e.current_digest === e.reviewed_digest)).toBe(true);
+    expect(evidence.every((e) => e.current_digest === e.reviewed_digest)).toBe(
+      true,
+    );
 
     // Against the committed register cells (001..012 PENDING) the row is
     // pending for each undecided global criterion.

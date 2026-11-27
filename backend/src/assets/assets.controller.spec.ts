@@ -638,7 +638,7 @@ it('BP-BLUEPRINT-0753-001 BP-BLUEPRINT-0753-AC-001: Custody handover never chang
 
   // Custody and ownership are separate routes on separate controllers.
   expect(AssetCustodyController.prototype).not.toHaveProperty('transfer');
-  expect(Object.getOwnPropertyNames(AssetOwnershipController.prototype)).not.toContain(
-    'handover',
-  );
+  expect(
+    Object.getOwnPropertyNames(AssetOwnershipController.prototype),
+  ).not.toContain('handover');
 });

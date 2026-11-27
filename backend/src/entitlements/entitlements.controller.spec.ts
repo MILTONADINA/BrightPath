@@ -172,7 +172,9 @@ describe('EntitlementsController', () => {
       // FR-014: RolesGuard decides on the live request snapshot (profile,
       // tenant, roles, session); the teacher's live role is the only authority.
       const prisma = requestSnapshotReads({
-        roles: [{ role: 'teacher', tenant_id: 'tenant-1', organization_id: null }],
+        roles: [
+          { role: 'teacher', tenant_id: 'tenant-1', organization_id: null },
+        ],
       });
       const context = {
         getHandler: () => EntitlementsQuotaController.prototype.incrementUsage,

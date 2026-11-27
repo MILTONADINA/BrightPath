@@ -119,7 +119,9 @@ describe('LibraryLicencesService edges', () => {
     tx.library_licences.findFirst.mockResolvedValueOnce(null);
     await expect(change()).rejects.toBeInstanceOf(NotFoundException);
 
-    await expect(change({ expires_at: '2027-01-01T00:00:00.000Z' })).resolves.toEqual({
+    await expect(
+      change({ expires_at: '2027-01-01T00:00:00.000Z' }),
+    ).resolves.toEqual({
       id: 'lic-1',
       version: 3,
     });
@@ -137,7 +139,9 @@ describe('LibraryLicencesService edges', () => {
         create: jest.fn(),
       },
     });
-    const { libraryIntentDigest } = jest.requireActual('./library-intent.helper') as typeof import('./library-intent.helper');
+    const { libraryIntentDigest } = jest.requireActual(
+      './library-intent.helper',
+    ) as typeof import('./library-intent.helper');
     const digest = libraryIntentDigest('licence.register', {
       organization_id: 'school-1',
       entitlement_ref: 'ent-1',
@@ -155,7 +159,9 @@ describe('LibraryLicencesService edges', () => {
       $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
     };
     const service = new LibraryLicencesService(prisma as never);
-    await expect(service.registerLicence(data, 'tenant-1', 'actor-1')).resolves.toEqual({ id: 'lic-9' });
+    await expect(
+      service.registerLicence(data, 'tenant-1', 'actor-1'),
+    ).resolves.toEqual({ id: 'lic-9' });
     expect(tx.library_licences.findFirst).toHaveBeenCalledWith({
       where: { id: 'lic-9', tenant_id: 'tenant-1' },
     });
@@ -170,10 +176,15 @@ describe('LibraryLicencesService edges', () => {
       digest: changeDigest,
       resource_id: 'lic-1',
     });
-    tx.library_licences.findFirst.mockResolvedValue({ id: 'lic-1', version: 3 });
-    await expect(service.changeLicence('lic-1', 'tenant-1', 'actor-1', {
-      expected_version: 2,
-      intent_id: 'idem-test-2',
-    } as never)).resolves.toEqual({ id: 'lic-1', version: 3 });
+    tx.library_licences.findFirst.mockResolvedValue({
+      id: 'lic-1',
+      version: 3,
+    });
+    await expect(
+      service.changeLicence('lic-1', 'tenant-1', 'actor-1', {
+        expected_version: 2,
+        intent_id: 'idem-test-2',
+      } as never),
+    ).resolves.toEqual({ id: 'lic-1', version: 3 });
   });
 });

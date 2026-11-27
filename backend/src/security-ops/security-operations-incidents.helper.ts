@@ -138,15 +138,18 @@ const initialItems = (): Record<TrackedItem, TrackedItemStatus> =>
 
 function toFacts(row: IncidentRow): IncidentFacts {
   const decision = row.notification_decision as
-    | (Omit<NotificationDecision, 'decidedAt'> & { decidedAt: string })
-    | null;
+    (Omit<NotificationDecision, 'decidedAt'> & { decidedAt: string }) | null;
   return {
     state: row.state as IncidentState,
     version: row.version,
-    suspectedOrConfirmed: row.suspected_or_confirmed as IncidentFacts['suspectedOrConfirmed'],
+    suspectedOrConfirmed:
+      row.suspected_or_confirmed as IncidentFacts['suspectedOrConfirmed'],
     accountVerified: row.account_verified,
     scopeUncertain: row.scope_uncertain,
-    items: { ...initialItems(), ...(row.tracked_items as object) } as IncidentFacts['items'],
+    items: {
+      ...initialItems(),
+      ...(row.tracked_items as object),
+    } as IncidentFacts['items'],
     itemExceptions: row.item_exceptions as IncidentFacts['itemExceptions'],
     notificationDecision: decision
       ? { ...decision, decidedAt: new Date(decision.decidedAt) }
@@ -173,7 +176,10 @@ function toGrant(row: {
     purposes: row.purposes as IncidentAccessPurpose[],
     contentScope:
       row.content_tenant_id && row.content_organization_id
-        ? { tenantId: row.content_tenant_id, organizationId: row.content_organization_id }
+        ? {
+            tenantId: row.content_tenant_id,
+            organizationId: row.content_organization_id,
+          }
         : null,
     expiresAt: row.expires_at,
     revokedAt: row.revoked_at,
@@ -197,9 +203,15 @@ export class SecurityOperationsIncidentsHelper {
     private readonly capabilities: PrivacyIncidentCapabilitySource,
   ) {}
 
-  private requireCapability(actorId: string, cap: SecurityOperationsIncidentsCapability) {
+  private requireCapability(
+    actorId: string,
+    cap: SecurityOperationsIncidentsCapability,
+  ) {
     if (!this.capabilities.has(actorId, cap)) {
-      throw new DomainException(ErrorCode.OPERATION_NOT_PERMITTED, 'Not permitted.');
+      throw new DomainException(
+        ErrorCode.OPERATION_NOT_PERMITTED,
+        'Not permitted.',
+      );
     }
   }
 
@@ -232,10 +244,14 @@ export class SecurityOperationsIncidentsHelper {
       now,
     });
     const row = verdict.allowed
-      ? await this.prisma.privacy_incidents.findUnique({ where: { id: incidentId } })
+      ? await this.prisma.privacy_incidents.findUnique({
+          where: { id: incidentId },
+        })
       : null;
     if (verdict.allowed && row) return row;
-    const exists = await this.prisma.privacy_incidents.count({ where: { id: incidentId } });
+    const exists = await this.prisma.privacy_incidents.count({
+      where: { id: incidentId },
+    });
     if (exists > 0) {
       await this.prisma.privacy_incident_events.create({
         data: {
@@ -268,7 +284,11 @@ export class SecurityOperationsIncidentsHelper {
     };
   }
 
-  async list(actorId: string, query: PrivacyIncidentListQueryDto, now = new Date()) {
+  async list(
+    actorId: string,
+    query: PrivacyIncidentListQueryDto,
+    now = new Date(),
+  ) {
     const limit = Math.min(query.limit ?? 25, 100);
     const grants = await this.prisma.privacy_incident_access_grants.findMany({
       where: {
@@ -300,7 +320,10 @@ export class SecurityOperationsIncidentsHelper {
   }
 
   async get(actorId: string, incidentId: string, now = new Date()) {
-    return this.view(await this.authorize(actorId, incidentId, 'VIEW_INCIDENT', now), now);
+    return this.view(
+      await this.authorize(actorId, incidentId, 'VIEW_INCIDENT', now),
+      now,
+    );
   }
 
   async report(actorId: string, dto: PrivacyIncidentReportDto, key: string) {
@@ -309,13 +332,20 @@ export class SecurityOperationsIncidentsHelper {
       where: { intent_id: dto.intent_id },
     });
     if (existing) {
-      if (existing.reported_by !== actorId || existing.summary !== dto.summary) {
+      if (
+        existing.reported_by !== actorId ||
+        existing.summary !== dto.summary
+      ) {
         throw new DomainException(
           ErrorCode.RESOURCE_ALREADY_EXISTS,
           'This intent was already used for a different report.',
         );
       }
-      return { id: existing.id, version: existing.version, state: existing.state };
+      return {
+        id: existing.id,
+        version: existing.version,
+        state: existing.state,
+      };
     }
     return this.prisma.$transaction(async (tx) => {
       const row = await tx.privacy_incidents.create({
@@ -386,7 +416,10 @@ export class SecurityOperationsIncidentsHelper {
     row: IncidentRow,
     actorId: string,
     data: Prisma.privacy_incidentsUpdateManyMutationInput,
-    event: Omit<Prisma.privacy_incident_eventsUncheckedCreateInput, 'incident_id' | 'actor_id'>,
+    event: Omit<
+      Prisma.privacy_incident_eventsUncheckedCreateInput,
+      'incident_id' | 'actor_id'
+    >,
     now: Date,
   ) {
     return this.prisma.$transaction(async (tx) => {
@@ -395,14 +428,20 @@ export class SecurityOperationsIncidentsHelper {
         data: { ...data, version: { increment: 1 }, updated_at: now },
       });
       if (updated.count !== 1) {
-        throw new DomainException(ErrorCode.PRIVACY_INCIDENT_STATE_CONFLICT, 'Stale version.', {
-          refusal: 'STATE_CONFLICT',
-        });
+        throw new DomainException(
+          ErrorCode.PRIVACY_INCIDENT_STATE_CONFLICT,
+          'Stale version.',
+          {
+            refusal: 'STATE_CONFLICT',
+          },
+        );
       }
       await tx.privacy_incident_events.create({
         data: { ...event, incident_id: row.id, actor_id: actorId },
       });
-      const fresh = await tx.privacy_incidents.findUniqueOrThrow({ where: { id: row.id } });
+      const fresh = await tx.privacy_incidents.findUniqueOrThrow({
+        where: { id: row.id },
+      });
       return this.view(fresh, now);
     });
   }
@@ -414,21 +453,35 @@ export class SecurityOperationsIncidentsHelper {
     key: string,
     now = new Date(),
   ) {
-    const row = await this.authorize(actorId, incidentId, 'HANDLE_INCIDENT', now);
+    const row = await this.authorize(
+      actorId,
+      incidentId,
+      'HANDLE_INCIDENT',
+      now,
+    );
     const requestDigest = digest(dto);
-    if (await this.replay(incidentId, key, requestDigest)) return this.view(row, now);
+    if (await this.replay(incidentId, key, requestDigest))
+      return this.view(row, now);
     const facts = toFacts(row);
     // The account is verified only by evidence presented on the step out of
     // EVIDENCE; nothing else (and no client flag) marks it verified.
     const verified =
-      facts.accountVerified || (row.state === 'EVIDENCE' && !!dto.evidence_digest);
+      facts.accountVerified ||
+      (row.state === 'EVIDENCE' && !!dto.evidence_digest);
     const verdict = evaluateIncidentTransition(
       { ...facts, accountVerified: verified },
       dto.to,
       dto.baseVersion,
     );
     if (!verdict.allowed && verdict.refusal) {
-      return this.refuse(incidentId, actorId, row.state, dto.to, verdict.refusal, verdict.unresolvedItems);
+      return this.refuse(
+        incidentId,
+        actorId,
+        row.state,
+        dto.to,
+        verdict.refusal,
+        verdict.unresolvedItems,
+      );
     }
     const reopened = dto.to === 'ASSESSMENT' && row.state !== 'EVIDENCE';
     return this.commit(
@@ -462,17 +515,39 @@ export class SecurityOperationsIncidentsHelper {
     key: string,
     now = new Date(),
   ) {
-    const row = await this.authorize(actorId, incidentId, 'HANDLE_INCIDENT', now);
+    const row = await this.authorize(
+      actorId,
+      incidentId,
+      'HANDLE_INCIDENT',
+      now,
+    );
     const requestDigest = digest(dto);
-    if (await this.replay(incidentId, key, requestDigest)) return this.view(row, now);
+    if (await this.replay(incidentId, key, requestDigest))
+      return this.view(row, now);
     if (dto.baseVersion !== row.version) {
-      return this.refuse(incidentId, actorId, row.state, null, 'STATE_CONFLICT', []);
+      return this.refuse(
+        incidentId,
+        actorId,
+        row.state,
+        null,
+        'STATE_CONFLICT',
+        [],
+      );
     }
     if (row.state === 'CLOSED') {
-      return this.refuse(incidentId, actorId, row.state, null, 'TRANSITION_NOT_ALLOWED', []);
+      return this.refuse(
+        incidentId,
+        actorId,
+        row.state,
+        null,
+        'TRANSITION_NOT_ALLOWED',
+        [],
+      );
     }
     const items = { ...(row.tracked_items as object), [dto.item]: dto.status };
-    const exceptions: Record<string, string> = { ...(row.item_exceptions as Record<string, string>) };
+    const exceptions: Record<string, string> = {
+      ...(row.item_exceptions as Record<string, string>),
+    };
     if (dto.status === 'LAWFULLY_EXCEPTED' && dto.exception_ref) {
       exceptions[dto.item] = dto.exception_ref;
     } else {
@@ -484,7 +559,9 @@ export class SecurityOperationsIncidentsHelper {
       {
         tracked_items: items,
         item_exceptions: exceptions,
-        ...(dto.item === 'scope' ? { scope_uncertain: dto.status !== 'RESOLVED' } : {}),
+        ...(dto.item === 'scope'
+          ? { scope_uncertain: dto.status !== 'RESOLVED' }
+          : {}),
       },
       {
         kind: 'ITEM',
@@ -508,14 +585,34 @@ export class SecurityOperationsIncidentsHelper {
     now = new Date(),
   ) {
     this.requireCapability(actorId, 'privacy_incident.decision.record');
-    const row = await this.authorize(actorId, incidentId, 'HANDLE_INCIDENT', now);
+    const row = await this.authorize(
+      actorId,
+      incidentId,
+      'HANDLE_INCIDENT',
+      now,
+    );
     const requestDigest = digest(dto);
-    if (await this.replay(incidentId, key, requestDigest)) return this.view(row, now);
+    if (await this.replay(incidentId, key, requestDigest))
+      return this.view(row, now);
     if (dto.baseVersion !== row.version) {
-      return this.refuse(incidentId, actorId, row.state, null, 'STATE_CONFLICT', []);
+      return this.refuse(
+        incidentId,
+        actorId,
+        row.state,
+        null,
+        'STATE_CONFLICT',
+        [],
+      );
     }
     if (row.state !== 'NOTIFICATION_DECISION') {
-      return this.refuse(incidentId, actorId, row.state, null, 'TRANSITION_NOT_ALLOWED', []);
+      return this.refuse(
+        incidentId,
+        actorId,
+        row.state,
+        null,
+        'TRANSITION_NOT_ALLOWED',
+        [],
+      );
     }
     const decision = {
       authorityRef: dto.authority_ref,
@@ -536,7 +633,11 @@ export class SecurityOperationsIncidentsHelper {
         outcome: 'APPLIED',
         // The decision facts survive a later reopen (which clears the live
         // column) in this append-only record.
-        reason: `${dto.decision} by ${dto.authority_ref} under ${dto.jurisdiction_profile_version}; recipients=${dto.recipients.length}`.slice(0, 1000),
+        reason:
+          `${dto.decision} by ${dto.authority_ref} under ${dto.jurisdiction_profile_version}; recipients=${dto.recipients.length}`.slice(
+            0,
+            1000,
+          ),
         evidence_digest: digest(decision),
         idempotency_key: key,
         request_digest: requestDigest,
@@ -554,13 +655,17 @@ export class SecurityOperationsIncidentsHelper {
     now = new Date(),
   ) {
     this.requireCapability(actorId, 'privacy_incident.grant.issue');
-    const incident = await this.prisma.privacy_incidents.findUnique({ where: { id: incidentId } });
+    const incident = await this.prisma.privacy_incidents.findUnique({
+      where: { id: incidentId },
+    });
     if (!incident) throw notFound();
     const requestDigest = digest(dto);
     if (await this.replay(incidentId, key, requestDigest)) {
-      const prior = await this.prisma.privacy_incident_access_grants.findUnique({
-        where: { intent_id: dto.intent_id },
-      });
+      const prior = await this.prisma.privacy_incident_access_grants.findUnique(
+        {
+          where: { intent_id: dto.intent_id },
+        },
+      );
       if (prior) return { grantId: prior.id, expiresAt: prior.expires_at };
     }
     // FR-013: the school-content scope of a grant must be derived from the
@@ -568,11 +673,16 @@ export class SecurityOperationsIncidentsHelper {
     // no scope write path yet, so a content grant is refused and any body ids
     // are ignored (open question: content-scope derivation).
     if (dto.purposes.includes('READ_SCHOOL_CONTENT')) {
-      throw new DomainException(ErrorCode.PRIVACY_INCIDENT_GRANT_INVALID, 'Grant refused.', {
-        reason: 'content_scope_not_derivable',
-      });
+      throw new DomainException(
+        ErrorCode.PRIVACY_INCIDENT_GRANT_INVALID,
+        'Grant refused.',
+        {
+          reason: 'content_scope_not_derivable',
+        },
+      );
     }
-    const contentScope: { tenantId: string; organizationId: string } | null = null;
+    const contentScope: { tenantId: string; organizationId: string } | null =
+      null;
     const check = validateIncidentGrant(
       {
         granteeId: dto.grantee_id,
@@ -584,9 +694,13 @@ export class SecurityOperationsIncidentsHelper {
       now,
     );
     if (!check.valid) {
-      throw new DomainException(ErrorCode.PRIVACY_INCIDENT_GRANT_INVALID, 'Grant refused.', {
-        reason: check.reason,
-      });
+      throw new DomainException(
+        ErrorCode.PRIVACY_INCIDENT_GRANT_INVALID,
+        'Grant refused.',
+        {
+          reason: check.reason,
+        },
+      );
     }
     return this.prisma.$transaction(async (tx) => {
       const grant = await tx.privacy_incident_access_grants.create({

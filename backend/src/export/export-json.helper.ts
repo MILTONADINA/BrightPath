@@ -30,10 +30,11 @@ export async function loadStudentExportJson(
   organizationId: string,
 ): Promise<ExportJsonResult> {
   const result = await fetchPagesWithCompleteness<Record<string, unknown>>(
-    (from, to) => client
-    .from('students')
-    .select(
-      `
+    (from, to) =>
+      client
+        .from('students')
+        .select(
+          `
         admission_number,
         first_name,
         last_name,
@@ -47,12 +48,12 @@ export async function loadStudentExportJson(
           grade_levels:grade_levels!student_enrollments_grade_level_id_fkey(name)
         )
       `,
-    )
-    .eq('tenant_id', tenantId)
-    .eq('organization_id', organizationId)
-    .is('deleted_at', null)
-    .order('id', { ascending: true })
-    .range(from, to),
+        )
+        .eq('tenant_id', tenantId)
+        .eq('organization_id', organizationId)
+        .is('deleted_at', null)
+        .order('id', { ascending: true })
+        .range(from, to),
   );
   if (result.error) throw result.error;
 
@@ -89,22 +90,23 @@ export async function loadStaffExportJson(
   organizationId: string,
 ): Promise<ExportJsonResult> {
   const result = await fetchPagesWithCompleteness<Record<string, unknown>>(
-    (from, to) => client
-    .from('staff')
-    .select(
-      `
+    (from, to) =>
+      client
+        .from('staff')
+        .select(
+          `
         staff_number,
         hire_date,
         user_id,
         organization_id,
         profiles:profiles!staff_profile_id_fkey(full_name, email, phone)
       `,
-    )
-    .eq('tenant_id', tenantId)
-    .eq('organization_id', organizationId)
-    .is('deleted_at', null)
-    .order('id', { ascending: true })
-    .range(from, to),
+        )
+        .eq('tenant_id', tenantId)
+        .eq('organization_id', organizationId)
+        .is('deleted_at', null)
+        .order('id', { ascending: true })
+        .range(from, to),
   );
   if (result.error) throw result.error;
 

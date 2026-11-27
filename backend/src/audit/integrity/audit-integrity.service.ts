@@ -50,7 +50,10 @@ export class AuditIntegrityService {
     }
     const from = BigInt(query.from_sequence);
     const to = BigInt(query.to_sequence);
-    if (to < from || to - from + BigInt(1) > BigInt(AUDIT_INTEGRITY_MAX_RANGE)) {
+    if (
+      to < from ||
+      to - from + BigInt(1) > BigInt(AUDIT_INTEGRITY_MAX_RANGE)
+    ) {
       throw new DomainException(
         ErrorCode.AUDIT_INTEGRITY_RANGE_INVALID,
         `The range must be ascending and cover at most ${AUDIT_INTEGRITY_MAX_RANGE} facts`,

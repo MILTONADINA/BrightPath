@@ -51,7 +51,13 @@ type VersionFields = Pick<
 >;
 
 export function eventView(
-  event: { id: string; organization_id: string | null; model_state: string | null; current_version: number | null; published_version: number | null },
+  event: {
+    id: string;
+    organization_id: string | null;
+    model_state: string | null;
+    current_version: number | null;
+    published_version: number | null;
+  },
   version: alumni_event_versions | null,
 ) {
   return {
@@ -95,7 +101,10 @@ async function assertReferences(
       select: { id: true },
     });
     if (!location) {
-      throw refusal(ErrorCode.ALUMNI_EVENT_LOCATION_UNVALIDATED, 'Location reference is not validated');
+      throw refusal(
+        ErrorCode.ALUMNI_EVENT_LOCATION_UNVALIDATED,
+        'Location reference is not validated',
+      );
     }
   }
   if (fields.policy_version_id) {
@@ -104,7 +113,10 @@ async function assertReferences(
       select: { id: true },
     });
     if (!policy) {
-      throw refusal(ErrorCode.ALUMNI_EVENT_POLICY_REQUIRED, 'Registration policy version not found');
+      throw refusal(
+        ErrorCode.ALUMNI_EVENT_POLICY_REQUIRED,
+        'Registration policy version not found',
+      );
     }
   }
   if (fields.fee_obligation_ref) {
@@ -114,7 +126,12 @@ async function assertReferences(
       fields.fee_obligation_ref,
     );
     if (!obligation) {
-      await auditRefusal(deps, ctx, 'event.version', 'fee_obligation_unresolved');
+      await auditRefusal(
+        deps,
+        ctx,
+        'event.version',
+        'fee_obligation_unresolved',
+      );
       throw refusal(
         ErrorCode.ALUMNI_EVENT_FEE_OBLIGATION_UNRESOLVED,
         'Fee obligation does not resolve in the finance ledger',
@@ -124,7 +141,9 @@ async function assertReferences(
 }
 
 function localDateOf(localStart: string | null | undefined): Date | null {
-  return localStart ? new Date(`${localStart.slice(0, 10)}T00:00:00.000Z`) : null;
+  return localStart
+    ? new Date(`${localStart.slice(0, 10)}T00:00:00.000Z`)
+    : null;
 }
 
 export async function createAlumniEvent(
@@ -148,10 +167,14 @@ export async function createAlumniEvent(
     await assertReferences(deps, tx, ctx, organizationId, body);
     const eventDate = localDateOf(body.local_start);
     if (!eventDate) {
-      throw refusal(ErrorCode.ALUMNI_EVENT_PUBLICATION_REFUSED, 'A school-local start is required', {
-        missing: ['interval_contract'],
-        interval_code: 'local_time_missing',
-      });
+      throw refusal(
+        ErrorCode.ALUMNI_EVENT_PUBLICATION_REFUSED,
+        'A school-local start is required',
+        {
+          missing: ['interval_contract'],
+          interval_code: 'local_time_missing',
+        },
+      );
     }
     const event = await tx.alumni_events.create({
       data: {
@@ -214,10 +237,14 @@ export async function updateAlumniEvent(
     if (verdict === 'conflict') throw intentReused();
     if (prior && verdict === 'replay') return eventView(event, prior);
     if (event.current_version !== body.expected_version) {
-      throw refusal(ErrorCode.ALUMNI_EVENT_VERSION_STALE, 'Event version is stale', {
-        expected_version: body.expected_version,
-        current_version: event.current_version,
-      });
+      throw refusal(
+        ErrorCode.ALUMNI_EVENT_VERSION_STALE,
+        'Event version is stale',
+        {
+          expected_version: body.expected_version,
+          current_version: event.current_version,
+        },
+      );
     }
     const current = await tx.alumni_event_versions.findFirstOrThrow({
       where: {
@@ -257,7 +284,10 @@ export async function updateAlumniEvent(
       },
     });
     if (moved.count !== 1) {
-      throw refusal(ErrorCode.ALUMNI_EVENT_VERSION_STALE, 'Event version is stale');
+      throw refusal(
+        ErrorCode.ALUMNI_EVENT_VERSION_STALE,
+        'Event version is stale',
+      );
     }
     const version = await tx.alumni_event_versions.create({
       data: {
@@ -300,7 +330,11 @@ export async function publishAlumniEventVersion(
   versionNo: number,
   intentId: string,
 ) {
-  const digest = intentDigest('event.publish', { eventId, versionNo, intentId });
+  const digest = intentDigest('event.publish', {
+    eventId,
+    versionNo,
+    intentId,
+  });
   return serializable(deps, async (tx) => {
     const event = await loadScopedEvent(tx, ctx, eventId);
     const version = await tx.alumni_event_versions.findFirst({
@@ -318,10 +352,14 @@ export async function publishAlumniEventVersion(
     }
     if (version.publish_intent_id) throw intentReused();
     if (event.current_version !== versionNo) {
-      throw refusal(ErrorCode.ALUMNI_EVENT_VERSION_STALE, 'Only the current version can be published', {
-        expected_version: versionNo,
-        current_version: event.current_version,
-      });
+      throw refusal(
+        ErrorCode.ALUMNI_EVENT_VERSION_STALE,
+        'Only the current version can be published',
+        {
+          expected_version: versionNo,
+          current_version: event.current_version,
+        },
+      );
     }
     const location = version.location_ref_id
       ? await tx.alumni_event_locations.findFirst({
@@ -345,10 +383,14 @@ export async function publishAlumniEventVersion(
     });
     if (!verdict.ok) {
       await auditRefusal(deps, ctx, 'event.publish', verdict.missing.join('+'));
-      throw refusal(ErrorCode.ALUMNI_EVENT_PUBLICATION_REFUSED, 'Publication refused', {
-        missing: verdict.missing,
-        interval_code: verdict.intervalCode ?? null,
-      });
+      throw refusal(
+        ErrorCode.ALUMNI_EVENT_PUBLICATION_REFUSED,
+        'Publication refused',
+        {
+          missing: verdict.missing,
+          interval_code: verdict.intervalCode ?? null,
+        },
+      );
     }
     await tx.alumni_event_versions.updateMany({
       where: {
@@ -372,8 +414,16 @@ export async function publishAlumniEventVersion(
       },
     });
     await tx.alumni_events.updateMany({
-      where: { id: event.id, tenant_id: ctx.tenantId, organization_id: event.organization_id },
-      data: { model_state: 'PUBLISHED', published_version: versionNo, updated_at: new Date() },
+      where: {
+        id: event.id,
+        tenant_id: ctx.tenantId,
+        organization_id: event.organization_id,
+      },
+      data: {
+        model_state: 'PUBLISHED',
+        published_version: versionNo,
+        updated_at: new Date(),
+      },
     });
     const carried = await carryActiveReservations(deps, tx, ctx, {
       eventId: event.id,
@@ -390,7 +440,10 @@ export async function publishAlumniEventVersion(
       organizationId: event.organization_id,
       changes: { version: versionNo, carried_reservations: carried },
     });
-    return eventView({ ...event, model_state: 'PUBLISHED', published_version: versionNo }, published);
+    return eventView(
+      { ...event, model_state: 'PUBLISHED', published_version: versionNo },
+      published,
+    );
   });
 }
 
@@ -402,8 +455,10 @@ export async function listAlumniEvents(
 ) {
   const limit = Math.min(query.limit ?? 25, 100);
   const eventDate: Prisma.DateTimeFilter = {};
-  if (query.from_local_date) eventDate.gte = new Date(`${query.from_local_date}T00:00:00.000Z`);
-  if (query.to_local_date) eventDate.lte = new Date(`${query.to_local_date}T00:00:00.000Z`);
+  if (query.from_local_date)
+    eventDate.gte = new Date(`${query.from_local_date}T00:00:00.000Z`);
+  if (query.to_local_date)
+    eventDate.lte = new Date(`${query.to_local_date}T00:00:00.000Z`);
   const rows = await deps.prisma.alumni_events.findMany({
     where: {
       tenant_id: ctx.tenantId,

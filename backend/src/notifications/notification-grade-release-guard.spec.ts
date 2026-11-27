@@ -24,8 +24,9 @@ const mockReadable = jest.fn(
 );
 const mockHod = jest.fn().mockResolvedValue(undefined);
 jest.mock('../assessments/assessment-read.helper', () => ({
-  assertAssessmentReadable: (...args: [unknown, string, string, { userId: string }]) =>
-    mockReadable(...args),
+  assertAssessmentReadable: (
+    ...args: [unknown, string, string, { userId: string }]
+  ) => mockReadable(...args),
 }));
 jest.mock('../grades/hod-department-guard', () => ({
   assertHodDepartmentAuthority: (...args: unknown[]) => mockHod(...args),
@@ -124,7 +125,10 @@ describe('SEC-F13 grade-release fan-out requires release authority over the asse
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
       assertAssessmentReleasable(
-        prismaFor({ ...PUBLISHED, is_published: false }) as unknown as PrismaService,
+        prismaFor({
+          ...PUBLISHED,
+          is_published: false,
+        }) as unknown as PrismaService,
         'tenant-1',
         'assessment-b',
         { userId: ASSIGNED_TEACHER, roles: ['teacher'] },

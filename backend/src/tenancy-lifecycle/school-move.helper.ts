@@ -15,7 +15,11 @@ export interface TopologyNode {
   parent_organization_id: string | null;
 }
 
-const NODE_SELECT = { id: true, type: true, parent_organization_id: true } as const;
+const NODE_SELECT = {
+  id: true,
+  type: true,
+  parent_organization_id: true,
+} as const;
 
 /**
  * Read one organization inside the caller's tenant. A foreign or unknown id is
@@ -32,7 +36,10 @@ export async function loadTenantNode(
     select: NODE_SELECT,
   });
   if (!node) {
-    throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, `${subject} not found`);
+    throw new DomainException(
+      ErrorCode.RESOURCE_NOT_FOUND,
+      `${subject} not found`,
+    );
   }
   return node;
 }
@@ -55,7 +62,8 @@ export function assertMovableTopology(
   destination: TopologyNode,
   expectedParentId: string,
 ): string {
-  if (leaf.type === GROUP_ROOT_TYPE) throw topologyRefusal('SUBJECT_IS_GROUP_ROOT');
+  if (leaf.type === GROUP_ROOT_TYPE)
+    throw topologyRefusal('SUBJECT_IS_GROUP_ROOT');
   // A standalone tenant's root is itself the leaf (ADR-006 item 4): it has no
   // source group to move out of, so it is not movable here.
   const source = leaf.parent_organization_id;
@@ -66,7 +74,8 @@ export function assertMovableTopology(
   if (destination.parent_organization_id !== null) {
     throw topologyRefusal('DESTINATION_NOT_ROOT');
   }
-  if (destination.id === source) throw topologyRefusal('DESTINATION_IS_CURRENT_PARENT');
+  if (destination.id === source)
+    throw topologyRefusal('DESTINATION_IS_CURRENT_PARENT');
   if (expectedParentId !== source) {
     throw new DomainException(
       ErrorCode.SCHOOL_MOVE_CONFLICT,
@@ -145,7 +154,11 @@ export async function reparentLeaf(
 /** Replay authority: the stored move's three nodes must still be covered. */
 export function assertReplayAuthority(
   scope: ActorOrganizationScope,
-  stored: { organization_id: string; from_parent_id: string; to_parent_id: string },
+  stored: {
+    organization_id: string;
+    from_parent_id: string;
+    to_parent_id: string;
+  },
 ): void {
   assertSourceAndDestinationAuthority(
     scope,
@@ -167,7 +180,10 @@ export async function listScopedTopology(
   scope: ActorOrganizationScope,
   after: string | undefined,
   limit: number,
-): Promise<{ items: Array<TopologyNode & { name: string }>; next_cursor: string | null }> {
+): Promise<{
+  items: Array<TopologyNode & { name: string }>;
+  next_cursor: string | null;
+}> {
   const take = Math.min(Math.max(limit, 1), 100);
   const rows = await prisma.organizations.findMany({
     where: {

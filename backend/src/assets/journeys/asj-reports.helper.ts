@@ -23,9 +23,13 @@ export interface RegisterSource {
   created_at: Date;
 }
 
-export type RegisterState = 'ACTIVE' | 'DISPOSED' | 'MISSING' | 'OUT_OF_SERVICE';
+export type RegisterState =
+  'ACTIVE' | 'DISPOSED' | 'MISSING' | 'OUT_OF_SERVICE';
 
-export function registerState(status: string | null, outOfService: boolean): RegisterState {
+export function registerState(
+  status: string | null,
+  outOfService: boolean,
+): RegisterState {
   if (status === 'disposed') return 'DISPOSED';
   if (status === 'lost') return 'MISSING';
   if (outOfService) return 'OUT_OF_SERVICE';
@@ -33,12 +37,17 @@ export function registerState(status: string | null, outOfService: boolean): Reg
 }
 
 /** The as-of instant an asset entered the register (acquisition, else creation). */
-export function acquiredOn(row: Pick<RegisterSource, 'purchase_date' | 'created_at'>): Date {
+export function acquiredOn(
+  row: Pick<RegisterSource, 'purchase_date' | 'created_at'>,
+): Date {
   return row.purchase_date ?? row.created_at;
 }
 
 /** Before acquisition the asset is absent, not zero-valued. */
-export function inAsOfCohort(row: Pick<RegisterSource, 'purchase_date' | 'created_at'>, asOf: Date): boolean {
+export function inAsOfCohort(
+  row: Pick<RegisterSource, 'purchase_date' | 'created_at'>,
+  asOf: Date,
+): boolean {
   return acquiredOn(row).getTime() <= asOf.getTime();
 }
 
@@ -61,7 +70,10 @@ export function registerRow(row: RegisterSource, outOfService: boolean) {
     custodyVersion: row.custody_version,
     purchaseCost:
       row.purchase_price !== null && row.purchase_currency
-        ? { amount: row.purchase_price.toFixed(4), currency: row.purchase_currency }
+        ? {
+            amount: row.purchase_price.toFixed(4),
+            currency: row.purchase_currency,
+          }
         : null,
     missing: missingFields(row),
   };
@@ -112,7 +124,10 @@ export function parseAsOf(asOf: string | undefined, now: Date): Date {
   if (!asOf) return now;
   const date = new Date(asOf);
   if (Number.isNaN(date.getTime())) {
-    throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'asOf is not a date.');
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'asOf is not a date.',
+    );
   }
   return date;
 }

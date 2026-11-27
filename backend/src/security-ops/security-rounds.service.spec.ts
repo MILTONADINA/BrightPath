@@ -394,32 +394,84 @@ import {
 } from '../common/graph-security-operations-incidents-policy-helper';
 
 describe('BPB-SECURITY-OPERATIONS-INCIDENTS domain', () => {
-  const allow = { id: 'dast-staging', origins: ['https://staging.example.test'] };
-  const base = { scanner: 'zap', target: 'https://staging.example.test', exitStatus: 0 as number | null, exitSuppressed: false, reportExists: true, reportBytes: 100, parsedFindingCount: 0 as number | null, scannedTargets: ['https://staging.example.test'], reportDigest: 'sha256:r', artifactDigest: 'sha256:a' };
+  const allow = {
+    id: 'dast-staging',
+    origins: ['https://staging.example.test'],
+  };
+  const base = {
+    scanner: 'zap',
+    target: 'https://staging.example.test',
+    exitStatus: 0 as number | null,
+    exitSuppressed: false,
+    reportExists: true,
+    reportBytes: 100,
+    parsedFindingCount: 0 as number | null,
+    scannedTargets: ['https://staging.example.test'],
+    reportDigest: 'sha256:r',
+    artifactDigest: 'sha256:a',
+  };
 
   it('BP-BLUEPRINT-0438-AC-001 Scanner against an empty target or with a suppressed exit stays failed', () => {
     expect(f81Scan(base, allow).verdict).toBe('PASSED');
-    for (const patch of [{ target: '' }, { target: undefined }, { exitSuppressed: true }, { exitStatus: null }, { reportBytes: 0 }, { parsedFindingCount: null }, { target: 'https://prod.example.test' }]) {
+    for (const patch of [
+      { target: '' },
+      { target: undefined },
+      { exitSuppressed: true },
+      { exitStatus: null },
+      { reportBytes: 0 },
+      { parsedFindingCount: null },
+      { target: 'https://prod.example.test' },
+    ]) {
       expect(f81Scan({ ...base, ...patch }, allow).verdict).toBe('FAILED');
     }
   });
 
   it('BP-BLUEPRINT-0440-AC-001 Critical threat exception without owner or recovery proof blocks the exact artifact', () => {
-    const exception = { exceptionId: 'ex-1', decisionId: 'T-1', artifactDigest: 'sha256:a', profileId: 'P', ownerRef: 'owner', ownerActive: true, expiresAt: null, recoveryProofRef: 'proof' };
+    const exception = {
+      exceptionId: 'ex-1',
+      decisionId: 'T-1',
+      artifactDigest: 'sha256:a',
+      profileId: 'P',
+      ownerRef: 'owner',
+      ownerActive: true,
+      expiresAt: null,
+      recoveryProofRef: 'proof',
+    };
     const input = {
-      artifactDigest: 'sha256:a', profileId: 'P',
-      decisions: [{ decisionId: 'T-1', severity: 'CRITICAL' as const, kind: 'THREAT' as const, resolution: 'EXCEPTED' as const }],
+      artifactDigest: 'sha256:a',
+      profileId: 'P',
+      decisions: [
+        {
+          decisionId: 'T-1',
+          severity: 'CRITICAL' as const,
+          kind: 'THREAT' as const,
+          resolution: 'EXCEPTED' as const,
+        },
+      ],
       exceptions: [exception],
       controls: [{ controlId: 'C', mutationProofRef: 'm' }],
       signals: [{ signalId: 'S', available: true }],
       recoveryPaths: [{ pathId: 'R', ownerRef: 'owner', available: true }],
       scans: [f81Scan(base, allow)],
-      required: { controlIds: ['C'], signalIds: ['S'], recoveryPathIds: ['R'], scanners: ['zap'] },
+      required: {
+        controlIds: ['C'],
+        signalIds: ['S'],
+        recoveryPathIds: ['R'],
+        scanners: ['zap'],
+      },
       now: new Date('2026-11-10T12:00:00Z'),
     };
     expect(f81Release(input).verdict).toBe('ELIGIBLE');
-    expect(f81Release({ ...input, exceptions: [{ ...exception, ownerRef: null }] }).reasons).toEqual([{ code: 'exception_unowned', ref: 'ex-1' }]);
-    expect(f81Release({ ...input, exceptions: [{ ...exception, recoveryProofRef: null }] }).reasons).toEqual([{ code: 'exception_recovery_proof_missing', ref: 'ex-1' }]);
+    expect(
+      f81Release({ ...input, exceptions: [{ ...exception, ownerRef: null }] })
+        .reasons,
+    ).toEqual([{ code: 'exception_unowned', ref: 'ex-1' }]);
+    expect(
+      f81Release({
+        ...input,
+        exceptions: [{ ...exception, recoveryProofRef: null }],
+      }).reasons,
+    ).toEqual([{ code: 'exception_recovery_proof_missing', ref: 'ex-1' }]);
   });
 });
 
@@ -434,15 +486,25 @@ describe('SecurityRoundObservationsService anchors (FR-007..FR-012, US-33.2, US-
   const ROUND = '77777777-7777-4777-8777-777777777777';
   const VARIANT = '78787878-7878-4787-8787-787878787878';
   const CONTROL = '79797979-7979-4797-8797-797979797979';
-  const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const uuid = (n: number) =>
+    `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   const windowStart = new Date('2026-05-01T20:00:00Z');
   const windowEnd = new Date('2026-05-01T22:00:00Z');
   const inWindow = '2026-05-01T21:00:00.000Z';
   const onTime = new Date('2026-05-01T21:30:00Z');
   const nextDay = new Date('2026-05-02T08:00:00Z');
-  const rule = { requireLocationFix: true, requireCaptureInWindow: true, allowLate: false };
+  const rule = {
+    requireLocationFix: true,
+    requireCaptureInWindow: true,
+    allowLate: false,
+  };
 
-  function seedRound(db: SecurityOpsFakeDb, roundId: string, n: number, officer = OFFICER) {
+  function seedRound(
+    db: SecurityOpsFakeDb,
+    roundId: string,
+    n: number,
+    officer = OFFICER,
+  ) {
     db.seed('security_round_assignments', {
       id: uuid(n),
       tenant_id: D3_TENANT,
@@ -463,11 +525,17 @@ describe('SecurityRoundObservationsService anchors (FR-007..FR-012, US-33.2, US-
     location_present,
   });
 
-  function contextFor(controller: { prototype: object }, handler: string): ExecutionContext {
+  function contextFor(
+    controller: { prototype: object },
+    handler: string,
+  ): ExecutionContext {
     return {
-      getHandler: () => (controller.prototype as Record<string, object>)[handler],
+      getHandler: () =>
+        (controller.prototype as Record<string, object>)[handler],
       getClass: () => controller,
-      switchToHttp: () => ({ getRequest: () => ({ user: { sub: OFFICER, tenant_id: D3_TENANT } }) }),
+      switchToHttp: () => ({
+        getRequest: () => ({ user: { sub: OFFICER, tenant_id: D3_TENANT } }),
+      }),
     } as unknown as ExecutionContext;
   }
 
@@ -478,16 +546,55 @@ describe('SecurityRoundObservationsService anchors (FR-007..FR-012, US-33.2, US-
     seedProfile(db, OFFICER);
     seedProfile(db, OTHER_OFFICER);
     seedRound(db, ROUND, 900);
-    db.seed('security_entry_procedures', { tenant_id: D3_TENANT, organization_id: D3_SCHOOL_A, version: 1, required_fields: ['phone'], retention_class: 'visitor_entry_lb08', day_boundary_minutes: 0 });
-    db.seed('security_retention_policies', { tenant_id: D3_TENANT, organization_id: D3_SCHOOL_A, record_kind: 'incident_evidence', retention_class: 'incident_lb08', period_days: 365, version: 1 });
+    db.seed('security_entry_procedures', {
+      tenant_id: D3_TENANT,
+      organization_id: D3_SCHOOL_A,
+      version: 1,
+      required_fields: ['phone'],
+      retention_class: 'visitor_entry_lb08',
+      day_boundary_minutes: 0,
+    });
+    db.seed('security_retention_policies', {
+      tenant_id: D3_TENANT,
+      organization_id: D3_SCHOOL_A,
+      record_kind: 'incident_evidence',
+      retention_class: 'incident_lb08',
+      period_days: 365,
+      version: 1,
+    });
     const prisma = db as unknown as PrismaService;
     const steward = d3ActorOf(OTHER_OFFICER);
-    await new SecurityVisitorEntriesService(prisma).register(steward, { id: uuid(500), visitor_name: 'Ama', purpose: 'Meeting', phone: '0700000000' }, windowStart);
-    await new SecurityIncidentEvidenceService(prisma).record(steward, { id: uuid(501), incident_type: 'theft', severity: 'low', title: 'Bag', description: 'Bag missing', location: 'Hall' }, windowStart);
+    await new SecurityVisitorEntriesService(prisma).register(
+      steward,
+      {
+        id: uuid(500),
+        visitor_name: 'Ama',
+        purpose: 'Meeting',
+        phone: '0700000000',
+      },
+      windowStart,
+    );
+    await new SecurityIncidentEvidenceService(prisma).record(
+      steward,
+      {
+        id: uuid(501),
+        incident_type: 'theft',
+        severity: 'low',
+        title: 'Bag',
+        description: 'Bag missing',
+        location: 'Hall',
+      },
+      windowStart,
+    );
 
     // The guard holds only the round capability: the round is recorded.
     const rounds = new SecurityRoundObservationsService(prisma);
-    const recorded = await rounds.record(d3ActorOf(OFFICER), ROUND, obs(1, 'Gate A', true), onTime);
+    const recorded = await rounds.record(
+      d3ActorOf(OFFICER),
+      ROUND,
+      obs(1, 'Gate A', true),
+      onTime,
+    );
     expect(recorded.outcome).toBe('recorded');
 
     // Every visitor or incident list/search/read route is denied, and the
@@ -503,26 +610,50 @@ describe('SecurityRoundObservationsService anchors (FR-007..FR-012, US-33.2, US-
       [SecurityVisitorsController, 'getCurrentVisitors'],
     ];
     for (const [controller, handler] of denied) {
-      const refusal = await guard.canActivate(contextFor(controller, handler)).catch((e: unknown) => e);
+      const refusal = await guard
+        .canActivate(contextFor(controller, handler))
+        .catch((e: unknown) => e);
       expect(refusal).toMatchObject({ code: 'SECURITY.CAPABILITY.REQUIRED' });
-      const body = JSON.stringify((refusal as { getResponse(): unknown }).getResponse());
+      const body = JSON.stringify(
+        (refusal as { getResponse(): unknown }).getResponse(),
+      );
       expect(body).not.toContain(uuid(500));
       expect(body).not.toContain(uuid(501));
       expect(body).not.toContain('Ama');
     }
-    await expect(guard.canActivate(contextFor(SecurityRoundObservationsController, 'record'))).resolves.toBe(true);
+    await expect(
+      guard.canActivate(
+        contextFor(SecurityRoundObservationsController, 'record'),
+      ),
+    ).resolves.toBe(true);
 
     // The round read itself carries no visitor or incident data.
     const view = JSON.stringify(await rounds.get(d3ActorOf(OFFICER), ROUND));
-    for (const secret of ['Ama', '0700000000', 'Bag missing', uuid(500), uuid(501)]) {
+    for (const secret of [
+      'Ama',
+      '0700000000',
+      'Bag missing',
+      uuid(500),
+      uuid(501),
+    ]) {
       expect(view).not.toContain(secret);
     }
 
     // Connectivity lost during an evacuation drill: manual procedure only.
-    const outage = securityOutagePresentation({ connectivity: false, backendReachable: false });
-    expect(outage).toEqual({ mode: 'manual_procedure', text: SECURITY_OPS_COPY.manualProcedure, completionClaimsAllowed: false });
+    const outage = securityOutagePresentation({
+      connectivity: false,
+      backendReachable: false,
+    });
+    expect(outage).toEqual({
+      mode: 'manual_procedure',
+      text: SECURITY_OPS_COPY.manualProcedure,
+      completionClaimsAllowed: false,
+    });
     expect(containsCompletionClaim(outage.text!)).toBe(false);
-    expect(securityOutagePresentation({ connectivity: true, backendReachable: true }).completionClaimsAllowed).toBe(false);
+    expect(
+      securityOutagePresentation({ connectivity: true, backendReachable: true })
+        .completionClaimsAllowed,
+    ).toBe(false);
   });
 
   it('BPA-SECURITY-OPERATIONS D3 BP-SECURITY-ROUND-AC-001: missing GPS, network or late sync cannot fabricate a completed round', async () => {
@@ -531,23 +662,46 @@ describe('SecurityRoundObservationsService anchors (FR-007..FR-012, US-33.2, US-
     seedRound(db, VARIANT, 901);
     seedRound(db, CONTROL, 902);
     seedRound(db, uuid(903), 903, OTHER_OFFICER);
-    const rounds = new SecurityRoundObservationsService(db as unknown as PrismaService);
+    const rounds = new SecurityRoundObservationsService(
+      db as unknown as PrismaService,
+    );
     const me = d3ActorOf(OFFICER);
 
     // Three checkpoints captured offline with no fix, synced next day; one twice.
-    for (const [n, cp] of [[1, 'Gate A'], [2, 'Gate B'], [3, 'Gate C']] as const) {
+    for (const [n, cp] of [
+      [1, 'Gate A'],
+      [2, 'Gate B'],
+      [3, 'Gate C'],
+    ] as const) {
       const first = await rounds.record(me, ROUND, obs(n, cp), nextDay);
-      expect(first.observation).toMatchObject({ late: true, location_present: false, synced_at: nextDay });
+      expect(first.observation).toMatchObject({
+        late: true,
+        location_present: false,
+        synced_at: nextDay,
+      });
     }
-    const replay = await rounds.record(me, ROUND, obs(2, 'Gate B'), new Date('2026-05-02T09:00:00Z'));
+    const replay = await rounds.record(
+      me,
+      ROUND,
+      obs(2, 'Gate B'),
+      new Date('2026-05-02T09:00:00Z'),
+    );
     expect(replay.outcome).toBe('duplicate_reconciled');
-    const stored = db.rows('security_round_observations').filter((o) => o.round_id === ROUND);
+    const stored = db
+      .rows('security_round_observations')
+      .filter((o) => o.round_id === ROUND);
     expect(stored).toHaveLength(3);
-    expect(stored.every((o) => o.late === true && o.location_present === false)).toBe(true);
+    expect(
+      stored.every((o) => o.late === true && o.location_present === false),
+    ).toBe(true);
     const view = await rounds.get(me, ROUND);
     expect(view.state).not.toBe('completed');
     expect(view.progress).toBe('3 of 3 checkpoints observed');
-    expect(db.rows('security_round_assignments').some((a) => 'completed' in a || 'completed_at' in a)).toBe(false);
+    expect(
+      db
+        .rows('security_round_assignments')
+        .some((a) => 'completed' in a || 'completed_at' in a),
+    ).toBe(false);
 
     // Variant: the third checkpoint is missing -> incomplete.
     await rounds.record(me, VARIANT, obs(11, 'Gate A', true), onTime);
@@ -557,7 +711,11 @@ describe('SecurityRoundObservationsService anchors (FR-007..FR-012, US-33.2, US-
     expect(variant.missing).toEqual(['Gate C']);
 
     // Control: every observation satisfies the rule -> completed.
-    for (const [n, cp] of [[21, 'Gate A'], [22, 'Gate B'], [23, 'Gate C']] as const) {
+    for (const [n, cp] of [
+      [21, 'Gate A'],
+      [22, 'Gate B'],
+      [23, 'Gate C'],
+    ] as const) {
       await rounds.record(me, CONTROL, obs(n, cp, true), onTime);
     }
     expect((await rounds.get(me, CONTROL)).state).toBe('completed');

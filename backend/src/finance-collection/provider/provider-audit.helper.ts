@@ -35,7 +35,8 @@ export function writeProviderAudit(
       action: fact.action,
       resource_type: fact.resourceType,
       resource_id: fact.resourceId,
-      status: fact.action === 'payment.evidence.rejected' ? 'denied' : 'success',
+      status:
+        fact.action === 'payment.evidence.rejected' ? 'denied' : 'success',
       error_message: fact.reasonClass ?? null,
     },
   });

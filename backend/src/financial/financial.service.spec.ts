@@ -1164,13 +1164,11 @@ describe('FinancialService', () => {
           findFirst: jest.fn().mockResolvedValue(null),
         },
         invoices: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValue({
-              amount_paid: 9000,
-              total_amount: 10000,
-              currency: 'KES',
-            }),
+          findFirst: jest.fn().mockResolvedValue({
+            amount_paid: 9000,
+            total_amount: 10000,
+            currency: 'KES',
+          }),
           // Guarded write matches 0 rows (amount_paid 9000 > total-amount 5000)
           // → the service rejects the overpayment.
           updateMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -1540,9 +1538,10 @@ describe('FinancialService', () => {
           guardians: { findFirst: jest.fn() },
           // resolveTenantLocalDate reads the tenant tz for the @db.Date column.
           tenants: {
-            findUnique: jest
-              .fn()
-              .mockResolvedValue({ timezone: 'Africa/Nairobi', currency: 'KES' }),
+            findUnique: jest.fn().mockResolvedValue({
+              timezone: 'Africa/Nairobi',
+              currency: 'KES',
+            }),
           },
           $queryRaw: jest
             .fn()
@@ -1573,7 +1572,10 @@ describe('FinancialService', () => {
         };
         livePrisma.merchant_bindings = {
           findMany: jest.fn().mockResolvedValue([
-            { id: binding.id, merchant_account_ref: binding.merchant_account_ref },
+            {
+              id: binding.id,
+              merchant_account_ref: binding.merchant_account_ref,
+            },
           ]),
           findFirst: jest.fn().mockResolvedValue(binding),
         };

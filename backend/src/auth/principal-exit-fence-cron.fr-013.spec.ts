@@ -2,9 +2,23 @@ import { randomUUID } from 'node:crypto';
 import { EXIT_WORK_ITEM_KINDS } from '../common/capabilities/principal-capabilities.capabilities';
 import { EXIT_ITEM_INITIAL_STATE } from './principal-exit-fence.helper';
 import { PrincipalAccessAdminService } from './principal-access-admin.service';
-import { EXIT_FENCE_BATCH, PrincipalExitFenceCronController } from './principal-exit-fence-cron.controller';
+import {
+  EXIT_FENCE_BATCH,
+  PrincipalExitFenceCronController,
+} from './principal-exit-fence-cron.controller';
 import { exitPrisma } from './principal-capabilities.issue.spec-helper';
-import { ADMIN, HOUR, MemoryGrantStore, NOW, SCHOOL_A, T1, TEACHER, adminGrant, grant, liveFor } from './principal-capabilities.spec-helper';
+import {
+  ADMIN,
+  HOUR,
+  MemoryGrantStore,
+  NOW,
+  SCHOOL_A,
+  T1,
+  TEACHER,
+  adminGrant,
+  grant,
+  liveFor,
+} from './principal-capabilities.spec-helper';
 import { type GrantStore } from './principal-grant.store';
 
 let mockStore: GrantStore | undefined;
@@ -12,13 +26,22 @@ jest.mock('./principal-grant.store', () => ({
   ...jest.requireActual('./principal-grant.store'),
   createPrismaGrantStore: () => mockStore,
 }));
-jest.mock('./session-tracking.helper', () => ({ revokeAllUserSessions: jest.fn().mockResolvedValue({ count: 1 }) }));
+jest.mock('./session-tracking.helper', () => ({
+  revokeAllUserSessions: jest.fn().mockResolvedValue({ count: 1 }),
+}));
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { revokeAllUserSessions } = require('./session-tracking.helper') as { revokeAllUserSessions: jest.Mock };
+const { revokeAllUserSessions } = require('./session-tracking.helper') as {
+  revokeAllUserSessions: jest.Mock;
+};
 
 type Fence = {
-  id: string; tenant_id: string; organization_id: string; principal_id: string;
-  created_by: string; effective_at: Date; status: string;
+  id: string;
+  tenant_id: string;
+  organization_id: string;
+  principal_id: string;
+  created_by: string;
+  effective_at: Date;
+  status: string;
 };
 
 /** Service over the in-memory grant store, with a fence table that applies the due predicate. */
@@ -27,27 +50,63 @@ function harness(store: MemoryGrantStore) {
   const prisma = exitPrisma(store);
   const fences: Fence[] = [];
   const match = (f: Fence, where: Record<string, unknown>) =>
-    Object.entries(where).every(([k, v]) => (f as unknown as Record<string, unknown>)[k] === v);
+    Object.entries(where).every(
+      ([k, v]) => (f as unknown as Record<string, unknown>)[k] === v,
+    );
   Object.assign(prisma, {
     access_exit_fences: {
-      findMany: jest.fn(({ where }: { where: { status: string; effective_at: { lte: Date } } }) =>
-        Promise.resolve(fences.filter((f) => f.status === where.status && f.effective_at <= where.effective_at.lte))),
-      updateMany: jest.fn(({ where, data }: { where: Record<string, unknown>; data: Record<string, unknown> }) => {
-        const hits = fences.filter((f) => match(f, where));
-        hits.forEach((f) => Object.assign(f, data));
-        return Promise.resolve({ count: hits.length });
-      }),
+      findMany: jest.fn(
+        ({
+          where,
+        }: {
+          where: { status: string; effective_at: { lte: Date } };
+        }) =>
+          Promise.resolve(
+            fences.filter(
+              (f) =>
+                f.status === where.status &&
+                f.effective_at <= where.effective_at.lte,
+            ),
+          ),
+      ),
+      updateMany: jest.fn(
+        ({
+          where,
+          data,
+        }: {
+          where: Record<string, unknown>;
+          data: Record<string, unknown>;
+        }) => {
+          const hits = fences.filter((f) => match(f, where));
+          hits.forEach((f) => Object.assign(f, data));
+          return Promise.resolve({ count: hits.length });
+        },
+      ),
     },
   });
-  const service = new PrincipalAccessAdminService(prisma as never, { store: () => store } as never);
+  const service = new PrincipalAccessAdminService(
+    prisma as never,
+    { store: () => store } as never,
+  );
   const schedule = (effectiveAt: Date) => {
     const fence: Fence = {
-      id: randomUUID(), tenant_id: T1, organization_id: SCHOOL_A, principal_id: TEACHER,
-      created_by: ADMIN, effective_at: effectiveAt, status: 'SCHEDULED',
+      id: randomUUID(),
+      tenant_id: T1,
+      organization_id: SCHOOL_A,
+      principal_id: TEACHER,
+      created_by: ADMIN,
+      effective_at: effectiveAt,
+      status: 'SCHEDULED',
     };
     fences.push(fence);
     for (const kind of EXIT_WORK_ITEM_KINDS) {
-      prisma.items.push({ fence_id: fence.id, tenant_id: T1, organization_id: SCHOOL_A, kind, state: EXIT_ITEM_INITIAL_STATE[kind] });
+      prisma.items.push({
+        fence_id: fence.id,
+        tenant_id: T1,
+        organization_id: SCHOOL_A,
+        kind,
+        state: EXIT_ITEM_INITIAL_STATE[kind],
+      });
     }
     return fence;
   };
@@ -59,11 +118,19 @@ describe('FR-013 scheduled exit fence cron', () => {
   beforeEach(() => revokeAllUserSessions.mockClear());
 
   it('the cron route runs the due fences in one bounded batch and returns per-fence, per-item states', async () => {
-    const report = { ran: 1, fences: [{ fence_id: randomUUID(), due: true, items: { GRANTS: 'DONE' } }] };
+    const report = {
+      ran: 1,
+      fences: [
+        { fence_id: randomUUID(), due: true, items: { GRANTS: 'DONE' } },
+      ],
+    };
     const admin = { runDueExitFences: jest.fn().mockResolvedValue(report) };
     const controller = new PrincipalExitFenceCronController(admin as never);
     await expect(controller.run()).resolves.toEqual({ ok: true, ...report });
-    expect(admin.runDueExitFences).toHaveBeenCalledWith(expect.any(Date), EXIT_FENCE_BATCH);
+    expect(admin.runDueExitFences).toHaveBeenCalledWith(
+      expect.any(Date),
+      EXIT_FENCE_BATCH,
+    );
     expect(EXIT_FENCE_BATCH).toBeLessThanOrEqual(100);
   });
 
@@ -73,15 +140,22 @@ describe('FR-013 scheduled exit fence cron', () => {
     const { service, fences, schedule } = harness(store);
     schedule(new Date(NOW.getTime() + HOUR));
 
-    expect(await service.runDueExitFences(NOW, 50)).toEqual({ ran: 0, fences: [] });
+    expect(await service.runDueExitFences(NOW, 50)).toEqual({
+      ran: 0,
+      fences: [],
+    });
     expect(teacherGrant.status).toBe('ACTIVE');
 
     const after = new Date(NOW.getTime() + 2 * HOUR);
     const report = await service.runDueExitFences(after, 50);
     expect(report.ran).toBe(1);
     expect(report.fences[0].items).toEqual({
-      GRANTS: 'DONE', SESSIONS: 'DONE', ASSETS: 'OPEN_ELSEWHERE', HANDOVER: 'OPEN_ELSEWHERE',
-      RETENTION: 'OPEN_ELSEWHERE', PAYROLL_RECOVERY: 'PRESERVED',
+      GRANTS: 'DONE',
+      SESSIONS: 'DONE',
+      ASSETS: 'OPEN_ELSEWHERE',
+      HANDOVER: 'OPEN_ELSEWHERE',
+      RETENTION: 'OPEN_ELSEWHERE',
+      PAYROLL_RECOVERY: 'PRESERVED',
     });
     expect(teacherGrant.status).toBe('REVOKED');
     expect(fences[0].status).toBe('FENCED');
@@ -91,11 +165,17 @@ describe('FR-013 scheduled exit fence cron', () => {
   });
 
   it('a second run is idempotent: nothing is fenced or revoked twice', async () => {
-    const store = new MemoryGrantStore([adminGrant(), grant({ principal_id: TEACHER })]);
+    const store = new MemoryGrantStore([
+      adminGrant(),
+      grant({ principal_id: TEACHER }),
+    ]);
     const { service, fences, schedule } = harness(store);
     schedule(new Date(NOW.getTime() - HOUR));
     await service.runDueExitFences(NOW, 50);
-    expect(await service.runDueExitFences(NOW, 50)).toEqual({ ran: 0, fences: [] });
+    expect(await service.runDueExitFences(NOW, 50)).toEqual({
+      ran: 0,
+      fences: [],
+    });
     // Even if the fence were picked up again, completed items do not re-run.
     fences[0].status = 'SCHEDULED';
     await service.runDueExitFences(NOW, 50);

@@ -10,14 +10,19 @@ import { ProgressionReentryService } from '../progression-reentry.service';
 import { TransferHandoverService } from '../transfer-handover.service';
 import { TransferInService } from '../transfer-in.service';
 import { TransferSagaService } from '../transfer-saga.service';
-import { FakeLearnerMembershipGrants, FakeLearnerMembershipPrisma } from './learner-membership-fake-prisma';
+import {
+  FakeLearnerMembershipGrants,
+  FakeLearnerMembershipPrisma,
+} from './learner-membership-fake-prisma';
 
 /**
  * A feature-22 world: tenant T, leaf S1 and sibling leaf S2, a decider with the
  * progression capabilities at S1, an approved `school_level` policy, a current
  * cohort C1 (period P1) and a target cohort C2 (period P2) with capacity.
  */
-export function buildLearnerMembershipWorld(options: { capacity?: number; approvedFields?: string[] } = {}) {
+export function buildLearnerMembershipWorld(
+  options: { capacity?: number; approvedFields?: string[] } = {},
+) {
   const prisma = new FakeLearnerMembershipPrisma();
   const tenant = randomUUID();
   // Grants are held inside this world's tenant only (FR-001).
@@ -91,7 +96,10 @@ export function buildLearnerMembershipWorld(options: { capacity?: number; approv
       effective_to: null,
       origin: 'legacy',
     });
-    return { learnerId: learner.id as string, membershipId: membership.id as string };
+    return {
+      learnerId: learner.id as string,
+      membershipId: membership.id as string,
+    };
   };
 
   const decisionDto = (
@@ -102,11 +110,14 @@ export function buildLearnerMembershipWorld(options: { capacity?: number; approv
     learner_id: learnerId,
     source_membership_id: prisma
       .rows('learner_memberships')
-      .find((m) => m.learner_id === learnerId && m.status === 'active')?.id as string,
+      .find((m) => m.learner_id === learnerId && m.status === 'active')
+      ?.id as string,
     policy_version_id: policy.id as string,
     evidence: {
       snapshot_ref: 'evidence/snapshot/1',
-      components: [{ key: 'final_results', state: 'approved', version_ref: 'results/v3' }],
+      components: [
+        { key: 'final_results', state: 'approved', version_ref: 'results/v3' },
+      ],
     },
     reason: 'Met the published progression criteria after review',
     effective_from: '2027-01-11',
@@ -137,12 +148,24 @@ export function buildLearnerMembershipWorld(options: { capacity?: number; approv
     batches: new ProgressionBatchService(db, scopes),
     sagas,
     transferIn: new TransferInService(db, sagas),
-    handovers: new TransferHandoverService(db, sagas, new Set(options.approvedFields ?? [])),
+    handovers: new TransferHandoverService(
+      db,
+      sagas,
+      new Set(options.approvedFields ?? []),
+    ),
     activeMemberships: (learnerId: string) =>
-      prisma.rows('learner_memberships').filter((m) => m.learner_id === learnerId && m.status === 'active'),
-    memberships: (learnerId: string) => prisma.rows('learner_memberships').filter((m) => m.learner_id === learnerId),
-    audits: (action: string) => prisma.rows('audit_logs').filter((a) => a.action === action),
+      prisma
+        .rows('learner_memberships')
+        .filter((m) => m.learner_id === learnerId && m.status === 'active'),
+    memberships: (learnerId: string) =>
+      prisma
+        .rows('learner_memberships')
+        .filter((m) => m.learner_id === learnerId),
+    audits: (action: string) =>
+      prisma.rows('audit_logs').filter((a) => a.action === action),
   };
 }
 
-export type LearnerMembershipWorld = ReturnType<typeof buildLearnerMembershipWorld>;
+export type LearnerMembershipWorld = ReturnType<
+  typeof buildLearnerMembershipWorld
+>;

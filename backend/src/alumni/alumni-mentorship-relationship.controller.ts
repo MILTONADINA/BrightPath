@@ -26,7 +26,9 @@ import {
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Capability not granted' })
-@ApiNotFoundResponse({ description: 'Not a party, not found, or RELEASE.OPERATION.DISABLED' })
+@ApiNotFoundResponse({
+  description: 'Not a party, not found, or RELEASE.OPERATION.DISABLED',
+})
 @Controller('mentorship/relationships')
 @UseGuards(SupabaseGuard, AlumniDmOperationGuard)
 export class AlumniMentorshipRelationshipController {
@@ -37,20 +39,27 @@ export class AlumniMentorshipRelationshipController {
 
   @Post(':id/check-ins')
   @AlumniDmOperation('MENTORSHIP_CHECK_IN')
-  @ApiOperation({ summary: 'Record a periodic check-in (participant or reviewer)' })
+  @ApiOperation({
+    summary: 'Record a periodic check-in (participant or reviewer)',
+  })
   @ApiResponse({ status: 201, description: 'Check-in evidence recorded' })
   async checkIn(
     @Req() req: Request,
     @Param() p: AlumniMentorshipIdParamDto,
     @Body() dto: AlumniMentorshipCheckInDto,
   ) {
-    const scope = await this.scope.resolveAny(req, ['mentorship.participate', 'mentorship.review']);
+    const scope = await this.scope.resolveAny(req, [
+      'mentorship.participate',
+      'mentorship.review',
+    ]);
     return this.relationships.checkIn(scope, p.id, dto);
   }
 
   @Post(':id/complaints')
   @AlumniDmOperation('MENTORSHIP_COMPLAINT')
-  @ApiOperation({ summary: 'Raise a complaint; suspends and routes to safeguarding' })
+  @ApiOperation({
+    summary: 'Raise a complaint; suspends and routes to safeguarding',
+  })
   @ApiResponse({ status: 201, description: 'Complaint routed to safeguarding' })
   async complain(
     @Req() req: Request,
@@ -63,7 +72,9 @@ export class AlumniMentorshipRelationshipController {
 
   @Post(':id/exit')
   @AlumniDmOperation('MENTORSHIP_EXIT')
-  @ApiOperation({ summary: 'Withdraw or reassign safely (no contact details exposed)' })
+  @ApiOperation({
+    summary: 'Withdraw or reassign safely (no contact details exposed)',
+  })
   @ApiResponse({ status: 201, description: 'Relationship ended' })
   @ApiResponse({ status: 409, description: 'MENTORSHIP.VERSION_CONFLICT' })
   async exit(
@@ -71,7 +82,10 @@ export class AlumniMentorshipRelationshipController {
     @Param() p: AlumniMentorshipIdParamDto,
     @Body() dto: AlumniMentorshipExitDto,
   ) {
-    const scope = await this.scope.resolveAny(req, ['mentorship.participate', 'mentorship.review']);
+    const scope = await this.scope.resolveAny(req, [
+      'mentorship.participate',
+      'mentorship.review',
+    ]);
     return this.relationships.exit(scope, p.id, dto);
   }
 }

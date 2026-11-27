@@ -144,7 +144,10 @@ describe('grades academic scale', () => {
     upper_inclusive: upperInclusive,
     points,
   });
-  const spec = (bands: ScaleBandSpec[], unit = 'percent'): GradingScaleSpec => ({
+  const spec = (
+    bands: ScaleBandSpec[],
+    unit = 'percent',
+  ): GradingScaleSpec => ({
     input_unit: unit,
     resolution_places: 2,
     domain_min: '0',

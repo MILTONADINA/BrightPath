@@ -34,7 +34,9 @@ import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
   description:
     'LIFECYCLE.OPERATION.NOT_GRANTED, or authority over the source or destination school is missing',
 })
-@ApiNotFoundResponse({ description: 'Staff member or school not found in the caller tenant' })
+@ApiNotFoundResponse({
+  description: 'Staff member or school not found in the caller tenant',
+})
 @Controller('organization/staff-transfers')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.ORG_ADMIN)
@@ -45,11 +47,15 @@ export class StaffTransferController {
   ) {}
 
   @Post()
-  @ApiOperation({ summary: 'Transfer a staff member to a sibling school (STAFF_SCHOOL_TRANSFER)' })
+  @ApiOperation({
+    summary:
+      'Transfer a staff member to a sibling school (STAFF_SCHOOL_TRANSFER)',
+  })
   @ApiResponse({
     status: 201,
     type: TenancyLifecycleStaffTransferResponseDto,
-    description: 'Transfer committed (a replay of the same intent returns the same transition)',
+    description:
+      'Transfer committed (a replay of the same intent returns the same transition)',
   })
   @ApiConflictResponse({
     description:

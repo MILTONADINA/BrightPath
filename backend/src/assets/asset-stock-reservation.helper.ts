@@ -173,7 +173,12 @@ async function resolve(
     });
     movementId = movement.id;
     // FR-009: refresh the current_quantity projection from the ledger.
-    await refreshStockProjection(tx, ctx.tenantId, item.organization_id, item.id);
+    await refreshStockProjection(
+      tx,
+      ctx.tenantId,
+      item.organization_id,
+      item.id,
+    );
   }
   const { count } = await tx.stock_reservations.updateMany({
     where: {

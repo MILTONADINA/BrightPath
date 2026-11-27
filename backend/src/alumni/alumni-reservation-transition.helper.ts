@@ -87,9 +87,15 @@ export async function consumedUnits(
   eventId: string,
   organizationId: string,
 ): Promise<number> {
-  const scope = { tenant_id: ctx.tenantId, organization_id: organizationId, event_id: eventId };
+  const scope = {
+    tenant_id: ctx.tenantId,
+    organization_id: organizationId,
+    event_id: eventId,
+  };
   const [participants, guests] = await Promise.all([
-    tx.alumni_event_reservations.count({ where: { ...scope, state: { in: CONSUMING } } }),
+    tx.alumni_event_reservations.count({
+      where: { ...scope, state: { in: CONSUMING } },
+    }),
     tx.alumni_event_guests.count({ where: { ...scope, state: 'reserved' } }),
   ]);
   return participants + guests;
@@ -113,7 +119,10 @@ async function replayReservation(
     select: { id: true },
     take: 20,
   });
-  return receiptView(prior, guests.map((guest) => guest.id));
+  return receiptView(
+    prior,
+    guests.map((guest) => guest.id),
+  );
 }
 
 export async function requestReservation(
@@ -135,7 +144,10 @@ export async function requestReservation(
     );
     if (replay) return replay;
     emitSignal('event_capacity_conflict');
-    throw refusal(ErrorCode.ALUMNI_RESERVATION_DUPLICATE_ACTIVE, 'An active reservation already exists');
+    throw refusal(
+      ErrorCode.ALUMNI_RESERVATION_DUPLICATE_ACTIVE,
+      'An active reservation already exists',
+    );
   }
 }
 
@@ -157,10 +169,18 @@ async function requestReservationTx(
       tenant_id: ctx.tenantId,
       students: { is: { organization_id: event.organization_id } },
     },
-    select: { id: true, graduation_year: true, students: { select: { organization_id: true } } },
+    select: {
+      id: true,
+      graduation_year: true,
+      students: { select: { organization_id: true } },
+    },
   });
   if (!alumnus) throw notFound(ErrorCode.ALUMNI_RESERVATION_NOT_FOUND);
-  const consent = await deps.ports.eventConsent(ctx.tenantId, event.organization_id, alumnus.id);
+  const consent = await deps.ports.eventConsent(
+    ctx.tenantId,
+    event.organization_id,
+    alumnus.id,
+  );
   const eligible = audienceEligible(
     {
       alumnusOrganizationId: alumnus.students.organization_id,
@@ -170,8 +190,16 @@ async function requestReservationTx(
     event.organization_id,
   );
   if (!eligible) {
-    await auditRefusal(deps, ctx, 'reservation.request', 'audience_not_eligible');
-    throw refusal(ErrorCode.ALUMNI_AUDIENCE_NOT_ELIGIBLE, 'Not in the derived event audience');
+    await auditRefusal(
+      deps,
+      ctx,
+      'reservation.request',
+      'audience_not_eligible',
+    );
+    throw refusal(
+      ErrorCode.ALUMNI_AUDIENCE_NOT_ELIGIBLE,
+      'Not in the derived event audience',
+    );
   }
   const guests: AlumniEventGuestDto[] = body.guests ?? [];
   const guestPolicy = guests.length
@@ -187,7 +215,10 @@ async function requestReservationTx(
     throw refusal(codes[guestCheck.code], 'Guest reservation refused');
   }
   if (!version.policy_version_id) {
-    throw refusal(ErrorCode.ALUMNI_EVENT_POLICY_REQUIRED, 'Registration policy version not set');
+    throw refusal(
+      ErrorCode.ALUMNI_EVENT_POLICY_REQUIRED,
+      'Registration policy version not set',
+    );
   }
   const policy = await tx.alumni_event_registration_policies.findFirst({
     where: {
@@ -197,7 +228,10 @@ async function requestReservationTx(
     },
   });
   if (!policy) {
-    throw refusal(ErrorCode.ALUMNI_EVENT_POLICY_REQUIRED, 'Registration policy version not found');
+    throw refusal(
+      ErrorCode.ALUMNI_EVENT_POLICY_REQUIRED,
+      'Registration policy version not found',
+    );
   }
   const duplicate = await tx.alumni_event_reservations.findFirst({
     where: {
@@ -210,7 +244,10 @@ async function requestReservationTx(
     select: { id: true },
   });
   if (duplicate) {
-    throw refusal(ErrorCode.ALUMNI_RESERVATION_DUPLICATE_ACTIVE, 'An active reservation already exists');
+    throw refusal(
+      ErrorCode.ALUMNI_RESERVATION_DUPLICATE_ACTIVE,
+      'An active reservation already exists',
+    );
   }
   const now = nowOf(deps);
   const window = registrationWindow(now, {
@@ -218,19 +255,30 @@ async function requestReservationTx(
     windowEnd: policy.window_end,
   });
   if (window === 'not_open') {
-    throw refusal(ErrorCode.ALUMNI_RESERVATION_WINDOW_NOT_OPEN, 'Registration window is not open');
+    throw refusal(
+      ErrorCode.ALUMNI_RESERVATION_WINDOW_NOT_OPEN,
+      'Registration window is not open',
+    );
   }
   let finalState: ReservationState = 'expired';
   if (window === 'open') {
     const placement = placementFor({
       capacity: policy.capacity,
-      consumedUnits: await consumedUnits(tx, ctx, event.id, event.organization_id),
+      consumedUnits: await consumedUnits(
+        tx,
+        ctx,
+        event.id,
+        event.organization_id,
+      ),
       requestedUnits: 1 + guests.length,
       waitlistEnabled: policy.waitlist_enabled,
     });
     if (placement === 'refused') {
       emitSignal('event_capacity_conflict');
-      throw refusal(ErrorCode.ALUMNI_EVENT_CAPACITY_EXCEEDED, 'Event is at capacity');
+      throw refusal(
+        ErrorCode.ALUMNI_EVENT_CAPACITY_EXCEEDED,
+        'Event is at capacity',
+      );
     }
     finalState = placement;
   }
@@ -302,9 +350,16 @@ async function requestReservationTx(
     resourceType: 'alumni.reservation.transitioned',
     resourceId: reservation.id,
     organizationId: event.organization_id,
-    changes: { to_state: finalState, event_version: version.version, guests: guestRows.length },
+    changes: {
+      to_state: finalState,
+      event_version: version.version,
+      guests: guestRows.length,
+    },
   });
-  return receiptView(reservation, guestRows.map((row) => row.id));
+  return receiptView(
+    reservation,
+    guestRows.map((row) => row.id),
+  );
 }
 
 async function scopedReservation(
@@ -380,27 +435,52 @@ export async function cancelReservation(
   reservationId: string,
   intentId: string,
 ) {
-  const digest = intentDigest('reservation.cancel', { reservationId, intentId });
+  const digest = intentDigest('reservation.cancel', {
+    reservationId,
+    intentId,
+  });
   return serializable(deps, async (tx) => {
     const reservation = await scopedReservation(tx, ctx, reservationId);
-    const prior = await priorTransition(tx, ctx, reservation.id, intentId, digest, null);
+    const prior = await priorTransition(
+      tx,
+      ctx,
+      reservation.id,
+      intentId,
+      digest,
+      null,
+    );
     if (prior) return transitionView(prior);
     const from = reservation.state as ReservationState;
     if (!isTransitionAllowed(from, 'cancelled')) {
-      throw refusal(ErrorCode.ALUMNI_RESERVATION_TRANSITION_INVALID, 'Transition not allowed', {
-        from_state: from,
-        to_state: 'cancelled',
-      });
+      throw refusal(
+        ErrorCode.ALUMNI_RESERVATION_TRANSITION_INVALID,
+        'Transition not allowed',
+        {
+          from_state: from,
+          to_state: 'cancelled',
+        },
+      );
     }
     const moved = await tx.alumni_event_reservations.updateMany({
-      where: { id: reservation.id, tenant_id: ctx.tenantId, organization_id: reservation.organization_id, state: from },
+      where: {
+        id: reservation.id,
+        tenant_id: ctx.tenantId,
+        organization_id: reservation.organization_id,
+        state: from,
+      },
       data: { state: 'cancelled', updated_at: new Date() },
     });
     if (moved.count !== 1) {
-      throw refusal(ErrorCode.ALUMNI_RESERVATION_TRANSITION_INVALID, 'Reservation changed concurrently');
+      throw refusal(
+        ErrorCode.ALUMNI_RESERVATION_TRANSITION_INVALID,
+        'Reservation changed concurrently',
+      );
     }
     const now = nowOf(deps);
-    const timezone = reservation.timezone_calendar_version.split('/').slice(1).join('/');
+    const timezone = reservation.timezone_calendar_version
+      .split('/')
+      .slice(1)
+      .join('/');
     const base = {
       tenant_id: ctx.tenantId,
       organization_id: reservation.organization_id,
@@ -416,12 +496,20 @@ export async function cancelReservation(
       kind: 'TRANSITION',
     };
     const activeGuests = await tx.alumni_event_guests.findMany({
-      where: { tenant_id: ctx.tenantId, reservation_id: reservation.id, state: { not: 'cancelled' } },
+      where: {
+        tenant_id: ctx.tenantId,
+        reservation_id: reservation.id,
+        state: { not: 'cancelled' },
+      },
       select: { id: true, state: true },
       take: 20,
     });
     await tx.alumni_event_guests.updateMany({
-      where: { tenant_id: ctx.tenantId, reservation_id: reservation.id, state: { not: 'cancelled' } },
+      where: {
+        tenant_id: ctx.tenantId,
+        reservation_id: reservation.id,
+        state: { not: 'cancelled' },
+      },
       data: { state: 'cancelled', cancelled_at: now },
     });
     const created = await tx.alumni_event_reservation_transitions.create({
@@ -442,7 +530,11 @@ export async function cancelReservation(
       resourceType: 'alumni.reservation.transitioned',
       resourceId: reservation.id,
       organizationId: reservation.organization_id,
-      changes: { from_state: from, to_state: 'cancelled', guests: activeGuests.length },
+      changes: {
+        from_state: from,
+        to_state: 'cancelled',
+        guests: activeGuests.length,
+      },
     });
     return transitionView(created);
   });
@@ -456,10 +548,21 @@ export async function cancelGuest(
   guestId: string,
   intentId: string,
 ) {
-  const digest = intentDigest('guest.cancel', { reservationId, guestId, intentId });
+  const digest = intentDigest('guest.cancel', {
+    reservationId,
+    guestId,
+    intentId,
+  });
   return serializable(deps, async (tx) => {
     const reservation = await scopedReservation(tx, ctx, reservationId);
-    const prior = await priorTransition(tx, ctx, reservation.id, intentId, digest, guestId);
+    const prior = await priorTransition(
+      tx,
+      ctx,
+      reservation.id,
+      intentId,
+      digest,
+      guestId,
+    );
     if (prior) return transitionView(prior);
     const guest = await tx.alumni_event_guests.findFirst({
       where: {
@@ -471,7 +574,10 @@ export async function cancelGuest(
     });
     if (!guest) throw notFound(ErrorCode.ALUMNI_RESERVATION_NOT_FOUND);
     if (guest.state === 'cancelled') {
-      throw refusal(ErrorCode.ALUMNI_RESERVATION_TRANSITION_INVALID, 'Guest already cancelled');
+      throw refusal(
+        ErrorCode.ALUMNI_RESERVATION_TRANSITION_INVALID,
+        'Guest already cancelled',
+      );
     }
     const now = nowOf(deps);
     const moved = await tx.alumni_event_guests.updateMany({
@@ -479,9 +585,15 @@ export async function cancelGuest(
       data: { state: 'cancelled', cancelled_at: now },
     });
     if (moved.count !== 1) {
-      throw refusal(ErrorCode.ALUMNI_RESERVATION_TRANSITION_INVALID, 'Guest changed concurrently');
+      throw refusal(
+        ErrorCode.ALUMNI_RESERVATION_TRANSITION_INVALID,
+        'Guest changed concurrently',
+      );
     }
-    const timezone = reservation.timezone_calendar_version.split('/').slice(1).join('/');
+    const timezone = reservation.timezone_calendar_version
+      .split('/')
+      .slice(1)
+      .join('/');
     const created = await tx.alumni_event_reservation_transitions.create({
       data: {
         tenant_id: ctx.tenantId,
@@ -597,13 +709,17 @@ export async function listEventReservations(
     },
   });
   const items = rows.slice(0, limit).map((row) => ({
-    ...receiptView(row, row.alumni_event_guests.map((guest) => guest.id)),
+    ...receiptView(
+      row,
+      row.alumni_event_guests.map((guest) => guest.id),
+    ),
     alumni_id: row.alumni_id,
     guests: row.alumni_event_guests,
   }));
   return {
     items,
-    next_cursor: rows.length > limit ? items[items.length - 1].reservation_id : null,
+    next_cursor:
+      rows.length > limit ? items[items.length - 1].reservation_id : null,
   };
 }
 

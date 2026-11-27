@@ -1,4 +1,7 @@
-import { deriveAppliedMfaFactorVersion, MFA_FACTOR_DEFAULT_VERSION } from './user-mfa-version-fallback.helper';
+import {
+  deriveAppliedMfaFactorVersion,
+  MFA_FACTOR_DEFAULT_VERSION,
+} from './user-mfa-version-fallback.helper';
 
 describe('deriveAppliedMfaFactorVersion', () => {
   const at = new Date('2026-01-01T00:00:00Z');
@@ -13,7 +16,9 @@ describe('deriveAppliedMfaFactorVersion', () => {
   it('changes when the secret rotates or the factor is mutated', () => {
     const base = deriveAppliedMfaFactorVersion('f-1', 'enc', at);
     expect(deriveAppliedMfaFactorVersion('f-1', 'enc2', at)).not.toBe(base);
-    expect(deriveAppliedMfaFactorVersion('f-1', 'enc', new Date(at.getTime() + 1))).not.toBe(base);
+    expect(
+      deriveAppliedMfaFactorVersion('f-1', 'enc', new Date(at.getTime() + 1)),
+    ).not.toBe(base);
     expect(deriveAppliedMfaFactorVersion('f-2', 'enc', at)).not.toBe(base);
   });
 

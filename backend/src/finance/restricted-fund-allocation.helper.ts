@@ -53,7 +53,10 @@ async function lockSettlement(
       AND deleted_at IS NULL
     FOR UPDATE`;
   if (!locked.length) return null;
-  const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+  const scope = {
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+  };
   const [payment, family, refunds, reversals, allocated] = await Promise.all([
     tx.payments.findFirst({
       where: { ...scope, id: settlementId, deleted_at: null },
@@ -71,7 +74,12 @@ async function lockSettlement(
     }),
     tx.refunds.findMany({
       // Bounded by the single locked settlement.
-      where: { tenant_id: actor.tenantId, payment_id: settlementId, deleted_at: null, status: { notIn: NON_RESERVING_REFUND_STATES } },
+      where: {
+        tenant_id: actor.tenantId,
+        payment_id: settlementId,
+        deleted_at: null,
+        status: { notIn: NON_RESERVING_REFUND_STATES },
+      },
       select: { amount: true, currency: true },
       take: 1000,
     }),
@@ -101,13 +109,23 @@ async function lockSettlement(
       authentic,
       currency,
       settledMinor: settledMinor ?? 0n,
-      refundedMinor: outflowMinor.reduce<bigint>((sum, value) => sum + (value ?? 0n), 0n),
+      refundedMinor: outflowMinor.reduce<bigint>(
+        (sum, value) => sum + (value ?? 0n),
+        0n,
+      ),
     },
     netAllocatedMinor: allocated._sum.amount_minor ?? 0n,
   };
 }
 
-function project(row: { id: string; fund_id: string; amount_minor: bigint; corrects_id: string | null; currency: string; created_at: Date }) {
+function project(row: {
+  id: string;
+  fund_id: string;
+  amount_minor: bigint;
+  corrects_id: string | null;
+  currency: string;
+  created_at: Date;
+}) {
   return {
     id: row.id,
     fund_id: row.fund_id,
@@ -133,26 +151,57 @@ export async function allocateToRestrictedFund(
   },
 ) {
   if (!actor.capabilities.has('finance.fund.allocate')) {
-    await refuse(deps, actor, 'fund.allocate', { code: ErrorCode.ALUMNI_CAPABILITY_MISSING });
+    await refuse(deps, actor, 'fund.allocate', {
+      code: ErrorCode.ALUMNI_CAPABILITY_MISSING,
+    });
   }
   const digest = requestDigest(body);
-  const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+  const scope = {
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+  };
   const prior = await deps.prisma.alumni_fund_allocations.findFirst({
-    where: { ...scope, settlement_id: body.settlement_id, intent_id: body.intent_id },
+    where: {
+      ...scope,
+      settlement_id: body.settlement_id,
+      intent_id: body.intent_id,
+    },
   });
-  const replay = replayOrConflict(prior, (row) => row.request_digest === digest);
+  const replay = replayOrConflict(
+    prior,
+    (row) => row.request_digest === digest,
+  );
   if (replay) return project(replay);
 
   const amountMinor = BigInt(body.amount_minor);
   const outcome = await deps.prisma.$transaction(async (tx) => {
-    const settlement = await lockSettlement(tx, actor, body.settlement_id, body.contribution_family_id);
+    const settlement = await lockSettlement(
+      tx,
+      actor,
+      body.settlement_id,
+      body.contribution_family_id,
+    );
     if (!settlement) return { refused: ErrorCode.RESOURCE_NOT_FOUND } as const;
-    const fund = await tx.restricted_funds.findFirst({ where: { ...scope, id: body.fund_id } });
+    const fund = await tx.restricted_funds.findFirst({
+      where: { ...scope, id: body.fund_id },
+    });
     const verdict = allocationVerdict({
       settlement: settlement.facts,
-      fund: fund ? ({ status: fund.status, currency: fund.currency, purposeRef: fund.purpose_ref, version: fund.version } as FundFacts) : null,
+      fund: fund
+        ? ({
+            status: fund.status,
+            currency: fund.currency,
+            purposeRef: fund.purpose_ref,
+            version: fund.version,
+          } as FundFacts)
+        : null,
       netAllocatedMinor: settlement.netAllocatedMinor,
-      request: { currency: body.currency, purposeRef: body.purpose_ref, amountMinor, fundVersion: Number(body.fund_version) }, // justified: integer fund_version (restricted_funds.version Int); money is amountMinor bigint
+      request: {
+        currency: body.currency,
+        purposeRef: body.purpose_ref,
+        amountMinor,
+        fundVersion: Number(body.fund_version),
+      }, // justified: integer fund_version (restricted_funds.version Int); money is amountMinor bigint
     });
     if (!verdict.ok) return { refused: verdict.code } as const;
     const row = await tx.alumni_fund_allocations.create({
@@ -171,7 +220,15 @@ export async function allocateToRestrictedFund(
       },
     });
     await deps.audit.logAwait(
-      { tenantId: actor.tenantId, userId: actor.userId, action: 'CREATE', resourceType: 'fund.allocation.created', resourceId: row.id, schoolId: actor.organizationId, changes: { amount_minor: body.amount_minor, currency: body.currency } },
+      {
+        tenantId: actor.tenantId,
+        userId: actor.userId,
+        action: 'CREATE',
+        resourceType: 'fund.allocation.created',
+        resourceId: row.id,
+        schoolId: actor.organizationId,
+        changes: { amount_minor: body.amount_minor, currency: body.currency },
+      },
       { tx },
     );
     return { row } as const;
@@ -191,30 +248,58 @@ export async function correctFundAllocation(
   body: { intent_id: string; delta_minor: string; reason: string },
 ) {
   if (!actor.capabilities.has('finance.fund.correct')) {
-    await refuse(deps, actor, 'fund.correct', { code: ErrorCode.ALUMNI_CAPABILITY_MISSING });
+    await refuse(deps, actor, 'fund.correct', {
+      code: ErrorCode.ALUMNI_CAPABILITY_MISSING,
+    });
   }
-  const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
-  const original = await deps.prisma.alumni_fund_allocations.findFirst({ where: { ...scope, id: allocationId, corrects_id: null } });
+  const scope = {
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+  };
+  const original = await deps.prisma.alumni_fund_allocations.findFirst({
+    where: { ...scope, id: allocationId, corrects_id: null },
+  });
   if (!original) throw notFound();
   const digest = requestDigest({ allocationId, ...body });
   const prior = await deps.prisma.alumni_fund_allocations.findFirst({
-    where: { ...scope, settlement_id: original.settlement_id, intent_id: body.intent_id },
+    where: {
+      ...scope,
+      settlement_id: original.settlement_id,
+      intent_id: body.intent_id,
+    },
   });
-  const replay = replayOrConflict(prior, (row) => row.request_digest === digest);
+  const replay = replayOrConflict(
+    prior,
+    (row) => row.request_digest === digest,
+  );
   if (replay) return project(replay);
 
   const deltaMinor = BigInt(body.delta_minor);
   const outcome = await deps.prisma.$transaction(async (tx) => {
-    const settlement = await lockSettlement(tx, actor, original.settlement_id, original.contribution_family_id);
-    if (!settlement || !settlement.facts.authentic) return { refused: ErrorCode.FINANCE_SETTLEMENT_NOT_AUTHENTIC } as const;
+    const settlement = await lockSettlement(
+      tx,
+      actor,
+      original.settlement_id,
+      original.contribution_family_id,
+    );
+    if (!settlement || !settlement.facts.authentic)
+      return { refused: ErrorCode.FINANCE_SETTLEMENT_NOT_AUTHENTIC } as const;
     const corrections = await tx.alumni_fund_allocations.aggregate({
       where: { ...scope, corrects_id: original.id },
       _sum: { amount_minor: true },
     });
     const verdict = correctionVerdict({
-      original: { fundId: original.fund_id, amountMinor: original.amount_minor, netOfCorrectionsMinor: original.amount_minor + (corrections._sum.amount_minor ?? 0n) },
+      original: {
+        fundId: original.fund_id,
+        amountMinor: original.amount_minor,
+        netOfCorrectionsMinor:
+          original.amount_minor + (corrections._sum.amount_minor ?? 0n),
+      },
       deltaMinor,
-      headroomMinor: allocationHeadroom(settlement.facts, settlement.netAllocatedMinor),
+      headroomMinor: allocationHeadroom(
+        settlement.facts,
+        settlement.netAllocatedMinor,
+      ),
     });
     if (!verdict.ok) return { refused: verdict.code } as const;
     const row = await tx.alumni_fund_allocations.create({
@@ -236,12 +321,21 @@ export async function correctFundAllocation(
       },
     });
     await deps.audit.logAwait(
-      { tenantId: actor.tenantId, userId: actor.userId, action: 'CREATE', resourceType: 'fund.allocation.corrected', resourceId: row.id, schoolId: actor.organizationId, changes: { corrects_id: original.id, delta_minor: body.delta_minor } },
+      {
+        tenantId: actor.tenantId,
+        userId: actor.userId,
+        action: 'CREATE',
+        resourceType: 'fund.allocation.corrected',
+        resourceId: row.id,
+        schoolId: actor.organizationId,
+        changes: { corrects_id: original.id, delta_minor: body.delta_minor },
+      },
       { tx },
     );
     return { row } as const;
   });
-  if ('refused' in outcome && outcome.refused !== undefined) return refuse(deps, actor, 'fund.correct', { code: outcome.refused });
+  if ('refused' in outcome && outcome.refused !== undefined)
+    return refuse(deps, actor, 'fund.correct', { code: outcome.refused });
   return project(outcome.row);
 }
 
@@ -249,13 +343,31 @@ export async function correctFundAllocation(
  * The one ledger read that receipts and reports share (SC-004): per-fund net
  * totals for one settlement, derived by `ledgerProjection`.
  */
-export async function settlementLedger(deps: AlumniOecDeps, actor: AlumniOecActor, settlementId: string) {
+export async function settlementLedger(
+  deps: AlumniOecDeps,
+  actor: AlumniOecActor,
+  settlementId: string,
+) {
   const rows = await deps.prisma.alumni_fund_allocations.findMany({
-    where: { tenant_id: actor.tenantId, organization_id: actor.organizationId, settlement_id: settlementId },
+    where: {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+      settlement_id: settlementId,
+    },
     orderBy: { created_at: 'asc' },
     take: 1000,
   });
-  const totals = ledgerProjection(rows.map((r) => ({ id: r.id, fundId: r.fund_id, amountMinor: r.amount_minor, correctsId: r.corrects_id })));
+  const totals = ledgerProjection(
+    rows.map((r) => ({
+      id: r.id,
+      fundId: r.fund_id,
+      amountMinor: r.amount_minor,
+      correctsId: r.corrects_id,
+    })),
+  );
   if (!rows.length) throw domainError(ErrorCode.RESOURCE_NOT_FOUND);
-  return [...totals].map(([fund_id, net]) => ({ fund_id, net_minor: net.toString() }));
+  return [...totals].map(([fund_id, net]) => ({
+    fund_id,
+    net_minor: net.toString(),
+  }));
 }

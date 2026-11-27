@@ -54,7 +54,9 @@ describe('processDunningForTenant', () => {
 
     expect(updateMany).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('auto-suspend denied for tenant tenant-still-overdue-tag'),
+      expect.stringContaining(
+        'auto-suspend denied for tenant tenant-still-overdue-tag',
+      ),
     );
   });
 

@@ -56,7 +56,11 @@ describe('FR-017: reconciliation from cited evidence through the route, durably'
     runId = run.runId;
     await f.controller.calculate(f.req(PREPARER), runId);
     await f.controller.approve(f.req(APPROVER), runId);
-    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      INITIATE_BODY,
+    );
     const summary = await f.controller.paymentSummary(f.req(APPROVER), runId);
     emp1 = `${runId}:emp-1`;
     emp2 = `${runId}:emp-2`;
@@ -109,7 +113,11 @@ describe('FR-017: reconciliation from cited evidence through the route, durably'
   it('FR-017: cited authenticated settlement evidence settles one instruction as durable SETTLEMENT and reconciliation rows', async () => {
     await ingest('pev-17-s1', emp1, 'SETTLEMENT', amount1);
     const out = await reconcile('rec-17-s1', emp1, 'pev-17-s1', 'SETTLED');
-    expect(out).toEqual({ instructionId: emp1, replay: false, state: 'SETTLED' });
+    expect(out).toEqual({
+      instructionId: emp1,
+      replay: false,
+      state: 'SETTLED',
+    });
 
     const tables = f.db.__tables;
     expect(tables.payroll_settlements).toHaveLength(1);
@@ -173,7 +181,11 @@ describe('FR-017: reconciliation from cited evidence through the route, durably'
           outcome: 'SETTLED',
         },
       );
-      expect(replay).toEqual({ instructionId: emp1, replay: true, state: 'SETTLED' });
+      expect(replay).toEqual({
+        instructionId: emp1,
+        replay: true,
+        state: 'SETTLED',
+      });
       expect(paymentCounts(f.db.__tables)).toEqual(counts);
     } finally {
       reopened.restoreEnv();
@@ -202,7 +214,11 @@ describe('FR-017: reconciliation from cited evidence through the route, durably'
     const instructions = f.db.__tables.payroll_instructions.length;
     // No blind repayment: the same batch intent replays and adds nothing.
     expect(
-      await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY),
+      await f.controller.createInstructions(
+        f.req(APPROVER),
+        runId,
+        INITIATE_BODY,
+      ),
     ).toEqual({ created: 0, instructions: 2 });
     expect(f.db.__tables.payroll_instructions).toHaveLength(instructions);
   });

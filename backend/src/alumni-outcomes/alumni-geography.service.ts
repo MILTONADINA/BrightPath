@@ -39,7 +39,10 @@ export class AlumniGeographyService {
       assertPrecisionAllowed(query.level, 'REGION');
     } catch (error) {
       if (error instanceof DomainException) {
-        recordAlumniOutcomesSignal('alumni_geography_refused_total', query.level);
+        recordAlumniOutcomesSignal(
+          'alumni_geography_refused_total',
+          query.level,
+        );
       }
       throw error;
     }
@@ -63,7 +66,11 @@ export class AlumniGeographyService {
           take: MAX_REGIONS,
         })
       : [];
-    const projection = projectGeography(query.level, latest?.as_of ?? null, rows);
+    const projection = projectGeography(
+      query.level,
+      latest?.as_of ?? null,
+      rows,
+    );
     const suppressed =
       projection.total === null || projection.regions.some((r) => r.suppressed);
     if (suppressed && rows.length > 0) {
@@ -71,12 +78,21 @@ export class AlumniGeographyService {
     }
     await this.prisma.$transaction(async (tx) => {
       await trackReportRead(tx, ctx, 'GEOGRAPHY', {
-        base_digest: requestDigest({ level: query.level, as_of: latest?.as_of ?? null }),
+        base_digest: requestDigest({
+          level: query.level,
+          as_of: latest?.as_of ?? null,
+        }),
         filter_digest: requestDigest({ filter_key: filterKey }),
       });
-      await auditAlumniOutcomes(tx, ctx, 'alumni.geography.read', {
-        type: 'alumni_geography_projection',
-      }, { level: query.level, suppressed });
+      await auditAlumniOutcomes(
+        tx,
+        ctx,
+        'alumni.geography.read',
+        {
+          type: 'alumni_geography_projection',
+        },
+        { level: query.level, suppressed },
+      );
     });
     return projection;
   }

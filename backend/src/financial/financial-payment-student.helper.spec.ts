@@ -1,4 +1,8 @@
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   resolvePaymentStudentContext,
   resolvePaymentStudentId,
@@ -24,10 +28,24 @@ describe('financial-payment-student.helper', () => {
 
   it('falls back to the student relation school, then to a tenant-scoped student lookup', async () => {
     await expect(
-      resolvePaymentStudentContext(prisma, 't1', { student_id: 's1', students: { organization_id: 'o1' } }, {}, scope),
+      resolvePaymentStudentContext(
+        prisma,
+        't1',
+        { student_id: 's1', students: { organization_id: 'o1' } },
+        {},
+        scope,
+      ),
     ).resolves.toEqual({ studentId: 's1', organizationId: 'o1' });
     findFirst.mockResolvedValue({ id: 's1', organization_id: 'o1' });
-    await expect(resolvePaymentStudentContext(prisma, 't1', { student_id: 's1' }, {}, scope)).resolves.toEqual({
+    await expect(
+      resolvePaymentStudentContext(
+        prisma,
+        't1',
+        { student_id: 's1' },
+        {},
+        scope,
+      ),
+    ).resolves.toEqual({
       studentId: 's1',
       organizationId: 'o1',
     });
@@ -39,7 +57,9 @@ describe('financial-payment-student.helper', () => {
 
   it('keeps a null school only for legacy callers without a scope', async () => {
     findFirst.mockResolvedValue(null);
-    await expect(resolvePaymentStudentContext(prisma, 't1', { student_id: 's1' }, {})).resolves.toEqual({
+    await expect(
+      resolvePaymentStudentContext(prisma, 't1', { student_id: 's1' }, {}),
+    ).resolves.toEqual({
       studentId: 's1',
       organizationId: null,
     });
@@ -48,34 +68,62 @@ describe('financial-payment-student.helper', () => {
   it('fails closed when a scoped caller cannot establish the invoice school', async () => {
     findFirst.mockResolvedValue({ id: 's1', organization_id: null });
     await expect(
-      resolvePaymentStudentContext(prisma, 't1', { student_id: 's1' }, {}, scope),
+      resolvePaymentStudentContext(
+        prisma,
+        't1',
+        { student_id: 's1' },
+        {},
+        scope,
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('refuses an invoice school outside the caller scope', async () => {
     await expect(
-      resolvePaymentStudentContext(prisma, 't1', { student_id: 's1', organization_id: 'o9' }, {}, scope),
+      resolvePaymentStudentContext(
+        prisma,
+        't1',
+        { student_id: 's1', organization_id: 'o9' },
+        {},
+        scope,
+      ),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('requires a student for a payment without an invoice', async () => {
-    await expect(resolvePaymentStudentContext(prisma, 't1', null, {})).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      resolvePaymentStudentContext(prisma, 't1', null, {}),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('404s a standalone payment student outside the tenant', async () => {
     findFirst.mockResolvedValue(null);
-    await expect(resolvePaymentStudentContext(prisma, 't1', null, { student_id: 's1' })).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      resolvePaymentStudentContext(prisma, 't1', null, { student_id: 's1' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('validates the standalone student school against the scope', async () => {
     findFirst.mockResolvedValue({ id: 's1', organization_id: 'o9' });
-    await expect(resolvePaymentStudentContext(prisma, 't1', null, { student_id: 's1' }, scope)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      resolvePaymentStudentContext(
+        prisma,
+        't1',
+        null,
+        { student_id: 's1' },
+        scope,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     findFirst.mockResolvedValue({ id: 's1', organization_id: 'o1' });
-    await expect(resolvePaymentStudentContext(prisma, 't1', null, { student_id: 's1' }, scope)).resolves.toEqual({
+    await expect(
+      resolvePaymentStudentContext(
+        prisma,
+        't1',
+        null,
+        { student_id: 's1' },
+        scope,
+      ),
+    ).resolves.toEqual({
       studentId: 's1',
       organizationId: 'o1',
     });
@@ -83,6 +131,8 @@ describe('financial-payment-student.helper', () => {
 
   it('resolvePaymentStudentId returns only the student id', async () => {
     findFirst.mockResolvedValue({ id: 's1', organization_id: 'o1' });
-    await expect(resolvePaymentStudentId(prisma, 't1', null, { student_id: 's1' })).resolves.toBe('s1');
+    await expect(
+      resolvePaymentStudentId(prisma, 't1', null, { student_id: 's1' }),
+    ).resolves.toBe('s1');
   });
 });

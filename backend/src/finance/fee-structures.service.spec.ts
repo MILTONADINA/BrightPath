@@ -654,7 +654,9 @@ describe('FeeStructuresService', () => {
         mockPrismaService.profiles = {
           findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
         };
-        mockPrismaService[model].findFirst.mockResolvedValueOnce({ id: 'ref-1' });
+        mockPrismaService[model].findFirst.mockResolvedValueOnce({
+          id: 'ref-1',
+        });
         mockPrismaService.fee_structures.update.mockClear();
 
         await expect(

@@ -13,14 +13,15 @@ export const FAULT_RISKS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
 export type FaultRisk = (typeof FAULT_RISKS)[number];
 
 export type OutOfServicePlan =
-  | { kind: 'OPEN_CONTROL' }
-  | { kind: 'KEEP_EXISTING'; controlId: string };
+  { kind: 'OPEN_CONTROL' } | { kind: 'KEEP_EXISTING'; controlId: string };
 
 /** A fault on an asset already out of service keeps the existing control. */
 export function planOutOfService(
   active: { id: string } | null,
 ): OutOfServicePlan {
-  return active ? { kind: 'KEEP_EXISTING', controlId: active.id } : { kind: 'OPEN_CONTROL' };
+  return active
+    ? { kind: 'KEEP_EXISTING', controlId: active.id }
+    : { kind: 'OPEN_CONTROL' };
 }
 
 export interface WorkOrderPart {
@@ -85,7 +86,10 @@ export function assertAcceptance(input: {
       'The work order is not awaiting acceptance.',
     );
   }
-  if (input.inspectionOutcome !== 'PASSED' || !input.safetyInspectionRef?.trim()) {
+  if (
+    input.inspectionOutcome !== 'PASSED' ||
+    !input.safetyInspectionRef?.trim()
+  ) {
     throw new DomainException(
       ErrorCode.ASSET_ACCEPTANCE_MISSING,
       'No approved safety inspection: the asset stays out of service.',

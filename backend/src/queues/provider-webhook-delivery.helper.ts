@@ -49,14 +49,18 @@ export async function resolveAndVet(
 }
 
 /** A lookup that only ever answers the vetted address (pinning). */
-export function pinnedLookup(vettedAddress: string, family: 4 | 6): LookupFunction {
+export function pinnedLookup(
+  vettedAddress: string,
+  family: 4 | 6,
+): LookupFunction {
   return ((_host: string, options: unknown, callback?: unknown) => {
     const cb = (typeof options === 'function' ? options : callback) as (
       err: NodeJS.ErrnoException | null,
       address: string | Array<{ address: string; family: number }>,
       family?: number,
     ) => void;
-    const opts = (typeof options === 'object' && options) as { all?: boolean } | false;
+    const opts = (typeof options === 'object' && options) as
+      { all?: boolean } | false;
     if (opts && opts.all) cb(null, [{ address: vettedAddress, family }]);
     else cb(null, vettedAddress, family);
   }) as LookupFunction;
@@ -91,7 +95,10 @@ export const pinnedHttpsPost: PinnedPost = ({
       hostname: url.hostname,
       port: url.port || 443,
       path: `${url.pathname}${url.search}`,
-      headers: { ...headers, 'content-length': String(Buffer.byteLength(body)) },
+      headers: {
+        ...headers,
+        'content-length': String(Buffer.byteLength(body)),
+      },
       lookup: pinnedLookup(vettedAddress, family),
       servername: url.hostname,
       timeout: timeoutMs,
@@ -113,7 +120,8 @@ export const pinnedHttpsPost: PinnedPost = ({
       let kept = '';
       res.setEncoding('utf8');
       res.on('data', (chunk: string) => {
-        if (kept.length < captureBodyBytes) kept += chunk.slice(0, captureBodyBytes - kept.length);
+        if (kept.length < captureBodyBytes)
+          kept += chunk.slice(0, captureBodyBytes - kept.length);
       });
       res.on('end', () => done({ kind: 'response', status, body: kept }));
       res.on('error', () => done({ kind: 'connection_error' }));

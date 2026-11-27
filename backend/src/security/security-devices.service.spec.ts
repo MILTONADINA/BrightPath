@@ -100,9 +100,18 @@ describe('SecurityDevicesService', () => {
     expect(registered).toEqual({ id: 'd-1', user_id: 'u-1' });
     const arg = upsert.mock.calls[0][0];
     for (const forbidden of [
-      'root_jailbreak', 'device_integrity', 'biometric_presence', 'distribution_channel',
-      'app_signature', 'trusted', 'tenant_id', 'organization_id', 'roles',
-      'capabilities', 'telemetry_consent', 'available',
+      'root_jailbreak',
+      'device_integrity',
+      'biometric_presence',
+      'distribution_channel',
+      'app_signature',
+      'trusted',
+      'tenant_id',
+      'organization_id',
+      'roles',
+      'capabilities',
+      'telemetry_consent',
+      'available',
     ]) {
       expect(arg.create).not.toHaveProperty(forbidden);
       expect(arg.update).not.toHaveProperty(forbidden);
@@ -135,14 +144,23 @@ describe('SecurityDevicesService', () => {
     // cannot make an unknown device trusted ...
     findFirst.mockResolvedValue(null);
     await expect(
-      withClaims.check('u-1', 'fp-unknown', 't-1', { ...hostileBody, fingerprint: 'fp-unknown' }),
+      withClaims.check('u-1', 'fp-unknown', 't-1', {
+        ...hostileBody,
+        fingerprint: 'fp-unknown',
+      }),
     ).resolves.toEqual({ isTrusted: false });
     // ... and an alarming claim set cannot revoke a registered one.
     findFirst.mockResolvedValue({ id: 'd-1' });
     await expect(
-      withClaims.check('u-1', 'fp-rooted', 't-1', { fingerprint: 'fp-rooted', root_jailbreak: 'ROOTED', device_integrity: 'FAILED' }),
+      withClaims.check('u-1', 'fp-rooted', 't-1', {
+        fingerprint: 'fp-rooted',
+        root_jailbreak: 'ROOTED',
+        device_integrity: 'FAILED',
+      }),
     ).resolves.toEqual({ isTrusted: true });
-    expect(findFirst.mock.calls[findFirst.mock.calls.length - 1][0].where).toEqual({
+    expect(
+      findFirst.mock.calls[findFirst.mock.calls.length - 1][0].where,
+    ).toEqual({
       user_id: 'u-1',
       device_fingerprint: 'fp-rooted',
     });
@@ -150,7 +168,9 @@ describe('SecurityDevicesService', () => {
     // Without a server-derived tenant nothing is recorded (no NULL scope),
     // and a telemetry outage never changes the device outcome.
     claimCreate.mockClear();
-    await withClaims.check('u-1', 'fp-rooted', null, { root_jailbreak: 'ROOTED' });
+    await withClaims.check('u-1', 'fp-rooted', null, {
+      root_jailbreak: 'ROOTED',
+    });
     expect(claimCreate).not.toHaveBeenCalled();
     claimCreate.mockRejectedValue(new Error('telemetry down'));
     await expect(

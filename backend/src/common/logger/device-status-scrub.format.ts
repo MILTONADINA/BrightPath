@@ -27,8 +27,8 @@ export function scrubLogInfoInPlace<T extends Record<string, unknown>>(
   return info;
 }
 
-export const deviceStatusScrubFormat: Logform.FormatWrap = format((info) =>
-  scrubLogInfoInPlace(info as Record<string, unknown>) as typeof info,
+export const deviceStatusScrubFormat: Logform.FormatWrap = format(
+  (info) => scrubLogInfoInPlace(info as Record<string, unknown>) as typeof info,
 );
 
 /**

@@ -15,7 +15,13 @@ describe('FR-007 identity unlink', () => {
 
   it('protects the last factor', () => {
     const only = { id: 'l1', principalId: ME };
-    expect(decideUnlink({ actorPrincipalId: ME, target: only, actorActiveLinks: [only] })).toEqual({
+    expect(
+      decideUnlink({
+        actorPrincipalId: ME,
+        target: only,
+        actorActiveLinks: [only],
+      }),
+    ).toEqual({
       ok: false,
       reason: 'LAST_FACTOR',
     });
@@ -24,18 +30,34 @@ describe('FR-007 identity unlink', () => {
   it("never detaches another person's identity", () => {
     const theirs = { id: 'l9', principalId: OTHER };
     expect(
-      decideUnlink({ actorPrincipalId: ME, target: theirs, actorActiveLinks: [{ id: 'l1', principalId: ME }] }),
+      decideUnlink({
+        actorPrincipalId: ME,
+        target: theirs,
+        actorActiveLinks: [{ id: 'l1', principalId: ME }],
+      }),
     ).toMatchObject({ reason: 'NOT_OWNER' });
   });
 
   it('allows removing one of two identities', () => {
     const a = { id: 'l1', principalId: ME };
     const b = { id: 'l2', principalId: ME };
-    expect(decideUnlink({ actorPrincipalId: ME, target: a, actorActiveLinks: [a, b] })).toEqual({ ok: true });
+    expect(
+      decideUnlink({
+        actorPrincipalId: ME,
+        target: a,
+        actorActiveLinks: [a, b],
+      }),
+    ).toEqual({ ok: true });
   });
 
   it('refuses an unknown link', () => {
-    expect(decideUnlink({ actorPrincipalId: ME, target: null, actorActiveLinks: [] })).toMatchObject({
+    expect(
+      decideUnlink({
+        actorPrincipalId: ME,
+        target: null,
+        actorActiveLinks: [],
+      }),
+    ).toMatchObject({
       reason: 'NOT_FOUND',
     });
   });

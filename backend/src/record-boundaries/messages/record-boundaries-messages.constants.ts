@@ -4,7 +4,8 @@
  */
 
 /** Migration that creates message_audience_snapshots / message_recipient_operations. */
-export const MESSAGE_AUDIENCE_MIGRATION = '20261110124521_31_record_boundary_records';
+export const MESSAGE_AUDIENCE_MIGRATION =
+  '20261110124521_31_record_boundary_records';
 
 /** Only the in-app channel exists in this boundary; no provider is wired. */
 export const MESSAGE_AUDIENCE_CHANNEL = 'in_app' as const;
@@ -46,9 +47,7 @@ export type MessageAudienceKind = 'class' | 'direct' | 'group';
 
 /** Reasons a derived candidate is excluded from the committed audience. */
 export type MessageExclusionReason =
-  | 'no_account'
-  | 'no_parent_role_in_school'
-  | 'cross_school_learner';
+  'no_account' | 'no_parent_role_in_school' | 'cross_school_learner';
 
 /** Audit actions (atomic with the transition they record). */
 export const MESSAGE_AUDIT = {

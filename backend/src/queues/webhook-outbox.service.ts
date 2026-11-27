@@ -16,7 +16,11 @@ const MAX_FANOUT = 100;
 
 type OutboxTx = Pick<
   Prisma.TransactionClient,
-  'webhook_event_types' | 'webhook_outbox' | 'webhook_deliveries' | 'webhook_subscriptions' | 'webhook_retention_policies'
+  | 'webhook_event_types'
+  | 'webhook_outbox'
+  | 'webhook_deliveries'
+  | 'webhook_subscriptions'
+  | 'webhook_retention_policies'
 >;
 
 /**
@@ -38,14 +42,20 @@ export class WebhookOutboxService {
     },
   ): Promise<{ eventId: string; deliveries: number }> {
     if (!isWebhookFeatureAdmitted()) {
-      throw new DomainException(ErrorCode.WEBHOOK_NOT_ADMITTED, 'Webhooks are not admitted');
+      throw new DomainException(
+        ErrorCode.WEBHOOK_NOT_ADMITTED,
+        'Webhooks are not admitted',
+      );
     }
     const now = input.now ?? new Date();
     const type = await tx.webhook_event_types.findFirst({
       where: { event_type: input.eventType, approved_at: { not: null } },
     });
     if (!type || type.max_payload_bytes === null) {
-      throw new DomainException(ErrorCode.WEBHOOK_EVENT_TYPE_NOT_APPROVED, 'Event type is not approved');
+      throw new DomainException(
+        ErrorCode.WEBHOOK_EVENT_TYPE_NOT_APPROVED,
+        'Event type is not approved',
+      );
     }
     const payload = minimizePayload(input.data, type.allowed_fields);
     const eventId = randomUUID();
@@ -58,7 +68,10 @@ export class WebhookOutboxService {
     });
     if (Buffer.byteLength(body) > type.max_payload_bytes) {
       // Rejected with a typed error, never truncated (Edge Cases).
-      throw new DomainException(ErrorCode.WEBHOOK_PAYLOAD_TOO_LARGE, 'Event payload exceeds the size cap');
+      throw new DomainException(
+        ErrorCode.WEBHOOK_PAYLOAD_TOO_LARGE,
+        'Event payload exceeds the size cap',
+      );
     }
     const policy = await currentRetentionPolicy(tx);
     await tx.webhook_outbox.create({
@@ -71,7 +84,9 @@ export class WebhookOutboxService {
         payload: payload as Prisma.InputJsonValue,
         payload_digest: sha256Hex(body),
         occurred_at: now,
-        expires_at: policy ? new Date(now.getTime() + policy.outbox_retention_days * 86_400_000) : null,
+        expires_at: policy
+          ? new Date(now.getTime() + policy.outbox_retention_days * 86_400_000)
+          : null,
       },
     });
     const subs = await tx.webhook_subscriptions.findMany({

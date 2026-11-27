@@ -88,7 +88,12 @@ describe('FR-003 department operations absent from the release profile', () => {
     const controllers = controllersRegisteredUnder('production');
     expect(controllers).toEqual([]);
     const reached = jest.fn((stage: string) => Boolean(stage));
-    app = await appWith(controllers, { NODE_ENV: 'production' }, service, reached);
+    app = await appWith(
+      controllers,
+      { NODE_ENV: 'production' },
+      service,
+      reached,
+    );
     for (const [method, path] of ROUTES) {
       await request(app.getHttpServer())[method](path).expect(404);
     }
@@ -108,7 +113,10 @@ describe('FR-003 department operations absent from the release profile', () => {
     for (const [method, path] of ROUTES) {
       const res = await request(app.getHttpServer())
         [method](path)
-        .send({ name: 'Health', school_id: '22222222-2222-4222-8222-222222222222' })
+        .send({
+          name: 'Health',
+          school_id: '22222222-2222-4222-8222-222222222222',
+        })
         .expect(404);
       expect(res.body.code).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
       bodies.add(res.text);
@@ -127,7 +135,12 @@ describe('FR-003 department operations absent from the release profile', () => {
       expect(controllers.map((c) => c.name)).toEqual(['DepartmentsController']);
     }
     const reached = jest.fn((stage: string) => Boolean(stage));
-    app = await appWith([DepartmentsController], { NODE_ENV: 'test' }, service, reached);
+    app = await appWith(
+      [DepartmentsController],
+      { NODE_ENV: 'test' },
+      service,
+      reached,
+    );
     // The release check passes; auth and capability run in order. Without an
     // established leaf scope the handler still fails closed (403).
     await request(app.getHttpServer()).get('/departments').expect(403);

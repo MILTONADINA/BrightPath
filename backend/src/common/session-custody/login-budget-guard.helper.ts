@@ -62,7 +62,9 @@ function templateSegments(req: BudgetRequest): string[] {
 }
 
 /** Budget class of an `auth/...` route, else null (not a budgeted route). */
-export function budgetRouteClassOf(req: BudgetRequest): BudgetRouteClass | null {
+export function budgetRouteClassOf(
+  req: BudgetRequest,
+): BudgetRouteClass | null {
   const segments = templateSegments(req);
   if (segments.length < 2 || segments[0] !== 'auth') return null;
   const last = segments[segments.length - 1];

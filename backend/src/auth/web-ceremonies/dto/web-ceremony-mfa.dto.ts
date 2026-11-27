@@ -1,5 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import {
+  IsIn,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import {
   ELEVATION_PURPOSES,
   type ElevationPurpose,
@@ -19,7 +26,10 @@ export class WebCeremonyMfaEnrollDto {
 }
 
 export class WebCeremonyMfaReplaceDto {
-  @ApiProperty({ format: 'uuid', description: 'Opaque reference of the active factor to replace.' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Opaque reference of the active factor to replace.',
+  })
   @IsUUID('4')
   factor_ref!: string;
 
@@ -29,7 +39,10 @@ export class WebCeremonyMfaReplaceDto {
 }
 
 export class WebCeremonyMfaVerifyDto {
-  @ApiProperty({ format: 'uuid', description: 'Opaque reference of the pending factor.' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Opaque reference of the pending factor.',
+  })
   @IsUUID('4')
   factor_ref!: string;
 
@@ -44,7 +57,8 @@ export class WebCeremonyMfaEnrolmentDto {
   factor_ref!: string;
 
   @ApiProperty({
-    description: 'otpauth:// URI shown once for the authenticator app; never logged or stored by BrightPath.',
+    description:
+      'otpauth:// URI shown once for the authenticator app; never logged or stored by BrightPath.',
   })
   otpauth_uri!: string;
 
@@ -56,7 +70,10 @@ export class WebCeremonyMfaVerifyResultDto {
   @ApiProperty({ enum: ['ACTIVATED', 'REPLACED'] })
   status!: 'ACTIVATED' | 'REPLACED';
 
-  @ApiProperty({ description: 'True when every session was revoked (replacement); sign in again.' })
+  @ApiProperty({
+    description:
+      'True when every session was revoked (replacement); sign in again.',
+  })
   sessions_revoked!: boolean;
 }
 
@@ -71,7 +88,10 @@ export class WebCeremonyElevateDto {
   @MaxLength(1024)
   password!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Opaque reference of the active factor used.' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Opaque reference of the active factor used.',
+  })
   @IsUUID('4')
   factor_ref!: string;
 
@@ -85,7 +105,10 @@ export class WebCeremonyElevationDto {
   @ApiProperty({ enum: ELEVATION_PURPOSES })
   purpose!: ElevationPurpose;
 
-  @ApiProperty({ format: 'date-time', description: 'End of the 15-minute window.' })
+  @ApiProperty({
+    format: 'date-time',
+    description: 'End of the 15-minute window.',
+  })
   expires_at!: string;
 }
 

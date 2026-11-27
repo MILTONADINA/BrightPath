@@ -92,12 +92,14 @@ describe('graph-lms-video-provider policy helper', () => {
   it('BP-BLUEPRINT-0663-AC-001: Install a video SDK without current provider account, privacy or accessibility evidence', () => {
     // Given an SDK is "installed" and a brand is named, but no account,
     // privacy or accessibility evidence is recorded.
-    const sdkOnly: VideoProviderProfileFacts[] = VIDEO_OPERATIONS.map((operation) => ({
-      ...completeFacts(operation),
-      account_ref: null,
-      privacy_evidence_ref: '',
-      accessibility_evidence_ref: '   ',
-    }));
+    const sdkOnly: VideoProviderProfileFacts[] = VIDEO_OPERATIONS.map(
+      (operation) => ({
+        ...completeFacts(operation),
+        account_ref: null,
+        privacy_evidence_ref: '',
+        accessibility_evidence_ref: '   ',
+      }),
+    );
     const verdicts = evaluateVideoProfile(sdkOnly);
     // Then no schedule, join or record operation is enabled ...
     expect(verdicts.map((v) => v.operation)).toEqual([...VIDEO_OPERATIONS]);
@@ -117,9 +119,14 @@ describe('graph-lms-video-provider policy helper', () => {
 
     // Each omitted input independently keeps its dependent operation disabled.
     for (const operation of VIDEO_OPERATIONS) {
-      expect(evaluateVideoOperation(operation, completeFacts(operation)).enabled).toBe(true);
+      expect(
+        evaluateVideoOperation(operation, completeFacts(operation)).enabled,
+      ).toBe(true);
       for (const input of VIDEO_APPROVAL_INPUTS) {
-        const verdict = evaluateVideoOperation(operation, omit(completeFacts(operation), input));
+        const verdict = evaluateVideoOperation(
+          operation,
+          omit(completeFacts(operation), input),
+        );
         expect(verdict.enabled).toBe(false);
         expect(verdict.missing).toEqual([input]);
       }
@@ -131,30 +138,43 @@ describe('graph-lms-video-provider policy helper', () => {
       VIDEO_APPROVAL_INPUTS.map((input) => [operation, input] as const),
     );
 
-    it.each(cases)('%s stays disabled and names %s when it is omitted', (operation, input) => {
-      const verdict = evaluateVideoOperation(operation, omit(completeFacts(operation), input));
-      expect(verdict.enabled).toBe(false);
-      expect(verdict.missing).toEqual([input]);
-    });
+    it.each(cases)(
+      '%s stays disabled and names %s when it is omitted',
+      (operation, input) => {
+        const verdict = evaluateVideoOperation(
+          operation,
+          omit(completeFacts(operation), input),
+        );
+        expect(verdict.enabled).toBe(false);
+        expect(verdict.missing).toEqual([input]);
+      },
+    );
 
-    it.each([...VIDEO_OPERATIONS])('%s stays disabled while the kill switch is tripped', (operation) => {
-      const verdict = evaluateVideoOperation(operation, {
-        ...completeFacts(operation),
-        kill_switch_tripped: true,
-      });
-      expect(verdict.enabled).toBe(false);
-      expect(verdict.kill_switch_tripped).toBe(true);
-      expect(verdict.missing).toEqual([]);
-    });
+    it.each([...VIDEO_OPERATIONS])(
+      '%s stays disabled while the kill switch is tripped',
+      (operation) => {
+        const verdict = evaluateVideoOperation(operation, {
+          ...completeFacts(operation),
+          kill_switch_tripped: true,
+        });
+        expect(verdict.enabled).toBe(false);
+        expect(verdict.kill_switch_tripped).toBe(true);
+        expect(verdict.missing).toEqual([]);
+      },
+    );
 
     it('evidence for one operation never enables another operation', () => {
       const verdicts = evaluateVideoProfile([completeFacts('schedule')]);
-      expect(verdicts.find((v) => v.operation === 'schedule')?.enabled).toBe(true);
+      expect(verdicts.find((v) => v.operation === 'schedule')?.enabled).toBe(
+        true,
+      );
       expect(verdicts.find((v) => v.operation === 'join')?.enabled).toBe(false);
-      expect(verdicts.find((v) => v.operation === 'record')?.enabled).toBe(false);
-      expect(evaluateVideoOperation('join', completeFacts('schedule')).missing).toEqual([
-        ...VIDEO_APPROVAL_INPUTS,
-      ]);
+      expect(verdicts.find((v) => v.operation === 'record')?.enabled).toBe(
+        false,
+      );
+      expect(
+        evaluateVideoOperation('join', completeFacts('schedule')).missing,
+      ).toEqual([...VIDEO_APPROVAL_INPUTS]);
     });
   });
 
@@ -209,7 +229,9 @@ describe('graph-lms-video-provider policy helper', () => {
     expect(findProviderSecretViolations(opaque)).toEqual([]);
     expect(isOpaqueProviderIdentity(opaque.video_lesson_ref)).toBe(true);
     expect(isOpaqueProviderIdentity(opaque.provider_session_ref)).toBe(true);
-    expect(isOpaqueProviderIdentity('https://meet.example.test/j/1')).toBe(false);
+    expect(isOpaqueProviderIdentity('https://meet.example.test/j/1')).toBe(
+      false,
+    );
     expect(isOpaqueProviderIdentity('short')).toBe(false);
   });
 
@@ -226,16 +248,18 @@ describe('graph-lms-video-provider policy helper', () => {
     };
     expect(evaluateScheduleAuthority(teacher)).toBeNull();
     // (continued) a non-teacher or stale teacher is denied before any provider call.
-    expect(evaluateScheduleAuthority({ ...teacher, assignmentCurrent: false })).toBe(
-      'assignment_not_current',
+    expect(
+      evaluateScheduleAuthority({ ...teacher, assignmentCurrent: false }),
+    ).toBe('assignment_not_current');
+    expect(
+      evaluateScheduleAuthority({ ...teacher, hasCapability: false }),
+    ).toBe('capability_missing');
+    expect(
+      evaluateScheduleAuthority({ ...teacher, operationEnabled: false }),
+    ).toBe('operation_disabled');
+    expect(evaluateScheduleAuthority({ ...teacher, endsAt: startsAt })).toBe(
+      'interval_invalid',
     );
-    expect(evaluateScheduleAuthority({ ...teacher, hasCapability: false })).toBe(
-      'capability_missing',
-    );
-    expect(evaluateScheduleAuthority({ ...teacher, operationEnabled: false })).toBe(
-      'operation_disabled',
-    );
-    expect(evaluateScheduleAuthority({ ...teacher, endsAt: startsAt })).toBe('interval_invalid');
 
     // The same lesson interval and audience always derive the same lesson
     // version and the same provider correlation key (never random).
@@ -250,17 +274,25 @@ describe('graph-lms-video-provider policy helper', () => {
     };
     expect(lessonVersionKey(interval)).toBe(lessonVersionKey({ ...interval }));
     expect(lessonVersionKey(interval)).not.toBe(
-      lessonVersionKey({ ...interval, endsAt: new Date('2026-11-20T06:50:00.000Z') }),
+      lessonVersionKey({
+        ...interval,
+        endsAt: new Date('2026-11-20T06:50:00.000Z'),
+      }),
     );
-    expect(providerCorrelationKey('lesson-1', 1)).toBe(providerCorrelationKey('lesson-1', 1));
+    expect(providerCorrelationKey('lesson-1', 1)).toBe(
+      providerCorrelationKey('lesson-1', 1),
+    );
 
     // A repeat with the same intent replays; another intent is already scheduled.
     const stored = { intent_id: 'intent-1', request_digest: 'digest-1' };
     expect(decideScheduleReplay(null, stored)).toBe('new');
     expect(decideScheduleReplay(stored, { ...stored })).toBe('replay');
-    expect(decideScheduleReplay(stored, { intent_id: 'intent-2', request_digest: 'digest-1' })).toBe(
-      'already_scheduled',
-    );
+    expect(
+      decideScheduleReplay(stored, {
+        intent_id: 'intent-2',
+        request_digest: 'digest-1',
+      }),
+    ).toBe('already_scheduled');
 
     // The provider created a room but the response was lost: the timeout is
     // indeterminate (never success), and the repeat reconciles, never creates.
@@ -282,7 +314,9 @@ describe('graph-lms-video-provider policy helper', () => {
         expect(action).toBe('reconcile');
         const ref = providerRooms.get(correlation);
         state = sessionStateAfterProviderCall(
-          ref ? { kind: 'found', providerSessionRef: ref } : { kind: 'not_found' },
+          ref
+            ? { kind: 'found', providerSessionRef: ref }
+            : { kind: 'not_found' },
         );
       }
     }
@@ -307,8 +341,12 @@ describe('graph-lms-video-provider policy helper', () => {
     expect(evaluateJoin({ ...joinFacts, sessionState: 'indeterminate' })).toBe(
       'session_not_reconciled',
     );
-    expect(evaluateJoin({ ...joinFacts, isCurrentParticipant: false })).toBe('not_a_participant');
-    expect(evaluateJoin({ ...joinFacts, operationEnabled: false })).toBe('operation_disabled');
+    expect(evaluateJoin({ ...joinFacts, isCurrentParticipant: false })).toBe(
+      'not_a_participant',
+    );
+    expect(evaluateJoin({ ...joinFacts, operationEnabled: false })).toBe(
+      'operation_disabled',
+    );
     expect(evaluateJoin({ ...joinFacts, now: endsAt })).toBe('lesson_ended');
     expect(joinGrantExpiry(now, 86_400).getTime() - now.getTime()).toBe(
       JOIN_GRANT_MAX_TTL_SECONDS * 1000,
@@ -332,10 +370,21 @@ describe('graph-lms-video-provider policy helper', () => {
     const now = new Date('2026-11-20T06:10:00.000Z');
     const ts = Math.floor(now.getTime() / 1000);
     const secrets = { current: 'current-webhook-secret', previous: null };
-    const join = Buffer.from('{"event_id":"evt-join","event_type":"participant.joined"}');
-    const leave = Buffer.from('{"event_id":"evt-leave","event_type":"participant.left"}');
+    const join = Buffer.from(
+      '{"event_id":"evt-join","event_type":"participant.joined"}',
+    );
+    const leave = Buffer.from(
+      '{"event_id":"evt-leave","event_type":"participant.left"}',
+    );
     const auth = (rawBody: Buffer, signature: string, timestampSeconds = ts) =>
-      authenticateCallback({ rawBody, signature, timestampSeconds, secrets, now, mac });
+      authenticateCallback({
+        rawBody,
+        signature,
+        timestampSeconds,
+        secrets,
+        now,
+        mac,
+      });
 
     // Signed join and leave callbacks authenticate on the exact raw body.
     expect(auth(join, mac(secrets.current, join, ts))).toBeNull();
@@ -343,9 +392,18 @@ describe('graph-lms-video-provider policy helper', () => {
     // A forged callback is rejected, as is a correctly signed but stale one.
     expect(auth(join, mac('attacker-secret', join, ts))).toBe('bad_signature');
     expect(auth(leave, mac(secrets.current, join, ts))).toBe('bad_signature');
-    expect(auth(join, mac(secrets.current, join, ts - 3600), ts - 3600)).toBe('stale_timestamp');
+    expect(auth(join, mac(secrets.current, join, ts - 3600), ts - 3600)).toBe(
+      'stale_timestamp',
+    );
     expect(
-      authenticateCallback({ rawBody: join, signature: 'x', timestampSeconds: ts, secrets: null, now, mac }),
+      authenticateCallback({
+        rawBody: join,
+        signature: 'x',
+        timestampSeconds: ts,
+        secrets: null,
+        now,
+        mac,
+      }),
     ).toBe('no_secret');
     expect(auth(Buffer.alloc(0), 'x')).toBe('no_raw_body');
 
@@ -358,14 +416,20 @@ describe('graph-lms-video-provider policy helper', () => {
       participantInRoster: false,
     };
     expect(correlateCallback(authentic)).toBe('participant_not_in_roster');
-    expect(correlateCallback({ ...authentic, participantInRoster: true })).toBe('accepted');
+    expect(correlateCallback({ ...authentic, participantInRoster: true })).toBe(
+      'accepted',
+    );
     // A replay and a wrongly correlated callback are rejected; an unknown
     // session is held, never applied.
-    expect(correlateCallback({ ...authentic, eventAlreadyRecorded: true })).toBe('replay');
-    expect(correlateCallback({ ...authentic, sessionMatchesClaimedLesson: false })).toBe(
-      'wrong_session',
+    expect(
+      correlateCallback({ ...authentic, eventAlreadyRecorded: true }),
+    ).toBe('replay');
+    expect(
+      correlateCallback({ ...authentic, sessionMatchesClaimedLesson: false }),
+    ).toBe('wrong_session');
+    expect(correlateCallback({ ...authentic, sessionFound: false })).toBe(
+      'held',
     );
-    expect(correlateCallback({ ...authentic, sessionFound: false })).toBe('held');
 
     // Only the approved academic rule and an authorized human correction can
     // turn evidence into attendance: participation itself has no effect.
@@ -393,15 +457,29 @@ describe('graph-lms-video-provider policy helper', () => {
     expect(none.allowed).toBe(false);
     expect(none.missing).toEqual([...RECORDING_REQUIREMENTS]);
     expect(
-      evaluateRecordingStart({ ...full, lawful_basis_ref: null, notice_ref: null }).missing,
+      evaluateRecordingStart({
+        ...full,
+        lawful_basis_ref: null,
+        notice_ref: null,
+      }).missing,
     ).toEqual(['lawful_basis', 'participant_notice']);
 
     // Or the grant was withdrawn: recording stays off.
-    const withdrawn = evaluateRecordingStart({ ...full, withdrawn_at: new Date() });
-    expect(withdrawn).toMatchObject({ allowed: false, withdrawn: true, missing: ['lawful_basis'] });
+    const withdrawn = evaluateRecordingStart({
+      ...full,
+      withdrawn_at: new Date(),
+    });
+    expect(withdrawn).toMatchObject({
+      allowed: false,
+      withdrawn: true,
+      missing: ['lawful_basis'],
+    });
 
     // Independently omitting each requirement keeps recording disabled.
-    const omitted: Record<RecordingRequirement, Partial<RecordingAuthorizationFacts>> = {
+    const omitted: Record<
+      RecordingRequirement,
+      Partial<RecordingAuthorizationFacts>
+    > = {
       host_authority: { hostAuthorityCurrent: false },
       lawful_basis: { lawful_basis_ref: null },
       participant_notice: { notice_ref: '' },
@@ -412,33 +490,59 @@ describe('graph-lms-video-provider policy helper', () => {
       emergency_stop: { emergency_stop_ref: null },
     };
     for (const requirement of RECORDING_REQUIREMENTS) {
-      const verdict = evaluateRecordingStart({ ...full, ...omitted[requirement] });
+      const verdict = evaluateRecordingStart({
+        ...full,
+        ...omitted[requirement],
+      });
       expect(verdict.allowed).toBe(false);
       expect(verdict.missing).toEqual([requirement]);
     }
     // A disabled record operation keeps recording off whatever the grant says.
-    expect(evaluateRecordingStart({ ...full, operationEnabled: false })).toMatchObject({
+    expect(
+      evaluateRecordingStart({ ...full, operationEnabled: false }),
+    ).toMatchObject({
       allowed: false,
       operation_disabled: true,
     });
 
     // Recording running when consent is withdrawn stops immediately; the
     // emergency stop does the same; accepted bytes always enter quarantine.
-    expect(nextRecordingState('recording', 'consent_withdrawn')).toBe('emergency_stopped');
-    expect(nextRecordingState('recording', 'emergency_stop')).toBe('emergency_stopped');
-    expect(nextRecordingState('recording', 'host_authority_lost')).toBe('emergency_stopped');
-    expect(nextRecordingState('emergency_stopped', 'bytes_accepted')).toBe('quarantined');
+    expect(nextRecordingState('recording', 'consent_withdrawn')).toBe(
+      'emergency_stopped',
+    );
+    expect(nextRecordingState('recording', 'emergency_stop')).toBe(
+      'emergency_stopped',
+    );
+    expect(nextRecordingState('recording', 'host_authority_lost')).toBe(
+      'emergency_stopped',
+    );
+    expect(nextRecordingState('emergency_stopped', 'bytes_accepted')).toBe(
+      'quarantined',
+    );
     expect(nextRecordingState('stopped', 'bytes_accepted')).toBe('quarantined');
     expect(nextRecordingState('recording', 'bytes_accepted')).toBeNull();
     // Only a quarantined recording can be released, and only by publication.
     expect(nextRecordingState('emergency_stopped', 'publish')).toBeNull();
     expect(nextRecordingState('stopped', 'publish')).toBeNull();
     expect(nextRecordingState('quarantined', 'publish')).toBe('released');
-    expect(mayPublishRecording({ state: 'quarantined', authorizationWithdrawn: true })).toBe(false);
-    expect(mayPublishRecording({ state: 'emergency_stopped', authorizationWithdrawn: false })).toBe(
-      false,
-    );
-    expect(mayPublishRecording({ state: 'quarantined', authorizationWithdrawn: false })).toBe(true);
+    expect(
+      mayPublishRecording({
+        state: 'quarantined',
+        authorizationWithdrawn: true,
+      }),
+    ).toBe(false);
+    expect(
+      mayPublishRecording({
+        state: 'emergency_stopped',
+        authorizationWithdrawn: false,
+      }),
+    ).toBe(false);
+    expect(
+      mayPublishRecording({
+        state: 'quarantined',
+        authorizationWithdrawn: false,
+      }),
+    ).toBe(true);
 
     // A learner who was absent obtains no recording-access grant by absence.
     expect(recordingAccessFromAbsence({ wasAbsent: true })).toBe(false);

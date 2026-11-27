@@ -37,7 +37,9 @@ describe('commercial offer dto transforms', () => {
     });
     expect(present.offer_version).toBe(2);
 
-    const list = plainToInstance(TenancyLifecycleListOffersQueryDto, { limit: '10' });
+    const list = plainToInstance(TenancyLifecycleListOffersQueryDto, {
+      limit: '10',
+    });
     expect(list.limit).toBe(10);
 
     const activate = plainToInstance(TenancyLifecycleActivateDto, {

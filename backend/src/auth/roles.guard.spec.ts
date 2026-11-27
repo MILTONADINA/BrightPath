@@ -534,7 +534,9 @@ describe('RolesGuard', () => {
         new ForbiddenException('No roles assigned to this user'),
       );
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { user_id: 'orphan-user', tenant_id: null } }),
+        expect.objectContaining({
+          where: { user_id: 'orphan-user', tenant_id: null },
+        }),
       );
       expect((request as { tenantId?: string }).tenantId).toBeUndefined();
     });
@@ -728,14 +730,18 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
   const SCHOOL_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const SCHOOL_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
-  function build(rows: Array<{ role: string; organization_id: string | null }>) {
+  function build(
+    rows: Array<{ role: string; organization_id: string | null }>,
+  ) {
     const reads = requestSnapshotReads();
     const prisma = {
       ...reads,
       user_roles: {
         findMany: jest
           .fn()
-          .mockResolvedValue(rows.map((r) => ({ ...r, tenant_id: 'tenant-1' }))),
+          .mockResolvedValue(
+            rows.map((r) => ({ ...r, tenant_id: 'tenant-1' })),
+          ),
         findFirst: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
       },
       organizations: {
@@ -765,7 +771,12 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
     const request: Record<string, unknown> = {
       // Cached authority the client still holds: a rank claim on the token,
       // a previously attached role list and a visible navigation entry.
-      user: { sub: 'admin-1', tenant_id: 'tenant-1', roles: ['admin'], role: 'admin' },
+      user: {
+        sub: 'admin-1',
+        tenant_id: 'tenant-1',
+        roles: ['admin'],
+        role: 'admin',
+      },
       userRoles: [APP_ROLES.ADMIN],
       headers: { 'x-nav-visible': 'admin.staff' },
       params: {},
@@ -905,12 +916,15 @@ describe('RolesGuard', () => {
     expect(inventoried.location).toContain(
       'saas-renewal-platform.controller.ts#@Roles(PLATFORM_ADMIN)',
     );
-    expect(Reflect.getMetadata(ROLES_KEY, SaasRenewalPlatformController)).toEqual(
-      [APP_ROLES.PLATFORM_ADMIN],
-    );
+    expect(
+      Reflect.getMetadata(ROLES_KEY, SaasRenewalPlatformController),
+    ).toEqual([APP_ROLES.PLATFORM_ADMIN]);
     // The handler carries no role override, so the class policy controls it.
     expect(
-      Reflect.getMetadata(ROLES_KEY, SaasRenewalPlatformController.prototype.renew),
+      Reflect.getMetadata(
+        ROLES_KEY,
+        SaasRenewalPlatformController.prototype.renew,
+      ),
     ).toBeUndefined();
 
     // Mutation: the same route with the actor guard weakened to admit a

@@ -18,8 +18,14 @@ describe('FR-015 declared cleanup and purge denial', () => {
   };
 
   it('abandoned reservations and rejected uploads enter cleanup', () => {
-    expect(transitionFile(S.RESERVED, 'RESERVATION_ABANDONED')).toEqual({ ok: true, state: S.CLEANUP });
-    expect(transitionFile(S.REJECTED, 'BEGIN_CLEANUP')).toEqual({ ok: true, state: S.CLEANUP });
+    expect(transitionFile(S.RESERVED, 'RESERVATION_ABANDONED')).toEqual({
+      ok: true,
+      state: S.CLEANUP,
+    });
+    expect(transitionFile(S.REJECTED, 'BEGIN_CLEANUP')).toEqual({
+      ok: true,
+      state: S.CLEANUP,
+    });
   });
 
   it('purges an unreferenced, unheld object in cleanup', () => {
@@ -27,7 +33,10 @@ describe('FR-015 declared cleanup and purge denial', () => {
   });
 
   it('legal hold denies purge', () => {
-    expect(decidePurge({ ...ctx, legalHold: true })).toEqual({ purge: false, reason: 'LEGAL_HOLD' });
+    expect(decidePurge({ ...ctx, legalHold: true })).toEqual({
+      purge: false,
+      reason: 'LEGAL_HOLD',
+    });
   });
 
   it('active references deny purge', () => {
@@ -38,7 +47,10 @@ describe('FR-015 declared cleanup and purge denial', () => {
   });
 
   it('an object outside cleanup is never purged', () => {
-    expect(decidePurge({ ...ctx, state: S.ATTACHED })).toEqual({ purge: false, reason: 'NOT_IN_CLEANUP' });
+    expect(decidePurge({ ...ctx, state: S.ATTACHED })).toEqual({
+      purge: false,
+      reason: 'NOT_IN_CLEANUP',
+    });
   });
 
   it('a duplicate worker never deletes another object at the same key', () => {

@@ -114,9 +114,15 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
       }),
     ).rejects.toThrow(ConflictException);
     await expect(
-      makeService(makeTx('unpayable')).applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1', {
-        actorId: ACTOR,
-      }),
+      makeService(makeTx('unpayable')).applyCreditNote(
+        'cn-1',
+        'inv-1',
+        50,
+        'tenant-1',
+        {
+          actorId: ACTOR,
+        },
+      ),
     ).rejects.toThrow(/credit note was not consumed/);
 
     // The decrement + application row DID run inside the tx, but the throw

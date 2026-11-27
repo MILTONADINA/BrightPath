@@ -676,6 +676,8 @@ describe('assessment-read.helper — soft-delete schema not applied', () => {
  * and asserts every sentence of its Gherkin scenario.
  */
 describe('BPB-LMS-QUIZ-MODEL D3 server primitives', () => {
-  it('BP-BLUEPRINT-0645-AC-001: Inspect every learner API, source map, cache and offline package with answer-key canaries', () => ac0645(serviceDriver));
-  it('BP-BLUEPRINT-0646-AC-001: Submit a quiz while explanations are unpublished', () => ac0646(serviceDriver));
+  it('BP-BLUEPRINT-0645-AC-001: Inspect every learner API, source map, cache and offline package with answer-key canaries', () =>
+    ac0645(serviceDriver));
+  it('BP-BLUEPRINT-0646-AC-001: Submit a quiz while explanations are unpublished', () =>
+    ac0646(serviceDriver));
 });

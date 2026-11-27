@@ -16,7 +16,9 @@ const POLICY = { id: '00000000-0000-4000-8000-000000000301', versionNo: 3 };
 
 function counts(rows: [string | null, number][]) {
   return projectAttendanceRate(
-    countAttendanceEntries(rows.map(([status, n]) => ({ status, _count: { status: n } }))),
+    countAttendanceEntries(
+      rows.map(([status, n]) => ({ status, _count: { status: n } })),
+    ),
   );
 }
 
@@ -29,7 +31,13 @@ describe('FR-013 labelled attendance projection', () => {
   };
 
   it('names numerator, denominator, exclusions, period, timezone and policy version', () => {
-    const p = labelAttendanceProjection(counts([['present', 9], ['absent', 1]]), ctx);
+    const p = labelAttendanceProjection(
+      counts([
+        ['present', 9],
+        ['absent', 1],
+      ]),
+      ctx,
+    );
     expect(p.numerator).toBe(9);
     expect(p.denominator).toBe(10);
     expect(p.exclusions).toBe(0);
@@ -42,7 +50,13 @@ describe('FR-013 labelled attendance projection', () => {
   });
 
   it('never counts UNMARKED as absence and labels the data incomplete', () => {
-    const p = labelAttendanceProjection(counts([[null, 4], ['present', 6]]), ctx);
+    const p = labelAttendanceProjection(
+      counts([
+        [null, 4],
+        ['present', 6],
+      ]),
+      ctx,
+    );
     expect(p.absent).toBe(0);
     expect(p.exclusions).toBe(4);
     expect(p.unmarkedTreatment).toBe('EXCLUDED_NOT_ABSENT');
@@ -51,7 +65,13 @@ describe('FR-013 labelled attendance projection', () => {
   });
 
   it('labels excused treatment as policy-undefined and states the applied basis', () => {
-    const p = labelAttendanceProjection(counts([['present', 3], ['excused', 1]]), ctx);
+    const p = labelAttendanceProjection(
+      counts([
+        ['present', 3],
+        ['excused', 1],
+      ]),
+      ctx,
+    );
     expect(p.excusedTreatment).toBe('POLICY_UNDEFINED');
     expect(p.excusedAppliedBasis).toBe('COUNTED_IN_DENOMINATOR_NOT_NUMERATOR');
     expect(p.excused).toBe(1);
@@ -61,13 +81,22 @@ describe('FR-013 labelled attendance projection', () => {
   it('derives no truancy, conduct, risk or progression decision', () => {
     const p = labelAttendanceProjection(counts([['absent', 20]]), ctx);
     expect(p.decisionUse).toBe('NONE');
-    for (const key of ['risk', 'truancy', 'conduct', 'progression', 'warnings']) {
+    for (const key of [
+      'risk',
+      'truancy',
+      'conduct',
+      'progression',
+      'warnings',
+    ]) {
       expect(p).not.toHaveProperty(key);
     }
   });
 
   it('with no published policy the rate is null and labelled POLICY_UNPUBLISHED', () => {
-    const p = labelAttendanceProjection(counts([['present', 5]]), { ...ctx, policy: null });
+    const p = labelAttendanceProjection(counts([['present', 5]]), {
+      ...ctx,
+      policy: null,
+    });
     expect(p.policyVersion).toBeNull();
     expect(p.rateState).toBe('POLICY_UNPUBLISHED');
     expect(p.labelledRate).toBeNull();
@@ -77,18 +106,26 @@ describe('FR-013 labelled attendance projection', () => {
 
   it('legacy stats bind the school policy and the tenant timezone in one snapshot', async () => {
     const db = {
-      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Lagos' }) },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Lagos' }),
+      },
       attendance_policy_versions: {
-        findFirst: jest.fn().mockResolvedValue({ id: POLICY.id, version_no: 3 }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: POLICY.id, version_no: 3 }),
       },
       attendance_entries: {
-        groupBy: jest.fn().mockResolvedValue([{ status: 'present', _count: { status: 2 } }]),
+        groupBy: jest
+          .fn()
+          .mockResolvedValue([{ status: 'present', _count: { status: 2 } }]),
       },
       students: { findFirst: jest.fn() },
       classes: { findFirst: jest.fn() },
       $transaction: jest.fn(),
     };
-    db.$transaction.mockImplementation((work: (tx: unknown) => unknown) => Promise.resolve(work(db)));
+    db.$transaction.mockImplementation((work: (tx: unknown) => unknown) =>
+      Promise.resolve(work(db)),
+    );
     const p = await labelledEntryProjection(db as never, {
       tenantId: 't1',
       organizationId: 'school-a',
@@ -101,7 +138,11 @@ describe('FR-013 labelled attendance projection', () => {
     expect(p.period).toEqual({ from: '2026-09-01', to: '2026-09-05' });
     expect(db.attendance_policy_versions.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: 't1', organization_id: 'school-a', status: 'published' },
+        where: {
+          tenant_id: 't1',
+          organization_id: 'school-a',
+          status: 'published',
+        },
       }),
     );
   });

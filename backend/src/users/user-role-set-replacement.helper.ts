@@ -136,7 +136,12 @@ async function replaceInsideTransaction(
     // Feature 42 FR-016: role removal ends the tenant-scope assurance.
     await endTenantAssuranceInTransaction(tx, { userId, tenantId });
     // FR-003: removed roles must stop authorizing at the next request.
-    await bumpPrincipalAuthority(tx, { tenantId, principalId: userId, reason: 'ROLE', actorUserId });
+    await bumpPrincipalAuthority(tx, {
+      tenantId,
+      principalId: userId,
+      reason: 'ROLE',
+      actorUserId,
+    });
   }
   if (toAdd.length > 0) {
     await tx.user_roles.createMany({

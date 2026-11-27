@@ -45,7 +45,9 @@ function harness() {
   const prisma = {
     comm_message_reports: {
       findFirst: jest.fn(async (args: { where: Row }) =>
-        args.where.id === REPORT && args.where.tenant_id === TENANT ? report : null,
+        args.where.id === REPORT && args.where.tenant_id === TENANT
+          ? report
+          : null,
       ),
     },
     conversation_messages: {
@@ -74,7 +76,11 @@ function harness() {
           .sort((a, b) => (a.seq as number) - (b.seq as number)),
       ),
       create: jest.fn(async (args: { data: Row }) => {
-        const row = { id: `step-${steps.length + 1}`, created_at: new Date(), ...args.data };
+        const row = {
+          id: `step-${steps.length + 1}`,
+          created_at: new Date(),
+          ...args.data,
+        };
         steps.push(row);
         return row;
       }),
@@ -85,11 +91,17 @@ function harness() {
         return args.data;
       }),
     },
-    $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
+    $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
+      fn(prisma),
+    ),
   };
   // Every reviewer capability is granted: only the conflict rules can refuse.
   const grants: CommCapabilityGrantSource = { isGranted: async () => true };
-  return { steps, audit, service: new CommModerationService(prisma as never, grants) };
+  return {
+    steps,
+    audit,
+    service: new CommModerationService(prisma as never, grants),
+  };
 }
 
 const reasoned = (outcome?: string) => ({
@@ -105,11 +117,20 @@ async function triaged(h: H) {
 }
 async function appealed(h: H) {
   await triaged(h);
-  await h.service.decide(TENANT, DECIDER, REPORT, reasoned('violation') as never);
+  await h.service.decide(
+    TENANT,
+    DECIDER,
+    REPORT,
+    reasoned('violation') as never,
+  );
   await h.service.appeal(TENANT, AUTHOR, REPORT, reasoned() as never);
 }
 
-async function expectRefusedWithoutWrite(h: H, attempt: () => Promise<unknown>, code: string) {
+async function expectRefusedWithoutWrite(
+  h: H,
+  attempt: () => Promise<unknown>,
+  code: string,
+) {
   const before = { steps: h.steps.length, audit: h.audit.length };
   await expect(attempt()).rejects.toThrow(code);
   expect(h.steps).toHaveLength(before.steps);
@@ -134,7 +155,8 @@ describe('FR-019 moderation conflicts: reporter and author', () => {
       const h = harness();
       await expectRefusedWithoutWrite(
         h,
-        () => h.service.triage(TENANT, actor, REPORT, reasoned('accept') as never),
+        () =>
+          h.service.triage(TENANT, actor, REPORT, reasoned('accept') as never),
         MODERATION_ACTOR_CONFLICTED,
       );
     });
@@ -144,7 +166,13 @@ describe('FR-019 moderation conflicts: reporter and author', () => {
       await triaged(h);
       await expectRefusedWithoutWrite(
         h,
-        () => h.service.decide(TENANT, actor, REPORT, reasoned('violation') as never),
+        () =>
+          h.service.decide(
+            TENANT,
+            actor,
+            REPORT,
+            reasoned('violation') as never,
+          ),
         MODERATION_ACTOR_CONFLICTED,
       );
     });
@@ -154,7 +182,13 @@ describe('FR-019 moderation conflicts: reporter and author', () => {
       await appealed(h);
       await expectRefusedWithoutWrite(
         h,
-        () => h.service.resolveAppeal(TENANT, actor, REPORT, reasoned('upheld') as never),
+        () =>
+          h.service.resolveAppeal(
+            TENANT,
+            actor,
+            REPORT,
+            reasoned('upheld') as never,
+          ),
         MODERATION_ACTOR_CONFLICTED,
       );
     });
@@ -167,7 +201,13 @@ describe('FR-019 moderation conflicts: decider as reviewer', () => {
     await appealed(h);
     await expectRefusedWithoutWrite(
       h,
-      () => h.service.resolveAppeal(TENANT, DECIDER, REPORT, reasoned('upheld') as never),
+      () =>
+        h.service.resolveAppeal(
+          TENANT,
+          DECIDER,
+          REPORT,
+          reasoned('upheld') as never,
+        ),
       MODERATION_REVIEWER_NOT_INDEPENDENT,
     );
   });

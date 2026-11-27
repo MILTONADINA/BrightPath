@@ -24,9 +24,17 @@ export interface SnapshotWorld {
   requireMfa?: boolean;
   /** Rows of `auth_mfa_elevations` returned by the raw elevation read. */
   elevations?: unknown[];
-  sessions?: Array<{ session_token: string; is_active: boolean; ended_at: Date | null }>;
+  sessions?: Array<{
+    session_token: string;
+    is_active: boolean;
+    ended_at: Date | null;
+  }>;
   /** Live user_roles rows of the principal. */
-  roles?: Array<{ role: string; tenant_id: string | null; organization_id: string | null }>;
+  roles?: Array<{
+    role: string;
+    tenant_id: string | null;
+    organization_id: string | null;
+  }>;
 }
 
 export function requestSnapshotReads(world: SnapshotWorld = {}) {
@@ -59,18 +67,26 @@ export function requestSnapshotReads(world: SnapshotWorld = {}) {
     access_grants: { findMany: jest.fn(async () => []) },
     access_grant_revocations: { findMany: jest.fn(async () => []) },
     tenant_security_settings: {
-      findUnique: jest.fn().mockResolvedValue({ require_mfa: world.requireMfa === true }),
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ require_mfa: world.requireMfa === true }),
     },
-    user_sessions: { findMany: jest.fn().mockResolvedValue(world.sessions ?? []) },
+    user_sessions: {
+      findMany: jest.fn().mockResolvedValue(world.sessions ?? []),
+    },
     organizations: {
       findFirst: jest.fn(async (args: { where?: { id?: string } }) =>
-        args?.where?.id ? { id: args.where.id, type: 'school', is_active: true } : null,
+        args?.where?.id
+          ? { id: args.where.id, type: 'school', is_active: true }
+          : null,
       ),
     },
     public_users: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({ status: 'active', deleted_at: null, tenant_id: tenantId }),
+      findFirst: jest.fn().mockResolvedValue({
+        status: 'active',
+        deleted_at: null,
+        tenant_id: tenantId,
+      }),
     },
     $queryRaw: jest.fn().mockResolvedValue(world.elevations ?? []),
   };

@@ -12,7 +12,9 @@ import { GROUP_ROOT_TYPE, type TopologyNode } from './school-move.helper';
  * other path — reads, exports, reconciliation, history, recovery — stays
  * available. Adding an entry needs a spec row first (never by implication).
  */
-export const SCHOOL_ARCHIVE_BLOCKED_OPERATIONS = ['STAFF_SCHOOL_TRANSFER'] as const;
+export const SCHOOL_ARCHIVE_BLOCKED_OPERATIONS = [
+  'STAFF_SCHOOL_TRANSFER',
+] as const;
 
 function archiveTopologyRefusal(reason: string): DomainException {
   return new DomainException(
@@ -29,7 +31,8 @@ function archiveTopologyRefusal(reason: string): DomainException {
  * default; feature 36 open question recorded with the integrator).
  */
 export function assertArchivableLeaf(leaf: TopologyNode): void {
-  if (leaf.type === GROUP_ROOT_TYPE) throw archiveTopologyRefusal('SUBJECT_IS_GROUP_ROOT');
+  if (leaf.type === GROUP_ROOT_TYPE)
+    throw archiveTopologyRefusal('SUBJECT_IS_GROUP_ROOT');
   if (leaf.parent_organization_id === null) {
     throw archiveTopologyRefusal('SUBJECT_IS_STANDALONE_ROOT');
   }
@@ -80,7 +83,12 @@ export async function markPairArchived(
   at: Date,
 ): Promise<void> {
   const profile = await tx.schools.updateMany({
-    where: { id: schoolId, organization_id: leafId, tenant_id: tenantId, archived_at: null },
+    where: {
+      id: schoolId,
+      organization_id: leafId,
+      tenant_id: tenantId,
+      archived_at: null,
+    },
     data: { archived_at: at, updated_at: at },
   });
   const scope = await tx.organizations.updateMany({
@@ -96,7 +104,9 @@ export async function markPairArchived(
 }
 
 /** A unique-violation names which constraint fired: intent reuse or a twin archive. */
-export function archiveUniqueConflict(error: Prisma.PrismaClientKnownRequestError): DomainException {
+export function archiveUniqueConflict(
+  error: Prisma.PrismaClientKnownRequestError,
+): DomainException {
   const target = JSON.stringify(error.meta?.target ?? '');
   if (target.includes('intent')) {
     return new DomainException(
@@ -121,7 +131,9 @@ interface ArchiveRow {
   actor_id: string;
 }
 
-export function projectArchive(row: ArchiveRow): TenancyLifecycleSchoolArchiveResponseDto {
+export function projectArchive(
+  row: ArchiveRow,
+): TenancyLifecycleSchoolArchiveResponseDto {
   return {
     id: row.id,
     tenant_id: row.tenant_id,

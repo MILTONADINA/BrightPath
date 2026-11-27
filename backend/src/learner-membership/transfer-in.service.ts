@@ -4,14 +4,21 @@ import { PrismaService } from '../prisma/prisma.service';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
 import { LearnerMembershipTransferAdmitDto } from './dto/learner-membership-transfer.dto';
 import { writeLearnerMembershipAudit } from './learner-membership-audit.helper';
-import { provenNoEffect, transferStageNotAllowed } from './learner-membership-errors.helper';
+import {
+  provenNoEffect,
+  transferStageNotAllowed,
+} from './learner-membership-errors.helper';
 import { LearnerMembershipScope } from './learner-membership-scope.service';
 import { advanceTransferSaga, sagaView } from './transfer-saga.helper';
 import { TransferSagaService } from './transfer-saga.service';
 
 /** NFC, case-folded, whitespace-collapsed name used only to detect a possible duplicate. */
 export function normalizeLearnerName(value: string): string {
-  return value.normalize('NFC').toLocaleLowerCase('und').replace(/\s+/g, ' ').trim();
+  return value
+    .normalize('NFC')
+    .toLocaleLowerCase('und')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /**
@@ -19,9 +26,15 @@ export function normalizeLearnerName(value: string): string {
  * an unmapped or sensitive property can never reach storage even if request
  * validation were relaxed (FR-018).
  */
-export const TRANSFER_IN_MAPPED_FIELDS = ['full_name', 'date_of_birth', 'external_learner_ref'] as const;
+export const TRANSFER_IN_MAPPED_FIELDS = [
+  'full_name',
+  'date_of_birth',
+  'external_learner_ref',
+] as const;
 
-export function mappedPacket(dto: LearnerMembershipTransferAdmitDto): Record<string, string> {
+export function mappedPacket(
+  dto: LearnerMembershipTransferAdmitDto,
+): Record<string, string> {
   return {
     full_name: dto.packet.full_name,
     date_of_birth: dto.packet.date_of_birth,
@@ -47,9 +60,15 @@ export class TransferInService {
     private readonly sagas: TransferSagaService,
   ) {}
 
-  async admit(tenantId: string, actorId: string, sagaId: string, dto: LearnerMembershipTransferAdmitDto) {
+  async admit(
+    tenantId: string,
+    actorId: string,
+    sagaId: string,
+    dto: LearnerMembershipTransferAdmitDto,
+  ) {
     const scope = await this.sagas.sagaScope(tenantId, actorId, sagaId);
-    if (scope.capability !== 'transfer.in.admit') throw provenNoEffect(transferStageNotAllowed());
+    if (scope.capability !== 'transfer.in.admit')
+      throw provenNoEffect(transferStageNotAllowed());
     const candidateId = await this.possibleDuplicate(scope, dto);
     const state = candidateId ? 'conflict' : 'staged';
     const saga = await advanceTransferSaga(this.prisma, scope, {
@@ -77,14 +96,25 @@ export class TransferInService {
           },
           select: { id: true },
         });
-        await writeLearnerMembershipAudit(tx, scope, 'transfer.in.staged', 'TransferInRecord', record.id, {
-          saga_id: current.id,
-          reconciliation_state: state,
-        });
+        await writeLearnerMembershipAudit(
+          tx,
+          scope,
+          'transfer.in.staged',
+          'TransferInRecord',
+          record.id,
+          {
+            saga_id: current.id,
+            reconciliation_state: state,
+          },
+        );
       },
     });
     const stored = await this.prisma.transfer_in_records.findFirst({
-      where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, saga_id: saga.id },
+      where: {
+        tenant_id: scope.tenantId,
+        organization_id: scope.organizationId,
+        saga_id: saga.id,
+      },
       orderBy: { created_at: 'desc' },
       select: { id: true, reconciliation_state: true },
     });
@@ -112,12 +142,19 @@ export class TransferInService {
         deleted_at: null,
       },
       take: 50,
-      select: { id: true, first_name: true, middle_name: true, last_name: true },
+      select: {
+        id: true,
+        first_name: true,
+        middle_name: true,
+        last_name: true,
+      },
     });
     const name = normalizeLearnerName(dto.packet.full_name);
     const match = candidates.find(
       (c) =>
-        normalizeLearnerName([c.first_name, c.middle_name, c.last_name].filter(Boolean).join(' ')) === name ||
+        normalizeLearnerName(
+          [c.first_name, c.middle_name, c.last_name].filter(Boolean).join(' '),
+        ) === name ||
         normalizeLearnerName(`${c.first_name} ${c.last_name}`) === name,
     );
     return match?.id ?? null;

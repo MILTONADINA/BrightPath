@@ -52,7 +52,9 @@ type RuntimeEnvironment = Readonly<Record<string, string | undefined>>;
 /** True only when the release profile lists the operation as ENABLED. */
 export function departmentOperationInProfile(
   operationId: string | undefined,
-  profile: Readonly<Record<string, DepartmentProfileState>> = DEPARTMENT_RELEASE_PROFILE,
+  profile: Readonly<
+    Record<string, DepartmentProfileState>
+  > = DEPARTMENT_RELEASE_PROFILE,
 ): boolean {
   return (
     typeof operationId === 'string' &&
@@ -68,7 +70,9 @@ export function departmentOperationInProfile(
  */
 export function departmentsControllerRegistered(
   environment: RuntimeEnvironment,
-  profile: Readonly<Record<string, DepartmentProfileState>> = DEPARTMENT_RELEASE_PROFILE,
+  profile: Readonly<
+    Record<string, DepartmentProfileState>
+  > = DEPARTMENT_RELEASE_PROFILE,
 ): boolean {
   if (!isReleaseRestrictedRuntime(environment)) return true;
   return Object.keys(profile).some((id) =>
@@ -84,7 +88,9 @@ export function departmentsControllerRegistered(
 export function departmentOperationAdmitted(
   operationId: string | undefined,
   environment: RuntimeEnvironment,
-  profile: Readonly<Record<string, DepartmentProfileState>> = DEPARTMENT_RELEASE_PROFILE,
+  profile: Readonly<
+    Record<string, DepartmentProfileState>
+  > = DEPARTMENT_RELEASE_PROFILE,
 ): boolean {
   if (!isReleaseRestrictedRuntime(environment)) return true;
   return departmentOperationInProfile(operationId, profile);

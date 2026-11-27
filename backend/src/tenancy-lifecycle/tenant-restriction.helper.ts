@@ -34,12 +34,17 @@ export function recordedEffectiveAt(requested: string, now: Date): Date {
 
 /** Whether a restriction window covers `at` (scheduled ones change nothing yet). */
 export function restrictionCovers(
-  row: Pick<TenantRestrictionRow, 'state' | 'effective_at' | 'lift_effective_at'>,
+  row: Pick<
+    TenantRestrictionRow,
+    'state' | 'effective_at' | 'lift_effective_at'
+  >,
   at: Date,
 ): boolean {
   if (row.state === 'cancelled') return false;
   if (row.effective_at.getTime() > at.getTime()) return false;
-  return !row.lift_effective_at || at.getTime() < row.lift_effective_at.getTime();
+  return (
+    !row.lift_effective_at || at.getTime() < row.lift_effective_at.getTime()
+  );
 }
 
 export async function readRestriction(
@@ -51,7 +56,10 @@ export async function readRestriction(
     where: { id: restrictionId, tenant_id: tenantId },
   });
   if (!row) {
-    throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Restriction not found');
+    throw new DomainException(
+      ErrorCode.RESOURCE_NOT_FOUND,
+      'Restriction not found',
+    );
   }
   return row;
 }
@@ -85,7 +93,8 @@ export async function recordRestrictionTransition(
   await writeLifecycleAudit(tx, {
     tenantId: t.tenantId,
     actorUserId: t.actorUserId,
-    action: t.transition === 'restrict' ? 'TENANT_RESTRICT' : 'TENANT_RESTRICT_LIFT',
+    action:
+      t.transition === 'restrict' ? 'TENANT_RESTRICT' : 'TENANT_RESTRICT_LIFT',
     resourceType: 'tenant_restriction',
     resourceId: t.restrictionId,
     changes: { effective_at: t.effectiveAt.toISOString() },

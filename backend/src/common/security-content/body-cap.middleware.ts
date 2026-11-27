@@ -35,7 +35,11 @@ export interface RouteBodyCap {
 export const ROUTE_BODY_CAP_OVERRIDES: readonly RouteBodyCap[] = [];
 
 /** Content types this middleware parses (multipart is left to multer). */
-const PARSED_TYPES = ['application/json', 'application/*+json', 'application/x-www-form-urlencoded'];
+const PARSED_TYPES = [
+  'application/json',
+  'application/*+json',
+  'application/x-www-form-urlencoded',
+];
 
 /** Resolve the cap for one request; invalid overrides fall back to default. */
 export function resolveBodyCap(
@@ -89,7 +93,9 @@ export function createBodyCapMiddleware(
     const onError = (err?: unknown) => {
       const e = err as { type?: string; status?: number } | undefined;
       if (e && (e.type === 'entity.too.large' || e.status === 413)) {
-        logger.warn(JSON.stringify({ event: SECURITY_CONTENT_SIGNALS.payloadTooLarge }));
+        logger.warn(
+          JSON.stringify({ event: SECURITY_CONTENT_SIGNALS.payloadTooLarge }),
+        );
         return tooLarge(res, req);
       }
       return next(err as Error | undefined);

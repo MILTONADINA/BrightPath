@@ -11,6 +11,8 @@ describe('US-73.5 SMS enablement needs an admitted purpose', () => {
 
   it('refuses when no decision lists the purpose', () => {
     const d = { admitted_purposes: [] } as unknown as ProviderOperationDecision;
-    expect(smsPurposeDenial([d], 'attendance.alert', now)).toBe('purpose_not_admitted');
+    expect(smsPurposeDenial([d], 'attendance.alert', now)).toBe(
+      'purpose_not_admitted',
+    );
   });
 });

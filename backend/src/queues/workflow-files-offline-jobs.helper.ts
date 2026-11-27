@@ -50,7 +50,9 @@ const POLICY_SELECT = {
   request_digest: true,
 } satisfies Prisma.job_schedule_policiesSelect;
 
-type PolicyRow = Prisma.job_schedule_policiesGetPayload<{ select: typeof POLICY_SELECT }>;
+type PolicyRow = Prisma.job_schedule_policiesGetPayload<{
+  select: typeof POLICY_SELECT;
+}>;
 
 function toResponse(
   row: PolicyRow,
@@ -111,32 +113,54 @@ export async function listSchedulePolicies(
 }
 
 function requestDigest(policyKey: string, body: object): string {
-  return createHash('sha256').update(JSON.stringify([policyKey, body])).digest('hex');
+  return createHash('sha256')
+    .update(JSON.stringify([policyKey, body]))
+    .digest('hex');
 }
 
-function assertPolicyFields(dto: WorkflowJobsCreateScheduleVersionDto, now: Date): Date {
+function assertPolicyFields(
+  dto: WorkflowJobsCreateScheduleVersionDto,
+  now: Date,
+): Date {
   if (!isValidIanaTimezone(dto.timezone)) {
-    throw new DomainException(ErrorCode.SCHEDULE_POLICY_INVALID_TIMEZONE, 'Timezone is not a valid IANA zone');
+    throw new DomainException(
+      ErrorCode.SCHEDULE_POLICY_INVALID_TIMEZONE,
+      'Timezone is not a valid IANA zone',
+    );
   }
   if (dto.fairness_rule === 'tenant_share' && !dto.tenant_share_percent) {
-    throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'tenant_share requires tenant_share_percent');
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'tenant_share requires tenant_share_percent',
+    );
   }
   if (Boolean(dto.target_queue) !== Boolean(dto.target_job_name)) {
-    throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'target_queue and target_job_name go together');
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'target_queue and target_job_name go together',
+    );
   }
   if (dto.target_queue && !operationPolicyFor(dto.target_queue)) {
-    throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'target_queue is not a catalogued operation');
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'target_queue is not a catalogued operation',
+    );
   }
   const effectiveAt = dto.effective_at ? new Date(dto.effective_at) : now;
   if (effectiveAt.getTime() < now.getTime() - 1000) {
-    throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'effective_at cannot be in the past');
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'effective_at cannot be in the past',
+    );
   }
   return effectiveAt;
 }
 
 /** Serialize writers of one policy key and return its latest version. */
 async function lockLatest(tx: Prisma.TransactionClient, policyKey: string) {
-  await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${`job-schedule:${policyKey}`}))`);
+  await tx.$executeRaw(
+    Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${`job-schedule:${policyKey}`}))`,
+  );
   return tx.job_schedule_policies.findFirst({
     where: { policy_key: policyKey },
     orderBy: { version: 'desc' },
@@ -165,9 +189,13 @@ async function replayIntent(
 
 function assertBase(latest: PolicyRow | null, baseVersion: number): void {
   if ((latest?.version ?? 0) !== baseVersion) {
-    throw new DomainException(ErrorCode.SCHEDULE_POLICY_STALE_VERSION, 'The schedule policy changed; reload', {
-      current_version: latest?.version ?? 0,
-    });
+    throw new DomainException(
+      ErrorCode.SCHEDULE_POLICY_STALE_VERSION,
+      'The schedule policy changed; reload',
+      {
+        current_version: latest?.version ?? 0,
+      },
+    );
   }
 }
 
@@ -200,7 +228,10 @@ export async function createScheduleVersion(
         overlap_rule: dto.overlap_rule,
         max_work: dto.max_work,
         fairness_rule: dto.fairness_rule,
-        tenant_share_percent: dto.fairness_rule === 'tenant_share' ? (dto.tenant_share_percent ?? null) : null,
+        tenant_share_percent:
+          dto.fairness_rule === 'tenant_share'
+            ? (dto.tenant_share_percent ?? null)
+            : null,
         starvation_bound_seconds: dto.starvation_bound_seconds ?? null,
         target_queue: dto.target_queue ?? null,
         target_job_name: dto.target_job_name ?? null,
@@ -215,7 +246,9 @@ export async function createScheduleVersion(
       select: POLICY_SELECT,
     });
   });
-  logger.log(`audit=schedule.version_created policy=${policyKey}@${row.version}`);
+  logger.log(
+    `audit=schedule.version_created policy=${policyKey}@${row.version}`,
+  );
   return toResponse(row);
 }
 
@@ -237,7 +270,10 @@ export async function disableSchedule(
     if (replay) return replay;
     const latest = await lockLatest(tx, policyKey);
     if (!latest) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Schedule policy not found');
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Schedule policy not found',
+      );
     }
     assertBase(latest, dto.base_version);
     const { id, version, request_digest: _digest, ...copy } = latest;

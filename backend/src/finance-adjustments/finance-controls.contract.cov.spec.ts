@@ -34,7 +34,11 @@ describe('finance controls contract', () => {
       target_acknowledgement_ref: 'ack-1',
     };
     expect(accountingExportAdmissible([complete])).toBe(true);
-    expect(accountingExportAdmissible([{ ...complete, approved: false }])).toBe(false);
-    expect(accountingExportAdmissible([{ ...complete, version: '' }])).toBe(false);
+    expect(accountingExportAdmissible([{ ...complete, approved: false }])).toBe(
+      false,
+    );
+    expect(accountingExportAdmissible([{ ...complete, version: '' }])).toBe(
+      false,
+    );
   });
 });

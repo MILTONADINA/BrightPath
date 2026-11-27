@@ -31,7 +31,9 @@ function build(over: { replay?: unknown; count?: number }) {
       findFirst: jest.fn().mockResolvedValue(over.replay ?? null),
     },
   };
-  const prisma = { $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)) };
+  const prisma = {
+    $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
+  };
   return { tx, prisma: prisma as never };
 }
 

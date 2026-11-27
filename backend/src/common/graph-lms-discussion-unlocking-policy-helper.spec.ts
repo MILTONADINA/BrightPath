@@ -38,8 +38,7 @@ function syncCode(fn: () => unknown): string {
     fn();
   } catch (e) {
     const body = (e as { getResponse?: () => unknown }).getResponse?.() as
-      | { code?: string }
-      | undefined;
+      { code?: string } | undefined;
     return body?.code ?? (e as Error).constructor.name;
   }
   return 'RETURNED';

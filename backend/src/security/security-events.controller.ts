@@ -30,7 +30,10 @@ import { SecurityAuditLogPageQueryDto } from './dto/security-audit-log-query.dto
 import { SecurityAuditLogPageDto } from './dto/security-audit-log-response.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
-import { AuditDisclosureGuard, AuditDisclosureRoute } from '../audit/audit-disclosure.guard';
+import {
+  AuditDisclosureGuard,
+  AuditDisclosureRoute,
+} from '../audit/audit-disclosure.guard';
 
 /**
  * Security audit events + audit logs. Split out of SecurityController to keep

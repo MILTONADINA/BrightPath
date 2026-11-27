@@ -54,7 +54,9 @@ describe('lms video webhook helper gaps', () => {
       '2026-11-10T25:00:00.000Z',
     ]) {
       expect(
-        parseMinimizedEvent(Buffer.from(JSON.stringify({ ...EVENT, occurred_at }))),
+        parseMinimizedEvent(
+          Buffer.from(JSON.stringify({ ...EVENT, occurred_at })),
+        ),
       ).toBeNull();
     }
     const parsed = parseMinimizedEvent(Buffer.from(JSON.stringify(EVENT)));
@@ -68,12 +70,11 @@ describe('lms video webhook helper gaps', () => {
         ...jest.requireActual('class-validator'),
         validateSync: () => [],
       }));
-      const { parseMinimizedEvent: parse } = await import('./lms-video-webhook.helper');
+      const { parseMinimizedEvent: parse } =
+        await import('./lms-video-webhook.helper');
       expect(
         parse(
-          Buffer.from(
-            JSON.stringify({ ...EVENT, occurred_at: 'not-a-date' }),
-          ),
+          Buffer.from(JSON.stringify({ ...EVENT, occurred_at: 'not-a-date' })),
         ),
       ).toBeNull();
     });

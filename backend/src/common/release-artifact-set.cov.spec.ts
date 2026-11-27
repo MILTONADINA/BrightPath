@@ -55,8 +55,8 @@ const observe = (m: ReleaseArtifactManifest): ObservedMember[] =>
     .filter((x): x is PresentMember => !isAbsentMember(x))
     .map((x) => ({ kind: x.kind, name: x.name, digest: x.digest }));
 
-
-const reasons = (f: readonly { reason: string; subject?: string }[]) => f.map((x) => x.reason);
+const reasons = (f: readonly { reason: string; subject?: string }[]) =>
+  f.map((x) => x.reason);
 
 describe('release artifact set coverage gaps', () => {
   it('flags a duplicate present member beside an N/A receipt for the same kind', () => {
@@ -74,20 +74,35 @@ describe('release artifact set coverage gaps', () => {
   it('flags a member without a compatibility range', () => {
     const m = buildManifest('a');
     const members = m.members.map((x, i) =>
-      i === 0 && !isAbsentMember(x) ? ({ ...x, compatibility: { min: '', max: '' } } as PresentMember) : x,
+      i === 0 && !isAbsentMember(x)
+        ? ({ ...x, compatibility: { min: '', max: '' } } as PresentMember)
+        : x,
     );
     const first = members.findIndex((x) => !isAbsentMember(x));
-    members[first] = { ...(members[first] as PresentMember), compatibility: { min: '', max: '' } };
-    expect(reasons(validateManifest({ ...m, members }))).toContain('artifact_member_invalid');
+    members[first] = {
+      ...(members[first] as PresentMember),
+      compatibility: { min: '', max: '' },
+    };
+    expect(reasons(validateManifest({ ...m, members }))).toContain(
+      'artifact_member_invalid',
+    );
   });
 
   it('orders versions by every segment, treating missing segments as zero', () => {
     const m = buildManifest('a');
-    const present = m.members.filter((x): x is PresentMember => !isAbsentMember(x));
-    const declaredVersions = Object.fromEntries(present.map((p) => [p.kind, '1.0.0.0']));
+    const present = m.members.filter(
+      (x): x is PresentMember => !isAbsentMember(x),
+    );
+    const declaredVersions = Object.fromEntries(
+      present.map((p) => [p.kind, '1.0.0.0']),
+    );
     const ok = evaluateArtifactAdmission({
       candidate: m,
-      observed: present.map((x) => ({ kind: x.kind, name: x.name, digest: x.digest })),
+      observed: present.map((x) => ({
+        kind: x.kind,
+        name: x.name,
+        digest: x.digest,
+      })),
       previousAdmitted: null,
       targetEnvironment: 'staging',
       declaredVersions: declaredVersions as never,
@@ -98,8 +113,14 @@ describe('release artifact set coverage gaps', () => {
 
   it('reports a duplicate observed member, absent schema version and mismatched versions', () => {
     const m = buildManifest('a');
-    const present = m.members.filter((x): x is PresentMember => !isAbsentMember(x));
-    const observed: ObservedMember[] = present.map((x) => ({ kind: x.kind, name: x.name, digest: x.digest }));
+    const present = m.members.filter(
+      (x): x is PresentMember => !isAbsentMember(x),
+    );
+    const observed: ObservedMember[] = present.map((x) => ({
+      kind: x.kind,
+      name: x.name,
+      digest: x.digest,
+    }));
     observed.push(observed[0]);
     const verdict = evaluateArtifactAdmission({
       candidate: m,
@@ -112,9 +133,14 @@ describe('release artifact set coverage gaps', () => {
     expect(verdict.serving).toBeNull();
     expect(verdict.servingDigest).toBeNull();
     expect(reasons(verdict.findings)).toEqual(
-      expect.arrayContaining(['artifact_member_duplicate', 'artifact_version_mismatch']),
+      expect.arrayContaining([
+        'artifact_member_duplicate',
+        'artifact_version_mismatch',
+      ]),
     );
-    expect(verdict.findings.some((f) => f.subject.includes('schema:absent'))).toBe(true);
+    expect(
+      verdict.findings.some((f) => f.subject.includes('schema:absent')),
+    ).toBe(true);
   });
 
   it('reports a hostname declared by an unparseable origin as undeclared', () => {
@@ -129,14 +155,26 @@ describe('release artifact set coverage gaps', () => {
       hostname: 'app.example.test',
     });
     expect(r.ready).toBe(false);
-    expect(r.findings.some((f) => f.subject.includes('hostname_undeclared:app.example.test'))).toBe(true);
+    expect(
+      r.findings.some((f) =>
+        f.subject.includes('hostname_undeclared:app.example.test'),
+      ),
+    ).toBe(true);
   });
 
   it('reports a check that ran with logs and cases but failed', () => {
     const digest = sha256Digest('x');
     const r = evaluateVerificationRun({
       requiredChecks: ['unit'],
-      checks: [{ id: 'unit', status: 'fail', casesRun: 3, logDigest: digest, masked: false }],
+      checks: [
+        {
+          id: 'unit',
+          status: 'fail',
+          casesRun: 3,
+          logDigest: digest,
+          masked: false,
+        },
+      ],
       testedArtifactDigest: digest,
       deployedArtifactDigest: digest,
     });

@@ -1,6 +1,10 @@
 import { buildAuthorizationSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import * as ceremonyCatalogue from '../auth-ceremonies/ceremony-catalogue';
-import { ceremonyTargetVerdict, CEREMONY_ROW_IDS, operationClass } from './graph-auth-ceremonies-policy-helper';
+import {
+  ceremonyTargetVerdict,
+  CEREMONY_ROW_IDS,
+  operationClass,
+} from './graph-auth-ceremonies-policy-helper';
 
 const ON = { BFF_WEB_SESSION_ENABLED: 'true', BFF_CEREMONIES_ENABLED: 'true' };
 const TENANT = '10000000-0000-4000-8000-0000000000d2';
@@ -16,16 +20,29 @@ const snapshot = (assurance: 'aal1' | 'aal2') =>
       grants: async () => [CAP],
       revoked: async () => false,
     },
-    { subjectId: '30000000-0000-4000-8000-0000000000d2', assurance, leafSchoolId: SCHOOL },
+    {
+      subjectId: '30000000-0000-4000-8000-0000000000d2',
+      assurance,
+      leafSchoolId: SCHOOL,
+    },
     new Date(NOW),
   );
 const need = { capability: CAP, tenantId: TENANT, leafSchoolId: SCHOOL };
 
 describe('ceremonyTargetVerdict principal rows', () => {
   it('allows an admitted principal row when the snapshot holds the exact capability', async () => {
-    const row = CEREMONY_ROW_IDS.find((r) => operationClass(r) === 'PRINCIPAL' && r === 'BP-IDENTITY-MFA-001');
+    const row = CEREMONY_ROW_IDS.find(
+      (r) => operationClass(r) === 'PRINCIPAL' && r === 'BP-IDENTITY-MFA-001',
+    );
     expect(row).toBeDefined();
-    expect(ceremonyTargetVerdict({ row: row!, env: ON, snapshot: await snapshot('aal1'), need })).toEqual({
+    expect(
+      ceremonyTargetVerdict({
+        row: row!,
+        env: ON,
+        snapshot: await snapshot('aal1'),
+        need,
+      }),
+    ).toEqual({
       allowed: true,
     });
   });
@@ -54,19 +71,36 @@ describe('ceremonyTargetVerdict authority-changing rows', () => {
 
   it('denies without a step-up input', async () => {
     expect(
-      ceremonyTargetVerdict({ row, env: ON, snapshot: await snapshot('aal2'), need }),
+      ceremonyTargetVerdict({
+        row,
+        env: ON,
+        snapshot: await snapshot('aal2'),
+        need,
+      }),
     ).toEqual({ allowed: false, reason: 'NO_STEP_UP' });
   });
 
   it('denies when the step-up fails the assurance check', async () => {
     expect(
-      ceremonyTargetVerdict({ row, env: ON, snapshot: await snapshot('aal1'), need, stepUp }),
+      ceremonyTargetVerdict({
+        row,
+        env: ON,
+        snapshot: await snapshot('aal1'),
+        need,
+        stepUp,
+      }),
     ).toEqual({ allowed: false, reason: 'ASSURANCE' });
   });
 
   it('allows with aal2 and a fresh purpose-bound step-up', async () => {
     expect(
-      ceremonyTargetVerdict({ row, env: ON, snapshot: await snapshot('aal2'), need, stepUp }),
+      ceremonyTargetVerdict({
+        row,
+        env: ON,
+        snapshot: await snapshot('aal2'),
+        need,
+        stepUp,
+      }),
     ).toEqual({ allowed: true });
   });
 });

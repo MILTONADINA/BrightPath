@@ -12,7 +12,10 @@
  * no authority by itself and never reads a client clock or attempt number.
  * Spec: features/feature-71-lms-quiz-model.md.
  */
-import { parseExactDecimal, sumExactDecimals } from '../assessments/lms-quiz-exact-decimal.helper';
+import {
+  parseExactDecimal,
+  sumExactDecimals,
+} from '../assessments/lms-quiz-exact-decimal.helper';
 
 // ---------------------------------------------------------------- FR-001 anchor
 export interface QuizAnchorFacts {
@@ -40,7 +43,8 @@ export function verifyQuizAnchor(facts: QuizAnchorFacts): AnchorVerdict {
   const hasClass = !!facts.classId;
   const hasSubject = !!facts.subjectId;
   if (!hasOffering && !hasClass && !hasSubject) return anchorFail('NO_ANCHOR');
-  if (hasOffering && (hasClass || hasSubject)) return anchorFail('MULTIPLE_ANCHORS');
+  if (hasOffering && (hasClass || hasSubject))
+    return anchorFail('MULTIPLE_ANCHORS');
   if (hasOffering) return anchorFail('OFFERING_SCOPE_UNRESOLVED');
   if (!hasClass || !hasSubject) return anchorFail('INCOMPLETE_COMPOSITE');
   const classOrg = facts.classOrganizationId ?? null;
@@ -108,35 +112,54 @@ const REF_FIELDS: Array<[keyof PolicyFacts, string]> = [
 ];
 
 /** Every missing publication input, listed (never only the first). */
-export function assessPublicationReadiness(facts: ReadinessFacts): ReadinessVerdict {
+export function assessPublicationReadiness(
+  facts: ReadinessFacts,
+): ReadinessVerdict {
   const missing: string[] = [];
   const policy = facts.policy;
   if (!policy) {
-    missing.push(...REF_FIELDS.map(([, label]) => label), 'SCORE', 'AVAILABILITY_INTERVAL');
+    missing.push(
+      ...REF_FIELDS.map(([, label]) => label),
+      'SCORE',
+      'AVAILABILITY_INTERVAL',
+    );
   } else {
     for (const [field, label] of REF_FIELDS) {
       const value = policy[field];
       if (typeof value !== 'string' || value.trim() === '') missing.push(label);
     }
     const max = parseExactDecimal(policy.max_score);
-    if (max === null || max <= 0n || !policy.score_unit?.trim()) missing.push('SCORE');
-    if (!Number.isInteger(policy.attempts_allowed) || policy.attempts_allowed < 1) {
+    if (max === null || max <= 0n || !policy.score_unit?.trim())
+      missing.push('SCORE');
+    if (
+      !Number.isInteger(policy.attempts_allowed) ||
+      policy.attempts_allowed < 1
+    ) {
       missing.push('ATTEMPT_ALLOWANCE');
     }
-    if (!Number.isInteger(policy.duration_seconds) || policy.duration_seconds < 1) {
+    if (
+      !Number.isInteger(policy.duration_seconds) ||
+      policy.duration_seconds < 1
+    ) {
       missing.push('DURATION');
     }
     if (!intervalUnambiguous(policy)) missing.push('AVAILABILITY_INTERVAL');
-    if (max !== null && !pointsReconcile(facts.questions, max)) missing.push('POINTS_RECONCILED');
+    if (max !== null && !pointsReconcile(facts.questions, max))
+      missing.push('POINTS_RECONCILED');
   }
   if (facts.questions.length === 0) missing.push('QUESTIONS');
-  if (facts.questions.some((q) => !q.has_text_alternative)) missing.push('TEXT_ALTERNATIVE');
+  if (facts.questions.some((q) => !q.has_text_alternative))
+    missing.push('TEXT_ALTERNATIVE');
   if (facts.questions.some((q) => !q.has_key)) missing.push('KEY_REFERENCES');
-  if (facts.questions.some((q) => isZero(q.points) && !q.zero_points_permitted)) {
+  if (
+    facts.questions.some((q) => isZero(q.points) && !q.zero_points_permitted)
+  ) {
     missing.push('ZERO_POINTS_NOT_PERMITTED');
   }
   if (!facts.creatorAuthorityCurrent) missing.push('CREATOR_AUTHORITY');
-  return missing.length ? { ok: false, code: 'QUIZ_PUBLICATION_REFUSED', missing } : { ok: true };
+  return missing.length
+    ? { ok: false, code: 'QUIZ_PUBLICATION_REFUSED', missing }
+    : { ok: true };
 }
 
 function isZero(points: string): boolean {
@@ -144,7 +167,10 @@ function isZero(points: string): boolean {
 }
 
 /** Exact component total equals the maximum (no floating point). */
-export function pointsReconcile(questions: readonly { points: string }[], max: bigint): boolean {
+export function pointsReconcile(
+  questions: readonly { points: string }[],
+  max: bigint,
+): boolean {
   const total = sumExactDecimals(questions.map((q) => q.points));
   return total !== null && total === max;
 }
@@ -163,7 +189,10 @@ function intervalUnambiguous(p: PolicyFacts): boolean {
 
 /** Server instant inside the availability interval under its boundary rules. */
 export function withinAvailability(
-  p: Pick<PolicyFacts, 'opens_at' | 'closes_at' | 'opens_inclusive' | 'closes_inclusive'>,
+  p: Pick<
+    PolicyFacts,
+    'opens_at' | 'closes_at' | 'opens_inclusive' | 'closes_inclusive'
+  >,
   now: Date,
 ): boolean {
   const t = now.getTime();

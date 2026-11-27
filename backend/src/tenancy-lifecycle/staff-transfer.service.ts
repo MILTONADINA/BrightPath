@@ -69,7 +69,9 @@ export class StaffTransferService {
         async (tx) => {
           const replay = replayOrRefuse(
             await tx.staff_school_transfers.findUnique({
-              where: { tenant_id_intent_id: { tenant_id: tenantId, intent_id } },
+              where: {
+                tenant_id_intent_id: { tenant_id: tenantId, intent_id },
+              },
             }),
             digest,
           );
@@ -81,11 +83,28 @@ export class StaffTransferService {
             );
             return replay;
           }
-          await assertSiblingLeaves(tx, tenantId, actorScope, sourceId, destinationId);
+          await assertSiblingLeaves(
+            tx,
+            tenantId,
+            actorScope,
+            sourceId,
+            destinationId,
+          );
           await assertProfilesOpen(tx, tenantId, sourceId, destinationId);
-          const staff = await loadTransferStaff(tx, tenantId, dto.staff_id, sourceId);
+          const staff = await loadTransferStaff(
+            tx,
+            tenantId,
+            dto.staff_id,
+            sourceId,
+          );
           await assertNotSourcePrincipal(tx, tenantId, sourceId, staff);
-          await claimStaffAssignment(tx, tenantId, staff.id, sourceId, destinationId);
+          await claimStaffAssignment(
+            tx,
+            tenantId,
+            staff.id,
+            sourceId,
+            destinationId,
+          );
           const at = new Date();
           const transition = await tx.staff_school_transfers.create({
             data: {

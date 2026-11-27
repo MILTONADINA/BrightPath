@@ -18,7 +18,10 @@ describe('fileManifestSource', () => {
     await fs.rm(dir, { recursive: true, force: true });
   });
 
-  const envFor = (path?: string, pin?: string) => ({ [RELEASE_MANIFEST_PATH_ENV]: path, [RELEASE_MANIFEST_PIN_ENV]: pin });
+  const envFor = (path?: string, pin?: string) => ({
+    [RELEASE_MANIFEST_PATH_ENV]: path,
+    [RELEASE_MANIFEST_PIN_ENV]: pin,
+  });
 
   it('an unconfigured path yields a null reader and carries the trimmed pin', async () => {
     const src = fileManifestSource(envFor(undefined, '  abc123  '));
@@ -30,7 +33,11 @@ describe('fileManifestSource', () => {
     expect(blank.pinnedDigest).toBeUndefined();
   });
 
-  it.each([['relative/manifest.json'], ['/abs/manifest.txt'], ['/abs/ma\0nifest.json']])('rejects an unsafe path %s', (p) => {
+  it.each([
+    ['relative/manifest.json'],
+    ['/abs/manifest.txt'],
+    ['/abs/ma\0nifest.json'],
+  ])('rejects an unsafe path %s', (p) => {
     expect(fileManifestSource(envFor(p))).toBe('path_invalid');
   });
 
@@ -64,10 +71,14 @@ describe('fileManifestSource', () => {
 describe('loadReleaseReadiness', () => {
   it('reports an error for an invalid path, an unreadable file and an oversized manifest', async () => {
     expect((await loadReleaseReadiness('path_invalid')).state).toBe('error');
-    const unreadable = await loadReleaseReadiness({ readBytes: () => Promise.reject(new Error('io')) });
+    const unreadable = await loadReleaseReadiness({
+      readBytes: () => Promise.reject(new Error('io')),
+    });
     expect(unreadable.state).toBe('error');
     expect(JSON.stringify(unreadable)).toContain('manifest_unreadable');
-    const tooLarge = await loadReleaseReadiness({ readBytes: () => Promise.resolve(Buffer.alloc(MAX_MANIFEST_BYTES + 1)) });
+    const tooLarge = await loadReleaseReadiness({
+      readBytes: () => Promise.resolve(Buffer.alloc(MAX_MANIFEST_BYTES + 1)),
+    });
     expect(tooLarge.state).toBe('error');
   });
 });

@@ -201,7 +201,15 @@ export async function loadSessionElevation(
   }
   const row = Array.isArray(rows) ? rows[0] : undefined;
   if (!row || typeof row.factor_id !== 'string' || !row.factor_id) return null;
-  const at = row.elevated_at instanceof Date ? row.elevated_at.getTime() : Date.parse(String(row.elevated_at));
-  if (!Number.isFinite(at) || !Number.isSafeInteger(row.principal_epoch)) return null;
-  return { factorId: row.factor_id, elevatedAtMs: at, principalEpoch: row.principal_epoch };
+  const at =
+    row.elevated_at instanceof Date
+      ? row.elevated_at.getTime()
+      : Date.parse(String(row.elevated_at));
+  if (!Number.isFinite(at) || !Number.isSafeInteger(row.principal_epoch))
+    return null;
+  return {
+    factorId: row.factor_id,
+    elevatedAtMs: at,
+    principalEpoch: row.principal_epoch,
+  };
 }

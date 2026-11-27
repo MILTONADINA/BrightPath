@@ -156,7 +156,10 @@ const iso = (value: Date | null): string | null =>
 export function toSnapshotView(
   row: SnapshotRow,
 ): RecordBoundariesMessageSnapshotDto {
-  const counts = (row.exclusion_counts ?? {}) as unknown as Record<string, number>;
+  const counts = (row.exclusion_counts ?? {}) as unknown as Record<
+    string,
+    number
+  >;
   return {
     id: row.id,
     kind: row.kind,

@@ -261,7 +261,11 @@ describe('ExportController', () => {
       mockFromFn.mockReturnValue(chain);
 
       await controller.getStudentsJson(
-        reqFor('students', { sub: 'admin-a', tenant_id: 'tenant-1' }, 'school-b'),
+        reqFor(
+          'students',
+          { sub: 'admin-a', tenant_id: 'tenant-1' },
+          'school-b',
+        ),
         mockRes,
       );
 
@@ -381,7 +385,9 @@ describe('ExportController', () => {
         createChainableQuery({ data: null, error: new Error('DB error') }),
       );
 
-      await expect(controller.getStudentsJson(studentsReq(), mockRes)).rejects.toThrow();
+      await expect(
+        controller.getStudentsJson(studentsReq(), mockRes),
+      ).rejects.toThrow();
     });
   });
 
@@ -454,7 +460,9 @@ describe('ExportController', () => {
     it('should throw when supabase returns error', async () => {
       staffQuery({ data: null, error: new Error('DB error') });
 
-      await expect(controller.getStaffJson(staffReq(), mockRes)).rejects.toThrow();
+      await expect(
+        controller.getStaffJson(staffReq(), mockRes),
+      ).rejects.toThrow();
     });
 
     it('R19-04: excludes soft-deleted (terminated) staff via the deleted_at:null filter', async () => {
@@ -816,9 +824,9 @@ describe('ExportController', () => {
         { data: null, error: new Error('role read failed') },
       );
 
-      await expect(controller.getStaffJson(staffReq(), mockRes)).rejects.toThrow(
-        'role read failed',
-      );
+      await expect(
+        controller.getStaffJson(staffReq(), mockRes),
+      ).rejects.toThrow('role read failed');
     });
   });
 
@@ -911,7 +919,10 @@ describe('ExportController', () => {
       expect(res2.send).toHaveBeenCalled();
       // tenant scope applied even with no studentId/termId filters
       expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
-      expect(chain.eq).not.toHaveBeenCalledWith('student_id', expect.anything());
+      expect(chain.eq).not.toHaveBeenCalledWith(
+        'student_id',
+        expect.anything(),
+      );
       expect(chain.eq).not.toHaveBeenCalledWith('term_id', expect.anything());
     });
   });
@@ -1152,7 +1163,9 @@ describe('ExportController', () => {
       issuer_id: 'issuer-1',
       key_version: 1,
       algorithm: 'ed25519',
-      public_key_pem: pair.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+      public_key_pem: pair.publicKey
+        .export({ type: 'spki', format: 'pem' })
+        .toString(),
     };
     const prisma = {
       transcript_issuer_keys: {
@@ -1192,7 +1205,9 @@ describe('ExportController', () => {
 
   it('BP-BLUEPRINT-0585-AC-001 rejects a scanned seal on client bytes and substituted issuer or key evidence', async () => {
     const env = verifyRoute();
-    await expect(env.controller.verify(env.body(), env.as(TENANT))).resolves.toMatchObject({
+    await expect(
+      env.controller.verify(env.body(), env.as(TENANT)),
+    ).resolves.toMatchObject({
       verified: true,
       issuer_id: 'issuer-1',
       key_version: 1,
@@ -1200,13 +1215,17 @@ describe('ExportController', () => {
     });
 
     const refused = { response: { code: 'TRANSCRIPT.SIGNATURE.INVALID' } };
-    const sealImage = Buffer.from('scanned registrar seal PNG').toString('base64');
+    const sealImage = Buffer.from('scanned registrar seal PNG').toString(
+      'base64',
+    );
     const altered = Buffer.from(env.bytes);
     altered[0] ^= 0x01;
     const substitutions: Array<[Record<string, unknown>, string]> = [
       [
         {
-          document_base64: Buffer.from('%PDF client-made transcript').toString('base64'),
+          document_base64: Buffer.from('%PDF client-made transcript').toString(
+            'base64',
+          ),
           signature_base64: sealImage,
         },
         TENANT,
@@ -1218,14 +1237,16 @@ describe('ExportController', () => {
       [{}, 'tenant-B'],
     ];
     for (const [over, tenant] of substitutions) {
-      await expect(env.controller.verify(env.body(over), env.as(tenant))).rejects.toMatchObject(
-        refused,
-      );
+      await expect(
+        env.controller.verify(env.body(over), env.as(tenant)),
+      ).rejects.toMatchObject(refused);
     }
     // Verification never writes or alters key evidence.
     expect(env.prisma.transcript_issuer_keys.create).not.toHaveBeenCalled();
     expect(env.prisma.transcript_issuer_keys.updateMany).not.toHaveBeenCalled();
-    expect(env.prisma.transcript_issuer_key_events.create).not.toHaveBeenCalled();
+    expect(
+      env.prisma.transcript_issuer_key_events.create,
+    ).not.toHaveBeenCalled();
 
     // The route's DTO admits no seal image and no unregistered algorithm.
     const withSeal = plainToInstance(VerifyTranscriptDto, {
@@ -1237,7 +1258,10 @@ describe('ExportController', () => {
       forbidNonWhitelisted: true,
     });
     expect(sealErrors.map((e) => e.property)).toContain('scanned_seal_base64');
-    const rsa = plainToInstance(VerifyTranscriptDto, env.body({ algorithm: 'rsa' }));
+    const rsa = plainToInstance(
+      VerifyTranscriptDto,
+      env.body({ algorithm: 'rsa' }),
+    );
     expect((await validate(rsa)).map((e) => e.property)).toContain('algorithm');
   });
 });

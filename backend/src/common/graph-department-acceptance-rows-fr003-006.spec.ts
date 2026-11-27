@@ -50,7 +50,9 @@ const readRepo = (rel: string): string =>
  * The 12 BLUEPRINT.md 5.3 categories, keyed by constant value, with the exact
  * wording of FR-003 / INV-VERIFY-091 ("where enabled" is the offline rule).
  */
-const BLUEPRINT_5_3_CATEGORIES: ReadonlyArray<[DepartmentAdverseCategory, string]> = [
+const BLUEPRINT_5_3_CATEGORIES: ReadonlyArray<
+  [DepartmentAdverseCategory, string]
+> = [
   ['wrong_tenant', 'wrong tenant'],
   ['sibling_school', 'sibling school'],
   ['wrong_resource_or_relationship', 'wrong resource or relationship'],
@@ -75,7 +77,10 @@ const runOne = (
   return verdicts[0];
 };
 
-const subjectsOf = (v: AcceptanceVerdict, code: DepartmentAcceptanceReasonCode): string[] =>
+const subjectsOf = (
+  v: AcceptanceVerdict,
+  code: DepartmentAcceptanceReasonCode,
+): string[] =>
   v.reasons
     .filter((r) => r.code === code)
     .map((r) => r.subject)
@@ -85,7 +90,8 @@ const codesOf = (v: AcceptanceVerdict): DepartmentAcceptanceReasonCode[] => [
   ...new Set(v.reasons.map((r) => r.code)),
 ];
 
-const label = (c: DepartmentAdverseCategory): string => DEPARTMENT_ADVERSE_CATEGORY_LABELS[c];
+const label = (c: DepartmentAdverseCategory): string =>
+  DEPARTMENT_ADVERSE_CATEGORY_LABELS[c];
 
 const rowKey = (row: DepartmentAtomicRow): string =>
   `${row.requirement_id}|${row.catalogue_operation_id}`;
@@ -99,7 +105,9 @@ function expectMalformed(run: () => unknown, key: string): void {
   }
   expect(caught).toBeInstanceOf(DomainException);
   const ex = caught as DomainException;
-  expect(ex.code).toBe(ErrorCode.VALIDATION_DEPARTMENT_ACCEPTANCE_MALFORMED_INPUT);
+  expect(ex.code).toBe(
+    ErrorCode.VALIDATION_DEPARTMENT_ACCEPTANCE_MALFORMED_INPUT,
+  );
   expect(ex.code).toBe('VALIDATION.DEPARTMENT_ACCEPTANCE.MALFORMED_INPUT');
   expect(ex.details).toMatchObject({ row_key: key });
 }
@@ -115,7 +123,9 @@ const replaceItem = (
 
 describe('FR-003', () => {
   it('the frozen adverse-category constant holds exactly the 12 BLUEPRINT.md 5.3 categories', () => {
-    expect(Object.isFrozen(DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES)).toBe(true);
+    expect(Object.isFrozen(DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES)).toBe(
+      true,
+    );
     expect(DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES).toHaveLength(12);
     expect([...DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES].sort()).toEqual(
       BLUEPRINT_5_3_CATEGORIES.map(([key]) => key).sort(),
@@ -124,7 +134,8 @@ describe('FR-003', () => {
   });
 
   it('the constant cannot be weakened at runtime', () => {
-    const list = DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES as unknown as string[];
+    const list =
+      DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES as unknown as string[];
     expect(() => list.pop()).toThrow(TypeError);
     expect(() => list.push('extra')).toThrow(TypeError);
     expect(DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES).toHaveLength(12);
@@ -143,7 +154,9 @@ describe('FR-003', () => {
   it.each(BLUEPRINT_5_3_CATEGORIES)(
     'omitting evidence for %s yields MISSING_ADVERSE_CATEGORY naming its label',
     (category) => {
-      const evidence = completeEvidence().filter((e) => e.category !== category);
+      const evidence = completeEvidence().filter(
+        (e) => e.category !== category,
+      );
       const verdict = runOne(fixtureRow(), evidence);
 
       expect(verdict.verdict).toBe('APPLICABILITY_PENDING');
@@ -163,11 +176,16 @@ describe('FR-003', () => {
 
 describe('FR-004', () => {
   it('a denial (DENIED) item never satisfies the success path: DENIAL_ONLY_EVIDENCE and REJECTED', () => {
-    const evidence = replaceItem('success_path', { asserted_outcome: 'DENIED' });
+    const evidence = replaceItem('success_path', {
+      asserted_outcome: 'DENIED',
+    });
     const verdict = runOne(fixtureRow(), evidence);
 
     expect(verdict.verdict).toBe('REJECTED');
-    expect(codesOf(verdict)).toEqual(['DENIAL_ONLY_EVIDENCE', 'MISSING_SUCCESS_PATH']);
+    expect(codesOf(verdict)).toEqual([
+      'DENIAL_ONLY_EVIDENCE',
+      'MISSING_SUCCESS_PATH',
+    ]);
     // The adverse proofs are still counted for their own categories.
     expect(subjectsOf(verdict, 'MISSING_ADVERSE_CATEGORY')).toEqual([]);
   });
@@ -186,7 +204,8 @@ describe('FR-004', () => {
     const evidence = [
       ...completeEvidence().filter((e) => e.category !== 'wrong_tenant'),
       fixtureEvidence('success_path', {
-        test_anchor: 'JEST-CASE backend/src/departments/fixture.spec.ts::wrong tenant succeeds',
+        test_anchor:
+          'JEST-CASE backend/src/departments/fixture.spec.ts::wrong tenant succeeds',
         reviewed_digest: 'sha256:success-wrong-tenant',
         current_digest: 'sha256:success-wrong-tenant',
       }),
@@ -200,25 +219,37 @@ describe('FR-004', () => {
   });
 
   it('a success-path item tagged with an adverse category is malformed input naming its anchor', () => {
-    const anchor = 'JEST-CASE backend/src/departments/fixture.spec.ts::tagged success';
+    const anchor =
+      'JEST-CASE backend/src/departments/fixture.spec.ts::tagged success';
     const tagged = {
       ...fixtureEvidence('success_path', { test_anchor: anchor }),
       category: 'wrong_tenant' as const,
     };
     expectMalformed(
-      () => assertDepartmentAcceptance([fixtureRow()], [...completeEvidence(), tagged], fixtureRegister()),
+      () =>
+        assertDepartmentAcceptance(
+          [fixtureRow()],
+          [...completeEvidence(), tagged],
+          fixtureRegister(),
+        ),
       anchor,
     );
   });
 
   it('an adverse item tagged with the success_path category is malformed input naming its anchor', () => {
-    const anchor = 'JEST-CASE backend/src/departments/fixture.spec.ts::tagged adverse';
+    const anchor =
+      'JEST-CASE backend/src/departments/fixture.spec.ts::tagged adverse';
     const tagged: EvidenceItem = {
       ...fixtureEvidence('wrong_tenant', { test_anchor: anchor }),
       category: 'success_path',
     };
     expectMalformed(
-      () => assertDepartmentAcceptance([fixtureRow()], [...completeEvidence(), tagged], fixtureRegister()),
+      () =>
+        assertDepartmentAcceptance(
+          [fixtureRow()],
+          [...completeEvidence(), tagged],
+          fixtureRegister(),
+        ),
       anchor,
     );
   });
@@ -231,38 +262,59 @@ describe('FR-005', () => {
   it.each([
     ['an implementation author', SELF],
     ['a revoked reviewer', REVOKED],
-  ])('adverse evidence written by %s is NOT_INDEPENDENT and leaves that category pending', (_who, override) => {
-    const evidence = replaceItem('sibling_school', override);
-    const anchor = evidence.find((e) => e.category === 'sibling_school')!.test_anchor;
-    const verdict = runOne(fixtureRow(), evidence);
+  ])(
+    'adverse evidence written by %s is NOT_INDEPENDENT and leaves that category pending',
+    (_who, override) => {
+      const evidence = replaceItem('sibling_school', override);
+      const anchor = evidence.find(
+        (e) => e.category === 'sibling_school',
+      )!.test_anchor;
+      const verdict = runOne(fixtureRow(), evidence);
 
-    expect(verdict.verdict).toBe('APPLICABILITY_PENDING');
-    expect(subjectsOf(verdict, 'NOT_INDEPENDENT')).toEqual([anchor]);
-    expect(subjectsOf(verdict, 'MISSING_ADVERSE_CATEGORY')).toEqual([label('sibling_school')]);
-    expect(codesOf(verdict).sort()).toEqual(['MISSING_ADVERSE_CATEGORY', 'NOT_INDEPENDENT']);
-  });
+      expect(verdict.verdict).toBe('APPLICABILITY_PENDING');
+      expect(subjectsOf(verdict, 'NOT_INDEPENDENT')).toEqual([anchor]);
+      expect(subjectsOf(verdict, 'MISSING_ADVERSE_CATEGORY')).toEqual([
+        label('sibling_school'),
+      ]);
+      expect(codesOf(verdict).sort()).toEqual([
+        'MISSING_ADVERSE_CATEGORY',
+        'NOT_INDEPENDENT',
+      ]);
+    },
+  );
 
   it('success-path evidence written by an implementation author leaves the success path pending', () => {
     const evidence = replaceItem('success_path', SELF);
     const verdict = runOne(fixtureRow(), evidence);
 
     expect(verdict.verdict).toBe('APPLICABILITY_PENDING');
-    expect(codesOf(verdict).sort()).toEqual(['MISSING_SUCCESS_PATH', 'NOT_INDEPENDENT']);
+    expect(codesOf(verdict).sort()).toEqual([
+      'MISSING_SUCCESS_PATH',
+      'NOT_INDEPENDENT',
+    ]);
   });
 
   it('any member of implementation_authors, not only the first, makes evidence not independent', () => {
     const second = 'commit-author:implementer-b';
-    const row = fixtureRow({ implementation_authors: [IMPLEMENTATION_AUTHOR_A, second] });
-    const verdict = runOne(row, replaceItem('manual_recovery', { author: second }));
+    const row = fixtureRow({
+      implementation_authors: [IMPLEMENTATION_AUTHOR_A, second],
+    });
+    const verdict = runOne(
+      row,
+      replaceItem('manual_recovery', { author: second }),
+    );
 
-    expect(subjectsOf(verdict, 'MISSING_ADVERSE_CATEGORY')).toEqual([label('manual_recovery')]);
+    expect(subjectsOf(verdict, 'MISSING_ADVERSE_CATEGORY')).toEqual([
+      label('manual_recovery'),
+    ]);
     expect(subjectsOf(verdict, 'NOT_INDEPENDENT')).toHaveLength(1);
   });
 
   it('an independent item for the same category clears it even beside a self-authored one', () => {
     const selfAuthored = fixtureEvidence('sibling_school', {
       ...SELF,
-      test_anchor: 'JEST-CASE backend/src/departments/fixture.spec.ts::self sibling',
+      test_anchor:
+        'JEST-CASE backend/src/departments/fixture.spec.ts::self sibling',
     });
     const verdict = runOne(fixtureRow(), [...completeEvidence(), selfAuthored]);
 
@@ -273,20 +325,33 @@ describe('FR-005', () => {
     ['missing', undefined],
     ['empty', []],
     ['holding an empty identity', ['']],
-  ])('implementation_authors %s throws the typed malformed-input error naming the row key', (_case, authors) => {
-    const row = { ...fixtureRow(), implementation_authors: authors } as unknown as DepartmentAtomicRow;
-    expectMalformed(
-      () => assertDepartmentAcceptance([row], completeEvidence(), fixtureRegister()),
-      rowKey(fixtureRow()),
-    );
-  });
+  ])(
+    'implementation_authors %s throws the typed malformed-input error naming the row key',
+    (_case, authors) => {
+      const row = {
+        ...fixtureRow(),
+        implementation_authors: authors,
+      } as unknown as DepartmentAtomicRow;
+      expectMalformed(
+        () =>
+          assertDepartmentAcceptance(
+            [row],
+            completeEvidence(),
+            fixtureRegister(),
+          ),
+        rowKey(fixtureRow()),
+      );
+    },
+  );
 });
 
 // -------------------------------------------------------------------- FR-006
 
-const HELPER_PATH = 'backend/src/common/graph-department-acceptance-policy-helper.ts';
+const HELPER_PATH =
+  'backend/src/common/graph-department-acceptance-policy-helper.ts';
 const WRAPPER_PATH = 'backend/scripts/department-acceptance-report.ts';
-const RUNNER_PATH = 'backend/src/common/graph-department-acceptance-report-runner.ts';
+const RUNNER_PATH =
+  'backend/src/common/graph-department-acceptance-report-runner.ts';
 
 const registerCsv = (decision = 'APPLIES'): string =>
   [
@@ -316,22 +381,27 @@ const jsonLines = (stdout: string): Array<Record<string, unknown>> =>
 describe('FR-006', () => {
   it('the frozen constant JSDoc in the helper cites INV-VERIFY-091', () => {
     const source = readRepo(HELPER_PATH);
-    const decl = source.indexOf('export const DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES');
+    const decl = source.indexOf(
+      'export const DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES',
+    );
     expect(decl).toBeGreaterThan(0);
     const before = source.slice(0, decl);
     const jsdoc = before.slice(before.lastIndexOf('/**'));
     expect(jsdoc.trimEnd().endsWith('*/')).toBe(true);
     expect(jsdoc).toContain('INV-VERIFY-091');
-    expect(source).toMatch(/DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES = Object\.freeze\(/);
+    expect(source).toMatch(
+      /DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES = Object\.freeze\(/,
+    );
   });
-
 
   it('the CI wrapper and its runner cite INV-VERIFY-091 and FR-006, and use no DB, network or environment', () => {
     for (const path of [WRAPPER_PATH, RUNNER_PATH]) {
       const source = readRepo(path);
       expect(source).toContain('INV-VERIFY-091');
       expect(source).toContain('FR-006');
-      expect(source).not.toMatch(/process\.env|@prisma\/client|PrismaService|https?:\/\/|\bfetch\(/);
+      expect(source).not.toMatch(
+        /process\.env|@prisma\/client|PrismaService|https?:\/\/|\bfetch\(/,
+      );
     }
     expect(readRepo(WRAPPER_PATH)).toContain('runDepartmentAcceptanceCli');
   });
@@ -339,7 +409,9 @@ describe('FR-006', () => {
   it('no rows proposed: prints the nothing-to-check message and exits 0 in both modes', () => {
     for (const mode of ['report-only', 'blocking'] as const) {
       const result = report(null, null, mode);
-      expect(result.stdout.split('\n')[0]).toBe(DEPARTMENT_ACCEPTANCE_NO_ROWS_MESSAGE);
+      expect(result.stdout.split('\n')[0]).toBe(
+        DEPARTMENT_ACCEPTANCE_NO_ROWS_MESSAGE,
+      );
       expect(result.exitCode).toBe(0);
       expect(result.stdout).not.toContain('| catalogue_operation_id |');
     }
@@ -349,10 +421,16 @@ describe('FR-006', () => {
     const result = report([fixtureRow()], completeEvidence(), 'blocking');
 
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain('| catalogue_operation_id | requirement_id | verdict | reason | next action |');
-    expect(result.stdout).toContain(`| ${FIXTURE_OPERATION} | ${FIXTURE_REQUIREMENT} | EVIDENCED | - | All evidence is present. |`);
+    expect(result.stdout).toContain(
+      '| catalogue_operation_id | requirement_id | verdict | reason | next action |',
+    );
+    expect(result.stdout).toContain(
+      `| ${FIXTURE_OPERATION} | ${FIXTURE_REQUIREMENT} | EVIDENCED | - | All evidence is present. |`,
+    );
     const lines = jsonLines(result.stdout);
-    expect(lines.filter((l) => l.event === 'department_acceptance.row')).toEqual([
+    expect(
+      lines.filter((l) => l.event === 'department_acceptance.row'),
+    ).toEqual([
       {
         event: 'department_acceptance.row',
         catalogue_operation_id: FIXTURE_OPERATION,
@@ -360,7 +438,9 @@ describe('FR-006', () => {
         missing_categories: [],
       },
     ]);
-    expect(lines.find((l) => l.event === 'department_acceptance.summary')).toMatchObject({
+    expect(
+      lines.find((l) => l.event === 'department_acceptance.summary'),
+    ).toMatchObject({
       by_verdict: { EVIDENCED: 1, APPLICABILITY_PENDING: 0, REJECTED: 0 },
       by_missing_category: {},
     });
@@ -368,30 +448,45 @@ describe('FR-006', () => {
 
   it('pending: one line per missing category, missing categories logged without test source text', () => {
     const evidence = completeEvidence().filter(
-      (e) => e.category !== 'sibling_school' && e.category !== 'manual_recovery',
+      (e) =>
+        e.category !== 'sibling_school' && e.category !== 'manual_recovery',
     );
     const blocking = report([fixtureRow()], evidence, 'blocking');
     const reportOnly = report([fixtureRow()], evidence, 'report-only');
 
     expect(blocking.exitCode).toBe(1);
     expect(reportOnly.exitCode).toBe(0);
-    expect(reportOnly.stdout).toBe(blocking.stdout.replace('"mode":"blocking"', '"mode":"report-only"'));
-    expect(blocking.stdout.match(/\| MISSING_ADVERSE_CATEGORY \|/g)).toHaveLength(2);
+    expect(reportOnly.stdout).toBe(
+      blocking.stdout.replace('"mode":"blocking"', '"mode":"report-only"'),
+    );
+    expect(
+      blocking.stdout.match(/\| MISSING_ADVERSE_CATEGORY \|/g),
+    ).toHaveLength(2);
     expect(blocking.stdout).toContain('`sibling school`');
     expect(blocking.stdout).toContain('`rehearsed manual recovery`');
     const lines = jsonLines(blocking.stdout);
     const row = lines.find((l) => l.event === 'department_acceptance.row')!;
     expect(row).toMatchObject({ verdict: 'APPLICABILITY_PENDING' });
-    expect(row.missing_categories).toEqual(['rehearsed manual recovery', 'sibling school']);
+    expect(row.missing_categories).toEqual([
+      'rehearsed manual recovery',
+      'sibling school',
+    ]);
     for (const l of lines) expect(JSON.stringify(l)).not.toContain('JEST-CASE');
-    expect(lines.find((l) => l.event === 'department_acceptance.summary')).toMatchObject({
+    expect(
+      lines.find((l) => l.event === 'department_acceptance.summary'),
+    ).toMatchObject({
       by_verdict: { EVIDENCED: 0, APPLICABILITY_PENDING: 1, REJECTED: 0 },
-      by_missing_category: { 'rehearsed manual recovery': 1, 'sibling school': 1 },
+      by_missing_category: {
+        'rehearsed manual recovery': 1,
+        'sibling school': 1,
+      },
     });
   });
 
   it('rejected: a denial-only row blocks admission in blocking mode and only reports in report-only mode', () => {
-    const evidence = replaceItem('success_path', { asserted_outcome: 'DENIED' });
+    const evidence = replaceItem('success_path', {
+      asserted_outcome: 'DENIED',
+    });
     const blocking = report([fixtureRow()], evidence, 'blocking');
 
     expect(blocking.exitCode).toBe(1);
@@ -400,9 +495,15 @@ describe('FR-006', () => {
   });
 
   it('a row not targeted at any profile is not being admitted and never blocks', () => {
-    const result = report([fixtureRow({ target_profile: null })], [], 'blocking');
+    const result = report(
+      [fixtureRow({ target_profile: null })],
+      [],
+      'blocking',
+    );
     expect(result.exitCode).toBe(0);
-    expect(result.stdout.split('\n')[0]).toBe(DEPARTMENT_ACCEPTANCE_NO_ROWS_MESSAGE);
+    expect(result.stdout.split('\n')[0]).toBe(
+      DEPARTMENT_ACCEPTANCE_NO_ROWS_MESSAGE,
+    );
   });
 
   it.each(['report-only', 'blocking'] as const)(
@@ -419,16 +520,34 @@ describe('FR-006', () => {
   );
 
   it('an unparsable register, rows file or evidence file is malformed input named by its role', () => {
-    const base = { rowsJson: null, evidenceJson: null, mode: 'blocking' as const };
-    expect(runDepartmentAcceptanceReport({ ...base, registerCsv: '' })).toEqual({
-      stdout: 'VALIDATION.DEPARTMENT_ACCEPTANCE.MALFORMED_INPUT register',
-      exitCode: 2,
-    });
-    expect(runDepartmentAcceptanceReport({ ...base, registerCsv: registerCsv(), rowsJson: '{' })).toEqual({
+    const base = {
+      rowsJson: null,
+      evidenceJson: null,
+      mode: 'blocking' as const,
+    };
+    expect(runDepartmentAcceptanceReport({ ...base, registerCsv: '' })).toEqual(
+      {
+        stdout: 'VALIDATION.DEPARTMENT_ACCEPTANCE.MALFORMED_INPUT register',
+        exitCode: 2,
+      },
+    );
+    expect(
+      runDepartmentAcceptanceReport({
+        ...base,
+        registerCsv: registerCsv(),
+        rowsJson: '{',
+      }),
+    ).toEqual({
       stdout: 'VALIDATION.DEPARTMENT_ACCEPTANCE.MALFORMED_INPUT rows',
       exitCode: 2,
     });
-    expect(runDepartmentAcceptanceReport({ ...base, registerCsv: registerCsv(), evidenceJson: '{}' })).toEqual({
+    expect(
+      runDepartmentAcceptanceReport({
+        ...base,
+        registerCsv: registerCsv(),
+        evidenceJson: '{}',
+      }),
+    ).toEqual({
       stdout: 'VALIDATION.DEPARTMENT_ACCEPTANCE.MALFORMED_INPUT evidence',
       exitCode: 2,
     });
@@ -438,7 +557,9 @@ describe('FR-006', () => {
     const files: Record<string, string> = {
       [DEPARTMENT_ACCEPTANCE_REGISTER_PATH]: registerCsv(),
       'rows.json': JSON.stringify([fixtureRow()]),
-      'partial.json': JSON.stringify(completeEvidence().filter((e) => e.category !== 'wrong_tenant')),
+      'partial.json': JSON.stringify(
+        completeEvidence().filter((e) => e.category !== 'wrong_tenant'),
+      ),
     };
     const readText = (path: string): string => {
       if (!(path in files)) throw new Error('ENOENT');
@@ -448,14 +569,22 @@ describe('FR-006', () => {
     it('defaults to report-only and no rows', () => {
       const result = runDepartmentAcceptanceCli([], readText);
       expect(result.exitCode).toBe(0);
-      expect(result.stdout.split('\n')[0]).toBe(DEPARTMENT_ACCEPTANCE_NO_ROWS_MESSAGE);
+      expect(result.stdout.split('\n')[0]).toBe(
+        DEPARTMENT_ACCEPTANCE_NO_ROWS_MESSAGE,
+      );
     });
 
     it('reads --rows and --evidence; --mode=blocking returns the verdict exit code', () => {
       const argv = ['--rows', 'rows.json', '--evidence=partial.json'];
       expect(runDepartmentAcceptanceCli(argv, readText).exitCode).toBe(0);
-      expect(runDepartmentAcceptanceCli([...argv, '--mode=blocking'], readText).exitCode).toBe(1);
-      expect(runDepartmentAcceptanceCli([...argv, '--mode', 'report-only'], readText).exitCode).toBe(0);
+      expect(
+        runDepartmentAcceptanceCli([...argv, '--mode=blocking'], readText)
+          .exitCode,
+      ).toBe(1);
+      expect(
+        runDepartmentAcceptanceCli([...argv, '--mode', 'report-only'], readText)
+          .exitCode,
+      ).toBe(0);
     });
 
     it.each([
@@ -473,9 +602,14 @@ describe('FR-006', () => {
     });
 
     it('a missing register is malformed input named register', () => {
-      expect(runDepartmentAcceptanceCli([], () => {
-        throw new Error('ENOENT');
-      })).toEqual({ stdout: 'VALIDATION.DEPARTMENT_ACCEPTANCE.MALFORMED_INPUT register', exitCode: 2 });
+      expect(
+        runDepartmentAcceptanceCli([], () => {
+          throw new Error('ENOENT');
+        }),
+      ).toEqual({
+        stdout: 'VALIDATION.DEPARTMENT_ACCEPTANCE.MALFORMED_INPUT register',
+        exitCode: 2,
+      });
     });
   });
 });

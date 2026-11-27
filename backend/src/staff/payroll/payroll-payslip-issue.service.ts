@@ -137,10 +137,9 @@ export class PayrollPayslipIssueService {
       limit: limit + 1,
     });
     const page = pageOf(rows, limit);
-    const current = await this.store.repository.currentApprovalKeys(
-      scope,
-      [...new Set(page.items.map((r) => r.runId))],
-    );
+    const current = await this.store.repository.currentApprovalKeys(scope, [
+      ...new Set(page.items.map((r) => r.runId)),
+    ]);
     return {
       items: page.items
         .filter((r) => current.has(`${r.runId}|${r.calculationDigest}`))

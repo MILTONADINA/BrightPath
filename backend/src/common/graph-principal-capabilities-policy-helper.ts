@@ -90,14 +90,20 @@ export function isCompleteMetadata(
 export function grantCoversOperation(
   grant: GrantRecord,
   meta: PrincipalOperationMetadata,
-  query: Pick<AuthorityQuery, 'tenantId' | 'principalId' | 'organizationId' | 'at'>,
+  query: Pick<
+    AuthorityQuery,
+    'tenantId' | 'principalId' | 'organizationId' | 'at'
+  >,
 ): boolean {
   if (grant.status !== 'ACTIVE') return false;
   if (grant.tenant_id !== query.tenantId) return false;
   if (grant.principal_id !== query.principalId) return false;
   if (!grant.operations.includes(meta.operationId)) return false;
   if (grant.effective_from.getTime() > query.at.getTime()) return false;
-  if (grant.effective_to && grant.effective_to.getTime() <= query.at.getTime()) {
+  if (
+    grant.effective_to &&
+    grant.effective_to.getTime() <= query.at.getTime()
+  ) {
     return false;
   }
   if (meta.scope === 'TENANT') {
@@ -117,13 +123,15 @@ function contextDenial(
   const ctx = query.context;
   if (!meta.paths.includes(ctx.path)) return 'PATH_NOT_DECLARED';
   if (meta.purpose === 'REQUIRED' && !ctx.purpose) return 'PURPOSE_REQUIRED';
-  if (meta.mfa === 'REQUIRED' && ctx.mfaVerified !== true) return 'MFA_REQUIRED';
+  if (meta.mfa === 'REQUIRED' && ctx.mfaVerified !== true)
+    return 'MFA_REQUIRED';
   if (meta.relationship === 'REQUIRED' && ctx.relationshipVerified !== true) {
     return 'RELATIONSHIP_REQUIRED';
   }
   if (
     meta.duty === 'DISTINCT_PRINCIPAL' &&
-    (!ctx.counterpartPrincipalId || ctx.counterpartPrincipalId === query.principalId)
+    (!ctx.counterpartPrincipalId ||
+      ctx.counterpartPrincipalId === query.principalId)
   ) {
     return 'DUTY_CONFLICT';
   }
@@ -137,7 +145,10 @@ function contextDenial(
 export function decideAuthority(
   grants: readonly GrantRecord[],
   query: AuthorityQuery,
-  registry: Record<string, PrincipalOperationMetadata | undefined> = PRINCIPAL_OPERATION_METADATA,
+  registry: Record<
+    string,
+    PrincipalOperationMetadata | undefined
+  > = PRINCIPAL_OPERATION_METADATA,
 ): AuthorityDecision {
   const operationId = query.operationId;
   const deny = (reason: AuthorityDenyReason): AuthorityDecision => ({
@@ -151,7 +162,8 @@ export function decideAuthority(
   if (!isCompleteMetadata(meta) || meta.operationId !== operationId) {
     return deny('METADATA_INCOMPLETE');
   }
-  if (meta.scope === 'SCHOOL' && !query.organizationId) return deny('SCOPE_MISSING');
+  if (meta.scope === 'SCHOOL' && !query.organizationId)
+    return deny('SCOPE_MISSING');
   const contextReason = contextDenial(meta, query);
   if (contextReason) return deny(contextReason);
   const covering = grants.filter((g) => grantCoversOperation(g, meta, query));
@@ -163,11 +175,13 @@ export function decideAuthority(
   const allowing = covering.find(
     (g) =>
       (g.mfa_condition !== 'REQUIRED' || query.context.mfaVerified === true) &&
-      (g.purposes.length === 0 || (purpose !== null && g.purposes.includes(purpose))),
+      (g.purposes.length === 0 ||
+        (purpose !== null && g.purposes.includes(purpose))),
   );
   if (!allowing) {
     return deny(
-      covering.some((g) => g.mfa_condition === 'REQUIRED') && !query.context.mfaVerified
+      covering.some((g) => g.mfa_condition === 'REQUIRED') &&
+        !query.context.mfaVerified
         ? 'MFA_REQUIRED'
         : 'PURPOSE_FORBIDDEN',
     );
@@ -188,7 +202,11 @@ export async function evaluatePrincipalAuthority(
   query: AuthorityQuery,
 ): Promise<AuthorityDecision> {
   if (!query.tenantId || !query.principalId) {
-    return { allowed: false, operationId: query.operationId, reason: 'NO_IDENTITY' };
+    return {
+      allowed: false,
+      operationId: query.operationId,
+      reason: 'NO_IDENTITY',
+    };
   }
   const grants = await store.findLiveGrants({
     tenantId: query.tenantId,

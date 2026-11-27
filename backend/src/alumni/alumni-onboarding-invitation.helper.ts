@@ -51,7 +51,11 @@ export interface AlumniOnboardingPorts {
   ): Promise<{ verified: boolean; channelConsented: boolean }>;
   /** Sandbox/adapter sender; never a live provider in this build. */
   senderAdmitted(): boolean;
-  send(input: { destinationRef: string; secret: string; expiresAt: Date }): Promise<void>;
+  send(input: {
+    destinationRef: string;
+    secret: string;
+    expiresAt: Date;
+  }): Promise<void>;
   /** Profile-approved identity ceremony: the graduate the evidence proves. */
   ceremonySubject(
     tenantId: string,
@@ -91,17 +95,34 @@ export async function createEligibilityFromAward(
 ) {
   const award = await ports.awardFacts(input.tenantId, input.awardRefId);
   if (!award) throw notFound();
-  const actor = { tenantId: input.tenantId, organizationId: award.organizationId, userId: null };
+  const actor = {
+    tenantId: input.tenantId,
+    organizationId: award.organizationId,
+    userId: null,
+  };
   const basis = await ports.purposeBasis(input.tenantId, award.organizationId);
-  await enforce(deps, actor, 'eligibility.create', eligibilityVerdict({
-    awardPublished: award.published,
-    purposeRef: basis?.purposeRef ?? null,
-    legalBasisRef: basis?.legalBasisRef ?? null,
-  }));
+  await enforce(
+    deps,
+    actor,
+    'eligibility.create',
+    eligibilityVerdict({
+      awardPublished: award.published,
+      purposeRef: basis?.purposeRef ?? null,
+      legalBasisRef: basis?.legalBasisRef ?? null,
+    }),
+  );
   const existing = await deps.prisma.alumni_eligibility.findFirst({
-    where: { tenant_id: input.tenantId, organization_id: award.organizationId, award_ref_id: input.awardRefId },
+    where: {
+      tenant_id: input.tenantId,
+      organization_id: award.organizationId,
+      award_ref_id: input.awardRefId,
+    },
   });
-  if (existing) return replayOrConflict(existing, (row) => row.intent_id === input.intentId);
+  if (existing)
+    return replayOrConflict(
+      existing,
+      (row) => row.intent_id === input.intentId,
+    );
   return deps.prisma.$transaction(async (tx) => {
     const row = await tx.alumni_eligibility.create({
       data: {
@@ -116,7 +137,14 @@ export async function createEligibilityFromAward(
       },
     });
     await deps.audit.logAwait(
-      { tenantId: input.tenantId, userId: null, action: 'CREATE', resourceType: 'alumni.eligibility.created', resourceId: row.id, schoolId: award.organizationId },
+      {
+        tenantId: input.tenantId,
+        userId: null,
+        action: 'CREATE',
+        resourceType: 'alumni.eligibility.created',
+        resourceId: row.id,
+        schoolId: award.organizationId,
+      },
       { tx },
     );
     return row;
@@ -131,35 +159,78 @@ export async function issueInvitation(
   now: Date = new Date(),
 ) {
   if (!actor.capabilities.has('alumni.invite')) {
-    await refuse(deps, actor, 'invitation.issue', { code: ErrorCode.ALUMNI_CAPABILITY_MISSING });
+    await refuse(deps, actor, 'invitation.issue', {
+      code: ErrorCode.ALUMNI_CAPABILITY_MISSING,
+    });
   }
-  const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
-  const prior = await deps.prisma.alumni_invitations.findFirst({ where: { ...scope, intent_id: body.intent_id } });
-  const replay = replayOrConflict(prior, (row) => row.eligibility_id === body.eligibility_id && row.destination_ref === body.destination_ref);
-  if (replay) return { id: replay.id, state: replay.state, expires_at: replay.expires_at.toISOString() };
-
-  const eligibility = await deps.prisma.alumni_eligibility.findFirst({ where: { ...scope, id: body.eligibility_id } });
-  if (!eligibility) throw notFound();
-  const destination = await ports.destination(actor.tenantId, eligibility.student_id, body.destination_ref);
-  const windowStart = new Date(now.getTime() - INVITATION_ISSUE_WINDOW_SECONDS * 1000);
-  const issuedInWindow = await deps.prisma.alumni_invitations.count({
-    where: { ...scope, destination_ref: body.destination_ref, purpose_ref: eligibility.purpose_ref, created_at: { gte: windowStart } },
+  const scope = {
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+  };
+  const prior = await deps.prisma.alumni_invitations.findFirst({
+    where: { ...scope, intent_id: body.intent_id },
   });
-  await enforce(deps, actor, 'invitation.issue', invitationIssueVerdict({
-    eligibilityState: eligibility.state as EligibilityState,
-    destinationVerified: destination.verified,
-    channelConsented: destination.channelConsented,
-    issuedInWindow,
-  }));
+  const replay = replayOrConflict(
+    prior,
+    (row) =>
+      row.eligibility_id === body.eligibility_id &&
+      row.destination_ref === body.destination_ref,
+  );
+  if (replay)
+    return {
+      id: replay.id,
+      state: replay.state,
+      expires_at: replay.expires_at.toISOString(),
+    };
+
+  const eligibility = await deps.prisma.alumni_eligibility.findFirst({
+    where: { ...scope, id: body.eligibility_id },
+  });
+  if (!eligibility) throw notFound();
+  const destination = await ports.destination(
+    actor.tenantId,
+    eligibility.student_id,
+    body.destination_ref,
+  );
+  const windowStart = new Date(
+    now.getTime() - INVITATION_ISSUE_WINDOW_SECONDS * 1000,
+  );
+  const issuedInWindow = await deps.prisma.alumni_invitations.count({
+    where: {
+      ...scope,
+      destination_ref: body.destination_ref,
+      purpose_ref: eligibility.purpose_ref,
+      created_at: { gte: windowStart },
+    },
+  });
+  await enforce(
+    deps,
+    actor,
+    'invitation.issue',
+    invitationIssueVerdict({
+      eligibilityState: eligibility.state as EligibilityState,
+      destinationVerified: destination.verified,
+      channelConsented: destination.channelConsented,
+      issuedInWindow,
+    }),
+  );
   if (!ports.senderAdmitted()) {
-    await refuse(deps, actor, 'invitation.issue', { code: ErrorCode.ALUMNI_PROVIDER_UNADMITTED, signal: 'alumni_invitation_denied' });
+    await refuse(deps, actor, 'invitation.issue', {
+      code: ErrorCode.ALUMNI_PROVIDER_UNADMITTED,
+      signal: 'alumni_invitation_denied',
+    });
   }
 
   const secret = randomBytes(32).toString('base64url');
   const expiresAt = new Date(now.getTime() + INVITATION_EXPIRY_SECONDS * 1000);
   const invitation = await deps.prisma.$transaction(async (tx) => {
     const moved = await tx.alumni_eligibility.updateMany({
-      where: { ...scope, id: eligibility.id, version: eligibility.version, state: eligibility.state },
+      where: {
+        ...scope,
+        id: eligibility.id,
+        version: eligibility.version,
+        state: eligibility.state,
+      },
       data: { state: 'INVITED', version: { increment: 1 }, updated_at: now },
     });
     if (moved.count !== 1) throw domainError(ErrorCode.ALUMNI_VERSION_STALE);
@@ -178,18 +249,41 @@ export async function issueInvitation(
     });
     // The secret itself is never audited or returned.
     await deps.audit.logAwait(
-      { tenantId: actor.tenantId, userId: actor.userId, action: 'CREATE', resourceType: 'alumni.invitation.issued', resourceId: row.id, schoolId: actor.organizationId },
+      {
+        tenantId: actor.tenantId,
+        userId: actor.userId,
+        action: 'CREATE',
+        resourceType: 'alumni.invitation.issued',
+        resourceId: row.id,
+        schoolId: actor.organizationId,
+      },
       { tx },
     );
     return row;
   });
   try {
-    await ports.send({ destinationRef: body.destination_ref, secret, expiresAt });
+    await ports.send({
+      destinationRef: body.destination_ref,
+      secret,
+      expiresAt,
+    });
   } catch {
-    await settleInvitationOutcome(deps, { ...scope, invitationId: invitation.id, outcome: 'BOUNCED' });
-    return { id: invitation.id, state: 'BOUNCED', expires_at: expiresAt.toISOString() };
+    await settleInvitationOutcome(deps, {
+      ...scope,
+      invitationId: invitation.id,
+      outcome: 'BOUNCED',
+    });
+    return {
+      id: invitation.id,
+      state: 'BOUNCED',
+      expires_at: expiresAt.toISOString(),
+    };
   }
-  return { id: invitation.id, state: invitation.state, expires_at: expiresAt.toISOString() };
+  return {
+    id: invitation.id,
+    state: invitation.state,
+    expires_at: expiresAt.toISOString(),
+  };
 }
 
 /**
@@ -199,19 +293,38 @@ export async function issueInvitation(
  */
 export async function settleInvitationOutcome(
   deps: AlumniOecDeps,
-  input: { tenant_id: string; organization_id: string; invitationId: string; outcome: InvitationOutcome },
+  input: {
+    tenant_id: string;
+    organization_id: string;
+    invitationId: string;
+    outcome: InvitationOutcome;
+  },
 ) {
-  const scope = { tenant_id: input.tenant_id, organization_id: input.organization_id };
+  const scope = {
+    tenant_id: input.tenant_id,
+    organization_id: input.organization_id,
+  };
   return deps.prisma.$transaction(async (tx) => {
-    const invitation = await tx.alumni_invitations.findFirst({ where: { ...scope, id: input.invitationId } });
+    const invitation = await tx.alumni_invitations.findFirst({
+      where: { ...scope, id: input.invitationId },
+    });
     if (!invitation) throw notFound();
-    const eligibility = await tx.alumni_eligibility.findFirst({ where: { ...scope, id: invitation.eligibility_id } });
+    const eligibility = await tx.alumni_eligibility.findFirst({
+      where: { ...scope, id: invitation.eligibility_id },
+    });
     if (!eligibility) throw notFound();
-    const verdict = invitationOutcomeTransition(eligibility.state as EligibilityState, input.outcome);
+    const verdict = invitationOutcomeTransition(
+      eligibility.state as EligibilityState,
+      input.outcome,
+    );
     if (!verdict.ok) throw domainError(verdict.code);
     await tx.alumni_eligibility.updateMany({
       where: { ...scope, id: eligibility.id, version: eligibility.version },
-      data: { state: verdict.value.next, version: { increment: 1 }, updated_at: new Date() },
+      data: {
+        state: verdict.value.next,
+        version: { increment: 1 },
+        updated_at: new Date(),
+      },
     });
     if (invitation.state === 'ISSUED' && input.outcome !== 'WITHDRAWN') {
       await tx.alumni_invitations.updateMany({
@@ -220,7 +333,15 @@ export async function settleInvitationOutcome(
       });
     }
     await deps.audit.logAwait(
-      { tenantId: input.tenant_id, userId: null, action: 'UPDATE', resourceType: 'alumni.invitation.denied', resourceId: invitation.id, schoolId: input.organization_id, changes: { outcome: input.outcome } },
+      {
+        tenantId: input.tenant_id,
+        userId: null,
+        action: 'UPDATE',
+        resourceType: 'alumni.invitation.denied',
+        resourceId: invitation.id,
+        schoolId: input.organization_id,
+        changes: { outcome: input.outcome },
+      },
       { tx },
     );
     return { state: verdict.value.next };

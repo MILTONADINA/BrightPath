@@ -45,7 +45,10 @@ export function assertRichTextSize(doc: unknown): string {
   } catch {
     return refuse('Document is not serializable');
   }
-  if (!serialized || Buffer.byteLength(serialized, 'utf8') > RICH_TEXT_MAX_BYTES) {
+  if (
+    !serialized ||
+    Buffer.byteLength(serialized, 'utf8') > RICH_TEXT_MAX_BYTES
+  ) {
     return refuse('Document exceeds the size bound');
   }
   return serialized;
@@ -58,25 +61,33 @@ export function parseRichText(input: unknown): RichTextNode {
   const walk = (raw: unknown, depth: number): RichTextNode => {
     if (depth > RICH_TEXT_MAX_DEPTH) refuse('Document nests too deeply');
     if (++count > RICH_TEXT_MAX_NODES) refuse('Document has too many nodes');
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) refuse('Invalid node');
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+      refuse('Invalid node');
     const node = raw as Record<string, unknown>;
-    if (Object.keys(node).some((k) => !NODE_KEYS.has(k))) refuse('Unknown attribute');
+    if (Object.keys(node).some((k) => !NODE_KEYS.has(k)))
+      refuse('Unknown attribute');
     const type = node.type;
     if (typeof type !== 'string') refuse('Node type missing');
     if (type === 'text') {
-      if (typeof node.text !== 'string' || node.text.length === 0) refuse('Empty text');
+      if (typeof node.text !== 'string' || node.text.length === 0)
+        refuse('Empty text');
       if (node.content !== undefined) refuse('Text cannot contain nodes');
       const marks = node.marks === undefined ? [] : node.marks;
       if (!Array.isArray(marks)) refuse('Invalid marks');
       const clean = marks.map((m) => {
         const mark = m as Record<string, unknown>;
-        if (!mark || Object.keys(mark).some((k) => k !== 'type')) refuse('Invalid mark');
-        if (typeof mark.type !== 'string' || !MARKS.has(mark.type)) refuse('Mark not allowed');
+        if (!mark || Object.keys(mark).some((k) => k !== 'type'))
+          refuse('Invalid mark');
+        if (typeof mark.type !== 'string' || !MARKS.has(mark.type))
+          refuse('Mark not allowed');
         return { type: mark.type as string };
       });
-      return clean.length ? { type, text: node.text, marks: clean } : { type, text: node.text };
+      return clean.length
+        ? { type, text: node.text, marks: clean }
+        : { type, text: node.text };
     }
-    if (node.text !== undefined || node.marks !== undefined) refuse('Unexpected text');
+    if (node.text !== undefined || node.marks !== undefined)
+      refuse('Unexpected text');
     if (LEAVES.has(type)) {
       if (node.content !== undefined) refuse('Leaf cannot contain nodes');
       return { type };
@@ -97,7 +108,9 @@ export function parseRichText(input: unknown): RichTextNode {
 export function plainText(node: RichTextNode): string {
   if (node.type === 'text') return node.text ?? '';
   if (node.type === 'hard_break') return '\n';
-  return (node.content ?? []).map(plainText).join(node.type === 'doc' ? '\n' : '');
+  return (node.content ?? [])
+    .map(plainText)
+    .join(node.type === 'doc' ? '\n' : '');
 }
 
 const TAG: Record<string, string> = {
@@ -116,7 +129,8 @@ export function renderRichText(doc: unknown): string {
     if (node.type === 'text') {
       let out = escapeHtml(node.text ?? '');
       for (const mark of node.marks ?? []) {
-        out = mark.type === 'bold' ? `<strong>${out}</strong>` : `<em>${out}</em>`;
+        out =
+          mark.type === 'bold' ? `<strong>${out}</strong>` : `<em>${out}</em>`;
       }
       return out;
     }

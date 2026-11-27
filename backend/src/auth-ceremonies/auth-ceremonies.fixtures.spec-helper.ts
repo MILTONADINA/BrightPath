@@ -24,49 +24,121 @@ export const SECRET_CANARY = 'Canary-Pa55word-é中-DO-NOT-LOG';
 
 /** In-memory twin of AuthCeremonyStore with the same CAS semantics. */
 export class MemoryCeremonyStore {
-  rows: Array<CeremonyRow & { token_hash: string; purpose: string; origin: string; expires: number; attempts: number }> = [];
-  events: Array<{ ceremonyId: string | null; subjectUserId: string | null; kind: string }> = [];
+  rows: Array<
+    CeremonyRow & {
+      token_hash: string;
+      purpose: string;
+      origin: string;
+      expires: number;
+      attempts: number;
+    }
+  > = [];
+  events: Array<{
+    ceremonyId: string | null;
+    subjectUserId: string | null;
+    kind: string;
+  }> = [];
   now = 0;
 
-  async issue(i: { purpose: string; subjectUserId: string; tokenHash: string; origin: string; ttlSeconds: number }) {
+  async issue(i: {
+    purpose: string;
+    subjectUserId: string;
+    tokenHash: string;
+    origin: string;
+    ttlSeconds: number;
+  }) {
     for (const r of this.rows) {
-      if (r.subject_user_id === i.subjectUserId && r.purpose === i.purpose && r.outcome === 'pending' && !r.claimed_at) r.outcome = 'superseded';
+      if (
+        r.subject_user_id === i.subjectUserId &&
+        r.purpose === i.purpose &&
+        r.outcome === 'pending' &&
+        !r.claimed_at
+      )
+        r.outcome = 'superseded';
     }
     const expires = this.now + i.ttlSeconds * 1000;
     this.rows.push({
-      id: `c${this.rows.length + 1}`, subject_user_id: i.subjectUserId, claim_intent_id: null, claimed_at: null,
-      outcome: 'pending', token_hash: i.tokenHash, purpose: i.purpose, origin: i.origin, expires, attempts: 0,
+      id: `c${this.rows.length + 1}`,
+      subject_user_id: i.subjectUserId,
+      claim_intent_id: null,
+      claimed_at: null,
+      outcome: 'pending',
+      token_hash: i.tokenHash,
+      purpose: i.purpose,
+      origin: i.origin,
+      expires,
+      attempts: 0,
     });
     return new Date(expires);
   }
   async find(tokenHash: string, purpose: string) {
-    return this.rows.find((r) => r.token_hash === tokenHash && r.purpose === purpose) ?? null;
+    return (
+      this.rows.find(
+        (r) => r.token_hash === tokenHash && r.purpose === purpose,
+      ) ?? null
+    );
   }
-  async attempt(i: { tokenHash: string; purpose: string; origin: string; attemptLimit: number }) {
-    const r = this.rows.find((x) => x.token_hash === i.tokenHash && x.purpose === i.purpose && x.origin === i.origin
-      && x.outcome === 'pending' && !x.claimed_at && x.expires > this.now && x.attempts < i.attemptLimit);
+  async attempt(i: {
+    tokenHash: string;
+    purpose: string;
+    origin: string;
+    attemptLimit: number;
+  }) {
+    const r = this.rows.find(
+      (x) =>
+        x.token_hash === i.tokenHash &&
+        x.purpose === i.purpose &&
+        x.origin === i.origin &&
+        x.outcome === 'pending' &&
+        !x.claimed_at &&
+        x.expires > this.now &&
+        x.attempts < i.attemptLimit,
+    );
     if (!r) return null;
     r.attempts += 1;
     return r;
   }
   async claim(id: string, intentId: string) {
-    const r = this.rows.find((x) => x.id === id && !x.claimed_at && x.outcome === 'pending');
+    const r = this.rows.find(
+      (x) => x.id === id && !x.claimed_at && x.outcome === 'pending',
+    );
     if (!r) return false;
     r.claimed_at = new Date(this.now);
     r.claim_intent_id = intentId;
     return true;
   }
   async release(id: string, intentId: string) {
-    const r = this.rows.find((x) => x.id === id && x.claim_intent_id === intentId && x.outcome === 'pending');
-    if (r) { r.claimed_at = null; r.claim_intent_id = null; }
+    const r = this.rows.find(
+      (x) =>
+        x.id === id &&
+        x.claim_intent_id === intentId &&
+        x.outcome === 'pending',
+    );
+    if (r) {
+      r.claimed_at = null;
+      r.claim_intent_id = null;
+    }
   }
-  async settle(id: string, intentId: string, outcome: 'completed' | 'indeterminate') {
-    const r = this.rows.find((x) => x.id === id && x.claim_intent_id === intentId && ['pending', 'indeterminate'].includes(x.outcome));
+  async settle(
+    id: string,
+    intentId: string,
+    outcome: 'completed' | 'indeterminate',
+  ) {
+    const r = this.rows.find(
+      (x) =>
+        x.id === id &&
+        x.claim_intent_id === intentId &&
+        ['pending', 'indeterminate'].includes(x.outcome),
+    );
     if (!r) return false;
     r.outcome = outcome;
     return true;
   }
-  async event(e: { ceremonyId: string | null; subjectUserId: string | null; kind: string }) {
+  async event(e: {
+    ceremonyId: string | null;
+    subjectUserId: string | null;
+    kind: string;
+  }) {
     this.events.push(e);
   }
   asStore(): AuthCeremonyStore {
@@ -77,7 +149,10 @@ export class MemoryCeremonyStore {
 /** Budget twin: durable counters keyed by scope+subject, shared by "instances". */
 export class MemoryBudgets {
   counts = new Map<string, number>();
-  async charge(_c: CeremonyConfig, charges: ReadonlyArray<{ scope: string; subject: string; limit: number }>) {
+  async charge(
+    _c: CeremonyConfig,
+    charges: ReadonlyArray<{ scope: string; subject: string; limit: number }>,
+  ) {
     let ok = true;
     for (const ch of charges) {
       const k = `${ch.scope}|${ch.subject}`;
@@ -99,10 +174,16 @@ export class SandboxProvider implements IdentityProviderAdapter {
   revokeOutcome: 'ok' | 'unavailable' = 'ok';
   revoked: string[] = [];
 
-  private out<T>(kind: 'ok' | 'rejected' | 'unavailable', value: T): ProviderOutcome<T> {
+  private out<T>(
+    kind: 'ok' | 'rejected' | 'unavailable',
+    value: T,
+  ): ProviderOutcome<T> {
     return kind === 'ok' ? { kind, value } : { kind };
   }
-  async setPassword(subject: string, password: string): Promise<ProviderOutcome> {
+  async setPassword(
+    subject: string,
+    password: string,
+  ): Promise<ProviderOutcome> {
     this.calls.push(`setPassword:${subject}`);
     if (this.setPasswordOutcome === 'ok') this.passwords.set(subject, password);
     return this.out(this.setPasswordOutcome, undefined);
@@ -119,21 +200,31 @@ export class SandboxProvider implements IdentityProviderAdapter {
     const factorId = `f${list.length + 1}`;
     list.push({ factorId, type: 'totp', verified: false });
     this.factors.set(subject, list);
-    return this.out('ok', { factorId, otpauthUri: `otpauth://totp/x?secret=${SECRET_CANARY}` });
+    return this.out('ok', {
+      factorId,
+      otpauthUri: `otpauth://totp/x?secret=${SECRET_CANARY}`,
+    });
   }
   async verifyTotp(subject: string, factorId: string) {
-    const f = (this.factors.get(subject) ?? []).find((x) => x.factorId === factorId);
+    const f = (this.factors.get(subject) ?? []).find(
+      (x) => x.factorId === factorId,
+    );
     if (this.verifyOutcome === 'ok' && f) f.verified = true;
     return this.out(f ? this.verifyOutcome : 'rejected', undefined);
   }
   async removeFactor(subject: string, factorId: string) {
-    this.factors.set(subject, (this.factors.get(subject) ?? []).filter((f) => f.factorId !== factorId));
+    this.factors.set(
+      subject,
+      (this.factors.get(subject) ?? []).filter((f) => f.factorId !== factorId),
+    );
     return this.out('ok', undefined);
   }
   async verifyIdentityProof(_s: string, _p: string, proof: string) {
     return proof.startsWith('valid:')
       ? this.out('ok', { providerSubject: proof.slice(6) })
-      : this.out<{ providerSubject: string }>('rejected', { providerSubject: '' });
+      : this.out<{ providerSubject: string }>('rejected', {
+          providerSubject: '',
+        });
   }
 }
 

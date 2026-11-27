@@ -34,7 +34,9 @@ export function isLegacyDirectoryUse(
 ): boolean {
   if (!query) return false;
   return LEGACY_ALUMNI_DIRECTORY_QUERY_KEYS.some(
-    (key) => Object.prototype.hasOwnProperty.call(query, key) && query[key] !== undefined,
+    (key) =>
+      Object.prototype.hasOwnProperty.call(query, key) &&
+      query[key] !== undefined,
   );
 }
 

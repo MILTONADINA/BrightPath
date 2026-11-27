@@ -24,7 +24,11 @@ import { FilePromotionService } from './file-promotion.service';
 import { FileScanAttachService } from './file-scan-attach.service';
 import { FilePromotedReadService } from './file-promoted-read.service';
 import { FileIssuanceAdmissionGuard } from './file-issuance-admission.guard';
-import { DOCUMENT_PRODUCERS, ISSUER_KEYRING, UnconfiguredIssuerKeyring } from './issued-document.ports';
+import {
+  DOCUMENT_PRODUCERS,
+  ISSUER_KEYRING,
+  UnconfiguredIssuerKeyring,
+} from './issued-document.ports';
 import { IssuedDocumentRequestService } from './issued-document-request.service';
 import { IssuedDocumentGenerationService } from './issued-document-generation.service';
 import { IssuedDocumentIssueService } from './issued-document-issue.service';

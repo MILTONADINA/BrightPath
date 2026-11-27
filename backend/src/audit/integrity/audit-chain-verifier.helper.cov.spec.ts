@@ -1,9 +1,19 @@
 import { computeAuditFactHash } from './audit-fact-canonical.helper';
-import { AUDIT_CHAIN_GENESIS_HASH, type AuditFactRow } from './audit-fact.types';
-import { verifyChainSegment, verifyTenantChain } from './audit-chain-verifier.helper';
+import {
+  AUDIT_CHAIN_GENESIS_HASH,
+  type AuditFactRow,
+} from './audit-fact.types';
+import {
+  verifyChainSegment,
+  verifyTenantChain,
+} from './audit-chain-verifier.helper';
 
 const T = 't1';
-function fact(seq: number, prev: string, over: Partial<AuditFactRow> = {}): AuditFactRow {
+function fact(
+  seq: number,
+  prev: string,
+  over: Partial<AuditFactRow> = {},
+): AuditFactRow {
   const base: Omit<AuditFactRow, 'hash'> = {
     audit_event_id: `e${seq}`,
     tenant_id: T,
@@ -27,7 +37,11 @@ function fact(seq: number, prev: string, over: Partial<AuditFactRow> = {}): Audi
   };
   return { ...base, hash: computeAuditFactHash(base) };
 }
-function chain(n: number, from = 1, prev = AUDIT_CHAIN_GENESIS_HASH): AuditFactRow[] {
+function chain(
+  n: number,
+  from = 1,
+  prev = AUDIT_CHAIN_GENESIS_HASH,
+): AuditFactRow[] {
   const rows: AuditFactRow[] = [];
   for (let i = from; i < from + n; i++) {
     const r = fact(i, prev);
@@ -58,15 +72,27 @@ describe('verifyChainSegment divergences', () => {
 
   it('flags a gap as MISSING_SEQUENCE, a bad link as PREV_HASH_MISMATCH and a mutation as HASH_MISMATCH', () => {
     const rows = chain(3);
-    expect(verifyChainSegment(T, [rows[0], rows[2]], state(), new Map())).toMatchObject({
+    expect(
+      verifyChainSegment(T, [rows[0], rows[2]], state(), new Map()),
+    ).toMatchObject({
       kind: 'MISSING_SEQUENCE',
       sequence: '2',
     });
     expect(
-      verifyChainSegment(T, [rows[0], { ...rows[1], prev_hash: 'bad' }], state(), new Map()),
+      verifyChainSegment(
+        T,
+        [rows[0], { ...rows[1], prev_hash: 'bad' }],
+        state(),
+        new Map(),
+      ),
     ).toMatchObject({ kind: 'PREV_HASH_MISMATCH', sequence: '2' });
     expect(
-      verifyChainSegment(T, [rows[0], { ...rows[1], reason_category: 'tampered' }], state(), new Map()),
+      verifyChainSegment(
+        T,
+        [rows[0], { ...rows[1], reason_category: 'tampered' }],
+        state(),
+        new Map(),
+      ),
     ).toMatchObject({ kind: 'HASH_MISMATCH', sequence: '2' });
   });
 
@@ -74,31 +100,55 @@ describe('verifyChainSegment divergences', () => {
     const r1 = fact(1, AUDIT_CHAIN_GENESIS_HASH);
     const ok = fact(2, r1.hash, { corrects_id: 'e1' });
     expect(verifyChainSegment(T, [r1, ok], state(), new Map())).toBeNull();
-    const otherTarget = fact(2, r1.hash, { corrects_id: 'e1', target_ref: 'student:2' });
-    expect(verifyChainSegment(T, [r1, otherTarget], state(), new Map())).toMatchObject({
+    const otherTarget = fact(2, r1.hash, {
+      corrects_id: 'e1',
+      target_ref: 'student:2',
+    });
+    expect(
+      verifyChainSegment(T, [r1, otherTarget], state(), new Map()),
+    ).toMatchObject({
       kind: 'BROKEN_CORRECTION_LINK',
     });
     const unknown = fact(2, r1.hash, { corrects_id: 'nope' });
-    expect(verifyChainSegment(T, [r1, unknown], state(), new Map())).toMatchObject({
+    expect(
+      verifyChainSegment(T, [r1, unknown], state(), new Map()),
+    ).toMatchObject({
       kind: 'BROKEN_CORRECTION_LINK',
     });
     expect(
-      verifyChainSegment(T, [fact(2, r1.hash, { corrects_id: 'old' })], { ...state(2), prevHash: r1.hash }, new Map([['old', 'student:1']])),
+      verifyChainSegment(
+        T,
+        [fact(2, r1.hash, { corrects_id: 'old' })],
+        { ...state(2), prevHash: r1.hash },
+        new Map([['old', 'student:1']]),
+      ),
     ).toBeNull();
   });
 });
 
 describe('verifyTenantChain', () => {
   const dbOf = (rows: AuditFactRow[], originals: unknown[] = []) => {
-    const findMany = jest.fn().mockImplementation(({ where }: { where: Record<string, unknown> }) => {
-      if (where.audit_event_id) return Promise.resolve(originals);
-      const { gte, lte } = where.sequence as { gte: bigint; lte: bigint };
-      return Promise.resolve(rows.filter((r) => r.sequence >= gte && r.sequence <= lte));
-    });
-    const findFirst = jest.fn().mockImplementation(({ where }: { where: { sequence: bigint } }) =>
-      Promise.resolve(rows.find((r) => r.sequence === where.sequence) ?? null),
-    );
-    return { db: { audit_facts: { findMany, findFirst } } as never, findMany, findFirst };
+    const findMany = jest
+      .fn()
+      .mockImplementation(({ where }: { where: Record<string, unknown> }) => {
+        if (where.audit_event_id) return Promise.resolve(originals);
+        const { gte, lte } = where.sequence as { gte: bigint; lte: bigint };
+        return Promise.resolve(
+          rows.filter((r) => r.sequence >= gte && r.sequence <= lte),
+        );
+      });
+    const findFirst = jest
+      .fn()
+      .mockImplementation(({ where }: { where: { sequence: bigint } }) =>
+        Promise.resolve(
+          rows.find((r) => r.sequence === where.sequence) ?? null,
+        ),
+      );
+    return {
+      db: { audit_facts: { findMany, findFirst } } as never,
+      findMany,
+      findFirst,
+    };
   };
 
   it('verifies a window and reports the head hash', async () => {
@@ -116,7 +166,11 @@ describe('verifyTenantChain', () => {
     const rows = chain(4);
     const { db, findFirst } = dbOf(rows);
     const res = await verifyTenantChain(db, T, BigInt(3), BigInt(4));
-    expect(res).toMatchObject({ verified: true, facts_checked: 2, head_hash: rows[3].hash });
+    expect(res).toMatchObject({
+      verified: true,
+      facts_checked: 2,
+      head_hash: rows[3].hash,
+    });
     expect(findFirst).toHaveBeenCalledWith({
       where: { tenant_id: T, sequence: BigInt(2) },
       select: { hash: true },
@@ -147,28 +201,53 @@ describe('verifyTenantChain', () => {
   it('resolves out-of-window correction originals from earlier facts of the same tenant', async () => {
     const r1 = fact(1, AUDIT_CHAIN_GENESIS_HASH);
     const r2 = fact(2, r1.hash, { corrects_id: 'e1' });
-    const { db, findMany } = dbOf([r1, r2], [{ audit_event_id: 'e1', target_ref: 'student:1' }]);
+    const { db, findMany } = dbOf(
+      [r1, r2],
+      [{ audit_event_id: 'e1', target_ref: 'student:1' }],
+    );
     const res = await verifyTenantChain(db, T, BigInt(2), BigInt(2));
     expect(res).toMatchObject({ verified: true, facts_checked: 1 });
     const call = findMany.mock.calls.find((c) => c[0].where.audit_event_id)![0];
-    expect(call.where).toEqual({ tenant_id: T, audit_event_id: { in: ['e1'] }, sequence: { lt: BigInt(2) } });
+    expect(call.where).toEqual({
+      tenant_id: T,
+      audit_event_id: { in: ['e1'] },
+      sequence: { lt: BigInt(2) },
+    });
   });
 
   it('detects tail truncation against an external checkpoint', async () => {
     const rows = chain(3);
     const { db } = dbOf(rows.slice(0, 2));
     expect(
-      await verifyTenantChain(db, T, BigInt(1), BigInt(3), { sequence: BigInt(3), hash: rows[2].hash }),
-    ).toMatchObject({ verified: false, first_divergence: { kind: 'CHECKPOINT_MISMATCH', sequence: '3' } });
+      await verifyTenantChain(db, T, BigInt(1), BigInt(3), {
+        sequence: BigInt(3),
+        hash: rows[2].hash,
+      }),
+    ).toMatchObject({
+      verified: false,
+      first_divergence: { kind: 'CHECKPOINT_MISMATCH', sequence: '3' },
+    });
     const { db: full } = dbOf(rows);
     expect(
-      await verifyTenantChain(full, T, BigInt(1), BigInt(3), { sequence: BigInt(3), hash: 'forged' }),
-    ).toMatchObject({ verified: false, first_divergence: { kind: 'CHECKPOINT_MISMATCH' } });
+      await verifyTenantChain(full, T, BigInt(1), BigInt(3), {
+        sequence: BigInt(3),
+        hash: 'forged',
+      }),
+    ).toMatchObject({
+      verified: false,
+      first_divergence: { kind: 'CHECKPOINT_MISMATCH' },
+    });
     expect(
-      await verifyTenantChain(full, T, BigInt(1), BigInt(3), { sequence: BigInt(3), hash: rows[2].hash }),
+      await verifyTenantChain(full, T, BigInt(1), BigInt(3), {
+        sequence: BigInt(3),
+        hash: rows[2].hash,
+      }),
     ).toMatchObject({ verified: true });
     expect(
-      await verifyTenantChain(full, T, BigInt(1), BigInt(3), { sequence: BigInt(9), hash: 'beyond' }),
+      await verifyTenantChain(full, T, BigInt(1), BigInt(3), {
+        sequence: BigInt(9),
+        hash: 'beyond',
+      }),
     ).toMatchObject({ verified: true });
   });
 });

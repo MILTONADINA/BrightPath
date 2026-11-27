@@ -8,10 +8,7 @@ import { recognizeSettlementInTx } from './provider-settlement.helper';
 type Tx = Prisma.TransactionClient;
 
 export type EvidenceVerification =
-  | 'verified'
-  | 'account_mismatch'
-  | 'amount_mismatch'
-  | 'unmatched_intent';
+  'verified' | 'account_mismatch' | 'amount_mismatch' | 'unmatched_intent';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EXACT = /^(0|[1-9]\d{0,12})\.\d{2}$/;
@@ -33,14 +30,17 @@ export function classifyEvidence(
   admission: ProviderOperationAdmission,
   intent: IntentForEvidence | null,
 ): EvidenceVerification {
-  if (event.account_ref !== admission.merchant_account_ref) return 'account_mismatch';
+  if (event.account_ref !== admission.merchant_account_ref)
+    return 'account_mismatch';
   if (!intent) return 'unmatched_intent';
   if (event.status !== 'succeeded') return 'verified';
   const amountOk =
     event.amount !== null &&
     EXACT.test(event.amount) &&
     new Prisma.Decimal(event.amount).equals(intent.reserved_amount);
-  return amountOk && event.currency === intent.currency ? 'verified' : 'amount_mismatch';
+  return amountOk && event.currency === intent.currency
+    ? 'verified'
+    : 'amount_mismatch';
 }
 
 /** Find the intent an event names: same tenant, school, operation and account. */
@@ -140,7 +140,11 @@ export async function applyEvidence(
       state: 'indeterminate',
       evidence_conflict: null,
     },
-    data: { state: 'failed', version: { increment: 1 }, updated_at: new Date() },
+    data: {
+      state: 'failed',
+      version: { increment: 1 },
+      updated_at: new Date(),
+    },
   });
   if (failed.count === 1) {
     await writeProviderAudit(tx, {

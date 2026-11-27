@@ -30,7 +30,10 @@ const NEXT: Readonly<Record<UxStorageState, readonly UxStorageState[]>> = {
   REJECTED: [],
 };
 
-export function canTransition(from: UxStorageState, to: UxStorageState): boolean {
+export function canTransition(
+  from: UxStorageState,
+  to: UxStorageState,
+): boolean {
   return NEXT[from].includes(to);
 }
 
@@ -65,9 +68,10 @@ export function uploadsEnabled(profile: string): boolean {
 }
 
 /** Journeys whose long draft is a promised, enabled behaviour, per profile. */
-export const UX_DRAFT_JOURNEYS: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  FIRST_SCHOOL_PORTAL_V1: Object.freeze([]),
-});
+export const UX_DRAFT_JOURNEYS: Readonly<Record<string, readonly string[]>> =
+  Object.freeze({
+    FIRST_SCHOOL_PORTAL_V1: Object.freeze([]),
+  });
 
 export interface UxDraftPartition {
   principal_id: string;
@@ -83,7 +87,10 @@ export interface UxStoredDraft {
 
 export type UxDraftRestoreVerdict =
   | { restore: true }
-  | { restore: false; reason: 'not_promised' | 'not_encrypted' | 'other_partition' };
+  | {
+      restore: false;
+      reason: 'not_promised' | 'not_encrypted' | 'other_partition';
+    };
 
 /** Restore only the promised encrypted draft for the same partition. */
 export function draftRestoreVerdict(
@@ -92,8 +99,10 @@ export function draftRestoreVerdict(
   current: UxDraftPartition,
 ): UxDraftRestoreVerdict {
   const promised = UX_DRAFT_JOURNEYS[profile] ?? [];
-  if (!promised.includes(draft.journey_id)) return { restore: false, reason: 'not_promised' };
-  if (draft.encrypted !== true) return { restore: false, reason: 'not_encrypted' };
+  if (!promised.includes(draft.journey_id))
+    return { restore: false, reason: 'not_promised' };
+  if (draft.encrypted !== true)
+    return { restore: false, reason: 'not_encrypted' };
   const p = draft.partition;
   if (
     p.principal_id !== current.principal_id ||

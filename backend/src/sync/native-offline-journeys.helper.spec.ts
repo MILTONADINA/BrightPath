@@ -38,7 +38,9 @@ function build(found: unknown = null) {
     user_roles: { findFirst: jest.fn().mockResolvedValue({ id: 'r' }) },
     native_offline_intent_receipts: {
       findFirst: jest.fn().mockResolvedValue(found),
-      create: jest.fn().mockResolvedValue({ ...row, state: 'received', effect_ids: [] }),
+      create: jest
+        .fn()
+        .mockResolvedValue({ ...row, state: 'received', effect_ids: [] }),
     },
   };
   return { prisma, helper: new NativeOfflineJourneysHelper(prisma as never) };
@@ -63,7 +65,9 @@ describe('NativeOfflineJourneysHelper (feature 25)', () => {
       code: ErrorCode.RELEASE_OPERATION_DISABLED,
     });
     expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
-    expect(prisma.native_offline_intent_receipts.findFirst).not.toHaveBeenCalled();
+    expect(
+      prisma.native_offline_intent_receipts.findFirst,
+    ).not.toHaveBeenCalled();
   });
 
   it('FR-009 US-25.4: registration issues a reconciliation id scoped by tenant, school and owner', async () => {
@@ -71,7 +75,8 @@ describe('NativeOfflineJourneysHelper (feature 25)', () => {
     const { prisma, helper } = build();
     const result = await helper.registerIntent(scope, dto);
     expect(result.state).toBe('received');
-    const create = prisma.native_offline_intent_receipts.create.mock.calls[0][0];
+    const create =
+      prisma.native_offline_intent_receipts.create.mock.calls[0][0];
     expect(create.data).toMatchObject({
       tenant_id: TENANT,
       organization_id: SCHOOL,
@@ -104,10 +109,16 @@ describe('NativeOfflineJourneysHelper (feature 25)', () => {
 
   it('FR-007 FR-009: status read is owner+tenant+school scoped and non-disclosing', async () => {
     const { prisma, helper } = build(null);
-    const missing = await helper.readStatus(scope, INTENT).catch((e: unknown) => e);
+    const missing = await helper
+      .readStatus(scope, INTENT)
+      .catch((e: unknown) => e);
     expect(missing).toBeInstanceOf(DomainException);
-    expect((missing as DomainException).code).toBe(ErrorCode.RESOURCE_NOT_FOUND);
-    expect(prisma.native_offline_intent_receipts.findFirst).toHaveBeenCalledWith(
+    expect((missing as DomainException).code).toBe(
+      ErrorCode.RESOURCE_NOT_FOUND,
+    );
+    expect(
+      prisma.native_offline_intent_receipts.findFirst,
+    ).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           tenant_id: TENANT,
@@ -118,8 +129,12 @@ describe('NativeOfflineJourneysHelper (feature 25)', () => {
       }),
     );
     prisma.user_roles.findFirst.mockResolvedValueOnce(null);
-    const outOfScope = await helper.readStatus(scope, INTENT).catch((e: unknown) => e);
-    expect((outOfScope as DomainException).code).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+    const outOfScope = await helper
+      .readStatus(scope, INTENT)
+      .catch((e: unknown) => e);
+    expect((outOfScope as DomainException).code).toBe(
+      ErrorCode.RESOURCE_NOT_FOUND,
+    );
     expect((outOfScope as DomainException).getResponse()).toEqual(
       (missing as DomainException).getResponse(),
     );

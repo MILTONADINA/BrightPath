@@ -34,9 +34,7 @@ import {
   requireProviderCustodyIdempotencyKey,
 } from '../integrations/provider-custody-idempotency.helper';
 import { FileLifecycleService } from './file-lifecycle.service';
-import {
-  FileLifecycleTransitionResponseDto,
-} from './dto/file-lifecycle.dto';
+import { FileLifecycleTransitionResponseDto } from './dto/file-lifecycle.dto';
 
 /**
  * Quarantine-first lifecycle transitions (feature 73 FR-008/FR-009). Its

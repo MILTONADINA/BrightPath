@@ -15,12 +15,19 @@ describe('SyncRetainedReportController', () => {
   const service = { read: jest.fn().mockResolvedValue({ r: 1 }) };
   const ctrl = new SyncRetainedReportController(service as never);
   it('reads with tenant and principal from the JWT and a server clock', async () => {
-    await expect(ctrl.read({ user: { sub: U, tenant_id: T } } as any, { reportId: 'rep' } as any)).resolves.toEqual({ r: 1 });
+    await expect(
+      ctrl.read(
+        { user: { sub: U, tenant_id: T } } as any,
+        { reportId: 'rep' } as any,
+      ),
+    ).resolves.toEqual({ r: 1 });
     expect(service.read).toHaveBeenCalledWith('rep', T, U, expect.any(Date));
   });
   it('refuses a token without tenant', () => {
     service.read.mockClear();
-    expect(() => ctrl.read({ user: { sub: U } } as any, { reportId: 'r' } as any)).toThrow('Tenant context required');
+    expect(() =>
+      ctrl.read({ user: { sub: U } } as any, { reportId: 'r' } as any),
+    ).toThrow('Tenant context required');
     expect(service.read).not.toHaveBeenCalled();
   });
 });
@@ -38,7 +45,13 @@ describe('TypedOperationIntakeController', () => {
 
   it('passes identity, roles and the role scope, with the standard header', async () => {
     const scope = { tenantWide: false, organizationIds: [O] };
-    await ctrl.submit(req({ 'idempotency-key': 'k1' }, { authorizedRoles: ['admin'], organizationScope: scope }), dto);
+    await ctrl.submit(
+      req(
+        { 'idempotency-key': 'k1' },
+        { authorizedRoles: ['admin'], organizationScope: scope },
+      ),
+      dto,
+    );
     expect(svc.intake).toHaveBeenCalledWith(dto, {
       tenant_id: T,
       actor_user_id: U,
@@ -72,14 +85,26 @@ describe('NativeOfflineJourneysController', () => {
   it('registers an intent in the caller tenant and chosen school', async () => {
     const dto: any = { organization_id: O };
     await expect(ctrl.register(req, dto)).resolves.toEqual({ s: 'reg' });
-    expect(helper.registerIntent).toHaveBeenCalledWith({ tenantId: T, organizationId: O, userId: U }, dto);
+    expect(helper.registerIntent).toHaveBeenCalledWith(
+      { tenantId: T, organizationId: O, userId: U },
+      dto,
+    );
   });
   it('reads intent status scoped by tenant, school and user', async () => {
-    await expect(ctrl.status(req, I, { organization_id: O } as any)).resolves.toEqual({ s: 'status' });
-    expect(helper.readStatus).toHaveBeenCalledWith({ tenantId: T, organizationId: O, userId: U }, I);
+    await expect(
+      ctrl.status(req, I, { organization_id: O } as any),
+    ).resolves.toEqual({ s: 'status' });
+    expect(helper.readStatus).toHaveBeenCalledWith(
+      { tenantId: T, organizationId: O, userId: U },
+      I,
+    );
   });
   it('refuses a request without tenant', () => {
-    expect(() => ctrl.status({ user: { sub: U } } as any, I, { organization_id: O } as any)).toThrow();
+    expect(() =>
+      ctrl.status({ user: { sub: U } } as any, I, {
+        organization_id: O,
+      } as any),
+    ).toThrow();
     expect(helper.readStatus).toHaveBeenCalledTimes(1);
   });
   it('serves a bounded, sorted, cursor-paged error registry', () => {
@@ -106,10 +131,16 @@ describe('TypedOfflineOperationIntakeDto', () => {
     recovery: 'RECONCILE',
   };
   const bad = async (patch: object) =>
-    (await validate(plainToInstance(TypedOfflineOperationIntakeDto, { ...good, ...patch }))).map((e) => e.property);
+    (
+      await validate(
+        plainToInstance(TypedOfflineOperationIntakeDto, { ...good, ...patch }),
+      )
+    ).map((e) => e.property);
   it('accepts a valid record with null or string base_version', async () => {
     expect(await bad({})).not.toContain('catalogue_operation_id');
-    expect(await bad({ base_version: 'v0', reconcile_effect_id: I })).not.toContain('base_version');
+    expect(
+      await bad({ base_version: 'v0', reconcile_effect_id: I }),
+    ).not.toContain('base_version');
   });
   it.each([
     ['catalogue_operation_id', { catalogue_operation_id: 'Table' }],

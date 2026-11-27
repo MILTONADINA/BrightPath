@@ -46,7 +46,8 @@ export function discloseOrCount<R extends ScopedRow, T>(
   const result = discloseInScope(principal, row, requiresSchool, project);
   if (result.disclosed) return result.value;
   // A missing row is not an isolation denial; only a present, refused row counts.
-  if (row) countIsolationDenial(operationId, requiresSchool ? 'SCHOOL' : 'TENANT');
+  if (row)
+    countIsolationDenial(operationId, requiresSchool ? 'SCHOOL' : 'TENANT');
   return null;
 }
 
@@ -59,7 +60,13 @@ export function requireDisclosed<R extends ScopedRow, T>(
   project: (row: R) => T,
   what: string,
 ): T {
-  const value = discloseOrCount(operationId, principal, row, requiresSchool, project);
+  const value = discloseOrCount(
+    operationId,
+    principal,
+    row,
+    requiresSchool,
+    project,
+  );
   if (value === null) throw opaqueNotFound(what);
   return value;
 }
@@ -117,6 +124,8 @@ export function principalForVerifiedSchool(
 ): ScopedPrincipal {
   return {
     tenantId,
-    organizationIds: scope.tenantWide ? [verifiedSchoolId] : scope.organizationIds,
+    organizationIds: scope.tenantWide
+      ? [verifiedSchoolId]
+      : scope.organizationIds,
   };
 }

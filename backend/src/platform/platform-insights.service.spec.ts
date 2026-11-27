@@ -355,7 +355,10 @@ describe('PlatformInsightsService', () => {
 
       expect(result.previous_mrr).toBe('0.00');
       expect(result.previous_mrr_currency).toBeNull();
-      expect(result.previous_mrr_unconverted_currencies).toEqual(['KES', 'USD']);
+      expect(result.previous_mrr_unconverted_currencies).toEqual([
+        'KES',
+        'USD',
+      ]);
       expect(result.growth_rate).toBe(0);
     });
 

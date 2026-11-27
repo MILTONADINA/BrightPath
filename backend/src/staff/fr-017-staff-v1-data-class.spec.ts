@@ -103,7 +103,10 @@ describe('FR-017 V1 staff data-class containment', () => {
     it('admits the section 5 staff-account fields only', async () => {
       await expect(
         pipe.transform(
-          { ...validCreate, organizationId: '7f1b6a2e-1c1d-4c3e-9a8b-2d4e6f8a0b1c' },
+          {
+            ...validCreate,
+            organizationId: '7f1b6a2e-1c1d-4c3e-9a8b-2d4e6f8a0b1c',
+          },
           { type: 'body', metatype: CreateStaffDto },
         ),
       ).resolves.toBeInstanceOf(CreateStaffDto);
@@ -115,14 +118,20 @@ describe('FR-017 V1 staff data-class containment', () => {
       ['gender', 'female'],
       ['employeeType', 'full_time'],
       ['hireDate', '2025-01-15'],
-    ])('rejects a present %s with 400 STAFF.DATA_CLASS.NOT_ADMITTED', async (field, value) => {
-      const error = await rejection(CreateStaffDto, { ...validCreate, [field]: value });
-      expect(error).toBeInstanceOf(BadRequestException);
-      expect(error?.getStatus()).toBe(400);
-      expect(codes(error)).toContain(ErrorCode.STAFF_DATA_CLASS_NOT_ADMITTED);
-      // Names only: the rejected value never echoes back.
-      expect(JSON.stringify(error?.getResponse())).not.toContain(value);
-    });
+    ])(
+      'rejects a present %s with 400 STAFF.DATA_CLASS.NOT_ADMITTED',
+      async (field, value) => {
+        const error = await rejection(CreateStaffDto, {
+          ...validCreate,
+          [field]: value,
+        });
+        expect(error).toBeInstanceOf(BadRequestException);
+        expect(error?.getStatus()).toBe(400);
+        expect(codes(error)).toContain(ErrorCode.STAFF_DATA_CLASS_NOT_ADMITTED);
+        // Names only: the rejected value never echoes back.
+        expect(JSON.stringify(error?.getResponse())).not.toContain(value);
+      },
+    );
   });
 
   describe('PATCH /staff/:id (UpdateStaffDto)', () => {
@@ -154,7 +163,9 @@ describe('FR-017 V1 staff data-class containment', () => {
       const $transaction = jest.fn();
       const prisma = { $transaction } as never;
       expect(() =>
-        updateStaffRecord(prisma, 'staff-1', 'tenant-1', { phone: '+254700' } as never),
+        updateStaffRecord(prisma, 'staff-1', 'tenant-1', {
+          phone: '+254700',
+        } as never),
       ).toThrow(DomainException);
       expect($transaction).not.toHaveBeenCalled();
     });
@@ -176,17 +187,25 @@ describe('FR-017 V1 staff data-class containment', () => {
 
   describe('allowlist follows the signed profile, never a code default', () => {
     it('fails closed to the core floor while no profile is signed', () => {
-      expect([...admittedStaffAccountFields(UNSIGNED_EMPTY_RELEASE_PROFILE)].sort()).toEqual(
-        [...STAFF_ACCOUNT_CORE_FIELDS].sort(),
-      );
+      expect(
+        [...admittedStaffAccountFields(UNSIGNED_EMPTY_RELEASE_PROFILE)].sort(),
+      ).toEqual([...STAFF_ACCOUNT_CORE_FIELDS].sort());
     });
 
     it('ignores data classes on an unsigned profile', async () => {
       bindStaffV1ProfileSource(() => ({
-        ...signedProfile(['name', 'work_email', 'role_grants', 'personal_phone']),
+        ...signedProfile([
+          'name',
+          'work_email',
+          'role_grants',
+          'personal_phone',
+        ]),
         signed: false,
       }));
-      const error = await rejection(CreateStaffDto, { ...validCreate, phone: '+254700' });
+      const error = await rejection(CreateStaffDto, {
+        ...validCreate,
+        phone: '+254700',
+      });
       expect(codes(error)).toContain(ErrorCode.STAFF_DATA_CLASS_NOT_ADMITTED);
     });
 
@@ -194,7 +213,10 @@ describe('FR-017 V1 staff data-class containment', () => {
       bindStaffV1ProfileSource(() => {
         throw new Error('unreadable');
       });
-      const error = await rejection(CreateStaffDto, { ...validCreate, gender: 'f' });
+      const error = await rejection(CreateStaffDto, {
+        ...validCreate,
+        gender: 'f',
+      });
       expect(codes(error)).toContain(ErrorCode.STAFF_DATA_CLASS_NOT_ADMITTED);
     });
 
@@ -203,7 +225,10 @@ describe('FR-017 V1 staff data-class containment', () => {
         signedProfile(['name', 'work_email', 'role_grants', 'personal_phone']),
       );
       await expect(
-        pipe.transform({ ...validCreate, phone: '+254700' }, { type: 'body', metatype: CreateStaffDto }),
+        pipe.transform(
+          { ...validCreate, phone: '+254700' },
+          { type: 'body', metatype: CreateStaffDto },
+        ),
       ).resolves.toBeInstanceOf(CreateStaffDto);
     });
 
@@ -229,19 +254,28 @@ describe('FR-017 V1 staff data-class containment', () => {
 
   describe('reads never return an excluded column, even when stored', () => {
     it.each(['findAll', 'findOne', 'byUser'] as const)('%s', async (path) => {
-      const findMany = jest.fn(async (args: { select: Record<string, unknown> }) => [
-        project(args.select),
-      ]);
-      const findFirst = jest.fn(async (args: { select: Record<string, unknown> }) =>
-        project(args.select),
+      const findMany = jest.fn(
+        async (args: { select: Record<string, unknown> }) => [
+          project(args.select),
+        ],
       );
-      const prisma = { staff: { findMany, findFirst, count: jest.fn(async () => 1) } } as never;
+      const findFirst = jest.fn(
+        async (args: { select: Record<string, unknown> }) =>
+          project(args.select),
+      );
+      const prisma = {
+        staff: { findMany, findFirst, count: jest.fn(async () => 1) },
+      } as never;
       const result =
         path === 'findAll'
-          ? (await findStaffDirectoryPage(prisma, { tenantId: 'tenant-1' })).data[0]
+          ? (await findStaffDirectoryPage(prisma, { tenantId: 'tenant-1' }))
+              .data[0]
           : path === 'findOne'
             ? await findStaffDirectoryRecord(prisma, 'staff-1', 'tenant-1')
-            : await new StaffByUserService(prisma).findByUserId('user-1', 'tenant-1');
+            : await new StaffByUserService(prisma).findByUserId(
+                'user-1',
+                'tenant-1',
+              );
       for (const column of STAFF_DIRECTORY_FORBIDDEN_COLUMNS) {
         expect(result).not.toHaveProperty(column);
       }
@@ -250,7 +284,9 @@ describe('FR-017 V1 staff data-class containment', () => {
 
     it('GET /staff/teachers projects only the user id and name', async () => {
       const findMany = jest.fn().mockResolvedValue([]);
-      await new StaffByUserService({ staff: { findMany } } as never).listTeachers('tenant-1');
+      await new StaffByUserService({
+        staff: { findMany },
+      } as never).listTeachers('tenant-1');
       expect(findMany.mock.calls[0][0].select).toEqual({
         user_id: true,
         profile_id: true,

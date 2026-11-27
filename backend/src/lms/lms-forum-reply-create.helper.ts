@@ -54,17 +54,31 @@ export async function createTopicReply(
   dto: LmsForumReplyCreateDto,
 ) {
   const topic = await prisma.lms_topics.findFirst({
-    where: { id: topicId, tenant_id: actor.tenantId, organization_id: schoolWhere(actor) },
+    where: {
+      id: topicId,
+      tenant_id: actor.tenantId,
+      organization_id: schoolWhere(actor),
+    },
   });
-  if (!topic || !isContributionVisible(topic.moderation_state)) return topicNotFound();
-  const { forum, organizationId, roles } = await loadActiveForum(prisma, actor, topic.forum_id);
+  if (!topic || !isContributionVisible(topic.moderation_state))
+    return topicNotFound();
+  const { forum, organizationId, roles } = await loadActiveForum(
+    prisma,
+    actor,
+    topic.forum_id,
+  );
   if (topic.lock_state === 'locked') {
     throw new DomainException(ErrorCode.TOPIC_LOCKED, 'The topic is locked');
   }
   const scope = { tenant_id: actor.tenantId, organization_id: organizationId };
   if (dto.parent_reply_id) {
     const parent = await prisma.lms_replies.findFirst({
-      where: { ...scope, id: dto.parent_reply_id, topic_id: topicId, moderation_state: 'visible' },
+      where: {
+        ...scope,
+        id: dto.parent_reply_id,
+        topic_id: topicId,
+        moderation_state: 'visible',
+      },
       select: { id: true },
     });
     if (!parent) return topicNotFound();
@@ -107,7 +121,10 @@ export async function createTopicReply(
           operation_id: LMS_OPERATION.forumReplyCreate,
           body: body as unknown as Prisma.InputJsonValue,
           author_id: actor.actorId,
-          audience_relationship_version: audienceRelationshipVersion(roles, forum),
+          audience_relationship_version: audienceRelationshipVersion(
+            roles,
+            forum,
+          ),
         },
       });
       await tx.$executeRaw`

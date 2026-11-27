@@ -21,7 +21,10 @@ function build(profile: unknown = PROFILE, latest: unknown = null) {
   const profiles = { loadBound: jest.fn().mockResolvedValue(profile) };
   const receipts = { latest: jest.fn().mockResolvedValue(latest) };
   return {
-    svc: new SessionCustodyReadinessService(profiles as never, receipts as never),
+    svc: new SessionCustodyReadinessService(
+      profiles as never,
+      receipts as never,
+    ),
     profiles,
   };
 }
@@ -43,8 +46,14 @@ describe('BPA-SESSION-CUSTODY readiness custody block (FR-005, API Requirements)
 
   it('counts runtime drift (an unbound env parameter) and refuses activation, never echoing a value', async () => {
     const { svc } = build();
-    const block = await svc.getCustodyBlock({ ...ENV, BFF_PROVIDER_TIMEOUT_MS: '99999' }, NOW);
-    expect(block).toMatchObject({ unboundConstants: 1, activationAllowed: false });
+    const block = await svc.getCustodyBlock(
+      { ...ENV, BFF_PROVIDER_TIMEOUT_MS: '99999' },
+      NOW,
+    );
+    expect(block).toMatchObject({
+      unboundConstants: 1,
+      activationAllowed: false,
+    });
     expect(JSON.stringify(block)).not.toContain('99999');
   });
 
@@ -66,13 +75,22 @@ describe('BPA-SESSION-CUSTODY readiness custody block (FR-005, API Requirements)
   });
 
   it('a stale comparison receipt refuses activation', async () => {
-    const { svc } = build(PROFILE, { created_at: new Date(NOW.getTime() - 7200_000) });
-    await expect(svc.getCustodyBlock(ENV, NOW)).resolves.toMatchObject({ activationAllowed: false });
+    const { svc } = build(PROFILE, {
+      created_at: new Date(NOW.getTime() - 7200_000),
+    });
+    await expect(svc.getCustodyBlock(ENV, NOW)).resolves.toMatchObject({
+      activationAllowed: false,
+    });
   });
 
   it('an unavailable evidence store fails closed without throwing', async () => {
-    const profiles = { loadBound: jest.fn().mockRejectedValue(new Error('db down')) };
-    const svc = new SessionCustodyReadinessService(profiles as never, { latest: jest.fn() } as never);
+    const profiles = {
+      loadBound: jest.fn().mockRejectedValue(new Error('db down')),
+    };
+    const svc = new SessionCustodyReadinessService(
+      profiles as never,
+      { latest: jest.fn() } as never,
+    );
     await expect(svc.getCustodyBlock(ENV, NOW)).resolves.toMatchObject({
       evaluated: false,
       activationAllowed: false,
@@ -84,12 +102,22 @@ describe('BPA-SESSION-CUSTODY readiness custody block (FR-005, API Requirements)
       profileId: 'FIRST_SCHOOL_PORTAL_V1',
       version: 1,
     });
-    expect(SecurityProfileVersionService.bindingFromEnv({ SECURITY_PROFILE_ID: 'x' })).toBeNull();
     expect(
-      SecurityProfileVersionService.bindingFromEnv({ SECURITY_PROFILE_ID: 'x', SECURITY_PROFILE_VERSION: '0' }),
+      SecurityProfileVersionService.bindingFromEnv({
+        SECURITY_PROFILE_ID: 'x',
+      }),
     ).toBeNull();
     expect(
-      SecurityProfileVersionService.bindingFromEnv({ SECURITY_PROFILE_ID: 'a b', SECURITY_PROFILE_VERSION: '1' }),
+      SecurityProfileVersionService.bindingFromEnv({
+        SECURITY_PROFILE_ID: 'x',
+        SECURITY_PROFILE_VERSION: '0',
+      }),
+    ).toBeNull();
+    expect(
+      SecurityProfileVersionService.bindingFromEnv({
+        SECURITY_PROFILE_ID: 'a b',
+        SECURITY_PROFILE_VERSION: '1',
+      }),
     ).toBeNull();
   });
 });
@@ -112,17 +140,32 @@ describe('BPA-SESSION-CUSTODY FR-004 security profile version loading', () => {
       version: 2,
     });
     expect(p.security_profile_versions.findUnique).toHaveBeenCalledWith({
-      where: { profile_id_version: { profile_id: 'FIRST_SCHOOL_PORTAL_V1', version: 2 } },
+      where: {
+        profile_id_version: {
+          profile_id: 'FIRST_SCHOOL_PORTAL_V1',
+          version: 2,
+        },
+      },
     });
     expect(v).toMatchObject({ version: 2, evidenceMaxAgeSeconds: 600 });
   });
 
   it('a missing row or a row failing the closed schema is null', async () => {
     const svc = new SecurityProfileVersionService(prisma(null) as never);
-    await expect(svc.loadBound({ profileId: 'x', version: 1 })).resolves.toBeNull();
+    await expect(
+      svc.loadBound({ profileId: 'x', version: 1 }),
+    ).resolves.toBeNull();
     const bad = new SecurityProfileVersionService(
-      prisma({ ...row, parameters: { entries: { unknown: { allowed: [1] } }, required_provider_features: [] } }) as never,
+      prisma({
+        ...row,
+        parameters: {
+          entries: { unknown: { allowed: [1] } },
+          required_provider_features: [],
+        },
+      }) as never,
     );
-    await expect(bad.loadBound({ profileId: 'x', version: 1 })).resolves.toBeNull();
+    await expect(
+      bad.loadBound({ profileId: 'x', version: 1 }),
+    ).resolves.toBeNull();
   });
 });

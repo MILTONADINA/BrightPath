@@ -21,7 +21,9 @@ describe('FR-013 ceremony lifetimes and budgets are configuration, not code defa
     expect(ceremonyTtlSeconds(c, 'setup')).toBe(259200);
     expect([c.issuanceLimit, c.issuanceWindowSeconds]).toEqual([3, 3600]);
     expect(c.claimAttempts).toBe(3);
-    expect([c.verificationLimit, c.verificationWindowSeconds]).toEqual([3, 900]);
+    expect([c.verificationLimit, c.verificationWindowSeconds]).toEqual([
+      3, 900,
+    ]);
     expect(Object.isFrozen(c)).toBe(true);
   });
 
@@ -37,17 +39,26 @@ describe('FR-013 ceremony lifetimes and budgets are configuration, not code defa
     );
   });
 
-  it.each(CEREMONY_CONFIG_VARIABLES.map((v) => [v]))('rejects a malformed %s', (name) => {
-    for (const bad of ['0', '-1', '1.5', 'abc', '']) {
-      const result = loadCeremonyConfig({ ...APPROVED_ENV, [name]: bad });
-      expect(result).toEqual({ ok: false, invalid: [name] });
-    }
-  });
+  it.each(CEREMONY_CONFIG_VARIABLES.map((v) => [v]))(
+    'rejects a malformed %s',
+    (name) => {
+      for (const bad of ['0', '-1', '1.5', 'abc', '']) {
+        const result = loadCeremonyConfig({ ...APPROVED_ENV, [name]: bad });
+        expect(result).toEqual({ ok: false, invalid: [name] });
+      }
+    },
+  );
 
   it('rejects a short hash key and never echoes its value', () => {
     const short = Buffer.alloc(16, 1).toString('base64url');
-    const result = loadCeremonyConfig({ ...APPROVED_ENV, [CEREMONY_HASH_KEY_VARIABLE]: short });
-    expect(result).toEqual({ ok: false, invalid: [CEREMONY_HASH_KEY_VARIABLE] });
+    const result = loadCeremonyConfig({
+      ...APPROVED_ENV,
+      [CEREMONY_HASH_KEY_VARIABLE]: short,
+    });
+    expect(result).toEqual({
+      ok: false,
+      invalid: [CEREMONY_HASH_KEY_VARIABLE],
+    });
     expect(JSON.stringify(result)).not.toContain(short);
   });
 });

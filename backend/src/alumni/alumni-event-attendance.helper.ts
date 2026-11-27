@@ -43,7 +43,9 @@ import {
  *   and this module writes no consent or grant row.
  */
 
-const SERIALIZABLE = { isolationLevel: Prisma.TransactionIsolationLevel.Serializable };
+const SERIALIZABLE = {
+  isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+};
 
 export class AlumniEventOpsAttendanceResponseDto {
   @ApiProperty({ format: 'uuid' })
@@ -55,7 +57,10 @@ export class AlumniEventOpsAttendanceResponseDto {
   @ApiProperty({ minimum: 1 })
   event_version!: number;
 
-  @ApiProperty({ format: 'uuid', description: 'Check-in evidence the decision rests on' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Check-in evidence the decision rests on',
+  })
   check_in_id!: string;
 
   @ApiProperty({ enum: ['PRESENT', 'ABSENT'] })
@@ -64,10 +69,17 @@ export class AlumniEventOpsAttendanceResponseDto {
   @ApiProperty({ maxLength: 500 })
   reason!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Decision version (history retained as earlier versions)' })
+  @ApiProperty({
+    minimum: 1,
+    description: 'Decision version (history retained as earlier versions)',
+  })
   version!: number;
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Version this decision supersedes, if any' })
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Version this decision supersedes, if any',
+  })
   supersedes_version!: number | null;
 
   @ApiProperty({ type: AlumniEventOpsDisclosurePermissionsDto })
@@ -101,9 +113,12 @@ const scopeOf = (actor: AlumniOecActor) => ({
   organization_id: actor.organizationId,
 });
 
-const isUniqueViolation = (error: unknown) => (error as { code?: string })?.code === 'P2002';
+const isUniqueViolation = (error: unknown) =>
+  (error as { code?: string })?.code === 'P2002';
 
-export function attendanceProjection(row: DecisionRow): AlumniEventOpsAttendanceResponseDto {
+export function attendanceProjection(
+  row: DecisionRow,
+): AlumniEventOpsAttendanceResponseDto {
   return {
     id: row.id,
     event_id: row.event_id,
@@ -118,13 +133,20 @@ export function attendanceProjection(row: DecisionRow): AlumniEventOpsAttendance
 }
 
 async function currentDecisionVersion(
-  client: Pick<Prisma.TransactionClient, 'alumni_event_ops_attendance_decisions'>,
+  client: Pick<
+    Prisma.TransactionClient,
+    'alumni_event_ops_attendance_decisions'
+  >,
   actor: AlumniOecActor,
   eventId: string,
   participantId: string,
 ): Promise<number> {
   const latest = await client.alumni_event_ops_attendance_decisions.findFirst({
-    where: { ...scopeOf(actor), event_id: eventId, participant_id: participantId },
+    where: {
+      ...scopeOf(actor),
+      event_id: eventId,
+      participant_id: participantId,
+    },
     orderBy: { version: 'desc' },
     select: { version: true },
   });
@@ -150,12 +172,22 @@ export async function recordAttendanceDecision(
     row.decided_by === actor.userId &&
     row.version === body.expected_version + 1;
   const prior = () =>
-    deps.prisma.alumni_event_ops_attendance_decisions.findFirst({ where: { ...scopeOf(actor), intent_id: body.intent_id } });
+    deps.prisma.alumni_event_ops_attendance_decisions.findFirst({
+      where: { ...scopeOf(actor), intent_id: body.intent_id },
+    });
   const replay = replayOrConflict(await prior(), matches);
   if (replay) return attendanceProjection(replay);
 
-  const version = await ports.eventVersion(actor.tenantId, actor.organizationId, eventId, body.event_version);
-  if (!version) await refuse(deps, actor, operation, { code: ErrorCode.RESOURCE_NOT_FOUND });
+  const version = await ports.eventVersion(
+    actor.tenantId,
+    actor.organizationId,
+    eventId,
+    body.event_version,
+  );
+  if (!version)
+    await refuse(deps, actor, operation, {
+      code: ErrorCode.RESOURCE_NOT_FOUND,
+    });
 
   // Evidence of THIS event, event version and participant; registration is
   // never read here, so a registration without evidence counts as zero.
@@ -169,25 +201,45 @@ export async function recordAttendanceDecision(
     },
     select: { id: true },
   });
-  await enforce(deps, actor, operation, attendanceVerdict({
-    deciderCapabilities: actor.capabilities,
-    evidenceForParticipant: evidence ? 1 : 0,
-    eventVersionMatches: version?.version === body.event_version,
-    currentDecisionVersion: await currentDecisionVersion(deps.prisma, actor, eventId, body.participant_id),
-    expectedDecisionVersion: body.expected_version,
-    reason: body.reason,
-  }));
+  await enforce(
+    deps,
+    actor,
+    operation,
+    attendanceVerdict({
+      deciderCapabilities: actor.capabilities,
+      evidenceForParticipant: evidence ? 1 : 0,
+      eventVersionMatches: version?.version === body.event_version,
+      currentDecisionVersion: await currentDecisionVersion(
+        deps.prisma,
+        actor,
+        eventId,
+        body.participant_id,
+      ),
+      expectedDecisionVersion: body.expected_version,
+      reason: body.reason,
+    }),
+  );
   if (await isSuperseded(deps.prisma, actor, eventId, body.check_in_id)) {
-    await refuse(deps, actor, operation, { code: ErrorCode.ALUMNI_VERSION_STALE });
+    await refuse(deps, actor, operation, {
+      code: ErrorCode.ALUMNI_VERSION_STALE,
+    });
   }
 
   try {
     return await deps.prisma.$transaction(async (tx) => {
       // Re-check inside the transaction: compare-and-set and evidence head.
-      if ((await currentDecisionVersion(tx, actor, eventId, body.participant_id)) !== body.expected_version) {
+      if (
+        (await currentDecisionVersion(
+          tx,
+          actor,
+          eventId,
+          body.participant_id,
+        )) !== body.expected_version
+      ) {
         throw domainError(ErrorCode.ALUMNI_VERSION_STALE);
       }
-      if (await isSuperseded(tx, actor, eventId, body.check_in_id)) throw domainError(ErrorCode.ALUMNI_VERSION_STALE);
+      if (await isSuperseded(tx, actor, eventId, body.check_in_id))
+        throw domainError(ErrorCode.ALUMNI_VERSION_STALE);
       const row = await tx.alumni_event_ops_attendance_decisions.create({
         data: {
           ...scopeOf(actor),
@@ -203,7 +255,20 @@ export async function recordAttendanceDecision(
         },
       });
       await deps.audit.logAwait(
-        { tenantId: actor.tenantId, userId: actor.userId, action: 'CREATE', resourceType: 'alumni.event.attendance.decided', resourceId: row.id, schoolId: actor.organizationId, changes: { event_id: eventId, event_version: body.event_version, outcome: body.outcome, version: row.version } },
+        {
+          tenantId: actor.tenantId,
+          userId: actor.userId,
+          action: 'CREATE',
+          resourceType: 'alumni.event.attendance.decided',
+          resourceId: row.id,
+          schoolId: actor.organizationId,
+          changes: {
+            event_id: eventId,
+            event_version: body.event_version,
+            outcome: body.outcome,
+            version: row.version,
+          },
+        },
         { tx },
       );
       return attendanceProjection(row);

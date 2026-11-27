@@ -24,7 +24,10 @@ export const INACTIVE_TENANT_STATUSES = [
  * strategy refused every request for these tenants, so no retained path could
  * ever be reached.
  */
-export const RETAINED_LIFECYCLE_TENANT_STATUSES = ['restricted', 'suspended'] as const;
+export const RETAINED_LIFECYCLE_TENANT_STATUSES = [
+  'restricted',
+  'suspended',
+] as const;
 export type RetainedLifecycleTenantStatus =
   (typeof RETAINED_LIFECYCLE_TENANT_STATUSES)[number];
 
@@ -35,7 +38,11 @@ export type RetainedLifecycleTenantStatus =
  * cancelled SERVICE is modelled by `tenant_cancellations` and handled by the
  * boundary guard, not by this flag.
  */
-export const FAIL_CLOSED_TENANT_STATUSES = ['decommissioned', 'cancelled', 'terminated'];
+export const FAIL_CLOSED_TENANT_STATUSES = [
+  'decommissioned',
+  'cancelled',
+  'terminated',
+];
 
 /** Lifecycle state attached to an authenticated tenant principal. */
 export type TenantLifecycleState = 'active' | RetainedLifecycleTenantStatus;
@@ -45,8 +52,12 @@ export interface TenantLifecycleAccess {
   lifecycle: TenantLifecycleState;
 }
 
-function isRetainedLifecycleStatus(status: string): status is RetainedLifecycleTenantStatus {
-  return (RETAINED_LIFECYCLE_TENANT_STATUSES as readonly string[]).includes(status);
+function isRetainedLifecycleStatus(
+  status: string,
+): status is RetainedLifecycleTenantStatus {
+  return (RETAINED_LIFECYCLE_TENANT_STATUSES as readonly string[]).includes(
+    status,
+  );
 }
 
 /**
@@ -89,7 +100,8 @@ export async function assertTenantActive(
  * null when the tenant may not authenticate, else its lifecycle state.
  */
 export function tenantLifecycleFromRow(
-  row: { status?: string | null; is_active?: boolean | null } | null | undefined,
+  row:
+    { status?: string | null; is_active?: boolean | null } | null | undefined,
 ): TenantLifecycleState | null {
   if (!row) return null;
   const status = String(row.status ?? '').toLowerCase();
@@ -101,7 +113,8 @@ export function tenantLifecycleFromRow(
 
 /** Feature 05 FR-014: true when the row may not authenticate at all. */
 export function isTenantRowInactive(
-  row: { status?: string | null; is_active?: boolean | null } | null | undefined,
+  row:
+    { status?: string | null; is_active?: boolean | null } | null | undefined,
 ): boolean {
   return tenantLifecycleFromRow(row) === null;
 }
@@ -118,12 +131,18 @@ export function isTenantRowInactive(
  * request principal's (platform decommission, impersonation target).
  */
 export function assertSnapshotTenantActive(
-  snapshot: Pick<RequestAuthorizationSnapshot, 'principalTenantId' | 'tenantState'>,
+  snapshot: Pick<
+    RequestAuthorizationSnapshot,
+    'principalTenantId' | 'tenantState'
+  >,
 ): TenantLifecycleAccess | undefined {
   if (!snapshot.principalTenantId) return undefined;
   const state = snapshot.tenantState;
   if (!state || state.inactive) throw notLive();
-  const lifecycle = tenantLifecycleFromRow({ status: state.status, is_active: state.isActive });
+  const lifecycle = tenantLifecycleFromRow({
+    status: state.status,
+    is_active: state.isActive,
+  });
   if (!lifecycle) throw notLive();
   return { tenantId: snapshot.principalTenantId, lifecycle };
 }

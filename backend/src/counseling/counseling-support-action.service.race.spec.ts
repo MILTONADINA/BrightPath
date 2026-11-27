@@ -3,7 +3,10 @@ import { Prisma } from '@prisma/client';
 import { CounselingSupportActionService } from './counseling-support-action.service';
 
 const unique = () =>
-  new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' });
+  new Prisma.PrismaClientKnownRequestError('dup', {
+    code: 'P2002',
+    clientVersion: 'test',
+  });
 const actor = { tenantId: 't1', actorId: 'a1' };
 const dto = {
   intent_id: 'i1',
@@ -19,7 +22,10 @@ describe('CounselingSupportActionService.share concurrency', () => {
     {} as never,
     {} as never,
   );
-  const writeShare = jest.spyOn(service as never, 'writeShare' as never) as unknown as jest.Mock;
+  const writeShare = jest.spyOn(
+    service as never,
+    'writeShare' as never,
+  ) as unknown as jest.Mock;
   beforeEach(() => writeShare.mockReset());
 
   it('returns the first write when there is no race', async () => {
@@ -36,7 +42,9 @@ describe('CounselingSupportActionService.share concurrency', () => {
 
   it('refuses a different request that loses the race twice', async () => {
     writeShare.mockRejectedValue(unique());
-    await expect(service.share(actor, 'c1', dto)).rejects.toMatchObject({ message: intentConflict().message });
+    await expect(service.share(actor, 'c1', dto)).rejects.toMatchObject({
+      message: intentConflict().message,
+    });
   });
 
   it('surfaces a non-unique error from the retry unchanged', async () => {

@@ -2903,7 +2903,8 @@ describe('BPA-ACTIVITIES D4', () => {
     const { app, store, facts } = await routeApp(ALL_ADMITTED);
     const refusals: Array<[() => void, string]> = [
       [
-        () => facts.setConsent(LEARNER_UUID, 'activity_participation', 'MISSING'),
+        () =>
+          facts.setConsent(LEARNER_UUID, 'activity_participation', 'MISSING'),
         'ACTIVITY.PARTICIPATION.CONSENT_MISSING',
       ],
       [

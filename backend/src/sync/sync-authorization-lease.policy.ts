@@ -29,9 +29,7 @@ export const DEFAULT_SYNC_LEASE_POLICY: SyncLeasePolicy = {
 };
 
 export type SyncLeaseRevocationReason =
-  | 'SCOPE_REVOKED'
-  | 'SCOPE_NARROWED'
-  | 'RELATIONSHIP_CHANGED';
+  'SCOPE_REVOKED' | 'SCOPE_NARROWED' | 'RELATIONSHIP_CHANGED';
 
 /** The persisted lease columns the rules read. */
 export interface SyncLeaseRow {

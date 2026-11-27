@@ -12,7 +12,6 @@ jest.mock('../grades/hod-department-guard', () => ({
 }));
 const GRADE_CALLER = { userId: 'teacher-1', roles: ['teacher'] };
 
-
 describe('fanOutGradeRelease completeness', () => {
   it('INV-TRUTH-004: duplicate completed rows cannot hide another completed recipient', async () => {
     const prisma = {

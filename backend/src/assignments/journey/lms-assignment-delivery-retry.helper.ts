@@ -84,20 +84,46 @@ export class LmsAssignmentDeliveryRetry {
     ids: { assignmentId: string; publicationId: string; deliveryId: string },
     dto: LmsAssignmentJourneyRetryDeliveryDto,
   ): Promise<LmsAssignmentJourneyDeliveryRetryResultDto> {
-    const scope = await resolveJourneyAssignment(this.prisma, tenantId, ids.assignmentId);
-    await assertJourneyStaffAuthority(this.prisma, scope, actorId, LMS_JOURNEY_CAPABILITY.PUBLISH);
-    const where = { tenant_id: tenantId, organization_id: scope.organizationId };
+    const scope = await resolveJourneyAssignment(
+      this.prisma,
+      tenantId,
+      ids.assignmentId,
+    );
+    await assertJourneyStaffAuthority(
+      this.prisma,
+      scope,
+      actorId,
+      LMS_JOURNEY_CAPABILITY.PUBLISH,
+    );
+    const where = {
+      tenant_id: tenantId,
+      organization_id: scope.organizationId,
+    };
     const publication = await this.prisma.assignment_publications.findFirst({
-      where: { ...where, id: ids.publicationId, assignment_id: ids.assignmentId },
+      where: {
+        ...where,
+        id: ids.publicationId,
+        assignment_id: ids.assignmentId,
+      },
       select: { id: true },
     });
     if (!publication) throw journeyNotFound();
     const delivery = await this.prisma.assignment_deliveries.findFirst({
       where: { ...where, id: ids.deliveryId, publication_id: publication.id },
-      select: { id: true, recipient_principal_id: true, channel: true, state: true, idempotency_key: true },
+      select: {
+        id: true,
+        recipient_principal_id: true,
+        channel: true,
+        state: true,
+        idempotency_key: true,
+      },
     });
     if (!delivery) throw journeyNotFound();
-    const expectedKey = deliveryEffectKey(publication.id, delivery.recipient_principal_id, delivery.channel);
+    const expectedKey = deliveryEffectKey(
+      publication.id,
+      delivery.recipient_principal_id,
+      delivery.channel,
+    );
     if (
       delivery.channel === 'IN_APP' ||
       delivery.idempotency_key !== expectedKey ||
@@ -105,13 +131,24 @@ export class LmsAssignmentDeliveryRetry {
     ) {
       throw notRetryable();
     }
-    if (!this.adapter || !isDeliveryRetryAvailable(delivery.channel, delivery.state, this.enabledChannels)) {
+    if (
+      !this.adapter ||
+      !isDeliveryRetryAvailable(
+        delivery.channel,
+        delivery.state,
+        this.enabledChannels,
+      )
+    ) {
       throw new DomainException(
         ErrorCode.LMS_ASSIGNMENT_DELIVERY_DISPATCH_DISABLED,
         'Delivery through this channel is not enabled in the active release. Nothing was changed.',
       );
     }
-    const ref = { tenantId, organizationId: scope.organizationId, publicationId: publication.id };
+    const ref = {
+      tenantId,
+      organizationId: scope.organizationId,
+      publicationId: publication.id,
+    };
     const rearmed = await this.prisma.$transaction(async (tx) => {
       const moved = await tx.assignment_deliveries.updateMany({
         where: {
@@ -131,18 +168,27 @@ export class LmsAssignmentDeliveryRetry {
           action: 'LMS_ASSIGNMENT_RETRY_DELIVERY',
           resourceType: 'assignment_delivery',
           resourceId: delivery.id,
-          changes: { from_state: delivery.state, to_state: 'PENDING', intent_id: dto.intent_id },
+          changes: {
+            from_state: delivery.state,
+            to_state: 'PENDING',
+            intent_id: dto.intent_id,
+          },
         });
       }
       return moved.count === 1;
     });
     if (!rearmed) return this.currentState(where, delivery.id, publication.id);
-    const state: JourneyDeliveryState = await dispatchExternalDelivery(this.prisma, this.adapter, ref, {
-      id: delivery.id,
-      recipient_principal_id: delivery.recipient_principal_id,
-      channel: delivery.channel as JourneyExternalChannel,
-      idempotency_key: delivery.idempotency_key,
-    });
+    const state: JourneyDeliveryState = await dispatchExternalDelivery(
+      this.prisma,
+      this.adapter,
+      ref,
+      {
+        id: delivery.id,
+        recipient_principal_id: delivery.recipient_principal_id,
+        channel: delivery.channel as JourneyExternalChannel,
+        idempotency_key: delivery.idempotency_key,
+      },
+    );
     return { deliveryId: delivery.id, state };
   }
 

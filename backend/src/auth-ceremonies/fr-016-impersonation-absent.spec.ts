@@ -8,7 +8,10 @@ import { isCeremonyRowAdmitted } from './ceremony-catalogue';
 
 describe('FR-016 support impersonation is absent in release 1', () => {
   it('does not register the impersonation controller', () => {
-    const controllers = Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, AuthModule) as unknown[];
+    const controllers = Reflect.getMetadata(
+      MODULE_METADATA.CONTROLLERS,
+      AuthModule,
+    ) as unknown[];
     expect(controllers).not.toContain(AuthImpersonationController);
   });
 

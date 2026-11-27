@@ -21,45 +21,76 @@ const V1 = { id: '00000000-0000-4000-8000-000000000301', version_no: 1 };
 const V2 = { id: '00000000-0000-4000-8000-000000000302', version_no: 2 };
 const QUERY = { from: '2026-09-01', to: '2026-09-30' };
 
-function db(opts: {
-  sessions?: { id: string; cohort_id: string }[];
-  status?: string;
-  corrections?: unknown[];
-  policies?: (typeof V1 | null)[];
-} = {}) {
+function db(
+  opts: {
+    sessions?: { id: string; cohort_id: string }[];
+    status?: string;
+    corrections?: unknown[];
+    policies?: (typeof V1 | null)[];
+  } = {},
+) {
   const policy = jest.fn();
-  if (opts.policies) opts.policies.forEach((p) => policy.mockResolvedValueOnce(p));
+  if (opts.policies)
+    opts.policies.forEach((p) => policy.mockResolvedValueOnce(p));
   else policy.mockResolvedValue(V1);
   const sessions = opts.sessions ?? [{ id: SESSION, cohort_id: COHORT }];
   const prisma: Record<string, any> = {
-    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Accra' }) },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Accra' }),
+    },
     attendance_policy_versions: { findFirst: policy },
-    students: { findFirst: jest.fn().mockResolvedValue({ organization_id: SCHOOL, profile_id: USER }) },
+    students: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ organization_id: SCHOOL, profile_id: USER }),
+    },
     student_guardians: { findFirst: jest.fn() },
-    classes: { findMany: jest.fn().mockResolvedValue([{ id: COHORT, name: 'Form 1' }]) },
+    classes: {
+      findMany: jest.fn().mockResolvedValue([{ id: COHORT, name: 'Form 1' }]),
+    },
     attendance_sessions: { findMany: jest.fn().mockResolvedValue(sessions) },
     attendance_session_marks: {
-      findMany: jest.fn().mockResolvedValue(sessions.map((s) => ({ session_id: s.id, learner_id: LEARNER }))),
+      findMany: jest
+        .fn()
+        .mockResolvedValue(
+          sessions.map((s) => ({ session_id: s.id, learner_id: LEARNER })),
+        ),
     },
     attendance_commits: {
       findMany: jest.fn().mockResolvedValue(
-        sessions.map((s) => ({ id: COMMIT, session_id: s.id, effect_id: 'effect-1', policy_version_id: V1.id })),
+        sessions.map((s) => ({
+          id: COMMIT,
+          session_id: s.id,
+          effect_id: 'effect-1',
+          policy_version_id: V1.id,
+        })),
       ),
     },
     attendance_commit_marks: {
       findMany: jest.fn().mockResolvedValue(
-        sessions.map((s) => ({ commit_id: COMMIT, session_id: s.id, learner_id: LEARNER, status: opts.status ?? 'ABSENT' })),
+        sessions.map((s) => ({
+          commit_id: COMMIT,
+          session_id: s.id,
+          learner_id: LEARNER,
+          status: opts.status ?? 'ABSENT',
+        })),
       ),
     },
-    attendance_corrections: { findMany: jest.fn().mockResolvedValue(opts.corrections ?? []) },
+    attendance_corrections: {
+      findMany: jest.fn().mockResolvedValue(opts.corrections ?? []),
+    },
     $transaction: jest.fn(),
   };
-  prisma.$transaction.mockImplementation((work: (tx: unknown) => unknown) => Promise.resolve(work(prisma)));
+  prisma.$transaction.mockImplementation((work: (tx: unknown) => unknown) =>
+    Promise.resolve(work(prisma)),
+  );
   return prisma;
 }
 
 const read = (prisma: unknown) =>
-  new RecordBoundariesAttendanceProjectionsService(prisma as never).learnerCourses(USER, TENANT, LEARNER, QUERY);
+  new RecordBoundariesAttendanceProjectionsService(
+    prisma as never,
+  ).learnerCourses(USER, TENANT, LEARNER, QUERY);
 
 describe('US-31.3 projections show their denominator', () => {
   it('zero scheduled sessions: explicit incomplete state, null rate, not 100 percent', async () => {
@@ -73,9 +104,13 @@ describe('US-31.3 projections show their denominator', () => {
   });
 
   it('a policy changed mid-calculation returns a typed conflict', async () => {
-    const err = await read(db({ policies: [V1, V1, V2] })).catch((e: unknown) => e);
+    const err = await read(db({ policies: [V1, V1, V2] })).catch(
+      (e: unknown) => e,
+    );
     expect(err).toBeInstanceOf(DomainException);
-    expect((err as DomainException).code).toBe(ErrorCode.ATTENDANCE_PROJECTION_POLICY_CHANGED);
+    expect((err as DomainException).code).toBe(
+      ErrorCode.ATTENDANCE_PROJECTION_POLICY_CHANGED,
+    );
     expect((err as DomainException).getStatus()).toBe(409);
   });
 
@@ -93,7 +128,13 @@ describe('US-31.3 projections show their denominator', () => {
       await read(
         db({
           corrections: [
-            { id: 'corr-1', commit_id: COMMIT, learner_id: LEARNER, status: 'PRESENT', policy_version_id: V1.id },
+            {
+              id: 'corr-1',
+              commit_id: COMMIT,
+              learner_id: LEARNER,
+              status: 'PRESENT',
+              policy_version_id: V1.id,
+            },
           ],
         }),
       )

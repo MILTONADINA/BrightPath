@@ -36,7 +36,11 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
     runId = run.runId;
     await f.controller.calculate(f.req(PREPARER), runId);
     await f.controller.approve(f.req(APPROVER), runId);
-    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      INITIATE_BODY,
+    );
     const summary = await f.controller.paymentSummary(f.req(APPROVER), runId);
     emp1 = `${runId}:emp-1`;
     emp2 = `${runId}:emp-2`;

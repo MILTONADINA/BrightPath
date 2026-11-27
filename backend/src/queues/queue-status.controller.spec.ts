@@ -138,12 +138,15 @@ describe('QueueStatusController', () => {
     await recorder.runAndRecord(TENANT, ACTOR, 'sandbox', [
       ...PROVIDER_SANDBOX_CASES,
       // One drifted case must stay visible on its own row.
-      { id: 'drifted_case', expected: 'DENIED', run: () => ({ outcome: 'RECONCILED', reason: 'allowed' }) },
+      {
+        id: 'drifted_case',
+        expected: 'DENIED',
+        run: () => ({ outcome: 'RECONCILED', reason: 'allowed' }),
+      },
     ]);
     const recorded = (
-      prisma.provider_sandbox_case_records.createMany.mock.calls[0][0].data as Array<
-        Record<string, unknown>
-      >
+      prisma.provider_sandbox_case_records.createMany.mock.calls[0][0]
+        .data as Array<Record<string, unknown>>
     ).map((r, i) => ({
       id: `rec-${String(i).padStart(3, '0')}`,
       run_id: r.run_id,
@@ -159,16 +162,22 @@ describe('QueueStatusController', () => {
     prisma.provider_sandbox_case_records.findMany.mockResolvedValue(recorded);
 
     const recordsController = new ProviderSandboxRecordsController(recorder);
-    const page = await recordsController.list({ limit: 100 } as never, {
-      user: { sub: 'u1', tenant_id: TENANT },
-    } as never);
+    const page = await recordsController.list(
+      { limit: 100 } as never,
+      {
+        user: { sub: 'u1', tenant_id: TENANT },
+      } as never,
+    );
 
-    const query = prisma.provider_sandbox_case_records.findMany.mock.calls[0][0];
+    const query =
+      prisma.provider_sandbox_case_records.findMany.mock.calls[0][0];
     expect(query.where).toEqual({ tenant_id: TENANT });
     expect(query.take).toBe(101);
     expect(page.next_cursor).toBeNull();
     expect(page.data).toHaveLength(PROVIDER_SANDBOX_CASES.length + 1);
-    expect(new Set(page.data.map((r) => r.case_id)).size).toBe(page.data.length);
+    expect(new Set(page.data.map((r) => r.case_id)).size).toBe(
+      page.data.length,
+    );
 
     for (const c of PROVIDER_SANDBOX_CASES) {
       const row = page.data.find((r) => r.case_id === c.id);
@@ -179,12 +188,19 @@ describe('QueueStatusController', () => {
         real_effect: false,
       });
     }
-    const denials = page.data.filter((r) => r.observed_outcome === 'DENIED').map((r) => r.case_id);
+    const denials = page.data
+      .filter((r) => r.observed_outcome === 'DENIED')
+      .map((r) => r.case_id);
     const reconciliations = page.data
       .filter((r) => r.observed_outcome === 'RECONCILED')
       .map((r) => r.case_id);
     expect(denials).toEqual(
-      expect.arrayContaining(['wrong_account', 'replay', 'quota_exhaustion', 'subscription_revocation']),
+      expect.arrayContaining([
+        'wrong_account',
+        'replay',
+        'quota_exhaustion',
+        'subscription_revocation',
+      ]),
     );
     expect(reconciliations).toEqual(
       expect.arrayContaining(['callback_before_request', 'duplicate_callback']),
@@ -199,9 +215,11 @@ describe('QueueStatusController', () => {
 
     // A caller without a tenant never reaches the records.
     prisma.provider_sandbox_case_records.findMany.mockClear();
-    expect(() => recordsController.list({} as never, { user: { sub: 'u1' } } as never)).toThrow(
-      'Tenant context required',
-    );
-    expect(prisma.provider_sandbox_case_records.findMany).not.toHaveBeenCalled();
+    expect(() =>
+      recordsController.list({} as never, { user: { sub: 'u1' } } as never),
+    ).toThrow('Tenant context required');
+    expect(
+      prisma.provider_sandbox_case_records.findMany,
+    ).not.toHaveBeenCalled();
   });
 });

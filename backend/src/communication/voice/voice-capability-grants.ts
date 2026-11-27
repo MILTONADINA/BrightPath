@@ -28,9 +28,7 @@ export interface VoiceCapabilityGrantSource {
   isGranted(request: VoiceCapabilityRequest): Promise<boolean>;
 }
 
-export class DenyAllVoiceCapabilityGrants
-  implements VoiceCapabilityGrantSource
-{
+export class DenyAllVoiceCapabilityGrants implements VoiceCapabilityGrantSource {
   isGranted(): Promise<boolean> {
     return Promise.resolve(false);
   }

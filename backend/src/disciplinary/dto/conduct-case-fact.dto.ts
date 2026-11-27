@@ -62,7 +62,12 @@ export class ConductCaseFactListQueryDto {
   @IsIn(CASE_FACT_KINDS)
   fact_kind!: (typeof CASE_FACT_KINDS)[number];
 
-  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 100, default: 50 })
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    maximum: 100,
+    default: 50,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

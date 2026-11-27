@@ -137,11 +137,17 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
     { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
     CommEmergencyService,
     // FR-003 / O-53-4: no release profile admits emergency communication.
-    { provide: COMM_EMERGENCY_ADMISSION, useClass: EmergencyWorkflowNotAdmitted },
+    {
+      provide: COMM_EMERGENCY_ADMISSION,
+      useClass: EmergencyWorkflowNotAdmitted,
+    },
     CommDispatchStateService,
     CommProviderCallbackService,
     // OWNER-PROVIDER-001: no provider is enabled, so no callback can be verified.
-    { provide: COMM_PROVIDER_STATUS_VERIFIERS, useClass: NoConfiguredProviderStatusVerifiers },
+    {
+      provide: COMM_PROVIDER_STATUS_VERIFIERS,
+      useClass: NoConfiguredProviderStatusVerifiers,
+    },
     {
       provide: COMM_SMS_OUTBOX_ADAPTER,
       useFactory: (sender: SmsSenderService) => ({

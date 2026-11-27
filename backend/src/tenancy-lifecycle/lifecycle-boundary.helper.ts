@@ -3,10 +3,16 @@ import { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import type { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
-import { isUniqueViolation, writeLifecycleAudit } from './tenancy-lifecycle-intent.helper';
+import {
+  isUniqueViolation,
+  writeLifecycleAudit,
+} from './tenancy-lifecycle-intent.helper';
 import { restrictionCovers } from './tenant-restriction.helper';
 import { suspensionCovers } from './entitlement-suspension.helper';
-import { assertTenantActive, type TenantLifecycleState } from '../auth/tenant-active.guard';
+import {
+  assertTenantActive,
+  type TenantLifecycleState,
+} from '../auth/tenant-active.guard';
 import {
   resolveAuthenticatedPrincipal,
   unverifiable,
@@ -44,18 +50,15 @@ export type LifecycleRetainedPath = (typeof LIFECYCLE_RETAINED_PATHS)[number];
  * boundary: dispute, export, safety and reconciliation only. A NEW effect is
  * never started.
  */
-export const INITIATED_EFFECT_CONTINUATIONS: readonly LifecycleRetainedPath[] = [
-  'billing_dispute',
-  'export',
-  'safety',
-  'reconciliation',
-];
+export const INITIATED_EFFECT_CONTINUATIONS: readonly LifecycleRetainedPath[] =
+  ['billing_dispute', 'export', 'safety', 'reconciliation'];
 
 export function isRetainedPath(value: unknown): value is LifecycleRetainedPath {
   return (LIFECYCLE_RETAINED_PATHS as readonly unknown[]).includes(value);
 }
 
-export type LifecycleBoundaryKind = 'restriction' | 'suspension' | 'cancellation';
+export type LifecycleBoundaryKind =
+  'restriction' | 'suspension' | 'cancellation';
 
 export interface LifecycleBoundaryState {
   /**
@@ -65,7 +68,12 @@ export interface LifecycleBoundaryState {
    * 36 and must not gain any dependent access from being let in.
    */
   tenantLifecycle?: TenantLifecycleState;
-  restrictions: Array<{ id: string; state: string; effective_at: Date; lift_effective_at: Date | null }>;
+  restrictions: Array<{
+    id: string;
+    state: string;
+    effective_at: Date;
+    lift_effective_at: Date | null;
+  }>;
   suspensions: Array<{
     id: string;
     state: string;
@@ -78,8 +86,17 @@ export interface LifecycleBoundaryState {
 
 export type LifecycleBoundaryVerdict =
   | { verdict: 'allow' }
-  | { verdict: 'allow_retained'; boundary: LifecycleBoundaryKind; boundaryId: string }
-  | { verdict: 'deny'; boundary: LifecycleBoundaryKind; boundaryId: string; code: ErrorCode };
+  | {
+      verdict: 'allow_retained';
+      boundary: LifecycleBoundaryKind;
+      boundaryId: string;
+    }
+  | {
+      verdict: 'deny';
+      boundary: LifecycleBoundaryKind;
+      boundaryId: string;
+      code: ErrorCode;
+    };
 
 /**
  * First active boundary at `at`, in precedence order tenant flag > restriction
@@ -93,26 +110,53 @@ function activeBoundary(
   operationId: string | undefined,
   at: Date,
   tenantId?: string,
-): { boundary: LifecycleBoundaryKind; boundaryId: string; code: ErrorCode } | null {
+): {
+  boundary: LifecycleBoundaryKind;
+  boundaryId: string;
+  code: ErrorCode;
+} | null {
   if (state.tenantLifecycle === 'restricted') {
-    return { boundary: 'restriction', boundaryId: tenantId ?? 'tenant', code: ErrorCode.TENANT_RESTRICTED };
+    return {
+      boundary: 'restriction',
+      boundaryId: tenantId ?? 'tenant',
+      code: ErrorCode.TENANT_RESTRICTED,
+    };
   }
   if (state.tenantLifecycle === 'suspended') {
-    return { boundary: 'suspension', boundaryId: tenantId ?? 'tenant', code: ErrorCode.TENANT_SUSPENDED };
+    return {
+      boundary: 'suspension',
+      boundaryId: tenantId ?? 'tenant',
+      code: ErrorCode.TENANT_SUSPENDED,
+    };
   }
   const restriction = state.restrictions.find((r) => restrictionCovers(r, at));
   if (restriction) {
-    return { boundary: 'restriction', boundaryId: restriction.id, code: ErrorCode.TENANT_RESTRICTED };
+    return {
+      boundary: 'restriction',
+      boundaryId: restriction.id,
+      code: ErrorCode.TENANT_RESTRICTED,
+    };
   }
-  if (state.cancellation && state.cancellation.effective_at.getTime() <= at.getTime()) {
-    return { boundary: 'cancellation', boundaryId: state.cancellation.id, code: ErrorCode.TENANT_SERVICE_CANCELLED };
+  if (
+    state.cancellation &&
+    state.cancellation.effective_at.getTime() <= at.getTime()
+  ) {
+    return {
+      boundary: 'cancellation',
+      boundaryId: state.cancellation.id,
+      code: ErrorCode.TENANT_SERVICE_CANCELLED,
+    };
   }
   if (operationId === undefined) return null;
   const suspension = state.suspensions.find(
     (s) => suspensionCovers(s, at) && s.mapped_operations.includes(operationId),
   );
   if (suspension) {
-    return { boundary: 'suspension', boundaryId: suspension.id, code: ErrorCode.ENTITLEMENT_OPERATION_SUSPENDED };
+    return {
+      boundary: 'suspension',
+      boundaryId: suspension.id,
+      code: ErrorCode.ENTITLEMENT_OPERATION_SUSPENDED,
+    };
   }
   return null;
 }
@@ -131,7 +175,11 @@ export function evaluateLifecycleBoundary(
   const hit = activeBoundary(state, operation.operationId, at, tenantId);
   if (operation.retained) {
     return hit
-      ? { verdict: 'allow_retained', boundary: hit.boundary, boundaryId: hit.boundaryId }
+      ? {
+          verdict: 'allow_retained',
+          boundary: hit.boundary,
+          boundaryId: hit.boundaryId,
+        }
       : { verdict: 'allow' };
   }
   return hit ? { verdict: 'deny', ...hit } : { verdict: 'allow' };
@@ -139,7 +187,10 @@ export function evaluateLifecycleBoundary(
 
 /** Load the tenant's boundary facts (tenant-predicated, bounded). */
 export async function loadLifecycleBoundaryState(
-  db: Pick<Prisma.TransactionClient, 'tenant_restrictions' | 'entitlement_suspensions' | 'tenant_cancellations'>,
+  db: Pick<
+    Prisma.TransactionClient,
+    'tenant_restrictions' | 'entitlement_suspensions' | 'tenant_cancellations'
+  >,
   tenantId: string,
 ): Promise<LifecycleBoundaryState> {
   const [restrictions, suspensions, cancellation] = await Promise.all([
@@ -147,13 +198,24 @@ export async function loadLifecycleBoundaryState(
       where: { tenant_id: tenantId, state: { in: ['in_force', 'lifted'] } },
       orderBy: { effective_at: 'desc' },
       take: 50,
-      select: { id: true, state: true, effective_at: true, lift_effective_at: true },
+      select: {
+        id: true,
+        state: true,
+        effective_at: true,
+        lift_effective_at: true,
+      },
     }),
     db.entitlement_suspensions.findMany({
       where: { tenant_id: tenantId, state: { in: ['in_force', 'lifted'] } },
       orderBy: { effective_at: 'desc' },
       take: 50,
-      select: { id: true, state: true, effective_at: true, lift_effective_at: true, mapped_operations: true },
+      select: {
+        id: true,
+        state: true,
+        effective_at: true,
+        lift_effective_at: true,
+        mapped_operations: true,
+      },
     }),
     db.tenant_cancellations.findFirst({
       where: { tenant_id: tenantId, state: 'scheduled' },
@@ -174,7 +236,10 @@ export async function auditBoundaryDecision(
   await writeLifecycleAudit(tx, {
     tenantId,
     actorUserId,
-    action: verdict.verdict === 'deny' ? 'LIFECYCLE_BOUNDARY_DENIED' : 'LIFECYCLE_RETAINED_PATH_USED',
+    action:
+      verdict.verdict === 'deny'
+        ? 'LIFECYCLE_BOUNDARY_DENIED'
+        : 'LIFECYCLE_RETAINED_PATH_USED',
     resourceType: verdict.boundary,
     resourceId: verdict.boundaryId,
     changes: { operation_id: operationId },
@@ -196,12 +261,19 @@ export async function markInitiatedEffectIndeterminate(
     effectRef: string;
     effectClass: string;
   },
-): Promise<{ markerId: string; continuations: readonly LifecycleRetainedPath[] }> {
+): Promise<{
+  markerId: string;
+  continuations: readonly LifecycleRetainedPath[];
+}> {
   const existing = await tx.lifecycle_indeterminate_effects.findFirst({
     where: { tenant_id: m.tenantId, effect_ref: m.effectRef },
     select: { id: true },
   });
-  if (existing) return { markerId: existing.id, continuations: INITIATED_EFFECT_CONTINUATIONS };
+  if (existing)
+    return {
+      markerId: existing.id,
+      continuations: INITIATED_EFFECT_CONTINUATIONS,
+    };
   try {
     const row = await tx.lifecycle_indeterminate_effects.create({
       data: {
@@ -226,7 +298,9 @@ export async function markInitiatedEffectIndeterminate(
 }
 
 /** Whether an initiated effect may run `retained` after the boundary. */
-export function initiatedEffectMayContinue(retained: LifecycleRetainedPath | undefined): boolean {
+export function initiatedEffectMayContinue(
+  retained: LifecycleRetainedPath | undefined,
+): boolean {
   return !!retained && INITIATED_EFFECT_CONTINUATIONS.includes(retained);
 }
 
@@ -262,7 +336,11 @@ export const RETAINED_CLASS_TO_CATALOGUE: Readonly<
  */
 export async function retainedUseAuthorized(
   deps: { policy: RetainedPathPolicyPort; grants: RetainedPathGrantPort },
-  use: { tenantId: string; actorUserId: string | null; retained: LifecycleRetainedPath },
+  use: {
+    tenantId: string;
+    actorUserId: string | null;
+    retained: LifecycleRetainedPath;
+  },
   now: Date,
 ): Promise<boolean> {
   const path = RETAINED_CLASS_TO_CATALOGUE[use.retained];
@@ -270,10 +348,16 @@ export async function retainedUseAuthorized(
   try {
     const policy = await deps.policy.activePolicy(use.tenantId, path);
     if (!policy || policy.purpose !== path) return false;
-    if (!(policy.retain_until instanceof Date) || policy.retain_until.getTime() <= now.getTime()) {
+    if (
+      !(policy.retain_until instanceof Date) ||
+      policy.retain_until.getTime() <= now.getTime()
+    ) {
       return false;
     }
-    return (await deps.grants.isGranted(use.actorUserId, use.tenantId, path)) === true;
+    return (
+      (await deps.grants.isGranted(use.actorUserId, use.tenantId, path)) ===
+      true
+    );
   } catch {
     return false;
   }
@@ -314,7 +398,10 @@ type MemoRequest = BoundaryPrincipalRequest & {
   [PRINCIPAL_MEMO]?: Promise<BoundaryPrincipal | null>;
 };
 
-export type BoundaryPrincipalDb = Pick<PrismaService, 'profiles' | 'tenants' | '$queryRaw'>;
+export type BoundaryPrincipalDb = Pick<
+  PrismaService,
+  'profiles' | 'tenants' | '$queryRaw'
+>;
 
 /**
  * Resolve once per request (memoized on the request object, so the two
@@ -332,7 +419,8 @@ export function resolveBoundaryPrincipal(
   request: BoundaryPrincipalRequest,
 ): Promise<BoundaryPrincipal | null> {
   const memo = request as MemoRequest;
-  if (!memo[PRINCIPAL_MEMO]) memo[PRINCIPAL_MEMO] = loadBoundaryPrincipal(db, request);
+  if (!memo[PRINCIPAL_MEMO])
+    memo[PRINCIPAL_MEMO] = loadBoundaryPrincipal(db, request);
   return memo[PRINCIPAL_MEMO] as Promise<BoundaryPrincipal | null>;
 }
 
@@ -344,7 +432,8 @@ async function loadBoundaryPrincipal(
   if (attached) {
     const tenantId = request.user?.tenant_id ?? null;
     const lifecycle =
-      request.user?.tenant_lifecycle ?? (await assertTenantActive(db, tenantId))?.lifecycle;
+      request.user?.tenant_lifecycle ??
+      (await assertTenantActive(db, tenantId))?.lifecycle;
     return { userId: attached, tenantId, lifecycle };
   }
 
@@ -358,7 +447,11 @@ async function loadBoundaryPrincipal(
   let tenantId: string | null;
   try {
     if (token && shouldApplyImpersonation(asExpress)) {
-      const effective = await readActiveImpersonation(db, verified.userId, token);
+      const effective = await readActiveImpersonation(
+        db,
+        verified.userId,
+        token,
+      );
       userId = effective.userId;
       tenantId = effective.tenantId;
     } else {
@@ -370,13 +463,16 @@ async function loadBoundaryPrincipal(
     }
   } catch (error) {
     if (error instanceof UnauthorizedException) throw error;
-    throw new UnauthorizedException('Unable to verify account. Please try again later.');
+    throw new UnauthorizedException(
+      'Unable to verify account. Please try again later.',
+    );
   }
   const lifecycle = (await assertTenantActive(db, tenantId))?.lifecycle;
   return { userId, tenantId, lifecycle };
 }
 
-const IMPERSONATION_TOKEN = /^impersonation_([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
+const IMPERSONATION_TOKEN =
+  /^impersonation_([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
 
 /** Read-only effective identity of an active impersonation session of this actor. */
 async function readActiveImpersonation(
@@ -385,8 +481,11 @@ async function readActiveImpersonation(
   token: string,
 ): Promise<{ userId: string; tenantId: string }> {
   const sessionId = IMPERSONATION_TOKEN.exec(token)?.[1];
-  if (!sessionId) throw new UnauthorizedException('Invalid impersonation token');
-  const rows = await db.$queryRaw<Array<{ target_user_id: string; tenant_id: string }>>`
+  if (!sessionId)
+    throw new UnauthorizedException('Invalid impersonation token');
+  const rows = await db.$queryRaw<
+    Array<{ target_user_id: string; tenant_id: string }>
+  >`
     SELECT il.target_user_id, il.tenant_id
     FROM impersonation_logs il
     WHERE il.id = ${sessionId}::uuid
@@ -397,7 +496,9 @@ async function readActiveImpersonation(
   `;
   const row = rows[0];
   if (!row) {
-    throw new UnauthorizedException('Impersonation session is inactive or its target is unavailable');
+    throw new UnauthorizedException(
+      'Impersonation session is inactive or its target is unavailable',
+    );
   }
   return { userId: row.target_user_id, tenantId: row.tenant_id };
 }

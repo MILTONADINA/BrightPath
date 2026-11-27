@@ -44,7 +44,11 @@ const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Finance capability missing' })
 @Controller('finance/ledger')
-@UseGuards(FinanceCollectionOperationContractGuard, SupabaseGuard, FinanceCollectionCapabilityGuard)
+@UseGuards(
+  FinanceCollectionOperationContractGuard,
+  SupabaseGuard,
+  FinanceCollectionCapabilityGuard,
+)
 export class FinanceLedgerReadModelController {
   constructor(private readonly readModel: FinanceLedgerReadModelService) {}
 

@@ -36,7 +36,11 @@ export class DomainPersistenceTenantLifecycleView {
   @ApiProperty()
   version!: number;
 
-  @ApiPropertyOptional({ type: String, enum: TENANT_LIFECYCLE_STATES, nullable: true })
+  @ApiPropertyOptional({
+    type: String,
+    enum: TENANT_LIFECYCLE_STATES,
+    nullable: true,
+  })
   from_state!: string | null;
 
   @ApiProperty({ enum: TENANT_LIFECYCLE_STATES })

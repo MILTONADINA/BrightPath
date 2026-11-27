@@ -94,15 +94,20 @@ function createPrisma(options: {
       organization_id: SCHOOL_A,
       status: 'published',
       version_no: 2,
-      required_application_fields: ['full_name', 'qualifications', 'availability'],
+      required_application_fields: [
+        'full_name',
+        'qualifications',
+        'availability',
+      ],
     },
   ];
   const applicationQueries: Row[] = [];
   const policyQueries: Row[] = [];
   const prisma = {
     recruitment_requisitions: {
-      findFirst: jest.fn(async ({ where }: { where: Row }) =>
-        requisitions.find((row) => matches(row, where)) ?? null,
+      findFirst: jest.fn(
+        async ({ where }: { where: Row }) =>
+          requisitions.find((row) => matches(row, where)) ?? null,
       ),
     },
     recruitment_applications: {
@@ -172,7 +177,13 @@ describe('RecruitmentApplicationInboxService', () => {
     const { service } = createPrisma({
       applications: [
         application(1),
-        application(2, { fields: { full_name: 'Applicant 2', availability: 'Now', qualifications: 'BEd' } }),
+        application(2, {
+          fields: {
+            full_name: 'Applicant 2',
+            availability: 'Now',
+            qualifications: 'BEd',
+          },
+        }),
       ],
     });
 
@@ -192,7 +203,9 @@ describe('RecruitmentApplicationInboxService', () => {
   });
 
   it('US-32.2 has no score, rank, recommendation or fit field anywhere in the page', async () => {
-    const { service } = createPrisma({ applications: [application(1), application(2)] });
+    const { service } = createPrisma({
+      applications: [application(1), application(2)],
+    });
 
     const page = await service.list(actor(), REQUISITION, {});
 
@@ -221,10 +234,19 @@ describe('RecruitmentApplicationInboxService', () => {
   });
 
   it('US-32.2 refuses a cross-tenant actor with a non-disclosing 404 and reads no application', async () => {
-    const { service, prisma } = createPrisma({ applications: [application(1)] });
+    const { service, prisma } = createPrisma({
+      applications: [application(1)],
+    });
 
     const refusal = await refusalOf(
-      service.list(actor({ tenantId: OTHER_TENANT, scope: { tenantWide: true, organizationIds: [] } }), REQUISITION, {}),
+      service.list(
+        actor({
+          tenantId: OTHER_TENANT,
+          scope: { tenantWide: true, organizationIds: [] },
+        }),
+        REQUISITION,
+        {},
+      ),
     );
 
     expect(refusal.code).toBe(ErrorCode.RESOURCE_NOT_FOUND);
@@ -233,10 +255,16 @@ describe('RecruitmentApplicationInboxService', () => {
   });
 
   it('US-32.2 refuses a sibling-school actor with a non-disclosing 404 and reads no application', async () => {
-    const { service, prisma } = createPrisma({ applications: [application(1)] });
+    const { service, prisma } = createPrisma({
+      applications: [application(1)],
+    });
 
     const refusal = await refusalOf(
-      service.list(actor({ scope: { tenantWide: false, organizationIds: [SCHOOL_B] } }), REQUISITION, {}),
+      service.list(
+        actor({ scope: { tenantWide: false, organizationIds: [SCHOOL_B] } }),
+        REQUISITION,
+        {},
+      ),
     );
 
     expect(refusal.code).toBe(ErrorCode.RESOURCE_NOT_FOUND);
@@ -258,13 +286,17 @@ describe('RecruitmentApplicationInboxService', () => {
   });
 
   it('US-32.2 refuses a reviewer the requisition declares conflicted before any application is read', async () => {
-    const { service, prisma } = createPrisma({ applications: [application(1)] });
+    const { service, prisma } = createPrisma({
+      applications: [application(1)],
+    });
 
     const refusal = await refusalOf(
       service.list(actor({ userId: CONFLICTED }), REQUISITION, {}),
     );
 
-    expect(refusal.code).toBe(ErrorCode.RECRUITMENT_REQUISITION_ACTOR_CONFLICTED);
+    expect(refusal.code).toBe(
+      ErrorCode.RECRUITMENT_REQUISITION_ACTOR_CONFLICTED,
+    );
     expect(refusal.getStatus()).toBe(403);
     expect(prisma.recruitment_applications.findMany).not.toHaveBeenCalled();
   });
@@ -284,7 +316,10 @@ describe('RecruitmentApplicationInboxService', () => {
         status: 'submitted',
       },
     ]);
-    expect(policyQueries[0]).toMatchObject({ tenant_id: TENANT, organization_id: SCHOOL_A });
+    expect(policyQueries[0]).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL_A,
+    });
   });
 
   it('US-32.2 pages by keyset with a default of 25 and declares completeness with has_more', async () => {
@@ -295,25 +330,38 @@ describe('RecruitmentApplicationInboxService', () => {
     expect(first.data).toHaveLength(25);
     expect(first.has_more).toBe(true);
     expect(first.next_after).toBe(first.data[24].id);
-    expect(prisma.recruitment_applications.findMany.mock.calls[0][0].take).toBe(26);
+    expect(prisma.recruitment_applications.findMany.mock.calls[0][0].take).toBe(
+      26,
+    );
 
-    const second = await service.list(actor(), REQUISITION, { after: first.next_after ?? undefined });
+    const second = await service.list(actor(), REQUISITION, {
+      after: first.next_after ?? undefined,
+    });
     expect(second.data).toHaveLength(5);
     expect(second.has_more).toBe(false);
     expect(second.next_after).toBeNull();
-    expect(new Set([...first.data, ...second.data].map((row) => row.id)).size).toBe(30);
+    expect(
+      new Set([...first.data, ...second.data].map((row) => row.id)).size,
+    ).toBe(30);
   });
 
   it('US-32.2 never reads more than 100 applications plus the look-ahead row', async () => {
-    const { service, prisma } = createPrisma({ applications: [application(1)] });
+    const { service, prisma } = createPrisma({
+      applications: [application(1)],
+    });
 
     await service.list(actor(), REQUISITION, { limit: 500 });
 
-    expect(prisma.recruitment_applications.findMany.mock.calls[0][0].take).toBe(101);
+    expect(prisma.recruitment_applications.findMany.mock.calls[0][0].take).toBe(
+      101,
+    );
   });
 
   it('US-32.2 reports completeness as unavailable when no recruitment policy is published', async () => {
-    const { service } = createPrisma({ applications: [application(1)], policies: [] });
+    const { service } = createPrisma({
+      applications: [application(1)],
+      policies: [],
+    });
 
     const [row] = (await service.list(actor(), REQUISITION, {})).data;
 
@@ -321,11 +369,15 @@ describe('RecruitmentApplicationInboxService', () => {
   });
 
   it('US-32.2 performs no write: the inbox is a read and creates no decision, offer or message', async () => {
-    const { service, prisma } = createPrisma({ applications: [application(1)] });
+    const { service, prisma } = createPrisma({
+      applications: [application(1)],
+    });
 
     await service.list(actor(), REQUISITION, {});
 
-    const surfaces = Object.values(prisma).flatMap((model) => Object.keys(model));
+    const surfaces = Object.values(prisma).flatMap((model) =>
+      Object.keys(model),
+    );
     expect(surfaces.sort()).toEqual(['findFirst', 'findFirst', 'findMany']);
   });
 });

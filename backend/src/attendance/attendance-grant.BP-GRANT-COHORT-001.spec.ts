@@ -24,10 +24,15 @@ const assignments = loadEffectiveTeachingAssignments as jest.Mock;
 function prismaFake(homeroom: string | null = null) {
   return {
     classes: {
-      findFirst: jest.fn(async ({ where }: { where: { id: string; tenant_id: string } }) =>
-        where.tenant_id === TENANT && [COHORT, OTHER_COHORT].includes(where.id)
-          ? { organization_id: SCHOOL, class_teacher_id: where.id === COHORT ? homeroom : null }
-          : null,
+      findFirst: jest.fn(
+        async ({ where }: { where: { id: string; tenant_id: string } }) =>
+          where.tenant_id === TENANT &&
+          [COHORT, OTHER_COHORT].includes(where.id)
+            ? {
+                organization_id: SCHOOL,
+                class_teacher_id: where.id === COHORT ? homeroom : null,
+              }
+            : null,
       ),
     },
     staff: { findFirst: jest.fn(async () => ({ id: STAFF_ROW })) },
@@ -36,17 +41,24 @@ function prismaFake(homeroom: string | null = null) {
   };
 }
 
-const grant = (role: SchoolCapabilityGrant['role'], organizationId = SCHOOL, capability = 'BP-ATTENDANCE-SESSION-001') =>
-  ({ organizationId, role, capability }) as SchoolCapabilityGrant;
+const grant = (
+  role: SchoolCapabilityGrant['role'],
+  organizationId = SCHOOL,
+  capability = 'BP-ATTENDANCE-SESSION-001',
+) => ({ organizationId, role, capability }) as SchoolCapabilityGrant;
 
 describe('BP-GRANT-COHORT-001 a teacher grant covers only assigned cohorts', () => {
   beforeEach(() => assignments.mockReset().mockResolvedValue([]));
 
   it('a teacher with a live teaching assignment to the cohort is admitted at its school', async () => {
-    assignments.mockResolvedValue([{ parentClassId: COHORT, classSectionId: 's1', subjectId: 'x' }]);
+    assignments.mockResolvedValue([
+      { parentClassId: COHORT, classSectionId: 's1', subjectId: 'x' },
+    ]);
     const prisma = prismaFake();
     await expect(
-      resolveGrantedAttendanceCohort(prisma as never, TEACHER, TENANT, COHORT, [grant('teacher')]),
+      resolveGrantedAttendanceCohort(prisma as never, TEACHER, TENANT, COHORT, [
+        grant('teacher'),
+      ]),
     ).resolves.toBe(SCHOOL);
     expect(assignments).toHaveBeenCalledWith(prisma, TENANT, TEACHER, {
       tenantWide: false,
@@ -55,37 +67,71 @@ describe('BP-GRANT-COHORT-001 a teacher grant covers only assigned cohorts', () 
   });
 
   it('BP-GRANT-COHORT-002: a teacher grant without an assignment to that cohort is refused', async () => {
-    assignments.mockResolvedValue([{ parentClassId: OTHER_COHORT, classSectionId: 's2', subjectId: 'x' }]);
+    assignments.mockResolvedValue([
+      { parentClassId: OTHER_COHORT, classSectionId: 's2', subjectId: 'x' },
+    ]);
     await expect(
-      resolveGrantedAttendanceCohort(prismaFake() as never, TEACHER, TENANT, COHORT, [grant('teacher')]),
-    ).rejects.toThrow('You can only take attendance for a class you are assigned to');
+      resolveGrantedAttendanceCohort(
+        prismaFake() as never,
+        TEACHER,
+        TENANT,
+        COHORT,
+        [grant('teacher')],
+      ),
+    ).rejects.toThrow(
+      'You can only take attendance for a class you are assigned to',
+    );
   });
 
   it('the homeroom teacher of the cohort is assigned', async () => {
     await expect(
-      resolveGrantedAttendanceCohort(prismaFake(STAFF_ROW) as never, TEACHER, TENANT, COHORT, [grant('teacher')]),
+      resolveGrantedAttendanceCohort(
+        prismaFake(STAFF_ROW) as never,
+        TEACHER,
+        TENANT,
+        COHORT,
+        [grant('teacher')],
+      ),
     ).resolves.toBe(SCHOOL);
   });
 
   it('BP-GRANT-COHORT-003: a teacher grant in a sibling school never reaches this school', async () => {
-    assignments.mockResolvedValue([{ parentClassId: COHORT, classSectionId: 's1', subjectId: 'x' }]);
+    assignments.mockResolvedValue([
+      { parentClassId: COHORT, classSectionId: 's1', subjectId: 'x' },
+    ]);
     await expect(
-      resolveGrantedAttendanceCohort(prismaFake() as never, TEACHER, TENANT, COHORT, [grant('teacher', SIBLING)]),
+      resolveGrantedAttendanceCohort(
+        prismaFake() as never,
+        TEACHER,
+        TENANT,
+        COHORT,
+        [grant('teacher', SIBLING)],
+      ),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('a school-administrator projection grant covers every cohort of its school', async () => {
     await expect(
-      resolveGrantedAttendanceCohort(prismaFake() as never, TEACHER, TENANT, COHORT, [
-        grant('school_administrator', SCHOOL, 'BP-ATTENDANCE-PROJECTION-001'),
-      ]),
+      resolveGrantedAttendanceCohort(
+        prismaFake() as never,
+        TEACHER,
+        TENANT,
+        COHORT,
+        [grant('school_administrator', SCHOOL, 'BP-ATTENDANCE-PROJECTION-001')],
+      ),
     ).resolves.toBe(SCHOOL);
     expect(assignments).not.toHaveBeenCalled();
   });
 
   it('a cohort outside the tenant is refused', async () => {
     await expect(
-      resolveGrantedAttendanceCohort(prismaFake() as never, TEACHER, 'other-tenant', COHORT, [grant('teacher')]),
+      resolveGrantedAttendanceCohort(
+        prismaFake() as never,
+        TEACHER,
+        'other-tenant',
+        COHORT,
+        [grant('teacher')],
+      ),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 

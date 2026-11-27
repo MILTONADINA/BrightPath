@@ -29,7 +29,10 @@ import {
 type Db = Pick<PrismaService, '$transaction'>;
 type Tx = Pick<
   PrismaService,
-  'comm_emergency_incidents' | 'comm_emergency_steps' | 'organizations' | 'audit_logs'
+  | 'comm_emergency_incidents'
+  | 'comm_emergency_steps'
+  | 'organizations'
+  | 'audit_logs'
 >;
 
 const AUDIT_EVENT: Record<EmergencyStepKind, string> = {
@@ -95,7 +98,10 @@ export async function initiateEmergencyIncident(
           throw new ConflictException(EMERGENCY_INTENT_REUSED);
         }
         const found = await loadEmergencyIncident(
-          tx, scope.tenantId, scope.organizationId, replay.incident_id,
+          tx,
+          scope.tenantId,
+          scope.organizationId,
+          replay.incident_id,
         );
         if (!found) throw new NotFoundException(EMERGENCY_INCIDENT_UNAVAILABLE);
         return toIncidentResponse(found.incident);
@@ -118,7 +124,15 @@ export async function initiateEmergencyIncident(
         },
       })) as EmergencyIncidentRow;
       const step = await tx.comm_emergency_steps.create({
-        data: stepData(scope, incident.id, 1, 'INITIATE', req.capability, digest, {}),
+        data: stepData(
+          scope,
+          incident.id,
+          1,
+          'INITIATE',
+          req.capability,
+          digest,
+          {},
+        ),
       });
       await audit(tx, scope, step.id, 'INITIATE', 1, 'initiated');
       return toIncidentResponse(incident);
@@ -146,10 +160,16 @@ export async function appendEmergencyStep(
     prisma.$transaction(async (tx: Tx) => {
       const replay = await findReplay(tx, scope);
       const found = await loadEmergencyIncident(
-        tx, scope.tenantId, scope.organizationId, incidentId,
+        tx,
+        scope.tenantId,
+        scope.organizationId,
+        incidentId,
       );
       if (replay) {
-        if (replay.incident_id !== incidentId || replay.request_digest !== digest) {
+        if (
+          replay.incident_id !== incidentId ||
+          replay.request_digest !== digest
+        ) {
           throw new ConflictException(EMERGENCY_INTENT_REUSED);
         }
         return toStepResponse(replay, found?.incident.state ?? 'closed');
@@ -170,7 +190,15 @@ export async function appendEmergencyStep(
       if (violation) throw violationException(violation);
       const seq = found.steps.length + 1;
       const row = (await tx.comm_emergency_steps.create({
-        data: stepData(scope, incidentId, seq, req.kind, req.capability, digest, req),
+        data: stepData(
+          scope,
+          incidentId,
+          seq,
+          req.kind,
+          req.capability,
+          digest,
+          req,
+        ),
       })) as EmergencyStepRow;
       const state = deriveEmergencyState([...found.steps, row]);
       await tx.comm_emergency_incidents.updateMany({
@@ -181,7 +209,9 @@ export async function appendEmergencyStep(
         },
         data: {
           state,
-          ...(req.kind === 'CONFIRM' ? { confirmations: { increment: 1 } } : {}),
+          ...(req.kind === 'CONFIRM'
+            ? { confirmations: { increment: 1 } }
+            : {}),
           ...(req.kind === 'EXCEPTION' ? { exception_reason: req.reason } : {}),
           ...(req.kind === 'CLOSE'
             ? { after_action_ref: req.afterActionRef, closed_at: new Date() }

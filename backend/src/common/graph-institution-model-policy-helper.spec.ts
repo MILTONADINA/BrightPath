@@ -349,7 +349,9 @@ describe('graph institution-model policy', () => {
         notify_guardian_of_absence: true,
       },
     });
-    expect(evaluateSubjectPolicy([policy], adultInSchool, at).resolution).toMatchObject({
+    expect(
+      evaluateSubjectPolicy([policy], adultInSchool, at).resolution,
+    ).toMatchObject({
       resolved: true,
       is_minor: false,
       guardian_required: false,
@@ -369,7 +371,10 @@ describe('graph institution-model policy', () => {
     expect(
       evaluateSubjectPolicy(
         [policy],
-        { ...minorInTertiary, relationship: { kind: 'student', active: false } },
+        {
+          ...minorInTertiary,
+          relationship: { kind: 'student', active: false },
+        },
         at,
       ).refusal,
     ).toBe('no_current_relationship');
@@ -377,8 +382,11 @@ describe('graph institution-model policy', () => {
       'no_effective_policy',
     );
     expect(
-      evaluateSubjectPolicy([policy], { ...adultInSchool, dateOfBirth: null }, at)
-        .refusal,
+      evaluateSubjectPolicy(
+        [policy],
+        { ...adultInSchool, dateOfBirth: null },
+        at,
+      ).refusal,
     ).toBe('age_unknown');
   });
 
@@ -438,7 +446,11 @@ describe('graph institution-model policy', () => {
           competencyCode: 'B1',
           evidenceTerm,
         }),
-      ).toMatchObject({ allowed: false, refusal: 'evidence_missing', resultTerm: null });
+      ).toMatchObject({
+        allowed: false,
+        refusal: 'evidence_missing',
+        resultTerm: null,
+      });
     }
     // An assessment recorded under A's exact version is never re-read under B.
     expect(
@@ -512,8 +524,11 @@ describe('graph institution-model policy', () => {
 
     const results = { practical: 'satisfied', theory: 'satisfied' } as const;
     expect(
-      evaluateCertificationBinding({ rule: null, ...selected, componentResults: results })
-        .refusal,
+      evaluateCertificationBinding({
+        rule: null,
+        ...selected,
+        componentResults: results,
+      }).refusal,
     ).toBe('certification_rule_not_selected');
     expect(
       evaluateCertificationBinding({
@@ -548,7 +563,10 @@ describe('graph institution-model policy', () => {
     ).toBe('composition_missing');
 
     // The selected version's own all_of rule: missing evidence is no label.
-    const allOfRule = { ...rule, composition: { ...anyOf, operator: 'all_of' as const } };
+    const allOfRule = {
+      ...rule,
+      composition: { ...anyOf, operator: 'all_of' as const },
+    };
     expect(
       evaluateCertificationBinding({
         rule: allOfRule,
@@ -583,7 +601,11 @@ describe('graph institution-model policy', () => {
         ],
       },
     };
-    const request = { selected: rule, programmeId: 'programme-18-months', score: '46' };
+    const request = {
+      selected: rule,
+      programmeId: 'programme-18-months',
+      score: '46',
+    };
     expect(evaluateCurriculumGrade(request)).toEqual({
       allowed: true,
       refusal: null,
@@ -592,26 +614,35 @@ describe('graph institution-model policy', () => {
       label: 'C',
       passing: true,
     });
-    expect(evaluateCurriculumGrade({ ...request, score: '44.99' }).passing).toBe(false);
-    // No rule, another programme's rule or an incomplete rule never falls back.
-    expect(evaluateCurriculumGrade({ ...request, selected: null }).refusal).toBe(
-      'curriculum_rule_not_selected',
-    );
     expect(
-      evaluateCurriculumGrade({ ...request, programmeId: 'programme-example' }).refusal,
+      evaluateCurriculumGrade({ ...request, score: '44.99' }).passing,
+    ).toBe(false);
+    // No rule, another programme's rule or an incomplete rule never falls back.
+    expect(
+      evaluateCurriculumGrade({ ...request, selected: null }).refusal,
+    ).toBe('curriculum_rule_not_selected');
+    expect(
+      evaluateCurriculumGrade({ ...request, programmeId: 'programme-example' })
+        .refusal,
     ).toBe('rule_programme_mismatch');
     expect(
-      evaluateCurriculumGrade({ ...request, selected: { ...rule, duration: null } }).refusal,
+      evaluateCurriculumGrade({
+        ...request,
+        selected: { ...rule, duration: null },
+      }).refusal,
     ).toBe('rule_incomplete');
     expect(
-      evaluateCurriculumGrade({ ...request, selected: { ...rule, grading: null } }).refusal,
+      evaluateCurriculumGrade({
+        ...request,
+        selected: { ...rule, grading: null },
+      }).refusal,
     ).toBe('rule_incomplete');
     expect(evaluateCurriculumGrade({ ...request, score: '101' }).refusal).toBe(
       'score_outside_scale',
     );
-    expect(evaluateCurriculumGrade({ ...request, score: 'not-a-number' }).refusal).toBe(
-      'score_invalid',
-    );
+    expect(
+      evaluateCurriculumGrade({ ...request, score: 'not-a-number' }).refusal,
+    ).toBe('score_invalid');
   });
 
   it('BP-BLUEPRINT-0501-AC-001: A group-root admin without a leaf grant sees only authorized scopes', () => {
@@ -628,18 +659,28 @@ describe('graph institution-model policy', () => {
     expect(exposeNetworkScopes(rows, grant([]))).toEqual([]);
     // A grant row on the group root is never an operational scope.
     expect(exposeNetworkScopes(rows, grant(['group-root']))).toEqual([]);
-    expect(exposeNetworkScopes(rows, grant(['leaf-a']))).toEqual([rows[0], rows[1]]);
+    expect(exposeNetworkScopes(rows, grant(['leaf-a']))).toEqual([
+      rows[0],
+      rows[1],
+    ]);
     expect(
-      exposeNetworkScopes(rows, { ...grant(['leaf-a']), authorizedCurrencies: ['KES'] }),
+      exposeNetworkScopes(rows, {
+        ...grant(['leaf-a']),
+        authorizedCurrencies: ['KES'],
+      }),
     ).toEqual([rows[0]]);
-    expect(evaluateNetworkScopeRequest('group-root', grant(['leaf-a']))).toEqual({
+    expect(
+      evaluateNetworkScopeRequest('group-root', grant(['leaf-a'])),
+    ).toEqual({
       allowed: false,
       refusal: 'group_root_not_operational',
     });
-    expect(evaluateNetworkScopeRequest('leaf-b', grant(['leaf-a'])).refusal).toBe(
-      'leaf_not_authorized',
-    );
-    expect(evaluateNetworkScopeRequest('leaf-a', grant(['leaf-a'])).allowed).toBe(true);
+    expect(
+      evaluateNetworkScopeRequest('leaf-b', grant(['leaf-a'])).refusal,
+    ).toBe('leaf_not_authorized');
+    expect(
+      evaluateNetworkScopeRequest('leaf-a', grant(['leaf-a'])).allowed,
+    ).toBe(true);
   });
 
   it('BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only the still-current staff assignment permits its operation', () => {
@@ -663,14 +704,23 @@ describe('graph institution-model policy', () => {
     ];
     const ask = (organizationId: string, operationId = compose) =>
       evaluateStaffAssignment({ assignments, organizationId, operationId, at });
-    expect(ask('school-a')).toEqual({ allowed: false, refusal: 'assignment_not_current' });
+    expect(ask('school-a')).toEqual({
+      allowed: false,
+      refusal: 'assignment_not_current',
+    });
     expect(ask('school-b')).toEqual({ allowed: true, refusal: null });
-    expect(ask('school-b', 'institution-model.communication.dispatch').allowed).toBe(false);
+    expect(
+      ask('school-b', 'institution-model.communication.dispatch').allowed,
+    ).toBe(false);
     expect(ask('school-c').allowed).toBe(false);
     // Directory presence alone (no assignment row) permits nothing.
     expect(
-      evaluateStaffAssignment({ assignments: [], organizationId: 'school-b', operationId: compose, at })
-        .allowed,
+      evaluateStaffAssignment({
+        assignments: [],
+        organizationId: 'school-b',
+        operationId: compose,
+        at,
+      }).allowed,
     ).toBe(false);
     expect(
       evaluateStaffAssignment({
@@ -682,7 +732,9 @@ describe('graph institution-model policy', () => {
       }).refusal,
     ).toBe('group_root_not_operational');
     // Effective dating: an ended or not-yet-started window is not current.
-    expect(isAssignmentCurrent({ ...assignments[1], effectiveTo: at }, at)).toBe(false);
+    expect(
+      isAssignmentCurrent({ ...assignments[1], effectiveTo: at }, at),
+    ).toBe(false);
     expect(
       isAssignmentCurrent(
         { ...assignments[1], effectiveFrom: new Date('2026-07-01T00:00:00Z') },
@@ -728,12 +780,15 @@ describe('graph institution-model policy', () => {
     expect(derived.audience.map((a) => a.recipientId)).toEqual(['r1', 'r2']);
     // A leaf removed before queueing drops its recipients.
     expect(
-      deriveServerAudience({ ...request, authorizedLeafIds: ['leaf-a'] }).audience.map(
-        (a) => a.recipientId,
-      ),
+      deriveServerAudience({
+        ...request,
+        authorizedLeafIds: ['leaf-a'],
+      }).audience.map((a) => a.recipientId),
     ).toEqual(['r1']);
     // Substituted client recipient ids are refused, not merged.
-    expect(deriveServerAudience({ ...request, clientSuppliedRecipients: true })).toEqual({
+    expect(
+      deriveServerAudience({ ...request, clientSuppliedRecipients: true }),
+    ).toEqual({
       allowed: false,
       refusal: 'client_recipients_not_accepted',
       audience: [],
@@ -746,35 +801,51 @@ describe('graph institution-model policy', () => {
       authorAssignmentCurrent: true,
       contentDigestMatches: true,
     };
-    expect(evaluateDispatchAuthority(ok)).toEqual({ allowed: true, refusal: null });
-    expect(evaluateDispatchAuthority({ ...ok, authorAssignmentCurrent: false }).refusal).toBe(
-      'author_not_current',
-    );
-    expect(
-      evaluateDispatchAuthority({ ...ok, dispatcherGrantedLeafIds: ['leaf-b'] }).refusal,
-    ).toBe('dispatcher_not_granted');
-    expect(
-      evaluateDispatchAuthority({ ...ok, dispatcherAssignmentCurrent: false }).refusal,
-    ).toBe('dispatcher_assignment_not_current');
-    expect(evaluateDispatchAuthority({ ...ok, contentDigestMatches: false }).refusal).toBe(
-      'content_altered',
-    );
-    // Each recipient is rechecked against the consent as it is now.
-    const member = derived.audience[0];
-    expect(recheckAudienceMember(member, consents[0], 'term-news', 'sms')).toEqual({
+    expect(evaluateDispatchAuthority(ok)).toEqual({
       allowed: true,
       refusal: null,
     });
     expect(
-      recheckAudienceMember(member, { ...consents[0], recipientId: 'r9' }, 'term-news', 'sms')
+      evaluateDispatchAuthority({ ...ok, authorAssignmentCurrent: false })
         .refusal,
-    ).toBe('recipient_changed');
-    expect(recheckAudienceMember(member, null, 'term-news', 'sms').refusal).toBe(
-      'consent_withdrawn',
-    );
+    ).toBe('author_not_current');
     expect(
-      recheckAudienceMember(member, { ...consents[0], channelEnabled: false }, 'term-news', 'sms')
+      evaluateDispatchAuthority({ ...ok, dispatcherGrantedLeafIds: ['leaf-b'] })
         .refusal,
+    ).toBe('dispatcher_not_granted');
+    expect(
+      evaluateDispatchAuthority({ ...ok, dispatcherAssignmentCurrent: false })
+        .refusal,
+    ).toBe('dispatcher_assignment_not_current');
+    expect(
+      evaluateDispatchAuthority({ ...ok, contentDigestMatches: false }).refusal,
+    ).toBe('content_altered');
+    // Each recipient is rechecked against the consent as it is now.
+    const member = derived.audience[0];
+    expect(
+      recheckAudienceMember(member, consents[0], 'term-news', 'sms'),
+    ).toEqual({
+      allowed: true,
+      refusal: null,
+    });
+    expect(
+      recheckAudienceMember(
+        member,
+        { ...consents[0], recipientId: 'r9' },
+        'term-news',
+        'sms',
+      ).refusal,
+    ).toBe('recipient_changed');
+    expect(
+      recheckAudienceMember(member, null, 'term-news', 'sms').refusal,
+    ).toBe('consent_withdrawn');
+    expect(
+      recheckAudienceMember(
+        member,
+        { ...consents[0], channelEnabled: false },
+        'term-news',
+        'sms',
+      ).refusal,
     ).toBe('purpose_or_channel_disabled');
   });
 
@@ -796,7 +867,10 @@ describe('graph institution-model policy', () => {
       ownerVerified: true,
       ownerVerificationRef: 'owner-evidence-1',
     };
-    expect(evaluateMerchantBindingApproval(facts)).toEqual({ allowed: true, refusal: null });
+    expect(evaluateMerchantBindingApproval(facts)).toEqual({
+      allowed: true,
+      refusal: null,
+    });
     // Substituted account, environment or leaf changes the digest.
     expect(
       evaluateMerchantBindingApproval({
@@ -805,8 +879,10 @@ describe('graph institution-model policy', () => {
       }).refusal,
     ).toBe('binding_substituted');
     expect(
-      evaluateMerchantBindingApproval({ ...facts, binding: { ...proposed, digestIntact: false } })
-        .refusal,
+      evaluateMerchantBindingApproval({
+        ...facts,
+        binding: { ...proposed, digestIntact: false },
+      }).refusal,
     ).toBe('binding_substituted');
     // Revocation raced before activation wins.
     expect(
@@ -815,18 +891,24 @@ describe('graph institution-model policy', () => {
         binding: { ...proposed, state: 'revoked', revoked: true },
       }).refusal,
     ).toBe('binding_not_proposed');
-    expect(evaluateMerchantBindingApproval({ ...facts, approverId: 'maker' }).refusal).toBe(
-      'self_approval',
-    );
-    // No provider or banking ownership fact is assumed.
-    expect(evaluateMerchantBindingApproval({ ...facts, ownerVerified: false }).refusal).toBe(
-      'owner_unverified',
-    );
     expect(
-      evaluateMerchantBindingApproval({ ...facts, ownerVerificationRef: null }).refusal,
+      evaluateMerchantBindingApproval({ ...facts, approverId: 'maker' })
+        .refusal,
+    ).toBe('self_approval');
+    // No provider or banking ownership fact is assumed.
+    expect(
+      evaluateMerchantBindingApproval({ ...facts, ownerVerified: false })
+        .refusal,
     ).toBe('owner_unverified');
     expect(
-      evaluateMerchantBindingApproval({ ...facts, providerOperationAdmitted: false }).refusal,
+      evaluateMerchantBindingApproval({ ...facts, ownerVerificationRef: null })
+        .refusal,
+    ).toBe('owner_unverified');
+    expect(
+      evaluateMerchantBindingApproval({
+        ...facts,
+        providerOperationAdmitted: false,
+      }).refusal,
     ).toBe('provider_operation_not_admitted');
     // Exactly one effective binding; ambiguity or a broken digest is none.
     const at = new Date('2026-06-01T00:00:00Z');
@@ -845,14 +927,22 @@ describe('graph institution-model policy', () => {
       state: 'superseded',
       effectiveTo: new Date('2026-05-01T00:00:00Z'),
     };
-    expect(effectiveMerchantBinding([superseded, active], 'sandbox.collect', at)?.id).toBe(
-      'binding-2',
-    );
     expect(
-      effectiveMerchantBinding([active, { ...active, id: 'binding-3' }], 'sandbox.collect', at),
+      effectiveMerchantBinding([superseded, active], 'sandbox.collect', at)?.id,
+    ).toBe('binding-2');
+    expect(
+      effectiveMerchantBinding(
+        [active, { ...active, id: 'binding-3' }],
+        'sandbox.collect',
+        at,
+      ),
     ).toBeNull();
     expect(
-      effectiveMerchantBinding([{ ...active, digestIntact: false }], 'sandbox.collect', at),
+      effectiveMerchantBinding(
+        [{ ...active, digestIntact: false }],
+        'sandbox.collect',
+        at,
+      ),
     ).toBeNull();
     expect(effectiveMerchantBinding([active], 'sandbox.refund', at)).toBeNull();
   });
@@ -883,34 +973,62 @@ describe('graph institution-model policy', () => {
       environment: 'sandbox',
       merchantAccountRef: 'acct-11112222',
     };
-    const ok = evaluatePaymentInitiation({ organizationIsLeaf: true, binding, request, at });
+    const ok = evaluatePaymentInitiation({
+      organizationIsLeaf: true,
+      binding,
+      request,
+      at,
+    });
     expect(ok).toEqual({ allowed: true, refusal: null, identity });
 
-    const denied = (over: Partial<Parameters<typeof evaluatePaymentInitiation>[0]>) =>
-      evaluatePaymentInitiation({ organizationIsLeaf: true, binding, request, at, ...over })
-        .refusal;
+    const denied = (
+      over: Partial<Parameters<typeof evaluatePaymentInitiation>[0]>,
+    ) =>
+      evaluatePaymentInitiation({
+        organizationIsLeaf: true,
+        binding,
+        request,
+        at,
+        ...over,
+      }).refusal;
     expect(
-      denied({ organizationIsLeaf: false, request: { ...request, organizationId: 'group-root' } }),
+      denied({
+        organizationIsLeaf: false,
+        request: { ...request, organizationId: 'group-root' },
+      }),
     ).toBe('not_a_leaf');
-    expect(denied({ binding: null, request: { ...request, organizationId: 'leaf-b' } })).toBe(
-      'binding_not_in_leaf',
-    );
+    expect(
+      denied({
+        binding: null,
+        request: { ...request, organizationId: 'leaf-b' },
+      }),
+    ).toBe('binding_not_in_leaf');
     expect(denied({ request: { ...request, organizationId: 'leaf-b' } })).toBe(
       'binding_not_in_leaf',
     );
-    expect(denied({ request: { ...request, merchantAccountRef: 'acct-99998888' } })).toBe(
-      'account_mismatch',
-    );
+    expect(
+      denied({ request: { ...request, merchantAccountRef: 'acct-99998888' } }),
+    ).toBe('account_mismatch');
     expect(denied({ request: { ...request, environment: 'production' } })).toBe(
       'environment_mismatch',
     );
-    expect(denied({ request: { ...request, providerOperationId: 'sandbox.refund' } })).toBe(
-      'operation_mismatch',
-    );
     expect(
-      denied({ binding: { ...binding, state: 'revoked', revokedAt: new Date('2026-05-20') } }),
+      denied({
+        request: { ...request, providerOperationId: 'sandbox.refund' },
+      }),
+    ).toBe('operation_mismatch');
+    expect(
+      denied({
+        binding: {
+          ...binding,
+          state: 'revoked',
+          revokedAt: new Date('2026-05-20'),
+        },
+      }),
     ).toBe('binding_not_active');
-    expect(denied({ binding: { ...binding, digestIntact: false } })).toBe('digest_mismatch');
+    expect(denied({ binding: { ...binding, digestIntact: false } })).toBe(
+      'digest_mismatch',
+    );
 
     // An existing indeterminate effect keeps its original merchant identity.
     const kept = identityForReconciliation(identity);
@@ -918,7 +1036,10 @@ describe('graph institution-model policy', () => {
     expect(Object.isFrozen(kept)).toBe(true);
 
     // A staff assignment or network label cannot authorize the binding.
-    for (const authoritySource of ['staff_assignment', 'network_label'] as const) {
+    for (const authoritySource of [
+      'staff_assignment',
+      'network_label',
+    ] as const) {
       expect(
         evaluateMerchantBindingApproval({
           authoritySource,
@@ -947,9 +1068,17 @@ describe('graph institution-model policy', () => {
       operation: 'tertiary.faculty.read',
       grantedOperations: ['tertiary.faculty.read'],
       requestedResourceId: 'faculty-1',
-      record: { tenantId: 'tenant-1', organizationId: 'school-b', resourceId: 'faculty-1' },
+      record: {
+        tenantId: 'tenant-1',
+        organizationId: 'school-b',
+        resourceId: 'faculty-1',
+      },
     };
-    const inA = { tenantId: 'tenant-1', organizationId: 'school-a', resourceId: 'faculty-1' };
+    const inA = {
+      tenantId: 'tenant-1',
+      organizationId: 'school-a',
+      resourceId: 'faculty-1',
+    };
     expect(evaluateScopedRecordAccess(request)).toEqual({
       allowed: false,
       refusal: 'leaf_not_in_scope',
@@ -959,17 +1088,26 @@ describe('graph institution-model policy', () => {
       refusal: null,
     });
     expect(
-      evaluateScopedRecordAccess({ ...request, record: { ...inA, tenantId: 'tenant-2' } }).refusal,
+      evaluateScopedRecordAccess({
+        ...request,
+        record: { ...inA, tenantId: 'tenant-2' },
+      }).refusal,
     ).toBe('tenant_mismatch');
     expect(
-      evaluateScopedRecordAccess({ ...request, record: { ...inA, resourceId: 'faculty-2' } })
-        .refusal,
+      evaluateScopedRecordAccess({
+        ...request,
+        record: { ...inA, resourceId: 'faculty-2' },
+      }).refusal,
     ).toBe('resource_mismatch');
-    expect(evaluateScopedRecordAccess({ ...request, record: null }).refusal).toBe(
-      'record_not_found',
-    );
     expect(
-      evaluateScopedRecordAccess({ ...request, record: inA, grantedOperations: [] }).refusal,
+      evaluateScopedRecordAccess({ ...request, record: null }).refusal,
+    ).toBe('record_not_found');
+    expect(
+      evaluateScopedRecordAccess({
+        ...request,
+        record: inA,
+        grantedOperations: [],
+      }).refusal,
     ).toBe('operation_not_granted');
     expect(
       evaluateScopedRecordAccess({
@@ -979,8 +1117,15 @@ describe('graph institution-model policy', () => {
       }).refusal,
     ).toBe('no_leaf_scope');
     // The service-role where clause names tenant, explicit leaves and resource.
-    expect(scopedRecordWhere('tenant-1', ['school-a', 'group-root'], 'faculty-1', ['group-root']))
-      .toEqual({ id: 'faculty-1', tenant_id: 'tenant-1', organization_id: { in: ['school-a'] } });
+    expect(
+      scopedRecordWhere('tenant-1', ['school-a', 'group-root'], 'faculty-1', [
+        'group-root',
+      ]),
+    ).toEqual({
+      id: 'faculty-1',
+      tenant_id: 'tenant-1',
+      organization_id: { in: ['school-a'] },
+    });
     expect(scopedRecordWhere('tenant-1', [], 'faculty-1')).toBeNull();
   });
 
@@ -1008,23 +1153,35 @@ describe('graph institution-model policy', () => {
     // Retry after response loss returns the same draft.
     const prior = { digest: 'digest-1', versionId: 'version-1', versionNo: 1 };
     expect(
-      evaluateStructureDraft({ ...base, priorIntent: prior, head: { id: 'version-1', versionNo: 1 } }),
+      evaluateStructureDraft({
+        ...base,
+        priorIntent: prior,
+        head: { id: 'version-1', versionNo: 1 },
+      }),
     ).toMatchObject({ allowed: true, action: 'replay', versionNo: 1 });
     expect(
-      evaluateStructureDraft({ ...base, priorIntent: { ...prior, digest: 'digest-other' } }).refusal,
+      evaluateStructureDraft({
+        ...base,
+        priorIntent: { ...prior, digest: 'digest-other' },
+      }).refusal,
     ).toBe('intent_conflict');
     // Cross-tenant, cross-leaf and group-root scope refuse.
     expect(
-      evaluateStructureDraft({ ...base, unit: { tenantId: 'tenant-2', organizationId: 'school-a' } })
-        .refusal,
+      evaluateStructureDraft({
+        ...base,
+        unit: { tenantId: 'tenant-2', organizationId: 'school-a' },
+      }).refusal,
     ).toBe('unit_not_in_leaf');
     expect(
-      evaluateStructureDraft({ ...base, unit: { tenantId: 'tenant-1', organizationId: 'school-b' } })
-        .refusal,
+      evaluateStructureDraft({
+        ...base,
+        unit: { tenantId: 'tenant-1', organizationId: 'school-b' },
+      }).refusal,
     ).toBe('unit_not_in_leaf');
-    expect(evaluateStructureDraft({ ...base, scopeIsOperationalLeaf: false }).refusal).toBe(
-      'group_root_scope',
-    );
+    expect(
+      evaluateStructureDraft({ ...base, scopeIsOperationalLeaf: false })
+        .refusal,
+    ).toBe('group_root_scope');
     // A stale base or a concurrent supersession is an explicit conflict.
     expect(
       evaluateStructureDraft({
@@ -1034,7 +1191,10 @@ describe('graph institution-model policy', () => {
       }).refusal,
     ).toBe('version_conflict');
     expect(
-      evaluateStructureDraft({ ...base, head: { id: 'version-1', versionNo: 1 } }).refusal,
+      evaluateStructureDraft({
+        ...base,
+        head: { id: 'version-1', versionNo: 1 },
+      }).refusal,
     ).toBe('version_conflict');
     // A rename is a new linked draft that grants nothing and rewrites nothing.
     expect(
@@ -1053,24 +1213,44 @@ describe('graph institution-model policy', () => {
       rewritesPublishedReferences: false,
     });
     // Publication is a separate transition of the current head only.
-    expect(evaluateStructurePublication({ id: 'version-2', publicationState: 'draft' }, 'version-2'))
-      .toEqual({ allowed: true, refusal: null, alreadyPublished: false });
     expect(
-      evaluateStructurePublication({ id: 'version-1', publicationState: 'draft' }, 'version-2')
-        .refusal,
+      evaluateStructurePublication(
+        { id: 'version-2', publicationState: 'draft' },
+        'version-2',
+      ),
+    ).toEqual({ allowed: true, refusal: null, alreadyPublished: false });
+    expect(
+      evaluateStructurePublication(
+        { id: 'version-1', publicationState: 'draft' },
+        'version-2',
+      ).refusal,
     ).toBe('superseded_by_newer_version');
-    expect(evaluateStructurePublication(null, 'version-2').refusal).toBe('version_not_found');
+    expect(evaluateStructurePublication(null, 'version-2').refusal).toBe(
+      'version_not_found',
+    );
   });
 
   it('BP-TERTIARY-DEPARTMENT-VERSION-AC-001: Department versions follow the structure model and preserve references', () => {
-    const flat = { model: 'flat' as const, allowDepartmentNesting: false, ruleRef: 'rule-flat' };
+    const flat = {
+      model: 'flat' as const,
+      allowDepartmentNesting: false,
+      ruleRef: 'rule-flat',
+    };
     const parented = {
       model: 'parented' as const,
       allowDepartmentNesting: true,
       ruleRef: 'rule-parented',
     };
-    const noFaculty = { requested: false, foundInLeaf: false, isCurrentPublished: false };
-    const currentFaculty = { requested: true, foundInLeaf: true, isCurrentPublished: true };
+    const noFaculty = {
+      requested: false,
+      foundInLeaf: false,
+      isCurrentPublished: false,
+    };
+    const currentFaculty = {
+      requested: true,
+      foundInLeaf: true,
+      isCurrentPublished: true,
+    };
     const noParent = {
       requested: false,
       foundInLeaf: false,
@@ -1078,8 +1258,16 @@ describe('graph institution-model policy', () => {
       isCurrentPublished: false,
       ancestorStableIds: [] as string[],
     };
-    const parent = { ...noParent, requested: true, foundInLeaf: true, stableId: 'dept-0', isCurrentPublished: true };
-    const facts = (over: Partial<DepartmentStructureFacts>): DepartmentStructureFacts => ({
+    const parent = {
+      ...noParent,
+      requested: true,
+      foundInLeaf: true,
+      stableId: 'dept-0',
+      isCurrentPublished: true,
+    };
+    const facts = (
+      over: Partial<DepartmentStructureFacts>,
+    ): DepartmentStructureFacts => ({
       rule: flat,
       departmentStableId: 'dept-1',
       faculty: noFaculty,
@@ -1093,36 +1281,55 @@ describe('graph institution-model policy', () => {
       structureModel: 'flat',
       authorityEffect: 'none',
     });
-    expect(evaluateDepartmentStructure(facts({ rule: parented })).refusal).toBe('faculty_required');
+    expect(evaluateDepartmentStructure(facts({ rule: parented })).refusal).toBe(
+      'faculty_required',
+    );
     expect(
-      evaluateDepartmentStructure(facts({ rule: parented, faculty: currentFaculty })).allowed,
+      evaluateDepartmentStructure(
+        facts({ rule: parented, faculty: currentFaculty }),
+      ).allowed,
     ).toBe(true);
     expect(
       evaluateDepartmentStructure(
-        facts({ rule: parented, faculty: { ...currentFaculty, foundInLeaf: false } }),
+        facts({
+          rule: parented,
+          faculty: { ...currentFaculty, foundInLeaf: false },
+        }),
       ).refusal,
     ).toBe('cross_school_parent');
     expect(
       evaluateDepartmentStructure(
-        facts({ rule: parented, faculty: { ...currentFaculty, isCurrentPublished: false } }),
+        facts({
+          rule: parented,
+          faculty: { ...currentFaculty, isCurrentPublished: false },
+        }),
       ).refusal,
     ).toBe('stale_parent');
     // Disallowed nesting, cycles, cross-school and stale parents refuse.
-    expect(evaluateDepartmentStructure(facts({ parent })).refusal).toBe('nesting_not_allowed');
+    expect(evaluateDepartmentStructure(facts({ parent })).refusal).toBe(
+      'nesting_not_allowed',
+    );
     const nested = { rule: parented, faculty: currentFaculty };
-    expect(evaluateDepartmentStructure(facts({ ...nested, parent })).allowed).toBe(true);
     expect(
-      evaluateDepartmentStructure(facts({ ...nested, parent: { ...parent, stableId: 'dept-1' } }))
-        .refusal,
-    ).toBe('cycle');
+      evaluateDepartmentStructure(facts({ ...nested, parent })).allowed,
+    ).toBe(true);
     expect(
       evaluateDepartmentStructure(
-        facts({ ...nested, parent: { ...parent, ancestorStableIds: ['dept-9', 'dept-1'] } }),
+        facts({ ...nested, parent: { ...parent, stableId: 'dept-1' } }),
       ).refusal,
     ).toBe('cycle');
     expect(
-      evaluateDepartmentStructure(facts({ ...nested, parent: { ...parent, foundInLeaf: false } }))
-        .refusal,
+      evaluateDepartmentStructure(
+        facts({
+          ...nested,
+          parent: { ...parent, ancestorStableIds: ['dept-9', 'dept-1'] },
+        }),
+      ).refusal,
+    ).toBe('cycle');
+    expect(
+      evaluateDepartmentStructure(
+        facts({ ...nested, parent: { ...parent, foundInLeaf: false } }),
+      ).refusal,
     ).toBe('cross_school_parent');
     expect(
       evaluateDepartmentStructure(
@@ -1133,13 +1340,23 @@ describe('graph institution-model policy', () => {
       'structure_rule_missing',
     );
     // A move or rename never repoints historical programme or appointment references.
-    expect(evaluateReferenceRewrite({ kind: 'programme', pinnedVersionId: 'dv-1' }, 'dv-2'))
-      .toEqual({ allowed: false, refusal: 'historical_reference_immutable' });
     expect(
-      evaluateReferenceRewrite({ kind: 'appointment', pinnedVersionId: 'dv-1' }, 'dv-2').allowed,
+      evaluateReferenceRewrite(
+        { kind: 'programme', pinnedVersionId: 'dv-1' },
+        'dv-2',
+      ),
+    ).toEqual({ allowed: false, refusal: 'historical_reference_immutable' });
+    expect(
+      evaluateReferenceRewrite(
+        { kind: 'appointment', pinnedVersionId: 'dv-1' },
+        'dv-2',
+      ).allowed,
     ).toBe(false);
     expect(
-      evaluateReferenceRewrite({ kind: 'appointment', pinnedVersionId: 'dv-1' }, 'dv-1').allowed,
+      evaluateReferenceRewrite(
+        { kind: 'appointment', pinnedVersionId: 'dv-1' },
+        'dv-1',
+      ).allowed,
     ).toBe(true);
   });
 
@@ -1151,7 +1368,10 @@ describe('graph institution-model policy', () => {
       interval: { from, to: null },
       unit: { published: true, isCurrentHead: true },
       staffInLeaf: true,
-      assignment: { effectiveFrom: new Date('2026-01-01T00:00:00Z'), effectiveTo: null },
+      assignment: {
+        effectiveFrom: new Date('2026-01-01T00:00:00Z'),
+        effectiveTo: null,
+      },
       policy: { qualified: true, conflictFree: true },
       currentHolders: [],
       supersedesId: null,
@@ -1165,26 +1385,39 @@ describe('graph institution-model policy', () => {
     // Concurrent replacement: one ordered version or an explicit conflict.
     const holder = { id: 'appointment-1', stableId: 'seat-1', versionNo: 1 };
     expect(
-      evaluateAppointment({ ...base, currentHolders: [holder], supersedesId: 'appointment-1' })
-        .chain,
-    ).toEqual({ stableId: 'seat-1', versionNo: 2, supersedesId: 'appointment-1' });
+      evaluateAppointment({
+        ...base,
+        currentHolders: [holder],
+        supersedesId: 'appointment-1',
+      }).chain,
+    ).toEqual({
+      stableId: 'seat-1',
+      versionNo: 2,
+      supersedesId: 'appointment-1',
+    });
     expect(
       evaluateAppointment({
         ...base,
-        currentHolders: [{ id: 'appointment-2', stableId: 'seat-1', versionNo: 2 }],
+        currentHolders: [
+          { id: 'appointment-2', stableId: 'seat-1', versionNo: 2 },
+        ],
         supersedesId: 'appointment-1',
       }).refusal,
     ).toBe('version_conflict');
-    expect(evaluateAppointment({ ...base, currentHolders: [holder] }).refusal).toBe(
-      'office_conflict',
-    );
+    expect(
+      evaluateAppointment({ ...base, currentHolders: [holder] }).refusal,
+    ).toBe('office_conflict');
     // Wrong unit, expired assignment, missing qualification, conflicted authority.
     const refusalOf = (over: Partial<AppointmentFacts>) =>
       evaluateAppointment({ ...base, ...over }).refusal;
     expect(refusalOf({ unitKind: 'department' })).toBe('office_unit_mismatch');
-    expect(refusalOf({ interval: { from, to: from } })).toBe('interval_invalid');
+    expect(refusalOf({ interval: { from, to: from } })).toBe(
+      'interval_invalid',
+    );
     expect(refusalOf({ unit: null })).toBe('unit_not_found');
-    expect(refusalOf({ unit: { published: true, isCurrentHead: false } })).toBe('unit_not_current');
+    expect(refusalOf({ unit: { published: true, isCurrentHead: false } })).toBe(
+      'unit_not_current',
+    );
     expect(refusalOf({ staffInLeaf: false })).toBe('staff_not_in_leaf');
     expect(refusalOf({ assignment: null })).toBe('assignment_invalid');
     expect(
@@ -1196,26 +1429,40 @@ describe('graph institution-model policy', () => {
       }),
     ).toBe('assignment_invalid');
     expect(refusalOf({ policy: null })).toBe('qualification_missing');
-    expect(refusalOf({ policy: { qualified: false, conflictFree: true } })).toBe(
-      'qualification_missing',
-    );
-    expect(refusalOf({ policy: { qualified: true, conflictFree: false } })).toBe('office_conflict');
+    expect(
+      refusalOf({ policy: { qualified: false, conflictFree: true } }),
+    ).toBe('qualification_missing');
+    expect(
+      refusalOf({ policy: { qualified: true, conflictFree: false } }),
+    ).toBe('office_conflict');
     // Office-dependent actions need the current office AND a separate grant.
     const at = new Date('2026-06-01T00:00:00Z');
     const held = {
-      appointment: { endedAt: null, effectiveFrom: from, effectiveTo: null, superseded: false },
+      appointment: {
+        endedAt: null,
+        effectiveFrom: from,
+        effectiveTo: null,
+        superseded: false,
+      },
       assignmentCurrent: true,
       operationGranted: true,
       at,
     };
-    expect(evaluateOfficeDependentAction(held)).toEqual({ allowed: true, refusal: null });
-    expect(evaluateOfficeDependentAction({ ...held, operationGranted: false }).refusal).toBe(
-      'grant_missing',
-    );
+    expect(evaluateOfficeDependentAction(held)).toEqual({
+      allowed: true,
+      refusal: null,
+    });
+    expect(
+      evaluateOfficeDependentAction({ ...held, operationGranted: false })
+        .refusal,
+    ).toBe('grant_missing');
     expect(
       evaluateOfficeDependentAction({
         ...held,
-        appointment: { ...held.appointment, endedAt: new Date('2026-05-01T00:00:00Z') },
+        appointment: {
+          ...held.appointment,
+          endedAt: new Date('2026-05-01T00:00:00Z'),
+        },
       }).refusal,
     ).toBe('office_not_held');
     expect(
@@ -1230,12 +1477,13 @@ describe('graph institution-model policy', () => {
         appointment: { ...held.appointment, superseded: true },
       }).refusal,
     ).toBe('office_not_held');
-    expect(evaluateOfficeDependentAction({ ...held, assignmentCurrent: false }).refusal).toBe(
-      'office_not_held',
-    );
-    expect(evaluateOfficeDependentAction({ ...held, appointment: null }).refusal).toBe(
-      'office_not_held',
-    );
+    expect(
+      evaluateOfficeDependentAction({ ...held, assignmentCurrent: false })
+        .refusal,
+    ).toBe('office_not_held');
+    expect(
+      evaluateOfficeDependentAction({ ...held, appointment: null }).refusal,
+    ).toBe('office_not_held');
   });
 
   it('BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001: Registration preparation never claims submission, eligibility or a licence', () => {
@@ -1258,7 +1506,12 @@ describe('graph institution-model policy', () => {
     };
     const verified = (
       itemKey: string,
-      extra: Partial<{ learnerId: string; source: string; state: 'verified' | 'disputed'; expiresAt: Date | null }> = {},
+      extra: Partial<{
+        learnerId: string;
+        source: string;
+        state: 'verified' | 'disputed';
+        expiresAt: Date | null;
+      }> = {},
     ) => ({
       itemKey,
       requiresVerified: true,
@@ -1314,26 +1567,52 @@ describe('graph institution-model policy', () => {
         verified('placement', { source: 'elapsed_dates' }),
       ],
     });
-    expect(uploaded.items.map((i) => i.state)).toEqual(['unverified', 'unverified']);
+    expect(uploaded.items.map((i) => i.state)).toEqual([
+      'unverified',
+      'unverified',
+    ]);
     expect(uploaded.preparationReady).toBe(false);
     // Every substitution refuses and nothing ever claims registration.
     const cases: Array<[Partial<RegistrationReadinessFacts>, string]> = [
-      [{ items: [verified('degree', { learnerId: 'learner-2' })] }, 'foreign_learner_evidence'],
-      [{ request: { ...request, regulatorRef: 'regulator-ke' } }, 'regulator_route_mismatch'],
-      [{ request: { ...request, jurisdictionCode: 'KE' } }, 'regulator_route_mismatch'],
-      [{ request: { ...request, routeRef: 'route-2' } }, 'regulator_route_mismatch'],
+      [
+        { items: [verified('degree', { learnerId: 'learner-2' })] },
+        'foreign_learner_evidence',
+      ],
+      [
+        { request: { ...request, regulatorRef: 'regulator-ke' } },
+        'regulator_route_mismatch',
+      ],
+      [
+        { request: { ...request, jurisdictionCode: 'KE' } },
+        'regulator_route_mismatch',
+      ],
+      [
+        { request: { ...request, routeRef: 'route-2' } },
+        'regulator_route_mismatch',
+      ],
       [{ currentChecklistVersionRef: 'checklist-v2' }, 'checklist_stale'],
       [{ currentChecklistVersionRef: null }, 'checklist_missing'],
-      [{ request: { ...request, learnerId: 'learner-2' } }, 'learner_or_school_substituted'],
-      [{ request: { ...request, organizationId: 'school-b' } }, 'learner_or_school_substituted'],
-      [{ preparer: { kind: 'delegated_advisor', delegationCurrent: false } }, 'preparer_not_current'],
+      [
+        { request: { ...request, learnerId: 'learner-2' } },
+        'learner_or_school_substituted',
+      ],
+      [
+        { request: { ...request, organizationId: 'school-b' } },
+        'learner_or_school_substituted',
+      ],
+      [
+        { preparer: { kind: 'delegated_advisor', delegationCurrent: false } },
+        'preparer_not_current',
+      ],
       [{ preparer: null }, 'preparer_not_current'],
       [{ evidenceChangedBeforeCommit: true }, 'evidence_changed_before_commit'],
       [{ caseRow: { ...caseRow, state: 'stale' } }, 'case_stale'],
       [{ enabled: false }, 'operation_disabled'],
     ];
     for (const [over, refusal] of cases) {
-      expect(evaluateRegistrationReadiness({ ...facts, ...over })).toMatchObject({
+      expect(
+        evaluateRegistrationReadiness({ ...facts, ...over }),
+      ).toMatchObject({
         allowed: false,
         refusal,
         preparationReady: false,

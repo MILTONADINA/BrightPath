@@ -33,7 +33,10 @@ const INVITATION_TOKEN_DIGEST_NAMESPACE = 'invitation-token:v1';
  */
 export function hashInvitationToken(token: string): string {
   try {
-    return purposeDigest('INVITATION_TOKEN', [INVITATION_TOKEN_DIGEST_NAMESPACE, token]);
+    return purposeDigest('INVITATION_TOKEN', [
+      INVITATION_TOKEN_DIGEST_NAMESPACE,
+      token,
+    ]);
   } catch {
     throw new Error('Invitation token key is unavailable');
   }

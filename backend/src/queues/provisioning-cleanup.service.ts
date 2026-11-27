@@ -148,7 +148,12 @@ export class ProvisioningCleanupService {
         await tx.user_roles.deleteMany({
           where: { user_id: userId, tenant_id: event.tenant_id },
         });
-        await bumpPrincipalAuthority(tx, { tenantId: event.tenant_id, principalId: userId, reason: 'ROLE', actorUserId: null });
+        await bumpPrincipalAuthority(tx, {
+          tenantId: event.tenant_id,
+          principalId: userId,
+          reason: 'ROLE',
+          actorUserId: null,
+        });
       }
       if (resources.has('profile')) {
         await tx.profiles.deleteMany({

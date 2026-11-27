@@ -158,16 +158,16 @@ describe('FR-018 version list (GET /timetables/versions)', () => {
       created_at: at,
     });
     await lists.list(ACTOR, TENANT, SCOPE, { cursor: VERSION });
-    expect(prisma.timetable_versions.findFirst.mock.calls[0][0].where).toEqual(
-      { tenant_id: TENANT, organization_id: ORG, id: VERSION },
-    );
-    expect(prisma.timetable_versions.findMany.mock.calls[0][0].where.AND[1])
-      .toEqual({
-        OR: [
-          { created_at: { lt: at } },
-          { created_at: at, id: { lt: VERSION } },
-        ],
-      });
+    expect(prisma.timetable_versions.findFirst.mock.calls[0][0].where).toEqual({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      id: VERSION,
+    });
+    expect(
+      prisma.timetable_versions.findMany.mock.calls[0][0].where.AND[1],
+    ).toEqual({
+      OR: [{ created_at: { lt: at } }, { created_at: at, id: { lt: VERSION } }],
+    });
     prisma.timetable_versions.findFirst.mockResolvedValueOnce(null);
     const { logs } = captureSignals();
     expect(
@@ -214,9 +214,11 @@ describe('FR-018 exception list (GET /timetables/versions/:id/exceptions)', () =
     expect(
       await refusal(lists.exceptions(ACTOR, TENANT, SCOPE, VERSION, {})),
     ).toEqual({ status: 404, code: 'TIMETABLE.VERSION_NOT_FOUND' });
-    expect(prisma.timetable_versions.findFirst.mock.calls[0][0].where).toEqual(
-      { id: VERSION, tenant_id: TENANT, organization_id: ORG },
-    );
+    expect(prisma.timetable_versions.findFirst.mock.calls[0][0].where).toEqual({
+      id: VERSION,
+      tenant_id: TENANT,
+      organization_id: ORG,
+    });
     expect(prisma.timetable_clash_exceptions.findMany).not.toHaveBeenCalled();
     expect(logs.map((l) => JSON.parse(l))).toContainEqual({
       metric: 'timetable_view_denied_total',
@@ -286,9 +288,9 @@ describe('FR-018 exception list (GET /timetables/versions/:id/exceptions)', () =
     expect(
       timetableExceptionStatus({ ...row, expires_at: past }, POLICY, now),
     ).toBe('expired');
-    expect(
-      timetableExceptionStatus(row, { ...POLICY, id: 'newer' }, now),
-    ).toBe('stale');
+    expect(timetableExceptionStatus(row, { ...POLICY, id: 'newer' }, now)).toBe(
+      'stale',
+    );
     expect(
       timetableExceptionStatus(
         row,

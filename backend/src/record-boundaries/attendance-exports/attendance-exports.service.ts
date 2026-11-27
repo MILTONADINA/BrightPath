@@ -19,7 +19,10 @@ import {
   ATTENDANCE_EXPORTS_MIGRATION,
   isAttendanceExportGenerationApproved,
 } from './attendance-export-policy.helper';
-import { ExportScope, parseExportPeriod } from './attendance-export-source.helper';
+import {
+  ExportScope,
+  parseExportPeriod,
+} from './attendance-export-source.helper';
 import {
   ATTENDANCE_EXPORT_SELECT,
   AttendanceExportRow,
@@ -50,16 +53,29 @@ export class RecordBoundariesAttendanceExportsService {
     callerScope: ActorOrganizationScope,
     dto: RecordBoundariesGenerateAttendanceExportDto,
   ): Promise<RecordBoundariesAttendanceExportDto> {
-    assertAttendanceExportGenerationApproved(isAttendanceExportGenerationApproved());
+    assertAttendanceExportGenerationApproved(
+      isAttendanceExportGenerationApproved(),
+    );
     return withRecordSchema(ATTENDANCE_EXPORTS_MIGRATION, async () => {
       const period = parseExportPeriod(dto.period_from, dto.period_to);
-      const scope = await this.cohortScope(tenantId, callerScope, dto.cohort_id);
+      const scope = await this.cohortScope(
+        tenantId,
+        callerScope,
+        dto.cohort_id,
+      );
       const intentDigest = recordIntentDigest(OPS_GENERATE, dto);
       const replay = await this.byIntent(scope, dto.intent_id, intentDigest);
       if (replay) return toAttendanceExportView(replay);
       try {
         const row = await this.prisma.$transaction(
-          (tx) => generateAttendanceExport(tx, { actorId, scope, dto, intentDigest, period }),
+          (tx) =>
+            generateAttendanceExport(tx, {
+              actorId,
+              scope,
+              dto,
+              intentDigest,
+              period,
+            }),
           SERIALIZABLE,
         );
         return toAttendanceExportView(row);
@@ -122,7 +138,10 @@ export class RecordBoundariesAttendanceExportsService {
       where: { id: cohortId, tenant_id: tenantId },
       select: { organization_id: true },
     });
-    if (!cohort || !scopeCoversOrganization(callerScope, cohort.organization_id)) {
+    if (
+      !cohort ||
+      !scopeCoversOrganization(callerScope, cohort.organization_id)
+    ) {
       throw recordNotFound();
     }
     return { tenantId, organizationId: cohort.organization_id };

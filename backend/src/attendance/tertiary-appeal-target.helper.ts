@@ -31,14 +31,21 @@ export async function resolveAppealTarget(
   kind: TertiaryAppealTarget,
   targetId: string,
 ): Promise<AppealTargetFacts> {
-  const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+  const scope = {
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+  };
   let facts: AppealTargetFacts | null = null;
   if (kind === 'ELIGIBILITY_DECISION') {
     const row = await prisma.attendance_eligibility_decisions.findFirst({
       where: { ...scope, id: targetId },
       select: { learner_id: true, decided_by: true, version_no: true },
     });
-    facts = row && { learnerId: row.learner_id, decidedBy: row.decided_by, version: row.version_no };
+    facts = row && {
+      learnerId: row.learner_id,
+      decidedBy: row.decided_by,
+      version: row.version_no,
+    };
   } else if (kind === 'EXCUSE_DECISION') {
     const excuse = await prisma.attendance_excuses.findFirst({
       where: { ...scope, id: targetId },
@@ -53,20 +60,30 @@ export async function resolveAppealTarget(
       : null;
     facts =
       excuse && decision
-        ? { learnerId: excuse.learner_id, decidedBy: decision.decided_by, version: decision.version_no }
+        ? {
+            learnerId: excuse.learner_id,
+            decidedBy: decision.decided_by,
+            version: decision.version_no,
+          }
         : null;
   } else if (kind === 'EXCEPTION_DECISION') {
     const row = await prisma.academic_exceptions.findFirst({
       where: { ...scope, id: targetId, approved_by: { not: null } },
       select: { learner_id: true, approved_by: true },
     });
-    facts = row?.approved_by ? { learnerId: row.learner_id, decidedBy: row.approved_by, version: 1 } : null;
+    facts = row?.approved_by
+      ? { learnerId: row.learner_id, decidedBy: row.approved_by, version: 1 }
+      : null;
   } else {
     const row = await prisma.attendance_notices.findFirst({
       where: { ...scope, id: targetId },
       select: { learner_id: true, issued_by: true },
     });
-    facts = row && { learnerId: row.learner_id, decidedBy: row.issued_by, version: 1 };
+    facts = row && {
+      learnerId: row.learner_id,
+      decidedBy: row.issued_by,
+      version: 1,
+    };
   }
   if (!facts) throw tertiaryNotFound();
   return facts;

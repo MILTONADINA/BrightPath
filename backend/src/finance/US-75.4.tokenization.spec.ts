@@ -16,7 +16,10 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -71,7 +74,10 @@ const LEAKY_RESULT: ProviderDispatchResult = {
   cardLast4: PAN_CANARY,
 };
 
-function seedDecision(db: ProviderOperationFakePrisma, operation: MoneyOperation): void {
+function seedDecision(
+  db: ProviderOperationFakePrisma,
+  operation: MoneyOperation,
+): void {
   db.provider_operation_decisions.rows.push({
     id: `dec-${operation}-${uuid()}`,
     tenant_id: T,
@@ -94,13 +100,26 @@ function seedDecision(db: ProviderOperationFakePrisma, operation: MoneyOperation
 function setup(enabled: MoneyOperation[], fixture = new FixtureProvider()) {
   const db = createProviderOperationFakePrisma();
   for (const op of enabled) seedDecision(db, op);
-  const encryption = { encrypt: (v: string) => v } as unknown as EncryptionService;
+  const encryption = {
+    encrypt: (v: string) => v,
+  } as unknown as EncryptionService;
   const prisma = db as unknown as PrismaService;
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS, approvingFixtureEntitlements()),
-    reads: new ProviderOperationsReadService(prisma, encryption, fixture, GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(
+      prisma,
+      encryption,
+      fixture,
+      GRANTS,
+      approvingFixtureEntitlements(),
+    ),
+    reads: new ProviderOperationsReadService(
+      prisma,
+      encryption,
+      fixture,
+      GRANTS,
+    ),
   };
 }
 
@@ -115,11 +134,20 @@ const tokenDto = (intent_id = uuid()) => ({
 });
 
 const serialize = (value: unknown): string =>
-  JSON.stringify(value, (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v));
+  JSON.stringify(value, (_k, v: unknown) =>
+    typeof v === 'bigint' ? v.toString() : v,
+  );
 
 /** Every argument passed to console or the Nest Logger during a test. */
 let logged: unknown[][] = [];
-const LOG_METHODS = ['log', 'error', 'warn', 'debug', 'verbose', 'fatal'] as const;
+const LOG_METHODS = [
+  'log',
+  'error',
+  'warn',
+  'debug',
+  'verbose',
+  'fatal',
+] as const;
 
 beforeEach(() => {
   logged = [];
@@ -130,9 +158,13 @@ beforeEach(() => {
     jest.spyOn(console, m).mockImplementation(capture);
   }
   type LogFns = Record<string, (...args: unknown[]) => unknown>;
-  for (const target of [Logger.prototype as unknown as LogFns, Logger as unknown as LogFns]) {
+  for (const target of [
+    Logger.prototype as unknown as LogFns,
+    Logger as unknown as LogFns,
+  ]) {
     for (const m of LOG_METHODS) {
-      if (typeof target[m] === 'function') jest.spyOn(target, m).mockImplementation(capture);
+      if (typeof target[m] === 'function')
+        jest.spyOn(target, m).mockImplementation(capture);
     }
   }
 });
@@ -141,7 +173,10 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-function expectCanaryAbsent(db: ProviderOperationFakePrisma, ...responses: unknown[]): void {
+function expectCanaryAbsent(
+  db: ProviderOperationFakePrisma,
+  ...responses: unknown[]
+): void {
   const rows = db.allRows();
   expect(serialize(rows)).not.toContain(PAN_CANARY);
   expect(containsCardNumberDeep(rows)).toBe(false);
@@ -168,18 +203,21 @@ describe('US-75.4 card tokenization is its own operation', () => {
     expect(first.state).toBe('SUCCEEDED');
     expect(again).toMatchObject({ id: first.id, effect_id: first.effect_id });
     expect(fixture.dispatchCount('TOKENIZE')).toBe(1);
-    expect(db.operation_effect_transitions.rows.map((r) => r.to_state)).toEqual([
-      'REQUESTED',
-      'AWAITING_PROVIDER',
-      'SUCCEEDED',
-    ]);
-    expect(db.payment_methods_tokens.rows[0]).toMatchObject({ tenant_id: T, payer_id: PAYER });
+    expect(db.operation_effect_transitions.rows.map((r) => r.to_state)).toEqual(
+      ['REQUESTED', 'AWAITING_PROVIDER', 'SUCCEEDED'],
+    );
+    expect(db.payment_methods_tokens.rows[0]).toMatchObject({
+      tenant_id: T,
+      payer_id: PAYER,
+    });
     expectCanaryAbsent(db, first, again);
   });
 
   it('with only collection enabled it denies before effect', async () => {
     const { db, fixture, service } = setup(['COLLECTION', 'REFUND']);
-    await expect(service.startTokenization(PREPARER, tokenDto())).rejects.toMatchObject({
+    await expect(
+      service.startTokenization(PREPARER, tokenDto()),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.OPERATION.NOT_ADMITTED',
     });
     expect(fixture.calls).toHaveLength(0);
@@ -196,7 +234,9 @@ describe('US-75.4 card tokenization is its own operation', () => {
     expect(view.provider_reference).toBeNull();
     expect(view.hosted_entry_ref ?? null).toBeNull();
     expect(db.payment_methods_tokens.rows).toHaveLength(0);
-    expect(db.audit_logs.rows.some((r) => r.action === 'operation.quarantined')).toBe(true);
+    expect(
+      db.audit_logs.rows.some((r) => r.action === 'operation.quarantined'),
+    ).toBe(true);
     expectCanaryAbsent(db, view);
   });
 
@@ -217,11 +257,16 @@ describe('US-75.4 card tokenization is its own operation', () => {
   it('a client body carrying a card number or CVV is rejected by the DTO whitelist', async () => {
     const body = { ...tokenDto(), card_number: PAN_CANARY, cvv: CVV_CANARY };
     const instance = plainToInstance(ProviderTokenizationSessionDto, body);
-    const errors = await validate(instance, { whitelist: true, forbidNonWhitelisted: true });
+    const errors = await validate(instance, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
     const rejected = errors.map((e) => e.property).sort();
     expect(rejected).toEqual(['card_number', 'cvv']);
     // The DTO declares no card field at all, so nothing can carry one inward.
     const clean = plainToInstance(ProviderTokenizationSessionDto, tokenDto());
-    expect(await validate(clean, { whitelist: true, forbidNonWhitelisted: true })).toEqual([]);
+    expect(
+      await validate(clean, { whitelist: true, forbidNonWhitelisted: true }),
+    ).toEqual([]);
   });
 });

@@ -21,11 +21,15 @@ const VOCABULARY = new Set<string>(Object.values(EMPLOYMENT_OPERATIONS));
 
 function guardFor(operation: string | undefined, admitted: string[]) {
   const reflector = {
-    get: jest.fn(() => (operation ? { operation, capability: 'hr.employment.create' } : undefined)),
+    get: jest.fn(() =>
+      operation ? { operation, capability: 'hr.employment.create' } : undefined,
+    ),
   } as unknown as Reflector;
   const guard = new EmploymentAdmissionGuard(reflector);
   guard.admitted = new Set(admitted);
-  const context = { getHandler: () => () => undefined } as unknown as ExecutionContext;
+  const context = {
+    getHandler: () => () => undefined,
+  } as unknown as ExecutionContext;
   return { guard, context };
 }
 
@@ -43,16 +47,23 @@ function refusal(fn: () => unknown): { status: number; code: unknown } {
 }
 
 function allApplies(): ApplicabilityEntry[] {
-  return EMPLOYMENT_APPLICABILITY.map((e) => ({ ...e, value: 'APPLIES' as const }));
+  return EMPLOYMENT_APPLICABILITY.map((e) => ({
+    ...e,
+    value: 'APPLIES' as const,
+  }));
 }
 
-function markedOperations(controller: new (...args: never[]) => unknown): string[] {
+function markedOperations(
+  controller: new (...args: never[]) => unknown,
+): string[] {
   const proto = controller.prototype as Record<string, unknown>;
   return Object.getOwnPropertyNames(proto)
     .filter((name) => name !== 'constructor')
-    .map((name) => Reflect.getMetadata(EMPLOYMENT_OPERATION_KEY, proto[name] as object) as
-      | { operation: string }
-      | undefined)
+    .map(
+      (name) =>
+        Reflect.getMetadata(EMPLOYMENT_OPERATION_KEY, proto[name] as object) as
+          { operation: string } | undefined,
+    )
     .filter((m): m is { operation: string } => m !== undefined)
     .map((m) => m.operation);
 }
@@ -60,7 +71,9 @@ function markedOperations(controller: new (...args: never[]) => unknown): string
 describe('FR-008 BP-GLOBAL-AC-013 employment applicability gate', () => {
   it('carries exactly one entry per global criterion for each of the five rows', () => {
     expect(GLOBAL_ACCEPTANCE_CRITERIA).toHaveLength(13);
-    expect(EMPLOYMENT_APPLICABILITY).toHaveLength(13 * EMPLOYMENT_REQUIREMENT_IDS.length);
+    expect(EMPLOYMENT_APPLICABILITY).toHaveLength(
+      13 * EMPLOYMENT_REQUIREMENT_IDS.length,
+    );
     for (const requirementId of EMPLOYMENT_REQUIREMENT_IDS) {
       for (const criterion of GLOBAL_ACCEPTANCE_CRITERIA) {
         const cells = EMPLOYMENT_APPLICABILITY.filter(
@@ -86,59 +99,99 @@ describe('FR-008 BP-GLOBAL-AC-013 employment applicability gate', () => {
 
   it('a single PENDING cell is enough to block; all APPLIES unblocks only a mapped operation', () => {
     const entries = allApplies();
-    const tables = { entries, operationRequirements: EMPLOYMENT_OPERATION_REQUIREMENTS };
-    expect(activationBlocked(EMPLOYMENT_OPERATIONS.VERSION, tables)).toBe(false);
+    const tables = {
+      entries,
+      operationRequirements: EMPLOYMENT_OPERATION_REQUIREMENTS,
+    };
+    expect(activationBlocked(EMPLOYMENT_OPERATIONS.VERSION, tables)).toBe(
+      false,
+    );
 
     const oneCell = entries.map((e) =>
-      e.requirementId === 'BP-EMPLOYMENT-TERMS-001' && e.criterion === 'BP-GLOBAL-AC-007'
+      e.requirementId === 'BP-EMPLOYMENT-TERMS-001' &&
+      e.criterion === 'BP-GLOBAL-AC-007'
         ? { ...e, value: 'PENDING' as const }
         : e,
     );
     expect(
-      activationBlocked(EMPLOYMENT_OPERATIONS.VERSION, { entries: oneCell, operationRequirements: EMPLOYMENT_OPERATION_REQUIREMENTS }),
+      activationBlocked(EMPLOYMENT_OPERATIONS.VERSION, {
+        entries: oneCell,
+        operationRequirements: EMPLOYMENT_OPERATION_REQUIREMENTS,
+      }),
     ).toBe(true);
 
     const missing = entries.filter(
-      (e) => !(e.requirementId === 'BP-EMPLOYMENT-TERMS-001' && e.criterion === 'BP-GLOBAL-AC-013'),
+      (e) =>
+        !(
+          e.requirementId === 'BP-EMPLOYMENT-TERMS-001' &&
+          e.criterion === 'BP-GLOBAL-AC-013'
+        ),
     );
     expect(
-      activationBlocked(EMPLOYMENT_OPERATIONS.VERSION, { entries: missing, operationRequirements: EMPLOYMENT_OPERATION_REQUIREMENTS }),
+      activationBlocked(EMPLOYMENT_OPERATIONS.VERSION, {
+        entries: missing,
+        operationRequirements: EMPLOYMENT_OPERATION_REQUIREMENTS,
+      }),
     ).toBe(true);
 
     const duplicated = [...entries, { ...entries[0] }];
-    const firstOwner = Object.entries(EMPLOYMENT_OPERATION_REQUIREMENTS).find(([, reqs]) =>
-      reqs?.includes(entries[0].requirementId),
+    const firstOwner = Object.entries(EMPLOYMENT_OPERATION_REQUIREMENTS).find(
+      ([, reqs]) => reqs?.includes(entries[0].requirementId),
     );
     expect(firstOwner).toBeDefined();
     expect(
-      activationBlocked(firstOwner![0], { entries: duplicated, operationRequirements: EMPLOYMENT_OPERATION_REQUIREMENTS }),
+      activationBlocked(firstOwner![0], {
+        entries: duplicated,
+        operationRequirements: EMPLOYMENT_OPERATION_REQUIREMENTS,
+      }),
     ).toBe(true);
   });
 
   it('an unmapped operation is blocked, and the guard refuses it even when admitted and not otherwise blocked', () => {
-    const tables = { entries: allApplies(), operationRequirements: EMPLOYMENT_OPERATION_REQUIREMENTS };
+    const tables = {
+      entries: allApplies(),
+      operationRequirements: EMPLOYMENT_OPERATION_REQUIREMENTS,
+    };
     expect(activationBlocked('employment.future.operation', tables)).toBe(true);
     expect(activationBlocked('toString', tables)).toBe(true);
     expect(
-      activationBlocked(EMPLOYMENT_OPERATIONS.VERSION, { entries: allApplies(), operationRequirements: { [EMPLOYMENT_OPERATIONS.VERSION]: [] } }),
+      activationBlocked(EMPLOYMENT_OPERATIONS.VERSION, {
+        entries: allApplies(),
+        operationRequirements: { [EMPLOYMENT_OPERATIONS.VERSION]: [] },
+      }),
     ).toBe(true);
 
-    const { guard, context } = guardFor('employment.future.operation', ['employment.future.operation']);
-    expect(refusal(() => guard.canActivate(context))).toEqual({ status: 404, code: 'RELEASE.OPERATION.DISABLED' });
+    const { guard, context } = guardFor('employment.future.operation', [
+      'employment.future.operation',
+    ]);
+    expect(refusal(() => guard.canActivate(context))).toEqual({
+      status: 404,
+      code: 'RELEASE.OPERATION.DISABLED',
+    });
   });
 
   it('admits only when the profile admits it AND the applicability gate is clear', () => {
-    const { guard, context } = guardFor(EMPLOYMENT_OPERATIONS.VERSION, [EMPLOYMENT_OPERATIONS.VERSION]);
+    const { guard, context } = guardFor(EMPLOYMENT_OPERATIONS.VERSION, [
+      EMPLOYMENT_OPERATIONS.VERSION,
+    ]);
     guard.blocked = (op) =>
-      activationBlocked(op, { entries: allApplies(), operationRequirements: EMPLOYMENT_OPERATION_REQUIREMENTS });
+      activationBlocked(op, {
+        entries: allApplies(),
+        operationRequirements: EMPLOYMENT_OPERATION_REQUIREMENTS,
+      });
     expect(guard.canActivate(context)).toBe(true);
 
     guard.admitted = new Set();
-    expect(refusal(() => guard.canActivate(context))).toEqual({ status: 404, code: 'RELEASE.OPERATION.DISABLED' });
+    expect(refusal(() => guard.canActivate(context))).toEqual({
+      status: 404,
+      code: 'RELEASE.OPERATION.DISABLED',
+    });
 
     const unmarked = guardFor(undefined, [EMPLOYMENT_OPERATIONS.VERSION]);
     unmarked.guard.blocked = () => false;
-    expect(refusal(() => unmarked.guard.canActivate(unmarked.context))).toEqual({ status: 404, code: 'RELEASE.OPERATION.DISABLED' });
+    expect(refusal(() => unmarked.guard.canActivate(unmarked.context))).toEqual(
+      { status: 404, code: 'RELEASE.OPERATION.DISABLED' },
+    );
   });
 
   it('draws every operation id from the backend vocabulary', () => {
@@ -146,9 +199,13 @@ describe('FR-008 BP-GLOBAL-AC-013 employment applicability gate', () => {
       expect(VOCABULARY.has(operation)).toBe(true);
     }
     for (const operation of VOCABULARY) {
-      const reqs = EMPLOYMENT_OPERATION_REQUIREMENTS[operation as keyof typeof EMPLOYMENT_OPERATION_REQUIREMENTS];
+      const reqs =
+        EMPLOYMENT_OPERATION_REQUIREMENTS[
+          operation as keyof typeof EMPLOYMENT_OPERATION_REQUIREMENTS
+        ];
       expect(reqs && reqs.length > 0).toBe(true);
-      for (const r of reqs ?? []) expect(EMPLOYMENT_REQUIREMENT_IDS).toContain(r);
+      for (const r of reqs ?? [])
+        expect(EMPLOYMENT_REQUIREMENT_IDS).toContain(r);
     }
     const marked = [
       ...markedOperations(EmploymentRelationshipsController),
@@ -156,6 +213,7 @@ describe('FR-008 BP-GLOBAL-AC-013 employment applicability gate', () => {
       ...markedOperations(EmploymentRelationshipsLinkageController),
     ];
     expect(marked.length).toBeGreaterThan(0);
-    for (const operation of marked) expect(VOCABULARY.has(operation)).toBe(true);
+    for (const operation of marked)
+      expect(VOCABULARY.has(operation)).toBe(true);
   });
 });

@@ -304,10 +304,26 @@ describe('FR-004 decision conflict, staleness and score-as-evidence', () => {
     it('answers stale evidence, duplicate, state conflict and review-required distinctly', async () => {
       const cases: Array<[Row | null, boolean, string]> = [
         [null, true, ErrorCode.RESOURCE_NOT_FOUND],
-        [{ state: 'DECIDED', version: 3 }, true, ErrorCode.ADMISSIONS_DECISION_DUPLICATE],
-        [{ state: 'SUBMITTED', version: 3 }, true, ErrorCode.ADMISSIONS_APPLICATION_STATE_CONFLICT],
-        [{ state: 'UNDER_REVIEW', version: 4 }, true, ErrorCode.ADMISSIONS_DECISION_STALE_EVIDENCE],
-        [{ state: 'UNDER_REVIEW', version: 3 }, false, ErrorCode.ADMISSIONS_DECISION_REVIEW_REQUIRED],
+        [
+          { state: 'DECIDED', version: 3 },
+          true,
+          ErrorCode.ADMISSIONS_DECISION_DUPLICATE,
+        ],
+        [
+          { state: 'SUBMITTED', version: 3 },
+          true,
+          ErrorCode.ADMISSIONS_APPLICATION_STATE_CONFLICT,
+        ],
+        [
+          { state: 'UNDER_REVIEW', version: 4 },
+          true,
+          ErrorCode.ADMISSIONS_DECISION_STALE_EVIDENCE,
+        ],
+        [
+          { state: 'UNDER_REVIEW', version: 3 },
+          false,
+          ErrorCode.ADMISSIONS_DECISION_REVIEW_REQUIRED,
+        ],
       ];
       for (const [application, ready, code] of cases) {
         expect(

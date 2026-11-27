@@ -1,8 +1,4 @@
-import {
-  ApiProperty,
-  ApiPropertyOptional,
-  OmitType,
-} from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsInt,
@@ -110,7 +106,8 @@ export class TenantIsolationPageMetaDto {
   consistency!: string;
   @ApiProperty() limit!: number;
   @ApiProperty() hasMore!: boolean;
-  @ApiPropertyOptional({ type: String, nullable: true }) nextCursor!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) nextCursor!:
+    string | null;
   @ApiPropertyOptional({ type: TenantIsolationPageCohortDto })
   cohort?: TenantIsolationPageCohortDto;
   @ApiProperty({

@@ -42,12 +42,27 @@ describe('US-49.1 no metric without its basis', () => {
   });
 
   it('a measure missing source or nonresponse evidence is never COMPLETE', () => {
-    const def = { ...COMPLETE_DEFINITION, state: 'ACTIVE' as const, kill_switch_engaged: false };
+    const def = {
+      ...COMPLETE_DEFINITION,
+      state: 'ACTIVE' as const,
+      kill_switch_engaged: false,
+    };
     expect(projectMetricRead(def, value).completeness).toBe('INCOMPLETE');
   });
 
   it('after correction the withdrawn claim reads NOT_MEASURED', () => {
-    const def = { ...COMPLETE_DEFINITION, state: 'WITHDRAWN' as const, kill_switch_engaged: false };
-    expect(projectMetricRead(def, { ...value, nonresponse_count: 3, source_evidence_ref: 's', nonresponse_evidence_ref: 'n' }).completeness).toBe('NOT_MEASURED');
+    const def = {
+      ...COMPLETE_DEFINITION,
+      state: 'WITHDRAWN' as const,
+      kill_switch_engaged: false,
+    };
+    expect(
+      projectMetricRead(def, {
+        ...value,
+        nonresponse_count: 3,
+        source_evidence_ref: 's',
+        nonresponse_evidence_ref: 'n',
+      }).completeness,
+    ).toBe('NOT_MEASURED');
   });
 });

@@ -46,7 +46,9 @@ function eventDto(over: Record<string, unknown> = {}) {
 }
 
 /** One asset in school A at condition version 1 (OPENING). */
-function world(opts: { classCode?: string | null; raceOnCreate?: boolean } = {}) {
+function world(
+  opts: { classCode?: string | null; raceOnCreate?: boolean } = {},
+) {
   const events: Record<string, any>[] = [
     {
       id: 'v1',
@@ -76,7 +78,9 @@ function world(opts: { classCode?: string | null; raceOnCreate?: boolean } = {})
   const assetUpdates: any[] = [];
   const latest = (where: any) =>
     events
-      .filter((e) => e.tenant_id === where.tenant_id && e.asset_id === where.asset_id)
+      .filter(
+        (e) => e.tenant_id === where.tenant_id && e.asset_id === where.asset_id,
+      )
       .sort((a, b) => b.version_no - a.version_no)[0] ?? null;
   const db: any = {
     assets: {
@@ -96,7 +100,8 @@ function world(opts: { classCode?: string | null; raceOnCreate?: boolean } = {})
     },
     asset_categories: {
       findFirst: jest.fn().mockResolvedValue({
-        asset_class_code: opts.classCode === undefined ? 'ORDINARY_FURNITURE' : opts.classCode,
+        asset_class_code:
+          opts.classCode === undefined ? 'ORDINARY_FURNITURE' : opts.classCode,
       }),
     },
     asset_condition_events: {
@@ -104,7 +109,9 @@ function world(opts: { classCode?: string | null; raceOnCreate?: boolean } = {})
         Promise.resolve(
           where.intent_id
             ? (events.find(
-                (e) => e.tenant_id === where.tenant_id && e.intent_id === where.intent_id,
+                (e) =>
+                  e.tenant_id === where.tenant_id &&
+                  e.intent_id === where.intent_id,
               ) ?? null)
             : latest(where),
         ),
@@ -112,19 +119,36 @@ function world(opts: { classCode?: string | null; raceOnCreate?: boolean } = {})
       findMany: jest.fn(({ where, take }: any) =>
         Promise.resolve(
           events
-            .filter((e) => e.tenant_id === where.tenant_id && e.asset_id === where.asset_id)
+            .filter(
+              (e) =>
+                e.tenant_id === where.tenant_id &&
+                e.asset_id === where.asset_id,
+            )
             .sort((a, b) => b.version_no - a.version_no)
             .slice(0, take),
         ),
       ),
       create: jest.fn(({ data }: any) => {
         if (opts.raceOnCreate) {
-          return Promise.reject(Object.assign(new Error('unique'), { code: 'P2002' }));
+          return Promise.reject(
+            Object.assign(new Error('unique'), { code: 'P2002' }),
+          );
         }
-        if (events.some((e) => e.asset_id === data.asset_id && e.version_no === data.version_no)) {
-          return Promise.reject(Object.assign(new Error('unique'), { code: 'P2002' }));
+        if (
+          events.some(
+            (e) =>
+              e.asset_id === data.asset_id && e.version_no === data.version_no,
+          )
+        ) {
+          return Promise.reject(
+            Object.assign(new Error('unique'), { code: 'P2002' }),
+          );
         }
-        const row = { id: `v${events.length + 1}`, created_at: new Date(), ...data };
+        const row = {
+          id: `v${events.length + 1}`,
+          created_at: new Date(),
+          ...data,
+        };
         events.push(row);
         return Promise.resolve(row);
       }),
@@ -149,7 +173,13 @@ function world(opts: { classCode?: string | null; raceOnCreate?: boolean } = {})
 describe('FR-004 BP-BLUEPRINT-0751-001: versioned condition and location', () => {
   it('appends version base+1, projects it onto the asset and audits it in one transaction', async () => {
     const w = world();
-    const out = await appendConditionEvent(w.db, ctxA, ACTOR, ASSET, eventDto());
+    const out = await appendConditionEvent(
+      w.db,
+      ctxA,
+      ACTOR,
+      ASSET,
+      eventDto(),
+    );
     expect(out).toMatchObject({
       version_no: 2,
       base_version: 1,
@@ -172,8 +202,17 @@ describe('FR-004 BP-BLUEPRINT-0751-001: versioned condition and location', () =>
   it('refuses a stale base version with ASSET.CONDITION.STALE and writes nothing', async () => {
     const w = world();
     await expect(
-      appendConditionEvent(w.db, ctxA, ACTOR, ASSET, eventDto({ baseVersion: 0 })),
-    ).rejects.toMatchObject({ response: { code: 'ASSET.CONDITION.STALE' }, status: 409 });
+      appendConditionEvent(
+        w.db,
+        ctxA,
+        ACTOR,
+        ASSET,
+        eventDto({ baseVersion: 0 }),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'ASSET.CONDITION.STALE' },
+      status: 409,
+    });
     expect(w.events).toHaveLength(1);
     expect(w.assetUpdates).toHaveLength(0);
     expect(w.audits).toHaveLength(0);
@@ -189,11 +228,23 @@ describe('FR-004 BP-BLUEPRINT-0751-001: versioned condition and location', () =>
   it('replays the same intent and refuses a changed payload under that intent', async () => {
     const w = world();
     await appendConditionEvent(w.db, ctxA, ACTOR, ASSET, eventDto());
-    const again = await appendConditionEvent(w.db, ctxA, ACTOR, ASSET, eventDto());
+    const again = await appendConditionEvent(
+      w.db,
+      ctxA,
+      ACTOR,
+      ASSET,
+      eventDto(),
+    );
     expect(again).toMatchObject({ version_no: 2, replayed: true });
     expect(w.events).toHaveLength(2);
     await expect(
-      appendConditionEvent(w.db, ctxA, ACTOR, ASSET, eventDto({ condition: 'poor' })),
+      appendConditionEvent(
+        w.db,
+        ctxA,
+        ACTOR,
+        ASSET,
+        eventDto({ condition: 'poor' }),
+      ),
     ).rejects.toMatchObject({
       response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
     });
@@ -214,7 +265,13 @@ describe('FR-004 BP-BLUEPRINT-0751-001: versioned condition and location', () =>
   it('is a 404 for an asset outside the caller school leaves', async () => {
     const w = world();
     await expect(
-      appendConditionEvent(w.db, { tenantId: TENANT, leafIds: [SCHOOL_B] }, ACTOR, ASSET, eventDto()),
+      appendConditionEvent(
+        w.db,
+        { tenantId: TENANT, leafIds: [SCHOOL_B] },
+        ACTOR,
+        ASSET,
+        eventDto(),
+      ),
     ).rejects.toMatchObject({ response: { code: 'ASSET.REGISTER.NOT_FOUND' } });
     expect(w.events).toHaveLength(1);
   });
@@ -229,7 +286,9 @@ describe('FR-004 BP-BLUEPRINT-0751-001: versioned condition and location', () =>
   it('reads history newest first with the current version and tenant+leaf predicates', async () => {
     const w = world();
     await appendConditionEvent(w.db, ctxA, ACTOR, ASSET, eventDto());
-    const page = await readConditionHistory(w.db, ctxA, ASSET, { limit: 500 } as any);
+    const page = await readConditionHistory(w.db, ctxA, ASSET, {
+      limit: 500,
+    } as any);
     expect(page.current_version).toBe(2);
     expect(page.items.map((i) => i.version_no)).toEqual([2, 1]);
     const call = (w.db as any).asset_condition_events.findMany.mock.calls[0][0];
@@ -266,7 +325,10 @@ describe('FR-004 BP-BLUEPRINT-0751-001: PATCH never overwrites condition or loca
 
   it('UpdateAssetDto still accepts an edit without those keys', async () => {
     await expect(
-      pipe.transform({ asset_name: 'Projector' }, { type: 'body', metatype: UpdateAssetDto }),
+      pipe.transform(
+        { asset_name: 'Projector' },
+        { type: 'body', metatype: UpdateAssetDto },
+      ),
     ).resolves.toMatchObject({ asset_name: 'Projector' });
   });
 
@@ -274,7 +336,9 @@ describe('FR-004 BP-BLUEPRINT-0751-001: PATCH never overwrites condition or loca
     expect(() => assertNoInPlaceConditionWrite({ location: 'Hall' })).toThrow(
       expect.objectContaining({ code: 'ASSET.CONDITION.APPEND_ONLY' }),
     );
-    expect(() => assertNoInPlaceConditionWrite({ asset_name: 'x' })).not.toThrow();
+    expect(() =>
+      assertNoInPlaceConditionWrite({ asset_name: 'x' }),
+    ).not.toThrow();
   });
 });
 

@@ -386,19 +386,17 @@ describe('graph-ux-journeys policy', () => {
     const unavailable = admission({ releaseState: 'AUTHORITY_UNAVAILABLE' });
     expect(projectNavigation(unavailable)).toEqual([]);
     for (const boundary of ['navigation', 'api', 'deep_link'] as const) {
-      expect(decideAtBoundary('SETUP_SCHOOL', unavailable, boundary)).toEqual(
-        {
-          operationId: 'SETUP_SCHOOL',
-          admitted: false,
-          reason: 'release_authority_unavailable',
-          boundary,
-        },
-      );
+      expect(decideAtBoundary('SETUP_SCHOOL', unavailable, boundary)).toEqual({
+        operationId: 'SETUP_SCHOOL',
+        admitted: false,
+        reason: 'release_authority_unavailable',
+        boundary,
+      });
     }
     // A route-classification row or generated type that is not published.
-    expect(decideAtBoundary('ROUTE_ONLY_OP', admission(), 'deep_link')).toMatchObject(
-      { admitted: false, reason: 'not_published' },
-    );
+    expect(
+      decideAtBoundary('ROUTE_ONLY_OP', admission(), 'deep_link'),
+    ).toMatchObject({ admitted: false, reason: 'not_published' });
     // Two operations on one screen are gated independently.
     const oneGranted = admission({
       grantedOperations: new Set(['SETUP_SCHOOL']),
@@ -472,7 +470,12 @@ describe('graph-ux-journeys policy', () => {
   it('BP-COMMUNITY-CAPABILITY-AC-001 Graduation or guardianship enrols nobody in a directory', () => {
     const graduate = { personId: 'p-grad', graduated: true };
     const guardian = { personId: 'p-guard', guardianOf: ['s-1'] };
-    for (const purpose of ['directory', 'fundraising', 'mentoring', 'recognition'] as const) {
+    for (const purpose of [
+      'directory',
+      'fundraising',
+      'mentoring',
+      'recognition',
+    ] as const) {
       for (const person of [graduate, guardian]) {
         expect(evaluateParticipation(person, purpose, [], true, NOW)).toEqual({
           allowed: false,
@@ -484,11 +487,16 @@ describe('graph-ux-journeys policy', () => {
       'p-grad',
       'p-guard',
     ]);
-    expect(resolveAudience('all_parents', 'fundraising', [], true, NOW)).toEqual(
-      { refusal: 'implicit_audience', personIds: [] },
-    );
     expect(
-      redactContactRow({ id: 'p-1', name: 'A', phone: '+254700000000', mobile_number: 'x' }),
+      resolveAudience('all_parents', 'fundraising', [], true, NOW),
+    ).toEqual({ refusal: 'implicit_audience', personIds: [] });
+    expect(
+      redactContactRow({
+        id: 'p-1',
+        name: 'A',
+        phone: '+254700000000',
+        mobile_number: 'x',
+      }),
     ).toEqual({ id: 'p-1', name: 'A' });
 
     const consent = {
@@ -497,12 +505,19 @@ describe('graph-ux-journeys policy', () => {
       lawfulBasis: 'consent',
       grantedAtMs: NOW - 1_000,
     };
-    expect(evaluateParticipation(graduate, 'mentoring', [consent], true, NOW)).toEqual({
+    expect(
+      evaluateParticipation(graduate, 'mentoring', [consent], true, NOW),
+    ).toEqual({
       allowed: true,
     });
-    expect(evaluateParticipation(graduate, 'fundraising', [consent], true, NOW).allowed).toBe(false);
+    expect(
+      evaluateParticipation(graduate, 'fundraising', [consent], true, NOW)
+        .allowed,
+    ).toBe(false);
     const withdrawn = { ...consent, withdrawnAtMs: NOW };
-    expect(evaluateParticipation(graduate, 'mentoring', [withdrawn], true, NOW)).toEqual({
+    expect(
+      evaluateParticipation(graduate, 'mentoring', [withdrawn], true, NOW),
+    ).toEqual({
       allowed: false,
       refusal: 'no_current_consent',
     });

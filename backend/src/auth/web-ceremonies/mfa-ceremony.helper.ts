@@ -14,14 +14,20 @@ import {
   mfaVerificationFailed,
 } from './ceremony-errors.helper';
 import type { WebCeremonyProviderPort } from './ceremony-provider.port';
-import { CEREMONY_SIGNALS, type CeremonySignalSink } from './ceremony-signals.helper';
+import {
+  CEREMONY_SIGNALS,
+  type CeremonySignalSink,
+} from './ceremony-signals.helper';
 import type { FactorBindingRow, MfaBindingStore } from './mfa-binding.store';
 
 export interface MfaCeremonyDeps {
   readonly bindings: MfaBindingStore;
   readonly budget: CeremonyBudgetStore;
   readonly provider: WebCeremonyProviderPort;
-  readonly elevations: Pick<SessionElevationStore, 'decide' | 'endAssuranceOnFactorChange'>;
+  readonly elevations: Pick<
+    SessionElevationStore,
+    'decide' | 'endAssuranceOnFactorChange'
+  >;
   readonly sessions: Pick<BffSessionStore, 'revokeAll'>;
   readonly signals: CeremonySignalSink;
   readonly now?: () => number;
@@ -51,7 +57,10 @@ export class MfaCeremony {
     this.now = deps.now ?? Date.now;
   }
 
-  private async factorChangeElevated(ctx: CeremonyContext, actives: FactorBindingRow[]) {
+  private async factorChangeElevated(
+    ctx: CeremonyContext,
+    actives: FactorBindingRow[],
+  ) {
     if (ctx.tenantId === null) return false;
     for (const factor of actives) {
       const decision = await this.deps.elevations.decide(
@@ -61,7 +70,10 @@ export class MfaCeremony {
           sessionId: ctx.sessionId,
           sessionGeneration: ctx.generation,
           purpose: 'FACTOR_CHANGE',
-          currentFactor: { id: factor.providerFactorId, version: factor.factorVersion },
+          currentFactor: {
+            id: factor.providerFactorId,
+            version: factor.factorVersion,
+          },
         },
         this.now(),
       );
@@ -70,8 +82,15 @@ export class MfaCeremony {
     return false;
   }
 
-  private async begin(ctx: CeremonyContext, intentId: string, replaces: string | null) {
-    const { factorId, otpauthUri } = await this.deps.provider.enrollTotp(ctx.userId, ctx);
+  private async begin(
+    ctx: CeremonyContext,
+    intentId: string,
+    replaces: string | null,
+  ) {
+    const { factorId, otpauthUri } = await this.deps.provider.enrollTotp(
+      ctx.userId,
+      ctx,
+    );
     const expiresAt = new Date(this.now() + CEREMONY_LIMITS.enrolmentPendingMs);
     const ref = await this.deps.bindings.createPending({
       userId: ctx.userId,
@@ -90,19 +109,25 @@ export class MfaCeremony {
 
   async enroll(ctx: CeremonyContext, intentId: string): Promise<MfaEnrolment> {
     const actives = await this.deps.bindings.active(ctx.userId);
-    if (actives.length >= CEREMONY_LIMITS.maxActiveFactors) throw mfaFactorLimit();
+    if (actives.length >= CEREMONY_LIMITS.maxActiveFactors)
+      throw mfaFactorLimit();
     if (actives.length > 0 && !(await this.factorChangeElevated(ctx, actives)))
       throw elevationRequired();
     return this.begin(ctx, intentId, null);
   }
 
-  async replace(ctx: CeremonyContext, factorRef: string, intentId: string): Promise<MfaEnrolment> {
+  async replace(
+    ctx: CeremonyContext,
+    factorRef: string,
+    intentId: string,
+  ): Promise<MfaEnrolment> {
     // Provider replacement needs atomic remove + revoke-all; it is not enabled by this adapter.
     if (this.deps.provider.assure) throw ceremonyUnavailable();
     const actives = await this.deps.bindings.active(ctx.userId);
     const target = actives.find((f) => f.id === factorRef);
     if (!target) throw mfaFactorNotPending();
-    if (!(await this.factorChangeElevated(ctx, actives))) throw elevationRequired();
+    if (!(await this.factorChangeElevated(ctx, actives)))
+      throw elevationRequired();
     return this.begin(ctx, intentId, target.id);
   }
 
@@ -113,7 +138,8 @@ export class MfaCeremony {
   ): Promise<{ status: 'ACTIVATED' | 'REPLACED'; sessionsRevoked: boolean }> {
     const binding = await this.deps.bindings.find(ctx.userId, factorRef);
     if (!binding || binding.status !== 'PENDING') throw mfaFactorNotPending();
-    if (binding.replacesBindingId && this.deps.provider.assure) throw ceremonyUnavailable();
+    if (binding.replacesBindingId && this.deps.provider.assure)
+      throw ceremonyUnavailable();
     // INV-TENANCY-012: tenants are compared exactly, null included. A
     // tenantless platform principal completes its own tenantless enrolment;
     // any mismatch (tenant to null, null to tenant, A to B) is TENANT_SWAPPED.
@@ -135,43 +161,92 @@ export class MfaCeremony {
     );
     if (!bound.bound) {
       await this.deps.bindings.abandon(ctx.userId, binding.id);
-      this.deps.signals.emit({ signal: CEREMONY_SIGNALS.CEREMONY_DENIED, ceremony: 'MFA_VERIFY', reason: bound.reason, ref: binding.id });
+      this.deps.signals.emit({
+        signal: CEREMONY_SIGNALS.CEREMONY_DENIED,
+        ceremony: 'MFA_VERIFY',
+        reason: bound.reason,
+        ref: binding.id,
+      });
       throw mfaBindingMismatch();
     }
     const purpose = binding.replacesBindingId ? 'MFA_REPLACE' : 'MFA_ENROLL';
-    const reservation = await this.deps.budget.reserve(ctx.userId, purpose, this.now());
+    const reservation = await this.deps.budget.reserve(
+      ctx.userId,
+      purpose,
+      this.now(),
+    );
     let ok = false;
     const step = totpStep(this.now(), CEREMONY_LIMITS.totpStepMs);
     try {
       ok = this.deps.provider.assure
-        ? await this.deps.provider.assure(ctx, binding.providerFactorId, code, undefined,
-          (tx) => this.deps.bindings.activate(binding, step, this.now(), tx))
-        : await this.deps.provider.verifyTotp(ctx.userId, binding.providerFactorId, code);
+        ? await this.deps.provider.assure(
+            ctx,
+            binding.providerFactorId,
+            code,
+            undefined,
+            (tx) => this.deps.bindings.activate(binding, step, this.now(), tx),
+          )
+        : await this.deps.provider.verifyTotp(
+            ctx.userId,
+            binding.providerFactorId,
+            code,
+          );
     } catch {
       ok = false;
     }
-    if (!ok || (!this.deps.provider.assure && !(await this.deps.bindings.activate(binding, step, this.now())))) {
+    if (
+      !ok ||
+      (!this.deps.provider.assure &&
+        !(await this.deps.bindings.activate(binding, step, this.now())))
+    ) {
       await this.deps.budget.fail(reservation);
       throw mfaVerificationFailed();
     }
     await this.deps.budget.release(reservation);
     if (!binding.replacesBindingId) {
-      this.deps.signals.emit({ signal: CEREMONY_SIGNALS.MFA_ENROLLED, ceremony: 'MFA_VERIFY', reason: 'ACTIVATED', ref: binding.id });
+      this.deps.signals.emit({
+        signal: CEREMONY_SIGNALS.MFA_ENROLLED,
+        ceremony: 'MFA_VERIFY',
+        reason: 'ACTIVATED',
+        ref: binding.id,
+      });
       return { status: 'ACTIVATED', sessionsRevoked: false };
     }
     return this.finishReplacement(ctx, binding);
   }
 
   async factors(ctx: CeremonyContext): Promise<Array<{ factor_ref: string }>> {
-    return (await this.deps.bindings.active(ctx.userId)).map(f => ({ factor_ref: f.id }));
+    return (await this.deps.bindings.active(ctx.userId)).map((f) => ({
+      factor_ref: f.id,
+    }));
   }
 
-  async challenge(ctx: CeremonyContext, factorRef: string, code: string): Promise<void> {
-    const factor = (await this.deps.bindings.active(ctx.userId)).find(f => f.id === factorRef);
+  async challenge(
+    ctx: CeremonyContext,
+    factorRef: string,
+    code: string,
+  ): Promise<void> {
+    const factor = (await this.deps.bindings.active(ctx.userId)).find(
+      (f) => f.id === factorRef,
+    );
     if (!factor || !this.deps.provider.assure) throw mfaVerificationFailed();
-    const reservation = await this.deps.budget.reserve(ctx.userId, 'MFA_ENROLL', this.now());
-    const ok = await this.deps.provider.assure(ctx, factor.providerFactorId, code, undefined,
-      tx => this.deps.bindings.recordStep(factor, totpStep(this.now(), CEREMONY_LIMITS.totpStepMs), tx));
+    const reservation = await this.deps.budget.reserve(
+      ctx.userId,
+      'MFA_ENROLL',
+      this.now(),
+    );
+    const ok = await this.deps.provider.assure(
+      ctx,
+      factor.providerFactorId,
+      code,
+      undefined,
+      (tx) =>
+        this.deps.bindings.recordStep(
+          factor,
+          totpStep(this.now(), CEREMONY_LIMITS.totpStepMs),
+          tx,
+        ),
+    );
     if (!ok) {
       await this.deps.budget.fail(reservation);
       throw mfaVerificationFailed();
@@ -179,14 +254,31 @@ export class MfaCeremony {
     await this.deps.budget.release(reservation);
   }
 
-  private async finishReplacement(ctx: CeremonyContext, binding: FactorBindingRow) {
-    const old = await this.deps.bindings.find(ctx.userId, binding.replacesBindingId!);
-    if (old) await this.deps.provider.removeFactor(ctx.userId, old.providerFactorId, ctx).catch(() => undefined);
+  private async finishReplacement(
+    ctx: CeremonyContext,
+    binding: FactorBindingRow,
+  ) {
+    const old = await this.deps.bindings.find(
+      ctx.userId,
+      binding.replacesBindingId!,
+    );
+    if (old)
+      await this.deps.provider
+        .removeFactor(ctx.userId, old.providerFactorId, ctx)
+        .catch(() => undefined);
     // FR-010 / US-42.4: replacement ends every elevation and every session.
     if (ctx.tenantId !== null)
-      await this.deps.elevations.endAssuranceOnFactorChange({ tenantId: ctx.tenantId, userId: ctx.userId }, this.now());
+      await this.deps.elevations.endAssuranceOnFactorChange(
+        { tenantId: ctx.tenantId, userId: ctx.userId },
+        this.now(),
+      );
     await this.deps.sessions.revokeAll(ctx.userId);
-    this.deps.signals.emit({ signal: CEREMONY_SIGNALS.MFA_REPLACED, ceremony: 'MFA_REPLACE', reason: 'REPLACED', ref: binding.id });
+    this.deps.signals.emit({
+      signal: CEREMONY_SIGNALS.MFA_REPLACED,
+      ceremony: 'MFA_REPLACE',
+      reason: 'REPLACED',
+      ref: binding.id,
+    });
     return { status: 'REPLACED' as const, sessionsRevoked: true };
   }
 }

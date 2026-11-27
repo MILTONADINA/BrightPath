@@ -62,17 +62,27 @@ function buildTx(world: World) {
           (row) =>
             row.principal_id === w.principal_id &&
             (w.revoked_at !== null || row.revoked_at === null) &&
-            (!w.role || (w.role as { in: string[] }).in.includes(row.role as string)),
+            (!w.role ||
+              (w.role as { in: string[] }).in.includes(row.role as string)),
         );
         return Promise.resolve(hit ?? null);
       }),
       create: jest.fn(({ data }) =>
-        Promise.resolve({ id: 'role-new', created_at: new Date(), revoked_at: null, ...data }),
+        Promise.resolve({
+          id: 'role-new',
+          created_at: new Date(),
+          revoked_at: null,
+          ...data,
+        }),
       ),
     },
     staff: {
       findFirst: jest.fn((args) =>
-        Promise.resolve(STAFF[where(args).user_id as string] ? { id: STAFF[where(args).user_id as string] } : null),
+        Promise.resolve(
+          STAFF[where(args).user_id as string]
+            ? { id: STAFF[where(args).user_id as string] }
+            : null,
+        ),
       ),
       findMany: jest.fn((args) => {
         const id = STAFF[where(args).user_id as string];
@@ -85,15 +95,26 @@ function buildTx(world: World) {
         const subjectIds = (staffId as { in?: string[] })?.in ?? [staffId];
         return Promise.resolve(
           staffId === undefined || subjectIds.includes(STAFF[SUBJECT_USER])
-            ? { id: 'inv-1', organization_id: ORG, staff_id: STAFF[SUBJECT_USER], investigator_staff_id: 'x', created_at: new Date() }
+            ? {
+                id: 'inv-1',
+                organization_id: ORG,
+                staff_id: STAFF[SUBJECT_USER],
+                investigator_staff_id: 'x',
+                created_at: new Date(),
+              }
             : null,
         );
       }),
     },
-    employment_findings: { findFirst: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
+    employment_findings: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     employment_decisions: {
       findFirst: jest.fn((args) =>
-        Promise.resolve(where(args).decided_by === DECIDER_USER ? { id: 'decision-1' } : null),
+        Promise.resolve(
+          where(args).decided_by === DECIDER_USER ? { id: 'decision-1' } : null,
+        ),
       ),
       findMany: jest.fn().mockResolvedValue([]),
     },
@@ -104,7 +125,9 @@ function buildTx(world: World) {
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
-  const prisma: any = { $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)) };
+  const prisma: any = {
+    $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
+  };
   return { tx, prisma };
 }
 
@@ -119,7 +142,14 @@ function dto(over: Partial<EmploymentCaseRoleAssignDto> = {}) {
 }
 
 function currentRole(principal: string, role = 'investigator') {
-  return { id: `role-${principal}`, complaint_id: CASE, principal_id: principal, role, created_at: new Date(), revoked_at: null };
+  return {
+    id: `role-${principal}`,
+    complaint_id: CASE,
+    principal_id: principal,
+    role,
+    created_at: new Date(),
+    revoked_at: null,
+  };
 }
 
 async function codeOf(promise: Promise<unknown>): Promise<string | undefined> {
@@ -137,13 +167,23 @@ describe('FR-020 case access needs capability plus a current, conflict-checked c
   it('a role label alone (ADMIN with no case role) gives no case access: workspace and evidence answer 404', async () => {
     const { prisma } = buildTx({ roles: [] });
     const reads = new EmploymentCaseWorkspaceService(prisma);
-    expect(await codeOf(reads.workspace(CASE, TENANT, ADMIN_USER))).toBe(ErrorCode.EMPLOYMENT_RECORD_NOT_FOUND);
-    expect(await codeOf(reads.evidence(CASE, TENANT, ADMIN_USER, {}))).toBe(ErrorCode.EMPLOYMENT_RECORD_NOT_FOUND);
+    expect(await codeOf(reads.workspace(CASE, TENANT, ADMIN_USER))).toBe(
+      ErrorCode.EMPLOYMENT_RECORD_NOT_FOUND,
+    );
+    expect(await codeOf(reads.evidence(CASE, TENANT, ADMIN_USER, {}))).toBe(
+      ErrorCode.EMPLOYMENT_RECORD_NOT_FOUND,
+    );
   });
 
   it('a current case role grants the workspace filtered to that role', async () => {
-    const { prisma } = buildTx({ roles: [currentRole(ASSIGNEE, 'decision_maker')] });
-    const view = await new EmploymentCaseWorkspaceService(prisma).workspace(CASE, TENANT, ASSIGNEE);
+    const { prisma } = buildTx({
+      roles: [currentRole(ASSIGNEE, 'decision_maker')],
+    });
+    const view = await new EmploymentCaseWorkspaceService(prisma).workspace(
+      CASE,
+      TENANT,
+      ASSIGNEE,
+    );
     expect(view.my_role).toBe('decision_maker');
     expect(view.allegation_ref).toBeNull();
     expect(view.complainant_staff_id).toBeNull();
@@ -157,9 +197,17 @@ describe('FR-020 case access needs capability plus a current, conflict-checked c
     ] as const) {
       const { prisma, tx } = buildTx({ roles: [] });
       const service = new EmploymentCaseRoleService(prisma);
-      expect(await codeOf(service.assign(CASE, TENANT, SCOPE, dto({ principal_id: principal, role }), ASSIGNER))).toBe(
-        ErrorCode.EMPLOYMENT_CASE_CONFLICTED_ACTOR,
-      );
+      expect(
+        await codeOf(
+          service.assign(
+            CASE,
+            TENANT,
+            SCOPE,
+            dto({ principal_id: principal, role }),
+            ASSIGNER,
+          ),
+        ),
+      ).toBe(ErrorCode.EMPLOYMENT_CASE_CONFLICTED_ACTOR);
       expect(tx.employment_case_roles.create).not.toHaveBeenCalled();
       expect(tx.audit_logs.create).not.toHaveBeenCalled();
     }
@@ -168,30 +216,68 @@ describe('FR-020 case access needs capability plus a current, conflict-checked c
   it('refuses self-assignment and a second current role for the same principal', async () => {
     const self = buildTx({ roles: [] });
     expect(
-      await codeOf(new EmploymentCaseRoleService(self.prisma).assign(CASE, TENANT, SCOPE, dto({ principal_id: ASSIGNER }), ASSIGNER)),
+      await codeOf(
+        new EmploymentCaseRoleService(self.prisma).assign(
+          CASE,
+          TENANT,
+          SCOPE,
+          dto({ principal_id: ASSIGNER }),
+          ASSIGNER,
+        ),
+      ),
     ).toBe(ErrorCode.EMPLOYMENT_CASE_CONFLICTED_ACTOR);
     const twice = buildTx({ roles: [currentRole(ASSIGNEE)] });
     expect(
-      await codeOf(new EmploymentCaseRoleService(twice.prisma).assign(CASE, TENANT, SCOPE, dto({ role: 'decision_maker' }), ASSIGNER)),
+      await codeOf(
+        new EmploymentCaseRoleService(twice.prisma).assign(
+          CASE,
+          TENANT,
+          SCOPE,
+          dto({ role: 'decision_maker' }),
+          ASSIGNER,
+        ),
+      ),
     ).toBe(ErrorCode.EMPLOYMENT_CASE_CONFLICTED_ACTOR);
   });
 
   it('refuses when the assigner authority is no longer current for the school', async () => {
     gates.deciderAuthorityCurrent.mockResolvedValueOnce(false);
     const { prisma, tx } = buildTx({ roles: [] });
-    expect(await codeOf(new EmploymentCaseRoleService(prisma).assign(CASE, TENANT, SCOPE, dto(), ASSIGNER))).toBe(
-      ErrorCode.OPERATION_NOT_PERMITTED,
-    );
+    expect(
+      await codeOf(
+        new EmploymentCaseRoleService(prisma).assign(
+          CASE,
+          TENANT,
+          SCOPE,
+          dto(),
+          ASSIGNER,
+        ),
+      ),
+    ).toBe(ErrorCode.OPERATION_NOT_PERMITTED);
     expect(tx.employment_case_roles.create).not.toHaveBeenCalled();
   });
 
   it('assigns with a value-free audit fact in the same transaction, and never returns the reason', async () => {
     const { prisma, tx } = buildTx({ roles: [] });
-    const result = await new EmploymentCaseRoleService(prisma).assign(CASE, TENANT, SCOPE, dto(), ASSIGNER);
-    expect(result).toMatchObject({ complaint_id: CASE, principal_id: ASSIGNEE, role: 'investigator' });
+    const result = await new EmploymentCaseRoleService(prisma).assign(
+      CASE,
+      TENANT,
+      SCOPE,
+      dto(),
+      ASSIGNER,
+    );
+    expect(result).toMatchObject({
+      complaint_id: CASE,
+      principal_id: ASSIGNEE,
+      role: 'investigator',
+    });
     expect(result).not.toHaveProperty('reason');
     const audit = tx.audit_logs.create.mock.calls[0][0].data;
-    expect(audit).toMatchObject({ tenant_id: TENANT, school_id: ORG, action: 'employment_case_role.assigned' });
+    expect(audit).toMatchObject({
+      tenant_id: TENANT,
+      school_id: ORG,
+      action: 'employment_case_role.assigned',
+    });
     expect(JSON.stringify(audit)).not.toContain('independent investigator');
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
@@ -199,25 +285,58 @@ describe('FR-020 case access needs capability plus a current, conflict-checked c
   it('replays the same intent and refuses its reuse for a different request', async () => {
     const stored = { ...currentRole(ASSIGNEE), reason: dto().reason };
     const same = buildTx({ roles: [], replay: stored });
-    await expect(new EmploymentCaseRoleService(same.prisma).assign(CASE, TENANT, SCOPE, dto(), ASSIGNER)).resolves.toMatchObject({
+    await expect(
+      new EmploymentCaseRoleService(same.prisma).assign(
+        CASE,
+        TENANT,
+        SCOPE,
+        dto(),
+        ASSIGNER,
+      ),
+    ).resolves.toMatchObject({
       id: stored.id,
     });
     expect(same.tx.employment_case_roles.create).not.toHaveBeenCalled();
     const different = buildTx({ roles: [], replay: stored });
     expect(
-      await codeOf(new EmploymentCaseRoleService(different.prisma).assign(CASE, TENANT, SCOPE, dto({ role: 'finding_officer' }), ASSIGNER)),
+      await codeOf(
+        new EmploymentCaseRoleService(different.prisma).assign(
+          CASE,
+          TENANT,
+          SCOPE,
+          dto({ role: 'finding_officer' }),
+          ASSIGNER,
+        ),
+      ),
     ).toBe(ErrorCode.EMPLOYMENT_IDEMPOTENCY_KEY_REUSED);
   });
 
   it('a role holder who later becomes conflicted is refused at effect time (409) and hidden at read (404)', async () => {
     const { tx } = buildTx({ roles: [currentRole(SUBJECT_USER)] });
     const scope = { tenantId: TENANT, organizationId: ORG };
-    expect(await codeOf(requireCurrentCaseRole(tx as never, scope, CASE, SUBJECT_USER, 'investigator'))).toBe(
-      ErrorCode.EMPLOYMENT_CASE_CONFLICTED_ACTOR,
-    );
-    expect(await codeOf(requireCurrentCaseRole(tx as never, scope, CASE, SUBJECT_USER, 'investigator', 'not_found'))).toBe(
-      ErrorCode.EMPLOYMENT_RECORD_NOT_FOUND,
-    );
+    expect(
+      await codeOf(
+        requireCurrentCaseRole(
+          tx as never,
+          scope,
+          CASE,
+          SUBJECT_USER,
+          'investigator',
+        ),
+      ),
+    ).toBe(ErrorCode.EMPLOYMENT_CASE_CONFLICTED_ACTOR);
+    expect(
+      await codeOf(
+        requireCurrentCaseRole(
+          tx as never,
+          scope,
+          CASE,
+          SUBJECT_USER,
+          'investigator',
+          'not_found',
+        ),
+      ),
+    ).toBe(ErrorCode.EMPLOYMENT_RECORD_NOT_FOUND);
   });
 
   it('a revoked role loses access on the next request', async () => {
@@ -225,36 +344,87 @@ describe('FR-020 case access needs capability plus a current, conflict-checked c
     const world: World = { roles: [role] };
     const { tx, prisma } = buildTx(world);
     const scope = { tenantId: TENANT, organizationId: ORG };
-    await expect(requireCurrentCaseRole(tx as never, scope, CASE, ASSIGNEE, 'investigator')).resolves.toMatchObject({
+    await expect(
+      requireCurrentCaseRole(
+        tx as never,
+        scope,
+        CASE,
+        ASSIGNEE,
+        'investigator',
+      ),
+    ).resolves.toMatchObject({
       role: { id: role.id },
     });
-    await expect(new EmploymentCaseWorkspaceService(prisma).workspace(CASE, TENANT, ASSIGNEE)).resolves.toMatchObject({
+    await expect(
+      new EmploymentCaseWorkspaceService(prisma).workspace(
+        CASE,
+        TENANT,
+        ASSIGNEE,
+      ),
+    ).resolves.toMatchObject({
       my_role: 'investigator',
     });
     world.roles = [{ ...role, revoked_at: new Date() }];
-    expect(await codeOf(requireCurrentCaseRole(tx as never, scope, CASE, ASSIGNEE, 'investigator'))).toBe(
-      ErrorCode.EMPLOYMENT_RECORD_NOT_FOUND,
-    );
-    expect(await codeOf(new EmploymentCaseWorkspaceService(prisma).workspace(CASE, TENANT, ASSIGNEE))).toBe(
-      ErrorCode.EMPLOYMENT_RECORD_NOT_FOUND,
-    );
+    expect(
+      await codeOf(
+        requireCurrentCaseRole(
+          tx as never,
+          scope,
+          CASE,
+          ASSIGNEE,
+          'investigator',
+        ),
+      ),
+    ).toBe(ErrorCode.EMPLOYMENT_RECORD_NOT_FOUND);
+    expect(
+      await codeOf(
+        new EmploymentCaseWorkspaceService(prisma).workspace(
+          CASE,
+          TENANT,
+          ASSIGNEE,
+        ),
+      ),
+    ).toBe(ErrorCode.EMPLOYMENT_RECORD_NOT_FOUND);
   });
 
   it('a role outside the operation never satisfies it (investigator cannot act as decision-maker)', async () => {
     const { tx } = buildTx({ roles: [currentRole(ASSIGNEE, 'investigator')] });
     expect(
-      await codeOf(requireCurrentCaseRole(tx as never, { tenantId: TENANT, organizationId: ORG }, CASE, ASSIGNEE, 'decision_maker')),
+      await codeOf(
+        requireCurrentCaseRole(
+          tx as never,
+          { tenantId: TENANT, organizationId: ORG },
+          CASE,
+          ASSIGNEE,
+          'decision_maker',
+        ),
+      ),
     ).toBe(ErrorCode.EMPLOYMENT_RECORD_NOT_FOUND);
   });
 
   it('the subject reads only evidence items flagged disclosable_to_subject, without the recorder', async () => {
     const { prisma, tx } = buildTx({ roles: [] });
     tx.employment_evidence_items.findMany.mockResolvedValue([
-      { id: 'e1', item_kind: 'evidence', evidence_version_ref: 'v1', provenance_ref: 'p1', disclosable_to_subject: true, recorded_by: ASSIGNEE, created_at: new Date() },
+      {
+        id: 'e1',
+        item_kind: 'evidence',
+        evidence_version_ref: 'v1',
+        provenance_ref: 'p1',
+        disclosable_to_subject: true,
+        recorded_by: ASSIGNEE,
+        created_at: new Date(),
+      },
     ]);
     tx.employment_evidence_items.count.mockResolvedValue(1);
-    const page = await new EmploymentCaseWorkspaceService(prisma).evidence(CASE, TENANT, SUBJECT_USER, { limit: 10 });
-    expect(tx.employment_evidence_items.findMany.mock.calls[0][0].where).toMatchObject({
+    const page = await new EmploymentCaseWorkspaceService(prisma).evidence(
+      CASE,
+      TENANT,
+      SUBJECT_USER,
+      { limit: 10 },
+    );
+    expect(
+      tx.employment_evidence_items.findMany.mock.calls[0][0].where,
+    ).toMatchObject({
       tenant_id: TENANT,
       organization_id: ORG,
       disclosable_to_subject: true,
@@ -264,7 +434,9 @@ describe('FR-020 case access needs capability plus a current, conflict-checked c
 
   it('the pure conflict rule only refuses the decider for appeal review', () => {
     const decider = { isSubject: false, isComplainant: false, isDecider: true };
-    expect(caseRoleConflict('appeal_reviewer', decider)).toBe('decider_as_appeal_reviewer');
+    expect(caseRoleConflict('appeal_reviewer', decider)).toBe(
+      'decider_as_appeal_reviewer',
+    );
     expect(caseRoleConflict('investigator', decider)).toBeNull();
   });
 });

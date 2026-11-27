@@ -1,4 +1,8 @@
-import { ReleaseSignal, TYPED_OFFLINE_SIGNALS, signalDefects } from '../common/release-global-ac.helper';
+import {
+  ReleaseSignal,
+  TYPED_OFFLINE_SIGNALS,
+  signalDefects,
+} from '../common/release-global-ac.helper';
 
 /**
  * Feature 39 FR-014 / BP_GLOBAL_AC_011 (APPLIES, binding now): every release
@@ -8,9 +12,13 @@ import { ReleaseSignal, TYPED_OFFLINE_SIGNALS, signalDefects } from '../common/r
  */
 export const RELEASE_SIGNALS_REFUSED = 'RELEASE.SIGNALS.REFUSED';
 
-export function assertReleaseSignals(signals: readonly ReleaseSignal[] = TYPED_OFFLINE_SIGNALS): void {
+export function assertReleaseSignals(
+  signals: readonly ReleaseSignal[] = TYPED_OFFLINE_SIGNALS,
+): void {
   const defects = signalDefects(signals);
   if (defects.length > 0) {
-    throw new Error(`${RELEASE_SIGNALS_REFUSED}: signals missing owner/threshold/runbook: ${defects.join(', ')}`);
+    throw new Error(
+      `${RELEASE_SIGNALS_REFUSED}: signals missing owner/threshold/runbook: ${defects.join(', ')}`,
+    );
   }
 }

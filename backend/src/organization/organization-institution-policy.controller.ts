@@ -48,7 +48,8 @@ export class OrganizationInstitutionPolicyController {
   @ApiHeader({
     name: 'Idempotency-Key',
     required: true,
-    description: 'Bound to intent_id; a reused key with a different body answers 409.',
+    description:
+      'Bound to intent_id; a reused key with a different body answers 409.',
   })
   @ApiOperation({
     summary:
@@ -56,7 +57,8 @@ export class OrganizationInstitutionPolicyController {
   })
   @ApiOkResponse({ type: InstitutionModelPolicyVersionResponseDto })
   @ApiUnprocessableEntityResponse({
-    description: 'POLICY_INCOMPLETE with details.missing listing each missing element or field',
+    description:
+      'POLICY_INCOMPLETE with details.missing listing each missing element or field',
   })
   publish(
     @Req() req: AuthenticatedRequest,

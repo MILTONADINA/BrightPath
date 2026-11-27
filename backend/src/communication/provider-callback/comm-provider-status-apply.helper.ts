@@ -46,7 +46,9 @@ interface MatchedRow {
   cost_minor: Prisma.Decimal | null;
 }
 
-function lookupWhere(status: VerifiedProviderStatus): Prisma.comm_outboxWhereInput | null {
+function lookupWhere(
+  status: VerifiedProviderStatus,
+): Prisma.comm_outboxWhereInput | null {
   const refs: Prisma.comm_outboxWhereInput[] = [];
   if (status.providerReference) {
     refs.push({ provider_reference: status.providerReference });
@@ -122,15 +124,18 @@ export async function applyVerifiedProviderStatus(
         event_ref: status.eventRef,
         status: status.status,
         outcome: decision.kind === 'apply' ? 'applied' : 'recorded',
-        reason: decision.kind === 'record' ? decision.reason : RESOLVED_BY_STATUS,
+        reason:
+          decision.kind === 'record' ? decision.reason : RESOLVED_BY_STATUS,
         occurred_at: status.occurredAt,
         received_at: now,
       },
     });
     if (decision.kind === 'record' || !row) return 'recorded';
 
-    const providerReference = row.provider_reference ?? status.providerReference;
-    const cost = row.cost_minor === null ? parseProviderCost(status.cost) : null;
+    const providerReference =
+      row.provider_reference ?? status.providerReference;
+    const cost =
+      row.cost_minor === null ? parseProviderCost(status.cost) : null;
     const moved = await tx.comm_outbox.updateMany({
       where: {
         id: row.id,
@@ -147,7 +152,9 @@ export async function applyVerifiedProviderStatus(
           decision.toState === row.state ? undefined : RESOLVED_BY_STATUS,
         status_resolved_at: decision.toState === row.state ? undefined : now,
         released_at: decision.releases ? now : undefined,
-        ...(cost ? { cost_minor: cost.minor, cost_currency: cost.currency } : {}),
+        ...(cost
+          ? { cost_minor: cost.minor, cost_currency: cost.currency }
+          : {}),
         generation: { increment: 1 },
         updated_at: now,
       },

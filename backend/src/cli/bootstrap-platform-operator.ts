@@ -31,7 +31,10 @@ import type { PlatformGrantRoot } from '../auth/role-grants/platform-grant-revok
  * inactive principal) or failed; 2 usage.
  */
 export interface BootstrapCliDependencies {
-  createClient: (databaseUrl: string) => { client: PlatformGrantRoot; close: () => Promise<void> };
+  createClient: (databaseUrl: string) => {
+    client: PlatformGrantRoot;
+    close: () => Promise<void>;
+  };
   out: (line: string) => void;
   err: (line: string) => void;
   environment?: Readonly<Record<string, string | undefined>>;
@@ -42,17 +45,26 @@ function flag(argv: readonly string[], name: string): string | undefined {
   return at >= 0 ? argv[at + 1] : undefined;
 }
 
-const REFUSALS: Record<Exclude<BootstrapOutcome, { ok: true }>['reason'], string> = {
+const REFUSALS: Record<
+  Exclude<BootstrapOutcome, { ok: true }>['reason'],
+  string
+> = {
   LIVE_OPERATOR_EXISTS:
     'refused: a live platform operator already exists; further operators are not a bootstrap',
   PRINCIPAL_NOT_FOUND: 'refused: no profile exists for that principal',
-  PRINCIPAL_INACTIVE: 'refused: that profile is disabled, archived or not active',
+  PRINCIPAL_INACTIVE:
+    'refused: that profile is disabled, archived or not active',
   INVALID_PRINCIPAL: 'refused: --principal must be a non-nil UUID',
 };
 
 const LOCAL_ONLY_FLAG = '--i-understand-local-only';
 const ENV_NAME = /^[A-Z_][A-Z0-9_]*$/;
-const LOOPBACK_OR_DOCKER = new Set(['localhost', '::1', '[::1]', 'host.docker.internal']);
+const LOOPBACK_OR_DOCKER = new Set([
+  'localhost',
+  '::1',
+  '[::1]',
+  'host.docker.internal',
+]);
 
 /** True for a loopback (127.0.0.0/8, ::1, localhost) or Docker-internal host. */
 export function isLocalBootstrapHost(host: string): boolean {
@@ -68,8 +80,13 @@ export function bootstrapDatabaseUrl(
   env: Readonly<Record<string, string | undefined>>,
 ): { url: string } | { refusal: string } {
   const named = flag(argv, '--database-url-env');
-  if (argv.includes('--database-url-env') && (!named || !ENV_NAME.test(named))) {
-    return { refusal: 'refused: --database-url-env must name an environment variable' };
+  if (
+    argv.includes('--database-url-env') &&
+    (!named || !ENV_NAME.test(named))
+  ) {
+    return {
+      refusal: 'refused: --database-url-env must name an environment variable',
+    };
   }
   const url = named ? env[named] : env.DATABASE_URL;
   if (!url) {
@@ -116,7 +133,9 @@ export async function runBootstrapCli(
     return 1;
   }
   if (!argv.includes(LOCAL_ONLY_FLAG)) {
-    deps.err(`refused: pass ${LOCAL_ONLY_FLAG} to confirm this targets a local database`);
+    deps.err(
+      `refused: pass ${LOCAL_ONLY_FLAG} to confirm this targets a local database`,
+    );
     return 1;
   }
   const target = bootstrapDatabaseUrl(argv, env);
@@ -126,7 +145,10 @@ export async function runBootstrapCli(
   }
   const { client, close } = deps.createClient(target.url);
   try {
-    const outcome = await bootstrapFirstPlatformOperator(client, { principalId, reason });
+    const outcome = await bootstrapFirstPlatformOperator(client, {
+      principalId,
+      reason,
+    });
     if (!outcome.ok) {
       deps.err(REFUSALS[outcome.reason]);
       return 1;
@@ -134,7 +156,9 @@ export async function runBootstrapCli(
     deps.out(JSON.stringify({ ok: true, grant_id: outcome.grantId }));
     return 0;
   } catch (error) {
-    deps.err(`bootstrap failed: ${error instanceof Error ? error.message : String(error)}`);
+    deps.err(
+      `bootstrap failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
     return 1;
   } finally {
     await close();
@@ -146,7 +170,9 @@ if (require.main === module) {
   runBootstrapCli(process.argv.slice(2), {
     createClient: (databaseUrl) => {
       const pool = new Pool({ connectionString: databaseUrl, max: 1 });
-      const prisma = new PrismaClient({ adapter: new PrismaPg(pool, { schema: 'public' }) });
+      const prisma = new PrismaClient({
+        adapter: new PrismaPg(pool, { schema: 'public' }),
+      });
       return {
         client: prisma as unknown as PlatformGrantRoot,
         close: async () => {

@@ -82,7 +82,10 @@ export function exactRawBody(req: {
 
 /** The single 401 body for every rejection (unknown account, bad signature, ...). */
 export function callbackRejected(): DomainException {
-  return new DomainException(ErrorCode.LMS_VIDEO_CALLBACK_REJECTED, 'Callback rejected');
+  return new DomainException(
+    ErrorCode.LMS_VIDEO_CALLBACK_REJECTED,
+    'Callback rejected',
+  );
 }
 
 // ------------------------------------------------ custody port (deny default)
@@ -105,16 +108,16 @@ export interface LmsVideoCallbackAccountSource {
   resolve(accountRef: string): Promise<LmsVideoCallbackAccount | null>;
 }
 
-export const LMS_VIDEO_CALLBACK_ACCOUNTS = Symbol('LMS_VIDEO_CALLBACK_ACCOUNTS');
+export const LMS_VIDEO_CALLBACK_ACCOUNTS = Symbol(
+  'LMS_VIDEO_CALLBACK_ACCOUNTS',
+);
 
 /**
  * BPB-PROVIDER-CUSTODY (feature 73) is not built: there is no custodied
  * per-account webhook secret, so no account resolves and every callback is
  * rejected. Replace this binding only with the reviewed custody adapter.
  */
-export class NoCustodyLmsVideoCallbackAccounts
-  implements LmsVideoCallbackAccountSource
-{
+export class NoCustodyLmsVideoCallbackAccounts implements LmsVideoCallbackAccountSource {
   resolve(): Promise<LmsVideoCallbackAccount | null> {
     return Promise.resolve(null);
   }
@@ -184,7 +187,10 @@ export function parseMinimizedEvent(
   const dto = plainToInstance(LmsVideoWebhookEventDto, json, {
     excludeExtraneousValues: false,
   });
-  const errors = validateSync(dto, { whitelist: true, forbidUnknownValues: true });
+  const errors = validateSync(dto, {
+    whitelist: true,
+    forbidUnknownValues: true,
+  });
   if (errors.length > 0) return null;
   const occurredAt = new Date(dto.occurred_at);
   if (Number.isNaN(occurredAt.getTime())) return null;

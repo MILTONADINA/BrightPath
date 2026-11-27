@@ -108,16 +108,21 @@ describe('FR-019 altered callback', () => {
   it.each([
     ['uppercase hex', (s: string) => s.toUpperCase()],
     ['truncated', (s: string) => s.slice(0, 63)],
-    ['one byte flipped', (s: string) => `${s.slice(0, 62)}${s[62] === '0' ? '1' : '0'}${s[63]}`],
+    [
+      'one byte flipped',
+      (s: string) => `${s.slice(0, 62)}${s[62] === '0' ? '1' : '0'}${s[63]}`,
+    ],
     ['empty', () => ''],
   ])('refuses a %s signature', async (_label, mutate) => {
     const { service, row, status } = setup();
     const body = statusBody();
     const { rawBody, headers } = signed(body);
-    const bad = { [SANDBOX_SIGNATURE_HEADER]: mutate(headers[SANDBOX_SIGNATURE_HEADER]) };
-    await expect(service.receive(PROVIDER, rawBody, bad, body)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    const bad = {
+      [SANDBOX_SIGNATURE_HEADER]: mutate(headers[SANDBOX_SIGNATURE_HEADER]),
+    };
+    await expect(
+      service.receive(PROVIDER, rawBody, bad, body),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
     expectUntouched(row, status.events);
   });
 
@@ -163,9 +168,9 @@ describe('FR-019 altered callback', () => {
     );
     const body = statusBody();
     const { rawBody, headers } = signed(body);
-    await expect(service.receive(PROVIDER, rawBody, headers, body)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(
+      service.receive(PROVIDER, rawBody, headers, body),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
     expectUntouched(row, status.events);
   });
 
@@ -184,9 +189,9 @@ describe('FR-019 altered callback', () => {
     );
     const body = statusBody();
     const { rawBody, headers } = signed(body);
-    await expect(service.receive(PROVIDER, rawBody, headers, body)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(
+      service.receive(PROVIDER, rawBody, headers, body),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
     expectUntouched(row, status.events);
   });
 
@@ -229,9 +234,16 @@ describe('FR-019 callback replay', () => {
     await deliver(service, statusBody());
     const body = statusBody({ account_ref: 'other-account' });
     const rawBody = Buffer.from(JSON.stringify(body));
-    const signature = createHmac('sha256', SECRET).update(rawBody).digest('hex');
+    const signature = createHmac('sha256', SECRET)
+      .update(rawBody)
+      .digest('hex');
     await expect(
-      service.receive(PROVIDER, rawBody, { [SANDBOX_SIGNATURE_HEADER]: signature }, body),
+      service.receive(
+        PROVIDER,
+        rawBody,
+        { [SANDBOX_SIGNATURE_HEADER]: signature },
+        body,
+      ),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(row.generation).toBe(4);
     expect(status.events).toHaveLength(1);

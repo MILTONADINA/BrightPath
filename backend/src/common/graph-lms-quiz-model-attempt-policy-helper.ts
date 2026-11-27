@@ -33,14 +33,19 @@ export interface LearnerQuestionView {
  * Copy only allowlisted fields so a key, rubric or any future column added to
  * a question row can never be serialized into a learner payload by accident.
  */
-export function projectLearnerQuestion(row: Record<string, unknown>): LearnerQuestionView {
+export function projectLearnerQuestion(
+  row: Record<string, unknown>,
+): LearnerQuestionView {
   const view: Record<string, unknown> = {};
   for (const field of LEARNER_QUESTION_FIELDS) view[field] = row[field];
   return view as unknown as LearnerQuestionView;
 }
 
 /** Canary scan: true when any canary string occurs anywhere in a payload. */
-export function payloadContainsCanary(payload: unknown, canaries: readonly string[]): boolean {
+export function payloadContainsCanary(
+  payload: unknown,
+  canaries: readonly string[],
+): boolean {
   const text = JSON.stringify(payload, (_k, v: unknown) =>
     typeof v === 'bigint' ? v.toString() : v,
   );
@@ -48,7 +53,11 @@ export function payloadContainsCanary(payload: unknown, canaries: readonly strin
 }
 
 // ------------------------------------------------------ FR-005 disclosure
-export const EXPLANATION_POLICIES = ['NEVER', 'AFTER_WINDOW_CLOSE', 'AFTER_RESULT_RELEASE'] as const;
+export const EXPLANATION_POLICIES = [
+  'NEVER',
+  'AFTER_WINDOW_CLOSE',
+  'AFTER_RESULT_RELEASE',
+] as const;
 export type ExplanationPolicy = (typeof EXPLANATION_POLICIES)[number];
 
 export interface DisclosureFacts {
@@ -64,11 +73,16 @@ export interface DisclosureFacts {
  * Submission is not an input at all: submitting grants nothing by itself.
  * Keys and results are never disclosed through this path.
  */
-export function explanationDisclosed(facts: DisclosureFacts, now: Date): boolean {
+export function explanationDisclosed(
+  facts: DisclosureFacts,
+  now: Date,
+): boolean {
   switch (facts.explanation_policy) {
     case 'AFTER_WINDOW_CLOSE': {
       const close = facts.closes_at.getTime();
-      return facts.closes_inclusive ? now.getTime() > close : now.getTime() >= close;
+      return facts.closes_inclusive
+        ? now.getTime() > close
+        : now.getTime() >= close;
     }
     case 'AFTER_RESULT_RELEASE':
       return facts.resultReleased;
@@ -96,14 +110,25 @@ export function bindQuestionOrder(
   current: ReadonlyArray<{ id: string; version_no: number }>,
 ): OrderVerdict {
   const versions = new Map(current.map((q) => [q.id, q.version_no]));
-  if (requested.length !== versions.size || new Set(requested).size !== requested.length) {
-    return { ok: false, code: 'QUESTION_SCHEMA_INVALID', reason: 'ORDER_NOT_A_PERMUTATION' };
+  if (
+    requested.length !== versions.size ||
+    new Set(requested).size !== requested.length
+  ) {
+    return {
+      ok: false,
+      code: 'QUESTION_SCHEMA_INVALID',
+      reason: 'ORDER_NOT_A_PERMUTATION',
+    };
   }
   const order: OrderEntry[] = [];
   for (const id of requested) {
     const version = versions.get(id);
     if (version === undefined) {
-      return { ok: false, code: 'QUESTION_SCHEMA_INVALID', reason: 'ORDER_UNKNOWN_QUESTION' };
+      return {
+        ok: false,
+        code: 'QUESTION_SCHEMA_INVALID',
+        reason: 'ORDER_UNKNOWN_QUESTION',
+      };
     }
     order.push({ question_id: id, question_version: version });
   }
@@ -137,7 +162,14 @@ export type AttemptStatus = (typeof ATTEMPT_STATUSES)[number];
 
 const TRANSITIONS: Record<AttemptStatus, readonly AttemptStatus[]> = {
   AUTHORIZED: ['IN_PROGRESS', 'EXPIRED', 'ABANDONED', 'INVALIDATED'],
-  IN_PROGRESS: ['SUBMITTED', 'AUTO_SUBMITTED', 'EXPIRED', 'ABANDONED', 'CONFLICTED', 'INVALIDATED'],
+  IN_PROGRESS: [
+    'SUBMITTED',
+    'AUTO_SUBMITTED',
+    'EXPIRED',
+    'ABANDONED',
+    'CONFLICTED',
+    'INVALIDATED',
+  ],
   CONFLICTED: ['SUBMITTED', 'AUTO_SUBMITTED', 'EXPIRED', 'INVALIDATED'],
   SUBMITTED: ['INVALIDATED'],
   AUTO_SUBMITTED: ['INVALIDATED'],
@@ -147,13 +179,23 @@ const TRANSITIONS: Record<AttemptStatus, readonly AttemptStatus[]> = {
 };
 
 /** Grading or result publication is never a lifecycle actor. */
-export function attemptTransitionAllowed(from: AttemptStatus, to: AttemptStatus): boolean {
+export function attemptTransitionAllowed(
+  from: AttemptStatus,
+  to: AttemptStatus,
+): boolean {
   return TRANSITIONS[from].includes(to);
 }
 
 /** Statuses in which a learner may still save answer entries. */
-export function attemptAcceptsSaves(status: string, deadline: Date, now: Date): boolean {
-  return (status === 'AUTHORIZED' || status === 'IN_PROGRESS') && now.getTime() < deadline.getTime();
+export function attemptAcceptsSaves(
+  status: string,
+  deadline: Date,
+  now: Date,
+): boolean {
+  return (
+    (status === 'AUTHORIZED' || status === 'IN_PROGRESS') &&
+    now.getTime() < deadline.getTime()
+  );
 }
 
 // ------------------------------------------------------- FR-008 allocation
@@ -165,15 +207,26 @@ export type AllocationVerdict =
  * The server picks the next attempt number from the learner's existing
  * attempts on the quiz; any caller-supplied number is not an input.
  */
-export function allocateAttemptNumber(existingAttemptNos: readonly number[], allowance: number): AllocationVerdict {
+export function allocateAttemptNumber(
+  existingAttemptNos: readonly number[],
+  allowance: number,
+): AllocationVerdict {
   const used = existingAttemptNos.length;
-  if (used >= allowance) return { ok: false, code: 'ATTEMPT_ALLOWANCE_EXHAUSTED' };
-  const next = (existingAttemptNos.length ? Math.max(...existingAttemptNos) : 0) + 1;
-  return next > allowance ? { ok: false, code: 'ATTEMPT_ALLOWANCE_EXHAUSTED' } : { ok: true, attemptNo: next };
+  if (used >= allowance)
+    return { ok: false, code: 'ATTEMPT_ALLOWANCE_EXHAUSTED' };
+  const next =
+    (existingAttemptNos.length ? Math.max(...existingAttemptNos) : 0) + 1;
+  return next > allowance
+    ? { ok: false, code: 'ATTEMPT_ALLOWANCE_EXHAUSTED' }
+    : { ok: true, attemptNo: next };
 }
 
 /** Server deadline: the earlier of start + duration and the window close. */
-export function attemptDeadline(start: Date, durationSeconds: number, closesAt: Date): Date {
+export function attemptDeadline(
+  start: Date,
+  durationSeconds: number,
+  closesAt: Date,
+): Date {
   const byDuration = start.getTime() + durationSeconds * 1000;
   return new Date(Math.min(byDuration, closesAt.getTime()));
 }

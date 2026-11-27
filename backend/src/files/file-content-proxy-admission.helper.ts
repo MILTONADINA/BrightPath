@@ -5,7 +5,10 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import type { PrismaService } from '../prisma/prisma.service';
-import { type FileProxyProfileSource, resolveCurrentFileReadAuthority } from './files-proxy-stream.helper';
+import {
+  type FileProxyProfileSource,
+  resolveCurrentFileReadAuthority,
+} from './files-proxy-stream.helper';
 
 /**
  * OP-DEDUP-FILES: GET /files/:id/content was bound by the feature 54
@@ -29,8 +32,13 @@ export async function assertProxyReadAdmitted(
       'File proxy reads are not enabled by the active release profile',
     );
   }
-  const caller = { tenantId: requireTenantId(req.user?.tenant_id), userId: requireActorId(req.user?.sub) };
-  if (!(await resolveCurrentFileReadAuthority(prisma, caller, fileId, profiles))) {
+  const caller = {
+    tenantId: requireTenantId(req.user?.tenant_id),
+    userId: requireActorId(req.user?.sub),
+  };
+  if (
+    !(await resolveCurrentFileReadAuthority(prisma, caller, fileId, profiles))
+  ) {
     throw new DomainException(ErrorCode.FILE_NOT_FOUND, 'File not found');
   }
 }

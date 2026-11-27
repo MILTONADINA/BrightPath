@@ -21,7 +21,10 @@ import {
   sha256,
   toRoleGrantView,
 } from './role-grant-rules.helper';
-import type { RoleGrantIssueDto, RoleGrantViewDto } from './dto/role-grants.dto';
+import type {
+  RoleGrantIssueDto,
+  RoleGrantViewDto,
+} from './dto/role-grants.dto';
 
 /**
  * BP-GRANT-ISSUE-001 (OWNER-GRANT-001): issue exactly one effective-dated role
@@ -76,7 +79,10 @@ export async function writeRoleGrant(
   w: RoleGrantWrite,
 ): Promise<RoleGrantRow> {
   if (w.principalId === w.grantedBy) {
-    refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'You cannot grant access to yourself');
+    refuse(
+      ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
+      'You cannot grant access to yourself',
+    );
   }
   await lockSchoolGrants(tx, w.tenantId, w.organizationId);
   await assertNoDuplicateOrDutyConflict(tx, {
@@ -107,7 +113,13 @@ export async function writeRoleGrant(
       intent_id: w.intentId,
       request_digest: w.digest,
       grant_key: sha256(
-        JSON.stringify(['role', w.principalId, w.organizationId, w.role, w.intentId]),
+        JSON.stringify([
+          'role',
+          w.principalId,
+          w.organizationId,
+          w.role,
+          w.intentId,
+        ]),
       ),
     },
     select: GRANT_SELECT,
@@ -151,10 +163,16 @@ function window(dto: RoleGrantIssueDto, now: Date) {
   const from = dto.effective_from ? new Date(dto.effective_from) : now;
   const to = dto.effective_to ? new Date(dto.effective_to) : null;
   if (from.getTime() < now.getTime() - BACKDATE_TOLERANCE_MS) {
-    refuse(ErrorCode.VALIDATION_FIELD_INVALID, 'effective_from must not be in the past');
+    refuse(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'effective_from must not be in the past',
+    );
   }
   if (to && to.getTime() <= from.getTime()) {
-    refuse(ErrorCode.VALIDATION_FIELD_INVALID, 'effective_to must be after effective_from');
+    refuse(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'effective_to must be after effective_from',
+    );
   }
   return { from, to };
 }
@@ -180,7 +198,11 @@ async function replay(
     where: { tenant_id: tenantId, grant_id: prior.id },
     select: { revoked_at: true },
   });
-  return toRoleGrantView(prior as RoleGrantRow, revoked?.revoked_at ?? null, true);
+  return toRoleGrantView(
+    prior as RoleGrantRow,
+    revoked?.revoked_at ?? null,
+    true,
+  );
 }
 
 export async function issueRoleGrant(
@@ -193,10 +215,16 @@ export async function issueRoleGrant(
     refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'Not while impersonating');
   }
   if (dto.principal_id === actor.principalId) {
-    refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'You cannot grant access to yourself');
+    refuse(
+      ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
+      'You cannot grant access to yourself',
+    );
   }
   if (!isSchoolRole(dto.role)) {
-    refuse(ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED, 'This role is not issued here');
+    refuse(
+      ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
+      'This role is not issued here',
+    );
   }
   // No self-grant is enforced once, in writeRoleGrant (shared with invitation
   // acceptance), before any row; the table CHECK principal_id <> granted_by
@@ -254,6 +282,9 @@ export async function issueRoleGrant(
     // A concurrent writer with the same intent won: replay or typed conflict.
     const winner = await replay(prisma, tenantId, dto.intent_id, digest);
     if (winner) return winner;
-    return refuse(ErrorCode.ACCESS_GRANT_DUPLICATE, 'An identical grant already exists');
+    return refuse(
+      ErrorCode.ACCESS_GRANT_DUPLICATE,
+      'An identical grant already exists',
+    );
   }
 }

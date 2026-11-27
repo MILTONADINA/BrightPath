@@ -6,7 +6,10 @@ export class CreateConsentDto {
   @IsUUID()
   userId!: string;
 
-  @ApiProperty({ description: 'Type of consent (e.g. marketing, analytics)', maxLength: 100 })
+  @ApiProperty({
+    description: 'Type of consent (e.g. marketing, analytics)',
+    maxLength: 100,
+  })
   @IsString()
   @MaxLength(100)
   consentType!: string;

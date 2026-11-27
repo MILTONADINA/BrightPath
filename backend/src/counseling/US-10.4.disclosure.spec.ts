@@ -230,7 +230,12 @@ describe('US-10.4 BP-COUNSEL-DISCLOSE-AC-001: An emergency label alone cannot re
       CASE_ID,
       fullRequest(),
     );
-    await w.service.decideDisclosure(authorizer, CASE_ID, requested.id, reject());
+    await w.service.decideDisclosure(
+      authorizer,
+      CASE_ID,
+      requested.id,
+      reject(),
+    );
     const again = await codeOf(
       w.service.decideDisclosure(
         authorizer,

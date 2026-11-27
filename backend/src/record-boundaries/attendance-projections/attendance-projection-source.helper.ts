@@ -48,10 +48,14 @@ function localDate(value: string): Date | null {
 }
 
 /** A real local-date period, from <= to, at most one year long. */
-export function parseProjectionPeriod(from: string, to: string): ProjectionPeriod {
+export function parseProjectionPeriod(
+  from: string,
+  to: string,
+): ProjectionPeriod {
   const start = localDate(from);
   const end = localDate(to);
-  const days = start && end ? (end.getTime() - start.getTime()) / 86_400_000 : -1;
+  const days =
+    start && end ? (end.getTime() - start.getTime()) / 86_400_000 : -1;
   if (!start || !end || days < 0 || days >= PROJECTION_MAX_PERIOD_DAYS) {
     throw new DomainException(
       ErrorCode.ATTENDANCE_PROJECTION_PERIOD_INVALID,
@@ -69,9 +73,16 @@ export async function loadProjectionMarks(
   period: ProjectionPeriod,
 ): Promise<ProjectionMarkRow[]> {
   if (cohortIds.length === 0 || learnerIds.length === 0) return [];
-  const where = { tenant_id: scope.tenantId, organization_id: scope.organizationId };
+  const where = {
+    tenant_id: scope.tenantId,
+    organization_id: scope.organizationId,
+  };
   const sessions = await tx.attendance_sessions.findMany({
-    where: { ...where, cohort_id: { in: cohortIds }, session_date: { gte: period.from, lte: period.to } },
+    where: {
+      ...where,
+      cohort_id: { in: cohortIds },
+      session_date: { gte: period.from, lte: period.to },
+    },
     select: { id: true, cohort_id: true },
     take: PROJECTION_MAX_SESSIONS + 1,
   });
@@ -87,14 +98,24 @@ export async function loadProjectionMarks(
   if (rostered.length > PROJECTION_MAX_MARKS) throw sizeExceeded();
   const commits = await tx.attendance_commits.findMany({
     where: { ...where, session_id: { in: sessionIds } },
-    select: { id: true, session_id: true, effect_id: true, policy_version_id: true },
+    select: {
+      id: true,
+      session_id: true,
+      effect_id: true,
+      policy_version_id: true,
+    },
     take: sessionIds.length,
   });
   const commitIds = commits.map((c) => c.id);
   const committed = commitIds.length
     ? await tx.attendance_commit_marks.findMany({
         where: { ...where, ...learnerFilter, commit_id: { in: commitIds } },
-        select: { commit_id: true, session_id: true, learner_id: true, status: true },
+        select: {
+          commit_id: true,
+          session_id: true,
+          learner_id: true,
+          status: true,
+        },
         take: PROJECTION_MAX_MARKS + 1,
       })
     : [];
@@ -102,7 +123,13 @@ export async function loadProjectionMarks(
   const corrections = commitIds.length
     ? await tx.attendance_corrections.findMany({
         where: { ...where, ...learnerFilter, commit_id: { in: commitIds } },
-        select: { id: true, commit_id: true, learner_id: true, status: true, policy_version_id: true },
+        select: {
+          id: true,
+          commit_id: true,
+          learner_id: true,
+          status: true,
+          policy_version_id: true,
+        },
         orderBy: [{ version_no: 'asc' }],
         take: PROJECTION_MAX_MARKS + 1,
       })
@@ -112,9 +139,25 @@ export async function loadProjectionMarks(
 }
 
 type SessionRow = { id: string; cohort_id: string };
-type CommitRow = { id: string; session_id: string; effect_id: string; policy_version_id: string };
-type CommitMarkRow = { commit_id: string; session_id: string; learner_id: string; status: string };
-type CorrectionRow = { id: string; commit_id: string; learner_id: string; status: string; policy_version_id: string };
+type CommitRow = {
+  id: string;
+  session_id: string;
+  effect_id: string;
+  policy_version_id: string;
+};
+type CommitMarkRow = {
+  commit_id: string;
+  session_id: string;
+  learner_id: string;
+  status: string;
+};
+type CorrectionRow = {
+  id: string;
+  commit_id: string;
+  learner_id: string;
+  status: string;
+  policy_version_id: string;
+};
 
 /** Latest appended version wins; the committed mark is version 1 (FR-010). */
 function assembleRows(
@@ -126,7 +169,9 @@ function assembleRows(
 ): ProjectionMarkRow[] {
   const cohortOf = new Map(sessions.map((s) => [s.id, s.cohort_id]));
   const commitOf = new Map(commits.map((c) => [c.session_id, c]));
-  const commitMark = new Map(committed.map((m) => [`${m.session_id}|${m.learner_id}`, m]));
+  const commitMark = new Map(
+    committed.map((m) => [`${m.session_id}|${m.learner_id}`, m]),
+  );
   const latest = new Map<string, CorrectionRow>();
   for (const c of corrections) latest.set(`${c.commit_id}|${c.learner_id}`, c);
   const keys = new Set<string>([
@@ -141,7 +186,13 @@ function assembleRows(
     const commit = commitOf.get(sessionId);
     const mark = commitMark.get(key);
     if (!commit || !mark) {
-      rows.push({ cohortId, learnerId, status: null, versionIds: [], policyVersionId: null });
+      rows.push({
+        cohortId,
+        learnerId,
+        status: null,
+        versionIds: [],
+        policyVersionId: null,
+      });
       continue;
     }
     const correction = latest.get(`${commit.id}|${learnerId}`);
@@ -149,8 +200,11 @@ function assembleRows(
       cohortId,
       learnerId,
       status: correction?.status ?? mark.status,
-      versionIds: correction ? [commit.effect_id, correction.id] : [commit.effect_id],
-      policyVersionId: correction?.policy_version_id ?? commit.policy_version_id,
+      versionIds: correction
+        ? [commit.effect_id, correction.id]
+        : [commit.effect_id],
+      policyVersionId:
+        correction?.policy_version_id ?? commit.policy_version_id,
     });
   }
   return rows;

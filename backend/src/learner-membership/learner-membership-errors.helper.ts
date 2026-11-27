@@ -15,10 +15,7 @@ export const capabilityNotGranted = () =>
 
 /** Uniform not-found for out-of-scope and absent ids alike (no existence signal). */
 export const membershipResourceNotFound = () =>
-  new DomainException(
-    ErrorCode.PROGRESSION_RESOURCE_NOT_FOUND,
-    'Not found.',
-  );
+  new DomainException(ErrorCode.PROGRESSION_RESOURCE_NOT_FOUND, 'Not found.');
 
 export const intentReusedWithDifferentRequest = () =>
   new DomainException(

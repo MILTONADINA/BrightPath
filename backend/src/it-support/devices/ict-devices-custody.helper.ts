@@ -85,7 +85,15 @@ export async function registerDeviceAtomically(
         select: ICT_DEVICE_SELECT,
       });
       const event = input.custodianId
-        ? await appendCustodyEvent(tx, input, device.id, 1, null, input.custodianId, ICT_REGISTRATION_REASON)
+        ? await appendCustodyEvent(
+            tx,
+            input,
+            device.id,
+            1,
+            null,
+            input.custodianId,
+            ICT_REGISTRATION_REASON,
+          )
         : null;
       await audit.logAwait(
         {
@@ -95,7 +103,11 @@ export async function registerDeviceAtomically(
           resourceType: ICT_DEVICE_AUDIT.REGISTERED,
           resourceId: device.id,
           schoolId: input.organizationId,
-          changes: { intent_id: input.intentId, version: 1, custody_event_id: event?.id ?? null },
+          changes: {
+            intent_id: input.intentId,
+            version: 1,
+            custody_event_id: event?.id ?? null,
+          },
         },
         { tx },
       );
@@ -120,7 +132,8 @@ export async function correctCustodyAtomically(
   device: IctDeviceRow,
   input: IctCustodyInput,
 ) {
-  if (device.version !== input.expectedVersion) throw ictVersionConflict(device);
+  if (device.version !== input.expectedVersion)
+    throw ictVersionConflict(device);
   const nextVersion = input.expectedVersion + 1;
   try {
     return await prisma.$transaction(async (tx) => {
@@ -139,7 +152,11 @@ export async function correctCustodyAtomically(
       });
       if (updated.count !== 1) {
         const latest = await tx.ict_devices.findFirst({
-          where: { id: device.id, tenant_id: input.tenantId, organization_id: device.organization_id },
+          where: {
+            id: device.id,
+            tenant_id: input.tenantId,
+            organization_id: device.organization_id,
+          },
           select: ICT_DEVICE_SELECT,
         });
         throw ictVersionConflict(latest ?? device);
@@ -161,26 +178,41 @@ export async function correctCustodyAtomically(
           resourceType: ICT_DEVICE_AUDIT.CUSTODY_CHANGED,
           resourceId: device.id,
           schoolId: device.organization_id,
-          changes: { intent_id: input.intentId, version: nextVersion, custody_event_id: event.id },
+          changes: {
+            intent_id: input.intentId,
+            version: nextVersion,
+            custody_event_id: event.id,
+          },
         },
         { tx },
       );
       const after = await tx.ict_devices.findFirstOrThrow({
-        where: { id: device.id, tenant_id: input.tenantId, organization_id: device.organization_id },
+        where: {
+          id: device.id,
+          tenant_id: input.tenantId,
+          organization_id: device.organization_id,
+        },
         select: ICT_DEVICE_SELECT,
       });
       return mutationResult(after, event, false);
     });
   } catch (error) {
     if (isUniqueViolationOn(error, 'intent')) return null; // caller replays
-    if (isUniqueViolationOn(error, 'sequence')) throw ictVersionConflict(device);
+    if (isUniqueViolationOn(error, 'sequence'))
+      throw ictVersionConflict(device);
     throw error;
   }
 }
 
 function appendCustodyEvent(
   tx: Prisma.TransactionClient,
-  input: { tenantId: string; actorId: string; organizationId: string; intentId: string; digest: string },
+  input: {
+    tenantId: string;
+    actorId: string;
+    organizationId: string;
+    intentId: string;
+    digest: string;
+  },
   deviceId: string,
   sequenceNo: number,
   fromCustodianId: string | null,
@@ -228,7 +260,11 @@ export async function replayCustodyIntent(
   if (!prior) return null;
   if (prior.intent_digest !== digest) throw ictIntentConflict();
   const current = await prisma.ict_devices.findFirstOrThrow({
-    where: { id: device.id, tenant_id: tenantId, organization_id: device.organization_id },
+    where: {
+      id: device.id,
+      tenant_id: tenantId,
+      organization_id: device.organization_id,
+    },
     select: ICT_DEVICE_SELECT,
   });
   const { intent_digest: _digest, ...event } = prior;
@@ -244,7 +280,11 @@ export async function replayRegisterIntent(
   digest: string,
 ) {
   const prior = await prisma.ict_devices.findFirst({
-    where: { tenant_id: tenantId, organization_id: organizationId, intent_id: intentId },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      intent_id: intentId,
+    },
     select: { ...ICT_DEVICE_SELECT, intent_digest: true },
   });
   if (!prior) return null;

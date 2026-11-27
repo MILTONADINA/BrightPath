@@ -107,9 +107,7 @@ export interface AppendVersionInput<T extends VersionRow> {
   baseVersionNo: number;
   digest: string;
   findIntent: (db: Db) => Promise<T | null>;
-  findLatest: (
-    db: Db,
-  ) => Promise<{ id: string; version_no: number } | null>;
+  findLatest: (db: Db) => Promise<{ id: string; version_no: number } | null>;
   create: (
     tx: Prisma.TransactionClient,
     versionNo: number,
@@ -224,7 +222,8 @@ export interface KeysetPage<T> {
 
 /** Bounded page size: default 25, never above 100. */
 export function boundedLimit(limit: number | undefined): number {
-  if (!limit || !Number.isInteger(limit) || limit < 1) return RULES_PAGE_DEFAULT;
+  if (!limit || !Number.isInteger(limit) || limit < 1)
+    return RULES_PAGE_DEFAULT;
   return Math.min(limit, RULES_PAGE_MAX);
 }
 
@@ -242,8 +241,7 @@ export function keysetPage<T>(
   };
 }
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** An id cursor for leaf-wide selector lists: a UUID or nothing. */
 export function idCursor(cursor: string | undefined): string | undefined {

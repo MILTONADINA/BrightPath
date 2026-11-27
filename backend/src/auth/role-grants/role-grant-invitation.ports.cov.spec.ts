@@ -11,7 +11,9 @@ jest.mock('./role-grant-rules.helper', () => ({
   roleGrantDigest: jest.fn().mockReturnValue('digest'),
 }));
 jest.mock('./role-grant-issue.helper', () => ({ writeRoleGrant: jest.fn() }));
-jest.mock('./first-school-role.catalogue', () => ({ roleFromCeilingRef: jest.fn() }));
+jest.mock('./first-school-role.catalogue', () => ({
+  roleFromCeilingRef: jest.fn(),
+}));
 
 const NOW = new Date('2026-06-01T00:00:00Z');
 const ports = roleGrantInvitationPorts({} as never, () => NOW);
@@ -34,17 +36,34 @@ describe('roleGrantInvitationPorts', () => {
   it('answers false for a ceiling ref naming no known role without checking the inviter', async () => {
     (roleFromCeilingRef as jest.Mock).mockReturnValue(null);
     expect(
-      await ports.withinInviterCeiling({ tenantId: 't1', inviterId: 'inv', organizationId: 'org-1', capabilityCeilingRef: 'x' } as never),
+      await ports.withinInviterCeiling({
+        tenantId: 't1',
+        inviterId: 'inv',
+        organizationId: 'org-1',
+        capabilityCeilingRef: 'x',
+      } as never),
     ).toBe(false);
     expect(grantorAuthorized).not.toHaveBeenCalled();
   });
 
   it('is within the ceiling only while the inviter is a live grantor of that role at that school', async () => {
-    const input = { tenantId: 't1', inviterId: 'inv', organizationId: 'org-1', capabilityCeilingRef: 'ceiling:teacher' } as never;
+    const input = {
+      tenantId: 't1',
+      inviterId: 'inv',
+      organizationId: 'org-1',
+      capabilityCeilingRef: 'ceiling:teacher',
+    } as never;
     expect(await ports.withinInviterCeiling(input)).toBe(true);
     expect(grantorAuthorized).toHaveBeenCalledWith(
       {},
-      { actorId: 'inv', role: 'teacher', tenantId: 't1', organizationId: 'org-1', sessionTenantId: 't1', now: NOW },
+      {
+        actorId: 'inv',
+        role: 'teacher',
+        tenantId: 't1',
+        organizationId: 'org-1',
+        sessionTenantId: 't1',
+        now: NOW,
+      },
     );
     (grantorAuthorized as jest.Mock).mockResolvedValue(null);
     expect(await ports.withinInviterCeiling(input)).toBe(false);
@@ -77,24 +96,39 @@ describe('roleGrantInvitationPorts', () => {
 
   it('answers null (rolling the acceptance back) for an unknown ceiling, a lapsed inviter or a rule refusal', async () => {
     (roleFromCeilingRef as jest.Mock).mockReturnValueOnce(null);
-    expect(await ports.grantOnAcceptance({} as never, args as never)).toBeNull();
+    expect(
+      await ports.grantOnAcceptance({} as never, args as never),
+    ).toBeNull();
     (grantorAuthorized as jest.Mock).mockResolvedValueOnce(null);
-    expect(await ports.grantOnAcceptance({} as never, args as never)).toBeNull();
+    expect(
+      await ports.grantOnAcceptance({} as never, args as never),
+    ).toBeNull();
     (writeRoleGrant as jest.Mock).mockRejectedValueOnce(
       new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'duplicate'),
     );
-    expect(await ports.grantOnAcceptance({} as never, args as never)).toBeNull();
+    expect(
+      await ports.grantOnAcceptance({} as never, args as never),
+    ).toBeNull();
   });
 
   it('propagates an unexpected failure instead of consuming the invitation without a grant', async () => {
     (assertLeafSchool as jest.Mock).mockRejectedValueOnce(new Error('db down'));
-    await expect(ports.grantOnAcceptance({} as never, args as never)).rejects.toThrow('db down');
+    await expect(
+      ports.grantOnAcceptance({} as never, args as never),
+    ).rejects.toThrow('db down');
     expect(writeRoleGrant).not.toHaveBeenCalled();
   });
 
   it('defaults the clock to the wall clock', async () => {
     const real = roleGrantInvitationPorts({} as never);
-    await real.withinInviterCeiling({ tenantId: 't1', inviterId: 'inv', organizationId: 'org-1', capabilityCeilingRef: 'ceiling:teacher' } as never);
-    expect((grantorAuthorized as jest.Mock).mock.calls[0][1].now).toBeInstanceOf(Date);
+    await real.withinInviterCeiling({
+      tenantId: 't1',
+      inviterId: 'inv',
+      organizationId: 'org-1',
+      capabilityCeilingRef: 'ceiling:teacher',
+    } as never);
+    expect(
+      (grantorAuthorized as jest.Mock).mock.calls[0][1].now,
+    ).toBeInstanceOf(Date);
   });
 });

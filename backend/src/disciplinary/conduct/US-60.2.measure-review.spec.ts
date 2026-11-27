@@ -43,38 +43,67 @@ function review(measureId: string, decision: string, extra: object = {}) {
   };
 }
 
-function prismaWith(opts: { unreviewed: object[]; reviewed: object[]; reviews: object[]; schools?: string[] }) {
+function prismaWith(opts: {
+  unreviewed: object[];
+  reviewed: object[];
+  reviews: object[];
+  schools?: string[];
+}) {
   const schools = opts.schools ?? [ORG];
   return {
     conduct_safety_assignments: {
-      findMany: jest.fn().mockResolvedValue(schools.map((organization_id) => ({ organization_id }))),
+      findMany: jest
+        .fn()
+        .mockResolvedValue(
+          schools.map((organization_id) => ({ organization_id })),
+        ),
     },
     conduct_protective_measures: {
-      findMany: jest.fn(async ({ where }: { where: { conduct_measure_reviews?: { none?: object; some?: object } } }) =>
-        where.conduct_measure_reviews?.some ? opts.reviewed : opts.unreviewed,
+      findMany: jest.fn(
+        async ({
+          where,
+        }: {
+          where: { conduct_measure_reviews?: { none?: object; some?: object } };
+        }) =>
+          where.conduct_measure_reviews?.some ? opts.reviewed : opts.unreviewed,
       ),
     },
     conduct_measure_reviews: {
       findMany: jest.fn(async ({ where }: { where: { decision?: string } }) =>
-        opts.reviews.filter((r) => where.decision === undefined || (r as { decision: string }).decision === where.decision),
+        opts.reviews.filter(
+          (r) =>
+            where.decision === undefined ||
+            (r as { decision: string }).decision === where.decision,
+        ),
       ),
     },
   };
 }
 
 function svc(prisma: object) {
-  return new ConductProtectiveMeasureService(prisma as unknown as PrismaService);
+  return new ConductProtectiveMeasureService(
+    prisma as unknown as PrismaService,
+  );
 }
 
 describe('US-60.2 protective measures after independent review', () => {
   it('US-60.2: overdue unreviewed still escalates', async () => {
     const overdue = measure('pm-overdue', hours(-2), hours(10));
-    const prisma = prismaWith({ unreviewed: [overdue], reviewed: [], reviews: [] });
+    const prisma = prismaWith({
+      unreviewed: [overdue],
+      reviewed: [],
+      reviews: [],
+    });
     const out = await svc(prisma).escalations(TENANT, REVIEWER, NOW);
-    expect(out.map((m) => [m.id, m.status])).toEqual([['pm-overdue', 'review_overdue']]);
+    expect(out.map((m) => [m.id, m.status])).toEqual([
+      ['pm-overdue', 'review_overdue'],
+    ]);
     expect(prisma.conduct_protective_measures.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: TENANT, organization_id: { in: [ORG] } }),
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          organization_id: { in: [ORG] },
+        }),
       }),
     );
   });
@@ -83,7 +112,11 @@ describe('US-60.2 protective measures after independent review', () => {
     // The reviewed query excludes ended measures at the database; even when a
     // row slips through, its derived state is ended and it is filtered out.
     const ended = measure('pm-ended', hours(-5), hours(-1));
-    const prisma = prismaWith({ unreviewed: [], reviewed: [ended], reviews: [review('pm-ended', 'end')] });
+    const prisma = prismaWith({
+      unreviewed: [],
+      reviewed: [ended],
+      reviews: [review('pm-ended', 'end')],
+    });
     expect(await svc(prisma).escalations(TENANT, REVIEWER, NOW)).toEqual([]);
   });
 
@@ -92,17 +125,32 @@ describe('US-60.2 protective measures after independent review', () => {
     const prisma = prismaWith({
       unreviewed: [],
       reviewed: [extended],
-      reviews: [review('pm-ext', 'extend', { new_review_by: hours(24), new_expires_at: hours(48) })],
+      reviews: [
+        review('pm-ext', 'extend', {
+          new_review_by: hours(24),
+          new_expires_at: hours(48),
+        }),
+      ],
     });
     expect(await svc(prisma).escalations(TENANT, REVIEWER, NOW)).toEqual([]);
 
     const lapsed = prismaWith({
       unreviewed: [],
       reviewed: [extended],
-      reviews: [review('pm-ext', 'extend', { new_review_by: hours(-3), new_expires_at: hours(48), reviewed_at: hours(-30) })],
+      reviews: [
+        review('pm-ext', 'extend', {
+          new_review_by: hours(-3),
+          new_expires_at: hours(48),
+          reviewed_at: hours(-30),
+        }),
+      ],
     });
     const out = await svc(lapsed).escalations(TENANT, REVIEWER, NOW);
-    expect(out[0]).toMatchObject({ id: 'pm-ext', status: 'review_overdue', review_by: hours(-3).toISOString() });
+    expect(out[0]).toMatchObject({
+      id: 'pm-ext',
+      status: 'review_overdue',
+      review_by: hours(-3).toISOString(),
+    });
   });
 
   it('US-60.2: a continued measure falls due again at its expiry', () => {
@@ -111,12 +159,23 @@ describe('US-60.2 protective measures after independent review', () => {
       review('pm-1', 'continue'),
       null,
     );
-    expect(state).toMatchObject({ ended: false, reviewBy: hours(6), expiresAt: hours(6) });
+    expect(state).toMatchObject({
+      ended: false,
+      reviewBy: hours(6),
+      expiresAt: hours(6),
+    });
   });
 
   it('US-60.2: escalations are refused without safety authority (deny by default)', async () => {
-    const prisma = prismaWith({ unreviewed: [], reviewed: [], reviews: [], schools: [] });
-    await expect(svc(prisma).escalations(TENANT, REVIEWER, NOW)).rejects.toBeInstanceOf(ForbiddenException);
+    const prisma = prismaWith({
+      unreviewed: [],
+      reviewed: [],
+      reviews: [],
+      schools: [],
+    });
+    await expect(
+      svc(prisma).escalations(TENANT, REVIEWER, NOW),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('US-60.2: measures never appear in finding or sanction lists', () => {
@@ -129,11 +188,23 @@ describe('US-60.2 protective measures after independent review', () => {
   });
 
   it('US-60.2: the review body refuses tenant, finding and sanction fields', async () => {
-    const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true });
-    for (const extra of [{ tenant_id: TENANT }, { finding: 'responsible' }, { sanction_type: 'suspension' }]) {
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    for (const extra of [
+      { tenant_id: TENANT },
+      { finding: 'responsible' },
+      { sanction_type: 'suspension' },
+    ]) {
       await expect(
         pipe.transform(
-          { intent_id: '11111111-1111-4111-8111-111111111111', decision: 'end', reason_code: 'risk_resolved', ...extra },
+          {
+            intent_id: '11111111-1111-4111-8111-111111111111',
+            decision: 'end',
+            reason_code: 'risk_resolved',
+            ...extra,
+          },
           { type: 'body', metatype: ConductMeasureReviewDto },
         ),
       ).rejects.toMatchObject({ status: 400 });

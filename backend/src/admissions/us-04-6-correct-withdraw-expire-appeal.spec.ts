@@ -518,7 +518,9 @@ describe('BPA-ADMISSIONS US-04.6 correct, withdraw, expire or appeal without rew
         correctionDto({ base_version: 1 }),
         REGISTRAR,
       ),
-    ).rejects.toMatchObject({ code: ErrorCode.ADMISSIONS_CORRECTION_STALE_BASE });
+    ).rejects.toMatchObject({
+      code: ErrorCode.ADMISSIONS_CORRECTION_STALE_BASE,
+    });
     for (const harness of [accepted, decided, submitted]) {
       expect(harness.db.rows('admission_corrections')).toHaveLength(0);
     }
@@ -528,7 +530,13 @@ describe('BPA-ADMISSIONS US-04.6 correct, withdraw, expire or appeal without rew
     const { db, withdrawals } = build();
     for (const principal of [GUARDIAN, PAYER]) {
       await expect(
-        withdrawals.withdraw(TENANT, APPLICATION, withdrawDto(), principal, NOW),
+        withdrawals.withdraw(
+          TENANT,
+          APPLICATION,
+          withdrawDto(),
+          principal,
+          NOW,
+        ),
       ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
     }
     expect(db.rows('admission_applications')[0].state).toBe('OFFERED');
@@ -580,7 +588,10 @@ describe('BPA-ADMISSIONS US-04.6 correct, withdraw, expire or appeal without rew
     for (const key of ['now', 'device_time', 'client_time', 'expires_at']) {
       expect(Object.keys(respondDto())).not.toContain(key);
     }
-    expect(Object.keys(withdrawDto())).toEqual(['intent_id', 'organization_id']);
+    expect(Object.keys(withdrawDto())).toEqual([
+      'intent_id',
+      'organization_id',
+    ]);
 
     // A failed notice delivery is not a deadline; the server clock says not due.
     const tables = {
@@ -626,7 +637,10 @@ describe('BPA-ADMISSIONS US-04.6 correct, withdraw, expire or appeal without rew
     });
     await expect(
       expiryFor(appealHeld.db).evaluateOfferExpiry(TENANT, SCHOOL, OFFER, NOW),
-    ).resolves.toMatchObject({ transitioned: false, held_by: 'PENDING_APPEAL' });
+    ).resolves.toMatchObject({
+      transitioned: false,
+      held_by: 'PENDING_APPEAL',
+    });
 
     const accommodationHeld = build(dueSeed());
     await expect(

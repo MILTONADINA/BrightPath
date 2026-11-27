@@ -6,7 +6,9 @@ import { FileCaller } from './file-authority.helper';
 import { FileObjectStates } from './file-object-state';
 import { resolvePurposePolicy } from './file-reservation-intake.helper';
 
-export type OwnedReservation = file_reservations & { file_objects: file_objects };
+export type OwnedReservation = file_reservations & {
+  file_objects: file_objects;
+};
 
 /** Opaque refs are base64url of 32 random bytes; anything else is unknown. */
 const REF_SHAPE = /^[A-Za-z0-9_-]{43}$/;

@@ -59,7 +59,8 @@ const USAGE = `usage: legacy-credential-runbook <${RUNBOOK_COMMANDS.join('|')}> 
 
 export function parseRunbookArgs(argv: readonly string[]): ParsedArgs | null {
   const [command, ...rest] = argv;
-  if (!(RUNBOOK_COMMANDS as readonly string[]).includes(command ?? '')) return null;
+  if (!(RUNBOOK_COMMANDS as readonly string[]).includes(command ?? ''))
+    return null;
   const out: Partial<ParsedArgs> & { canaries: string[] } = {
     command: command as RunbookCommand,
     canaries: [],
@@ -94,37 +95,57 @@ async function dispatch(
     const r = await ctx
       .get(LegacyCredentialInventoryService)
       .run({ ...base, canaries: args.canaries });
-    return { result: { receiptId: r.receiptId, digest: r.digest, receipt: r.receipt }, green: true };
+    return {
+      result: { receiptId: r.receiptId, digest: r.digest, receipt: r.receipt },
+      green: true,
+    };
   }
   if (args.command === 'rehearsal') {
-    const raw = readJson(deps, args.steps as string) as { steps?: unknown } | unknown[];
+    const raw = readJson(deps, args.steps as string) as
+      { steps?: unknown } | unknown[];
     const steps = Array.isArray(raw) ? raw : (raw as { steps?: unknown }).steps;
     const r = await ctx.get(LegacyCredentialRehearsalService).record({
       ...base,
       steps: Array.isArray(steps) ? steps : [],
       canaries: args.canaries,
     });
-    return { result: { receiptId: r.receiptId, digest: r.digest, ok: r.ok, verdict: r.receipt.verdict }, green: r.ok };
+    return {
+      result: {
+        receiptId: r.receiptId,
+        digest: r.digest,
+        ok: r.ok,
+        verdict: r.receipt.verdict,
+      },
+      green: r.ok,
+    };
   }
   const recorder = ctx.get(SessionCustodyEvidenceRecorderService);
   if (args.command === 'parameter-comparison') {
     const r = await recorder.recordParameterComparison(base);
-    return { result: { receiptId: r.receiptId, digest: r.digest, custody: r.block }, green: r.block.activationAllowed };
+    return {
+      result: { receiptId: r.receiptId, digest: r.digest, custody: r.block },
+      green: r.block.activationAllowed,
+    };
   }
   const report = readJson(deps, args.input as string) as { verdicts?: unknown };
   const r = await recorder.recordCustodyVerdicts({
     ...base,
     verdicts: Array.isArray(report?.verdicts) ? report.verdicts : [],
   });
-  return { result: { receiptId: r.receiptId, digest: r.digest, status: r.status }, green: r.status !== 'REJECTED' };
+  return {
+    result: { receiptId: r.receiptId, digest: r.digest, status: r.status },
+    green: r.status !== 'REJECTED',
+  };
 }
 
 function describe(error: unknown): string {
   if (error instanceof ReceiptSecretRefusedError) {
     return `CUSTODY.RECEIPT.REFUSED at ${error.findings.map((f) => f.path).join(', ')}`;
   }
-  if (error instanceof DomainException) return `${error.code}: ${error.message}`;
-  if (error instanceof SyntaxError) return 'CUSTODY.INPUT.INVALID: input file is not JSON';
+  if (error instanceof DomainException)
+    return `${error.code}: ${error.message}`;
+  if (error instanceof SyntaxError)
+    return 'CUSTODY.INPUT.INVALID: input file is not JSON';
   return error instanceof Error ? error.name : 'Error';
 }
 

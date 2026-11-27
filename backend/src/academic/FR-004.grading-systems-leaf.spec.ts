@@ -28,12 +28,20 @@ function model(name: string) {
  * Prisma 7 trims the runtime DMMF to name/kind/type, so optionality, list and
  * relation keys are read from the committed schema text (the generator input).
  */
-const SCHEMA_TEXT = readFileSync(resolve(__dirname, '../../prisma/schema.prisma'), 'utf8');
+const SCHEMA_TEXT = readFileSync(
+  resolve(__dirname, '../../prisma/schema.prisma'),
+  'utf8',
+);
 
 function schemaModelLines(name: string): string[] {
-  const match = SCHEMA_TEXT.match(new RegExp(`^model ${name} \\{([\\s\\S]*?)^\\}`, 'm'));
+  const match = SCHEMA_TEXT.match(
+    new RegExp(`^model ${name} \\{([\\s\\S]*?)^\\}`, 'm'),
+  );
   if (!match) throw new Error(`unknown schema model ${name}`);
-  return match[1].split('\n').map((line) => line.trim()).filter(Boolean);
+  return match[1]
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
 
 function bracketed(text: string, key: string): string[] | undefined {
@@ -41,7 +49,10 @@ function bracketed(text: string, key: string): string[] | undefined {
   return found ? found[1].split(',').map((part) => part.trim()) : undefined;
 }
 
-function schemaField(modelName: string, predicate: (name: string, type: string) => boolean) {
+function schemaField(
+  modelName: string,
+  predicate: (name: string, type: string) => boolean,
+) {
   for (const line of schemaModelLines(modelName)) {
     const [name, rawType] = line.split(/\s+/);
     if (!rawType || name.startsWith('@@')) continue;
@@ -75,7 +86,10 @@ describe('FR-004: grading_systems school leaf', () => {
     );
     expect(generated?.kind).toBe('scalar');
     expect(generated?.type).toBe('String');
-    const field = schemaField('grading_systems', (name) => name === 'organization_id');
+    const field = schemaField(
+      'grading_systems',
+      (name) => name === 'organization_id',
+    );
     expect(field).toBeDefined();
     expect(field?.type).toBe('String');
     expect(field?.isRequired).toBe(false);
@@ -84,14 +98,25 @@ describe('FR-004: grading_systems school leaf', () => {
 
   it('FR-004: the leaf relates to organizations through the same-tenant composite key', () => {
     expect(
-      model('grading_systems').fields.some((f) => f.kind === 'object' && f.type === 'organizations'),
+      model('grading_systems').fields.some(
+        (f) => f.kind === 'object' && f.type === 'organizations',
+      ),
     ).toBe(true);
-    const relation = schemaField('grading_systems', (_name, type) => type === 'organizations');
+    const relation = schemaField(
+      'grading_systems',
+      (_name, type) => type === 'organizations',
+    );
     expect(relation).toBeDefined();
     expect(relation?.isRequired).toBe(false);
-    expect(relation?.relationFromFields).toEqual(['organization_id', 'tenant_id']);
+    expect(relation?.relationFromFields).toEqual([
+      'organization_id',
+      'tenant_id',
+    ]);
     expect(relation?.relationToFields).toEqual(['id', 'tenant_id']);
-    const back = schemaField('organizations', (_name, type) => type === 'grading_systems');
+    const back = schemaField(
+      'organizations',
+      (_name, type) => type === 'grading_systems',
+    );
     expect(back?.isList).toBe(true);
   });
 

@@ -5,7 +5,11 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { AuthorizationSnapshot } from './authorization-snapshot.helper';
 import { AuthorizationSnapshotService } from './authorization-snapshot.service';
-import { claimEffect, effectDigest, settleEffect } from './ceremony-effect.helper';
+import {
+  claimEffect,
+  effectDigest,
+  settleEffect,
+} from './ceremony-effect.helper';
 import { decideSplit, type RecordMove } from './identity-link-policy.helper';
 
 export interface SplitInput {
@@ -63,16 +67,24 @@ export class IdentityRepairService {
       reviewerPrincipalId: s.subjectId,
     });
     if (!decision.ok) {
-      throw new DomainException(ErrorCode.AUTH_CEREMONY_REFUSED, 'The split plan was refused.', {
-        reason: decision.reason,
-      });
+      throw new DomainException(
+        ErrorCode.AUTH_CEREMONY_REFUSED,
+        'The split plan was refused.',
+        {
+          reason: decision.reason,
+        },
+      );
     }
     const key = {
       operation: 'auth.identities.split' as const,
       actorId: s.subjectId,
       scope: tenantId,
       intentId: input.intent_id,
-      digest: effectDigest({ sourcePrincipalId, evidence: input.evidence_refs, moves }),
+      digest: effectDigest({
+        sourcePrincipalId,
+        evidence: input.evidence_refs,
+        moves,
+      }),
     };
     return this.prisma.$transaction(async (tx) => {
       const claim = await claimEffect(tx, key);
@@ -84,7 +96,10 @@ export class IdentityRepairService {
         select: { id: true },
       });
       if (!source) {
-        throw new DomainException(ErrorCode.AUTH_CEREMONY_REFUSED, 'The split plan was refused.');
+        throw new DomainException(
+          ErrorCode.AUTH_CEREMONY_REFUSED,
+          'The split plan was refused.',
+        );
       }
       const rows = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
         INSERT INTO public.identity_repair_cases
@@ -93,7 +108,9 @@ export class IdentityRepairService {
                 ${JSON.stringify(input.evidence_refs)}::jsonb, ${JSON.stringify(moves)}::jsonb,
                 ${input.intent_id})
         RETURNING id`);
-      await tx.$queryRaw(Prisma.sql`SELECT public.bff_revoke_all(${sourcePrincipalId}::uuid) AS epoch`);
+      await tx.$queryRaw(
+        Prisma.sql`SELECT public.bff_revoke_all(${sourcePrincipalId}::uuid) AS epoch`,
+      );
       await settleEffect(tx, key, rows[0].id);
       return { id: rows[0].id, status: 'split_recorded' as const };
     });

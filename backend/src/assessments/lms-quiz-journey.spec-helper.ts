@@ -37,7 +37,13 @@ export function mockPrisma() {
     lms_quiz_publications: model('findFirst', 'findMany', 'create'),
     lms_quiz_cohort_members: model('findFirst', 'createMany'),
     lms_attempt_authorizations: model('findFirst', 'create'),
-    lms_attempt_timing: model('findFirst', 'findMany', 'count', 'create', 'updateMany'),
+    lms_attempt_timing: model(
+      'findFirst',
+      'findMany',
+      'count',
+      'create',
+      'updateMany',
+    ),
     lms_attempt_extensions: model('findFirst', 'create'),
     lms_attempt_reconciliations: model('findFirst', 'create'),
     class_subjects: model('findFirst', 'findMany'),
@@ -55,7 +61,9 @@ export function mockPrisma() {
   return { tx, prisma: prisma as unknown as PrismaService & typeof tx };
 }
 
-export function approvedDraft(overrides: Partial<LmsQuizDraft> = {}): LmsQuizDraft {
+export function approvedDraft(
+  overrides: Partial<LmsQuizDraft> = {},
+): LmsQuizDraft {
   return {
     quizId: QUIZ,
     organizationId: SCHOOL,
@@ -68,7 +76,9 @@ export function approvedDraft(overrides: Partial<LmsQuizDraft> = {}): LmsQuizDra
       position: n,
       hasAccessibleAlternative: true,
     })),
-    policies: (['timing', 'attempt', 'scoring', 'accommodation', 'integrity'] as const).map((kind) => ({
+    policies: (
+      ['timing', 'attempt', 'scoring', 'accommodation', 'integrity'] as const
+    ).map((kind) => ({
       kind,
       policyVersionId: `policy-${kind}`,
       approved: true,
@@ -82,9 +92,16 @@ export function approvedDraft(overrides: Partial<LmsQuizDraft> = {}): LmsQuizDra
   };
 }
 
-export function ports(draft: LmsQuizDraft | null = approvedDraft(), granted = true) {
-  const drafts: jest.Mocked<LmsQuizDraftSource> = { loadDraft: jest.fn().mockResolvedValue(draft) };
-  const grants: jest.Mocked<LmsQuizCapabilityGrants> = { holds: jest.fn().mockResolvedValue(granted) };
+export function ports(
+  draft: LmsQuizDraft | null = approvedDraft(),
+  granted = true,
+) {
+  const drafts: jest.Mocked<LmsQuizDraftSource> = {
+    loadDraft: jest.fn().mockResolvedValue(draft),
+  };
+  const grants: jest.Mocked<LmsQuizCapabilityGrants> = {
+    holds: jest.fn().mockResolvedValue(granted),
+  };
   const answers: jest.Mocked<LmsAnswerStore> = {
     save: jest.fn().mockResolvedValue({ kind: 'saved' }),
     countAcknowledged: jest.fn().mockResolvedValue(0),
@@ -145,7 +162,10 @@ export function attemptRow(overrides: Record<string, unknown> = {}) {
 }
 
 /** Recursively collect every key of a response; used to prove no key/result field leaks. */
-export function allKeys(value: unknown, acc: Set<string> = new Set()): Set<string> {
+export function allKeys(
+  value: unknown,
+  acc: Set<string> = new Set(),
+): Set<string> {
   if (Array.isArray(value)) value.forEach((v) => allKeys(v, acc));
   else if (value && typeof value === 'object') {
     for (const [k, v] of Object.entries(value)) {

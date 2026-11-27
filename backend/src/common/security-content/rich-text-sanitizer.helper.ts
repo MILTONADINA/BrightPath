@@ -49,7 +49,12 @@ export interface SanitizeReport {
 }
 
 export type SanitizeResult =
-  | { ok: true; policyVersion: string; doc: RichTextNode; report: SanitizeReport }
+  | {
+      ok: true;
+      policyVersion: string;
+      doc: RichTextNode;
+      report: SanitizeReport;
+    }
   | {
       ok: false;
       policyVersion: string;
@@ -63,9 +68,14 @@ export interface SanitizeOptions {
 }
 
 // eslint-disable-next-line no-control-regex
-const TEXT_CONTROLS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g;
+const TEXT_CONTROLS =
+  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g;
 
-function measure(node: unknown, depth: number, acc: { nodes: number; depth: number }): void {
+function measure(
+  node: unknown,
+  depth: number,
+  acc: { nodes: number; depth: number },
+): void {
   if (!node || typeof node !== 'object') return;
   acc.nodes += 1;
   acc.depth = Math.max(acc.depth, depth);
@@ -73,7 +83,11 @@ function measure(node: unknown, depth: number, acc: { nodes: number; depth: numb
   if (Array.isArray(content)) {
     for (const child of content) {
       measure(child, depth + 1, acc);
-      if (acc.nodes > RICH_TEXT_POLICY.maxNodes || acc.depth > RICH_TEXT_POLICY.maxDepth) return;
+      if (
+        acc.nodes > RICH_TEXT_POLICY.maxNodes ||
+        acc.depth > RICH_TEXT_POLICY.maxDepth
+      )
+        return;
     }
   }
 }
@@ -118,7 +132,8 @@ function cleanNode(
     return null;
   }
   if (type === 'text') {
-    const text = typeof n.text === 'string' ? n.text.replace(TEXT_CONTROLS, '') : '';
+    const text =
+      typeof n.text === 'string' ? n.text.replace(TEXT_CONTROLS, '') : '';
     const marks = cleanMarks(n.marks, opts, report);
     return marks ? { type, text, marks } : { type, text };
   }
@@ -130,9 +145,16 @@ function cleanNode(
 }
 
 /** Sanitise one rich-text document under the versioned allowlist policy. */
-export function sanitizeRichText(input: unknown, opts: SanitizeOptions): SanitizeResult {
+export function sanitizeRichText(
+  input: unknown,
+  opts: SanitizeOptions,
+): SanitizeResult {
   const policyVersion = RICH_TEXT_POLICY.version;
-  if (!input || typeof input !== 'object' || (input as RichTextNode).type !== 'doc') {
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    (input as RichTextNode).type !== 'doc'
+  ) {
     return { ok: false, policyVersion, reason: 'not_a_document' };
   }
   let serialized: string;
@@ -152,7 +174,11 @@ export function sanitizeRichText(input: unknown, opts: SanitizeOptions): Sanitiz
   if (acc.nodes > RICH_TEXT_POLICY.maxNodes) {
     return { ok: false, policyVersion, reason: 'too_many_nodes' };
   }
-  const report: SanitizeReport = { droppedNodes: [], droppedMarks: [], droppedAttributes: [] };
+  const report: SanitizeReport = {
+    droppedNodes: [],
+    droppedMarks: [],
+    droppedAttributes: [],
+  };
   const doc = cleanNode(input, opts, report) as RichTextNode;
   return { ok: true, policyVersion, doc, report };
 }

@@ -92,7 +92,10 @@ export async function resolveTertiaryLeafIds(
   operation: TertiaryOperation,
 ): Promise<string[]> {
   const { tenantId, organizationScope } = context;
-  if (!organizationScope.tenantWide && !organizationScope.organizationIds.length)
+  if (
+    !organizationScope.tenantWide &&
+    !organizationScope.organizationIds.length
+  )
     return [];
   const where: Prisma.organizationsWhereInput = {
     ...operationalSchoolWhere(tenantId),

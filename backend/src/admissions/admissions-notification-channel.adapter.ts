@@ -50,6 +50,9 @@ export class DisabledAdmissionsNotificationChannel implements AdmissionsNotifica
   readonly channel = 'DISABLED';
 
   deliver(): Promise<AdmissionsChannelResult> {
-    return Promise.resolve({ outcome: 'FAILED', failure_code: 'CHANNEL_DISABLED' });
+    return Promise.resolve({
+      outcome: 'FAILED',
+      failure_code: 'CHANNEL_DISABLED',
+    });
   }
 }

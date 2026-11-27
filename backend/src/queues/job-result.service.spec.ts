@@ -30,7 +30,9 @@ describe('JobResultService', () => {
     staff: { findFirst: jest.fn() },
     // FR-011: the job's class resolves to its school inside the tenant; the
     // caller's tenant-wide capability row covers it.
-    classes: { findFirst: jest.fn().mockResolvedValue({ organization_id: null }) },
+    classes: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: null }),
+    },
     timetable_entries: { findFirst: jest.fn() },
     class_subjects: { findFirst: jest.fn() },
     subject_assignments: { findFirst: jest.fn() },

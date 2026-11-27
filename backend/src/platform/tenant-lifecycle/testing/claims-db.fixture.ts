@@ -14,11 +14,14 @@ import type { PrismaService } from '../../../prisma/prisma.service';
 type Row = Record<string, any>;
 
 function p2002(target: string): Prisma.PrismaClientKnownRequestError {
-  return new Prisma.PrismaClientKnownRequestError(`Unique constraint failed: ${target}`, {
-    code: 'P2002',
-    clientVersion: 'test',
-    meta: { target },
-  });
+  return new Prisma.PrismaClientKnownRequestError(
+    `Unique constraint failed: ${target}`,
+    {
+      code: 'P2002',
+      clientVersion: 'test',
+      meta: { target },
+    },
+  );
 }
 
 function matches(row: Row, where: Row = {}): boolean {
@@ -60,7 +63,8 @@ export function makeTable(rules: UniqueRule[] = [], defaults: Row = {}) {
     for (const rule of rules) {
       const key = rule.key(candidate);
       if (key === null) continue;
-      if (rows.some((other) => other !== self && rule.key(other) === key)) throw p2002(rule.name);
+      if (rows.some((other) => other !== self && rule.key(other) === key))
+        throw p2002(rule.name);
     }
   };
   return {
@@ -76,14 +80,24 @@ export function makeTable(rules: UniqueRule[] = [], defaults: Row = {}) {
       return row ? { ...row } : null;
     }),
     create: jest.fn(async ({ data }: Row) => {
-      const row = { id: nextId(), created_at: new Date(), ...defaults, ...data };
+      const row = {
+        id: nextId(),
+        created_at: new Date(),
+        ...defaults,
+        ...data,
+      };
       check(row);
       rows.push(row);
       return { ...row };
     }),
     createMany: jest.fn(async ({ data }: Row) => {
       for (const item of data as Row[]) {
-        const row = { id: nextId(), created_at: new Date(), ...defaults, ...item };
+        const row = {
+          id: nextId(),
+          created_at: new Date(),
+          ...defaults,
+          ...item,
+        };
         check(row);
         rows.push(row);
       }
@@ -109,7 +123,8 @@ const live = (states: string[], field: string) => (row: Row) =>
 export function serialPrisma(models: Row): PrismaService {
   const guarded = new Proxy(models, {
     get(target, prop: string | symbol) {
-      if (typeof prop === 'symbol' || prop in target) return target[prop as string];
+      if (typeof prop === 'symbol' || prop in target)
+        return target[prop as string];
       if (prop === 'then') return undefined;
       throw new Error(`unexpected model access: ${prop}`);
     },
@@ -124,7 +139,8 @@ export function serialPrisma(models: Row): PrismaService {
   };
   const prisma = new Proxy(root, {
     get(target, prop: string | symbol) {
-      if (typeof prop === 'symbol' || prop in target) return target[prop as string];
+      if (typeof prop === 'symbol' || prop in target)
+        return target[prop as string];
       return guarded[prop];
     },
   });
@@ -134,15 +150,27 @@ export function serialPrisma(models: Row): PrismaService {
 export function makeClaimsDb() {
   const slugClaims = makeTable(
     [
-      { name: 'tenant_slug_claims_live_slug', key: live(['reserved', 'confirmed'], 'slug') },
-      { name: 'tenant_slug_claims_live_tenant', key: live(['reserved', 'confirmed'], 'tenant_id') },
+      {
+        name: 'tenant_slug_claims_live_slug',
+        key: live(['reserved', 'confirmed'], 'slug'),
+      },
+      {
+        name: 'tenant_slug_claims_live_tenant',
+        key: live(['reserved', 'confirmed'], 'tenant_id'),
+      },
     ],
     { expires_at: null, confirmed_at: null, released_at: null },
   );
   const domainClaims = makeTable(
     [
-      { name: 'tenant_domain_claims_live_domain', key: live(['pending', 'verified'], 'domain') },
-      { name: 'tenant_domain_claims_proof_ref_key', key: (r) => r.proof_ref ?? null },
+      {
+        name: 'tenant_domain_claims_live_domain',
+        key: live(['pending', 'verified'], 'domain'),
+      },
+      {
+        name: 'tenant_domain_claims_proof_ref_key',
+        key: (r) => r.proof_ref ?? null,
+      },
     ],
     {
       challenge_ref: null,
@@ -154,7 +182,10 @@ export function makeClaimsDb() {
     },
   );
   const events = makeTable([
-    { name: 'tenant_claim_events_tenant_intent_key', key: (r) => `${r.tenant_id}|${r.intent_id}` },
+    {
+      name: 'tenant_claim_events_tenant_intent_key',
+      key: (r) => `${r.tenant_id}|${r.intent_id}`,
+    },
   ]);
   const audits = makeTable();
   const models: Row = {
@@ -164,5 +195,12 @@ export function makeClaimsDb() {
     audit_logs: audits,
     $executeRaw: jest.fn(async () => 1),
   };
-  return { models, slugClaims, domainClaims, events, audits, prisma: serialPrisma(models) };
+  return {
+    models,
+    slugClaims,
+    domainClaims,
+    events,
+    audits,
+    prisma: serialPrisma(models),
+  };
 }

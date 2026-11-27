@@ -26,7 +26,10 @@ export async function assertPlacementActivityOpen(
       args.operation,
       ErrorCode.PLACEMENT_SITE_SUSPENDED,
       'The placement is suspended or terminated; new activity is stopped',
-      { recovery: 'emergency_transfer_review_or_explicit_incomplete_by_human_authority' },
+      {
+        recovery:
+          'emergency_transfer_review_or_explicit_incomplete_by_human_authority',
+      },
     );
   }
 }

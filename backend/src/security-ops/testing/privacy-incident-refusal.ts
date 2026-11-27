@@ -3,7 +3,11 @@ import type { DomainException } from '../../common/errors/domain.exception';
 export interface RefusalBody {
   code: string;
   message: string;
-  details: { refusal?: string; unresolvedItems?: string[]; reason?: string } | null;
+  details: {
+    refusal?: string;
+    unresolvedItems?: string[];
+    reason?: string;
+  } | null;
 }
 
 /** Awaits a promise that must refuse and returns the typed error body. */

@@ -11,7 +11,13 @@ const receivedAt = new Date('2026-11-10T01:02:03Z');
 const schoolScope = { tenantWide: false, organizationIds: [SCHOOL] };
 
 const dto = (over: Record<string, unknown> = {}) =>
-  ({ intent_id: INTENT, outcome: 'RESOLVED', base_version: 3, reason: 'verified', ...over }) as never;
+  ({
+    intent_id: INTENT,
+    outcome: 'RESOLVED',
+    base_version: 3,
+    reason: 'verified',
+    ...over,
+  }) as never;
 
 function build() {
   const tx = {
@@ -27,8 +33,15 @@ function build() {
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
-  const prisma = { ...tx, $transaction: jest.fn((run: (t: typeof tx) => unknown) => run(tx)) };
-  return { tx, prisma, service: new ProviderCallbackReconciliationService(prisma as never) };
+  const prisma = {
+    ...tx,
+    $transaction: jest.fn((run: (t: typeof tx) => unknown) => run(tx)),
+  };
+  return {
+    tx,
+    prisma,
+    service: new ProviderCallbackReconciliationService(prisma as never),
+  };
 }
 
 describe('ProviderCallbackReconciliationService', () => {
@@ -44,26 +57,47 @@ describe('ProviderCallbackReconciliationService', () => {
     scopeSpy.mockRestore();
     const { service, prisma } = build();
     (prisma as unknown as { user_roles: unknown }).user_roles = {
-      findMany: jest.fn().mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
     };
-    await expect(service.getReceipt(TENANT, ACTOR, RECEIPT)).rejects.toThrow(/authorizes/);
-    await expect(service.reconcile(TENANT, ACTOR, RECEIPT, dto())).rejects.toThrow(/authorizes/);
+    await expect(service.getReceipt(TENANT, ACTOR, RECEIPT)).rejects.toThrow(
+      /authorizes/,
+    );
+    await expect(
+      service.reconcile(TENANT, ACTOR, RECEIPT, dto()),
+    ).rejects.toThrow(/authorizes/);
   });
 
   describe('getReceipt', () => {
     it('resolves the read capability and reads receipt and open reconciliations under tenant + school predicates', async () => {
       const { service, prisma } = build();
       const spy = jest.spyOn(caps, 'apiProviderObservabilityGrantRoles');
-      prisma.provider_callback_receipts.findFirst.mockResolvedValue({ id: RECEIPT, received_at: receivedAt, version: 3 });
+      prisma.provider_callback_receipts.findFirst.mockResolvedValue({
+        id: RECEIPT,
+        received_at: receivedAt,
+        version: 3,
+      });
       const out = await service.getReceipt(TENANT, ACTOR, RECEIPT);
       expect(spy).toHaveBeenCalledWith('provider.callback.receipt.read');
-      expect(scopeSpy).toHaveBeenCalledWith(prisma, TENANT, ACTOR, expect.anything());
+      expect(scopeSpy).toHaveBeenCalledWith(
+        prisma,
+        TENANT,
+        ACTOR,
+        expect.anything(),
+      );
       expect(prisma.provider_callback_receipts.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: RECEIPT, tenant_id: TENANT, organization_id: { in: [SCHOOL] } },
+          where: {
+            id: RECEIPT,
+            tenant_id: TENANT,
+            organization_id: { in: [SCHOOL] },
+          },
         }),
       );
-      expect(prisma.provider_callback_reconciliations.count).toHaveBeenCalledWith({
+      expect(
+        prisma.provider_callback_reconciliations.count,
+      ).toHaveBeenCalledWith({
         where: {
           receipt_id: RECEIPT,
           tenant_id: TENANT,
@@ -80,18 +114,27 @@ describe('ProviderCallbackReconciliationService', () => {
     it('is 404 for a receipt outside the caller scope', async () => {
       const { service, prisma } = build();
       prisma.provider_callback_receipts.findFirst.mockResolvedValue(null);
-      await expect(service.getReceipt(TENANT, ACTOR, RECEIPT)).rejects.toMatchObject({
+      await expect(
+        service.getReceipt(TENANT, ACTOR, RECEIPT),
+      ).rejects.toMatchObject({
         message: 'Receipt not found',
       });
-      expect(prisma.provider_callback_reconciliations.count).not.toHaveBeenCalled();
+      expect(
+        prisma.provider_callback_reconciliations.count,
+      ).not.toHaveBeenCalled();
     });
 
     it('adds no school predicate for a tenant-wide caller', async () => {
       scopeSpy.mockResolvedValue({ tenantWide: true, organizationIds: [] });
       const { service, prisma } = build();
-      prisma.provider_callback_receipts.findFirst.mockResolvedValue({ id: RECEIPT, received_at: receivedAt });
+      prisma.provider_callback_receipts.findFirst.mockResolvedValue({
+        id: RECEIPT,
+        received_at: receivedAt,
+      });
       await service.getReceipt(TENANT, ACTOR, RECEIPT);
-      expect(prisma.provider_callback_receipts.findFirst.mock.calls[0][0].where).toEqual({
+      expect(
+        prisma.provider_callback_receipts.findFirst.mock.calls[0][0].where,
+      ).toEqual({
         id: RECEIPT,
         tenant_id: TENANT,
       });
@@ -115,14 +158,28 @@ describe('ProviderCallbackReconciliationService', () => {
       const out = await service.reconcile(TENANT, ACTOR, RECEIPT, dto());
       expect(spy).toHaveBeenCalledWith('provider.callback.reconcile');
       expect(tx.provider_callback_receipts.updateMany).toHaveBeenCalledWith({
-        where: { id: RECEIPT, tenant_id: TENANT, version: 3, organization_id: { in: [SCHOOL] } },
+        where: {
+          id: RECEIPT,
+          tenant_id: TENANT,
+          version: 3,
+          organization_id: { in: [SCHOOL] },
+        },
         data: { state: 'RESOLVED', version: { increment: 1 } },
       });
-      expect(tx.provider_callback_reconciliations.updateMany).toHaveBeenCalledWith({
-        where: { receipt_id: RECEIPT, tenant_id: TENANT, outcome: null, organization_id: { in: [SCHOOL] } },
+      expect(
+        tx.provider_callback_reconciliations.updateMany,
+      ).toHaveBeenCalledWith({
+        where: {
+          receipt_id: RECEIPT,
+          tenant_id: TENANT,
+          outcome: null,
+          organization_id: { in: [SCHOOL] },
+        },
         data: { outcome: 'RESOLVED', actor_id: ACTOR },
       });
-      expect(tx.provider_callback_reconciliations.create.mock.calls[0][0].data).toMatchObject({
+      expect(
+        tx.provider_callback_reconciliations.create.mock.calls[0][0].data,
+      ).toMatchObject({
         tenant_id: TENANT,
         organization_id: SCHOOL,
         receipt_id: RECEIPT,
@@ -142,16 +199,23 @@ describe('ProviderCallbackReconciliationService', () => {
 
     it('replays the same intent and outcome by re-reading, with no second write', async () => {
       const { service, tx } = build();
-      tx.provider_callback_reconciliations.findFirst.mockResolvedValue({ receipt_id: RECEIPT, outcome: 'RESOLVED' });
+      tx.provider_callback_reconciliations.findFirst.mockResolvedValue({
+        receipt_id: RECEIPT,
+        outcome: 'RESOLVED',
+      });
       tx.provider_callback_receipts.findFirst.mockResolvedValue(receipt());
       await service.reconcile(TENANT, ACTOR, RECEIPT, dto());
-      expect(tx.provider_callback_reconciliations.findFirst.mock.calls[0][0].where).toEqual({
+      expect(
+        tx.provider_callback_reconciliations.findFirst.mock.calls[0][0].where,
+      ).toEqual({
         tenant_id: TENANT,
         intent_id: INTENT,
         organization_id: { in: [SCHOOL] },
       });
       expect(tx.provider_callback_receipts.updateMany).not.toHaveBeenCalled();
-      expect(tx.provider_callback_reconciliations.create).not.toHaveBeenCalled();
+      expect(
+        tx.provider_callback_reconciliations.create,
+      ).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -160,7 +224,9 @@ describe('ProviderCallbackReconciliationService', () => {
     ])('rejects an intent already bound to %s', async (_n, prior) => {
       const { service, tx } = build();
       tx.provider_callback_reconciliations.findFirst.mockResolvedValue(prior);
-      await expect(service.reconcile(TENANT, ACTOR, RECEIPT, dto())).rejects.toMatchObject({
+      await expect(
+        service.reconcile(TENANT, ACTOR, RECEIPT, dto()),
+      ).rejects.toMatchObject({
         response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
       });
       expect(tx.provider_callback_receipts.updateMany).not.toHaveBeenCalled();
@@ -169,7 +235,9 @@ describe('ProviderCallbackReconciliationService', () => {
     it('is 404 for a receipt outside scope', async () => {
       const { service, tx } = build();
       tx.provider_callback_receipts.findFirst.mockResolvedValue(null);
-      await expect(service.reconcile(TENANT, ACTOR, RECEIPT, dto())).rejects.toMatchObject({
+      await expect(
+        service.reconcile(TENANT, ACTOR, RECEIPT, dto()),
+      ).rejects.toMatchObject({
         message: 'Receipt not found',
       });
     });
@@ -180,7 +248,9 @@ describe('ProviderCallbackReconciliationService', () => {
     ])('refuses %s without writing', async (_n, over) => {
       const { service, tx } = build();
       tx.provider_callback_receipts.findFirst.mockResolvedValue(receipt(over));
-      await expect(service.reconcile(TENANT, ACTOR, RECEIPT, dto())).rejects.toMatchObject({
+      await expect(
+        service.reconcile(TENANT, ACTOR, RECEIPT, dto()),
+      ).rejects.toMatchObject({
         code: 'PROVIDER.CALLBACK.RECEIPT_STALE',
       });
       expect(tx.provider_callback_receipts.updateMany).not.toHaveBeenCalled();
@@ -190,10 +260,14 @@ describe('ProviderCallbackReconciliationService', () => {
       const { service, tx } = build();
       tx.provider_callback_receipts.findFirst.mockResolvedValue(receipt());
       tx.provider_callback_receipts.updateMany.mockResolvedValue({ count: 0 });
-      await expect(service.reconcile(TENANT, ACTOR, RECEIPT, dto())).rejects.toMatchObject({
+      await expect(
+        service.reconcile(TENANT, ACTOR, RECEIPT, dto()),
+      ).rejects.toMatchObject({
         code: 'PROVIDER.CALLBACK.RECEIPT_STALE',
       });
-      expect(tx.provider_callback_reconciliations.create).not.toHaveBeenCalled();
+      expect(
+        tx.provider_callback_reconciliations.create,
+      ).not.toHaveBeenCalled();
       expect(tx.audit_logs.create).not.toHaveBeenCalled();
     });
   });

@@ -42,11 +42,20 @@ import {
     UniversityDepartmentVersionsService,
     UniversityAppointmentsService,
     UniversityProfessionalRegistrationService,
-    { provide: TERTIARY_CAPABILITY_GRANTS, useClass: DenyAllTertiaryCapabilityGrants },
+    {
+      provide: TERTIARY_CAPABILITY_GRANTS,
+      useClass: DenyAllTertiaryCapabilityGrants,
+    },
     { provide: ACADEMIC_STRUCTURE_RULES, useClass: NoAcademicStructureRules },
     { provide: ACADEMIC_OFFICE_POLICY, useClass: NoAcademicOfficePolicy },
-    { provide: REGISTRATION_PREPARATION_AUTHORITY, useClass: NoRegistrationPreparationAuthority },
-    { provide: STAFF_LEAF_ASSIGNMENTS, useClass: PrismaStaffLeafAssignmentReader },
+    {
+      provide: REGISTRATION_PREPARATION_AUTHORITY,
+      useClass: NoRegistrationPreparationAuthority,
+    },
+    {
+      provide: STAFF_LEAF_ASSIGNMENTS,
+      useClass: PrismaStaffLeafAssignmentReader,
+    },
   ],
   exports: [STAFF_LEAF_ASSIGNMENTS],
 })

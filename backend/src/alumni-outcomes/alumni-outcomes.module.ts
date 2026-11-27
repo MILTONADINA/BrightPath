@@ -43,7 +43,10 @@ import {
     AlumniRegulatorSubmissionsService,
     AlumniJourneysService,
     AlumniWiresService,
-    { provide: ALUMNI_OUTCOME_GRANT_READER, useClass: NoAlumniOutcomeGrantsReader },
+    {
+      provide: ALUMNI_OUTCOME_GRANT_READER,
+      useClass: NoAlumniOutcomeGrantsReader,
+    },
   ],
 })
 export class AlumniOutcomesModule {}

@@ -26,19 +26,41 @@ describe('AppModule', () => {
 
   it('builds the postgres throttler options from the injected prisma client', () => {
     const imports = Reflect.getMetadata('imports', AppModule) as unknown[];
-    const factories: Array<(prisma: unknown) => { throttlers: Array<{ name: string; limit: number }> }> = [];
+    const factories: Array<
+      (prisma: unknown) => {
+        throttlers: Array<{ name: string; limit: number }>;
+      }
+    > = [];
     const seen = new Set<unknown>();
     const walk = (value: unknown) => {
-      if (!value || (typeof value !== 'object' && typeof value !== 'function') || seen.has(value)) return;
+      if (
+        !value ||
+        (typeof value !== 'object' && typeof value !== 'function') ||
+        seen.has(value)
+      )
+        return;
       seen.add(value);
-      if (typeof value === 'function' && value.toString().includes('throttlers')) {
-        factories.push(value as (prisma: unknown) => { throttlers: Array<{ name: string; limit: number }> });
+      if (
+        typeof value === 'function' &&
+        value.toString().includes('throttlers')
+      ) {
+        factories.push(
+          value as (prisma: unknown) => {
+            throttlers: Array<{ name: string; limit: number }>;
+          },
+        );
       }
       for (const child of Object.values(value as object)) walk(child);
     };
     imports.forEach(walk);
-    const options = factories.map((factory) => factory({ tag: 'prisma' })).find((item) => item?.throttlers);
-    expect(options?.throttlers.map((tier) => tier.name)).toEqual(['short', 'medium', 'long']);
+    const options = factories
+      .map((factory) => factory({ tag: 'prisma' }))
+      .find((item) => item?.throttlers);
+    expect(options?.throttlers.map((tier) => tier.name)).toEqual([
+      'short',
+      'medium',
+      'long',
+    ]);
     expect(ThrottlerModule).toBeDefined();
   });
 

@@ -36,7 +36,10 @@ export class LmsVideoParticipationService {
     lessonId: string,
     query: LmsVideoParticipationQueryDto,
   ): Promise<LmsVideoParticipationPageDto> {
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+    };
     const lesson = await this.prisma.lms_lessons.findFirst({
       where: { id: lessonId, ...scope },
       select: { id: true },
@@ -94,9 +97,12 @@ export class LmsVideoParticipationService {
         event_kind: row.event_kind === 'join' ? 'join' : 'leave',
         occurred_at: row.occurred_at.toISOString(),
         correlation_state:
-          row.correlation_state === 'accepted' ? 'accepted' : 'participant_not_in_roster',
+          row.correlation_state === 'accepted'
+            ? 'accepted'
+            : 'participant_not_in_roster',
       })),
-      next_cursor: rows.length > limit && last ? encodeParticipationCursor(last) : null,
+      next_cursor:
+        rows.length > limit && last ? encodeParticipationCursor(last) : null,
       attendance_effect: attendanceEffectOfParticipation(),
     };
   }

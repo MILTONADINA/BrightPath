@@ -61,13 +61,17 @@ export class TertiaryAttendanceDraftSessionDto {
     format: 'uuid',
     nullable: true,
     type: String,
-    description: 'Stable school-scoped room/resource id; a label is never identity',
+    description:
+      'Stable school-scoped room/resource id; a label is never identity',
   })
   @IsOptional()
   @IsUUID()
   room_id?: string | null;
 
-  @ApiProperty({ format: 'uuid', description: 'Stable staff-assignment reference' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Stable staff-assignment reference',
+  })
   @IsUUID()
   staff_assignment_id!: string;
 
@@ -78,7 +82,10 @@ export class TertiaryAttendanceDraftSessionDto {
 
 /** Draft one immutable session batch for one offering, period and timetable version. */
 export class TertiaryAttendanceSessionBatchDraftDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent bound to the Idempotency-Key' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent bound to the Idempotency-Key',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -94,7 +101,11 @@ export class TertiaryAttendanceSessionBatchDraftDto {
   @IsUUID()
   period_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Timetable version the batch was drafted from' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Timetable version the batch was drafted from',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -115,7 +126,10 @@ export class TertiaryAttendanceSessionBatchDraftDto {
 
 /** Publish a drafted batch; the timetable version must still be current. */
 export class TertiaryAttendanceSessionBatchPublishDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent bound to the Idempotency-Key' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent bound to the Idempotency-Key',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -123,7 +137,11 @@ export class TertiaryAttendanceSessionBatchPublishDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Timetable version the publisher reviewed' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Timetable version the publisher reviewed',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -137,7 +155,9 @@ export class TertiaryAttendanceSessionBatchResponseDto {
   @ApiProperty({ format: 'uuid' }) period_id!: string;
   @ApiProperty() timetable_version!: number;
   @ApiProperty({ enum: ['draft'] }) status!: 'draft';
-  @ApiProperty({ description: 'True when the original committed identity was returned' })
+  @ApiProperty({
+    description: 'True when the original committed identity was returned',
+  })
   replayed!: boolean;
 }
 
@@ -146,7 +166,11 @@ export class TertiaryAttendancePublicationResponseDto {
   @ApiProperty({ nullable: true, type: Number, description: 'Null on replay' })
   publication_version!: number | null;
   @ApiProperty({ enum: ['published'] }) status!: 'published';
-  @ApiProperty({ nullable: true, type: Number, description: 'Prior live version retained as superseded' })
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: 'Prior live version retained as superseded',
+  })
   superseded_version!: number | null;
   @ApiProperty() replayed!: boolean;
 }

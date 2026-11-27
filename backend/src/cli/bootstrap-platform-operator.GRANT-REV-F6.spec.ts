@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { bootstrapDatabaseUrl, isLocalBootstrapHost, runBootstrapCli } from './bootstrap-platform-operator';
-import { grantStoreFake, OPERATOR } from '../auth/role-grants/role-grants.spec-helper';
+import {
+  bootstrapDatabaseUrl,
+  isLocalBootstrapHost,
+  runBootstrapCli,
+} from './bootstrap-platform-operator';
+import {
+  grantStoreFake,
+  OPERATOR,
+} from '../auth/role-grants/role-grants.spec-helper';
 
 /**
  * Grant-rewire review F6: the bootstrap CLI never loads backend/.env, needs an
@@ -34,7 +41,10 @@ function harness(env: Record<string, string | undefined>) {
 
 describe('GRANT-REV-F6 the bootstrap CLI targets only an explicitly named local database', () => {
   it('GRANT-REV-F6-1 the CLI source never loads a .env file implicitly', () => {
-    const source = readFileSync(join(__dirname, 'bootstrap-platform-operator.ts'), 'utf8');
+    const source = readFileSync(
+      join(__dirname, 'bootstrap-platform-operator.ts'),
+      'utf8',
+    );
     expect(source).not.toMatch(/dotenv/);
   });
 
@@ -54,11 +64,17 @@ describe('GRANT-REV-F6 the bootstrap CLI targets only an explicitly named local 
 
   it('GRANT-REV-F6-4 --database-url-env NAME selects that variable, never DATABASE_URL; an unset NAME refuses', async () => {
     const h = harness({ DATABASE_URL: REMOTE, BOOTSTRAP_DB: LOCAL });
-    expect(await h.run([...BASE, FLAG, '--database-url-env', 'BOOTSTRAP_DB'])).toBe(0);
+    expect(
+      await h.run([...BASE, FLAG, '--database-url-env', 'BOOTSTRAP_DB']),
+    ).toBe(0);
     expect(h.createClient).toHaveBeenCalledWith(LOCAL);
     const unset = harness({ DATABASE_URL: LOCAL });
-    expect(await unset.run([...BASE, FLAG, '--database-url-env', 'MISSING_DB'])).toBe(1);
-    expect(await unset.run([...BASE, FLAG, '--database-url-env', 'not-an-env'])).toBe(1);
+    expect(
+      await unset.run([...BASE, FLAG, '--database-url-env', 'MISSING_DB']),
+    ).toBe(1);
+    expect(
+      await unset.run([...BASE, FLAG, '--database-url-env', 'not-an-env']),
+    ).toBe(1);
     expect(unset.createClient).not.toHaveBeenCalled();
   });
 
@@ -66,29 +82,45 @@ describe('GRANT-REV-F6 the bootstrap CLI targets only an explicitly named local 
     const refused = harness({ DATABASE_URL: REMOTE });
     expect(await refused.run([...BASE, FLAG])).toBe(1);
     expect(refused.err.join('\n')).toMatch(/not loopback or Docker-internal/);
-    const wrongAllow = harness({ DATABASE_URL: REMOTE, BRIGHTPATH_ALLOW_BOOTSTRAP_HOST: 'example-pooler.test' });
+    const wrongAllow = harness({
+      DATABASE_URL: REMOTE,
+      BRIGHTPATH_ALLOW_BOOTSTRAP_HOST: 'example-pooler.test',
+    });
     expect(await wrongAllow.run([...BASE, FLAG])).toBe(1);
     expect(refused.createClient).not.toHaveBeenCalled();
     expect(wrongAllow.createClient).not.toHaveBeenCalled();
-    const allowed = harness({ DATABASE_URL: REMOTE, BRIGHTPATH_ALLOW_BOOTSTRAP_HOST: 'db.example-pooler.test' });
+    const allowed = harness({
+      DATABASE_URL: REMOTE,
+      BRIGHTPATH_ALLOW_BOOTSTRAP_HOST: 'db.example-pooler.test',
+    });
     expect(await allowed.run([...BASE, FLAG])).toBe(0);
     expect(allowed.createClient).toHaveBeenCalledWith(REMOTE);
   });
 
-  it.each(['localhost', '127.0.0.1', '127.1.2.3', '[::1]', 'host.docker.internal'])(
-    'GRANT-REV-F6-6 %s is a local host',
-    (host) => {
-      expect(isLocalBootstrapHost(host)).toBe(true);
-      expect(bootstrapDatabaseUrl([], { DATABASE_URL: `postgresql://u@${host}:5432/d` })).toHaveProperty('url');
-    },
-  );
+  it.each([
+    'localhost',
+    '127.0.0.1',
+    '127.1.2.3',
+    '[::1]',
+    'host.docker.internal',
+  ])('GRANT-REV-F6-6 %s is a local host', (host) => {
+    expect(isLocalBootstrapHost(host)).toBe(true);
+    expect(
+      bootstrapDatabaseUrl([], {
+        DATABASE_URL: `postgresql://u@${host}:5432/d`,
+      }),
+    ).toHaveProperty('url');
+  });
 
-  it.each(['10.0.0.5', 'db', 'localhost.example.test', '127.0.0.1.example.test', 'aws-0-eu.pooler.supabase.com'])(
-    'GRANT-REV-F6-7 %s is not a local host',
-    (host) => {
-      expect(isLocalBootstrapHost(host)).toBe(false);
-    },
-  );
+  it.each([
+    '10.0.0.5',
+    'db',
+    'localhost.example.test',
+    '127.0.0.1.example.test',
+    'aws-0-eu.pooler.supabase.com',
+  ])('GRANT-REV-F6-7 %s is not a local host', (host) => {
+    expect(isLocalBootstrapHost(host)).toBe(false);
+  });
 
   it('GRANT-REV-F6-8 a disabled target profile is refused and nothing is written', async () => {
     const h = harness({ DATABASE_URL: LOCAL });

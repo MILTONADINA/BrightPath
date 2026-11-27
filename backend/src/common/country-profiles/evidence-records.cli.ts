@@ -122,12 +122,15 @@ function collectStrings(value: unknown, out: string[], depth = 0): void {
   } else if (Array.isArray(value)) {
     for (const item of value) collectStrings(item, out, depth + 1);
   } else if (value !== null && typeof value === 'object') {
-    for (const item of Object.values(value)) collectStrings(item, out, depth + 1);
+    for (const item of Object.values(value))
+      collectStrings(item, out, depth + 1);
   }
 }
 
 /** Personal-data-shaped strings are refused in any repository record. */
-function scanPersonalData(envelope: Readonly<Record<string, unknown>>): string[] {
+function scanPersonalData(
+  envelope: Readonly<Record<string, unknown>>,
+): string[] {
   const strings: string[] = [];
   collectStrings(envelope, strings);
   const rules = new Set<string>();
@@ -143,12 +146,14 @@ function checkEnvelopeShape(
   envelope: Readonly<Record<string, unknown>>,
 ): string[] {
   const rules: string[] = [];
-  if (envelope.schema !== EVIDENCE_ENVELOPE_SCHEMA) rules.push('ENVELOPE.SCHEMA_UNKNOWN');
+  if (envelope.schema !== EVIDENCE_ENVELOPE_SCHEMA)
+    rules.push('ENVELOPE.SCHEMA_UNKNOWN');
   if (!isKind(envelope.kind)) rules.push('ENVELOPE.KIND_UNKNOWN');
   if (typeof envelope.id !== 'string' || !ID_PATTERN.test(envelope.id)) {
     rules.push('ENVELOPE.ID_INVALID');
   }
-  if (typeof envelope.evidential !== 'boolean') rules.push('ENVELOPE.EVIDENTIAL_NOT_BOOLEAN');
+  if (typeof envelope.evidential !== 'boolean')
+    rules.push('ENVELOPE.EVIDENTIAL_NOT_BOOLEAN');
   if (envelope.status === 'ENABLED') {
     // ENABLED belongs only to the signed release profile (ADR-007).
     rules.push('ENVELOPE.ENABLED_LABEL_REFUSED');
@@ -156,12 +161,14 @@ function checkEnvelopeShape(
     rules.push('ENVELOPE.STATUS_INVALID');
   }
   if (envelope.evidential === false) {
-    if (envelope.status !== 'PROPOSAL') rules.push('ENVELOPE.NON_EVIDENTIAL_STATUS_NOT_PROPOSAL');
+    if (envelope.status !== 'PROPOSAL')
+      rules.push('ENVELOPE.NON_EVIDENTIAL_STATUS_NOT_PROPOSAL');
     if (!isNonEmptyString(envelope.non_evidential_notice)) {
       rules.push('ENVELOPE.NON_EVIDENTIAL_NOTICE_MISSING');
     }
   }
-  if (asRecord(envelope.record) === null) rules.push('ENVELOPE.RECORD_NOT_AN_OBJECT');
+  if (asRecord(envelope.record) === null)
+    rules.push('ENVELOPE.RECORD_NOT_AN_OBJECT');
   return rules;
 }
 
@@ -172,7 +179,8 @@ export function validatorRefusals(
 ): readonly string[] {
   switch (kind) {
     case 'RESEARCH_RECORD':
-      return validateResearchRecord(envelope.record, envelope.claim_scope).reasons;
+      return validateResearchRecord(envelope.record, envelope.claim_scope)
+        .reasons;
     case 'JOURNEY_STUDY':
       return validateJourneyStudy(envelope.record).reasons;
     case 'DEVICE_ENVELOPE':
@@ -194,12 +202,14 @@ function resolveResearchRef(
   const at = ref.lastIndexOf('@sha256:');
   const refPath = path.posix.normalize(ref.slice(0, at));
   const digest = ref.slice(at + '@sha256:'.length);
-  if (!refPath.startsWith(`${EVIDENCE_DIR_RELATIVE}/`)) return 'REF_OUTSIDE_EVIDENCE_DIR';
+  if (!refPath.startsWith(`${EVIDENCE_DIR_RELATIVE}/`))
+    return 'REF_OUTSIDE_EVIDENCE_DIR';
   const target = byPath.get(refPath);
   if (!target) return 'REF_TARGET_MISSING';
   if (sha256Hex(target.file.bytes) !== digest) return 'REF_DIGEST_MISMATCH';
   const envelope = target.envelope;
-  if (!envelope || envelope.kind !== 'RESEARCH_RECORD') return 'REF_TARGET_NOT_RESEARCH';
+  if (!envelope || envelope.kind !== 'RESEARCH_RECORD')
+    return 'REF_TARGET_NOT_RESEARCH';
   if (envelope.evidential !== true) return 'REF_TARGET_NOT_EVIDENTIAL';
   if (
     checkEnvelopeShape(envelope).length > 0 ||
@@ -255,14 +265,19 @@ function checkOne(
 
 function parseFile(file: EvidenceFile): ParsedEnvelope {
   try {
-    return { file, envelope: asRecord(JSON.parse(file.bytes.toString('utf8'))) };
+    return {
+      file,
+      envelope: asRecord(JSON.parse(file.bytes.toString('utf8'))),
+    };
   } catch {
     return { file, envelope: null };
   }
 }
 
 /** Pure check over already-loaded files; deterministic order. */
-export function checkEvidenceFiles(files: readonly EvidenceFile[]): EvidenceRunResult {
+export function checkEvidenceFiles(
+  files: readonly EvidenceFile[],
+): EvidenceRunResult {
   const failures: EvidenceFinding[] = [];
   const infos: EvidenceFinding[] = [];
   const sorted = [...files].sort((a, b) => a.relPath.localeCompare(b.relPath));
@@ -274,7 +289,10 @@ export function checkEvidenceFiles(files: readonly EvidenceFile[]): EvidenceRunR
     const id = entry.envelope?.id;
     if (typeof id === 'string') {
       if (seenIds.has(id)) {
-        failures.push({ relPath: entry.file.relPath, rule: 'ENVELOPE.ID_DUPLICATE' });
+        failures.push({
+          relPath: entry.file.relPath,
+          rule: 'ENVELOPE.ID_DUPLICATE',
+        });
       } else {
         seenIds.set(id, entry.file.relPath);
       }
@@ -302,23 +320,33 @@ export function loadEvidenceFiles(
 ): EvidenceLoadResult {
   const files: EvidenceFile[] = [];
   const failures: EvidenceFinding[] = [];
-  const toRel = (abs: string) => path.relative(repoRoot, abs).split(path.sep).join('/');
+  const toRel = (abs: string) =>
+    path.relative(repoRoot, abs).split(path.sep).join('/');
   const walk = (dir: string): void => {
     const entries = fs.readdirSync(dir, { withFileTypes: true });
     entries.sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
       const abs = path.join(dir, entry.name);
       if (entry.isSymbolicLink()) {
-        failures.push({ relPath: toRel(abs), rule: 'ENVELOPE.SYMLINK_REFUSED' });
+        failures.push({
+          relPath: toRel(abs),
+          rule: 'ENVELOPE.SYMLINK_REFUSED',
+        });
       } else if (entry.isDirectory()) {
         walk(abs);
       } else if (entry.isFile() && entry.name.endsWith('.json')) {
         if (files.length >= MAX_EVIDENCE_FILES) {
-          failures.push({ relPath: toRel(abs), rule: 'ENVELOPE.TOO_MANY_FILES' });
+          failures.push({
+            relPath: toRel(abs),
+            rule: 'ENVELOPE.TOO_MANY_FILES',
+          });
           return;
         }
         if (fs.statSync(abs).size > MAX_EVIDENCE_FILE_BYTES) {
-          failures.push({ relPath: toRel(abs), rule: 'ENVELOPE.FILE_TOO_LARGE' });
+          failures.push({
+            relPath: toRel(abs),
+            rule: 'ENVELOPE.FILE_TOO_LARGE',
+          });
           continue;
         }
         files.push({ relPath: toRel(abs), bytes: fs.readFileSync(abs) });
@@ -333,7 +361,8 @@ export function loadEvidenceFiles(
 export function findRepoRoot(start: string): string | null {
   let current = path.resolve(start);
   for (;;) {
-    if (fs.existsSync(path.join(current, EVIDENCE_DIR_RELATIVE))) return current;
+    if (fs.existsSync(path.join(current, EVIDENCE_DIR_RELATIVE)))
+      return current;
     const parent = path.dirname(current);
     if (parent === current) return null;
     current = parent;
@@ -346,7 +375,10 @@ export interface CliIo {
   readonly err: (line: string) => void;
 }
 
-export function runEvidenceRecordsCli(argv: readonly string[], io: CliIo): number {
+export function runEvidenceRecordsCli(
+  argv: readonly string[],
+  io: CliIo,
+): number {
   let dirArg: string | null = null;
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--dir' && isNonEmptyString(argv[i + 1])) {
@@ -361,20 +393,29 @@ export function runEvidenceRecordsCli(argv: readonly string[], io: CliIo): numbe
   let evidenceDir: string;
   if (dirArg) {
     evidenceDir = path.resolve(io.cwd, dirArg);
-    repoRoot = path.resolve(evidenceDir, ...EVIDENCE_DIR_RELATIVE.split('/').map(() => '..'));
+    repoRoot = path.resolve(
+      evidenceDir,
+      ...EVIDENCE_DIR_RELATIVE.split('/').map(() => '..'),
+    );
   } else {
     repoRoot = findRepoRoot(io.cwd);
     evidenceDir = repoRoot ? path.join(repoRoot, EVIDENCE_DIR_RELATIVE) : '';
   }
-  if (!repoRoot || !fs.existsSync(evidenceDir) || !fs.statSync(evidenceDir).isDirectory()) {
+  if (
+    !repoRoot ||
+    !fs.existsSync(evidenceDir) ||
+    !fs.statSync(evidenceDir).isDirectory()
+  ) {
     io.err(`FAIL ${EVIDENCE_DIR_RELATIVE} EVIDENCE_DIR_MISSING`);
     return 1;
   }
   const loaded = loadEvidenceFiles(repoRoot, evidenceDir);
   const result = checkEvidenceFiles(loaded.files);
   const failures = [...loaded.failures, ...result.failures];
-  for (const info of result.infos) io.out(`INFO ${info.relPath} ${info.rule} (non-evidential)`);
-  for (const failure of failures) io.err(`FAIL ${failure.relPath} ${failure.rule}`);
+  for (const info of result.infos)
+    io.out(`INFO ${info.relPath} ${info.rule} (non-evidential)`);
+  for (const failure of failures)
+    io.err(`FAIL ${failure.relPath} ${failure.rule}`);
   io.out(
     `country-evidence: ${result.checked} record(s), ${failures.length} failing rule(s)`,
   );

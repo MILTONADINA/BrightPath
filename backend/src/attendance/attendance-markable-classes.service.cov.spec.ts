@@ -10,11 +10,15 @@ jest.mock('../common/organization-scope.helper', () => ({
 
 describe('AttendanceMarkableClassesService', () => {
   it('rethrows an authorization failure that is not a scope refusal', async () => {
-    (resolveAttendanceClassOrganizationFromSnapshot as jest.Mock).mockRejectedValue(new Error('db down'));
+    (
+      resolveAttendanceClassOrganizationFromSnapshot as jest.Mock
+    ).mockRejectedValue(new Error('db down'));
     const prisma = {
       classes: { findMany: jest.fn().mockResolvedValue([{ id: 'class-1' }]) },
     };
     const service = new AttendanceMarkableClassesService(prisma as never);
-    await expect(service.findPage('user-1', 'tenant-1', [], 1, 20)).rejects.toThrow('db down');
+    await expect(
+      service.findPage('user-1', 'tenant-1', [], 1, 20),
+    ).rejects.toThrow('db down');
   });
 });

@@ -67,7 +67,9 @@ export function confirmedEffectFacetOf(
   body: unknown,
 ): ConfirmedEffectFacet | undefined {
   if (!isPlainRecord(body)) return undefined;
-  if (!Object.prototype.hasOwnProperty.call(body, CONFIRMED_EFFECT_DIGEST_FIELD)) {
+  if (
+    !Object.prototype.hasOwnProperty.call(body, CONFIRMED_EFFECT_DIGEST_FIELD)
+  ) {
     return undefined;
   }
   return { v: 1, confirmed_effect_digest: body[CONFIRMED_EFFECT_DIGEST_FIELD] };

@@ -20,22 +20,53 @@ describe('evaluateLmsPolicyInputs', () => {
     const result = evaluateLmsPolicyInputs({}, ctx);
     const fields = result.failing.map((f) => f.input);
     expect(result.resolved).toBeNull();
-    expect(fields).toEqual(expect.arrayContaining(['score_precision', 'max_score', 'score_unit', 'due_local', 'submission_format', 'attempts_allowed']));
+    expect(fields).toEqual(
+      expect.arrayContaining([
+        'score_precision',
+        'max_score',
+        'score_unit',
+        'due_local',
+        'submission_format',
+        'attempts_allowed',
+      ]),
+    );
   });
 
   it('rejects a unit that disagrees with the plan component and a non-positive score', () => {
     const result = evaluateLmsPolicyInputs(
-      { score_precision: 0, max_score: '0', score_unit: 'points', due_local: 'not-a-date', attempts_allowed: 0, ...rules },
+      {
+        score_precision: 0,
+        max_score: '0',
+        score_unit: 'points',
+        due_local: 'not-a-date',
+        attempts_allowed: 0,
+        ...rules,
+      },
       ctx,
     );
-    expect(result.failing.map((f) => f.reason)).toEqual(expect.arrayContaining(['not_positive', 'unit_mismatch_with_plan_component']));
+    expect(result.failing.map((f) => f.reason)).toEqual(
+      expect.arrayContaining([
+        'not_positive',
+        'unit_mismatch_with_plan_component',
+      ]),
+    );
   });
 
   it('rejects weight without a component and an unapproved file format', () => {
-    const weighted = evaluateLmsPolicyInputs({ component_weight: '10', score_precision: 2 }, { ...ctx, component: null });
-    expect(weighted.failing.some((f) => f.reason === 'required_with_weight')).toBe(true);
+    const weighted = evaluateLmsPolicyInputs(
+      { component_weight: '10', score_precision: 2 },
+      { ...ctx, component: null },
+    );
+    expect(
+      weighted.failing.some((f) => f.reason === 'required_with_weight'),
+    ).toBe(true);
     const files = evaluateLmsPolicyInputs(
-      { submission_format: 'file_upload', text_max_chars: 10, file_policy: { transfer_mode: 'link' }, score_precision: 2 },
+      {
+        submission_format: 'file_upload',
+        text_max_chars: 10,
+        file_policy: { transfer_mode: 'link' },
+        score_precision: 2,
+      },
       ctx,
     );
     expect(files.failing.map((f) => f.reason)).toEqual(

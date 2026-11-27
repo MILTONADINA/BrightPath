@@ -53,7 +53,11 @@ export async function resolveLegacySubmissionAttempt(
   if (!submission) throw journeyNotFound();
   // Feature 65 FR-005/FR-007: a model assignment never takes a result through a submission row.
   assertLegacyGradePath(submission.lms_assignments ?? {});
-  const scope = await resolveJourneyAssignment(prisma, tenantId, submission.assignment_id);
+  const scope = await resolveJourneyAssignment(
+    prisma,
+    tenantId,
+    submission.assignment_id,
+  );
   const attempt = await prisma.lms_assignment_attempts.findFirst({
     where: {
       tenant_id: tenantId,
@@ -79,7 +83,12 @@ export async function resolveLegacySubmissionAttempt(
 
 export interface LegacyResultOutcome {
   replayed: boolean;
-  body: { resultId: string; resultVersion: number; state: string; submissionId: string };
+  body: {
+    resultId: string;
+    resultVersion: number;
+    state: string;
+    submissionId: string;
+  };
 }
 
 async function recordAndProject(
@@ -90,7 +99,12 @@ async function recordAndProject(
   request: Parameters<ResultRecorder['record']>[3],
   letterGrade?: string,
 ): Promise<LegacyResultOutcome> {
-  const outcome = await results.record(target.scope.tenantId, actorId, target.attemptId, request);
+  const outcome = await results.record(
+    target.scope.tenantId,
+    actorId,
+    target.attemptId,
+    request,
+  );
   await dualWriteLegacyResult(prisma, {
     scope: target.scope,
     submission: target.submission,
@@ -117,7 +131,11 @@ export async function recordLegacyGrade(
     dto: LmsAssignmentJourneyLegacyGradeDto;
   },
 ): Promise<LegacyResultOutcome> {
-  const target = await resolveLegacySubmissionAttempt(prisma, input.tenantId, input.submissionId);
+  const target = await resolveLegacySubmissionAttempt(
+    prisma,
+    input.tenantId,
+    input.submissionId,
+  );
   const { dto } = input;
   return recordAndProject(
     prisma,
@@ -149,7 +167,11 @@ export async function recordLegacyReturn(
     dto: LmsAssignmentJourneyLegacyReturnDto;
   },
 ): Promise<LegacyResultOutcome> {
-  const target = await resolveLegacySubmissionAttempt(prisma, input.tenantId, input.submissionId);
+  const target = await resolveLegacySubmissionAttempt(
+    prisma,
+    input.tenantId,
+    input.submissionId,
+  );
   // The version being returned is read by its number, so a replay of the same intent after
   // commit still carries the same score; the result service enforces "base is the latest".
   const base = await prisma.assignment_results.findFirst({

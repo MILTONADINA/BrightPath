@@ -10,7 +10,9 @@ import {
   type SecretInventoryEntry,
 } from './security-secret-hygiene.helper';
 
-const entry = (over: Partial<SecretInventoryEntry> = {}): SecretInventoryEntry => ({
+const entry = (
+  over: Partial<SecretInventoryEntry> = {},
+): SecretInventoryEntry => ({
   name: 'ENCRYPTION_KEY',
   purpose: 'Stored-field encryption root',
   environment: 'production',
@@ -18,7 +20,8 @@ const entry = (over: Partial<SecretInventoryEntry> = {}): SecretInventoryEntry =
   consumers: ['backend'],
   store: 'VERCEL_ENV',
   custody_class: 'NON_REGENERABLE',
-  rotation_procedure: 'Versioned envelope backfill (no rotation until re-encryption exists)',
+  rotation_procedure:
+    'Versioned envelope backfill (no rotation until re-encryption exists)',
   revocation_procedure: 'Add version, backfill, retire',
   break_glass: 'Sealed offline copy',
   compromise_recovery: 'Rotate by overlap, re-encrypt, invalidate sessions',
@@ -41,7 +44,10 @@ describe('secret hygiene (feature 80)', () => {
         'VITE_API_BASE_URL',
         'ENCRYPTION_KEY',
       ]),
-    ).toEqual(['NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY', 'VITE_STORAGE_ENCRYPTION_KEY']);
+    ).toEqual([
+      'NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY',
+      'VITE_STORAGE_ENCRYPTION_KEY',
+    ]);
     expect(looksSecret('VITE_SENTRY_DSN')).toBe(false);
     expect(looksSecret('VITE_PRIVATE_THING')).toBe(true);
   });
@@ -54,9 +60,14 @@ describe('secret hygiene (feature 80)', () => {
       Buffer.from(canary).toString('hex'),
       encodeURIComponent(canary),
     ])
-      expect(scanForCanaries([{ source: 'x', content: `..${form}..` }], [canary]).pass).toBe(false);
+      expect(
+        scanForCanaries([{ source: 'x', content: `..${form}..` }], [canary])
+          .pass,
+      ).toBe(false);
     expect(scanForCanaries([], [canary]).pass).toBe(false);
-    expect(scanForCanaries([{ source: 'x', content: '' }], []).pass).toBe(false);
+    expect(scanForCanaries([{ source: 'x', content: '' }], []).pass).toBe(
+      false,
+    );
   });
 
   it('FR-020 redaction removes configured secret values, their encodings and secret shapes', () => {
@@ -80,15 +91,15 @@ describe('secret hygiene (feature 80)', () => {
 
   it('FR-008 an inventory entry is complete only with every custody field and an approved store', () => {
     expect(inventoryEntryProblems(entry())).toEqual([]);
-    expect(inventoryEntryProblems(entry({ owner: '', consumers: [], store: 'GIT' }))).toEqual([
-      'owner',
-      'consumers',
-      'store',
-    ]);
-    expect(inventoryEntryProblems(entry({ name: 'VITE_X_SECRET' }))).toContain('public_prefix');
-    expect(inventoryGaps(['ENCRYPTION_KEY', 'EVENT_FEED_CURSOR_SECRET'], [entry()])).toEqual([
-      'EVENT_FEED_CURSOR_SECRET',
-    ]);
+    expect(
+      inventoryEntryProblems(entry({ owner: '', consumers: [], store: 'GIT' })),
+    ).toEqual(['owner', 'consumers', 'store']);
+    expect(inventoryEntryProblems(entry({ name: 'VITE_X_SECRET' }))).toContain(
+      'public_prefix',
+    );
+    expect(
+      inventoryGaps(['ENCRYPTION_KEY', 'EVENT_FEED_CURSOR_SECRET'], [entry()]),
+    ).toEqual(['EVENT_FEED_CURSOR_SECRET']);
   });
 
   it('FR-008 fingerprints are 12-hex prefixes that never reveal the value', () => {

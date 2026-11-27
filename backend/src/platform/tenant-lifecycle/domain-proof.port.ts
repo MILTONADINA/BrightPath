@@ -50,7 +50,9 @@ export interface DomainProofPort {
     subject: DomainClaimSubject & { challengeRef: string },
   ): Promise<DomainProofObservation>;
   /** Best-effort withdrawal of the provider challenge after removal. */
-  withdraw(subject: DomainClaimSubject & { challengeRef: string | null }): Promise<void>;
+  withdraw(
+    subject: DomainClaimSubject & { challengeRef: string | null },
+  ): Promise<void>;
 }
 
 @Injectable()

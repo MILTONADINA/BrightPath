@@ -125,9 +125,9 @@ describe('SubscriptionCacheService', () => {
       consequences: record.billing_consequences,
       request_digest: create.mock.calls[0][0].data.request_digest,
     });
-    await expect(cancellations.cancel(TENANT, dto, actor)).resolves.toMatchObject(
-      { id: record.id, replayed: true },
-    );
+    await expect(
+      cancellations.cancel(TENANT, dto, actor),
+    ).resolves.toMatchObject({ id: record.id, replayed: true });
     expect(create).toHaveBeenCalledTimes(1);
 
     // The tenant keeps its subscription row and its entitlement until the

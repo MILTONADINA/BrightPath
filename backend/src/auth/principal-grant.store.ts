@@ -65,8 +65,14 @@ export interface GrantStore {
     at: Date;
   }): Promise<GrantRecord[]>;
   findGrant(tenantId: string, grantId: string): Promise<GrantRecord | null>;
-  findGrantByIntent(tenantId: string, intentId: string): Promise<GrantRecord | null>;
-  findEventByIntent(tenantId: string, intentId: string): Promise<GrantEventRecord | null>;
+  findGrantByIntent(
+    tenantId: string,
+    intentId: string,
+  ): Promise<GrantRecord | null>;
+  findEventByIntent(
+    tenantId: string,
+    intentId: string,
+  ): Promise<GrantEventRecord | null>;
   listGrants(input: {
     tenantId: string;
     organizationId: string;
@@ -74,8 +80,14 @@ export interface GrantStore {
     cursor?: string;
     take: number;
   }): Promise<GrantRecord[]>;
-  organizationInTenant(tenantId: string, organizationId: string): Promise<boolean>;
-  dutyConflicts(tenantId: string, organizationId: string | null): Promise<DutyConflictRecord[]>;
+  organizationInTenant(
+    tenantId: string,
+    organizationId: string,
+  ): Promise<boolean>;
+  dutyConflicts(
+    tenantId: string,
+    organizationId: string | null,
+  ): Promise<DutyConflictRecord[]>;
   createGrant(grant: NewGrant): Promise<GrantRecord>;
   /** Applies `patch` only when the row still has `expectedVersion`; returns rows changed. */
   transitionGrant(input: {
@@ -186,7 +198,13 @@ export function createPrismaGrantStore(client: GrantClient): GrantStore {
       });
       return row as unknown as GrantRecord;
     },
-    async transitionGrant({ tenantId, grantId, expectedVersion, expectedStatus, patch }) {
+    async transitionGrant({
+      tenantId,
+      grantId,
+      expectedVersion,
+      expectedStatus,
+      patch,
+    }) {
       const result = await client.access_grants.updateMany({
         where: {
           id: grantId,

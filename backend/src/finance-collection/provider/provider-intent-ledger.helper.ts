@@ -23,7 +23,13 @@ export const HEADROOM_HOLDING_STATES: ProviderIntentState[] = [
   'indeterminate',
   'settled',
 ];
-const CLOSED_OBLIGATION_STATUSES = ['cancelled', 'void', 'voided', 'draft', 'paid'];
+const CLOSED_OBLIGATION_STATUSES = [
+  'cancelled',
+  'void',
+  'voided',
+  'draft',
+  'paid',
+];
 
 export interface ProviderObligation {
   id: string;

@@ -76,7 +76,9 @@ describe('RecordBoundariesReportCardIssuesService', () => {
       (policy.isReportCardIssueApproved as jest.Mock).mockReturnValue(false);
       const { svc } = setup();
       expect(() => svc.issue('a', TENANT, caller, issueDto)).toThrow(
-        expect.objectContaining({ code: ErrorCode.REPORT_CARD_ISSUE_NOT_APPROVED }),
+        expect.objectContaining({
+          code: ErrorCode.REPORT_CARD_ISSUE_NOT_APPROVED,
+        }),
       );
       expect(resolveLearnerScope).not.toHaveBeenCalled();
     });
@@ -84,7 +86,12 @@ describe('RecordBoundariesReportCardIssuesService', () => {
     it('resolves the learner school from the caller scope and writes a root issue', async () => {
       const { svc, prisma } = setup();
       const out = await svc.issue('actor', TENANT, caller, issueDto);
-      expect(resolveLearnerScope).toHaveBeenCalledWith(prisma, TENANT, caller, 'stu');
+      expect(resolveLearnerScope).toHaveBeenCalledWith(
+        prisma,
+        TENANT,
+        caller,
+        'stu',
+      );
       expect(loadReportCardSources).toHaveBeenCalledWith(prisma, scope, {
         studentId: 'stu',
         termId: 'term',
@@ -128,7 +135,9 @@ describe('RecordBoundariesReportCardIssuesService', () => {
       (policy.isReportCardReissueApproved as jest.Mock).mockReturnValue(false);
       const { svc, prisma } = setup();
       expect(() => svc.reissue('a', TENANT, caller, 'p-1', reissueDto)).toThrow(
-        expect.objectContaining({ code: ErrorCode.REPORT_CARD_ISSUE_NOT_APPROVED }),
+        expect.objectContaining({
+          code: ErrorCode.REPORT_CARD_ISSUE_NOT_APPROVED,
+        }),
       );
       expect(prisma.report_card_issues.findFirst).not.toHaveBeenCalled();
     });
@@ -175,7 +184,9 @@ describe('RecordBoundariesReportCardIssuesService', () => {
       (successorOf as jest.Mock).mockResolvedValue({ id: 'later' });
       await expect(
         svc.reissue('a', TENANT, caller, 'p-1', reissueDto),
-      ).rejects.toMatchObject({ code: ErrorCode.REPORT_CARD_REISSUE_NOT_CURRENT });
+      ).rejects.toMatchObject({
+        code: ErrorCode.REPORT_CARD_REISSUE_NOT_CURRENT,
+      });
       expect(runIssueWrite).not.toHaveBeenCalled();
     });
 

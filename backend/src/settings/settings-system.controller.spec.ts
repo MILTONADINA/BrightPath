@@ -91,13 +91,27 @@ describe('country profiles joined journey', () => {
 
   function build() {
     const prisma = {
-      user_roles: { findMany: jest.fn().mockResolvedValue([{ role: 'admin', organization_id: ORG }]) },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: ORG }]),
+      },
       organizations: { findFirst: jest.fn().mockResolvedValue({ id: ORG }) },
-      country_profile_versions: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
+      country_profile_versions: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       tenant_country_profile_selections: {
         findFirst: jest.fn().mockResolvedValue({
-          id: 'sel-1', tenant_id: TENANT, organization_id: ORG, country_code: 'NG', version: 1,
-          effective_from: new Date('2026-11-02T00:00:00Z'), selected_by: ACTOR, intent_id: INTENT, created_at: new Date(),
+          id: 'sel-1',
+          tenant_id: TENANT,
+          organization_id: ORG,
+          country_code: 'NG',
+          version: 1,
+          effective_from: new Date('2026-11-02T00:00:00Z'),
+          selected_by: ACTOR,
+          intent_id: INTENT,
+          created_at: new Date(),
         }),
         create: jest.fn(),
       },
@@ -111,9 +125,13 @@ describe('country profiles joined journey', () => {
     return { prisma, controller };
   }
 
-  async function denial(work: () => Promise<unknown>): Promise<DomainException> {
+  async function denial(
+    work: () => Promise<unknown>,
+  ): Promise<DomainException> {
     const error = await work().then(
-      () => { throw new Error('expected a release denial'); },
+      () => {
+        throw new Error('expected a release denial');
+      },
       (e: unknown) => e,
     );
     expect(error).toBeInstanceOf(DomainException);
@@ -124,7 +142,9 @@ describe('country profiles joined journey', () => {
     expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
     expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
     expect(prisma.country_profile_versions.findUnique).not.toHaveBeenCalled();
-    expect(prisma.tenant_country_profile_selections.create).not.toHaveBeenCalled();
+    expect(
+      prisma.tenant_country_profile_selections.create,
+    ).not.toHaveBeenCalled();
     expect(prisma.audit_logs.create).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
   }
@@ -138,18 +158,28 @@ describe('country profiles joined journey', () => {
     expect(first.code).toBe('RELEASE.AUTHORITY.UNAVAILABLE');
     expect(first.getStatus()).toBe(503);
     expect(first.getResponse()).toEqual(second.getResponse());
-    expect(first.details).toMatchObject({ retryable: true, user_state: SERVICE_PAUSED_USER_STATE });
+    expect(first.details).toMatchObject({
+      retryable: true,
+      user_state: SERVICE_PAUSED_USER_STATE,
+    });
     expectNoDomainTouch(prisma);
   });
 
   it('BP-BLUEPRINT-0336-R03-AC-001: Missing/expired/invalidly signed profile and rollback attempts', async () => {
     const { prisma, controller } = build();
     const select = await denial(() => controller.select(req, selectDto, ORG));
-    const publish = await denial(() => controller.upsert(req, 'NG', { version: 2, status: 'EVIDENCED' } as never));
+    const publish = await denial(() =>
+      controller.upsert(req, 'NG', {
+        version: 2,
+        status: 'EVIDENCED',
+      } as never),
+    );
     for (const error of [select, publish]) {
       expect(error.code).toBe('RELEASE.AUTHORITY.UNAVAILABLE');
       // No payload, profile content or tenant identifier leaks into the body.
-      expect(JSON.stringify(error.getResponse())).not.toMatch(new RegExp(`${TENANT}|${ORG}|${INTENT}|NG`));
+      expect(JSON.stringify(error.getResponse())).not.toMatch(
+        new RegExp(`${TENANT}|${ORG}|${INTENT}|NG`),
+      );
     }
     expectNoDomainTouch(prisma);
   });
@@ -157,14 +187,19 @@ describe('country profiles joined journey', () => {
   it('BP-BLUEPRINT-0386-R02-AC-001: Remove operation metadata and revoke a profile during an initiated', async () => {
     const { prisma, controller } = build();
     // A new business effect (re-selecting the profile) is denied ...
-    const error = await denial(() => controller.select(req, { ...selectDto, version: 2 }, ORG));
+    const error = await denial(() =>
+      controller.select(req, { ...selectDto, version: 2 }, ORG),
+    );
     expect(error.code).toBe('RELEASE.AUTHORITY.UNAVAILABLE');
-    expect(prisma.tenant_country_profile_selections.create).not.toHaveBeenCalled();
+    expect(
+      prisma.tenant_country_profile_selections.create,
+    ).not.toHaveBeenCalled();
     // ... while the existing committed selection stays readable for the
     // narrow reconciliation path; history is never erased.
     const current = await controller.getSelection(req, ORG);
     expect(current.selection).toMatchObject({ country_code: 'NG', version: 1 });
-    const where = prisma.tenant_country_profile_selections.findFirst.mock.calls[0][0].where;
+    const where =
+      prisma.tenant_country_profile_selections.findFirst.mock.calls[0][0].where;
     expect(where).toMatchObject({ tenant_id: TENANT, organization_id: ORG });
   });
 });

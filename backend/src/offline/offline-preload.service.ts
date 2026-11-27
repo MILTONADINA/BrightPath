@@ -92,7 +92,11 @@ export class OfflinePreloadService {
       };
     }
     const organizationScope = narrowPreloadScopeToAdmitted(
-      await resolveOfflinePreloadOrganizationScope(this.prisma, tenantId, userId),
+      await resolveOfflinePreloadOrganizationScope(
+        this.prisma,
+        tenantId,
+        userId,
+      ),
       ctx.organizationIds,
     );
 

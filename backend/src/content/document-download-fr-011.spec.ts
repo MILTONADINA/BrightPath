@@ -41,7 +41,9 @@ describe('FR-011 document download: receipt first, then sign', () => {
   beforeEach(async () => {
     order = [];
     prisma = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+      },
       documents: { findFirst: jest.fn().mockResolvedValue(ROW) },
       $executeRaw: jest.fn(async () => {
         order.push('receipt');
@@ -82,9 +84,13 @@ describe('FR-011 document download: receipt first, then sign', () => {
       'downloaded',
     ]);
     // Feature 79 FR-004/FR-007: an attachment download under the stored safe name.
-    expect(createSignedUrl).toHaveBeenCalledWith('t1/documents/abc-p.pdf', 3600, {
-      download: 'p.pdf',
-    });
+    expect(createSignedUrl).toHaveBeenCalledWith(
+      't1/documents/abc-p.pdf',
+      3600,
+      {
+        download: 'p.pdf',
+      },
+    );
   });
 
   it('a receipt-write failure fails the retrieval and never mints a URL', async () => {
@@ -131,7 +137,10 @@ describe('FR-011 document download: receipt first, then sign', () => {
   });
 
   it('a signing failure after the receipt releases no URL', async () => {
-    createSignedUrl.mockResolvedValueOnce({ data: null, error: { message: 'x' } });
+    createSignedUrl.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'x' },
+    });
     await expect(service.downloadUrl('u1', 'd1')).rejects.toBeInstanceOf(
       BadGatewayException,
     );

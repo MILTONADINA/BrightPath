@@ -160,12 +160,10 @@ describe('FilesService', () => {
     reservedPathOverride = undefined;
     lastConfirmedPath = undefined;
     const confirm = service.confirmUpload.bind(service);
-    jest
-      .spyOn(service, 'confirmUpload')
-      .mockImplementation((dto, ...rest) => {
-        lastConfirmedPath = dto.path;
-        return confirm(dto, ...rest);
-      });
+    jest.spyOn(service, 'confirmUpload').mockImplementation((dto, ...rest) => {
+      lastConfirmedPath = dto.path;
+      return confirm(dto, ...rest);
+    });
   });
 
   afterEach(() => {
@@ -1477,7 +1475,10 @@ describe('FilesService', () => {
       getClient: () => ({ storage: { from: () => bucket } }),
     };
 
-    const matches = (row: Record<string, unknown>, where: Record<string, unknown>) =>
+    const matches = (
+      row: Record<string, unknown>,
+      where: Record<string, unknown>,
+    ) =>
       Object.entries(where).every(([k, v]) =>
         v === null ? row[k] === null || row[k] === undefined : row[k] === v,
       );
@@ -1569,7 +1570,11 @@ describe('FilesService', () => {
       const replay = await confirm();
       expect(replay.lifecycleState).toBe('QUARANTINED');
 
-      const verdict = await lifecycle.promote('tenant-1', confirmed.id, 'scanner-1');
+      const verdict = await lifecycle.promote(
+        'tenant-1',
+        confirmed.id,
+        'scanner-1',
+      );
       expect(verdict.lifecycle_state).toBe('REJECTED');
       expect(verdict.reason).toBe('hash_mismatch');
       expect(row.lifecycle_state).toBe('REJECTED');
@@ -1586,7 +1591,11 @@ describe('FilesService', () => {
 
     it('only the independently proved immutable promoted version becomes USABLE and its read capability states its residual lifetime', async () => {
       const confirmed = await confirm();
-      const verdict = await lifecycle.promote('tenant-1', confirmed.id, 'scanner-1');
+      const verdict = await lifecycle.promote(
+        'tenant-1',
+        confirmed.id,
+        'scanner-1',
+      );
       expect(verdict.lifecycle_state).toBe('USABLE');
 
       // Overwriting staging AFTER promotion cannot change what is served.
@@ -1600,9 +1609,9 @@ describe('FilesService', () => {
       expect(read.lifecycleState).toBe('USABLE');
       expect(read.signedUrl).toBe('https://storage.example/sign/promoted');
       expect(read.residualLifetimeSeconds).toBe(3600);
-      expect(
-        Date.parse(read.expiresAt!) - Date.now(),
-      ).toBeLessThanOrEqual(3600 * 1000);
+      expect(Date.parse(read.expiresAt!) - Date.now()).toBeLessThanOrEqual(
+        3600 * 1000,
+      );
       expect(lastSign[1]).toBe(3600);
 
       // FR-010: authority is re-checked on each request: once the row is

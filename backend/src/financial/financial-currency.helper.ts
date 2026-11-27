@@ -2,7 +2,8 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireExplicitCurrency } from '../finance/currency-default';
 
-type TenantCurrencyReader = Pick<PrismaService, 'tenants'> | Prisma.TransactionClient;
+type TenantCurrencyReader =
+  Pick<PrismaService, 'tenants'> | Prisma.TransactionClient;
 
 /**
  * Resolve the tenant's configured currency for writes that create a money row

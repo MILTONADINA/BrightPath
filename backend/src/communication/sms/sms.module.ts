@@ -23,7 +23,12 @@ import {
 @Module({
   // Feature 73 FR-017: provider decisions gate every real SMS dispatch.
   // Feature 83 FR-008/FR-017: the provider path stops at the privacy gate.
-  imports: [PrismaModule, EntitlementsModule, IntegrationsModule, ConsentsModule],
+  imports: [
+    PrismaModule,
+    EntitlementsModule,
+    IntegrationsModule,
+    ConsentsModule,
+  ],
   controllers: [SmsController, SmsMessagesController, SmsBudgetController],
   providers: [
     SmsService,

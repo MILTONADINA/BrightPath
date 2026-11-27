@@ -1,7 +1,14 @@
 import { ErrorCode } from '../common/errors/error-codes';
-import { assertExceptionRequestWithinPolicy, exceptionRefusal } from './tertiary-exception-rules.helper';
+import {
+  assertExceptionRequestWithinPolicy,
+  exceptionRefusal,
+} from './tertiary-exception-rules.helper';
 
-const policy = { policyVersionId: 'p', minimumEvidenceItems: 2, maxValidityDays: 10 };
+const policy = {
+  policyVersionId: 'p',
+  minimumEvidenceItems: 2,
+  maxValidityDays: 10,
+};
 const now = new Date('2026-11-10T00:00:00Z');
 
 describe('exception rule edges', () => {
@@ -12,11 +19,17 @@ describe('exception rule edges', () => {
         policy,
         now,
       ),
-    ).toThrow(expect.objectContaining({ code: ErrorCode.VALIDATION_FIELD_INVALID }));
+    ).toThrow(
+      expect.objectContaining({ code: ErrorCode.VALIDATION_FIELD_INVALID }),
+    );
   });
 
   it('maps wrong-scope and incomplete-request refusals', () => {
-    expect(exceptionRefusal('wrong_scope').code).toBe('TERTIARY_ATTENDANCE.STATE.CONFLICT');
-    expect(exceptionRefusal('evidence_required').code).toBe(ErrorCode.VALIDATION_FIELD_INVALID);
+    expect(exceptionRefusal('wrong_scope').code).toBe(
+      'TERTIARY_ATTENDANCE.STATE.CONFLICT',
+    );
+    expect(exceptionRefusal('evidence_required').code).toBe(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+    );
   });
 });

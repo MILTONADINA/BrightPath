@@ -12,7 +12,8 @@ import type {
   LearnerBatchRow,
 } from './learner-batch-scope.helper';
 
-type SupersessionRow = Prisma.learner_batch_item_supersessionsGetPayload<object>;
+type SupersessionRow =
+  Prisma.learner_batch_item_supersessionsGetPayload<object>;
 
 export function toSupersession(
   row: SupersessionRow,

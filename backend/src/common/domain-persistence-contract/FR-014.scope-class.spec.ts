@@ -56,43 +56,70 @@ const declare = (
   table: string,
   declaredClass: string,
   owner: string | null = 'platform operations',
-): ScopeClassDeclaration => ({ table, declaredClass, owner, file: 'fixture.sql' });
-const reasons = (table: string, declaration?: ScopeClassDeclaration, reviewed = REVIEWED_CLOSED_CATALOGUE_CONTRACTS) =>
-  reviewModelScope(model(table), declaration, reviewed).map((f) => f.reason);
+): ScopeClassDeclaration => ({
+  table,
+  declaredClass,
+  owner,
+  file: 'fixture.sql',
+});
+const reasons = (
+  table: string,
+  declaration?: ScopeClassDeclaration,
+  reviewed = REVIEWED_CLOSED_CATALOGUE_CONTRACTS,
+) => reviewModelScope(model(table), declaration, reviewed).map((f) => f.reason);
 
 describe('FR-014 scope classes', () => {
   it('rejects a table without tenant scope and without a closed class', () => {
-    expect(reasons('fixture_unscoped')).toEqual(['MISSING_TENANT_WITHOUT_CLOSED_CLASS']);
-    expect(reasons('fixture_unscoped', declare('fixture_unscoped', 'TENANT'))).toEqual([
+    expect(reasons('fixture_unscoped')).toEqual([
       'MISSING_TENANT_WITHOUT_CLOSED_CLASS',
     ]);
+    expect(
+      reasons('fixture_unscoped', declare('fixture_unscoped', 'TENANT')),
+    ).toEqual(['MISSING_TENANT_WITHOUT_CLOSED_CLASS']);
   });
 
   it('accepts a tenant + leaf school row', () => {
     expect(reasons('fixture_school_rows')).toEqual([]);
-    expect(reasons('fixture_school_rows', declare('fixture_school_rows', 'SCHOOL'))).toEqual([]);
+    expect(
+      reasons('fixture_school_rows', declare('fixture_school_rows', 'SCHOOL')),
+    ).toEqual([]);
   });
 
   it('rejects nullable tenant and leaf columns: NULL is never a wildcard', () => {
-    expect(reasons('fixture_nullable')).toEqual(['NULLABLE_TENANT_ID', 'NULLABLE_LEAF_ORGANIZATION']);
+    expect(reasons('fixture_nullable')).toEqual([
+      'NULLABLE_TENANT_ID',
+      'NULLABLE_LEAF_ORGANIZATION',
+    ]);
   });
 
   it('rejects a declared SCHOOL or RESOURCE row without the leaf organization', () => {
-    expect(reasons('fixture_declared_school', declare('fixture_declared_school', 'SCHOOL'))).toEqual([
-      'SCHOOL_SCOPE_WITHOUT_LEAF_ORGANIZATION',
-    ]);
-    expect(reasons('fixture_declared_school', declare('fixture_declared_school', 'RESOURCE'))).toEqual([
-      'RESOURCE_SCOPE_WITHOUT_LEAF_ORGANIZATION',
-    ]);
+    expect(
+      reasons(
+        'fixture_declared_school',
+        declare('fixture_declared_school', 'SCHOOL'),
+      ),
+    ).toEqual(['SCHOOL_SCOPE_WITHOUT_LEAF_ORGANIZATION']);
+    expect(
+      reasons(
+        'fixture_declared_school',
+        declare('fixture_declared_school', 'RESOURCE'),
+      ),
+    ).toEqual(['RESOURCE_SCOPE_WITHOUT_LEAF_ORGANIZATION']);
   });
 
   it('requires an owner and an independently reviewed contract for a closed class', () => {
-    expect(reasons('fixture_catalogue', declare('fixture_catalogue', 'PLATFORM_CATALOGUE', null))).toEqual([
-      'CLOSED_CLASS_WITHOUT_OWNER',
-    ]);
-    expect(reasons('fixture_catalogue', declare('fixture_catalogue', 'PLATFORM_CATALOGUE'))).toEqual([
-      'CLOSED_CLASS_CONTRACT_UNREVIEWED',
-    ]);
+    expect(
+      reasons(
+        'fixture_catalogue',
+        declare('fixture_catalogue', 'PLATFORM_CATALOGUE', null),
+      ),
+    ).toEqual(['CLOSED_CLASS_WITHOUT_OWNER']);
+    expect(
+      reasons(
+        'fixture_catalogue',
+        declare('fixture_catalogue', 'PLATFORM_CATALOGUE'),
+      ),
+    ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
     const reviewed = [
       {
         table: 'fixture_catalogue',
@@ -103,20 +130,34 @@ describe('FR-014 scope classes', () => {
       },
     ];
     expect(
-      reasons('fixture_catalogue', declare('fixture_catalogue', 'PLATFORM_CATALOGUE'), reviewed),
+      reasons(
+        'fixture_catalogue',
+        declare('fixture_catalogue', 'PLATFORM_CATALOGUE'),
+        reviewed,
+      ),
     ).toEqual([]);
     // A review for another class does not transfer.
     expect(
-      reasons('fixture_catalogue', declare('fixture_catalogue', 'PROVISIONING'), reviewed),
+      reasons(
+        'fixture_catalogue',
+        declare('fixture_catalogue', 'PROVISIONING'),
+        reviewed,
+      ),
     ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
   });
 
   it('rejects unknown classes and global catalogue rows that carry tenant data', () => {
-    expect(reasons('fixture_unscoped', declare('fixture_unscoped', 'GLOBAL_WILDCARD'))).toEqual([
-      'UNKNOWN_SCOPE_CLASS',
-    ]);
     expect(
-      reasons('fixture_school_rows', declare('fixture_school_rows', 'PLATFORM_CATALOGUE')),
+      reasons(
+        'fixture_unscoped',
+        declare('fixture_unscoped', 'GLOBAL_WILDCARD'),
+      ),
+    ).toEqual(['UNKNOWN_SCOPE_CLASS']);
+    expect(
+      reasons(
+        'fixture_school_rows',
+        declare('fixture_school_rows', 'PLATFORM_CATALOGUE'),
+      ),
     ).toEqual(['CLOSED_CLASS_WITH_TENANT_ID']);
   });
 
@@ -142,7 +183,9 @@ describe('FR-014 scope classes', () => {
         text: '-- Scope classes:\n--   fixture_catalogue  PLATFORM_CATALOGUE  owner: ops\n--\n--   fixture_unscoped  CONTROL_PLANE  owner: ops\n',
       },
     ]);
-    expect(declarations.get('fixture_catalogue')?.declaredClass).toBe('CONTROL_PLANE');
+    expect(declarations.get('fixture_catalogue')?.declaredClass).toBe(
+      'CONTROL_PLANE',
+    );
     expect(declarations.has('fixture_unscoped')).toBe(false);
   });
 

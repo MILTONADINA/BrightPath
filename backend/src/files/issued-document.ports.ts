@@ -19,9 +19,15 @@ export interface DocumentProducer {
   readonly templateId: string;
   readonly templateVersion: string;
   /** Read the complete authoritative source set, scoped to tenant + school. */
-  readSources(scope: FileLifecycleScope, subjectId: string): Promise<Record<string, unknown>>;
+  readSources(
+    scope: FileLifecycleScope,
+    subjectId: string,
+  ): Promise<Record<string, unknown>>;
   /** Render ONLY from the frozen source set (never live reads). */
-  render(frozenSources: Record<string, unknown>, locale: string): Promise<RenderedDocument>;
+  render(
+    frozenSources: Record<string, unknown>,
+    locale: string,
+  ): Promise<RenderedDocument>;
 }
 
 /**
@@ -59,6 +65,12 @@ export function issuancePayload(row: {
   template_version: string;
 }): Buffer {
   return Buffer.from(
-    [row.tenant_id, row.id, row.artifact_digest, row.source_digest, row.template_version].join('\n'),
+    [
+      row.tenant_id,
+      row.id,
+      row.artifact_digest,
+      row.source_digest,
+      row.template_version,
+    ].join('\n'),
   );
 }

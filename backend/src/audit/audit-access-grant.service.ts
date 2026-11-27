@@ -69,7 +69,10 @@ export class AuditAccessGrantService {
         prior.purpose === dto.purpose &&
         prior.purpose_reference === dto.purpose_reference;
       if (!same) {
-        throw new DomainException(ErrorCode.AUDIT_INTENT_CONFLICT, 'Intent reused for another request');
+        throw new DomainException(
+          ErrorCode.AUDIT_INTENT_CONFLICT,
+          'Intent reused for another request',
+        );
       }
       return this.view(prior);
     }
@@ -102,12 +105,20 @@ export class AuditAccessGrantService {
     });
   }
 
-  async approve(actor: AuditGrantActor, grantId: string, dto: SecurityAuditApproveGrantDto) {
+  async approve(
+    actor: AuditGrantActor,
+    grantId: string,
+    dto: SecurityAuditApproveGrantDto,
+  ) {
     return this.prisma.$transaction(async (tx) => {
       const grant = await tx.audit_exceptional_grants.findFirst({
         where: { id: grantId, tenant_id: dto.tenant_id },
       });
-      if (!grant) throw new DomainException(ErrorCode.AUDIT_GRANT_NOT_FOUND, 'Grant not found');
+      if (!grant)
+        throw new DomainException(
+          ErrorCode.AUDIT_GRANT_NOT_FOUND,
+          'Grant not found',
+        );
       if (grant.approved_at) return this.view(grant);
       const invalid =
         actor.userId === grant.requester_id ||
@@ -115,14 +126,25 @@ export class AuditAccessGrantService {
         grant.revoked_at !== null ||
         grant.expires_at.getTime() <= Date.now();
       if (invalid) {
-        throw new DomainException(ErrorCode.AUDIT_GRANT_INVALID, 'This grant cannot be approved');
+        throw new DomainException(
+          ErrorCode.AUDIT_GRANT_INVALID,
+          'This grant cannot be approved',
+        );
       }
       const updated = await tx.audit_exceptional_grants.updateMany({
-        where: { id: grantId, tenant_id: dto.tenant_id, approved_at: null, revoked_at: null },
+        where: {
+          id: grantId,
+          tenant_id: dto.tenant_id,
+          approved_at: null,
+          revoked_at: null,
+        },
         data: { approver_id: actor.userId, approved_at: new Date() },
       });
       if (updated.count !== 1) {
-        throw new DomainException(ErrorCode.AUDIT_GRANT_INVALID, 'This grant cannot be approved');
+        throw new DomainException(
+          ErrorCode.AUDIT_GRANT_INVALID,
+          'This grant cannot be approved',
+        );
       }
       await writeAuditDisclosureReceipt(tx, {
         tenantId: dto.tenant_id,
@@ -146,7 +168,11 @@ export class AuditAccessGrantService {
       const grant = await tx.audit_exceptional_grants.findFirst({
         where: { id: grantId, tenant_id: tenantId },
       });
-      if (!grant) throw new DomainException(ErrorCode.AUDIT_GRANT_NOT_FOUND, 'Grant not found');
+      if (!grant)
+        throw new DomainException(
+          ErrorCode.AUDIT_GRANT_NOT_FOUND,
+          'Grant not found',
+        );
       if (grant.revoked_at) return this.view(grant);
       await tx.audit_exceptional_grants.updateMany({
         where: { id: grantId, tenant_id: tenantId, revoked_at: null },

@@ -86,7 +86,9 @@ describe('issueByIntent', () => {
   it('returns null when no issue holds the intent, scoped by tenant and school', async () => {
     const prisma = mkPrisma();
     prisma.report_card_issues.findFirst.mockResolvedValue(null);
-    expect(await issueByIntent(prisma as never, scope, 'i-1', 'dig')).toBeNull();
+    expect(
+      await issueByIntent(prisma as never, scope, 'i-1', 'dig'),
+    ).toBeNull();
     expect(prisma.report_card_issues.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { tenant_id: TENANT, organization_id: SCHOOL, intent_id: 'i-1' },
@@ -185,6 +187,8 @@ describe('runIssueWrite', () => {
       .mockRejectedValueOnce(known('P2002'))
       .mockResolvedValueOnce({ id: 'second' });
     prisma.report_card_issues.findFirst.mockResolvedValue(null);
-    expect(await runIssueWrite(prisma as never, input)).toEqual({ id: 'second' });
+    expect(await runIssueWrite(prisma as never, input)).toEqual({
+      id: 'second',
+    });
   });
 });

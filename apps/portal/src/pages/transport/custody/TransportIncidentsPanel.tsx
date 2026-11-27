@@ -163,7 +163,7 @@ export function TransportIncidentsPanel({ grantedCapabilities }: TransportIncide
         </Table>
       )}
       {reports.hasNextPage && (
-        <Button onClick={() => reports.fetchNextPage()} disabled={reports.isFetchingNextPage}>
+        <Button onClick={() => { void reports.fetchNextPage(); }} disabled={reports.isFetchingNextPage}>
           Show older reports
         </Button>
       )}

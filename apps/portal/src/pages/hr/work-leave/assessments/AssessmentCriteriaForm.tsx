@@ -80,7 +80,7 @@ export default function AssessmentCriteriaForm({ online, onPublished, onDenied }
   };
 
   return (
-    <Paper component="form" variant="outlined" onSubmit={submit} sx={{ p: 2, mb: 2 }} aria-labelledby="criteria-form-title">
+    <Paper component="form" variant="outlined" onSubmit={(event) => { void submit(event); }} sx={{ p: 2, mb: 2 }} aria-labelledby="criteria-form-title">
       <Typography id="criteria-form-title" component="h2" variant="h6" gutterBottom>
         1. Publish the criteria
       </Typography>

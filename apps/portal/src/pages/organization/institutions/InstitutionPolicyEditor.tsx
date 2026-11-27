@@ -131,7 +131,7 @@ export function InstitutionPolicyEditor({ organizationId }: { organizationId: st
         </TextField>
         <YesNo label="Tell a minor’s guardian about absences" value={form.attendance.notify_guardian_of_minor_absence} onChange={(v) => set('attendance', { notify_guardian_of_minor_absence: v })} />
         <Box>
-          <Button variant="contained" onClick={publish} disabled={saving || !effectiveFrom}>
+          <Button variant="contained" onClick={() => { void publish(); }} disabled={saving || !effectiveFrom}>
             {saving ? 'Publishing…' : 'Publish new version'}
           </Button>
         </Box>

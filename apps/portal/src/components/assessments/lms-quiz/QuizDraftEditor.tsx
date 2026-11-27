@@ -68,7 +68,7 @@ export default function QuizDraftEditor({ state, onChange }: QuizDraftEditorProp
         />
         <Button
           variant="outlined"
-          onClick={saveTitle}
+          onClick={() => { void saveTitle(); }}
           disabled={!isDraft || saving || title.trim() === '' || title.trim() === state.quiz.title}
           sx={{ minHeight: 48 }}
         >

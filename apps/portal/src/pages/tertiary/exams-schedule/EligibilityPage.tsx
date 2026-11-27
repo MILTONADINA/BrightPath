@@ -72,7 +72,7 @@ export default function EligibilityPage() {
       ) : registrations.isLoading ? (
         <LoadingRows label="Loading registrations" />
       ) : registrations.error ? (
-        <ErrorPanel error={registrations.error} context="registration list" onRetry={() => registrations.refetch()} />
+        <ErrorPanel error={registrations.error} context="registration list" onRetry={() => { void registrations.refetch(); }} />
       ) : (registrations.data ?? []).length === 0 ? (
         <EmptyMessage>No exam registrations in this period.</EmptyMessage>
       ) : (
@@ -106,7 +106,7 @@ export default function EligibilityPage() {
               registration until a policy version exists.
             </Typography>
           ) : eligibility.error ? (
-            <ErrorPanel error={eligibility.error} context="eligibility" onRetry={() => eligibility.refetch()} />
+            <ErrorPanel error={eligibility.error} context="eligibility" onRetry={() => { void eligibility.refetch(); }} />
           ) : eligibility.data ? (
             <Stack spacing={1.5}>
               <Stack direction="row" spacing={1} alignItems="center">

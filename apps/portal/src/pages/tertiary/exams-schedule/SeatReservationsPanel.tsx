@@ -58,7 +58,7 @@ export function SeatReservationsPanel({ periodId, slotId }: { periodId: string; 
       {seats.isLoading ? (
         <LoadingRows label="Loading seat reservations" />
       ) : seats.error ? (
-        <ErrorPanel error={seats.error} context="seat reservations" onRetry={() => seats.refetch()} />
+        <ErrorPanel error={seats.error} context="seat reservations" onRetry={() => { void seats.refetch(); }} />
       ) : (
         <>
           <Typography variant="body2" sx={{ mb: 1 }}>

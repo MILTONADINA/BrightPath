@@ -79,7 +79,7 @@ export default function StoryAuthorityStep({ editor, disabled, onRecorded, onErr
   };
 
   return (
-    <Stack component="form" spacing={2} onSubmit={submit} noValidate aria-label="Subject authority">
+    <Stack component="form" spacing={2} onSubmit={(e) => { void submit(e); }} noValidate aria-label="Subject authority">
       <Typography role="status" data-testid="story-authority-status">
         {current && editor.authority
           ? `Subject authority: confirmed by the server (${editor.authority.basis ? BASIS_LABEL[editor.authority.basis] : 'basis not reported'}). Approved fields: ${editor.authority.approved_fields.map((f) => FIELD_LABEL[f]).join(', ')}.`
@@ -134,7 +134,7 @@ export default function StoryAuthorityStep({ editor, disabled, onRecorded, onErr
       <IntentFeedback
         status={intent.status}
         error={intent.error}
-        onCheckStatus={async () => handle(await intent.checkStatus())}
+        onCheckStatus={() => { void intent.checkStatus().then(handle); }}
       />
       <Button
         type="submit"

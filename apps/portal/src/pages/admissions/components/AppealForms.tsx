@@ -109,7 +109,7 @@ export function AppealForms({
             onChange={(e) => setFileReason(e.target.value)}
           />
           <Box>
-            <Button variant="contained" onClick={submitFile} disabled={filing.busy} sx={admissionsTargetSx}>
+            <Button variant="contained" onClick={() => { void submitFile(); }} disabled={filing.busy} sx={admissionsTargetSx}>
               {filing.busy ? 'Saving…' : 'File appeal'}
             </Button>
           </Box>
@@ -155,7 +155,7 @@ export function AppealForms({
           onChange={(e) => setResolveReason(e.target.value)}
         />
         <Box>
-          <Button variant="contained" onClick={submitResolve} disabled={resolving.busy} sx={admissionsTargetSx}>
+          <Button variant="contained" onClick={() => { void submitResolve(); }} disabled={resolving.busy} sx={admissionsTargetSx}>
             {resolving.busy ? 'Saving…' : 'Resolve appeal'}
           </Button>
         </Box>

@@ -146,11 +146,11 @@ export function GrantNarrowRevokeDialog({ mode, grant, open, onClose, onDone }: 
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
         {mode === "revoke" ? (
-          <Button variant="contained" color="error" onClick={submit}>
+          <Button variant="contained" color="error" onClick={() => { void submit(); }}>
             Remove access
           </Button>
         ) : (
-          <Button variant="contained" onClick={submit} disabled={!narrowReady || sending}>
+          <Button variant="contained" onClick={() => { void submit(); }} disabled={!narrowReady || sending}>
             Narrow access
           </Button>
         )}

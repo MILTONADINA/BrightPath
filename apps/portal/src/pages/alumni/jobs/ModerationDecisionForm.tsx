@@ -86,7 +86,7 @@ export function ModerationDecisionForm({
   };
 
   return (
-    <Box component="form" noValidate onSubmit={submit} aria-label={`Moderation decision for ${postingTitle}`}>
+    <Box component="form" noValidate onSubmit={(event) => { void submit(event); }} aria-label={`Moderation decision for ${postingTitle}`}>
       <Stack spacing={1.5}>
         <FormControl disabled={!online || busy}>
           <FormLabel id={groupId}>Decision</FormLabel>

@@ -81,7 +81,7 @@ export function ReviewForm({
           {touched && !conflict ? 'Answer the conflict declaration.' : 'Required before any review is recorded.'}
         </FormHelperText>
       </FormControl>
-      <Button variant="contained" onClick={submit} disabled={intent.busy} sx={admissionsTargetSx}>
+      <Button variant="contained" onClick={() => { void submit(); }} disabled={intent.busy} sx={admissionsTargetSx}>
         {intent.busy ? 'Saving…' : 'Record review'}
       </Button>
       <MutationOutcome

@@ -201,7 +201,7 @@ export default function TimesheetApprovalPage() {
       </Typography>
       {!online && <OfflineBanner />}
 
-      <Paper component="form" onSubmit={prepare} variant="outlined" sx={{ p: 2, mb: 2 }} aria-label="Prepare a timesheet">
+      <Paper component="form" onSubmit={(event) => { void prepare(event); }} variant="outlined" sx={{ p: 2, mb: 2 }} aria-label="Prepare a timesheet">
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems={{ md: 'flex-start' }}>
           <TextField label="Staff ID" required value={staffId} onChange={(e) => setStaffId(e.target.value)}
             error={staffId !== '' && !UUID.test(staffId.trim())} helperText="The staff record identifier" />
@@ -224,7 +224,7 @@ export default function TimesheetApprovalPage() {
       )}
       {error && (
         <InlineError error={error} subject="timesheet"
-          action={error.kind === 'stale' ? <RefreshAction onRefresh={refresh} disabled={busy !== null || !online} /> : undefined} />
+          action={error.kind === 'stale' ? <RefreshAction onRefresh={() => { void refresh(); }} disabled={busy !== null || !online} /> : undefined} />
       )}
       {notice && <Alert severity="success" role="status" sx={{ mb: 2 }}>{notice}</Alert>}
 
@@ -261,7 +261,7 @@ export default function TimesheetApprovalPage() {
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 2 }} alignItems={{ sm: 'center' }}>
             <TextField label="Approval note (optional)" value={reason} onChange={(e) => setReason(e.target.value)}
               slotProps={{ htmlInput: { maxLength: 500 } }} sx={{ flex: 1 }} disabled={!canDecide} />
-            <Button variant="contained" onClick={approve} disabled={!canApprove} sx={{ minHeight: 48 }}>
+            <Button variant="contained" onClick={() => { void approve(); }} disabled={!canApprove} sx={{ minHeight: 48 }}>
               Approve as version {sheet.currentVersion + 1}
             </Button>
             <Button variant="outlined" onClick={() => setCorrecting(true)}
@@ -274,7 +274,7 @@ export default function TimesheetApprovalPage() {
 
       {sheet && sheet.entries && (
         <TimesheetCorrectionDialog open={correcting} entries={sheet.entries} baseVersion={sheet.currentVersion}
-          submitting={busy === 'correct'} onCancel={() => setCorrecting(false)} onSubmit={correct} />
+          submitting={busy === 'correct'} onCancel={() => setCorrecting(false)} onSubmit={(entries, why) => { void correct(entries, why); }} />
       )}
     </Box>
   );

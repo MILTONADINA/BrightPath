@@ -196,7 +196,7 @@ export function ResolveAppealForm({ appealId: initialId, onResolved }: Props) {
       )}
       <Button
         variant="contained"
-        onClick={handleSubmit}
+        onClick={() => { void handleSubmit(); }}
         disabled={action.pending || !!decided}
         data-testid="resolve-submit"
         sx={{ alignSelf: 'flex-start' }}

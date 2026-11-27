@@ -25,7 +25,7 @@ export function SlotSelect({
   if (!periodId) return null;
   if (slots.isLoading) return <LoadingRows rows={1} label="Loading exam slots" />;
   if (slots.error)
-    return <ErrorPanel error={slots.error} context="exam slot list" onRetry={() => slots.refetch()} />;
+    return <ErrorPanel error={slots.error} context="exam slot list" onRetry={() => { void slots.refetch(); }} />;
   const rows = [...(slots.data ?? [])].sort((a, b) =>
     (a.start_instant ?? '').localeCompare(b.start_instant ?? ''),
   );

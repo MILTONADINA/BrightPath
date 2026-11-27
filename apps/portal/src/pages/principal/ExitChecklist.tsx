@@ -121,7 +121,7 @@ function ScheduleExitForm({ organizationId }: { organizationId: string }) {
         organization_id: organizationId,
         effective_at: effectiveAt,
       });
-      navigate(`/principal/access/exits/${result.fence.id}`);
+      void navigate(`/principal/access/exits/${result.fence.id}`);
     } catch (error) {
       const lost = !(error as { response?: unknown })?.response;
       if (!lost) setIntentId(crypto.randomUUID());
@@ -149,7 +149,7 @@ function ScheduleExitForm({ organizationId }: { organizationId: string }) {
       />
       {failure && <Alert severity="error" role="alert">{failure}</Alert>}
       <Box>
-        <Button variant="contained" onClick={submit} disabled={!ready || sending}>Schedule exit</Button>
+        <Button variant="contained" onClick={() => { void submit(); }} disabled={!ready || sending}>Schedule exit</Button>
       </Box>
     </Stack>
   );

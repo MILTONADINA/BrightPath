@@ -166,7 +166,7 @@ export default function AssessmentDefinitionForm() {
       ) : policies.length === 0 ? (
         <Alert severity="info">No grading policy is published for this school yet.</Alert>
       ) : (
-        <Box component="form" noValidate onSubmit={handleSubmit} aria-label="Define assessment">
+        <Box component="form" noValidate onSubmit={(event) => { void handleSubmit(event); }} aria-label="Define assessment">
           <Stack spacing={2}>
             <TextField
               select

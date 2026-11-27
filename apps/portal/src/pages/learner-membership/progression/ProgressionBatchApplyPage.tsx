@@ -114,7 +114,7 @@ export function ProgressionBatchApplyPage() {
       <Box sx={{ p: { xs: 2, md: 3 } }}>
         <Typography variant="h4" component="h1">Batch applied</Typography>
         <ProgressionBatchOutcomeTable batch={action.result} />
-        <Button sx={{ mt: 2, ...TARGET_SX }} variant="contained" onClick={() => navigate(PROGRESSION_ROUTES.batch(action.result!.id))}>
+        <Button sx={{ mt: 2, ...TARGET_SX }} variant="contained" onClick={() => { void navigate(PROGRESSION_ROUTES.batch(action.result!.id)); }}>
           Open this batch
         </Button>
       </Box>

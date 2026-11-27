@@ -49184,13 +49184,16 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "A page of the student's daily attendance marks"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Attendance learner not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -49496,6 +49499,9 @@
           "403": {
             "description": "Parent not linked to this student"
           },
+          "404": {
+            "description": "Attendance learner not found"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -49544,6 +49550,9 @@
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Attendance class not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -49623,6 +49632,9 @@
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Attendance teacher not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -50357,6 +50369,9 @@
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Attendance class not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -123922,6 +123937,9 @@
           "403": {
             "description": "Forbidden"
           },
+          "404": {
+            "description": "School not found"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -135634,6 +135652,9 @@
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Student not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -148403,13 +148424,16 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The student's weekly timetable entries"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Student not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

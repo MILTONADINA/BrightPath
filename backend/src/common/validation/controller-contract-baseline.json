@@ -710,7 +710,6 @@
   "RESPONSE_SCHEMA_MISSING::timetable/timetable-options.controller.ts::TimetableOptionsController.classes",
   "RESPONSE_SCHEMA_MISSING::timetable/timetable-options.controller.ts::TimetableOptionsController.subjects",
   "RESPONSE_SCHEMA_MISSING::timetable/timetable-options.controller.ts::TimetableOptionsController.teachers",
-  "RESPONSE_SCHEMA_MISSING::timetable/timetable-student.controller.ts::TimetableStudentController.getStudentSchedule",
   "RESPONSE_SCHEMA_MISSING::timetable/timetable.controller.ts::TimetableController.clearTimetable",
   "RESPONSE_SCHEMA_MISSING::timetable/timetable.controller.ts::TimetableController.findAll",
   "RESPONSE_SCHEMA_MISSING::timetable/timetable.controller.ts::TimetableController.findOne",

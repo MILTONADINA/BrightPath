@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { assertAttendanceClassReadable } from './attendance-read-scope.helper';
 import { resolveActorRoleRows } from '../common/organization-scope.helper';
 
@@ -8,14 +8,14 @@ jest.mock('../common/organization-scope.helper', () => ({
 }));
 
 describe('assertAttendanceClassReadable', () => {
-  it('refuses a class outside the caller scope', async () => {
+  it('refuses a class outside the caller scope like a missing class (INV-TENANCY-013)', async () => {
     const prisma = {
       staff: { findFirst: jest.fn().mockResolvedValue(null) },
       classes: { findFirst: jest.fn().mockResolvedValue(null) },
     };
     await expect(
       assertAttendanceClassReadable(prisma as never, 'tenant-1', 'user-1', 'class-1', ['principal']),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(resolveActorRoleRows).toHaveBeenCalled();
   });
 });

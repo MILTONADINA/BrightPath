@@ -11,6 +11,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { TimetableStudentService } from './timetable-student.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -39,6 +40,11 @@ export class TimetableStudentController {
     summary: "A student's weekly timetable (their class section's schedule)",
   })
   @ApiParam({ name: 'studentId', format: 'uuid' })
+  @ApiResponse({
+    status: 200,
+    description: "The student's weekly timetable entries",
+  })
+  @ApiResponse({ status: 404, description: 'Student not found' })
   getStudentSchedule(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: AuthenticatedRequest,

@@ -1,4 +1,4 @@
-import { ForbiddenException as F62Forbidden } from '@nestjs/common';
+import { NotFoundException as F62NotFound } from '@nestjs/common';
 import {
   INSTITUTION_AUTHORITY_OPERATIONS as F62OPS,
   overrideInstitutionAuthorityForTest as f62OverrideAuthority,
@@ -288,7 +288,7 @@ describe('OrganizationDetailService', () => {
         tenantWideScope,
       );
 
-      await expect(result).rejects.toThrow('not scoped to that school');
+      await expect(result).rejects.toThrow('School not found');
       expect(mockPrisma.students.findMany).not.toHaveBeenCalled();
     });
 
@@ -302,7 +302,7 @@ describe('OrganizationDetailService', () => {
         tenantWideScope,
       );
 
-      await expect(result).rejects.toThrow('not scoped to that school');
+      await expect(result).rejects.toThrow('School not found');
       expect(mockPrisma.students.findMany).not.toHaveBeenCalled();
     });
 
@@ -336,7 +336,7 @@ describe('OrganizationDetailService', () => {
           tenantWide: false,
           organizationIds: ['school-B'],
         }),
-      ).rejects.toThrow('not scoped to that school');
+      ).rejects.toThrow('School not found');
     });
 
     it('INV-TRUTH-004 selects final guardians before applying the cap', async () => {
@@ -427,7 +427,7 @@ it('BP-BLUEPRINT-0501-001 BP-BLUEPRINT-0501-AC-001: A group-root admin without a
       tenantWide: false,
       organizationIds: [F62A.GROUP_ROOT],
     }),
-  ).rejects.toBeInstanceOf(F62Forbidden);
+  ).rejects.toBeInstanceOf(F62NotFound);
   expect(prisma.guardians.findMany).not.toHaveBeenCalled();
   expect(prisma.schools.findFirst).toHaveBeenCalledWith({
     where: { id: 'school-a', tenant_id: F62A.TENANT },

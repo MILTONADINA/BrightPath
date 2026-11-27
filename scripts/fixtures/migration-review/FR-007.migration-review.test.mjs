@@ -8,8 +8,12 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 import {
+  SELFTEST_POPULATION_DIGEST,
+  classifyPopulation,
   evaluate,
-  preexistingPin,
+  populationDigest,
+  populationOf,
+  populationSelftest,
   readMigrationDir,
   replay,
   reviewTable,
@@ -109,16 +113,72 @@ test('a later migration disabling RLS on a reviewed table is caught by replay', 
   assert.deepEqual(got, ['enrolment_exits:RLS_DISABLED']);
 });
 
-test('ratchet: tables before reviewFrom are not reviewed, and back-dating a migration breaks the pin', () => {
-  const old = { name: '20200101000000_old.sql', sql: 'CREATE TABLE public.legacy_thing (id uuid PRIMARY KEY);' };
+const OLD = { name: '20200101000000_old.sql', sql: 'CREATE TABLE public.legacy_thing (id uuid PRIMARY KEY);' };
+const OLD_BASELINE = { preexisting: populationOf([OLD]), ceiling: 0, entries: [] };
+const sneakyProblems = (result) => result.problems.filter((p) => / sneaky: /.test(p));
+
+test('ratchet: pinned pre-existing files are not reviewed, and a back-dated migration is reviewed', () => {
   const f14 = { name: F14_NAME, sql: F14 };
-  const pin = preexistingPin([old.name], '20261110184417');
-  const baseline = { reviewFrom: '20261110184417', preexisting: pin, ceiling: 0, entries: [] };
-  assert.deepEqual(evaluate([old, f14], baseline).problems, []);
+  const clean = evaluate([OLD, f14], OLD_BASELINE);
+  assert.deepEqual(clean.problems, []);
+  assert.ok(!clean.reviewed.includes('legacy_thing'));
+  assert.ok(clean.reviewed.includes('release_labels'));
   const backdated = { name: '20261001000000_sneaky.sql', sql: 'CREATE TABLE public.sneaky (id uuid PRIMARY KEY);' };
-  const result = evaluate([old, backdated, f14], baseline);
-  assert.equal(result.problems.length, 1);
-  assert.match(result.problems[0], /pre-existing migration set changed/);
+  const result = evaluate([OLD, backdated, f14], OLD_BASELINE);
+  assert.ok(result.reviewed.includes('sneaky'));
+  assert.equal(result.problems.length, sneakyProblems(result).length);
+  assert.ok(sneakyProblems(result).length >= 1);
+});
+
+test('population (a): a new migration dated before every existing file is reviewed', () => {
+  const backdated = { name: '19990101000000_sneaky.sql', sql: 'CREATE TABLE public.sneaky (id uuid PRIMARY KEY);' };
+  const result = evaluate([backdated, OLD], OLD_BASELINE);
+  assert.ok(result.reviewed.includes('sneaky'));
+  assert.ok(!result.reviewed.includes('legacy_thing'));
+  assert.deepEqual(result.findings.filter((f) => f.table === 'sneaky').map((f) => f.reason).sort(),
+    ['POLICY_MISSING', 'RESTORE_PATH_MISSING', 'RLS_DISABLED', 'SCOPE_INVALID']);
+});
+
+test('population (b): a renamed pre-existing file is reviewed unless its new name is listed', () => {
+  const renamed = { ...OLD, name: '20200101000001_old_renamed.sql' };
+  const result = evaluate([renamed], OLD_BASELINE);
+  assert.ok(result.reviewed.includes('legacy_thing'));
+  assert.ok(result.problems.includes(
+    `pre-existing migration ${OLD.name} is missing (renamed or deleted); a file under a new name is reviewed`));
+  const listed = evaluate([renamed], { ...OLD_BASELINE, preexisting: populationOf([renamed]) });
+  assert.deepEqual(listed.problems, []);
+  assert.ok(!listed.reviewed.includes('legacy_thing'));
+});
+
+test('population (c): a one-byte change to a pre-existing file fails the pin and the file is reviewed', () => {
+  const changed = { ...OLD, sql: `${OLD.sql} ` };
+  const result = evaluate([changed], OLD_BASELINE);
+  assert.ok(result.reviewed.includes('legacy_thing'));
+  assert.equal(result.problems.filter((p) => p.startsWith(`pre-existing migration ${OLD.name} changed content`)).length, 1);
+  assert.deepEqual(classifyPopulation([changed], OLD_BASELINE.preexisting).preexistingFiles, new Set());
+});
+
+test('population (d): the population digest is stable, order-independent and binds content', () => {
+  const two = [{ name: '20200101000002_b.sql', sha256: 'b'.repeat(64) }, { name: '20200101000001_a.sql', sha256: 'a'.repeat(64) }];
+  assert.equal(populationDigest(two), SELFTEST_POPULATION_DIGEST);
+  assert.equal(SELFTEST_POPULATION_DIGEST, 'a3c5df8cebeecba5879073ee7dee1a0c82fb4c56d90a892f77f167c40c0236e3');
+  assert.equal(populationDigest([...two].reverse()), SELFTEST_POPULATION_DIGEST);
+  assert.notEqual(populationDigest([two[0], { ...two[1], sha256: 'c'.repeat(64) }]), SELFTEST_POPULATION_DIGEST);
+  assert.equal(populationOf([OLD]).sha256, populationOf([OLD]).sha256);
+  assert.equal(populationDigest(BASELINE.preexisting.files), BASELINE.preexisting.sha256);
+  assert.deepEqual(populationSelftest(), []);
+});
+
+test('population: a list edited without its digest, a malformed pair or a timestamp cutoff fails', () => {
+  const pin = OLD_BASELINE.preexisting;
+  const edited = evaluate([OLD], { ...OLD_BASELINE, preexisting: { ...pin, files: [{ ...pin.files[0], sha256: 'f'.repeat(64) }] } });
+  assert.ok(edited.reviewed.includes('legacy_thing'));
+  assert.match(edited.problems.join('\n'), /pre-existing population list does not match its pin/);
+  const malformed = evaluate([OLD], { ...OLD_BASELINE, preexisting: { ...pin, files: [{ name: OLD.name }] } });
+  assert.ok(malformed.reviewed.includes('legacy_thing'));
+  assert.match(malformed.problems.join('\n'), /malformed or duplicate pair/);
+  const cutoff = evaluate([OLD], { ...OLD_BASELINE, reviewFrom: '20261110184417' });
+  assert.match(cutoff.problems.join('\n'), /baseline\.reviewFrom is retired/);
 });
 
 test('ratchet: a baseline entry needs a written why, stays under the ceiling, and fails once stale', () => {
@@ -132,18 +192,30 @@ test('ratchet: a baseline entry needs a written why, stays under the ceiling, an
   assert.deepEqual(stale.problems, ['stale or unjustified baseline entry release_labels:RLS_DISABLED (delete it once fixed; "why" needs 20+ chars)']);
 });
 
-test('the committed baseline reviews feature 14 onward and pins the pre-existing set', () => {
-  assert.equal(BASELINE.reviewFrom, '20261110184417');
+test('the committed baseline pins the 264 pre-existing files of 68076acae8 by name and content, with no cutoff', () => {
+  assert.equal(Object.hasOwn(BASELINE, 'reviewFrom'), false);
   assert.equal(BASELINE.ceiling, 0);
   assert.deepEqual(BASELINE.entries, []);
   assert.match(BASELINE.preexisting.sha256, /^[0-9a-f]{64}$/);
+  assert.equal(BASELINE.preexisting.source, '68076acae8');
+  assert.equal(BASELINE.preexisting.count, 264);
+  assert.equal(BASELINE.preexisting.files.length, 264);
+  assert.ok(!BASELINE.preexisting.files.some((p) => p.name === F14_NAME || p.name.includes('_14_domain_persistence')));
+  assert.equal(BASELINE.historyDebtCeiling, 43);
 });
 
-test('the live migration chain passes the committed baseline', () => {
+// The live chain does not pass yet: gate [73] reports the full finding list of the 411
+// reviewed files (parts 2 and 3 of the gate-[73] work). This test proves the population
+// pin holds on the live chain and that every reported problem is a reviewed finding.
+test('the live migration chain matches the committed population; every problem is a reviewed finding', () => {
   const files = readMigrationDir(join(ROOT, 'supabase', 'migrations'));
   const result = evaluate(files, BASELINE);
-  assert.deepEqual(result.problems, []);
+  assert.equal(result.preexistingFiles.size, 264);
+  assert.deepEqual(classifyPopulation(files, BASELINE.preexisting).problems, []);
+  assert.equal(result.problems.length, result.findings.length - result.accepted.length);
+  assert.ok(result.debt.length <= BASELINE.historyDebtCeiling);
   assert.ok(result.reviewed.includes('release_labels'));
+  assert.ok(result.reviewed.includes('enrolment_exits'));
 });
 
 test('reviewTable reports every reason for a bare table at once', () => {

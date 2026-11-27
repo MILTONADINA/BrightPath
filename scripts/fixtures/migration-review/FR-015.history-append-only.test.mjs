@@ -15,6 +15,7 @@ import {
   historyClassOf,
   historyDebt,
   isAppendOnly,
+  populationOf,
   replay,
 } from '../../check-migration-review.mjs';
 
@@ -118,10 +119,24 @@ test('pre-existing history without a guard is named debt, not a review failure',
     { name: F14_NAME, sql: F14 },
   ];
   const r = replay(files);
-  assert.deepEqual(historyDebt(r, '20261110184417'), [{ table: 'fee_payments', class: 'financial', file: '20200101000000_old.sql' }]);
-  const result = evaluate(files, { reviewFrom: '20261110184417', preexisting: null, ceiling: 0, entries: [] });
+  assert.deepEqual(historyDebt(r, new Set([files[0].name])), [{ table: 'fee_payments', class: 'financial', file: '20200101000000_old.sql' }]);
+  const preexisting = populationOf([files[0]]);
+  const result = evaluate(files, { preexisting, ceiling: 0, entries: [] });
   assert.deepEqual(result.problems, []);
   assert.equal(result.debt.length, 1);
-  const pinned = evaluate(files, { reviewFrom: '20261110184417', preexisting: null, ceiling: 0, entries: [], historyDebtCeiling: 0 });
+  const pinned = evaluate(files, { preexisting, ceiling: 0, entries: [], historyDebtCeiling: 0 });
   assert.match(pinned.problems.join('\n'), /FR-015 history debt grew to 1 above the pinned ceiling 0/);
+});
+
+test('history debt counts pre-existing files by name and content: a changed or back-dated file is reviewed, not debt', () => {
+  const old = { name: '20200101000000_old.sql', sql: 'CREATE TABLE public.fee_payments (id uuid PRIMARY KEY, tenant_id uuid);' };
+  const preexisting = populationOf([old]);
+  const changed = evaluate([{ ...old, sql: `${old.sql}\n` }], { preexisting, ceiling: 0, entries: [] });
+  assert.equal(changed.debt.length, 0);
+  assert.ok(changed.findings.some((f) => f.table === 'fee_payments' && f.reason === 'HISTORY_NOT_APPEND_ONLY'));
+  const backdated = { name: '19990101000000_ledger.sql', sql: 'CREATE TABLE public.ledger_lines (id uuid PRIMARY KEY, tenant_id uuid);' };
+  const result = evaluate([backdated, old], { preexisting, ceiling: 0, entries: [] });
+  assert.deepEqual(result.debt.map((d) => d.table), ['fee_payments']);
+  assert.ok(result.findings.some((f) => f.table === 'ledger_lines' && f.reason === 'HISTORY_NOT_APPEND_ONLY'));
+  assert.throws(() => historyDebt(replay([old]), '20261110184417'), TypeError);
 });

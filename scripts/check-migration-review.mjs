@@ -4,7 +4,7 @@
  *
  * Replays supabase/migrations in filename order with the statement splitter of
  * scripts/check-migration-rls.mjs and reviews every table created by a
- * migration at or after the baseline's `reviewFrom` timestamp. A reviewed
+ * migration that is not in the pinned pre-existing population. A reviewed
  * table fails with a named reason when it lacks:
  *
  *   RLS_DISABLED            ALTER TABLE ... ENABLE ROW LEVEL SECURITY (static)
@@ -21,12 +21,16 @@
  *                           without a superseding-version column (FR-015)
  *   DYNAMIC_DDL             a DO block or top-level EXECUTE in a reviewed file
  *
- * Pre-existing tables (created before `reviewFrom`) are not reviewed for
- * FR-007; the pre-existing migration file set is pinned by count and sha256 in
- * scripts/migration-review-baseline.json, so a new migration cannot be
- * back-dated under the cutoff to escape review. Pre-existing history tables
- * without an append-only guard are reported as named FR-015 debt; the debt is
- * ratcheted by `historyDebtCeiling` once that is pinned.
+ * Pre-existing migrations are identified by name AND content, never by
+ * timestamp: scripts/migration-review-baseline.json lists them as
+ * {name, sha256} pairs (sha256 of the file bytes), pinned by count and by a
+ * population digest (sha256 over the sorted `<sha256>  <name>\n` lines). A
+ * migration is reviewed unless its name and content both match a pair, so a
+ * new migration with any timestamp (including one dated before every existing
+ * file) and a renamed pre-existing file are reviewed. A pre-existing file whose
+ * bytes change, or that disappears, also fails the pin. Pre-existing history
+ * tables without an append-only guard are reported as named FR-015 debt; the
+ * debt is ratcheted by `historyDebtCeiling` once that is pinned.
  *
  * Baseline `entries` accept a specific {table, reason} finding with a written
  * justification; the list is shrink-only (ceiling) and stale entries fail.
@@ -49,6 +53,7 @@ const MIGRATIONS_DIR = 'supabase/migrations';
 const BASELINE_FILE = 'scripts/migration-review-baseline.json';
 const FIXTURES_DIR = 'scripts/fixtures/migration-review';
 const MIGRATION_NAME = /^\d{14}_[A-Za-z0-9_]+\.sql$/;
+const SHA256_HEX = /^[0-9a-f]{64}$/;
 
 export const REASONS = Object.freeze([
   'RLS_DISABLED',
@@ -412,11 +417,12 @@ export function reviewTable(t, ctx) {
   return out;
 }
 
-/** Pre-existing history tables that are not append-only (named FR-015 debt). */
-export function historyDebt(replayed, reviewFrom) {
+/** Pre-existing history tables that are not append-only (named FR-015 debt). `preexistingFiles` is a Set of file names. */
+export function historyDebt(replayed, preexistingFiles) {
+  if (!(preexistingFiles instanceof Set)) throw new TypeError('historyDebt needs the Set of pre-existing file names');
   const debt = [];
   for (const t of replayed.tables.values()) {
-    if (t.file >= reviewFrom) continue;
+    if (!preexistingFiles.has(t.file)) continue;
     const cls = historyClassOf(t.name, replayed.declaredHistory);
     if (cls && !isAppendOnly(t, replayed.functions) && !hasSupersedingColumn(t)) {
       debt.push({ table: t.name, class: cls, file: t.file });
@@ -425,34 +431,90 @@ export function historyDebt(replayed, reviewFrom) {
   return debt.sort((a, b) => a.table.localeCompare(b.table));
 }
 
-export function preexistingPin(names, reviewFrom) {
-  const before = names.filter((n) => n < reviewFrom).sort();
-  return {
-    count: before.length,
-    sha256: createHash('sha256').update(before.length ? `${before.join('\n')}\n` : '').digest('hex'),
-  };
+/** sha256 of a migration file's bytes (`file.sha256` when read from disk, else the UTF-8 of `file.sql`). */
+export function contentSha256(file) {
+  if (typeof file.sha256 === 'string') return file.sha256;
+  return createHash('sha256').update(Buffer.from(file.sql, 'utf8')).digest('hex');
+}
+
+/** Order-independent digest of {name, sha256} pairs: sha256 over the name-sorted `<sha256>  <name>\n` lines. */
+export function populationDigest(pairs) {
+  const lines = pairs.map((p) => `${p.sha256}  ${p.name}\n`);
+  const sorted = [...pairs].map((p, i) => [p.name, lines[i]]).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return createHash('sha256').update(sorted.map(([, line]) => line).join('')).digest('hex');
+}
+
+/** The {count, sha256, files} pin of a set of migration files, for building a population. */
+export function populationOf(files) {
+  const pairs = files.map((f) => ({ name: f.name, sha256: contentSha256(f) }))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return { count: pairs.length, sha256: populationDigest(pairs), files: pairs };
 }
 
 /**
- * Full evaluation. `baseline` = {reviewFrom, preexisting:{count, sha256}|null, ceiling, entries, historyDebtCeiling}.
- * Returns { problems: string[], findings, accepted, debt, reviewed }.
+ * Pre-existing files are those whose name AND content match a pinned pair.
+ * A malformed population treats nothing as pre-existing (everything is reviewed).
+ * Returns { preexistingFiles: Set<name>, problems: string[] }.
+ */
+export function classifyPopulation(files, preexisting) {
+  const problems = [];
+  const preexistingFiles = new Set();
+  if (!preexisting) return { preexistingFiles, problems };
+  const pairs = preexisting.files;
+  if (!Array.isArray(pairs)) {
+    problems.push('baseline.preexisting.files must list the pre-existing migrations as {name, sha256} pairs; every migration is reviewed');
+    return { preexistingFiles, problems };
+  }
+  const seen = new Set();
+  for (const p of pairs) {
+    if (!p || typeof p.name !== 'string' || !MIGRATION_NAME.test(p.name) || typeof p.sha256 !== 'string' || !SHA256_HEX.test(p.sha256) || seen.has(p.name)) {
+      problems.push(`baseline.preexisting.files has a malformed or duplicate pair ${JSON.stringify(p)}; every migration is reviewed`);
+      return { preexistingFiles: new Set(), problems };
+    }
+    seen.add(p.name);
+  }
+  const digest = populationDigest(pairs);
+  if (pairs.length !== preexisting.count || digest !== preexisting.sha256) {
+    problems.push(
+      `pre-existing population list does not match its pin (count ${pairs.length}, sha256 ${digest}; pinned ` +
+        `${preexisting.count}, ${preexisting.sha256}); every migration is reviewed`,
+    );
+    return { preexistingFiles, problems };
+  }
+  const byName = new Map(files.map((f) => [f.name, f]));
+  for (const p of pairs) {
+    const f = byName.get(p.name);
+    if (!f) {
+      problems.push(`pre-existing migration ${p.name} is missing (renamed or deleted); a file under a new name is reviewed`);
+      continue;
+    }
+    const got = contentSha256(f);
+    if (got !== p.sha256) {
+      problems.push(`pre-existing migration ${p.name} changed content (sha256 ${got}; pinned ${p.sha256}); it is reviewed`);
+      continue;
+    }
+    preexistingFiles.add(p.name);
+  }
+  return { preexistingFiles, problems };
+}
+
+/**
+ * Full evaluation. `baseline` = {preexisting:{count, sha256, files:[{name, sha256}]}|null, ceiling, entries,
+ * historyDebtCeiling}. `preexisting: null` reviews every file. The retired timestamp cutoff `reviewFrom`
+ * is refused unless it is the legacy review-all value '0'.
+ * Returns { problems: string[], findings, accepted, debt, reviewed, preexistingFiles }.
  */
 export function evaluate(files, baseline) {
   const problems = [];
-  const reviewFrom = String(baseline.reviewFrom ?? '');
-  if (!/^\d{14}$/.test(reviewFrom) && reviewFrom !== '0') problems.push('baseline.reviewFrom must be a 14-digit migration timestamp');
-  const names = files.map((f) => f.name);
-  if (baseline.preexisting) {
-    const pin = preexistingPin(names, reviewFrom);
-    if (pin.count !== baseline.preexisting.count || pin.sha256 !== baseline.preexisting.sha256) {
-      problems.push(
-        `pre-existing migration set changed (count ${pin.count}, sha256 ${pin.sha256}; pinned ` +
-          `${baseline.preexisting.count}, ${baseline.preexisting.sha256}): a new migration must be timestamped at or after ${reviewFrom}`,
-      );
-    }
+  if (Object.hasOwn(baseline, 'reviewFrom') && String(baseline.reviewFrom) !== '0') {
+    problems.push('baseline.reviewFrom is retired: pre-existing migrations are identified by {name, sha256} pairs in baseline.preexisting.files, not by a timestamp cutoff');
   }
+  const names = files.map((f) => f.name);
+  const population = classifyPopulation(files, baseline.preexisting);
+  problems.push(...population.problems);
+  const { preexistingFiles } = population;
   const replayed = replay(files);
-  const reviewedFiles = new Set(names.filter((n) => n >= reviewFrom));
+  const reviewedFiles = new Set(names.filter((n) => !preexistingFiles.has(n)));
   const findings = [];
   for (const d of replayed.dynamic) {
     if (reviewedFiles.has(d.file)) findings.push({ table: '*', file: d.file, reason: 'DYNAMIC_DDL', detail: 'DO block or EXECUTE; RLS and policies must be static' });
@@ -481,11 +543,11 @@ export function evaluate(files, baseline) {
   entries.forEach((e, k) => {
     if (!used.has(k)) problems.push(`stale or unjustified baseline entry ${e.table}:${e.reason} (delete it once fixed; "why" needs 20+ chars)`);
   });
-  const debt = historyDebt(replayed, reviewFrom);
+  const debt = historyDebt(replayed, preexistingFiles);
   if (typeof baseline.historyDebtCeiling === 'number' && debt.length > baseline.historyDebtCeiling) {
     problems.push(`FR-015 history debt grew to ${debt.length} above the pinned ceiling ${baseline.historyDebtCeiling}`);
   }
-  return { problems, findings, accepted, debt, reviewed };
+  return { problems, findings, accepted, debt, reviewed, preexistingFiles };
 }
 
 // ------------------------------------------------------------------- io
@@ -494,7 +556,10 @@ export function readMigrationDir(dir) {
   return readdirSync(dir)
     .filter((n) => MIGRATION_NAME.test(n) && statSync(join(dir, n)).isFile())
     .sort()
-    .map((name) => ({ name, sql: readFileSync(join(dir, name), 'utf8') }));
+    .map((name) => {
+      const bytes = readFileSync(join(dir, name));
+      return { name, sql: bytes.toString('utf8'), sha256: createHash('sha256').update(bytes).digest('hex') };
+    });
 }
 
 function loadBaseline() {
@@ -509,13 +574,53 @@ export function selftest(fixturesRoot = join(REPO_ROOT, FIXTURES_DIR)) {
   const expected = JSON.parse(readFileSync(join(fixturesRoot, 'expected.json'), 'utf8'));
   for (const [dir, want] of Object.entries(expected.cases)) {
     const files = readMigrationDir(join(fixturesRoot, dir));
-    const { findings } = evaluate(files, { reviewFrom: '0', preexisting: null, ceiling: 0, entries: [] });
+    const { findings } = evaluate(files, { preexisting: null, ceiling: 0, entries: [] });
     const got = [...new Set(findings.map((f) => `${f.table}:${f.reason}`))].sort();
     const exp = [...want].sort();
     if (JSON.stringify(got) !== JSON.stringify(exp)) {
       failures.push(`${dir}: expected [${exp.join(', ')}] got [${got.join(', ')}]`);
     }
   }
+  failures.push(...populationSelftest());
+  return failures;
+}
+
+/** Pinned digest of the selftest population below; a change to the digest algorithm fails the selftest. */
+export const SELFTEST_POPULATION_DIGEST = 'a3c5df8cebeecba5879073ee7dee1a0c82fb4c56d90a892f77f167c40c0236e3';
+
+/** Population cases: identity is name AND content; no timestamp decides. */
+export function populationSelftest() {
+  const failures = [];
+  const old = { name: '20200101000000_old.sql', sql: 'CREATE TABLE public.legacy_thing (id uuid PRIMARY KEY);\n' };
+  const pin = populationOf([old]);
+  const baseline = { preexisting: pin, ceiling: 0, entries: [] };
+  const check = (label, ok) => { if (!ok) failures.push(`population: ${label}`); };
+  const base = evaluate([old], baseline);
+  check('the pinned file is pre-existing and not reviewed', base.problems.length === 0 && !base.reviewed.includes('legacy_thing'));
+  const backdated = { name: '19990101000000_sneaky.sql', sql: 'CREATE TABLE public.sneaky (id uuid PRIMARY KEY);' };
+  const a = evaluate([backdated, old], baseline);
+  check('(a) a back-dated new migration is reviewed', a.reviewed.includes('sneaky') && a.findings.some((f) => f.table === 'sneaky')
+    && !a.reviewed.includes('legacy_thing'));
+  const renamed = { ...old, name: '20200101000001_old_renamed.sql' };
+  const b = evaluate([renamed], baseline);
+  check('(b) a renamed pre-existing file is reviewed and its old name fails the pin', b.reviewed.includes('legacy_thing')
+    && b.problems.some((p) => p.startsWith(`pre-existing migration ${old.name} is missing`)));
+  const listed = evaluate([renamed], { ...baseline, preexisting: populationOf([renamed]) });
+  check('(b) a renamed file listed under its new name is pre-existing', listed.problems.length === 0 && !listed.reviewed.includes('legacy_thing'));
+  const changed = { ...old, sql: old.sql.replace('uuid', 'uuiD') };
+  const c = evaluate([changed], baseline);
+  check('(c) a one-byte change to a pre-existing file fails the pin and is reviewed', c.reviewed.includes('legacy_thing')
+    && c.problems.some((p) => p.startsWith(`pre-existing migration ${old.name} changed content`)));
+  const two = [{ name: '20200101000002_b.sql', sha256: 'b'.repeat(64) }, { name: '20200101000001_a.sql', sha256: 'a'.repeat(64) }];
+  const d = populationDigest(two);
+  check('(d) the population digest is order-independent', d === populationDigest([...two].reverse()));
+  check(`(d) the population digest is stable (got ${d})`, d === SELFTEST_POPULATION_DIGEST);
+  check('(d) the digest binds content', d !== populationDigest([two[0], { ...two[1], sha256: 'c'.repeat(64) }]));
+  const tampered = evaluate([old], { ...baseline, preexisting: { ...pin, files: [{ ...pin.files[0], sha256: 'f'.repeat(64) }] } });
+  check('a list edited without its digest fails and reviews everything', tampered.reviewed.includes('legacy_thing')
+    && tampered.problems.some((p) => p.startsWith('pre-existing population list does not match its pin')));
+  const cutoff = evaluate([old], { ...baseline, reviewFrom: '20261110184417' });
+  check('a timestamp cutoff is refused', cutoff.problems.some((p) => p.startsWith('baseline.reviewFrom is retired')));
   return failures;
 }
 
@@ -532,13 +637,13 @@ function main(argv = process.argv.slice(2)) {
       for (const f of failures) console.error(`  ${f}`);
       process.exit(1);
     }
-    console.log('PASS: migration review selftest (every fixture yields exactly its named reasons)');
+    console.log('PASS: migration review selftest (every fixture yields exactly its named reasons; population is name and content)');
     return;
   }
   const dir = resolve(argValue(argv, '--migrations-dir') ?? join(REPO_ROOT, MIGRATIONS_DIR));
   const files = readMigrationDir(dir);
   const baseline = argv.includes('--review-all')
-    ? { reviewFrom: '0', preexisting: null, ceiling: 0, entries: [] }
+    ? { preexisting: null, ceiling: 0, entries: [] }
     : loadBaseline();
   const result = evaluate(files, baseline);
   if (argv.includes('--print-history-debt')) {

@@ -129,6 +129,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
           type: 'NOT_PROVEN',
           description: 'OQ-96-MASK: where the masked invitation address is shown on the BFF setup link is undecided',
         });
+        console.log('[observe] NOT_PROVEN OQ-96-MASK: where the masked invitation address is shown on the BFF setup link is undecided');
 
         await page.locator('#accept-email').fill(invitee.email);
         await page.locator('#accept-password').fill(invitee.password);
@@ -146,6 +147,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
             type: 'NOT_PROVEN',
             description: 'the tenant MFA policy challenged the freshly invited teacher; enrolment from the browser is not scripted',
           });
+          console.log('[observe] NOT_PROVEN the tenant MFA policy challenged the freshly invited teacher; enrolment from the browser is not scripted');
           return;
         }
         await expect(page.getByRole('alert').filter({ hasText: /could not|refused|invalid/i })).toHaveCount(0);
@@ -168,6 +170,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
             type: 'NOT_PROVEN',
             description: 'the roles read asked a freshly invited teacher for MFA enrolment; the granted role is not read back',
           });
+          console.log('[observe] NOT_PROVEN the roles read asked a freshly invited teacher for MFA enrolment; the granted role is not read back');
           return;
         }
         expect(read.status).toBe(200);
@@ -258,6 +261,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
             type: 'NOT_PROVEN',
             description: 'the tenant MFA policy challenged the recovered teacher; the post-recovery landing is not asserted',
           });
+          console.log('[observe] NOT_PROVEN the tenant MFA policy challenged the recovered teacher; the post-recovery landing is not asserted');
         } else {
           await expectBffSessionContract(page, [newPassword, invitee.password]);
         }

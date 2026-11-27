@@ -23,6 +23,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SavePlatformSettingDto } from './dto/save-platform-setting.dto';
 import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
+import * as PlatformSwagger from './platform.controller.swagger';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -39,10 +40,7 @@ export class PlatformController {
 
   // Public platform Stripe settings (publishable key only)
   @Get('stripe-settings')
-  @ApiOperation({
-    summary:
-      'Get the platform SaaS-subscription Stripe publishable key (safe to expose)',
-  })
+  @ApiOperation(PlatformSwagger.STRIPE_SETTINGS_OPERATION)
   // @SkipRoles: the publishable key is public by design and the onboarding
   // tenant admin (not yet PLATFORM_ADMIN) needs it to initialise the card
   // payment flow. Never returns the secret key.
@@ -53,9 +51,7 @@ export class PlatformController {
 
   // Integration Health (real probe — no fabricated statuses)
   @Get('integrations/health')
-  @ApiOperation({
-    summary: 'Probe third-party integration health (real signals only)',
-  })
+  @ApiOperation(PlatformSwagger.INTEGRATION_HEALTH_OPERATION)
   @Roles(UserRole.PLATFORM_ADMIN)
   async getIntegrationHealth() {
     return this.integrationHealth.getHealth();
@@ -85,10 +81,7 @@ export class PlatformController {
   @Post('webhooks/:id/test')
   @UseGuards(WebhookAdmissionGuard) // feature 76 FR-001: unadmitted, unadvertised
   @ApiExcludeEndpoint()
-  @ApiOperation({
-    summary:
-      'Send a real signed test payload to a configured webhook and return its true status',
-  })
+  @ApiOperation(PlatformSwagger.TEST_WEBHOOK_OPERATION)
   @Roles(UserRole.PLATFORM_ADMIN)
   async testWebhook(@Param('id') id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? null;

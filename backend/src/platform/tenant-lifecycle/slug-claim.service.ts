@@ -8,8 +8,8 @@ import {
 } from '../../tenancy-lifecycle/tenancy-lifecycle-intent.helper';
 import { readClaimReplay, recordClaimTransition } from './claim-event.helper';
 import { isReservedSlug } from './slug-reserved-words.catalogue';
+import { transitionSlugClaimInTx } from './slug-claim-transition.helper';
 import {
-  casSlugClaim,
   expireStaleSlugReservations,
   lockClaimKey,
   projectSlugClaim,
@@ -142,38 +142,6 @@ export class SlugClaimService {
     dto: TenancyLifecycleSlugTransitionDto,
     now: Date,
   ): Promise<TenancyLifecycleSlugClaimResponseDto> {
-    const digest = lifecycleRequestDigest(`TENANT_SLUG_${transition.toUpperCase()}`, {
-      tenant_id: tenantId,
-      claim_id: claimId,
-    });
-    const before = await readOwnSlugClaim(tx, tenantId, claimId);
-    await lockClaimKey(tx, 'tenant-slug', [before.slug]);
-    await expireStaleSlugReservations(tx, before.slug, now);
-    const replay = await readClaimReplay(tx, tenantId, dto.intent_id, digest);
-    const current = await readOwnSlugClaim(tx, tenantId, claimId);
-    if (replay) return projectSlugClaim(current);
-
-    const target = transition === 'confirm' ? 'confirmed' : 'released';
-    if (current.state === target) return projectSlugClaim(current);
-    const allowed = transition === 'confirm' ? ['reserved'] : ['reserved', 'confirmed'];
-    if (!allowed.includes(current.state)) throw slugConflict();
-
-    const data =
-      transition === 'confirm'
-        ? { state: 'confirmed', confirmed_at: now, expires_at: null }
-        : { state: 'released', released_at: now };
-    if (!(await casSlugClaim(tx, current, data))) {
-      return projectSlugClaim(await readOwnSlugClaim(tx, tenantId, claimId));
-    }
-    await recordClaimTransition(tx, {
-      tenantId,
-      actorUserId,
-      kind: 'slug',
-      claimId,
-      transition,
-      intentId: dto.intent_id,
-      digest,
-    });
-    return projectSlugClaim(await readOwnSlugClaim(tx, tenantId, claimId));
+    return transitionSlugClaimInTx(tx, transition, tenantId, claimId, actorUserId, dto, now);
   }
 }

@@ -1,7 +1,10 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { TertiaryDecideExcuseDto, TertiaryRequestExcuseDto } from './dto/tertiary-excuses.dto';
+import {
+  TertiaryDecideExcuseDto,
+  TertiaryRequestExcuseDto,
+} from './dto/tertiary-excuses.dto';
 import {
   auditTertiary,
   replayOrConflict,
@@ -14,7 +17,10 @@ import {
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
 import { assertLearnerInLeaf } from './tertiary-projection.helper';
-import { loadApprovedRule, parseExcuseRule } from './tertiary-policy-rules.helper';
+import {
+  loadApprovedRule,
+  parseExcuseRule,
+} from './tertiary-policy-rules.helper';
 import {
   assertExcuseDecisionWithinRule,
   ExcuseReads,
@@ -29,8 +35,16 @@ export function requestExcuse(
   now: Date,
 ) {
   return withTertiarySchema(async () => {
-    await requireTertiaryCapability(prisma, actor, 'tertiary.attendance.excuse.request', now);
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+    await requireTertiaryCapability(
+      prisma,
+      actor,
+      'tertiary.attendance.excuse.request',
+      now,
+    );
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+    };
     const digest = tertiaryRequestDigest(dto);
     const replay = replayOrConflict(
       await prisma.attendance_excuses.findFirst({
@@ -46,10 +60,15 @@ export function requestExcuse(
     });
     if (!session) throw tertiaryNotFound();
     await assertLearnerInLeaf(prisma, actor, dto.learner_id);
-    const rule = parseExcuseRule(await loadApprovedRule(prisma, actor, 'EXCUSE', dto.policy_rule_id, now));
+    const rule = parseExcuseRule(
+      await loadApprovedRule(prisma, actor, 'EXCUSE', dto.policy_rule_id, now),
+    );
     if (!rule) throw tertiaryPolicyMissing('excuse');
     if (!rule.reasonCategories.includes(dto.reason_category)) {
-      throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'reason_category is not in the approved excuse policy');
+      throw new DomainException(
+        ErrorCode.VALIDATION_FIELD_INVALID,
+        'reason_category is not in the approved excuse policy',
+      );
     }
     const id = await prisma.$transaction(async (tx) => {
       const excuse = await tx.attendance_excuses.create({
@@ -70,13 +89,25 @@ export function requestExcuse(
       const refs = dto.health_evidence_refs ?? [];
       if (refs.length > 0) {
         await tx.attendance_excuse_evidence.createMany({
-          data: refs.map((ref) => ({ ...scope, excuse_id: excuse.id, evidence_ref: ref, scan_state: 'QUARANTINED' })),
+          data: refs.map((ref) => ({
+            ...scope,
+            excuse_id: excuse.id,
+            evidence_ref: ref,
+            scan_state: 'QUARANTINED',
+          })),
         });
       }
-      await auditTertiary(tx, actor, 'tertiary.excuse.request', 'attendance_excuse', excuse.id, {
-        reason_category: dto.reason_category,
-        health_evidence_items: refs.length,
-      });
+      await auditTertiary(
+        tx,
+        actor,
+        'tertiary.excuse.request',
+        'attendance_excuse',
+        excuse.id,
+        {
+          reason_category: dto.reason_category,
+          health_evidence_items: refs.length,
+        },
+      );
       return excuse.id;
     });
     return reads.outcome(actor, id);
@@ -93,8 +124,16 @@ export function decideExcuse(
   now: Date,
 ) {
   return withTertiarySchema(async () => {
-    await requireTertiaryCapability(prisma, actor, 'tertiary.attendance.excuse.decide', now);
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+    await requireTertiaryCapability(
+      prisma,
+      actor,
+      'tertiary.attendance.excuse.decide',
+      now,
+    );
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+    };
     const excuse = await prisma.attendance_excuses.findFirst({
       where: { ...scope, id },
       select: { id: true, policy_rule_id: true, minimum_evidence: true },
@@ -109,7 +148,15 @@ export function decideExcuse(
       digest,
     );
     if (replay) return reads.outcome(actor, id);
-    const rule = parseExcuseRule(await loadApprovedRule(prisma, actor, 'EXCUSE', excuse.policy_rule_id, now));
+    const rule = parseExcuseRule(
+      await loadApprovedRule(
+        prisma,
+        actor,
+        'EXCUSE',
+        excuse.policy_rule_id,
+        now,
+      ),
+    );
     if (!rule) throw tertiaryPolicyMissing('excuse');
     assertExcuseDecisionWithinRule(dto, rule, excuse.minimum_evidence);
     try {
@@ -120,9 +167,13 @@ export function decideExcuse(
           select: { version_no: true },
         });
         if ((head?.version_no ?? 0) !== dto.base_version) {
-          throw new DomainException(ErrorCode.TERTIARY_ATTENDANCE_STALE_BASE, 'The excuse decision changed since it was read');
+          throw new DomainException(
+            ErrorCode.TERTIARY_ATTENDANCE_STALE_BASE,
+            'The excuse decision changed since it was read',
+          );
         }
-        const effect = dto.outcome === 'APPROVED' ? (dto.denominator_effect ?? null) : null;
+        const effect =
+          dto.outcome === 'APPROVED' ? (dto.denominator_effect ?? null) : null;
         await tx.attendance_excuse_decisions.create({
           data: {
             ...scope,
@@ -140,13 +191,23 @@ export function decideExcuse(
           where: { ...scope, id },
           data: { outcome: dto.outcome, denominator_effect: effect },
         });
-        await auditTertiary(tx, actor, 'tertiary.excuse.decide', 'attendance_excuse', id, {
-          outcome: dto.outcome,
-          version_no: dto.base_version + 1,
-        });
+        await auditTertiary(
+          tx,
+          actor,
+          'tertiary.excuse.decide',
+          'attendance_excuse',
+          id,
+          {
+            outcome: dto.outcome,
+            version_no: dto.base_version + 1,
+          },
+        );
       });
     } catch (error) {
-      rethrowTertiaryUnique(error, 'A concurrent decision already used this base version');
+      rethrowTertiaryUnique(
+        error,
+        'A concurrent decision already used this base version',
+      );
     }
     return reads.outcome(actor, id);
   });

@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  percentageCreatesNothing,
-} from '../common/graph-tertiary-attendance-decisions-policy-helper';
+import { percentageCreatesNothing } from '../common/graph-tertiary-attendance-decisions-policy-helper';
 import {
   TertiaryAttendanceDecisionPageQueryDto,
   TertiaryProjectionQueryDto,
@@ -33,13 +31,23 @@ import { recordEligibilityDecision } from './tertiary-eligibility-decide.helper'
 export class TertiaryEligibilityService {
   constructor(private readonly prisma: PrismaService) {}
 
-  projection(actor: TertiaryActor, query: TertiaryProjectionQueryDto, now = new Date()) {
+  projection(
+    actor: TertiaryActor,
+    query: TertiaryProjectionQueryDto,
+    now = new Date(),
+  ) {
     return withTertiarySchema(async () => {
       await requireTertiaryCapabilityOpaque(
-        this.prisma, actor, 'tertiary.attendance.projection.read', now,
+        this.prisma,
+        actor,
+        'tertiary.attendance.projection.read',
+        now,
       );
       const projection = await computeTertiaryProjection(
-        this.prisma, actor, query.learner_id, query.cohort_id,
+        this.prisma,
+        actor,
+        query.learner_id,
+        query.cohort_id,
       );
       return {
         learner_id: query.learner_id,
@@ -53,20 +61,41 @@ export class TertiaryEligibilityService {
     });
   }
 
-  record(actor: TertiaryActor, dto: TertiaryRecordEligibilityDecisionDto, now = new Date()) {
+  record(
+    actor: TertiaryActor,
+    dto: TertiaryRecordEligibilityDecisionDto,
+    now = new Date(),
+  ) {
     return recordEligibilityDecision(this.prisma, actor, dto, now);
   }
 
-  history(actor: TertiaryActor, decisionId: string, query: TertiaryAttendanceDecisionPageQueryDto, now = new Date()) {
+  history(
+    actor: TertiaryActor,
+    decisionId: string,
+    query: TertiaryAttendanceDecisionPageQueryDto,
+    now = new Date(),
+  ) {
     return withTertiarySchema(async () => {
       await requireTertiaryCapabilityOpaque(
-        this.prisma, actor, 'tertiary.attendance.eligibility.read', now,
+        this.prisma,
+        actor,
+        'tertiary.attendance.eligibility.read',
+        now,
       );
-      const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
-      const anchor = await this.prisma.attendance_eligibility_decisions.findFirst({
-        where: { ...scope, id: decisionId },
-        select: { learner_id: true, exam_ref: true, exam_version: true, rule_id: true },
-      });
+      const scope = {
+        tenant_id: actor.tenantId,
+        organization_id: actor.organizationId,
+      };
+      const anchor =
+        await this.prisma.attendance_eligibility_decisions.findFirst({
+          where: { ...scope, id: decisionId },
+          select: {
+            learner_id: true,
+            exam_ref: true,
+            exam_version: true,
+            rule_id: true,
+          },
+        });
       if (!anchor) throw tertiaryNotFound();
       const limit = query.limit ?? 25;
       const rows = await this.prisma.attendance_eligibility_decisions.findMany({
@@ -76,7 +105,10 @@ export class TertiaryEligibilityService {
         take: limit + 1,
       });
       const page = tertiaryPage(rows, limit);
-      return { data: page.data.map(toEligibilityDecisionView), meta: page.meta };
+      return {
+        data: page.data.map(toEligibilityDecisionView),
+        meta: page.meta,
+      };
     });
   }
 }

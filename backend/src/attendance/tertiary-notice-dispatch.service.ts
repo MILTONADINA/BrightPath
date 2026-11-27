@@ -1,12 +1,25 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { NoticeDenial } from '../common/graph-tertiary-attendance-decisions-policy-helper';
-import { withTertiarySchema, type TertiaryActor } from './tertiary-attendance-decisions.helper';
-import { NOTICE_DISPATCH_ADAPTERS, type NoticeDispatchAdapter } from './tertiary-notice-dispatch.adapter';
-import { countDenial, dispatchNotice, type NoticeRow } from './tertiary-notice-dispatch-send.helper';
+import {
+  withTertiarySchema,
+  type TertiaryActor,
+} from './tertiary-attendance-decisions.helper';
+import {
+  NOTICE_DISPATCH_ADAPTERS,
+  type NoticeDispatchAdapter,
+} from './tertiary-notice-dispatch.adapter';
+import {
+  countDenial,
+  dispatchNotice,
+  type NoticeRow,
+} from './tertiary-notice-dispatch-send.helper';
 
 /** One school leaf of one tenant: every dispatch query carries both. */
-export type TertiaryDispatchScope = Pick<TertiaryActor, 'tenantId' | 'organizationId'>;
+export type TertiaryDispatchScope = Pick<
+  TertiaryActor,
+  'tenantId' | 'organizationId'
+>;
 
 export interface TertiaryDispatchBatchResult {
   claimed: number;
@@ -32,7 +45,8 @@ export const TERTIARY_DISPATCH_SCOPES = 20;
 export class TertiaryNoticeDispatchService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(NOTICE_DISPATCH_ADAPTERS) private readonly adapters: NoticeDispatchAdapter[],
+    @Inject(NOTICE_DISPATCH_ADAPTERS)
+    private readonly adapters: NoticeDispatchAdapter[],
   ) {}
 
   /** Scheduled entry: one bounded batch for each scope holding PENDING rows. */
@@ -47,9 +61,17 @@ export class TertiaryNoticeDispatchService {
         orderBy: [{ tenant_id: 'asc' }, { organization_id: 'asc' }],
         take: TERTIARY_DISPATCH_SCOPES,
       });
-      const totals = { scopes: scopes.length, claimed: 0, delivered: 0, denied: 0 };
+      const totals = {
+        scopes: scopes.length,
+        claimed: 0,
+        delivered: 0,
+        denied: 0,
+      };
       for (const s of scopes) {
-        const r = await this.dispatchScope({ tenantId: s.tenant_id, organizationId: s.organization_id }, now);
+        const r = await this.dispatchScope(
+          { tenantId: s.tenant_id, organizationId: s.organization_id },
+          now,
+        );
         totals.claimed += r.claimed;
         totals.delivered += r.delivered;
         totals.denied += r.denied;
@@ -58,10 +80,21 @@ export class TertiaryNoticeDispatchService {
     });
   }
 
-  dispatchScope(scope: TertiaryDispatchScope, now = new Date()): Promise<TertiaryDispatchBatchResult> {
-    const where = { tenant_id: scope.tenantId, organization_id: scope.organizationId };
+  dispatchScope(
+    scope: TertiaryDispatchScope,
+    now = new Date(),
+  ): Promise<TertiaryDispatchBatchResult> {
+    const where = {
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+    };
     return this.prisma.$transaction(async (tx) => {
-      const result: TertiaryDispatchBatchResult = { claimed: 0, delivered: 0, denied: 0, denials: {} };
+      const result: TertiaryDispatchBatchResult = {
+        claimed: 0,
+        delivered: 0,
+        denied: 0,
+        denials: {},
+      };
       const claimed = await tx.attendance_notice_deliveries.findMany({
         where: { ...where, state: 'PENDING' },
         select: { id: true, notice_id: true },
@@ -74,8 +107,12 @@ export class TertiaryNoticeDispatchService {
       const notices: NoticeRow[] = await tx.attendance_notices.findMany({
         where: { ...where, id: { in: noticeIds } },
         select: {
-          id: true, state: true, policy_rule_id: true,
-          wording_key: true, locale: true, carries_sensitive_percentage: true,
+          id: true,
+          state: true,
+          policy_rule_id: true,
+          wording_key: true,
+          locale: true,
+          carries_sensitive_percentage: true,
         },
         take: TERTIARY_DISPATCH_BATCH,
       });
@@ -84,7 +121,11 @@ export class TertiaryNoticeDispatchService {
         if (!notice || notice.state !== 'ISSUED') {
           const r = await tx.attendance_notice_deliveries.updateMany({
             where: { ...where, notice_id: noticeId, state: 'PENDING' },
-            data: { state: 'DENIED', denial_code: 'notice_withdrawn', attempted_at: now },
+            data: {
+              state: 'DENIED',
+              denial_code: 'notice_withdrawn',
+              attempted_at: now,
+            },
           });
           countDenial(result, 'notice_withdrawn', r.count);
           continue;

@@ -23,7 +23,9 @@ export type LateRow = {
 };
 
 /** The effective late policy of a row, or null: an absent or REMOVED row means none. */
-export function effectiveLatePolicy(row: LateRow | null): TertiaryLatePolicy | null {
+export function effectiveLatePolicy(
+  row: LateRow | null,
+): TertiaryLatePolicy | null {
   if (
     !row ||
     row.status !== 'ACTIVE' ||

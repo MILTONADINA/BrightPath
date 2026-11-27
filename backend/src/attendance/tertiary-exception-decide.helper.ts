@@ -14,7 +14,11 @@ import {
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
 import { loadApprovedRule } from './tertiary-policy-rules.helper';
-import { EXCEPTION_SELECT, exceptionRefusal, toExceptionView } from './tertiary-exception-rules.helper';
+import {
+  EXCEPTION_SELECT,
+  exceptionRefusal,
+  toExceptionView,
+} from './tertiary-exception-rules.helper';
 
 /** FR-008 / US-86.7 exception decision (TertiaryExceptionsService.decide). */
 export function decideException(
@@ -25,18 +29,33 @@ export function decideException(
   now: Date,
 ) {
   return withTertiarySchema(async () => {
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+    };
     const exception = await prisma.academic_exceptions.findFirst({
       where: { ...scope, id },
-      select: { ...EXCEPTION_SELECT, decision_intent_id: true, decision_digest: true },
+      select: {
+        ...EXCEPTION_SELECT,
+        decision_intent_id: true,
+        decision_digest: true,
+      },
     });
     if (!exception) throw tertiaryNotFound();
     const digest = tertiaryRequestDigest({ id, ...dto });
     if (exception.decision_intent_id === dto.intent_id) {
-      replayOrConflict({ request_digest: exception.decision_digest ?? '' }, digest);
+      replayOrConflict(
+        { request_digest: exception.decision_digest ?? '' },
+        digest,
+      );
       return toExceptionView(exception);
     }
-    const holds = await holdsTertiaryCapability(prisma, actor, 'tertiary.attendance.exception.approve', now);
+    const holds = await holdsTertiaryCapability(
+      prisma,
+      actor,
+      'tertiary.attendance.exception.approve',
+      now,
+    );
     const verdict = exceptionAdmissible(
       {
         learnerId: exception.learner_id,
@@ -55,13 +74,31 @@ export function decideException(
     // approval needs every condition (reason, evidence, unexpired, scope).
     if (!verdict.ok) {
       const authorityRefusal =
-        verdict.refusal === 'capability_missing' || verdict.refusal === 'separation_of_duties';
-      if (dto.outcome === 'APPROVED' || authorityRefusal) throw exceptionRefusal(verdict.refusal);
+        verdict.refusal === 'capability_missing' ||
+        verdict.refusal === 'separation_of_duties';
+      if (dto.outcome === 'APPROVED' || authorityRefusal)
+        throw exceptionRefusal(verdict.refusal);
     }
-    if (exception.state !== 'REQUESTED') throw tertiaryStateConflict('The exception was already decided');
-    const ruleStillApproved = await loadApprovedRule(prisma, actor, 'ELIGIBILITY', exception.rule_id, now);
-    const policyStillApproved = await loadApprovedRule(prisma, actor, 'EXCEPTION', exception.exception_policy_id, now);
-    if (dto.outcome === 'APPROVED' && (!ruleStillApproved || !policyStillApproved)) {
+    if (exception.state !== 'REQUESTED')
+      throw tertiaryStateConflict('The exception was already decided');
+    const ruleStillApproved = await loadApprovedRule(
+      prisma,
+      actor,
+      'ELIGIBILITY',
+      exception.rule_id,
+      now,
+    );
+    const policyStillApproved = await loadApprovedRule(
+      prisma,
+      actor,
+      'EXCEPTION',
+      exception.exception_policy_id,
+      now,
+    );
+    if (
+      dto.outcome === 'APPROVED' &&
+      (!ruleStillApproved || !policyStillApproved)
+    ) {
       throw new DomainException(
         ErrorCode.TERTIARY_ATTENDANCE_STALE_BASE,
         'The rule or exception policy this request was made under is no longer approved',
@@ -79,18 +116,29 @@ export function decideException(
           decision_digest: digest,
         },
       });
-      if (updated.count !== 1) throw tertiaryStateConflict('The exception was already decided');
+      if (updated.count !== 1)
+        throw tertiaryStateConflict('The exception was already decided');
       if (dto.outcome === 'APPROVED' && exception.supersedes_id) {
         await tx.academic_exceptions.updateMany({
           where: { ...scope, id: exception.supersedes_id, state: 'APPROVED' },
           data: { state: 'SUPERSEDED' },
         });
       }
-      await auditTertiary(tx, actor, 'tertiary.exception.decide', 'academic_exception', id, {
-        outcome: dto.outcome,
-        requested_by: exception.requested_by,
+      await auditTertiary(
+        tx,
+        actor,
+        'tertiary.exception.decide',
+        'academic_exception',
+        id,
+        {
+          outcome: dto.outcome,
+          requested_by: exception.requested_by,
+        },
+      );
+      return tx.academic_exceptions.findFirstOrThrow({
+        where: { ...scope, id },
+        select: EXCEPTION_SELECT,
       });
-      return tx.academic_exceptions.findFirstOrThrow({ where: { ...scope, id }, select: EXCEPTION_SELECT });
     });
     return toExceptionView(row);
   });

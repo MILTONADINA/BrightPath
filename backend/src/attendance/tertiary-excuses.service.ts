@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { excuseOutcomeVisibility } from '../common/graph-tertiary-attendance-decisions-policy-helper';
-import { TertiaryDecideExcuseDto, TertiaryRequestExcuseDto } from './dto/tertiary-excuses.dto';
+import {
+  TertiaryDecideExcuseDto,
+  TertiaryRequestExcuseDto,
+} from './dto/tertiary-excuses.dto';
 import {
   auditTertiary,
   requireTertiaryCapabilityOpaque,
@@ -26,18 +29,32 @@ export class TertiaryExcusesService {
     this.reads = new ExcuseReads(prisma);
   }
 
-  request(actor: TertiaryActor, dto: TertiaryRequestExcuseDto, now = new Date()) {
+  request(
+    actor: TertiaryActor,
+    dto: TertiaryRequestExcuseDto,
+    now = new Date(),
+  ) {
     return requestExcuse(this.prisma, this.reads, actor, dto, now);
   }
 
-  decide(actor: TertiaryActor, id: string, dto: TertiaryDecideExcuseDto, now = new Date()) {
+  decide(
+    actor: TertiaryActor,
+    id: string,
+    dto: TertiaryDecideExcuseDto,
+    now = new Date(),
+  ) {
     return decideExcuse(this.prisma, this.reads, actor, id, dto, now);
   }
 
   /** Operational outcome only: the ordinary lecturer view. */
   outcome(actor: TertiaryActor, id: string, now = new Date()) {
     return withTertiarySchema(async () => {
-      await requireTertiaryCapabilityOpaque(this.prisma, actor, 'tertiary.attendance.projection.read', now);
+      await requireTertiaryCapabilityOpaque(
+        this.prisma,
+        actor,
+        'tertiary.attendance.projection.read',
+        now,
+      );
       return this.reads.outcome(actor, id);
     });
   }
@@ -45,12 +62,24 @@ export class TertiaryExcusesService {
   /** Restricted evidence: reviewer capability only, any other caller 404; every read audited. */
   evidence(actor: TertiaryActor, id: string, now = new Date()) {
     return withTertiarySchema(async () => {
-      await requireTertiaryCapabilityOpaque(this.prisma, actor, 'tertiary.attendance.excuse.evidence.review', now);
+      await requireTertiaryCapabilityOpaque(
+        this.prisma,
+        actor,
+        'tertiary.attendance.excuse.evidence.review',
+        now,
+      );
       const view = await this.reads.outcome(actor, id);
       const items = await this.reads.evidenceItems(actor, id);
-      await auditTertiary(this.prisma, actor, 'tertiary.excuse.evidence.read', 'attendance_excuse', id, {
-        items: items.length,
-      });
+      await auditTertiary(
+        this.prisma,
+        actor,
+        'tertiary.excuse.evidence.read',
+        'attendance_excuse',
+        id,
+        {
+          items: items.length,
+        },
+      );
       const visible = excuseOutcomeVisibility('HEALTH_EVIDENCE_REVIEWER', {
         outcome: view.outcome as 'REQUESTED' | 'APPROVED' | 'REJECTED',
         denominatorEffect: view.denominator_effect,
@@ -58,7 +87,10 @@ export class TertiaryExcusesService {
       });
       return {
         ...view,
-        evidence: (visible.evidence ?? []).map((e) => ({ scan_state: e.scanState, reference: e.reference })),
+        evidence: (visible.evidence ?? []).map((e) => ({
+          scan_state: e.scanState,
+          reference: e.reference,
+        })),
       };
     });
   }

@@ -38,10 +38,22 @@ import { decideException } from './tertiary-exception-decide.helper';
 export class TertiaryExceptionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  request(actor: TertiaryActor, dto: TertiaryRequestExceptionDto, now = new Date()) {
+  request(
+    actor: TertiaryActor,
+    dto: TertiaryRequestExceptionDto,
+    now = new Date(),
+  ) {
     return withTertiarySchema(async () => {
-      await requireTertiaryCapability(this.prisma, actor, 'tertiary.attendance.exception.request', now);
-      const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+      await requireTertiaryCapability(
+        this.prisma,
+        actor,
+        'tertiary.attendance.exception.request',
+        now,
+      );
+      const scope = {
+        tenant_id: actor.tenantId,
+        organization_id: actor.organizationId,
+      };
       const digest = tertiaryRequestDigest(dto);
       const replay = replayOrConflict(
         await this.prisma.academic_exceptions.findFirst({
@@ -52,15 +64,34 @@ export class TertiaryExceptionsService {
       );
       if (replay) return toExceptionView(replay);
       await assertLearnerInLeaf(this.prisma, actor, dto.learner_id);
-      const rule = parseEligibilityRule(await loadApprovedRule(this.prisma, actor, 'ELIGIBILITY', dto.rule_id, now));
+      const rule = parseEligibilityRule(
+        await loadApprovedRule(
+          this.prisma,
+          actor,
+          'ELIGIBILITY',
+          dto.rule_id,
+          now,
+        ),
+      );
       const policy = parseExceptionPolicy(
-        await loadApprovedRule(this.prisma, actor, 'EXCEPTION', dto.exception_policy_id, now),
+        await loadApprovedRule(
+          this.prisma,
+          actor,
+          'EXCEPTION',
+          dto.exception_policy_id,
+          now,
+        ),
       );
       if (!rule || !policy) throw tertiaryPolicyMissing('exception');
       assertExceptionRequestWithinPolicy(dto, policy, now);
       if (dto.supersedes_id) {
         const previous = await this.prisma.academic_exceptions.findFirst({
-          where: { ...scope, id: dto.supersedes_id, learner_id: dto.learner_id, exam_ref: dto.exam_ref },
+          where: {
+            ...scope,
+            id: dto.supersedes_id,
+            learner_id: dto.learner_id,
+            exam_ref: dto.exam_ref,
+          },
           select: { id: true },
         });
         if (!previous) throw tertiaryNotFound();
@@ -85,18 +116,30 @@ export class TertiaryExceptionsService {
           },
           select: EXCEPTION_SELECT,
         });
-        await auditTertiary(tx, actor, 'tertiary.exception.request', 'academic_exception', created.id, {
-          learner_id: created.learner_id,
-          exam_ref: created.exam_ref,
-          exam_version: created.exam_version,
-        });
+        await auditTertiary(
+          tx,
+          actor,
+          'tertiary.exception.request',
+          'academic_exception',
+          created.id,
+          {
+            learner_id: created.learner_id,
+            exam_ref: created.exam_ref,
+            exam_version: created.exam_version,
+          },
+        );
         return created;
       });
       return toExceptionView(row);
     });
   }
 
-  decide(actor: TertiaryActor, id: string, dto: TertiaryDecideExceptionDto, now = new Date()) {
+  decide(
+    actor: TertiaryActor,
+    id: string,
+    dto: TertiaryDecideExceptionDto,
+    now = new Date(),
+  ) {
     return decideException(this.prisma, actor, id, dto, now);
   }
 }

@@ -21,7 +21,10 @@ import {
   ELIGIBILITY_DECISION_SELECT,
   toEligibilityDecisionView,
 } from './tertiary-eligibility-record.helper';
-import { loadApprovedRule, parseEligibilityRule } from './tertiary-policy-rules.helper';
+import {
+  loadApprovedRule,
+  parseEligibilityRule,
+} from './tertiary-policy-rules.helper';
 
 /** FR-001 / US-86.1 eligibility decision write (TertiaryEligibilityService.record). */
 export function recordEligibilityDecision(
@@ -32,12 +35,19 @@ export function recordEligibilityDecision(
 ) {
   return withTertiarySchema(async () => {
     await requireTertiaryCapability(
-      prisma, actor, 'tertiary.attendance.eligibility.decide', now,
+      prisma,
+      actor,
+      'tertiary.attendance.eligibility.decide',
+      now,
     );
     const digest = tertiaryRequestDigest(dto);
     const replay = replayOrConflict(
       await prisma.attendance_eligibility_decisions.findFirst({
-        where: { tenant_id: actor.tenantId, organization_id: actor.organizationId, intent_id: dto.intent_id },
+        where: {
+          tenant_id: actor.tenantId,
+          organization_id: actor.organizationId,
+          intent_id: dto.intent_id,
+        },
         select: { ...ELIGIBILITY_DECISION_SELECT, request_digest: true },
       }),
       digest,
@@ -52,7 +62,10 @@ export function recordEligibilityDecision(
       await loadApprovedRule(prisma, actor, 'ELIGIBILITY', dto.rule_id, now),
     );
     const projection = await computeTertiaryProjection(
-      prisma, actor, dto.learner_id, dto.cohort_id,
+      prisma,
+      actor,
+      dto.learner_id,
+      dto.cohort_id,
     );
     const verdict = eligibilityDecisionAdmissible({
       rule,
@@ -91,8 +104,12 @@ export function recordEligibilityDecision(
             kind: dto.kind,
             reason: dto.reason,
             notice_reference: dto.notice_reference ?? null,
-            appeal_window_ends: dto.appeal_window_ends ? new Date(dto.appeal_window_ends) : null,
-            override_expires: dto.override_expires ? new Date(dto.override_expires) : null,
+            appeal_window_ends: dto.appeal_window_ends
+              ? new Date(dto.appeal_window_ends)
+              : null,
+            override_expires: dto.override_expires
+              ? new Date(dto.override_expires)
+              : null,
             supersedes_id: dto.supersedes_id ?? null,
             decided_by: actor.userId,
             intent_id: dto.intent_id,
@@ -100,17 +117,27 @@ export function recordEligibilityDecision(
           },
           select: ELIGIBILITY_DECISION_SELECT,
         });
-        await auditTertiary(tx, actor, 'tertiary.eligibility.decision.record', 'attendance_eligibility_decision', created.id, {
-          state: created.state,
-          kind: created.kind,
-          version_no: created.version_no,
-          supersedes_id: created.supersedes_id,
-        });
+        await auditTertiary(
+          tx,
+          actor,
+          'tertiary.eligibility.decision.record',
+          'attendance_eligibility_decision',
+          created.id,
+          {
+            state: created.state,
+            kind: created.kind,
+            version_no: created.version_no,
+            supersedes_id: created.supersedes_id,
+          },
+        );
         return created;
       });
       return toEligibilityDecisionView(row);
     } catch (error) {
-      return rethrowTertiaryUnique(error, 'A concurrent decision already used this base version');
+      return rethrowTertiaryUnique(
+        error,
+        'A concurrent decision already used this base version',
+      );
     }
   });
 }

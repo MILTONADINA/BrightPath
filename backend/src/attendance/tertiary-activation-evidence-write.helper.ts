@@ -25,13 +25,22 @@ export function writeMethodEvidence(
 ) {
   return withTertiarySchema(async () => {
     await requireTertiaryCapability(
-      prisma, actor, 'tertiary.attendance.capture_method.evidence.record', now,
+      prisma,
+      actor,
+      'tertiary.attendance.capture_method.evidence.record',
+      now,
     );
     if (new Date(dto.expires_at) <= new Date(dto.measured_at)) {
-      throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'expires_at must follow measured_at');
+      throw new DomainException(
+        ErrorCode.VALIDATION_FIELD_INVALID,
+        'expires_at must follow measured_at',
+      );
     }
     const digest = tertiaryRequestDigest({ method, ...dto });
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+    };
     const replay = replayOrConflict(
       await prisma.capture_method_activation_evidence.findFirst({
         where: { ...scope, intent_id: dto.intent_id },
@@ -39,7 +48,8 @@ export function writeMethodEvidence(
       }),
       digest,
     );
-    if (replay) return { id: replay.id, created_at: replay.created_at.toISOString() };
+    if (replay)
+      return { id: replay.id, created_at: replay.created_at.toISOString() };
     const row = await prisma.$transaction(async (tx) => {
       const created = await tx.capture_method_activation_evidence.create({
         data: {
@@ -57,11 +67,18 @@ export function writeMethodEvidence(
         },
         select: { id: true, created_at: true },
       });
-      await auditTertiary(tx, actor, 'tertiary.capture_method.evidence.record', 'capture_method_activation_evidence', created.id, {
-        method,
-        evidence_kind: dto.evidence_kind,
-        measured: dto.measured,
-      });
+      await auditTertiary(
+        tx,
+        actor,
+        'tertiary.capture_method.evidence.record',
+        'capture_method_activation_evidence',
+        created.id,
+        {
+          method,
+          evidence_kind: dto.evidence_kind,
+          measured: dto.measured,
+        },
+      );
       return created;
     });
     return { id: row.id, created_at: row.created_at.toISOString() };
@@ -77,10 +94,16 @@ export function writeBoundaryCase(
 ) {
   return withTertiarySchema(async () => {
     await requireTertiaryCapability(
-      prisma, actor, 'tertiary.attendance.boundary_case.record', now,
+      prisma,
+      actor,
+      'tertiary.attendance.boundary_case.record',
+      now,
     );
     const digest = tertiaryRequestDigest(dto);
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+    };
     const replay = replayOrConflict(
       await prisma.boundary_case_records.findFirst({
         where: { ...scope, intent_id: dto.intent_id },
@@ -88,18 +111,32 @@ export function writeBoundaryCase(
       }),
       digest,
     );
-    if (replay) return { id: replay.id, created_at: replay.created_at.toISOString() };
+    if (replay)
+      return { id: replay.id, created_at: replay.created_at.toISOString() };
     const { intent_id, ...fields } = dto;
     const row = await prisma.$transaction(async (tx) => {
       const created = await tx.boundary_case_records.create({
-        data: { ...scope, ...fields, recorded_by: actor.userId, intent_id, request_digest: digest },
+        data: {
+          ...scope,
+          ...fields,
+          recorded_by: actor.userId,
+          intent_id,
+          request_digest: digest,
+        },
         select: { id: true, created_at: true },
       });
-      await auditTertiary(tx, actor, 'tertiary.boundary_case.record', 'boundary_case_record', created.id, {
-        operation: dto.operation,
-        case_name: dto.case_name,
-        passed: dto.passed,
-      });
+      await auditTertiary(
+        tx,
+        actor,
+        'tertiary.boundary_case.record',
+        'boundary_case_record',
+        created.id,
+        {
+          operation: dto.operation,
+          case_name: dto.case_name,
+          passed: dto.passed,
+        },
+      );
       return created;
     });
     return { id: row.id, created_at: row.created_at.toISOString() };

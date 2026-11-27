@@ -17,7 +17,10 @@ import {
   withTertiarySchema,
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
-import { writeBoundaryCase, writeMethodEvidence } from './tertiary-activation-evidence-write.helper';
+import {
+  writeBoundaryCase,
+  writeMethodEvidence,
+} from './tertiary-activation-evidence-write.helper';
 
 /**
  * FR-010 / US-86.9 capture-method activation evidence and FR-011 / US-86.10
@@ -42,10 +45,16 @@ export class TertiaryActivationEvidenceService {
   methodActivation(actor: TertiaryActor, method: string, now = new Date()) {
     return withTertiarySchema(async () => {
       await requireTertiaryCapability(
-        this.prisma, actor, 'tertiary.attendance.capture_method.evidence.record', now,
+        this.prisma,
+        actor,
+        'tertiary.attendance.capture_method.evidence.record',
+        now,
       );
       // Latest measured item per kind: one bounded lookup per closed kind.
-      const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+      const scope = {
+        tenant_id: actor.tenantId,
+        organization_id: actor.organizationId,
+      };
       const found = await Promise.all(
         CAPTURE_METHOD_EVIDENCE_KINDS.map((kind) =>
           this.prisma.capture_method_activation_evidence.findFirst({
@@ -74,17 +83,31 @@ export class TertiaryActivationEvidenceService {
     });
   }
 
-  recordBoundaryCase(actor: TertiaryActor, dto: TertiaryRecordBoundaryCaseDto, now = new Date()) {
+  recordBoundaryCase(
+    actor: TertiaryActor,
+    dto: TertiaryRecordBoundaryCaseDto,
+    now = new Date(),
+  ) {
     return writeBoundaryCase(this.prisma, actor, dto, now);
   }
 
-  boundaryCompleteness(actor: TertiaryActor, operation: string, now = new Date()) {
+  boundaryCompleteness(
+    actor: TertiaryActor,
+    operation: string,
+    now = new Date(),
+  ) {
     return withTertiarySchema(async () => {
       await requireTertiaryCapability(
-        this.prisma, actor, 'tertiary.attendance.boundary_case.record', now,
+        this.prisma,
+        actor,
+        'tertiary.attendance.boundary_case.record',
+        now,
       );
       // Latest record per case: one bounded lookup per closed case name.
-      const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+      const scope = {
+        tenant_id: actor.tenantId,
+        organization_id: actor.organizationId,
+      };
       const found = await Promise.all(
         TERTIARY_BOUNDARY_CASES.map((caseName) =>
           this.prisma.boundary_case_records.findFirst({

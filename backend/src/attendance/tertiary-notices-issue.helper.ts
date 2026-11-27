@@ -14,7 +14,10 @@ import {
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
 import { computeTertiaryProjection } from './tertiary-projection.helper';
-import { loadApprovedRule, parseNoticePolicy } from './tertiary-policy-rules.helper';
+import {
+  loadApprovedRule,
+  parseNoticePolicy,
+} from './tertiary-policy-rules.helper';
 import { planDeliveries } from './tertiary-notice-delivery.helper';
 
 export const DELIVERY_SELECT = {
@@ -27,8 +30,12 @@ export const DELIVERY_SELECT = {
 } as const;
 
 export const toDelivery = (d: {
-  id: string; channel: string; audience: string; state: string;
-  denial_code: string | null; attempted_at: Date | null;
+  id: string;
+  channel: string;
+  audience: string;
+  state: string;
+  denial_code: string | null;
+  attempted_at: Date | null;
 }) => ({ ...d, attempted_at: d.attempted_at?.toISOString() ?? null });
 
 /** FR-002 / US-86.2 issue an advisory notice (TertiaryNoticesService.issue). */
@@ -39,8 +46,16 @@ export function issueNotice(
   now: Date,
 ) {
   return withTertiarySchema(async () => {
-    await requireTertiaryCapability(prisma, actor, 'tertiary.attendance.notice.issue', now);
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+    await requireTertiaryCapability(
+      prisma,
+      actor,
+      'tertiary.attendance.notice.issue',
+      now,
+    );
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+    };
     const digest = tertiaryRequestDigest(dto);
     const replay = replayOrConflict(
       await prisma.attendance_notices.findFirst({
@@ -54,7 +69,12 @@ export function issueNotice(
       await loadApprovedRule(prisma, actor, 'NOTICE', dto.policy_rule_id, now),
     );
     if (!policy) throw tertiaryPolicyMissing('notice');
-    const projection = await computeTertiaryProjection(prisma, actor, dto.learner_id, dto.cohort_id);
+    const projection = await computeTertiaryProjection(
+      prisma,
+      actor,
+      dto.learner_id,
+      dto.cohort_id,
+    );
     if (projection.projectionVersion !== dto.projection_version) {
       throw new DomainException(
         ErrorCode.TERTIARY_ATTENDANCE_STALE_BASE,
@@ -74,10 +94,18 @@ export function issueNotice(
     const id = await prisma.$transaction(async (tx) => {
       if (dto.corrects_id) {
         const corrected = await tx.attendance_notices.updateMany({
-          where: { ...scope, id: dto.corrects_id, learner_id: dto.learner_id, state: 'ISSUED' },
+          where: {
+            ...scope,
+            id: dto.corrects_id,
+            learner_id: dto.learner_id,
+            state: 'ISSUED',
+          },
           data: { state: 'CORRECTED' },
         });
-        if (corrected.count !== 1) throw tertiaryStateConflict('Only an issued notice of this learner can be corrected');
+        if (corrected.count !== 1)
+          throw tertiaryStateConflict(
+            'Only an issued notice of this learner can be corrected',
+          );
         await tx.attendance_notice_deliveries.updateMany({
           where: { ...scope, notice_id: dto.corrects_id, state: 'PENDING' },
           data: { state: 'WITHDRAWN' },
@@ -112,10 +140,17 @@ export function issueNotice(
           attempted_at: p.state === 'DENIED' ? now : null,
         })),
       });
-      await auditTertiary(tx, actor, 'tertiary.notice.issue', 'attendance_notice', notice.id, {
-        corrects_id: dto.corrects_id ?? null,
-        denied: planned.filter((p) => p.state === 'DENIED').length,
-      });
+      await auditTertiary(
+        tx,
+        actor,
+        'tertiary.notice.issue',
+        'attendance_notice',
+        notice.id,
+        {
+          corrects_id: dto.corrects_id ?? null,
+          denied: planned.filter((p) => p.state === 'DENIED').length,
+        },
+      );
       return notice.id;
     });
     return viewNotice(prisma, actor, id);
@@ -123,11 +158,25 @@ export function issueNotice(
 }
 
 /** Read view of one notice and its deliveries (TertiaryNoticesService). */
-export async function viewNotice(prisma: PrismaService, actor: TertiaryActor, id: string) {
-  const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+export async function viewNotice(
+  prisma: PrismaService,
+  actor: TertiaryActor,
+  id: string,
+) {
+  const scope = {
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+  };
   const notice = await prisma.attendance_notices.findFirst({
     where: { ...scope, id },
-    select: { id: true, learner_id: true, wording_key: true, locale: true, state: true, corrects_id: true },
+    select: {
+      id: true,
+      learner_id: true,
+      wording_key: true,
+      locale: true,
+      state: true,
+      corrects_id: true,
+    },
   });
   if (!notice) throw tertiaryNotFound();
   const deliveries = await prisma.attendance_notice_deliveries.findMany({
@@ -136,5 +185,9 @@ export async function viewNotice(prisma: PrismaService, actor: TertiaryActor, id
     orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
     take: 100,
   });
-  return { ...notice, deliveries: deliveries.map(toDelivery), is_academic_decision: false as const };
+  return {
+    ...notice,
+    deliveries: deliveries.map(toDelivery),
+    is_academic_decision: false as const,
+  };
 }

@@ -13,7 +13,12 @@ import {
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
 import { resolveAppealTarget } from './tertiary-appeal-target.helper';
-import { APPEAL_SELECT, decideAppeal, staleBase, viewAppeal } from './tertiary-appeals-decide.helper';
+import {
+  APPEAL_SELECT,
+  decideAppeal,
+  staleBase,
+  viewAppeal,
+} from './tertiary-appeals-decide.helper';
 
 /**
  * File and decide appeals against an eligibility decision, an excuse decision,
@@ -29,8 +34,16 @@ export class TertiaryAppealsService {
 
   file(actor: TertiaryActor, dto: TertiaryFileAppealDto, now = new Date()) {
     return withTertiarySchema(async () => {
-      await requireTertiaryCapability(this.prisma, actor, 'tertiary.attendance.appeal.file', now);
-      const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+      await requireTertiaryCapability(
+        this.prisma,
+        actor,
+        'tertiary.attendance.appeal.file',
+        now,
+      );
+      const scope = {
+        tenant_id: actor.tenantId,
+        organization_id: actor.organizationId,
+      };
       const digest = tertiaryRequestDigest(dto);
       const replay = replayOrConflict(
         await this.prisma.attendance_decision_appeals.findFirst({
@@ -40,7 +53,12 @@ export class TertiaryAppealsService {
         digest,
       );
       if (replay) return this.view(actor, replay.id);
-      const target = await resolveAppealTarget(this.prisma, actor, dto.target_kind, dto.target_id);
+      const target = await resolveAppealTarget(
+        this.prisma,
+        actor,
+        dto.target_kind,
+        dto.target_id,
+      );
       if (target.version !== dto.base_version) throw staleBase(target.version);
       const created = await this.prisma.$transaction(async (tx) => {
         const row = await tx.attendance_decision_appeals.create({
@@ -59,17 +77,29 @@ export class TertiaryAppealsService {
           },
           select: { id: true },
         });
-        await auditTertiary(tx, actor, 'tertiary.appeal.file', 'attendance_decision_appeal', row.id, {
-          target_kind: dto.target_kind,
-          target_id: dto.target_id,
-        });
+        await auditTertiary(
+          tx,
+          actor,
+          'tertiary.appeal.file',
+          'attendance_decision_appeal',
+          row.id,
+          {
+            target_kind: dto.target_kind,
+            target_id: dto.target_id,
+          },
+        );
         return row;
       });
       return this.view(actor, created.id);
     });
   }
 
-  decide(actor: TertiaryActor, id: string, dto: TertiaryDecideAppealDto, now = new Date()) {
+  decide(
+    actor: TertiaryActor,
+    id: string,
+    dto: TertiaryDecideAppealDto,
+    now = new Date(),
+  ) {
     return decideAppeal(this.prisma, actor, id, dto, now);
   }
 

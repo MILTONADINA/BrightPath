@@ -41,8 +41,16 @@ export function decideAppeal(
   now: Date,
 ) {
   return withTertiarySchema(async () => {
-    await requireTertiaryCapability(prisma, actor, 'tertiary.attendance.appeal.review', now);
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+    await requireTertiaryCapability(
+      prisma,
+      actor,
+      'tertiary.attendance.appeal.review',
+      now,
+    );
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+    };
     const appeal = await prisma.attendance_decision_appeals.findFirst({
       where: { ...scope, id },
       select: APPEAL_SELECT,
@@ -57,7 +65,10 @@ export function decideAppeal(
       digest,
     );
     if (replay) return viewAppeal(prisma, actor, id);
-    if (actor.userId === appeal.target_decided_by || actor.userId === appeal.filed_by) {
+    if (
+      actor.userId === appeal.target_decided_by ||
+      actor.userId === appeal.filed_by
+    ) {
       throw new DomainException(
         ErrorCode.TERTIARY_ATTENDANCE_SEPARATION_OF_DUTIES,
         'An appeal is reviewed by someone other than the original decider and the filer',
@@ -70,7 +81,8 @@ export function decideAppeal(
           orderBy: { version_no: 'desc' },
           select: { version_no: true },
         });
-        if ((head?.version_no ?? 0) !== dto.base_version) throw staleBase(head?.version_no ?? 0);
+        if ((head?.version_no ?? 0) !== dto.base_version)
+          throw staleBase(head?.version_no ?? 0);
         const outcome = await tx.attendance_decision_appeal_outcomes.create({
           data: {
             ...scope,
@@ -89,22 +101,39 @@ export function decideAppeal(
           where: { ...scope, id, status: 'OPEN' },
           data: { status: 'DECIDED' },
         });
-        await auditTertiary(tx, actor, 'tertiary.appeal.decide', 'attendance_decision_appeal', id, {
-          outcome: dto.outcome,
-          outcome_id: outcome.id,
-          version_no: dto.base_version + 1,
-        });
+        await auditTertiary(
+          tx,
+          actor,
+          'tertiary.appeal.decide',
+          'attendance_decision_appeal',
+          id,
+          {
+            outcome: dto.outcome,
+            outcome_id: outcome.id,
+            version_no: dto.base_version + 1,
+          },
+        );
       });
     } catch (error) {
-      rethrowTertiaryUnique(error, 'A concurrent outcome already used this base version');
+      rethrowTertiaryUnique(
+        error,
+        'A concurrent outcome already used this base version',
+      );
     }
     return viewAppeal(prisma, actor, id);
   });
 }
 
 /** Read view of one appeal and its outcome head (TertiaryAppealsService). */
-export async function viewAppeal(prisma: PrismaService, actor: TertiaryActor, id: string) {
-  const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+export async function viewAppeal(
+  prisma: PrismaService,
+  actor: TertiaryActor,
+  id: string,
+) {
+  const scope = {
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+  };
   const appeal = await prisma.attendance_decision_appeals.findFirst({
     where: { ...scope, id },
     select: APPEAL_SELECT,

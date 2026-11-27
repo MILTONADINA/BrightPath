@@ -16,7 +16,12 @@ import {
   withTertiarySchema,
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
-import { DELIVERY_SELECT, issueNotice, toDelivery, viewNotice } from './tertiary-notices-issue.helper';
+import {
+  DELIVERY_SELECT,
+  issueNotice,
+  toDelivery,
+  viewNotice,
+} from './tertiary-notices-issue.helper';
 
 /**
  * FR-002 / FR-003 / US-86.2: advisory notices from the versioned projection
@@ -33,39 +38,84 @@ export class TertiaryNoticesService {
     return issueNotice(this.prisma, actor, dto, now);
   }
 
-  withdraw(actor: TertiaryActor, id: string, dto: TertiaryWithdrawNoticeDto, now = new Date()) {
+  withdraw(
+    actor: TertiaryActor,
+    id: string,
+    dto: TertiaryWithdrawNoticeDto,
+    now = new Date(),
+  ) {
     return withTertiarySchema(async () => {
-      await requireTertiaryCapability(this.prisma, actor, 'tertiary.attendance.notice.issue', now);
-      const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+      await requireTertiaryCapability(
+        this.prisma,
+        actor,
+        'tertiary.attendance.notice.issue',
+        now,
+      );
+      const scope = {
+        tenant_id: actor.tenantId,
+        organization_id: actor.organizationId,
+      };
       const notice = await this.prisma.attendance_notices.findFirst({
         where: { ...scope, id },
         select: { state: true, withdrawal_reason: true },
       });
       if (!notice) throw tertiaryNotFound();
-      if (notice.state === 'WITHDRAWN' && notice.withdrawal_reason === dto.reason) {
+      if (
+        notice.state === 'WITHDRAWN' &&
+        notice.withdrawal_reason === dto.reason
+      ) {
         return this.view(actor, id);
       }
       await this.prisma.$transaction(async (tx) => {
         const updated = await tx.attendance_notices.updateMany({
           where: { ...scope, id, state: 'ISSUED' },
-          data: { state: 'WITHDRAWN', withdrawn_at: now, withdrawn_by: actor.userId, withdrawal_reason: dto.reason },
+          data: {
+            state: 'WITHDRAWN',
+            withdrawn_at: now,
+            withdrawn_by: actor.userId,
+            withdrawal_reason: dto.reason,
+          },
         });
-        if (updated.count !== 1) throw tertiaryStateConflict('Only an issued notice can be withdrawn');
+        if (updated.count !== 1)
+          throw tertiaryStateConflict('Only an issued notice can be withdrawn');
         await tx.attendance_notice_deliveries.updateMany({
           where: { ...scope, notice_id: id, state: 'PENDING' },
           data: { state: 'WITHDRAWN' },
         });
-        await auditTertiary(tx, actor, 'tertiary.notice.withdraw', 'attendance_notice', id, { reason: dto.reason });
+        await auditTertiary(
+          tx,
+          actor,
+          'tertiary.notice.withdraw',
+          'attendance_notice',
+          id,
+          { reason: dto.reason },
+        );
       });
       return this.view(actor, id);
     });
   }
 
-  deliveries(actor: TertiaryActor, id: string, query: TertiaryAttendanceDecisionPageQueryDto, now = new Date()) {
+  deliveries(
+    actor: TertiaryActor,
+    id: string,
+    query: TertiaryAttendanceDecisionPageQueryDto,
+    now = new Date(),
+  ) {
     return withTertiarySchema(async () => {
-      await requireTertiaryCapabilityOpaque(this.prisma, actor, 'tertiary.attendance.notice.issue', now);
-      const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
-      const notice = await this.prisma.attendance_notices.findFirst({ where: { ...scope, id }, select: { id: true } });
+      await requireTertiaryCapabilityOpaque(
+        this.prisma,
+        actor,
+        'tertiary.attendance.notice.issue',
+        now,
+      );
+      const scope = {
+        tenant_id: actor.tenantId,
+        organization_id: actor.organizationId,
+      };
+      const notice = await this.prisma.attendance_notices.findFirst({
+        where: { ...scope, id },
+        select: { id: true },
+      });
       if (!notice) throw tertiaryNotFound();
       const limit = query.limit ?? 25;
       const rows = await this.prisma.attendance_notice_deliveries.findMany({

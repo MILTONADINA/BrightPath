@@ -36,9 +36,12 @@ export class Feature96LearnerBatchItemViewDto {
   @ApiProperty() last_name!: string;
   @ApiProperty({ enum: Object.values(LEARNER_BATCH_OUTCOMES) })
   outcome!: string;
-  @ApiPropertyOptional({ type: String, nullable: true }) error_code!: string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) validation_code!: string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) policy_version!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) error_code!:
+    string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) validation_code!:
+    string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) policy_version!:
+    string | null;
   @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' })
   effect_id!: string | null;
   @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' })

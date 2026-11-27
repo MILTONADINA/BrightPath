@@ -21,6 +21,7 @@ import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 import 'sync_service_test_helpers.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 void main() {
   group('SyncService.processQueue — extra branches', () {
@@ -38,7 +39,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -56,7 +57,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue();
 
@@ -81,7 +82,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -103,7 +104,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -124,7 +125,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -157,7 +158,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -180,7 +181,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final first = service.processQueue();
       final second = service.processQueue(); // re-entrant → guarded
@@ -201,7 +202,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
       expect(processed, 0);
@@ -219,7 +220,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
       expect(processed, 0);
@@ -254,7 +255,7 @@ void main() {
     });
 
     test('syncQueueProvider returns the overridden queue instance', () {
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       final container = ProviderContainer(
         overrides: [syncQueueProvider.overrideWithValue(queue)],
       );
@@ -265,7 +266,7 @@ void main() {
 
     test('syncServiceProvider builds a SyncService from overridden deps', () {
       final api = RecordingApiClient();
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       final container = ProviderContainer(
@@ -288,7 +289,7 @@ void main() {
     test('syncServiceProvider disposes its SyncService on container dispose',
         () {
       final api = RecordingApiClient();
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       final container = ProviderContainer(
@@ -323,7 +324,7 @@ void main() {
       final failService = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
       await failService.processQueue();
 
       // Now add a conflicted op directly through the service path.
@@ -335,7 +336,7 @@ void main() {
       final conflictService = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: conflictApi,
-          queue: queue);
+          queue: queue,);
       await conflictService.processQueue();
 
       final container = ProviderContainer(
@@ -352,7 +353,7 @@ void main() {
     });
 
     test('syncStateProvider reports zeros for an empty queue', () {
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       final container = ProviderContainer(
         overrides: [syncQueueProvider.overrideWithValue(queue)],
       );
@@ -368,11 +369,11 @@ void main() {
   group('SyncService lifecycle (no platform channels)', () {
     test('stopPeriodicSync is idempotent', () {
       final api = RecordingApiClient();
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       expect(service.stopPeriodicSync, returnsNormally);
       expect(service.stopPeriodicSync, returnsNormally);

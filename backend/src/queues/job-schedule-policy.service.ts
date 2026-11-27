@@ -42,7 +42,9 @@ export class JobSchedulePolicyService {
       return n !== null && granted.has(n);
     });
     if (!actor.userId || !holds) {
-      this.logger.warn(`Schedule control-plane denied capability=${capability}`);
+      this.logger.warn(
+        `Schedule control-plane denied capability=${capability}`,
+      );
       throw new ForbiddenException('Platform operator capability required');
     }
     return actor.userId;

@@ -17,10 +17,16 @@ describe('UsersService password flags', () => {
       updateMany: jest.fn(async () => ({ count: 1 })),
     },
   };
-  const service = new UsersService(prisma as never, {} as never, { tag: 'sb' } as never);
+  const service = new UsersService(
+    prisma as never,
+    {} as never,
+    { tag: 'sb' } as never,
+  );
 
   it('reads must_change_password and treats a missing profile as false', async () => {
-    prisma.profiles.findUnique.mockResolvedValueOnce({ must_change_password: true });
+    prisma.profiles.findUnique.mockResolvedValueOnce({
+      must_change_password: true,
+    });
     await expect(service.getMustChangePassword('user-1')).resolves.toBe(true);
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
     await expect(service.getMustChangePassword('user-1')).resolves.toBe(false);
@@ -37,7 +43,10 @@ describe('UsersService password flags', () => {
       'user-1',
       'new-secret',
     );
-    expect(endAssuranceAfterPasswordChange).toHaveBeenCalledWith(prisma, 'user-1');
+    expect(endAssuranceAfterPasswordChange).toHaveBeenCalledWith(
+      prisma,
+      'user-1',
+    );
 
     await service.clearMustChangePassword('user-1');
     expect(prisma.profiles.updateMany).toHaveBeenCalledWith({

@@ -57,7 +57,7 @@ function listDatabaseNames(factory: IDBFactory): Promise<string[]> {
   if (typeof factory.databases !== "function") return Promise.resolve([]);
   return new Promise<string[]>((resolve) => {
     const timer = setTimeout(() => resolve([]), DELETE_TIMEOUT_MS);
-    factory
+    void factory
       .databases()
       .then((dbs) => dbs.map((db) => db.name ?? "").filter((name) => name.length > 0))
       .catch(() => [])

@@ -47,6 +47,7 @@ describe('FR-003 explicit hours with units and source rule, no fallback', () => 
     const p = tvetDurationProgress(keys, null, [
       { componentKey: 'theory', observed: 12, unit: 'hours' },
     ]);
+    expect(Array.from(p).length).toBeGreaterThan(0);
     for (const row of p) {
       expect(row.required).toBeNull();
       expect(row.observed).toBeNull();

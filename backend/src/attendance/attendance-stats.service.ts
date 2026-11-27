@@ -63,10 +63,16 @@ export class AttendanceStatsService {
 
     // FR-013/FR-014: labelled with period, timezone and the learner's school
     // policy. INV-TENANCY-013: a staff caller's learner resolves only inside
-    // its schools (one 403 otherwise); ParentChildGuard decided a learner role.
+    // its schools (one 404 otherwise); ParentChildGuard decided a learner role.
     const organizationId = endUserOnly
       ? await studentOrganizationId(this.prisma, tenantId, studentId)
-      : await requireAttendanceStudentReadableOrganization(this.prisma, tenantId, userId, studentId, roles); // prettier-ignore
+      : await requireAttendanceStudentReadableOrganization(
+          this.prisma,
+          tenantId,
+          userId,
+          studentId,
+          roles,
+        );
     return labelledEntryProjection(this.prisma, {
       tenantId,
       organizationId,

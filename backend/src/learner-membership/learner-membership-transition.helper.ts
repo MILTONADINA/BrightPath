@@ -27,10 +27,7 @@ export const SUPPORTED_PROGRAMME_TYPES: ReadonlySet<string> = new Set([
 
 /** Membership closure reasons; each is a distinct transition (FR-009). */
 export type MembershipClosedReason =
-  | 'promoted'
-  | 'repeated'
-  | 'graduated'
-  | 'transferred_out';
+  'promoted' | 'repeated' | 'graduated' | 'transferred_out';
 
 export function localDate(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
@@ -86,7 +83,10 @@ export async function loadPolicyInForce(
   if (policy.status !== 'approved' || policy.effective_from > effectiveFrom) {
     throw policyNotCurrent();
   }
-  return { id: policy.id, requiredEvidence: parseKeys(policy.required_evidence) };
+  return {
+    id: policy.id,
+    requiredEvidence: parseKeys(policy.required_evidence),
+  };
 }
 
 function parseKeys(value: unknown): string[] {
@@ -184,7 +184,12 @@ export async function loadCohortWithCapacity(
       tenant_id: scope.tenantId,
       organization_id: scope.organizationId,
     },
-    select: { id: true, status: true, capacity: true, calendar_version_id: true },
+    select: {
+      id: true,
+      status: true,
+      capacity: true,
+      calendar_version_id: true,
+    },
   });
   if (!cohort || cohort.status !== 'published') throw cohortUnavailable();
   const lockKey = `learner-membership-cohort:${scope.tenantId}:${cohort.id}`;
@@ -286,13 +291,33 @@ export async function applyDecisionEffect(
 ): Promise<{ sourceMembershipId: string; effectId: string }> {
   const source = decision.sourceMembershipId;
   if (decision.kind === 'graduate') {
-    await closeMembership(tx, scope, source, 'graduated', decision.effectiveFrom, decision.id, decision.learnerId);
+    await closeMembership(
+      tx,
+      scope,
+      source,
+      'graduated',
+      decision.effectiveFrom,
+      decision.id,
+      decision.learnerId,
+    );
     return { sourceMembershipId: source, effectId: source };
   }
   if (!decision.targetCohortId) throw cohortUnavailable();
-  const cohort = await loadCohortWithCapacity(tx, scope, decision.targetCohortId);
+  const cohort = await loadCohortWithCapacity(
+    tx,
+    scope,
+    decision.targetCohortId,
+  );
   const reason = decision.kind === 'promote' ? 'promoted' : 'repeated';
-  await closeMembership(tx, scope, source, reason, decision.effectiveFrom, decision.id, decision.learnerId);
+  await closeMembership(
+    tx,
+    scope,
+    source,
+    reason,
+    decision.effectiveFrom,
+    decision.id,
+    decision.learnerId,
+  );
   const effectId = await openMembership(tx, scope, {
     learnerId: decision.learnerId,
     cohort,

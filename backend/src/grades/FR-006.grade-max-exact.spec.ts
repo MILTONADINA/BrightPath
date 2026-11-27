@@ -17,6 +17,7 @@ import {
   maxMarksExactAtResponseEdge,
 } from './grades-max-exact.helper';
 import { PrincipalApprovalsListService } from '../principal/principal-approvals-list.service';
+import { getReadableStatistics } from '../assessments/assessment-read.helper';
 
 jest.mock('../assessments/assessment-soft-delete.proxy', () => ({
   requireAssessmentSoftDeleteSchema: (fn: () => unknown) => fn(),
@@ -34,15 +35,19 @@ const A = '22222222-2222-4222-8222-222222222222';
 
 function lockTx(exact: string, legacy: number) {
   return {
-    $queryRaw: jest.fn().mockResolvedValue([
-      { id: A, status: 'draft', max_marks: legacy, max_marks_exact: exact },
-    ]),
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([
+        { id: A, status: 'draft', max_marks: legacy, max_marks_exact: exact },
+      ]),
   } as unknown as Prisma.TransactionClient;
 }
 
 describe('FR-006: exact grade maxima', () => {
   it('FR-006: the Prisma grades model carries a nullable numeric(12,4) max_marks_exact', () => {
-    const grades = Prisma.dmmf.datamodel.models.find((m) => m.name === 'grades');
+    const grades = Prisma.dmmf.datamodel.models.find(
+      (m) => m.name === 'grades',
+    );
     const field = grades?.fields.find((f) => f.name === 'max_marks_exact');
     expect(field?.type).toBe('Decimal');
     // Prisma 7's runtime DMMF no longer carries isRequired/nativeType, so the
@@ -56,7 +61,6 @@ describe('FR-006: exact grade maxima', () => {
       /\n\s*max_marks_exact\s+Decimal\?\s+@db\.Decimal\(12, 4\)/,
     );
   });
-
 
   it('FR-006: the write lock reads max_marks_exact and decides in Decimal', async () => {
     const tx = lockTx('20.5000', 20);
@@ -88,7 +92,11 @@ describe('FR-006: exact grade maxima', () => {
   });
 
   it('FR-006: the legacy wrapper still returns the integer mirror for legacy column writes', async () => {
-    const map = await assertAssessmentsAcceptGradeWrites(lockTx('50.0000', 50), TENANT, [A]);
+    const map = await assertAssessmentsAcceptGradeWrites(
+      lockTx('50.0000', 50),
+      TENANT,
+      [A],
+    );
     expect(map.get(A)).toBe(50);
   });
 
@@ -107,7 +115,13 @@ describe('FR-006: exact grade maxima', () => {
         marks_obtained: 30,
         letter_grade: 'B',
       } as never,
-      { userId: 'u', now: new Date(), maxMarks: 40, maxMarksExact: exact, ranges: null },
+      {
+        userId: 'u',
+        now: new Date(),
+        maxMarks: 40,
+        maxMarksExact: exact,
+        ranges: null,
+      },
     );
     const args = upsert.mock.calls[0][0];
     expect(args.create.max_marks_exact).toBe(exact);
@@ -116,10 +130,14 @@ describe('FR-006: exact grade maxima', () => {
   });
 
   it('FR-006: percentages and the response edge use Decimal with a named boundary', () => {
-    expect(exactPercentage('17', new Prisma.Decimal('20')).toString()).toBe('85');
+    expect(exactPercentage('17', new Prisma.Decimal('20')).toString()).toBe(
+      '85',
+    );
     expect(exactPercentage('1', null).toString()).toBe('0');
     expect(MAX_MARKS_EXACT_RESPONSE_SCALE).toBe(4);
-    expect(maxMarksExactAtResponseEdge(new Prisma.Decimal('12.5'))).toBe('12.5000');
+    expect(maxMarksExactAtResponseEdge(new Prisma.Decimal('12.5'))).toBe(
+      '12.5000',
+    );
     expect(maxMarksExactAtResponseEdge(null)).toBeNull();
   });
 
@@ -146,12 +164,67 @@ describe('FR-006: exact grade maxima', () => {
     expect(findMany.mock.calls[0][0].select.max_marks_exact).toBe(true);
   });
 
+  it('FR-006 behaviour: the statistics read sends the exact-maximum pass filter and maps its counts', async () => {
+    const $queryRaw = jest
+      .fn()
+      .mockResolvedValueOnce([
+        {
+          count: BigInt(4),
+          average: 11.5,
+          highest: 18,
+          lowest: 4,
+          passed: BigInt(1),
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          count: BigInt(0),
+          average: null,
+          highest: null,
+          lowest: null,
+          passed: BigInt(0),
+        },
+      ]);
+    const prisma = { $queryRaw };
+    await expect(
+      getReadableStatistics(
+        prisma as never,
+        '11111111-1111-4111-8111-111111111111',
+        '22222222-2222-4222-8222-222222222222',
+      ),
+    ).resolves.toEqual({
+      count: 4,
+      passed: 1,
+      failed: 3,
+      average: 11.5,
+      passRate: 25,
+      failRate: 75,
+      highest: 18,
+      lowest: 4,
+    });
+    const sent = ($queryRaw.mock.calls[0][0] as Prisma.Sql).sql;
+    const passedClause = sent
+      .split('\n')
+      .find((line) => line.includes('AS passed'));
+    expect(passedClause).toContain('max_marks_exact IS NOT NULL');
+    expect(passedClause).not.toMatch(/\bmax_marks\b(?!_exact)/);
+    await expect(
+      getReadableStatistics(
+        prisma as never,
+        '11111111-1111-4111-8111-111111111111',
+        '22222222-2222-4222-8222-222222222222',
+      ),
+    ).resolves.toMatchObject({ count: 0, passed: 0, passRate: 0 });
+  });
+
   it('FR-006: the pass-rate SQL reads max_marks_exact, never the integer', () => {
     const source = readFileSync(
       resolve(__dirname, '..', 'assessments', 'assessment-read.helper.ts'),
       'utf8',
     );
-    const passed = source.split('\n').find((line) => line.includes('AS passed'));
+    const passed = source
+      .split('\n')
+      .find((line) => line.includes('AS passed'));
     expect(passed).toContain('max_marks_exact');
     expect(passed).not.toMatch(/\bmax_marks\b(?!_exact)/);
   });

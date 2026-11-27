@@ -16,8 +16,7 @@ import {
 } from '../graph-domain-persistence-policy-helper';
 
 export type ScopedDisclosure<T> =
-  | { disclosed: true; value: T }
-  | { disclosed: false };
+  { disclosed: true; value: T } | { disclosed: false };
 
 const NOT_DISCLOSED: { disclosed: false } = Object.freeze({ disclosed: false });
 

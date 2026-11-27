@@ -110,6 +110,9 @@ describe('DepartmentFamilyOperationGuard (Feature 13 FR-001 / FR-004)', () => {
 
   it('denies every NOT_LISTED family operation on every surface', () => {
     for (const surface of ['route', 'job', 'export', 'sdk'] as const) {
+      expect(
+        Array.from(DEPARTMENT_FAMILY_CATALOGUE_INPUT).length,
+      ).toBeGreaterThan(0);
       for (const entry of DEPARTMENT_FAMILY_CATALOGUE_INPUT) {
         expect(() =>
           assertFamilyInvocationAdmitted(
@@ -129,13 +132,20 @@ describe('DepartmentFamilyOperationGuard (Feature 13 FR-001 / FR-004)', () => {
       assertFamilyInvocationAdmitted('job', 'bad id\nINJECT', []),
     ).toThrow(DomainException);
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('surface=job operation=unrecognised reason=NOT_LISTED'),
+      expect.stringContaining(
+        'surface=job operation=unrecognised reason=NOT_LISTED',
+      ),
     );
   });
 
   it('admits only an ADMITTED operation whose mapped capability is really held', () => {
     expect(
-      decideFamilyAdmission('counseling.case.open', ['counseling.case.open'], [], [admitted]),
+      decideFamilyAdmission(
+        'counseling.case.open',
+        ['counseling.case.open'],
+        [],
+        [admitted],
+      ),
     ).toEqual({ allowed: true });
     expect(
       decideFamilyAdmission('counseling.case.open', [], ['HOD'], [admitted]),
@@ -156,10 +166,18 @@ describe('DepartmentFamilyOperationGuard (Feature 13 FR-001 / FR-004)', () => {
   it('denies every invocation when a catalogue admits a family operation on a department fact', () => {
     const bound: FamilyOperationEntry = {
       ...admitted,
-      admission: { ...admitted.admission!, actorCapability: 'department.manage' },
+      admission: {
+        ...admitted.admission!,
+        actorCapability: 'department.manage',
+      },
     };
     expect(
-      decideFamilyAdmission('counseling.case.open', ['department.manage'], [], [bound]),
+      decideFamilyAdmission(
+        'counseling.case.open',
+        ['department.manage'],
+        [],
+        [bound],
+      ),
     ).toEqual({ allowed: false, reason: 'DEPARTMENT_FACT_AS_AUTHORITY' });
   });
 });

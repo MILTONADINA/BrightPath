@@ -54,15 +54,17 @@ async function assertKindInputs(
     );
   }
   if (input.kind === 'changed_supervisor') {
-    const replacement = await prisma.placement_supervisor_assignments.findFirst({
-      where: {
-        id: subject!,
-        tenant_id: tenantId,
-        placement_id: placementId,
-        replaces_id: { not: null },
+    const replacement = await prisma.placement_supervisor_assignments.findFirst(
+      {
+        where: {
+          id: subject!,
+          tenant_id: tenantId,
+          placement_id: placementId,
+          replaces_id: { not: null },
+        },
+        select: { id: true },
       },
-      select: { id: true },
-    });
+    );
     if (!replacement) {
       throw new BadRequestException(
         'subject_id is not a supervisor replacement of this placement',
@@ -74,24 +76,32 @@ async function assertKindInputs(
       where: {
         id: subject!,
         tenant_id: tenantId,
-        attachment_logbooks: { tenant_id: tenantId, attachment_id: placementId },
+        attachment_logbooks: {
+          tenant_id: tenantId,
+          attachment_id: placementId,
+        },
       },
       select: { id: true },
     });
     if (!dispute) {
-      throw new BadRequestException('subject_id is not a dispute of this placement');
+      throw new BadRequestException(
+        'subject_id is not a dispute of this placement',
+      );
     }
   }
 }
 
-function sameOpen(stored: {
-  kind: string;
-  placement_base_version: number;
-  owner_id: string;
-  reason: string;
-  subject_id: string | null;
-  declared_unsynced_count: number | null;
-}, input: PlacementCaseOpenDto): boolean {
+function sameOpen(
+  stored: {
+    kind: string;
+    placement_base_version: number;
+    owner_id: string;
+    reason: string;
+    subject_id: string | null;
+    declared_unsynced_count: number | null;
+  },
+  input: PlacementCaseOpenDto,
+): boolean {
   return (
     stored.kind === input.kind &&
     stored.placement_base_version === input.base_version &&
@@ -125,56 +135,100 @@ export async function openPlacementCase(
   },
 ) {
   const { placementId, tenantId, actorId, input } = args;
-  const placement: ScopedPlacement = await loadPlacementForCase(prisma, grants, {
-    placementId,
-    tenantId,
-    actorId,
-    capability: 'placement.case.open',
-    capabilityScope: input.kind,
-    organizationScope: args.organizationScope,
-  });
-  const intentWhere = { tenant_id: tenantId, placement_id: placementId, intent_id: input.intent_id };
+  const placement: ScopedPlacement = await loadPlacementForCase(
+    prisma,
+    grants,
+    {
+      placementId,
+      tenantId,
+      actorId,
+      capability: 'placement.case.open',
+      capabilityScope: input.kind,
+      organizationScope: args.organizationScope,
+    },
+  );
+  const intentWhere = {
+    tenant_id: tenantId,
+    placement_id: placementId,
+    intent_id: input.intent_id,
+  };
   const replay = await prisma.placement_cases.findFirst({ where: intentWhere });
   if (replay) {
-    emitPlacementCaseSignal('replayed', { caseId: replay.id, placementId, kind: replay.kind, state: replay.state });
+    emitPlacementCaseSignal('replayed', {
+      caseId: replay.id,
+      placementId,
+      kind: replay.kind,
+      state: replay.state,
+    });
     return replayOrIntentConflict(replay, sameOpen(replay, input));
   }
 
   if (!OPEN_FROM[input.kind].includes(placement.status)) {
-    throw refuseCase(OPERATION, ErrorCode.PLACEMENT_CASE_STATE_INVALID,
+    throw refuseCase(
+      OPERATION,
+      ErrorCode.PLACEMENT_CASE_STATE_INVALID,
       'This case cannot be recorded for the placement in its current status',
-      { kind: input.kind, status: placement.status });
+      { kind: input.kind, status: placement.status },
+    );
   }
   if (placement.placement_version !== input.base_version) {
-    throw new DomainException(ErrorCode.WORKFLOW_VERSION_STALE,
+    throw new DomainException(
+      ErrorCode.WORKFLOW_VERSION_STALE,
       'Placement changed since the base version was read',
-      { currentVersion: placement.placement_version });
+      { currentVersion: placement.placement_version },
+    );
   }
   await assertKindInputs(prisma, tenantId, placementId, input);
-  await assertCaseOwnerIsStaff(prisma, tenantId, placement.organizationId, input.owner_id);
+  await assertCaseOwnerIsStaff(
+    prisma,
+    tenantId,
+    placement.organizationId,
+    input.owner_id,
+  );
   const already = await prisma.placement_cases.findFirst({
-    where: { tenant_id: tenantId, placement_id: placementId, kind: input.kind, state: { not: 'closed' } },
+    where: {
+      tenant_id: tenantId,
+      placement_id: placementId,
+      kind: input.kind,
+      state: { not: 'closed' },
+    },
     select: { id: true },
   });
   if (already) {
-    throw refuseCase(OPERATION, ErrorCode.PLACEMENT_CASE_ALREADY_OPEN,
-      'A case of this kind is already open for the placement', { case_id: already.id });
+    throw refuseCase(
+      OPERATION,
+      ErrorCode.PLACEMENT_CASE_ALREADY_OPEN,
+      'A case of this kind is already open for the placement',
+      { case_id: already.id },
+    );
   }
 
-  const suspend = input.kind === 'unsafe_placement' && placement.status === 'ongoing';
-  const syncedCount = input.kind === 'device_loss'
-    ? await prisma.attachment_logbooks.count({ where: { tenant_id: tenantId, attachment_id: placementId } })
-    : null;
+  const suspend =
+    input.kind === 'unsafe_placement' && placement.status === 'ongoing';
+  const syncedCount =
+    input.kind === 'device_loss'
+      ? await prisma.attachment_logbooks.count({
+          where: { tenant_id: tenantId, attachment_id: placementId },
+        })
+      : null;
 
   try {
     const created = await prisma.$transaction(async (tx) => {
       if (suspend) {
         const claim = await tx.industry_attachments.updateMany({
-          where: { id: placementId, tenant_id: tenantId, status: 'ongoing', placement_version: input.base_version },
+          where: {
+            id: placementId,
+            tenant_id: tenantId,
+            status: 'ongoing',
+            placement_version: input.base_version,
+          },
           data: { status: 'suspended', placement_version: { increment: 1 } },
         });
         if (claim.count === 0) {
-          throw new DomainException(ErrorCode.WORKFLOW_VERSION_STALE, 'Placement changed since the base version was read');
+          throw new DomainException(
+            ErrorCode.WORKFLOW_VERSION_STALE,
+            'Placement changed since the base version was read',
+          );
         }
       }
       const row = await tx.placement_cases.create({
@@ -196,25 +250,60 @@ export async function openPlacementCase(
           opened_by: actorId,
         },
       });
-      await audit.logAwait({
-        tenantId, userId: actorId, action: 'CREATE', resourceType: 'placement_case', resourceId: row.id,
-        changes: { event: 'placement.recovery_opened', placement_id: placementId, kind: input.kind, state: 'open', intent_id: input.intent_id },
-      }, { tx });
+      await audit.logAwait(
+        {
+          tenantId,
+          userId: actorId,
+          action: 'CREATE',
+          resourceType: 'placement_case',
+          resourceId: row.id,
+          changes: {
+            event: 'placement.recovery_opened',
+            placement_id: placementId,
+            kind: input.kind,
+            state: 'open',
+            intent_id: input.intent_id,
+          },
+        },
+        { tx },
+      );
       if (suspend) {
-        await audit.logAwait({
-          tenantId, userId: actorId, action: 'UPDATE', resourceType: 'industry_attachment', resourceId: placementId,
-          changes: { transition: 'suspend', case_id: row.id, base_version: input.base_version, intent_id: input.intent_id },
-        }, { tx });
+        await audit.logAwait(
+          {
+            tenantId,
+            userId: actorId,
+            action: 'UPDATE',
+            resourceType: 'industry_attachment',
+            resourceId: placementId,
+            changes: {
+              transition: 'suspend',
+              case_id: row.id,
+              base_version: input.base_version,
+              intent_id: input.intent_id,
+            },
+          },
+          { tx },
+        );
       }
       return row;
     });
-    emitPlacementCaseSignal('opened', { caseId: created.id, placementId, kind: created.kind, state: created.state, suspended: suspend });
+    emitPlacementCaseSignal('opened', {
+      caseId: created.id,
+      placementId,
+      kind: created.kind,
+      state: created.state,
+      suspended: suspend,
+    });
     return created;
   } catch (err) {
     // A concurrent retry of this intent may have committed first.
-    const prior = await prisma.placement_cases.findFirst({ where: intentWhere });
+    const prior = await prisma.placement_cases.findFirst({
+      where: intentWhere,
+    });
     if (prior) return replayOrIntentConflict(prior, sameOpen(prior, input));
     if (err instanceof DomainException) throw err;
-    throw new ConflictException('The placement case could not be recorded; reload and retry');
+    throw new ConflictException(
+      'The placement case could not be recorded; reload and retry',
+    );
   }
 }

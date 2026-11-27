@@ -209,9 +209,10 @@ describe('FR-002 raw-byte verification with non-revealing denial', () => {
 
   it('FR-002 denies too many signatures, a bad fixture signature, a bad account and a bad environment', () => {
     const route = candidate();
-    const tooMany = Array.from({ length: 9 }, () => 'v1,' + 'A'.repeat(43) + '=').join(
-      ' ',
-    );
+    const tooMany = Array.from(
+      { length: 9 },
+      () => 'v1,' + 'A'.repeat(43) + '=',
+    ).join(' ');
     const base = signResend(route.keys[0].secret, BODY, { ts: TS });
     expect(
       verifyProviderCallback({
@@ -257,7 +258,10 @@ describe('FR-002 raw-byte verification with non-revealing denial', () => {
     const route = candidate({
       keys: [fixtureKey('k1'), fixtureKey('k2')],
     });
-    const pay = signPayment(route.keys[1].secret, BODY, { ts: TS, keyId: 'k2' });
+    const pay = signPayment(route.keys[1].secret, BODY, {
+      ts: TS,
+      keyId: 'k2',
+    });
     const { 'x-bp-key-id': _drop, ...noKey } = pay.headers;
     expect(
       verifyProviderCallback({

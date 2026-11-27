@@ -39,9 +39,13 @@ export function legacyOperationRetired(
  * passes domain, status, is_active, slug or a plan tier to the tenant update
  * is refused.
  */
-export function assertNoRetiredTenantFields(raw: Record<string, unknown>): void {
+export function assertNoRetiredTenantFields(
+  raw: Record<string, unknown>,
+): void {
   if (raw.domain !== undefined || raw.custom_domain !== undefined) {
-    throw legacyOperationRetired('PATCH tenant domain', [LEGACY_REPLACEMENTS.domain]);
+    throw legacyOperationRetired('PATCH tenant domain', [
+      LEGACY_REPLACEMENTS.domain,
+    ]);
   }
   if (raw.status !== undefined || raw.is_active !== undefined) {
     throw legacyOperationRetired('PATCH tenant status', [
@@ -50,7 +54,9 @@ export function assertNoRetiredTenantFields(raw: Record<string, unknown>): void 
     ]);
   }
   if (raw.slug !== undefined) {
-    throw legacyOperationRetired('PATCH tenant slug', [LEGACY_REPLACEMENTS.slug]);
+    throw legacyOperationRetired('PATCH tenant slug', [
+      LEGACY_REPLACEMENTS.slug,
+    ]);
   }
   if (raw.subscription_tier !== undefined || raw.tier !== undefined) {
     throw legacyOperationRetired('Tenant plan tier write', [

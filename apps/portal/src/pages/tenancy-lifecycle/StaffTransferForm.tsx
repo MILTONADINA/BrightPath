@@ -116,7 +116,7 @@ export default function StaffTransferForm({ nodes }: StaffTransferFormProps) {
   }
 
   return (
-    <Box component="form" onSubmit={handleSubmit} noValidate aria-labelledby="staff-transfer-title">
+    <Box component="form" onSubmit={(event) => { void handleSubmit(event); }} noValidate aria-labelledby="staff-transfer-title">
       <Typography id="staff-transfer-title" variant="h6" component="h2" sx={{ mb: 2 }}>
         Transfer staff to a sibling school
       </Typography>

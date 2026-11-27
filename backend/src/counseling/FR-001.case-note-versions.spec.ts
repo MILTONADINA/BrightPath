@@ -123,7 +123,9 @@ function harness(principals: Record<string, Principal>) {
   const capability = {
     has: jest.fn(
       (_tenant: string, _school: string, actorId: string, id: string) =>
-        Promise.resolve(principals[actorId]?.capabilities.includes(id) ?? false),
+        Promise.resolve(
+          principals[actorId]?.capabilities.includes(id) ?? false,
+        ),
     ),
   };
   const encryption = {
@@ -164,7 +166,11 @@ const HIDDEN_CASE = {
 describe('FR-001 BP-COUNSEL-CASE-NOTE-001: case notes are append-only versions under capability plus assignment', () => {
   it('creates the first version under counseling.note.write plus a current assignment', async () => {
     const h = harness({ [COUNSELLOR]: assignedCounsellor });
-    const created = await h.service.appendNote(actor(COUNSELLOR), CASE_ID, note());
+    const created = await h.service.appendNote(
+      actor(COUNSELLOR),
+      CASE_ID,
+      note(),
+    );
     expect(created).toMatchObject({
       version: 1,
       prev_version_id: null,
@@ -189,7 +195,9 @@ describe('FR-001 BP-COUNSEL-CASE-NOTE-001: case notes are append-only versions u
       }),
     );
     // The body is stored encrypted, never as plain text.
-    expect(h.rows[0].body_encrypted).toBe('enc:Initial professional observation');
+    expect(h.rows[0].body_encrypted).toBe(
+      'enc:Initial professional observation',
+    );
     expect(h.rows[0]).toMatchObject({
       tenant_id: TENANT,
       organization_id: SCHOOL,
@@ -198,7 +206,11 @@ describe('FR-001 BP-COUNSEL-CASE-NOTE-001: case notes are append-only versions u
 
   it('an amendment appends a new version linked to prev_version_id and the prior version stays readable', async () => {
     const h = harness({ [COUNSELLOR]: assignedCounsellor });
-    const first = await h.service.appendNote(actor(COUNSELLOR), CASE_ID, note());
+    const first = await h.service.appendNote(
+      actor(COUNSELLOR),
+      CASE_ID,
+      note(),
+    );
     const amended = await h.service.appendNote(
       actor(COUNSELLOR),
       CASE_ID,
@@ -213,9 +225,13 @@ describe('FR-001 BP-COUNSEL-CASE-NOTE-001: case notes are append-only versions u
     expect(h.tx.counseling_case_note_versions.create).toHaveBeenCalledTimes(2);
     // No version is ever updated or deleted in place.
     expect(h.tx.counseling_case_note_versions.update).not.toHaveBeenCalled();
-    expect(h.tx.counseling_case_note_versions.updateMany).not.toHaveBeenCalled();
+    expect(
+      h.tx.counseling_case_note_versions.updateMany,
+    ).not.toHaveBeenCalled();
     expect(h.tx.counseling_case_note_versions.delete).not.toHaveBeenCalled();
-    expect(h.tx.counseling_case_note_versions.deleteMany).not.toHaveBeenCalled();
+    expect(
+      h.tx.counseling_case_note_versions.deleteMany,
+    ).not.toHaveBeenCalled();
 
     const page = await h.service.listNotes(actor(COUNSELLOR), CASE_ID, {
       limit: 25,
@@ -276,8 +292,16 @@ describe('FR-001 BP-COUNSEL-CASE-NOTE-001: case notes are append-only versions u
 
   it('a replayed intent returns the stored version; the same intent with other content is 409 COUNSELING.INTENT.CONFLICT', async () => {
     const h = harness({ [COUNSELLOR]: assignedCounsellor });
-    const first = await h.service.appendNote(actor(COUNSELLOR), CASE_ID, note());
-    const replay = await h.service.appendNote(actor(COUNSELLOR), CASE_ID, note());
+    const first = await h.service.appendNote(
+      actor(COUNSELLOR),
+      CASE_ID,
+      note(),
+    );
+    const replay = await h.service.appendNote(
+      actor(COUNSELLOR),
+      CASE_ID,
+      note(),
+    );
     expect(replay).toEqual(first);
     expect(h.rows).toHaveLength(1);
     const error = await refusal(

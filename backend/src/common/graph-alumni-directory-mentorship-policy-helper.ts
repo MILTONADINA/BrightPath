@@ -132,7 +132,8 @@ export function applyDisclosurePolicy(
   matchCount: number,
   policy: DisclosurePolicy | null,
 ): DisclosureDecision {
-  if (!policy || policy.mode !== 'DENY') return { disclosed: false, count: null };
+  if (!policy || policy.mode !== 'DENY')
+    return { disclosed: false, count: null };
   const floor = Math.max(policy.minCohort, LB08_DIRECTORY_MIN_COHORT_FLOOR);
   if (matchCount < floor) return { disclosed: false, count: null };
   return { disclosed: true, count: matchCount };
@@ -165,12 +166,7 @@ export function canonicalFilterKey(
 }
 
 export type BoundaryKind =
-  | 'LOOKUP'
-  | 'SEARCH'
-  | 'COUNT'
-  | 'EXPORT'
-  | 'CACHE'
-  | 'QUEUED_COMMUNICATION';
+  'LOOKUP' | 'SEARCH' | 'COUNT' | 'EXPORT' | 'CACHE' | 'QUEUED_COMMUNICATION';
 
 export interface DiscoveryState {
   /** Grants as of the evaluation instant (already re-read; never cached). */
@@ -264,7 +260,9 @@ export function evaluateMentorshipReview(
 export function relationshipMayBeCreated(
   review: { decision: ReviewDecision; reviewerId: string } | null,
 ): boolean {
-  return review !== null && review.decision === 'APPROVED' && !!review.reviewerId;
+  return (
+    review !== null && review.decision === 'APPROVED' && !!review.reviewerId
+  );
 }
 
 /** Explainable proposal factors: an allowlist, and no ranking score (FR-005). */
@@ -276,7 +274,11 @@ export const PROPOSAL_FACTOR_KEYS = [
 export type ProposalFactorKey = (typeof PROPOSAL_FACTOR_KEYS)[number];
 
 export function explainableFactors(
-  offer: { programme?: string | null; industry?: string | null; availability?: string | null },
+  offer: {
+    programme?: string | null;
+    industry?: string | null;
+    availability?: string | null;
+  },
   request: { programme?: string | null; industry?: string | null },
 ): Record<ProposalFactorKey, string> {
   const same = (a?: string | null, b?: string | null) =>
@@ -386,7 +388,8 @@ export function evaluateStoryPublication(
 ): StoryVerdict {
   if (s.withdrawn) return { ok: false, reason: 'WITHDRAWN' };
   if (!s.claimVerified) return { ok: false, reason: 'CLAIM_NOT_VERIFIED' };
-  if (!s.subjectAuthority) return { ok: false, reason: 'SUBJECT_AUTHORITY_MISSING' };
+  if (!s.subjectAuthority)
+    return { ok: false, reason: 'SUBJECT_AUTHORITY_MISSING' };
   if (!s.audience || !s.expiresAt || s.expiresAt <= at) {
     return { ok: false, reason: 'AUDIENCE_OR_EXPIRY_MISSING' };
   }

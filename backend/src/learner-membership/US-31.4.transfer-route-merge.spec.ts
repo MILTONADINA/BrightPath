@@ -14,18 +14,30 @@ import { TransferInternalProfileGuard } from './transfer-route-merge.guard';
 // record-boundaries/transfers/US-31.4.spec.ts) prove the survivor keeps every
 // refusal the removed handler enforced.
 
-const proto = TransfersController.prototype as unknown as Record<string, object>;
-const handlers = ['open', 'sourceDecision', 'destinationDecision', 'get'] as const;
+const proto = TransfersController.prototype as unknown as Record<
+  string,
+  object
+>;
+const handlers = [
+  'open',
+  'sourceDecision',
+  'destinationDecision',
+  'get',
+] as const;
 
 function contextFor(handler: object): ExecutionContext {
-  return { getHandler: () => handler, getClass: () => TransfersController } as unknown as ExecutionContext;
+  return {
+    getHandler: () => handler,
+    getClass: () => TransfersController,
+  } as unknown as ExecutionContext;
 }
 
 async function codeOf(fn: () => unknown): Promise<string | undefined> {
   try {
     await fn();
   } catch (error) {
-    return (error as { getResponse?: () => { code?: string } }).getResponse?.().code;
+    return (error as { getResponse?: () => { code?: string } }).getResponse?.()
+      .code;
   }
   return undefined;
 }
@@ -35,7 +47,9 @@ describe('OP-DEDUP-TRANSFERS survivor keeps the removed internal-transfer refusa
     'US-31.4 declares an empty role list on %s so RolesGuard denies it (OWNER-GRANT-001)',
     (method) => {
       expect(Reflect.getMetadata(ROLES_KEY, proto[method])).toEqual([]);
-      expect(Reflect.getMetadata(GUARDS_METADATA, proto[method])).toContain(RolesGuard);
+      expect(Reflect.getMetadata(GUARDS_METADATA, proto[method])).toContain(
+        RolesGuard,
+      );
     },
   );
 
@@ -43,9 +57,9 @@ describe('OP-DEDUP-TRANSFERS survivor keeps the removed internal-transfer refusa
     'refuses %s with TRANSFER.INTERNAL.NOT_APPROVED while the profile keeps it off',
     async (method) => {
       const guard = new TransferInternalProfileGuard(new Reflector());
-      expect(await codeOf(() => guard.canActivate(contextFor(proto[method])))).toBe(
-        ErrorCode.TRANSFER_INTERNAL_NOT_APPROVED,
-      );
+      expect(
+        await codeOf(() => guard.canActivate(contextFor(proto[method]))),
+      ).toBe(ErrorCode.TRANSFER_INTERNAL_NOT_APPROVED);
     },
   );
 

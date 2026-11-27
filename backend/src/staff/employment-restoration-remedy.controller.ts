@@ -57,7 +57,8 @@ export class EmploymentRestorationRemedyController {
   @ApiOkResponse({ type: EmploymentRestorationRemedyRecordDto })
   @ApiResponse({ status: 400, description: 'Invalid input' })
   @ApiNotFoundResponse({
-    description: 'EMPLOYMENT.RECORD.NOT_FOUND: restoration or remedy not in scope',
+    description:
+      'EMPLOYMENT.RECORD.NOT_FOUND: restoration or remedy not in scope',
   })
   @ApiResponse({
     status: 409,

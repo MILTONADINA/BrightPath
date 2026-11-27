@@ -1,4 +1,8 @@
-import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import {
   auditAppealEvent,
   createRestorationWithRemedies,
@@ -36,14 +40,19 @@ function makeTx(): any {
   };
 }
 
-const dto = { intent_id: 'idem-test-1', appealed_transition_id: 'tr-1' } as never;
+const dto = {
+  intent_id: 'idem-test-1',
+  appealed_transition_id: 'tr-1',
+} as never;
 
 describe('employment-appeal.helper coverage', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('loadScopedStaff predicates tenant and returns the visible row', async () => {
     const tx = makeTx();
-    await expect(loadScopedStaff(tx, TENANT, scope, 'staff-1')).resolves.toEqual(staffRow);
+    await expect(
+      loadScopedStaff(tx, TENANT, scope, 'staff-1'),
+    ).resolves.toEqual(staffRow);
     expect(tx.staff.findFirst.mock.calls[0][0].where).toMatchObject({
       id: 'staff-1',
       tenant_id: TENANT,
@@ -62,24 +71,38 @@ describe('employment-appeal.helper coverage', () => {
 
     it('refuses an appeal whose staff member is outside the actor scope', async () => {
       const tx = makeTx();
-      tx.employment_appeals.findFirst.mockResolvedValue({ id: 'ap-1', staff_id: 'staff-1' });
+      tx.employment_appeals.findFirst.mockResolvedValue({
+        id: 'ap-1',
+        staff_id: 'staff-1',
+      });
       tx.staff.findFirst.mockResolvedValue(null);
-      await expect(loadScopedAppeal(tx, 'ap-1', TENANT, scope)).rejects.toThrow(BadRequestException);
+      await expect(loadScopedAppeal(tx, 'ap-1', TENANT, scope)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('returns an in-scope appeal', async () => {
       const tx = makeTx();
       const appeal = { id: 'ap-1', staff_id: 'staff-1' };
       tx.employment_appeals.findFirst.mockResolvedValue(appeal);
-      await expect(loadScopedAppeal(tx, 'ap-1', TENANT, scope)).resolves.toBe(appeal);
+      await expect(loadScopedAppeal(tx, 'ap-1', TENANT, scope)).resolves.toBe(
+        appeal,
+      );
     });
   });
 
   it('auditAppealEvent writes a value-free audit row', async () => {
     const tx = makeTx();
-    await auditAppealEvent(tx, TENANT, 'actor-1', { staff_id: 'staff-1', organization_id: 'org-1' }, 'resolved', {
-      outcome: 'upheld',
-    });
+    await auditAppealEvent(
+      tx,
+      TENANT,
+      'actor-1',
+      { staff_id: 'staff-1', organization_id: 'org-1' },
+      'resolved',
+      {
+        outcome: 'upheld',
+      },
+    );
     expect(tx.audit_logs.create).toHaveBeenCalledWith({
       data: {
         tenant_id: TENANT,
@@ -106,7 +129,11 @@ describe('employment-appeal.helper coverage', () => {
 
     it('replays the stored appeal for the same intent, staff and transition', async () => {
       const tx = makeTx();
-      const stored = { id: 'ap-1', staff_id: 'staff-1', appealed_transition_id: 'tr-1' };
+      const stored = {
+        id: 'ap-1',
+        staff_id: 'staff-1',
+        appealed_transition_id: 'tr-1',
+      };
       tx.employment_appeals.findFirst.mockResolvedValue(stored);
       await expect(open(tx)).resolves.toBe(stored);
       expect(tx.employment_appeals.create).not.toHaveBeenCalled();
@@ -130,7 +157,10 @@ describe('employment-appeal.helper coverage', () => {
 
     it('refuses the deciding actor opening an appeal of their own decision', async () => {
       const tx = makeTx();
-      tx.employment_transitions.findFirst.mockResolvedValue({ id: 'tr-1', recorded_by: 'actor-1' });
+      tx.employment_transitions.findFirst.mockResolvedValue({
+        id: 'tr-1',
+        recorded_by: 'actor-1',
+      });
       await expect(open(tx, 'actor-1')).rejects.toThrow(ForbiddenException);
       expect(tx.employment_appeals.create).not.toHaveBeenCalled();
     });
@@ -144,7 +174,11 @@ describe('employment-appeal.helper coverage', () => {
         effective_date: new Date('2026-10-05T00:00:00.000Z'),
         policy_version_id: 'pol-1',
       });
-      const created = { id: 'ap-1', staff_id: 'staff-1', organization_id: 'org-1' };
+      const created = {
+        id: 'ap-1',
+        staff_id: 'staff-1',
+        organization_id: 'org-1',
+      };
       tx.employment_appeals.create.mockResolvedValue(created);
 
       await expect(open(tx)).resolves.toBe(created);
@@ -166,7 +200,9 @@ describe('employment-appeal.helper coverage', () => {
           },
         }),
       );
-      expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe('employment_appeal.opened');
+      expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe(
+        'employment_appeal.opened',
+      );
     });
   });
 
@@ -192,17 +228,27 @@ describe('employment-appeal.helper coverage', () => {
     it('loadRestorationRemedies is scoped and bounded by the remedy kinds', async () => {
       const tx = makeTx();
       tx.employment_restoration_remedies.findMany.mockResolvedValue([row]);
-      const out = await loadRestorationRemedies(tx, TENANT, { id: 'res-1', organization_id: 'org-1' });
+      const out = await loadRestorationRemedies(tx, TENANT, {
+        id: 'res-1',
+        organization_id: 'org-1',
+      });
       expect(out).toHaveLength(1);
       const args = tx.employment_restoration_remedies.findMany.mock.calls[0][0];
-      expect(args.where).toEqual({ tenant_id: TENANT, organization_id: 'org-1', restoration_id: 'res-1' });
+      expect(args.where).toEqual({
+        tenant_id: TENANT,
+        organization_id: 'org-1',
+        restoration_id: 'res-1',
+      });
       expect(args.take).toBe(4);
     });
 
     it('withRestorationRemedies attaches the remedies to the restoration', async () => {
       const tx = makeTx();
       tx.employment_restoration_remedies.findMany.mockResolvedValue([row]);
-      const out = await withRestorationRemedies(tx, TENANT, { id: 'res-1', organization_id: 'org-1' });
+      const out = await withRestorationRemedies(tx, TENANT, {
+        id: 'res-1',
+        organization_id: 'org-1',
+      });
       expect(out.id).toBe('res-1');
       expect(out.remedies[0].id).toBe('rem-1');
     });
@@ -225,17 +271,34 @@ describe('employment-appeal.helper coverage', () => {
 
       it('creates one pending remedy per distinct kind in canonical order', async () => {
         const tx = makeTx();
-        tx.employment_restorations.create.mockResolvedValue({ id: 'res-1', organization_id: 'org-1' });
+        tx.employment_restorations.create.mockResolvedValue({
+          id: 'res-1',
+          organization_id: 'org-1',
+        });
         const out = await createRestorationWithRemedies(tx, {
           ...args,
           remedies: ['access', 'employment', 'access'],
         });
-        expect(tx.employment_restoration_remedies.createMany.mock.calls[0][0].data).toEqual([
-          { tenant_id: TENANT, organization_id: 'org-1', restoration_id: 'res-1', kind: 'employment' },
-          { tenant_id: TENANT, organization_id: 'org-1', restoration_id: 'res-1', kind: 'access' },
+        expect(
+          tx.employment_restoration_remedies.createMany.mock.calls[0][0].data,
+        ).toEqual([
+          {
+            tenant_id: TENANT,
+            organization_id: 'org-1',
+            restoration_id: 'res-1',
+            kind: 'employment',
+          },
+          {
+            tenant_id: TENANT,
+            organization_id: 'org-1',
+            restoration_id: 'res-1',
+            kind: 'access',
+          },
         ]);
         expect(out.id).toBe('res-1');
-        expect(tx.employment_restorations.create.mock.calls[0][0].data.restored_by).toBe('actor-1');
+        expect(
+          tx.employment_restorations.create.mock.calls[0][0].data.restored_by,
+        ).toBe('actor-1');
       });
     });
   });

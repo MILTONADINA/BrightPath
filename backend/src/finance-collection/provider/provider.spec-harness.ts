@@ -64,7 +64,12 @@ function matches(row: Row, where: Row = {}): boolean {
     if (key === 'AND' || key === 'OR') return true; // relation filters (invoices)
     const value = row[key];
     if (cond === null) return value === null || value === undefined;
-    if (cond && typeof cond === 'object' && !(cond instanceof Date) && !(cond instanceof Prisma.Decimal)) {
+    if (
+      cond &&
+      typeof cond === 'object' &&
+      !(cond instanceof Date) &&
+      !(cond instanceof Prisma.Decimal)
+    ) {
       const c = cond as { in?: unknown[]; not?: unknown };
       if (c.in) return c.in.includes(value);
       if ('not' in c) return c.not === null ? value != null : value !== c.not;
@@ -88,7 +93,7 @@ function table(name: string, rows: Row[]) {
   const apply = (row: Row, data: Row) => {
     for (const [k, v] of Object.entries(data)) {
       if (v && typeof v === 'object' && 'increment' in (v as Row)) {
-        row[k] = (row[k] as number) + ((v as { increment: number }).increment);
+        row[k] = (row[k] as number) + (v as { increment: number }).increment;
       } else row[k] = v;
     }
   };
@@ -99,15 +104,28 @@ function table(name: string, rows: Row[]) {
     ),
     create: jest.fn(({ data }: { data: Row }) => {
       for (const cols of UNIQUES[name] ?? []) {
-        if (rows.some((r) => cols.every((c) => r[c] === data[c] && data[c] != null))) {
+        if (
+          rows.some((r) =>
+            cols.every((c) => r[c] === data[c] && data[c] != null),
+          )
+        ) {
           return Promise.reject(
-            new Prisma.PrismaClientKnownRequestError('duplicate', { code: 'P2002', clientVersion: 'test' }),
+            new Prisma.PrismaClientKnownRequestError('duplicate', {
+              code: 'P2002',
+              clientVersion: 'test',
+            }),
           );
         }
       }
       const row: Row = {
-        id: randomUUID(), version: 1, dispatched_at: null, provider_reference: null,
-        evidence_conflict: null, provider_intent_id: null, recognized_at: new Date(), ...data,
+        id: randomUUID(),
+        version: 1,
+        dispatched_at: null,
+        provider_reference: null,
+        evidence_conflict: null,
+        provider_intent_id: null,
+        recognized_at: new Date(),
+        ...data,
       };
       rows.push(row);
       return Promise.resolve(row);
@@ -124,7 +142,8 @@ function table(name: string, rows: Row[]) {
       const field = Object.keys(_sum)[0];
       const hit = rows.filter((r) => matches(r, where));
       const total = hit.reduce<Prisma.Decimal | null>(
-        (acc, r) => (acc ?? new Prisma.Decimal(0)).plus(r[field] as Prisma.Decimal),
+        (acc, r) =>
+          (acc ?? new Prisma.Decimal(0)).plus(r[field] as Prisma.Decimal),
         null,
       );
       return Promise.resolve({ _sum: { [field]: total } });
@@ -136,7 +155,9 @@ export interface HarnessOptions {
   register?: ProviderOperationAdmission[];
   rowsActive?: boolean;
   grantedSchools?: string[];
-  script?: (req: ProviderInitiationRequest) => Promise<ProviderInitiationOutcome>;
+  script?: (
+    req: ProviderInitiationRequest,
+  ) => Promise<ProviderInitiationOutcome>;
   invoice?: Partial<Row>;
 }
 
@@ -150,25 +171,43 @@ export function harness(opts: HarnessOptions = {}) {
     audit_logs: table('audit_logs', []),
     invoices: table('invoices', [
       {
-        id: INVOICE, tenant_id: TENANT, deleted_at: null, student_id: STUDENT,
-        total_amount: new Prisma.Decimal('1500.00'), amount_paid: new Prisma.Decimal('0.00'),
-        currency: 'KES', status: 'sent', students: { organization_id: SCHOOL },
+        id: INVOICE,
+        tenant_id: TENANT,
+        deleted_at: null,
+        student_id: STUDENT,
+        total_amount: new Prisma.Decimal('1500.00'),
+        amount_paid: new Prisma.Decimal('0.00'),
+        currency: 'KES',
+        status: 'sent',
+        students: { organization_id: SCHOOL },
         ...opts.invoice,
       },
     ]),
     $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
     // Serialised like the tenant finance writer lock: one transaction at a time.
-    $transaction: jest.fn((fn: (tx: unknown) => Promise<unknown>): Promise<unknown> => {
-      const run: Promise<unknown> = queue.then(() => fn(db));
-      queue = run.catch(() => undefined);
-      return run;
-    }),
+    $transaction: jest.fn(
+      (fn: (tx: unknown) => Promise<unknown>): Promise<unknown> => {
+        const run: Promise<unknown> = queue.then(() => fn(db));
+        queue = run.catch(() => undefined);
+        return run;
+      },
+    ),
   };
-  const script: (req: ProviderInitiationRequest) => Promise<ProviderInitiationOutcome> =
+  const script: (
+    req: ProviderInitiationRequest,
+  ) => Promise<ProviderInitiationOutcome> =
     opts.script ??
-    (() => Promise.resolve<ProviderInitiationOutcome>({ kind: 'accepted', provider_reference: 'prov-ref-1' }));
+    (() =>
+      Promise.resolve<ProviderInitiationOutcome>({
+        kind: 'accepted',
+        provider_reference: 'prov-ref-1',
+      }));
   const initiateSpy = jest.fn(script);
-  const adapter = new SandboxProviderAdapter('sandbox', SIGNING_KEY, initiateSpy);
+  const adapter = new SandboxProviderAdapter(
+    'sandbox',
+    SIGNING_KEY,
+    initiateSpy,
+  );
   const registry = new ProviderAdapterRegistry([adapter]);
   const admissions = new ProviderAdmissionService(
     registry,
@@ -176,7 +215,9 @@ export function harness(opts: HarnessOptions = {}) {
     () => opts.rowsActive ?? true,
   );
   const capability = {
-    organizationsWith: jest.fn(() => Promise.resolve(opts.grantedSchools ?? [SCHOOL])),
+    organizationsWith: jest.fn(() =>
+      Promise.resolve(opts.grantedSchools ?? [SCHOOL]),
+    ),
   } as unknown as FinanceCollectionCapabilityService;
   const prisma = db as unknown as PrismaService;
   return {
@@ -196,14 +237,28 @@ export function harness(opts: HarnessOptions = {}) {
 export function signedCallback(body: Row, key: Buffer = SIGNING_KEY) {
   const raw = Buffer.from(JSON.stringify(body));
   const ts = String(Math.floor(Date.now() / 1000));
-  const sig = createHmac('sha256', key).update(Buffer.concat([Buffer.from(`${ts}.`), raw])).digest('hex');
-  return { raw, headers: { [SANDBOX_SIGNATURE_HEADER]: sig, [SANDBOX_TIMESTAMP_HEADER]: ts } };
+  const sig = createHmac('sha256', key)
+    .update(Buffer.concat([Buffer.from(`${ts}.`), raw]))
+    .digest('hex');
+  return {
+    raw,
+    headers: {
+      [SANDBOX_SIGNATURE_HEADER]: sig,
+      [SANDBOX_TIMESTAMP_HEADER]: ts,
+    },
+  };
 }
 
 export function successEvent(effectId: string, over: Row = {}) {
   return {
-    event_id: `evt-${randomUUID()}`, account_ref: ACCOUNT, merchant_reference: effectId,
-    provider_reference: 'prov-ref-1', status: 'succeeded', amount: '1500.00', currency: 'KES', ...over,
+    event_id: `evt-${randomUUID()}`,
+    account_ref: ACCOUNT,
+    merchant_reference: effectId,
+    provider_reference: 'prov-ref-1',
+    status: 'succeeded',
+    amount: '1500.00',
+    currency: 'KES',
+    ...over,
   };
 }
 

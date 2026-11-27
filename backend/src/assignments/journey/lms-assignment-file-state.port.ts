@@ -26,10 +26,14 @@ export interface JourneyFileStateQuery {
 }
 
 export interface LmsJourneyFileStatePort {
-  statesFor(query: JourneyFileStateQuery): Promise<Map<string, JourneyFileState>>;
+  statesFor(
+    query: JourneyFileStateQuery,
+  ): Promise<Map<string, JourneyFileState>>;
 }
 
-export const LMS_JOURNEY_FILE_STATE_PORT = Symbol('LMS_JOURNEY_FILE_STATE_PORT');
+export const LMS_JOURNEY_FILE_STATE_PORT = Symbol(
+  'LMS_JOURNEY_FILE_STATE_PORT',
+);
 
 /**
  * Bound while no BP-FILE row is enabled (spec: "Do not enable any BP-FILE row"): no file is
@@ -37,7 +41,9 @@ export const LMS_JOURNEY_FILE_STATE_PORT = Symbol('LMS_JOURNEY_FILE_STATE_PORT')
  */
 @Injectable()
 export class DisabledJourneyFileStatePort implements LmsJourneyFileStatePort {
-  statesFor(query: JourneyFileStateQuery): Promise<Map<string, JourneyFileState>> {
+  statesFor(
+    query: JourneyFileStateQuery,
+  ): Promise<Map<string, JourneyFileState>> {
     return Promise.resolve(
       new Map(query.fileIds.map((id) => [id, 'UNKNOWN' as JourneyFileState])),
     );
@@ -54,7 +60,12 @@ export function assertAllFilesUsable(
     throw new DomainException(
       ErrorCode.LMS_ASSIGNMENT_FILE_NOT_USABLE,
       'Only files that finished scanning can be attached.',
-      { files: blocked.map((id) => ({ fileId: id, state: states.get(id) ?? 'UNKNOWN' })) },
+      {
+        files: blocked.map((id) => ({
+          fileId: id,
+          state: states.get(id) ?? 'UNKNOWN',
+        })),
+      },
     );
   }
 }

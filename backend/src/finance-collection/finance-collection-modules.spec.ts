@@ -41,9 +41,15 @@ describe('finance collection module wiring', () => {
     expect(meta('controllers', FinanceLedgerModule)).toHaveLength(4);
     const exported = meta('exports', FinanceLedgerModule);
     expect(exported).toHaveLength(1);
-    const binding = (meta('providers', FinanceLedgerModule) as Array<{ provide?: unknown; useClass?: { name: string } }>)
-      .find((p) => p?.provide === exported[0]);
-    expect(binding?.useClass?.name).toBe('DenyAllProviderReversalEvidenceVerifier');
+    const binding = (
+      meta('providers', FinanceLedgerModule) as Array<{
+        provide?: unknown;
+        useClass?: { name: string };
+      }>
+    ).find((p) => p?.provide === exported[0]);
+    expect(binding?.useClass?.name).toBe(
+      'DenyAllProviderReversalEvidenceVerifier',
+    );
   });
 
   it('FinanceCollectionProviderModule exports settlement and registers provider controllers', () => {

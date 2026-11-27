@@ -27,7 +27,6 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
-import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/offline/offline_copy.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/grades/models/grade_scale.dart';
@@ -35,6 +34,7 @@ import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 
 import '../../../helpers/fake_auth_notifier.dart';
 import '../../../helpers/fake_secure_storage.dart';
+import '../../../helpers/isolated_sync_queue.dart';
 
 /// Fake ApiClient: canned GETs keyed by path substring, records POSTs.
 class _FakeApiClient extends ApiClient {
@@ -197,7 +197,7 @@ void main() {
     api.getResponses['/grades'] = _gradesPage(const []);
     api.getResponses['/grading/scale/effective'] = _gradingScaleResponse;
 
-    final queue = SyncQueueManager(storage: FakeSecureStorage());
+    final queue = isolatedSyncQueue(storage: FakeSecureStorage());
     await queue.init();
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
@@ -278,7 +278,7 @@ void main() {
     api.getResponses['/grades'] = _gradesPage(const []);
     api.getResponses['/grading/scale/effective'] = _gradingScaleResponse;
 
-    final queue = SyncQueueManager(storage: FakeSecureStorage());
+    final queue = isolatedSyncQueue(storage: FakeSecureStorage());
     await queue.init();
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);

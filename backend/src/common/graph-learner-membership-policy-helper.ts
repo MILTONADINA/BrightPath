@@ -210,9 +210,9 @@ export type DecisionBindingVerdict =
 export function evaluateDecisionBinding(
   input: DecisionBindingInput,
 ): DecisionBindingVerdict {
-  const missing = (
-    Object.keys(input) as (keyof DecisionBindingInput)[]
-  ).filter((key) => !hasText(input[key]));
+  const missing = (Object.keys(input) as (keyof DecisionBindingInput)[]).filter(
+    (key) => !hasText(input[key]),
+  );
   return missing.length === 0 ? { ok: true } : { ok: false, missing };
 }
 
@@ -364,7 +364,8 @@ export type TransitionVerdict =
 export function evaluateTransitionSource(
   source: { status: string } | null,
 ): TransitionVerdict {
-  if (source === null) return { outcome: 'refused', reason: 'resource_not_found' };
+  if (source === null)
+    return { outcome: 'refused', reason: 'resource_not_found' };
   if (source.status !== 'active') {
     return { outcome: 'refused', reason: 'transition_conflict' };
   }
@@ -495,8 +496,10 @@ export function evaluateReentry(facts: ReentryFacts): ReentryVerdict {
     return refuse('prior', 'reentry_prior_invalid');
   }
   if (facts.hasActiveMembership) return refuse('prior', 'transition_conflict');
-  if (!facts.cohortPublishedAtLeaf) return refuse('school', 'cohort_unavailable');
-  if (!facts.periodPublishedAtLeaf) return refuse('period', 'cohort_unavailable');
+  if (!facts.cohortPublishedAtLeaf)
+    return refuse('school', 'cohort_unavailable');
+  if (!facts.periodPublishedAtLeaf)
+    return refuse('period', 'cohort_unavailable');
   if (!evaluateCohortCapacity(facts.capacity).ok) {
     return refuse('capacity', 'capacity_exceeded');
   }
@@ -509,14 +512,16 @@ export function evaluateReentry(facts: ReentryFacts): ReentryVerdict {
 }
 
 /** The revalidation record returned with every created re-entry. */
-export const REENTRY_REVALIDATION_PASSED: Record<ReentryRevalidation, 'passed'> =
-  {
-    identity: 'passed',
-    school: 'passed',
-    period: 'passed',
-    capacity: 'passed',
-    relationships: 'passed',
-  };
+export const REENTRY_REVALIDATION_PASSED: Record<
+  ReentryRevalidation,
+  'passed'
+> = {
+  identity: 'passed',
+  school: 'passed',
+  period: 'passed',
+  capacity: 'passed',
+  relationships: 'passed',
+};
 
 // --------------------------------------------------------------------- batch
 
@@ -805,7 +810,8 @@ export function evaluateHandoverPacket(input: {
     hasText(input.basisRef) &&
     input.irreversibleDownloadAcknowledged === true &&
     input.expiresAt.getTime() > input.now.getTime();
-  if (!confirmed) return { ok: false, reason: 'transfer_recipient_unconfirmed' };
+  if (!confirmed)
+    return { ok: false, reason: 'transfer_recipient_unconfirmed' };
   const allowed =
     input.fields.length > 0 &&
     input.fields.every(

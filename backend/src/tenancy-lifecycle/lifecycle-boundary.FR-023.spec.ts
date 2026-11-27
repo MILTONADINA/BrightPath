@@ -122,6 +122,7 @@ describe('FR-023 lifecycle boundary', () => {
     const grants: RetainedPathGrantPort = {
       isGranted: jest.fn(async () => true),
     };
+    expect(Array.from(LIFECYCLE_RETAINED_PATHS).length).toBeGreaterThan(0);
     for (const retained of LIFECYCLE_RETAINED_PATHS) {
       const { guard, ctx, audits } = guardFor(
         { operationId: 'DATA_EXPORT', retained },

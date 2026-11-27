@@ -66,7 +66,12 @@ export function findCorrelatedSession(
       provider_session_ref: providerSessionRef,
       reconciliation_state: 'reconciled',
     },
-    select: { id: true, tenant_id: true, organization_id: true, lesson_id: true },
+    select: {
+      id: true,
+      tenant_id: true,
+      organization_id: true,
+      lesson_id: true,
+    },
   });
 }
 
@@ -197,7 +202,11 @@ export async function settleHold(
       provider_event_id: providerEventId,
       state: 'held',
     },
-    data: { state, settled_at: now, operation_id: LMS_OPERATION.videoCallbackSettle },
+    data: {
+      state,
+      settled_at: now,
+      operation_id: LMS_OPERATION.videoCallbackSettle,
+    },
   });
 }
 

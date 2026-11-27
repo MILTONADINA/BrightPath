@@ -98,7 +98,9 @@ export async function createProvisioningIntent(
 }
 
 export function intentExpired(intent: IntentRow, now: Date): boolean {
-  return intent.state !== 'COMMITTED' && intent.expires_at.getTime() < now.getTime();
+  return (
+    intent.state !== 'COMMITTED' && intent.expires_at.getTime() < now.getTime()
+  );
 }
 
 export async function abandonProvisioningIntent(

@@ -79,7 +79,7 @@ export function CourseDraftForm({ organizationId, online, onAuthored }: Props) {
   };
 
   return (
-    <Box component="form" noValidate onSubmit={submit} aria-label="Course draft version">
+    <Box component="form" noValidate onSubmit={(ev) => { void submit(ev); }} aria-label="Course draft version">
       <Stack spacing={2}>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
           <TextField id="course-key" label="Course key" value={v.course_key} onChange={set('course_key')}

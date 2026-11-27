@@ -36,14 +36,23 @@ export async function resolveJobsCapabilityScope(
 ): Promise<ActorOrganizationScope> {
   const roles = rolesForJobsCapability(capability);
   if (!tenantId || !userId || roles.length === 0) {
-    logger.warn(`Job read denied capability=${capability} reason=no-tenant-or-grant`);
+    logger.warn(
+      `Job read denied capability=${capability} reason=no-tenant-or-grant`,
+    );
     throw new JobReadCapabilityDenied();
   }
   try {
-    return await resolveActorCapabilityOrganizationScope(prisma, tenantId, userId, roles);
+    return await resolveActorCapabilityOrganizationScope(
+      prisma,
+      tenantId,
+      userId,
+      roles,
+    );
   } catch (error) {
     if (error instanceof ForbiddenException) {
-      logger.warn(`Job read denied capability=${capability} reason=no-capability-row`);
+      logger.warn(
+        `Job read denied capability=${capability} reason=no-capability-row`,
+      );
       throw new JobReadCapabilityDenied();
     }
     throw error;
@@ -73,5 +82,7 @@ export async function holdsGlobalJobsCapability(
     select: { role: true, organization_id: true },
     distinct: ['role'],
   });
-  return rows.some((row) => normalizeRole(row.role) === APP_ROLES.PLATFORM_ADMIN);
+  return rows.some(
+    (row) => normalizeRole(row.role) === APP_ROLES.PLATFORM_ADMIN,
+  );
 }

@@ -38,9 +38,12 @@ describe('FR-023 enrolment applicability and evidence', () => {
 
   it('marks no case NOT_APPLICABLE without a decision receipt and none as a blanket', () => {
     for (const row of ALL) {
-      if (row.applicability === 'NOT_APPLICABLE') expect(row.decision_ref).toBeTruthy();
+      if (row.applicability === 'NOT_APPLICABLE')
+        expect(row.decision_ref).toBeTruthy();
     }
-    expect(ALL.some((row) => row.applicability !== 'NOT_APPLICABLE')).toBe(true);
+    expect(ALL.some((row) => row.applicability !== 'NOT_APPLICABLE')).toBe(
+      true,
+    );
   });
 
   it('backs every APPLIES case, and every OPEN case that cites evidence, with a real test title', () => {
@@ -56,6 +59,7 @@ describe('FR-023 enrolment applicability and evidence', () => {
   });
 
   it('keeps every tertiary reuse case OPEN with its blocking reason', () => {
+    expect(Array.from(ENROLMENT_TERTIARY_REUSE_OPEN).length).toBeGreaterThan(0);
     for (const row of ENROLMENT_TERTIARY_REUSE_OPEN) {
       expect(row.applicability).toBe('OPEN');
       expect(row.open_reason).toBeTruthy();

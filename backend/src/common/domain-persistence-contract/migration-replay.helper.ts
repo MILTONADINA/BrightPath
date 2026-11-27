@@ -47,7 +47,9 @@ function splitTopLevel(text: string, separator: string): string[] {
 
 function ident(raw: string): string {
   const trimmed = raw.trim();
-  return trimmed.startsWith('"') ? trimmed.replace(/"/g, '') : trimmed.toLowerCase();
+  return trimmed.startsWith('"')
+    ? trimmed.replace(/"/g, '')
+    : trimmed.toLowerCase();
 }
 
 /** `public.x`, `"public"."x"` or bare `x` -> `x`; another schema -> null. */
@@ -64,7 +66,9 @@ function applyAlter(
   table: string,
   actions: string,
 ): void {
-  const renameTable = new RegExp(`^rename\\s+to\\s+${NAME}$`, 'is').exec(actions);
+  const renameTable = new RegExp(`^rename\\s+to\\s+${NAME}$`, 'is').exec(
+    actions,
+  );
   if (renameTable) {
     const columns = tables.get(table);
     tables.delete(table);
@@ -74,20 +78,28 @@ function applyAlter(
   const columns = tables.get(table);
   if (!columns) return;
   for (const action of splitTopLevel(actions, ',')) {
-    const add = /^add\s+(?:column\s+)?(?:if\s+not\s+exists\s+)?("[^"]+"|\w+)/i.exec(action);
+    const add =
+      /^add\s+(?:column\s+)?(?:if\s+not\s+exists\s+)?("[^"]+"|\w+)/i.exec(
+        action,
+      );
     if (add && !CONSTRAINT_HEADS.test(action.replace(/^add\s+/i, ''))) {
       const column = ident(add[1]);
       if (!columns.includes(column)) columns.push(column);
       continue;
     }
-    const drop = /^drop\s+(?:column\s+)?(?:if\s+exists\s+)?("[^"]+"|\w+)/i.exec(action);
+    const drop = /^drop\s+(?:column\s+)?(?:if\s+exists\s+)?("[^"]+"|\w+)/i.exec(
+      action,
+    );
     if (drop && !/^drop\s+constraint\b/i.test(action)) {
       const column = ident(drop[1]);
       const at = columns.indexOf(column);
       if (at !== -1) columns.splice(at, 1);
       continue;
     }
-    const rename = /^rename\s+(?:column\s+)?("[^"]+"|\w+)\s+to\s+("[^"]+"|\w+)$/i.exec(action);
+    const rename =
+      /^rename\s+(?:column\s+)?("[^"]+"|\w+)\s+to\s+("[^"]+"|\w+)$/i.exec(
+        action,
+      );
     if (rename) {
       const at = columns.indexOf(ident(rename[1]));
       if (at !== -1) columns[at] = ident(rename[2]);
@@ -127,9 +139,10 @@ export function replayMigrationColumns(
         if (table !== null) applyAlter(tables, table, alter[2]);
         continue;
       }
-      const drop = /^drop\s+table\s+(?:if\s+exists\s+)?(.*?)(?:\s+(?:cascade|restrict))?$/is.exec(
-        statement,
-      );
+      const drop =
+        /^drop\s+table\s+(?:if\s+exists\s+)?(.*?)(?:\s+(?:cascade|restrict))?$/is.exec(
+          statement,
+        );
       if (drop) {
         for (const name of splitTopLevel(drop[1], ',')) {
           const table = publicTableName(name);
@@ -176,7 +189,9 @@ export function parseScopeClassDeclarations(
         inBlock = false;
         continue;
       }
-      const entry = /^--\s+([a-z_][a-z0-9_]*)\s+([A-Z][A-Z_]*)\b(.*)$/.exec(line);
+      const entry = /^--\s+([a-z_][a-z0-9_]*)\s+([A-Z][A-Z_]*)\b(.*)$/.exec(
+        line,
+      );
       if (!entry) continue;
       const owner = /owner:\s*([^;]+)/i.exec(entry[3]);
       declarations.set(entry[1], {

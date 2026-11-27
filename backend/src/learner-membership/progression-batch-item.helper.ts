@@ -34,7 +34,11 @@ export const ALREADY_APPLIED = 'already_applied';
 const SUPERSEDING_OUTCOMES = ['revoked', 'amended'];
 
 export type BatchItemResult = 'succeeded' | 'failed' | 'skipped';
-export type BatchItemRef = { id: string; item_intent_id: string; decision_id: string };
+export type BatchItemRef = {
+  id: string;
+  item_intent_id: string;
+  decision_id: string;
+};
 
 /**
  * Applies one batch item in its own transaction under its stable
@@ -55,8 +59,11 @@ export async function applyBatchItem(
   item: BatchItemRef,
 ): Promise<BatchItemResult> {
   try {
-    return await withNaturalKeyLock(prisma, 'progression-batch-item', [scope.tenantId, item.item_intent_id], (tx) =>
-      applyInTx(tx, scope, item),
+    return await withNaturalKeyLock(
+      prisma,
+      'progression-batch-item',
+      [scope.tenantId, item.item_intent_id],
+      (tx) => applyInTx(tx, scope, item),
     );
   } catch (error) {
     const mapped = mapTransitionWriteError(error);
@@ -70,7 +77,10 @@ async function applyInTx(
   scope: LearnerMembershipScope,
   item: BatchItemRef,
 ): Promise<BatchItemResult> {
-  const where = { tenant_id: scope.tenantId, organization_id: scope.organizationId };
+  const where = {
+    tenant_id: scope.tenantId,
+    organization_id: scope.organizationId,
+  };
   const current = await tx.progression_batch_items.findFirst({
     where: { ...where, id: item.id },
     select: { outcome: true },
@@ -100,10 +110,15 @@ async function applyInTx(
     await settleItem(tx, scope, item, 'skipped', earlier.effect_id);
     return 'skipped';
   }
-  if (decision.status !== 'approved' || !decision.source_membership_id) throw decisionNotApproved();
+  if (decision.status !== 'approved' || !decision.source_membership_id)
+    throw decisionNotApproved();
 
   const superseding = await tx.progression_decision_corrections.count({
-    where: { ...where, decision_id: decision.id, outcome: { in: SUPERSEDING_OUTCOMES } },
+    where: {
+      ...where,
+      decision_id: decision.id,
+      outcome: { in: SUPERSEDING_OUTCOMES },
+    },
   });
   if (superseding > 0) throw decisionSuperseded();
 
@@ -135,7 +150,12 @@ async function settleItem(
   // A skip is stored as `succeeded` + reason `already_applied` (the stored
   // outcome vocabulary is succeeded/failed); the report projects it as skipped.
   const settled = await tx.progression_batch_items.updateMany({
-    where: { id: item.id, tenant_id: scope.tenantId, organization_id: scope.organizationId, outcome: null },
+    where: {
+      id: item.id,
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      outcome: null,
+    },
     data: {
       outcome: 'succeeded',
       outcome_reason: outcome === 'skipped' ? ALREADY_APPLIED : null,
@@ -144,12 +164,22 @@ async function settleItem(
     },
   });
   if (settled.count !== 1) throw transitionConflict();
-  const event = outcome === 'succeeded' ? 'progression.batch.item.applied' : 'progression.batch.item.skipped';
-  await writeLearnerMembershipAudit(tx, scope, event, 'ProgressionBatchItem', item.id, {
-    decision_id: item.decision_id,
-    item_intent_id: item.item_intent_id,
-    effect_id: effectId,
-  });
+  const event =
+    outcome === 'succeeded'
+      ? 'progression.batch.item.applied'
+      : 'progression.batch.item.skipped';
+  await writeLearnerMembershipAudit(
+    tx,
+    scope,
+    event,
+    'ProgressionBatchItem',
+    item.id,
+    {
+      decision_id: item.decision_id,
+      item_intent_id: item.item_intent_id,
+      effect_id: effectId,
+    },
+  );
 }
 
 async function recordItemFailure(
@@ -158,25 +188,47 @@ async function recordItemFailure(
   item: BatchItemRef,
   reasonClass: string,
 ): Promise<BatchItemResult> {
-  return withNaturalKeyLock(prisma, 'progression-batch-item', [scope.tenantId, item.item_intent_id], async (tx) => {
-    const failed = await tx.progression_batch_items.updateMany({
-      where: { id: item.id, tenant_id: scope.tenantId, organization_id: scope.organizationId, outcome: null },
-      data: { outcome: 'failed', outcome_reason: reasonClass, applied_at: new Date() },
-    });
-    if (failed.count !== 1) return 'skipped';
-    await writeLearnerMembershipAudit(tx, scope, 'progression.batch.item.failed', 'ProgressionBatchItem', item.id, {
-      decision_id: item.decision_id,
-      item_intent_id: item.item_intent_id,
-      reason_class: reasonClass,
-    });
-    return 'failed';
-  });
+  return withNaturalKeyLock(
+    prisma,
+    'progression-batch-item',
+    [scope.tenantId, item.item_intent_id],
+    async (tx) => {
+      const failed = await tx.progression_batch_items.updateMany({
+        where: {
+          id: item.id,
+          tenant_id: scope.tenantId,
+          organization_id: scope.organizationId,
+          outcome: null,
+        },
+        data: {
+          outcome: 'failed',
+          outcome_reason: reasonClass,
+          applied_at: new Date(),
+        },
+      });
+      if (failed.count !== 1) return 'skipped';
+      await writeLearnerMembershipAudit(
+        tx,
+        scope,
+        'progression.batch.item.failed',
+        'ProgressionBatchItem',
+        item.id,
+        {
+          decision_id: item.decision_id,
+          item_intent_id: item.item_intent_id,
+          reason_class: reasonClass,
+        },
+      );
+      return 'failed';
+    },
+  );
 }
 
 /** Batch status derived only from stored item outcomes (no process memory). */
 export function batchStatusFrom(outcomes: readonly (string | null)[]): string {
   if (outcomes.some((outcome) => outcome === null)) return 'interrupted';
-  if (outcomes.some((outcome) => outcome === 'failed')) return 'completed_with_failures';
+  if (outcomes.some((outcome) => outcome === 'failed'))
+    return 'completed_with_failures';
   return 'completed';
 }
 
@@ -195,7 +247,8 @@ export function batchReport(batchId: string, stored: ItemView[]) {
       ? { ...item, outcome: 'skipped' as string | null }
       : item,
   );
-  const count = (outcome: string | null) => items.filter((item) => item.outcome === outcome).length;
+  const count = (outcome: string | null) =>
+    items.filter((item) => item.outcome === outcome).length;
   return {
     id: batchId,
     status: batchStatusFrom(stored.map((item) => item.outcome)),

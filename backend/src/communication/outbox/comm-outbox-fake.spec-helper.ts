@@ -173,6 +173,8 @@ export function buildFake(options: FakeOptions = {}): Fake {
           released_at: null,
           // FR-013: the nullable column defaults to null, as in the database.
           delivery_state: null,
+          // effect_id defaults to gen_random_uuid() in the database: unique per row.
+          effect_id: `effect-${String(seq).padStart(3, '0')}`,
           created_at: new Date(),
           ...data,
         });

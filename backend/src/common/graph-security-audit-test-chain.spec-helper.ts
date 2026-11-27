@@ -22,7 +22,10 @@ export function testVerify(payload: string, signature: string): boolean {
   return testSign(payload) === signature;
 }
 
-export function factInput(sequence: number, tenantId = TEST_TENANT): AuditFactHashInput {
+export function factInput(
+  sequence: number,
+  tenantId = TEST_TENANT,
+): AuditFactHashInput {
   const id = `00000000-0000-4000-8000-${String(sequence).padStart(12, '0')}`;
   return {
     id,
@@ -47,7 +50,10 @@ export function factInput(sequence: number, tenantId = TEST_TENANT): AuditFactHa
   };
 }
 
-export function buildTestChain(count: number, tenantId = TEST_TENANT): ChainedAuditFact[] {
+export function buildTestChain(
+  count: number,
+  tenantId = TEST_TENANT,
+): ChainedAuditFact[] {
   const chain: ChainedAuditFact[] = [];
   let prev = AUDIT_GENESIS_HASH;
   for (let s = 1; s <= count; s += 1) {
@@ -59,12 +65,19 @@ export function buildTestChain(count: number, tenantId = TEST_TENANT): ChainedAu
   return chain;
 }
 
-export function testCheckpoint(chain: ChainedAuditFact[], through = chain.length): AuditCheckpointRef {
+export function testCheckpoint(
+  chain: ChainedAuditFact[],
+  through = chain.length,
+): AuditCheckpointRef {
   const body = {
     chain_scope: chain[0].chain_scope,
     through_sequence: through,
     head_hash: chain[through - 1].event_hash,
     created_at: '2026-11-10T00:00:00.000Z',
   };
-  return { id: 'cp-1', ...body, signature: testSign(checkpointSigningPayload(body)) };
+  return {
+    id: 'cp-1',
+    ...body,
+    signature: testSign(checkpointSigningPayload(body)),
+  };
 }

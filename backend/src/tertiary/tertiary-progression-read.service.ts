@@ -49,7 +49,11 @@ export class TertiaryProgressionReadService {
     query: TertiaryProgressionDecisionListQueryDto,
     actions: TertiaryProgressionActionsView,
   ): Promise<TertiaryProgressionDecisionPageView> {
-    const ctx = await resolveTertiaryCtx(this.prisma, actor, query.organization_id);
+    const ctx = await resolveTertiaryCtx(
+      this.prisma,
+      actor,
+      query.organization_id,
+    );
     const page = await keysetPage(
       (p) =>
         this.prisma.tertiary_progression_decisions.findMany({
@@ -103,7 +107,11 @@ export class TertiaryProgressionReadService {
     query: TertiaryDeferralListQueryDto,
     actions: TertiaryDeferralActionsView,
   ): Promise<TertiaryDeferralPageView> {
-    const ctx = await resolveTertiaryCtx(this.prisma, actor, query.organization_id);
+    const ctx = await resolveTertiaryCtx(
+      this.prisma,
+      actor,
+      query.organization_id,
+    );
     const page = await keysetPage(
       (p) =>
         this.prisma.tertiary_deferral_decisions.findMany({
@@ -146,7 +154,11 @@ export class TertiaryProgressionReadService {
     deferralId: string,
     query: TertiaryDeferralConsequencesQueryDto,
   ): Promise<TertiaryDeferralConsequencesView> {
-    const ctx = await resolveTertiaryCtx(this.prisma, actor, query.organization_id);
+    const ctx = await resolveTertiaryCtx(
+      this.prisma,
+      actor,
+      query.organization_id,
+    );
     const row = await this.prisma.tertiary_deferral_decisions.findFirst({
       where: { id: deferralId, ...scopeWhere(ctx) },
       select: { id: true, consequences: true, revalidation: true },

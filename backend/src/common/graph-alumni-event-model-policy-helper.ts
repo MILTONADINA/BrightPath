@@ -105,7 +105,9 @@ export type PublicationVerdict =
     };
 
 /** FR-001, FR-002, FR-004, FR-005: every missing contract is named, none is defaulted. */
-export function publicationVerdict(facts: PublicationFacts): PublicationVerdict {
+export function publicationVerdict(
+  facts: PublicationFacts,
+): PublicationVerdict {
   const interval = resolveLocalInterval({
     localStart: facts.localStart,
     localEnd: facts.localEnd,
@@ -238,7 +240,10 @@ export type GuestVerdict =
   | { ok: true }
   | {
       ok: false;
-      code: 'guest_policy_undecided' | 'guest_minor_refused' | 'guest_consent_missing';
+      code:
+        | 'guest_policy_undecided'
+        | 'guest_minor_refused'
+        | 'guest_consent_missing';
     };
 
 /** FR-010: each guest is an individual record with minimum identity and evidence. */
@@ -285,7 +290,8 @@ export function attendanceVerdict(input: {
     return { ok: false, code: 'attendance_evidence_required' };
   }
   if (input.decision === 'NO_SHOW') {
-    if (!input.eventEnded) return { ok: false, code: 'attendance_event_not_ended' };
+    if (!input.eventEnded)
+      return { ok: false, code: 'attendance_event_not_ended' };
     if (input.hasValidEvidence) {
       return { ok: false, code: 'attendance_evidence_contradicts' };
     }

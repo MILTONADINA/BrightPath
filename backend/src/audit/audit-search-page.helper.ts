@@ -1,6 +1,9 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
-import { AUDIT_SEARCH_SELECT, type AuditSearchScope } from './audit-search.service';
+import {
+  AUDIT_SEARCH_SELECT,
+  type AuditSearchScope,
+} from './audit-search.service';
 import { AUDIT_SEARCH_ORDER } from './audit-snapshot-query.helper';
 
 /**

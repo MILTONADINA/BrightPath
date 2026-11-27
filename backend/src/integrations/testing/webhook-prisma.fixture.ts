@@ -17,7 +17,15 @@ const MODELS = [
   'audit_logs',
   'organizations',
 ] as const;
-const METHODS = ['findFirst', 'findMany', 'create', 'createMany', 'update', 'updateMany', 'deleteMany'] as const;
+const METHODS = [
+  'findFirst',
+  'findMany',
+  'create',
+  'createMany',
+  'update',
+  'updateMany',
+  'deleteMany',
+] as const;
 
 type ModelMock = Record<(typeof METHODS)[number], jest.Mock>;
 export type WebhookPrismaMock = Record<(typeof MODELS)[number], ModelMock> & {
@@ -34,14 +42,18 @@ export function makeWebhookPrisma(): WebhookPrismaMock {
     m.updateMany.mockResolvedValue({ count: 1 });
     m.deleteMany.mockResolvedValue({ count: 0 });
     m.createMany.mockResolvedValue({ count: 0 });
-    m.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
-      id: `${model}-id`,
-      created_at: new Date('2026-11-10T00:00:00Z'),
-      ...data,
-    }));
+    m.create.mockImplementation(
+      async ({ data }: { data: Record<string, unknown> }) => ({
+        id: `${model}-id`,
+        created_at: new Date('2026-11-10T00:00:00Z'),
+        ...data,
+      }),
+    );
     prisma[model] = m;
   }
-  prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
+  prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) =>
+    fn(prisma),
+  );
   // An operational school exists for the tenant unless a test says otherwise.
   prisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
   return prisma;
@@ -58,7 +70,9 @@ export const ACTOR = '33333333-3333-4333-8333-333333333333';
 export const SUB_ID = '44444444-4444-4444-8444-444444444444';
 export const INTENT = '55555555-5555-4555-8555-555555555555';
 
-export const PUBLIC_RESOLVER = jest.fn(async () => [{ address: '93.184.216.34', family: 4 }]);
+export const PUBLIC_RESOLVER = jest.fn(async () => [
+  { address: '93.184.216.34', family: 4 },
+]);
 
 export function activeSubscription(overrides: Record<string, unknown> = {}) {
   return {

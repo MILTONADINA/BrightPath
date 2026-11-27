@@ -12,7 +12,6 @@ jest.mock('../grades/hod-department-guard', () => ({
 }));
 const GRADE_CALLER = { userId: 'teacher-1', roles: ['teacher'] };
 
-
 function sqlText(query: unknown): string {
   return (query as { strings?: readonly string[] }).strings?.join(' ') ?? '';
 }

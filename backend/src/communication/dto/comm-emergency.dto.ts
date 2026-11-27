@@ -62,7 +62,8 @@ class CommEmergencyTemplatedStepDto extends CommEmergencyScopedStepDto {
 
 export class CommEmergencyInitiateDto extends CommEmergencyTemplatedStepDto {
   @ApiProperty({
-    description: 'Reference to the named emergency authority the initiator acts under',
+    description:
+      'Reference to the named emergency authority the initiator acts under',
     maxLength: 200,
   })
   @IsString()

@@ -13,7 +13,10 @@ describe('TertiaryNoticeDispatchCronController', () => {
 
   it('skips with schema_pending when the migration is unapplied', async () => {
     svc.dispatchDue.mockRejectedValue(new PendingMigrationException('f', 'm'));
-    await expect(ctrl.run()).resolves.toEqual({ ok: true, skipped: 'schema_pending' });
+    await expect(ctrl.run()).resolves.toEqual({
+      ok: true,
+      skipped: 'schema_pending',
+    });
   });
 
   it('rethrows other errors', async () => {

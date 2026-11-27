@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Walks every identity production source and DTO and asserts none filters or identifies a party by contact value.
 import * as fs from 'fs';
 import * as path from 'path';
 import { walk } from './identity-source-walk.helper';
@@ -36,6 +37,9 @@ describe('FR-010 contact is never an identity or merge key', () => {
 
   it('no feature 21 DTO accepts a contact value as party identity', () => {
     const dtoDir = path.join(identityDir, 'dto');
+    expect(
+      Array.from(walk(dtoDir, (f) => f.endsWith('.dto.ts'))).length,
+    ).toBeGreaterThan(0);
     for (const file of walk(dtoDir, (f) => f.endsWith('.dto.ts'))) {
       const text = fs.readFileSync(file, 'utf8');
       expect(text).not.toMatch(/^\s*(email|phone)[!?]?\s*:/m);

@@ -36,7 +36,9 @@ export function fixtureRow(
 
 export function fixtureRegister(
   requirementId = FIXTURE_REQUIREMENT,
-  decide: (criterion: string) => Pick<ApplicabilityRow, 'decision' | 'receipt_ref'> = () => ({
+  decide: (
+    criterion: string,
+  ) => Pick<ApplicabilityRow, 'decision' | 'receipt_ref'> = () => ({
     decision: 'APPLIES',
     receipt_ref: null,
   }),

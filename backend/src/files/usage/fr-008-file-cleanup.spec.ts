@@ -34,21 +34,44 @@ interface Opts {
 function setup(o: Opts = {}) {
   const candidate =
     o.candidate === undefined
-      ? { id: OBJECT, tenant_id: TENANT, organization_id: ORG, state: 'EXPIRED', server_path: PATH, purpose: 'assignment_submission', checksum: SUM }
+      ? {
+          id: OBJECT,
+          tenant_id: TENANT,
+          organization_id: ORG,
+          state: 'EXPIRED',
+          server_path: PATH,
+          purpose: 'assignment_submission',
+          checksum: SUM,
+        }
       : o.candidate;
   const closeCalls: unknown[] = [];
-  const attemptsUpdate = jest.fn().mockImplementation((args: { data: { outcome: string } }) => {
-    closeCalls.push(args.data.outcome);
-    const isFinal = args.data.outcome === 'PURGED' || args.data.outcome === 'PURGED_ALREADY_ABSENT';
-    return Promise.resolve({ count: isFinal ? (o.finalClaimCount ?? 1) : 1 });
-  });
+  const attemptsUpdate = jest
+    .fn()
+    .mockImplementation((args: { data: { outcome: string } }) => {
+      closeCalls.push(args.data.outcome);
+      const isFinal =
+        args.data.outcome === 'PURGED' ||
+        args.data.outcome === 'PURGED_ALREADY_ABSENT';
+      return Promise.resolve({ count: isFinal ? (o.finalClaimCount ?? 1) : 1 });
+    });
   const tx = {
     $queryRaw: jest.fn().mockResolvedValue([
-      { state: o.lockedState ?? 'EXPIRED', checksum: SUM, server_path: PATH, legal_hold: o.legalHoldFlag ?? false },
+      {
+        state: o.lockedState ?? 'EXPIRED',
+        checksum: SUM,
+        server_path: PATH,
+        legal_hold: o.legalHoldFlag ?? false,
+      },
     ]),
-    evidence_holds: { findFirst: jest.fn().mockResolvedValue(o.hold ? { id: 'h' } : null) },
-    file_attachments: { findFirst: jest.fn().mockResolvedValue(o.reference ? { id: 'a' } : null) },
-    file_objects: { updateMany: jest.fn().mockResolvedValue({ count: o.movedCount ?? 1 }) },
+    evidence_holds: {
+      findFirst: jest.fn().mockResolvedValue(o.hold ? { id: 'h' } : null),
+    },
+    file_attachments: {
+      findFirst: jest.fn().mockResolvedValue(o.reference ? { id: 'a' } : null),
+    },
+    file_objects: {
+      updateMany: jest.fn().mockResolvedValue({ count: o.movedCount ?? 1 }),
+    },
     file_cleanup_attempts: { updateMany: attemptsUpdate },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
@@ -59,19 +82,28 @@ function setup(o: Opts = {}) {
       create: o.claimError
         ? jest.fn().mockRejectedValue(o.claimError)
         : jest.fn().mockResolvedValue({ id: 'attempt-1' }),
-      findFirst: jest.fn().mockResolvedValue(o.priorPurge ? { id: 'old' } : null),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(o.priorPurge ? { id: 'old' } : null),
       updateMany: attemptsUpdate,
     },
-    file_objects: { findFirst: jest.fn().mockResolvedValue(o.shared ? { id: 'other' } : null) },
-    $transaction: jest.fn().mockImplementation(async (fn: (t: typeof tx) => unknown) => {
-      if (o.txThrows) throw new Error('tx down');
-      return fn(tx);
-    }),
+    file_objects: {
+      findFirst: jest.fn().mockResolvedValue(o.shared ? { id: 'other' } : null),
+    },
+    $transaction: jest
+      .fn()
+      .mockImplementation(async (fn: (t: typeof tx) => unknown) => {
+        if (o.txThrows) throw new Error('tx down');
+        return fn(tx);
+      }),
   };
   let listed = true;
   const bucket = {
     list: jest.fn().mockImplementation(() =>
-      Promise.resolve({ data: listed ? [{ name: OBJECT }] : [], error: null }),
+      Promise.resolve({
+        data: listed ? [{ name: OBJECT }] : [],
+        error: null,
+      }),
     ),
     remove: jest.fn().mockImplementation(() => {
       if (o.removeThrows) return Promise.reject(new Error('socket hang up'));
@@ -80,19 +112,23 @@ function setup(o: Opts = {}) {
       return Promise.resolve({ data: [{ name: OBJECT }], error: null });
     }),
   };
-  const supabase = { getClient: () => ({ storage: { from: jest.fn().mockReturnValue(bucket) } }) };
-  const service = new FilesCleanupService(
-    prisma as never,
-    supabase as never,
-    { attach: false, read: false, cleanup: o.enabled ?? true },
-  );
+  const supabase = {
+    getClient: () => ({ storage: { from: jest.fn().mockReturnValue(bucket) } }),
+  };
+  const service = new FilesCleanupService(prisma as never, supabase as never, {
+    attach: false,
+    read: false,
+    cleanup: o.enabled ?? true,
+  });
   return { service, prisma, tx, bucket, closeCalls };
 }
 
 describe('FR-008 durable file cleanup', () => {
   it('is denied before any recovery, selection or claim while disabled (OWNER-FILE-001)', async () => {
     const { service, prisma } = setup({ enabled: false });
-    await expect(service.runOnce()).rejects.toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
+    await expect(service.runOnce()).rejects.toMatchObject({
+      code: ErrorCode.RELEASE_OPERATION_DISABLED,
+    });
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
     expect(prisma.file_cleanup_attempts.create).not.toHaveBeenCalled();
@@ -104,7 +140,10 @@ describe('FR-008 durable file cleanup', () => {
   });
 
   it('a duplicate worker loses the claim CAS and touches nothing', async () => {
-    const dup = new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' });
+    const dup = new Prisma.PrismaClientKnownRequestError('dup', {
+      code: 'P2002',
+      clientVersion: 'test',
+    });
     const { service, bucket } = setup({ claimError: dup });
     expect((await service.runOnce()).outcome).toBe('CLAIM_LOST');
     expect(bucket.remove).not.toHaveBeenCalled();
@@ -124,13 +163,20 @@ describe('FR-008 durable file cleanup', () => {
   it.each([
     ['provider failure', { removeError: true }, 'PROVIDER_FAILED'],
     ['lost provider response', { removeThrows: true }, 'INDETERMINATE'],
-    ['provider says ok but the object is still listed', { stillListedAfter: true }, 'PROVIDER_FAILED'],
-  ])('%s never reports a purge and keeps the row', async (_l, opts, outcome) => {
-    const { service, tx } = setup(opts as Opts);
-    const res = await service.runOnce();
-    expect(res.outcome).toBe(outcome);
-    expect(tx.file_objects.updateMany).not.toHaveBeenCalled();
-  });
+    [
+      'provider says ok but the object is still listed',
+      { stillListedAfter: true },
+      'PROVIDER_FAILED',
+    ],
+  ])(
+    '%s never reports a purge and keeps the row',
+    async (_l, opts, outcome) => {
+      const { service, tx } = setup(opts as Opts);
+      const res = await service.runOnce();
+      expect(res.outcome).toBe(outcome);
+      expect(tx.file_objects.updateMany).not.toHaveBeenCalled();
+    },
+  );
 
   it('an object certified purged before that reappears (restore) is parked, not re-purged', async () => {
     const { service, bucket } = setup({ priorPurge: true });
@@ -138,9 +184,17 @@ describe('FR-008 durable file cleanup', () => {
     expect(bucket.remove).not.toHaveBeenCalled();
   });
 
-  it('a stored key that is not exactly this object\'s server key is never removed', async () => {
+  it("a stored key that is not exactly this object's server key is never removed", async () => {
     const { service, bucket } = setup({
-      candidate: { id: OBJECT, tenant_id: TENANT, organization_id: ORG, state: 'REJECTED', server_path: `${TENANT}/${ORG}/assignment_submission/other-object`, purpose: 'assignment_submission', checksum: SUM },
+      candidate: {
+        id: OBJECT,
+        tenant_id: TENANT,
+        organization_id: ORG,
+        state: 'REJECTED',
+        server_path: `${TENANT}/${ORG}/assignment_submission/other-object`,
+        purpose: 'assignment_submission',
+        checksum: SUM,
+      },
     });
     expect((await service.runOnce()).outcome).toBe('UNSAFE_PATH');
     expect(bucket.remove).not.toHaveBeenCalled();
@@ -149,10 +203,20 @@ describe('FR-008 durable file cleanup', () => {
   it('purges exactly one object, CAS-moves it to PURGED in scope, and audits', async () => {
     const { service, bucket, tx } = setup();
     const res = await service.runOnce();
-    expect(res).toMatchObject({ reconciled: 1, outcome: 'PURGED', object_id: OBJECT });
+    expect(res).toMatchObject({
+      reconciled: 1,
+      outcome: 'PURGED',
+      object_id: OBJECT,
+    });
     expect(bucket.remove).toHaveBeenCalledWith([PATH]);
     expect(tx.file_objects.updateMany.mock.calls[0][0]).toMatchObject({
-      where: { id: OBJECT, tenant_id: TENANT, organization_id: ORG, state: 'EXPIRED', checksum: SUM },
+      where: {
+        id: OBJECT,
+        tenant_id: TENANT,
+        organization_id: ORG,
+        state: 'EXPIRED',
+        checksum: SUM,
+      },
       data: { state: 'PURGED' },
     });
     expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);

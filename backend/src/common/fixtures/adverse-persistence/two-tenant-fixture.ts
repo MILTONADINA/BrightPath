@@ -57,9 +57,21 @@ export function buildAdversePersistenceFixture(
   const tenantA = newId();
   const tenantB = newId();
   const groupRootId = newId();
-  const s1: AdverseSchool = { tenantId: tenantA, organizationId: newId(), label: 'S1' };
-  const s2: AdverseSchool = { tenantId: tenantB, organizationId: newId(), label: 'S2' };
-  const s3: AdverseSchool = { tenantId: tenantB, organizationId: newId(), label: 'S3' };
+  const s1: AdverseSchool = {
+    tenantId: tenantA,
+    organizationId: newId(),
+    label: 'S1',
+  };
+  const s2: AdverseSchool = {
+    tenantId: tenantB,
+    organizationId: newId(),
+    label: 'S2',
+  };
+  const s3: AdverseSchool = {
+    tenantId: tenantB,
+    organizationId: newId(),
+    label: 'S3',
+  };
   const principal = (
     role: string,
     school: AdverseSchool | null,
@@ -89,10 +101,30 @@ export function buildAdversePersistenceFixture(
       { id: tenantB, is_active: true },
     ],
     organizationRows: [
-      { id: s1.organizationId, tenant_id: tenantA, parent_organization_id: null, is_active: true },
-      { id: groupRootId, tenant_id: tenantB, parent_organization_id: null, is_active: true },
-      { id: s2.organizationId, tenant_id: tenantB, parent_organization_id: groupRootId, is_active: true },
-      { id: s3.organizationId, tenant_id: tenantB, parent_organization_id: groupRootId, is_active: true },
+      {
+        id: s1.organizationId,
+        tenant_id: tenantA,
+        parent_organization_id: null,
+        is_active: true,
+      },
+      {
+        id: groupRootId,
+        tenant_id: tenantB,
+        parent_organization_id: null,
+        is_active: true,
+      },
+      {
+        id: s2.organizationId,
+        tenant_id: tenantB,
+        parent_organization_id: groupRootId,
+        is_active: true,
+      },
+      {
+        id: s3.organizationId,
+        tenant_id: tenantB,
+        parent_organization_id: groupRootId,
+        is_active: true,
+      },
     ],
   };
 }

@@ -29,19 +29,28 @@ import {
 } from './journey/lms-assignment-journey.spec-helper';
 
 jest.mock('./journey/lms-assignment-notification.helper', () => {
-  const actual = jest.requireActual('./journey/lms-assignment-notification.helper');
-  return { ...actual, enqueueExternalDeliveries: jest.fn(actual.enqueueExternalDeliveries) };
-});
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const notification = require('./journey/lms-assignment-notification.helper') as {
-  enqueueExternalDeliveries: jest.Mock;
-};
-
-jest.mock('../common/capabilities/lms-assignment-journey.capabilities', () => {
-  const actual = jest.requireActual('../common/capabilities/lms-assignment-journey.capabilities');
+  const actual = jest.requireActual(
+    './journey/lms-assignment-notification.helper',
+  );
   return {
     ...actual,
-    journeyCapabilitiesForRoles: () => new Set(Object.values(actual.LMS_JOURNEY_CAPABILITY)),
+    enqueueExternalDeliveries: jest.fn(actual.enqueueExternalDeliveries),
+  };
+});
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const notification =
+  require('./journey/lms-assignment-notification.helper') as {
+    enqueueExternalDeliveries: jest.Mock;
+  };
+
+jest.mock('../common/capabilities/lms-assignment-journey.capabilities', () => {
+  const actual = jest.requireActual(
+    '../common/capabilities/lms-assignment-journey.capabilities',
+  );
+  return {
+    ...actual,
+    journeyCapabilitiesForRoles: () =>
+      new Set(Object.values(actual.LMS_JOURNEY_CAPABILITY)),
   };
 });
 
@@ -1159,7 +1168,9 @@ describe('AssignmentsService', () => {
       expect(await codeOf(service.publish('bad-id', 'tenant-1'))).toBe(
         'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
       );
-      expect(mockPrismaService.lms_assignments.findFirst).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.lms_assignments.findFirst,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -1558,8 +1569,13 @@ function publishablePrisma() {
   const prisma = journeyPrismaMock();
   withAssignment(prisma);
   withStaffAssignment(prisma);
-  prisma.students.findMany.mockResolvedValue([{ id: STUDENT, profile_id: LEARNER }]);
-  prisma.assignment_versions.create.mockResolvedValue({ id: VERSION, version_no: 1 });
+  prisma.students.findMany.mockResolvedValue([
+    { id: STUDENT, profile_id: LEARNER },
+  ]);
+  prisma.assignment_versions.create.mockResolvedValue({
+    id: VERSION,
+    version_no: 1,
+  });
   prisma.assignment_publications.create.mockResolvedValue({
     id: PUBLICATION,
     version_id: VERSION,
@@ -1576,7 +1592,10 @@ describe('BP-BLUEPRINT-0653-001', () => {
     expect(await codeOf(legacy.publish(ASSIGNMENT, TENANT, TEACHER))).toBe(
       'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
     );
-    const lms = legacyPrisma.lms_assignments as unknown as Record<string, jest.Mock>;
+    const lms = legacyPrisma.lms_assignments as unknown as Record<
+      string,
+      jest.Mock
+    >;
     expect(lms.update).not.toHaveBeenCalled();
     expect(legacyPrisma.lms_assignments.updateMany).not.toHaveBeenCalled();
     expect(legacyPrisma.$transaction).not.toHaveBeenCalled();
@@ -1586,7 +1605,10 @@ describe('BP-BLUEPRINT-0653-001', () => {
     prisma.$transaction.mockRejectedValue(new Error('forced rollback'));
     const service = new LmsAssignmentPublicationService(asPrisma(prisma));
     await expect(
-      service.publish(TENANT, TEACHER, ASSIGNMENT, { intent_id: INTENT, version: 0 }),
+      service.publish(TENANT, TEACHER, ASSIGNMENT, {
+        intent_id: INTENT,
+        version: 0,
+      }),
     ).rejects.toThrow('forced rollback');
     expect(prisma.assignment_publications.create).not.toHaveBeenCalled();
     expect(prisma.assignment_deliveries.createMany).not.toHaveBeenCalled();
@@ -1597,12 +1619,17 @@ describe('BP-BLUEPRINT-0653-001', () => {
 describe('BP-BLUEPRINT-0653-001', () => {
   it('BP-BLUEPRINT-0653-FRESH019-AC-001: Publication is atomic and notification failure never changes it', async () => {
     const prisma = publishablePrisma();
-    notification.enqueueExternalDeliveries.mockRejectedValueOnce(new Error('provider outage'));
+    notification.enqueueExternalDeliveries.mockRejectedValueOnce(
+      new Error('provider outage'),
+    );
     const service = new LmsAssignmentPublicationService(asPrisma(prisma));
     // The commit happened before the external effect; its failure surfaces but the
     // publication is not rolled back, rewritten or duplicated.
     await expect(
-      service.publish(TENANT, TEACHER, ASSIGNMENT, { intent_id: INTENT, version: 0 }),
+      service.publish(TENANT, TEACHER, ASSIGNMENT, {
+        intent_id: INTENT,
+        version: 0,
+      }),
     ).rejects.toThrow('provider outage');
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(prisma.assignment_publications.create).toHaveBeenCalledTimes(1);
@@ -1613,9 +1640,9 @@ describe('BP-BLUEPRINT-0653-001', () => {
 
     // A legacy publish afterwards cannot flip anything outside a version either.
     const legacyPrisma = journeyPrismaMock();
-    expect(await codeOf(legacyServiceWith(legacyPrisma).publish(ASSIGNMENT, TENANT))).toBe(
-      'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
-    );
+    expect(
+      await codeOf(legacyServiceWith(legacyPrisma).publish(ASSIGNMENT, TENANT)),
+    ).toBe('LMS.ASSIGNMENT.LEGACY_PATH_DENIED');
     expect(legacyPrisma.$transaction).not.toHaveBeenCalled();
   });
 });

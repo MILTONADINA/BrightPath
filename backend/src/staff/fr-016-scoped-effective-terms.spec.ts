@@ -19,7 +19,14 @@ import type { EmploymentRelationshipsVersionDto } from './dto/employment-relatio
  */
 
 type Row = Record<string, unknown>;
-type Tables = Record<'staff' | 'hr_employments' | 'hr_employment_versions' | 'audit_logs' | 'user_roles', Row[]>;
+type Tables = Record<
+  | 'staff'
+  | 'hr_employments'
+  | 'hr_employment_versions'
+  | 'audit_logs'
+  | 'user_roles',
+  Row[]
+>;
 
 const TENANT_A = '00000000-0000-4000-8000-00000000000a';
 const TENANT_B = '00000000-0000-4000-8000-00000000000b';
@@ -44,7 +51,11 @@ function matches(row: Row, where: Row | undefined): boolean {
       continue;
     }
     const cell = row[key];
-    if (expected !== null && typeof expected === 'object' && !(expected instanceof Date)) {
+    if (
+      expected !== null &&
+      typeof expected === 'object' &&
+      !(expected instanceof Date)
+    ) {
       const op = expected as Row;
       if ('in' in op) {
         if (!(op.in as unknown[]).includes(cell)) return false;
@@ -70,19 +81,29 @@ function makeStore(seed: Tables, onEmploymentLoad?: (tables: Tables) => void) {
     findFirst: jest.fn(async ({ where }: { where?: Row }) => {
       const hit = tables[name].find((r) => matches(r, where));
       const out = hit ? structuredClone(hit) : null;
-      if (name === 'hr_employments' && out && onEmploymentLoad && !loadHookFired) {
+      if (
+        name === 'hr_employments' &&
+        out &&
+        onEmploymentLoad &&
+        !loadHookFired
+      ) {
         loadHookFired = true;
         onEmploymentLoad(tables);
       }
       return out;
     }),
     findMany: jest.fn(async ({ where, take }: { where?: Row; take?: number }) =>
-      structuredClone(tables[name].filter((r) => matches(r, where)).slice(0, take ?? 1000)),
+      structuredClone(
+        tables[name].filter((r) => matches(r, where)).slice(0, take ?? 1000),
+      ),
     ),
     create: jest.fn(async ({ data }: { data: Row }) => {
       writes.push(`${name}.create`);
       seq += 1;
-      const row = { id: `00000000-0000-4000-8000-${String(900000000000 + seq)}`, ...data };
+      const row = {
+        id: `00000000-0000-4000-8000-${String(900000000000 + seq)}`,
+        ...data,
+      };
       tables[name].push(row);
       return structuredClone(row);
     }),
@@ -122,7 +143,14 @@ function makeStore(seed: Tables, onEmploymentLoad?: (tables: Tables) => void) {
   };
 }
 
-function employment(id: string, tenant: string, org: string, from: string, to: string | null, version = 1): Row {
+function employment(
+  id: string,
+  tenant: string,
+  org: string,
+  from: string,
+  to: string | null,
+  version = 1,
+): Row {
   return {
     id,
     tenant_id: tenant,
@@ -176,7 +204,9 @@ function seed(): Tables {
 
 const scopeS1 = { tenantWide: false, organizationIds: [S1] };
 
-const versionDto = (over: Partial<EmploymentRelationshipsVersionDto> = {}): EmploymentRelationshipsVersionDto => ({
+const versionDto = (
+  over: Partial<EmploymentRelationshipsVersionDto> = {},
+): EmploymentRelationshipsVersionDto => ({
   intent_id: '00000000-0000-4000-8000-000000000701',
   expected_version: 1,
   effective_from: '2026-03-01',
@@ -188,7 +218,9 @@ const versionDto = (over: Partial<EmploymentRelationshipsVersionDto> = {}): Empl
   ...over,
 });
 
-async function refusal(promise: Promise<unknown>): Promise<{ status: number; code: unknown; body: unknown }> {
+async function refusal(
+  promise: Promise<unknown>,
+): Promise<{ status: number; code: unknown; body: unknown }> {
   try {
     await promise;
   } catch (error) {
@@ -203,7 +235,13 @@ async function refusal(promise: Promise<unknown>): Promise<{ status: number; cod
 describe('FR-016 BP-EMPLOYMENT-TERMS-001 scoped effective terms', () => {
   it('predicates every read and write on tenant and leaf', async () => {
     const store = makeStore(seed());
-    await store.service.addVersion(TENANT_A, scopeS1, EMP_S1, versionDto(), ACTOR);
+    await store.service.addVersion(
+      TENANT_A,
+      scopeS1,
+      EMP_S1,
+      versionDto(),
+      ACTOR,
+    );
     const reads = [
       ...store.tx.hr_employments.findFirst.mock.calls,
       ...store.tx.hr_employments.findMany.mock.calls,
@@ -212,10 +250,18 @@ describe('FR-016 BP-EMPLOYMENT-TERMS-001 scoped effective terms', () => {
     expect(reads.length).toBeGreaterThan(0);
     for (const where of reads) {
       expect(where.tenant_id).toBe(TENANT_A);
-      expect(where.organization_id === S1 || JSON.stringify(where.organization_id) === JSON.stringify({ in: [S1] })).toBe(true);
+      expect(
+        where.organization_id === S1 ||
+          JSON.stringify(where.organization_id) ===
+            JSON.stringify({ in: [S1] }),
+      ).toBe(true);
     }
     for (const [arg] of store.tx.hr_employments.updateMany.mock.calls) {
-      expect((arg as { where: Row }).where).toMatchObject({ id: EMP_S1, tenant_id: TENANT_A, organization_id: S1 });
+      expect((arg as { where: Row }).where).toMatchObject({
+        id: EMP_S1,
+        tenant_id: TENANT_A,
+        organization_id: S1,
+      });
     }
   });
 
@@ -224,23 +270,41 @@ describe('FR-016 BP-EMPLOYMENT-TERMS-001 scoped effective terms', () => {
     ['another tenant employment under the actor tenant', TENANT_A, EMP_TB],
     ['another tenant employment under its own tenant id', TENANT_B, EMP_TB],
     ['an unknown employment', TENANT_A, '00000000-0000-4000-8000-000000000399'],
-  ])('refuses %s with the uniform not-found and no write', async (_label, tenant, id) => {
-    const store = makeStore(seed());
-    const before = store.rows();
-    const out = await refusal(store.service.addVersion(tenant, scopeS1, id, versionDto(), ACTOR));
-    expect(out.status).toBe(404);
-    expect(out.body).toEqual({ code: 'EMPLOYMENT.NOT_FOUND', message: 'Employment record not found', details: null });
-    expect(store.writes).toEqual([]);
-    expect(JSON.stringify(store.rows())).toBe(JSON.stringify(before));
-  });
+  ])(
+    'refuses %s with the uniform not-found and no write',
+    async (_label, tenant, id) => {
+      const store = makeStore(seed());
+      const before = store.rows();
+      const out = await refusal(
+        store.service.addVersion(tenant, scopeS1, id, versionDto(), ACTOR),
+      );
+      expect(out.status).toBe(404);
+      expect(out.body).toEqual({
+        code: 'EMPLOYMENT.NOT_FOUND',
+        message: 'Employment record not found',
+        details: null,
+      });
+      expect(store.writes).toEqual([]);
+      expect(JSON.stringify(store.rows())).toBe(JSON.stringify(before));
+    },
+  );
 
   it('refuses a version that would overlap another active employment at the same leaf', async () => {
     const store = makeStore(seed());
     const before = store.rows();
     const out = await refusal(
-      store.service.addVersion(TENANT_A, scopeS1, EMP_S1, versionDto({ effective_to: '2027-06-30' }), ACTOR),
+      store.service.addVersion(
+        TENANT_A,
+        scopeS1,
+        EMP_S1,
+        versionDto({ effective_to: '2027-06-30' }),
+        ACTOR,
+      ),
     );
-    expect(out).toMatchObject({ status: 409, code: 'EMPLOYMENT.VERSION.OVERLAP' });
+    expect(out).toMatchObject({
+      status: 409,
+      code: 'EMPLOYMENT.VERSION.OVERLAP',
+    });
     expect(store.writes).toEqual([]);
     expect(store.rows()).toStrictEqual(before);
   });
@@ -249,9 +313,21 @@ describe('FR-016 BP-EMPLOYMENT-TERMS-001 scoped effective terms', () => {
     const store = makeStore(seed());
     const before = store.rows();
     const out = await refusal(
-      store.service.addVersion(TENANT_A, scopeS1, EMP_S1, versionDto({ effective_from: '2026-12-31', effective_to: '2026-03-01' }), ACTOR),
+      store.service.addVersion(
+        TENANT_A,
+        scopeS1,
+        EMP_S1,
+        versionDto({
+          effective_from: '2026-12-31',
+          effective_to: '2026-03-01',
+        }),
+        ACTOR,
+      ),
     );
-    expect(out).toMatchObject({ status: 400, code: 'EMPLOYMENT.PERIOD.INVALID' });
+    expect(out).toMatchObject({
+      status: 400,
+      code: 'EMPLOYMENT.PERIOD.INVALID',
+    });
     expect(store.writes).toEqual([]);
     expect(store.rows()).toStrictEqual(before);
   });
@@ -260,9 +336,18 @@ describe('FR-016 BP-EMPLOYMENT-TERMS-001 scoped effective terms', () => {
     const store = makeStore(seed());
     const before = store.rows();
     const out = await refusal(
-      store.service.addVersion(TENANT_A, scopeS1, EMP_S1, versionDto({ proof_issuer: '' }), ACTOR),
+      store.service.addVersion(
+        TENANT_A,
+        scopeS1,
+        EMP_S1,
+        versionDto({ proof_issuer: '' }),
+        ACTOR,
+      ),
     );
-    expect(out).toMatchObject({ status: 422, code: 'EMPLOYMENT.PROOF.REQUIRED' });
+    expect(out).toMatchObject({
+      status: 422,
+      code: 'EMPLOYMENT.PROOF.REQUIRED',
+    });
     expect(store.writes).toEqual([]);
     expect(store.rows()).toStrictEqual(before);
   });
@@ -271,9 +356,18 @@ describe('FR-016 BP-EMPLOYMENT-TERMS-001 scoped effective terms', () => {
     const store = makeStore(seed());
     const before = store.rows();
     const out = await refusal(
-      store.service.addVersion(TENANT_A, scopeS1, EMP_S1, versionDto({ expected_version: 7 }), ACTOR),
+      store.service.addVersion(
+        TENANT_A,
+        scopeS1,
+        EMP_S1,
+        versionDto({ expected_version: 7 }),
+        ACTOR,
+      ),
     );
-    expect(out).toMatchObject({ status: 409, code: 'EMPLOYMENT.VERSION.CONFLICT' });
+    expect(out).toMatchObject({
+      status: 409,
+      code: 'EMPLOYMENT.VERSION.CONFLICT',
+    });
     expect(store.writes).toEqual([]);
     expect(JSON.stringify(store.rows())).toBe(JSON.stringify(before));
   });
@@ -285,12 +379,19 @@ describe('FR-016 BP-EMPLOYMENT-TERMS-001 scoped effective terms', () => {
       head.current_version = 2;
       head.current_version_id = '00000000-0000-4000-8000-000000000999';
     });
-    const out = await refusal(store.service.addVersion(TENANT_A, scopeS1, EMP_S1, versionDto(), ACTOR));
-    expect(out).toMatchObject({ status: 409, code: 'EMPLOYMENT.VERSION.CONFLICT' });
+    const out = await refusal(
+      store.service.addVersion(TENANT_A, scopeS1, EMP_S1, versionDto(), ACTOR),
+    );
+    expect(out).toMatchObject({
+      status: 409,
+      code: 'EMPLOYMENT.VERSION.CONFLICT',
+    });
     expect(store.writes).toEqual([]);
     expect(store.tx.hr_employment_versions.create).not.toHaveBeenCalled();
     const after = store.rows();
-    expect(after.hr_employment_versions).toStrictEqual(seed().hr_employment_versions);
+    expect(after.hr_employment_versions).toStrictEqual(
+      seed().hr_employment_versions,
+    );
     expect(after.hr_employments.find((r) => r.id === EMP_S1)).toMatchObject({
       current_version: 2,
       current_version_id: '00000000-0000-4000-8000-000000000999',
@@ -300,12 +401,25 @@ describe('FR-016 BP-EMPLOYMENT-TERMS-001 scoped effective terms', () => {
   it('a successful change appends version n+1 and never updates an earlier version row', async () => {
     const store = makeStore(seed());
     const before = store.rows();
-    const created = (await store.service.addVersion(TENANT_A, scopeS1, EMP_S1, versionDto(), ACTOR)) as unknown as Row;
-    expect(created).toMatchObject({ version: 2, employment_id: EMP_S1, tenant_id: TENANT_A, organization_id: S1 });
+    const created = (await store.service.addVersion(
+      TENANT_A,
+      scopeS1,
+      EMP_S1,
+      versionDto(),
+      ACTOR,
+    )) as unknown as Row;
+    expect(created).toMatchObject({
+      version: 2,
+      employment_id: EMP_S1,
+      tenant_id: TENANT_A,
+      organization_id: S1,
+    });
     expect(store.tx.hr_employment_versions.updateMany).not.toHaveBeenCalled();
     const after = store.rows();
     for (const prior of before.hr_employment_versions) {
-      expect(after.hr_employment_versions.find((r) => r.id === prior.id)).toStrictEqual(prior);
+      expect(
+        after.hr_employment_versions.find((r) => r.id === prior.id),
+      ).toStrictEqual(prior);
     }
     expect(after.audit_logs).toHaveLength(1);
     expect(after.user_roles).toHaveLength(0);
@@ -313,9 +427,21 @@ describe('FR-016 BP-EMPLOYMENT-TERMS-001 scoped effective terms', () => {
 
   it('replays the same intent without a second write', async () => {
     const store = makeStore(seed());
-    const first = (await store.service.addVersion(TENANT_A, scopeS1, EMP_S1, versionDto(), ACTOR)) as unknown as Row;
+    const first = (await store.service.addVersion(
+      TENANT_A,
+      scopeS1,
+      EMP_S1,
+      versionDto(),
+      ACTOR,
+    )) as unknown as Row;
     const writesAfterFirst = store.writes.length;
-    const again = (await store.service.addVersion(TENANT_A, scopeS1, EMP_S1, versionDto(), ACTOR)) as unknown as Row;
+    const again = (await store.service.addVersion(
+      TENANT_A,
+      scopeS1,
+      EMP_S1,
+      versionDto(),
+      ACTOR,
+    )) as unknown as Row;
     expect(again.id).toBe(first.id);
     expect(store.writes.length).toBe(writesAfterFirst);
   });

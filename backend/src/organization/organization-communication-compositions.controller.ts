@@ -49,16 +49,31 @@ import {
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles()
 export class OrganizationCommunicationCompositionsController {
-  constructor(private readonly compositions: OrganizationCommunicationCompositionsService) {}
+  constructor(
+    private readonly compositions: OrganizationCommunicationCompositionsService,
+  ) {}
 
   @Post()
-  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'Same value as intent_id.' })
-  @ApiOperation({ summary: 'Compose exact versioned content for one purpose; the audience is derived server-side' })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: 'Same value as intent_id.',
+  })
+  @ApiOperation({
+    summary:
+      'Compose exact versioned content for one purpose; the audience is derived server-side',
+  })
   @ApiCreatedResponse({ type: InstitutionModelCompositionDto })
-  @ApiBadRequestResponse({ description: 'COMMUNICATION.RECIPIENTS.NOT_ACCEPTED or validation failure' })
-  @ApiForbiddenResponse({ description: 'No exact-leaf compose grant or no current assignment' })
+  @ApiBadRequestResponse({
+    description: 'COMMUNICATION.RECIPIENTS.NOT_ACCEPTED or validation failure',
+  })
+  @ApiForbiddenResponse({
+    description: 'No exact-leaf compose grant or no current assignment',
+  })
   @ApiConflictResponse({ description: 'Intent reused for different content' })
-  @ApiUnprocessableEntityResponse({ description: 'COMMUNICATION.AUDIENCE.TOO_LARGE' })
+  @ApiUnprocessableEntityResponse({
+    description: 'COMMUNICATION.AUDIENCE.TOO_LARGE',
+  })
   compose(
     @Req() req: AuthenticatedRequest,
     @Body() dto: InstitutionModelCompositionCreateDto,
@@ -68,9 +83,14 @@ export class OrganizationCommunicationCompositionsController {
 
   @Get(':id/audience')
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiOperation({ summary: 'Inspect the server-derived audience snapshot (keyset, limit <= 100)' })
+  @ApiOperation({
+    summary:
+      'Inspect the server-derived audience snapshot (keyset, limit <= 100)',
+  })
   @ApiOkResponse({ type: InstitutionModelAudiencePageDto })
-  @ApiForbiddenResponse({ description: 'No exact-leaf compose grant or no current assignment' })
+  @ApiForbiddenResponse({
+    description: 'No exact-leaf compose grant or no current assignment',
+  })
   @ApiNotFoundResponse({ description: 'Composition not found in that leaf' })
   audience(
     @Req() req: AuthenticatedRequest,
@@ -82,15 +102,23 @@ export class OrganizationCommunicationCompositionsController {
 
   @Post(':id/dispatches')
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'Same value as intent_id.' })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: 'Same value as intent_id.',
+  })
   @ApiOperation({
     summary:
       'Dispatch pending recipients through the sandbox adapter after rechecking dispatcher, author, content and each consent',
   })
   @ApiCreatedResponse({ type: InstitutionModelDispatchSummaryDto })
-  @ApiForbiddenResponse({ description: 'Dispatcher or author authority is not current' })
+  @ApiForbiddenResponse({
+    description: 'Dispatcher or author authority is not current',
+  })
   @ApiNotFoundResponse({ description: 'Composition not found in that leaf' })
-  @ApiConflictResponse({ description: 'COMMUNICATION.COMPOSITION.CONTENT_ALTERED' })
+  @ApiConflictResponse({
+    description: 'COMMUNICATION.COMPOSITION.CONTENT_ALTERED',
+  })
   dispatch(
     @Req() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,

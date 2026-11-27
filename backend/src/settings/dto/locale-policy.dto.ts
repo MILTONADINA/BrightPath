@@ -29,9 +29,10 @@ export class LocalePolicyJurisdictionDto {
   })
   matrix_version!: string | null;
 
-  @ApiPropertyOptional({ type: String, nullable: true }) rights_deadline_policy_ref!:
+  @ApiPropertyOptional({ type: String, nullable: true })
+  rights_deadline_policy_ref!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) retention_policy_ref!:
     string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) retention_policy_ref!: string | null;
 }
 
 export class LocalePolicyVariantDto {

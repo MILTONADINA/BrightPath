@@ -133,8 +133,12 @@ export class AnnouncementVersionsService {
       where: {
         tenant_id: actor.tenantId,
         announcement_id: id,
-        ...(organizationIds ? { organization_id: { in: organizationIds } } : {}),
-        ...(query.before_version ? { version_no: { lt: query.before_version } } : {}),
+        ...(organizationIds
+          ? { organization_id: { in: organizationIds } }
+          : {}),
+        ...(query.before_version
+          ? { version_no: { lt: query.before_version } }
+          : {}),
       },
       orderBy: { version_no: 'desc' },
       take: limit + 1,

@@ -1,7 +1,11 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { GenerateSupportCueDto, ReviewSupportCueDto, SupportCueQueueQueryDto } from './support-cue.dto';
+import {
+  GenerateSupportCueDto,
+  ReviewSupportCueDto,
+  SupportCueQueueQueryDto,
+} from './support-cue.dto';
 
 const UUID = '11111111-1111-4111-8111-111111111111';
 
@@ -22,7 +26,9 @@ describe('support cue dto transforms', () => {
       intent_id: UUID,
       outcome: 'AUTO',
     });
-    expect((await validate(bad)).some((e) => e.property === 'outcome')).toBe(true);
+    expect((await validate(bad)).some((e) => e.property === 'outcome')).toBe(
+      true,
+    );
   });
 
   it('coerces the queue limit', async () => {
@@ -37,6 +43,8 @@ describe('support cue dto transforms', () => {
       organization_id: UUID,
       limit: '101',
     });
-    expect((await validate(over)).some((e) => e.property === 'limit')).toBe(true);
+    expect((await validate(over)).some((e) => e.property === 'limit')).toBe(
+      true,
+    );
   });
 });

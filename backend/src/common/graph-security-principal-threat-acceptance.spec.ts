@@ -102,7 +102,12 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT acceptance', () => {
       principalId: 'p-other',
       tenantId: TENANT,
       grants: [
-        { capability: OPERATION.capability, tenantId: TENANT, scope: 'SCHOOL', organizationId: LEAF_2 },
+        {
+          capability: OPERATION.capability,
+          tenantId: TENANT,
+          scope: 'SCHOOL',
+          organizationId: LEAF_2,
+        },
       ],
       publishedOperations: [OPERATION.operationId],
       takenAt: NOW,
@@ -124,7 +129,12 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT acceptance', () => {
       sessionId: 'session-A',
       tenantId: TENANT,
       grants: [
-        { capability: OPERATION.capability, tenantId: TENANT, scope: 'SCHOOL', organizationId: LEAF_1 },
+        {
+          capability: OPERATION.capability,
+          tenantId: TENANT,
+          scope: 'SCHOOL',
+          organizationId: LEAF_1,
+        },
       ],
       publishedOperations: [OPERATION.operationId],
       elevation: {
@@ -157,15 +167,34 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT acceptance', () => {
         principalId: 'admin',
         tenantId: TENANT,
         grants: [
-          { capability: OPERATION.capability, tenantId: TENANT, scope: 'SCHOOL', organizationId: LEAF_1, revoked },
-          { capability: OPERATION.capability, tenantId: TENANT, scope: 'SCHOOL', organizationId: LEAF_2 },
+          {
+            capability: OPERATION.capability,
+            tenantId: TENANT,
+            scope: 'SCHOOL',
+            organizationId: LEAF_1,
+            revoked,
+          },
+          {
+            capability: OPERATION.capability,
+            tenantId: TENANT,
+            scope: 'SCHOOL',
+            organizationId: LEAF_2,
+          },
         ],
         publishedOperations: [OPERATION.operationId],
         takenAt: NOW,
       });
-    const cached = { roleRank: 1, cachedRoles: ['school_admin'], navigationVisible: true };
-    expect(authorityFromSnapshot(live(false), OPERATION, NOW, cached).allowed).toBe(true);
-    expect(authorityFromSnapshot(live(true), OPERATION, NOW, cached)).toMatchObject({
+    const cached = {
+      roleRank: 1,
+      cachedRoles: ['school_admin'],
+      navigationVisible: true,
+    };
+    expect(
+      authorityFromSnapshot(live(false), OPERATION, NOW, cached).allowed,
+    ).toBe(true);
+    expect(
+      authorityFromSnapshot(live(true), OPERATION, NOW, cached),
+    ).toMatchObject({
       allowed: false,
       denial: 'NO_LIVE_GRANT',
     });
@@ -173,19 +202,27 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT acceptance', () => {
 
   it('BP-BLUEPRINT-0421-AC-001 Expired support elevation and an unauthenticated provider callback each fail their own contract', () => {
     const expired = thrownBy(() =>
-      assertSupportElevationNotExpired({ started_at: at(-61), expires_at: at(-1) }, NOW),
+      assertSupportElevationNotExpired(
+        { started_at: at(-61), expires_at: at(-1) },
+        NOW,
+      ),
     );
     expect(expired.getStatus()).toBe(HttpStatus.FORBIDDEN);
     expect(expired.getResponse()).toMatchObject({
       code: ErrorCode.AUTH_SUPPORT_ELEVATION_EXPIRED,
     });
     const noExpiry = thrownBy(() =>
-      assertSupportElevationNotExpired({ started_at: NOW, expires_at: null }, NOW),
+      assertSupportElevationNotExpired(
+        { started_at: NOW, expires_at: null },
+        NOW,
+      ),
     );
     expect(noExpiry.getResponse()).toMatchObject({
       code: ErrorCode.AUTH_SUPPORT_ELEVATION_EXPIRED,
     });
-    expect(computeSupportElevationExpiry(NOW, {}).getTime()).toBe(at(60).getTime());
+    expect(computeSupportElevationExpiry(NOW, {}).getTime()).toBe(
+      at(60).getTime(),
+    );
     const callback = callbackContractSatisfied(
       {
         operationId: 'auth.hook.login_attempt',
@@ -209,7 +246,13 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT acceptance', () => {
   });
 
   it('BP-NATIVE-SECURITY-AC-001 Local presence, transport trust, device risk and distribution metadata manufacture no server authority', () => {
-    for (const result of ['UNAVAILABLE', 'FAILED', 'CANCELLED', 'LOCKED_OUT', 'FACTOR_CHANGED'] as const) {
+    for (const result of [
+      'UNAVAILABLE',
+      'FAILED',
+      'CANCELLED',
+      'LOCKED_OUT',
+      'FACTOR_CHANGED',
+    ] as const) {
       expect(localPresenceGrantsNothing(result)).toMatchObject({
         serverAuthority: false,
         telemetryPermission: false,
@@ -258,6 +301,7 @@ describe('Feature 82 user stories', () => {
   });
 
   it('US-82.2 every catalogued boundary names its own check and denial contract', () => {
+    expect(Array.from(TRUST_BOUNDARIES).length).toBeGreaterThan(0);
     for (const boundary of TRUST_BOUNDARIES) {
       expect(boundary.enforcingCheck.length).toBeGreaterThan(0);
       expect(boundary.denialContract.length).toBeGreaterThan(0);
@@ -280,8 +324,10 @@ describe('Feature 82 user stories', () => {
       takenAt: NOW,
     });
     expect(
-      authorityFromSnapshot(after, OPERATION, NOW, { roleRank: 0, cachedRoles: ['admin'] })
-        .allowed,
+      authorityFromSnapshot(after, OPERATION, NOW, {
+        roleRank: 0,
+        cachedRoles: ['admin'],
+      }).allowed,
     ).toBe(false);
   });
 
@@ -299,6 +345,8 @@ describe('Feature 82 user stories', () => {
       certificateChainValid: true,
       storeMetadataPresent: true,
     });
-    expect(c.serverAuthority || c.telemetryPermission || c.availability).toBe(false);
+    expect(c.serverAuthority || c.telemetryPermission || c.availability).toBe(
+      false,
+    );
   });
 });

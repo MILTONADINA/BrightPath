@@ -37,7 +37,8 @@ function toEntry(row: ChainRow, scope: CohortScope): ExportedAuditEntry {
     row.created_at.getTime() >= scope.windowStart.getTime() &&
     row.created_at.getTime() <= scope.windowEnd.getTime();
   const inScope =
-    !scope.schoolScoped || (scope.schoolId !== null && row.school_id === scope.schoolId);
+    !scope.schoolScoped ||
+    (scope.schoolId !== null && row.school_id === scope.schoolId);
   if (!inWindow || !inScope) {
     return {
       withheld: true,
@@ -59,7 +60,8 @@ async function* cohortEntries(
   manifest: AuditExportManifest,
   scope: CohortScope,
 ): AsyncGenerator<ExportedAuditEntry> {
-  if (manifest.first_sequence === null || manifest.last_sequence === null) return;
+  if (manifest.first_sequence === null || manifest.last_sequence === null)
+    return;
   let next = manifest.first_sequence;
   while (next <= manifest.last_sequence) {
     const rows = await readAuditChainPage(
@@ -99,7 +101,10 @@ export async function verifyAuditCohort(
       expectedFirstPrevHash: expectedPrev,
       ...(final
         ? {
-            expectedCount: total + page.length === manifest.fact_count ? undefined : manifest.fact_count,
+            expectedCount:
+              total + page.length === manifest.fact_count
+                ? undefined
+                : manifest.fact_count,
             expectedLastSequence: manifest.last_sequence ?? undefined,
             expectedHeadHash: manifest.head_hash ?? undefined,
           }
@@ -128,7 +133,11 @@ export async function verifyAuditCohort(
   }
   const result = flush(true);
   if (result.status === 'VERIFIED') {
-    return { status: 'VERIFIED', fact_count: total, head_hash: result.head_hash };
+    return {
+      status: 'VERIFIED',
+      fact_count: total,
+      head_hash: result.head_hash,
+    };
   }
   return result;
 }

@@ -15,9 +15,8 @@ import '../../helpers/fake_secure_storage.dart';
 const _custodyKey = 'sb-testref-auth-token';
 
 class _UnavailableRefresh extends NativeSessionRefresh {
-  _UnavailableRefresh(FlutterSecureStorage storage)
+  _UnavailableRefresh(super.storage)
       : super(
-          storage,
           persistSessionKey: _custodyKey,
           authClient: () => null,
         );

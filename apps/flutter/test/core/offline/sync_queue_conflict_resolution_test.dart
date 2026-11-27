@@ -9,18 +9,27 @@ import 'package:brightpath/core/offline/sync_queue_conflict_ops.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 import 'sync_queue_extended_helpers.dart';
+import 'sync_service_test_helpers.dart' show InMemorySyncQueueLock;
 
 void main() {
   late SyncQueueManager manager;
 
   setUp(() async {
-    manager = SyncQueueManager(storage: FakeSecureStorage());
+    // A per-test lock: the default OS lock file in the shared system temp
+    // directory is contended by every concurrent test process on the host.
+    manager = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
     await manager.init();
   });
 
   Future<void> fillConflicted(int count) async {
+    // Bind this test's manager: a fill must never continue into a later
+    // test's manager after setUp reassigns the shared variable.
+    final target = manager;
     for (var i = 0; i < count; i++) {
-      await manager.enqueue(
+      await target.enqueue(
         makeOp(
           id: 'c-$i',
           entityId: 'entity-$i',

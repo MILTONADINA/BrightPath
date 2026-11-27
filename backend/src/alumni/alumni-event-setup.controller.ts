@@ -52,33 +52,64 @@ export class AlumniEventSetupController {
   @Post('registration-policies')
   @HttpCode(HttpStatus.CREATED)
   @RequiresAlumniEventCapability('alumni.event.policy.manage')
-  @ApiOperation({ summary: 'Create a registration/capacity policy from school-supplied values' })
-  @ApiUnprocessableEntityResponse({ description: 'A policy value is missing or refused' })
+  @ApiOperation({
+    summary:
+      'Create a registration/capacity policy from school-supplied values',
+  })
+  @ApiUnprocessableEntityResponse({
+    description: 'A policy value is missing or refused',
+  })
   @ApiResponse({ status: 201, description: 'Created' })
-  createPolicy(@Body() body: AlumniEventPolicyCreateDto, @Req() req: RoleScopedRequest) {
-    return createRegistrationPolicy(this.model.deps, alumniEventContext(req), body);
+  createPolicy(
+    @Body() body: AlumniEventPolicyCreateDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return createRegistrationPolicy(
+      this.model.deps,
+      alumniEventContext(req),
+      body,
+    );
   }
 
   @Post('registration-policies/:id/versions')
   @HttpCode(HttpStatus.CREATED)
   @RequiresAlumniEventCapability('alumni.event.policy.manage')
-  @ApiOperation({ summary: 'Append a policy version (CAS on expected_version)' })
+  @ApiOperation({
+    summary: 'Append a policy version (CAS on expected_version)',
+  })
   @ApiCreatedResponse({ type: AlumniEventModelPolicyVersionResponseDto })
   versionPolicy(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniEventPolicyVersionDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventModelPolicyVersionResponseDto> {
-    return versionRegistrationPolicy(this.model.deps, alumniEventContext(req), id, body);
+    return versionRegistrationPolicy(
+      this.model.deps,
+      alumniEventContext(req),
+      id,
+      body,
+    );
   }
 
   @Post('event-locations/validate')
   @HttpCode(HttpStatus.CREATED)
   @RequiresAlumniEventCapability('alumni.event.create')
-  @ApiOperation({ summary: 'Validate a school venue into a location reference (external refused)' })
-  @ApiUnprocessableEntityResponse({ description: 'Location cannot be validated' })
+  @ApiOperation({
+    summary:
+      'Validate a school venue into a location reference (external refused)',
+  })
+  @ApiUnprocessableEntityResponse({
+    description: 'Location cannot be validated',
+  })
   @ApiResponse({ status: 201, description: 'Created' })
-  validateLocation(@Body() body: AlumniEventLocationValidateDto, @Req() req: RoleScopedRequest) {
-    return validateEventLocation(this.model.deps, alumniEventContext(req), body);
+  validateLocation(
+    @Body() body: AlumniEventLocationValidateDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return validateEventLocation(
+      this.model.deps,
+      alumniEventContext(req),
+      body,
+    );
   }
 }

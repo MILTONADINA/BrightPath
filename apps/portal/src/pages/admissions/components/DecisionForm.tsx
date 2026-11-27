@@ -119,7 +119,7 @@ export function DecisionForm({
           </Button>
         </Box>
       </Stack>
-      <Button variant="contained" onClick={submit} disabled={intent.busy || stale} sx={admissionsTargetSx}>
+      <Button variant="contained" onClick={() => { void submit(); }} disabled={intent.busy || stale} sx={admissionsTargetSx}>
         {intent.busy ? 'Saving…' : 'Record decision'}
       </Button>
       {stale ? (

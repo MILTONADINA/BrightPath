@@ -1205,7 +1205,10 @@ describe('FinanceInvoiceActionsService', () => {
     reminderPolicy.withdraw();
     await expect(
       service.sendReminder(U, 'inv-1', { channel: 'sms' }),
-    ).rejects.toMatchObject({ code: 'RELEASE.OPERATION.DISABLED', status: 404 });
+    ).rejects.toMatchObject({
+      code: 'RELEASE.OPERATION.DISABLED',
+      status: 404,
+    });
     expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
     expect(prisma.invoices.findFirst).not.toHaveBeenCalled();
     expect(prisma.fee_reminder_logs.create).not.toHaveBeenCalled();

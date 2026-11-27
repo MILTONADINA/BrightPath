@@ -47,7 +47,11 @@ const uuid = () => {
   return `99999999-9999-4999-8999-${seq.toString().padStart(12, '0')}`;
 };
 
-function seedDecision(db: ProviderOperationFakePrisma, operation: MoneyOperation, over: Record<string, unknown> = {}) {
+function seedDecision(
+  db: ProviderOperationFakePrisma,
+  operation: MoneyOperation,
+  over: Record<string, unknown> = {},
+) {
   db.provider_operation_decisions.rows.push({
     id: `dec-${operation}-${uuid()}`,
     tenant_id: T,
@@ -104,14 +108,21 @@ const base = (intent_id = uuid()) => ({
   country: 'KE',
 });
 
-const intentCount = (db: ProviderOperationFakePrisma) => db.operation_intents.rows.length;
-const effectCount = (db: ProviderOperationFakePrisma) => db.operation_effects.rows.length;
+const intentCount = (db: ProviderOperationFakePrisma) =>
+  db.operation_intents.rows.length;
+const effectCount = (db: ProviderOperationFakePrisma) =>
+  db.operation_effects.rows.length;
 
 describe('provider money messages identity acceptance', () => {
   it('BP-BLUEPRINT-0450-MANDATE-AC-001 Recurring mandate advances only when admitted and keeps identity', async () => {
     const { db, fixture, service } = setup(['MANDATE']);
     fixture.setScript({ MANDATE: 'SUCCEEDED' });
-    const dto = { ...base(), amount_minor: '250000', currency: 'KES', payer_id: PAYER };
+    const dto = {
+      ...base(),
+      amount_minor: '250000',
+      currency: 'KES',
+      payer_id: PAYER,
+    };
     const first = await service.createMandate(PREPARER, dto);
     expect(first.state).toBe('SUCCEEDED');
     // Response lost; the client retries with the same intent_id.
@@ -124,16 +135,23 @@ describe('provider money messages identity acceptance', () => {
     expect(intentCount(db)).toBe(1);
     expect(effectCount(db)).toBe(1);
     expect(db.mandates.rows).toHaveLength(1);
-    expect(db.mandates.rows[0]).toMatchObject({ amount_minor: 250000n, currency: 'KES', status: 'SUCCEEDED' });
-    expect(db.operation_effect_transitions.rows.map((r) => r.to_state)).toEqual([
-      'REQUESTED',
-      'AWAITING_PROVIDER',
-      'SUCCEEDED',
-    ]);
+    expect(db.mandates.rows[0]).toMatchObject({
+      amount_minor: 250000n,
+      currency: 'KES',
+      status: 'SUCCEEDED',
+    });
+    expect(db.operation_effect_transitions.rows.map((r) => r.to_state)).toEqual(
+      ['REQUESTED', 'AWAITING_PROVIDER', 'SUCCEEDED'],
+    );
 
     // Only collection enabled: denied before any effect.
     const collectionOnly = setup(['COLLECTION', 'REFUND']);
-    await expect(collectionOnly.service.createMandate(PREPARER, { ...dto, intent_id: uuid() })).rejects.toMatchObject({
+    await expect(
+      collectionOnly.service.createMandate(PREPARER, {
+        ...dto,
+        intent_id: uuid(),
+      }),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.OPERATION.NOT_ADMITTED',
     });
     expect(collectionOnly.fixture.calls).toHaveLength(0);
@@ -141,17 +159,37 @@ describe('provider money messages identity acceptance', () => {
 
     // Wrong provider, account, scope, stale authority.
     const wrong = setup(['MANDATE']);
-    await expect(wrong.service.createMandate(PREPARER, { ...dto, intent_id: uuid(), provider: 'other' })).rejects.toMatchObject({
-      code: 'PROVIDER.ACCOUNT.MISMATCH',
-    });
-    await expect(wrong.service.createMandate(PREPARER, { ...dto, intent_id: uuid(), account_ref: 'acct-9' })).rejects.toMatchObject({
+    await expect(
+      wrong.service.createMandate(PREPARER, {
+        ...dto,
+        intent_id: uuid(),
+        provider: 'other',
+      }),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.ACCOUNT.MISMATCH',
     });
     await expect(
-      wrong.service.createMandate(PREPARER, { ...dto, intent_id: uuid(), organization_id: '66666666-6666-4666-8666-666666666666' }),
+      wrong.service.createMandate(PREPARER, {
+        ...dto,
+        intent_id: uuid(),
+        account_ref: 'acct-9',
+      }),
+    ).rejects.toMatchObject({
+      code: 'PROVIDER.ACCOUNT.MISMATCH',
+    });
+    await expect(
+      wrong.service.createMandate(PREPARER, {
+        ...dto,
+        intent_id: uuid(),
+        organization_id: '66666666-6666-4666-8666-666666666666',
+      }),
     ).rejects.toMatchObject({ code: 'PROVIDER.OPERATION.NOT_ADMITTED' });
-    wrong.db.provider_operation_decisions.rows[0].valid_to = new Date('2020-01-01T00:00:00Z');
-    await expect(wrong.service.createMandate(PREPARER, { ...dto, intent_id: uuid() })).rejects.toMatchObject({
+    wrong.db.provider_operation_decisions.rows[0].valid_to = new Date(
+      '2020-01-01T00:00:00Z',
+    );
+    await expect(
+      wrong.service.createMandate(PREPARER, { ...dto, intent_id: uuid() }),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.AUTHORITY.STALE',
     });
     expect(wrong.fixture.calls).toHaveLength(0);
@@ -160,35 +198,58 @@ describe('provider money messages identity acceptance', () => {
   it('BP-BLUEPRINT-0450-PAYOUT-AC-001 Payout advances only when admitted and keeps identity', async () => {
     const { db, fixture, service } = setup(['PAYOUT']);
     fixture.setScript({ PAYOUT: 'SUCCEEDED' });
-    const dto = { ...base(), amount_minor: '50000', currency: 'KES', recipient_ref: 'rcpt-1' };
+    const dto = {
+      ...base(),
+      amount_minor: '50000',
+      currency: 'KES',
+      recipient_ref: 'rcpt-1',
+    };
     const requested = await service.createPayout(PREPARER, dto);
     expect(requested.state).toBe('REQUESTED');
     expect(fixture.calls).toHaveLength(0);
     // Same intent_id: original payout, never a second one (FR-004).
     expect((await service.createPayout(PREPARER, dto)).id).toBe(requested.id);
     // The preparer cannot approve their own payout.
-    await expect(service.approvePayout(PREPARER, requested.id, { intent_id: uuid() })).rejects.toThrow();
-    const approved = await service.approvePayout(APPROVER, requested.id, { intent_id: uuid() });
+    await expect(
+      service.approvePayout(PREPARER, requested.id, { intent_id: uuid() }),
+    ).rejects.toThrow();
+    const approved = await service.approvePayout(APPROVER, requested.id, {
+      intent_id: uuid(),
+    });
     expect(approved.state).toBe('SUCCEEDED');
     await service.approvePayout(APPROVER, requested.id, { intent_id: uuid() });
     expect(fixture.dispatchCount('PAYOUT')).toBe(1);
     expect(db.payouts.rows).toHaveLength(1);
     // A changed amount under the same intent_id is a conflict, not a replay.
-    await expect(service.createPayout(PREPARER, { ...dto, amount_minor: '50001' })).rejects.toMatchObject({
+    await expect(
+      service.createPayout(PREPARER, { ...dto, amount_minor: '50001' }),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.INTENT.CONFLICT',
     });
 
     const collectionOnly = setup(['COLLECTION']);
-    await expect(collectionOnly.service.createPayout(PREPARER, { ...dto, intent_id: uuid() })).rejects.toMatchObject({
+    await expect(
+      collectionOnly.service.createPayout(PREPARER, {
+        ...dto,
+        intent_id: uuid(),
+      }),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.OPERATION.NOT_ADMITTED',
     });
     expect(collectionOnly.fixture.calls).toHaveLength(0);
 
     // Stale authority at the delayed effect (approval) denies before dispatch.
     const stale = setup(['PAYOUT']);
-    const pending = await stale.service.createPayout(PREPARER, { ...dto, intent_id: uuid() });
-    stale.db.provider_operation_decisions.rows[0].revoked_at = new Date('2026-01-02T00:00:00Z');
-    await expect(stale.service.approvePayout(APPROVER, pending.id, { intent_id: uuid() })).rejects.toMatchObject({
+    const pending = await stale.service.createPayout(PREPARER, {
+      ...dto,
+      intent_id: uuid(),
+    });
+    stale.db.provider_operation_decisions.rows[0].revoked_at = new Date(
+      '2026-01-02T00:00:00Z',
+    );
+    await expect(
+      stale.service.approvePayout(APPROVER, pending.id, { intent_id: uuid() }),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.AUTHORITY.STALE',
     });
     expect(stale.fixture.calls).toHaveLength(0);
@@ -197,30 +258,55 @@ describe('provider money messages identity acceptance', () => {
   it('BP-BLUEPRINT-0450-PROMPT-AC-001 Mobile payment prompt advances only when admitted and sends no duplicate', async () => {
     const { db, fixture, service } = setup(['PROMPT']);
     fixture.setScript({ PROMPT: 'TIMEOUT_AFTER_SEND' });
-    const dto = { ...base(), amount_minor: '1000', currency: 'KES', payer_id: PAYER, obligation_ref: INVOICE };
+    const dto = {
+      ...base(),
+      amount_minor: '1000',
+      currency: 'KES',
+      payer_id: PAYER,
+      obligation_ref: INVOICE,
+    };
     const first = await service.createPrompt(PREPARER, dto);
     expect(first.state).toBe('INDETERMINATE');
     for (let i = 0; i < 100; i += 1) {
       expect((await service.createPrompt(PREPARER, dto)).id).toBe(first.id);
     }
     // A new intent for the same obligation is refused while one is pending.
-    await expect(service.createPrompt(PREPARER, { ...dto, intent_id: uuid() })).rejects.toMatchObject({
+    await expect(
+      service.createPrompt(PREPARER, { ...dto, intent_id: uuid() }),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.PROMPT.PENDING',
     });
     expect(fixture.dispatchCount('PROMPT')).toBe(1);
     expect(intentCount(db)).toBe(1);
 
     const collectionOnly = setup(['COLLECTION', 'REFUND']);
-    await expect(collectionOnly.service.createPrompt(PREPARER, { ...dto, intent_id: uuid() })).rejects.toMatchObject({
+    await expect(
+      collectionOnly.service.createPrompt(PREPARER, {
+        ...dto,
+        intent_id: uuid(),
+      }),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.OPERATION.NOT_ADMITTED',
     });
     expect(collectionOnly.fixture.calls).toHaveLength(0);
 
     const wrong = setup(['PROMPT']);
-    await expect(wrong.service.createPrompt(PREPARER, { ...dto, intent_id: uuid(), currency: 'UGX' })).rejects.toMatchObject({
+    await expect(
+      wrong.service.createPrompt(PREPARER, {
+        ...dto,
+        intent_id: uuid(),
+        currency: 'UGX',
+      }),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.OPERATION.NOT_ADMITTED',
     });
-    await expect(wrong.service.createPrompt(PREPARER, { ...dto, intent_id: uuid(), provider: 'other' })).rejects.toMatchObject({
+    await expect(
+      wrong.service.createPrompt(PREPARER, {
+        ...dto,
+        intent_id: uuid(),
+        provider: 'other',
+      }),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.ACCOUNT.MISMATCH',
     });
     expect(wrong.fixture.calls).toHaveLength(0);
@@ -238,8 +324,14 @@ describe('provider money messages identity acceptance', () => {
     expect(fixture.dispatchCount('TOKENIZE')).toBe(1);
     expect(db.payment_methods_tokens.rows).toHaveLength(1);
     const token = db.payment_methods_tokens.rows[0];
-    expect(token).toMatchObject({ tenant_id: T, organization_id: S, payer_id: PAYER });
-    expect(String(token.provider_token_ciphertext)).not.toContain('fixture-tok-');
+    expect(token).toMatchObject({
+      tenant_id: T,
+      organization_id: S,
+      payer_id: PAYER,
+    });
+    expect(String(token.provider_token_ciphertext)).not.toContain(
+      'fixture-tok-',
+    );
     expect(JSON.stringify(first)).not.toContain('fixture-tok-');
 
     // Seeded card-number canary: a provider result carrying a PAN is quarantined.
@@ -261,13 +353,21 @@ describe('provider money messages identity acceptance', () => {
       GRANTS,
       approvingFixtureEntitlements(),
     );
-    const quarantined = await canaryService.startTokenization(PREPARER, { ...base(), payer_id: PAYER });
+    const quarantined = await canaryService.startTokenization(PREPARER, {
+      ...base(),
+      payer_id: PAYER,
+    });
     expect(quarantined.state).toBe('FAILED');
     expect(containsCardNumberDeep(canary.db.allRows())).toBe(false);
     expect(containsCardNumberDeep(quarantined)).toBe(false);
 
     const collectionOnly = setup(['COLLECTION']);
-    await expect(collectionOnly.service.startTokenization(PREPARER, { ...dto, intent_id: uuid() })).rejects.toMatchObject({
+    await expect(
+      collectionOnly.service.startTokenization(PREPARER, {
+        ...dto,
+        intent_id: uuid(),
+      }),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.OPERATION.NOT_ADMITTED',
     });
     expect(collectionOnly.fixture.calls).toHaveLength(0);

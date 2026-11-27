@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every backend controller and asserts each route handler is response-projected.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as ts from 'typescript';

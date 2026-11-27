@@ -187,7 +187,7 @@ export function GrantIssueDialog({ open, organizationId, principalId, onClose, o
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={submit} disabled={!ready || sending}>
+        <Button variant="contained" onClick={() => { void submit(); }} disabled={!ready || sending}>
           Grant access
         </Button>
       </DialogActions>

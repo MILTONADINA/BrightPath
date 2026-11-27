@@ -51,13 +51,25 @@ export const PRODUCTION_ADMISSION_ACCEPTED = false;
 export const RELEASE_SIGNER_QUORUM = 1;
 
 /** Exact artifact identity; unknown until the content-addressed build exists. */
-export function currentArtifactIdentity(): { artifact_digest: string; catalogue_digest: string; environment: string } {
-  return { artifact_digest: 'unknown', catalogue_digest: 'unknown', environment: 'unknown' };
+export function currentArtifactIdentity(): {
+  artifact_digest: string;
+  catalogue_digest: string;
+  environment: string;
+} {
+  return {
+    artifact_digest: 'unknown',
+    catalogue_digest: 'unknown',
+    environment: 'unknown',
+  };
 }
 
 /** Without an approved policy there is nothing to observe; report all absent. */
 export function observeTcb(): TcbObservation {
-  return { components: [], clock_skew_ms: null, local_disable_policy_digest: null };
+  return {
+    components: [],
+    clock_skew_ms: null,
+    local_disable_policy_digest: null,
+  };
 }
 
 /** No signature verifier exists without trusted keys; every check fails. */
@@ -67,5 +79,7 @@ export function verifyWithTrustedRegistry(): boolean {
 
 /** Deterministic request digest binding an intent to its content. */
 export function releaseRequestDigest(action: string, body: unknown): string {
-  return createHash('sha256').update(`${action}:${stableStringify(body)}`).digest('hex');
+  return createHash('sha256')
+    .update(`${action}:${stableStringify(body)}`)
+    .digest('hex');
 }

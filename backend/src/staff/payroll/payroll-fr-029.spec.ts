@@ -17,7 +17,9 @@ const BATCH = 'batch-2026-11-b';
 const EVIDENCE_REF = 'bank-ack-29';
 const SIGNING_VALUE = PAYROLL_ENV[PAYROLL_SANDBOX_EVIDENCE_KEY];
 
-async function refusalOf(fn: () => unknown): Promise<{ status: number; code?: string }> {
+async function refusalOf(
+  fn: () => unknown,
+): Promise<{ status: number; code?: string }> {
   try {
     await fn();
   } catch (err) {
@@ -52,18 +54,23 @@ describe('FR-029: acceptance is recorded only from authenticated provider eviden
 
   beforeEach(async () => {
     f = await createPayrollFixture();
-    runId = (await f.controller.createRun(f.req(PREPARER), createRunDto())).runId;
+    runId = (await f.controller.createRun(f.req(PREPARER), createRunDto()))
+      .runId;
     await f.controller.calculate(f.req(PREPARER), runId);
     await f.controller.approve(f.req(APPROVER), runId);
-    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      INITIATE_BODY,
+    );
   });
 
   afterEach(() => f.restoreEnv());
 
   const accepted = async () =>
-    (await f.controller
-      .paymentSummary(f.req(APPROVER), runId))
-      .currencies.map((c) => c.accepted);
+    (await f.controller.paymentSummary(f.req(APPROVER), runId)).currencies.map(
+      (c) => c.accepted,
+    );
 
   it('FR-029: an unsigned callback, a signature from another key, and an empty signature each leave acceptance unrecorded', async () => {
     for (const signature of [
@@ -103,7 +110,11 @@ describe('FR-029: acceptance is recorded only from authenticated provider eviden
     const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
     await f.controller.calculate(f.req(PREPARER), run.runId);
     await f.controller.approve(f.req(APPROVER), run.runId);
-    await f.controller.createInstructions(f.req(APPROVER), run.runId, INITIATE_BODY);
+    await f.controller.createInstructions(
+      f.req(APPROVER),
+      run.runId,
+      INITIATE_BODY,
+    );
 
     expect(
       await refusalOf(() =>
@@ -111,9 +122,9 @@ describe('FR-029: acceptance is recorded only from authenticated provider eviden
       ),
     ).toMatchObject({ status: 422 });
     expect(
-      (await f.controller
-        .paymentSummary(f.req(APPROVER), run.runId))
-        .currencies.map((c) => c.accepted),
+      (
+        await f.controller.paymentSummary(f.req(APPROVER), run.runId)
+      ).currencies.map((c) => c.accepted),
     ).toEqual(['0.00']);
   });
 

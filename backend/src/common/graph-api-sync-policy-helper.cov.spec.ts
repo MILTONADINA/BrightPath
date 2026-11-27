@@ -54,7 +54,10 @@ describe('api sync policy uncovered branches', () => {
       },
       'native',
     );
-    expect(verdict).toMatchObject({ outcome: 'REFUSED', reason: 'SELF_DEPENDENCY' });
+    expect(verdict).toMatchObject({
+      outcome: 'REFUSED',
+      reason: 'SELF_DEPENDENCY',
+    });
   });
 
   it('refuses a reused idempotency key on a different intent', () => {
@@ -126,7 +129,10 @@ describe('api sync policy remaining branches', () => {
   it('returns a commutative merge when the contract proves commutativity', () => {
     const spy = jest
       .spyOn(conflictContract, 'conflictContractFor')
-      .mockReturnValue({ kind: 'commutative_merge', retainsBothVersions: true });
+      .mockReturnValue({
+        kind: 'commutative_merge',
+        retainsBothVersions: true,
+      });
     try {
       expect(evaluateOperationConflict('grades.upsert', 1, 2)).toMatchObject({
         resolution: 'commutative_merge',

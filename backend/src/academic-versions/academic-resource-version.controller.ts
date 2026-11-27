@@ -50,19 +50,36 @@ export class AcademicResourceVersionController {
 
   @Post()
   @Roles(...ACADEMIC_VERSION_PUBLISH_ROLES)
-  @ApiOperation({ summary: 'Define a resource (no booking, access or safety certification); idempotent by intent_id' })
+  @ApiOperation({
+    summary:
+      'Define a resource (no booking, access or safety certification); idempotent by intent_id',
+  })
   @ApiResponse({ status: 201, type: RecordBoundaryResourceViewDto })
   @ApiResponse({ status: 409, description: 'ACADEMIC_VERSION_INTENT_REUSED' })
   @ApiResponse({ status: 422, description: 'ACADEMIC_RESOURCE_VALUE_INVALID' })
-  publish(@Req() req: RoleScopedRequest, @Body() dto: RecordBoundaryResourcePublishDto) {
-    return this.resources.publish(requestActorId(req), requestTenantId(req), requestRoleScope(req), dto);
+  publish(
+    @Req() req: RoleScopedRequest,
+    @Body() dto: RecordBoundaryResourcePublishDto,
+  ) {
+    return this.resources.publish(
+      requestActorId(req),
+      requestTenantId(req),
+      requestRoleScope(req),
+      dto,
+    );
   }
 
   @Post(':resourceKey/supersede')
   @Roles(...ACADEMIC_VERSION_PUBLISH_ROLES)
-  @ApiOperation({ summary: 'Append the next version of a resource; earlier versions stay referenceable' })
+  @ApiOperation({
+    summary:
+      'Append the next version of a resource; earlier versions stay referenceable',
+  })
   @ApiResponse({ status: 201, type: RecordBoundaryResourceViewDto })
-  @ApiResponse({ status: 409, description: 'ACADEMIC_VERSION_STALE or ACADEMIC_VERSION_INTENT_REUSED' })
+  @ApiResponse({
+    status: 409,
+    description: 'ACADEMIC_VERSION_STALE or ACADEMIC_VERSION_INTENT_REUSED',
+  })
   @ApiResponse({ status: 422, description: 'ACADEMIC_RESOURCE_VALUE_INVALID' })
   supersede(
     @Req() req: RoleScopedRequest,
@@ -80,17 +97,35 @@ export class AcademicResourceVersionController {
 
   @Get()
   @Roles(...ACADEMIC_VERSION_READ_ROLES)
-  @ApiOperation({ summary: 'Current resources of this school (max 100 per page)' })
+  @ApiOperation({
+    summary: 'Current resources of this school (max 100 per page)',
+  })
   @ApiOkResponse({ description: 'Cursor page of published resource versions' })
-  list(@Req() req: RoleScopedRequest, @Query() query: RecordBoundaryResourceListQueryDto) {
-    return this.resources.list(requestActorId(req), requestTenantId(req), requestRoleScope(req), query);
+  list(
+    @Req() req: RoleScopedRequest,
+    @Query() query: RecordBoundaryResourceListQueryDto,
+  ) {
+    return this.resources.list(
+      requestActorId(req),
+      requestTenantId(req),
+      requestRoleScope(req),
+      query,
+    );
   }
 
   @Get(':resourceKey/versions')
   @Roles(...ACADEMIC_VERSION_READ_ROLES)
   @ApiOperation({ summary: 'Every version of one resource, newest first' })
   @ApiOkResponse({ type: [RecordBoundaryResourceViewDto] })
-  history(@Req() req: RoleScopedRequest, @Param('resourceKey', ParseUUIDPipe) resourceKey: string) {
-    return this.resources.history(requestActorId(req), requestTenantId(req), requestRoleScope(req), resourceKey);
+  history(
+    @Req() req: RoleScopedRequest,
+    @Param('resourceKey', ParseUUIDPipe) resourceKey: string,
+  ) {
+    return this.resources.history(
+      requestActorId(req),
+      requestTenantId(req),
+      requestRoleScope(req),
+      resourceKey,
+    );
   }
 }

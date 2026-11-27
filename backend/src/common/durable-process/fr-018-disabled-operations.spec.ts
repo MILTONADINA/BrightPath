@@ -27,9 +27,7 @@ import {
   FILES_USE_OPERATION_KEY,
   FilesUseProfileGuard,
 } from '../../files/usage/files-use-profile.guard';
-import {
-  DURABLE_PROCESS_RELEASE_COMMS_CAPABILITIES as COMMS,
-} from '../capabilities/durable-process-release-comms.capabilities';
+import { DURABLE_PROCESS_RELEASE_COMMS_CAPABILITIES as COMMS } from '../capabilities/durable-process-release-comms.capabilities';
 import { DURABLE_PROCESS_FILES_INTAKE_OPERATIONS } from '../capabilities/durable-process-files-intake.capabilities';
 import {
   DURABLE_PROCESS_FILES_USE_CAPABILITIES,
@@ -56,7 +54,10 @@ function routeHandlers(ctor: Ctor): Array<{ name: string; fn: object }> {
   return Object.getOwnPropertyNames(ctor.prototype)
     .filter((name) => name !== 'constructor')
     .map((name) => ({ name, fn: ctor.prototype[name] as object }))
-    .filter(({ fn }) => typeof fn === 'function' && Reflect.hasMetadata(METHOD_METADATA, fn));
+    .filter(
+      ({ fn }) =>
+        typeof fn === 'function' && Reflect.hasMetadata(METHOD_METADATA, fn),
+    );
 }
 
 const ADMISSION_CONTROLLERS = [
@@ -66,9 +67,11 @@ const ADMISSION_CONTROLLERS = [
   AnnouncementVersionsController,
   MessageVersionsController,
 ].map(asCtor);
-const FILES_USE_CONTROLLERS = [FilesUsageController, FilesCleanupController, FilesCronController].map(
-  asCtor,
-);
+const FILES_USE_CONTROLLERS = [
+  FilesUsageController,
+  FilesCleanupController,
+  FilesCronController,
+].map(asCtor);
 
 function denialCode(fn: () => unknown): string | undefined {
   try {
@@ -83,6 +86,7 @@ describe('FR-018 operation catalogue covers every file, announcement and message
   const gated = new Set(Object.keys(DURABLE_PROCESS_GATED_OPERATIONS));
 
   it('lists every comms capability except the release-authority control operations', () => {
+    expect(Object.values(COMMS).length).toBeGreaterThan(0);
     for (const cap of Object.values(COMMS)) {
       if (cap.startsWith('release.')) continue;
       const covered = Object.values(DURABLE_PROCESS_GATED_OPERATIONS).some(
@@ -93,6 +97,9 @@ describe('FR-018 operation catalogue covers every file, announcement and message
   });
 
   it('lists every files-intake, lifecycle and files-use operation', () => {
+    expect(
+      Object.values(DURABLE_PROCESS_FILES_INTAKE_OPERATIONS).length,
+    ).toBeGreaterThan(0);
     for (const op of Object.values(DURABLE_PROCESS_FILES_INTAKE_OPERATIONS)) {
       expect(gated.has(op)).toBe(true);
     }
@@ -117,7 +124,9 @@ describe('FR-018 operation catalogue covers every file, announcement and message
 
 describe('FR-018 admission guard runs first on every compiled route', () => {
   const routes = [
-    ...ADMISSION_CONTROLLERS.flatMap((c) => routeHandlers(c).map((h) => ({ c, ...h }))),
+    ...ADMISSION_CONTROLLERS.flatMap((c) =>
+      routeHandlers(c).map((h) => ({ c, ...h })),
+    ),
   ];
 
   it.each(ADMISSION_CONTROLLERS.map((c) => [c.name, c] as const))(
@@ -153,7 +162,10 @@ describe('FR-018 admission guard runs first on every compiled route', () => {
   it.each(routes.map((r) => [`${r.c.name}.${r.name}`, r] as const))(
     '%s is compiled, carries a gated operation id and is denied',
     (_label, r) => {
-      const op = Reflect.getMetadata(DURABLE_PROCESS_OPERATION_KEY, r.fn) as string;
+      const op = Reflect.getMetadata(
+        DURABLE_PROCESS_OPERATION_KEY,
+        r.fn,
+      ) as string;
       expect(Object.keys(DURABLE_PROCESS_GATED_OPERATIONS)).toContain(op);
       expect(denialCode(() => guard.canActivate(ctx(r.c, r.fn)))).toBe(
         ErrorCode.RELEASE_OPERATION_DISABLED,
@@ -178,9 +190,9 @@ describe('FR-018 admission guard runs first on every compiled route', () => {
 
   it('refuses a handler without an operation id (no implicit admission)', () => {
     const c = asCtor(AnnouncementVersionsController);
-    expect(denialCode(() => guard.canActivate(ctx(c, function undeclared() {})))).toBe(
-      ErrorCode.RELEASE_OPERATION_DISABLED,
-    );
+    expect(
+      denialCode(() => guard.canActivate(ctx(c, function undeclared() {}))),
+    ).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
   });
 });
 
@@ -195,7 +207,14 @@ describe('FR-018 services refuse before any Prisma access (defence in depth)', (
       },
     },
   ) as never;
-  const store = new Proxy({}, { get: () => { throw new Error('storage touched'); } }) as never;
+  const store = new Proxy(
+    {},
+    {
+      get: () => {
+        throw new Error('storage touched');
+      },
+    },
+  ) as never;
   const ID = '7f1c2a8e-4b3d-4c5e-8f6a-1b2c3d4e5f60';
   const actor = { id: 'u', tenantId: 't', roles: ['admin'], roleRows: [] };
   const fileCaller = { tenantId: 't', userId: 'u', roles: ['admin'] } as never;
@@ -208,21 +227,67 @@ describe('FR-018 services refuse before any Prisma access (defence in depth)', (
   const confirmations = new FileConfirmationService(prisma, store);
 
   const calls: Array<[string, () => Promise<unknown>]> = [
-    ['announcement.publish', () => announcements.publish({ intent_id: ID } as never, actor as never)],
-    ['announcement.correct', () => announcements.correct(ID, { intent_id: ID } as never, actor as never)],
-    ['announcement.withdraw', () => announcements.withdraw(ID, { intent_id: ID } as never, actor as never)],
-    ['announcement.republish', () => announcements.republish(ID, { intent_id: ID } as never, actor as never)],
-    ['announcement.history.read', () => announcements.history(ID, {} as never, actor as never)],
-    ['message.edit', () => messages.edit(ID, { body: 'x', baseVersion: 1, intentId: ID } as never, actor)],
+    [
+      'announcement.publish',
+      () => announcements.publish({ intent_id: ID } as never, actor as never),
+    ],
+    [
+      'announcement.correct',
+      () =>
+        announcements.correct(ID, { intent_id: ID } as never, actor as never),
+    ],
+    [
+      'announcement.withdraw',
+      () =>
+        announcements.withdraw(ID, { intent_id: ID } as never, actor as never),
+    ],
+    [
+      'announcement.republish',
+      () =>
+        announcements.republish(ID, { intent_id: ID } as never, actor as never),
+    ],
+    [
+      'announcement.history.read',
+      () => announcements.history(ID, {} as never, actor as never),
+    ],
+    [
+      'message.edit',
+      () =>
+        messages.edit(
+          ID,
+          { body: 'x', baseVersion: 1, intentId: ID } as never,
+          actor,
+        ),
+    ],
     ['message.retract', () => messages.retract(ID, ID, actor)],
     ['message.history.read', () => messages.history(ID, {} as never, actor)],
-    ['file.reserve', () => reservations.reserve({ intent_id: ID } as never, fileCaller)],
-    ['file.reserve.reacquire', () => reservations.reacquire('ref', { offset: 0, intent_id: ID }, fileCaller)],
-    ['file.confirm', () => confirmations.confirm('ref', { bytes: 1, checksum: 'a'.repeat(64), intent_id: ID }, fileCaller)],
+    [
+      'file.reserve',
+      () => reservations.reserve({ intent_id: ID } as never, fileCaller),
+    ],
+    [
+      'file.reserve.reacquire',
+      () =>
+        reservations.reacquire('ref', { offset: 0, intent_id: ID }, fileCaller),
+    ],
+    [
+      'file.confirm',
+      () =>
+        confirmations.confirm(
+          'ref',
+          { bytes: 1, checksum: 'a'.repeat(64), intent_id: ID },
+          fileCaller,
+        ),
+    ],
   ];
 
-  it.each(calls)('%s answers RELEASE.OPERATION.DISABLED with no domain read', async (_op, call) => {
-    await expect(call()).rejects.toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
-    expect(touched).toEqual([]);
-  });
+  it.each(calls)(
+    '%s answers RELEASE.OPERATION.DISABLED with no domain read',
+    async (_op, call) => {
+      await expect(call()).rejects.toMatchObject({
+        code: ErrorCode.RELEASE_OPERATION_DISABLED,
+      });
+      expect(touched).toEqual([]);
+    },
+  );
 });

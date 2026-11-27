@@ -11,7 +11,9 @@ describe('revocation effect state', () => {
     expect(effectStateOnRevocation('initiated')).toBe('indeterminate');
     expect(effectStateOnRevocation('succeeded')).toBe('succeeded');
     expect(effectStatusLabel('initiated')).toBe('Outcome unknown, reconciling');
-    expect(effectStatusLabel('indeterminate')).toBe('Outcome unknown, reconciling');
+    expect(effectStatusLabel('indeterminate')).toBe(
+      'Outcome unknown, reconciling',
+    );
     expect(effectStatusLabel('succeeded')).toBe('Completed');
     expect(effectStatusLabel('failed')).toBe('Did not complete');
   });

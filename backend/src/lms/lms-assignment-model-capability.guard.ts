@@ -15,7 +15,8 @@ import {
 } from '../common/capabilities/lms-assignment-model.capabilities';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 
-export const LMS_ASSIGNMENT_MODEL_CAPABILITY_KEY = 'lms_assignment_model_capability';
+export const LMS_ASSIGNMENT_MODEL_CAPABILITY_KEY =
+  'lms_assignment_model_capability';
 
 /** Require one exact capability grant on a route (deny-by-default). */
 export const RequireLmsAssignmentModelCapability = (
@@ -38,7 +39,10 @@ export class LmsAssignmentModelCapabilityGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const capability = this.reflector.getAllAndOverride<
       LmsAssignmentModelCapability | undefined
-    >(LMS_ASSIGNMENT_MODEL_CAPABILITY_KEY, [context.getHandler(), context.getClass()]);
+    >(LMS_ASSIGNMENT_MODEL_CAPABILITY_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
     const req = context.switchToHttp().getRequest<RoleScopedRequest>();
     const userId = req.user?.sub;
     const tenantId = req.tenantId ?? req.user?.tenant_id;

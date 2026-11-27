@@ -13,7 +13,10 @@ import { DEFAULT_JSON_BODY_CAP_BYTES } from './body-cap.middleware';
 
 const SRC = path.resolve(__dirname, '..', '..');
 const BASELINE = JSON.parse(
-  fs.readFileSync(path.join(__dirname, 'route-inventory.baseline.json'), 'utf8'),
+  fs.readFileSync(
+    path.join(__dirname, 'route-inventory.baseline.json'),
+    'utf8',
+  ),
 ) as { routeBindings: string[]; dtoBounds: string[] };
 const controllers = listSourceFiles(SRC, /\.controller\.ts$/);
 const dtos = listSourceFiles(SRC, /\.dtos?\.ts$/);
@@ -33,13 +36,18 @@ describe('FR-001 / FR-005 route inventory (every handler, not a sample)', () => 
     for (const e of entries) {
       expect(e.path.startsWith('/api/v1/')).toBe(true);
       if (e.method === 'POST' || e.method === 'PUT' || e.method === 'PATCH') {
-        expect(e.bodyCapBytes).toBeGreaterThanOrEqual(DEFAULT_JSON_BODY_CAP_BYTES);
+        expect(e.bodyCapBytes).toBeGreaterThanOrEqual(
+          DEFAULT_JSON_BODY_CAP_BYTES,
+        );
       }
     }
   });
 
   it('no handler binds a raw any/Record/inline body or query beyond the ratchet baseline', () => {
-    const { added, stale } = compareWithBaseline(routeBindingFindings(entries), BASELINE.routeBindings);
+    const { added, stale } = compareWithBaseline(
+      routeBindingFindings(entries),
+      BASELINE.routeBindings,
+    );
     expect(added).toEqual([]);
     expect(stale).toEqual([]);
   });
@@ -47,7 +55,10 @@ describe('FR-001 / FR-005 route inventory (every handler, not a sample)', () => 
 
 describe('FR-014 / FR-015 DTO bounds inventory', () => {
   it('every string, array, nested object and page size is bounded beyond the ratchet baseline', () => {
-    const { added, stale } = compareWithBaseline(dtoBoundFindings(dtos, SRC), BASELINE.dtoBounds);
+    const { added, stale } = compareWithBaseline(
+      dtoBoundFindings(dtos, SRC),
+      BASELINE.dtoBounds,
+    );
     expect(added).toEqual([]);
     expect(stale).toEqual([]);
   });
@@ -96,11 +107,16 @@ describe('route inventory helper (mutation proof on fixtures)', () => {
       'GET /api/v1/things/ok null',
       'DELETE /api/v1/things/:id null',
     ]);
-    expect(routeBindingFindings(inv).map((f) => f.rule)).toEqual(['raw_body_type', 'raw_query_type']);
+    expect(routeBindingFindings(inv).map((f) => f.rule)).toEqual([
+      'raw_body_type',
+      'raw_query_type',
+    ]);
   });
 
   it('flags unbounded DTO properties', () => {
-    expect(dtoBoundFindings([dto], path.dirname(dto)).map((f) => f.fingerprint)).toEqual([
+    expect(
+      dtoBoundFindings([dto], path.dirname(dto)).map((f) => f.fingerprint),
+    ).toEqual([
       'string_without_max_length|x.dto.ts|ThingDto.name',
       'array_without_max_size|x.dto.ts|ThingDto.tags',
       'nested_without_validate_nested|x.dto.ts|ThingDto.child',
@@ -110,14 +126,27 @@ describe('route inventory helper (mutation proof on fixtures)', () => {
   });
 
   it('classifies binding types', () => {
-    for (const raw of ['', 'any', 'unknown', 'object', 'Object', 'Record<string, any>', '{ a: string }', 'Partial<X>', 'any[]']) {
+    for (const raw of [
+      '',
+      'any',
+      'unknown',
+      'object',
+      'Object',
+      'Record<string, any>',
+      '{ a: string }',
+      'Partial<X>',
+      'any[]',
+    ]) {
       expect(isRawBindingType(raw)).toBe(true);
     }
-    for (const ok of ['CreateThingDto', 'string', 'ThingDto[]']) expect(isRawBindingType(ok)).toBe(false);
+    for (const ok of ['CreateThingDto', 'string', 'ThingDto[]'])
+      expect(isRawBindingType(ok)).toBe(false);
     expect(isRawBindingType(null)).toBe(false);
   });
 
   it('compares against a baseline in both directions', () => {
-    expect(compareWithBaseline([{ rule: 'raw_body_type', fingerprint: 'a' }], ['b'])).toEqual({ added: ['a'], stale: ['b'] });
+    expect(
+      compareWithBaseline([{ rule: 'raw_body_type', fingerprint: 'a' }], ['b']),
+    ).toEqual({ added: ['a'], stale: ['b'] });
   });
 });

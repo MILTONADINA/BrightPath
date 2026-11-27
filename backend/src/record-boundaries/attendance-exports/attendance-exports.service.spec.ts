@@ -57,11 +57,15 @@ function uniqueError() {
 describe('RecordBoundariesAttendanceExportsService.generate', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    (policy.isAttendanceExportGenerationApproved as jest.Mock).mockReturnValue(true);
+    (policy.isAttendanceExportGenerationApproved as jest.Mock).mockReturnValue(
+      true,
+    );
   });
 
   it('refuses before any domain read while generation is denied', () => {
-    (policy.isAttendanceExportGenerationApproved as jest.Mock).mockReturnValue(false);
+    (policy.isAttendanceExportGenerationApproved as jest.Mock).mockReturnValue(
+      false,
+    );
     const { svc, prisma } = setup();
     expect(() => svc.generate('a', TENANT, caller, dto)).toThrow();
     expect(prisma.classes.findFirst).not.toHaveBeenCalled();
@@ -91,7 +95,9 @@ describe('RecordBoundariesAttendanceExportsService.generate', () => {
   it('replays a stored intent without generating again', async () => {
     const { svc, prisma } = setup();
     prisma.classes.findFirst.mockResolvedValue({ organization_id: SCHOOL });
-    const { recordIntentDigest } = jest.requireActual('../record-boundary-common.helper');
+    const { recordIntentDigest } = jest.requireActual(
+      '../record-boundary-common.helper',
+    );
     const { RECORD_BOUNDARY_OPERATIONS } = jest.requireActual(
       '../../common/capabilities/record-boundaries.capabilities',
     );
@@ -101,7 +107,9 @@ describe('RecordBoundariesAttendanceExportsService.generate', () => {
     );
     const stored = { id: 'e-1', intent_digest: digest };
     prisma.attendance_exports.findFirst.mockResolvedValue(stored);
-    expect(await svc.generate('a', TENANT, caller, dto)).toEqual({ view: stored });
+    expect(await svc.generate('a', TENANT, caller, dto)).toEqual({
+      view: stored,
+    });
     expect(prisma.attendance_exports.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { tenant_id: TENANT, organization_id: SCHOOL, intent_id: 'i-1' },
@@ -148,7 +156,9 @@ describe('RecordBoundariesAttendanceExportsService.generate', () => {
   it('returns the winner of a lost race on the same intent', async () => {
     const { svc, prisma } = setup();
     prisma.classes.findFirst.mockResolvedValue({ organization_id: SCHOOL });
-    const { recordIntentDigest } = jest.requireActual('../record-boundary-common.helper');
+    const { recordIntentDigest } = jest.requireActual(
+      '../record-boundary-common.helper',
+    );
     const { RECORD_BOUNDARY_OPERATIONS } = jest.requireActual(
       '../../common/capabilities/record-boundaries.capabilities',
     );
@@ -161,7 +171,9 @@ describe('RecordBoundariesAttendanceExportsService.generate', () => {
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(winner);
     (generateAttendanceExport as jest.Mock).mockRejectedValue(uniqueError());
-    expect(await svc.generate('a', TENANT, caller, dto)).toEqual({ view: winner });
+    expect(await svc.generate('a', TENANT, caller, dto)).toEqual({
+      view: winner,
+    });
   });
 
   it('rethrows a unique violation that no intent explains', async () => {
@@ -177,8 +189,12 @@ describe('RecordBoundariesAttendanceExportsService.generate', () => {
     const { svc, prisma } = setup();
     prisma.classes.findFirst.mockResolvedValue({ organization_id: SCHOOL });
     prisma.attendance_exports.findFirst.mockResolvedValue(null);
-    (generateAttendanceExport as jest.Mock).mockRejectedValue(new Error('db down'));
-    await expect(svc.generate('a', TENANT, caller, dto)).rejects.toThrow('db down');
+    (generateAttendanceExport as jest.Mock).mockRejectedValue(
+      new Error('db down'),
+    );
+    await expect(svc.generate('a', TENANT, caller, dto)).rejects.toThrow(
+      'db down',
+    );
     expect(prisma.attendance_exports.findFirst).toHaveBeenCalledTimes(1);
   });
 });
@@ -243,9 +259,11 @@ describe('RecordBoundariesAttendanceExportsService.retrieve', () => {
     const { svc, prisma } = setup();
     prisma.attendance_exports.findFirst.mockResolvedValue(row);
     prisma.classes.findFirst.mockResolvedValue({ id: 'c-1' });
-    expect(await svc.retrieve('actor', TENANT, caller, 'e-1', 'audit')).toEqual({
-      view: row,
-    });
+    expect(await svc.retrieve('actor', TENANT, caller, 'e-1', 'audit')).toEqual(
+      {
+        view: row,
+      },
+    );
     expect(writeRecordAudit).toHaveBeenCalledWith(
       prisma,
       expect.objectContaining({

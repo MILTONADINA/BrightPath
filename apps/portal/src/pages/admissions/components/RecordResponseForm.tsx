@@ -84,7 +84,7 @@ export function RecordResponseForm({
         </RadioGroup>
       </FormControl>
       <Box>
-        <Button variant="contained" onClick={submit} disabled={intent.busy} sx={admissionsTargetSx}>
+        <Button variant="contained" onClick={() => { void submit(); }} disabled={intent.busy} sx={admissionsTargetSx}>
           {intent.busy ? 'Saving…' : 'Record response'}
         </Button>
       </Box>

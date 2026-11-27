@@ -111,7 +111,7 @@ export default function StoryPreviewPublish({ editor, settings, disabled, onPubl
       <IntentFeedback
         status={intent.status}
         error={intent.error}
-        onCheckStatus={async () => handle(await intent.checkStatus())}
+        onCheckStatus={() => { void intent.checkStatus().then(handle); }}
       />
       <Button
         variant="contained"

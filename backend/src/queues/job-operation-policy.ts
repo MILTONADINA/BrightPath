@@ -40,7 +40,9 @@ export interface JobOperationPolicy {
 const CARRIED_OVER_LEASE_MS = 15 * 60 * 1000;
 
 /** Closed catalogue. A queue absent from it is never dispatched (blocked). */
-export const JOB_OPERATION_POLICIES: Readonly<Record<string, JobOperationPolicy>> = {
+export const JOB_OPERATION_POLICIES: Readonly<
+  Record<string, JobOperationPolicy>
+> = {
   [QUEUE_NAMES.EMAIL]: {
     queue: QUEUE_NAMES.EMAIL,
     maxAttempts: 3,
@@ -104,7 +106,9 @@ export function nextAttemptAt(
   random: JitterRandom = Math.random,
 ): Date {
   // SCALE-4 (INV-SCALE-003): backoffMs is the ceiling; the delay is full jitter over it.
-  return new Date(now.getTime() + fullJitterMs(policy.backoffMs(attempts), random));
+  return new Date(
+    now.getTime() + fullJitterMs(policy.backoffMs(attempts), random),
+  );
 }
 
 /** Outcome a reconciler reports for one effect id. */
@@ -112,7 +116,10 @@ export type ReconcileOutcome = 'applied' | 'not_applied' | 'unknown';
 
 export interface JobEffectReconciler {
   queue: string;
-  reconcile(effectId: string, tenantId: string | null): Promise<ReconcileOutcome>;
+  reconcile(
+    effectId: string,
+    tenantId: string | null,
+  ): Promise<ReconcileOutcome>;
 }
 
 /** True when an error means "we do not know whether the effect happened". */

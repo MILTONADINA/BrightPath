@@ -62,7 +62,9 @@ describe('ErrorLogsQueryDto', () => {
 
   it('rejects a limit above 100, below 1, or not an integer', async () => {
     for (const limit of [101, '500', 0, '2.5', 'abc']) {
-      const errors = await validate(plainToInstance(ErrorLogsQueryDto, { limit }));
+      const errors = await validate(
+        plainToInstance(ErrorLogsQueryDto, { limit }),
+      );
       expect(errors.map((e) => e.property)).toContain('limit');
     }
   });

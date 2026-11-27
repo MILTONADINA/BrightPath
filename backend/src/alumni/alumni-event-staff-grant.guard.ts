@@ -1,4 +1,9 @@
-import { CanActivate, ExecutionContext, Inject, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Inject,
+  Injectable,
+} from '@nestjs/common';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
   ALUMNI_OEC_GRANT_RESOLVER,
@@ -8,7 +13,10 @@ import { hasCapability } from '../common/graph-alumni-onboarding-events-contribu
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
-import { notFound, resolveStaffActor } from './alumni-onboarding-events-contribution.helper';
+import {
+  notFound,
+  resolveStaffActor,
+} from './alumni-onboarding-events-contribution.helper';
 
 /**
  * OP-DEDUP-FU-ALUMNI-GRANT: the removed feature 48 publish handler required
@@ -21,11 +29,14 @@ import { notFound, resolveStaffActor } from './alumni-onboarding-events-contribu
 export class AlumniEventPublishGrantGuard implements CanActivate {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(ALUMNI_OEC_GRANT_RESOLVER) private readonly grants: AlumniOecGrantResolver,
+    @Inject(ALUMNI_OEC_GRANT_RESOLVER)
+    private readonly grants: AlumniOecGrantResolver,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const req = context.switchToHttp().getRequest<RoleScopedRequest & { params?: Record<string, string> }>();
+    const req = context
+      .switchToHttp()
+      .getRequest<RoleScopedRequest & { params?: Record<string, string> }>();
     const tenantId = req.user?.tenant_id;
     const eventId = req.params?.id;
     if (!tenantId || !eventId) throw notFound();
@@ -34,9 +45,16 @@ export class AlumniEventPublishGrantGuard implements CanActivate {
       select: { organization_id: true },
     });
     if (!event?.organization_id) throw notFound();
-    const actor = await resolveStaffActor(req, event.organization_id, this.grants);
+    const actor = await resolveStaffActor(
+      req,
+      event.organization_id,
+      this.grants,
+    );
     if (!hasCapability(actor.capabilities, 'alumni.event.publish')) {
-      throw new DomainException(ErrorCode.ALUMNI_CAPABILITY_MISSING, 'Missing alumni.event.publish.');
+      throw new DomainException(
+        ErrorCode.ALUMNI_CAPABILITY_MISSING,
+        'Missing alumni.event.publish.',
+      );
     }
     return true;
   }

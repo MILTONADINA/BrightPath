@@ -11,7 +11,10 @@ describe('FR-011 profile-declared file exposure boundary', () => {
   const decl = { profileId: 'p1', maxBytes: 1024, maxMillis: 1000 };
 
   it('refuses a missing declaration (no file read can be enabled)', () => {
-    expect(validateBoundaryDeclaration(null)).toEqual({ ok: false, reason: 'MISSING' });
+    expect(validateBoundaryDeclaration(null)).toEqual({
+      ok: false,
+      reason: 'MISSING',
+    });
     expect(validateBoundaryDeclaration({ ...decl, profileId: '' })).toEqual({
       ok: false,
       reason: 'MISSING',
@@ -19,8 +22,12 @@ describe('FR-011 profile-declared file exposure boundary', () => {
   });
 
   it('refuses non-positive and non-integer budgets', () => {
-    expect(validateBoundaryDeclaration({ ...decl, maxBytes: 0 }).ok).toBe(false);
-    expect(validateBoundaryDeclaration({ ...decl, maxMillis: -1 }).ok).toBe(false);
+    expect(validateBoundaryDeclaration({ ...decl, maxBytes: 0 }).ok).toBe(
+      false,
+    );
+    expect(validateBoundaryDeclaration({ ...decl, maxMillis: -1 }).ok).toBe(
+      false,
+    );
     expect(validateBoundaryDeclaration({ ...decl, maxBytes: 1.5 })).toEqual({
       ok: false,
       reason: 'NOT_INTEGER',
@@ -28,7 +35,10 @@ describe('FR-011 profile-declared file exposure boundary', () => {
   });
 
   it('accepts a complete declaration', () => {
-    expect(validateBoundaryDeclaration(decl)).toEqual({ ok: true, declaration: decl });
+    expect(validateBoundaryDeclaration(decl)).toEqual({
+      ok: true,
+      declaration: decl,
+    });
   });
 
   it('reaches a boundary on whichever budget is hit first', () => {
@@ -38,7 +48,9 @@ describe('FR-011 profile-declared file exposure boundary', () => {
   });
 
   it('marks the provisional value as a planning target, not a claim', () => {
-    expect(FILE_PROXY_PROVISIONAL_BOUNDARY.status).toBe('PROVISIONAL_PLANNING_TARGET');
+    expect(FILE_PROXY_PROVISIONAL_BOUNDARY.status).toBe(
+      'PROVISIONAL_PLANNING_TARGET',
+    );
     expect(FILE_PROXY_PROVISIONAL_BOUNDARY.maxBytes).toBe(1048576);
     expect(FILE_PROXY_PROVISIONAL_BOUNDARY.maxMillis).toBe(30000);
   });

@@ -29,7 +29,8 @@ import type {
   RecordBoundaryWriteoffResponseDto,
 } from './dto/finance-writeoff.dto';
 
-export const WRITEOFFS_MIGRATION = '20261110124521_31_record_boundary_records.sql';
+export const WRITEOFFS_MIGRATION =
+  '20261110124521_31_record_boundary_records.sql';
 
 export const WRITEOFF_SELECT = {
   id: true,
@@ -48,7 +49,9 @@ export const WRITEOFF_SELECT = {
   request_digest: true,
 } as const;
 
-type WriteoffRow = Prisma.finance_writeoffsGetPayload<{ select: typeof WRITEOFF_SELECT }>;
+type WriteoffRow = Prisma.finance_writeoffsGetPayload<{
+  select: typeof WRITEOFF_SELECT;
+}>;
 type ApprovalRow = { approved_by: string; approved_at: Date } | null;
 
 export function writeoffView(
@@ -73,7 +76,10 @@ export function writeoffView(
   };
 }
 
-async function approvalOf(tx: RecordBoundaryDb, row: WriteoffRow): Promise<ApprovalRow> {
+async function approvalOf(
+  tx: RecordBoundaryDb,
+  row: WriteoffRow,
+): Promise<ApprovalRow> {
   return tx.finance_writeoff_approvals.findFirst({
     where: {
       tenant_id: row.tenant_id,
@@ -95,7 +101,8 @@ export async function scopedWriteoff(
     where: { ...where, tenant_id: tenantId },
     select: WRITEOFF_SELECT,
   });
-  if (!row || !scopeNamesLeaf(scope, row.organization_id)) throw recordNotFound();
+  if (!row || !scopeNamesLeaf(scope, row.organization_id))
+    throw recordNotFound();
   return row;
 }
 
@@ -121,9 +128,18 @@ export async function prepareWriteoff(
     assertSameRecordIntent(prior.request_digest, digest);
     return writeoffView(prior, await approvalOf(tx, prior));
   }
-  const obligation = await lockWriteoffObligation(tx, tenantId, dto.invoice_id, scope);
+  const obligation = await lockWriteoffObligation(
+    tx,
+    tenantId,
+    dto.invoice_id,
+    scope,
+  );
   const amount = new Prisma.Decimal(dto.amount);
-  assertSettledBasis(obligation, new Prisma.Decimal(dto.expected_amount_paid), null);
+  assertSettledBasis(
+    obligation,
+    new Prisma.Decimal(dto.expected_amount_paid),
+    null,
+  );
   const headroom = await writeoffHeadroom(tx, tenantId, obligation, null);
   assertWriteoffAdmissible(obligation, dto.currency, amount, headroom);
   const policy = assertWriteoffWithinPolicy(
@@ -188,7 +204,9 @@ export async function approveWriteoff(
   });
   if (prior) {
     assertSameRecordIntent(prior.request_digest, digest);
-    const row = await scopedWriteoff(tx, tenantId, scope, { id: prior.writeoff_id });
+    const row = await scopedWriteoff(tx, tenantId, scope, {
+      id: prior.writeoff_id,
+    });
     return writeoffView(row, await approvalOf(tx, row));
   }
   const row = await scopedWriteoff(tx, tenantId, scope, { id: writeoffId });
@@ -204,7 +222,12 @@ export async function approveWriteoff(
       'This write-off has already been decided.',
     );
   }
-  const obligation = await lockWriteoffObligation(tx, tenantId, row.invoice_id, scope);
+  const obligation = await lockWriteoffObligation(
+    tx,
+    tenantId,
+    row.invoice_id,
+    scope,
+  );
   if (obligation.organizationId !== row.organization_id) throw recordNotFound();
   assertSettledBasis(obligation, row.basis_amount_paid, row.basis_total_amount);
   const amount = new Prisma.Decimal(row.amount);
@@ -268,7 +291,10 @@ export async function listWriteoffs(
   invoiceId: string,
   after: string | undefined,
   limit: number,
-): Promise<{ data: RecordBoundaryWriteoffResponseDto[]; nextCursor: string | null }> {
+): Promise<{
+  data: RecordBoundaryWriteoffResponseDto[];
+  nextCursor: string | null;
+}> {
   const organizationIds = scope.tenantWide ? [] : scope.organizationIds;
   const rows = await tx.finance_writeoffs.findMany({
     where: {
@@ -283,7 +309,8 @@ export async function listWriteoffs(
   });
   const page = rows.slice(0, limit);
   const data: RecordBoundaryWriteoffResponseDto[] = [];
-  for (const row of page) data.push(writeoffView(row, await approvalOf(tx, row)));
+  for (const row of page)
+    data.push(writeoffView(row, await approvalOf(tx, row)));
   return {
     data,
     nextCursor: rows.length > limit ? page[page.length - 1].id : null,

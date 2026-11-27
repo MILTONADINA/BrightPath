@@ -11,7 +11,9 @@ describe('sandbox video provider fault paths', () => {
   it('returns a scripted error without creating a room', async () => {
     const adapter = new SandboxVideoProviderAdapter();
     adapter.scriptFault('create', 'error');
-    await expect(adapter.createRoom(request)).resolves.toEqual({ kind: 'error' });
+    await expect(adapter.createRoom(request)).resolves.toEqual({
+      kind: 'error',
+    });
     expect(adapter.roomCount()).toBe(0);
     expect(adapter.createEffects).toBe(0);
   });

@@ -80,4 +80,4 @@ TextDirection directionOf(String locale) =>
 /// Wraps a Latin identifier (invoice or admission number) in FIRST STRONG
 /// ISOLATE / POP DIRECTIONAL ISOLATE so it keeps its own direction inside
 /// right-to-left text and stays copyable.
-String isolateIdentifier(String id) => '⁨$id⁩';
+String isolateIdentifier(String id) => '\u2068$id\u2069';

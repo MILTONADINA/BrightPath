@@ -42,15 +42,27 @@ import {
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Capability missing' })
-@ApiNotFoundResponse({ description: 'Unknown, out-of-scope or disabled operation' })
+@ApiNotFoundResponse({
+  description: 'Unknown, out-of-scope or disabled operation',
+})
 @Controller('hr/linkages')
-@UseGuards(EmploymentAdmissionGuard, SupabaseGuard, RolesGuard, EmploymentCapabilityGuard)
+@UseGuards(
+  EmploymentAdmissionGuard,
+  SupabaseGuard,
+  RolesGuard,
+  EmploymentCapabilityGuard,
+)
 @Roles(UserRole.ADMIN)
 export class EmploymentRelationshipsLinkageController {
-  constructor(private readonly duplicates: EmploymentRelationshipsDuplicatesService) {}
+  constructor(
+    private readonly duplicates: EmploymentRelationshipsDuplicatesService,
+  ) {}
 
   @Get('possible-duplicates')
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.DUPLICATE_SIGNALS, EMPLOYMENT_CAPABILITIES.LINKAGE_READ)
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.DUPLICATE_SIGNALS,
+    EMPLOYMENT_CAPABILITIES.LINKAGE_READ,
+  )
   @ApiOperation({
     summary: 'Possible-duplicate signals between staff records of one school',
     description:
@@ -70,7 +82,10 @@ export class EmploymentRelationshipsLinkageController {
   }
 
   @Get()
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.LINKAGE_LIST, EMPLOYMENT_CAPABILITIES.LINKAGE_READ)
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.LINKAGE_LIST,
+    EMPLOYMENT_CAPABILITIES.LINKAGE_READ,
+  )
   @ApiOperation({ summary: 'Keyset page of recorded links of one school' })
   @ApiOkResponse({ type: EmploymentRelationshipsLinkagePageDto })
   listLinkages(

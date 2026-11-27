@@ -242,7 +242,11 @@ describe('common fail-closed edge contracts', () => {
 describe('common edge coverage', () => {
   it('context encoders neutralize hostile rich text, javascript URLs, formula cells, off-site redirects and CR/LF header values', () => {
     const portal = [
-      { surface: 'portal' as const, origin: 'https://portal.example.org', pathPrefix: '/reset-password' },
+      {
+        surface: 'portal' as const,
+        origin: 'https://portal.example.org',
+        pathPrefix: '/reset-password',
+      },
     ];
 
     // Rich text: script nodes, unknown marks and javascript: links are dropped.
@@ -275,37 +279,84 @@ describe('common edge coverage', () => {
     expect(rich.report.droppedAttributes).toContain('link.href');
 
     // HTML text: the framework-equivalent five-character escape.
-    const html = selectContextEncoder('html_text').encode('<img src=x onerror=alert(1)>');
+    const html = selectContextEncoder('html_text').encode(
+      '<img src=x onerror=alert(1)>',
+    );
     expect(html).toEqual({ ok: true, value: expect.not.stringContaining('<') });
 
     // URL: javascript:, data:, unknown schemes and control characters refused.
-    for (const url of ['javascript:alert(1)', 'JaVaScRiPt:x', 'data:text/html,x', 'foo:bar', 'https://a\u0000b']) {
+    for (const url of [
+      'javascript:alert(1)',
+      'JaVaScRiPt:x',
+      'data:text/html,x',
+      'foo:bar',
+      'https://a\u0000b',
+    ]) {
       expect(validateNavigationUrl(url).ok).toBe(false);
     }
     expect(validateNavigationUrl('https://portal.example.org/x').ok).toBe(true);
 
     // CSV: formula cells are neutralised and quoted.
-    for (const cell of ['=HYPERLINK("http://evil")', '+1', '-1+1', '@SUM(A1)']) {
+    for (const cell of [
+      '=HYPERLINK("http://evil")',
+      '+1',
+      '-1+1',
+      '@SUM(A1)',
+    ]) {
       const out = selectContextEncoder('csv').encode(cell);
       expect(out.ok).toBe(true);
       if (out.ok) expect(out.value).not.toMatch(/^"[=+\-@]/);
     }
 
     // Redirect: the selector never falls back; the exact allowlist decides.
-    expect(selectContextEncoder('redirect').encode('https://portal.example.org/reset-password').ok).toBe(false);
-    expect(matchRedirectTarget('https://evil.example/reset-password', 'portal', portal).allowed).toBe(false);
-    expect(matchRedirectTarget('https://portal.example.org@evil.example/', 'portal', portal).allowed).toBe(false);
-    expect(matchRedirectTarget('https://portal.example.org/reset-password', 'portal', []).allowed).toBe(false);
-    expect(matchRedirectTarget('https://portal.example.org/reset-password', 'portal', portal).allowed).toBe(true);
+    expect(
+      selectContextEncoder('redirect').encode(
+        'https://portal.example.org/reset-password',
+      ).ok,
+    ).toBe(false);
+    expect(
+      matchRedirectTarget(
+        'https://evil.example/reset-password',
+        'portal',
+        portal,
+      ).allowed,
+    ).toBe(false);
+    expect(
+      matchRedirectTarget(
+        'https://portal.example.org@evil.example/',
+        'portal',
+        portal,
+      ).allowed,
+    ).toBe(false);
+    expect(
+      matchRedirectTarget(
+        'https://portal.example.org/reset-password',
+        'portal',
+        [],
+      ).allowed,
+    ).toBe(false);
+    expect(
+      matchRedirectTarget(
+        'https://portal.example.org/reset-password',
+        'portal',
+        portal,
+      ).allowed,
+    ).toBe(true);
 
     // Header: CR/LF refused, never stripped; downloads are always attachments.
-    expect(validateHeaderValue('ok\r\nSet-Cookie: x=1')).toEqual({ ok: false, reason: 'control_character' });
+    expect(validateHeaderValue('ok\r\nSet-Cookie: x=1')).toEqual({
+      ok: false,
+      reason: 'control_character',
+    });
     const disposition = attachmentDisposition('"a";\r\nX: y.pdf');
     expect(disposition.startsWith('attachment; ')).toBe(true);
     expect(disposition).not.toMatch(/[\r\n]/);
     const set = jest.fn();
     expect(() =>
-      setDownloadHeaders({ setHeader: set }, { contentType: 'text/csv\r\nX: 1', filename: 'a.csv' }),
+      setDownloadHeaders(
+        { setHeader: set },
+        { contentType: 'text/csv\r\nX: 1', filename: 'a.csv' },
+      ),
     ).toThrow();
     expect(set).not.toHaveBeenCalled();
   });

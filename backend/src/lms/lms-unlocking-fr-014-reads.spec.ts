@@ -100,11 +100,9 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING FR-014 / US-67.6 unlocking reads (OQ-67-P
     it('a school outside the caller scope is not found', async () => {
       expect(
         await codeOf(
-          reads(grants([CAP.OVERRIDE])).unlockState(
-            actorOf(teacher),
-            course,
-            { organization_id: OTHER_SCHOOL },
-          ),
+          reads(grants([CAP.OVERRIDE])).unlockState(actorOf(teacher), course, {
+            organization_id: OTHER_SCHOOL,
+          }),
         ),
       ).toBe('LMS.DISCUSSION.NOT_FOUND');
     });
@@ -133,7 +131,10 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING FR-014 / US-67.6 unlocking reads (OQ-67-P
           intent_id: uuid(),
           organization_id: SCHOOL,
           base_version: base,
-          edges: edges.map(([m, r]) => ({ module_id: m, requires_module_id: r })),
+          edges: edges.map(([m, r]) => ({
+            module_id: m,
+            requires_module_id: r,
+          })),
         });
       await save(0, [[A, B]]);
       await save(1, []);

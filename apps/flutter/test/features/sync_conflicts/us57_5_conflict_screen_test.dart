@@ -67,13 +67,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(_en.syncConflictStateOpen), findsOneWidget);
       expect(find.byKey(const ValueKey('conflict-authored-version')),
-          findsOneWidget);
+          findsOneWidget,);
       expect(find.byKey(const ValueKey('conflict-server-version')),
-          findsOneWidget);
+          findsOneWidget,);
       expect(find.textContaining('71'), findsOneWidget);
       expect(find.textContaining('64'), findsOneWidget);
       expect(find.byKey(const ValueKey('conflict-no-grade-publish')),
-          findsOneWidget);
+          findsOneWidget,);
     });
 
     testWidgets('deny by default: no resolve action is offered',
@@ -99,7 +99,7 @@ void main() {
       expect(find.text(_en.syncConflictConfirmTitle), findsOneWidget);
       expect(api.sent, isEmpty, reason: 'nothing is sent before confirmation');
       await tester.tap(
-          find.widgetWithText(FilledButton, _en.syncConflictApplyAuthored));
+          find.widgetWithText(FilledButton, _en.syncConflictApplyAuthored),);
       await tester.pumpAndSettle();
       expect(api.sent.single.resolutionVersion, 1);
       expect(api.sent.single.action, SyncConflictAction.applyAuthored);

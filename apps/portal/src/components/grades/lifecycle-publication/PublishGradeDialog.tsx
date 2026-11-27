@@ -84,7 +84,7 @@ export function PublishGradeDialog({ open, version, onClose, onPublished }: Prop
         </Button>
         <Button
           variant="contained"
-          onClick={handlePublish}
+          onClick={() => { void handlePublish(); }}
           disabled={!approved || action.pending}
           data-testid="publish-confirm"
         >

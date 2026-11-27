@@ -8,16 +8,14 @@ import { updateAssessmentWithGradeFloor } from '../assessments/assessment-grade-
 describe('assertAssessmentsAcceptGradeWrites', () => {
   const prismaWithMax = (maxMarks: number) =>
     ({
-      $queryRaw: jest
-        .fn()
-        .mockResolvedValue([
-          {
-            id: 'assessment-1',
-            status: 'draft',
-            max_marks: maxMarks,
-            max_marks_exact: String(maxMarks),
-          },
-        ]),
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          id: 'assessment-1',
+          status: 'draft',
+          max_marks: maxMarks,
+          max_marks_exact: String(maxMarks),
+        },
+      ]),
     }) as unknown as PrismaService;
 
   it('rejects marks against the maximum read after the parent lock', async () => {
@@ -69,16 +67,14 @@ describe('assertAssessmentsAcceptGradeWrites', () => {
 
   it('keeps released assessments immutable', async () => {
     const prisma = {
-      $queryRaw: jest
-        .fn()
-        .mockResolvedValue([
-          {
-            id: 'assessment-1',
-            status: 'released',
-            max_marks: 100,
-            max_marks_exact: '100',
-          },
-        ]),
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          id: 'assessment-1',
+          status: 'released',
+          max_marks: 100,
+          max_marks_exact: '100',
+        },
+      ]),
     } as unknown as PrismaService;
     await expect(
       assertAssessmentsAcceptGradeWrites(prisma as never, 'tenant-1', [

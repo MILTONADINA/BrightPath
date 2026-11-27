@@ -131,7 +131,7 @@ export default function ExamSlipPage() {
         <ExamQueryState
           isLoading={registrations.isLoading}
           error={registrations.error}
-          onRetry={() => registrations.refetch()}
+          onRetry={() => { void registrations.refetch(); }}
           isEmpty={approved.length === 0}
           emptyMessage="No approved registrations to issue slips for"
         >

@@ -232,7 +232,7 @@ void main() {
 
       await service.save(roster: roster, attendance: marks, intentId: 'i-1');
       final retry = await service.save(
-          roster: roster, attendance: marks, intentId: 'i-1');
+          roster: roster, attendance: marks, intentId: 'i-1',);
 
       expect(retry.success, isTrue);
       expect(api.calls, hasLength(2));

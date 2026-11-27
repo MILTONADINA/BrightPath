@@ -51,14 +51,15 @@ const CORRECTION_INTENT = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 describe('FR-015 portal online register', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
   });
 
   describe('server-side completeness', () => {
     const incompleteRegisters: [string, Record<string, unknown>[]][] = [
-      ['a roster learner left out', [{ learner_id: LEARNER_A, status: 'PRESENT' }]],
+      [
+        'a roster learner left out',
+        [{ learner_id: LEARNER_A, status: 'PRESENT' }],
+      ],
       [
         'a learner marked twice',
         [
@@ -93,7 +94,9 @@ describe('FR-015 portal online register', () => {
 
     it('refuses an empty register: nothing is ever committed by default', () => {
       expect(() => assertCompleteMarks([LEARNER_A, LEARNER_B], [])).toThrow(
-        expect.objectContaining({ code: ErrorCode.ATTENDANCE_COMMIT_INCOMPLETE }),
+        expect.objectContaining({
+          code: ErrorCode.ATTENDANCE_COMMIT_INCOMPLETE,
+        }),
       );
     });
 
@@ -194,7 +197,9 @@ describe('FR-015 portal online register', () => {
       });
       expect(view.version_no).toBe(2);
       // Append-only: the commit mark exposes only a read on this path.
-      expect(Object.keys(prisma.attendance_commit_marks)).toEqual(['findFirst']);
+      expect(Object.keys(prisma.attendance_commit_marks)).toEqual([
+        'findFirst',
+      ]);
     });
   });
 });

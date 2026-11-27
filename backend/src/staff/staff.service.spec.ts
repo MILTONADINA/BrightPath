@@ -123,7 +123,12 @@ describe('StaffService', () => {
           useValue: {
             holdOrCloseSaga: jest.fn().mockResolvedValue('seat-held-1'),
             guardEffect: jest.fn(
-              (_t: string, _r: string, _s: string, effect: () => Promise<unknown>) => effect(),
+              (
+                _t: string,
+                _r: string,
+                _s: string,
+                effect: () => Promise<unknown>,
+              ) => effect(),
             ),
             settleQuietly: jest.fn().mockResolvedValue(undefined),
           },
@@ -633,15 +638,18 @@ describe('StaffService', () => {
     // (covered by the FR-017 specs); these cases run under a signed profile
     // whose staff_account row admits the designation field.
     beforeEach(() =>
-      bindStaffV1ProfileSource(() => ({
-        signed: true,
-        dataClasses: [
-          {
-            data_class: STAFF_ACCOUNT_DATA_CLASS,
-            admitted_fields: [...STAFF_ACCOUNT_CORE_FIELDS, 'designation'],
-          },
-        ],
-      }) as ActiveReleaseProfile),
+      bindStaffV1ProfileSource(
+        () =>
+          ({
+            signed: true,
+            dataClasses: [
+              {
+                data_class: STAFF_ACCOUNT_DATA_CLASS,
+                admitted_fields: [...STAFF_ACCOUNT_CORE_FIELDS, 'designation'],
+              },
+            ],
+          }) as ActiveReleaseProfile,
+      ),
     );
     afterEach(() => bindStaffV1ProfileSource(null));
 
@@ -697,7 +705,9 @@ describe('StaffService', () => {
       });
 
       expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
-      expect((mockPrismaService.staff as any).updateMany).not.toHaveBeenCalled();
+      expect(
+        (mockPrismaService.staff as any).updateMany,
+      ).not.toHaveBeenCalled();
       expect(mockPrismaService.staff.delete).not.toHaveBeenCalled();
     });
 
@@ -1400,7 +1410,13 @@ describe('EmploymentRelationships D4 joined journey', () => {
   /* eslint-enable @typescript-eslint/no-require-imports */
 
   it('BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll', () => {
-    expect(policy.payrollFamilyEnabled({ hrStaffRecordExists: true, subscriptionMentionsPayroll: true, payrollProfileRowApproved: false })).toBe(false);
+    expect(
+      policy.payrollFamilyEnabled({
+        hrStaffRecordExists: true,
+        subscriptionMentionsPayroll: true,
+        payrollProfileRowApproved: false,
+      }),
+    ).toBe(false);
   });
 
   it('BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001 hire a staff member without creating roles', () => {
@@ -1408,7 +1424,10 @@ describe('EmploymentRelationships D4 joined journey', () => {
   });
 
   it('BP-EMPLOYMENT-DATA-PURPOSE-AC-001 an ordinary manager reads assignment/contact fields', () => {
-    const projected = policy.projectEmployment({ id: 'e', assignments: [], bank_tax: {}, health: {} }, new Set());
+    const projected = policy.projectEmployment(
+      { id: 'e', assignments: [], bank_tax: {}, health: {} },
+      new Set(),
+    );
     expect(projected).toEqual({ id: 'e', assignments: [] });
   });
 
@@ -1418,6 +1437,13 @@ describe('EmploymentRelationships D4 joined journey', () => {
 
   it('BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf', () => {
     const from = new Date('2027-01-01T00:00:00Z');
-    expect(policy.decideEmploymentTerms({ leafInScope: true, proofPresent: true, period: { from, to: null }, activePeriods: [] })).toEqual({ ok: true });
+    expect(
+      policy.decideEmploymentTerms({
+        leafInScope: true,
+        proofPresent: true,
+        period: { from, to: null },
+        activePeriods: [],
+      }),
+    ).toEqual({ ok: true });
   });
 });

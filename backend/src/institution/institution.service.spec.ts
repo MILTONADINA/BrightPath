@@ -299,7 +299,9 @@ it('BP-BLUEPRINT-0495-001 BP-BLUEPRINT-0495-AC-001: Changing institution type en
   ).resolves.toMatchObject({ allowed: true });
 
   const page = await s.taxonomy.list(F62.actor, leaf, { limit: 100 });
-  expect(page.items.map((i: { version_no: number }) => i.version_no).sort()).toEqual([1, 2, 3]);
+  expect(
+    page.items.map((i: { version_no: number }) => i.version_no).sort(),
+  ).toEqual([1, 2, 3]);
   // The creation-intent replay lookup is tenant-level by design (no leaf
   // exists before the first write; organization-institutions.service.ts
   // findPrior). It is still pinned to the tenant and the CREATE operation;

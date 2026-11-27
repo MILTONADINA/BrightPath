@@ -134,6 +134,7 @@ describe('FR-004 retained paths are a closed, deny-by-default catalogue', () => 
       policy: new NoRetainedPathPolicy(),
       grants: new DenyAllRetainedPathGrants(),
     };
+    expect(Object.keys(RETAINED_PATH_CATALOGUE).length).toBeGreaterThan(0);
     for (const path of Object.keys(RETAINED_PATH_CATALOGUE) as RetainedPath[]) {
       await expect(
         codeOf(

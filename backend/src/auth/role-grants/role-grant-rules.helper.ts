@@ -47,7 +47,10 @@ export function sha256(value: string): string {
 }
 
 /** Canonical digest of the effect-defining request content (intent excluded). */
-export function roleGrantDigest(kind: string, content: Record<string, unknown>): string {
+export function roleGrantDigest(
+  kind: string,
+  content: Record<string, unknown>,
+): string {
   const keys = Object.keys(content).sort();
   return sha256(
     JSON.stringify([kind, keys.map((k) => [k, content[k] ?? null])]),
@@ -103,7 +106,12 @@ export async function assertLeafSchool(
     where: { id: organizationId, tenant_id: tenantId },
     select: { id: true, type: true, is_active: true, archived_at: true },
   });
-  if (!org || org.is_active === false || org.archived_at || org.type !== 'school') {
+  if (
+    !org ||
+    org.is_active === false ||
+    org.archived_at ||
+    org.type !== 'school'
+  ) {
     refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
   }
 }
@@ -149,7 +157,10 @@ export async function assertNoDuplicateOrDutyConflict(
     );
   }
   if (held.length > 0) {
-    refuse(ErrorCode.ACCESS_GRANT_DUPLICATE, 'An identical grant already exists');
+    refuse(
+      ErrorCode.ACCESS_GRANT_DUPLICATE,
+      'An identical grant already exists',
+    );
   }
 }
 

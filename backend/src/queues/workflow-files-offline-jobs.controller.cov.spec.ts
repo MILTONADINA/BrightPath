@@ -2,8 +2,12 @@ import { WorkflowFilesOfflineJobsController } from './workflow-files-offline-job
 
 describe('workflow schedule version route', () => {
   it('delegates createVersion to the schedule service for the caller', async () => {
-    const schedules = { createVersion: jest.fn().mockResolvedValue({ id: 'pol-1', version: 2 }) };
-    const controller = new WorkflowFilesOfflineJobsController(schedules as never);
+    const schedules = {
+      createVersion: jest.fn().mockResolvedValue({ id: 'pol-1', version: 2 }),
+    };
+    const controller = new WorkflowFilesOfflineJobsController(
+      schedules as never,
+    );
     const dto = { timezone: 'UTC' };
     await expect(
       controller.createVersion(

@@ -46,7 +46,10 @@ export interface ScopedStaff {
 }
 
 /** Throw the registered domain error for a WORK_LEAVE.* code string. */
-export function workLeaveError(code: string, message?: string): DomainException {
+export function workLeaveError(
+  code: string,
+  message?: string,
+): DomainException {
   const known = (Object.values(ErrorCode) as string[]).includes(code)
     ? (code as ErrorCode)
     : ErrorCode.OPERATION_NOT_PERMITTED;
@@ -99,7 +102,12 @@ export async function requireGrant(
     capability,
   );
   if (!scope || (!scope.tenantWide && scope.organizationIds.length === 0)) {
-    return refuse(deps, actor, capability, ErrorCode.WORK_LEAVE_CAPABILITY_NOT_GRANTED);
+    return refuse(
+      deps,
+      actor,
+      capability,
+      ErrorCode.WORK_LEAVE_CAPABILITY_NOT_GRANTED,
+    );
   }
   return scope;
 }
@@ -112,7 +120,11 @@ export function assertRecordInScope(
   if (!scopeCoversOrganization(scope, organizationId)) throw notFound();
 }
 
-const STAFF_SELECT = { id: true, organization_id: true, user_id: true } as const;
+const STAFF_SELECT = {
+  id: true,
+  organization_id: true,
+  user_id: true,
+} as const;
 
 /** Staff row by id under tenant + leaf scope; 404 otherwise. */
 export async function findStaffInScope(
@@ -198,7 +210,9 @@ export function toDateOnly(day: string): Date {
 }
 
 export function dateOnlyString(value: Date | string): string {
-  return typeof value === 'string' ? value.slice(0, 10) : value.toISOString().slice(0, 10);
+  return typeof value === 'string'
+    ? value.slice(0, 10)
+    : value.toISOString().slice(0, 10);
 }
 
 /** Keyset page bound shared by list reads (<= 100). */

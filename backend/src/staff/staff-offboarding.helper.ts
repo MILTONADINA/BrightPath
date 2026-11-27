@@ -233,32 +233,63 @@ export async function fenceStaffExit(
     });
     if (!transition) throw employmentNotFound();
     const state = transition.state as ExitTransitionState;
-    if (!exitFencingDue({ state, effective_at: transition.effective_at }, now)) {
-      return { transitionId, state, grantsFenced: 0, banUserId: null, staffId: null };
+    if (
+      !exitFencingDue({ state, effective_at: transition.effective_at }, now)
+    ) {
+      return {
+        transitionId,
+        state,
+        grantsFenced: 0,
+        banUserId: null,
+        staffId: null,
+      };
     }
     const organizationId = transition.organization_id;
     const employment = await tx.hr_employments.findFirst({
-      where: { id: transition.employment_id, tenant_id: tenantId, organization_id: organizationId },
+      where: {
+        id: transition.employment_id,
+        tenant_id: tenantId,
+        organization_id: organizationId,
+      },
       select: { id: true, staff_id: true },
     });
     if (!employment) throw employmentNotFound();
     const staff = await tx.staff.findFirst({
-      where: { id: employment.staff_id, tenant_id: tenantId, organization_id: organizationId },
+      where: {
+        id: employment.staff_id,
+        tenant_id: tenantId,
+        organization_id: organizationId,
+      },
       select: { id: true, user_id: true, organization_id: true },
     });
     if (!staff) throw employmentNotFound();
 
     const userId = staff.user_id;
-    const scope = await authorizeStaffExit(tx, tenantId, transition.actor_id, userId, staff);
+    const scope = await authorizeStaffExit(
+      tx,
+      tenantId,
+      transition.actor_id,
+      userId,
+      staff,
+    );
     if (userId) await assertOwnerRemainsAfterUserRemoval(tx, tenantId, userId);
 
     // HR state transitions — rows are retained, never deleted or tombstoned.
     await tx.staff.updateMany({
-      where: { id: staff.id, tenant_id: tenantId, organization_id: organizationId },
+      where: {
+        id: staff.id,
+        tenant_id: tenantId,
+        organization_id: organizationId,
+      },
       data: { employment_status: 'terminated', updated_at: now },
     });
     await tx.hr_employments.updateMany({
-      where: { id: employment.id, tenant_id: tenantId, organization_id: organizationId, status: 'active' },
+      where: {
+        id: employment.id,
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        status: 'active',
+      },
       data: { status: 'ended', updated_at: now },
     });
     await endActiveMemberships(tx, tenantId, staff.id, now);
@@ -278,7 +309,9 @@ export async function fenceStaffExit(
       grantsFenced = fenced.count;
       // Deliberately cross-tenant READ: global identity state may be disabled
       // only after proving no legitimate grant remains in any tenant.
-      const remaining = await tx.user_roles.count({ where: { user_id: userId } });
+      const remaining = await tx.user_roles.count({
+        where: { user_id: userId },
+      });
       const globallyDisabled = remaining === 0;
       if (globallyDisabled) {
         await tx.profiles.updateMany({
@@ -312,11 +345,18 @@ export async function fenceStaffExit(
 
     const fencingEventRef = randomUUID();
     const moved = await tx.hr_exit_transitions.updateMany({
-      where: { id: transition.id, tenant_id: tenantId, organization_id: organizationId, state: 'scheduled' },
+      where: {
+        id: transition.id,
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        state: 'scheduled',
+      },
       data: { state: 'effected', fencing_event_ref: fencingEventRef },
     });
     if (moved.count !== 1) {
-      throw new ConflictException('The exit changed concurrently; retry the request');
+      throw new ConflictException(
+        'The exit changed concurrently; retry the request',
+      );
     }
     // FR-003 (feature 36): offboarded assignments stop authorizing at the next request.
     if (userId && grantsFenced > 0) {
@@ -334,9 +374,19 @@ export async function fenceStaffExit(
       action: 'employment.exit.fence',
       resourceType: 'hr_exit_transition',
       resourceId: transition.id,
-      changes: { grants_fenced: grantsFenced, sessions, fencing_event_ref: fencingEventRef },
+      changes: {
+        grants_fenced: grantsFenced,
+        sessions,
+        fencing_event_ref: fencingEventRef,
+      },
     });
-    return { transitionId, state: 'effected' as const, grantsFenced, banUserId, staffId: staff.id };
+    return {
+      transitionId,
+      state: 'effected' as const,
+      grantsFenced,
+      banUserId,
+      staffId: staff.id,
+    };
   });
 
   if (outcome.banUserId && outcome.staffId) {
@@ -371,13 +421,21 @@ export async function processDueStaffExits(
   let refused = 0;
   for (const row of due) {
     try {
-      const result = await fenceStaffExit(prisma, supabase, row.tenant_id, row.id, now);
+      const result = await fenceStaffExit(
+        prisma,
+        supabase,
+        row.tenant_id,
+        row.id,
+        now,
+      );
       if (result.state === 'effected') fenced += 1;
     } catch (error) {
       // Stays 'scheduled' (visible, never reported as fenced). Opaque id only.
       refused += 1;
       const name = error instanceof Error ? error.name : 'UnknownError';
-      logger.error(`Staff exit fence refused for transition ${row.id}: ${name}`);
+      logger.error(
+        `Staff exit fence refused for transition ${row.id}: ${name}`,
+      );
     }
   }
   return { fenced, refused };
@@ -446,10 +504,14 @@ async function banAuthUser(
       ban_duration: BAN_DURATION,
     });
     if (error) {
-      logger.error(`Staff exit: auth ban failed for user ${userId} (staff ${staffId})`);
+      logger.error(
+        `Staff exit: auth ban failed for user ${userId} (staff ${staffId})`,
+      );
     }
   } catch {
-    logger.error(`Staff exit: auth ban failed for user ${userId} (staff ${staffId})`);
+    logger.error(
+      `Staff exit: auth ban failed for user ${userId} (staff ${staffId})`,
+    );
   }
 }
 

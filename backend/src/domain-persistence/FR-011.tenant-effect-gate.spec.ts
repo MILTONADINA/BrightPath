@@ -24,11 +24,29 @@ const NOW = new Date('2026-11-12T10:00:00.000Z');
 const ARCHIVED_AT = new Date('2026-11-12T09:00:00.000Z');
 
 function store(latest: Record<string, unknown> | null) {
-  return { tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(latest) } };
+  return {
+    tenant_lifecycle_transitions: {
+      findFirst: jest.fn().mockResolvedValue(latest),
+    },
+  };
 }
 
-const archived = { tenant_id: TENANT, version: 3, from_state: 'CANCELED', to_state: 'ARCHIVED', effective_at: ARCHIVED_AT, created_at: ARCHIVED_AT, request_digest: 'd' };
-const restored = { ...archived, version: 4, from_state: 'ARCHIVED', to_state: 'CANCELED', effective_at: NOW };
+const archived = {
+  tenant_id: TENANT,
+  version: 3,
+  from_state: 'CANCELED',
+  to_state: 'ARCHIVED',
+  effective_at: ARCHIVED_AT,
+  created_at: ARCHIVED_AT,
+  request_digest: 'd',
+};
+const restored = {
+  ...archived,
+  version: 4,
+  from_state: 'ARCHIVED',
+  to_state: 'CANCELED',
+  effective_at: NOW,
+};
 
 async function codeOf(p: Promise<unknown>): Promise<string | undefined> {
   try {
@@ -45,9 +63,21 @@ describe('FR-011 tenant effect gate (BP-TENANT-ARCHIVE-AC-001)', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('positive control: a tenant with no transition or a non-archived state accepts effects', async () => {
-    for (const latest of [null, { ...archived, to_state: 'ACTIVE' }, { ...archived, to_state: 'RESTRICTED' }]) {
+    for (const latest of [
+      null,
+      { ...archived, to_state: 'ACTIVE' },
+      { ...archived, to_state: 'RESTRICTED' },
+    ]) {
+      expect(Array.from(TENANT_EFFECT_KINDS).length).toBeGreaterThan(0);
       for (const kind of TENANT_EFFECT_KINDS) {
-        await expect(assertTenantAcceptsNewEffects(store(latest) as never, TENANT, { kind }, NOW)).resolves.toEqual({
+        await expect(
+          assertTenantAcceptsNewEffects(
+            store(latest) as never,
+            TENANT,
+            { kind },
+            NOW,
+          ),
+        ).resolves.toEqual({
           allowed: true,
           basis: 'NOT_ARCHIVED',
         });
@@ -57,25 +87,57 @@ describe('FR-011 tenant effect gate (BP-TENANT-ARCHIVE-AC-001)', () => {
 
   it('refuses a new effect of every kind once the archive is in force, counting by kind only', async () => {
     for (const kind of TENANT_EFFECT_KINDS) {
-      expect(await codeOf(assertTenantAcceptsNewEffects(store(archived) as never, TENANT, { kind }, NOW))).toBe(
-        ErrorCode.TENANT_ARCHIVED_EFFECT_DENIED,
-      );
+      expect(
+        await codeOf(
+          assertTenantAcceptsNewEffects(
+            store(archived) as never,
+            TENANT,
+            { kind },
+            NOW,
+          ),
+        ),
+      ).toBe(ErrorCode.TENANT_ARCHIVED_EFFECT_DENIED);
     }
-    expect(tenantArchiveBlockedEffectsSnapshot()).toEqual({ job: 1, session: 1, provider: 1, local_client: 1 });
+    expect(tenantArchiveBlockedEffectsSnapshot()).toEqual({
+      job: 1,
+      session: 1,
+      provider: 1,
+      local_client: 1,
+    });
   });
 
   it('reads the latest transition with an explicit tenant predicate at effect time', async () => {
     const db = store(null);
-    await assertTenantAcceptsNewEffects(db as never, TENANT, { kind: 'job' }, NOW);
+    await assertTenantAcceptsNewEffects(
+      db as never,
+      TENANT,
+      { kind: 'job' },
+      NOW,
+    );
     expect(db.tenant_lifecycle_transitions.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tenant_id: TENANT }, orderBy: { version: 'desc' } }),
+      expect.objectContaining({
+        where: { tenant_id: TENANT },
+        orderBy: { version: 'desc' },
+      }),
     );
   });
 
   it('a scheduled archive whose effective time is still ahead does not yet block', () => {
-    const future = { ...archived, effective_at: new Date('2026-11-13T00:00:00.000Z') };
-    expect(decideTenantEffect(future, { kind: 'session' }, NOW)).toEqual({ allowed: true, basis: 'NOT_ARCHIVED' });
-    expect(decideTenantEffect(future, { kind: 'session' }, new Date('2026-11-13T00:00:00.000Z'))).toEqual({
+    const future = {
+      ...archived,
+      effective_at: new Date('2026-11-13T00:00:00.000Z'),
+    };
+    expect(decideTenantEffect(future, { kind: 'session' }, NOW)).toEqual({
+      allowed: true,
+      basis: 'NOT_ARCHIVED',
+    });
+    expect(
+      decideTenantEffect(
+        future,
+        { kind: 'session' },
+        new Date('2026-11-13T00:00:00.000Z'),
+      ),
+    ).toEqual({
       allowed: false,
       reason: 'TENANT_ARCHIVED',
     });
@@ -84,7 +146,13 @@ describe('FR-011 tenant effect gate (BP-TENANT-ARCHIVE-AC-001)', () => {
   it('lets a job or provider reconcile an effect initiated before the archive took effect', () => {
     const before = new Date('2026-11-12T08:59:59.999Z');
     for (const kind of ['job', 'provider'] as const) {
-      expect(decideTenantEffect(archived, { kind, mode: 'reconcile-initiated-effect', initiatedAt: before }, NOW)).toEqual({
+      expect(
+        decideTenantEffect(
+          archived,
+          { kind, mode: 'reconcile-initiated-effect', initiatedAt: before },
+          NOW,
+        ),
+      ).toEqual({
         allowed: true,
         basis: 'RECONCILE_INITIATED_EFFECT',
       });
@@ -94,15 +162,34 @@ describe('FR-011 tenant effect gate (BP-TENANT-ARCHIVE-AC-001)', () => {
   it('the reconcile allowance is narrow: not for sessions or local clients, not for effects at or after archive', () => {
     const before = new Date('2026-11-12T08:00:00.000Z');
     for (const kind of ['session', 'local_client'] as const) {
-      expect(decideTenantEffect(archived, { kind, mode: 'reconcile-initiated-effect', initiatedAt: before }, NOW).allowed).toBe(false);
+      expect(
+        decideTenantEffect(
+          archived,
+          { kind, mode: 'reconcile-initiated-effect', initiatedAt: before },
+          NOW,
+        ).allowed,
+      ).toBe(false);
     }
     for (const initiatedAt of [ARCHIVED_AT, NOW, new Date('invalid')]) {
-      expect(decideTenantEffect(archived, { kind: 'provider', mode: 'reconcile-initiated-effect', initiatedAt }, NOW).allowed).toBe(false);
+      expect(
+        decideTenantEffect(
+          archived,
+          { kind: 'provider', mode: 'reconcile-initiated-effect', initiatedAt },
+          NOW,
+        ).allowed,
+      ).toBe(false);
     }
   });
 
   it('restore lifts the gate: the restored state accepts new effects again', async () => {
-    await expect(assertTenantAcceptsNewEffects(store(restored) as never, TENANT, { kind: 'session' }, NOW)).resolves.toMatchObject({
+    await expect(
+      assertTenantAcceptsNewEffects(
+        store(restored) as never,
+        TENANT,
+        { kind: 'session' },
+        NOW,
+      ),
+    ).resolves.toMatchObject({
       allowed: true,
     });
   });
@@ -110,19 +197,31 @@ describe('FR-011 tenant effect gate (BP-TENANT-ARCHIVE-AC-001)', () => {
   it('a missing tenant id is refused before any read; null is never a wildcard', async () => {
     const db = store(null);
     for (const tenantId of [null, undefined, '']) {
-      expect(await codeOf(assertTenantAcceptsNewEffects(db as never, tenantId, { kind: 'job' }, NOW))).toBe(
-        ErrorCode.PERSISTENCE_RESOURCE_NOT_FOUND,
-      );
+      expect(
+        await codeOf(
+          assertTenantAcceptsNewEffects(
+            db as never,
+            tenantId,
+            { kind: 'job' },
+            NOW,
+          ),
+        ),
+      ).toBe(ErrorCode.PERSISTENCE_RESOURCE_NOT_FOUND);
     }
     expect(db.tenant_lifecycle_transitions.findFirst).not.toHaveBeenCalled();
   });
 
   it('config write on an archived tenant is refused inside the transaction before any version row is written', async () => {
-    jest.spyOn(registry, 'tenantConfigDefinition').mockReturnValue({ schemaVersion: 1 } as never);
+    jest
+      .spyOn(registry, 'tenantConfigDefinition')
+      .mockReturnValue({ schemaVersion: 1 } as never);
     jest.spyOn(registry, 'tenantConfigValueValid').mockReturnValue(true);
     const tx = {
       ...store(archived),
-      tenant_config_versions: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn() },
+      tenant_config_versions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
     };
     const prisma = {
       organizations: { findFirst: jest.fn().mockResolvedValue({ id: SCHOOL }) },
@@ -130,11 +229,27 @@ describe('FR-011 tenant effect gate (BP-TENANT-ARCHIVE-AC-001)', () => {
       $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
     };
     const audit = { logAwait: jest.fn() };
-    jest.spyOn(tenantTime, 'resolveTenantLocalDate').mockResolvedValue('2026-11-12');
-    const service = new TenantConfigVersionService(prisma as never, audit as never);
-    const actor = { tenantId: TENANT, actorId: '00000000-0000-4000-8000-0000000000e1', scope: { tenantWide: false, organizationIds: [SCHOOL] } };
-    const dto = { value: { label: 'x' }, base_version: 0, organization_id: SCHOOL, intent_id: '00000000-0000-4000-8000-0000000000f2' };
-    expect(await codeOf(service.put(actor, 'k', dto))).toBe(ErrorCode.TENANT_ARCHIVED_EFFECT_DENIED);
+    jest
+      .spyOn(tenantTime, 'resolveTenantLocalDate')
+      .mockResolvedValue('2026-11-12');
+    const service = new TenantConfigVersionService(
+      prisma as never,
+      audit as never,
+    );
+    const actor = {
+      tenantId: TENANT,
+      actorId: '00000000-0000-4000-8000-0000000000e1',
+      scope: { tenantWide: false, organizationIds: [SCHOOL] },
+    };
+    const dto = {
+      value: { label: 'x' },
+      base_version: 0,
+      organization_id: SCHOOL,
+      intent_id: '00000000-0000-4000-8000-0000000000f2',
+    };
+    expect(await codeOf(service.put(actor, 'k', dto))).toBe(
+      ErrorCode.TENANT_ARCHIVED_EFFECT_DENIED,
+    );
     expect(tx.tenant_config_versions.create).not.toHaveBeenCalled();
     expect(audit.logAwait).not.toHaveBeenCalled();
   });

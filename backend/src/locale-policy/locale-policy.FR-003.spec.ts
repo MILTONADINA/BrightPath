@@ -34,6 +34,7 @@ const scope = (digest: string, actorId = ACTOR) => ({
 
 describe('FR-003 per-operation ZERO_OR_ONE intent contract', () => {
   it('[BP-GLOBAL-AC-004 FR-003] declares ZERO_OR_ONE for every mutation and NONE for every read', () => {
+    expect(Array.from(LOCALE_POLICY_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of LOCALE_POLICY_OPERATIONS) {
       const isRead = op.id.endsWith('_READ');
       expect(op.idempotency).toBe(isRead ? 'NONE' : 'ZERO_OR_ONE');

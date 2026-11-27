@@ -211,7 +211,9 @@ describe('US-73.1 / FR-002 replayed state is refused before any provider call (B
 
   it('refuses when the start row is still valid but the consume loses the race', async () => {
     const { service, state, prisma, exchangeCode } = await started();
-    prisma.integration_oauth_starts.updateMany.mockResolvedValueOnce({ count: 0 });
+    prisma.integration_oauth_starts.updateMany.mockResolvedValueOnce({
+      count: 0,
+    });
     await expect(
       service.callback(ALICE, state, 'code', 'browser-A', NOW),
     ).rejects.toMatchObject({

@@ -171,6 +171,7 @@ describe('FR-010 boarding release inventory and denial proof', () => {
   });
 
   it('no boarding controller or handler carries the release-authority probe marker', () => {
+    expect(Array.from(routes).length).toBeGreaterThan(0);
     for (const route of routes) {
       expect(
         Reflect.getMetadata(RELEASE_AUTHORITY_PROBE_KEY, route.fn),
@@ -193,6 +194,7 @@ describe('FR-010 boarding release inventory and denial proof', () => {
       if (!('VERCEL' in environment)) delete process.env.VERCEL;
       const guard = new ReleaseAdmissionGuard(new Reflector());
 
+      expect(Array.from(routes).length).toBeGreaterThan(0);
       for (const route of routes) {
         let thrown: unknown;
         try {
@@ -296,6 +298,7 @@ describe('FR-010 boarding release inventory and denial proof', () => {
   });
 
   it('exposes no field or function that could admit an operation', () => {
+    expect(Array.from(BOARDING_RELEASE_INVENTORY).length).toBeGreaterThan(0);
     for (const operation of BOARDING_RELEASE_INVENTORY) {
       expect(Object.keys(operation).sort()).toEqual(
         ['admission', 'controller', 'handler', 'method', 'path'].sort(),

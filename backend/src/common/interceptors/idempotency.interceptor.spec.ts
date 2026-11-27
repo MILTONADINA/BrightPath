@@ -1563,25 +1563,35 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     const digestShown = computeEffectDigest(shown);
     const digestOtherAmount = computeEffectDigest(otherAmount);
     const digestOtherSubject = computeEffectDigest(otherSubject);
-    expect(new Set([digestShown, digestOtherAmount, digestOtherSubject]).size).toBe(3);
+    expect(
+      new Set([digestShown, digestOtherAmount, digestOtherSubject]).size,
+    ).toBe(3);
 
     // Server-side effect ledger: the handler recomputes the digest from
     // CURRENT state inside its transaction and commits only on a match.
     let serverState: UxEffectSubject = shown;
     const effects: string[] = [];
-    const commit = (body: { confirmed_effect_digest?: string | null }) => () => {
-      const digest = assertConfirmationFresh({
-        confirmed_effect_digest: body.confirmed_effect_digest,
-        current: serverState,
-        authority_rechecked_in_transaction: true,
-      });
-      effects.push(digest);
-      return { payment_id: `pay-${effects.length}`, effect_digest: digest };
-    };
+    const commit =
+      (body: { confirmed_effect_digest?: string | null }) => () => {
+        const digest = assertConfirmationFresh({
+          confirmed_effect_digest: body.confirmed_effect_digest,
+          current: serverState,
+          authority_rechecked_in_transaction: true,
+        });
+        effects.push(digest);
+        return { payment_id: `pay-${effects.length}`, effect_digest: digest };
+      };
 
     // 1. The confirmation issued for the shown amount and subject commits once.
-    const firstBody = { amount_minor: '150000', confirmed_effect_digest: digestShown };
-    const first = await run(interceptor, context(path, 'pay-key-1', firstBody), commit(firstBody));
+    const firstBody = {
+      amount_minor: '150000',
+      confirmed_effect_digest: digestShown,
+    };
+    const first = await run(
+      interceptor,
+      context(path, 'pay-key-1', firstBody),
+      commit(firstBody),
+    );
     expect(first).toEqual({ payment_id: 'pay-1', effect_digest: digestShown });
     expect(effects).toHaveLength(1);
 
@@ -1617,7 +1627,10 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     //    is a request mismatch: 409, the handler never runs, no new effect,
     //    and the cached first response is not served as if it confirmed it.
     for (const digest of [digestOtherAmount, digestOtherSubject]) {
-      const staleBody = { amount_minor: '150000', confirmed_effect_digest: digest };
+      const staleBody = {
+        amount_minor: '150000',
+        confirmed_effect_digest: digest,
+      };
       const handler = jest.fn(commit(staleBody));
       await expect(
         run(interceptor, context(path, 'pay-key-1', staleBody), handler),
@@ -1637,9 +1650,16 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     //    preview) cannot commit under a NEW key either: 409
     //    UX.CONFIRMATION.STALE, no effect.
     serverState = otherAmount;
-    const staleFresh = { amount_minor: '150000', confirmed_effect_digest: digestShown };
+    const staleFresh = {
+      amount_minor: '150000',
+      confirmed_effect_digest: digestShown,
+    };
     await expect(
-      run(interceptor, context(path, 'pay-key-2', staleFresh), commit(staleFresh)),
+      run(
+        interceptor,
+        context(path, 'pay-key-2', staleFresh),
+        commit(staleFresh),
+      ),
     ).rejects.toMatchObject({ code: 'UX.CONFIRMATION.STALE', status: 409 });
     expect(effects).toHaveLength(1);
 
@@ -1654,7 +1674,11 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       confirmed_effect_digest: null,
     };
     await expect(
-      run(interceptor, context(path, 'pay-key-3', biometricOnly), commit(biometricOnly)),
+      run(
+        interceptor,
+        context(path, 'pay-key-3', biometricOnly),
+        commit(biometricOnly),
+      ),
     ).rejects.toMatchObject({ code: 'UX.CONFIRMATION.STALE' });
     expect(effects).toHaveLength(1);
 
@@ -1700,7 +1724,11 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       return { session_id: 'sess-1', committed: body.marks.length };
     });
 
-    const first = await run(interceptor, context(path, 'register-1', body), handler);
+    const first = await run(
+      interceptor,
+      context(path, 'register-1', body),
+      handler,
+    );
     expect(first).toEqual({ session_id: 'sess-1', committed: 50 });
 
     // A slow-network client retries the same bulk confirmation three times.

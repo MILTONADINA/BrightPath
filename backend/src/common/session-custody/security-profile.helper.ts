@@ -29,7 +29,8 @@ export const SECURITY_PARAMETER_ENV = {
   'bff.ceremony.issue_limit': 'BFF_CEREMONY_ISSUE_LIMIT',
   'bff.ceremony.claim_attempts': 'BFF_CEREMONY_CLAIM_ATTEMPTS',
   'auth.login.identifier_limit': 'AUTH_LOGIN_IDENTIFIER_LIMIT',
-  'auth.login.identifier_window_seconds': 'AUTH_LOGIN_IDENTIFIER_WINDOW_SECONDS',
+  'auth.login.identifier_window_seconds':
+    'AUTH_LOGIN_IDENTIFIER_WINDOW_SECONDS',
   'auth.login.address_limit_per_minute': 'AUTH_LOGIN_ADDRESS_LIMIT_PER_MINUTE',
   'auth.login.global_limit_per_minute': 'AUTH_LOGIN_GLOBAL_LIMIT_PER_MINUTE',
   'auth.ceremony.identifier_limit': 'AUTH_CEREMONY_IDENTIFIER_LIMIT',
@@ -116,7 +117,10 @@ export function parseSecurityProfileParameters(
       else parseRule(key, rule, errors);
     }
   }
-  if (!Array.isArray(features) || !features.every((f) => typeof f === 'string')) {
+  if (
+    !Array.isArray(features) ||
+    !features.every((f) => typeof f === 'string')
+  ) {
     errors.push('required_provider_features_invalid');
   }
   if (errors.length > 0) return { ok: false, errors };

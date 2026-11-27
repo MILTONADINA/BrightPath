@@ -579,20 +579,27 @@ describe('EntitlementsService', () => {
       ['a paid plan with a trial', 'plan-1', true],
       ['a paid plan without a trial', 'plan-1', false],
       ['a zero-cost plan', 'starter-plan', true],
-    ])('refuses %s with SAAS.OFFER.UNAVAILABLE and writes nothing', async (_label, planId, startTrial) => {
-      mockPrismaService.plan_catalog = { findUnique: jest.fn() };
-      mockPrismaService.tenant_subscription = {
-        ...mockPrismaService.tenant_subscription,
-        findUnique: jest.fn(),
-        create: jest.fn(),
-      };
+    ])(
+      'refuses %s with SAAS.OFFER.UNAVAILABLE and writes nothing',
+      async (_label, planId, startTrial) => {
+        mockPrismaService.plan_catalog = { findUnique: jest.fn() };
+        mockPrismaService.tenant_subscription = {
+          ...mockPrismaService.tenant_subscription,
+          findUnique: jest.fn(),
+          create: jest.fn(),
+        };
 
-      await expect(
-        service.subscribeToPlan('tenant-1', planId, startTrial),
-      ).rejects.toMatchObject({ code: 'SAAS.OFFER.UNAVAILABLE' });
-      expect(mockPrismaService.plan_catalog.findUnique).not.toHaveBeenCalled();
-      expect(mockPrismaService.tenant_subscription.create).not.toHaveBeenCalled();
-    });
+        await expect(
+          service.subscribeToPlan('tenant-1', planId, startTrial),
+        ).rejects.toMatchObject({ code: 'SAAS.OFFER.UNAVAILABLE' });
+        expect(
+          mockPrismaService.plan_catalog.findUnique,
+        ).not.toHaveBeenCalled();
+        expect(
+          mockPrismaService.tenant_subscription.create,
+        ).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('cancelSubscription', () => {

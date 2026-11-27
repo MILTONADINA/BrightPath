@@ -11,8 +11,14 @@ import { Request, Response } from 'express';
 import { DomainException } from '../errors/domain.exception';
 import { SentryService } from '../monitoring/sentry.service';
 import { mapPrismaError } from './prisma-error.mapper';
-import { poolSaturationException, poolSaturationOutcome } from './pool-saturation.helper';
-import { poolRetryAfterSeconds, resolvePoolConfig } from '../../prisma/pool-config.helper';
+import {
+  poolSaturationException,
+  poolSaturationOutcome,
+} from './pool-saturation.helper';
+import {
+  poolRetryAfterSeconds,
+  resolvePoolConfig,
+} from '../../prisma/pool-config.helper';
 import { correlationIdFor } from '../errors/error-contract.redaction';
 import {
   errorContractFields,
@@ -66,8 +72,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const exception = saturation
       ? poolSaturationException(saturation)
       : resolveApiReplayException(raw, request);
-    if (saturation === 'shed' && typeof response.setHeader === 'function' && !response.headersSent) {
-      response.setHeader('Retry-After', String(poolRetryAfterSeconds(resolvePoolConfig())));
+    if (
+      saturation === 'shed' &&
+      typeof response.setHeader === 'function' &&
+      !response.headersSent
+    ) {
+      response.setHeader(
+        'Retry-After',
+        String(poolRetryAfterSeconds(resolvePoolConfig())),
+      );
     }
     withholdResendInstruction(exception, response);
     // Never copy query parameters into logs, monitoring, or the client-facing
@@ -243,7 +256,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
     // failures always point at the fields; the entered input stays client-side.
     let hints: { user_key: string; next_action: string } | null =
       code === 'VALIDATION.FAILED'
-        ? { user_key: 'errors.validation.failed', next_action: 'CORRECT_FIELDS' }
+        ? {
+            user_key: 'errors.validation.failed',
+            next_action: 'CORRECT_FIELDS',
+          }
         : envelopeHints(code);
 
     // Feature 40 FR-009: on a pre-auth credential ceremony, an unknown

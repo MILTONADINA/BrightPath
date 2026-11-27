@@ -115,8 +115,12 @@ describe('US-08.3 locale and accessibility admission across login and recovery',
       { journey: 'login', evidence_ref: 'a11y/login-run-3' },
       { journey: 'recovery', evidence_ref: 'a11y/recovery-run-3' },
     ]);
-    expect(prisma.control_plane_audit_facts.create.mock.calls[0][0].data)
-      .toMatchObject({ action: 'profile.locale.admitted', outcome_code: 'ADMITTED' });
+    expect(
+      prisma.control_plane_audit_facts.create.mock.calls[0][0].data,
+    ).toMatchObject({
+      action: 'profile.locale.admitted',
+      outcome_code: 'ADMITTED',
+    });
     // Admission is evidence only: it enables no language and writes no profile cell.
     expect(prisma.profile_cells.create).not.toHaveBeenCalled();
   });
@@ -242,13 +246,18 @@ describe('US-08.3 locale and accessibility admission across login and recovery',
   it('validates the locale tag and the script code at the transport', async () => {
     for (const locale of ['en', 'am-Ethi', 'ar-EG', 'sw-KE']) {
       expect(
-        await validate(plainToInstance(CohortProfilesLocaleParamDto, { locale })),
+        await validate(
+          plainToInstance(CohortProfilesLocaleParamDto, { locale }),
+        ),
       ).toEqual([]);
     }
     for (const locale of ['EN', 'english', 'en_GB', '../en']) {
       expect(
-        (await validate(plainToInstance(CohortProfilesLocaleParamDto, { locale })))
-          .length,
+        (
+          await validate(
+            plainToInstance(CohortProfilesLocaleParamDto, { locale }),
+          )
+        ).length,
       ).toBeGreaterThan(0);
     }
     const badScript = plainToInstance(

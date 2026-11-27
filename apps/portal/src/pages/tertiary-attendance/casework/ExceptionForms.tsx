@@ -104,7 +104,7 @@ export function RequestExceptionForm({ onDone }: { onDone: (e: CaseworkException
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate aria-label={t('exception.request')}>
+    <Box component="form" onSubmit={(e) => { void submit(e); }} noValidate aria-label={t('exception.request')}>
       <Stack spacing={1.5}>
         <TextField label="Learner reference" required value={f.learnerId} onChange={(e) => set('learnerId')(e.target.value)} />
         <TextField label="Exam reference" required value={f.examRef} onChange={(e) => set('examRef')(e.target.value)} />
@@ -142,7 +142,7 @@ export function DecideExceptionForm({ exceptionId, onDone }: { exceptionId?: str
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate aria-label={t('exception.decide')}>
+    <Box component="form" onSubmit={(e) => { void submit(e); }} noValidate aria-label={t('exception.decide')}>
       <Stack spacing={1.5}>
         <TextField label="Exception reference" required value={id} onChange={(e) => { intent.renew(); setId(e.target.value); }} />
         <RadioGroup row value={outcome} aria-label="Decision" onChange={(e) => { intent.renew(); setOutcome(e.target.value as 'APPROVED' | 'REJECTED'); }}>

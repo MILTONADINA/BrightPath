@@ -14,7 +14,11 @@ describe('admissions lead, withdrawal and offer-response controllers', () => {
     const followUps = { record: jest.fn() };
     const conversions = { convert: jest.fn() };
     const inbox = { list: jest.fn() };
-    const c = new AdmissionsLeadController(followUps as never, conversions as never, inbox as never);
+    const c = new AdmissionsLeadController(
+      followUps as never,
+      conversions as never,
+      inbox as never,
+    );
 
     it('lists the inbox for the tenant and actor', () => {
       inbox.list.mockReturnValue('page');
@@ -29,7 +33,12 @@ describe('admissions lead, withdrawal and offer-response controllers', () => {
     it('converts a lead', () => {
       conversions.convert.mockReturnValue('conv');
       expect(c.convert(req, 'lead-1', dto)).toBe('conv');
-      expect(conversions.convert).toHaveBeenCalledWith('t1', 'lead-1', dto, 'a1');
+      expect(conversions.convert).toHaveBeenCalledWith(
+        't1',
+        'lead-1',
+        dto,
+        'a1',
+      );
     });
     it('refuses unauthenticated calls before touching a service', () => {
       expect(() => c.list(anon, dto)).toThrow();
@@ -45,7 +54,12 @@ describe('admissions lead, withdrawal and offer-response controllers', () => {
     const queries = { leadFollowUps: jest.fn().mockReturnValue('history') };
     const c = new AdmissionsLeadHistoryController(queries as never);
     expect(c.history(req, 'lead-1', dto)).toBe('history');
-    expect(queries.leadFollowUps).toHaveBeenCalledWith('t1', 'a1', 'lead-1', dto);
+    expect(queries.leadFollowUps).toHaveBeenCalledWith(
+      't1',
+      'a1',
+      'lead-1',
+      dto,
+    );
     expect(() => c.history(anon, 'lead-1', dto)).toThrow();
   });
 

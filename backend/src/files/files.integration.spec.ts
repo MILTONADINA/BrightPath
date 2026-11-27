@@ -263,6 +263,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
 
   describe('POST /api/v1/files/upload-url — category enum validation', () => {
     it('accepts all valid category values defined in FileCategory enum [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
+      expect(Object.values(FileCategory).length).toBeGreaterThan(0);
       for (const category of Object.values(FileCategory)) {
         const mimeType =
           category === FileCategory.AVATAR

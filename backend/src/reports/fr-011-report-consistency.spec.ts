@@ -1,4 +1,8 @@
-import { labelReport, withholdsRows, type ReportRunFacts } from './report-consistency.helper';
+import {
+  labelReport,
+  withholdsRows,
+  type ReportRunFacts,
+} from './report-consistency.helper';
 
 const base: ReportRunFacts = {
   consistency: 'LIVE_KEYSET',
@@ -29,7 +33,9 @@ describe('FR-011 report states are labelled and never masquerade as a complete e
   });
 
   it('FR-011: only an unqualified SNAPSHOT is a complete exact cohort', () => {
-    expect(labelReport({ ...base, consistency: 'SNAPSHOT' }).complete_exact_cohort).toBe(true);
+    expect(
+      labelReport({ ...base, consistency: 'SNAPSHOT' }).complete_exact_cohort,
+    ).toBe(true);
     for (const facts of [
       {},
       { consistency: 'SNAPSHOT' as const, cappedAt: 100 },
@@ -37,7 +43,9 @@ describe('FR-011 report states are labelled and never masquerade as a complete e
       { consistency: 'SNAPSHOT' as const, timedOut: true },
       { consistency: 'SNAPSHOT' as const, sourceChanged: true },
     ]) {
-      expect(labelReport({ ...base, ...facts }).complete_exact_cohort).toBe(false);
+      expect(labelReport({ ...base, ...facts }).complete_exact_cohort).toBe(
+        false,
+      );
     }
   });
 

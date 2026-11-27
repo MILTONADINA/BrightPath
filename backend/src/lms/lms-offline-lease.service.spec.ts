@@ -237,31 +237,59 @@ describe('BPB-LMS-OFFLINE-EXPERIENCE rows FR-001, FR-011 and US-69.1 (leases)', 
       requestDigest(op, actor, { lease_id: LEASE, ...body });
 
     it('renew replays the committed lease for the same intent and refuses a reused intent', async () => {
-      const prior = leaseRow({ request_digest: digestOf('lms.offline.lease.renew', renewBody) });
+      const prior = leaseRow({
+        request_digest: digestOf('lms.offline.lease.renew', renewBody),
+      });
       const same = harness({ prior });
       const lease = await same.service.renew(actor, LEASE, renewBody);
       expect(lease).toMatchObject({ state: 'active' });
       expect(same.tx.lms_offline_leases.create).not.toHaveBeenCalled();
-      const other = harness({ prior: leaseRow({ request_digest: 'different' }) });
-      expect(await codeOf(other.service.renew(actor, LEASE, renewBody))).toBe(ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST);
+      const other = harness({
+        prior: leaseRow({ request_digest: 'different' }),
+      });
+      expect(await codeOf(other.service.renew(actor, LEASE, renewBody))).toBe(
+        ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+      );
     });
 
     it('revoke on an already revoked lease: same intent replays, another intent is unusable, reused intent refused', async () => {
       const revokeBody = { intent_id: INTENT } as never;
       const base = { revoked_at: new Date(), revoke_intent_id: INTENT };
       const digest = digestOf('lms.offline.lease.revoke', revokeBody);
-      const replay = harness({ lease: leaseRow({ ...base, revoke_digest: digest }) });
-      replay.tx.lms_offline_leases.findFirst.mockReset().mockResolvedValue(leaseRow({ ...base, revoke_digest: digest }));
-      expect(await replay.service.revoke(actor, LEASE, revokeBody)).toMatchObject({ state: 'revoked' });
+      const replay = harness({
+        lease: leaseRow({ ...base, revoke_digest: digest }),
+      });
+      replay.tx.lms_offline_leases.findFirst
+        .mockReset()
+        .mockResolvedValue(leaseRow({ ...base, revoke_digest: digest }));
+      expect(
+        await replay.service.revoke(actor, LEASE, revokeBody),
+      ).toMatchObject({ state: 'revoked' });
       expect(replay.tx.lms_offline_leases.updateMany).not.toHaveBeenCalled();
 
-      const unusable = harness({ lease: leaseRow({ ...base, revoke_intent_id: 'older-intent', revoke_digest: digest }) });
-      unusable.tx.lms_offline_leases.findFirst.mockReset().mockResolvedValue(leaseRow({ ...base, revoke_intent_id: 'older-intent' }));
-      expect(await codeOf(unusable.service.revoke(actor, LEASE, revokeBody))).toBe(ErrorCode.LMS_OFFLINE_LEASE_REVOKED);
+      const unusable = harness({
+        lease: leaseRow({
+          ...base,
+          revoke_intent_id: 'older-intent',
+          revoke_digest: digest,
+        }),
+      });
+      unusable.tx.lms_offline_leases.findFirst
+        .mockReset()
+        .mockResolvedValue(
+          leaseRow({ ...base, revoke_intent_id: 'older-intent' }),
+        );
+      expect(
+        await codeOf(unusable.service.revoke(actor, LEASE, revokeBody)),
+      ).toBe(ErrorCode.LMS_OFFLINE_LEASE_REVOKED);
 
       const reused = harness();
-      reused.tx.lms_offline_leases.findFirst.mockReset().mockResolvedValue(leaseRow({ ...base, revoke_digest: 'different' }));
-      expect(await codeOf(reused.service.revoke(actor, LEASE, revokeBody))).toBe(ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST);
+      reused.tx.lms_offline_leases.findFirst
+        .mockReset()
+        .mockResolvedValue(leaseRow({ ...base, revoke_digest: 'different' }));
+      expect(
+        await codeOf(reused.service.revoke(actor, LEASE, revokeBody)),
+      ).toBe(ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST);
     });
   });
 });

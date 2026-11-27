@@ -1,5 +1,9 @@
 import 'reflect-metadata';
-import { ConflictException, ForbiddenException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { UserRole } from '../../auth/roles.decorator';
@@ -34,7 +38,14 @@ const SUPPORT_DTO: ConductOutcomeObligationCreateDto = {
   reason: 'Counseling plan agreed alongside the outcome',
 };
 
-function build(opts: { approvedBy?: string | null; grants?: string[]; supportStudent?: string | null; prior?: unknown } = {}) {
+function build(
+  opts: {
+    approvedBy?: string | null;
+    grants?: string[];
+    supportStudent?: string | null;
+    prior?: unknown;
+  } = {},
+) {
   const created = {
     id: '00000000-0000-4000-8000-0000000000aa',
     sanction_id: OUTCOME,
@@ -45,19 +56,26 @@ function build(opts: { approvedBy?: string | null; grants?: string[]; supportStu
     created_at: NOW,
   };
   const tx = {
-    conduct_outcome_obligations: { create: jest.fn().mockResolvedValue(created) },
+    conduct_outcome_obligations: {
+      create: jest.fn().mockResolvedValue(created),
+    },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {
     user_roles: {
-      findMany: jest.fn().mockResolvedValue([{ role: UserRole.PRINCIPAL, organization_id: SCHOOL }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          { role: UserRole.PRINCIPAL, organization_id: SCHOOL },
+        ]),
     },
     disciplinary_sanctions: {
       findFirst: jest.fn().mockResolvedValue({
         id: OUTCOME,
         incident_id: INCIDENT,
         student_id: STUDENT,
-        approved_by: opts.approvedBy === undefined ? OUTCOME_APPROVER : opts.approvedBy,
+        approved_by:
+          opts.approvedBy === undefined ? OUTCOME_APPROVER : opts.approvedBy,
         students: { organization_id: SCHOOL },
       }),
     },
@@ -72,25 +90,39 @@ function build(opts: { approvedBy?: string | null; grants?: string[]; supportStu
         })),
       ),
     },
-    conduct_outcome_obligations: { findFirst: jest.fn().mockResolvedValue(opts.prior ?? null) },
+    conduct_outcome_obligations: {
+      findFirst: jest.fn().mockResolvedValue(opts.prior ?? null),
+    },
     counseling_sessions: {
-      findFirst: jest.fn().mockResolvedValue(
-        opts.supportStudent === null ? null : { student_id: opts.supportStudent ?? STUDENT },
-      ),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(
+          opts.supportStudent === null
+            ? null
+            : { student_id: opts.supportStudent ?? STUDENT },
+        ),
     },
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
   };
-  const service = new ConductOutcomeObligationService(prisma as unknown as PrismaService);
+  const service = new ConductOutcomeObligationService(
+    prisma as unknown as PrismaService,
+  );
   return { prisma, tx, service };
 }
 
 describe('FR-007 separate support and money obligations', () => {
   it('refuses the financial kind before any read or write', async () => {
     const { prisma, service } = build();
-    const attempt = service.linkObligation(TENANT, ACTOR, OUTCOME, {
-      ...SUPPORT_DTO,
-      obligation_kind: 'financial',
-    }, NOW);
+    const attempt = service.linkObligation(
+      TENANT,
+      ACTOR,
+      OUTCOME,
+      {
+        ...SUPPORT_DTO,
+        obligation_kind: 'financial',
+      },
+      NOW,
+    );
     await expect(attempt).rejects.toBeInstanceOf(ForbiddenException);
     await expect(attempt).rejects.toMatchObject({
       response: { code: 'FINANCIAL_OBLIGATION_DISABLED' },
@@ -101,17 +133,38 @@ describe('FR-007 separate support and money obligations', () => {
   });
 
   it('never accepts an amount, currency or fine field on the conduct route', async () => {
-    for (const extra of [{ amount: '50.00' }, { currency: 'KES' }, { fine_amount: 50 }]) {
-      const dto = plainToInstance(ConductOutcomeObligationCreateDto, { ...SUPPORT_DTO, ...extra });
-      const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+    for (const extra of [
+      { amount: '50.00' },
+      { currency: 'KES' },
+      { fine_amount: 50 },
+    ]) {
+      const dto = plainToInstance(ConductOutcomeObligationCreateDto, {
+        ...SUPPORT_DTO,
+        ...extra,
+      });
+      const errors = await validate(dto, {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      });
       expect(errors.length).toBeGreaterThan(0);
     }
   });
 
   it('links a support record under its own approver, with an audit row in one transaction', async () => {
     const { tx, service } = build();
-    const result = await service.linkObligation(TENANT, ACTOR, OUTCOME, SUPPORT_DTO, NOW);
-    expect(result).toMatchObject({ outcome_id: OUTCOME, obligation_kind: 'support', approved_by: ACTOR, replayed: false });
+    const result = await service.linkObligation(
+      TENANT,
+      ACTOR,
+      OUTCOME,
+      SUPPORT_DTO,
+      NOW,
+    );
+    expect(result).toMatchObject({
+      outcome_id: OUTCOME,
+      obligation_kind: 'support',
+      approved_by: ACTOR,
+      replayed: false,
+    });
     const data = tx.conduct_outcome_obligations.create.mock.calls[0][0].data;
     expect(data).toMatchObject({
       tenant_id: TENANT,
@@ -122,7 +175,10 @@ describe('FR-007 separate support and money obligations', () => {
     expect(data).not.toHaveProperty('amount');
     expect(data).not.toHaveProperty('currency');
     expect(tx.audit_logs.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ action: 'conduct.outcome.obligation_linked', school_id: SCHOOL }),
+      data: expect.objectContaining({
+        action: 'conduct.outcome.obligation_linked',
+        school_id: SCHOOL,
+      }),
     });
   });
 
@@ -136,20 +192,34 @@ describe('FR-007 separate support and money obligations', () => {
 
   it('refuses an outcome with no recorded approver', async () => {
     const { service } = build({ approvedBy: null });
-    const attempt = service.linkObligation(TENANT, ACTOR, OUTCOME, SUPPORT_DTO, NOW);
+    const attempt = service.linkObligation(
+      TENANT,
+      ACTOR,
+      OUTCOME,
+      SUPPORT_DTO,
+      NOW,
+    );
     await expect(attempt).rejects.toBeInstanceOf(ConflictException);
-    await expect(attempt).rejects.toMatchObject({ response: { code: 'OUTCOME_NOT_APPROVED' } });
+    await expect(attempt).rejects.toMatchObject({
+      response: { code: 'OUTCOME_NOT_APPROVED' },
+    });
   });
 
   it('a counseling record of another learner is refused', async () => {
-    const { service } = build({ supportStudent: '00000000-0000-4000-8000-0000000000d9' });
+    const { service } = build({
+      supportStudent: '00000000-0000-4000-8000-0000000000d9',
+    });
     await expect(
       service.linkObligation(TENANT, ACTOR, OUTCOME, SUPPORT_DTO, NOW),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
   });
 
   it('replays an identical intent and refuses a different body under the same intent', async () => {
-    const digest = intakeRequestDigest({ ...SUPPORT_DTO, outcome_id: OUTCOME, actor_id: ACTOR });
+    const digest = intakeRequestDigest({
+      ...SUPPORT_DTO,
+      outcome_id: OUTCOME,
+      actor_id: ACTOR,
+    });
     const stored = {
       id: '00000000-0000-4000-8000-0000000000aa',
       sanction_id: OUTCOME,
@@ -164,7 +234,9 @@ describe('FR-007 separate support and money obligations', () => {
       replay.service.linkObligation(TENANT, ACTOR, OUTCOME, SUPPORT_DTO, NOW),
     ).resolves.toMatchObject({ replayed: true });
     expect(replay.prisma.$transaction).not.toHaveBeenCalled();
-    const conflict = build({ prior: { ...stored, request_digest: 'f'.repeat(64) } });
+    const conflict = build({
+      prior: { ...stored, request_digest: 'f'.repeat(64) },
+    });
     await expect(
       conflict.service.linkObligation(TENANT, ACTOR, OUTCOME, SUPPORT_DTO, NOW),
     ).rejects.toBeInstanceOf(ConflictException);

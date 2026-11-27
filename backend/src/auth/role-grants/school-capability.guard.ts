@@ -82,11 +82,18 @@ export class SchoolCapabilityGuard implements CanActivate {
     try {
       actorId = requestGrantPrincipalId(req);
     } catch (error) {
-      this.logger.warn(`denied capability=${needed.join('|') || 'undeclared'} reason=impersonation`);
+      this.logger.warn(
+        `denied capability=${needed.join('|') || 'undeclared'} reason=impersonation`,
+      );
       throw error;
     }
     const tenantId = requireTenantId(req.user?.tenant_id);
-    assertNoSuppliedTenantMismatch(req as never, tenantId, actorId, this.logger);
+    assertNoSuppliedTenantMismatch(
+      req as never,
+      tenantId,
+      actorId,
+      this.logger,
+    );
     const grants =
       needed.length > 0
         ? await schoolCapabilityGrants(this.prisma, {
@@ -97,7 +104,9 @@ export class SchoolCapabilityGuard implements CanActivate {
         : [];
     if (grants.length === 0) {
       this.logger.warn(`denied capability=${needed.join('|') || 'undeclared'}`);
-      throw new ForbiddenException('The capability for this operation is not granted.');
+      throw new ForbiddenException(
+        'The capability for this operation is not granted.',
+      );
     }
     const schools = grantSchools(grants);
     await assertNamedSchoolsGranted(

@@ -20,8 +20,16 @@ function channel(c: number): number {
 export function parseHex(hex: string): [number, number, number] {
   if (!HEX.test(hex)) throw new TypeError(`Not a #rgb/#rrggbb colour: ${hex}`);
   let h = hex.slice(1);
-  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
-  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+  if (h.length === 3)
+    h = h
+      .split('')
+      .map((c) => c + c)
+      .join('');
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [
+    number,
+    number,
+    number,
+  ];
 }
 
 export function relativeLuminance(hex: string): number {
@@ -49,12 +57,20 @@ export interface UxContrastFailure {
   required: number;
 }
 
-export function contrastFailures(pairs: readonly UxTokenPair[]): UxContrastFailure[] {
+export function contrastFailures(
+  pairs: readonly UxTokenPair[],
+): UxContrastFailure[] {
   const out: UxContrastFailure[] = [];
   for (const p of pairs) {
-    const required = p.kind === 'text' ? UX_TEXT_CONTRAST_MIN : UX_NON_TEXT_CONTRAST_MIN;
+    const required =
+      p.kind === 'text' ? UX_TEXT_CONTRAST_MIN : UX_NON_TEXT_CONTRAST_MIN;
     const ratio = contrastRatio(p.foreground, p.background);
-    if (ratio + 1e-9 < required) out.push({ token: p.token, ratio: Math.round(ratio * 100) / 100, required });
+    if (ratio + 1e-9 < required)
+      out.push({
+        token: p.token,
+        ratio: Math.round(ratio * 100) / 100,
+        required,
+      });
   }
   return out;
 }
@@ -72,7 +88,9 @@ export function uncoveredScripts(
   coverage: Readonly<Record<string, readonly UxScript[]>>,
   scripts: readonly UxScript[] = UX_PROOF_SCRIPTS,
 ): UxScript[] {
-  return scripts.filter((s) => !stack.some((f) => (coverage[f] ?? []).includes(s)));
+  return scripts.filter(
+    (s) => !stack.some((f) => (coverage[f] ?? []).includes(s)),
+  );
 }
 
 const COLOUR_KEY = /(^|_)(colou?r|hex|rgb|bg|background|foreground)($|_)/i;

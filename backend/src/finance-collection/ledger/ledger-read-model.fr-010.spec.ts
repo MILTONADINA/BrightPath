@@ -44,11 +44,15 @@ describe('FR-010 ledger read model', () => {
     const store = ledgerStore();
     store.seedInvoice({ id: INVOICE_A, total: '1000.00' });
     store.seedSettlement({ amount: '1000.00' });
-    const allocations = new FinanceLedgerAllocationService(store.prisma as never);
+    const allocations = new FinanceLedgerAllocationService(
+      store.prisma as never,
+    );
     const readModel = new FinanceLedgerReadModelService(store.prisma as never);
     const receipt = await readModel.receipt(SETTLEMENT, TENANT, scope);
     expect(receipt).toMatchObject({ label: 'settled', unallocated: '1000.00' });
-    expect((await readModel.balance(INVOICE_A, TENANT, scope)).settlement_state).toBe('unsettled');
+    expect(
+      (await readModel.balance(INVOICE_A, TENANT, scope)).settlement_state,
+    ).toBe('unsettled');
     await allocations.allocate(SETTLEMENT, TENANT, scope, PREPARER, {
       intent_id: '13131313-1313-4131-8131-000000000001',
       currency: 'KES',
@@ -82,8 +86,18 @@ describe('FR-010 ledger read model', () => {
       state: 'manual',
     };
     store.tx.collection_settlements.rows.push(
-      { ...base, id: 's1', currency: 'KES', amount: new Prisma.Decimal('1000.00') },
-      { ...base, id: 's2', currency: 'UGX', amount: new Prisma.Decimal('50000.00') },
+      {
+        ...base,
+        id: 's1',
+        currency: 'KES',
+        amount: new Prisma.Decimal('1000.00'),
+      },
+      {
+        ...base,
+        id: 's2',
+        currency: 'UGX',
+        amount: new Prisma.Decimal('50000.00'),
+      },
       {
         ...base,
         id: 's3',
@@ -97,8 +111,18 @@ describe('FR-010 ledger read model', () => {
     const report = await readModel.reconciliation(TENANT, scope, {});
     expect(report.complete).toBe(true);
     expect(report.currencies).toEqual([
-      expect.objectContaining({ currency: 'KES', settled: '1000.00', not_settled: '300.00', conserved: true }),
-      expect.objectContaining({ currency: 'UGX', settled: '50000.00', not_settled: '0.00', conserved: true }),
+      expect.objectContaining({
+        currency: 'KES',
+        settled: '1000.00',
+        not_settled: '300.00',
+        conserved: true,
+      }),
+      expect.objectContaining({
+        currency: 'UGX',
+        settled: '50000.00',
+        not_settled: '0.00',
+        conserved: true,
+      }),
     ]);
   });
 

@@ -76,7 +76,11 @@ export function loadCeremonyConfig(env: Env): CeremonyConfigResult {
     recoveryLinkTtlSeconds: int(env, 'AUTH_RECOVERY_LINK_TTL_SECONDS', bad),
     setupLinkTtlSeconds: int(env, 'AUTH_SETUP_LINK_TTL_SECONDS', bad),
     issuanceLimit: int(env, 'AUTH_CEREMONY_ISSUANCE_LIMIT', bad),
-    issuanceWindowSeconds: int(env, 'AUTH_CEREMONY_ISSUANCE_WINDOW_SECONDS', bad),
+    issuanceWindowSeconds: int(
+      env,
+      'AUTH_CEREMONY_ISSUANCE_WINDOW_SECONDS',
+      bad,
+    ),
     claimAttempts: int(env, 'AUTH_CEREMONY_CLAIM_ATTEMPTS', bad),
     verificationLimit: int(env, 'AUTH_CEREMONY_VERIFICATION_LIMIT', bad),
     verificationWindowSeconds: int(

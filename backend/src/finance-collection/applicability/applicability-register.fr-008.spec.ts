@@ -48,13 +48,14 @@ describe('FR-008 finance-collection applicability register', () => {
     expect(financeCollectionPendingCriteria('BP-FEE-ITEM-001')).toEqual(
       cells(5),
     );
-    expect(financeCollectionPendingCriteria('BP-PAYMENT-RECONCILE-001')).toEqual(
-      cells(5, 8, 9),
-    );
+    expect(
+      financeCollectionPendingCriteria('BP-PAYMENT-RECONCILE-001'),
+    ).toEqual(cells(5, 8, 9));
     expect(financeCollectionPendingCriteria('BP-PAYMENT-SETTLE-001')).toEqual(
       cells(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),
     );
-    const control = FINANCE_COLLECTION_APPLICABILITY['BP-PAYMENT-ACCESSIBLE-UX-001'];
+    const control =
+      FINANCE_COLLECTION_APPLICABILITY['BP-PAYMENT-ACCESSIBLE-UX-001'];
     expect(control.recordKind).toBe('CONTROL_PREREQUISITE');
     expect(control.profile).toBe('FULL_SCOPE_PROPOSAL_UNAPPROVED');
     expect(control.cells.BP_GLOBAL_AC_013).toBe('APPLIES');
@@ -64,6 +65,7 @@ describe('FR-008 finance-collection applicability register', () => {
   });
 
   it('agrees with the FR-030 PENDING register for every row', () => {
+    expect(Array.from(rows).length).toBeGreaterThan(0);
     for (const id of rows) {
       expect([...financeCollectionPendingCriteria(id)].sort()).toEqual(
         [...FINANCE_COLLECTION_PENDING_CELLS[id]].sort(),
@@ -72,6 +74,7 @@ describe('FR-008 finance-collection applicability register', () => {
   });
 
   it('refuses activation of every row while a PENDING cell remains', () => {
+    expect(Array.from(rows).length).toBeGreaterThan(0);
     for (const id of rows) {
       const decision = financeCollectionApplicabilityDecision(id);
       expect(decision.activatable).toBe(false);

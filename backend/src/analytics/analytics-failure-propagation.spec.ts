@@ -12,8 +12,7 @@ import { StatsMetricsService } from './stats-metrics.service';
 import { StatsService } from './stats.service';
 import { StatsTenantAnalyticsService } from './stats-tenant-analytics.service';
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 describe('analytics dependency failure HTTP contract', () => {
   let app: INestApplication;

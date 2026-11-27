@@ -8,8 +8,12 @@
 import { checkEvidenceFiles, type EvidenceFile } from './evidence-records.cli';
 
 const completeResearch = () => ({
-  cohort: { label: 'fixture cohort: rural public primary teachers', country_codes: ['GH'] },
-  recruitment: 'fixture: invited through district education office, no incentive',
+  cohort: {
+    label: 'fixture cohort: rural public primary teachers',
+    country_codes: ['GH'],
+  },
+  recruitment:
+    'fixture: invited through district education office, no incentive',
   setting: 'fixture: rural public primary schools, intermittent power',
   devices: ['shared low-end Android phone'],
   languages: ['en'],
@@ -49,7 +53,10 @@ describe('FR-001 research records through the evidence runner', () => {
     'refuses an evidential %s record offered for a continental claim',
     (source_kind) => {
       const failing = rules(
-        envelope({ ...completeResearch(), source_kind }, { scope: 'CONTINENTAL' }),
+        envelope(
+          { ...completeResearch(), source_kind },
+          { scope: 'CONTINENTAL' },
+        ),
       );
       expect(failing).toContain(
         'RESEARCH_RECORD.WEAK_SOURCE_CANNOT_CLOSE_MULTI_COUNTRY_CLAIM',
@@ -70,7 +77,14 @@ describe('FR-001 research records through the evidence runner', () => {
 
   it('names every missing cohort field', () => {
     const record: Record<string, unknown> = { ...completeResearch() };
-    for (const key of ['recruitment', 'setting', 'devices', 'languages', 'limitations', 'conflicts']) {
+    for (const key of [
+      'recruitment',
+      'setting',
+      'devices',
+      'languages',
+      'limitations',
+      'conflicts',
+    ]) {
       delete record[key];
     }
     const failing = rules(
@@ -90,7 +104,12 @@ describe('FR-001 research records through the evidence runner', () => {
 
   it('accepts a complete record for its own cohort only', () => {
     expect(
-      rules(envelope(completeResearch(), { scope: 'SINGLE_COUNTRY', country_codes: ['GH'] })),
+      rules(
+        envelope(completeResearch(), {
+          scope: 'SINGLE_COUNTRY',
+          country_codes: ['GH'],
+        }),
+      ),
     ).toEqual([]);
     expect(
       rules(
@@ -108,7 +127,11 @@ describe('FR-001 research records through the evidence runner', () => {
         envelope(
           { ...completeResearch(), source_kind: 'VENDOR_BLOG' },
           { scope: 'CONTINENTAL' },
-          { evidential: false, status: 'PROPOSAL', non_evidential_notice: 'not evidence' },
+          {
+            evidential: false,
+            status: 'PROPOSAL',
+            non_evidential_notice: 'not evidence',
+          },
         ),
       ),
     ]);
@@ -121,9 +144,16 @@ describe('FR-001 research records through the evidence runner', () => {
   it('refuses personal-data-shaped values in any record, evidential or not', () => {
     const failing = rules(
       envelope(
-        { ...completeResearch(), recruitment: 'contact the lead at lead@example.org' },
+        {
+          ...completeResearch(),
+          recruitment: 'contact the lead at lead@example.org',
+        },
         { scope: 'SINGLE_COUNTRY', country_codes: ['GH'] },
-        { evidential: false, status: 'PROPOSAL', non_evidential_notice: 'not evidence' },
+        {
+          evidential: false,
+          status: 'PROPOSAL',
+          non_evidential_notice: 'not evidence',
+        },
       ),
     );
     expect(failing).toContain('ENVELOPE.EMAIL_SHAPED_VALUE');

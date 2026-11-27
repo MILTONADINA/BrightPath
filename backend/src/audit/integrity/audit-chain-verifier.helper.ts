@@ -84,7 +84,8 @@ export function verifyChainSegment(
         ? state.seen.get(row.corrects_id)
         : externalOriginals.get(row.corrects_id);
       const known =
-        state.seen.has(row.corrects_id) || externalOriginals.has(row.corrects_id);
+        state.seen.has(row.corrects_id) ||
+        externalOriginals.has(row.corrects_id);
       // The original must exist and describe the same target: the original
       // value, the new value and the reason stay linked.
       if (!known || original !== row.target_ref) {
@@ -129,12 +130,21 @@ export async function verifyTenantChain(
       select: { hash: true },
     });
     if (!anchor) {
-      return { ...base, verified: false, facts_checked: 0, head_hash: null,
-        first_divergence: divergence('ANCHOR_MISSING', from - BigInt(1), null) };
+      return {
+        ...base,
+        verified: false,
+        facts_checked: 0,
+        head_hash: null,
+        first_divergence: divergence('ANCHOR_MISSING', from - BigInt(1), null),
+      };
     }
     prevHash = anchor.hash;
   }
-  const state: ChainSegmentState = { prevHash, expectedSequence: from, seen: new Map() };
+  const state: ChainSegmentState = {
+    prevHash,
+    expectedSequence: from,
+    seen: new Map(),
+  };
   let checked = 0;
   let cursor = from;
   while (cursor <= to) {
@@ -148,15 +158,32 @@ export async function verifyTenantChain(
     const found = verifyChainSegment(tenantId, rows, state, external, deps);
     checked += rows.length;
     if (found) {
-      return { ...base, verified: false, facts_checked: checked, head_hash: null, first_divergence: found };
+      return {
+        ...base,
+        verified: false,
+        facts_checked: checked,
+        head_hash: null,
+        first_divergence: found,
+      };
     }
     cursor = rows[rows.length - 1].sequence + BigInt(1);
   }
   const tail = checkTail(state, to, checkpoint);
   if (tail) {
-    return { ...base, verified: false, facts_checked: checked, head_hash: null, first_divergence: tail };
+    return {
+      ...base,
+      verified: false,
+      facts_checked: checked,
+      head_hash: null,
+      first_divergence: tail,
+    };
   }
-  return { ...base, verified: true, facts_checked: checked, head_hash: state.prevHash };
+  return {
+    ...base,
+    verified: true,
+    facts_checked: checked,
+    head_hash: state.prevHash,
+  };
 }
 
 function checkTail(
@@ -170,7 +197,10 @@ function checkTail(
     if (lastSeen < checkpoint.sequence) {
       return divergence('CHECKPOINT_MISMATCH', checkpoint.sequence, null);
     }
-    if (lastSeen === checkpoint.sequence && state.prevHash !== checkpoint.hash) {
+    if (
+      lastSeen === checkpoint.sequence &&
+      state.prevHash !== checkpoint.hash
+    ) {
       return divergence('CHECKPOINT_MISMATCH', checkpoint.sequence, null);
     }
   }
@@ -188,7 +218,9 @@ async function loadExternalOriginals(
     ...new Set(
       rows
         .map((r) => r.corrects_id)
-        .filter((id): id is string => !!id && !state.seen.has(id) && !inBatch.has(id)),
+        .filter(
+          (id): id is string => !!id && !state.seen.has(id) && !inBatch.has(id),
+        ),
     ),
   ];
   if (wanted.length === 0) return new Map();

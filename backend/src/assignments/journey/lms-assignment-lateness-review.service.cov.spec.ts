@@ -5,15 +5,20 @@ import { LmsAssignmentLatenessReviewService } from './lms-assignment-lateness-re
 jest.mock('../lms-assignment-journey.helper', () => ({
   assertJourneyStaffAuthority: jest.fn(),
   isUniqueViolation: (error: { code?: string }) => error?.code === 'P2002',
-  journeyNotFound: () => Object.assign(new Error('missing'), { code: 'LMS.ASSIGNMENT.NOT_FOUND' }),
+  journeyNotFound: () =>
+    Object.assign(new Error('missing'), { code: 'LMS.ASSIGNMENT.NOT_FOUND' }),
 }));
 jest.mock('./lms-assignment-result.helper', () => ({
-  resolveScopedAttempt: jest.fn(async () => ({ scope: { organizationId: 'org-1' } })),
+  resolveScopedAttempt: jest.fn(async () => ({
+    scope: { organizationId: 'org-1' },
+  })),
 }));
 jest.mock('./lms-assignment-lateness.policy', () => ({
   resolveEffectiveAssessmentPolicy: jest.fn(() => null),
 }));
-jest.mock('./lms-assignment-journey-audit.helper', () => ({ journeyAuditInTx: jest.fn() }));
+jest.mock('./lms-assignment-journey-audit.helper', () => ({
+  journeyAuditInTx: jest.fn(),
+}));
 
 const dto = { factVersion: 1, outcome: 'WAIVE', reasonCode: 'reason-1' };
 
@@ -27,23 +32,49 @@ describe('LmsAssignmentLatenessReviewService', () => {
       decided_by: 'actor-1',
       classification: 'late',
     };
-    const prisma = { assignment_lateness_facts: { findFirst: jest.fn().mockResolvedValue(latest) } };
+    const prisma = {
+      assignment_lateness_facts: {
+        findFirst: jest.fn().mockResolvedValue(latest),
+      },
+    };
     const service = new LmsAssignmentLatenessReviewService(prisma as never);
-    await expect(service.review('tenant-1', 'actor-1', 'att-1', dto as never)).resolves.toEqual({
+    await expect(
+      service.review('tenant-1', 'actor-1', 'att-1', dto as never),
+    ).resolves.toEqual({
       replayed: true,
-      body: { factVersion: 2, classification: 'late', reviewState: 'REVIEWED', reviewOutcome: 'WAIVE' },
+      body: {
+        factVersion: 2,
+        classification: 'late',
+        reviewState: 'REVIEWED',
+        reviewOutcome: 'WAIVE',
+      },
     });
     prisma.assignment_lateness_facts.findFirst.mockResolvedValue(null);
-    await expect(service.review('tenant-1', 'actor-1', 'att-1', dto as never)).rejects.toMatchObject({
+    await expect(
+      service.review('tenant-1', 'actor-1', 'att-1', dto as never),
+    ).rejects.toMatchObject({
       code: 'LMS.ASSIGNMENT.NOT_FOUND',
     });
-    prisma.assignment_lateness_facts.findFirst.mockResolvedValue({ ...latest, fact_version: 3, review_state: 'OPEN' });
-    await expect(service.review('tenant-1', 'actor-1', 'att-1', dto as never)).rejects.toMatchObject({
+    prisma.assignment_lateness_facts.findFirst.mockResolvedValue({
+      ...latest,
+      fact_version: 3,
+      review_state: 'OPEN',
+    });
+    await expect(
+      service.review('tenant-1', 'actor-1', 'att-1', dto as never),
+    ).rejects.toMatchObject({
       code: ErrorCode.LMS_ASSIGNMENT_REVIEW_NOT_OPEN,
     });
-    prisma.assignment_lateness_facts.findFirst.mockResolvedValue({ ...latest, fact_version: 1, review_state: 'OPEN' });
+    prisma.assignment_lateness_facts.findFirst.mockResolvedValue({
+      ...latest,
+      fact_version: 1,
+      review_state: 'OPEN',
+    });
     await expect(
-      service.review('tenant-1', 'actor-1', 'att-1', { ...dto, outcome: 'APPLY_POLICY' } as never),
+      service.review('tenant-1', 'actor-1', 'att-1', {
+        ...dto,
+        outcome: 'APPLY_POLICY',
+      } as never),
     ).rejects.toMatchObject({ code: ErrorCode.LMS_ASSIGNMENT_POLICY_REQUIRED });
   });
 
@@ -57,22 +88,50 @@ describe('LmsAssignmentLatenessReviewService', () => {
       version_id: 'ver-1',
       extension_version: null,
     };
-    const created = { ...open, id: 'fact-2', fact_version: 2, review_state: 'REVIEWED', review_outcome: 'WAIVE' };
-    const tx = { assignment_lateness_facts: { create: jest.fn().mockResolvedValue(created) } };
+    const created = {
+      ...open,
+      id: 'fact-2',
+      fact_version: 2,
+      review_state: 'REVIEWED',
+      review_outcome: 'WAIVE',
+    };
+    const tx = {
+      assignment_lateness_facts: {
+        create: jest.fn().mockResolvedValue(created),
+      },
+    };
     const prisma = {
-      assignment_lateness_facts: { findFirst: jest.fn().mockResolvedValue(open) },
+      assignment_lateness_facts: {
+        findFirst: jest.fn().mockResolvedValue(open),
+      },
       $transaction: jest.fn((fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
     };
     const service = new LmsAssignmentLatenessReviewService(prisma as never);
-    await expect(service.review('tenant-1', 'actor-1', 'att-1', dto as never)).resolves.toMatchObject({ replayed: false });
+    await expect(
+      service.review('tenant-1', 'actor-1', 'att-1', dto as never),
+    ).resolves.toMatchObject({ replayed: false });
     expect(tx.assignment_lateness_facts.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ tenant_id: 'tenant-1', organization_id: 'org-1' }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+        }),
+      }),
     );
-    prisma.$transaction.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 't' }));
-    await expect(service.review('tenant-1', 'actor-1', 'att-1', dto as never)).rejects.toMatchObject({
+    prisma.$transaction.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 't',
+      }),
+    );
+    await expect(
+      service.review('tenant-1', 'actor-1', 'att-1', dto as never),
+    ).rejects.toMatchObject({
       code: ErrorCode.LMS_ASSIGNMENT_REVIEW_NOT_OPEN,
     });
     prisma.$transaction.mockRejectedValue(new Error('db'));
-    await expect(service.review('tenant-1', 'actor-1', 'att-1', dto as never)).rejects.toThrow('db');
+    await expect(
+      service.review('tenant-1', 'actor-1', 'att-1', dto as never),
+    ).rejects.toThrow('db');
   });
 });

@@ -55,7 +55,9 @@ function fixture() {
   // (schools.id is independently generated); only a lookup by the leaf
   // organization within the tenant finds it.
   const SCHOOL_PROFILE_ID = '66666666-6666-4666-8666-666666666666';
-  school.mockImplementation((async (query: { where?: Record<string, unknown> }) =>
+  school.mockImplementation((async (query: {
+    where?: Record<string, unknown>;
+  }) =>
     query?.where?.organization_id === args.organizationId &&
     query?.where?.tenant_id === args.tenantId &&
     !('id' in (query?.where ?? {}))

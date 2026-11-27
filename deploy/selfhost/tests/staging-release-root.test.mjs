@@ -142,7 +142,12 @@ test('INV-AUTHZ-045 staging compose mounts the generated root read-only and sets
   assert.match(staging, /RELEASE_BOOT_POLICY_SHA256: \$\{RELEASE_BOOT_POLICY_SHA256:\?/);
   assert.match(staging, /RELEASE_ENVIRONMENT_ID: \$\{RELEASE_ENVIRONMENT_ID:\?/);
   assert.match(staging, /source: \$\{BP_STAGING_RELEASE_ROOT:\?/);
-  assert.match(staging, /target: \/run\/bp-release\n\s+read_only: true/);
+  // Only the two public files are bound, each read-only; the root directory (which also holds
+  // signing-key.pem) is never mounted (914f32fe96).
+  assert.match(staging, /target: \/run\/bp-release\/boot-policy\.json\n\s+read_only: true/);
+  assert.match(staging, /target: \/run\/bp-release\/profile-manifest\.json\n\s+read_only: true/);
+  assert.doesNotMatch(staging, /target: \/run\/bp-release\/?\s*\n/);
+  assert.doesNotMatch(staging, /signing-key\.pem:/);
   assert.match(staging, /create_host_path: false/);
   for (const file of ['docker-compose.yml', 'docker-compose.production.yml', 'deploy/selfhost/docker-compose.yml']) {
     const text = readFileSync(join(root, file), 'utf8');

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 SyncOperation _makeOp({
   String id = 'op-1',
@@ -31,7 +32,7 @@ void main() {
 
   setUp(() async {
     fakeStorage = FakeSecureStorage();
-    manager = SyncQueueManager(storage: fakeStorage);
+    manager = isolatedSyncQueue(storage: fakeStorage);
     await manager.init();
   });
 
@@ -155,7 +156,7 @@ void main() {
       await manager.enqueue(_makeOp(id: 'persisted-op'));
 
       // Create a new manager from the same storage
-      final manager2 = SyncQueueManager(storage: fakeStorage);
+      final manager2 = isolatedSyncQueue(storage: fakeStorage);
       await manager2.init();
 
       expect(manager2.pendingCount, 1);

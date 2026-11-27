@@ -58,7 +58,7 @@ export function ReportJobForm({
   };
 
   return (
-    <Box component="form" noValidate onSubmit={submit} aria-label="Report this posting">
+    <Box component="form" noValidate onSubmit={(event) => { void submit(event); }} aria-label="Report this posting">
       <Stack spacing={1.5}>
         {done ? (
           <Alert severity="success" icon={<CheckCircleOutlineIcon />} role="status">

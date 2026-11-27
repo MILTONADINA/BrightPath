@@ -166,13 +166,24 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
       { region_code: 'KE', count: 5 },
       { region_code: 'UG', count: 2 },
     ]);
-    expect(intersected).toEqual({ level: 'COUNTRY', as_of: null, regions: [], total: null, person_markers: [] });
+    expect(intersected).toEqual({
+      level: 'COUNTRY',
+      as_of: null,
+      regions: [],
+      total: null,
+      person_markers: [],
+    });
     const partial = f49ProjectGeography('COUNTRY', null, [
       { region_code: 'KE', count: 25 },
       { region_code: 'RW', count: 1 },
       { region_code: 'UG', count: 12 },
     ]);
-    expect(partial.regions.filter((r) => r.suppressed).map((r) => r.key).sort()).toEqual(['RW', 'UG']);
+    expect(
+      partial.regions
+        .filter((r) => r.suppressed)
+        .map((r) => r.key)
+        .sort(),
+    ).toEqual(['RW', 'UG']);
     expect(partial.person_markers).toEqual([]);
   });
 });
@@ -325,7 +336,10 @@ describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
 // ---------------------------------------------------------------------------
 import { AlumniDirectoryService } from './alumni-directory.service';
 import { admitLegacyAlumniListQuery } from './alumni-legacy-directory.helper';
-import type { AlumniDiscoveryRecord, AlumniFieldGrantPort } from './alumni-field-grants.port';
+import type {
+  AlumniDiscoveryRecord,
+  AlumniFieldGrantPort,
+} from './alumni-field-grants.port';
 import type { FieldGrant } from '../common/graph-alumni-directory-mentorship-policy-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 
@@ -333,23 +347,40 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
   const SCOPE = { tenantId: 't-1', organizationId: 'o-1', actorId: 'staff-1' };
   const PAST = new Date('2020-01-01T00:00:00Z');
   const g = (field: FieldGrant['field']): FieldGrant => ({
-    field, audience: 'STAFF', purpose: 'DIRECTORY', windowStart: PAST, windowEnd: null, revokedAt: null,
+    field,
+    audience: 'STAFF',
+    purpose: 'DIRECTORY',
+    windowStart: PAST,
+    windowEnd: null,
+    revokedAt: null,
   });
-  interface P { id: string; employer: string; country: string }
+  interface P {
+    id: string;
+    employer: string;
+    country: string;
+  }
 
   function directory(people: P[]) {
     const prisma = {
       alumni: {
         findMany: jest.fn().mockResolvedValue(
           people.map((p) => ({
-            id: p.id, full_name: `Person ${p.id}`, graduation_year: 2015, degree_obtained: 'Science',
-            current_country: p.country, alumni_employment: [{ company_name: p.employer, industry: 'Energy' }],
+            id: p.id,
+            full_name: `Person ${p.id}`,
+            graduation_year: 2015,
+            degree_obtained: 'Science',
+            current_country: p.country,
+            alumni_employment: [
+              { company_name: p.employer, industry: 'Energy' },
+            ],
           })),
         ),
       },
       mentor_offers: { findMany: jest.fn().mockResolvedValue([]) },
       alumni_directory_disclosure_policies: {
-        findFirst: jest.fn().mockResolvedValue({ min_cohort: 10, mode: 'DENY' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ min_cohort: 10, mode: 'DENY' }),
       },
       alumni_directory_query_budgets: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -358,23 +389,34 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
       },
     };
     const port: AlumniFieldGrantPort = {
-      discoveryRecords: jest.fn(async (_t: string, _o: string, ids: readonly string[]) => {
-        const m = new Map<string, AlumniDiscoveryRecord>();
-        for (const id of ids) {
-          m.set(id, { alumniId: id, grants: [g('NAME'), g('EMPLOYER'), g('LOCATION_COUNTRY')], discoverySuspended: false });
-        }
-        return m;
-      }),
+      discoveryRecords: jest.fn(
+        async (_t: string, _o: string, ids: readonly string[]) => {
+          const m = new Map<string, AlumniDiscoveryRecord>();
+          for (const id of ids) {
+            m.set(id, {
+              alumniId: id,
+              grants: [g('NAME'), g('EMPLOYER'), g('LOCATION_COUNTRY')],
+              discoverySuspended: false,
+            });
+          }
+          return m;
+        },
+      ),
       currentPurposeGrant: jest.fn().mockResolvedValue(null),
     };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return new AlumniDirectoryService(prisma as any, port);
   }
 
-  const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const uuid = (n: number) =>
+    `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   // Two adjacent cohorts: 10 at Acme in GH and the protected person P at
   // Acme in KE. Acme alone (11) is disclosable; Acme+KE (1) is not.
-  const ghCohort: P[] = Array.from({ length: 10 }, (_, i) => ({ id: uuid(i + 1), employer: 'Acme', country: 'GH' }));
+  const ghCohort: P[] = Array.from({ length: 10 }, (_, i) => ({
+    id: uuid(i + 1),
+    employer: 'Acme',
+    country: 'GH',
+  }));
   const protectedPerson: P = { id: uuid(99), employer: 'Acme', country: 'KE' };
 
   it('BP-BLUEPRINT-0716-AC-001 Intersecting filters cannot reveal a protected person', async () => {
@@ -386,19 +428,42 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
 
     // The intersection below the minimum answers exactly like a no-match in
     // rows, pagination and count, whether or not P exists.
-    const narrowWith = await withP.search(SCOPE, 'DIRECTORY', { EMPLOYER: ['Acme'], LOCATION_COUNTRY: ['KE'] });
-    const narrowWithout = await withoutP.search(SCOPE, 'DIRECTORY', { EMPLOYER: ['Acme'], LOCATION_COUNTRY: ['KE'] });
-    const noMatch = await withP.search(SCOPE, 'DIRECTORY', { EMPLOYER: ['Nobody Ltd'] });
+    const narrowWith = await withP.search(SCOPE, 'DIRECTORY', {
+      EMPLOYER: ['Acme'],
+      LOCATION_COUNTRY: ['KE'],
+    });
+    const narrowWithout = await withoutP.search(SCOPE, 'DIRECTORY', {
+      EMPLOYER: ['Acme'],
+      LOCATION_COUNTRY: ['KE'],
+    });
+    const noMatch = await withP.search(SCOPE, 'DIRECTORY', {
+      EMPLOYER: ['Nobody Ltd'],
+    });
     expect(narrowWith).toEqual(narrowWithout);
     expect(narrowWith).toEqual(noMatch);
-    expect(narrowWith).toEqual({ data: [], disclosed: false, nextCursor: null });
-    const countWith = await withP.count(SCOPE, 'DIRECTORY', { EMPLOYER: ['Acme'], LOCATION_COUNTRY: ['KE'] });
-    expect(countWith).toEqual(await withoutP.count(SCOPE, 'DIRECTORY', { EMPLOYER: ['Acme'], LOCATION_COUNTRY: ['KE'] }));
+    expect(narrowWith).toEqual({
+      data: [],
+      disclosed: false,
+      nextCursor: null,
+    });
+    const countWith = await withP.count(SCOPE, 'DIRECTORY', {
+      EMPLOYER: ['Acme'],
+      LOCATION_COUNTRY: ['KE'],
+    });
+    expect(countWith).toEqual(
+      await withoutP.count(SCOPE, 'DIRECTORY', {
+        EMPLOYER: ['Acme'],
+        LOCATION_COUNTRY: ['KE'],
+      }),
+    );
     expect(countWith).toEqual({ disclosed: false, count: null });
     // The adjacent GH cohort (at the floor) is disclosed; the wide query's
     // rows/count are suppressed by the same policy class only below the
     // floor, so no channel reports the KE intersection of one.
-    const gh = await withP.count(SCOPE, 'DIRECTORY', { EMPLOYER: ['Acme'], LOCATION_COUNTRY: ['GH'] });
+    const gh = await withP.count(SCOPE, 'DIRECTORY', {
+      EMPLOYER: ['Acme'],
+      LOCATION_COUNTRY: ['GH'],
+    });
     expect(gh).toEqual({ disclosed: true, count: 10 });
 
     // The legacy record list cannot be used to intersect a discovery term
@@ -411,16 +476,30 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
       }
       return 'ADMITTED';
     };
-    expect(refuse({ graduationYear: 2015, search: 'Acme' })).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
-    expect(refuse({ graduationYear: 2015, search: 'zzz-no-match' })).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
+    expect(refuse({ graduationYear: 2015, search: 'Acme' })).toBe(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+    );
+    expect(refuse({ graduationYear: 2015, search: 'zzz-no-match' })).toBe(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+    );
     expect(refuse({ graduationYear: 2015 })).toBe('ADMITTED');
     // The admitted record list stays tenant-scoped.
     findManyForList.mockResolvedValue([]);
-    await listAlumniPage(listPrisma, 't-1', TENANT_WIDE, admitLegacyAlumniListQuery({ graduationYear: 2015 }));
-    expect(findManyForList.mock.calls[0][0].where).toMatchObject({ tenant_id: 't-1', graduation_year: 2015 });
+    await listAlumniPage(
+      listPrisma,
+      't-1',
+      TENANT_WIDE,
+      admitLegacyAlumniListQuery({ graduationYear: 2015 }),
+    );
+    expect(findManyForList.mock.calls[0][0].where).toMatchObject({
+      tenant_id: 't-1',
+      graduation_year: 2015,
+    });
     expect(findManyForList.mock.calls[0][0].where.AND).toBeUndefined();
   });
 
   const findManyForList = jest.fn();
-  const listPrisma = { alumni: { findMany: findManyForList } } as unknown as PrismaService;
+  const listPrisma = {
+    alumni: { findMany: findManyForList },
+  } as unknown as PrismaService;
 });

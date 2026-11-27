@@ -31,7 +31,9 @@ const FILTER_KEYS: (keyof AuditSearchFilters)[] = [
 ];
 
 /** Canonical filters: only known keys, undefined dropped. */
-export function canonicalFilters(input: AuditSearchFilters): AuditSearchFilters {
+export function canonicalFilters(
+  input: AuditSearchFilters,
+): AuditSearchFilters {
   const out: Record<string, string> = {};
   for (const key of FILTER_KEYS) {
     const value = input[key];
@@ -73,7 +75,8 @@ export function snapshotRequestDigest(
 export function intentReused(): ConflictException {
   return new ConflictException({
     code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
-    message: 'This intent_id was already used for a different snapshot request.',
+    message:
+      'This intent_id was already used for a different snapshot request.',
   });
 }
 

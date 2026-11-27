@@ -15,7 +15,8 @@ describe('api-dto-errors source scan coverage gaps', () => {
     mkdirSync(join(root, 'common', 'testing'), { recursive: true });
   });
   afterEach(() => rmSync(root, { recursive: true, force: true }));
-  const put = (rel: string, text: string) => writeFileSync(join(root, rel), text);
+  const put = (rel: string, text: string) =>
+    writeFileSync(join(root, rel), text);
 
   it('lists only production sources, sorted', () => {
     put('b.ts', 'export {}');
@@ -23,7 +24,9 @@ describe('api-dto-errors source scan coverage gaps', () => {
     put('a.spec.ts', 'export {}');
     put('a.d.ts', 'export {}');
     put(join('common', 'testing', 'x.ts'), 'export {}');
-    expect(productionSourceFiles(root).map((f) => f.slice(root.length + 1))).toEqual(['a.ts', 'b.ts']);
+    expect(
+      productionSourceFiles(root).map((f) => f.slice(root.length + 1)),
+    ).toEqual(['a.ts', 'b.ts']);
   });
 
   it('flags a controller route that reads an authority field through a named extractor', () => {
@@ -56,7 +59,9 @@ describe('api-dto-errors source scan coverage gaps', () => {
         '}',
       ].join('\n'),
     );
-    expect(scanNestedValidation(root).map((f) => f.id)).toEqual(['dto.ts::Dto.bad:nested-without-type']);
+    expect(scanNestedValidation(root).map((f) => f.id)).toEqual([
+      'dto.ts::Dto.bad:nested-without-type',
+    ]);
   });
 
   it('finds local validation pipes, @UsePipes and disabled whitelist options', () => {
@@ -73,7 +78,14 @@ describe('api-dto-errors source scan coverage gaps', () => {
         'const computed = { [k]: 1, whitelist: true };',
       ].join('\n'),
     );
-    const kinds = scanValidationPipeOverrides(root).map((f) => f.kind).sort();
-    expect(kinds).toEqual(['forbidNonWhitelisted-false', 'new-validation-pipe', 'use-pipes', 'whitelist-false']);
+    const kinds = scanValidationPipeOverrides(root)
+      .map((f) => f.kind)
+      .sort();
+    expect(kinds).toEqual([
+      'forbidNonWhitelisted-false',
+      'new-validation-pipe',
+      'use-pipes',
+      'whitelist-false',
+    ]);
   });
 });

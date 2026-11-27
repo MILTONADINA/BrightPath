@@ -10,12 +10,16 @@ describe('release-recovery types coverage gaps', () => {
     expect(parseInstant(undefined)).toBeNull();
     expect(parseInstant('  ')).toBeNull();
     expect(parseInstant('not a date')).toBeNull();
-    expect(parseInstant('2026-11-01T00:00:00Z')).toBe(Date.parse('2026-11-01T00:00:00Z'));
+    expect(parseInstant('2026-11-01T00:00:00Z')).toBe(
+      Date.parse('2026-11-01T00:00:00Z'),
+    );
   });
 
   it('fails closed when the verifier returns an unrecognised verdict or throws', () => {
     const envelope = {} as never;
-    expect(runSignatureVerifier((() => ({ valid: 'maybe' })) as never, envelope)).toEqual({
+    expect(
+      runSignatureVerifier((() => ({ valid: 'maybe' })) as never, envelope),
+    ).toEqual({
       valid: false,
       reason: 'VERIFIER_ERROR',
     });
@@ -24,9 +28,12 @@ describe('release-recovery types coverage gaps', () => {
       reason: 'VERIFIER_ERROR',
     });
     expect(
-      runSignatureVerifier((() => {
-        throw new Error('boom');
-      }) as never, envelope),
+      runSignatureVerifier(
+        (() => {
+          throw new Error('boom');
+        }) as never,
+        envelope,
+      ),
     ).toEqual({ valid: false, reason: 'VERIFIER_ERROR' });
   });
 

@@ -83,7 +83,12 @@ describe('FR-007 certification binds the exact regulator and programme authority
     expect(rule.regulator_authority_version_id).toBe(regulator.id);
     expect(rule.accreditor_vocabulary_version_id).toBe(vocabulary.id);
 
-    const inputs = await selectedCertificationInputs(rules.prisma, ctx, TVET_PROGRAMME, rule.id);
+    const inputs = await selectedCertificationInputs(
+      rules.prisma,
+      ctx,
+      TVET_PROGRAMME,
+      rule.id,
+    );
     const decision = evaluateCertification({
       ...inputs,
       evidence: { practical: { score: '70' }, theory: { term: 'unmet' } },
@@ -102,12 +107,20 @@ describe('FR-007 certification binds the exact regulator and programme authority
     const rules = buildRules();
     const { regulator, vocabulary } = await seedAuthorities(rules);
     await expectCode(
-      rules.certification.appendVersion(ctx, TVET_PROGRAMME, ruleBody(undefined, vocabulary.id)),
+      rules.certification.appendVersion(
+        ctx,
+        TVET_PROGRAMME,
+        ruleBody(undefined, vocabulary.id),
+      ),
       'INSTITUTION.AUTHORITY.REQUIRED',
       422,
     );
     await expectCode(
-      rules.certification.appendVersion(ctx, TVET_PROGRAMME, ruleBody(regulator.id, undefined)),
+      rules.certification.appendVersion(
+        ctx,
+        TVET_PROGRAMME,
+        ruleBody(regulator.id, undefined),
+      ),
       'INSTITUTION.AUTHORITY.REQUIRED',
       422,
     );
@@ -138,7 +151,9 @@ describe('FR-007 certification binds the exact regulator and programme authority
         ruleBody(regulator.id, vocabulary.id, {
           composition_rule: {
             operator: 'all_of',
-            components: [{ evidence: 'theory', satisfying_terms: ['competent'] }],
+            components: [
+              { evidence: 'theory', satisfying_terms: ['competent'] },
+            ],
             award_term: 'competent',
             not_awarded_term: 'not_yet_competent',
           },
@@ -156,7 +171,9 @@ describe('FR-007 certification binds the exact regulator and programme authority
       rules.certification.appendVersion(
         otherLeafCtx,
         TVET_PROGRAMME,
-        ruleBody(regulator.id, vocabulary.id, { organization_id: otherLeafCtx.organizationId }),
+        ruleBody(regulator.id, vocabulary.id, {
+          organization_id: otherLeafCtx.organizationId,
+        }),
       ),
     ).rejects.toMatchObject({ status: 404 });
     await expectCode(
@@ -184,8 +201,16 @@ describe('FR-007 certification binds the exact regulator and programme authority
         },
       }),
     );
-    const inputs = await selectedCertificationInputs(rules.prisma, ctx, TVET_PROGRAMME, rule.id);
-    const decision = evaluateCertification({ ...inputs, evidence: { theory: { term: 'met' } } });
+    const inputs = await selectedCertificationInputs(
+      rules.prisma,
+      ctx,
+      TVET_PROGRAMME,
+      rule.id,
+    );
+    const decision = evaluateCertification({
+      ...inputs,
+      evidence: { theory: { term: 'met' } },
+    });
     expect(decision.outcome).toBe('evidence_missing');
     expect(decision.result_term).toBeNull();
     expect(decision.missing_evidence).toEqual(['practical']);
@@ -199,10 +224,19 @@ describe('FR-007 certification binds the exact regulator and programme authority
       TVET_PROGRAMME,
       ruleBody(regulator.id, vocabulary.id),
     );
-    const inputs = await selectedCertificationInputs(rules.prisma, ctx, TVET_PROGRAMME, rule.id);
-    expect(() => evaluateCertification({ ...inputs, rule: null, evidence: {} })).toThrow(
+    const inputs = await selectedCertificationInputs(
+      rules.prisma,
+      ctx,
+      TVET_PROGRAMME,
+      rule.id,
+    );
+    expect(() =>
+      evaluateCertification({ ...inputs, rule: null, evidence: {} }),
+    ).toThrow(
       expect.objectContaining({
-        response: expect.objectContaining({ code: 'INSTITUTION.AUTHORITY.REQUIRED' }),
+        response: expect.objectContaining({
+          code: 'INSTITUTION.AUTHORITY.REQUIRED',
+        }),
       }),
     );
     expect(() =>
@@ -213,7 +247,9 @@ describe('FR-007 certification binds the exact regulator and programme authority
       }),
     ).toThrow(
       expect.objectContaining({
-        response: expect.objectContaining({ code: 'INSTITUTION.AUTHORITY.REQUIRED' }),
+        response: expect.objectContaining({
+          code: 'INSTITUTION.AUTHORITY.REQUIRED',
+        }),
       }),
     );
     await expectCode(

@@ -9,7 +9,10 @@ import { FilesUploadService } from './files-upload.service';
 import { LEARNER_ROLES } from '../auth/role-sets';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { resolveIntentConfirmPath } from './files-intent-confirm.helper';
-import { quarantinedConfirmation, signedReadTarget } from './files-download.helper';
+import {
+  quarantinedConfirmation,
+  signedReadTarget,
+} from './files-download.helper';
 
 /** Caller identity used to scope file reads for non-staff (PARENT/STUDENT). */
 export interface FileReadCaller {
@@ -69,7 +72,11 @@ export class FilesService {
     });
     return quarantinedConfirmation(
       await this.storageService.confirmUpload(
-        { ...dto, path: resolved.path, organizationId: resolved.organizationId },
+        {
+          ...dto,
+          path: resolved.path,
+          organizationId: resolved.organizationId,
+        },
         tenantId,
         userId,
         filename,
@@ -130,14 +137,22 @@ export class FilesService {
     // Feature 73 FR-008/FR-010: only USABLE bytes are served. NULL marks a
     // legacy row confirmed before the lifecycle existed (backfill pending).
     if (record.lifecycle_state && record.lifecycle_state !== 'USABLE') {
-      throw new DomainException(ErrorCode.FILE_NOT_USABLE, 'This file is awaiting its safety check');
+      throw new DomainException(
+        ErrorCode.FILE_NOT_USABLE,
+        'This file is awaiting its safety check',
+      );
     }
     // Only now — after tenant, ownership and lifecycle pass — mint a short-lived
     // signed URL from the promoted immutable copy (feature 54 FR-007 or feature
     // 73 FR-009); the mutable staging path is never signed.
     const target = signedReadTarget(record);
     const signedUrl = target
-      ? await this.storageService.getSignedDownloadUrl(target.path, record.file_name, record.category, target.bucket)
+      ? await this.storageService.getSignedDownloadUrl(
+          target.path,
+          record.file_name,
+          record.category,
+          target.bucket,
+        )
       : undefined;
 
     return this.storageService.toResponse(record, signedUrl);

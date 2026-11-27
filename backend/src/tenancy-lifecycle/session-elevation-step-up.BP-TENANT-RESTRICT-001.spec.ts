@@ -320,6 +320,7 @@ describe('BP-SAAS-ACTIVATE-001 purpose-bound step-up of the acting session (LB-0
       { grant: ['PLATFORM_TENANT_LIFECYCLE', { sessionId: 'other-session' }] },
       { grant: ['PLATFORM_TENANT_LIFECYCLE', { userId: OTHER_USER }] },
     ];
+    expect(Array.from(cases).length).toBeGreaterThan(0);
     for (const c of cases) {
       const w = world(c.now);
       if (c.grant) await w.grant(...c.grant);

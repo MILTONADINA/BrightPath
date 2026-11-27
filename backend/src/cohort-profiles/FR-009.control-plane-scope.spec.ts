@@ -22,6 +22,7 @@ describe('FR-009 profile, cohort and manifest scope', () => {
         .requireTenant('t', 'a', 'profile.claims.read')
         .catch((e: unknown) => e),
     ]);
+    expect(Array.from(errors).length).toBeGreaterThan(0);
     for (const e of errors)
       expect(e).toMatchObject({
         code: ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED,

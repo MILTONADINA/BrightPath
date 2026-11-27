@@ -69,6 +69,7 @@ describe('BP-RELEASE-AC-001 FR-016', () => {
     const saved = { ...process.env };
     Object.assign(process.env, ON);
     try {
+      expect(Array.from(targets).length).toBeGreaterThan(0);
       for (const [c, h] of targets) {
         const ctx = {
           getHandler: () => h,

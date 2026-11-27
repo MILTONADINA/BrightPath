@@ -18,7 +18,13 @@ import {
 const COHORT = 'a'.repeat(64);
 const VERSION = 'b'.repeat(64);
 
-function invoice(id: string, currency: string, total: string, paid: string, status = 'partial') {
+function invoice(
+  id: string,
+  currency: string,
+  total: string,
+  paid: string,
+  status = 'partial',
+) {
   return { id, currency, total_amount: total, amount_paid: paid, status };
 }
 
@@ -40,8 +46,18 @@ function snapshot(): StatementCohortSnapshot {
       ],
       summary: {
         byCurrency: [
-          { currency: 'KES', totalInvoiced: '351000.00', totalPaid: '101000.00', totalOutstanding: '250000.00' },
-          { currency: 'USD', totalInvoiced: '10000.00', totalPaid: '2500.00', totalOutstanding: '7500.00' },
+          {
+            currency: 'KES',
+            totalInvoiced: '351000.00',
+            totalPaid: '101000.00',
+            totalOutstanding: '250000.00',
+          },
+          {
+            currency: 'USD',
+            totalInvoiced: '10000.00',
+            totalPaid: '2500.00',
+            totalOutstanding: '7500.00',
+          },
         ],
       },
     },
@@ -89,7 +105,10 @@ describe('FR-033 as-of cohort identity', () => {
     expect(statementCohortId({ ...base, invoiceIds: ['i1'] })).not.toBe(id);
     expect(statementCohortId({ ...base, paymentIds: [] })).not.toBe(id);
     expect(
-      statementCohortId({ ...base, authorization: { scope: 'tenant', organizationIds: [] } }),
+      statementCohortId({
+        ...base,
+        authorization: { scope: 'tenant', organizationIds: [] },
+      }),
     ).not.toBe(id);
   });
 });
@@ -98,7 +117,12 @@ describe('FR-033 rows and per-currency totals agree', () => {
   it('accepts totals that equal the owing rows of each currency', () => {
     const s = snapshot();
     expect(
-      refusal(() => assertRowsMatchCurrencyTotals(s.data.invoices as never, s.data.summary.byCurrency)),
+      refusal(() =>
+        assertRowsMatchCurrencyTotals(
+          s.data.invoices as never,
+          s.data.summary.byCurrency,
+        ),
+      ),
     ).toBeUndefined();
   });
 
@@ -107,9 +131,11 @@ describe('FR-033 rows and per-currency totals agree', () => {
     const drifted = s.data.summary.byCurrency.map((g) =>
       g.currency === 'USD' ? { ...g, totalInvoiced: '10700.00' } : g,
     );
-    expect(refusal(() => assertRowsMatchCurrencyTotals(s.data.invoices as never, drifted))).toBe(
-      ErrorCode.INTERNAL_ERROR,
-    );
+    expect(
+      refusal(() =>
+        assertRowsMatchCurrencyTotals(s.data.invoices as never, drifted),
+      ),
+    ).toBe(ErrorCode.INTERNAL_ERROR);
   });
 });
 
@@ -139,16 +165,27 @@ describe('FR-033 paginated view and export of the same cohort', () => {
     const { rows, totals } = walk('invoices', undefined, 2);
     expect(rows).toHaveLength(5);
     expect(new Set(totals).size).toBe(1);
-    const exported = exportStatementCohort(snapshot(), { cohortId: COHORT, sourceVersion: VERSION });
+    const exported = exportStatementCohort(snapshot(), {
+      cohortId: COHORT,
+      sourceVersion: VERSION,
+    });
     expect(JSON.stringify(exported.totals)).toBe(totals[0]);
     expect(exported.data.invoices).toEqual(rows);
   });
 
   it('a currency filter narrows rows and groups but never changes a group value', () => {
     const view = walk('invoices', 'USD', 1);
-    const exported = exportStatementCohort(snapshot(), { currency: 'USD', cohortId: COHORT });
+    const exported = exportStatementCohort(snapshot(), {
+      currency: 'USD',
+      cohortId: COHORT,
+    });
     expect(exported.totals).toEqual([
-      { currency: 'USD', totalInvoiced: '10000.00', totalPaid: '2500.00', totalOutstanding: '7500.00' },
+      {
+        currency: 'USD',
+        totalInvoiced: '10000.00',
+        totalPaid: '2500.00',
+        totalOutstanding: '7500.00',
+      },
     ]);
     expect(JSON.stringify(exported.totals)).toBe(view.totals[0]);
     expect(exported.data.invoices).toEqual(view.rows);
@@ -166,19 +203,28 @@ describe('FR-033 paginated view and export of the same cohort', () => {
 
   it('refuses a walk or export of a cohort that is no longer current', () => {
     const s = snapshot();
-    expect(refusal(() => pageStatementCohort(s, { kind: 'invoices', cohortId: 'c'.repeat(64) }))).toBe(
-      ErrorCode.FINANCE_STATEMENT_COHORT_STALE,
-    );
-    expect(refusal(() => exportStatementCohort(s, { sourceVersion: 'd'.repeat(64) }))).toBe(
-      ErrorCode.FINANCE_STATEMENT_COHORT_STALE,
-    );
-    expect(refusal(() => pageStatementCohort(s, { kind: 'invoices', after: 'not-a-row' }))).toBe(
-      ErrorCode.FINANCE_STATEMENT_COHORT_STALE,
-    );
+    expect(
+      refusal(() =>
+        pageStatementCohort(s, { kind: 'invoices', cohortId: 'c'.repeat(64) }),
+      ),
+    ).toBe(ErrorCode.FINANCE_STATEMENT_COHORT_STALE);
+    expect(
+      refusal(() =>
+        exportStatementCohort(s, { sourceVersion: 'd'.repeat(64) }),
+      ),
+    ).toBe(ErrorCode.FINANCE_STATEMENT_COHORT_STALE);
+    expect(
+      refusal(() =>
+        pageStatementCohort(s, { kind: 'invoices', after: 'not-a-row' }),
+      ),
+    ).toBe(ErrorCode.FINANCE_STATEMENT_COHORT_STALE);
   });
 
   it('bounds a page at 100 rows', () => {
-    const page = pageStatementCohort(snapshot(), { kind: 'invoices', limit: 1000 });
+    const page = pageStatementCohort(snapshot(), {
+      kind: 'invoices',
+      limit: 1000,
+    });
     expect(page.page.limit).toBe(100);
   });
 });

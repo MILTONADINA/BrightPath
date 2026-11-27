@@ -266,10 +266,17 @@ describe('US-57.4 pull bounded pages and checkpoint only after commit', () => {
     // Feature 27 FR-010: under FIRST_SCHOOL_PORTAL_V1 the route itself is not
     // admitted and refuses before any read; the pull assembly it would run is
     // proved directly.
-    const controller = new SyncOfflineController(helper as never, {} as never, cursors);
+    const controller = new SyncOfflineController(
+      helper as never,
+      {} as never,
+      cursors,
+    );
     await expect(
       controller.getOfflinePack(
-        { user: { sub: 'user-1', tenant_id: 'tenant-1' }, userRoles: ['admin'] } as never,
+        {
+          user: { sub: 'user-1', tenant_id: 'tenant-1' },
+          userRoles: ['admin'],
+        } as never,
         { tables: ['classes'], school_id: SCHOOL_A } as never,
       ),
     ).rejects.toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
@@ -447,8 +454,14 @@ describe('US-57.7 unproven transports stay off', () => {
       ),
     );
     expect(
-      ['/api/v1/sync/peer', '/api/v1/sync/mesh-relay', '/api/v1/p2p/{id}'].filter((p) =>
-        /(^|[/_{}-])(peer|p2p|predictive|guaranteed|background-delivery|bluetooth|mesh)(?=$|[/_{}-])/i.test(p),
+      [
+        '/api/v1/sync/peer',
+        '/api/v1/sync/mesh-relay',
+        '/api/v1/p2p/{id}',
+      ].filter((p) =>
+        /(^|[/_{}-])(peer|p2p|predictive|guaranteed|background-delivery|bluetooth|mesh)(?=$|[/_{}-])/i.test(
+          p,
+        ),
       ),
     ).toHaveLength(3);
     expect(offenders).toEqual([]);

@@ -42,8 +42,8 @@ export interface ClaimedOutboxRow {
   effect_id: string;
   /**
    * FR-010/FR-023: the conversation message this row delivers, when the row carries
-   * one. comm_outbox has no such column yet (staged by feature-09 group A); until the
-   * claim selects it the field is absent and no message restriction can apply.
+   * one. The claim returns the column (comm-outbox-transition.helper.ts); enqueue does
+   * not fill it yet, so until it does no message restriction applies to a row.
    */
   message_id?: string | null;
 }

@@ -27,7 +27,11 @@ function matches(row: Row, where: Row = {}): boolean {
 
 function pick(row: Row, select?: Row): Row {
   if (!select) return { ...row };
-  return Object.fromEntries(Object.keys(select).filter((k) => select[k]).map((k) => [k, row[k]]));
+  return Object.fromEntries(
+    Object.keys(select)
+      .filter((k) => select[k])
+      .map((k) => [k, row[k]]),
+  );
 }
 
 function uniqueViolation(target: string[]) {
@@ -50,9 +54,20 @@ function table(rows: Row[], uniques: string[][], defaults: () => Row) {
       if (!row) throw new Error('NotFound');
       return pick(row, args.select);
     },
-    async findMany(args: { where?: Row; select?: Row; orderBy?: Row[] | Row; take?: number; cursor?: { id: string }; skip?: number }) {
+    async findMany(args: {
+      where?: Row;
+      select?: Row;
+      orderBy?: Row[] | Row;
+      take?: number;
+      cursor?: { id: string };
+      skip?: number;
+    }) {
       let out = rows.filter((r) => matches(r, args.where));
-      const order = Array.isArray(args.orderBy) ? args.orderBy : args.orderBy ? [args.orderBy] : [];
+      const order = Array.isArray(args.orderBy)
+        ? args.orderBy
+        : args.orderBy
+          ? [args.orderBy]
+          : [];
       out = [...out].sort((a, b) => {
         for (const o of order) {
           const [k, dir] = Object.entries(o)[0] as [string, 'asc' | 'desc'];
@@ -67,7 +82,9 @@ function table(rows: Row[], uniques: string[][], defaults: () => Row) {
         const at = out.findIndex((r) => r.id === args.cursor!.id);
         out = at < 0 ? [] : out.slice(at + (args.skip ?? 0));
       }
-      return out.slice(0, args.take ?? out.length).map((r) => pick(r, args.select));
+      return out
+        .slice(0, args.take ?? out.length)
+        .map((r) => pick(r, args.select));
     },
     async count(args: { where?: Row }) {
       return rows.filter((r) => matches(r, args.where)).length;
@@ -75,7 +92,8 @@ function table(rows: Row[], uniques: string[][], defaults: () => Row) {
     async create(args: { data: Row; select?: Row }) {
       const row = { ...defaults(), ...args.data };
       for (const key of uniques) {
-        if (rows.some((r) => key.every((k) => r[k] === row[k]))) throw uniqueViolation(key);
+        if (rows.some((r) => key.every((k) => r[k] === row[k])))
+          throw uniqueViolation(key);
       }
       rows.push(row);
       return pick(row, args.select);
@@ -99,14 +117,24 @@ export function createFakeIctPrisma() {
     user_roles: [] as Row[],
   };
   const prisma: Row = {
-    ict_devices: table(state.ict_devices, [['tenant_id', 'asset_tag'], ['tenant_id', 'intent_id']], () => ({
-      id: randomUUID(),
-      created_at: now(),
-      updated_at: now(),
-    })),
+    ict_devices: table(
+      state.ict_devices,
+      [
+        ['tenant_id', 'asset_tag'],
+        ['tenant_id', 'intent_id'],
+      ],
+      () => ({
+        id: randomUUID(),
+        created_at: now(),
+        updated_at: now(),
+      }),
+    ),
     ict_device_custody_events: table(
       state.ict_device_custody_events,
-      [['tenant_id', 'intent_id'], ['device_id', 'sequence_no']],
+      [
+        ['tenant_id', 'intent_id'],
+        ['device_id', 'sequence_no'],
+      ],
       () => ({ id: randomUUID(), effective_at: now(), created_at: now() }),
     ),
     audit_logs: table(state.audit_logs, [], () => ({ id: randomUUID() })),
@@ -119,7 +147,10 @@ export function createFakeIctPrisma() {
   };
   prisma.$transaction = async (fn: (tx: Row) => Promise<unknown>) => {
     const snapshot = Object.fromEntries(
-      Object.entries(state).map(([k, rows]) => [k, rows.map((r) => ({ ...r }))]),
+      Object.entries(state).map(([k, rows]) => [
+        k,
+        rows.map((r) => ({ ...r })),
+      ]),
     );
     try {
       return await fn(prisma);
@@ -156,6 +187,7 @@ export function createFakeAudit() {
 /** Grant source double returning exact capability rows for one actor. */
 export function grantSourceFor(actorId: string, grants: Row[]) {
   return {
-    listGrants: async (_tenantId: string, id: string) => (id === actorId ? grants : []),
+    listGrants: async (_tenantId: string, id: string) =>
+      id === actorId ? grants : [],
   };
 }

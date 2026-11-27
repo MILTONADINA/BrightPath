@@ -61,19 +61,23 @@ describe('FR-025 class message audience', () => {
     } catch (error) {
       caught = error;
     }
-    expect(caught).toMatchObject({ code: ErrorCode.MESSAGE_AUDIENCE_NOT_APPROVED });
+    expect(caught).toMatchObject({
+      code: ErrorCode.MESSAGE_AUDIENCE_NOT_APPROVED,
+    });
     expect(prisma.classes.findFirst).not.toHaveBeenCalled();
   });
 
   it('derives only current same-school guardians and counts exclusions by reason', async () => {
     const db = {
-      $queryRaw: jest.fn().mockResolvedValue([
-        row({ guardian_id: 'g1', user_id: 'u1' }),
-        row({ guardian_id: 'g2', user_id: null }),
-        row({ guardian_id: 'g3', user_id: 'u3', same_school: false }),
-        row({ guardian_id: 'g4', user_id: 'u4', has_parent_role: false }),
-        row({ guardian_id: 'g5', user_id: 'u1' }),
-      ]),
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([
+          row({ guardian_id: 'g1', user_id: 'u1' }),
+          row({ guardian_id: 'g2', user_id: null }),
+          row({ guardian_id: 'g3', user_id: 'u3', same_school: false }),
+          row({ guardian_id: 'g4', user_id: 'u4', has_parent_role: false }),
+          row({ guardian_id: 'g5', user_id: 'u1' }),
+        ]),
     };
     const plan = await deriveClassAudience(db as never, scope);
     expect(plan.recipientUserIds).toEqual(['u1']);
@@ -87,10 +91,14 @@ describe('FR-025 class message audience', () => {
   });
 
   it('refuses an audience with no current recipient', async () => {
-    const db = { $queryRaw: jest.fn().mockResolvedValue([row({ user_id: null })]) };
-    await expect(deriveClassAudience(db as never, scope)).rejects.toMatchObject({
-      code: ErrorCode.MESSAGE_AUDIENCE_EMPTY,
-    });
+    const db = {
+      $queryRaw: jest.fn().mockResolvedValue([row({ user_id: null })]),
+    };
+    await expect(deriveClassAudience(db as never, scope)).rejects.toMatchObject(
+      {
+        code: ErrorCode.MESSAGE_AUDIENCE_EMPTY,
+      },
+    );
   });
 
   it('refuses rather than truncates an oversized audience', async () => {
@@ -98,8 +106,10 @@ describe('FR-025 class message audience', () => {
       row({ guardian_id: `g${i}`, user_id: `u${i}` }),
     );
     const db = { $queryRaw: jest.fn().mockResolvedValue(many) };
-    await expect(deriveClassAudience(db as never, scope)).rejects.toMatchObject({
-      code: ErrorCode.MESSAGE_AUDIENCE_SIZE_EXCEEDED,
-    });
+    await expect(deriveClassAudience(db as never, scope)).rejects.toMatchObject(
+      {
+        code: ErrorCode.MESSAGE_AUDIENCE_SIZE_EXCEEDED,
+      },
+    );
   });
 });

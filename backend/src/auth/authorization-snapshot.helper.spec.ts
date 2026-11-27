@@ -62,7 +62,9 @@ function requestWith(
 
 describe('FR-008 authorization snapshot (authorization-snapshot.helper)', () => {
   it('builds one deeply frozen snapshot from live rows only', () => {
-    const snapshot = snapshotFor([{ role: 'admin', organization_id: SCHOOL_A }]);
+    const snapshot = snapshotFor([
+      { role: 'admin', organization_id: SCHOOL_A },
+    ]);
 
     expect(Object.isFrozen(snapshot)).toBe(true);
     expect(Object.isFrozen(snapshot.authority)).toBe(true);
@@ -182,9 +184,12 @@ describe('FR-008 authorization snapshot (authorization-snapshot.helper)', () => 
   });
 
   it('records the named targets without treating them as grants', () => {
-    const snapshot = snapshotFor([{ role: 'admin', organization_id: SCHOOL_A }], {
-      named: [SCHOOL_B],
-    });
+    const snapshot = snapshotFor(
+      [{ role: 'admin', organization_id: SCHOOL_A }],
+      {
+        named: [SCHOOL_B],
+      },
+    );
     expect(snapshot.target.namedOrganizationIds).toEqual([SCHOOL_B]);
     expect(
       snapshot.authority.grants.some((g) => g.organizationId === SCHOOL_B),
@@ -214,9 +219,12 @@ describe('FR-009 revocation and named-school enforcement', () => {
 
   it('denies a named foreign school under explicit tenant predicates and logs opaquely', async () => {
     const prisma = prismaWith([{ id: SCHOOL_B }]);
-    const snapshot = snapshotFor([{ role: 'admin', organization_id: SCHOOL_A }], {
-      named: [SCHOOL_B],
-    });
+    const snapshot = snapshotFor(
+      [{ role: 'admin', organization_id: SCHOOL_A }],
+      {
+        named: [SCHOOL_B],
+      },
+    );
     await expect(
       assertSnapshotCoversNamedOrganizations(
         prisma as never,
@@ -254,9 +262,12 @@ describe('FR-009 revocation and named-school enforcement', () => {
 
   it('ignores a named id that is not an organization or school of this tenant', async () => {
     const prisma = prismaWith([], []);
-    const snapshot = snapshotFor([{ role: 'admin', organization_id: SCHOOL_A }], {
-      named: [SCHOOL_B],
-    });
+    const snapshot = snapshotFor(
+      [{ role: 'admin', organization_id: SCHOOL_A }],
+      {
+        named: [SCHOOL_B],
+      },
+    );
     await expect(
       assertSnapshotCoversNamedOrganizations(
         prisma as never,
@@ -275,7 +286,10 @@ describe('FR-009 revocation and named-school enforcement', () => {
   it('maps a named school to its organization and refuses an ambiguous one', async () => {
     await expect(
       resolveNamedOrganizations(
-        prismaWith([], [{ id: 'school-row', organization_id: SCHOOL_B }]) as never,
+        prismaWith(
+          [],
+          [{ id: 'school-row', organization_id: SCHOOL_B }],
+        ) as never,
         'tenant-1',
         ['school-row'],
       ),
@@ -351,15 +365,21 @@ describe('request target extraction (spoof detection only)', () => {
       crossTenantTargetProven(undefined, [APP_ROLES.PLATFORM_ADMIN], globalRow),
     ).toBe(true);
     expect(
-      crossTenantTargetProven('tenant-1', [APP_ROLES.PLATFORM_ADMIN], globalRow),
+      crossTenantTargetProven(
+        'tenant-1',
+        [APP_ROLES.PLATFORM_ADMIN],
+        globalRow,
+      ),
     ).toBe(false);
     expect(
       crossTenantTargetProven(undefined, [APP_ROLES.ADMIN], globalRow),
     ).toBe(false);
     expect(
-      crossTenantTargetProven(undefined, [APP_ROLES.PLATFORM_ADMIN], [
-        { role: 'platform_admin', organization_id: SCHOOL_A },
-      ]),
+      crossTenantTargetProven(
+        undefined,
+        [APP_ROLES.PLATFORM_ADMIN],
+        [{ role: 'platform_admin', organization_id: SCHOOL_A }],
+      ),
     ).toBe(false);
   });
 

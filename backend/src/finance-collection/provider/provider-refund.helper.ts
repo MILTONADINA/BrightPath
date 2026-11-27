@@ -1,4 +1,7 @@
-import type { AdmittedOperation, ProviderAdmissionService } from './provider-admission.service';
+import type {
+  AdmittedOperation,
+  ProviderAdmissionService,
+} from './provider-admission.service';
 import { PROVIDER_ROW } from './provider-admission.service';
 
 /**

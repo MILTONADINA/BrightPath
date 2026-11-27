@@ -52,6 +52,7 @@ describe('FR-008 applicability register and backend-owned vocabulary', () => {
 
   it('binds every operation to an owned requirement and a capability from the closed vocabulary', () => {
     const ids = new Set<string>();
+    expect(Array.from(LOCALE_POLICY_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of LOCALE_POLICY_OPERATIONS) {
       expect(ids.has(op.id)).toBe(false);
       ids.add(op.id);

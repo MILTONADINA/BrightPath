@@ -49,7 +49,11 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
     runId = run.runId;
     await f.controller.calculate(f.req(PREPARER), runId);
     await f.controller.approve(f.req(APPROVER), runId);
-    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      INITIATE_BODY,
+    );
     const evidenceRef = 'bank-ack-1';
     await f.controller.acceptBatch(f.req(APPROVER), runId, {
       batchId: ACCEPT_BATCH,
@@ -71,9 +75,9 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
   afterEach(() => f.restoreEnv());
 
   const stateOf = async (employeeId: string) =>
-    (await f.controller
-      .paymentSummary(f.req(APPROVER), runId))
-      .instructions.find((i) => i.employeeId === employeeId)?.state;
+    (
+      await f.controller.paymentSummary(f.req(APPROVER), runId)
+    ).instructions.find((i) => i.employeeId === employeeId)?.state;
 
   /**
    * Adapter-only ingestion: the sandbox adapter signs the statement and appends
@@ -91,19 +95,19 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
     const evidenceId = `pev-${id}`;
     const evidenceRef = `bank-settle-${id}`;
     const ingested = await f.evidence.ingest(f.actor(APPROVER), runId, {
-        evidenceId,
-        instructionId,
-        kind: 'SETTLEMENT',
-        amount,
-        currency,
+      evidenceId,
+      instructionId,
+      kind: 'SETTLEMENT',
+      amount,
+      currency,
+      evidenceRef,
+      environment,
+      signature: sandboxEvidenceSignature(SANDBOX_SIGNER, {
+        batchId: `SETTLEMENT|${evidenceId}|${instructionId}|${signedAmount}|${currency}`,
         evidenceRef,
         environment,
-        signature: sandboxEvidenceSignature(SANDBOX_SIGNER, {
-          batchId: `SETTLEMENT|${evidenceId}|${instructionId}|${signedAmount}|${currency}`,
-          evidenceRef,
-          environment,
-        }),
-      });
+      }),
+    });
     return { ingested, evidenceId };
   }
 

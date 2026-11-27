@@ -81,9 +81,13 @@ export class ExportLifecycleGuard implements CanActivate {
     const rawRecipient = req.query?.recipient_id;
     // Only validated identifiers ever reach the audit fact; raw input never does.
     const purpose =
-      typeof rawPurpose === 'string' && PURPOSE.test(rawPurpose) ? rawPurpose : null;
+      typeof rawPurpose === 'string' && PURPOSE.test(rawPurpose)
+        ? rawPurpose
+        : null;
     const recipientId =
-      typeof rawRecipient === 'string' && isUUID(rawRecipient) ? rawRecipient : null;
+      typeof rawRecipient === 'string' && isUUID(rawRecipient)
+        ? rawRecipient
+        : null;
 
     const deny = async (
       code: ErrorCode,
@@ -156,7 +160,11 @@ export class ExportLifecycleGuard implements CanActivate {
       new Date(),
     );
     if (recipientDenial) {
-      return deny(recipientDenial.code, recipientDenial.message, organizationId);
+      return deny(
+        recipientDenial.code,
+        recipientDenial.message,
+        organizationId,
+      );
     }
     const columns = deriveExportColumns({
       purpose,

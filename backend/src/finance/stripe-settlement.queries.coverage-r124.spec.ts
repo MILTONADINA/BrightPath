@@ -1439,7 +1439,9 @@ describe('stripe settlement terminal-fee and reconcile edges', () => {
 
   it('reports nothing applied when no subscription payment carries the provider reference', async () => {
     const fake = queuedTx([[]]);
-    await expect(reconcileStripeSubscriptionInTransaction(fake.tx, reconcileDto())).resolves.toEqual({ applied: false });
+    await expect(
+      reconcileStripeSubscriptionInTransaction(fake.tx, reconcileDto()),
+    ).resolves.toEqual({ applied: false });
     expect(fake.consumed()).toBe(1);
   });
 
@@ -1450,7 +1452,10 @@ describe('stripe settlement terminal-fee and reconcile edges', () => {
       [],
     ]);
     await expect(
-      reconcileStripeSubscriptionInTransaction(fake.tx, { ...reconcileDto(), provider_currency: 'US1' }),
+      reconcileStripeSubscriptionInTransaction(fake.tx, {
+        ...reconcileDto(),
+        provider_currency: 'US1',
+      }),
     ).rejects.toThrow('invalid ledger currency');
   });
 
@@ -1459,16 +1464,21 @@ describe('stripe settlement terminal-fee and reconcile edges', () => {
       active_amount: '500.00',
       state: 'active',
     });
-    const fake = queuedTx([feeContext({ status: 'refunded' }), [aggregate]], [], '500.00', {
-      allocations: [
-        {
-          id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-          tenant_id: '99999999-9999-4999-8999-999999999999',
-          invoice_id: INVOICE,
-          amount: '500.00',
-        },
-      ],
-    });
+    const fake = queuedTx(
+      [feeContext({ status: 'refunded' }), [aggregate]],
+      [],
+      '500.00',
+      {
+        allocations: [
+          {
+            id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            tenant_id: '99999999-9999-4999-8999-999999999999',
+            invoice_id: INVOICE,
+            amount: '500.00',
+          },
+        ],
+      },
+    );
     await expect(
       applyStripeFinancialEffectInTransaction(fake.tx, effectDto()),
     ).rejects.toThrow('Terminal Stripe fee retained an allocation');

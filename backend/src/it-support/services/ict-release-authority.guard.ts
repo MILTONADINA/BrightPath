@@ -28,8 +28,7 @@ import {
 export const ICT_RELEASE_OPERATION_KEY = 'releaseOperationDisabled';
 
 export type IctAdminRequirementRow =
-  | typeof ICT_REQUIREMENT_ROW.SERVICE
-  | typeof ICT_REQUIREMENT_ROW.INTEGRATION;
+  typeof ICT_REQUIREMENT_ROW.SERVICE | typeof ICT_REQUIREMENT_ROW.INTEGRATION;
 
 const MARKABLE: readonly string[] = [
   ICT_REQUIREMENT_ROW.SERVICE,
@@ -51,7 +50,9 @@ export function ictOperationDisabled(): HttpException {
 }
 
 /** Admitted only when the profile constant lists the row; nothing else enables it. */
-export function isIctAdminRowAdmitted(requirementRow: string | undefined): boolean {
+export function isIctAdminRowAdmitted(
+  requirementRow: string | undefined,
+): boolean {
   return (
     requirementRow !== undefined &&
     MARKABLE.includes(requirementRow) &&

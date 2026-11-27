@@ -81,10 +81,17 @@ export class SchoolMoveService {
         'school-move',
         [tenantId, organizationId],
         async (tx) => {
-          const leaf = await loadTenantNode(tx, tenantId, organizationId, 'School');
+          const leaf = await loadTenantNode(
+            tx,
+            tenantId,
+            organizationId,
+            'School',
+          );
           const replay = replayOrRefuse(
             await tx.school_moves.findUnique({
-              where: { tenant_id_intent_id: { tenant_id: tenantId, intent_id } },
+              where: {
+                tenant_id_intent_id: { tenant_id: tenantId, intent_id },
+              },
             }),
             digest,
           );

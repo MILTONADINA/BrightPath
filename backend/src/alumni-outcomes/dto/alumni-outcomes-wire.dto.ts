@@ -40,7 +40,8 @@ export class AlumniOutcomesInitiateWireDto {
   account_ref!: string;
 
   @ApiProperty({
-    description: 'Exact amount in minor units of the single currency (integer string)',
+    description:
+      'Exact amount in minor units of the single currency (integer string)',
     example: '150000',
   })
   @Matches(/^[1-9][0-9]{0,17}$/)
@@ -48,7 +49,8 @@ export class AlumniOutcomesInitiateWireDto {
 
   @ApiPropertyOptional({
     type: [String],
-    description: 'Anything offered as authority; chapter or location consent is refused',
+    description:
+      'Anything offered as authority; chapter or location consent is refused',
   })
   @IsOptional()
   @IsArray()

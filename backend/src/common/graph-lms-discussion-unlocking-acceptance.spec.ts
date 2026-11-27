@@ -96,7 +96,10 @@ describe('graph-lms-discussion-unlocking acceptance', () => {
       parent_post_id: parentId,
       intent_id: uuid(),
     });
-  const read = (actorId: string, capability = new LmsDiscussionCapabilityService()) =>
+  const read = (
+    actorId: string,
+    capability = new LmsDiscussionCapabilityService(),
+  ) =>
     new LmsDiscussionReadService(db.engine(), capability, port).thread(
       actorOf(actorId),
       topic,
@@ -131,9 +134,9 @@ describe('graph-lms-discussion-unlocking acceptance', () => {
   it('BP-BLUEPRINT-0661-AC-001: Hide a reported reply in the browser while the direct API remains accessible', async () => {
     const legacy = port.seed(author, topic);
     await moderation.report(actorOf(peer), legacy, transition());
-    expect(
-      (await read(learner)).items.find((i) => i.id === legacy)?.body,
-    ).toBe('text');
+    expect((await read(learner)).items.find((i) => i.id === legacy)?.body).toBe(
+      'text',
+    );
     await moderation.quarantine(actorOf(moderator), legacy, transition());
     for (const reader of [learner, peer, author, moderator]) {
       const item = (await read(reader)).items.find((i) => i.id === legacy);
@@ -312,9 +315,9 @@ describe('graph-lms-discussion-unlocking acceptance', () => {
     const legacy = port.seed(author, topic);
     const curation = new LmsDiscussionCurationService(db.engine(), port);
     await curation.pin(actorOf(moderator), legacy, transition());
-    expect((await read(learner)).items.find((i) => i.id === legacy)).toMatchObject(
-      { pinned: true },
-    );
+    expect(
+      (await read(learner)).items.find((i) => i.id === legacy),
+    ).toMatchObject({ pinned: true });
     await moderation.quarantine(
       actorOf(moderator),
       legacy,
@@ -374,9 +377,9 @@ describe('graph-lms-discussion-unlocking acceptance', () => {
       ),
     ).toBe('OPERATION.NOT_PERMITTED');
     expect(port.posts.size).toBe(before);
-    expect(
-      db.count('lms_discussion_transitions', { operation: 'reply' }),
-    ).toBe(2);
+    expect(db.count('lms_discussion_transitions', { operation: 'reply' })).toBe(
+      2,
+    );
   });
 
   it('BP-BLUEPRINT-0661-FRESH022-AC-001: Reply to an authorized parent reply and quarantine the parent', async () => {
@@ -401,7 +404,11 @@ describe('graph-lms-discussion-unlocking acceptance', () => {
   it('BP-BLUEPRINT-0661-REPORT-AC-001: An authorized report succeeds and a stale or unauthorized report is denied', async () => {
     const posted = await legacyPost(author, topic);
     const body = transition();
-    const first = await moderation.report(actorOf(peer), posted.object_id, body);
+    const first = await moderation.report(
+      actorOf(peer),
+      posted.object_id,
+      body,
+    );
     expect(
       await moderation.report(actorOf(peer), posted.object_id, body),
     ).toEqual(first);
@@ -482,9 +489,9 @@ describe('graph-lms-discussion-unlocking acceptance', () => {
     expect(
       await codeOf(guard(new LmsNoApprovedSequentialUnlockingEnablement())),
     ).toBe('OPERATION.NOT_PERMITTED');
-    expect(
-      await codeOf(guard({ isEnabled: async () => 'yes' as never })),
-    ).toBe('OPERATION.NOT_PERMITTED');
+    expect(await codeOf(guard({ isEnabled: async () => 'yes' as never }))).toBe(
+      'OPERATION.NOT_PERMITTED',
+    );
     // Mutation: only an explicit approved enablement admits the route.
     await expect(guard({ isEnabled: async () => true })).resolves.toBe(true);
 

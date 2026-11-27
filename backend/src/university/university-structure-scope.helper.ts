@@ -31,7 +31,12 @@ export async function scopedFacultyLeaf(
   });
   if (!faculty)
     throw tertiaryResourceNotFound(operation, facultyId, 'Faculty not found');
-  return requireTertiaryLeaf(prisma, context, faculty.organization_id, operation);
+  return requireTertiaryLeaf(
+    prisma,
+    context,
+    faculty.organization_id,
+    operation,
+  );
 }
 
 export async function scopedDepartmentLeaf(

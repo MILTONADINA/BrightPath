@@ -15,30 +15,72 @@ import { ItSupportModule } from '../it-support.module';
 describe('FR-014 deny-by-default ICT authority', () => {
   it('OWNER-GRANT-001 is undecided and the shipped grant source returns nothing', async () => {
     expect(OWNER_GRANT_001_DECIDED).toBe(false);
-    await expect(DENY_ALL_ICT_GRANT_SOURCE.listGrants('t', 'u')).resolves.toEqual([]);
+    await expect(
+      DENY_ALL_ICT_GRANT_SOURCE.listGrants('t', 'u'),
+    ).resolves.toEqual([]);
   });
 
   it('the module binds the deny-all grant source', () => {
-    const providers = Reflect.getMetadata('providers', ItSupportModule) as Array<{ provide?: unknown; useValue?: unknown }>;
-    expect(providers.find((p) => p && p.useValue === DENY_ALL_ICT_GRANT_SOURCE)).toBeDefined();
+    const providers = Reflect.getMetadata(
+      'providers',
+      ItSupportModule,
+    ) as Array<{ provide?: unknown; useValue?: unknown }>;
+    expect(
+      providers.find((p) => p && p.useValue === DENY_ALL_ICT_GRANT_SOURCE),
+    ).toBeDefined();
   });
 
   it.each([
-    ['TECHNICIAN'], ['technician'], ['ADMIN'], ['PRINCIPAL'], ['super_admin'], ['*'], ['ict.*'], ['ict.ticket.*'], ['rank:9'],
+    ['TECHNICIAN'],
+    ['technician'],
+    ['ADMIN'],
+    ['PRINCIPAL'],
+    ['super_admin'],
+    ['*'],
+    ['ict.*'],
+    ['ict.ticket.*'],
+    ['rank:9'],
   ])('role label or wildcard %s grants no ICT capability', (label) => {
+    expect(Array.from(ALL_ICT_CAPABILITIES).length).toBeGreaterThan(0);
     for (const cap of ALL_ICT_CAPABILITIES) {
-      const scope = resolveIctCapabilityScope([{ capability: label, organization_id: 'leaf', tenant_wide: true }], cap);
+      const scope = resolveIctCapabilityScope(
+        [{ capability: label, organization_id: 'leaf', tenant_wide: true }],
+        cap,
+      );
       expect(scope).toMatchObject({ tenantWide: false, organizationIds: [] });
     }
   });
 
   it('a NULL organization is never a wildcard; tenant-wide needs the explicit flag', () => {
-    expect(resolveIctCapabilityScope([{ capability: C.TICKET_READ, organization_id: null }], C.TICKET_READ).tenantWide).toBe(false);
-    expect(resolveIctCapabilityScope([{ capability: C.TICKET_READ, organization_id: null, tenant_wide: true }], C.TICKET_READ).tenantWide).toBe(true);
+    expect(
+      resolveIctCapabilityScope(
+        [{ capability: C.TICKET_READ, organization_id: null }],
+        C.TICKET_READ,
+      ).tenantWide,
+    ).toBe(false);
+    expect(
+      resolveIctCapabilityScope(
+        [
+          {
+            capability: C.TICKET_READ,
+            organization_id: null,
+            tenant_wide: true,
+          },
+        ],
+        C.TICKET_READ,
+      ).tenantWide,
+    ).toBe(true);
   });
 
   it('an exact per-leaf grant covers only that leaf', () => {
-    const scope = resolveIctCapabilityScope([{ capability: C.TICKET_CLOSE, organization_id: 'S1' }], C.TICKET_CLOSE);
-    expect(scope).toEqual({ capability: C.TICKET_CLOSE, tenantWide: false, organizationIds: ['S1'] });
+    const scope = resolveIctCapabilityScope(
+      [{ capability: C.TICKET_CLOSE, organization_id: 'S1' }],
+      C.TICKET_CLOSE,
+    );
+    expect(scope).toEqual({
+      capability: C.TICKET_CLOSE,
+      tenantWide: false,
+      organizationIds: ['S1'],
+    });
   });
 });

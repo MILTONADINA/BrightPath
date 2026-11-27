@@ -29,14 +29,19 @@ const ENV = {
   BFF_REFRESH_ATTEMPT_SECONDS: '30',
   BFF_PROVIDER_TIMEOUT_MS: '10000',
 };
-const profile = (over: Partial<SecurityProfileVersion> = {}): SecurityProfileVersion => ({
+const profile = (
+  over: Partial<SecurityProfileVersion> = {},
+): SecurityProfileVersion => ({
   profileId: 'FIRST_SCHOOL_PORTAL_V1',
   version: 3,
   evidenceMaxAgeSeconds: 3600,
   parameters: OPS_KEYS_001,
   ...over,
 });
-const compare = (env: Record<string, string>, p: SecurityProfileVersion | null = profile()) =>
+const compare = (
+  env: Record<string, string>,
+  p: SecurityProfileVersion | null = profile(),
+) =>
   compareWithApprovedProfile({
     effective: readEffectiveSecurityParameters(env),
     profile: p,
@@ -53,6 +58,7 @@ describe('BPA-SESSION-CUSTODY FR-004 versioned configuration, no compiled defaul
 
   it('FR-004: a missing variable reads as unset with a null value, never a default', () => {
     const eff = readEffectiveSecurityParameters({});
+    expect(Array.from(SECURITY_PARAMETER_KEYS).length).toBeGreaterThan(0);
     for (const key of SECURITY_PARAMETER_KEYS) {
       expect(eff[key]).toEqual({ value: null, origin: 'unset' });
     }
@@ -88,7 +94,10 @@ describe('BPA-SESSION-CUSTODY FR-004 versioned configuration, no compiled defaul
   });
 
   it('FR-004: a non-object parameters value is rejected', () => {
-    expect(parseSecurityProfileParameters(null)).toEqual({ ok: false, errors: ['parameters_not_object'] });
+    expect(parseSecurityProfileParameters(null)).toEqual({
+      ok: false,
+      errors: ['parameters_not_object'],
+    });
   });
 });
 
@@ -126,9 +135,9 @@ describe('BPA-SESSION-CUSTODY FR-005 / US-34.2 activation comparison', () => {
   });
 
   it('FR-005: lengthening beyond the approved value is out of set; shortening is allowed', () => {
-    expect(compare({ ...ENV, BFF_IDLE_TIMEOUT_SECONDS: '7200' }).outOfSet).toEqual([
-      'bff.session.idle_seconds',
-    ]);
+    expect(
+      compare({ ...ENV, BFF_IDLE_TIMEOUT_SECONDS: '7200' }).outOfSet,
+    ).toEqual(['bff.session.idle_seconds']);
     expect(compare({ ...ENV, BFF_IDLE_TIMEOUT_SECONDS: '1800' }).ok).toBe(true);
   });
 
@@ -139,7 +148,12 @@ describe('BPA-SESSION-CUSTODY FR-005 / US-34.2 activation comparison', () => {
   });
 
   it('FR-005: a required provider feature without evidence is unsupported', () => {
-    const p = profile({ parameters: { ...OPS_KEYS_001, required_provider_features: ['refresh_reuse_window'] } });
+    const p = profile({
+      parameters: {
+        ...OPS_KEYS_001,
+        required_provider_features: ['refresh_reuse_window'],
+      },
+    });
     const refused = compare(ENV, p);
     expect(refused.unsupportedFeatures).toEqual(['refresh_reuse_window']);
     const blankEvidence = compareWithApprovedProfile({
@@ -153,7 +167,11 @@ describe('BPA-SESSION-CUSTODY FR-005 / US-34.2 activation comparison', () => {
 
   it('FR-005: no bound profile refuses activation', () => {
     const v = compare(ENV, null);
-    expect(v).toMatchObject({ ok: false, profileMissing: true, profileVersion: null });
+    expect(v).toMatchObject({
+      ok: false,
+      profileMissing: true,
+      profileVersion: null,
+    });
   });
 
   it('FR-005: stale evidence or a profile without evidence_max_age_seconds refuses activation', () => {
@@ -165,7 +183,9 @@ describe('BPA-SESSION-CUSTODY FR-005 / US-34.2 activation comparison', () => {
       now: NOW,
     });
     expect(stale.evidenceStale).toBe(true);
-    expect(compare(ENV, profile({ evidenceMaxAgeSeconds: 0 })).evidenceStale).toBe(true);
+    expect(
+      compare(ENV, profile({ evidenceMaxAgeSeconds: 0 })).evidenceStale,
+    ).toBe(true);
   });
 
   it('FR-005: rule matching handles sets and ranges', () => {

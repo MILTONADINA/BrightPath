@@ -27,6 +27,36 @@ void main() {
       );
     });
 
+    test('Firebase never starts before the Dart push gate (ADR-012 D1)', () {
+      final manifest =
+          File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+
+      expect(
+        manifest,
+        matches(
+          RegExp(
+            r'<provider\s+'
+            r'android:name="com\.google\.firebase\.provider\.FirebaseInitProvider"\s+'
+            r'android:authorities="\$\{applicationId\}\.firebaseinitprovider"\s+'
+            r'tools:node="remove"\s*/>',
+            multiLine: true,
+          ),
+        ),
+        reason: 'FirebaseInitProvider starts Firebase at process start, and '
+            'Firebase Installations then writes its JWT to the sandbox.',
+      );
+      expect(
+        manifest,
+        matches(
+          RegExp(
+            r'android:name="firebase_messaging_auto_init_enabled"\s+'
+            r'android:value="false"',
+          ),
+        ),
+        reason: 'FCM auto-init must wait for an admitted push profile.',
+      );
+    });
+
     test('release signing never silently falls back to the debug key', () {
       final appBuild = File('android/app/build.gradle.kts').readAsStringSync();
 

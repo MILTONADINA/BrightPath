@@ -31,6 +31,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../core/offline/custody/custody_stack.dart';
 import '../core/offline/intent/intent_test_support.dart';
 import '../helpers/fake_secure_storage.dart';
+import '../helpers/isolated_sync_queue.dart';
 
 class _RecordingApi extends ApiClient {
   _RecordingApi() : super(storage: FakeSecureStorage());
@@ -76,7 +77,7 @@ Future<(SyncQueueManager, _RecordingApi, int)> _flushAfter(
     ..seed(syncUserIdKey, 'teacher-a')
     ..seed(syncTenantIdKey, 'tenant-1')
     ..seed(nativeSessionPersistKey(), _entry('refresh-A', 'gen-A'));
-  final queue = SyncQueueManager(storage: storage);
+  final queue = isolatedSyncQueue(storage: storage);
   await queue.init();
   await queue.enqueue(_visit());
   expect(queue.pending.single.captureGeneration, 'gen-A');

@@ -14,6 +14,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
+import '../../../helpers/isolated_sync_queue.dart';
 
 const _t0 = 1767225600000; // 2026-01-01T00:00:00Z
 
@@ -43,7 +44,7 @@ SyncOperation _op(
 /// Simulates process death: the next boot is a brand-new manager that only
 /// sees what the previous process persisted.
 Future<SyncQueueManager> _relaunch(FakeSecureStorage storage) async {
-  final queue = SyncQueueManager(storage: storage);
+  final queue = isolatedSyncQueue(storage: storage);
   await queue.init();
   return queue;
 }
@@ -144,7 +145,7 @@ void main() {
       final plan = planIntentStatusRestore([
         _op('p'),
         _op('c', status: SyncStatus.committed),
-      ], principalRevoked: true);
+      ], principalRevoked: true,);
       final byId = {for (final r in plan.records) r.intentId: r};
       expect(byId['p']!.statusKey, IntentStatusKey.quarantined);
       expect(

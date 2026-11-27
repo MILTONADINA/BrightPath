@@ -45,7 +45,8 @@ export class FileIssuanceReserveDto extends FileIssuanceSchoolScopeDto {
 
   @ApiProperty({
     format: 'uuid',
-    description: 'Stable client intent (FR-016 durable contract kept from the removed feature 15 reserve route)',
+    description:
+      'Stable client intent (FR-016 durable contract kept from the removed feature 15 reserve route)',
   })
   @IsUUID()
   intent_id!: string;
@@ -70,7 +71,9 @@ export class FileIssuanceAttachDto extends FileIssuanceSchoolScopeDto {
 
 export class FileIssuanceReservationResponseDto {
   @ApiProperty({ format: 'uuid' }) reservationId!: string;
-  @ApiProperty({ description: 'One-purpose transfer capability; never persist it' })
+  @ApiProperty({
+    description: 'One-purpose transfer capability; never persist it',
+  })
   uploadUrl!: string;
   @ApiProperty({ format: 'date-time' }) expiresAt!: string;
 }
@@ -80,6 +83,7 @@ export class FileIssuanceLifecycleResponseDto {
   @ApiProperty({ enum: FILE_LIFECYCLE_STATES }) state!: string;
   @ApiProperty({ format: 'date-time' }) stateChangedAt!: string;
   @ApiProperty({ minimum: 0 }) ageSeconds!: number;
-  @ApiProperty({ format: 'uuid', nullable: true, type: String }) conflictId!: string | null;
+  @ApiProperty({ format: 'uuid', nullable: true, type: String }) conflictId!:
+    string | null;
   @ApiProperty() attached!: boolean;
 }

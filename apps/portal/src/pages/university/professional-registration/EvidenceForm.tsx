@@ -75,7 +75,7 @@ export function EvidenceForm({ caseId, items, online, onBound }: Props) {
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate aria-labelledby="evidence-heading">
+    <Box component="form" onSubmit={(e) => { void submit(e); }} noValidate aria-labelledby="evidence-heading">
       <Typography id="evidence-heading" variant="h6" component="h2" gutterBottom>
         Bind evidence
       </Typography>

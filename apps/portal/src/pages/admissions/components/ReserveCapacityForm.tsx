@@ -75,7 +75,7 @@ export function ReserveCapacityForm({
           onChange={(e) => setPeriodId(e.target.value)}
         />
         <Box>
-          <Button variant="contained" onClick={submit} disabled={intent.busy} sx={admissionsTargetSx}>
+          <Button variant="contained" onClick={() => { void submit(); }} disabled={intent.busy} sx={admissionsTargetSx}>
             {intent.busy ? 'Saving…' : 'Reserve place'}
           </Button>
         </Box>

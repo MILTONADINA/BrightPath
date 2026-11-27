@@ -129,7 +129,9 @@ describe('R124 OpenAPI contract fidelity', () => {
     // its request body are published (the DTO stays validated in source;
     // see api-dto-errors-fr-003.spec.ts).
     expect(
-      Object.keys(document.paths).filter((path) => path.includes('/auth/impersonation')),
+      Object.keys(document.paths).filter((path) =>
+        path.includes('/auth/impersonation'),
+      ),
     ).toEqual([]);
     expect(schemas.EndImpersonationDto).toBeUndefined();
     expect(propertyNames('WithdrawCourseEnrollmentDto')).toEqual(['reason']);

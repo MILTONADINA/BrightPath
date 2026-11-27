@@ -1,6 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsString, Matches, MaxLength, MinLength } from 'class-validator';
-import { PROVIDER_CEREMONIES, type ProviderCeremony } from '../ceremony-catalogue';
+import {
+  PROVIDER_CEREMONIES,
+  type ProviderCeremony,
+} from '../ceremony-catalogue';
 
 /**
  * Feature 42 provider start/callback DTOs. Every listed ceremony is DISABLED
@@ -44,6 +47,8 @@ export class WebCeremonyProviderCallbackDto {
 }
 
 export class WebCeremonyProviderStartResultDto {
-  @ApiProperty({ description: 'Provider authorization URL (never issued while disabled).' })
+  @ApiProperty({
+    description: 'Provider authorization URL (never issued while disabled).',
+  })
   authorize_url!: string;
 }

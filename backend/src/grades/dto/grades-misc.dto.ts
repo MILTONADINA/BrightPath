@@ -29,7 +29,10 @@ export class ApproveGradeDto {
 }
 
 export class VoidAssessmentDto {
-  @ApiProperty({ description: 'Reason for rejecting/voiding the assessment', maxLength: 2000 })
+  @ApiProperty({
+    description: 'Reason for rejecting/voiding the assessment',
+    maxLength: 2000,
+  })
   @IsNotEmpty()
   @IsString()
   @MaxLength(2000)

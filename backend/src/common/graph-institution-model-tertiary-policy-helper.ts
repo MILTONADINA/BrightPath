@@ -28,7 +28,10 @@ export interface StructureDraftFacts {
   /** False for a group root or any non-leaf organization. */
   readonly scopeIsOperationalLeaf: boolean;
   /** The stable unit identity as stored, or null when not found. */
-  readonly unit: { readonly tenantId: string; readonly organizationId: string } | null;
+  readonly unit: {
+    readonly tenantId: string;
+    readonly organizationId: string;
+  } | null;
   /** A prior version stored under the same intent id, or null. */
   readonly priorIntent: {
     readonly digest: string;
@@ -61,7 +64,9 @@ export interface StructureDraftVerdict {
   readonly rewritesPublishedReferences: false;
 }
 
-export function evaluateStructureDraft(facts: StructureDraftFacts): StructureDraftVerdict {
+export function evaluateStructureDraft(
+  facts: StructureDraftFacts,
+): StructureDraftVerdict {
   const verdict = (
     refusal: StructureDraftRefusal | null,
     action: 'replay' | 'create' | null,
@@ -94,10 +99,16 @@ export function evaluateStructureDraft(facts: StructureDraftFacts): StructureDra
   if ((facts.head?.id ?? null) !== facts.baseVersionId) {
     return verdict('version_conflict', null);
   }
-  return verdict(null, 'create', (facts.head?.versionNo ?? 0) + 1, facts.head?.id ?? null);
+  return verdict(
+    null,
+    'create',
+    (facts.head?.versionNo ?? 0) + 1,
+    facts.head?.id ?? null,
+  );
 }
 
-export type PublicationRefusal = 'version_not_found' | 'superseded_by_newer_version';
+export type PublicationRefusal =
+  'version_not_found' | 'superseded_by_newer_version';
 
 export interface PublicationVerdict {
   readonly allowed: boolean;
@@ -108,15 +119,27 @@ export interface PublicationVerdict {
 
 /** Publication is its own transition: only the current head draft publishes. */
 export function evaluateStructurePublication(
-  version: { readonly id: string; readonly publicationState: 'draft' | 'published' } | null,
+  version: {
+    readonly id: string;
+    readonly publicationState: 'draft' | 'published';
+  } | null,
   headId: string | null,
 ): PublicationVerdict {
-  if (!version) return { allowed: false, refusal: 'version_not_found', alreadyPublished: false };
+  if (!version)
+    return {
+      allowed: false,
+      refusal: 'version_not_found',
+      alreadyPublished: false,
+    };
   if (version.publicationState === 'published') {
     return { allowed: true, refusal: null, alreadyPublished: true };
   }
   if (headId !== version.id) {
-    return { allowed: false, refusal: 'superseded_by_newer_version', alreadyPublished: false };
+    return {
+      allowed: false,
+      refusal: 'superseded_by_newer_version',
+      alreadyPublished: false,
+    };
   }
   return { allowed: true, refusal: null, alreadyPublished: false };
 }
@@ -168,14 +191,17 @@ export function evaluateDepartmentStructure(
   facts: DepartmentStructureFacts,
 ): DepartmentStructureVerdict {
   const rule = facts.rule;
-  const verdict = (refusal: DepartmentStructureRefusal | null): DepartmentStructureVerdict => ({
+  const verdict = (
+    refusal: DepartmentStructureRefusal | null,
+  ): DepartmentStructureVerdict => ({
     allowed: refusal === null,
     refusal,
     structureModel: rule?.model ?? null,
     authorityEffect: 'none',
   });
   if (!rule) return verdict('structure_rule_missing');
-  if (rule.model === 'parented' && !facts.faculty.requested) return verdict('faculty_required');
+  if (rule.model === 'parented' && !facts.faculty.requested)
+    return verdict('faculty_required');
   if (facts.faculty.requested) {
     if (!facts.faculty.foundInLeaf) return verdict('cross_school_parent');
     if (!facts.faculty.isCurrentPublished) return verdict('stale_parent');
@@ -220,25 +246,35 @@ export function evaluateReferenceRewrite(
 // --------------------------- FR-018 office appointments (UNIT-APPOINT)
 
 /** Office -> unit kind. Mirrors OFFICE_UNIT in university-appointment-rules.helper.ts. */
-export const OFFICE_UNIT_KIND: Readonly<Record<string, 'faculty' | 'department'>> =
-  Object.freeze({
-    DEAN: 'faculty',
-    ASSOCIATE_DEAN: 'faculty',
-    DEPARTMENT_CHAIR: 'department',
-    DEPUTY_DEPARTMENT_CHAIR: 'department',
-  });
+export const OFFICE_UNIT_KIND: Readonly<
+  Record<string, 'faculty' | 'department'>
+> = Object.freeze({
+  DEAN: 'faculty',
+  ASSOCIATE_DEAN: 'faculty',
+  DEPARTMENT_CHAIR: 'department',
+  DEPUTY_DEPARTMENT_CHAIR: 'department',
+});
 
 export interface AppointmentFacts {
   readonly officeCode: string;
   readonly unitKind: 'faculty' | 'department';
   readonly interval: { readonly from: Date; readonly to: Date | null };
   /** The exact unit version as found in THIS leaf, or null. */
-  readonly unit: { readonly published: boolean; readonly isCurrentHead: boolean } | null;
+  readonly unit: {
+    readonly published: boolean;
+    readonly isCurrentHead: boolean;
+  } | null;
   readonly staffInLeaf: boolean;
   /** The staff-to-leaf assignment current at interval.from, or null. */
-  readonly assignment: { readonly effectiveFrom: Date; readonly effectiveTo: Date | null } | null;
+  readonly assignment: {
+    readonly effectiveFrom: Date;
+    readonly effectiveTo: Date | null;
+  } | null;
   /** Selected qualification and conflict policy verdict; null = none selected. */
-  readonly policy: { readonly qualified: boolean; readonly conflictFree: boolean } | null;
+  readonly policy: {
+    readonly qualified: boolean;
+    readonly conflictFree: boolean;
+  } | null;
   /** Open, un-superseded holders of the same seat (unit + office). */
   readonly currentHolders: ReadonlyArray<{
     readonly id: string;
@@ -271,7 +307,9 @@ export interface AppointmentVerdict {
   readonly authorityEffect: 'none';
 }
 
-export function evaluateAppointment(facts: AppointmentFacts): AppointmentVerdict {
+export function evaluateAppointment(
+  facts: AppointmentFacts,
+): AppointmentVerdict {
   const deny = (refusal: AppointmentRefusal): AppointmentVerdict => ({
     allowed: false,
     refusal,
@@ -279,18 +317,23 @@ export function evaluateAppointment(facts: AppointmentFacts): AppointmentVerdict
     authorityEffect: 'none',
   });
   const { from, to } = facts.interval;
-  if (OFFICE_UNIT_KIND[facts.officeCode] !== facts.unitKind) return deny('office_unit_mismatch');
+  if (OFFICE_UNIT_KIND[facts.officeCode] !== facts.unitKind)
+    return deny('office_unit_mismatch');
   if (to && to.getTime() <= from.getTime()) return deny('interval_invalid');
   if (!facts.unit) return deny('unit_not_found');
-  if (!facts.unit.published || !facts.unit.isCurrentHead) return deny('unit_not_current');
+  if (!facts.unit.published || !facts.unit.isCurrentHead)
+    return deny('unit_not_current');
   if (!facts.staffInLeaf) return deny('staff_not_in_leaf');
   const a = facts.assignment;
-  const startsCovered = a !== null && a.effectiveFrom.getTime() <= from.getTime();
+  const startsCovered =
+    a !== null && a.effectiveFrom.getTime() <= from.getTime();
   const endCovered =
     a !== null &&
-    (a.effectiveTo === null || (to !== null && to.getTime() <= a.effectiveTo.getTime()));
+    (a.effectiveTo === null ||
+      (to !== null && to.getTime() <= a.effectiveTo.getTime()));
   if (!startsCovered || !endCovered) return deny('assignment_invalid');
-  if (!facts.policy || !facts.policy.qualified) return deny('qualification_missing');
+  if (!facts.policy || !facts.policy.qualified)
+    return deny('qualification_missing');
   if (!facts.policy.conflictFree) return deny('office_conflict');
   if (!facts.supersedesId) {
     if (facts.currentHolders.length > 0) return deny('office_conflict');
@@ -306,7 +349,11 @@ export function evaluateAppointment(facts: AppointmentFacts): AppointmentVerdict
   return {
     allowed: true,
     refusal: null,
-    chain: { stableId: base.stableId, versionNo: base.versionNo + 1, supersedesId: base.id },
+    chain: {
+      stableId: base.stableId,
+      versionNo: base.versionNo + 1,
+      supersedesId: base.id,
+    },
     authorityEffect: 'none',
   };
 }
@@ -349,18 +396,15 @@ export function evaluateOfficeDependentAction(
     (a.effectiveTo === null || a.effectiveTo.getTime() > at) &&
     facts.assignmentCurrent;
   if (!held) return { allowed: false, refusal: 'office_not_held' };
-  if (!facts.operationGranted) return { allowed: false, refusal: 'grant_missing' };
+  if (!facts.operationGranted)
+    return { allowed: false, refusal: 'grant_missing' };
   return { allowed: true, refusal: null };
 }
 
 // ------------ FR-019 registration preparation (PROFESSIONAL-REGISTRATION)
 
 export type RegistrationEvidenceState =
-  | 'verified'
-  | 'pending'
-  | 'expired'
-  | 'disputed'
-  | 'unverified';
+  'verified' | 'pending' | 'expired' | 'disputed' | 'unverified';
 
 export interface RegistrationItemFacts {
   readonly itemKey: string;
@@ -368,7 +412,8 @@ export interface RegistrationItemFacts {
   readonly evidence: {
     readonly learnerId: string;
     /** Only an institution record can be verified; uploads and dates cannot. */
-    readonly source: 'institution_record' | 'uploaded_certificate' | 'elapsed_dates' | string;
+    readonly source:
+      'institution_record' | 'uploaded_certificate' | 'elapsed_dates' | string;
     readonly state: RegistrationEvidenceState;
     readonly expiresAt: Date | null;
   } | null;
@@ -434,17 +479,28 @@ export interface RegistrationReadinessVerdict {
   readonly licenceVerified: false;
 }
 
-function itemState(item: RegistrationItemFacts, at: Date): RegistrationEvidenceState | 'missing' {
+function itemState(
+  item: RegistrationItemFacts,
+  at: Date,
+): RegistrationEvidenceState | 'missing' {
   const e = item.evidence;
   if (!e) return 'missing';
-  if (e.source !== 'institution_record' && e.state === 'verified') return 'unverified';
-  if (e.state === 'verified' && e.expiresAt && e.expiresAt.getTime() <= at.getTime()) {
+  if (e.source !== 'institution_record' && e.state === 'verified')
+    return 'unverified';
+  if (
+    e.state === 'verified' &&
+    e.expiresAt &&
+    e.expiresAt.getTime() <= at.getTime()
+  ) {
     return 'expired';
   }
   return e.state;
 }
 
-function itemSatisfied(state: RegistrationEvidenceState | 'missing', requiresVerified: boolean) {
+function itemSatisfied(
+  state: RegistrationEvidenceState | 'missing',
+  requiresVerified: boolean,
+) {
   if (requiresVerified) return state === 'verified';
   return state !== 'missing' && state !== 'disputed' && state !== 'expired';
 }
@@ -455,7 +511,11 @@ export function evaluateRegistrationReadiness(
 ): RegistrationReadinessVerdict {
   const items = facts.items.map((item) => {
     const state = itemState(item, facts.at);
-    return { itemKey: item.itemKey, state, satisfied: itemSatisfied(state, item.requiresVerified) };
+    return {
+      itemKey: item.itemKey,
+      state,
+      satisfied: itemSatisfied(state, item.requiresVerified),
+    };
   });
   const base = {
     label: PREPARATION_ONLY_LABEL as typeof PREPARATION_ONLY_LABEL,
@@ -466,7 +526,9 @@ export function evaluateRegistrationReadiness(
     registrationEstablished: false as const,
     licenceVerified: false as const,
   };
-  const deny = (refusal: RegistrationReadinessRefusal): RegistrationReadinessVerdict => ({
+  const deny = (
+    refusal: RegistrationReadinessRefusal,
+  ): RegistrationReadinessVerdict => ({
     ...base,
     allowed: false,
     refusal,
@@ -476,7 +538,8 @@ export function evaluateRegistrationReadiness(
   if (!facts.enabled) return deny('operation_disabled');
   if (
     !facts.preparer ||
-    (facts.preparer.kind === 'delegated_advisor' && !facts.preparer.delegationCurrent)
+    (facts.preparer.kind === 'delegated_advisor' &&
+      !facts.preparer.delegationCurrent)
   ) {
     return deny('preparer_not_current');
   }
@@ -498,8 +561,13 @@ export function evaluateRegistrationReadiness(
     return deny('checklist_stale');
   }
   if (caseRow.state !== 'open') return deny('case_stale');
-  if (facts.evidenceChangedBeforeCommit) return deny('evidence_changed_before_commit');
-  if (facts.items.some((i) => i.evidence && i.evidence.learnerId !== caseRow.learnerId)) {
+  if (facts.evidenceChangedBeforeCommit)
+    return deny('evidence_changed_before_commit');
+  if (
+    facts.items.some(
+      (i) => i.evidence && i.evidence.learnerId !== caseRow.learnerId,
+    )
+  ) {
     return deny('foreign_learner_evidence');
   }
   return {

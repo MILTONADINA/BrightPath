@@ -48,7 +48,11 @@ export function rejectClientRecipients(dto: {
   }
 }
 
-const eligibleConsent = (scope: LeafScope, purposeId: string, channel: string) => ({
+const eligibleConsent = (
+  scope: LeafScope,
+  purposeId: string,
+  channel: string,
+) => ({
   tenant_id: scope.tenantId,
   organization_id: scope.organizationId,
   purpose_id: purposeId,
@@ -68,12 +72,20 @@ export async function deriveAudience(
 ): Promise<AudienceMember[]> {
   const rows = await db.institution_message_consents.findMany({
     where: eligibleConsent(scope, purposeId, channel),
-    select: { id: true, subject_id: true, current_recipient_id: true, updated_at: true },
+    select: {
+      id: true,
+      subject_id: true,
+      current_recipient_id: true,
+      updated_at: true,
+    },
     orderBy: { id: 'asc' },
     take: AUDIENCE_MAX + 1,
   });
   if (rows.length > AUDIENCE_MAX) {
-    throw authorityError('AUDIENCE_TOO_LARGE', `A derived audience is limited to ${AUDIENCE_MAX} recipients`);
+    throw authorityError(
+      'AUDIENCE_TOO_LARGE',
+      `A derived audience is limited to ${AUDIENCE_MAX} recipients`,
+    );
   }
   return rows.map((row) => ({
     consent_id: row.id,
@@ -91,7 +103,13 @@ export interface SnapshotFacts {
 
 export type RecheckVerdict =
   | { allowed: true }
-  | { allowed: false; reason: 'consent_withdrawn' | 'recipient_changed' | 'purpose_or_channel_disabled' };
+  | {
+      allowed: false;
+      reason:
+        | 'consent_withdrawn'
+        | 'recipient_changed'
+        | 'purpose_or_channel_disabled';
+    };
 
 /** Re-read the consent behind one snapshot row right before the provider effect. */
 export async function recheckRecipient(
@@ -117,7 +135,8 @@ export async function recheckRecipient(
       current_recipient_id: true,
     },
   });
-  if (!consent || !consent.consent_granted) return { allowed: false, reason: 'consent_withdrawn' };
+  if (!consent || !consent.consent_granted)
+    return { allowed: false, reason: 'consent_withdrawn' };
   if (!consent.purpose_enabled || !consent.channel_enabled) {
     return { allowed: false, reason: 'purpose_or_channel_disabled' };
   }

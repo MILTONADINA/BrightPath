@@ -328,7 +328,9 @@ export function snapshotVerdict(
     if (verdict.allowed) return verdict;
     last = verdict;
   }
-  return last ?? { allowed: false, denial: 'NO_LIVE_GRANT', ignoredSignals: [] };
+  return (
+    last ?? { allowed: false, denial: 'NO_LIVE_GRANT', ignoredSignals: [] }
+  );
 }
 
 /**

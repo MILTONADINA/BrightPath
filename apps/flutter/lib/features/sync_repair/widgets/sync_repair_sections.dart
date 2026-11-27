@@ -46,9 +46,9 @@ class SyncRepairDisclosureSection extends StatelessWidget {
           const SizedBox(height: 4),
           Text(pointText, key: const ValueKey('repair-recovery-point')),
           const SizedBox(height: 4),
-          Text(
+          const Text(
             kUnsyncedDataRpoStatement,
-            key: const ValueKey('repair-rpo-statement'),
+            key: ValueKey('repair-rpo-statement'),
           ),
           if (scope.lockedForeignCount > 0) ...[
             const SizedBox(height: 8),

@@ -1,8 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { ROLE_CAPABILITIES } from './first-school-role.catalogue';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
-import { isLiveOperatorProfile, liveOperatorGrants } from './role-grant.resolver';
-import { lockPlatformGrants, type PlatformGrantRoot, type PlatformGrantTx } from './platform-grant-revoke.helper';
+import {
+  isLiveOperatorProfile,
+  liveOperatorGrants,
+} from './role-grant.resolver';
+import {
+  lockPlatformGrants,
+  type PlatformGrantRoot,
+  type PlatformGrantTx,
+} from './platform-grant-revoke.helper';
 import { roleGrantDigest, sha256 } from './role-grant-rules.helper';
 import type { Prisma } from '@prisma/client';
 
@@ -22,13 +29,18 @@ import type { Prisma } from '@prisma/client';
  */
 export const BOOTSTRAP_GRANTOR = '00000000-0000-0000-0000-000000000000';
 
-export type BootstrapTx = PlatformGrantTx & Pick<Prisma.TransactionClient, 'access_grants' | 'profiles'>;
+export type BootstrapTx = PlatformGrantTx &
+  Pick<Prisma.TransactionClient, 'access_grants' | 'profiles'>;
 
 export type BootstrapOutcome =
   | { ok: true; grantId: string; principalId: string }
   | {
       ok: false;
-      reason: 'LIVE_OPERATOR_EXISTS' | 'PRINCIPAL_NOT_FOUND' | 'PRINCIPAL_INACTIVE' | 'INVALID_PRINCIPAL';
+      reason:
+        | 'LIVE_OPERATOR_EXISTS'
+        | 'PRINCIPAL_NOT_FOUND'
+        | 'PRINCIPAL_INACTIVE'
+        | 'INVALID_PRINCIPAL';
     };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -37,7 +49,10 @@ export async function bootstrapFirstPlatformOperator(
   prisma: PlatformGrantRoot,
   input: { principalId: string; reason: string; now?: Date; intentId?: string },
 ): Promise<BootstrapOutcome> {
-  if (!UUID.test(input.principalId) || input.principalId === BOOTSTRAP_GRANTOR) {
+  if (
+    !UUID.test(input.principalId) ||
+    input.principalId === BOOTSTRAP_GRANTOR
+  ) {
     return { ok: false, reason: 'INVALID_PRINCIPAL' };
   }
   const intentId = input.intentId ?? randomUUID();
@@ -54,7 +69,8 @@ export async function bootstrapFirstPlatformOperator(
       where: { id: input.principalId },
       select: { id: true, status: true, archived_at: true },
     });
-    if (!principal) return { ok: false, reason: 'PRINCIPAL_NOT_FOUND' } as const;
+    if (!principal)
+      return { ok: false, reason: 'PRINCIPAL_NOT_FOUND' } as const;
     // A disabled, suspended, archived or inactive profile is never bootstrapped.
     if (!isLiveOperatorProfile(principal)) {
       return { ok: false, reason: 'PRINCIPAL_INACTIVE' } as const;
@@ -83,7 +99,9 @@ export async function bootstrapFirstPlatformOperator(
         granted_by: BOOTSTRAP_GRANTOR,
         intent_id: intentId,
         request_digest: digest,
-        grant_key: sha256(JSON.stringify(['platform', input.principalId, intentId])),
+        grant_key: sha256(
+          JSON.stringify(['platform', input.principalId, intentId]),
+        ),
       },
       select: { id: true },
     });
@@ -95,6 +113,10 @@ export async function bootstrapFirstPlatformOperator(
       actor_id: null,
       details: { channel: 'local_cli', reason_digest: sha256(input.reason) },
     });
-    return { ok: true, grantId: grant.id, principalId: input.principalId } as const;
+    return {
+      ok: true,
+      grantId: grant.id,
+      principalId: input.principalId,
+    } as const;
   });
 }

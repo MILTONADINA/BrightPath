@@ -59,13 +59,21 @@ function fullRow(operation: string) {
 
 function makePrisma(profileRows: unknown[] = [], roleRows: unknown[] = []) {
   return {
-    lms_video_provider_profiles: { findMany: jest.fn().mockResolvedValue(profileRows) },
+    lms_video_provider_profiles: {
+      findMany: jest.fn().mockResolvedValue(profileRows),
+    },
     user_roles: { findMany: jest.fn().mockResolvedValue(roleRows) },
   };
 }
 
-function req(query: Record<string, string> = {}, tenant: string | undefined = TENANT) {
-  return { user: { sub: USER, tenant_id: tenant }, query } as unknown as LmsVideoRequest;
+function req(
+  query: Record<string, string> = {},
+  tenant: string | undefined = TENANT,
+) {
+  return {
+    user: { sub: USER, tenant_id: tenant },
+    query,
+  } as unknown as LmsVideoRequest;
 }
 
 function context(request: LmsVideoRequest): ExecutionContext {
@@ -78,15 +86,23 @@ function context(request: LmsVideoRequest): ExecutionContext {
 
 async function expectCode(promise: Promise<unknown>, code: ErrorCode) {
   await expect(promise).rejects.toBeInstanceOf(DomainException);
-  await promise.catch((error: DomainException) => expect(error.code).toBe(code));
+  await promise.catch((error: DomainException) =>
+    expect(error.code).toBe(code),
+  );
 }
 
 describe('FR-001 / US-72.1 video provider approval gate', () => {
   describe('profile service (BP-BLUEPRINT-0663-AC-001)', () => {
     it('US-72.1: a missing evidence row leaves every operation disabled with every input missing', async () => {
       const prisma = makePrisma([]);
-      const view = await new LmsVideoProviderProfileService(prisma as never).readProfile(actor);
-      expect(view.operations.map((o) => o.operation)).toEqual(['schedule', 'join', 'record']);
+      const view = await new LmsVideoProviderProfileService(
+        prisma as never,
+      ).readProfile(actor);
+      expect(view.operations.map((o) => o.operation)).toEqual([
+        'schedule',
+        'join',
+        'record',
+      ]);
       for (const op of view.operations) {
         expect(op.enabled).toBe(false);
         expect(op.evidence_recorded).toBe(false);
@@ -98,7 +114,9 @@ describe('FR-001 / US-72.1 video provider approval gate', () => {
     it('FR-001: complete evidence still enables nothing because the first-school release profile lists no video operation', async () => {
       expect(LMS_VIDEO_RELEASE_PROFILE_LISTED.size).toBe(0);
       const prisma = makePrisma(['schedule', 'join', 'record'].map(fullRow));
-      const view = await new LmsVideoProviderProfileService(prisma as never).readProfile(actor);
+      const view = await new LmsVideoProviderProfileService(
+        prisma as never,
+      ).readProfile(actor);
       for (const op of view.operations) {
         expect(op.enabled).toBe(false);
         expect(op.evidence_recorded).toBe(true);
@@ -109,18 +127,30 @@ describe('FR-001 / US-72.1 video provider approval gate', () => {
     });
 
     it('US-72.1: each omitted input is named for its own operation only', async () => {
-      const partial = { ...fullRow('join'), privacy_evidence_ref: null, cost_owner_ref: '' };
+      const partial = {
+        ...fullRow('join'),
+        privacy_evidence_ref: null,
+        cost_owner_ref: '',
+      };
       const prisma = makePrisma([fullRow('schedule'), partial]);
-      const view = await new LmsVideoProviderProfileService(prisma as never).readProfile(actor);
+      const view = await new LmsVideoProviderProfileService(
+        prisma as never,
+      ).readProfile(actor);
       const join = view.operations.find((o) => o.operation === 'join');
       const record = view.operations.find((o) => o.operation === 'record');
-      expect(join?.missing).toEqual(['release_profile', 'privacy', 'cost_owner']);
+      expect(join?.missing).toEqual([
+        'release_profile',
+        'privacy',
+        'cost_owner',
+      ]);
       expect(record?.missing).toEqual([...VIDEO_APPROVAL_INPUTS]);
     });
 
     it('FR-001: the read carries explicit tenant and school predicates and is bounded', async () => {
       const prisma = makePrisma([]);
-      await new LmsVideoProviderProfileService(prisma as never).readProfile(actor);
+      await new LmsVideoProviderProfileService(prisma as never).readProfile(
+        actor,
+      );
       const args = prisma.lms_video_provider_profiles.findMany.mock.calls[0][0];
       expect(args.where.tenant_id).toBe(TENANT);
       expect(args.where.organization_id).toBe(ORG);
@@ -131,7 +161,9 @@ describe('FR-001 / US-72.1 video provider approval gate', () => {
 
     it('FR-001: the response never echoes evidence references', async () => {
       const prisma = makePrisma([fullRow('schedule')]);
-      const view = await new LmsVideoProviderProfileService(prisma as never).readProfile(actor);
+      const view = await new LmsVideoProviderProfileService(
+        prisma as never,
+      ).readProfile(actor);
       expect(JSON.stringify(view)).not.toContain('prov_ref_0001');
       expect(JSON.stringify(view)).not.toContain('acct_ref_0001');
     });
@@ -139,6 +171,9 @@ describe('FR-001 / US-72.1 video provider approval gate', () => {
 
   describe('capability guard (deny-by-default, OWNER-GRANT-001 undecided)', () => {
     it('US-72.1: every feature-72 capability has an empty grant list', () => {
+      expect(Object.values(LMS_VIDEO_PROVIDER_GRANTS).length).toBeGreaterThan(
+        0,
+      );
       for (const roles of Object.values(LMS_VIDEO_PROVIDER_GRANTS)) {
         expect(roles).toEqual([]);
       }
@@ -146,9 +181,17 @@ describe('FR-001 / US-72.1 video provider approval gate', () => {
 
     it('US-72.1: an admin role in the school is still denied the profile read', async () => {
       const prisma = makePrisma([], [{ role: 'admin', organization_id: ORG }]);
-      const guard = new LmsVideoCapabilityGuard(new Reflector(), prisma as never);
-      await expectCode(guard.canActivate(context(req())), ErrorCode.LMS_VIDEO_CAPABILITY_NOT_GRANTED);
-      expect(prisma.lms_video_provider_profiles.findMany).not.toHaveBeenCalled();
+      const guard = new LmsVideoCapabilityGuard(
+        new Reflector(),
+        prisma as never,
+      );
+      await expectCode(
+        guard.canActivate(context(req())),
+        ErrorCode.LMS_VIDEO_CAPABILITY_NOT_GRANTED,
+      );
+      expect(
+        prisma.lms_video_provider_profiles.findMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('FR-001: a caller with no tenant is denied before any read', async () => {
@@ -169,24 +212,39 @@ describe('FR-001 / US-72.1 video provider approval gate', () => {
     it('FR-001: a school the caller holds no role in answers the same denial (no existence leak)', async () => {
       const prisma = makePrisma([], []);
       await expectCode(
-        admitLmsVideoCapability(prisma as never, req({ organization_id: ORG_B }), OPS.PROFILE_READ),
+        admitLmsVideoCapability(
+          prisma as never,
+          req({ organization_id: ORG_B }),
+          OPS.PROFILE_READ,
+        ),
         ErrorCode.LMS_VIDEO_CAPABILITY_NOT_GRANTED,
       );
       const where = prisma.user_roles.findMany.mock.calls[0][0].where;
-      expect(where).toEqual({ user_id: USER, tenant_id: TENANT, organization_id: ORG_B });
+      expect(where).toEqual({
+        user_id: USER,
+        tenant_id: TENANT,
+        organization_id: ORG_B,
+      });
     });
 
     it('FR-001: several schools without organization_id is a validation error, and a bad id is rejected', async () => {
-      const prisma = makePrisma([], [
-        { role: 'admin', organization_id: ORG },
-        { role: 'admin', organization_id: ORG_B },
-      ]);
+      const prisma = makePrisma(
+        [],
+        [
+          { role: 'admin', organization_id: ORG },
+          { role: 'admin', organization_id: ORG_B },
+        ],
+      );
       await expectCode(
         admitLmsVideoCapability(prisma as never, req(), OPS.PROFILE_READ),
         ErrorCode.VALIDATION_FIELD_REQUIRED,
       );
       await expectCode(
-        admitLmsVideoCapability(prisma as never, req({ organization_id: 'not-a-uuid' }), OPS.PROFILE_READ),
+        admitLmsVideoCapability(
+          prisma as never,
+          req({ organization_id: 'not-a-uuid' }),
+          OPS.PROFILE_READ,
+        ),
         ErrorCode.VALIDATION_FIELD_INVALID,
       );
     });
@@ -194,25 +252,39 @@ describe('FR-001 / US-72.1 video provider approval gate', () => {
 
   describe('controller surface', () => {
     it('US-72.1: exposes only GET /integrations/video/profile and no enable endpoint', () => {
-      expect(Reflect.getMetadata(PATH_METADATA, LmsVideoProviderController)).toBe('integrations/video');
-      const methods = Object.getOwnPropertyNames(LmsVideoProviderController.prototype).filter(
-        (name) => name !== 'constructor',
-      );
+      expect(
+        Reflect.getMetadata(PATH_METADATA, LmsVideoProviderController),
+      ).toBe('integrations/video');
+      const methods = Object.getOwnPropertyNames(
+        LmsVideoProviderController.prototype,
+      ).filter((name) => name !== 'constructor');
       expect(methods).toEqual(['profile']);
       const handler = LmsVideoProviderController.prototype.profile;
       expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe('profile');
       expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(0); // RequestMethod.GET
-      expect(Reflect.getMetadata(LMS_VIDEO_CAPABILITY_KEY, handler)).toBe(OPS.PROFILE_READ);
+      expect(Reflect.getMetadata(LMS_VIDEO_CAPABILITY_KEY, handler)).toBe(
+        OPS.PROFILE_READ,
+      );
     });
 
     it('FR-001: returns the service view for the admitted actor only', async () => {
-      const service = { readProfile: jest.fn().mockResolvedValue({ organization_id: ORG, operations: [] }) };
+      const service = {
+        readProfile: jest
+          .fn()
+          .mockResolvedValue({ organization_id: ORG, operations: [] }),
+      };
       const controller = new LmsVideoProviderController(service as never);
       const request = req();
       request.lmsVideoActor = actor;
-      await expect(controller.profile(request, {})).resolves.toEqual({ organization_id: ORG, operations: [] });
+      await expect(controller.profile(request, {})).resolves.toEqual({
+        organization_id: ORG,
+        operations: [],
+      });
       expect(service.readProfile).toHaveBeenCalledWith(actor);
-      await expectCode(controller.profile(req(), {}), ErrorCode.LMS_VIDEO_CAPABILITY_NOT_GRANTED);
+      await expectCode(
+        controller.profile(req(), {}),
+        ErrorCode.LMS_VIDEO_CAPABILITY_NOT_GRANTED,
+      );
     });
   });
 });

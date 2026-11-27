@@ -23,11 +23,16 @@ jest.mock('./file-lifecycle-policy', () => ({
   FILE_OPERATIONS_ENABLED: true,
   FILE_TENANT_BYTE_QUOTA: BigInt(1_000_000_000),
 }));
-jest.mock('../../common/capabilities/durable-process-files-intake.capabilities', () => ({
-  ...jest.requireActual('../../common/capabilities/durable-process-files-intake.capabilities'),
-  isDurableProcessFilesIntakeGranted: (_op: string, roles: string[]) =>
-    roles.includes('teacher'),
-}));
+jest.mock(
+  '../../common/capabilities/durable-process-files-intake.capabilities',
+  () => ({
+    ...jest.requireActual(
+      '../../common/capabilities/durable-process-files-intake.capabilities',
+    ),
+    isDurableProcessFilesIntakeGranted: (_op: string, roles: string[]) =>
+      roles.includes('teacher'),
+  }),
+);
 
 const BYTES = Buffer.concat([Buffer.from(PDF_HEAD), Buffer.alloc(1016, 7)]);
 const SHA = createHash('sha256').update(BYTES).digest('hex');
@@ -38,7 +43,9 @@ describe('FR-009 confirm into quarantine only', () => {
   let confirmations: FileConfirmationService;
   let ref: string;
 
-  const storeBytes = (over: Partial<{ bytes: number; sha256: string; head: Uint8Array }> = {}) =>
+  const storeBytes = (
+    over: Partial<{ bytes: number; sha256: string; head: Uint8Array }> = {},
+  ) =>
     store.stored.set(db.objects[0].server_path, {
       bytes: BYTES.byteLength,
       sha256: SHA,
@@ -66,13 +73,24 @@ describe('FR-009 confirm into quarantine only', () => {
     ref = reserved.reservation_ref;
   });
 
-  const confirm = (over: Partial<{ bytes: number; checksum: string }> = {}, caller = callerFor()) =>
-    confirmations.confirm(ref, { bytes: BYTES.byteLength, checksum: SHA, ...over }, caller);
+  const confirm = (
+    over: Partial<{ bytes: number; checksum: string }> = {},
+    caller = callerFor(),
+  ) =>
+    confirmations.confirm(
+      ref,
+      { bytes: BYTES.byteLength, checksum: SHA, ...over },
+      caller,
+    );
 
   it('confirms valid bytes and the ONLY resulting state is QUARANTINED', async () => {
     storeBytes();
     const result = await confirm();
-    expect(result).toEqual({ file_id: db.objects[0].id, state: 'QUARANTINED', replayed: false });
+    expect(result).toEqual({
+      file_id: db.objects[0].id,
+      state: 'QUARANTINED',
+      replayed: false,
+    });
     expect(db.objects[0].state).toBe('QUARANTINED');
     expect(db.objects[0].policy_version).toBeNull();
   });
@@ -80,7 +98,10 @@ describe('FR-009 confirm into quarantine only', () => {
   it('a duplicate (lost-response retry) replays the same quarantined object', async () => {
     storeBytes();
     await confirm();
-    await expect(confirm()).resolves.toMatchObject({ state: 'QUARANTINED', replayed: true });
+    await expect(confirm()).resolves.toMatchObject({
+      state: 'QUARANTINED',
+      replayed: true,
+    });
     expect(db.objects).toHaveLength(1);
   });
 
@@ -96,31 +117,46 @@ describe('FR-009 confirm into quarantine only', () => {
     ['claimed checksum', () => confirm({ checksum: 'c'.repeat(64) })],
   ])('refuses a wrong %s without moving the object', async (_l, run) => {
     storeBytes();
-    await expect(run()).rejects.toMatchObject({ code: ErrorCode.FILE_DIGEST_CONFLICT });
+    await expect(run()).rejects.toMatchObject({
+      code: ErrorCode.FILE_DIGEST_CONFLICT,
+    });
     expect(db.objects[0].state).toBe('RESERVED');
   });
 
   it.each([
     ['stored size', { bytes: BYTES.byteLength - 1 }],
     ['stored checksum', { sha256: 'd'.repeat(64) }],
-    ['signature (PNG bytes reserved as PDF)', { head: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) }],
+    [
+      'signature (PNG bytes reserved as PDF)',
+      {
+        head: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      },
+    ],
   ])('refuses a mismatched %s', async (_l, over) => {
     storeBytes(over);
-    await expect(confirm()).rejects.toMatchObject({ code: ErrorCode.FILE_DIGEST_CONFLICT });
+    await expect(confirm()).rejects.toMatchObject({
+      code: ErrorCode.FILE_DIGEST_CONFLICT,
+    });
     expect(db.objects[0].state).toBe('RESERVED');
   });
 
   it('refuses when no bytes arrived (wrong object)', async () => {
-    await expect(confirm()).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_FOUND });
+    await expect(confirm()).rejects.toMatchObject({
+      code: ErrorCode.FILE_NOT_FOUND,
+    });
   });
 
   it('refuses an expired or revoked reservation', async () => {
     storeBytes();
     db.reservations[0].expires_at = new Date(Date.now() - 1);
-    await expect(confirm()).rejects.toMatchObject({ code: ErrorCode.FILE_RESERVATION_INVALID });
+    await expect(confirm()).rejects.toMatchObject({
+      code: ErrorCode.FILE_RESERVATION_INVALID,
+    });
     db.reservations[0].expires_at = new Date(Date.now() + 60_000);
     db.objects[0].state = 'REJECTED';
-    await expect(confirm()).rejects.toMatchObject({ code: ErrorCode.FILE_RESERVATION_INVALID });
+    await expect(confirm()).rejects.toMatchObject({
+      code: ErrorCode.FILE_RESERVATION_INVALID,
+    });
   });
 
   it('another caller cannot confirm the reservation', async () => {
@@ -135,6 +171,8 @@ describe('FR-009 confirm into quarantine only', () => {
     storeBytes();
     await confirm();
     db.objects[0].state = 'USABLE';
-    await expect(confirm()).rejects.toMatchObject({ code: ErrorCode.FILE_RESERVATION_INVALID });
+    await expect(confirm()).rejects.toMatchObject({
+      code: ErrorCode.FILE_RESERVATION_INVALID,
+    });
   });
 });

@@ -20,14 +20,19 @@ describe('Feature 96 FR-012 (BP-INVITATION-REVOKE-001): staff-only scope; disabl
     expect(classifyInvitationRole('teacher')).toBe('staff');
   });
 
-  it.each(['parent', 'student'])('refuses to revoke a %s invitation, writing nothing', async (role) => {
-    const { service, tx } = revokePrisma({
-      roles: [{ role: 'admin', organization_id: SCHOOL }],
-      invitation: pendingInvitation({ role }),
-    });
-    await expect(service.revoke(actor, INVITATION, revokeBody)).rejects.toMatchObject({
-      code: 'INVITATION.NOT_REVOCABLE',
-    });
-    expect(tx.$queryRaw).not.toHaveBeenCalled();
-  });
+  it.each(['parent', 'student'])(
+    'refuses to revoke a %s invitation, writing nothing',
+    async (role) => {
+      const { service, tx } = revokePrisma({
+        roles: [{ role: 'admin', organization_id: SCHOOL }],
+        invitation: pendingInvitation({ role }),
+      });
+      await expect(
+        service.revoke(actor, INVITATION, revokeBody),
+      ).rejects.toMatchObject({
+        code: 'INVITATION.NOT_REVOCABLE',
+      });
+      expect(tx.$queryRaw).not.toHaveBeenCalled();
+    },
+  );
 });

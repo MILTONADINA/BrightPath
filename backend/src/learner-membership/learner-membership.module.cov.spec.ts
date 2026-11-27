@@ -3,7 +3,10 @@ import { LearnerMembershipModule } from './learner-membership.module';
 
 describe('LearnerMembershipModule factory', () => {
   it('builds the admitted operation set from the enabled profile', () => {
-    const providers = Reflect.getMetadata('providers', LearnerMembershipModule) as Array<{
+    const providers = Reflect.getMetadata(
+      'providers',
+      LearnerMembershipModule,
+    ) as Array<{
       provide?: unknown;
       useFactory?: () => unknown;
     }>;

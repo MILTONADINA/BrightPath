@@ -1,4 +1,7 @@
-import { SecurityAuditLogPageDto, SecurityAuditLogRowDto } from './security-audit-log-response.dto';
+import {
+  SecurityAuditLogPageDto,
+  SecurityAuditLogRowDto,
+} from './security-audit-log-response.dto';
 
 describe('FR-011 security audit log response DTO', () => {
   it('FR-011 names assertion_class, evidence_label and client_asserted on every row', () => {

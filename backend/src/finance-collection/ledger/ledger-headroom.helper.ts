@@ -25,7 +25,9 @@ const dec = (v: Prisma.Decimal.Value | null | undefined) =>
 export function ledgerOrganizationWhere(scope: ActorOrganizationScope): {
   organization_id?: { in: string[] };
 } {
-  return scope.tenantWide ? {} : { organization_id: { in: scope.organizationIds } };
+  return scope.tenantWide
+    ? {}
+    : { organization_id: { in: scope.organizationIds } };
 }
 
 export interface LedgerObligation {
@@ -87,7 +89,8 @@ export async function loadLedgerObligation(
   const organizationId = invoice.students?.organization_id;
   if (
     !organizationId ||
-    (!args.scope.tenantWide && !args.scope.organizationIds.includes(organizationId))
+    (!args.scope.tenantWide &&
+      !args.scope.organizationIds.includes(organizationId))
   ) {
     throw new NotFoundException('Obligation not found');
   }
@@ -109,8 +112,14 @@ export async function loadLedgerObligation(
     excludeAdjustmentId: args.excludeAdjustmentId,
     excludeWaiverId: args.excludeWaiverId,
   });
-  const { total, legacyRecordedPaid, netAllocated, credited, waived, headroom } =
-    shared;
+  const {
+    total,
+    legacyRecordedPaid,
+    netAllocated,
+    credited,
+    waived,
+    headroom,
+  } = shared;
   return {
     id: invoice.id,
     studentId: invoice.student_id,
@@ -165,7 +174,11 @@ export async function computeObligationHeadroom(
   const [allocated, unwound, credits, ledgerWaivers, waivers] =
     await Promise.all([
       tx.ledger_allocations.aggregate({
-        where: { ...scoped, obligation_id: args.obligationId, kind: 'allocate' },
+        where: {
+          ...scoped,
+          obligation_id: args.obligationId,
+          kind: 'allocate',
+        },
         _sum: { amount: true },
       }),
       tx.ledger_allocations.aggregate({
@@ -201,7 +214,9 @@ export async function computeObligationHeadroom(
           ...scoped,
           invoice_id: args.obligationId,
           status: { in: LEDGER_HEADROOM_HOLDING_STATUSES },
-          ...(args.excludeWaiverId ? { id: { not: args.excludeWaiverId } } : {}),
+          ...(args.excludeWaiverId
+            ? { id: { not: args.excludeWaiverId } }
+            : {}),
         },
         _sum: { amount: true },
       }),

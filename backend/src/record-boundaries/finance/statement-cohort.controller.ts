@@ -43,7 +43,11 @@ import {
  * Export is a separate capability whose grant (OWNER-GRANT-001) is undecided,
  * so it declares no role and RolesGuard refuses every caller.
  */
-const STATEMENT_READ_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
+const STATEMENT_READ_ROLES = [
+  UserRole.ADMIN,
+  UserRole.FINANCE,
+  UserRole.BURSAR,
+];
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -52,7 +56,9 @@ const STATEMENT_READ_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR]
 @Controller('finance/statements')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class RecordBoundaryStatementCohortController {
-  constructor(private readonly statements: RecordBoundaryStatementCohortService) {}
+  constructor(
+    private readonly statements: RecordBoundaryStatementCohortService,
+  ) {}
 
   @Get(':studentId')
   @Roles(...STATEMENT_READ_ROLES)

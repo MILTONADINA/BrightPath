@@ -50,9 +50,7 @@ function run(overrides: Partial<StoredPayrollRun> = {}): StoredPayrollRun {
         inputsDigest: 'in-1',
         userId: null,
         base: { amount: '100.00', currency: 'ZAR' },
-        adjustments: [
-          { id: 'adj-1', amount: '1.50', currency: 'ZAR' },
-        ],
+        adjustments: [{ id: 'adj-1', amount: '1.50', currency: 'ZAR' }],
       },
     ],
     ruleSet: rs,
@@ -109,7 +107,14 @@ describe('writeRunState uncovered branches', () => {
   it('refuses a revision on the first insert', async () => {
     const { db } = models();
     await expect(
-      writeRunState(db, run({ revision: 0 }), null, null, 'actor-1', vault as never),
+      writeRunState(
+        db,
+        run({ revision: 0 }),
+        null,
+        null,
+        'actor-1',
+        vault as never,
+      ),
     ).rejects.toMatchObject({ code: 'PAYROLL.RUN.CONCURRENT_UPDATE' });
   });
 
@@ -138,7 +143,14 @@ describe('writeRunState uncovered branches', () => {
         } as StoredPayrollRun['members'][number],
       ],
     });
-    const saved = await writeRunState(db, next, null, null, 'actor-1', vault as never);
+    const saved = await writeRunState(
+      db,
+      next,
+      null,
+      null,
+      'actor-1',
+      vault as never,
+    );
     expect(saved.revision).toBe(0);
     expect(saved.audit[0]).toMatchObject({ action: 'payroll.run.frozen' });
     expect(api.payroll_rule_sets.create).toHaveBeenCalledWith(
@@ -153,7 +165,12 @@ describe('writeRunState uncovered branches', () => {
     );
     expect(api.payroll_run_grants.createMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: [expect.objectContaining({ principal_id: 'prep-1', capability: 'payroll.read' })],
+        data: [
+          expect.objectContaining({
+            principal_id: 'prep-1',
+            capability: 'payroll.read',
+          }),
+        ],
       }),
     );
     const inputs = calls.find((c) => c.model === 'payroll_cohort_inputs');
@@ -179,7 +196,14 @@ describe('writeRunState uncovered branches', () => {
       id: 'existing-rs',
       content_digest: payrollDigest(rs),
     });
-    const saved = await writeRunState(db, run({ grants: {} }), null, null, 'actor-1', vault as never);
+    const saved = await writeRunState(
+      db,
+      run({ grants: {} }),
+      null,
+      null,
+      'actor-1',
+      vault as never,
+    );
     expect(saved.revision).toBe(0);
     expect(api.payroll_rule_sets.create).not.toHaveBeenCalled();
     expect(api.payroll_runs.create).toHaveBeenCalledWith(
@@ -200,11 +224,23 @@ describe('writeRunState uncovered branches', () => {
   it('compare-and-sets status and refuses a stale or lost revision', async () => {
     const { db, api } = models();
     const prev = run({ revision: 2, status: 'DRAFT' });
-    const prevRows = { run: { revision: 2, rule_set_id: 'rs-row' }, calculation: null } as never;
+    const prevRows = {
+      run: { revision: 2, rule_set_id: 'rs-row' },
+      calculation: null,
+    } as never;
     const next = run({ revision: 2, status: 'CALCULATED' });
-    const saved = await writeRunState(db, next, prevRows, prev, 'actor-1', vault as never);
+    const saved = await writeRunState(
+      db,
+      next,
+      prevRows,
+      prev,
+      'actor-1',
+      vault as never,
+    );
     expect(saved.revision).toBe(3);
-    expect(saved.audit.map((a) => a.action)).toContain('payroll.run.status_changed');
+    expect(saved.audit.map((a) => a.action)).toContain(
+      'payroll.run.status_changed',
+    );
     expect(api.payroll_runs.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -217,11 +253,27 @@ describe('writeRunState uncovered branches', () => {
     );
 
     const same = run({ revision: 2, status: 'DRAFT' });
-    const quiet = await writeRunState(db, same, prevRows, prev, 'actor-1', vault as never);
-    expect(quiet.audit.find((a) => a.action === 'payroll.run.status_changed')).toBeUndefined();
+    const quiet = await writeRunState(
+      db,
+      same,
+      prevRows,
+      prev,
+      'actor-1',
+      vault as never,
+    );
+    expect(
+      quiet.audit.find((a) => a.action === 'payroll.run.status_changed'),
+    ).toBeUndefined();
 
     await expect(
-      writeRunState(db, run({ revision: 1 }), prevRows, prev, 'actor-1', vault as never),
+      writeRunState(
+        db,
+        run({ revision: 1 }),
+        prevRows,
+        prev,
+        'actor-1',
+        vault as never,
+      ),
     ).rejects.toMatchObject({ code: 'PAYROLL.RUN.CONCURRENT_UPDATE' });
 
     api.payroll_runs.updateMany.mockResolvedValueOnce({ count: 0 });
@@ -285,7 +337,11 @@ describe('writeRunState uncovered branches', () => {
       writeRunState(
         db,
         run({ revision: 1, calculation: calc }),
-        { run: { revision: 1 }, calculation: null, calculationCount: 0 } as never,
+        {
+          run: { revision: 1 },
+          calculation: null,
+          calculationCount: 0,
+        } as never,
         run({ revision: 1, calculation: null }),
         'actor-1',
         vault as never,
@@ -300,7 +356,9 @@ describe('writeRunState uncovered branches', () => {
       'actor-1',
       vault as never,
     );
-    expect(ok.audit.find((a) => a.action === 'payroll.calculation.recorded')).toBeUndefined();
+    expect(
+      ok.audit.find((a) => a.action === 'payroll.calculation.recorded'),
+    ).toBeUndefined();
   });
 
   it('records a new calculation and guards approval and export append-only rules', async () => {
@@ -394,7 +452,11 @@ describe('writeRunState uncovered branches', () => {
       calculation: { id: 'calc-row' },
       approvals: [{ id: 'appr-row' }],
     };
-    const invalidated = { ...approval, status: 'INVALIDATED' as const, invalidatedReason: null };
+    const invalidated = {
+      ...approval,
+      status: 'INVALIDATED' as const,
+      invalidatedReason: null,
+    };
     const again = await writeRunState(
       db,
       run({
@@ -404,26 +466,48 @@ describe('writeRunState uncovered branches', () => {
         exports: [exported],
       }),
       rows,
-      run({ revision: 1, calculation: calc, approvals: [approval], exports: [exported] }),
+      run({
+        revision: 1,
+        calculation: calc,
+        approvals: [approval],
+        exports: [exported],
+      }),
       'actor-1',
       vault as never,
     );
-    expect(again.audit.map((a) => a.action)).toContain('payroll.approval.invalidated');
+    expect(again.audit.map((a) => a.action)).toContain(
+      'payroll.approval.invalidated',
+    );
     expect(api.payroll_approval_invalidations.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ reason: 'SOURCE_CHANGED', approval_id: 'appr-row' }),
+        data: expect.objectContaining({
+          reason: 'SOURCE_CHANGED',
+          approval_id: 'appr-row',
+        }),
       }),
     );
 
     const unchanged = await writeRunState(
       db,
-      run({ revision: 1, calculation: calc, approvals: [approval], exports: [exported] }),
+      run({
+        revision: 1,
+        calculation: calc,
+        approvals: [approval],
+        exports: [exported],
+      }),
       rows,
-      run({ revision: 1, calculation: calc, approvals: [approval], exports: [exported] }),
+      run({
+        revision: 1,
+        calculation: calc,
+        approvals: [approval],
+        exports: [exported],
+      }),
       'actor-1',
       vault as never,
     );
-    expect(unchanged.audit.find((a) => a.action === 'payroll.approval.recorded')).toBeUndefined();
+    expect(
+      unchanged.audit.find((a) => a.action === 'payroll.approval.recorded'),
+    ).toBeUndefined();
   });
 
   it('refuses approval and export integrity failures', async () => {
@@ -445,30 +529,42 @@ describe('writeRunState uncovered branches', () => {
     };
     const other = { ...approval, approverId: 'appr-2' };
     const cases: Array<[StoredPayrollRun, StoredPayrollRun]> = [
-      [run({ revision: 1, approvals: [] }), run({ revision: 1, approvals: [approval] })],
-      [run({ revision: 1, approvals: [other] }), run({ revision: 1, approvals: [approval] })],
       [
-        run({ revision: 1, approvals: [{ ...approval, status: 'INVALIDATED' }] }),
+        run({ revision: 1, approvals: [] }),
         run({ revision: 1, approvals: [approval] }),
       ],
-      [run({ revision: 1, approvals: [{ ...approval, status: 'INVALIDATED' }] }), run({ revision: 1, approvals: [approval] })],
       [
-        run({ revision: 1, approvals: [{ ...approval, status: 'INVALIDATED' }] }),
+        run({ revision: 1, approvals: [other] }),
+        run({ revision: 1, approvals: [approval] }),
+      ],
+      [
+        run({
+          revision: 1,
+          approvals: [{ ...approval, status: 'INVALIDATED' }],
+        }),
+        run({ revision: 1, approvals: [approval] }),
+      ],
+      [
+        run({
+          revision: 1,
+          approvals: [{ ...approval, status: 'INVALIDATED' }],
+        }),
+        run({ revision: 1, approvals: [approval] }),
+      ],
+      [
+        run({
+          revision: 1,
+          approvals: [{ ...approval, status: 'INVALIDATED' }],
+        }),
         run({ revision: 1, approvals: [approval] }),
       ],
     ];
     await expect(
-      writeRunState(db, cases[0][0], baseRows, cases[0][1], 'actor-1', vault as never),
-    ).rejects.toMatchObject({ code: 'PAYROLL.STORE.INTEGRITY_FAILED' });
-    await expect(
-      writeRunState(db, cases[1][0], baseRows, cases[1][1], 'actor-1', vault as never),
-    ).rejects.toMatchObject({ code: 'PAYROLL.STORE.INTEGRITY_FAILED' });
-    await expect(
       writeRunState(
         db,
-        run({ revision: 1, approvals: [{ ...approval, status: 'APPROVED' }] }),
-        { ...baseRows, approvals: [{ id: 'appr-row' }] },
-        run({ revision: 1, approvals: [{ ...approval, status: 'INVALIDATED' }] }),
+        cases[0][0],
+        baseRows,
+        cases[0][1],
         'actor-1',
         vault as never,
       ),
@@ -476,7 +572,33 @@ describe('writeRunState uncovered branches', () => {
     await expect(
       writeRunState(
         db,
-        run({ revision: 1, approvals: [{ ...approval, status: 'INVALIDATED' }] }),
+        cases[1][0],
+        baseRows,
+        cases[1][1],
+        'actor-1',
+        vault as never,
+      ),
+    ).rejects.toMatchObject({ code: 'PAYROLL.STORE.INTEGRITY_FAILED' });
+    await expect(
+      writeRunState(
+        db,
+        run({ revision: 1, approvals: [{ ...approval, status: 'APPROVED' }] }),
+        { ...baseRows, approvals: [{ id: 'appr-row' }] },
+        run({
+          revision: 1,
+          approvals: [{ ...approval, status: 'INVALIDATED' }],
+        }),
+        'actor-1',
+        vault as never,
+      ),
+    ).rejects.toMatchObject({ code: 'PAYROLL.STORE.INTEGRITY_FAILED' });
+    await expect(
+      writeRunState(
+        db,
+        run({
+          revision: 1,
+          approvals: [{ ...approval, status: 'INVALIDATED' }],
+        }),
         baseRows,
         run({ revision: 1, approvals: [approval] }),
         'actor-1',
@@ -550,7 +672,23 @@ describe('writeLedgerAndVersions uncovered branches', () => {
 
   it('appends instructions, facts, settlements, returns and reconciliations', async () => {
     const { db, api } = models();
-    const ledger = { instruction, facts: [fact, { ...fact, id: 'fact-2', kind: 'SETTLEMENT' as const, evidence: { authenticated: true, environment: 'SANDBOX' as const, evidenceRef: 'ev-1' } }, { ...fact, id: 'fact-3', kind: 'RETURN' as const, evidence: null }] };
+    const ledger = {
+      instruction,
+      facts: [
+        fact,
+        {
+          ...fact,
+          id: 'fact-2',
+          kind: 'SETTLEMENT' as const,
+          evidence: {
+            authenticated: true,
+            environment: 'SANDBOX' as const,
+            evidenceRef: 'ev-1',
+          },
+        },
+        { ...fact, id: 'fact-3', kind: 'RETURN' as const, evidence: null },
+      ],
+    };
     const next = run({
       initiationIntentId: 'idem-test-1',
       ledgers: [ledger],
@@ -584,18 +722,16 @@ describe('writeLedgerAndVersions uncovered branches', () => {
     );
     expect(api.payroll_settlements.create).toHaveBeenCalled();
     expect(api.payroll_returns.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ evidence_ref: '' }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({ evidence_ref: '' }),
+      }),
     );
 
     const replayAudit: { action: string }[] = [];
-    await writeLedgerAndVersions(
-      db,
-      next,
-      next,
-      'calc-1',
-      replayAudit,
-    );
-    expect(replayAudit.find((a) => a.action === 'payroll.instruction.initiated')).toBeUndefined();
+    await writeLedgerAndVersions(db, next, next, 'calc-1', replayAudit);
+    expect(
+      replayAudit.find((a) => a.action === 'payroll.instruction.initiated'),
+    ).toBeUndefined();
   });
 
   it('refuses ledger, fact and instruction integrity failures', async () => {
@@ -611,7 +747,12 @@ describe('writeLedgerAndVersions uncovered branches', () => {
         db,
         run({
           initiationIntentId: 'idem-test-1',
-          ledgers: [{ instruction: { ...instruction, effectId: 'other' }, facts: [fact] }],
+          ledgers: [
+            {
+              instruction: { ...instruction, effectId: 'other' },
+              facts: [fact],
+            },
+          ],
         }),
         next,
         null,
@@ -621,7 +762,10 @@ describe('writeLedgerAndVersions uncovered branches', () => {
     await expect(
       writeLedgerAndVersions(
         db,
-        run({ initiationIntentId: 'idem-test-1', ledgers: [{ instruction, facts: [] }] }),
+        run({
+          initiationIntentId: 'idem-test-1',
+          ledgers: [{ instruction, facts: [] }],
+        }),
         next,
         null,
         audit,
@@ -642,7 +786,11 @@ describe('writeLedgerAndVersions uncovered branches', () => {
     await expect(
       writeLedgerAndVersions(
         db,
-        run({ ledgers: [{ instruction: { ...instruction, amount: 'nope' }, facts: [] }] }),
+        run({
+          ledgers: [
+            { instruction: { ...instruction, amount: 'nope' }, facts: [] },
+          ],
+        }),
         null,
         null,
         audit,
@@ -687,7 +835,11 @@ describe('writeLedgerAndVersions uncovered branches', () => {
       }),
     );
 
-    const approved = { ...pending, status: 'APPROVED' as const, approverId: 'appr-1' };
+    const approved = {
+      ...pending,
+      status: 'APPROVED' as const,
+      approverId: 'appr-1',
+    };
     const audit2: { action: string }[] = [];
     await writeLedgerAndVersions(
       db,
@@ -696,7 +848,9 @@ describe('writeLedgerAndVersions uncovered branches', () => {
       null,
       audit2,
     );
-    expect(audit2.map((a) => a.action)).toContain('payroll.correction.approved');
+    expect(audit2.map((a) => a.action)).toContain(
+      'payroll.correction.approved',
+    );
 
     const same: { action: string }[] = [];
     await writeLedgerAndVersions(
@@ -710,7 +864,13 @@ describe('writeLedgerAndVersions uncovered branches', () => {
 
     const audit3: never[] = [];
     await expect(
-      writeLedgerAndVersions(db, run({ versions: [] }), run({ versions: [pending] }), null, audit3),
+      writeLedgerAndVersions(
+        db,
+        run({ versions: [] }),
+        run({ versions: [pending] }),
+        null,
+        audit3,
+      ),
     ).rejects.toMatchObject({ code: 'PAYROLL.STORE.INTEGRITY_FAILED' });
     await expect(
       writeLedgerAndVersions(

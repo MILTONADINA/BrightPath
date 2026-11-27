@@ -1,13 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import {
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsUUID,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import {
   PROVIDER_EVIDENCE_CONFLICTS,
   PROVIDER_INTENT_STATES,
@@ -34,7 +27,10 @@ export class FinanceCollectionProviderReconcileListQueryDto {
   @IsIn(PROVIDER_INTENT_STATES)
   state?: ProviderIntentState;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Opaque cursor (last id)' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Opaque cursor (last id)',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;

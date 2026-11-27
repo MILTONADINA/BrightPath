@@ -39,7 +39,7 @@ class MemoryTypedOutboxStore implements TypedOutboxStore {
   int _find(OutboxOperationRecord r) => _rows.indexWhere((x) =>
       x.principalId == r.principalId &&
       x.tenantId == r.tenantId &&
-      x.intentId == r.intentId);
+      x.intentId == r.intentId,);
 
   @override
   Future<void> insert(OutboxOperationRecord record) async {
@@ -68,7 +68,7 @@ class MemoryTypedOutboxStore implements TypedOutboxStore {
               r.principalId == principalId &&
               r.tenantId == tenantId &&
               r.schoolId == schoolId &&
-              r.state != OutboxState.done)
+              r.state != OutboxState.done,)
           .take(limit)
           .toList();
 

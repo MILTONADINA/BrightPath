@@ -78,10 +78,14 @@ export function stripDeviceClaims(req: DeviceClaimRequest): DeviceRiskClaims {
   const claims: DeviceRiskClaims = {};
   const note = (key: string, value: unknown) => {
     const k = key.toLowerCase();
-    if (k.includes('root')) claims.rooted = claims.rooted === true || truthy(value);
-    else if (k.includes('jailbr')) claims.jailbroken = claims.jailbroken === true || truthy(value);
-    else if (k.includes('emulator')) claims.emulator = claims.emulator === true || truthy(value);
-    else if (k.includes('debug')) claims.debug = claims.debug === true || truthy(value);
+    if (k.includes('root'))
+      claims.rooted = claims.rooted === true || truthy(value);
+    else if (k.includes('jailbr'))
+      claims.jailbroken = claims.jailbroken === true || truthy(value);
+    else if (k.includes('emulator'))
+      claims.emulator = claims.emulator === true || truthy(value);
+    else if (k.includes('debug'))
+      claims.debug = claims.debug === true || truthy(value);
   };
   const body = req.body;
   if (body && typeof body === 'object' && !Array.isArray(body)) {

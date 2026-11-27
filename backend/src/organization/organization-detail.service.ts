@@ -4,6 +4,11 @@ import {
   assertScopeCoversResolvedOrganization,
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
+import {
+  toSchoolParentInfo,
+  type SchoolParentInfo,
+} from './organization-school-parents.helper';
+export type { SchoolParentInfo } from './organization-school-parents.helper';
 export interface DetailedTenantConfig {
   id: string | null;
   tenant_id: string | null;
@@ -26,15 +31,6 @@ export interface TranslationRecord {
   value: string;
   created_at: string;
   updated_at: string;
-}
-
-export interface SchoolParentInfo {
-  id: string;
-  user_id: string | null;
-  full_name: string;
-  email: string | null;
-  phone: string;
-  relationship: string | null;
 }
 
 /**
@@ -124,7 +120,7 @@ export class OrganizationDetailService {
 
   /**
    * Distinct guardians of students at a school. The school is resolved within
-   * the caller tenant first (cross-tenant, missing and sibling ids get one 403),
+   * the caller tenant first (cross-tenant, missing and sibling ids get one 404),
    * matched by the school's `organization_id` and de-duplicated by guardian.
    */
   async getSchoolParents(
@@ -145,7 +141,11 @@ export class OrganizationDetailService {
     });
     // INV-TENANCY-013: missing, foreign-tenant and sibling ids refuse alike.
     const organizationId = school?.organization_id;
-    assertScopeCoversResolvedOrganization(organizationScope, organizationId);
+    assertScopeCoversResolvedOrganization(
+      organizationScope,
+      organizationId,
+      'School not found',
+    );
 
     const studentScope = {
       where: {
@@ -185,13 +185,6 @@ export class OrganizationDetailService {
       take: 1000,
     });
 
-    return parents.map((guardian) => ({
-      id: guardian.id,
-      user_id: guardian.user_id,
-      full_name: `${guardian.first_name} ${guardian.last_name}`.trim(),
-      email: guardian.email,
-      phone: guardian.phone_primary,
-      relationship: guardian.student_guardians[0]?.relationship ?? '',
-    }));
+    return parents.map(toSchoolParentInfo);
   }
 }

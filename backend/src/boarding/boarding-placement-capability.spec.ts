@@ -160,11 +160,9 @@ describe('US-06.2 / FR-002 BOARDING_PLACE capability (BP-BOARDING-PLACE-001)', (
     occupied.bed_allocations.findFirst
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ id: 'already' });
-    const err = await allocateBedAtomic(
-      occupied.prisma as never,
-      input(),
-      { id: 'y1' },
-    ).catch((e: unknown) => e);
+    const err = await allocateBedAtomic(occupied.prisma as never, input(), {
+      id: 'y1',
+    }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(BadRequestException);
     expect((err as BadRequestException).getResponse()).toMatchObject({
       code: 'NOT_ELIGIBLE',
@@ -202,11 +200,9 @@ describe('US-06.2 / FR-002 BOARDING_PLACE capability (BP-BOARDING-PLACE-001)', (
       intent_id: input().intentId,
       effect_digest: 'other-digest',
     });
-    const conflict = await allocateBedAtomic(
-      raced.prisma as never,
-      input(),
-      { id: 'y1' },
-    ).catch((e: unknown) => e);
+    const conflict = await allocateBedAtomic(raced.prisma as never, input(), {
+      id: 'y1',
+    }).catch((e: unknown) => e);
     expect(conflict).toBeInstanceOf(ConflictException);
 
     raced.prisma.$transaction.mockRejectedValue(

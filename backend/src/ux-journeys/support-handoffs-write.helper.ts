@@ -37,7 +37,10 @@ export function replayOrRefuse(
   actor: SupportHandoffActor,
   digest: string,
 ): SupportHandoffRow {
-  if (existing.request_digest !== digest || existing.opened_by !== actor.userId) {
+  if (
+    existing.request_digest !== digest ||
+    existing.opened_by !== actor.userId
+  ) {
     throw intentReusedConflict();
   }
   return existing;

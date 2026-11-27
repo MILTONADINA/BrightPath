@@ -75,6 +75,7 @@ describe('FR-001 / US-84.1 BP-BLUEPRINT-0544-001: policy-bound lifecycle contrac
 
   it('FR-001: every policy kind is required by at least one transition (no unused kind)', () => {
     const used = new Set(Object.values(TERTIARY_TRANSITIONS).flat());
+    expect(Array.from(TERTIARY_POLICY_KINDS).length).toBeGreaterThan(0);
     for (const kind of TERTIARY_POLICY_KINDS) expect(used.has(kind)).toBe(true);
   });
 

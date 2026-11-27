@@ -25,7 +25,8 @@ export const RELEASE_CONTROL_OPERATION_CAPABILITIES = {
   listReceipts: 'release.control.receipts.read',
 } as const satisfies Record<string, TypedOfflineCapability>;
 
-export type ReleaseControlOperation = keyof typeof RELEASE_CONTROL_OPERATION_CAPABILITIES;
+export type ReleaseControlOperation =
+  keyof typeof RELEASE_CONTROL_OPERATION_CAPABILITIES;
 
 type CapabilityRequest = {
   /** Roles that matched the route's @Roles policy (attached by RolesGuard). */
@@ -37,7 +38,9 @@ export function releaseControlCapabilityGranted(
   roles: readonly string[] | undefined,
   capability: TypedOfflineCapability,
 ): boolean {
-  return (roles ?? []).some((role) => hasTypedOfflineCapability(role, capability));
+  return (roles ?? []).some((role) =>
+    hasTypedOfflineCapability(role, capability),
+  );
 }
 
 /**

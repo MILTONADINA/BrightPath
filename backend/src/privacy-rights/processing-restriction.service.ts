@@ -37,7 +37,6 @@ const VIEW = {
   created_at: true,
 } satisfies Prisma.processing_restrictionsSelect;
 
-
 /**
  * Feature 83 FR-017 / US-83.10: apply, lift and list restrictions or
  * objections by purpose and data class. Safety, legal-hold and reconciliation

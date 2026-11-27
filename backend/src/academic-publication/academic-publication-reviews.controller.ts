@@ -23,9 +23,7 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  ACADEMIC_PUBLICATION_THROTTLES,
-} from './academic-publication-access';
+import { ACADEMIC_PUBLICATION_THROTTLES } from './academic-publication-access';
 import {
   admitAcademicOperation,
   type AcademicPublicationRequest,

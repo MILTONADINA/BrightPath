@@ -6,7 +6,9 @@ import type { AlumniDmCapability } from '../common/capabilities/alumni-directory
  * grant routes or grant table exist, so the default source grants nothing.
  * Answers the ADR-006 leaf in which the actor holds the capability, or null.
  */
-export const ALUMNI_DM_CAPABILITY_GRANTS = Symbol('ALUMNI_DM_CAPABILITY_GRANTS');
+export const ALUMNI_DM_CAPABILITY_GRANTS = Symbol(
+  'ALUMNI_DM_CAPABILITY_GRANTS',
+);
 
 export interface AlumniDmCapabilityGrantPort {
   grantedOrganizationId(

@@ -2,7 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { lockFinanceTenantWriter } from '../../finance/finance-exact-relation-guard.helper';
 import { PrismaService } from '../../prisma/prisma.service';
-import { ProviderAdmissionService, PROVIDER_ROW } from './provider-admission.service';
+import {
+  ProviderAdmissionService,
+  PROVIDER_ROW,
+} from './provider-admission.service';
 import { recognizeSettlementInTx } from './provider-settlement.helper';
 
 export interface ProviderSettlementFact {
@@ -69,7 +72,11 @@ export class ProviderSettlementService {
     const row = await this.prisma.$transaction(async (tx) => {
       await lockFinanceTenantWriter(tx, tenantId);
       const evidence = await tx.provider_evidence.findFirst({
-        where: { id: evidenceId, tenant_id: tenantId, organization_id: organizationId },
+        where: {
+          id: evidenceId,
+          tenant_id: tenantId,
+          organization_id: organizationId,
+        },
       });
       if (!evidence?.provider_intent_id) return null;
       const intent = await tx.provider_intents.findFirst({
@@ -92,7 +99,11 @@ export class ProviderSettlementService {
     settlementId: string,
   ): Promise<ProviderSettlementFact> {
     const row = await this.prisma.provider_settlements.findFirst({
-      where: { id: settlementId, tenant_id: tenantId, organization_id: organizationId },
+      where: {
+        id: settlementId,
+        tenant_id: tenantId,
+        organization_id: organizationId,
+      },
     });
     if (!row) throw new NotFoundException('Settlement not found');
     return toFact(row);

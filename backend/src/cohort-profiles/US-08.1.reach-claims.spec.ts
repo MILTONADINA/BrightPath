@@ -185,9 +185,8 @@ describe('US-08.1 reach claims: availability claims match evidenced profile cell
       caught = error;
     }
     expect(caught).toMatchObject({ code: ErrorCode.PROFILE_CLAIM_UNSUPPORTED });
-    const unsupported = (
-      caught as { details?: { unsupported?: unknown[] } }
-    ).details?.unsupported;
+    const unsupported = (caught as { details?: { unsupported?: unknown[] } })
+      .details?.unsupported;
     expect(unsupported).toEqual(
       expect.arrayContaining([
         {
@@ -217,7 +216,9 @@ describe('US-08.1 reach claims: availability claims match evidenced profile cell
     await expect(
       controller.check(request(PLATFORM, null), {
         profile_key: 'first-school-portal-v1',
-        blocks: [{ surface: 'marketing', text: 'Schools in Kenya, in English.' }],
+        blocks: [
+          { surface: 'marketing', text: 'Schools in Kenya, in English.' },
+        ],
       }),
     ).resolves.toEqual({ checked_blocks: 1, unsupported: [] });
   });

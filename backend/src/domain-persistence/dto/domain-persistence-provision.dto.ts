@@ -29,7 +29,10 @@ export class DomainPersistenceProvisionTenantDto {
   @Length(16, 4096)
   provider_subject_proof!: string;
 
-  @ApiProperty({ description: 'ISO 3166-1 alpha-2 country code', example: 'KE' })
+  @ApiProperty({
+    description: 'ISO 3166-1 alpha-2 country code',
+    example: 'KE',
+  })
   @Matches(/^[A-Z]{2}$/)
   country_code!: string;
 
@@ -46,7 +49,10 @@ export class DomainPersistenceProvisionTenantDto {
   @Length(2, 255)
   institution_name!: string;
 
-  @ApiProperty({ description: 'Legal acknowledgement; must be true', example: true })
+  @ApiProperty({
+    description: 'Legal acknowledgement; must be true',
+    example: true,
+  })
   @IsBoolean()
   @Equals(true)
   legal_ack!: boolean;

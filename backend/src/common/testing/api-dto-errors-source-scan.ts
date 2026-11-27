@@ -60,9 +60,10 @@ function calleeName(expression: ts.Expression): string | undefined {
   return undefined;
 }
 
-function decoratorCall(
-  decorator: ts.Decorator,
-): { name: string | undefined; args: readonly ts.Expression[] } {
+function decoratorCall(decorator: ts.Decorator): {
+  name: string | undefined;
+  args: readonly ts.Expression[];
+} {
   const expression = decorator.expression;
   if (ts.isCallExpression(expression)) {
     return {
@@ -112,9 +113,7 @@ export function scanValidationPipeOverrides(srcRoot: string): SourceFinding[] {
   const findings: SourceFinding[] = [];
   for (const file of productionSourceFiles(srcRoot)) {
     const text = readFileSync(file, 'utf8');
-    if (
-      !/ValidationPipe|UsePipes|whitelist|forbidNonWhitelisted/.test(text)
-    ) {
+    if (!/ValidationPipe|UsePipes|whitelist|forbidNonWhitelisted/.test(text)) {
       continue;
     }
     const rel = relative(srcRoot, file);
@@ -184,9 +183,7 @@ export function scanNestedValidation(srcRoot: string): SourceFinding[] {
 }
 
 /** FR-004: named route extractors that read an authority field. */
-export function scanAuthorityRouteParameters(
-  srcRoot: string,
-): SourceFinding[] {
+export function scanAuthorityRouteParameters(srcRoot: string): SourceFinding[] {
   const findings: SourceFinding[] = [];
   for (const file of productionSourceFiles(srcRoot)) {
     if (!/controller[^/]*\.ts$/.test(file)) continue;

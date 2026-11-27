@@ -5,6 +5,10 @@ describe('client support policy default reader', () => {
     const loaded = loadClientSupportPolicy({
       CLIENT_SUPPORT_POLICY_PATH: 'missing-policy.json',
     });
-    expect(loaded).toEqual({ state: 'unverified', reason: 'unreadable', candidate: null });
+    expect(loaded).toEqual({
+      state: 'unverified',
+      reason: 'unreadable',
+      candidate: null,
+    });
   });
 });

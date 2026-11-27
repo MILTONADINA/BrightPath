@@ -48,14 +48,19 @@ export class EmploymentRelationshipsProofFields {
   @Length(1, 200)
   proof_issuer!: string;
 
-  @ApiProperty({ description: 'Proof date (YYYY-MM-DD)', example: '2026-12-01' })
+  @ApiProperty({
+    description: 'Proof date (YYYY-MM-DD)',
+    example: '2026-12-01',
+  })
   @Matches(ISO_DATE)
   proof_date!: string;
 }
 
 /** POST /hr/employments (BP-EMPLOYMENT-TERMS-001). */
 export class EmploymentRelationshipsCreateDto extends EmploymentRelationshipsProofFields {
-  @ApiProperty({ description: 'Client intent id; a replay returns the same record' })
+  @ApiProperty({
+    description: 'Client intent id; a replay returns the same record',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -76,7 +81,10 @@ export class EmploymentRelationshipsCreateDto extends EmploymentRelationshipsPro
   @Matches(ISO_DATE)
   effective_to?: string;
 
-  @ApiPropertyOptional({ description: 'Opaque reference to the terms document', maxLength: 200 })
+  @ApiPropertyOptional({
+    description: 'Opaque reference to the terms document',
+    maxLength: 200,
+  })
   @IsOptional()
   @IsString()
   @Length(1, 200)
@@ -89,7 +97,11 @@ export class EmploymentRelationshipsVersionDto extends EmploymentRelationshipsPr
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, description: 'Version the actor last read', minimum: 1 })
+  @ApiProperty({
+    maximum: 2147483647,
+    description: 'Version the actor last read',
+    minimum: 1,
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -145,7 +157,10 @@ export class EmploymentRelationshipsPartitionParamsDto {
 }
 
 export class EmploymentRelationshipsPartitionQueryDto {
-  @ApiProperty({ description: 'Declared purpose, recorded in the audit fact', maxLength: 200 })
+  @ApiProperty({
+    description: 'Declared purpose, recorded in the audit fact',
+    maxLength: 200,
+  })
   @IsString()
   @Length(1, 200)
   purpose!: string;
@@ -219,7 +234,12 @@ export class EmploymentRelationshipsLinkageDto {
  * Attribute CLASSES a possible-duplicate signal may name (US-17.4, FR-015).
  * Only the class name ever leaves the server, never the matching value.
  */
-export const EMPLOYMENT_MATCH_CLASSES = ['email', 'name', 'phone', 'national_id'] as const;
+export const EMPLOYMENT_MATCH_CLASSES = [
+  'email',
+  'name',
+  'phone',
+  'national_id',
+] as const;
 export type EmploymentMatchClass = (typeof EMPLOYMENT_MATCH_CLASSES)[number];
 
 /**
@@ -249,7 +269,10 @@ export class EmploymentRelationshipsLinkageReviewQueryDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiPropertyOptional({ description: 'Opaque cursor from the previous page', maxLength: 80 })
+  @ApiPropertyOptional({
+    description: 'Opaque cursor from the previous page',
+    maxLength: 80,
+  })
   @IsOptional()
   @IsString()
   @Matches(/^[0-9a-f-]{36}(:[0-9a-f-]{36})?$/i)
@@ -285,7 +308,9 @@ export class EmploymentRelationshipsPageMetaDto {
   @ApiProperty({ type: String, nullable: true })
   nextCursor!: string | null;
 
-  @ApiPropertyOptional({ description: 'True when the bounded scan stopped early (signals only)' })
+  @ApiPropertyOptional({
+    description: 'True when the bounded scan stopped early (signals only)',
+  })
   truncated?: boolean;
 }
 
@@ -294,7 +319,9 @@ export class EmploymentRelationshipsDuplicateSignalDto {
   @ApiProperty({ description: 'Opaque staff directory id (lower of the pair)' })
   left_staff_id!: string;
 
-  @ApiProperty({ description: 'Opaque staff directory id (higher of the pair)' })
+  @ApiProperty({
+    description: 'Opaque staff directory id (higher of the pair)',
+  })
   right_staff_id!: string;
 
   @ApiProperty({ type: 'array', items: EMPLOYMENT_MATCH_CLASS_ITEM_SCHEMA })

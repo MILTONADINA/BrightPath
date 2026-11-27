@@ -154,6 +154,7 @@ const PINNED: Record<string, string> = {
 
 describe('FR-007 closed, versioned operation catalogue', () => {
   it('FR-007 every entry carries the full metadata and authorization contract', () => {
+    expect(Array.from(RELEASE_CATALOGUE_ENTRIES).length).toBeGreaterThan(0);
     for (const entry of RELEASE_CATALOGUE_ENTRIES) {
       expect({
         id: entry.catalogue_operation_id,
@@ -179,6 +180,7 @@ describe('FR-007 closed, versioned operation catalogue', () => {
   });
 
   it('FR-007 every entry names a known operation class and one exact binding', () => {
+    expect(Array.from(RELEASE_CATALOGUE_ENTRIES).length).toBeGreaterThan(0);
     for (const entry of RELEASE_CATALOGUE_ENTRIES) {
       expect(OPERATION_CLASSES).toContain(entry.operation_class);
       expect(entry.binding).toMatch(
@@ -198,6 +200,7 @@ describe('FR-007 closed, versioned operation catalogue', () => {
   });
 
   it('FR-007 every effectful entry declares intent idempotency and a finite effect graph', () => {
+    expect(Array.from(RELEASE_CATALOGUE_ENTRIES).length).toBeGreaterThan(0);
     for (const entry of RELEASE_CATALOGUE_ENTRIES) {
       if (entry.effect_class !== 'NONE')
         expect(entry.idempotency).toBe('INTENT_ID');

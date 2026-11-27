@@ -1,4 +1,8 @@
-import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+// INV-VERIFY-024-CLASS: Enumerates every communication, notification and messages source and asserts none records non-response as a risk label.
+import {
+  BadRequestException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { minimumWakeData } from '../common/custody/push-wake-hint.helper';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
@@ -100,7 +104,9 @@ describe('US-09.5', () => {
         categories: string[];
       };
       expect(body.code).toBe('SMS_PREVIEW_SENSITIVE_DETAIL');
-      expect(body.categories).toEqual(expect.arrayContaining(SENSITIVE_CATEGORIES));
+      expect(body.categories).toEqual(
+        expect.arrayContaining(SENSITIVE_CATEGORIES),
+      );
       expect(JSON.stringify(body)).not.toContain('Ama');
       expect(sendSms).not.toHaveBeenCalled();
     });
@@ -126,7 +132,9 @@ describe('US-09.5', () => {
         categories: string[];
       };
       expect(body.code).toBe('EMAIL_PREVIEW_SENSITIVE_DETAIL');
-      expect(body.categories).toEqual(expect.arrayContaining(SENSITIVE_CATEGORIES));
+      expect(body.categories).toEqual(
+        expect.arrayContaining(SENSITIVE_CATEGORIES),
+      );
       expect(JSON.stringify(body)).not.toContain('asthma');
       expect(sendEmail).not.toHaveBeenCalled();
     });
@@ -188,7 +196,9 @@ describe('US-09.5', () => {
       // Feature 26 FR-027 (BP-PUSH-WAKE-001) tightened the wake hint: no visible
       // title or body leaves at all, only the minimum wake data.
       expect(payload.notification).toBeUndefined();
-      expect(findSensitivePreviewCategories(JSON.stringify(payload))).toEqual([]);
+      expect(findSensitivePreviewCategories(JSON.stringify(payload))).toEqual(
+        [],
+      );
       expect(JSON.stringify(payload)).not.toContain('Ama');
       expect(JSON.stringify(payload)).not.toContain('asthma');
       expect(JSON.stringify(payload)).not.toContain('tenant-1');
@@ -227,10 +237,12 @@ describe('US-09.5', () => {
           { provide: EmailSenderService, useValue: { sendEmail: jest.fn() } },
         ],
       }).compile();
-      const html = moduleRef.get(EmailTemplatesService).renderTemplate('default', {
-        title: 'Notice',
-        content: 'Please read the attached notice',
-      });
+      const html = moduleRef
+        .get(EmailTemplatesService)
+        .renderTemplate('default', {
+          title: 'Notice',
+          content: 'Please read the attached notice',
+        });
       expect(html).not.toMatch(/<img\b|<iframe\b|<script\b|sendBeacon/i);
     });
   });
@@ -240,20 +252,23 @@ describe('US-09.5', () => {
       ['no approved account', null],
       ['an ordinary staff account', 'personal:+254711000001'],
       ['an unofficial group', 'group:form-2-parents'],
-    ])('refuses dispatch from %s and reveals no member number', async (_l, accountId) => {
-      const thrown = await new DisabledWhatsAppDispatchAdapter()
-        .dispatch({
-          tenantId: 'tenant-1',
-          communicationId: 'comm-1',
-          accountId,
-          recipientCount: 3,
-        })
-        .catch((e: unknown) => e);
-      expect(thrown).toBeInstanceOf(ServiceUnavailableException);
-      const body = (thrown as ServiceUnavailableException).getResponse();
-      expect(body).toMatchObject({ code: WHATSAPP_DISPATCH_DISABLED });
-      expect(JSON.stringify(body)).not.toMatch(/\+?\d{7,}/);
-    });
+    ])(
+      'refuses dispatch from %s and reveals no member number',
+      async (_l, accountId) => {
+        const thrown = await new DisabledWhatsAppDispatchAdapter()
+          .dispatch({
+            tenantId: 'tenant-1',
+            communicationId: 'comm-1',
+            accountId,
+            recipientCount: 3,
+          })
+          .catch((e: unknown) => e);
+        expect(thrown).toBeInstanceOf(ServiceUnavailableException);
+        const body = (thrown as ServiceUnavailableException).getResponse();
+        expect(body).toMatchObject({ code: WHATSAPP_DISPATCH_DISABLED });
+        expect(JSON.stringify(body)).not.toMatch(/\+?\d{7,}/);
+      },
+    );
   });
 
   describe('voice contact (FR-020)', () => {
@@ -264,7 +279,9 @@ describe('US-09.5', () => {
           findFirst: jest.fn().mockResolvedValue(null),
         },
         guardians: {
-          findFirst: jest.fn().mockResolvedValue({ phone_primary: '+254700999888' }),
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ phone_primary: '+254700999888' }),
         },
       };
       const adapter = { placeCall: jest.fn(), startRecording: jest.fn() };
@@ -325,7 +342,11 @@ describe('FR-020', () => {
     const thrown = await moduleRef
       .get(VoiceContactService)
       .requestCall(
-        { tenantId: 't', actorId: 'a', organizationScope: { tenantWide: true, organizationIds: [] } },
+        {
+          tenantId: 't',
+          actorId: 'a',
+          organizationScope: { tenantWide: true, organizationIds: [] },
+        },
         {
           intentId: 'i',
           organizationId: 's',
@@ -336,9 +357,11 @@ describe('FR-020', () => {
       )
       .catch((e: unknown) => e);
     expect(thrown).toBeInstanceOf(ServiceUnavailableException);
-    expect((thrown as ServiceUnavailableException).getResponse()).toMatchObject({
-      code: VOICE_CHANNEL_DISABLED,
-    });
+    expect((thrown as ServiceUnavailableException).getResponse()).toMatchObject(
+      {
+        code: VOICE_CHANNEL_DISABLED,
+      },
+    );
     expect(prisma.students.findFirst).not.toHaveBeenCalled();
     expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
   });

@@ -35,16 +35,24 @@ const CONTROLLERS: Ctor[] = [
 ];
 
 const EXPECTED: Record<string, string> = {
-  'AcademicAssessmentPolicyController.publish': 'academic.assessment_policy.publish',
-  'AcademicAssessmentPolicyController.supersede': 'academic.assessment_policy.supersede',
-  'AcademicAssessmentPolicyController.listPolicies': 'academic.assessment_policy.list',
-  'AcademicAssessmentPolicyController.getPolicy': 'academic.assessment_policy.get',
+  'AcademicAssessmentPolicyController.publish':
+    'academic.assessment_policy.publish',
+  'AcademicAssessmentPolicyController.supersede':
+    'academic.assessment_policy.supersede',
+  'AcademicAssessmentPolicyController.listPolicies':
+    'academic.assessment_policy.list',
+  'AcademicAssessmentPolicyController.getPolicy':
+    'academic.assessment_policy.get',
   'AcademicStructureController.define': 'academic.assessment_definition.define',
   'AcademicStructureController.change': 'academic.assessment_definition.change',
-  'AcademicAssessmentReadController.list': 'academic.assessment_definition.list',
-  'AcademicAssessmentReadController.versions': 'academic.assessment_definition.versions',
-  'AcademicAssessmentReadController.preview': 'academic.assessment_definition.preview',
-  'AcademicAssessmentAssignmentsController.mine': 'academic.assessment_assignment.list_mine',
+  'AcademicAssessmentReadController.list':
+    'academic.assessment_definition.list',
+  'AcademicAssessmentReadController.versions':
+    'academic.assessment_definition.versions',
+  'AcademicAssessmentReadController.preview':
+    'academic.assessment_definition.preview',
+  'AcademicAssessmentAssignmentsController.mine':
+    'academic.assessment_assignment.list_mine',
   'AcademicAssessmentAssignmentsController.holders':
     'academic.assessment_assignment.list_holders',
   'AcademicAssessmentAssignmentsController.school':
@@ -53,7 +61,9 @@ const EXPECTED: Record<string, string> = {
 
 function handlers(controller: Ctor): string[] {
   return Object.getOwnPropertyNames(controller.prototype).filter(
-    (name) => name !== 'constructor' && typeof controller.prototype[name] === 'function',
+    (name) =>
+      name !== 'constructor' &&
+      typeof controller.prototype[name] === 'function',
   );
 }
 
@@ -83,12 +93,17 @@ describe('FR-007: catalogue operation gate', () => {
       }
     }
     expect(new Set(seen).size).toBe(seen.length);
-    expect([...seen].sort()).toEqual(Object.keys(ACADEMIC_CATALOGUE_OPERATIONS).sort());
+    expect([...seen].sort()).toEqual(
+      Object.keys(ACADEMIC_CATALOGUE_OPERATIONS).sort(),
+    );
   });
 
   it('FR-007: the gate is the first controller-level guard, ahead of authentication and roles', () => {
     for (const controller of CONTROLLERS) {
-      const guards = Reflect.getMetadata(GUARDS_METADATA, controller) as unknown[];
+      const guards = Reflect.getMetadata(
+        GUARDS_METADATA,
+        controller,
+      ) as unknown[];
       expect(guards[0]).toBe(AcademicCatalogueOperationGuard);
     }
   });
@@ -100,17 +115,25 @@ describe('FR-007: catalogue operation gate', () => {
         isAcademicOperationAdmitted(op as never, { NODE_ENV: 'production' }),
       ).toBe(false);
       expect(
-        isAcademicOperationAdmitted(op as never, { NODE_ENV: 'test', VERCEL: '1' }),
+        isAcademicOperationAdmitted(op as never, {
+          NODE_ENV: 'test',
+          VERCEL: '1',
+        }),
       ).toBe(false);
       expect(
-        isAcademicOperationAdmitted(op as never, { NODE_ENV: 'test', VERCEL_ENV: 'preview' }),
+        isAcademicOperationAdmitted(op as never, {
+          NODE_ENV: 'test',
+          VERCEL_ENV: 'preview',
+        }),
       ).toBe(false);
     }
   });
 
   it('FR-007: explicit development/test admits bound operations; no env switch admits in a deployment', () => {
     expect(
-      isAcademicOperationAdmitted('academic.assessment_policy.publish', { NODE_ENV: 'test' }),
+      isAcademicOperationAdmitted('academic.assessment_policy.publish', {
+        NODE_ENV: 'test',
+      }),
     ).toBe(true);
     expect(
       isAcademicOperationAdmitted('academic.assessment_policy.publish', {
@@ -143,7 +166,8 @@ describe('FR-007: catalogue operation gate', () => {
       statusCode: 503,
       error: 'Service Unavailable',
       code: 'RELEASE_AUTHORITY_UNAVAILABLE',
-      message: 'This BrightPath release is not authorized to serve product traffic.',
+      message:
+        'This BrightPath release is not authorized to serve product traffic.',
     });
   });
 
@@ -159,6 +183,9 @@ describe('FR-007: catalogue operation gate', () => {
   });
 
   it('FR-007: capability grants are deny by default (OWNER-GRANT-001 undecided)', () => {
+    expect(Array.from(ACADEMIC_STRUCTURE_CAPABILITIES).length).toBeGreaterThan(
+      0,
+    );
     for (const capability of ACADEMIC_STRUCTURE_CAPABILITIES) {
       expect(ACADEMIC_STRUCTURE_CAPABILITY_GRANTS[capability]).toEqual([]);
     }
@@ -174,7 +201,9 @@ describe('FR-007: catalogue operation gate', () => {
       'tenant',
       'school',
     );
-    await expect(attempt).rejects.toBeInstanceOf(AcademicStructureRefusalException);
+    await expect(attempt).rejects.toBeInstanceOf(
+      AcademicStructureRefusalException,
+    );
     await expect(attempt).rejects.toMatchObject({
       refusal: 'ASSESSMENT_POLICY_NOT_CONFIGURED',
     });

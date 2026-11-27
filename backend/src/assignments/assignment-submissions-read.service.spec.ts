@@ -289,11 +289,11 @@ describe('AssignmentSubmissionsReadService', () => {
       expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
     });
 
-    it('INV-TENANCY-013 refuses a student caller a peer id', async () => {
+    it('INV-TENANCY-013 refuses a student caller a peer id like a missing one', async () => {
       withTenant('t1');
       prisma.students.findFirst.mockResolvedValue({ id: 'other' });
       await expect(service.getForStudent('u1', 'stu1')).rejects.toThrow(
-        'You can only read your own submissions',
+        'Student not found',
       );
       expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
     });

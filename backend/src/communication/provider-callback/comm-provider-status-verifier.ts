@@ -48,19 +48,17 @@ export interface CommProviderStatusVerifierRegistry {
 }
 
 /** The default: no provider is enabled, so no callback can be verified. */
-export class NoConfiguredProviderStatusVerifiers
-  implements CommProviderStatusVerifierRegistry
-{
+export class NoConfiguredProviderStatusVerifiers implements CommProviderStatusVerifierRegistry {
   forProvider(): CommProviderStatusVerifier | null {
     return null;
   }
 }
 
 /** A registry over an explicit list of verifiers (tests, and a later profile). */
-export class ListedProviderStatusVerifiers
-  implements CommProviderStatusVerifierRegistry
-{
-  constructor(private readonly verifiers: readonly CommProviderStatusVerifier[]) {}
+export class ListedProviderStatusVerifiers implements CommProviderStatusVerifierRegistry {
+  constructor(
+    private readonly verifiers: readonly CommProviderStatusVerifier[],
+  ) {}
 
   forProvider(provider: string): CommProviderStatusVerifier | null {
     return this.verifiers.find((v) => v.provider === provider) ?? null;
@@ -104,7 +102,8 @@ export class SandboxHmacStatusVerifier implements CommProviderStatusVerifier {
     if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
       return Promise.resolve(null);
     }
-    if (input.body.account_ref !== this.accountRef) return Promise.resolve(null);
+    if (input.body.account_ref !== this.accountRef)
+      return Promise.resolve(null);
     return Promise.resolve({
       provider: this.provider,
       accountRef: this.accountRef,

@@ -54,29 +54,38 @@ export async function loadCaseConflictFacts(
   const staffId = staff?.id ?? null;
   let isSubject = false;
   if (staffId !== null) {
-    const caseWhere = { ...where, complaint_id: complaint.id, staff_id: staffId };
+    const caseWhere = {
+      ...where,
+      complaint_id: complaint.id,
+      staff_id: staffId,
+    };
     isSubject = Boolean(
       (await tx.employment_investigations.findFirst({
         where: caseWhere,
         select: { id: true },
       })) ??
-        (await tx.employment_findings.findFirst({
-          where: caseWhere,
-          select: { id: true },
-        })) ??
-        (await tx.employment_decisions.findFirst({
-          where: caseWhere,
-          select: { id: true },
-        })),
+      (await tx.employment_findings.findFirst({
+        where: caseWhere,
+        select: { id: true },
+      })) ??
+      (await tx.employment_decisions.findFirst({
+        where: caseWhere,
+        select: { id: true },
+      })),
     );
   }
   const decided = await tx.employment_decisions.findFirst({
-    where: { ...where, complaint_id: complaint.id, decided_by: principalUserId },
+    where: {
+      ...where,
+      complaint_id: complaint.id,
+      decided_by: principalUserId,
+    },
     select: { id: true },
   });
   return {
     isSubject,
-    isComplainant: staffId !== null && staffId === complaint.complainant_staff_id,
+    isComplainant:
+      staffId !== null && staffId === complaint.complainant_staff_id,
     isDecider: Boolean(decided),
   };
 }

@@ -34,7 +34,9 @@ export interface SetupLinkInvitation {
 type Env = Readonly<Record<string, string | undefined>>;
 
 /** Exact origin of the configured portal; null when missing or malformed. */
-export function configuredPortalOrigin(value: string | undefined): string | null {
+export function configuredPortalOrigin(
+  value: string | undefined,
+): string | null {
   if (!value?.trim()) return null;
   try {
     const url = new URL(value.trim());
@@ -78,7 +80,9 @@ function withheldFor(error: unknown): Exclude<SetupLinkStatus, 'issued'> {
  */
 @Injectable()
 export class OnboardingInvitationSetupLinkIssuer {
-  private readonly logger = new Logger(OnboardingInvitationSetupLinkIssuer.name);
+  private readonly logger = new Logger(
+    OnboardingInvitationSetupLinkIssuer.name,
+  );
 
   constructor(
     private readonly prisma: PrismaService,

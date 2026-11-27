@@ -84,7 +84,10 @@ export async function listSecurityAuditPage(
     ]);
     const page = toCursorPage(rows, safeLimit, Number(totals[0]?.total ?? 0));
     // FR-011/FR-013 (feature 78): every row carries a visible evidence label.
-    return { ...page, data: page.data.map((row) => labelSecurityAuditRow(row)) };
+    return {
+      ...page,
+      data: page.data.map((row) => labelSecurityAuditRow(row)),
+    };
   } catch (error) {
     logger.error(
       'getSecurityAuditLogs canonical security-event query failed',

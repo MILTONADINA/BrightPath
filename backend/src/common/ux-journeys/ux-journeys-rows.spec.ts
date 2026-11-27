@@ -389,6 +389,7 @@ describe('feature 41 rows', () => {
   });
 
   it('US-41.3 every outcome class has exactly one safe action', () => {
+    expect(Array.from(UI_OUTCOME_CLASSES).length).toBeGreaterThan(0);
     for (const outcome of UI_OUTCOME_CLASSES) {
       expect(OUTCOME_SAFE_ACTION[outcome]).toBeDefined();
     }

@@ -196,26 +196,34 @@ describe('Alumni contact and consent keys are not staff input', () => {
       },
     ],
     ['UpdateAlumniDto', UpdateAlumniDto, {}],
-  ])('FR-008 %s refuses contact copies and the consent Boolean', async (_n, cls, base) => {
-    for (const key of ['current_email', 'current_phone', 'is_contactable']) {
-      const dto = plainToInstance(cls, { ...base, [key]: 'x' });
-      const errors = await validate(dto, {
-        whitelist: true,
-        forbidNonWhitelisted: true,
-      });
-      expect(errors.map((e) => e.property)).toContain(key);
-    }
-  });
+  ])(
+    'FR-008 %s refuses contact copies and the consent Boolean',
+    async (_n, cls, base) => {
+      for (const key of ['current_email', 'current_phone', 'is_contactable']) {
+        const dto = plainToInstance(cls, { ...base, [key]: 'x' });
+        const errors = await validate(dto, {
+          whitelist: true,
+          forbidNonWhitelisted: true,
+        });
+        expect(errors.map((e) => e.property)).toContain(key);
+      }
+    },
+  );
 });
 
 describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
   it('primitive BP-BLUEPRINT-0693-AC-001 bounds biography and achievement text and rejects hostile markup input', async () => {
     const base = { intent_id: 'i', expected_version: 0 };
     const bio = async (text: string) =>
-      validate(plainToInstance(AlumniProfileConsentBiographyDto, { ...base, text }));
+      validate(
+        plainToInstance(AlumniProfileConsentBiographyDto, { ...base, text }),
+      );
     const ach = async (entries: string[]) =>
       validate(
-        plainToInstance(AlumniProfileConsentAchievementsDto, { ...base, entries }),
+        plainToInstance(AlumniProfileConsentAchievementsDto, {
+          ...base,
+          entries,
+        }),
       );
     expect(await bio('Mentor and engineer')).toHaveLength(0);
     expect(await bio('x'.repeat(1001))).not.toHaveLength(0);
@@ -386,15 +394,41 @@ describe('graph-alumni-directory-mentorship D3 contract', () => {
 
   it('BP-BLUEPRINT-0718-AC-001 Mentorship measures are not collected without an approved inventory', async () => {
     // The wire contract carries one observation and no counter or free text.
-    expect(await validate(plainToInstance(AlumniMentorshipMeasureDto, MEASURE), strict)).toHaveLength(0);
-    for (const extra of [{ notes: 'we met' }, { feedback_text: 'great' }, { meeting_count: 4 }, { success: true }]) {
-      const errors = await validate(plainToInstance(AlumniMentorshipMeasureDto, { ...MEASURE, ...extra }), strict);
+    expect(
+      await validate(
+        plainToInstance(AlumniMentorshipMeasureDto, MEASURE),
+        strict,
+      ),
+    ).toHaveLength(0);
+    for (const extra of [
+      { notes: 'we met' },
+      { feedback_text: 'great' },
+      { meeting_count: 4 },
+      { success: true },
+    ]) {
+      const errors = await validate(
+        plainToInstance(AlumniMentorshipMeasureDto, { ...MEASURE, ...extra }),
+        strict,
+      );
       expect(errors.map((e) => e.property)).toEqual(Object.keys(extra));
     }
     // nonresponse is explicit (observed=false) and never defaulted to success.
     const { observed: _o, ...noObserved } = MEASURE;
-    expect(await validate(plainToInstance(AlumniMentorshipMeasureDto, noObserved), strict)).not.toHaveLength(0);
-    expect(await validate(plainToInstance(AlumniMentorshipMeasureDto, { ...MEASURE, kind: 'SUCCESS' }), strict)).not.toHaveLength(0);
+    expect(
+      await validate(
+        plainToInstance(AlumniMentorshipMeasureDto, noObserved),
+        strict,
+      ),
+    ).not.toHaveLength(0);
+    expect(
+      await validate(
+        plainToInstance(AlumniMentorshipMeasureDto, {
+          ...MEASURE,
+          kind: 'SUCCESS',
+        }),
+        strict,
+      ),
+    ).not.toHaveLength(0);
 
     // An inventory must state purpose, denominator, nonresponse and retention.
     const inventory = {
@@ -406,11 +440,25 @@ describe('graph-alumni-directory-mentorship D3 contract', () => {
       retention_rule: '24 months',
       effective_from: '2026-01-01T00:00:00.000Z',
     };
-    expect(await validate(plainToInstance(AlumniMentorshipInventoryDto, inventory), strict)).toHaveLength(0);
-    for (const key of ['purpose', 'denominator_rule', 'nonresponse_rule', 'retention_rule', 'measure_kinds']) {
+    expect(
+      await validate(
+        plainToInstance(AlumniMentorshipInventoryDto, inventory),
+        strict,
+      ),
+    ).toHaveLength(0);
+    for (const key of [
+      'purpose',
+      'denominator_rule',
+      'nonresponse_rule',
+      'retention_rule',
+      'measure_kinds',
+    ]) {
       const partial: Record<string, unknown> = { ...inventory };
       delete partial[key];
-      const errors = await validate(plainToInstance(AlumniMentorshipInventoryDto, partial), strict);
+      const errors = await validate(
+        plainToInstance(AlumniMentorshipInventoryDto, partial),
+        strict,
+      );
       expect(errors.map((e) => e.property)).toContain(key);
     }
 
@@ -418,12 +466,24 @@ describe('graph-alumni-directory-mentorship D3 contract', () => {
     // says NOT_COLLECTED rather than an inferred success.
     const at = new Date('2026-11-10T00:00:00Z');
     expect(measureCollectable(null, 'MEETING', at)).toBe(false);
-    expect(reportMeasure('MEETING', null, 5, 5, at)).toEqual({ kind: 'MEETING', status: 'NOT_COLLECTED' });
+    expect(reportMeasure('MEETING', null, 5, 5, at)).toEqual({
+      kind: 'MEETING',
+      status: 'NOT_COLLECTED',
+    });
     const approved = {
-      measureKinds: ['MEETING'] as const, approvedAt: new Date('2026-01-01T00:00:00Z'),
-      effectiveFrom: new Date('2026-01-01T00:00:00Z'), effectiveTo: null, killSwitch: false,
+      measureKinds: ['MEETING'] as const,
+      approvedAt: new Date('2026-01-01T00:00:00Z'),
+      effectiveFrom: new Date('2026-01-01T00:00:00Z'),
+      effectiveTo: null,
+      killSwitch: false,
     };
-    expect(reportMeasure('MEETING', approved, 3, 8, at)).toMatchObject({ observed: 3, denominator: 8, missing: 5 });
-    expect(measureCollectable({ ...approved, killSwitch: true }, 'MEETING', at)).toBe(false);
+    expect(reportMeasure('MEETING', approved, 3, 8, at)).toMatchObject({
+      observed: 3,
+      denominator: 8,
+      missing: 5,
+    });
+    expect(
+      measureCollectable({ ...approved, killSwitch: true }, 'MEETING', at),
+    ).toBe(false);
   });
 });

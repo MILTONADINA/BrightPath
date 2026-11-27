@@ -114,6 +114,13 @@ describe('FR-011 capability grants for feature-63 operations', () => {
 
   it('FR-011 refuses every route while no grant source exists', async () => {
     const denyAll = guard(new DenyAllAnalyticsCapabilityGrantSource());
+    expect(
+      Array.from(
+        handlers().filter(
+          ({ handler: h }) => Reflect.getMetadata('path', h) !== undefined,
+        ),
+      ).length,
+    ).toBeGreaterThan(0);
     for (const { handler, controller } of handlers().filter(
       ({ handler: h }) => Reflect.getMetadata('path', h) !== undefined,
     )) {

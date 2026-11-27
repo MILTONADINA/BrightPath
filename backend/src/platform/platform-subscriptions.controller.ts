@@ -1,6 +1,11 @@
 import { Controller, Get, Post, Body, Param, UseGuards } from '@nestjs/common';
 import { ParseUUIDPipe } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiGoneResponse } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiGoneResponse,
+} from '@nestjs/swagger';
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -48,11 +53,13 @@ export class PlatformSubscriptionsController {
    */
   @Post('tenants/:tenantId/subscription')
   @ApiOperation({
-    summary: 'Retired: use POST /platform/tenants/:tenantId/subscriptions or /trials',
+    summary:
+      'Retired: use POST /platform/tenants/:tenantId/subscriptions or /trials',
     deprecated: true,
   })
   @ApiGoneResponse({
-    description: 'PLATFORM.OPERATION.RETIRED; details.replacements names the activation and trial operations',
+    description:
+      'PLATFORM.OPERATION.RETIRED; details.replacements names the activation and trial operations',
   })
   @Roles(UserRole.PLATFORM_ADMIN)
   upsertTenantSubscription(

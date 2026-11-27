@@ -50,7 +50,10 @@ export async function assertPublicDestination(
   const parsed = vetDestinationUrl(url);
   const decision = parsed.ok ? await resolveAndVet(url, resolver, false) : null;
   if (!decision || !decision.allow) {
-    throw new DomainException(ErrorCode.WEBHOOK_DESTINATION_NOT_PUBLIC, NOT_PUBLIC_MESSAGE);
+    throw new DomainException(
+      ErrorCode.WEBHOOK_DESTINATION_NOT_PUBLIC,
+      NOT_PUBLIC_MESSAGE,
+    );
   }
 }
 
@@ -91,12 +94,19 @@ export async function runVerificationCeremony(input: {
     timeoutMs: WEBHOOK_ATTEMPT_TIMEOUT_MS,
     captureBodyBytes: CHALLENGE_ECHO_BYTES,
   });
-  if (result.kind !== 'response') return { verified: false, reasonClass: result.kind };
+  if (result.kind !== 'response')
+    return { verified: false, reasonClass: result.kind };
   if (result.status < 200 || result.status >= 300) {
-    return { verified: false, reasonClass: `${Math.floor(result.status / 100)}xx` };
+    return {
+      verified: false,
+      reasonClass: `${Math.floor(result.status / 100)}xx`,
+    };
   }
   const echoed = (result.body ?? '').trim() === input.challengeToken;
-  return { verified: echoed, reasonClass: echoed ? 'verified' : 'challenge_mismatch' };
+  return {
+    verified: echoed,
+    reasonClass: echoed ? 'verified' : 'challenge_mismatch',
+  };
 }
 
 export function verificationFailed(): DomainException {

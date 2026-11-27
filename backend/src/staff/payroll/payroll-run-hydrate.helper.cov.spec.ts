@@ -1,8 +1,15 @@
 import { freezeCohort } from './payroll-cohort';
 import { payrollDigest, sha256Text } from './payroll-digest';
-import { dateOnly, exactNumeric, hydrateRun, isoDate } from './payroll-run-hydrate.helper';
+import {
+  dateOnly,
+  exactNumeric,
+  hydrateRun,
+  isoDate,
+} from './payroll-run-hydrate.helper';
 
-const vault = { open: (sealed: string) => sealed.replace('sealed:', '') } as never;
+const vault = {
+  open: (sealed: string) => sealed.replace('sealed:', ''),
+} as never;
 
 const RULESET_DOC = { id: 'rs-1', note: 'fixture' };
 const PERIOD_START = new Date('2026-10-01T00:00:00.000Z');
@@ -51,7 +58,10 @@ function baseRows(): any {
       separation_required: true,
       revision: 3,
     },
-    ruleSet: { document: RULESET_DOC, content_digest: payrollDigest(RULESET_DOC) },
+    ruleSet: {
+      document: RULESET_DOC,
+      content_digest: payrollDigest(RULESET_DOC),
+    },
     members: [
       {
         employee_id: 'emp-1',
@@ -64,9 +74,25 @@ function baseRows(): any {
     ],
     payees: [{ id: 'pa-1', encrypted_account: 'sealed:acct-plain' }],
     inputs: [
-      { employee_id: 'emp-1', input_kind: 'BASE', amount_raw: '100.00', currency_raw: 'KES' },
-      { employee_id: 'emp-1', input_kind: 'ADJUSTMENT', input_ref: 'adj-1', amount_raw: '5.00', currency_raw: null },
-      { employee_id: 'emp-2', input_kind: 'BASE', amount_raw: '1', currency_raw: 'KES' },
+      {
+        employee_id: 'emp-1',
+        input_kind: 'BASE',
+        amount_raw: '100.00',
+        currency_raw: 'KES',
+      },
+      {
+        employee_id: 'emp-1',
+        input_kind: 'ADJUSTMENT',
+        input_ref: 'adj-1',
+        amount_raw: '5.00',
+        currency_raw: null,
+      },
+      {
+        employee_id: 'emp-2',
+        input_kind: 'BASE',
+        amount_raw: '1',
+        currency_raw: 'KES',
+      },
     ],
     grants: [
       { principal_id: 'p1', capability: 'payroll.approve' },
@@ -212,57 +238,109 @@ describe('hydrateRun', () => {
     ];
     rows.invalidations = [{ approval_id: 'ap-2', reason: 'whatever' }];
     rows.instructions = [
-      { id: 'ins-1', effect_id: 'eff-1', employee_id: 'emp-1', amount_text: '100.00', currency: 'KES' },
+      {
+        id: 'ins-1',
+        effect_id: 'eff-1',
+        employee_id: 'emp-1',
+        amount_text: '100.00',
+        currency: 'KES',
+      },
     ];
     rows.facts = [
       {
-        fact_id: 'f-1', kind: 'SETTLED', instruction_id: 'ins-1', employee_id: 'emp-1',
-        amount_text: '100.00', currency: 'KES',
-        evidence_authenticated: true, evidence_environment: 'live', evidence_ref: 'ev-1',
+        fact_id: 'f-1',
+        kind: 'SETTLED',
+        instruction_id: 'ins-1',
+        employee_id: 'emp-1',
+        amount_text: '100.00',
+        currency: 'KES',
+        evidence_authenticated: true,
+        evidence_environment: 'live',
+        evidence_ref: 'ev-1',
       },
       {
-        fact_id: 'f-2', kind: 'SUBMITTED', instruction_id: 'ins-1', employee_id: 'emp-1',
-        amount_text: '100.00', currency: 'KES', evidence_authenticated: null,
+        fact_id: 'f-2',
+        kind: 'SUBMITTED',
+        instruction_id: 'ins-1',
+        employee_id: 'emp-1',
+        amount_text: '100.00',
+        currency: 'KES',
+        evidence_authenticated: null,
       },
       {
-        fact_id: 'f-3', kind: 'SUBMITTED', instruction_id: 'ins-1', employee_id: 'emp-1',
-        amount_text: '100.00', currency: 'KES',
+        fact_id: 'f-3',
+        kind: 'SUBMITTED',
+        instruction_id: 'ins-1',
+        employee_id: 'emp-1',
+        amount_text: '100.00',
+        currency: 'KES',
       },
       {
-        fact_id: 'f-x', kind: 'SUBMITTED', instruction_id: 'ins-other', employee_id: 'emp-1',
-        amount_text: '1', currency: 'KES', evidence_authenticated: false,
+        fact_id: 'f-x',
+        kind: 'SUBMITTED',
+        instruction_id: 'ins-other',
+        employee_id: 'emp-1',
+        amount_text: '1',
+        currency: 'KES',
+        evidence_authenticated: false,
       },
     ];
     const bytes = 'bank-file-body';
     rows.exportsRows = [
       {
-        id: 'exp-1', run_id: 'run-1', run_version: 1, purpose: 'BANK', currency: 'KES',
-        employee_count: 1, content_digest: sha256Text(bytes), sealed_content: `sealed:${bytes}`,
-        intent_id: undefined, created_by: 'prep-1',
+        id: 'exp-1',
+        run_id: 'run-1',
+        run_version: 1,
+        purpose: 'BANK',
+        currency: 'KES',
+        employee_count: 1,
+        content_digest: sha256Text(bytes),
+        sealed_content: `sealed:${bytes}`,
+        intent_id: undefined,
+        created_by: 'prep-1',
       },
     ];
     rows.corrections = [
       {
-        correction_id: 'cor-1', version_ref: 'run-2', version: 2, parent_version_ref: 'run-1',
-        approved_net_text: '90.00', currency: 'KES', initial_status: 'PENDING', kind: 'REVERSAL',
-        request_digest: 'rd', preparer_id: 'prep-1',
+        correction_id: 'cor-1',
+        version_ref: 'run-2',
+        version: 2,
+        parent_version_ref: 'run-1',
+        approved_net_text: '90.00',
+        currency: 'KES',
+        initial_status: 'PENDING',
+        kind: 'REVERSAL',
+        request_digest: 'rd',
+        preparer_id: 'prep-1',
       },
       {
-        correction_id: 'cor-2', version_ref: 'run-3', version: 3,
-        approved_net_text: '80.00', currency: 'KES', initial_status: 'PENDING',
+        correction_id: 'cor-2',
+        version_ref: 'run-3',
+        version: 3,
+        approved_net_text: '80.00',
+        currency: 'KES',
+        initial_status: 'PENDING',
       },
     ];
-    rows.correctionApprovals = [{ correction_id: 'cor-1', approver_id: 'appr-1' }];
+    rows.correctionApprovals = [
+      { correction_id: 'cor-1', approver_id: 'appr-1' },
+    ];
     rows.reconciliations = [
       {
-        reconciliation_id: 'rec-1', instruction_id: 'ins-1', outcome: 'MATCHED',
-        provider_evidence_id: 'pe-1', recorded_by: 'prep-1',
+        reconciliation_id: 'rec-1',
+        instruction_id: 'ins-1',
+        outcome: 'MATCHED',
+        provider_evidence_id: 'pe-1',
+        recorded_by: 'prep-1',
       },
     ];
 
     const run = hydrateRun(rows, vault);
 
-    expect(run.calculation).toMatchObject({ contentDigest: payrollDigest(body), currency: 'KES' });
+    expect(run.calculation).toMatchObject({
+      contentDigest: payrollDigest(body),
+      currency: 'KES',
+    });
     expect(run.calculation?.lines).toHaveLength(1);
     expect(run.calculation?.policy.effectiveTo).toBeNull();
     expect(run.approvals.map((a) => [a.status, a.invalidatedReason])).toEqual([
@@ -277,33 +355,62 @@ describe('hydrateRun', () => {
       null,
     ]);
     expect(run.exports[0]).toMatchObject({
-      exportId: 'exp-1', bytes, intentId: null, contentDigest: sha256Text(bytes),
+      exportId: 'exp-1',
+      bytes,
+      intentId: null,
+      contentDigest: sha256Text(bytes),
     });
     expect(run.versions).toEqual([
       expect.objectContaining({
-        runId: 'run-2', status: 'APPROVED', approverId: 'appr-1', requestDigest: 'rd', preparerId: 'prep-1',
+        runId: 'run-2',
+        status: 'APPROVED',
+        approverId: 'appr-1',
+        requestDigest: 'rd',
+        preparerId: 'prep-1',
       }),
-      expect.objectContaining({ runId: 'run-3', status: 'PENDING', parentRunId: null }),
+      expect.objectContaining({
+        runId: 'run-3',
+        status: 'PENDING',
+        parentRunId: null,
+      }),
     ]);
     expect(run.versions[1]).not.toHaveProperty('approverId');
     expect(run.correctionKinds).toEqual({ 'cor-1': 'REVERSAL' });
     expect(run.reconciliations).toEqual([
-      { reconciliationId: 'rec-1', instructionId: 'ins-1', outcome: 'MATCHED', providerEvidenceId: 'pe-1', recordedBy: 'prep-1' },
+      {
+        reconciliationId: 'rec-1',
+        instructionId: 'ins-1',
+        outcome: 'MATCHED',
+        providerEvidenceId: 'pe-1',
+        recordedBy: 'prep-1',
+      },
     ]);
   });
 
   it('refuses a tampered calculation digest or tampered export bytes', () => {
     const tamperedCalc = baseRows();
     tamperedCalc.calculation = {
-      cohort_digest: tamperedCalc.run.cohort_digest, rule_set_ref: 'rs-1', provenance_ref: 'p',
-      currency: 'KES', minor_units: 2, rounding_mode: 'HALF_UP',
-      effective_from: new Date('2026-01-01T00:00:00.000Z'), effective_to: null, content_digest: 'tampered',
+      cohort_digest: tamperedCalc.run.cohort_digest,
+      rule_set_ref: 'rs-1',
+      provenance_ref: 'p',
+      currency: 'KES',
+      minor_units: 2,
+      rounding_mode: 'HALF_UP',
+      effective_from: new Date('2026-01-01T00:00:00.000Z'),
+      effective_to: null,
+      content_digest: 'tampered',
     };
     expect(() => hydrateRun(tamperedCalc, vault)).toThrow();
 
     const tamperedExport = baseRows();
     tamperedExport.exportsRows = [
-      { id: 'e', run_id: 'run-1', run_version: 1, content_digest: 'wrong', sealed_content: 'sealed:abc' },
+      {
+        id: 'e',
+        run_id: 'run-1',
+        run_version: 1,
+        content_digest: 'wrong',
+        sealed_content: 'sealed:abc',
+      },
     ];
     expect(() => hydrateRun(tamperedExport, vault)).toThrow();
   });
@@ -326,6 +433,8 @@ describe('payroll row primitives', () => {
   });
 
   it('parses a day string as midnight UTC', () => {
-    expect(dateOnly('2026-10-05').toISOString()).toBe('2026-10-05T00:00:00.000Z');
+    expect(dateOnly('2026-10-05').toISOString()).toBe(
+      '2026-10-05T00:00:00.000Z',
+    );
   });
 });

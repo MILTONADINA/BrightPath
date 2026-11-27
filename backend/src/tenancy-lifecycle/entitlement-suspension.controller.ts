@@ -44,8 +44,12 @@ import { EntitlementSuspensionService } from './entitlement-suspension.service';
 @ApiForbiddenResponse({
   description: 'LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED',
 })
-@ApiNotFoundResponse({ description: 'Tenant, subscription or suspension not found' })
-@Controller('platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions')
+@ApiNotFoundResponse({
+  description: 'Tenant, subscription or suspension not found',
+})
+@Controller(
+  'platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
+)
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.PLATFORM_ADMIN)
 export class EntitlementSuspensionController {
@@ -82,14 +86,16 @@ export class EntitlementSuspensionController {
 
   @Post(':suspensionId/lift')
   @ApiOperation({
-    summary: 'Lift a suspension at an explicit effective time (ENTITLEMENT_SUSPEND_LIFT)',
+    summary:
+      'Lift a suspension at an explicit effective time (ENTITLEMENT_SUSPEND_LIFT)',
   })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'subscriptionId', format: 'uuid' })
   @ApiParam({ name: 'suspensionId', format: 'uuid' })
   @ApiCreatedResponse({
     type: TenancyLifecycleSuspensionResponseDto,
-    description: 'Suspension lifted, or the recorded state for a concurrent loser',
+    description:
+      'Suspension lifted, or the recorded state for a concurrent loser',
   })
   @ApiConflictResponse({ description: 'Intent reuse with a different request' })
   async lift(
@@ -101,6 +107,12 @@ export class EntitlementSuspensionController {
   ) {
     const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'saas.suspend');
-    return this.suspensions.lift(tenantId, subscriptionId, suspensionId, actor, dto);
+    return this.suspensions.lift(
+      tenantId,
+      subscriptionId,
+      suspensionId,
+      actor,
+      dto,
+    );
   }
 }

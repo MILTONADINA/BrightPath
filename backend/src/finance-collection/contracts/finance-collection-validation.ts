@@ -49,7 +49,8 @@ export const FINANCE_COLLECTION_READ_COMPLETENESS: Readonly<
   'GET /finance/ledger/settlements/:id/receipt': SINGLE,
   'GET /finance/ledger/reconciliation': Object.freeze({
     kind: 'BOUNDED',
-    bound: 'one row per currency and state group, capped by LEDGER_RECONCILIATION_GROUP_CAP',
+    bound:
+      'one row per currency and state group, capped by LEDGER_RECONCILIATION_GROUP_CAP',
   }),
   'GET /payments/intents': PAGINATED,
   'GET /payments/intents/:id': SINGLE,
@@ -62,16 +63,17 @@ export function financeReadCompleteness(
 }
 
 /** Validator names that bound a string on their own. */
-export const FINANCE_BOUNDED_STRING_VALIDATORS: readonly string[] = Object.freeze([
-  'maxLength',
-  'isLength',
-  'isUuid',
-  'isIn',
-  'isEnum',
-  'isIso8601',
-  'isDateString',
-  'isISO4217CurrencyCode',
-]);
+export const FINANCE_BOUNDED_STRING_VALIDATORS: readonly string[] =
+  Object.freeze([
+    'maxLength',
+    'isLength',
+    'isUuid',
+    'isIn',
+    'isEnum',
+    'isIso8601',
+    'isDateString',
+    'isISO4217CurrencyCode',
+  ]);
 
 /**
  * An anchored pattern with no unbounded quantifier (`*`, `+`, `{n,}`) bounds
@@ -79,7 +81,11 @@ export const FINANCE_BOUNDED_STRING_VALIDATORS: readonly string[] = Object.freez
  */
 export function isBoundedPattern(pattern: unknown): boolean {
   const source =
-    pattern instanceof RegExp ? pattern.source : typeof pattern === 'string' ? pattern : null;
+    pattern instanceof RegExp
+      ? pattern.source
+      : typeof pattern === 'string'
+        ? pattern
+        : null;
   if (source === null) return false;
   if (!source.startsWith('^') || !source.endsWith('$')) return false;
   const withoutEscapes = source.replace(/\\./g, '');

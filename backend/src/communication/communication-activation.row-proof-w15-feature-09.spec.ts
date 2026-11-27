@@ -14,13 +14,19 @@ async function expectActivationRefused(id: string, pending: readonly string[]) {
   const pre = evaluateActivationPreconditions({
     rows: [id],
     tcb: {
-      established: true, faults: [], product_operations_available: true,
-      disable_path_available: true, reconciliation_available: true,
+      established: true,
+      faults: [],
+      product_operations_available: true,
+      disable_path_available: true,
+      reconciliation_available: true,
     },
   });
   expect(pre.refusals).toContainEqual({
-    reason: 'COMMUNICATION_GLOBAL_AC_PENDING', row_id: id,
-    cells: pending.map((cell) => cell.replace('BP_GLOBAL_', '').replace('_', '-')),
+    reason: 'COMMUNICATION_GLOBAL_AC_PENDING',
+    row_id: id,
+    cells: pending.map((cell) =>
+      cell.replace('BP_GLOBAL_', '').replace('_', '-'),
+    ),
   });
   expect(pre.controls.activate).toBe(false);
 
@@ -28,28 +34,45 @@ async function expectActivationRefused(id: string, pending: readonly string[]) {
   // These dormant bindings model a future compiled communication catalogue;
   // nothing is added to the production catalogue or admitted by this test.
   const entry = { ...RELEASE_CATALOGUE_ENTRIES[0], requirement_id: id };
-  const create = jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
-    id: 'receipt', created_at: new Date('2026-11-22T00:00:00Z'), ...data,
-  }));
+  const create = jest.fn(
+    async ({ data }: { data: Record<string, unknown> }) => ({
+      id: 'receipt',
+      created_at: new Date('2026-11-22T00:00:00Z'),
+      ...data,
+    }),
+  );
   const prisma = {
-    release_profile_manifests: { findUnique: jest.fn(async () => ({
-      manifest_id: 'communication-profile', generation: 1, signer_set: [],
-      operation_ids: [entry.catalogue_operation_id],
-    })) },
+    release_profile_manifests: {
+      findUnique: jest.fn(async () => ({
+        manifest_id: 'communication-profile',
+        generation: 1,
+        signer_set: [],
+        operation_ids: [entry.catalogue_operation_id],
+      })),
+    },
     release_control_state: {
       findUnique: jest.fn(async () => ({ id: 1, active_generation: 0 })),
       updateMany: jest.fn(),
     },
-    release_admission_receipts: { findUnique: jest.fn(async () => null), create },
+    release_admission_receipts: {
+      findUnique: jest.fn(async () => null),
+      create,
+    },
     $transaction: jest.fn(),
   };
   const disable = new ReleaseDisableStateService(prisma as never);
   const service = new ReleaseControlService(prisma as never, disable, [entry]);
   for (const action of ['activate', 'rollback'] as const) {
-    await expect(service[action]({
-      manifest_id: 'communication-profile', expected_prior_generation: 0,
-      intent_id: `intent-${action}`,
-    }, 'operator')).rejects.toMatchObject({
+    await expect(
+      service[action](
+        {
+          manifest_id: 'communication-profile',
+          expected_prior_generation: 0,
+          intent_id: `intent-${action}`,
+        },
+        'operator',
+      ),
+    ).rejects.toMatchObject({
       response: expect.objectContaining({
         details: expect.objectContaining({
           result: 'DENIED',

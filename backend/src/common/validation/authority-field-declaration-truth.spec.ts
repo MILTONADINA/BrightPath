@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every declared authority-field exception against the production source corpus and asserts each names real code.
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { basename, join } from 'path';
 import { AUTHORITY_FIELD_DECLARATION_EXCEPTIONS } from './authority-field-denylist';

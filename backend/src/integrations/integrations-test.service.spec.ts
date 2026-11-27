@@ -286,13 +286,25 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
       cache_max_age_seconds: null,
       cache_signature_ref: null,
     };
-    const decision = f49EvaluateReleaseClaim('MOBILE_READY', [responsivePortal], ['RESPONSIVE_PORTAL']);
+    const decision = f49EvaluateReleaseClaim(
+      'MOBILE_READY',
+      [responsivePortal],
+      ['RESPONSIVE_PORTAL'],
+    );
     expect(decision.supported).toBe(false);
     expect(decision.reasons).toEqual(
-      expect.arrayContaining(['APPEARANCE_IS_NOT_EVIDENCE', 'O_49_3_NO_NATIVE_OR_PWA_JOURNEY', 'NO_ADMITTED_JOURNEY']),
+      expect.arrayContaining([
+        'APPEARANCE_IS_NOT_EVIDENCE',
+        'O_49_3_NO_NATIVE_OR_PWA_JOURNEY',
+        'NO_ADMITTED_JOURNEY',
+      ]),
     );
-    expect(f49EvaluateReleaseClaim('PWA', [responsivePortal]).supported).toBe(false);
-    expect(f49EvaluateReleaseClaim('NATIVE', [responsivePortal]).supported).toBe(false);
+    expect(f49EvaluateReleaseClaim('PWA', [responsivePortal]).supported).toBe(
+      false,
+    );
+    expect(
+      f49EvaluateReleaseClaim('NATIVE', [responsivePortal]).supported,
+    ).toBe(false);
   });
 });
 
@@ -481,9 +493,9 @@ describe('BPB-API-PROVIDER-OBSERVABILITY primitive', () => {
     expect(messaging.testEmail).toHaveBeenCalledTimes(limits.target!);
     expect(outcomes.filter((o) => o === 'ok')).toHaveLength(limits.target!);
     expect(
-      outcomes.filter((o) => o !== 'ok').every(
-        (o) => o === ErrorCode.ABUSE_BUDGET_EXCEEDED,
-      ),
+      outcomes
+        .filter((o) => o !== 'ok')
+        .every((o) => o === ErrorCode.ABUSE_BUDGET_EXCEEDED),
     ).toBe(true);
     // Per operation: the noisy principal is spent even on a fresh target.
     expect(await probe(noisy, 'sms', 'africastalking')).toBe(
@@ -514,27 +526,41 @@ describe('IntegrationsTestService payment probes once the gate admits them', () 
         }),
       }));
       const { of: rxOf } = await import('rxjs');
-      const { IntegrationsTestService: Svc } = await import('./integrations-test.service');
+      const { IntegrationsTestService: Svc } =
+        await import('./integrations-test.service');
       const http = {
         get: jest.fn().mockReturnValue(rxOf({ data: { object: 'balance' } })),
-        post: jest.fn().mockReturnValue(rxOf({ data: { access_token: 'tok' } })),
+        post: jest
+          .fn()
+          .mockReturnValue(rxOf({ data: { access_token: 'tok' } })),
       };
       const service = new Svc(
         http as never,
         { getCredentials: jest.fn() } as never,
         { testEmail: jest.fn(), testSms: jest.fn() } as never,
       );
-      const airtel = await service.testConnection('t1', 'airtel', 'airtel_money', {
-        api_key: 'client-id',
-        api_secret: 'client-secret',
-        environment: 'sandbox',
+      const airtel = await service.testConnection(
+        't1',
+        'airtel',
+        'airtel_money',
+        {
+          api_key: 'client-id',
+          api_secret: 'client-secret',
+          environment: 'sandbox',
+        },
+      );
+      expect(airtel).toMatchObject({
+        success: true,
+        provider_status: 'SANDBOX',
       });
-      expect(airtel).toMatchObject({ success: true, provider_status: 'SANDBOX' });
       expect(http.post.mock.calls[0][0]).toContain('openapiuat.airtel.africa');
       const stripe = await service.testConnection('t1', 'stripe', 'stripe', {
         secret_key: 'sk_test_value',
       });
-      expect(stripe).toMatchObject({ success: true, provider_status: 'SANDBOX' });
+      expect(stripe).toMatchObject({
+        success: true,
+        provider_status: 'SANDBOX',
+      });
       expect(http.get).toHaveBeenCalledWith(
         'https://api.stripe.com/v1/balance',
         expect.objectContaining({

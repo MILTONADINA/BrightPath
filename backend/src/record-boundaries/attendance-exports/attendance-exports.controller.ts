@@ -48,24 +48,36 @@ import {
 @ApiTags('Attendance exports')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden or ATTENDANCE.EXPORT.NOT_APPROVED' })
-@ApiNotFoundResponse({ description: 'RECORD_BOUNDARY.RECORD.NOT_FOUND (non-disclosing)' })
+@ApiForbiddenResponse({
+  description: 'Forbidden or ATTENDANCE.EXPORT.NOT_APPROVED',
+})
+@ApiNotFoundResponse({
+  description: 'RECORD_BOUNDARY.RECORD.NOT_FOUND (non-disclosing)',
+})
 @Controller('attendance/exports')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class RecordBoundariesAttendanceExportsController {
-  constructor(private readonly exports: RecordBoundariesAttendanceExportsService) {}
+  constructor(
+    private readonly exports: RecordBoundariesAttendanceExportsService,
+  ) {}
 
   @Post()
   @Roles(...recordBoundaryRoles(OPS.ATTENDANCE_EXPORT_GENERATE))
   @ApiOperation({
-    summary: 'Generate an attendance export from one complete as-of cohort (idempotent by intent_id)',
+    summary:
+      'Generate an attendance export from one complete as-of cohort (idempotent by intent_id)',
   })
-  @ApiCreatedResponse({ type: RecordBoundariesAttendanceExportDto, description: 'Export generated (or replayed)' })
+  @ApiCreatedResponse({
+    type: RecordBoundariesAttendanceExportDto,
+    description: 'Export generated (or replayed)',
+  })
   @ApiConflictResponse({
-    description: 'ATTENDANCE.EXPORT.INPUT_INCOMPLETE or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+    description:
+      'ATTENDANCE.EXPORT.INPUT_INCOMPLETE or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
   })
   @ApiUnprocessableEntityResponse({
-    description: 'ATTENDANCE.EXPORT.PERIOD_INVALID or ATTENDANCE.EXPORT.SIZE_EXCEEDED',
+    description:
+      'ATTENDANCE.EXPORT.PERIOD_INVALID or ATTENDANCE.EXPORT.SIZE_EXCEEDED',
   })
   generate(
     @Req() req: RoleScopedRequest,
@@ -82,7 +94,8 @@ export class RecordBoundariesAttendanceExportsController {
   @Get(':id')
   @Roles(...recordBoundaryRoles(OPS.ATTENDANCE_EXPORT_RETRIEVE))
   @ApiOperation({
-    summary: 'Retrieve an attendance export after re-checking caller, purpose and object',
+    summary:
+      'Retrieve an attendance export after re-checking caller, purpose and object',
   })
   @ApiOkResponse({ type: RecordBoundariesAttendanceExportDto })
   retrieve(

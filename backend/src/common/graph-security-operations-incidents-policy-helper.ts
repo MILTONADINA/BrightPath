@@ -34,9 +34,7 @@ export const CLAIMABLE_RTO_FACTOR = 1.5;
 // ===================================================================== FR-001
 
 export type EffectClass =
-  | 'READ'
-  | 'IDEMPOTENT_INTERNAL'
-  | 'NON_IDEMPOTENT_EXTERNAL';
+  'READ' | 'IDEMPOTENT_INTERNAL' | 'NON_IDEMPOTENT_EXTERNAL';
 
 export interface OperationRetryDeclaration {
   operationId: string;
@@ -106,14 +104,16 @@ export function classifyRetry(op: RetryInput): RetryDecision {
       return { decision: 'DO_NOT_RETRY', reason: 'possibly_completed_effect' };
     }
   }
-  if (op.circuitOpen) return { decision: 'DO_NOT_RETRY', reason: 'circuit_open' };
+  if (op.circuitOpen)
+    return { decision: 'DO_NOT_RETRY', reason: 'circuit_open' };
   if (op.attempt >= d.maxAttempts) {
     return { decision: 'DO_NOT_RETRY', reason: 'attempts_exhausted' };
   }
   return { decision: 'RETRY', reason: 'retryable' };
 }
 
-export type EffectState = 'PENDING' | 'COMMITTED' | 'INDETERMINATE' | 'RECONCILED';
+export type EffectState =
+  'PENDING' | 'COMMITTED' | 'INDETERMINATE' | 'RECONCILED';
 
 export interface ProviderEffectRecord {
   idempotencyKey: string;
@@ -220,9 +220,7 @@ export function reconcileEffect(t: EffectTimeline): EffectReconciliation {
 export function effectsRestoredOver<
   T extends { idempotencyKey: string; committedAt: Date },
 >(snapshotAt: Date, effects: readonly T[]): T[] {
-  return effects.filter(
-    (e) => e.committedAt.getTime() > snapshotAt.getTime(),
-  );
+  return effects.filter((e) => e.committedAt.getTime() > snapshotAt.getTime());
 }
 
 // ===================================================================== FR-002
@@ -340,13 +338,16 @@ export function evaluateRecoveryRehearsal(
   }
   const missed: RecoveryRefusal[] = [];
   if (receipt.effectsReissued > 0) missed.push('reissued_effect');
-  if (rto * CLAIMABLE_RTO_FACTOR > targets.rtoSeconds) missed.push('rto_exceeded');
+  if (rto * CLAIMABLE_RTO_FACTOR > targets.rtoSeconds)
+    missed.push('rto_exceeded');
   if (rpo > targets.rpoSeconds) missed.push('rpo_exceeded');
   const heartbeatGreen =
     context.heartbeatAt !== null &&
     context.now.getTime() - context.heartbeatAt.getTime() <=
       BACKUP_HEARTBEAT_MAX_AGE_MS;
-  const reasonsOut = heartbeatGreen ? missed : [...missed, 'heartbeat_red' as const];
+  const reasonsOut = heartbeatGreen
+    ? missed
+    : [...missed, 'heartbeat_red' as const];
   return {
     verdict: missed.length > 0 ? 'MISSED' : 'MET',
     measuredRtoSeconds: rto,
@@ -382,7 +383,8 @@ export const DEVICE_STATUS_FIELD_PATTERNS: readonly RegExp[] = [
   /buildtype/,
 ];
 
-const normaliseKey = (key: string) => key.toLowerCase().replace(/[^a-z0-9]/g, '');
+const normaliseKey = (key: string) =>
+  key.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 export function isDeviceStatusField(key: string): boolean {
   const k = normaliseKey(key);
@@ -432,7 +434,10 @@ export interface DeviceSignalVerdict {
 }
 
 const claimPresent = (c: DeviceRiskClaims) =>
-  c.rooted === true || c.jailbroken === true || c.emulator === true || c.debug === true;
+  c.rooted === true ||
+  c.jailbroken === true ||
+  c.emulator === true ||
+  c.debug === true;
 
 /**
  * FR-004 / FR-005: a client-asserted root/jailbreak/emulator/debug flag (or
@@ -500,7 +505,10 @@ export function scrubDeviceStatusFields<T>(
 }
 
 /** Canary detector: dotted paths of device-status fields still present. */
-export function findDeviceStatusFields(payload: unknown, prefix = ''): string[] {
+export function findDeviceStatusFields(
+  payload: unknown,
+  prefix = '',
+): string[] {
   if (payload === null || typeof payload !== 'object') return [];
   const found: string[] = [];
   const entries = Array.isArray(payload)
@@ -720,12 +728,29 @@ export function evaluateReleaseSecurity(
     have: readonly string[],
     code: ReleaseBlockCode,
   ) => {
-    for (const id of ids) if (!have.includes(id)) reasons.push({ code, ref: id });
+    for (const id of ids)
+      if (!have.includes(id)) reasons.push({ code, ref: id });
   };
-  missing(req.controlIds, input.controls.map((c) => c.controlId), 'control_missing');
-  missing(req.signalIds, input.signals.map((s) => s.signalId), 'signal_missing');
-  missing(req.recoveryPathIds, input.recoveryPaths.map((p) => p.pathId), 'recovery_path_missing');
-  missing(req.scanners, input.scans.map((s) => s.scanner), 'scan_missing');
+  missing(
+    req.controlIds,
+    input.controls.map((c) => c.controlId),
+    'control_missing',
+  );
+  missing(
+    req.signalIds,
+    input.signals.map((s) => s.signalId),
+    'signal_missing',
+  );
+  missing(
+    req.recoveryPathIds,
+    input.recoveryPaths.map((p) => p.pathId),
+    'recovery_path_missing',
+  );
+  missing(
+    req.scanners,
+    input.scans.map((s) => s.scanner),
+    'scan_missing',
+  );
   for (const d of input.decisions) {
     if (d.severity !== 'CRITICAL' || d.resolution === 'RESOLVED') continue;
     if (d.resolution === 'UNRESOLVED') {
@@ -761,16 +786,19 @@ export function evaluateReleaseSecurity(
     }
   }
   for (const s of input.signals) {
-    if (!s.available) reasons.push({ code: 'signal_unavailable', ref: s.signalId });
+    if (!s.available)
+      reasons.push({ code: 'signal_unavailable', ref: s.signalId });
   }
   for (const p of input.recoveryPaths) {
     if (!p.available) {
       reasons.push({ code: 'recovery_path_unavailable', ref: p.pathId });
     }
-    if (!p.ownerRef) reasons.push({ code: 'recovery_path_unowned', ref: p.pathId });
+    if (!p.ownerRef)
+      reasons.push({ code: 'recovery_path_unowned', ref: p.pathId });
   }
   for (const s of input.scans) {
-    if (s.verdict !== 'PASSED') reasons.push({ code: 'scan_failed', ref: s.scanner });
+    if (s.verdict !== 'PASSED')
+      reasons.push({ code: 'scan_failed', ref: s.scanner });
     else if (s.artifactDigest !== digest) {
       reasons.push({ code: 'scan_artifact_mismatch', ref: s.scanner });
     }
@@ -803,7 +831,9 @@ export type IncidentState = (typeof INCIDENT_STATES)[number];
  * FR-012: every lifecycle phase of BP-PRIVACY-INCIDENT-001 is representable
  * as one of the distinct states above.
  */
-export const INCIDENT_LIFECYCLE_PHASES: Readonly<Record<string, IncidentState>> = {
+export const INCIDENT_LIFECYCLE_PHASES: Readonly<
+  Record<string, IncidentState>
+> = {
   detect_intake: 'REPORTED',
   triage: 'TRIAGE',
   contain: 'CONTAINMENT',
@@ -830,10 +860,7 @@ export const TRACKED_ITEMS = [
 export type TrackedItem = (typeof TRACKED_ITEMS)[number];
 
 export type TrackedItemStatus =
-  | 'UNRESOLVED'
-  | 'CHANGED'
-  | 'RESOLVED'
-  | 'LAWFULLY_EXCEPTED';
+  'UNRESOLVED' | 'CHANGED' | 'RESOLVED' | 'LAWFULLY_EXCEPTED';
 
 export interface NotificationDecision {
   /** Competent authority that owns the decision (never BrightPath). */
@@ -923,15 +950,26 @@ export function evaluateIncidentTransition(
   const refuse = (
     refusal: IncidentTransitionRefusal,
     unresolvedItems: TrackedItem[] = [],
-  ): IncidentTransitionVerdict => ({ allowed: false, refusal, unresolvedItems });
+  ): IncidentTransitionVerdict => ({
+    allowed: false,
+    refusal,
+    unresolvedItems,
+  });
   if (baseVersion !== incident.version) return refuse('STATE_CONFLICT');
-  if (!NEXT[incident.state].includes(to)) return refuse('TRANSITION_NOT_ALLOWED');
+  if (!NEXT[incident.state].includes(to))
+    return refuse('TRANSITION_NOT_ALLOWED');
   if (to === 'NOTIFICATION_DECISION' && !incident.accountVerified) {
     return refuse('ACCOUNT_UNVERIFIED');
   }
   const d = incident.notificationDecision;
   if (to === 'NOTIFIED') {
-    if (!d || d.decision !== 'NOTIFY' || !d.authorityRef || d.recipients.length === 0 || !d.contentRef) {
+    if (
+      !d ||
+      d.decision !== 'NOTIFY' ||
+      !d.authorityRef ||
+      d.recipients.length === 0 ||
+      !d.contentRef
+    ) {
       return refuse('AUTHORITY_DECISION_PENDING');
     }
   }
@@ -1033,9 +1071,7 @@ export function deadlineState(
 }
 
 export type IncidentAccessPurpose =
-  | 'VIEW_INCIDENT'
-  | 'HANDLE_INCIDENT'
-  | 'READ_SCHOOL_CONTENT';
+  'VIEW_INCIDENT' | 'HANDLE_INCIDENT' | 'READ_SCHOOL_CONTENT';
 
 export interface IncidentAccessGrant {
   grantId: string;
@@ -1064,12 +1100,21 @@ export interface IncidentAccessVerdict {
 
 /** FR-013: a grant is valid only when time-bounded and not self-issued. */
 export function validateIncidentGrant(
-  grant: Pick<IncidentAccessGrant, 'granteeId' | 'grantedBy' | 'expiresAt' | 'purposes' | 'contentScope'>,
+  grant: Pick<
+    IncidentAccessGrant,
+    'granteeId' | 'grantedBy' | 'expiresAt' | 'purposes' | 'contentScope'
+  >,
   now: Date,
-): { valid: boolean; reason: 'no_expiry' | 'expired' | 'self_grant' | 'content_scope_missing' | null } {
+): {
+  valid: boolean;
+  reason:
+    'no_expiry' | 'expired' | 'self_grant' | 'content_scope_missing' | null;
+} {
   if (!grant.expiresAt) return { valid: false, reason: 'no_expiry' };
-  if (grant.expiresAt.getTime() <= now.getTime()) return { valid: false, reason: 'expired' };
-  if (grant.granteeId === grant.grantedBy) return { valid: false, reason: 'self_grant' };
+  if (grant.expiresAt.getTime() <= now.getTime())
+    return { valid: false, reason: 'expired' };
+  if (grant.granteeId === grant.grantedBy)
+    return { valid: false, reason: 'self_grant' };
   if (grant.purposes.includes('READ_SCHOOL_CONTENT') && !grant.contentScope) {
     return { valid: false, reason: 'content_scope_missing' };
   }
@@ -1100,7 +1145,8 @@ export function evaluateIncidentAccess(input: {
         (!!input.resourceScope &&
           !!g.contentScope &&
           g.contentScope.tenantId === input.resourceScope.tenantId &&
-          g.contentScope.organizationId === input.resourceScope.organizationId)),
+          g.contentScope.organizationId ===
+            input.resourceScope.organizationId)),
   );
   return {
     allowed: !!live,

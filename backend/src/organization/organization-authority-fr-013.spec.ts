@@ -40,16 +40,29 @@ function setup(admitted: string[] = [OP]) {
   const prisma = createAuthorityPrisma();
   grantRole(prisma, MAKER, LEAF_A, 'bursar');
   grantRole(prisma, APPROVER, LEAF_A, 'principal');
-  return { restore, prisma, service: new OrganizationMerchantBindingsService(prisma) };
+  return {
+    restore,
+    prisma,
+    service: new OrganizationMerchantBindingsService(prisma),
+  };
 }
 
 const propose = (extra: Record<string, unknown> = {}) => ({
-  organization_id: LEAF_A, intent_id: '40000000-0000-4000-8000-0000000000aa', provider_operation_id: OP,
-  environment: 'sandbox' as const, merchant_owner_ref: 'owner-001', merchant_account_ref: 'acct-12345678', ...extra,
+  organization_id: LEAF_A,
+  intent_id: '40000000-0000-4000-8000-0000000000aa',
+  provider_operation_id: OP,
+  environment: 'sandbox' as const,
+  merchant_owner_ref: 'owner-001',
+  merchant_account_ref: 'acct-12345678',
+  ...extra,
 });
 const approval = (digest: string, extra: Record<string, unknown> = {}) => ({
-  organization_id: LEAF_A, intent_id: '40000000-0000-4000-8000-0000000000bb', reviewed_digest: digest,
-  owner_verified: true, owner_verification_ref: 'kyc-evidence-1', ...extra,
+  organization_id: LEAF_A,
+  intent_id: '40000000-0000-4000-8000-0000000000bb',
+  reviewed_digest: digest,
+  owner_verified: true,
+  owner_verification_ref: 'kyc-evidence-1',
+  ...extra,
 });
 
 describe('FR-013 merchant binding configuration', () => {
@@ -60,10 +73,21 @@ describe('FR-013 merchant binding configuration', () => {
     const ctx = setup();
     restore = ctx.restore;
     const proposed = await ctx.service.propose(maker, propose());
-    expect(proposed).toMatchObject({ state: 'proposed', organization_id: LEAF_A, merchant_account_ref: '****5678' });
-    const active = await ctx.service.approve(approver, proposed.id, approval(proposed.binding_digest));
+    expect(proposed).toMatchObject({
+      state: 'proposed',
+      organization_id: LEAF_A,
+      merchant_account_ref: '****5678',
+    });
+    const active = await ctx.service.approve(
+      approver,
+      proposed.id,
+      approval(proposed.binding_digest),
+    );
     expect(active).toMatchObject({ state: 'active', approved_by: APPROVER });
-    expect(ctx.prisma.audit_logs.rows.map((r: any) => r.action)).toEqual(['merchant.binding.proposed', 'merchant.binding.configured']);
+    expect(ctx.prisma.audit_logs.rows.map((r: any) => r.action)).toEqual([
+      'merchant.binding.proposed',
+      'merchant.binding.configured',
+    ]);
   });
 
   it('refuses self-approval by the maker (403)', async () => {
@@ -71,8 +95,17 @@ describe('FR-013 merchant binding configuration', () => {
     restore = ctx.restore;
     grantRole(ctx.prisma, MAKER, LEAF_A, 'principal');
     const proposed = await ctx.service.propose(maker, propose());
-    expect(await statusOf(ctx.service.approve(maker, proposed.id, approval(proposed.binding_digest)))).toEqual({
-      status: 403, code: 'MERCHANT.BINDING.SELF_APPROVAL',
+    expect(
+      await statusOf(
+        ctx.service.approve(
+          maker,
+          proposed.id,
+          approval(proposed.binding_digest),
+        ),
+      ),
+    ).toEqual({
+      status: 403,
+      code: 'MERCHANT.BINDING.SELF_APPROVAL',
     });
   });
 
@@ -80,14 +113,23 @@ describe('FR-013 merchant binding configuration', () => {
     const ctx = setup();
     restore = ctx.restore;
     const proposed = await ctx.service.propose(maker, propose());
-    const res = await statusOf(ctx.service.approve(approver, proposed.id, approval(proposed.binding_digest, { owner_verified: false })));
+    const res = await statusOf(
+      ctx.service.approve(
+        approver,
+        proposed.id,
+        approval(proposed.binding_digest, { owner_verified: false }),
+      ),
+    );
     expect(res).toEqual({ status: 422, code: 'MERCHANT.OWNER.UNVERIFIED' });
   });
 
   it('refuses a provider operation that is not admitted (422)', async () => {
     const ctx = setup([]);
     restore = ctx.restore;
-    expect(await statusOf(ctx.service.propose(maker, propose()))).toEqual({ status: 422, code: 'MERCHANT.PROVIDER_OPERATION.NOT_ADMITTED' });
+    expect(await statusOf(ctx.service.propose(maker, propose()))).toEqual({
+      status: 422,
+      code: 'MERCHANT.PROVIDER_OPERATION.NOT_ADMITTED',
+    });
   });
 
   it('a group directory entry or a staff assignment creates no merchant authority', async () => {
@@ -96,20 +138,50 @@ describe('FR-013 merchant binding configuration', () => {
     const groupAdmin = { tenantId: TENANT, userId: GROUP_ADMIN };
     grantRole(ctx.prisma, GROUP_ADMIN, GROUP_ROOT, 'bursar');
     grantRole(ctx.prisma, GROUP_ADMIN, null, 'bursar');
-    ctx.prisma.staff.rows.push({ id: 'g', tenant_id: TENANT, organization_id: GROUP_ROOT, user_id: GROUP_ADMIN });
-    assignment(ctx.prisma, { organization_id: LEAF_A, staff_user_id: GROUP_ADMIN, operation_id: OPS.COMMUNICATION_COMPOSE, effective_from: new Date('2026-01-01') });
-    expect((await statusOf(ctx.service.propose(groupAdmin, propose()))).status).toBe(403);
-    expect((await statusOf(ctx.service.propose(groupAdmin, propose({ organization_id: GROUP_ROOT })))).status).toBe(404);
+    ctx.prisma.staff.rows.push({
+      id: 'g',
+      tenant_id: TENANT,
+      organization_id: GROUP_ROOT,
+      user_id: GROUP_ADMIN,
+    });
+    assignment(ctx.prisma, {
+      organization_id: LEAF_A,
+      staff_user_id: GROUP_ADMIN,
+      operation_id: OPS.COMMUNICATION_COMPOSE,
+      effective_from: new Date('2026-01-01'),
+    });
+    expect(
+      (await statusOf(ctx.service.propose(groupAdmin, propose()))).status,
+    ).toBe(403);
+    expect(
+      (
+        await statusOf(
+          ctx.service.propose(
+            groupAdmin,
+            propose({ organization_id: GROUP_ROOT }),
+          ),
+        )
+      ).status,
+    ).toBe(404);
   });
 
   it('lists only bindings of leaves with an explicit read grant, references masked', async () => {
     const ctx = setup();
     restore = ctx.restore;
     await ctx.service.propose(maker, propose());
-    ctx.prisma.merchant_bindings.rows.push({ id: 'zz', tenant_id: TENANT, organization_id: LEAF_B, merchant_owner_ref: 'x', merchant_account_ref: 'y' });
+    ctx.prisma.merchant_bindings.rows.push({
+      id: 'zz',
+      tenant_id: TENANT,
+      organization_id: LEAF_B,
+      merchant_owner_ref: 'x',
+      merchant_account_ref: 'y',
+    });
     const page = await ctx.service.list(approver, {});
     expect(page.data).toHaveLength(1);
-    expect(page.data[0]).toMatchObject({ organization_id: LEAF_A, merchant_owner_ref: '****-001' });
+    expect(page.data[0]).toMatchObject({
+      organization_id: LEAF_A,
+      merchant_owner_ref: '****-001',
+    });
     expect(page.meta.total).toBe(1);
   });
 });

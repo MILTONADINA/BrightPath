@@ -121,14 +121,20 @@ export class IdentityContactChangeStartDto {
 }
 
 export class IdentityContactChangeProveOldDto {
-  @ApiProperty({ description: 'Six-digit single-use code', pattern: '^[0-9]{6}$' })
+  @ApiProperty({
+    description: 'Six-digit single-use code',
+    pattern: '^[0-9]{6}$',
+  })
   @IsString()
   @Matches(CONTACT_CODE)
   code!: string;
 }
 
 export class IdentityContactChangeProveNewDto {
-  @ApiProperty({ description: 'Six-digit single-use code', pattern: '^[0-9]{6}$' })
+  @ApiProperty({
+    description: 'Six-digit single-use code',
+    pattern: '^[0-9]{6}$',
+  })
   @IsString()
   @Matches(CONTACT_CODE)
   code!: string;
@@ -167,7 +173,8 @@ export class IdentityContactChangeViewDto {
   old_proof_method!: (typeof OLD_PROOF_METHODS)[number];
 
   @ApiProperty({
-    description: 'Operator evidence recorded; a second administrator must confirm',
+    description:
+      'Operator evidence recorded; a second administrator must confirm',
   })
   awaiting_second_administrator!: boolean;
 
@@ -182,7 +189,7 @@ export class IdentityContactChangeCurrentDto {
   @ApiProperty({
     type: IdentityContactChangeViewDto,
     nullable: true,
-    description: 'The caller\'s one open change, or null',
+    description: "The caller's one open change, or null",
   })
   item!: IdentityContactChangeViewDto | null;
 }

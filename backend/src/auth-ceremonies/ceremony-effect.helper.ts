@@ -51,8 +51,7 @@ export interface EffectKey {
 }
 
 export type EffectClaim =
-  | { kind: 'first' }
-  | { kind: 'replay'; resultRef: string | null };
+  { kind: 'first' } | { kind: 'replay'; resultRef: string | null };
 
 type Tx = Pick<PrismaService, '$queryRaw'>;
 
@@ -61,7 +60,10 @@ type Tx = Pick<PrismaService, '$queryRaw'>;
  * call with the same digest is a replay of the exact operation; a different
  * digest under the same intent is IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST.
  */
-export async function claimEffect(tx: Tx, key: EffectKey): Promise<EffectClaim> {
+export async function claimEffect(
+  tx: Tx,
+  key: EffectKey,
+): Promise<EffectClaim> {
   const inserted = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
     INSERT INTO public.auth_ceremony_effects
       (operation, actor_id, scope, intent_id, effect_digest, cardinality)
@@ -70,7 +72,9 @@ export async function claimEffect(tx: Tx, key: EffectKey): Promise<EffectClaim> 
     ON CONFLICT (operation, actor_id, scope, intent_id) DO NOTHING
     RETURNING id`);
   if (inserted.length === 1) return { kind: 'first' };
-  const rows = await tx.$queryRaw<Array<{ effect_digest: string; result_ref: string | null }>>(Prisma.sql`
+  const rows = await tx.$queryRaw<
+    Array<{ effect_digest: string; result_ref: string | null }>
+  >(Prisma.sql`
     SELECT effect_digest, result_ref FROM public.auth_ceremony_effects
      WHERE operation = ${key.operation} AND actor_id = ${key.actorId}::uuid
        AND scope = ${key.scope} AND intent_id = ${key.intentId}
@@ -84,7 +88,11 @@ export async function claimEffect(tx: Tx, key: EffectKey): Promise<EffectClaim> 
   );
 }
 
-export async function settleEffect(tx: Tx, key: EffectKey, resultRef: string): Promise<void> {
+export async function settleEffect(
+  tx: Tx,
+  key: EffectKey,
+  resultRef: string,
+): Promise<void> {
   await tx.$queryRaw(Prisma.sql`
     UPDATE public.auth_ceremony_effects SET result_ref = ${resultRef}
      WHERE operation = ${key.operation} AND actor_id = ${key.actorId}::uuid

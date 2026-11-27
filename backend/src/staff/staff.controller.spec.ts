@@ -151,9 +151,12 @@ describe('StaffController', () => {
 
     it('refuses a create that reached the handler without an intent', async () => {
       await expect(
-        controller.create({ first_name: 'Jane' } as any, {
-          user: { sub: 'user-1', tenant_id: 'tenant-1' },
-        } as any),
+        controller.create(
+          { first_name: 'Jane' } as any,
+          {
+            user: { sub: 'user-1', tenant_id: 'tenant-1' },
+          } as any,
+        ),
       ).rejects.toMatchObject({ status: 428 });
       expect(mockStaffService.create).not.toHaveBeenCalled();
     });
@@ -237,9 +240,16 @@ describe('StaffController', () => {
     // FR-013: DELETE schedules an exit with the intent, effective instant
     // and reason; it is delegated to the crud service's scheduled exit.
     it('should schedule the exit with id, tenant_id, actor id, exit request and scope', () => {
-      const scheduled = { staff_id: 'staff-1', state: 'scheduled', fenced: false };
+      const scheduled = {
+        staff_id: 'staff-1',
+        state: 'scheduled',
+        fenced: false,
+      };
       mockCrudService.remove.mockResolvedValue(scheduled);
-      const exit = { effective_at: '2026-12-01T00:00:00.000Z', reason: 'Resigned' };
+      const exit = {
+        effective_at: '2026-12-01T00:00:00.000Z',
+        reason: 'Resigned',
+      };
       const result = controller.remove('staff-1', exit as any, mockReq);
       expect(mockCrudService.remove).toHaveBeenCalledWith(
         'staff-1',
@@ -549,21 +559,40 @@ describe('StaffController', () => {
 // feature-17 D3 anchors (features/feature-17-employment-relationships.md Test Coverage Map).
 describe('EmploymentRelationships D3 server primitive', () => {
   /* eslint-disable @typescript-eslint/no-require-imports */
-  const { GUARDS_METADATA, PATH_METADATA } = require('@nestjs/common/constants');
-  const { EmploymentRelationshipsController } = require('./employment-relationships.controller');
-  const { EmploymentRelationshipsBoundaryController } = require('./employment-relationships-boundary.controller');
-  const { EmploymentAdmissionGuard, EmploymentCapabilityGuard } = require('./employment-relationships-capability.guard');
+  const {
+    GUARDS_METADATA,
+    PATH_METADATA,
+  } = require('@nestjs/common/constants');
+  const {
+    EmploymentRelationshipsController,
+  } = require('./employment-relationships.controller');
+  const {
+    EmploymentRelationshipsBoundaryController,
+  } = require('./employment-relationships-boundary.controller');
+  const {
+    EmploymentAdmissionGuard,
+    EmploymentCapabilityGuard,
+  } = require('./employment-relationships-capability.guard');
   /* eslint-enable @typescript-eslint/no-require-imports */
-  const controllers = [EmploymentRelationshipsController, EmploymentRelationshipsBoundaryController];
+  const controllers = [
+    EmploymentRelationshipsController,
+    EmploymentRelationshipsBoundaryController,
+  ];
 
-  const guardsOf = (c: object) => Reflect.getMetadata(GUARDS_METADATA, c) as unknown[];
+  const guardsOf = (c: object) =>
+    Reflect.getMetadata(GUARDS_METADATA, c) as unknown[];
   const handlerPaths = (c: { prototype: Record<string, unknown> }) =>
     Object.getOwnPropertyNames(c.prototype)
       .filter((n) => n !== 'constructor')
-      .map((n) => `${Reflect.getMetadata(PATH_METADATA, c)}/${Reflect.getMetadata(PATH_METADATA, c.prototype[n] as object)}`);
+      .map(
+        (n) =>
+          `${Reflect.getMetadata(PATH_METADATA, c)}/${Reflect.getMetadata(PATH_METADATA, c.prototype[n] as object)}`,
+      );
 
   it('BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll', () => {
-    for (const c of controllers) for (const p of handlerPaths(c)) expect(p).not.toMatch(/payroll/i);
+    expect(Array.from(controllers).length).toBeGreaterThan(0);
+    for (const c of controllers)
+      for (const p of handlerPaths(c)) expect(p).not.toMatch(/payroll/i);
   });
 
   it('BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001 hire a staff member without creating roles', () => {
@@ -580,12 +609,16 @@ describe('EmploymentRelationships D3 server primitive', () => {
   });
 
   it('BP-EMPLOYMENT-IDENTITY-LINK-AC-001 recruit two applicants sharing email/name/government identifier', () => {
-    expect(handlerPaths(EmploymentRelationshipsBoundaryController)).toContain('hr/linkages');
+    expect(handlerPaths(EmploymentRelationshipsBoundaryController)).toContain(
+      'hr/linkages',
+    );
   });
 
   it('BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf', () => {
     const paths = handlerPaths(EmploymentRelationshipsController);
-    expect(paths.every((p: string) => p.startsWith('hr/employments/'))).toBe(true);
+    expect(paths.every((p: string) => p.startsWith('hr/employments/'))).toBe(
+      true,
+    );
     expect(paths).toContain('hr/employments/:id/versions');
   });
 });

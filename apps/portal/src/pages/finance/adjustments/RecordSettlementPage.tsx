@@ -111,7 +111,7 @@ export default function RecordSettlementPage() {
         </Box>
       ) : null}
       {step === 'confirm' && input ? (
-        <Box component="form" noValidate onSubmit={post} aria-label="Confirm settlement">
+        <Box component="form" noValidate onSubmit={(event) => { void post(event); }} aria-label="Confirm settlement">
           <SettlementConfirmation input={input} />
           {pending ? <LoadingState label="Recording the settlement. Do not close this page." /> : null}
           <Stack direction="row" spacing={2} sx={{ mt: 2 }}>

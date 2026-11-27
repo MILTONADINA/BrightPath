@@ -1,11 +1,22 @@
 import { ErrorCode } from '../common/errors/error-codes';
-import { assertStageEnabled, loadSignedAcademicPolicy, requiredText } from './academic-publication-policy.helper';
+import {
+  assertStageEnabled,
+  loadSignedAcademicPolicy,
+  requiredText,
+} from './academic-publication-policy.helper';
 
 describe('academic publication policy edges', () => {
   it('refuses work when the school has no signed policy', async () => {
-    const db = { academic_publication_policies: { findFirst: jest.fn().mockResolvedValue(null) } };
+    const db = {
+      academic_publication_policies: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+    };
     await expect(
-      loadSignedAcademicPolicy(db as never, { tenantId: 'tenant-1', organizationId: 'org-1' } as never),
+      loadSignedAcademicPolicy(
+        db as never,
+        { tenantId: 'tenant-1', organizationId: 'org-1' } as never,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.ACADEMIC_POLICY_NOT_SIGNED });
   });
 

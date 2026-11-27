@@ -544,9 +544,9 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
       remaining: 0,
     });
     expect(port.redacted).toEqual([ordinary]);
-    expect([topic, ordinary, held, sealed].every((id) => port.posts.has(id))).toBe(
-      true,
-    );
+    expect(
+      [topic, ordinary, held, sealed].every((id) => port.posts.has(id)),
+    ).toBe(true);
     expect(db.tables.lms_discussion_corrections[0].body).not.toBe(
       'correction copy',
     );

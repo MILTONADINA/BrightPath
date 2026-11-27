@@ -22,15 +22,23 @@ import {
  * payment (BP-INVOICE-CREDIT-AC-001, BP-BLUEPRINT-0256-R01-AC-001,
  * BP-BLUEPRINT-0269-R04-AC-001).
  */
-const intent = (n: number) => `eeeeeeee-eeee-4eee-8eee-${String(n).padStart(12, '0')}`;
+const intent = (n: number) =>
+  `eeeeeeee-eeee-4eee-8eee-${String(n).padStart(12, '0')}`;
 
 function setup(total = '1000.00') {
   const store = ledgerStore();
   store.seedInvoice({ id: INVOICE_A, total });
-  return { store, credits: new FinanceLedgerCreditService(store.prisma as never) };
+  return {
+    store,
+    credits: new FinanceLedgerCreditService(store.prisma as never),
+  };
 }
 
-const credit = (n: number, amount: string, extra: Record<string, unknown> = {}) => ({
+const credit = (
+  n: number,
+  amount: string,
+  extra: Record<string, unknown> = {},
+) => ({
   intent_id: intent(n),
   obligation_id: INVOICE_A,
   amount,
@@ -42,8 +50,17 @@ const credit = (n: number, amount: string, extra: Record<string, unknown> = {}) 
 describe('FR-018 ledger credits', () => {
   it('records a credit as its own fact and never as payment or an invoice edit', async () => {
     const { store, credits } = setup();
-    const res = await credits.request(TENANT, scope, PREPARER, credit(1, '200.00'));
-    expect(res).toMatchObject({ kind: 'credit', status: 'requested', is_payment: false });
+    const res = await credits.request(
+      TENANT,
+      scope,
+      PREPARER,
+      credit(1, '200.00'),
+    );
+    expect(res).toMatchObject({
+      kind: 'credit',
+      status: 'requested',
+      is_payment: false,
+    });
     const decided = await credits.decide(res.id, TENANT, scope, APPROVER, {
       intent_id: intent(2),
       decision: 'apply',
@@ -56,7 +73,9 @@ describe('FR-018 ledger credits', () => {
 
   it('refuses excess credit', async () => {
     const { credits } = setup('100.00');
-    await expect(credits.request(TENANT, scope, PREPARER, credit(3, '100.01'))).rejects.toMatchObject({
+    await expect(
+      credits.request(TENANT, scope, PREPARER, credit(3, '100.01')),
+    ).rejects.toMatchObject({
       code: 'FINANCE.HEADROOM.EXCEEDED',
     });
   });
@@ -64,22 +83,40 @@ describe('FR-018 ledger credits', () => {
   it('refuses cross-currency credit', async () => {
     const { credits } = setup();
     await expect(
-      credits.request(TENANT, scope, PREPARER, credit(4, '10.00', { currency: 'TZS' })),
+      credits.request(
+        TENANT,
+        scope,
+        PREPARER,
+        credit(4, '10.00', { currency: 'TZS' }),
+      ),
     ).rejects.toMatchObject({ code: 'FINANCE.CURRENCY.MISMATCH' });
   });
 
   it('refuses cross-payer credit', async () => {
     const { credits } = setup();
     await expect(
-      credits.request(TENANT, scope, PREPARER, credit(5, '10.00', { payer_ref: PAYER })),
+      credits.request(
+        TENANT,
+        scope,
+        PREPARER,
+        credit(5, '10.00', { payer_ref: PAYER }),
+      ),
     ).rejects.toMatchObject({ code: 'FINANCE.PAYER.MISMATCH' });
   });
 
   it('the requester can never approve their own credit', async () => {
     const { credits } = setup();
-    const res = await credits.request(TENANT, scope, PREPARER, credit(6, '10.00'));
+    const res = await credits.request(
+      TENANT,
+      scope,
+      PREPARER,
+      credit(6, '10.00'),
+    );
     await expect(
-      credits.decide(res.id, TENANT, scope, PREPARER, { intent_id: intent(7), decision: 'apply' }),
+      credits.decide(res.id, TENANT, scope, PREPARER, {
+        intent_id: intent(7),
+        decision: 'apply',
+      }),
     ).rejects.toMatchObject({ code: 'FINANCE.SEPARATION_OF_DUTIES' });
   });
 
@@ -95,7 +132,9 @@ describe('FR-018 ledger credits', () => {
     });
     await credits.request(TENANT, scope, PREPARER, credit(8, '500.00'));
     store.seedSettlement({ amount: '1000.00' });
-    const allocations = new FinanceLedgerAllocationService(store.prisma as never);
+    const allocations = new FinanceLedgerAllocationService(
+      store.prisma as never,
+    );
     await expect(
       allocations.allocate(SETTLEMENT, TENANT, scope, PREPARER, {
         intent_id: intent(9),
@@ -118,7 +157,9 @@ describe('FR-018 ledger credits', () => {
   it('a correction after partial settlement appends a linked credit and leaves history unchanged', async () => {
     const { store, credits } = setup('1000.00');
     store.seedSettlement({ amount: '400.00' });
-    const allocations = new FinanceLedgerAllocationService(store.prisma as never);
+    const allocations = new FinanceLedgerAllocationService(
+      store.prisma as never,
+    );
     await allocations.allocate(SETTLEMENT, TENANT, scope, PREPARER, {
       intent_id: intent(12),
       currency: 'KES',
@@ -138,8 +179,18 @@ describe('FR-018 ledger credits', () => {
 
   it('a replayed credit request returns the prior fact', async () => {
     const { store, credits } = setup();
-    const a = await credits.request(TENANT, scope, PREPARER, credit(14, '10.00'));
-    const b = await credits.request(TENANT, scope, PREPARER, credit(14, '10.00'));
+    const a = await credits.request(
+      TENANT,
+      scope,
+      PREPARER,
+      credit(14, '10.00'),
+    );
+    const b = await credits.request(
+      TENANT,
+      scope,
+      PREPARER,
+      credit(14, '10.00'),
+    );
     expect(b.id).toBe(a.id);
     expect(store.tx.ledger_adjustments.rows).toHaveLength(1);
   });

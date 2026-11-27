@@ -17,7 +17,10 @@ import {
   assertCompetencyUsableForNewAssessment,
   competencyInRecordedVersion,
 } from './institution-rules-decision.helper';
-import { storedCompetencies, storedResultTerms } from './institution-rules-shapes.helper';
+import {
+  storedCompetencies,
+  storedResultTerms,
+} from './institution-rules-shapes.helper';
 
 const vocab = (
   overrides: Partial<InstitutionRulesVocabularyVersionDto> = {},
@@ -56,8 +59,14 @@ describe('FR-006 competency vocabularies are versioned per accreditor', () => {
     );
     expect(a.version_no).toBe(1);
     expect(b.version_no).toBe(1);
-    expect(a.result_terms.map((t) => t.term)).toEqual(['achieved', 'not_achieved']);
-    expect(b.result_terms.map((t) => t.term)).toEqual(['proficient', 'developing']);
+    expect(a.result_terms.map((t) => t.term)).toEqual([
+      'achieved',
+      'not_achieved',
+    ]);
+    expect(b.result_terms.map((t) => t.term)).toEqual([
+      'proficient',
+      'developing',
+    ]);
     // No universal label was introduced into either vocabulary.
     for (const v of [a, b]) {
       expect(v.result_terms.map((t) => t.term)).not.toContain('competent');
@@ -81,7 +90,11 @@ describe('FR-006 competency vocabularies are versioned per accreditor', () => {
     expect(v2.version_no).toBe(2);
     expect(v2.supersedes_id).not.toBeNull();
     await expectCode(
-      rules.vocabulary.appendVersion(ctx, ACCREDITOR_A, vocab({ base_version_no: 1 })),
+      rules.vocabulary.appendVersion(
+        ctx,
+        ACCREDITOR_A,
+        vocab({ base_version_no: 1 }),
+      ),
       'INSTITUTION.RULE_VERSION.CONFLICT',
       409,
     );
@@ -131,20 +144,31 @@ describe('FR-006 competency vocabularies are versioned per accreditor', () => {
       competencies: storedCompetencies(v2.competencies),
       result_terms: storedResultTerms(v2.result_terms),
     };
-    expect(competencyInRecordedVersion(recorded, 'A-WELD-01')?.status).toBe('active');
-    expect(() => assertCompetencyUsableForNewAssessment(latest, 'A-WELD-01')).toThrow(
+    expect(competencyInRecordedVersion(recorded, 'A-WELD-01')?.status).toBe(
+      'active',
+    );
+    expect(() =>
+      assertCompetencyUsableForNewAssessment(latest, 'A-WELD-01'),
+    ).toThrow(
       expect.objectContaining({
-        response: expect.objectContaining({ code: 'INSTITUTION.COMPETENCY.RETIRED' }),
+        response: expect.objectContaining({
+          code: 'INSTITUTION.COMPETENCY.RETIRED',
+        }),
       }),
     );
-    expect(assertCompetencyUsableForNewAssessment(latest, 'A-WELD-02').code).toBe('A-WELD-02');
+    expect(
+      assertCompetencyUsableForNewAssessment(latest, 'A-WELD-02').code,
+    ).toBe('A-WELD-02');
   });
 
   it('predicates tenant and leaf on every query; another leaf sees 404', async () => {
     const rules = buildRules();
     await rules.vocabulary.appendVersion(ctx, ACCREDITOR_A, vocab());
     for (const call of rules.calls) {
-      expect(call.where).toMatchObject({ tenant_id: TENANT, organization_id: SCHOOL });
+      expect(call.where).toMatchObject({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+      });
     }
     await expect(
       rules.vocabulary.listForAccreditor(otherLeafCtx, ACCREDITOR_A, {

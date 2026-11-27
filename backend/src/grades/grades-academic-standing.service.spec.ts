@@ -552,8 +552,14 @@ function ruleServiceWith(row: unknown) {
 describe('GradesAcademicStandingService GPA rules', () => {
   it('BP-BLUEPRINT-0582-AC-001 applies only the named versioned GPA inclusion and credit rule and refuses missing policy', async () => {
     const rows = [
-      anchorRow('r1', 'F', 3, { course_id: 'MATH', enrollment_date: '2025-01-01' }),
-      anchorRow('r2', 'A', 3, { course_id: 'MATH', enrollment_date: '2025-09-01' }),
+      anchorRow('r1', 'F', 3, {
+        course_id: 'MATH',
+        enrollment_date: '2025-01-01',
+      }),
+      anchorRow('r2', 'A', 3, {
+        course_id: 'MATH',
+        enrollment_date: '2025-09-01',
+      }),
       anchorRow('w1', 'B', 3, { status: 'withdrawn' }),
       anchorRow('c1', 'C', 2, { credits_earned: 0 }),
     ];
@@ -576,7 +582,11 @@ describe('GradesAcademicStandingService GPA rules', () => {
     // A different named version (all attempts, withdrawn included) gives its own result.
     const v2 = assertGpaRuleComplete({
       version_no: 2,
-      treatments: { ...ANCHOR_RULE, repeats: 'all_attempts', withdrawn: 'include' },
+      treatments: {
+        ...ANCHOR_RULE,
+        repeats: 'all_attempts',
+        withdrawn: 'include',
+      },
     });
     const appliedV2 = applyGpaRule(rows, v2.treatments, ANCHOR_SCALE);
     expect(appliedV2.summary).toEqual({
@@ -587,20 +597,35 @@ describe('GradesAcademicStandingService GPA rules', () => {
     // The rule version is bound into the content address of what was applied.
     const frozen = freezeSourceRows(applied.selected, ANCHOR_SCALE).frozen;
     expect(
-      gpaContentAddress({ ruleVersionNo: 1, rule: v1.treatments, scale: ANCHOR_SCALE, source: frozen }),
+      gpaContentAddress({
+        ruleVersionNo: 1,
+        rule: v1.treatments,
+        scale: ANCHOR_SCALE,
+        source: frozen,
+      }),
     ).not.toBe(
-      gpaContentAddress({ ruleVersionNo: 2, rule: v2.treatments, scale: ANCHOR_SCALE, source: frozen }),
+      gpaContentAddress({
+        ruleVersionNo: 2,
+        rule: v2.treatments,
+        scale: ANCHOR_SCALE,
+        source: frozen,
+      }),
     );
 
     // No rule in force: refused, nothing assumed.
-    await expect(ruleServiceWith(null).getCurrentRule(T)).rejects.toMatchObject({
-      response: { code: 'GPA.RULE.MISSING' },
-    });
+    await expect(ruleServiceWith(null).getCurrentRule(T)).rejects.toMatchObject(
+      {
+        response: { code: 'GPA.RULE.MISSING' },
+      },
+    );
     // Each omitted element is named and the calculation is refused.
     for (const element of GPA_RULE_REQUIRED_ELEMENTS) {
       const { [element]: _omitted, ...incomplete } = ANCHOR_RULE;
       await expect(
-        ruleServiceWith({ version_no: 3, treatments: incomplete }).getCurrentRule(T),
+        ruleServiceWith({
+          version_no: 3,
+          treatments: incomplete,
+        }).getCurrentRule(T),
       ).rejects.toMatchObject({
         response: { code: 'GPA.RULE.INCOMPLETE', missing: [element] },
       });
@@ -621,7 +646,10 @@ describe('GradesAcademicStandingService standing', () => {
   const LEARNER_USER = 'learner-user-1';
   const STUDENT = 'student-1';
 
-  function standingEnv(cachedGpa: number, decision: { standing_code: string } | null) {
+  function standingEnv(
+    cachedGpa: number,
+    decision: { standing_code: string } | null,
+  ) {
     const prisma = {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: T }),
@@ -644,7 +672,9 @@ describe('GradesAcademicStandingService standing', () => {
     };
     return {
       prisma,
-      service: new GradesAcademicStandingService(prisma as unknown as PrismaService),
+      service: new GradesAcademicStandingService(
+        prisma as unknown as PrismaService,
+      ),
     };
   }
 
@@ -658,17 +688,35 @@ describe('GradesAcademicStandingService standing', () => {
         gpa: cachedGpa,
         academic_standing: 'no_decision',
       });
-      expect(env.prisma.academic_standing_decisions.create).not.toHaveBeenCalled();
-      expect(env.prisma.student_program_enrollments.update).not.toHaveBeenCalled();
-      expect(env.prisma.student_program_enrollments.updateMany).not.toHaveBeenCalled();
+      expect(
+        env.prisma.academic_standing_decisions.create,
+      ).not.toHaveBeenCalled();
+      expect(
+        env.prisma.student_program_enrollments.update,
+      ).not.toHaveBeenCalled();
+      expect(
+        env.prisma.student_program_enrollments.updateMany,
+      ).not.toHaveBeenCalled();
     }
 
     // The recorded decision is the standing, whatever the cache says.
-    const goodDespiteLowCache = standingEnv(0.5, { standing_code: 'good_standing' });
-    const [low] = await goodDespiteLowCache.service.currentGpa(LEARNER_USER, STUDENT, true);
+    const goodDespiteLowCache = standingEnv(0.5, {
+      standing_code: 'good_standing',
+    });
+    const [low] = await goodDespiteLowCache.service.currentGpa(
+      LEARNER_USER,
+      STUDENT,
+      true,
+    );
     expect(low.academic_standing).toBe('good_standing');
-    const probationDespiteHighCache = standingEnv(3.9, { standing_code: 'probation' });
-    const [high] = await probationDespiteHighCache.service.gpaRecords(LEARNER_USER, STUDENT, true);
+    const probationDespiteHighCache = standingEnv(3.9, {
+      standing_code: 'probation',
+    });
+    const [high] = await probationDespiteHighCache.service.gpaRecords(
+      LEARNER_USER,
+      STUDENT,
+      true,
+    );
     expect(high.academic_standing).toBe('probation');
     // The decision read is tenant- and student-scoped, latest decision first.
     expect(

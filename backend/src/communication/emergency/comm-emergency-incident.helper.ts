@@ -51,7 +51,11 @@ export async function loadEmergencyIncident(
   incidentId: string,
 ): Promise<EmergencyIncident | null> {
   const incident = (await tx.comm_emergency_incidents.findFirst({
-    where: { tenant_id: tenantId, organization_id: organizationId, id: incidentId },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      id: incidentId,
+    },
   })) as EmergencyIncidentRow | null;
   if (!incident) return null;
   const steps = (await tx.comm_emergency_steps.findMany({
@@ -85,7 +89,10 @@ export function toIncidentResponse(
 
 /** The step projection: no actor id, no recipient list, no reason text. */
 export function toStepResponse(
-  row: Pick<EmergencyStepRow, 'id' | 'incident_id' | 'seq' | 'kind' | 'created_at'>,
+  row: Pick<
+    EmergencyStepRow,
+    'id' | 'incident_id' | 'seq' | 'kind' | 'created_at'
+  >,
   state: string,
 ): CommEmergencyStepResponseDto {
   return {
@@ -100,7 +107,8 @@ export function toStepResponse(
 
 export function violationException(v: EmergencyViolation): Error {
   if (v.status === 'forbidden') return new ForbiddenException(v.code);
-  if (v.status === 'unprocessable') return new UnprocessableEntityException(v.code);
+  if (v.status === 'unprocessable')
+    return new UnprocessableEntityException(v.code);
   return new ConflictException(v.code);
 }
 

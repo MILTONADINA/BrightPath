@@ -26,11 +26,16 @@ describe('transfer saga gaps', () => {
       },
     };
     const prisma = {
-      $transaction: jest.fn(async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)),
+      $transaction: jest.fn(
+        async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+      ),
     };
-    const service = new TransferSagaService(prisma as never, {
-      resolve: jest.fn().mockResolvedValue(scope),
-    } as never);
+    const service = new TransferSagaService(
+      prisma as never,
+      {
+        resolve: jest.fn().mockResolvedValue(scope),
+      } as never,
+    );
     await expect(
       service.open('t1', 'actor-1', {
         direction: 'out',
@@ -56,16 +61,25 @@ describe('transfer saga gaps', () => {
         }),
       },
     };
-    const service = new TransferSagaService(prisma as never, {
-      resolveAny: jest.fn().mockResolvedValue(scope),
-      holdsInLeaf: jest.fn().mockResolvedValue(false),
-    } as never);
-    await expect(service.sagaScope('t1', 'actor-1', 's1')).rejects.toMatchObject({
+    const service = new TransferSagaService(
+      prisma as never,
+      {
+        resolveAny: jest.fn().mockResolvedValue(scope),
+        holdsInLeaf: jest.fn().mockResolvedValue(false),
+      } as never,
+    );
+    await expect(
+      service.sagaScope('t1', 'actor-1', 's1'),
+    ).rejects.toMatchObject({
       code: ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
     });
     expect(prisma.transfer_sagas.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ id: 's1', tenant_id: 't1', organization_id: 'org-1' }),
+        where: expect.objectContaining({
+          id: 's1',
+          tenant_id: 't1',
+          organization_id: 'org-1',
+        }),
       }),
     );
   });

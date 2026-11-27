@@ -14,21 +14,53 @@ describe('webhook delivery policy coverage gaps', () => {
   });
 
   it('canonicalises arrays element by element and drops undefined object members', () => {
-    expect(canonicalJson([{ b: 1, a: undefined, c: [2, { z: 1, y: 2 }] }, null])).toBe(
-      '[{"b":1,"c":[2,{"y":2,"z":1}]},null]',
-    );
+    expect(
+      canonicalJson([{ b: 1, a: undefined, c: [2, { z: 1, y: 2 }] }, null]),
+    ).toBe('[{"b":1,"c":[2,{"y":2,"z":1}]},null]');
   });
 
   it('rejects a signature when headers or timestamp are missing or non-integer', () => {
     const h = WEBHOOK_SIGNATURE_CONTRACT.headers;
     const now = 1_800_000_000;
     const sig = signWebhook('secret', 'evt-1', now, '{}');
-    const good = { [h.id]: 'evt-1', [h.timestamp]: String(now), [h.signature]: sig };
+    const good = {
+      [h.id]: 'evt-1',
+      [h.timestamp]: String(now),
+      [h.signature]: sig,
+    };
     expect(verifyWebhookSignature('secret', good, '{}', now)).toBe(true);
-    expect(verifyWebhookSignature('secret', { ...good, [h.id]: undefined }, '{}', now)).toBe(false);
-    expect(verifyWebhookSignature('secret', { ...good, [h.signature]: undefined }, '{}', now)).toBe(false);
-    expect(verifyWebhookSignature('secret', { ...good, [h.timestamp]: '1.5' }, '{}', now)).toBe(false);
-    expect(verifyWebhookSignature('secret', { ...good, [h.timestamp]: 'abc' }, '{}', now)).toBe(false);
+    expect(
+      verifyWebhookSignature(
+        'secret',
+        { ...good, [h.id]: undefined },
+        '{}',
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      verifyWebhookSignature(
+        'secret',
+        { ...good, [h.signature]: undefined },
+        '{}',
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      verifyWebhookSignature(
+        'secret',
+        { ...good, [h.timestamp]: '1.5' },
+        '{}',
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      verifyWebhookSignature(
+        'secret',
+        { ...good, [h.timestamp]: 'abc' },
+        '{}',
+        now,
+      ),
+    ).toBe(false);
     expect(verifyWebhookSignature('other', good, '{}', now)).toBe(false);
   });
 });

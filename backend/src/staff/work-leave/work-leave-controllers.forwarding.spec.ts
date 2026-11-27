@@ -47,11 +47,30 @@ const CONTROLLERS: Ctor[] = [
   WorkLeaveTimeController,
   WorkLeaveTimesheetController,
 ];
-const MODULES = [policy, request, emergency, time, timesheet, assessment, payrollInput, capture, terms, response, schedule];
+const MODULES = [
+  policy,
+  request,
+  emergency,
+  time,
+  timesheet,
+  assessment,
+  payrollInput,
+  capture,
+  terms,
+  response,
+  schedule,
+];
 const helperMocks = (): jest.Mock[] =>
-  MODULES.flatMap((m) => Object.values(m).filter((v): v is jest.Mock => jest.isMockFunction(v)));
+  MODULES.flatMap((m) =>
+    Object.values(m).filter((v): v is jest.Mock => jest.isMockFunction(v)),
+  );
 
-const collaborators = { prisma: { p: 1 }, audit: { a: 1 }, grants: { g: 1 }, ports: { q: 1 } };
+const collaborators = {
+  prisma: { p: 1 },
+  audit: { a: 1 },
+  grants: { g: 1 },
+  ports: { q: 1 },
+};
 const provider = () =>
   new WorkLeaveDepsProvider(
     collaborators.prisma as any,
@@ -62,14 +81,23 @@ const provider = () =>
 
 function routeMethods(ctor: Ctor): string[] {
   return Object.getOwnPropertyNames(ctor.prototype).filter(
-    (n) => n !== 'constructor' && Reflect.getMetadata(ROUTE_ARGS_METADATA, ctor, n) !== undefined,
+    (n) =>
+      n !== 'constructor' &&
+      Reflect.getMetadata(ROUTE_ARGS_METADATA, ctor, n) !== undefined,
   );
 }
 function argsFor(ctor: Ctor, method: string, req: unknown): unknown[] {
-  const meta: Record<string, { index: number }> = Reflect.getMetadata(ROUTE_ARGS_METADATA, ctor, method);
+  const meta: Record<string, { index: number }> = Reflect.getMetadata(
+    ROUTE_ARGS_METADATA,
+    ctor,
+    method,
+  );
   const args: unknown[] = [];
   for (const [key, { index }] of Object.entries(meta)) {
-    args[index] = Number(key.split(':')[0]) === RouteParamtypes.REQUEST ? req : { marker: `arg-${index}` };
+    args[index] =
+      Number(key.split(':')[0]) === RouteParamtypes.REQUEST
+        ? req
+        : { marker: `arg-${index}` };
   }
   return args;
 }
@@ -85,34 +113,46 @@ describe('work-and-leave controllers forward the authenticated actor', () => {
 
   for (const ctor of CONTROLLERS) {
     const methods = routeMethods(ctor);
-    it(`${ctor.name} declares routes`, () => expect(methods.length).toBeGreaterThan(0));
+    it(`${ctor.name} declares routes`, () =>
+      expect(methods.length).toBeGreaterThan(0));
 
     for (const method of methods) {
       it(`${ctor.name}.${method} passes deps and JWT actor to exactly one helper`, async () => {
         const controller = new ctor(provider());
-        const req = { user: { tenant_id: 'tenant-1', sub: 'user-1' }, body: { tenant_id: 'evil' } };
+        const req = {
+          user: { tenant_id: 'tenant-1', sub: 'user-1' },
+          body: { tenant_id: 'evil' },
+        };
         const args = argsFor(ctor, method, req);
-        await expect(controller[method](...args)).resolves.toEqual({ ok: true });
+        await expect(controller[method](...args)).resolves.toEqual({
+          ok: true,
+        });
         const called = calledHelpers();
         expect(called).toHaveLength(1);
         const call = called[0].mock.calls[0];
         expect(call[0]).toEqual(collaborators);
-        expect(call[1]).toEqual({ tenantId: 'tenant-1', actorUserId: 'user-1' });
-        for (const a of args.filter((x) => x !== req)) expect(call).toContain(a);
+        expect(call[1]).toEqual({
+          tenantId: 'tenant-1',
+          actorUserId: 'user-1',
+        });
+        for (const a of args.filter((x) => x !== req))
+          expect(call).toContain(a);
       });
 
       it(`${ctor.name}.${method} refuses a caller without a tenant`, () => {
         const controller = new ctor(provider());
-        expect(() => controller[method](...argsFor(ctor, method, { user: { sub: 'u' } }))).toThrow(
-          ForbiddenException,
-        );
+        expect(() =>
+          controller[method](...argsFor(ctor, method, { user: { sub: 'u' } })),
+        ).toThrow(ForbiddenException);
         expect(calledHelpers()).toHaveLength(0);
       });
 
       it(`${ctor.name}.${method} refuses a caller without an actor`, () => {
         const controller = new ctor(provider());
         expect(() =>
-          controller[method](...argsFor(ctor, method, { user: { tenant_id: 't' } })),
+          controller[method](
+            ...argsFor(ctor, method, { user: { tenant_id: 't' } }),
+          ),
         ).toThrow();
         expect(calledHelpers()).toHaveLength(0);
       });

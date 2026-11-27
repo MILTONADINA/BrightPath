@@ -54,13 +54,31 @@ export class SessionCustodyEvidenceRecorderService {
     runId?: string;
   }) {
     const runId = input.runId ?? randomUUID();
-    await assertCustodyOperator(this.prisma, input.operatorId, CAPS.CUSTODY_VERDICT_RECORD, 'verdict.start');
-    if (!Array.isArray(input.verdicts) || input.verdicts.length > MAX_VERDICTS) {
-      throw new DomainException(ErrorCode.CUSTODY_INPUT_INVALID, 'Verdict report is not a bounded list');
+    await assertCustodyOperator(
+      this.prisma,
+      input.operatorId,
+      CAPS.CUSTODY_VERDICT_RECORD,
+      'verdict.start',
+    );
+    if (
+      !Array.isArray(input.verdicts) ||
+      input.verdicts.length > MAX_VERDICTS
+    ) {
+      throw new DomainException(
+        ErrorCode.CUSTODY_INPUT_INVALID,
+        'Verdict report is not a bounded list',
+      );
     }
     const kinds = input.verdicts.map((v) => v?.kind);
-    if (kinds.some((k) => !(VERDICT_KINDS as readonly string[]).includes(String(k)))) {
-      throw new DomainException(ErrorCode.CUSTODY_INPUT_INVALID, 'Verdict kind outside the closed set');
+    if (
+      kinds.some(
+        (k) => !(VERDICT_KINDS as readonly string[]).includes(String(k)),
+      )
+    ) {
+      throw new DomainException(
+        ErrorCode.CUSTODY_INPUT_INVALID,
+        'Verdict kind outside the closed set',
+      );
     }
     if (kinds.includes('accepted')) {
       throw new DomainException(
@@ -69,9 +87,13 @@ export class SessionCustodyEvidenceRecorderService {
       );
     }
     const evidenceIds = [
-      ...new Set(input.verdicts.flatMap((v) =>
-        [...(v.evidenceIds ?? [])].filter((id: string) => EVIDENCE_ID.test(id)),
-      )),
+      ...new Set(
+        input.verdicts.flatMap((v) =>
+          [...(v.evidenceIds ?? [])].filter((id: string) =>
+            EVIDENCE_ID.test(id),
+          ),
+        ),
+      ),
     ].sort();
     const receipt = {
       kind: CUSTODY_VERDICT_CLAIM,
@@ -84,14 +106,33 @@ export class SessionCustodyEvidenceRecorderService {
     };
     assertReceiptHasNoSecret(receipt);
     const digest = receiptDigest(receipt);
-    const status = kinds.includes('rejected') ? 'REJECTED' : kinds.includes('proposal') ? 'PROPOSAL' : 'NO_CLAIM';
-    await assertCustodyOperator(this.prisma, input.operatorId, CAPS.CUSTODY_VERDICT_RECORD, 'verdict.record');
+    const status = kinds.includes('rejected')
+      ? 'REJECTED'
+      : kinds.includes('proposal')
+        ? 'PROPOSAL'
+        : 'NO_CLAIM';
+    await assertCustodyOperator(
+      this.prisma,
+      input.operatorId,
+      CAPS.CUSTODY_VERDICT_RECORD,
+      'verdict.record',
+    );
     const row = await this.receipts.record(
-      { runId, claim: CUSTODY_VERDICT_CLAIM, status, evidenceIds, evidenceDigest: digest },
+      {
+        runId,
+        claim: CUSTODY_VERDICT_CLAIM,
+        status,
+        evidenceIds,
+        evidenceDigest: digest,
+      },
       {
         eventType: 'CUSTODY_VERDICT_COMPUTED',
         actorId: input.operatorId,
-        facts: { verdict: status, claims: kinds.length, evidence_ids: evidenceIds },
+        facts: {
+          verdict: status,
+          claims: kinds.length,
+          evidence_ids: evidenceIds,
+        },
       },
     );
     for (const k of kinds) recordCustodyVerdict(String(k));
@@ -104,8 +145,15 @@ export class SessionCustodyEvidenceRecorderService {
     env?: Record<string, string | undefined>;
   }) {
     const runId = input.runId ?? randomUUID();
-    await assertCustodyOperator(this.prisma, input.operatorId, CAPS.PARAMETER_COMPARISON_RECORD, 'comparison.start');
-    const block = await this.readiness.getCustodyBlock(input.env ?? process.env);
+    await assertCustodyOperator(
+      this.prisma,
+      input.operatorId,
+      CAPS.PARAMETER_COMPARISON_RECORD,
+      'comparison.start',
+    );
+    const block = await this.readiness.getCustodyBlock(
+      input.env ?? process.env,
+    );
     if (!block.evaluated) {
       // Fails closed: an unavailable evidence store or binding is never recorded as a comparison.
       throw new DomainException(
@@ -115,9 +163,20 @@ export class SessionCustodyEvidenceRecorderService {
     }
     const receipt = { kind: PARAMETER_COMPARISON_CLAIM, run_id: runId, block };
     const digest = receiptDigest(receipt);
-    await assertCustodyOperator(this.prisma, input.operatorId, CAPS.PARAMETER_COMPARISON_RECORD, 'comparison.record');
+    await assertCustodyOperator(
+      this.prisma,
+      input.operatorId,
+      CAPS.PARAMETER_COMPARISON_RECORD,
+      'comparison.record',
+    );
     const row = await this.receipts.record(
-      { runId, claim: PARAMETER_COMPARISON_CLAIM, status: 'RECORDED', evidenceIds: [], evidenceDigest: digest },
+      {
+        runId,
+        claim: PARAMETER_COMPARISON_CLAIM,
+        status: 'RECORDED',
+        evidenceIds: [],
+        evidenceDigest: digest,
+      },
       {
         eventType: 'PARAMETER_COMPARISON',
         actorId: input.operatorId,

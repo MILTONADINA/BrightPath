@@ -29,7 +29,10 @@ import {
 import { ErrorCode } from '../../common/errors/error-codes';
 
 /** Same options as the global ValidationPipe in app-setup.ts. */
-async function errorsFor<T extends object>(cls: new () => T, body: Record<string, unknown>) {
+async function errorsFor<T extends object>(
+  cls: new () => T,
+  body: Record<string, unknown>,
+) {
   const instance = plainToInstance(cls, body);
   return validate(instance, { whitelist: true, forbidNonWhitelisted: true });
 }
@@ -69,8 +72,13 @@ describe('US-15.5 one authoritative version of announcements and messages', () =
       ['priority flag', { priority: 'emergency' }],
       ['CSV recipient count', { recipient_count: 4000 }],
     ])('a %s is refused by the request contract', async (_label, extra) => {
-      const errors = await errorsFor(DurableProcessPublishAnnouncementDto, { ...basePublish, ...extra });
-      expect(errors.map((e) => e.constraints?.whitelistValidation).filter(Boolean)).toHaveLength(1);
+      const errors = await errorsFor(DurableProcessPublishAnnouncementDto, {
+        ...basePublish,
+        ...extra,
+      });
+      expect(
+        errors.map((e) => e.constraints?.whitelistValidation).filter(Boolean),
+      ).toHaveLength(1);
     });
 
     it('a correction cannot change the audience', async () => {
@@ -84,29 +92,54 @@ describe('US-15.5 one authoritative version of announcements and messages', () =
     });
 
     it('a plain request with a server-understood audience is accepted', async () => {
-      expect(await errorsFor(DurableProcessPublishAnnouncementDto, basePublish)).toHaveLength(0);
+      expect(
+        await errorsFor(DurableProcessPublishAnnouncementDto, basePublish),
+      ).toHaveLength(0);
     });
   });
 
   describe('server-derived audience', () => {
     const prisma = (classRow: unknown) =>
       ({
-        profiles: { findFirst: jest.fn().mockResolvedValue({ organization_id: ORG }) },
+        profiles: {
+          findFirst: jest.fn().mockResolvedValue({ organization_id: ORG }),
+        },
         organizations: { findMany: jest.fn().mockResolvedValue([{ id: ORG }]) },
         classes: { findFirst: jest.fn().mockResolvedValue(classRow) },
       }) as never;
     const rows = [{ role: 'teacher', organization_id: ORG }];
 
     it('binds the school from the author scope, not from the request', async () => {
-      const derived = await deriveAnnouncementAudience(prisma(null), TENANT, AUTHOR, rows, 'parents', undefined);
-      expect(derived).toEqual({ organizationId: ORG, audienceRef: 'parents', classId: null });
+      const derived = await deriveAnnouncementAudience(
+        prisma(null),
+        TENANT,
+        AUTHOR,
+        rows,
+        'parents',
+        undefined,
+      );
+      expect(derived).toEqual({
+        organizationId: ORG,
+        audienceRef: 'parents',
+        classId: null,
+      });
     });
 
     it('a class message binds the current class of that exact tenant and school', async () => {
       const p = prisma({ id: CLASS_ID });
-      const derived = await deriveAnnouncementAudience(p, TENANT, AUTHOR, rows, 'class', CLASS_ID);
+      const derived = await deriveAnnouncementAudience(
+        p,
+        TENANT,
+        AUTHOR,
+        rows,
+        'class',
+        CLASS_ID,
+      );
       expect(derived.classId).toBe(CLASS_ID);
-      expect((p as unknown as { classes: { findFirst: jest.Mock } }).classes.findFirst).toHaveBeenCalledWith({
+      expect(
+        (p as unknown as { classes: { findFirst: jest.Mock } }).classes
+          .findFirst,
+      ).toHaveBeenCalledWith({
         where: { id: CLASS_ID, tenant_id: TENANT, organization_id: ORG },
         select: { id: true },
       });
@@ -114,13 +147,29 @@ describe('US-15.5 one authoritative version of announcements and messages', () =
 
     it('a class outside the derived school is refused', async () => {
       await expect(
-        deriveAnnouncementAudience(prisma(null), TENANT, AUTHOR, rows, 'class', CLASS_ID),
-      ).rejects.toMatchObject({ code: ErrorCode.ANNOUNCEMENT_AUDIENCE_INVALID });
+        deriveAnnouncementAudience(
+          prisma(null),
+          TENANT,
+          AUTHOR,
+          rows,
+          'class',
+          CLASS_ID,
+        ),
+      ).rejects.toMatchObject({
+        code: ErrorCode.ANNOUNCEMENT_AUDIENCE_INVALID,
+      });
     });
 
     it('an author with no authorizing row cannot derive any audience', async () => {
       await expect(
-        deriveAnnouncementAudience(prisma(null), TENANT, AUTHOR, [], 'parents', undefined),
+        deriveAnnouncementAudience(
+          prisma(null),
+          TENANT,
+          AUTHOR,
+          [],
+          'parents',
+          undefined,
+        ),
       ).rejects.toBeDefined();
     });
   });
@@ -128,38 +177,74 @@ describe('US-15.5 one authoritative version of announcements and messages', () =
   describe('materialization distinguishes estimate, exclusions and committed recipients', () => {
     it('nothing committed is NOT_MATERIALIZED, even with an estimate', () => {
       expect(
-        summarizeAudienceMaterialization({ estimated: 120, committed: 0, excluded: 0, materialization_complete: false }),
-      ).toEqual({ estimated: 120, committed: 0, excluded: 0, status: 'NOT_MATERIALIZED' });
+        summarizeAudienceMaterialization({
+          estimated: 120,
+          committed: 0,
+          excluded: 0,
+          materialization_complete: false,
+        }),
+      ).toEqual({
+        estimated: 120,
+        committed: 0,
+        excluded: 0,
+        status: 'NOT_MATERIALIZED',
+      });
     });
 
     it('a partial send is PARTIAL and keeps the counts separate', () => {
       expect(
-        summarizeAudienceMaterialization({ estimated: 120, committed: 40, excluded: 3, materialization_complete: false }),
-      ).toEqual({ estimated: 120, committed: 40, excluded: 3, status: 'PARTIAL' });
+        summarizeAudienceMaterialization({
+          estimated: 120,
+          committed: 40,
+          excluded: 3,
+          materialization_complete: false,
+        }),
+      ).toEqual({
+        estimated: 120,
+        committed: 40,
+        excluded: 3,
+        status: 'PARTIAL',
+      });
     });
 
     it('complete only when the server says so, never inferred from counts', () => {
       expect(
-        summarizeAudienceMaterialization({ estimated: 40, committed: 40, excluded: 0, materialization_complete: false })
-          .status,
+        summarizeAudienceMaterialization({
+          estimated: 40,
+          committed: 40,
+          excluded: 0,
+          materialization_complete: false,
+        }).status,
       ).toBe('PARTIAL');
       expect(
-        summarizeAudienceMaterialization({ estimated: null, committed: 38, excluded: 2, materialization_complete: true })
-          .status,
+        summarizeAudienceMaterialization({
+          estimated: null,
+          committed: 38,
+          excluded: 2,
+          materialization_complete: true,
+        }).status,
       ).toBe('COMPLETE');
     });
   });
 
   describe('message request shapes', () => {
     it('an edit cannot add recipients or replace attachments', async () => {
-      const base = { body: 'x', base_version: 1, intent_id: basePublish.intent_id };
-      expect(await errorsFor(DurableProcessEditMessageDto, base)).toHaveLength(0);
+      const base = {
+        body: 'x',
+        base_version: 1,
+        intent_id: basePublish.intent_id,
+      };
+      expect(await errorsFor(DurableProcessEditMessageDto, base)).toHaveLength(
+        0,
+      );
       for (const extra of [
         { participant_ids: ['00000000-0000-4000-8000-000000000999'] },
         { recipient_ids: ['00000000-0000-4000-8000-000000000999'] },
         { attachments: [{ file_id: 'new' }] },
       ]) {
-        expect(await errorsFor(DurableProcessEditMessageDto, { ...base, ...extra })).toHaveLength(1);
+        expect(
+          await errorsFor(DurableProcessEditMessageDto, { ...base, ...extra }),
+        ).toHaveLength(1);
       }
     });
 
@@ -172,9 +257,15 @@ describe('US-15.5 one authoritative version of announcements and messages', () =
     });
 
     it("a retraction cannot cancel a provider send or target another participant's copy", async () => {
-      for (const extra of [{ cancel_provider_send: true }, { participant_id: AUTHOR }]) {
+      for (const extra of [
+        { cancel_provider_send: true },
+        { participant_id: AUTHOR },
+      ]) {
         expect(
-          await errorsFor(DurableProcessRetractMessageDto, { intent_id: basePublish.intent_id, ...extra }),
+          await errorsFor(DurableProcessRetractMessageDto, {
+            intent_id: basePublish.intent_id,
+            ...extra,
+          }),
         ).toHaveLength(1);
       }
     });

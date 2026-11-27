@@ -31,7 +31,10 @@ import { VoiceContactService } from './voice-contact.service';
       provide: VOICE_CHANNEL_PROFILE,
       useClass: DisabledVoiceChannelProfileSource,
     },
-    { provide: VOICE_CAPABILITY_GRANTS, useClass: DenyAllVoiceCapabilityGrants },
+    {
+      provide: VOICE_CAPABILITY_GRANTS,
+      useClass: DenyAllVoiceCapabilityGrants,
+    },
     { provide: VOICE_CALL_ADAPTER, useClass: DisabledVoiceCallAdapter },
   ],
   exports: [VoiceContactService],

@@ -3,7 +3,10 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { AdmissionsAppealService } from './admissions-appeal.service';
 
 function dup() {
-  return new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' });
+  return new Prisma.PrismaClientKnownRequestError('dup', {
+    code: 'P2002',
+    clientVersion: 'test',
+  });
 }
 
 const scope = { assert: jest.fn().mockResolvedValue(undefined) };
@@ -26,18 +29,36 @@ describe('admissions appeal service races', () => {
     };
     const prisma = {
       admission_appeals: { findFirst: jest.fn() },
-      admission_decisions: { findFirst: jest.fn().mockResolvedValue({ id: 'dec-1', application_id: 'app-1' }) },
+      admission_decisions: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'dec-1', application_id: 'app-1' }),
+      },
       $transaction: jest.fn().mockRejectedValue(dup()),
     };
-    prisma.admission_appeals.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(winner);
-    const service = new AdmissionsAppealService(prisma as never, audit as never, scope as never);
-    const dto = { organization_id: 'org-1', intent_id: 'idem-test-1', reason: 'why' };
-    await expect(service.fileAppeal('tenant-1', 'dec-1', dto as never, 'filer')).resolves.toMatchObject({
+    prisma.admission_appeals.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(winner);
+    const service = new AdmissionsAppealService(
+      prisma as never,
+      audit as never,
+      scope as never,
+    );
+    const dto = {
+      organization_id: 'org-1',
+      intent_id: 'idem-test-1',
+      reason: 'why',
+    };
+    await expect(
+      service.fileAppeal('tenant-1', 'dec-1', dto as never, 'filer'),
+    ).resolves.toMatchObject({
       id: 'appeal-1',
     });
 
     prisma.admission_appeals.findFirst.mockResolvedValue(null);
-    await expect(service.fileAppeal('tenant-1', 'dec-1', dto as never, 'filer')).rejects.toMatchObject({
+    await expect(
+      service.fileAppeal('tenant-1', 'dec-1', dto as never, 'filer'),
+    ).rejects.toMatchObject({
       code: ErrorCode.ADMISSIONS_APPEAL_DUPLICATE,
     });
   });
@@ -52,21 +73,37 @@ describe('admissions appeal service races', () => {
     };
     const prisma = {
       admission_appeals: {
-        findFirst: jest.fn()
+        findFirst: jest
+          .fn()
           .mockResolvedValueOnce(null)
           .mockResolvedValueOnce(appeal)
           .mockResolvedValueOnce(null)
           .mockResolvedValueOnce(appeal),
       },
-      admission_decisions: { findFirst: jest.fn().mockResolvedValue({ decided_by: 'resolver' }) },
+      admission_decisions: {
+        findFirst: jest.fn().mockResolvedValue({ decided_by: 'resolver' }),
+      },
     };
-    const service = new AdmissionsAppealService(prisma as never, audit as never, scope as never);
-    const dto = { organization_id: 'org-1', intent_id: 'idem-test-2', resolution: 'UPHELD', reason: 'ok' };
-    await expect(service.resolveAppeal('tenant-1', 'appeal-1', dto as never, 'resolver')).rejects.toMatchObject({
+    const service = new AdmissionsAppealService(
+      prisma as never,
+      audit as never,
+      scope as never,
+    );
+    const dto = {
+      organization_id: 'org-1',
+      intent_id: 'idem-test-2',
+      resolution: 'UPHELD',
+      reason: 'ok',
+    };
+    await expect(
+      service.resolveAppeal('tenant-1', 'appeal-1', dto as never, 'resolver'),
+    ).rejects.toMatchObject({
       code: ErrorCode.ADMISSIONS_APPEAL_REVIEWER_CONFLICTED,
     });
     prisma.admission_decisions.findFirst.mockResolvedValue(null);
-    await expect(service.resolveAppeal('tenant-1', 'appeal-1', dto as never, 'other')).rejects.toMatchObject({
+    await expect(
+      service.resolveAppeal('tenant-1', 'appeal-1', dto as never, 'other'),
+    ).rejects.toMatchObject({
       code: ErrorCode.RESOURCE_NOT_FOUND,
     });
   });

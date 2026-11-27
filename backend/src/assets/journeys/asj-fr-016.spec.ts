@@ -2,7 +2,11 @@ import 'reflect-metadata';
 import { Reflector } from '@nestjs/core';
 import type { ExecutionContext } from '@nestjs/common';
 import { RequestMethod } from '@nestjs/common';
-import { GUARDS_METADATA, PATH_METADATA, METHOD_METADATA } from '@nestjs/common/constants';
+import {
+  GUARDS_METADATA,
+  PATH_METADATA,
+  METHOD_METADATA,
+} from '@nestjs/common/constants';
 import { getMetadataStorage } from 'class-validator';
 import { ErrorCode } from '../../common/errors/error-codes';
 import {
@@ -46,12 +50,24 @@ const JOURNEY_CONTROLLERS = [
 function handlers(controller: { prototype: object }) {
   const proto = controller.prototype as Record<string, unknown>;
   return Object.getOwnPropertyNames(proto)
-    .filter((name) => name !== 'constructor' && typeof proto[name] === 'function')
-    .filter((name) => Reflect.getMetadata(METHOD_METADATA, proto[name] as object) !== undefined)
-    .map((name) => ({ name, fn: proto[name] as (...args: unknown[]) => unknown }));
+    .filter(
+      (name) => name !== 'constructor' && typeof proto[name] === 'function',
+    )
+    .filter(
+      (name) =>
+        Reflect.getMetadata(METHOD_METADATA, proto[name] as object) !==
+        undefined,
+    )
+    .map((name) => ({
+      name,
+      fn: proto[name] as (...args: unknown[]) => unknown,
+    }));
 }
 
-function contextFor(controller: new (...args: never[]) => unknown, fn: (...args: unknown[]) => unknown): ExecutionContext {
+function contextFor(
+  controller: new (...args: never[]) => unknown,
+  fn: (...args: unknown[]) => unknown,
+): ExecutionContext {
   return {
     getHandler: () => fn,
     getClass: () => controller,
@@ -67,17 +83,21 @@ describe('FR-016 asset and stock journeys are denied until a signed profile list
 
   it('every journey handler carries an operation id and is guarded by admission', () => {
     for (const controller of JOURNEY_CONTROLLERS) {
-      const classGuards = Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
+      const classGuards =
+        Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
       expect(classGuards).toContain(AssetJourneyAdmissionGuard);
       for (const { name, fn } of handlers(controller)) {
-        expect([controller.name, name, Reflect.getMetadata(ASSET_JOURNEY_OPERATION_KEY, fn)]).toEqual([
-          controller.name, name, expect.any(String),
-        ]);
+        expect([
+          controller.name,
+          name,
+          Reflect.getMetadata(ASSET_JOURNEY_OPERATION_KEY, fn),
+        ]).toEqual([controller.name, name, expect.any(String)]);
       }
     }
   });
 
   it('every journey handler answers the registered disabled response', () => {
+    expect(Array.from(JOURNEY_CONTROLLERS).length).toBeGreaterThan(0);
     for (const controller of JOURNEY_CONTROLLERS) {
       for (const { fn } of handlers(controller)) {
         try {
@@ -85,7 +105,9 @@ describe('FR-016 asset and stock journeys are denied until a signed profile list
           throw new Error('admitted');
         } catch (error) {
           expect((error as { getStatus(): number }).getStatus()).toBe(404);
-          expect((error as { getResponse(): { code: string } }).getResponse().code).toBe(RELEASE_OPERATION_DISABLED);
+          expect(
+            (error as { getResponse(): { code: string } }).getResponse().code,
+          ).toBe(RELEASE_OPERATION_DISABLED);
         }
       }
     }
@@ -93,7 +115,9 @@ describe('FR-016 asset and stock journeys are denied until a signed profile list
 
   it('a handler without an operation id fails closed', () => {
     const anonymous = () => undefined;
-    expect(() => guard.canActivate(contextFor(class X {} as never, anonymous))).toThrow();
+    expect(() =>
+      guard.canActivate(contextFor(class X {} as never, anonymous)),
+    ).toThrow();
   });
 
   it('route inventory: legacy custody and removal writers answer disabled', () => {
@@ -107,9 +131,13 @@ describe('FR-016 asset and stock journeys are denied until a signed profile list
     for (const [controller, name, op] of legacy) {
       const fn = (controller.prototype as Record<string, object>)[name];
       expect(Reflect.getMetadata(ASSET_JOURNEY_OPERATION_KEY, fn)).toBe(op);
-      expect(Reflect.getMetadata(GUARDS_METADATA, fn)).toContain(AssetJourneyAdmissionGuard);
+      expect(Reflect.getMetadata(GUARDS_METADATA, fn)).toContain(
+        AssetJourneyAdmissionGuard,
+      );
       expect(Reflect.getMetadata(PATH_METADATA, fn)).toBeDefined();
-      expect(() => guard.canActivate(contextFor(controller as never, fn as never))).toThrow();
+      expect(() =>
+        guard.canActivate(contextFor(controller as never, fn as never)),
+      ).toThrow();
     }
   });
 
@@ -120,24 +148,39 @@ describe('FR-016 asset and stock journeys are denied until a signed profile list
       ['updateItem', 'legacy.stores.item.quantity'],
     ];
     for (const [name, op] of stores) {
-      const fn = (AssetsStoresController.prototype as unknown as Record<string, object>)[name];
+      const fn = (
+        AssetsStoresController.prototype as unknown as Record<string, object>
+      )[name];
       expect(Reflect.getMetadata(ASSET_JOURNEY_OPERATION_KEY, fn)).toBe(op);
-      expect(Reflect.getMetadata(GUARDS_METADATA, fn)).toContain(AssetJourneyAdmissionGuard);
+      expect(Reflect.getMetadata(GUARDS_METADATA, fn)).toContain(
+        AssetJourneyAdmissionGuard,
+      );
       try {
-        guard.canActivate(contextFor(AssetsStoresController as never, fn as never));
+        guard.canActivate(
+          contextFor(AssetsStoresController as never, fn as never),
+        );
         throw new Error('admitted');
       } catch (error) {
-        expect((error as { getResponse(): { code: string } }).getResponse().code).toBe(RELEASE_OPERATION_DISABLED);
+        expect(
+          (error as { getResponse(): { code: string } }).getResponse().code,
+        ).toBe(RELEASE_OPERATION_DISABLED);
       }
     }
   });
 
   it('the advisory job endpoint is admission-guarded and denied', () => {
     const fn = AssetJourneyAdvisoriesCronController.prototype.run;
-    expect(Reflect.getMetadata(GUARDS_METADATA, AssetJourneyAdvisoriesCronController)).toContain(
-      AssetJourneyAdmissionGuard,
-    );
-    expect(() => guard.canActivate(contextFor(AssetJourneyAdvisoriesCronController as never, fn as never))).toThrow();
+    expect(
+      Reflect.getMetadata(
+        GUARDS_METADATA,
+        AssetJourneyAdvisoriesCronController,
+      ),
+    ).toContain(AssetJourneyAdmissionGuard);
+    expect(() =>
+      guard.canActivate(
+        contextFor(AssetJourneyAdvisoriesCronController as never, fn as never),
+      ),
+    ).toThrow();
   });
 });
 
@@ -148,7 +191,8 @@ describe('FR-016 asset and stock journeys are denied until a signed profile list
  * quantity-writing route cannot appear without either the journey allowlist,
  * the admission guard or the legacy PATCH field filter.
  */
-type Kind = 'JOURNEY' | 'DISABLED' | 'PATCH_FILTERED' | 'NOT_CUSTODY_OR_QUANTITY';
+type Kind =
+  'JOURNEY' | 'DISABLED' | 'PATCH_FILTERED' | 'NOT_CUSTODY_OR_QUANTITY';
 type Ctl = { name: string; prototype: object };
 
 const INVENTORIED: Ctl[] = [
@@ -166,21 +210,29 @@ const INVENTORIED: Ctl[] = [
 const NOT_CUSTODY: Record<string, string> = {
   // Open question (notes.md): POST /assets registers a new record with initial
   // values; the spec's legacy-writer list does not name it.
-  'AssetsController.create': 'registers a new asset record; no existing custody/quantity changes',
+  'AssetsController.create':
+    'registers a new asset record; no existing custody/quantity changes',
   // Open question (notes.md): opening quantity on a new inventory record.
-  'AssetInventoryController.create': 'creates an inventory record; no movement on an existing item',
+  'AssetInventoryController.create':
+    'creates an inventory record; no movement on an existing item',
   'AssetCategoriesController.createCategory': 'category metadata only',
   'AssetCategoriesController.updateCategory': 'category metadata only',
-  'AssetCategoriesController.deleteCategory': 'category metadata only (FK guard refuses in-use)',
-  'MaintenanceRequestsController.create': 'maintenance_requests rows only; no asset or stock write',
-  'MaintenanceRequestsController.update': 'maintenance_requests rows only; no asset or stock write',
+  'AssetCategoriesController.deleteCategory':
+    'category metadata only (FK guard refuses in-use)',
+  'MaintenanceRequestsController.create':
+    'maintenance_requests rows only; no asset or stock write',
+  'MaintenanceRequestsController.update':
+    'maintenance_requests rows only; no asset or stock write',
   // Feature 59 FR-006: inspected completion writes maintenance_completions,
   // the request status and its audit fact only (maintenance-completion.helper.ts).
-  'MaintenanceRequestsController.complete': 'maintenance_completions + request status only; no asset or stock write',
+  'MaintenanceRequestsController.complete':
+    'maintenance_completions + request status only; no asset or stock write',
   'MaintenanceFacilitiesController.create': 'facility register only',
   'MaintenanceFacilitiesController.update': 'facility register only',
-  'FinanceProcurementController.createRequisition': 'purchase_requisitions only; no receipt or stock write',
-  'FinanceProcurementController.updateRequisition': 'requisition status only; no order, receipt or stock write',
+  'FinanceProcurementController.createRequisition':
+    'purchase_requisitions only; no receipt or stock write',
+  'FinanceProcurementController.updateRequisition':
+    'requisition status only; no order, receipt or stock write',
 };
 
 const PATCH_FILTERED: Record<string, readonly string[]> = {
@@ -206,18 +258,35 @@ function admissionGuarded(controller: Ctl, fn: object): boolean {
     ...((Reflect.getMetadata(GUARDS_METADATA, controller) as unknown[]) ?? []),
     ...((Reflect.getMetadata(GUARDS_METADATA, fn) as unknown[]) ?? []),
   ];
-  const op = Reflect.getMetadata(ASSET_JOURNEY_OPERATION_KEY, fn) ?? Reflect.getMetadata(ASSET_JOURNEY_OPERATION_KEY, controller);
+  const op =
+    Reflect.getMetadata(ASSET_JOURNEY_OPERATION_KEY, fn) ??
+    Reflect.getMetadata(ASSET_JOURNEY_OPERATION_KEY, controller);
   return guards.includes(AssetJourneyAdmissionGuard) && typeof op === 'string';
 }
 
-function classify(controller: Ctl, name: string, fn: object): Kind | 'UNCLASSIFIED' {
+function classify(
+  controller: Ctl,
+  name: string,
+  fn: object,
+): Kind | 'UNCLASSIFIED' {
   const key = `${controller.name}.${name}`;
-  if ((JOURNEY_CONTROLLERS as Ctl[]).includes(controller) && admissionGuarded(controller, fn)) return 'JOURNEY';
+  if (
+    (JOURNEY_CONTROLLERS as Ctl[]).includes(controller) &&
+    admissionGuarded(controller, fn)
+  )
+    return 'JOURNEY';
   if (admissionGuarded(controller, fn)) return 'DISABLED';
   if (PATCH_FILTERED[key]) {
-    const guards = (Reflect.getMetadata(GUARDS_METADATA, fn) as unknown[]) ?? [];
-    const fields = Reflect.getMetadata(LEGACY_PATCH_FORBIDDEN_FIELDS_KEY, fn) as readonly string[] | undefined;
-    return guards.includes(AssetLegacyPatchGuard) && fields === PATCH_FILTERED[key] ? 'PATCH_FILTERED' : 'UNCLASSIFIED';
+    const guards =
+      (Reflect.getMetadata(GUARDS_METADATA, fn) as unknown[]) ?? [];
+    const fields = Reflect.getMetadata(
+      LEGACY_PATCH_FORBIDDEN_FIELDS_KEY,
+      fn,
+    ) as readonly string[] | undefined;
+    return guards.includes(AssetLegacyPatchGuard) &&
+      fields === PATCH_FILTERED[key]
+      ? 'PATCH_FILTERED'
+      : 'UNCLASSIFIED';
   }
   if (NOT_CUSTODY[key]) return 'NOT_CUSTODY_OR_QUANTITY';
   return 'UNCLASSIFIED';
@@ -228,7 +297,8 @@ describe('FR-016 route inventory over asset, stores, maintenance and procurement
     const unclassified: string[] = [];
     for (const controller of INVENTORIED) {
       for (const { name, fn } of mutatingHandlers(controller)) {
-        if (classify(controller, name, fn) === 'UNCLASSIFIED') unclassified.push(`${controller.name}.${name}`);
+        if (classify(controller, name, fn) === 'UNCLASSIFIED')
+          unclassified.push(`${controller.name}.${name}`);
       }
     }
     expect(unclassified).toEqual([]);
@@ -237,17 +307,28 @@ describe('FR-016 route inventory over asset, stores, maintenance and procurement
   it('the inventory actually sees handlers on each controller (no vacuous pass)', () => {
     // Journey report controllers are read-only; every other inventoried
     // controller has writers, so an empty enumeration means broken metadata.
-    const writers = INVENTORIED.filter((c) => c !== AssetJourneyReportsController);
+    const writers = INVENTORIED.filter(
+      (c) => c !== AssetJourneyReportsController,
+    );
+    expect(Array.from(writers).length).toBeGreaterThan(0);
     for (const controller of writers) {
-      expect([controller.name, mutatingHandlers(controller).length > 0]).toEqual([controller.name, true]);
+      expect([
+        controller.name,
+        mutatingHandlers(controller).length > 0,
+      ]).toEqual([controller.name, true]);
     }
   });
 
   it('every allowlist entry names a live handler (no stale exemption)', () => {
     const live = new Set(
-      INVENTORIED.flatMap((c) => mutatingHandlers(c).map(({ name }) => `${c.name}.${name}`)),
+      INVENTORIED.flatMap((c) =>
+        mutatingHandlers(c).map(({ name }) => `${c.name}.${name}`),
+      ),
     );
-    for (const key of [...Object.keys(NOT_CUSTODY), ...Object.keys(PATCH_FILTERED)]) {
+    for (const key of [
+      ...Object.keys(NOT_CUSTODY),
+      ...Object.keys(PATCH_FILTERED),
+    ]) {
       expect([key, live.has(key)]).toEqual([key, true]);
     }
   });
@@ -268,21 +349,32 @@ describe('FR-016 route inventory over asset, stores, maintenance and procurement
 
   it('a field-filtered PATCH DTO exposes no custody/quantity field the filter misses', () => {
     const vocab = new Set(
-      [...ASSET_PATCH_FORBIDDEN_FIELDS, ...INVENTORY_PATCH_FORBIDDEN_FIELDS, 'current_quantity', 'to_user', 'to_location'].map(
-        normalizeFieldName,
-      ),
+      [
+        ...ASSET_PATCH_FORBIDDEN_FIELDS,
+        ...INVENTORY_PATCH_FORBIDDEN_FIELDS,
+        'current_quantity',
+        'to_user',
+        'to_location',
+      ].map(normalizeFieldName),
     );
     const pairs: Array<[new () => object, readonly string[]]> = [
       [UpdateAssetDto, ASSET_PATCH_FORBIDDEN_FIELDS],
       [UpdateInventoryItemDto, INVENTORY_PATCH_FORBIDDEN_FIELDS],
     ];
+    expect(Array.from(pairs).length).toBeGreaterThan(0);
     for (const [dto, forbidden] of pairs) {
       const props = new Set(
-        getMetadataStorage().getTargetValidationMetadatas(dto, '', false, false).map((m) => m.propertyName),
+        getMetadataStorage()
+          .getTargetValidationMetadatas(dto, '', false, false)
+          .map((m) => m.propertyName),
       );
       expect(props.size).toBeGreaterThan(0);
       const covered = new Set(forbidden.map(normalizeFieldName));
-      const missed = [...props].filter((p) => vocab.has(normalizeFieldName(p)) && !covered.has(normalizeFieldName(p)));
+      const missed = [...props].filter(
+        (p) =>
+          vocab.has(normalizeFieldName(p)) &&
+          !covered.has(normalizeFieldName(p)),
+      );
       expect([dto.name, missed]).toEqual([dto.name, []]);
     }
   });
@@ -297,21 +389,33 @@ describe('FR-016 legacy PATCH rejects custody, location, status, quantity and va
       switchToHttp: () => ({ getRequest: () => ({ body }) }),
     }) as unknown as ExecutionContext;
   const assetPatch = AssetsController.prototype.update as unknown as object;
-  const inventoryPatch = AssetInventoryController.prototype.update as unknown as object;
+  const inventoryPatch = AssetInventoryController.prototype
+    .update as unknown as object;
 
   const rejects = (fn: object, body: unknown) => {
     try {
       patchGuard.canActivate(ctx(fn, body));
     } catch (error) {
-      const e = error as { getStatus(): number; getResponse(): { code: string } };
+      const e = error as {
+        getStatus(): number;
+        getResponse(): { code: string };
+      };
       return [e.getStatus(), e.getResponse().code];
     }
     return null;
   };
 
   it('descriptive fields pass', () => {
-    expect(patchGuard.canActivate(ctx(assetPatch, { asset_name: 'Projector', condition: 'good' }))).toBe(true);
-    expect(patchGuard.canActivate(ctx(inventoryPatch, { item_name: 'Chalk', reorder_level: 3 }))).toBe(true);
+    expect(
+      patchGuard.canActivate(
+        ctx(assetPatch, { asset_name: 'Projector', condition: 'good' }),
+      ),
+    ).toBe(true);
+    expect(
+      patchGuard.canActivate(
+        ctx(inventoryPatch, { item_name: 'Chalk', reorder_level: 3 }),
+      ),
+    ).toBe(true);
     expect(patchGuard.canActivate(ctx(assetPatch, undefined))).toBe(true);
   });
 
@@ -326,7 +430,10 @@ describe('FR-016 legacy PATCH rejects custody, location, status, quantity and va
     ['null still counts as a write', { status: null }],
     ['school move', { organization_id: 'x' }],
   ])('PATCH /assets/:id rejects %s', (_label, body) => {
-    expect(rejects(assetPatch, body)).toEqual([422, ErrorCode.ASSET_TRANSITION_INVALID]);
+    expect(rejects(assetPatch, body)).toEqual([
+      422,
+      ErrorCode.ASSET_TRANSITION_INVALID,
+    ]);
   });
 
   it.each([
@@ -335,14 +442,22 @@ describe('FR-016 legacy PATCH rejects custody, location, status, quantity and va
     ['unit_price', { unit_price: '9.00' }],
     ['status', { status: 'inactive' }],
   ])('PATCH /assets/inventory/:id rejects %s', (_label, body) => {
-    expect(rejects(inventoryPatch, body)).toEqual([422, ErrorCode.ASSET_TRANSITION_INVALID]);
+    expect(rejects(inventoryPatch, body)).toEqual([
+      422,
+      ErrorCode.ASSET_TRANSITION_INVALID,
+    ]);
   });
 
   it('an array body is refused rather than inspected', () => {
-    expect(forbiddenFieldsIn([{ status: 'x' }], ASSET_PATCH_FORBIDDEN_FIELDS)).toEqual(['<non-object body>']);
+    expect(
+      forbiddenFieldsIn([{ status: 'x' }], ASSET_PATCH_FORBIDDEN_FIELDS),
+    ).toEqual(['<non-object body>']);
   });
 
   it('a handler wearing the guard without a field list fails closed', () => {
-    expect(rejects(() => undefined, { asset_name: 'x' })).toEqual([422, ErrorCode.ASSET_TRANSITION_INVALID]);
+    expect(rejects(() => undefined, { asset_name: 'x' })).toEqual([
+      422,
+      ErrorCode.ASSET_TRANSITION_INVALID,
+    ]);
   });
 });

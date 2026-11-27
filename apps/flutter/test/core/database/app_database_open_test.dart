@@ -298,7 +298,7 @@ void main() {
         AppDatabase.open(
           custodian: custodian,
           directoryResolver: () async => directory,
-          connectionFactory: (file, key) => NativeDatabase(
+          executorFactory: (file, key) => NativeDatabase(
             file,
             setup: (_) => throw const LocalStoreCipherUnavailable(),
           ),

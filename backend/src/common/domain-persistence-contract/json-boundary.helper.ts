@@ -59,7 +59,8 @@ export const JSON_EXTENSION_REGISTRY: readonly JsonExtensionRegistration[] = [
     schemaVersion: 1,
     keys: [],
     queriedKeys: [],
-    validator: 'backend/src/domain-persistence/tenant-config-registry.helper.ts',
+    validator:
+      'backend/src/domain-persistence/tenant-config-registry.helper.ts',
     indexName: 'idx_tenant_config_versions_lookup',
     migrationCases: null,
   },
@@ -70,7 +71,9 @@ export interface JsonBoundaryEvidence {
 }
 
 export function isTypedStateColumnName(column: string): boolean {
-  return JSON_TYPED_STATE_COLUMN_PATTERNS.some((pattern) => pattern.test(column));
+  return JSON_TYPED_STATE_COLUMN_PATTERNS.some((pattern) =>
+    pattern.test(column),
+  );
 }
 
 function reviewRegistered(
@@ -84,11 +87,13 @@ function reviewRegistered(
     keys: entry.keys,
     queriedKeys: entry.queriedKeys,
     schemaVersion: entry.schemaVersion,
-    hasValidator: entry.validator !== null && evidence.fileExists(entry.validator),
+    hasValidator:
+      entry.validator !== null && evidence.fileExists(entry.validator),
     hasIndexOrQueryPlan:
       entry.indexName !== null && model.indexNames.includes(entry.indexName),
     hasMigrationCases:
-      entry.migrationCases !== null && evidence.fileExists(entry.migrationCases),
+      entry.migrationCases !== null &&
+      evidence.fileExists(entry.migrationCases),
   });
   return review.reasons.map((reason) => ({
     rule: 'FR-008' as const,
@@ -125,13 +130,15 @@ export function reviewJsonColumns(
               rule: 'FR-008',
               subject,
               reason: 'TYPED_STATE_IN_UNREGISTERED_JSON',
-              detail: 'column name marks amounts, authority, status or a queried relationship; use typed columns',
+              detail:
+                'column name marks amounts, authority, status or a queried relationship; use typed columns',
             }
           : {
               rule: 'FR-008',
               subject,
               reason: 'UNREGISTERED_JSON_EXTENSION',
-              detail: 'no versioned extension registration (validator, index plan, migration cases)',
+              detail:
+                'no versioned extension registration (validator, index plan, migration cases)',
             },
       );
     }

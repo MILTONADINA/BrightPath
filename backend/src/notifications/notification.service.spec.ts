@@ -1729,11 +1729,7 @@ describe('NotificationService', () => {
       });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
 
-      await service.fanOutGradeRelease(
-        'tenant-1',
-        'assess-1',
-        GRADE_CALLER,
-      );
+      await service.fanOutGradeRelease('tenant-1', 'assess-1', GRADE_CALLER);
 
       expect(
         mockPrismaService.notification_preferences.findMany,
@@ -2116,11 +2112,7 @@ describe('NotificationService', () => {
         courses: { course_name: 'Math' },
         classes: { name: 'Form 1A' },
       });
-      await service.fanOutGradeRelease(
-        'tenant-1',
-        'assess-1',
-        GRADE_CALLER,
-      );
+      await service.fanOutGradeRelease('tenant-1', 'assess-1', GRADE_CALLER);
 
       expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -3450,11 +3442,7 @@ describe('NotificationService', () => {
         id: 'n1',
         created_at: new Date(),
       });
-      const count = await service.fanOutGradeRelease(
-        'tn1',
-        'a1',
-        GRADE_CALLER,
-      );
+      const count = await service.fanOutGradeRelease('tn1', 'a1', GRADE_CALLER);
 
       expect(count).toBe(1);
     });

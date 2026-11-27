@@ -25,7 +25,10 @@ export const ALUMNI_EVENT_REGISTRATION_LIVE_SELECT = {
  * a generic BadRequest. The message is unchanged for existing clients.
  */
 export function alumniEventCapacityConflict(): DomainException {
-  recordAlumniOutcomesSignal('alumni_event_capacity_conflict_total', 'capacity');
+  recordAlumniOutcomesSignal(
+    'alumni_event_capacity_conflict_total',
+    'capacity',
+  );
   return new DomainException(
     ErrorCode.ALUMNI_EVENT_CAPACITY_CONFLICT,
     'Event is at capacity',

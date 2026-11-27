@@ -17,7 +17,11 @@ import {
   compareEnvironmentHeaderSets,
   evaluateResponseHeaders,
 } from './header-policy.helper';
-import { CapturePlan, Fetcher, captureResponsePolicy } from './response-policy-capture.helper';
+import {
+  CapturePlan,
+  Fetcher,
+  captureResponsePolicy,
+} from './response-policy-capture.helper';
 import { ResponsePolicyEvidenceService } from './response-policy-evidence.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -53,12 +57,24 @@ const URLS = {
   static_asset: `${PORTAL}/assets/app.js`,
   service_worker: `${PORTAL}/sw.js`,
 };
-const RESPONSES: Record<string, { status: number; headers: Record<string, string | string[]> }> = {
+const RESPONSES: Record<
+  string,
+  { status: number; headers: Record<string, string | string[]> }
+> = {
   [URLS.success]: { status: 200, headers: SENSITIVE },
   [URLS.client_error]: { status: 404, headers: SENSITIVE },
   [URLS.server_error]: { status: 500, headers: SENSITIVE },
-  [URLS.static_asset]: { status: 200, headers: { ...SENSITIVE, 'cache-control': 'public, max-age=31536000, immutable' } },
-  [URLS.service_worker]: { status: 200, headers: { ...SENSITIVE, 'cache-control': 'no-cache' } },
+  [URLS.static_asset]: {
+    status: 200,
+    headers: {
+      ...SENSITIVE,
+      'cache-control': 'public, max-age=31536000, immutable',
+    },
+  },
+  [URLS.service_worker]: {
+    status: 200,
+    headers: { ...SENSITIVE, 'cache-control': 'no-cache' },
+  },
 };
 const PLAN: CapturePlan = {
   artifactId: 'dpl_fr012',
@@ -76,7 +92,10 @@ const NOW = new Date('2026-11-12T00:00:00Z');
 
 type Headers = Record<string, string | string[] | undefined>;
 
-const observe = (headers: Headers, over: Partial<ObservedResponse> = {}): ObservedResponse => ({
+const observe = (
+  headers: Headers,
+  over: Partial<ObservedResponse> = {},
+): ObservedResponse => ({
   url: URLS.success,
   status: 200,
   kind: 'success',
@@ -88,9 +107,12 @@ const observe = (headers: Headers, over: Partial<ObservedResponse> = {}): Observ
 const labels = (d: SecurityHeadersDecision): string[] =>
   d.outcome === 'pass'
     ? []
-    : d.violations.map((v) => `${v.header}${v.directive ? `:${v.directive}` : ''}:${v.reason}`);
+    : d.violations.map(
+        (v) => `${v.header}${v.directive ? `:${v.directive}` : ''}:${v.reason}`,
+      );
 
-const evaluate = (headers: Headers, p: HeaderPolicy = POLICY) => labels(evaluateResponseHeaders(observe(headers), p));
+const evaluate = (headers: Headers, p: HeaderPolicy = POLICY) =>
+  labels(evaluateResponseHeaders(observe(headers), p));
 
 /** Capture the whole plan with the sensitive success response's headers replaced. */
 async function captureWithSuccessHeaders(headers: Headers) {
@@ -102,7 +124,10 @@ async function captureWithSuccessHeaders(headers: Headers) {
 }
 
 /** Every layer of the release evidence fails and names `expected`. */
-async function expectReleaseEvidenceFails(headers: Headers, expected: string[]) {
+async function expectReleaseEvidenceFails(
+  headers: Headers,
+  expected: string[],
+) {
   const direct = evaluate(headers);
   expect(direct).toEqual(expect.arrayContaining(expected));
 
@@ -112,57 +137,106 @@ async function expectReleaseEvidenceFails(headers: Headers, expected: string[]) 
   expect(success).toBeDefined();
   expect(labels(success!.decision)).toEqual(expect.arrayContaining(expected));
   // Only the mutated response fails; the others still conform.
-  expect(report.records.filter((r) => r.decision.outcome === 'fail').map((r) => r.kind)).toEqual(['success']);
+  expect(
+    report.records
+      .filter((r) => r.decision.outcome === 'fail')
+      .map((r) => r.kind),
+  ).toEqual(['success']);
 
   const create = jest.fn().mockResolvedValue({ id: 'ev_1' });
   const service = new ResponsePolicyEvidenceService({
     response_policy_evidence: { create },
   } as unknown as PrismaService);
   const decision = await service.record(
-    { ...observe(headers), artifactId: 'dpl_fr012', environment: 'production', capturedAt: NOW },
+    {
+      ...observe(headers),
+      artifactId: 'dpl_fr012',
+      environment: 'production',
+      capturedAt: NOW,
+    },
     POLICY,
   );
   expect(decision.outcome).toBe('fail');
-  const data = create.mock.calls[0][0].data as { result: string; violations: { header: string; directive?: string; reason: string }[] };
+  const data = create.mock.calls[0][0].data as {
+    result: string;
+    violations: { header: string; directive?: string; reason: string }[];
+  };
   expect(data.result).toBe('fail');
   expect(
-    data.violations.map((v) => `${v.header}${v.directive ? `:${v.directive}` : ''}:${v.reason}`),
+    data.violations.map(
+      (v) => `${v.header}${v.directive ? `:${v.directive}` : ''}:${v.reason}`,
+    ),
   ).toEqual(expect.arrayContaining(expected));
 }
 
-const withCsp = (csp: string | string[]): Headers => ({ ...SENSITIVE, 'content-security-policy': csp });
+const withCsp = (csp: string | string[]): Headers => ({
+  ...SENSITIVE,
+  'content-security-policy': csp,
+});
 
 describe('FR-012 release response-policy evidence failures', () => {
   it('passes a conforming header set at every layer', async () => {
     expect(evaluate(SENSITIVE)).toEqual([]);
-    const report = await captureResponsePolicy(PLAN, async (url) => RESPONSES[url], NOW);
+    const report = await captureResponsePolicy(
+      PLAN,
+      async (url) => RESPONSES[url],
+      NOW,
+    );
     expect(report).toMatchObject({ outcome: 'pass', missingKinds: [] });
     const create = jest.fn().mockResolvedValue({ id: 'ev_ok' });
-    const service = new ResponsePolicyEvidenceService({ response_policy_evidence: { create } } as unknown as PrismaService);
+    const service = new ResponsePolicyEvidenceService({
+      response_policy_evidence: { create },
+    } as unknown as PrismaService);
     await expect(
-      service.record({ ...observe(SENSITIVE), artifactId: 'dpl_fr012', environment: 'production', capturedAt: NOW }, POLICY),
+      service.record(
+        {
+          ...observe(SENSITIVE),
+          artifactId: 'dpl_fr012',
+          environment: 'production',
+          capturedAt: NOW,
+        },
+        POLICY,
+      ),
     ).resolves.toEqual({ outcome: 'pass' });
-    expect(create.mock.calls[0][0].data).toMatchObject({ result: 'pass', violations: [] });
+    expect(create.mock.calls[0][0].data).toMatchObject({
+      result: 'pass',
+      violations: [],
+    });
   });
 
   describe('a broad or unused provider origin', () => {
     it('fails an exact provider origin the signed profile does not require', async () => {
       await expectReleaseEvidenceFails(
-        withCsp(CSP.replace(`connect-src 'self' ${API}`, `connect-src 'self' ${API} https://api.stripe.com`)),
+        withCsp(
+          CSP.replace(
+            `connect-src 'self' ${API}`,
+            `connect-src 'self' ${API} https://api.stripe.com`,
+          ),
+        ),
         ['content-security-policy:connect-src:unapproved_origin'],
       );
     });
 
     it('fails a provider origin carrying a path (not an exact origin)', async () => {
       await expectReleaseEvidenceFails(
-        withCsp(CSP.replace(`connect-src 'self' ${API}`, `connect-src 'self' ${API}/v1`)),
+        withCsp(
+          CSP.replace(
+            `connect-src 'self' ${API}`,
+            `connect-src 'self' ${API}/v1`,
+          ),
+        ),
         ['content-security-policy:connect-src:unapproved_origin'],
       );
     });
 
     it('fails a provider script origin even when only connect-src would use it', async () => {
       await expectReleaseEvidenceFails(
-        withCsp(CSP.replace("script-src 'self' 'nonce-r4nd0m'", "script-src 'self' 'nonce-r4nd0m' https://js.paystack.co")),
+        withCsp(
+          CSP.replace(
+            "script-src 'self' 'nonce-r4nd0m'",
+            "script-src 'self' 'nonce-r4nd0m' https://js.paystack.co",
+          ),
+        ),
         ['content-security-policy:script-src:unapproved_origin'],
       );
     });
@@ -170,31 +244,59 @@ describe('FR-012 release response-policy evidence failures', () => {
 
   describe('a wildcard source', () => {
     it.each([
-      ["connect-src 'self' https://*.supabase.co", 'content-security-policy:connect-src:wildcard_source'],
-      ["connect-src 'self' *", 'content-security-policy:connect-src:broad_wildcard'],
-      ["connect-src 'self' https:", 'content-security-policy:connect-src:broad_wildcard'],
-      ["connect-src 'self' http:", 'content-security-policy:connect-src:broad_wildcard'],
+      [
+        "connect-src 'self' https://*.supabase.co",
+        'content-security-policy:connect-src:wildcard_source',
+      ],
+      [
+        "connect-src 'self' *",
+        'content-security-policy:connect-src:broad_wildcard',
+      ],
+      [
+        "connect-src 'self' https:",
+        'content-security-policy:connect-src:broad_wildcard',
+      ],
+      [
+        "connect-src 'self' http:",
+        'content-security-policy:connect-src:broad_wildcard',
+      ],
     ])('fails %p', async (directive, expected) => {
-      await expectReleaseEvidenceFails(withCsp(CSP.replace(`connect-src 'self' ${API}`, directive)), [expected]);
+      await expectReleaseEvidenceFails(
+        withCsp(CSP.replace(`connect-src 'self' ${API}`, directive)),
+        [expected],
+      );
     });
 
     it('fails a wildcard image source and a wildcard Access-Control-Allow-Origin', async () => {
-      await expectReleaseEvidenceFails(withCsp(CSP.replace("img-src 'self' data: blob:", "img-src 'self' https:")), [
-        'content-security-policy:img-src:broad_wildcard',
-      ]);
-      await expectReleaseEvidenceFails({ ...SENSITIVE, 'access-control-allow-origin': '*' }, [
-        'access-control-allow-origin:broad_wildcard',
-      ]);
+      await expectReleaseEvidenceFails(
+        withCsp(
+          CSP.replace("img-src 'self' data: blob:", "img-src 'self' https:"),
+        ),
+        ['content-security-policy:img-src:broad_wildcard'],
+      );
+      await expectReleaseEvidenceFails(
+        { ...SENSITIVE, 'access-control-allow-origin': '*' },
+        ['access-control-allow-origin:broad_wildcard'],
+      );
     });
   });
 
   describe('a missing sensitive cache control', () => {
-    it.each([['private, max-age=60'], ['no-cache'], ['public']])('fails cache-control %p on a sensitive route', async (cc) => {
-      await expectReleaseEvidenceFails({ ...SENSITIVE, 'cache-control': cc }, ['cache-control:missing_no_store']);
-    });
+    it.each([['private, max-age=60'], ['no-cache'], ['public']])(
+      'fails cache-control %p on a sensitive route',
+      async (cc) => {
+        await expectReleaseEvidenceFails(
+          { ...SENSITIVE, 'cache-control': cc },
+          ['cache-control:missing_no_store'],
+        );
+      },
+    );
 
     it('fails an absent cache-control on a sensitive route', async () => {
-      await expectReleaseEvidenceFails({ ...SENSITIVE, 'cache-control': undefined }, ['cache-control:missing_no_store']);
+      await expectReleaseEvidenceFails(
+        { ...SENSITIVE, 'cache-control': undefined },
+        ['cache-control:missing_no_store'],
+      );
     });
   });
 
@@ -211,8 +313,12 @@ describe('FR-012 release response-policy evidence failures', () => {
       'cross-origin-opener-policy',
       'cross-origin-resource-policy',
     ])('fails an empty or blank %s', async (name) => {
-      await expectReleaseEvidenceFails({ ...SENSITIVE, [name]: '' }, [`${name}:empty_value`]);
-      await expectReleaseEvidenceFails({ ...SENSITIVE, [name]: '   ' }, [`${name}:empty_value`]);
+      await expectReleaseEvidenceFails({ ...SENSITIVE, [name]: '' }, [
+        `${name}:empty_value`,
+      ]);
+      await expectReleaseEvidenceFails({ ...SENSITIVE, [name]: '   ' }, [
+        `${name}:empty_value`,
+      ]);
     });
   });
 
@@ -225,30 +331,41 @@ describe('FR-012 release response-policy evidence failures', () => {
       ['strict-transport-security', 'max-age=86400\n'],
       ['content-security-policy', `${CSP}\r\nX-Injected: 1`],
     ])('fails control characters in %s', async (name, value) => {
-      await expectReleaseEvidenceFails({ ...SENSITIVE, [name]: value }, [`${name}:malformed_value`]);
+      await expectReleaseEvidenceFails({ ...SENSITIVE, [name]: value }, [
+        `${name}:malformed_value`,
+      ]);
     });
 
     it('never treats a control-character value as the valid value it starts with', () => {
-      expect(evaluate({ ...SENSITIVE, 'x-content-type-options': 'nosniff\r\nX: 1' })).toEqual([
+      expect(
+        evaluate({ ...SENSITIVE, 'x-content-type-options': 'nosniff\r\nX: 1' }),
+      ).toEqual([
         'x-content-type-options:malformed_value',
         'x-content-type-options:missing_nosniff',
       ]);
-      expect(evaluate({ ...SENSITIVE, 'cache-control': 'no-store\n' })).toEqual([
-        'cache-control:malformed_value',
-        'cache-control:missing_no_store',
-      ]);
+      expect(evaluate({ ...SENSITIVE, 'cache-control': 'no-store\n' })).toEqual(
+        ['cache-control:malformed_value', 'cache-control:missing_no_store'],
+      );
     });
 
     it('fails an unparsable CSP: unknown directive name, unterminated keyword, unparsable source', async () => {
-      await expectReleaseEvidenceFails(withCsp(CSP.replace("script-src 'self'", "script-src: 'self'")), [
-        'content-security-policy:unknown_directive',
-      ]);
-      await expectReleaseEvidenceFails(withCsp(CSP.replace("default-src 'self'", "default-src 'self")), [
-        'content-security-policy:default-src:malformed_source',
-      ]);
-      await expectReleaseEvidenceFails(withCsp(CSP.replace(`connect-src 'self' ${API}`, "connect-src 'self' ::not-a-source")), [
-        'content-security-policy:connect-src:malformed_source',
-      ]);
+      await expectReleaseEvidenceFails(
+        withCsp(CSP.replace("script-src 'self'", "script-src: 'self'")),
+        ['content-security-policy:unknown_directive'],
+      );
+      await expectReleaseEvidenceFails(
+        withCsp(CSP.replace("default-src 'self'", "default-src 'self")),
+        ['content-security-policy:default-src:malformed_source'],
+      );
+      await expectReleaseEvidenceFails(
+        withCsp(
+          CSP.replace(
+            `connect-src 'self' ${API}`,
+            "connect-src 'self' ::not-a-source",
+          ),
+        ),
+        ['content-security-policy:connect-src:malformed_source'],
+      );
       await expectReleaseEvidenceFails(withCsp('garbage'), [
         'content-security-policy:unknown_directive',
         'content-security-policy:script-src:missing',
@@ -260,77 +377,127 @@ describe('FR-012 release response-policy evidence failures', () => {
 
     it('does not echo an attacker-shaped directive name in the violation', () => {
       const hostile = 'x-<script>alert(1)</script>';
-      const out = evaluateResponseHeaders(observe(withCsp(`${CSP}; ${hostile} 'self'; ${hostile} 'none'`)), POLICY);
-      expect(labels(out)).toEqual(['content-security-policy:duplicate_directive', 'content-security-policy:unknown_directive']);
+      const out = evaluateResponseHeaders(
+        observe(withCsp(`${CSP}; ${hostile} 'self'; ${hostile} 'none'`)),
+        POLICY,
+      );
+      expect(labels(out)).toEqual([
+        'content-security-policy:duplicate_directive',
+        'content-security-policy:unknown_directive',
+      ]);
       expect(JSON.stringify(out)).not.toContain('<script>');
     });
 
     it('fails a duplicated directive in one policy', async () => {
-      await expectReleaseEvidenceFails(withCsp(`${CSP}; script-src *`), ['content-security-policy:script-src:duplicate_directive']);
+      await expectReleaseEvidenceFails(withCsp(`${CSP}; script-src *`), [
+        'content-security-policy:script-src:duplicate_directive',
+      ]);
     });
 
     it('fails a malformed X-Frame-Options even when CSP frame-ancestors covers framing', async () => {
-      await expectReleaseEvidenceFails({ ...SENSITIVE, 'x-frame-options': 'ALLOW-FROM https://evil.example' }, [
-        'x-frame-options:malformed_value',
-      ]);
-      await expectReleaseEvidenceFails({ ...SENSITIVE, 'x-frame-options': ['DENY', 'SAMEORIGIN'] }, [
-        'x-frame-options:malformed_value',
-      ]);
+      await expectReleaseEvidenceFails(
+        { ...SENSITIVE, 'x-frame-options': 'ALLOW-FROM https://evil.example' },
+        ['x-frame-options:malformed_value'],
+      );
+      await expectReleaseEvidenceFails(
+        { ...SENSITIVE, 'x-frame-options': ['DENY', 'SAMEORIGIN'] },
+        ['x-frame-options:malformed_value'],
+      );
     });
 
     it('fails a malformed HSTS and a permissive or unknown Referrer-Policy', async () => {
-      await expectReleaseEvidenceFails({ ...SENSITIVE, 'strict-transport-security': 'max-age=abc' }, [
-        'strict-transport-security:malformed',
-      ]);
-      await expectReleaseEvidenceFails({ ...SENSITIVE, 'referrer-policy': 'no-referer' }, ['referrer-policy:missing_or_permissive']);
+      await expectReleaseEvidenceFails(
+        { ...SENSITIVE, 'strict-transport-security': 'max-age=abc' },
+        ['strict-transport-security:malformed'],
+      );
+      await expectReleaseEvidenceFails(
+        { ...SENSITIVE, 'referrer-policy': 'no-referer' },
+        ['referrer-policy:missing_or_permissive'],
+      );
     });
   });
 
   describe('a second effective CSP', () => {
     it('fails two CSP header lines', async () => {
-      await expectReleaseEvidenceFails(withCsp([CSP, "default-src 'self'"]), ['content-security-policy:multiple_policies']);
+      await expectReleaseEvidenceFails(withCsp([CSP, "default-src 'self'"]), [
+        'content-security-policy:multiple_policies',
+      ]);
     });
 
     it('fails one comma-joined header carrying two policies', async () => {
-      await expectReleaseEvidenceFails(withCsp(`${CSP}, script-src 'self'`), ['content-security-policy:multiple_policies']);
+      await expectReleaseEvidenceFails(withCsp(`${CSP}, script-src 'self'`), [
+        'content-security-policy:multiple_policies',
+      ]);
     });
 
     it('fails a second CSP sent under a different header-name casing', () => {
-      const r = observe({ ...SENSITIVE, 'Content-Security-Policy': "default-src 'self'" });
-      expect(labels(evaluateResponseHeaders(r, POLICY))).toContain('content-security-policy:multiple_policies');
+      const r = observe({
+        ...SENSITIVE,
+        'Content-Security-Policy': "default-src 'self'",
+      });
+      expect(labels(evaluateResponseHeaders(r, POLICY))).toContain(
+        'content-security-policy:multiple_policies',
+      );
     });
   });
 
   describe('a policy differing between environments', () => {
     const prod = observe(SENSITIVE);
-    const stagingWith = (headers: Headers) => observe(headers, { url: 'https://staging.portal.example.org/dashboard' });
+    const stagingWith = (headers: Headers) =>
+      observe(headers, { url: 'https://staging.portal.example.org/dashboard' });
 
     it('fails CSP drift without a justification receipt, naming the directive', () => {
-      const staging = stagingWith(withCsp(CSP.replace(`connect-src 'self' ${API}`, `connect-src 'self' ${API} https://staging-api.example.org`)));
+      const staging = stagingWith(
+        withCsp(
+          CSP.replace(
+            `connect-src 'self' ${API}`,
+            `connect-src 'self' ${API} https://staging-api.example.org`,
+          ),
+        ),
+      );
       expect(compareEnvironmentHeaderSets(prod, staging)).toEqual({
         outcome: 'fail',
-        violations: [{ header: 'content-security-policy', directive: 'connect-src', reason: 'environment_drift' }],
+        violations: [
+          {
+            header: 'content-security-policy',
+            directive: 'connect-src',
+            reason: 'environment_drift',
+          },
+        ],
       });
     });
 
     it('fails a directive present in one environment only', () => {
-      const staging = stagingWith(withCsp(CSP.replace("; form-action 'self'", '')));
+      const staging = stagingWith(
+        withCsp(CSP.replace("; form-action 'self'", '')),
+      );
       expect(labels(compareEnvironmentHeaderSets(prod, staging))).toEqual([
         'content-security-policy:form-action:environment_drift',
       ]);
     });
 
     it('fails a CSP present in one environment only, or a second policy in one', () => {
-      expect(labels(compareEnvironmentHeaderSets(prod, stagingWith(withCsp(undefined as unknown as string))))).toEqual([
-        'content-security-policy:environment_drift',
-      ]);
-      expect(labels(compareEnvironmentHeaderSets(prod, stagingWith(withCsp([CSP, CSP]))))).toEqual([
-        'content-security-policy:environment_drift',
-      ]);
+      expect(
+        labels(
+          compareEnvironmentHeaderSets(
+            prod,
+            stagingWith(withCsp(undefined as unknown as string)),
+          ),
+        ),
+      ).toEqual(['content-security-policy:environment_drift']);
+      expect(
+        labels(
+          compareEnvironmentHeaderSets(prod, stagingWith(withCsp([CSP, CSP]))),
+        ),
+      ).toEqual(['content-security-policy:environment_drift']);
     });
 
     it('fails non-CSP security header drift by header', () => {
-      const staging = stagingWith({ ...SENSITIVE, 'permissions-policy': 'camera=(self)', 'cache-control': 'no-cache' });
+      const staging = stagingWith({
+        ...SENSITIVE,
+        'permissions-policy': 'camera=(self)',
+        'cache-control': 'no-cache',
+      });
       expect(labels(compareEnvironmentHeaderSets(prod, staging))).toEqual([
         'permissions-policy:environment_drift',
         'cache-control:environment_drift',
@@ -338,26 +505,41 @@ describe('FR-012 release response-policy evidence failures', () => {
     });
 
     it('treats a blank receipt as no receipt (fail-closed)', () => {
-      const staging = stagingWith({ ...SENSITIVE, 'referrer-policy': 'no-referrer' });
-      expect(compareEnvironmentHeaderSets(prod, staging, '').outcome).toBe('fail');
-      expect(compareEnvironmentHeaderSets(prod, staging, '   ').outcome).toBe('fail');
+      const staging = stagingWith({
+        ...SENSITIVE,
+        'referrer-policy': 'no-referrer',
+      });
+      expect(compareEnvironmentHeaderSets(prod, staging, '').outcome).toBe(
+        'fail',
+      );
+      expect(compareEnvironmentHeaderSets(prod, staging, '   ').outcome).toBe(
+        'fail',
+      );
     });
 
     it('passes drift that carries a justification receipt', () => {
-      const staging = stagingWith(withCsp(`${CSP.replace(`connect-src 'self' ${API}`, "connect-src 'self' https://staging-api.example.org")}`));
-      expect(compareEnvironmentHeaderSets(prod, staging, 'DEC-79-STAGING-API-001')).toEqual({ outcome: 'pass' });
+      const staging = stagingWith(
+        withCsp(
+          `${CSP.replace(`connect-src 'self' ${API}`, "connect-src 'self' https://staging-api.example.org")}`,
+        ),
+      );
+      expect(
+        compareEnvironmentHeaderSets(prod, staging, 'DEC-79-STAGING-API-001'),
+      ).toEqual({ outcome: 'pass' });
     });
 
     it('does not count per-request nonces, source order or host-specific HSTS as drift', () => {
       const staging = stagingWith({
         ...SENSITIVE,
-        'content-security-policy': CSP.replace("'nonce-r4nd0m'", "'nonce-0therN0nce'").replace(
-          `connect-src 'self' ${API}`,
-          `connect-src ${API} 'self'`,
-        ),
+        'content-security-policy': CSP.replace(
+          "'nonce-r4nd0m'",
+          "'nonce-0therN0nce'",
+        ).replace(`connect-src 'self' ${API}`, `connect-src ${API} 'self'`),
         'strict-transport-security': 'max-age=60',
       });
-      expect(compareEnvironmentHeaderSets(prod, staging)).toEqual({ outcome: 'pass' });
+      expect(compareEnvironmentHeaderSets(prod, staging)).toEqual({
+        outcome: 'pass',
+      });
     });
   });
 });

@@ -34,8 +34,10 @@ export interface SupportCueReviewWrite {
 }
 
 /** A stored review, as read back for an intent replay. */
-export interface SupportCueReviewRecord
-  extends Omit<SupportCueReviewWrite, 'reviewedAt'> {
+export interface SupportCueReviewRecord extends Omit<
+  SupportCueReviewWrite,
+  'reviewedAt'
+> {
   cueId: string;
   reviewerId: string;
   toState: SupportCueState;
@@ -53,7 +55,9 @@ export const TERMINAL_FOR_OUTCOME: Record<
 };
 
 /** Normalises an optional note: blank becomes null, otherwise trimmed. */
-export function normaliseReviewNote(note: string | null | undefined): string | null {
+export function normaliseReviewNote(
+  note: string | null | undefined,
+): string | null {
   if (note === undefined || note === null) return null;
   const trimmed = note.trim();
   return trimmed.length === 0 ? null : trimmed;

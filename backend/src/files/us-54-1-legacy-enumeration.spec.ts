@@ -53,6 +53,7 @@ describe('US-54.1 every legacy publication handler is closed (SC-001)', () => {
   });
 
   it('every FileInterceptor handler of a registered controller is legacy-marked', () => {
+    expect(Array.from(LEGACY_FILE_CONTROLLERS).length).toBeGreaterThan(0);
     for (const controller of LEGACY_FILE_CONTROLLERS) {
       const proto = controller.prototype as unknown as Record<string, object>;
       for (const name of Object.getOwnPropertyNames(proto)) {

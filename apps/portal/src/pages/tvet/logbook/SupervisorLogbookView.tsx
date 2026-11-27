@@ -96,7 +96,7 @@ export default function SupervisorLogbookView() {
 
   return (
     <Box sx={{ p: { xs: 2, md: 3 }, maxWidth: 1100, mx: 'auto' }}>
-      <Button onClick={() => navigate(-1)} sx={{ mb: 1 }}>
+      <Button onClick={() => { void navigate(-1); }} sx={{ mb: 1 }}>
         Back
       </Button>
       <Typography variant="h5" component="h1" sx={{ mb: 1 }}>

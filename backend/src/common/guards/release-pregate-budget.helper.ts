@@ -13,7 +13,10 @@
  * or out-of-range value falls back to the documented default and is reported
  * as invalid, never widened to "unlimited".
  */
-export const RELEASE_PREGATE_DEFAULTS = Object.freeze({ limit: 120, ttl_ms: 60_000 });
+export const RELEASE_PREGATE_DEFAULTS = Object.freeze({
+  limit: 120,
+  ttl_ms: 60_000,
+});
 export const RELEASE_PREGATE_RANGES = Object.freeze({
   limit: { min: 1, max: 100_000 },
   ttl_ms: { min: 1_000, max: 3_600_000 },
@@ -25,7 +28,11 @@ export interface ReleasePreGateBudget {
   invalid: string[];
 }
 
-function bounded(raw: string | undefined, range: { min: number; max: number }, fallback: number): number | null {
+function bounded(
+  raw: string | undefined,
+  range: { min: number; max: number },
+  fallback: number,
+): number | null {
   if (raw === undefined || raw.trim() === '') return fallback;
   if (!/^\d+$/.test(raw.trim())) return null;
   const n = Number(raw);
@@ -36,8 +43,16 @@ export function releasePreGateBudget(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): ReleasePreGateBudget {
   const invalid: string[] = [];
-  const limit = bounded(env.RELEASE_PREGATE_LIMIT, RELEASE_PREGATE_RANGES.limit, RELEASE_PREGATE_DEFAULTS.limit);
-  const ttl = bounded(env.RELEASE_PREGATE_TTL_MS, RELEASE_PREGATE_RANGES.ttl_ms, RELEASE_PREGATE_DEFAULTS.ttl_ms);
+  const limit = bounded(
+    env.RELEASE_PREGATE_LIMIT,
+    RELEASE_PREGATE_RANGES.limit,
+    RELEASE_PREGATE_DEFAULTS.limit,
+  );
+  const ttl = bounded(
+    env.RELEASE_PREGATE_TTL_MS,
+    RELEASE_PREGATE_RANGES.ttl_ms,
+    RELEASE_PREGATE_DEFAULTS.ttl_ms,
+  );
   if (limit === null) invalid.push('RELEASE_PREGATE_LIMIT');
   if (ttl === null) invalid.push('RELEASE_PREGATE_TTL_MS');
   return {

@@ -208,12 +208,12 @@ export default function MentorshipReviewDialog({ proposal, onClose, onDecided, o
           <Button
             variant="contained"
             sx={TARGET_SX}
-            onClick={async () => handleOutcome(await intent.checkStatus())}
+            onClick={() => { void intent.checkStatus().then(handleOutcome); }}
           >
             Check status
           </Button>
         ) : (
-          <Button variant="contained" sx={TARGET_SX} disabled={!canSubmit} onClick={submit}>
+          <Button variant="contained" sx={TARGET_SX} disabled={!canSubmit} onClick={() => { void submit(); }}>
             Record decision
           </Button>
         )}

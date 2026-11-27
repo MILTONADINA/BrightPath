@@ -14,9 +14,7 @@ import type {
   FinanceLedgerAdjustmentDecisionDto,
   FinanceLedgerAdjustmentListQueryDto,
 } from './dto/ledger-credit.dto';
-import type {
-  FinanceLedgerReversalRequestDto,
-} from './dto/ledger-reversal.dto';
+import type { FinanceLedgerReversalRequestDto } from './dto/ledger-reversal.dto';
 import {
   claimAdjustmentDecision,
   findAdjustmentByIntent,

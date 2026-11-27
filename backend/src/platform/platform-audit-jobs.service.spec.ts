@@ -4,7 +4,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { encodeCreatedAtCursor } from '../common/keyset-pagination.helper';
 
 /** labelSecurityAuditRow: a row without a server-authoritative class is CLIENT_ASSERTED. */
-const UNLABELLED_ROW_EVIDENCE = { assertion_class: 'CLIENT_ASSERTED', evidence_label: 'CLIENT_ASSERTED', client_asserted: true };
+const UNLABELLED_ROW_EVIDENCE = {
+  assertion_class: 'CLIENT_ASSERTED',
+  evidence_label: 'CLIENT_ASSERTED',
+  client_asserted: true,
+};
 
 describe('PlatformAuditJobsService', () => {
   let service: PlatformAuditJobsService;
@@ -160,7 +164,13 @@ describe('PlatformAuditJobsService', () => {
         .mockResolvedValueOnce([{ total: 1n }]);
 
       await expect(service.getSecurityAuditLogs(100)).resolves.toEqual({
-        data: [{ id: 'only-audit', created_at: createdAt, ...UNLABELLED_ROW_EVIDENCE }],
+        data: [
+          {
+            id: 'only-audit',
+            created_at: createdAt,
+            ...UNLABELLED_ROW_EVIDENCE,
+          },
+        ],
         meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
       });
     });

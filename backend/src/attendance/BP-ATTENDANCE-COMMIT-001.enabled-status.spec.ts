@@ -82,9 +82,7 @@ describe('BP-ATTENDANCE-COMMIT-001 enabled statuses on commit', () => {
       ],
     }).compile();
     service = module.get(AttendanceConfiguredCommitService);
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
     prisma.attendance_sessions.findFirst.mockResolvedValue(sessionRow());
     prisma.attendance_commits.findFirst.mockResolvedValue(null);
     // The published policy this session was opened against enables two statuses only.

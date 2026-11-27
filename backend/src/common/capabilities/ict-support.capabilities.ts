@@ -32,19 +32,22 @@ export const ICT_CAPABILITY = {
   INTEGRATION_APPLY: 'ict.integration.apply',
 } as const;
 
-export type IctCapability = (typeof ICT_CAPABILITY)[keyof typeof ICT_CAPABILITY];
+export type IctCapability =
+  (typeof ICT_CAPABILITY)[keyof typeof ICT_CAPABILITY];
 
 /** The ordinary helpdesk set (FR-009 list). */
-export const ICT_SUPPORT_CAPABILITIES: readonly IctCapability[] = Object.freeze([
-  ICT_CAPABILITY.TICKET_READ,
-  ICT_CAPABILITY.TICKET_CREATE,
-  ICT_CAPABILITY.TICKET_ASSIGN,
-  ICT_CAPABILITY.TICKET_CLOSE,
-  ICT_CAPABILITY.INVENTORY_READ,
-  ICT_CAPABILITY.INVENTORY_WRITE,
-  ICT_CAPABILITY.SERVICE_READ,
-  ICT_CAPABILITY.SERVICE_WRITE,
-]);
+export const ICT_SUPPORT_CAPABILITIES: readonly IctCapability[] = Object.freeze(
+  [
+    ICT_CAPABILITY.TICKET_READ,
+    ICT_CAPABILITY.TICKET_CREATE,
+    ICT_CAPABILITY.TICKET_ASSIGN,
+    ICT_CAPABILITY.TICKET_CLOSE,
+    ICT_CAPABILITY.INVENTORY_READ,
+    ICT_CAPABILITY.INVENTORY_WRITE,
+    ICT_CAPABILITY.SERVICE_READ,
+    ICT_CAPABILITY.SERVICE_WRITE,
+  ],
+);
 
 /**
  * Integration administration: a separate capability triple with reviewer
@@ -122,7 +125,8 @@ const op = (
   capability: IctCapability | null,
   requirementRow: string,
   idempotency: IctIdempotencyContract,
-): IctOperation => Object.freeze({ operationId, capability, requirementRow, idempotency });
+): IctOperation =>
+  Object.freeze({ operationId, capability, requirementRow, idempotency });
 
 const R = ICT_REQUIREMENT_ROW;
 const C = ICT_CAPABILITY;
@@ -134,24 +138,79 @@ export const ICT_OPERATION = Object.freeze({
   // Create: "any enabled staff principal" (API Requirements); capability null
   // means the predicate is the server-resolved actor leaf, not an ICT grant.
   TICKET_CREATE: op('ict.ticket.create', null, R.TICKET, 'ZERO_OR_ONE'),
-  TICKET_ASSIGN: op('ict.ticket.assign', C.TICKET_ASSIGN, R.TICKET, 'ZERO_OR_ONE'),
-  TICKET_STATUS: op('ict.ticket.status', C.TICKET_CLOSE, R.TICKET, 'ZERO_OR_ONE'),
+  TICKET_ASSIGN: op(
+    'ict.ticket.assign',
+    C.TICKET_ASSIGN,
+    R.TICKET,
+    'ZERO_OR_ONE',
+  ),
+  TICKET_STATUS: op(
+    'ict.ticket.status',
+    C.TICKET_CLOSE,
+    R.TICKET,
+    'ZERO_OR_ONE',
+  ),
   STATS: op('ict.stats.read', C.TICKET_READ, R.AUTHORITY, 'NONE'),
   // The caller's own capability list (presentation hint; no resource data).
   CAPABILITIES_READ: op('ict.capabilities.read', null, R.AUTHORITY, 'NONE'),
   // Devices (g2).
   DEVICE_LIST: op('ict.device.list', C.INVENTORY_READ, R.DEVICE, 'NONE'),
-  DEVICE_CUSTODY_LIST: op('ict.device.custody.list', C.INVENTORY_READ, R.DEVICE, 'NONE'),
-  DEVICE_REGISTER: op('ict.device.register', C.INVENTORY_WRITE, R.DEVICE, 'ZERO_OR_ONE'),
-  DEVICE_CORRECT: op('ict.device.correct', C.INVENTORY_WRITE, R.DEVICE, 'ZERO_OR_ONE'),
+  DEVICE_CUSTODY_LIST: op(
+    'ict.device.custody.list',
+    C.INVENTORY_READ,
+    R.DEVICE,
+    'NONE',
+  ),
+  DEVICE_REGISTER: op(
+    'ict.device.register',
+    C.INVENTORY_WRITE,
+    R.DEVICE,
+    'ZERO_OR_ONE',
+  ),
+  DEVICE_CORRECT: op(
+    'ict.device.correct',
+    C.INVENTORY_WRITE,
+    R.DEVICE,
+    'ZERO_OR_ONE',
+  ),
   // Services and integration changes (g3).
   SERVICE_LIST: op('ict.service.list', C.SERVICE_READ, R.SERVICE, 'NONE'),
-  SERVICE_REGISTER: op('ict.service.register', C.SERVICE_WRITE, R.SERVICE, 'ZERO_OR_ONE'),
-  SERVICE_UPDATE: op('ict.service.update', C.SERVICE_WRITE, R.SERVICE, 'ZERO_OR_ONE'),
-  INTEGRATION_LIST: op('ict.integration.list', C.INTEGRATION_REVIEW, R.INTEGRATION, 'NONE'),
-  INTEGRATION_PROPOSE: op('ict.integration.propose', C.INTEGRATION_PROPOSE, R.INTEGRATION, 'ZERO_OR_ONE'),
-  INTEGRATION_REVIEW: op('ict.integration.review', C.INTEGRATION_REVIEW, R.INTEGRATION, 'ZERO_OR_ONE'),
-  INTEGRATION_APPLY: op('ict.integration.apply', C.INTEGRATION_APPLY, R.INTEGRATION, 'ZERO_OR_ONE'),
+  SERVICE_REGISTER: op(
+    'ict.service.register',
+    C.SERVICE_WRITE,
+    R.SERVICE,
+    'ZERO_OR_ONE',
+  ),
+  SERVICE_UPDATE: op(
+    'ict.service.update',
+    C.SERVICE_WRITE,
+    R.SERVICE,
+    'ZERO_OR_ONE',
+  ),
+  INTEGRATION_LIST: op(
+    'ict.integration.list',
+    C.INTEGRATION_REVIEW,
+    R.INTEGRATION,
+    'NONE',
+  ),
+  INTEGRATION_PROPOSE: op(
+    'ict.integration.propose',
+    C.INTEGRATION_PROPOSE,
+    R.INTEGRATION,
+    'ZERO_OR_ONE',
+  ),
+  INTEGRATION_REVIEW: op(
+    'ict.integration.review',
+    C.INTEGRATION_REVIEW,
+    R.INTEGRATION,
+    'ZERO_OR_ONE',
+  ),
+  INTEGRATION_APPLY: op(
+    'ict.integration.apply',
+    C.INTEGRATION_APPLY,
+    R.INTEGRATION,
+    'ZERO_OR_ONE',
+  ),
 });
 
 /**
@@ -270,7 +329,9 @@ export function assertIctCapabilityClosure(
   }
   for (const excluded of ICT_EXCLUDED_AUTHORITIES) {
     if (isIctCapability(excluded)) {
-      throw new Error(`Excluded authority ${excluded} is in the ICT vocabulary`);
+      throw new Error(
+        `Excluded authority ${excluded} is in the ICT vocabulary`,
+      );
     }
   }
 }
@@ -282,7 +343,10 @@ assertIctCapabilityClosure();
  * implementation available while OWNER-GRANT-001 is undecided returns no rows.
  */
 export interface IctGrantSource {
-  listGrants(tenantId: string, actorId: string): Promise<readonly IctGrantRow[]>;
+  listGrants(
+    tenantId: string,
+    actorId: string,
+  ): Promise<readonly IctGrantRow[]>;
 }
 
 export const DENY_ALL_ICT_GRANT_SOURCE: IctGrantSource = Object.freeze({

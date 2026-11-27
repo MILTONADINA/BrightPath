@@ -1,5 +1,8 @@
 import type { ProviderOperationDecision } from '../common/graph-provider-custody-policy-helper';
-import { enableDenial, projectProvider } from './integrations-capability-status.helper';
+import {
+  enableDenial,
+  projectProvider,
+} from './integrations-capability-status.helper';
 
 const uncontracted = {
   id: 'd-1',
@@ -28,6 +31,8 @@ describe('FR-019 provider without an account contract is a candidate', () => {
   });
 
   it('refuses to enable a candidate provider', () => {
-    expect(enableDenial([uncontracted], 'payment', undefined, now)).toBe('candidate_only');
+    expect(enableDenial([uncontracted], 'payment', undefined, now)).toBe(
+      'candidate_only',
+    );
   });
 });

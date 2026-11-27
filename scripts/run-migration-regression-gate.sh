@@ -3,11 +3,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=55
-readonly MINIMUM_PORTABLE_MIGRATION_TESTS=221
+readonly MINIMUM_MIGRATION_FILES=163
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=831
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
-readonly MINIMUM_MIGRATION_TESTS=272
+readonly MINIMUM_MIGRATION_TESTS=882
 readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
 readonly R124_SCHOOL_SCOPE_PGLITE_FILE="supabase/migrations/tests/r124_school_authorization_scope.test.mjs"
 readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
@@ -84,6 +84,102 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/w011_bed_allocation_invariants.test.mjs
   supabase/migrations/tests/w011_medical_envelopes.test.mjs
   supabase/migrations/tests/w012_signup_slug_allocation.test.mjs
+  supabase/migrations/tests/BP-BLUEPRINT-0464-001.workflow-outcome-admissions.test.mjs
+  supabase/migrations/tests/BP-ENROLMENT-CREATE-001.test.mjs
+  supabase/migrations/tests/FR-002.accounting-policy-versions.test.mjs
+  supabase/migrations/tests/FR-006.return-to-service.test.mjs
+  supabase/migrations/tests/FR-017.append-only-history.test.mjs
+  supabase/migrations/tests/academic_effect_intents.test.mjs
+  supabase/migrations/tests/activity_versioned_records.test.mjs
+  supabase/migrations/tests/admission_aggregates.test.mjs
+  supabase/migrations/tests/admission_capacity_reservations.test.mjs
+  supabase/migrations/tests/admission_corrections.test.mjs
+  supabase/migrations/tests/admission_decisions.test.mjs
+  supabase/migrations/tests/admission_evidence_items.test.mjs
+  supabase/migrations/tests/admission_evidence_requests.test.mjs
+  supabase/migrations/tests/admission_leads.test.mjs
+  supabase/migrations/tests/admission_offer_expiry.test.mjs
+  supabase/migrations/tests/admission_offers.test.mjs
+  supabase/migrations/tests/admission_outbox.test.mjs
+  supabase/migrations/tests/admission_reviews.test.mjs
+  supabase/migrations/tests/alumni_contribution_families.test.mjs
+  supabase/migrations/tests/alumni_inkind_finance_migrations.test.mjs
+  supabase/migrations/tests/analytics_collection_policy_withdrawal.test.mjs
+  supabase/migrations/tests/assessment_policy_definition_versions.test.mjs
+  supabase/migrations/tests/assessments_max_marks_exact.test.mjs
+  supabase/migrations/tests/asset_acquisitions.test.mjs
+  supabase/migrations/tests/asset_custody_handover.test.mjs
+  supabase/migrations/tests/asset_ownership_transaction.test.mjs
+  supabase/migrations/tests/asset_policy_versions.test.mjs
+  supabase/migrations/tests/boarding_effect_occupancy.test.mjs
+  supabase/migrations/tests/boarding_occupancy_observations.test.mjs
+  supabase/migrations/tests/boarding_placement_leave_policy.test.mjs
+  supabase/migrations/tests/boarding_recipient_status.test.mjs
+  supabase/migrations/tests/boarding_roll_call.test.mjs
+  supabase/migrations/tests/boarding_welfare_assignments.test.mjs
+  supabase/migrations/tests/clinic_visit_clinical_items.test.mjs
+  supabase/migrations/tests/conduct_allegation_intake.test.mjs
+  supabase/migrations/tests/conduct_case_facts.test.mjs
+  supabase/migrations/tests/conduct_hearing_receipts.test.mjs
+  supabase/migrations/tests/conduct_protective_measures.test.mjs
+  supabase/migrations/tests/conduct_purpose_grants.test.mjs
+  supabase/migrations/tests/counseling_case_notes.test.mjs
+  supabase/migrations/tests/counseling_case_open_reassign.test.mjs
+  supabase/migrations/tests/counseling_disclosure.test.mjs
+  supabase/migrations/tests/counseling_disclosure_recipient.test.mjs
+  supabase/migrations/tests/counseling_policy_publish.test.mjs
+  supabase/migrations/tests/counseling_referral_learner_fk.test.mjs
+  supabase/migrations/tests/counseling_support_plan.test.mjs
+  supabase/migrations/tests/employment_appeal_history.test.mjs
+  supabase/migrations/tests/employment_appeals_restorations.test.mjs
+  supabase/migrations/tests/employment_case_roles.test.mjs
+  supabase/migrations/tests/employment_complaint_case_states.test.mjs
+  supabase/migrations/tests/employment_complaint_intake.test.mjs
+  supabase/migrations/tests/employment_decisions.test.mjs
+  supabase/migrations/tests/employment_exit_custody_items.test.mjs
+  supabase/migrations/tests/employment_findings.test.mjs
+  supabase/migrations/tests/employment_investigation_completion.test.mjs
+  supabase/migrations/tests/employment_investigations.test.mjs
+  supabase/migrations/tests/employment_protected_transitions.test.mjs
+  supabase/migrations/tests/employment_redundancy_proposals.test.mjs
+  supabase/migrations/tests/employment_restoration_remedies.test.mjs
+  supabase/migrations/tests/employment_safeguarding_reports.test.mjs
+  supabase/migrations/tests/employment_transfers.test.mjs
+  supabase/migrations/tests/f10_native_revocation_capability.test.mjs
+  supabase/migrations/tests/f62_sc_003_single_leaf.test.mjs
+  supabase/migrations/tests/fr003_grading_scale_versions.test.mjs
+  supabase/migrations/tests/fr005_result_mappings.test.mjs
+  supabase/migrations/tests/fr009_gpa_projections.test.mjs
+  supabase/migrations/tests/fr014_transcript_label_records.test.mjs
+  supabase/migrations/tests/fr016_attendance_leaf_scope.test.mjs
+  supabase/migrations/tests/fr016_transcript_disclosure_grants.test.mjs
+  supabase/migrations/tests/fr021_transcript_award_rules.test.mjs
+  supabase/migrations/tests/fr022_award_correction_link.test.mjs
+  supabase/migrations/tests/fr023_academic_standing_decisions.test.mjs
+  supabase/migrations/tests/fr024_support_grants.test.mjs
+  supabase/migrations/tests/fr028_academic_standing_appeals.test.mjs
+  supabase/migrations/tests/fr_007_risk_alerts_to_support_cues.test.mjs
+  supabase/migrations/tests/grade_assessment_target_expand.test.mjs
+  supabase/migrations/tests/inventory_maintenance_school_scope.test.mjs
+  supabase/migrations/tests/ledger_refund_destination.test.mjs
+  supabase/migrations/tests/library_custody_append_only.test.mjs
+  supabase/migrations/tests/library_fine_obligations.test.mjs
+  supabase/migrations/tests/library_titles_backfill.test.mjs
+  supabase/migrations/tests/lms_analytics_recognition_projections.test.mjs
+  supabase/migrations/tests/lms_assignment_model.test.mjs
+  supabase/migrations/tests/lms_content_publication_capability.test.mjs
+  supabase/migrations/tests/lms_version_provenance.test.mjs
+  supabase/migrations/tests/lms_version_provenance_assignment.test.mjs
+  supabase/migrations/tests/maintenance_completion_acceptance.test.mjs
+  supabase/migrations/tests/op_migchk_browser_grant_close.test.mjs
+  supabase/migrations/tests/op_rls_close_classification.test.mjs
+  supabase/migrations/tests/recruitment_schema.test.mjs
+  supabase/migrations/tests/release_authority_boot_installations.test.mjs
+  supabase/migrations/tests/stock_ledger.test.mjs
+  supabase/migrations/tests/stock_opening_balance.test.mjs
+  supabase/migrations/tests/timetable_versions.test.mjs
+  supabase/migrations/tests/transcript_request_school_scope.test.mjs
+  supabase/migrations/tests/whole_chain_prisma_parity.test.mjs
 )
 
 shopt -s nullglob

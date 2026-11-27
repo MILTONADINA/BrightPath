@@ -94,7 +94,10 @@ export class RecordBoundariesMessageDirectService {
             dto.recipient_user_id,
           ]);
           // An unrelated party is indistinguishable from an absent one.
-          if (!allowed.has(dto.recipient_user_id) || dto.recipient_user_id === actorId) {
+          if (
+            !allowed.has(dto.recipient_user_id) ||
+            dto.recipient_user_id === actorId
+          ) {
             throw recordNotFound();
           }
           const attachmentFileIds = await assertAcceptedAttachments(
@@ -116,7 +119,10 @@ export class RecordBoundariesMessageDirectService {
                 targetUserId: dto.recipient_user_id,
                 body: dto.body,
                 attachmentFileIds,
-                audienceDigest: recordDigest({ organizationId, recipientUserIds }),
+                audienceDigest: recordDigest({
+                  organizationId,
+                  recipientUserIds,
+                }),
                 recipientUserIds,
                 basis: MESSAGE_BASIS.DIRECT_RELATIONSHIP,
                 excludedCount: 0,

@@ -10,7 +10,9 @@ export const RULE = '55555555-5555-4555-8555-555555555555';
 export const EXAM = '66666666-6666-4666-8666-666666666666';
 export const INTENT = '77777777-7777-4777-8777-777777777777';
 
-export const actor = (userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'): TertiaryActor => ({
+export const actor = (
+  userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+): TertiaryActor => ({
   tenantId: TENANT,
   organizationId: SCHOOL,
   userId,
@@ -80,12 +82,17 @@ export const asPrisma = (mock: PrismaMock) => mock as unknown as PrismaService;
 export function grant(mock: PrismaMock, ...capabilities: string[]): void {
   mock.tertiary_attendance_capability_grants.findFirst.mockImplementation(
     (args: { where: { capability: string } }) =>
-      Promise.resolve(capabilities.includes(args.where.capability) ? { id: 'grant' } : null),
+      Promise.resolve(
+        capabilities.includes(args.where.capability) ? { id: 'grant' } : null,
+      ),
   );
 }
 
 /** An approved rule row of `kind` with the given JSON body. */
-export function approvedRule(mock: PrismaMock, byKind: Record<string, unknown>): void {
+export function approvedRule(
+  mock: PrismaMock,
+  byKind: Record<string, unknown>,
+): void {
   mock.tertiary_attendance_policy_rules.findFirst.mockImplementation(
     (args: { where: { id: string; kind: string } }) =>
       Promise.resolve(

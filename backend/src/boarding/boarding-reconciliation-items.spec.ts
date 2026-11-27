@@ -2,10 +2,12 @@ import {
   BadRequestException,
   ConflictException,
   NotFoundException,
+  PayloadTooLargeException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import * as materialization from '../common/materialization-limit.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   decodeReconciliationCursor,
@@ -926,7 +928,10 @@ describe('BPA-BOARDING reconciliation list edges', () => {
       await findReconciliationItem(
         prisma,
         TENANT,
-        { tenantWide: false, organizationIds: ['99999999-9999-4999-8999-999999999999'] },
+        {
+          tenantWide: false,
+          organizationIds: ['99999999-9999-4999-8999-999999999999'],
+        },
         grants,
         UNCERTAIN,
       ),
@@ -1095,5 +1100,39 @@ describe('BPA-BOARDING reconciliation list edges', () => {
     expect((lost as DomainException).code).toBe(
       ErrorCode.BOARDING_RECONCILIATION_ALREADY_RESOLVED,
     );
+  });
+});
+
+describe('BPA-BOARDING INV-TRUTH-006 reconciliation page materialisation ceiling', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('charges every kept item to the throwing ceiling before it enters the page', async () => {
+    const ceiling = jest.spyOn(
+      materialization,
+      'assertMaterializationWithinLimit',
+    );
+    const { prisma } = world();
+    const page = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      {},
+      SCOPE,
+    );
+    expect(page.data).toHaveLength(1);
+    expect(ceiling).toHaveBeenCalledTimes(1);
+    expect(ceiling).toHaveBeenCalledWith(0, 1, 'boarding reconciliation page');
+  });
+
+  it('a page past the ceiling fails closed with 413 and returns no partial page', async () => {
+    jest
+      .spyOn(materialization, 'assertMaterializationWithinLimit')
+      .mockImplementation(() => {
+        throw new PayloadTooLargeException('ceiling');
+      });
+    const { prisma } = world();
+    await expect(
+      listReconciliationItems(prisma, TENANT, RESOLVER, {}, SCOPE),
+    ).rejects.toBeInstanceOf(PayloadTooLargeException);
   });
 });

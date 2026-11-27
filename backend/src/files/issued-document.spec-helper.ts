@@ -25,7 +25,10 @@ export class FakeReportProducer implements DocumentProducer {
     return JSON.parse(JSON.stringify(this.live)) as Record<string, unknown>;
   }
 
-  async render(frozen: Record<string, unknown>, locale: string): Promise<RenderedDocument> {
+  async render(
+    frozen: Record<string, unknown>,
+    locale: string,
+  ): Promise<RenderedDocument> {
     this.duringRender?.();
     if (this.failRender) throw new Error('renderer killed');
     return {
@@ -36,17 +39,27 @@ export class FakeReportProducer implements DocumentProducer {
 }
 
 export class FakeKeyring implements IssuerKeyringPort {
-  constructor(private readonly secret: string | null = 'test-only-key-material') {}
+  constructor(
+    private readonly secret: string | null = 'test-only-key-material',
+  ) {}
   async activeKey(): Promise<IssuerKey | null> {
     if (!this.secret) return null;
     const secret = this.secret;
     return {
       keyId: 'test-key-1',
-      sign: async (payload) => createHmac('sha256', secret).update(payload).digest('hex'),
+      sign: async (payload) =>
+        createHmac('sha256', secret).update(payload).digest('hex'),
     };
   }
-  async verify(keyId: string, payload: Buffer, signature: string): Promise<boolean> {
+  async verify(
+    keyId: string,
+    payload: Buffer,
+    signature: string,
+  ): Promise<boolean> {
     if (!this.secret || keyId !== 'test-key-1') return false;
-    return createHmac('sha256', this.secret).update(payload).digest('hex') === signature;
+    return (
+      createHmac('sha256', this.secret).update(payload).digest('hex') ===
+      signature
+    );
   }
 }

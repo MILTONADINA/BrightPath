@@ -55,7 +55,8 @@ export class OfflinePreloadController {
     UserRole.TEACHER,
   )
   @ApiOperation({
-    summary: 'Organization-scoped offline bundle for an admitted offline envelope',
+    summary:
+      'Organization-scoped offline bundle for an admitted offline envelope',
   })
   @ApiOkResponse({ type: TypedOfflinePreloadResponseDto })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })

@@ -16,6 +16,7 @@ import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 import 'sync_service_test_helpers.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 /// ApiClient whose POST always fails with a chosen DioException — used to
 /// simulate "device is offline" (connectionError) vs a real server rejection.
@@ -85,7 +86,7 @@ void main() {
       await SyncService(
               enabledLegacyOperations: kTestEnabledLegacyReplays,
               api: api,
-              queue: queue)
+              queue: queue,)
           .processQueue();
 
       expect(api.calls, 1, reason: 'a shared network outage ends this drain');
@@ -101,7 +102,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue();
       await service.processQueue();
@@ -128,7 +129,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       for (var i = 0; i < 5; i++) {
         await service.processQueue();
@@ -151,7 +152,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue();
       // retries incremented → now 1, still pending (< maxRetries)
@@ -162,13 +163,13 @@ void main() {
     test('5 real-server failures DO permanently fail the op', () async {
       final api = _ThrowingApiClient(_serverError);
       final storage = FakeSecureStorage();
-      final queue = SyncQueueManager(storage: storage);
+      final queue = isolatedSyncQueue(storage: storage);
       await queue.init();
       await queue.enqueue(makeOp(id: 'op-1'));
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       for (var i = 0; i < 5; i++) {
         await service.processQueue();
@@ -189,7 +190,7 @@ void main() {
 
   group('F-007 — requeueFailed resurrects permanently-failed ops', () {
     test('failed ops return to pending with a clean retry counter', () async {
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       await queue.enqueue(makeOp(id: 'op-1'));
       // Burn it to failed.
@@ -209,7 +210,7 @@ void main() {
 
     test('after requeue, a now-reachable server drains the op', () async {
       final api = RecordingApiClient(); // succeeds
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       await queue.enqueue(makeOp(id: 'op-1'));
       for (var i = 0; i < SyncQueueManager.maxRetries; i++) {
@@ -221,7 +222,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
       expect(await service.processQueue(), 0);
       expect(queue.failedCount, 1);
 

@@ -241,6 +241,7 @@ describe('BPA-ACADEMIC-STRUCTURE D2', () => {
 
   it('BP-BLUEPRINT-0172-AC-001: Core-school boundary: a core-school parent id cannot activate tertiary or ranking outputs', () => {
     const enabled = new Set<string>(); // profile enables only core-school rows; no outcome contract is enabled
+    expect(Array.from(CORE_SCHOOL_OUTCOMES).length).toBeGreaterThan(0);
     for (const outcome of CORE_SCHOOL_OUTCOMES) {
       expect(
         evaluateCoreSchoolOutcome(

@@ -40,9 +40,7 @@ export const NON_RENDERING_MIME = 'application/octet-stream';
 export const QUARANTINE_PREFIX = 'quarantine';
 
 export type QuarantineReason =
-  | 'executable_content'
-  | 'type_mismatch'
-  | 'script_capable_markup';
+  'executable_content' | 'type_mismatch' | 'script_capable_markup';
 
 export interface UploadAdmission {
   /** `quarantined`, or `null` for an admitted (type-checked, unscanned) file. */
@@ -76,7 +74,8 @@ const UNSAFE_CHARS = /[\u0000-\u001f\u007f-\u009f‎‏‪-‮⁦-⁩]/g;
  * a double extension (`a.png.exe`) cannot survive, ASCII allowlist, 200 chars.
  */
 export function deriveSafeName(name: string | undefined): string {
-  const base = (name ?? '').replace(UNSAFE_CHARS, '').split(/[\\/]/).pop() ?? '';
+  const base =
+    (name ?? '').replace(UNSAFE_CHARS, '').split(/[\\/]/).pop() ?? '';
   const ascii = base.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/^\.+/, '');
   const lastDot = ascii.lastIndexOf('.');
   const collapsed =
@@ -141,7 +140,9 @@ export function admitUpload(file: AdmissibleFile): UploadAdmission {
     };
   }
   const storedMime =
-    decision.disposition === 'accept' ? decision.storedMime : NON_RENDERING_MIME;
+    decision.disposition === 'accept'
+      ? decision.storedMime
+      : NON_RENDERING_MIME;
   return { ...base, lifecycleState: null, quarantineReason: null, storedMime };
 }
 
@@ -172,7 +173,9 @@ export async function putQuarantinedObject(
 }
 
 /** Emit `file.quarantined` and build the 409 the caller throws. */
-export function quarantinedException(admission: UploadAdmission): DomainException {
+export function quarantinedException(
+  admission: UploadAdmission,
+): DomainException {
   emit(
     SECURITY_CONTENT_SIGNALS.fileQuarantined,
     admission.quarantineReason ?? 'type_mismatch',

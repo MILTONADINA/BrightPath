@@ -4,7 +4,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { TENANT_CANCELLABLE_STATUSES } from '../entitlements/subscription-cancel.helper';
 import { writeLifecycleAudit } from './tenancy-lifecycle-intent.helper';
-import { isRetainedPath, type LifecycleRetainedPath } from './lifecycle-boundary.helper';
+import {
+  isRetainedPath,
+  type LifecycleRetainedPath,
+} from './lifecycle-boundary.helper';
 
 export type TenantCancellationRow = tenant_cancellations;
 
@@ -79,10 +82,18 @@ export async function scheduleFromPolicy(
       { policy_version: policyVersion },
     );
   }
-  const noticeEndsAt = new Date(now.getTime() + policy.notice_period_days * DAY_MS);
-  const appealEndsAt = new Date(now.getTime() + policy.appeal_period_days * DAY_MS);
+  const noticeEndsAt = new Date(
+    now.getTime() + policy.notice_period_days * DAY_MS,
+  );
+  const appealEndsAt = new Date(
+    now.getTime() + policy.appeal_period_days * DAY_MS,
+  );
   const effectiveAt = new Date(
-    Math.max(requestedEffectiveAt.getTime(), noticeEndsAt.getTime(), appealEndsAt.getTime()),
+    Math.max(
+      requestedEffectiveAt.getTime(),
+      noticeEndsAt.getTime(),
+      appealEndsAt.getTime(),
+    ),
   );
   return {
     policyId: policy.id,
@@ -113,9 +124,14 @@ export async function assertSubscriptionCancellable(
     select: { status: true },
   });
   if (!sub) {
-    throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Subscription not found');
+    throw new DomainException(
+      ErrorCode.RESOURCE_NOT_FOUND,
+      'Subscription not found',
+    );
   }
-  if (!(TENANT_CANCELLABLE_STATUSES as readonly string[]).includes(sub.status)) {
+  if (
+    !(TENANT_CANCELLABLE_STATUSES as readonly string[]).includes(sub.status)
+  ) {
     throw new DomainException(
       ErrorCode.TENANT_CANCELLATION_STATUS_REFUSED,
       'This subscription cannot be cancelled from its current status',
@@ -133,7 +149,10 @@ export async function readCancellation(
     where: { id: cancellationId, tenant_id: tenantId },
   });
   if (!row) {
-    throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Cancellation not found');
+    throw new DomainException(
+      ErrorCode.RESOURCE_NOT_FOUND,
+      'Cancellation not found',
+    );
   }
   return row;
 }
@@ -145,7 +164,11 @@ export async function recordCancellationFact(
     tenantId: string;
     cancellationId: string;
     actorUserId: string | null;
-    fact: 'requested' | 'billing_stop_stopped' | 'billing_stop_indeterminate' | 'billing_stop_pending';
+    fact:
+      | 'requested'
+      | 'billing_stop_stopped'
+      | 'billing_stop_indeterminate'
+      | 'billing_stop_pending';
     detail: Prisma.InputJsonValue;
   },
 ): Promise<void> {
@@ -161,7 +184,8 @@ export async function recordCancellationFact(
   await writeLifecycleAudit(tx, {
     tenantId: f.tenantId,
     actorUserId: f.actorUserId,
-    action: f.fact === 'requested' ? 'TENANT_CANCEL' : 'TENANT_CANCEL_BILLING_STOP',
+    action:
+      f.fact === 'requested' ? 'TENANT_CANCEL' : 'TENANT_CANCEL_BILLING_STOP',
     resourceType: 'tenant_cancellation',
     resourceId: f.cancellationId,
     changes: { fact: f.fact },
@@ -169,9 +193,10 @@ export async function recordCancellationFact(
 }
 
 /** Map an adapter outcome to the recorded stop state (`pending` stays explicit). */
-export function billingStopState(
-  result: BillingStopOutcome | 'threw',
-): { state: 'pending' | 'stopped' | 'indeterminate'; ref: string | null } {
+export function billingStopState(result: BillingStopOutcome | 'threw'): {
+  state: 'pending' | 'stopped' | 'indeterminate';
+  ref: string | null;
+} {
   if (result === 'threw' || result.outcome === 'not_configured') {
     return { state: 'pending', ref: null };
   }

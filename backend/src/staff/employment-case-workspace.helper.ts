@@ -21,13 +21,38 @@ const MAX_SECTION_ROWS = 20;
 export const WORKSPACE_SECTIONS: Readonly<
   Record<
     EmploymentCaseRole,
-    { allegation: boolean; complainant: boolean; findings: boolean; decisions: boolean }
+    {
+      allegation: boolean;
+      complainant: boolean;
+      findings: boolean;
+      decisions: boolean;
+    }
   >
 > = {
-  investigator: { allegation: true, complainant: true, findings: false, decisions: false },
-  finding_officer: { allegation: true, complainant: false, findings: true, decisions: false },
-  decision_maker: { allegation: false, complainant: false, findings: true, decisions: true },
-  appeal_reviewer: { allegation: false, complainant: false, findings: true, decisions: true },
+  investigator: {
+    allegation: true,
+    complainant: true,
+    findings: false,
+    decisions: false,
+  },
+  finding_officer: {
+    allegation: true,
+    complainant: false,
+    findings: true,
+    decisions: false,
+  },
+  decision_maker: {
+    allegation: false,
+    complainant: false,
+    findings: true,
+    decisions: true,
+  },
+  appeal_reviewer: {
+    allegation: false,
+    complainant: false,
+    findings: true,
+    decisions: true,
+  },
 };
 
 /** The caller's own staff rows in this tenant (id + school), bounded. */
@@ -114,8 +139,16 @@ export async function caseStates(
 }
 
 /** Loads the workspace sections the role may see; every read carries tenant + school. */
-export async function loadWorkspace(tx: Tx, scope: CaseScope, caseId: string, role: EmploymentCaseRole) {
-  const where = { tenant_id: scope.tenantId, organization_id: scope.organizationId };
+export async function loadWorkspace(
+  tx: Tx,
+  scope: CaseScope,
+  caseId: string,
+  role: EmploymentCaseRole,
+) {
+  const where = {
+    tenant_id: scope.tenantId,
+    organization_id: scope.organizationId,
+  };
   const sections = WORKSPACE_SECTIONS[role];
   const complaint = await tx.employment_complaints.findFirst({
     where: { ...where, id: caseId },
@@ -128,10 +161,20 @@ export async function loadWorkspace(tx: Tx, scope: CaseScope, caseId: string, ro
     },
   });
   if (!complaint) return null;
-  const states = await caseStates(tx, scope.tenantId, [scope.organizationId], [caseId]);
+  const states = await caseStates(
+    tx,
+    scope.tenantId,
+    [scope.organizationId],
+    [caseId],
+  );
   const investigation = await tx.employment_investigations.findFirst({
     where: { ...where, complaint_id: caseId },
-    select: { id: true, staff_id: true, investigator_staff_id: true, created_at: true },
+    select: {
+      id: true,
+      staff_id: true,
+      investigator_staff_id: true,
+      created_at: true,
+    },
   });
   const findings = sections.findings
     ? await tx.employment_findings.findMany({
@@ -153,7 +196,12 @@ export async function loadWorkspace(tx: Tx, scope: CaseScope, caseId: string, ro
         where: { ...where, complaint_id: caseId },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         take: MAX_SECTION_ROWS,
-        select: { id: true, decision_kind: true, effective_at: true, created_at: true },
+        select: {
+          id: true,
+          decision_kind: true,
+          effective_at: true,
+          created_at: true,
+        },
       })
     : null;
   return {
@@ -164,7 +212,9 @@ export async function loadWorkspace(tx: Tx, scope: CaseScope, caseId: string, ro
     my_role: role,
     notices: EMPLOYMENT_CASE_NOTICES,
     allegation_ref: sections.allegation ? complaint.allegation_ref : null,
-    complainant_staff_id: sections.complainant ? complaint.complainant_staff_id : null,
+    complainant_staff_id: sections.complainant
+      ? complaint.complainant_staff_id
+      : null,
     investigation: investigation
       ? {
           id: investigation.id,

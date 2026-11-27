@@ -24,7 +24,11 @@ function build() {
     analytics_collection_policy_versions: { findFirst: jest.fn() },
     $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
   };
-  return { tx, prisma, store: new AnalyticsCollectionPolicyPrismaStore(prisma as never) };
+  return {
+    tx,
+    prisma,
+    store: new AnalyticsCollectionPolicyPrismaStore(prisma as never),
+  };
 }
 
 const rec = {
@@ -48,7 +52,9 @@ const row = {
 describe('AnalyticsCollectionPolicyPrismaStore', () => {
   it('findLatest scopes by tenant+leaf and maps', async () => {
     const { prisma, store } = build();
-    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValue(rec);
+    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValue(
+      rec,
+    );
     const v = await store.findLatest(scope, 'C1');
     expect(v).toEqual({
       id: 'v1',
@@ -68,21 +74,31 @@ describe('AnalyticsCollectionPolicyPrismaStore', () => {
 
   it('findLatest returns null; non-ACTIVE maps to WITHDRAWN', async () => {
     const { prisma, store } = build();
-    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValueOnce(null);
+    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValueOnce(
+      null,
+    );
     expect(await store.findLatest(scope, 'C1')).toBeNull();
-    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValueOnce({
-      ...rec,
-      state: 'X',
-    });
-    expect((await store.findByIntent(scope, 'idem-test-1'))?.state).toBe('WITHDRAWN');
+    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValueOnce(
+      {
+        ...rec,
+        state: 'X',
+      },
+    );
+    expect((await store.findByIntent(scope, 'idem-test-1'))?.state).toBe(
+      'WITHDRAWN',
+    );
     expect(
       prisma.analytics_collection_policy_versions.findFirst,
-    ).toHaveBeenLastCalledWith({ where: { ...leaf, intent_id: 'idem-test-1' } });
+    ).toHaveBeenLastCalledWith({
+      where: { ...leaf, intent_id: 'idem-test-1' },
+    });
   });
 
   it('findByIntent returns null when absent', async () => {
     const { prisma, store } = build();
-    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValue(null);
+    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValue(
+      null,
+    );
     expect(await store.findByIntent(scope, 'x')).toBeNull();
   });
 
@@ -135,8 +151,12 @@ describe('AnalyticsCollectionPolicyPrismaStore', () => {
       tx.analytics_collection_policy_versions.create.mockRejectedValue(err);
       return store.commitVersion(scope, row, []);
     };
-    await expect(run(mk(['intent_id']))).rejects.toThrow('INTENT_ALREADY_RECORDED');
-    await expect(run(mk('version_no'))).rejects.toThrow('COLLECTION_VERSION_RACE');
+    await expect(run(mk(['intent_id']))).rejects.toThrow(
+      'INTENT_ALREADY_RECORDED',
+    );
+    await expect(run(mk('version_no'))).rejects.toThrow(
+      'COLLECTION_VERSION_RACE',
+    );
     await expect(run(mk(['other']))).rejects.toThrow('x');
     await expect(run(mk(undefined))).rejects.toThrow('x');
     await expect(run(mk('intent', 'P2003'))).rejects.toThrow('x');

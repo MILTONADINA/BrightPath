@@ -12,7 +12,11 @@ const ID = '33333333-3333-3333-3333-333333333333';
 const KEY = 'idem-key-0001';
 const user = { sub: 'actor-1', tenant_id: 'tenant-1' };
 const actor = { tenantId: 'tenant-1', actorId: 'actor-1' };
-const scope = { tenantId: 'tenant-1', actorId: 'actor-1', organizationIds: ['org-1'] };
+const scope = {
+  tenantId: 'tenant-1',
+  actorId: 'actor-1',
+  organizationIds: ['org-1'],
+};
 const dto = { a: 1 } as never;
 
 function svc(): Record<string, jest.Mock> {
@@ -31,11 +35,19 @@ describe('ItSupportController', () => {
   it.each([
     ['getCapabilities', () => ctrl.getCapabilities(req), [actor]],
     ['getStats', () => ctrl.getStats(req), [actor]],
-    ['listTickets', () => ctrl.listTickets(req, { limit: 5 } as never), [actor, { limit: 5 }]],
+    [
+      'listTickets',
+      () => ctrl.listTickets(req, { limit: 5 } as never),
+      [actor, { limit: 5 }],
+    ],
     ['getTicket', () => ctrl.getTicket(req, ID), [actor, ID]],
     ['createTicket', () => ctrl.createTicket(req, dto), [actor, dto]],
     ['assignTicket', () => ctrl.assignTicket(req, ID, dto), [actor, ID, dto]],
-    ['changeTicketStatus', () => ctrl.changeTicketStatus(req, ID, dto), [actor, ID, dto]],
+    [
+      'changeTicketStatus',
+      () => ctrl.changeTicketStatus(req, ID, dto),
+      [actor, ID, dto],
+    ],
   ])('%s forwards the session actor', async (method, call, args) => {
     await expect(call()).resolves.toEqual({ via: method });
     expect(s[method]).toHaveBeenLastCalledWith(...args);
@@ -47,9 +59,15 @@ describe('ItSupportController', () => {
     expect(() =>
       c.getStats({ user: { ...user, impersonationSessionId: 'imp' } } as never),
     ).toThrow();
-    expect(() => c.assignTicket({ user: { sub: 'x' } } as never, ID, dto)).toThrow();
     expect(() =>
-      c.changeTicketStatus({ user: { ...user, actorSub: 'other' } } as never, ID, dto),
+      c.assignTicket({ user: { sub: 'x' } } as never, ID, dto),
+    ).toThrow();
+    expect(() =>
+      c.changeTicketStatus(
+        { user: { ...user, actorSub: 'other' } } as never,
+        ID,
+        dto,
+      ),
     ).toThrow();
     expect(fresh.getStats).not.toHaveBeenCalled();
   });
@@ -60,7 +78,9 @@ describe('IctDevicesController', () => {
   it('lists and reads custody events with the session actor', async () => {
     const s = svc();
     const c = new IctDevicesController(s as never);
-    await expect(c.listDevices(req, { limit: 1 } as never)).resolves.toEqual({ via: 'listDevices' });
+    await expect(c.listDevices(req, { limit: 1 } as never)).resolves.toEqual({
+      via: 'listDevices',
+    });
     expect(s.listDevices).toHaveBeenCalledWith(actor, { limit: 1 });
     await c.listCustodyEvents(req, ID, {} as never);
     expect(s.listCustodyEvents).toHaveBeenCalledWith(actor, ID, {});
@@ -86,7 +106,9 @@ describe('IctDevicesController', () => {
 
   it('a session without tenant is refused', () => {
     const c = new IctDevicesController(svc() as never);
-    expect(() => c.listDevices({ user: { sub: 'a' } } as never, {} as never)).toThrow();
+    expect(() =>
+      c.listDevices({ user: { sub: 'a' } } as never, {} as never),
+    ).toThrow();
   });
 });
 
@@ -95,24 +117,43 @@ describe('IctIntegrationChangesController', () => {
   it('routes list/propose/review to changes and apply to the applier', async () => {
     const changes = svc();
     const applier = svc();
-    const c = new IctIntegrationChangesController(changes as never, applier as never);
+    const c = new IctIntegrationChangesController(
+      changes as never,
+      applier as never,
+    );
     await c.list(req, { limit: 2 } as never);
     expect(changes.list).toHaveBeenCalledWith(scope, { limit: 2 });
     await c.propose(req, KEY, undefined, dto);
     expect(changes.propose).toHaveBeenCalledWith(scope, dto);
     await c.review(req, ID, undefined, KEY, dto);
     expect(changes.review).toHaveBeenCalledWith(scope, ID, dto);
-    await expect(c.apply(req, ID, KEY, undefined, dto)).resolves.toEqual({ via: 'apply' });
+    await expect(c.apply(req, ID, KEY, undefined, dto)).resolves.toEqual({
+      via: 'apply',
+    });
     expect(applier.apply).toHaveBeenCalledWith(scope, ID, dto);
   });
 
   it('refuses missing keys and missing scope', () => {
     const changes = svc();
-    const c = new IctIntegrationChangesController(changes as never, svc() as never);
-    expect(() => c.propose(req, undefined, undefined, dto)).toThrow('Idempotency-Key');
-    expect(() => c.review(req, ID, 'short', undefined, dto)).toThrow('Idempotency-Key');
-    expect(() => c.apply(req, ID, undefined, undefined, dto)).toThrow('Idempotency-Key');
-    expect(() => c.list({ ictAdminScope: { ...scope, organizationIds: [] } } as never, {} as never)).toThrow();
+    const c = new IctIntegrationChangesController(
+      changes as never,
+      svc() as never,
+    );
+    expect(() => c.propose(req, undefined, undefined, dto)).toThrow(
+      'Idempotency-Key',
+    );
+    expect(() => c.review(req, ID, 'short', undefined, dto)).toThrow(
+      'Idempotency-Key',
+    );
+    expect(() => c.apply(req, ID, undefined, undefined, dto)).toThrow(
+      'Idempotency-Key',
+    );
+    expect(() =>
+      c.list(
+        { ictAdminScope: { ...scope, organizationIds: [] } } as never,
+        {} as never,
+      ),
+    ).toThrow();
     expect(changes.propose).not.toHaveBeenCalled();
   });
 });
@@ -133,8 +174,12 @@ describe('IctServicesController', () => {
   it('refuses mutations without a key and requests without scope', async () => {
     const s = svc();
     const c = new IctServicesController(s as never);
-    await expect(c.create(req, undefined, undefined, dto)).rejects.toThrow('Idempotency-Key');
-    await expect(c.update(req, ID, undefined, undefined, dto)).rejects.toThrow('Idempotency-Key');
+    await expect(c.create(req, undefined, undefined, dto)).rejects.toThrow(
+      'Idempotency-Key',
+    );
+    await expect(c.update(req, ID, undefined, undefined, dto)).rejects.toThrow(
+      'Idempotency-Key',
+    );
     await expect(c.list({} as never, {} as never)).rejects.toThrow();
     expect(s.create).not.toHaveBeenCalled();
   });

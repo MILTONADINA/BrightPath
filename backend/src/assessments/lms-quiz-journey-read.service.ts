@@ -1,7 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { LMS_QUIZ_CAPABILITY_GRANTS, type LmsQuizCapabilityGrants } from './lms-quiz-journey-ports';
+import {
+  LMS_QUIZ_CAPABILITY_GRANTS,
+  type LmsQuizCapabilityGrants,
+} from './lms-quiz-journey-ports';
 import {
   LMS_ATTEMPT_SELECT,
   assertLmsSchoolInScope,
@@ -27,7 +30,8 @@ export interface LmsQuizJourneyPage<T> {
 export class LmsQuizJourneyReadService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(LMS_QUIZ_CAPABILITY_GRANTS) private readonly grants: LmsQuizCapabilityGrants,
+    @Inject(LMS_QUIZ_CAPABILITY_GRANTS)
+    private readonly grants: LmsQuizCapabilityGrants,
   ) {}
 
   async listQuizzes(
@@ -40,7 +44,11 @@ export class LmsQuizJourneyReadService {
     assertLmsSchoolInScope(scope, organizationId);
     const limit = query.limit ?? 25;
     const assignments = await listLiveQuizAssignments(
-      this.prisma, tenantId, organizationId, actorId, new Date(),
+      this.prisma,
+      tenantId,
+      organizationId,
+      actorId,
+      new Date(),
     );
     if (assignments.length === 0) return { items: [], next_cursor: null };
     const rows = await this.prisma.lms_quiz_publications.findMany({
@@ -53,7 +61,13 @@ export class LmsQuizJourneyReadService {
         })),
         ...(query.after ? { id: { gt: query.after } } : {}),
       },
-      select: { id: true, quiz_id: true, version_no: true, window_opens_at: true, window_closes_at: true },
+      select: {
+        id: true,
+        quiz_id: true,
+        version_no: true,
+        window_opens_at: true,
+        window_closes_at: true,
+      },
       orderBy: { id: 'asc' },
       take: limit + 1,
     });
@@ -92,7 +106,13 @@ export class LmsQuizJourneyReadService {
     });
     if (!publication) throw lmsQuizNotFound();
     await assertStaffAuthority(
-      this.prisma, this.grants, 'lms.quiz.attempts_read', tenantId, organizationId, actorId, publication,
+      this.prisma,
+      this.grants,
+      'lms.quiz.attempts_read',
+      tenantId,
+      organizationId,
+      actorId,
+      publication,
     );
     const rows = await this.prisma.lms_attempt_timing.findMany({
       where: {

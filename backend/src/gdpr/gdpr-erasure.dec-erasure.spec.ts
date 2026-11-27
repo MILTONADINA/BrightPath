@@ -19,7 +19,8 @@ const WRITES = new Set([
   'delete',
   'deleteMany',
 ]);
-const RETAINED_MODEL = /^(grades|attendance|invoice|payment|fee|student_fee|financial|receipt|ledger|refund|transaction)/;
+const RETAINED_MODEL =
+  /^(grades|attendance|invoice|payment|fee|student_fee|financial|receipt|ledger|refund|transaction)/;
 
 type Fixtures = Record<string, Record<string, unknown>>;
 
@@ -125,19 +126,27 @@ describe('DEC-ERASURE self-erasure always opens a review case', () => {
     const { prisma, writes } = recordingPrisma({
       students: { findMany: [] },
       user_roles: {
-        findMany: [{ organization_id: 'school-a' }, { organization_id: 'school-b' }],
+        findMany: [
+          { organization_id: 'school-a' },
+          { organization_id: 'school-b' },
+        ],
       },
     });
 
     await services(prisma).requestSelfDataErasure('staff-1', null, TENANT);
 
     expect(writes.sort()).toEqual(['audit_logs.create', 'rights_cases.create']);
-    expect(prisma.rights_cases.create.mock.calls[0][0].data.organization_id).toBeNull();
+    expect(
+      prisma.rights_cases.create.mock.calls[0][0].data.organization_id,
+    ).toBeNull();
   });
 });
 
 describe('DEC-ERASURE admin erasure runs only from an approved case and retains statutory records', () => {
-  const approvedFor = (subject: string, organizationId: string | null = null) => ({
+  const approvedFor = (
+    subject: string,
+    organizationId: string | null = null,
+  ) => ({
     organization_id: organizationId,
     dedupe_key: rightsCaseDedupeKey(TENANT, subject, 'ERASURE'),
     subject_ref: null,
@@ -154,7 +163,13 @@ describe('DEC-ERASURE admin erasure runs only from an approved case and retains 
     const { prisma, writes } = recordingPrisma(learnerFixtures(null));
 
     await expect(
-      services(prisma).requestDataErasure(SUBJECT, null, TENANT, ADMIN, 'case-x'),
+      services(prisma).requestDataErasure(
+        SUBJECT,
+        null,
+        TENANT,
+        ADMIN,
+        'case-x',
+      ),
     ).rejects.toThrow(/approved erasure case/);
     expect(writes).toEqual([]);
     expect(prisma.rights_cases.findFirst).toHaveBeenCalledWith(
@@ -176,28 +191,46 @@ describe('DEC-ERASURE admin erasure runs only from an approved case and retains 
     );
 
     await expect(
-      services(prisma).requestDataErasure(SUBJECT, null, TENANT, ADMIN, 'case-1'),
+      services(prisma).requestDataErasure(
+        SUBJECT,
+        null,
+        TENANT,
+        ADMIN,
+        'case-1',
+      ),
     ).rejects.toThrow(/approved erasure case/);
     expect(writes).toEqual([]);
   });
 
   it('DEC-ERASURE a school-scoped handler cannot run a tenant-level case', async () => {
-    const { prisma, writes } = recordingPrisma(learnerFixtures(approvedFor(SUBJECT)));
+    const { prisma, writes } = recordingPrisma(
+      learnerFixtures(approvedFor(SUBJECT)),
+    );
     const schoolAdmin = {
       actorUserId: 'admin-2',
       organizationScope: { tenantWide: false, organizationIds: ['school-a'] },
     };
     // The subject-organization guard is satisfied; only the case scope fails.
-    prisma.user_roles.findMany.mockResolvedValue([{ organization_id: 'school-a' }]);
+    prisma.user_roles.findMany.mockResolvedValue([
+      { organization_id: 'school-a' },
+    ]);
 
     await expect(
-      services(prisma).requestDataErasure(SUBJECT, null, TENANT, schoolAdmin, 'case-1'),
+      services(prisma).requestDataErasure(
+        SUBJECT,
+        null,
+        TENANT,
+        schoolAdmin,
+        'case-1',
+      ),
     ).rejects.toThrow(/approved erasure case/);
     expect(writes).toEqual([]);
   });
 
   it('DEC-ERASURE an approved case erases non-statutory data and never writes attendance, grades or financial records', async () => {
-    const { prisma, writes } = recordingPrisma(learnerFixtures(approvedFor(SUBJECT)));
+    const { prisma, writes } = recordingPrisma(
+      learnerFixtures(approvedFor(SUBJECT)),
+    );
 
     const result = await services(prisma).requestDataErasure(
       SUBJECT,
@@ -227,7 +260,13 @@ describe('DEC-ERASURE admin erasure runs only from an approved case and retains 
     prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
 
     await expect(
-      services(prisma).requestDataErasure(SUBJECT, null, TENANT, ADMIN, 'case-1'),
+      services(prisma).requestDataErasure(
+        SUBJECT,
+        null,
+        TENANT,
+        ADMIN,
+        'case-1',
+      ),
     ).resolves.toEqual(expect.objectContaining({ success: true }));
     expect(prisma.students.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({

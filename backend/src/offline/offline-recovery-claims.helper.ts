@@ -81,7 +81,10 @@ export interface OfflineRecoveryClaimAdmission {
   readonly input: OfflineRecoveryPolicyInput;
   /** One entry per submitted claim, in submission order. */
   readonly verdicts: readonly (
-    | { readonly accepted: true; readonly operations: readonly OfflineRecoveryOperation[] }
+    | {
+        readonly accepted: true;
+        readonly operations: readonly OfflineRecoveryOperation[];
+      }
     | { readonly accepted: false; readonly reason: OfflineRecoveryClaimRefusal }
   )[];
 }

@@ -54,7 +54,7 @@ void main() {
       await SyncService(
               enabledLegacyOperations: kTestEnabledLegacyReplays,
               api: api,
-              queue: queue)
+              queue: queue,)
           .processQueue();
 
       expect(api.calls, 1);
@@ -74,7 +74,7 @@ void main() {
       await SyncService(
               enabledLegacyOperations: kTestEnabledLegacyReplays,
               api: api,
-              queue: queue)
+              queue: queue,)
           .processQueue();
 
       expect(api.calls, 1);
@@ -91,7 +91,7 @@ void main() {
       await SyncService(
               enabledLegacyOperations: kTestEnabledLegacyReplays,
               api: api,
-              queue: queue)
+              queue: queue,)
           .processQueue();
 
       expect(api.calls, 1);

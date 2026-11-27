@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every backend production source and asserts none carries a forbidden feature-21 legacy pattern.
 import * as fs from 'fs';
 import * as path from 'path';
 import { DomainException } from '../common/errors/domain.exception';
@@ -78,7 +79,9 @@ describe('FR-025 ceremony configuration', () => {
         ...VALID,
         BFF_CEREMONY_CLAIM_ATTEMPTS: 'secret-ish',
       });
+      throw new Error('expected a refusal');
     } catch (error) {
+      expect(error).toBeInstanceOf(IdentityCeremonyConfigError);
       expect(String((error as Error).message)).not.toContain('secret-ish');
     }
   });

@@ -129,8 +129,7 @@ export function projectMetricRead(
       ? Math.max(def.min_cohort, PLATFORM_MIN_COHORT)
       : PLATFORM_MIN_COHORT;
   const suppressed =
-    completeness !== 'NOT_MEASURED' &&
-    (value?.cohort_size ?? 0) < minCohort;
+    completeness !== 'NOT_MEASURED' && (value?.cohort_size ?? 0) < minCohort;
   const disclose = completeness !== 'NOT_MEASURED' && !suppressed;
   return {
     completeness: suppressed ? 'NOT_MEASURED' : completeness,

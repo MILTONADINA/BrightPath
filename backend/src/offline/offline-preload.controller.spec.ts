@@ -1,8 +1,4 @@
-import {
-  ExecutionContext,
-  INestApplication,
-  Injectable,
-} from '@nestjs/common';
+import { ExecutionContext, INestApplication, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
@@ -50,7 +46,8 @@ describe('OfflinePreloadController', () => {
     attendance: [],
     messages: [],
   };
-  const req = (sub: string) => ({ user: { sub, tenant_id: 'tenant-1' } }) as never;
+  const req = (sub: string) =>
+    ({ user: { sub, tenant_id: 'tenant-1' } }) as never;
   const envelope = { journey_id: 'offline.preload' };
   let envelopes: { requireAdmitted: jest.Mock };
 
@@ -59,7 +56,10 @@ describe('OfflinePreloadController', () => {
     // Feature 39 FR-001: an admitted envelope stub; denial is covered by
     // offline-envelope-admission.fr-001.spec.ts.
     envelopes = { requireAdmitted: jest.fn().mockReturnValue(envelope) };
-    controller = new OfflinePreloadController(service as never, envelopes as never);
+    controller = new OfflinePreloadController(
+      service as never,
+      envelopes as never,
+    );
   });
 
   it('FR-010: preload is disabled before any read while no offline journey is admitted', async () => {
@@ -78,7 +78,11 @@ describe('OfflinePreloadController', () => {
     try {
       const out = await controller.preload(req('user-1'));
       expect(service.preload).toHaveBeenCalledWith('user-1');
-      expect(envelopes.requireAdmitted).toHaveBeenCalledWith('offline.preload', 'user-1', 'tenant-1');
+      expect(envelopes.requireAdmitted).toHaveBeenCalledWith(
+        'offline.preload',
+        'user-1',
+        'tenant-1',
+      );
       expect(out).toEqual({ ...bundle, envelope });
     } finally {
       admitted.mockRestore();
@@ -104,7 +108,9 @@ describe('OfflinePreloadController', () => {
       // Feature 57 FR-001: the policy route lives on its own controller since
       // the legacy bundle handler is no longer registered (offline.module.ts).
       const handler = OfflinePreloadDatasetController.prototype.describeDataset;
-      expect(reflector.get(SKIP_ROLES_KEY, OfflinePreloadDatasetController)).toBeUndefined();
+      expect(
+        reflector.get(SKIP_ROLES_KEY, OfflinePreloadDatasetController),
+      ).toBeUndefined();
       expect(reflector.get(SKIP_ROLES_KEY, handler)).toBeUndefined();
       const roles = reflector.get<string[]>(ROLES_KEY, handler);
       expect(roles).toContain(UserRole.TEACHER);
@@ -199,7 +205,9 @@ function tenantPrisma(countryCode: string, institutionType: string) {
     schools: {
       findMany: jest
         .fn()
-        .mockResolvedValue([{ organization_id: 'org-1', type: institutionType }]),
+        .mockResolvedValue([
+          { organization_id: 'org-1', type: institutionType },
+        ]),
     },
     students: { findMany: jest.fn().mockResolvedValue([]) },
     classes: { findMany: jest.fn().mockResolvedValue([]) },
@@ -290,7 +298,9 @@ describe('OfflinePreloadController feature 28 journey', () => {
       .spyOn(boundaries, 'assertPreloadAdmitted')
       .mockImplementation(() => undefined);
     const app = await preloadApp(kenya, {
-      requireAdmitted: jest.fn().mockReturnValue({ journey_id: 'offline.preload' }),
+      requireAdmitted: jest
+        .fn()
+        .mockReturnValue({ journey_id: 'offline.preload' }),
     });
     try {
       const response = await request(app.getHttpServer()).get(

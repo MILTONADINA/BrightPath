@@ -78,7 +78,10 @@ export class AssetJourneyWorkOrderDto extends AssetJourneyIntentDto {
   @IsISO4217CurrencyCode()
   costCurrency!: string;
 
-  @ApiProperty({ maxLength: 200, description: 'Typed evidence reference (OWNER-FILE-001)' })
+  @ApiProperty({
+    maxLength: 200,
+    description: 'Typed evidence reference (OWNER-FILE-001)',
+  })
   @IsString()
   @Length(1, 200)
   evidenceRef!: string;

@@ -55,7 +55,8 @@ export class TenantCancellationController {
 
   @Post()
   @ApiOperation({
-    summary: 'Cancel commercial service under the approved policy (TENANT_CANCEL); not deletion',
+    summary:
+      'Cancel commercial service under the approved policy (TENANT_CANCEL); not deletion',
   })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiCreatedResponse({

@@ -14,7 +14,9 @@ import { attachmentOrganizationWhere } from './tvet-organization-scope.helper';
 
 type Reader = Pick<
   Prisma.TransactionClient,
-  'placement_result_versions' | 'placement_result_appeals' | 'placement_outcomes'
+  | 'placement_result_versions'
+  | 'placement_result_appeals'
+  | 'placement_outcomes'
 >;
 
 /** The placement as this feature needs it: tenant + leaf school derived server-side. */
@@ -27,7 +29,10 @@ export interface ResultPlacement {
 }
 
 /** The row predicate subset: tenant, leaf school, placement. */
-export type ResultRowScope = Pick<ResultPlacement, 'id' | 'tenantId' | 'organizationId'>;
+export type ResultRowScope = Pick<
+  ResultPlacement,
+  'id' | 'tenantId' | 'organizationId'
+>;
 
 export interface ResultArgs<T> {
   placementId: string;

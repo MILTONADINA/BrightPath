@@ -39,7 +39,8 @@ export class FinanceLedgerAllocationLineDto {
 export class FinanceLedgerAllocateDto {
   @ApiProperty({
     format: 'uuid',
-    description: 'Client intent id (ZERO_OR_ONE); a replay returns the prior allocation',
+    description:
+      'Client intent id (ZERO_OR_ONE); a replay returns the prior allocation',
   })
   @IsUUID()
   intent_id!: string;
@@ -49,7 +50,11 @@ export class FinanceLedgerAllocateDto {
   @Matches(FINANCE_CURRENCY_PATTERN)
   currency!: string;
 
-  @ApiProperty({ type: [FinanceLedgerAllocationLineDto], minItems: 1, maxItems: 20 })
+  @ApiProperty({
+    type: [FinanceLedgerAllocationLineDto],
+    minItems: 1,
+    maxItems: 20,
+  })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(20)
@@ -59,7 +64,10 @@ export class FinanceLedgerAllocateDto {
 }
 
 export class FinanceLedgerAllocationListQueryDto {
-  @ApiPropertyOptional({ format: 'uuid', description: 'Opaque cursor (last id)' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Opaque cursor (last id)',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;
@@ -100,9 +108,15 @@ export class FinanceLedgerSettlementSummaryDto {
   @ApiProperty({ example: 'KES' }) currency!: string;
   @ApiProperty({ example: '5000.00' }) amount!: string;
   @ApiProperty({ example: '1500.00' }) allocated!: string;
-  @ApiProperty({ example: '0.00', description: 'Applied refunds and reversals' })
+  @ApiProperty({
+    example: '0.00',
+    description: 'Applied refunds and reversals',
+  })
   returned!: string;
-  @ApiProperty({ example: '0.00', description: 'Pending refunds and reversals' })
+  @ApiProperty({
+    example: '0.00',
+    description: 'Pending refunds and reversals',
+  })
   reserved!: string;
   @ApiProperty({ example: '3500.00' }) unallocated!: string;
   @ApiProperty({
@@ -118,7 +132,9 @@ export class FinanceLedgerAllocateResponseDto {
   allocations!: FinanceLedgerAllocationResponseDto[];
   @ApiProperty({ type: FinanceLedgerSettlementSummaryDto })
   settlement!: FinanceLedgerSettlementSummaryDto;
-  @ApiProperty({ description: 'True when this response replays a prior intent' })
+  @ApiProperty({
+    description: 'True when this response replays a prior intent',
+  })
   replayed!: boolean;
 }
 

@@ -28,7 +28,10 @@ import {
   scopePredicateDefects,
 } from './scope-predicate.policy';
 
-const contract: ScopeContract = defaultScopeContract('fixture.resource.records', 'resource_id');
+const contract: ScopeContract = defaultScopeContract(
+  'fixture.resource.records',
+  'resource_id',
+);
 const expected = { ...AUTHORIZED_SCOPE };
 const fullWhere = (): Record<string, unknown> => ({
   tenant_id: AUTHORIZED_SCOPE.tenantId,
@@ -52,9 +55,9 @@ describe('FR-005 BP-BLUEPRINT-0011-AC-001 baseline', () => {
   it('the fully predicated read, count and write stay inside the authorized row', () => {
     expect(fixtureRead(rows, fullWhere())).toEqual([AUTHORIZED_ROW_KEY]);
     expect(fixtureCount(rows, fullWhere())).toBe(1);
-    expect(fixtureWrite(rows, fullWhere(), { value: 'changed' }).affected).toEqual([
-      AUTHORIZED_ROW_KEY,
-    ]);
+    expect(
+      fixtureWrite(rows, fullWhere(), { value: 'changed' }).affected,
+    ).toEqual([AUTHORIZED_ROW_KEY]);
   });
 
   it.each<ScopedOperationKind>(['READ', 'COUNT', 'WRITE'])(
@@ -73,36 +76,48 @@ describe('FR-005 BP-BLUEPRINT-0011-AC-001 baseline', () => {
 describe('FR-005 BP-BLUEPRINT-0011-AC-001: remove each predicate separately (9 cases)', () => {
   const cases: [ScopedOperationKind, ScopeDimension][] = [];
   for (const kind of ['READ', 'COUNT', 'WRITE'] as const) {
-    for (const dim of ['TENANT', 'SCHOOL', 'RESOURCE'] as const) cases.push([kind, dim]);
+    for (const dim of ['TENANT', 'SCHOOL', 'RESOURCE'] as const)
+      cases.push([kind, dim]);
   }
 
-  it.each(cases)('%s without the %s predicate is detected and refused', (kind, dim) => {
-    const rows = buildTwoTenantSiblingSchoolRows();
-    const where = without(dim);
+  it.each(cases)(
+    '%s without the %s predicate is detected and refused',
+    (kind, dim) => {
+      const rows = buildTwoTenantSiblingSchoolRows();
+      const where = without(dim);
 
-    // 1. The fixture detects the disclosure or effect.
-    if (kind === 'READ') {
-      const leaked = outOfScopeKeys(fixtureRead(rows, where));
-      expect(leaked.length).toBeGreaterThan(0);
-    } else if (kind === 'COUNT') {
-      expect(fixtureCount(rows, where)).toBeGreaterThan(fixtureCount(rows, fullWhere()));
-    } else {
-      const { affected, after } = fixtureWrite(rows, where, { value: 'changed' });
-      expect(outOfScopeKeys(affected).length).toBeGreaterThan(0);
-      const foreignChanged = after.filter(
-        (r) => r.row_key !== AUTHORIZED_ROW_KEY && r.value === 'changed',
+      // 1. The fixture detects the disclosure or effect.
+      if (kind === 'READ') {
+        const leaked = outOfScopeKeys(fixtureRead(rows, where));
+        expect(leaked.length).toBeGreaterThan(0);
+      } else if (kind === 'COUNT') {
+        expect(fixtureCount(rows, where)).toBeGreaterThan(
+          fixtureCount(rows, fullWhere()),
+        );
+      } else {
+        const { affected, after } = fixtureWrite(rows, where, {
+          value: 'changed',
+        });
+        expect(outOfScopeKeys(affected).length).toBeGreaterThan(0);
+        const foreignChanged = after.filter(
+          (r) => r.row_key !== AUTHORIZED_ROW_KEY && r.value === 'changed',
+        );
+        expect(foreignChanged.length).toBeGreaterThan(0);
+      }
+
+      // 2. The policy refuses before execution, naming the removed dimension.
+      const op =
+        kind === 'WRITE'
+          ? { kind, where, data: { value: 'changed' } }
+          : { kind, where };
+      expect(scopePredicateDefects(contract, expected, op)).toEqual([
+        { dimension: dim, reason: 'PREDICATE_MISSING' },
+      ]);
+      expect(() => assertScopePredicates(contract, expected, op)).toThrow(
+        DomainException,
       );
-      expect(foreignChanged.length).toBeGreaterThan(0);
-    }
-
-    // 2. The policy refuses before execution, naming the removed dimension.
-    const op =
-      kind === 'WRITE' ? { kind, where, data: { value: 'changed' } } : { kind, where };
-    expect(scopePredicateDefects(contract, expected, op)).toEqual([
-      { dimension: dim, reason: 'PREDICATE_MISSING' },
-    ]);
-    expect(() => assertScopePredicates(contract, expected, op)).toThrow(DomainException);
-  });
+    },
+  );
 });
 
 describe('FR-005 predicates that do not prove scope', () => {
@@ -112,9 +127,9 @@ describe('FR-005 predicates that do not prove scope', () => {
       resource_id: AUTHORIZED_SCOPE.resourceId,
       OR: [{ tenant_id: AUTHORIZED_SCOPE.tenantId }, { tenant_id: 'tenant-b' }],
     };
-    expect(scopePredicateDefects(contract, expected, { kind: 'READ', where })).toEqual([
-      { dimension: 'TENANT', reason: 'PREDICATE_MISSING' },
-    ]);
+    expect(
+      scopePredicateDefects(contract, expected, { kind: 'READ', where }),
+    ).toEqual([{ dimension: 'TENANT', reason: 'PREDICATE_MISSING' }]);
   });
 
   it('a predicate inside a top-level AND counts', () => {
@@ -125,7 +140,9 @@ describe('FR-005 predicates that do not prove scope', () => {
       ],
       resource_id: AUTHORIZED_SCOPE.resourceId,
     };
-    expect(scopePredicateDefects(contract, expected, { kind: 'COUNT', where })).toEqual([]);
+    expect(
+      scopePredicateDefects(contract, expected, { kind: 'COUNT', where }),
+    ).toEqual([]);
   });
 
   it('an `in` filter or a caller-selected other tenant is refused', () => {
@@ -163,12 +180,17 @@ describe('FR-005 predicates that do not prove scope', () => {
   });
 
   it('a read without any where clause refuses every dimension', () => {
-    expect(scopePredicateDefects(contract, expected, { kind: 'READ' })).toHaveLength(3);
+    expect(
+      scopePredicateDefects(contract, expected, { kind: 'READ' }),
+    ).toHaveLength(3);
   });
 
   it('the refusal carries reason classes but no scope identifiers', () => {
     try {
-      assertScopePredicates(contract, expected, { kind: 'READ', where: without('TENANT') });
+      assertScopePredicates(contract, expected, {
+        kind: 'READ',
+        where: without('TENANT'),
+      });
       throw new Error('expected refusal');
     } catch (e) {
       const body = JSON.stringify((e as DomainException).getResponse());

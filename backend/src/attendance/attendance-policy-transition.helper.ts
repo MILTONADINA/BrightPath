@@ -4,7 +4,10 @@ import { WORKFLOW_TRANSITION_IDS } from '../common/workflow-contract/workflow-co
 import { recordWorkflowTransition } from '../common/workflow-contract/workflow-transition-record.helper';
 import type { WorkflowTransitionService } from '../common/workflow-contract/workflow-transition.service';
 import { PrismaService } from '../prisma/prisma.service';
-import type { AttendancePolicyView, PolicyRow } from './attendance-policy.helper';
+import type {
+  AttendancePolicyView,
+  PolicyRow,
+} from './attendance-policy.helper';
 import { publishReplayOrRefuse } from './attendance-policy-replay.helper';
 import { PublishPolicyDto } from './dto/attendance-policy.dto';
 

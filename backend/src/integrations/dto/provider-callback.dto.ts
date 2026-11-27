@@ -74,7 +74,10 @@ export class ApiProviderObservabilityReconcileDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, description: 'Receipt version the operator reviewed' })
+  @ApiProperty({
+    maximum: 2147483647,
+    description: 'Receipt version the operator reviewed',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)

@@ -17,7 +17,9 @@ describe('validated secrets accessor (feature 80)', () => {
   it('FR-020 a captured validated value wins over a later environment change', () => {
     captureValidatedSecrets({ ENCRYPTION_KEY: 'validated-at-startup-value' });
     process.env.ENCRYPTION_KEY = 'changed-after-startup';
-    expect(validatedSecret('ENCRYPTION_KEY')).toBe('validated-at-startup-value');
+    expect(validatedSecret('ENCRYPTION_KEY')).toBe(
+      'validated-at-startup-value',
+    );
   });
 
   it('FR-020 an absent secret fails with SECRET_NOT_CONFIGURED naming only the variable', () => {
@@ -27,12 +29,17 @@ describe('validated secrets accessor (feature 80)', () => {
       throw new Error('returned');
     } catch (e) {
       expect(e).toBeInstanceOf(SecretNotConfiguredError);
-      expect((e as Error).message).toBe('SECRET_NOT_CONFIGURED: ENCRYPTION_KEY');
+      expect((e as Error).message).toBe(
+        'SECRET_NOT_CONFIGURED: ENCRYPTION_KEY',
+      );
     }
   });
 
   it('FR-020 configured values feed redaction and are never empty', () => {
-    captureValidatedSecrets({ ENCRYPTION_KEY: 'validated-at-startup-value', EVENT_FEED_CURSOR_SECRET: '' });
+    captureValidatedSecrets({
+      ENCRYPTION_KEY: 'validated-at-startup-value',
+      EVENT_FEED_CURSOR_SECRET: '',
+    });
     expect(configuredSecretValues()).toEqual(['validated-at-startup-value']);
   });
 });

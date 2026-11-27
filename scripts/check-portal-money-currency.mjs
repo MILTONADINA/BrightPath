@@ -55,7 +55,13 @@ const JSX_CURRENCY_SIGIL_AT_END =
   /\p{Sc}(?:\s|&nbsp;|&#160;|&#xA0;)*$/u;
 const JSX_CURRENCY_SIGIL_AT_START =
   /^(?:\s|&nbsp;|&#160;|&#xA0;)*\p{Sc}/u;
-const MONEY_FORMATTER = /^(?:formatCurrency|formatMoney|formatAmount|formatStoredFeeMoney|formatStoredFeeBalance|formatFeeAggregate|formatBillingAmounts|formatInvoiceTotalsByCurrency)$/;
+const MONEY_FORMATTER = /^(?:formatCurrency|formatMoney|formatAmount|formatStoredFeeMoney|formatStoredFeeBalance|formatFeeAggregate|formatBillingAmounts|formatInvoiceTotalsByCurrency|formatCollectionMoney|formatLedgerMoney)$/;
+// Record formatters take ONE money value that carries its own server currency
+// ({ amount, currency } / { amount_minor, currency, exponent }). They have no
+// currency parameter and no default, so they are checked on argument 0: a
+// missing argument or an object literal without `currency` is bare, and any
+// ISO literal inside the argument is an invented unit (INV-MONEY-001).
+const MONEY_RECORD_FORMATTER = new Set(['formatCollectionMoney', 'formatLedgerMoney']);
 const CURRENCY_ARGUMENT = new Map([
   ['formatCurrency', 1],
   ['formatMoney', 1],
@@ -133,12 +139,29 @@ function walkAst(node, visit) {
   ts.forEachChild(node, (child) => walkAst(child, visit));
 }
 
+function hasCurrencyProperty(object) {
+  return object.properties.some(
+    (property) =>
+      (ts.isShorthandPropertyAssignment(property) && property.name.text === 'currency') ||
+      (ts.isPropertyAssignment(property) &&
+        (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
+        property.name.text === 'currency'),
+  );
+}
+
 /** Call sites of formatCurrency() that pass no currency. */
 export function bareCallsIn(src, scriptKind = ts.ScriptKind.TSX) {
   const sourceFile = parseSource(src, scriptKind);
   const out = [];
   walkAst(sourceFile, (node) => {
     const name = formatterName(node);
+    if (name && MONEY_RECORD_FORMATTER.has(name)) {
+      const record = node.arguments[0];
+      if (!record || (ts.isObjectLiteralExpression(record) && !hasCurrencyProperty(record))) {
+        out.push(lineOf(sourceFile, node));
+      }
+      return;
+    }
     const index = name ? CURRENCY_ARGUMENT.get(name) : undefined;
     if (index === undefined) return;
     const argument = node.arguments[index];
@@ -186,7 +209,10 @@ export function literalCurrencyCallsIn(src, scriptKind = ts.ScriptKind.TSX) {
       return;
     }
     let hardcoded = false;
-    for (const argument of node.arguments.slice(1)) {
+    const unitArguments = MONEY_RECORD_FORMATTER.has(name)
+      ? node.arguments
+      : node.arguments.slice(1);
+    for (const argument of unitArguments) {
       walkAst(argument, (candidate) => {
         if (
           (ts.isStringLiteral(candidate) ||
@@ -472,6 +498,15 @@ const SELFTEST = [
   ['formatMoney(total, "NGN")', 0, 1, 0],
   ['formatStoredFeeMoney(total, "KES")', 0, 1, 0],
   ['formatStoredFeeBalance(total, paid, `USD`)', 0, 1, 0],
+  // Record formatters read the unit from the money value itself.
+  ['formatCollectionMoney(row.money)', 0, 0, 0],
+  ['formatLedgerMoney(detail.source_remaining)', 0, 0, 0],
+  ['formatCollectionMoney({ amount: row.balance, currency: row.currency })', 0, 0, 0],
+  ['formatCollectionMoney(amount(row.balance, row.currency))', 0, 0, 0],
+  ['formatCollectionMoney()', 1, 0, 0],
+  ['formatLedgerMoney({ amount_minor: row.amount, exponent: 2 })', 1, 0, 0],
+  ['formatCollectionMoney({ amount: row.balance, currency: "KES" })', 0, 1, 0],
+  ['formatLedgerMoney(money(row.amount, `USD`))', 0, 1, 0],
   ['formatCurrencyCompact(x)', 0, 0, 0],
   ['myFormatCurrency(x)', 0, 0, 0],
   ['formatCurrency(a); formatCurrency(b, c); formatCurrency(d)', 2, 0, 0],

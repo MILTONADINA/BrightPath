@@ -1,11 +1,18 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import { PROGRESSION_KINDS } from '../tertiary-policy-bodies.helper';
 import { TertiaryPageQueryDto, TertiarySchoolDto } from './tertiary-base.dto';
 
 /** Lineage state of a decision: the latest version, or one a correction replaced. */
 export const TERTIARY_DECISION_LINEAGE = ['CURRENT', 'SUPERSEDED'] as const;
-export type TertiaryDecisionLineage = (typeof TERTIARY_DECISION_LINEAGE)[number];
+export type TertiaryDecisionLineage =
+  (typeof TERTIARY_DECISION_LINEAGE)[number];
 
 /** Appeal WINDOW only: no appeal-lodging operation exists yet (open question). */
 export const TERTIARY_APPEAL_WINDOW = ['WINDOW_OPEN', 'WINDOW_CLOSED'] as const;
@@ -21,7 +28,10 @@ export const TERTIARY_DEFERRAL_STATES = [
 ] as const;
 
 export class TertiaryProgressionDecisionListQueryDto extends TertiaryPageQueryDto {
-  @ApiPropertyOptional({ maxLength: 128, description: 'Exact learner reference' })
+  @ApiPropertyOptional({
+    maxLength: 128,
+    description: 'Exact learner reference',
+  })
   @IsOptional()
   @IsString()
   @IsNotEmpty()
@@ -35,7 +45,8 @@ export class TertiaryProgressionDecisionListQueryDto extends TertiaryPageQueryDt
 
   @ApiPropertyOptional({
     enum: TERTIARY_DECISION_LINEAGE,
-    description: 'CURRENT (latest version) or SUPERSEDED (replaced by a correction)',
+    description:
+      'CURRENT (latest version) or SUPERSEDED (replaced by a correction)',
   })
   @IsOptional()
   @IsIn([...TERTIARY_DECISION_LINEAGE])
@@ -43,7 +54,10 @@ export class TertiaryProgressionDecisionListQueryDto extends TertiaryPageQueryDt
 }
 
 export class TertiaryDeferralListQueryDto extends TertiaryPageQueryDto {
-  @ApiPropertyOptional({ maxLength: 128, description: 'Exact learner reference' })
+  @ApiPropertyOptional({
+    maxLength: 128,
+    description: 'Exact learner reference',
+  })
   @IsOptional()
   @IsString()
   @IsNotEmpty()
@@ -93,10 +107,18 @@ export class TertiaryProgressionDecisionItemView {
   @ApiProperty({ type: TertiaryProgressionEvidenceSummaryView })
   evidence_summary!: TertiaryProgressionEvidenceSummaryView;
 
-  @ApiProperty({ type: String, nullable: true, description: 'School-local date' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'School-local date',
+  })
   support_start!: string | null;
 
-  @ApiProperty({ type: String, nullable: true, description: 'School-local date' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'School-local date',
+  })
   support_end!: string | null;
 
   @ApiProperty() notice_ref!: string;
@@ -144,7 +166,11 @@ export class TertiaryDeferralItemView {
   @ApiProperty({ enum: TERTIARY_DEFERRAL_STATES }) state!: string;
   @ApiProperty({ description: 'School-local date' }) effective_from!: string;
 
-  @ApiProperty({ type: String, nullable: true, description: 'School-local date' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'School-local date',
+  })
   effective_to!: string | null;
 
   @ApiProperty() version_no!: number;
@@ -159,7 +185,9 @@ export class TertiaryDeferralItemView {
 /** Presentation hint only: every route re-checks its own capability. */
 export class TertiaryDeferralActionsView {
   @ApiProperty() decide!: boolean;
-  @ApiProperty({ description: 'Caller holds the separate protected-reason grant' })
+  @ApiProperty({
+    description: 'Caller holds the separate protected-reason grant',
+  })
   read_reason!: boolean;
 }
 
@@ -180,7 +208,8 @@ export class TertiaryDeferralConsequencesView {
   @ApiProperty({
     type: 'object',
     additionalProperties: true,
-    description: 'Consequences copied from the approved policy at decision time',
+    description:
+      'Consequences copied from the approved policy at decision time',
   })
   consequences!: Record<string, unknown>;
 

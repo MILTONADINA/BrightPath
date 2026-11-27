@@ -66,8 +66,9 @@ export interface ReportDisclosureQueryLedger {
 }
 
 /** Deny-by-default: no independently reviewed analysis exists today. */
-export const NO_REVIEWED_DISCLOSURE_ANALYSES: ReportDisclosureAnalysisSource =
-  { find: async () => null };
+export const NO_REVIEWED_DISCLOSURE_ANALYSES: ReportDisclosureAnalysisSource = {
+  find: async () => null,
+};
 
 export const ATTENDANCE_STATUS_PROJECTION = {
   projectionId: 'analytics.attendance.status-distribution',
@@ -219,12 +220,7 @@ export async function projectAnonymizedAttendance(
     disclosureDenied('DISCLOSURE.DIFFERENCING.DENIED');
   }
   const suppressed = suppressSmallCohorts(attendanceStatusCells(dataset), k);
-  await ledger.record(
-    scope,
-    request.projectionId,
-    request.cohortRef,
-    members,
-  );
+  await ledger.record(scope, request.projectionId, request.cohortRef, members);
   return {
     label: 'ANONYMIZED',
     projectionId: request.projectionId,

@@ -19,13 +19,26 @@ const completeStudy = () => ({
       ui_change: { ref: 'UI-1', changed_at: '2026-10-05' },
     },
   ],
-  failures: [{ observation_id: 'o1', description: 'fixture: balance not found', recovered: true }],
+  failures: [
+    {
+      observation_id: 'o1',
+      description: 'fixture: balance not found',
+      recovered: true,
+    },
+  ],
   triggered_spec_changes: [
-    { ref: 'SPEC-CHANGE-1', kind: 'ACCEPTANCE_CRITERION', reviewed_at: '2026-10-02' },
+    {
+      ref: 'SPEC-CHANGE-1',
+      kind: 'ACCEPTANCE_CRITERION',
+      reviewed_at: '2026-10-02',
+    },
   ],
 });
 
-const file = (record: unknown, extra: Record<string, unknown> = {}): EvidenceFile => ({
+const file = (
+  record: unknown,
+  extra: Record<string, unknown> = {},
+): EvidenceFile => ({
   relPath: 'docs/product/country-evidence/journeys/fixture-journey.json',
   bytes: Buffer.from(
     JSON.stringify({
@@ -40,7 +53,11 @@ const file = (record: unknown, extra: Record<string, unknown> = {}): EvidenceFil
   ),
 });
 
-const NOT_EVIDENTIAL = { evidential: false, status: 'PROPOSAL', non_evidential_notice: 'x' };
+const NOT_EVIDENTIAL = {
+  evidential: false,
+  status: 'PROPOSAL',
+  non_evidential_notice: 'x',
+};
 const rules = (record: unknown, extra?: Record<string, unknown>) =>
   checkEvidenceFiles([file(record, extra)]).failures.map((f) => f.rule);
 
@@ -68,7 +85,9 @@ describe('FR-003 journey studies through the evidence runner', () => {
   it('fails a UI change dated before the specification change was reviewed', () => {
     const study = completeStudy();
     study.observations[0].ui_change = { ref: 'UI-1', changed_at: '2026-10-01' };
-    expect(rules(study)).toContain('JOURNEY_STUDY.UI_CHANGE_BEFORE_SPEC_CHANGE');
+    expect(rules(study)).toContain(
+      'JOURNEY_STUDY.UI_CHANGE_BEFORE_SPEC_CHANGE',
+    );
   });
 
   it('fails a contradiction that triggered no specification change', () => {
@@ -78,7 +97,9 @@ describe('FR-003 journey studies through the evidence runner', () => {
       spec_change_ref: null as unknown as string,
       ui_change: null as unknown as { ref: string; changed_at: string },
     };
-    expect(rules(study)).toContain('JOURNEY_STUDY.CONTRADICTION_WITHOUT_SPEC_CHANGE');
+    expect(rules(study)).toContain(
+      'JOURNEY_STUDY.CONTRADICTION_WITHOUT_SPEC_CHANGE',
+    );
   });
 
   it('keeps identifying data fatal even in a non-evidential example', () => {
@@ -87,7 +108,12 @@ describe('FR-003 journey studies through the evidence runner', () => {
       {
         ...study,
         observations: [
-          { ...study.observations[0], participant_ref: 'Grace', name: 'x', text: 'Mrs Achieng said so' },
+          {
+            ...study.observations[0],
+            participant_ref: 'Grace',
+            name: 'x',
+            text: 'Mrs Achieng said so',
+          },
         ],
       },
       NOT_EVIDENTIAL,

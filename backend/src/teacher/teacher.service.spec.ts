@@ -23,11 +23,14 @@ describe('TeacherService', () => {
   let service: TeacherService;
 
   const mockPrismaService: any = {
-    $queryRaw: jest
-      .fn()
-      .mockResolvedValue([
-        { id: 'assessment-1', status: 'draft', max_marks: 100, max_marks_exact: '100' },
-      ]),
+    $queryRaw: jest.fn().mockResolvedValue([
+      {
+        id: 'assessment-1',
+        status: 'draft',
+        max_marks: 100,
+        max_marks_exact: '100',
+      },
+    ]),
     $executeRaw: jest.fn().mockResolvedValue(1),
     staff: {
       findFirst: jest.fn(),
@@ -161,11 +164,14 @@ describe('TeacherService', () => {
 
     service = module.get<TeacherService>(TeacherService);
     mockPrismaService.assessments.findFirst.mockReset().mockResolvedValue(null);
-    mockPrismaService.$queryRaw
-      .mockReset()
-      .mockResolvedValue([
-        { id: 'assessment-1', status: 'draft', max_marks: 100, max_marks_exact: '100' },
-      ]);
+    mockPrismaService.$queryRaw.mockReset().mockResolvedValue([
+      {
+        id: 'assessment-1',
+        status: 'draft',
+        max_marks: 100,
+        max_marks_exact: '100',
+      },
+    ]);
     mockPrismaService.$executeRaw.mockReset().mockResolvedValue(1);
     mockPrismaService.$transaction.mockImplementation((arg: unknown) =>
       typeof arg === 'function'

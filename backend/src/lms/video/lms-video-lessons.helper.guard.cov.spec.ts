@@ -3,7 +3,9 @@ import type { Reflector } from '@nestjs/core';
 import { LmsVideoOperationGuard } from './lms-video-lessons.helper';
 
 jest.mock('../../common/capabilities/lms-video-provider.capabilities', () => ({
-  ...jest.requireActual('../../common/capabilities/lms-video-provider.capabilities'),
+  ...jest.requireActual(
+    '../../common/capabilities/lms-video-provider.capabilities',
+  ),
   isVideoOperationListedByReleaseProfile: jest.fn(
     (operation: string) => operation === 'schedule',
   ),

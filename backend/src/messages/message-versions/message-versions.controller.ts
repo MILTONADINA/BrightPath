@@ -89,7 +89,11 @@ export class MessageVersionsController {
   ): Promise<DurableProcessMessageVersionDto> {
     const result = await this.versions.edit(
       messageId,
-      { body: dto.body, baseVersion: dto.base_version, intentId: dto.intent_id },
+      {
+        body: dto.body,
+        baseVersion: dto.base_version,
+        intentId: dto.intent_id,
+      },
       actorOf(req),
     );
     return toMessageVersionDto(result.version, result.replayed);
@@ -111,7 +115,9 @@ export class MessageVersionsController {
 
   @Get(':messageId/versions')
   @DurableProcessOperation('message.history.read')
-  @ApiOperation({ summary: 'Edit history visible to you (newest first, max 100)' })
+  @ApiOperation({
+    summary: 'Edit history visible to you (newest first, max 100)',
+  })
   @ApiParam({ name: 'messageId', format: 'uuid' })
   @ApiOkResponse({ type: DurableProcessMessageHistoryDto })
   history(

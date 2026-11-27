@@ -27,7 +27,10 @@ const FINDING = 'f1111111-1111-4111-8111-111111111111';
 const COMPLAINT = 'c1111111-1111-4111-8111-111111111111';
 const POLICY = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const INTENT = '77777777-7777-4777-8777-777777777777';
-const SCOPE: ActorOrganizationScope = { tenantWide: false, organizationIds: [ORG] };
+const SCOPE: ActorOrganizationScope = {
+  tenantWide: false,
+  organizationIds: [ORG],
+};
 
 interface World {
   policy?: { id: string; rules: unknown } | null;
@@ -46,23 +49,32 @@ function build(world: World = {}) {
     staff: {
       findFirst: jest.fn(({ where }) => {
         if (where.id === SUBJECT) {
-          const isSubject = where.user_id === undefined || where.user_id === SUBJECT_USER;
-          return Promise.resolve(isSubject ? { id: SUBJECT, organization_id: ORG } : null);
+          const isSubject =
+            where.user_id === undefined || where.user_id === SUBJECT_USER;
+          return Promise.resolve(
+            isSubject ? { id: SUBJECT, organization_id: ORG } : null,
+          );
         }
-        return Promise.resolve(where.user_id === DECIDER ? { id: DECIDER_STAFF } : null);
+        return Promise.resolve(
+          where.user_id === DECIDER ? { id: DECIDER_STAFF } : null,
+        );
       }),
     },
     user_roles: {
       findMany: jest
         .fn()
-        .mockResolvedValue(world.roles ?? [{ role: 'admin', organization_id: ORG }]),
+        .mockResolvedValue(
+          world.roles ?? [{ role: 'admin', organization_id: ORG }],
+        ),
     },
     employment_policy_versions: {
-      findFirst: jest.fn().mockResolvedValue(
-        world.policy === undefined
-          ? { id: POLICY, rules: { required_reviews: ['legal'] } }
-          : world.policy,
-      ),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(
+          world.policy === undefined
+            ? { id: POLICY, rules: { required_reviews: ['legal'] } }
+            : world.policy,
+        ),
     },
     employment_findings: {
       findFirst: jest.fn(({ where }) => {
@@ -83,7 +95,9 @@ function build(world: World = {}) {
         );
       }),
     },
-    employment_redundancy_proposals: { findFirst: jest.fn().mockResolvedValue(null) },
+    employment_redundancy_proposals: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     employment_complaints: {
       findFirst: jest.fn().mockResolvedValue({
         id: COMPLAINT,
@@ -105,7 +119,10 @@ function build(world: World = {}) {
         Promise.resolve(
           where.staff_id
             ? null
-            : { investigator_staff_id: world.investigatorStaff ?? INVESTIGATOR_STAFF },
+            : {
+                investigator_staff_id:
+                  world.investigatorStaff ?? INVESTIGATOR_STAFF,
+              },
         ),
       ),
     },
@@ -113,29 +130,42 @@ function build(world: World = {}) {
       findMany: jest
         .fn()
         .mockResolvedValue(
-          world.events ?? [{ event_kind: 'routed' }, { event_kind: 'investigation_opened' }],
+          world.events ?? [
+            { event_kind: 'routed' },
+            { event_kind: 'investigation_opened' },
+          ],
         ),
       create: jest.fn().mockResolvedValue({}),
     },
     employment_responses: {
       findFirst: jest
         .fn()
-        .mockResolvedValue(world.response === undefined ? { id: 'response-1' } : world.response),
-      create: jest.fn(({ data }) => Promise.resolve({ id: 'response-new', ...data })),
+        .mockResolvedValue(
+          world.response === undefined ? { id: 'response-1' } : world.response,
+        ),
+      create: jest.fn(({ data }) =>
+        Promise.resolve({ id: 'response-new', ...data }),
+      ),
     },
     employment_response_waivers: {
       findFirst: jest.fn().mockResolvedValue(world.waiver ?? null),
-      create: jest.fn(({ data }) => Promise.resolve({ id: 'waiver-new', ...data })),
+      create: jest.fn(({ data }) =>
+        Promise.resolve({ id: 'waiver-new', ...data }),
+      ),
     },
     employment_decisions: {
       findFirst: jest.fn(({ where }) =>
         Promise.resolve(where.intent_id ? (world.replay ?? null) : null),
       ),
-      create: jest.fn(({ data }) => Promise.resolve({ id: 'decision-1', ...data })),
+      create: jest.fn(({ data }) =>
+        Promise.resolve({ id: 'decision-1', ...data }),
+      ),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
-  const prisma: any = { $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)) };
+  const prisma: any = {
+    $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
+  };
   return { service: new EmploymentDecisionService(prisma), tx };
 }
 
@@ -164,7 +194,13 @@ async function missingGatesOf(promise: Promise<unknown>): Promise<string[]> {
 describe('FR-006 a high-impact decision is committed only through the approved human process', () => {
   it('commits a human-chosen sanction when every gate is met and ends no employment', async () => {
     const { service, tx } = build();
-    const result = await service.commit(SUBJECT, TENANT, SCOPE, commitDto(), DECIDER);
+    const result = await service.commit(
+      SUBJECT,
+      TENANT,
+      SCOPE,
+      commitDto(),
+      DECIDER,
+    );
     expect(result.effect).toEqual(EMPLOYMENT_DECISION_EFFECT);
     const data = tx.employment_decisions.create.mock.calls[0][0].data;
     expect(data).toMatchObject({
@@ -178,12 +214,18 @@ describe('FR-006 a high-impact decision is committed only through the approved h
       complaint_id: COMPLAINT,
     });
     expect(Object.keys(data.gates).sort()).toEqual(
-      ['authority_checked_at', 'finding_id', 'policy_version_id', 'response_id', 'reviews'].sort(),
+      [
+        'authority_checked_at',
+        'finding_id',
+        'policy_version_id',
+        'response_id',
+        'reviews',
+      ].sort(),
     );
     expect(tx.employment_complaint_events.create).toHaveBeenCalledTimes(1);
-    expect(tx.employment_complaint_events.create.mock.calls[0][0].data.event_kind).toBe(
-      'decision_recorded',
-    );
+    expect(
+      tx.employment_complaint_events.create.mock.calls[0][0].data.event_kind,
+    ).toBe('decision_recorded');
   });
 
   it('refuses with every missing gate enumerated and writes nothing', async () => {
@@ -194,7 +236,13 @@ describe('FR-006 a high-impact decision is committed only through the approved h
       events: [{ event_kind: 'routed' }],
     });
     const missing = await missingGatesOf(
-      service.commit(SUBJECT, TENANT, SCOPE, commitDto({ reviews: [] }), DECIDER),
+      service.commit(
+        SUBJECT,
+        TENANT,
+        SCOPE,
+        commitDto({ reviews: [] }),
+        DECIDER,
+      ),
     );
     expect(missing).toEqual([
       'decision_policy_published',
@@ -208,64 +256,135 @@ describe('FR-006 a high-impact decision is committed only through the approved h
   });
 
   it('blocks a stale decider: authority is re-read at effect time, not trusted from the guard', async () => {
-    const { service, tx } = build({ roles: [{ role: 'admin', organization_id: 'other-school' }] });
-    const missing = await missingGatesOf(service.commit(SUBJECT, TENANT, SCOPE, commitDto(), DECIDER));
+    const { service, tx } = build({
+      roles: [{ role: 'admin', organization_id: 'other-school' }],
+    });
+    const missing = await missingGatesOf(
+      service.commit(SUBJECT, TENANT, SCOPE, commitDto(), DECIDER),
+    );
     expect(missing).toEqual(['decider_authority_current']);
     expect(tx.user_roles.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { user_id: DECIDER, tenant_id: TENANT } }),
+      expect.objectContaining({
+        where: { user_id: DECIDER, tenant_id: TENANT },
+      }),
     );
   });
 
   it('blocks the finding officer or the investigator from deciding (FR-020 conflict)', async () => {
-    const asOfficer = build({ finding: { id: FINDING, outcome: 'upheld', finding_officer_id: DECIDER, complaint_id: COMPLAINT } });
-    expect(await missingGatesOf(asOfficer.service.commit(SUBJECT, TENANT, SCOPE, commitDto(), DECIDER))).toEqual([
-      'decider_independent',
-    ]);
+    const asOfficer = build({
+      finding: {
+        id: FINDING,
+        outcome: 'upheld',
+        finding_officer_id: DECIDER,
+        complaint_id: COMPLAINT,
+      },
+    });
+    expect(
+      await missingGatesOf(
+        asOfficer.service.commit(SUBJECT, TENANT, SCOPE, commitDto(), DECIDER),
+      ),
+    ).toEqual(['decider_independent']);
     const asInvestigator = build({ investigatorStaff: DECIDER_STAFF });
     expect(
-      await missingGatesOf(asInvestigator.service.commit(SUBJECT, TENANT, SCOPE, commitDto(), DECIDER)),
+      await missingGatesOf(
+        asInvestigator.service.commit(
+          SUBJECT,
+          TENANT,
+          SCOPE,
+          commitDto(),
+          DECIDER,
+        ),
+      ),
     ).toEqual(['decider_independent']);
   });
 
   it('blocks on an unresolved required review named by the published policy', async () => {
     const { service } = build();
     expect(
-      await missingGatesOf(service.commit(SUBJECT, TENANT, SCOPE, commitDto({ reviews: [] }), DECIDER)),
+      await missingGatesOf(
+        service.commit(
+          SUBJECT,
+          TENANT,
+          SCOPE,
+          commitDto({ reviews: [] }),
+          DECIDER,
+        ),
+      ),
     ).toEqual(['required_reviews_resolved']);
   });
 
   it('blocks without a recorded finding, on a not-upheld finding and on a superseded finding', async () => {
     expect(
-      await missingGatesOf(build({ finding: null }).service.commit(SUBJECT, TENANT, SCOPE, commitDto(), DECIDER)),
+      await missingGatesOf(
+        build({ finding: null }).service.commit(
+          SUBJECT,
+          TENANT,
+          SCOPE,
+          commitDto(),
+          DECIDER,
+        ),
+      ),
     ).toEqual(expect.arrayContaining(['finding_recorded']));
-    const notUpheld = build({ finding: { id: FINDING, outcome: 'not_upheld', finding_officer_id: OFFICER, complaint_id: null } });
-    expect(await missingGatesOf(notUpheld.service.commit(SUBJECT, TENANT, SCOPE, commitDto(), DECIDER))).toEqual([
-      'finding_upheld',
-    ]);
+    const notUpheld = build({
+      finding: {
+        id: FINDING,
+        outcome: 'not_upheld',
+        finding_officer_id: OFFICER,
+        complaint_id: null,
+      },
+    });
+    expect(
+      await missingGatesOf(
+        notUpheld.service.commit(SUBJECT, TENANT, SCOPE, commitDto(), DECIDER),
+      ),
+    ).toEqual(['finding_upheld']);
     const superseded = build({ correction: { id: 'newer' } });
-    expect(await missingGatesOf(superseded.service.commit(SUBJECT, TENANT, SCOPE, commitDto(), DECIDER))).toEqual([
-      'finding_current',
-    ]);
+    expect(
+      await missingGatesOf(
+        superseded.service.commit(SUBJECT, TENANT, SCOPE, commitDto(), DECIDER),
+      ),
+    ).toEqual(['finding_current']);
   });
 
   it('treats an unparseable policy as no policy (fail closed, FR-022)', () => {
     expect(parseDecisionPolicyRules({ required_reviews: 'legal' })).toBeNull();
     expect(parseDecisionPolicyRules([])).toBeNull();
-    expect(parseDecisionPolicyRules({})).toEqual({ responseWaiverStep: false, requiredReviews: [] });
+    expect(parseDecisionPolicyRules({})).toEqual({
+      responseWaiverStep: false,
+      requiredReviews: [],
+    });
   });
 
   it('replays the same intent without a second write and refuses reuse for a different decision', async () => {
-    const stored = { id: 'decision-1', staff_id: SUBJECT, decision_kind: 'sanction', finding_id: FINDING, redundancy_proposal_id: null };
+    const stored = {
+      id: 'decision-1',
+      staff_id: SUBJECT,
+      decision_kind: 'sanction',
+      finding_id: FINDING,
+      redundancy_proposal_id: null,
+    };
     const same = build({ replay: stored });
-    await expect(same.service.commit(SUBJECT, TENANT, SCOPE, commitDto(), DECIDER)).resolves.toMatchObject({ decision: stored });
+    await expect(
+      same.service.commit(SUBJECT, TENANT, SCOPE, commitDto(), DECIDER),
+    ).resolves.toMatchObject({ decision: stored });
     expect(same.tx.employment_decisions.create).not.toHaveBeenCalled();
     await expect(
-      build({ replay: stored }).service.commit(SUBJECT, TENANT, SCOPE, commitDto({ decision_kind: 'dismissal' }), DECIDER),
-    ).rejects.toMatchObject({ response: { code: 'EMPLOYMENT.INTENT.CONFLICT' } });
+      build({ replay: stored }).service.commit(
+        SUBJECT,
+        TENANT,
+        SCOPE,
+        commitDto({ decision_kind: 'dismissal' }),
+        DECIDER,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'EMPLOYMENT.INTENT.CONFLICT' },
+    });
   });
 
   it('keeps dismissal out of the exit transition types: a decision never ends employment itself', () => {
-    expect(EMPLOYMENT_TRANSITION_TYPES as readonly string[]).not.toContain('dismissal');
+    expect(EMPLOYMENT_TRANSITION_TYPES as readonly string[]).not.toContain(
+      'dismissal',
+    );
     expect(EMPLOYMENT_DECISION_EFFECT.employmentEnded).toBe(false);
   });
 });
@@ -278,14 +397,20 @@ describe('US-16.3 a category, allegation or absence cannot select or authorize a
       model_score: 0.97,
       absence_days: 30,
     });
-    const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
     expect(errors.map((e) => e.property).sort()).toEqual(
       ['absence_days', 'complaint_category', 'model_score'].sort(),
     );
   });
 
   it('requires the human to name the decision kind', async () => {
-    const dto = plainToInstance(EmploymentDecisionCommitDto, { ...commitDto(), decision_kind: undefined });
+    const dto = plainToInstance(EmploymentDecisionCommitDto, {
+      ...commitDto(),
+      decision_kind: undefined,
+    });
     const errors = await validate(dto);
     expect(errors.map((e) => e.property)).toContain('decision_kind');
   });
@@ -293,7 +418,13 @@ describe('US-16.3 a category, allegation or absence cannot select or authorize a
   it('refuses a dismissal with no employee response and preserves the case evidence', async () => {
     const { service, tx } = build({ response: null });
     const missing = await missingGatesOf(
-      service.commit(SUBJECT, TENANT, SCOPE, commitDto({ decision_kind: 'dismissal' }), DECIDER),
+      service.commit(
+        SUBJECT,
+        TENANT,
+        SCOPE,
+        commitDto({ decision_kind: 'dismissal' }),
+        DECIDER,
+      ),
     );
     expect(missing).toEqual(['employee_response_or_waiver']);
     expect(tx.employment_decisions.create).not.toHaveBeenCalled();
@@ -323,7 +454,9 @@ describe('US-16.3 a category, allegation or absence cannot select or authorize a
       finding_id: FINDING,
       response_ref: 'response-ref-1',
     });
-    await expect(service.submitResponse(SUBJECT, TENANT, dto, DECIDER)).rejects.toMatchObject({
+    await expect(
+      service.submitResponse(SUBJECT, TENANT, dto, DECIDER),
+    ).rejects.toMatchObject({
       response: { code: 'EMPLOYMENT.RECORD.NOT_FOUND' },
     });
     tx.employment_responses.findFirst.mockResolvedValue(null);
@@ -343,13 +476,19 @@ describe('US-16.3 a category, allegation or absence cannot select or authorize a
       reason_ref: 'waiver-reason-1',
     });
     const none = build();
-    await expect(none.service.recordWaiver(SUBJECT, TENANT, SCOPE, dto, DECIDER)).rejects.toMatchObject({
+    await expect(
+      none.service.recordWaiver(SUBJECT, TENANT, SCOPE, dto, DECIDER),
+    ).rejects.toMatchObject({
       response: { code: 'EMPLOYMENT.WAIVER.NOT_DEFINED' },
     });
     expect(none.tx.employment_response_waivers.create).not.toHaveBeenCalled();
-    const defined = build({ policy: { id: POLICY, rules: { response_waiver_step: true } } });
+    const defined = build({
+      policy: { id: POLICY, rules: { response_waiver_step: true } },
+    });
     await defined.service.recordWaiver(SUBJECT, TENANT, SCOPE, dto, DECIDER);
-    expect(defined.tx.employment_response_waivers.create.mock.calls[0][0].data).toMatchObject({
+    expect(
+      defined.tx.employment_response_waivers.create.mock.calls[0][0].data,
+    ).toMatchObject({
       policy_version_id: POLICY,
       waived_by: DECIDER,
     });

@@ -145,7 +145,7 @@ export function WithdrawGradeDialog({ open, version, onClose, onWithdrawn, onSta
         <Button
           variant="contained"
           color="warning"
-          onClick={handleSubmit}
+          onClick={() => { void handleSubmit(); }}
           disabled={!published || action.pending || !!withdrawn}
           data-testid="withdraw-submit"
         >

@@ -13,7 +13,9 @@ import type {
   DurableProcessActivationTransitionResponseDto,
 } from './dto/release-activation.dto';
 
-export function toReceiptDto(row: ReleaseReceiptRow): DurableProcessActivationReceiptDto {
+export function toReceiptDto(
+  row: ReleaseReceiptRow,
+): DurableProcessActivationReceiptDto {
   return {
     receipt_id: row.receipt_id,
     from_state: row.from_state,
@@ -56,10 +58,17 @@ export async function replayCommittedReleaseIntent(
   dto: DurableProcessActivationTransitionDto,
 ): Promise<DurableProcessActivationTransitionResponseDto | null> {
   const prior = await prisma.release_receipts.findFirst({
-    where: { profile_id: profileId, intent_id: dto.intent_id, outcome: 'COMMITTED' },
+    where: {
+      profile_id: profileId,
+      intent_id: dto.intent_id,
+      outcome: 'COMMITTED',
+    },
   });
   if (!prior) return null;
-  if (prior.manifest_digest !== dto.manifest_digest || prior.to_state !== dto.to_state) {
+  if (
+    prior.manifest_digest !== dto.manifest_digest ||
+    prior.to_state !== dto.to_state
+  ) {
     throw new DomainException(
       ErrorCode.RELEASE_ACTIVATION_INTENT_CONFLICT,
       'This intent was already committed with a different transition.',

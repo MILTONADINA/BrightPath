@@ -323,7 +323,10 @@ export class CreateProgramDto {
   @MaxLength(2000)
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Admission requirements', maxLength: 2000 })
+  @ApiPropertyOptional({
+    description: 'Admission requirements',
+    maxLength: 2000,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
@@ -394,7 +397,10 @@ export class UpdateProgramDto {
   @MaxLength(2000)
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Admission requirements', maxLength: 2000 })
+  @ApiPropertyOptional({
+    description: 'Admission requirements',
+    maxLength: 2000,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(2000)

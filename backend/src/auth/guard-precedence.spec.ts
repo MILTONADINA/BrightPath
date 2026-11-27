@@ -107,10 +107,11 @@ describe('global guard allowlist precedence', () => {
  */
 describe('global guard allowlist precedence', () => {
   const reflector = new Reflector();
-  const proto = EntitlementsSubscriptionController.prototype as unknown as Record<
-    string,
-    (...args: unknown[]) => unknown
-  >;
+  const proto =
+    EntitlementsSubscriptionController.prototype as unknown as Record<
+      string,
+      (...args: unknown[]) => unknown
+    >;
   const handler = proto.subscribeToPlan;
 
   const contextFor = (request: Record<string, unknown>): ExecutionContext =>
@@ -128,9 +129,7 @@ describe('global guard allowlist precedence', () => {
   ) {
     const context = contextFor(request);
     for (const guard of guards) await guard.canActivate(context);
-    const controller = new EntitlementsSubscriptionController(
-      service as never,
-    );
+    const controller = new EntitlementsSubscriptionController(service as never);
     return handler.call(controller, request, { planId: 'plan-1' });
   }
 

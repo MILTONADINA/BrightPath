@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every hand-written lib literal and every shipped ARB catalogue and asserts none claims an unproven offline transport.
 // Feature 57 (API sync / offline) native row proof: FR-026.
 //
 // The refusal runs over the real shipped product text: every ARB catalogue
@@ -41,14 +42,14 @@ final _literals = [
 /// only exempt file because it must name the claims it refuses.
 Map<String, String> _libLiterals() {
   final literals = <String, String>{};
-  final files =
+  final productionSources =
       Directory('lib').listSync(recursive: true).whereType<File>().where(
             (f) =>
                 f.path.endsWith('.dart') &&
                 !f.path.endsWith('.g.dart') &&
                 f.path != _guard,
           );
-  for (final file in files) {
+  for (final file in productionSources) {
     final lines = file.readAsLinesSync();
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i];

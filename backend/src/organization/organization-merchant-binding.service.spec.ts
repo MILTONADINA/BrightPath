@@ -98,22 +98,42 @@ it('BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-MERCHANT-CONFIGUR
   const groupAdmin = { tenantId: TENANT, userId: GROUP_ADMIN };
   grantRole(prisma, GROUP_ADMIN, GROUP_ROOT, 'bursar');
   grantRole(prisma, GROUP_ADMIN, null, 'bursar');
-  prisma.staff.rows.push({ id: 'g', tenant_id: TENANT, organization_id: GROUP_ROOT, user_id: GROUP_ADMIN });
+  prisma.staff.rows.push({
+    id: 'g',
+    tenant_id: TENANT,
+    organization_id: GROUP_ROOT,
+    user_id: GROUP_ADMIN,
+  });
   assignment(prisma, {
     organization_id: LEAF_A,
     staff_user_id: GROUP_ADMIN,
     operation_id: OPS.COMMUNICATION_COMPOSE,
     effective_from: new Date('2026-01-01'),
   });
-  expect((await statusOf(service.propose(groupAdmin, propose()))).status).toBe(403);
-  expect((await statusOf(service.propose(groupAdmin, propose({ organization_id: GROUP_ROOT })))).status).toBe(404);
+  expect((await statusOf(service.propose(groupAdmin, propose()))).status).toBe(
+    403,
+  );
+  expect(
+    (
+      await statusOf(
+        service.propose(groupAdmin, propose({ organization_id: GROUP_ROOT })),
+      )
+    ).status,
+  ).toBe(404);
 
   const reviewed = await service.propose(maker, propose());
-  expect(reviewed).toMatchObject({ state: 'proposed', organization_id: LEAF_A });
+  expect(reviewed).toMatchObject({
+    state: 'proposed',
+    organization_id: LEAF_A,
+  });
 
   // The maker cannot approve its own proposal.
   grantRole(prisma, MAKER, LEAF_A, 'principal');
-  expect(await statusOf(service.approve(maker, reviewed.id, approval(reviewed.binding_digest)))).toEqual({
+  expect(
+    await statusOf(
+      service.approve(maker, reviewed.id, approval(reviewed.binding_digest)),
+    ),
+  ).toEqual({
     status: 403,
     code: 'MERCHANT.BINDING.SELF_APPROVAL',
   });
@@ -121,13 +141,26 @@ it('BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-MERCHANT-CONFIGUR
   // Substituting account, environment or leaf leaves the reviewed digest unmatched.
   const substitute = await service.propose(
     maker,
-    propose({ merchant_account_ref: 'acct-99998888', environment: 'production' }),
+    propose({
+      merchant_account_ref: 'acct-99998888',
+      environment: 'production',
+    }),
   );
-  expect(await statusOf(service.approve(approver, substitute.id, approval(reviewed.binding_digest)))).toEqual({
+  expect(
+    await statusOf(
+      service.approve(
+        approver,
+        substitute.id,
+        approval(reviewed.binding_digest),
+      ),
+    ),
+  ).toEqual({
     status: 409,
     code: 'MERCHANT.BINDING.SUBSTITUTED',
   });
-  expect(prisma.merchant_bindings.rows.filter((r: any) => r.state === 'active')).toHaveLength(0);
+  expect(
+    prisma.merchant_bindings.rows.filter((r: any) => r.state === 'active'),
+  ).toHaveLength(0);
 
   // A revocation raced before activation wins.
   await service.revoke(approver, substitute.id, {
@@ -136,20 +169,40 @@ it('BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-MERCHANT-CONFIGUR
     reason: 'wrong account',
   } as any);
   expect(
-    (await statusOf(service.approve(approver, substitute.id, approval(substitute.binding_digest)))).status,
+    (
+      await statusOf(
+        service.approve(
+          approver,
+          substitute.id,
+          approval(substitute.binding_digest),
+        ),
+      )
+    ).status,
   ).toBe(409);
 
   // The exact reviewed binding activates; a newer reviewed binding supersedes it.
-  const active = await service.approve(approver, reviewed.id, approval(reviewed.binding_digest));
+  const active = await service.approve(
+    approver,
+    reviewed.id,
+    approval(reviewed.binding_digest),
+  );
   expect(active).toMatchObject({ state: 'active', approved_by: APPROVER });
-  const next = await service.propose(maker, propose({ merchant_account_ref: 'acct-33334444' }));
+  const next = await service.propose(
+    maker,
+    propose({ merchant_account_ref: 'acct-33334444' }),
+  );
   await service.approve(approver, next.id, approval(next.binding_digest));
-  const effective = prisma.merchant_bindings.rows.filter((r: any) => r.state === 'active');
+  const effective = prisma.merchant_bindings.rows.filter(
+    (r: any) => r.state === 'active',
+  );
   expect(effective.map((r: any) => r.id)).toEqual([next.id]);
 
   // Every write predicates tenant and leaf.
   for (const call of prisma.merchant_bindings.updateMany.mock.calls) {
-    expect(call[0].where).toMatchObject({ tenant_id: TENANT, organization_id: LEAF_A });
+    expect(call[0].where).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: LEAF_A,
+    });
   }
 });
 
@@ -158,10 +211,23 @@ it('BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-FRESH013-AC-002: 
   const proposed = await service.propose(maker, propose());
 
   // Before approval nothing can be initiated against the proposal.
-  expect((await statusOf(assertPaymentInitiationBinding(prisma, initiation(proposed.id)))).status).toBe(403);
+  expect(
+    (
+      await statusOf(
+        assertPaymentInitiationBinding(prisma, initiation(proposed.id)),
+      )
+    ).status,
+  ).toBe(403);
 
-  await service.approve(approver, proposed.id, approval(proposed.binding_digest));
-  const identity = await assertPaymentInitiationBinding(prisma, initiation(proposed.id));
+  await service.approve(
+    approver,
+    proposed.id,
+    approval(proposed.binding_digest),
+  );
+  const identity = await assertPaymentInitiationBinding(
+    prisma,
+    initiation(proposed.id),
+  );
   expect(identity).toMatchObject({
     binding_id: proposed.id,
     organization_id: LEAF_A,
@@ -176,7 +242,14 @@ it('BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-FRESH013-AC-002: 
     { providerOperationId: 'sandbox.refund' },
     { tenantId: '92000000-0000-4000-8000-0000000000ff' },
   ]) {
-    expect(await statusOf(assertPaymentInitiationBinding(prisma, initiation(proposed.id, substituted)))).toEqual({
+    expect(
+      await statusOf(
+        assertPaymentInitiationBinding(
+          prisma,
+          initiation(proposed.id, substituted),
+        ),
+      ),
+    ).toEqual({
       status: 403,
       code: 'MERCHANT.BINDING.INITIATION_DENIED',
     });
@@ -188,7 +261,13 @@ it('BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-FRESH013-AC-002: 
     intent_id: uuid(),
     reason: 'closed account',
   } as any);
-  expect((await statusOf(assertPaymentInitiationBinding(prisma, initiation(proposed.id)))).status).toBe(403);
+  expect(
+    (
+      await statusOf(
+        assertPaymentInitiationBinding(prisma, initiation(proposed.id)),
+      )
+    ).status,
+  ).toBe(403);
   const reconciled = reconciliationMerchantIdentity(identity);
   expect(reconciled).toEqual(identity);
   expect(Object.isFrozen(reconciled)).toBe(true);

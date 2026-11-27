@@ -511,13 +511,29 @@ describe('grades learner visibility', () => {
       r.tenant_id === d.tenant_id && r.intent_id === d.intent_id;
     const db: Row = {
       students: makeTable([
-        { id: LEARNER, tenant_id: TENANT, organization_id: SCHOOL, profile_id: null, deleted_at: null },
+        {
+          id: LEARNER,
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          profile_id: null,
+          deleted_at: null,
+        },
       ]),
       user_roles: makeTable([
-        { user_id: REGISTRAR, tenant_id: TENANT, role: 'registrar', organization_id: SCHOOL },
+        {
+          user_id: REGISTRAR,
+          tenant_id: TENANT,
+          role: 'registrar',
+          organization_id: SCHOOL,
+        },
       ]),
       transcript_requests: makeTable([
-        { id: REQUEST, tenant_id: TENANT, organization_id: SCHOOL, student_id: LEARNER },
+        {
+          id: REQUEST,
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          student_id: LEARNER,
+        },
       ]),
       // The learner's GPA is high. Nothing below may read it to recognise anything.
       gpa_projections: makeTable([
@@ -569,29 +585,47 @@ describe('grades learner visibility', () => {
       publication: 'on_approved_decision',
     }) as never;
   const publishDto = () =>
-    ({ intent_id: randomUUID(), student_id: LEARNER, award_code: CODE }) as never;
+    ({
+      intent_id: randomUUID(),
+      student_id: LEARNER,
+      award_code: CODE,
+    }) as never;
   const fields = (issuer: string) => ({ issuer_id: issuer }) as never;
 
   it('BP-BLUEPRINT-0589-AC-001 publishes no recognition without a versioned award and lawful disclosure decision', async () => {
     for (const gpa of ['3.5', '4.0']) {
       const env = setup(gpa);
       // No award rule: nothing is published, automatically or on request.
-      await expect(env.awards.publish(publishDto(), env.req)).rejects.toMatchObject({
+      await expect(
+        env.awards.publish(publishDto(), env.req),
+      ).rejects.toMatchObject({
         response: { code: 'AWARD.RULE.NOT_CONFIGURED' },
       });
       // A versioned rule but no award decision: still nothing.
       await env.awards.activateRule(ruleDto(), env.req);
-      await expect(env.awards.publish(publishDto(), env.req)).rejects.toMatchObject({
+      await expect(
+        env.awards.publish(publishDto(), env.req),
+      ).rejects.toMatchObject({
         response: { code: 'AWARD.DECISION.NONE' },
       });
       expect(env.projections).toHaveLength(0);
 
       // An approved, consented decision, but no issuer disclosure decision yet.
       await env.recognition.recordAwardDecision(
-        { intent_id: randomUUID(), student_id: LEARNER, award_code: CODE, status: 'approved', consent: 'granted' } as never,
+        {
+          intent_id: randomUUID(),
+          student_id: LEARNER,
+          award_code: CODE,
+          status: 'approved',
+          consent: 'granted',
+        } as never,
         env.req,
       );
-      const undisclosed = await env.recognition.recognitionFields(REQUEST, fields(ISSUER), env.req);
+      const undisclosed = await env.recognition.recognitionFields(
+        REQUEST,
+        fields(ISSUER),
+        env.req,
+      );
       expect(undisclosed.published).toEqual([]);
       expect(undisclosed.withheld).toEqual([
         { award_code: CODE, reason: 'policy_not_configured' },
@@ -599,12 +633,24 @@ describe('grades learner visibility', () => {
 
       // Only the issuer whose approved policy names the award may carry it.
       await env.recognition.approveDisclosurePolicy(
-        { intent_id: randomUUID(), issuer_id: ISSUER, disclosed_recognition_fields: [CODE] } as never,
+        {
+          intent_id: randomUUID(),
+          issuer_id: ISSUER,
+          disclosed_recognition_fields: [CODE],
+        } as never,
         env.req,
       );
-      const lawful = await env.recognition.recognitionFields(REQUEST, fields(ISSUER), env.req);
+      const lawful = await env.recognition.recognitionFields(
+        REQUEST,
+        fields(ISSUER),
+        env.req,
+      );
       expect(lawful.published).toEqual([CODE]);
-      const other = await env.recognition.recognitionFields(REQUEST, fields(OTHER_ISSUER), env.req);
+      const other = await env.recognition.recognitionFields(
+        REQUEST,
+        fields(OTHER_ISSUER),
+        env.req,
+      );
       expect(other.published).toEqual([]);
     }
   });

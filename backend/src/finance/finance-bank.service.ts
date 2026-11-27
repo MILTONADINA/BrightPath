@@ -68,7 +68,12 @@ export class FinanceBankService {
         throw new BadRequestException('Invalid amount for invoice balance');
       }
       // FR-014: bind to the school leaf's single verified merchant first.
-      const merchant = await bindMerchant(tx, { tenantId: t, organizationId: ctx.organizationId, gateway: 'bank_transfer', config: null });
+      const merchant = await bindMerchant(tx, {
+        tenantId: t,
+        organizationId: ctx.organizationId,
+        gateway: 'bank_transfer',
+        config: null,
+      });
       const reservation = await reserveInvoicePaymentAttempt(tx, attempt);
       if (!reservation) return null;
       const dup = await findRecentPendingPayment(tx, attempt);

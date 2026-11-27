@@ -332,15 +332,15 @@ describe('FR-014 kill points on the intent path leave exactly one intent and one
     // The duplicate of the late intent answers the SAME stored conflict.
     const second = await s.send(late).catch((e: unknown) => e);
     expect(second).toMatchObject({ code: ErrorCode.SYNC_CONFLICT });
-    expect(
-      (second as { details: Row }).details.conflict_id,
-    ).toBe((first as { details: Row }).details.conflict_id);
+    expect((second as { details: Row }).details.conflict_id).toBe(
+      (first as { details: Row }).details.conflict_id,
+    );
 
     expect(s.state().conflicts).toHaveLength(1);
     expect(s.state().evidence).toHaveLength(1);
-    expect(
-      s.state().intents.filter((r) => r.intent_id === INTENT_C),
-    ).toEqual([]);
+    expect(s.state().intents.filter((r) => r.intent_id === INTENT_C)).toEqual(
+      [],
+    );
   });
 
   it('FR-014: a dependent arriving before its dependency is deferred with no claim, then applied in order', async () => {

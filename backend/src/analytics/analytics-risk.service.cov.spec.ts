@@ -1,10 +1,12 @@
 import { AnalyticsRiskService } from './analytics-risk.service';
 
 jest.mock('./analytics-access-scope.helper', () => ({
-  assertAnalyticsStudentAccess: jest.fn(async (_prisma: unknown, _ctx: unknown, studentId: string) => {
-    if (studentId === 'missing') return null;
-    return { id: studentId, first_name: 'Ada', last_name: 'Lovelace' };
-  }),
+  assertAnalyticsStudentAccess: jest.fn(
+    async (_prisma: unknown, _ctx: unknown, studentId: string) => {
+      if (studentId === 'missing') return null;
+      return { id: studentId, first_name: 'Ada', last_name: 'Lovelace' };
+    },
+  ),
 }));
 
 const context = {
@@ -18,7 +20,11 @@ describe('AnalyticsRiskService context path', () => {
   const prisma = {
     profiles: { findUnique: jest.fn() },
     attendance: { count: jest.fn().mockResolvedValue(0) },
-    grades: { aggregate: jest.fn().mockResolvedValue({ _avg: { percentage: null }, _count: { _all: 2 } }) },
+    grades: {
+      aggregate: jest
+        .fn()
+        .mockResolvedValue({ _avg: { percentage: null }, _count: { _all: 2 } }),
+    },
   };
   const service = new AnalyticsRiskService(prisma as never);
 
@@ -30,13 +36,21 @@ describe('AnalyticsRiskService context path', () => {
   });
 
   it('returns empty when access denies the student', async () => {
-    const score = await service.calculate('user-1', 'missing', context as never);
+    const score = await service.calculate(
+      'user-1',
+      'missing',
+      context as never,
+    );
     expect(score.risk_score).toBe(0);
     expect(score.factors).toEqual([]);
   });
 
   it('bulk-scores each distinct id the access check returns', async () => {
-    const out = await service.calculateBulk('user-1', ['stu-1', 'stu-1', 'stu-2'], context as never);
+    const out = await service.calculateBulk(
+      'user-1',
+      ['stu-1', 'stu-1', 'stu-2'],
+      context as never,
+    );
     expect(out.map((row) => row.student_id)).toEqual(['stu-1', 'stu-2']);
   });
 });

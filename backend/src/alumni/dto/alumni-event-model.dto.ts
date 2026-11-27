@@ -54,24 +54,34 @@ class AlumniEventFieldsDto extends AlumniEventIntentDto {
   @Matches(LOCAL_VALUE)
   local_end?: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Validated location reference' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Validated location reference',
+  })
   @IsOptional()
   @IsUUID()
   location_ref_id?: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Registration/capacity policy version' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Registration/capacity policy version',
+  })
   @IsOptional()
   @IsUUID()
   policy_version_id?: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Finance obligation reference (no payment flag)' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Finance obligation reference (no payment flag)',
+  })
   @IsOptional()
   @IsUUID()
   fee_obligation_ref?: string;
 
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Provider-session reference; refused while virtual events are off',
+    description:
+      'Provider-session reference; refused while virtual events are off',
   })
   @IsOptional()
   @IsUUID()
@@ -89,7 +99,10 @@ export class AlumniEventCreateDto extends AlumniEventFieldsDto {
   @MaxLength(255)
   title!: string;
 
-  @ApiProperty({ maxLength: 80, description: 'Event type is data; it selects no policy' })
+  @ApiProperty({
+    maxLength: 80,
+    description: 'Event type is data; it selects no policy',
+  })
   @IsString()
   @MinLength(1)
   @MaxLength(80)
@@ -97,7 +110,11 @@ export class AlumniEventCreateDto extends AlumniEventFieldsDto {
 }
 
 export class AlumniEventUpdateDto extends AlumniEventFieldsDto {
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'CAS: the current version' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'CAS: the current version',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -127,19 +144,28 @@ export class AlumniEventModelPageQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Keyset cursor (last id)' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Keyset cursor (last id)',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;
 }
 
 export class AlumniEventListQueryDto extends AlumniEventModelPageQueryDto {
-  @ApiPropertyOptional({ example: '2026-12-01', description: 'School-local date' })
+  @ApiPropertyOptional({
+    example: '2026-12-01',
+    description: 'School-local date',
+  })
   @IsOptional()
   @Matches(LOCAL_DATE)
   from_local_date?: string;
 
-  @ApiPropertyOptional({ example: '2026-12-31', description: 'School-local date' })
+  @ApiPropertyOptional({
+    example: '2026-12-31',
+    description: 'School-local date',
+  })
   @IsOptional()
   @Matches(LOCAL_DATE)
   to_local_date?: string;
@@ -154,12 +180,18 @@ export class AlumniEventLocationValidateDto extends AlumniEventIntentDto {
   @IsIn(['SCHOOL_VENUE', 'EXTERNAL'])
   kind!: 'SCHOOL_VENUE' | 'EXTERNAL';
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'School venue reference' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'School venue reference',
+  })
   @IsOptional()
   @IsUUID()
   venue_ref?: string;
 
-  @ApiPropertyOptional({ maxLength: 500, description: 'External destination (refused: O-46-1)' })
+  @ApiPropertyOptional({
+    maxLength: 500,
+    description: 'External destination (refused: O-46-1)',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(500)
@@ -185,7 +217,11 @@ class AlumniEventPolicyValuesDto extends AlumniEventIntentDto {
   @IsBoolean()
   waitlist_enabled!: boolean;
 
-  @ApiProperty({ minimum: 0, maximum: 10080, description: 'Holds are refused until a durable expiry job exists' })
+  @ApiProperty({
+    minimum: 0,
+    maximum: 10080,
+    description: 'Holds are refused until a durable expiry job exists',
+  })
   @IsInt()
   @Min(0)
   @Max(10080)
@@ -199,7 +235,11 @@ export class AlumniEventPolicyCreateDto extends AlumniEventPolicyValuesDto {
 }
 
 export class AlumniEventPolicyVersionDto extends AlumniEventPolicyValuesDto {
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'CAS: the current version' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'CAS: the current version',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -241,7 +281,11 @@ export class AlumniEventReservationCreateDto extends AlumniEventIntentDto {
 }
 
 export class AlumniEventCheckInDto extends AlumniEventIntentDto {
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Exact published event version' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Exact published event version',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -256,7 +300,10 @@ export class AlumniEventCheckInDto extends AlumniEventIntentDto {
   @IsUUID()
   guest_id?: string;
 
-  @ApiPropertyOptional({ maxLength: 120, description: 'Opaque device reference' })
+  @ApiPropertyOptional({
+    maxLength: 120,
+    description: 'Opaque device reference',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(120)
@@ -296,7 +343,11 @@ export class AlumniEventAttendanceDecisionDto extends AlumniEventIntentDto {
   @IsUUID()
   evidence_check_in_id?: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'CAS: current decision version (0 when none)' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 0,
+    description: 'CAS: current decision version (0 when none)',
+  })
   @IsInt()
   @Min(0)
   @Max(2147483647)
@@ -304,13 +355,19 @@ export class AlumniEventAttendanceDecisionDto extends AlumniEventIntentDto {
 }
 
 export class AlumniEventAccommodationDto extends AlumniEventIntentDto {
-  @ApiProperty({ maxLength: 200, description: 'Minimum operational adjustment' })
+  @ApiProperty({
+    maxLength: 200,
+    description: 'Minimum operational adjustment',
+  })
   @IsString()
   @MinLength(1)
   @MaxLength(200)
   operational_adjustment!: string;
 
-  @ApiPropertyOptional({ maxLength: 2000, description: 'Protected basis (restricted partition)' })
+  @ApiPropertyOptional({
+    maxLength: 2000,
+    description: 'Protected basis (restricted partition)',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(2000)

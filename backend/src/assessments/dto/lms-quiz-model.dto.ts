@@ -24,11 +24,18 @@ import { EXPLANATION_POLICIES } from '../../common/graph-lms-quiz-model-attempt-
 const DECIMAL = /^(0|[1-9]\d{0,9})(?:\.(\d{1,4}))?$/;
 
 /** Minimum audited purposes an examiner may state for a protected key read. */
-export const LMS_QUIZ_KEY_READ_PURPOSES = ['MARKING', 'MODERATION', 'APPEAL_REVIEW'] as const;
+export const LMS_QUIZ_KEY_READ_PURPOSES = [
+  'MARKING',
+  'MODERATION',
+  'APPEAL_REVIEW',
+] as const;
 
 /** POST /lms/quizzes — exactly one anchor is enforced by the service (FR-001). */
 export class LmsQuizCreateDto {
-  @ApiProperty({ format: 'uuid', description: 'Durable intent id (idempotent replay key).' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Durable intent id (idempotent replay key).',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -38,23 +45,35 @@ export class LmsQuizCreateDto {
   @MaxLength(255)
   title!: string;
 
-  @ApiProperty({ description: 'Versioned assessment category reference.', maxLength: 120 })
+  @ApiProperty({
+    description: 'Versioned assessment category reference.',
+    maxLength: 120,
+  })
   @IsString()
   @MinLength(1)
   @MaxLength(120)
   assessment_category_version!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Tertiary offering anchor.' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Tertiary offering anchor.',
+  })
   @IsOptional()
   @IsUUID()
   offering_id?: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'K-12 class (with subject_id).' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'K-12 class (with subject_id).',
+  })
   @IsOptional()
   @IsUUID()
   class_id?: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'K-12 subject (with class_id).' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'K-12 subject (with class_id).',
+  })
   @IsOptional()
   @IsUUID()
   subject_id?: string;
@@ -93,46 +112,101 @@ export class LmsQuizPolicyBindDto {
   @Matches(DECIMAL)
   max_score!: string;
 
-  @ApiProperty(REF) @IsString() @MinLength(1) @MaxLength(200) score_unit!: string;
+  @ApiProperty(REF)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  score_unit!: string;
 
-  @ApiProperty({ minimum: 0, maximum: 4 }) @IsInt() @Min(0) @Max(4) score_precision!: number;
+  @ApiProperty({ minimum: 0, maximum: 4 })
+  @IsInt()
+  @Min(0)
+  @Max(4)
+  score_precision!: number;
 
-  @ApiProperty(REF) @IsString() @MinLength(1) @MaxLength(200) scoring_policy_ref!: string;
-  @ApiProperty(REF) @IsString() @MinLength(1) @MaxLength(200) publication_policy_ref!: string;
-  @ApiProperty(REF) @IsString() @MinLength(1) @MaxLength(200) timing_policy_ref!: string;
-  @ApiProperty({ format: 'uuid', description: 'Opaque id of an lms_accommodation_partitions row (FR-004).' })
+  @ApiProperty(REF)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  scoring_policy_ref!: string;
+  @ApiProperty(REF)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  publication_policy_ref!: string;
+  @ApiProperty(REF)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  timing_policy_ref!: string;
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Opaque id of an lms_accommodation_partitions row (FR-004).',
+  })
   @IsUUID()
   accommodation_policy_ref!: string;
-  @ApiProperty(REF) @IsString() @MinLength(1) @MaxLength(200) attempt_policy_ref!: string;
-  @ApiProperty(REF) @IsString() @MinLength(1) @MaxLength(200) delivery_policy_ref!: string;
-  @ApiProperty(REF) @IsString() @MinLength(1) @MaxLength(200) integrity_policy_ref!: string;
+  @ApiProperty(REF)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  attempt_policy_ref!: string;
+  @ApiProperty(REF)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  delivery_policy_ref!: string;
+  @ApiProperty(REF)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  integrity_policy_ref!: string;
 
-  @ApiPropertyOptional({ ...REF, description: 'Separately reviewed proctoring policy; never a Boolean.' })
+  @ApiPropertyOptional({
+    ...REF,
+    description: 'Separately reviewed proctoring policy; never a Boolean.',
+  })
   @IsOptional()
   @IsString()
   @MinLength(1)
   @MaxLength(200)
   proctoring_review_ref?: string;
 
-  @ApiProperty({ minimum: 1, maximum: 100 }) @IsInt() @Min(1) @Max(100) attempts_allowed!: number;
+  @ApiProperty({ minimum: 1, maximum: 100 })
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  attempts_allowed!: number;
 
   @ApiProperty({ enum: EXPLANATION_POLICIES })
   @IsIn(EXPLANATION_POLICIES)
   explanation_policy!: string;
 
-  @ApiProperty({ minimum: 1, maximum: 86400 }) @IsInt() @Min(1) @Max(86400) duration_seconds!: number;
+  @ApiProperty({ minimum: 1, maximum: 86400 })
+  @IsInt()
+  @Min(1)
+  @Max(86400)
+  duration_seconds!: number;
 
-  @ApiProperty({ format: 'date-time', description: 'Canonical instant with offset.' })
+  @ApiProperty({
+    format: 'date-time',
+    description: 'Canonical instant with offset.',
+  })
   @IsISO8601({ strict: true })
   opens_at!: string;
 
-  @ApiProperty({ format: 'date-time' }) @IsISO8601({ strict: true }) closes_at!: string;
+  @ApiProperty({ format: 'date-time' })
+  @IsISO8601({ strict: true })
+  closes_at!: string;
 
-  @ApiProperty({ description: 'Whether the opening instant itself is inside the window.' })
+  @ApiProperty({
+    description: 'Whether the opening instant itself is inside the window.',
+  })
   @IsBoolean()
   opens_inclusive!: boolean;
 
-  @ApiProperty({ description: 'Whether the closing instant itself is inside the window.' })
+  @ApiProperty({
+    description: 'Whether the closing instant itself is inside the window.',
+  })
   @IsBoolean()
   closes_inclusive!: boolean;
 
@@ -142,14 +216,20 @@ export class LmsQuizPolicyBindDto {
   @MaxLength(64)
   local_timezone!: string;
 
-  @ApiProperty(REF) @IsString() @MinLength(1) @MaxLength(200) calendar_version!: string;
+  @ApiProperty(REF)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  calendar_version!: string;
 }
 
 /** POST /lms/quizzes/:id/questions — payload is checked per question_type (FR-003). */
 export class LmsQuizQuestionCreateDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intent_id!: string;
 
-  @ApiProperty({ enum: LMS_QUESTION_TYPES }) @IsIn(LMS_QUESTION_TYPES) question_type!: string;
+  @ApiProperty({ enum: LMS_QUESTION_TYPES })
+  @IsIn(LMS_QUESTION_TYPES)
+  question_type!: string;
 
   @ApiProperty({ maxLength: 10000, description: 'Stored as inert text.' })
   @IsString()
@@ -161,15 +241,26 @@ export class LmsQuizQuestionCreateDto {
   @Matches(DECIMAL)
   points!: string;
 
-  @ApiProperty({ type: 'object', additionalProperties: true, description: 'Typed payload, schema v1.' })
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Typed payload, schema v1.',
+  })
   @IsObject()
   payload!: Record<string, unknown>;
 
-  @ApiProperty({ type: 'object', additionalProperties: true, description: 'text_alternative + locales.' })
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    description: 'text_alternative + locales.',
+  })
   @IsObject()
   accessibility!: Record<string, unknown>;
 
-  @ApiPropertyOptional({ maxLength: 10000, description: 'Stored in the explanation partition.' })
+  @ApiPropertyOptional({
+    maxLength: 10000,
+    description: 'Stored in the explanation partition.',
+  })
   @IsOptional()
   @IsString()
   @MinLength(1)
@@ -198,7 +289,10 @@ export class LmsQuizKeyWriteDto {
   @IsObject()
   key_payload?: Record<string, unknown>;
 
-  @ApiPropertyOptional({ maxLength: 200, description: 'Rubric version reference.' })
+  @ApiPropertyOptional({
+    maxLength: 200,
+    description: 'Rubric version reference.',
+  })
   @IsOptional()
   @IsString()
   @MinLength(1)
@@ -217,7 +311,10 @@ export class LmsQuizKeyReadQueryDto {
 export class LmsQuizAttemptAllocateDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intent_id!: string;
 
-  @ApiPropertyOptional({ description: 'Accepted for wire compatibility and IGNORED: never authority.' })
+  @ApiPropertyOptional({
+    description:
+      'Accepted for wire compatibility and IGNORED: never authority.',
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -235,7 +332,9 @@ export class LmsQuizAnswerSaveDto {
   @Max(1000000)
   sequence_no!: number;
 
-  @ApiProperty({ enum: LMS_QUESTION_TYPES }) @IsIn(LMS_QUESTION_TYPES) response_type!: string;
+  @ApiProperty({ enum: LMS_QUESTION_TYPES })
+  @IsIn(LMS_QUESTION_TYPES)
+  response_type!: string;
 
   @ApiProperty({ type: 'object', additionalProperties: true })
   @IsObject()

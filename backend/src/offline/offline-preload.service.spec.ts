@@ -1,5 +1,8 @@
 import { OfflinePreloadService } from './offline-preload.service';
-import { admittedBoundaryKeys, assertPreloadAdmitted } from './offline-boundaries.helper';
+import {
+  admittedBoundaryKeys,
+  assertPreloadAdmitted,
+} from './offline-boundaries.helper';
 import {
   FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY,
   OfflineBoundaryProfile,
@@ -328,13 +331,17 @@ describe('feature 27 FR-009/FR-010/FR-011: PWA preload retention boundary', () =
       code = (e as { response?: { code?: string } }).response?.code;
     }
     expect(code).toBe('RELEASE.OPERATION.DISABLED');
-    expect(admittedBoundaryKeys('pwa', FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY).size).toBe(0);
+    expect(
+      admittedBoundaryKeys('pwa', FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY).size,
+    ).toBe(0);
 
     // A profile admitting exactly one journey with a declared projection/intent.
     expect(pwaRegistrationAllowed(admitted)).toBe(true);
     expect(pwaPartitionViolations(admitted.pwaJourneys)).toEqual([]);
     expect(() => assertPreloadAdmitted(admitted)).not.toThrow();
-    expect([...admittedBoundaryKeys('pwa', admitted)]).toEqual(['timetable.view|*|*']);
+    expect([...admittedBoundaryKeys('pwa', admitted)]).toEqual([
+      'timetable.view|*|*',
+    ]);
 
     // The user earlier opened unrelated routes and a signed private file URL:
     // only the journey's declared resource survives the cache inventory.
@@ -349,7 +356,11 @@ describe('feature 27 FR-009/FR-010/FR-011: PWA preload retention boundary', () =
       ],
       admitted,
     ).map((e) => e.url);
-    expect(evicted).toEqual(['/portal/finance/invoices', '/api/v1/students?page=1', signed]);
+    expect(evicted).toEqual([
+      '/portal/finance/invoices',
+      '/api/v1/students?page=1',
+      signed,
+    ]);
 
     // Replay holds only the journey's declared intent type; a generic write
     // or another journey's intent is rejected.
@@ -368,9 +379,14 @@ describe('feature 27 FR-009/FR-010/FR-011: PWA preload retention boundary', () =
 
     // Turning PWA mode off evicts and refuses everything (FR-011).
     const off: OfflineBoundaryProfile = { ...admitted, pwaMode: 'off' };
-    expect(pwaCacheViolations([{ url: '/assets/timetable-3f9a1c2b.js' }], off)).toHaveLength(1);
     expect(
-      pwaReplayViolations([{ journeyId: 'timetable.view', intentType: 'timetable.view.ack' }], off),
+      pwaCacheViolations([{ url: '/assets/timetable-3f9a1c2b.js' }], off),
+    ).toHaveLength(1);
+    expect(
+      pwaReplayViolations(
+        [{ journeyId: 'timetable.view', intentType: 'timetable.view.ack' }],
+        off,
+      ),
     ).toHaveLength(1);
     expect(() => assertPreloadAdmitted(off)).toThrow();
   });

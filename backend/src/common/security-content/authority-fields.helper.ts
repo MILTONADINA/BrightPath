@@ -16,21 +16,63 @@
 export const AUTHORITY_FIELD_CLASSES = Object.freeze({
   tenant: ['tenant_id', 'tenantId', 'tenant'],
   school: ['school_id', 'schoolId', 'organization_id', 'organizationId'],
-  principal: ['principal_id', 'principalId', 'actor_id', 'actorId', 'user_id', 'userId'],
-  role: ['role', 'roles', 'role_id', 'roleId', 'is_admin', 'isAdmin', 'permissions', 'capabilities'],
-  status: ['status', 'lifecycle_state', 'lifecycleState', 'approval_status', 'approvalStatus'],
+  principal: [
+    'principal_id',
+    'principalId',
+    'actor_id',
+    'actorId',
+    'user_id',
+    'userId',
+  ],
+  role: [
+    'role',
+    'roles',
+    'role_id',
+    'roleId',
+    'is_admin',
+    'isAdmin',
+    'permissions',
+    'capabilities',
+  ],
+  status: [
+    'status',
+    'lifecycle_state',
+    'lifecycleState',
+    'approval_status',
+    'approvalStatus',
+  ],
   price: ['price', 'unit_price', 'unitPrice', 'amount_due', 'amountDue'],
-  balance: ['balance', 'outstanding_balance', 'outstandingBalance', 'credit_balance'],
-  ownership: ['owner_id', 'ownerId', 'created_by', 'createdBy', 'uploaded_by', 'uploadedBy'],
+  balance: [
+    'balance',
+    'outstanding_balance',
+    'outstandingBalance',
+    'credit_balance',
+  ],
+  ownership: [
+    'owner_id',
+    'ownerId',
+    'created_by',
+    'createdBy',
+    'uploaded_by',
+    'uploadedBy',
+  ],
 } as const);
 
 export type AuthorityFieldClass = keyof typeof AUTHORITY_FIELD_CLASSES;
 
-export const PROTOTYPE_POLLUTION_KEYS = Object.freeze(['__proto__', 'constructor', 'prototype']);
+export const PROTOTYPE_POLLUTION_KEYS = Object.freeze([
+  '__proto__',
+  'constructor',
+  'prototype',
+]);
 
 const FIELD_TO_CLASS: ReadonlyMap<string, AuthorityFieldClass> = new Map(
-  (Object.entries(AUTHORITY_FIELD_CLASSES) as [AuthorityFieldClass, readonly string[]][])
-    .flatMap(([cls, names]) => names.map((n) => [n, cls] as const)),
+  (
+    Object.entries(AUTHORITY_FIELD_CLASSES) as [
+      AuthorityFieldClass,
+      readonly string[],
+    ][]
+  ).flatMap(([cls, names]) => names.map((n) => [n, cls] as const)),
 );
 
 export interface AuthorityFieldFinding {
@@ -65,7 +107,8 @@ export function findAuthorityFields(
         continue;
       }
       const cls = FIELD_TO_CLASS.get(key);
-      if (cls && !exempt.has(childPath)) findings.push({ path: childPath, fieldClass: cls });
+      if (cls && !exempt.has(childPath))
+        findings.push({ path: childPath, fieldClass: cls });
       walk((value as Record<string, unknown>)[key], childPath, depth + 1);
     }
   };
@@ -74,6 +117,8 @@ export function findAuthorityFields(
 }
 
 /** Class-only description safe to return in a 400 (no values, no paths of PII). */
-export function describeAuthorityFindings(findings: readonly AuthorityFieldFinding[]): string[] {
+export function describeAuthorityFindings(
+  findings: readonly AuthorityFieldFinding[],
+): string[] {
   return [...new Set(findings.map((f) => `${f.path}:${f.fieldClass}`))];
 }

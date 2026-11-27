@@ -12,13 +12,21 @@ import { ErrorCode } from '../../common/errors/error-codes';
  */
 export const STOCK_REPORT_DEPENDENCY = Object.freeze({
   feature: 'feature-59-asset-stock-model',
-  missing: ['stock_movement_ledger', 'stock_lots', 'stock_expiry_classes', 'stock_count_variances'],
+  missing: [
+    'stock_movement_ledger',
+    'stock_lots',
+    'stock_expiry_classes',
+    'stock_count_variances',
+  ],
 });
 
 export function denyStockReport(): never {
   throw new DomainException(
     ErrorCode.ASSET_REPORT_DEPENDENCY_MISSING,
     'The stock report needs the Feature 59 movement ledger, which is not available.',
-    { dependency: STOCK_REPORT_DEPENDENCY.feature, missing: [...STOCK_REPORT_DEPENDENCY.missing] },
+    {
+      dependency: STOCK_REPORT_DEPENDENCY.feature,
+      missing: [...STOCK_REPORT_DEPENDENCY.missing],
+    },
   );
 }

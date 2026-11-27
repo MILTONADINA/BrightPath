@@ -22,7 +22,10 @@ export class RecordBoundariesTransferCreateRequestDto {
   @IsUUID()
   destination_organization_id!: string;
 
-  @ApiProperty({ description: 'Learner (student) id at the source school', format: 'uuid' })
+  @ApiProperty({
+    description: 'Learner (student) id at the source school',
+    format: 'uuid',
+  })
   @IsUUID()
   learner_id!: string;
 

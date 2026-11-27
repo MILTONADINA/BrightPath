@@ -64,7 +64,9 @@ export async function lockWriteoffObligation(
   const fresh = await tx.invoices.findFirst({
     where: {
       ...where,
-      students: { is: { organization_id: organizationId, tenant_id: tenantId } },
+      students: {
+        is: { organization_id: organizationId, tenant_id: tenantId },
+      },
     },
     select: {
       id: true,
@@ -165,7 +167,8 @@ export function assertSettledBasis(
 ): void {
   if (
     !obligation.amountPaid.equals(basisAmountPaid) ||
-    (basisTotalAmount !== null && !obligation.totalAmount.equals(basisTotalAmount))
+    (basisTotalAmount !== null &&
+      !obligation.totalAmount.equals(basisTotalAmount))
   ) {
     throw new DomainException(
       ErrorCode.FINANCE_WRITEOFF_CONCURRENT_PAYMENT,

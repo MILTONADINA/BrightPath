@@ -47,16 +47,19 @@ export class SchoolCreateController {
 
   @Post()
   @ApiOperation({
-    summary: 'Create a school leaf and its single profile in one transaction (SCHOOL_CREATE)',
+    summary:
+      'Create a school leaf and its single profile in one transaction (SCHOOL_CREATE)',
   })
   @ApiHeader({
     name: 'Idempotency-Key',
     required: true,
-    description: 'Bound to the body intent_id by the shared IdempotencyInterceptor',
+    description:
+      'Bound to the body intent_id by the shared IdempotencyInterceptor',
   })
   @ApiCreatedResponse({
     type: TenancyLifecycleSchoolCreateResponseDto,
-    description: 'Pair created (a replay of the same intent returns the same creation)',
+    description:
+      'Pair created (a replay of the same intent returns the same creation)',
   })
   @ApiConflictResponse({
     description:

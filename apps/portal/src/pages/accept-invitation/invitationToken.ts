@@ -89,7 +89,7 @@ export function useInvitationFragmentToken(): string | null {
       ? stripLegacyTokenPath(location.pathname, pathToken)
       : location.pathname;
     const token = fragmentToken ?? legacyToken;
-    navigate(
+    void navigate(
       {
         pathname,
         search: stripLegacyTokenQuery(location.search),

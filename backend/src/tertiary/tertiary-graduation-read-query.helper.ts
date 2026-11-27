@@ -96,9 +96,9 @@ export async function readAwardPage(
       : Promise.resolve([] as ClassificationReadRow[]),
     page.data.length
       ? db.tertiary_awards.findMany({
-        ...successorWhere(ctx, ids(page.data)),
-        take: successorTake(page.data.length),
-      })
+          ...successorWhere(ctx, ids(page.data)),
+          take: successorTake(page.data.length),
+        })
       : NO_SUCCESSORS,
   ]);
   const byId = new Map<string, ClassificationReadRow>(
@@ -169,7 +169,11 @@ export async function readRegistrationPage(
   );
   const registrationIds = ids(page.data);
   if (registrationIds.length === 0) {
-    return { data: [], next_cursor: page.next_cursor, history_truncated: false };
+    return {
+      data: [],
+      next_cursor: page.next_cursor,
+      history_truncated: false,
+    };
   }
   const history = {
     ...scopeWhere(ctx),
@@ -224,7 +228,11 @@ export async function readCertificatePage(
   );
   const certificateIds = ids(page.data);
   if (certificateIds.length === 0) {
-    return { data: [], next_cursor: page.next_cursor, history_truncated: false };
+    return {
+      data: [],
+      next_cursor: page.next_cursor,
+      history_truncated: false,
+    };
   }
   const [events, successors] = await Promise.all([
     db.tertiary_certificate_events.findMany({

@@ -33,7 +33,8 @@ const D4_ANCHORS: Array<{ file: string; describe: string; title: string }> = [
 
 describe('SC-001 feature-62 portal D4 anchors', () => {
   it.each(D4_ANCHORS)('$describe $title is declared in $file', ({ file, describe: name, title }) => {
-    const source = readFileSync(fileURLToPath(new URL(file, import.meta.url)), 'utf8');
+    const anchorSpecPath = fileURLToPath(new URL(file, import.meta.url));
+    const source = readFileSync(anchorSpecPath, 'utf8');
     expect(source).toContain(`describe('${name}'`);
     expect(source).toContain(`it('${title}'`);
   });

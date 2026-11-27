@@ -21,12 +21,15 @@ import {
  * no complaint category, subject, sanction or external-contact field.
  */
 export class EmploymentSafeguardingReportDto {
-  @ApiProperty({ description: 'Client-generated intent id; a replay returns the same report' })
+  @ApiProperty({
+    description: 'Client-generated intent id; a replay returns the same report',
+  })
   @IsUUID()
   intent_id!: string;
 
   @ApiProperty({
-    description: 'Short summary for the safeguarding lead; no third-party identifiers beyond need',
+    description:
+      'Short summary for the safeguarding lead; no third-party identifiers beyond need',
     minLength: 1,
     maxLength: 280,
   })
@@ -44,21 +47,33 @@ export class EmploymentSafeguardingReportDto {
  * custody (both custody fields or neither). Recording it contacts nobody.
  */
 export class EmploymentSafeguardingEscalationDto {
-  @ApiProperty({ description: 'Client-generated intent id; a replay returns the same escalation' })
+  @ApiProperty({
+    description:
+      'Client-generated intent id; a replay returns the same escalation',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ description: 'Reference to the human escalation route taken', maxLength: 200 })
+  @ApiProperty({
+    description: 'Reference to the human escalation route taken',
+    maxLength: 200,
+  })
   @IsString()
   @Length(1, 200)
   route_ref!: string;
 
-  @ApiProperty({ description: 'Reference to the recorded escalation reason', maxLength: 200 })
+  @ApiProperty({
+    description: 'Reference to the recorded escalation reason',
+    maxLength: 200,
+  })
   @IsString()
   @Length(1, 200)
   reason_ref!: string;
 
-  @ApiPropertyOptional({ description: 'Reference to the lawful evidence custody record', maxLength: 200 })
+  @ApiPropertyOptional({
+    description: 'Reference to the lawful evidence custody record',
+    maxLength: 200,
+  })
   @IsOptional()
   @IsString()
   @Length(1, 200)
@@ -100,8 +115,10 @@ export class EmploymentSafeguardingStatusDto {
 }
 
 export class EmploymentSafeguardingReportResultDto {
-  @ApiProperty({ type: EmploymentSafeguardingStatusDto }) report!: EmploymentSafeguardingStatusDto;
-  @ApiProperty({ type: EmploymentSafeguardingEffectDto }) effect!: EmploymentSafeguardingEffectDto;
+  @ApiProperty({ type: EmploymentSafeguardingStatusDto })
+  report!: EmploymentSafeguardingStatusDto;
+  @ApiProperty({ type: EmploymentSafeguardingEffectDto })
+  effect!: EmploymentSafeguardingEffectDto;
 }
 
 class EmploymentSafeguardingPageMetaDto {
@@ -112,8 +129,10 @@ class EmploymentSafeguardingPageMetaDto {
 }
 
 export class EmploymentSafeguardingMinePageDto {
-  @ApiProperty({ type: [EmploymentSafeguardingStatusDto] }) data!: EmploymentSafeguardingStatusDto[];
-  @ApiProperty({ type: EmploymentSafeguardingPageMetaDto }) meta!: EmploymentSafeguardingPageMetaDto;
+  @ApiProperty({ type: [EmploymentSafeguardingStatusDto] })
+  data!: EmploymentSafeguardingStatusDto[];
+  @ApiProperty({ type: EmploymentSafeguardingPageMetaDto })
+  meta!: EmploymentSafeguardingPageMetaDto;
 }
 
 export class EmploymentSafeguardingEscalationRecordDto {
@@ -121,12 +140,15 @@ export class EmploymentSafeguardingEscalationRecordDto {
   @ApiProperty() report_id!: string;
   @ApiProperty() route_ref!: string;
   @ApiProperty() escalated_by!: string;
-  @ApiProperty({ nullable: true, type: String }) evidence_custody_ref!: string | null;
-  @ApiProperty({ nullable: true, type: String }) evidence_custodian_user_id!: string | null;
+  @ApiProperty({ nullable: true, type: String }) evidence_custody_ref!:
+    string | null;
+  @ApiProperty({ nullable: true, type: String }) evidence_custodian_user_id!:
+    string | null;
 }
 
 export class EmploymentSafeguardingEscalationResultDto {
   @ApiProperty({ type: EmploymentSafeguardingEscalationRecordDto })
   escalation!: EmploymentSafeguardingEscalationRecordDto;
-  @ApiProperty({ type: EmploymentSafeguardingEffectDto }) effect!: EmploymentSafeguardingEffectDto;
+  @ApiProperty({ type: EmploymentSafeguardingEffectDto })
+  effect!: EmploymentSafeguardingEffectDto;
 }

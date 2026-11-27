@@ -101,13 +101,20 @@ export function encodeSequenceCursor(sequenceNo: number): string {
 
 export function decodeSequenceCursor(after?: string): number {
   if (!after) return 0;
-  if (after.length > 256) throw new BadRequestException('Invalid pagination cursor');
+  if (after.length > 256)
+    throw new BadRequestException('Invalid pagination cursor');
   try {
-    const parsed = JSON.parse(Buffer.from(after, 'base64url').toString('utf8')) as {
+    const parsed = JSON.parse(
+      Buffer.from(after, 'base64url').toString('utf8'),
+    ) as {
       v?: unknown;
       seq?: unknown;
     };
-    if (parsed.v === 1 && Number.isSafeInteger(parsed.seq) && (parsed.seq as number) >= 1) {
+    if (
+      parsed.v === 1 &&
+      Number.isSafeInteger(parsed.seq) &&
+      (parsed.seq as number) >= 1
+    ) {
       return parsed.seq as number;
     }
   } catch {

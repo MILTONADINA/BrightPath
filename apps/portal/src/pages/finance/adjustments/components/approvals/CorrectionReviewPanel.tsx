@@ -14,7 +14,7 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import type { CorrectionDetail, DecideCorrectionInput } from '@/lib/api/financial/finance-adjustments/types';
 import { correctionStateView } from '../../correction-form-helper';
 import { StatusLabel, ValueList } from '../AdjustmentsStatus';
-import { formatIso, formatMinor, formatMoney } from '../money-format-helper';
+import { formatIso, formatMinor, formatLedgerMoney } from '../money-format-helper';
 import { ApprovalDecisionForm } from './ApprovalDecisionForm';
 import { canDecide, exceedsRemaining, isStaleBase, kindLabel } from './approval-view-helper';
 
@@ -23,7 +23,7 @@ function blockedReason(detail: CorrectionDetail): string | null {
     return 'another correction was approved on this payment after this one was prepared. Refuse it and ask for a new correction.';
   }
   if (exceedsRemaining(detail)) {
-    return `only ${formatMoney(detail.source_remaining)} can still be corrected on this payment.`;
+    return `only ${formatLedgerMoney(detail.source_remaining)} can still be corrected on this payment.`;
   }
   return null;
 }
@@ -59,13 +59,13 @@ export function CorrectionReviewPanel(props: {
   return (
     <Box component="section" aria-labelledby="approval-review-title" sx={{ mt: 3 }}>
       <Typography id="approval-review-title" tabIndex={-1} variant="h6" component="h2">
-        {`${kindLabel(detail.kind)} correction of ${formatMoney(detail.money)}`}
+        {`${kindLabel(detail.kind)} correction of ${formatLedgerMoney(detail.money)}`}
       </Typography>
       <StatusLabel tone={view.tone} label={view.label} />
       <ValueList
         items={[
-          ['Amount', formatMoney(detail.money)],
-          ['Still correctable on the payment', formatMoney(detail.source_remaining)],
+          ['Amount', formatLedgerMoney(detail.money)],
+          ['Still correctable on the payment', formatLedgerMoney(detail.source_remaining)],
           ['Reason', detail.reason],
           ['Evidence reference', detail.evidence_ref],
           ['Refund destination', detail.destination_ref ?? 'None'],
@@ -89,7 +89,7 @@ export function CorrectionReviewPanel(props: {
       {detail.state === 'pending_approval' && !isStaleBase(detail) && exceedsRemaining(detail) ? (
         <Alert severity="warning" sx={{ my: 2 }}>
           <AlertTitle>Not enough remaining value</AlertTitle>
-          {`Only ${formatMoney(detail.source_remaining)} can still be corrected on this payment.`}
+          {`Only ${formatLedgerMoney(detail.source_remaining)} can still be corrected on this payment.`}
         </Alert>
       ) : null}
       {detail.caller_is_preparer && detail.state === 'pending_approval' ? (

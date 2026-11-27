@@ -147,7 +147,7 @@ export default function MentorshipConcernDialog(props: Props) {
             <Button
               variant="contained"
               sx={TARGET_SX}
-              onClick={async () => handle(await intent.checkStatus())}
+              onClick={() => { void intent.checkStatus().then(handle); }}
             >
               Check status
             </Button>
@@ -157,7 +157,7 @@ export default function MentorshipConcernDialog(props: Props) {
               color="error"
               sx={TARGET_SX}
               disabled={!valid || busy}
-              onClick={submit}
+              onClick={() => { void submit(); }}
             >
               Send to safeguarding
             </Button>

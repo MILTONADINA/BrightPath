@@ -91,7 +91,11 @@ export async function upsertCommunicationRolePermission(
           }
           // FR-003: a role permission change applies to every holder of the
           // role, who cannot be enumerated here, so bump the tenant.
-          await bumpTenantAuthority(tx, { tenantId, reason: 'PROFILE_PERMISSION', actorUserId: null });
+          await bumpTenantAuthority(tx, {
+            tenantId,
+            reason: 'PROFILE_PERMISSION',
+            actorUserId: null,
+          });
           const representative =
             updated.find(
               (row) => row.role === role && row.channel === channel,

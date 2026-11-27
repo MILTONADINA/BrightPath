@@ -1,4 +1,7 @@
-import { isColourValue, stripStatusColours } from './ux-status-semantics.helper';
+import {
+  isColourValue,
+  stripStatusColours,
+} from './ux-status-semantics.helper';
 
 describe('ux status semantics coverage gaps', () => {
   it('rejects non-string, blank and oversized colour values', () => {
@@ -19,7 +22,9 @@ describe('ux status semantics coverage gaps', () => {
   it('strips colour-valued status fields from shallow payloads', () => {
     const r = stripStatusColours({ status: 'red', name: 'x' });
     expect(r.payload).toEqual({ name: 'x' });
-    expect(r.stripped).toEqual([{ path: 'status', reason: 'colour_valued_status' }]);
+    expect(r.stripped).toEqual([
+      { path: 'status', reason: 'colour_valued_status' },
+    ]);
     expect(r.truncated_scan).toBe(false);
   });
 });

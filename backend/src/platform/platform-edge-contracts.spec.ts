@@ -183,14 +183,17 @@ describe('platform tenant update allowlist edges', () => {
   it.each([
     [{ domain: 'school.example.org' }],
     [{ subscription_tier: 'growth' }],
-  ])('feature 36 FR-021/FR-006: refuses a direct %j write and writes nothing', async (field) => {
-    const update = jest.fn();
-    await expect(
-      makeService(update).updateTenant('tenant-1', {
-        ...field,
-        country_code: 'KE',
-      } as unknown as { country_code?: string }),
-    ).rejects.toMatchObject({ code: 'PLATFORM.OPERATION.RETIRED' });
-    expect(update).not.toHaveBeenCalled();
-  });
+  ])(
+    'feature 36 FR-021/FR-006: refuses a direct %j write and writes nothing',
+    async (field) => {
+      const update = jest.fn();
+      await expect(
+        makeService(update).updateTenant('tenant-1', {
+          ...field,
+          country_code: 'KE',
+        } as unknown as { country_code?: string }),
+      ).rejects.toMatchObject({ code: 'PLATFORM.OPERATION.RETIRED' });
+      expect(update).not.toHaveBeenCalled();
+    },
+  );
 });

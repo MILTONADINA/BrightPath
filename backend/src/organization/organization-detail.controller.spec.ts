@@ -1,4 +1,4 @@
-import { ForbiddenException as F62Forbidden } from '@nestjs/common';
+import { NotFoundException as F62NotFound } from '@nestjs/common';
 import { plainToInstance as f62PlainToInstance } from 'class-transformer';
 import { validate as f62Validate } from 'class-validator';
 import {
@@ -174,13 +174,15 @@ it('BP-BLUEPRINT-0501-001 BP-BLUEPRINT-0501-AC-001: A group-root admin without a
 
   await expect(
     detail.getSchoolParents(user, SCHOOL_ID, scoped([F62A.GROUP_ROOT])),
-  ).rejects.toBeInstanceOf(F62Forbidden);
+  ).rejects.toBeInstanceOf(F62NotFound);
   expect(prisma.guardians.findMany).not.toHaveBeenCalled();
   await expect(
     detail.getSchoolParents(user, SCHOOL_ID, scoped([F62A.LEAF_A])),
   ).resolves.toEqual([]);
 
-  const restore = f62OverrideAuthority({ [F62OPS.NETWORK_REPORT_READ]: ['org_admin'] });
+  const restore = f62OverrideAuthority({
+    [F62OPS.NETWORK_REPORT_READ]: ['org_admin'],
+  });
   try {
     const authority = F62A.createAuthorityPrisma();
     F62A.grantRole(authority, ADMIN, F62A.GROUP_ROOT, 'org_admin');

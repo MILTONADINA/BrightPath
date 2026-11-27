@@ -25,16 +25,32 @@ function harness(subject = SUBJECT, failAt?: string) {
     if (failAt === name) throw new Error(`injected ${name} failure`);
   };
   const intentsApi = {
-    findUnique: jest.fn(async ({ where }) => intents.find((i) => i.intent_id === where.intent_id) ?? null),
+    findUnique: jest.fn(
+      async ({ where }) =>
+        intents.find((i) => i.intent_id === where.intent_id) ?? null,
+    ),
     create: jest.fn(async ({ data }) => {
       if (intents.some((i) => i.intent_id === data.intent_id)) {
-        throw new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' });
+        throw new Prisma.PrismaClientKnownRequestError('dup', {
+          code: 'P2002',
+          clientVersion: 'x',
+        });
       }
-      const row = { id: `row-${intents.length + 1}`, tenant_id: null, organization_ids: [], ...data };
+      const row = {
+        id: `row-${intents.length + 1}`,
+        tenant_id: null,
+        organization_ids: [],
+        ...data,
+      };
       intents.push(row);
       return row;
     }),
-    update: jest.fn(async ({ where, data }) => Object.assign(intents.find((i) => i.id === where.id)!, data)),
+    update: jest.fn(async ({ where, data }) =>
+      Object.assign(
+        intents.find((i) => i.id === where.id)!,
+        data,
+      ),
+    ),
     updateMany: jest.fn(async ({ where, data }) => {
       const row = intents.find((i) => i.id === where.id);
       if (row) Object.assign(row, data);
@@ -42,9 +58,17 @@ function harness(subject = SUBJECT, failAt?: string) {
     }),
   };
   const tx = {
-    profiles: { findUnique: jest.fn().mockResolvedValue(null), create: jest.fn(async () => count('profile')), update: jest.fn() },
-    tenants: { create: jest.fn(async () => (count('tenant'), { id: 'tenant-1' })) },
-    organizations: { create: jest.fn(async () => (count('organization'), { id: 'org-1' })) },
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      create: jest.fn(async () => count('profile')),
+      update: jest.fn(),
+    },
+    tenants: {
+      create: jest.fn(async () => (count('tenant'), { id: 'tenant-1' })),
+    },
+    organizations: {
+      create: jest.fn(async () => (count('organization'), { id: 'org-1' })),
+    },
     schools: { create: jest.fn(async () => count('school')) },
     user_roles: { create: jest.fn(async ({ data }) => (count('grant'), data)) },
     tenant_provisioning_intents: intentsApi,
@@ -52,11 +76,15 @@ function harness(subject = SUBJECT, failAt?: string) {
   const prisma = {
     country_presets: {
       findUnique: jest.fn(async ({ where }) =>
-        where.id === 'KE' ? { id: 'KE', currency: 'KES', timezone: 'Africa/Nairobi' } : null,
+        where.id === 'KE'
+          ? { id: 'KE', currency: 'KES', timezone: 'Africa/Nairobi' }
+          : null,
       ),
     },
     tenant_provisioning_intents: intentsApi,
-    tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
+    tenant_lifecycle_transitions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => {
       const snapshot = JSON.stringify(intents);
       try {
@@ -69,7 +97,11 @@ function harness(subject = SUBJECT, failAt?: string) {
   };
   const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
   const verifier = { verify: jest.fn().mockResolvedValue({ subject }) };
-  const service = new TenantProvisioningService(prisma as never, audit as never, verifier);
+  const service = new TenantProvisioningService(
+    prisma as never,
+    audit as never,
+    verifier,
+  );
   return { service, tx, prisma, intents, created, verifier };
 }
 
@@ -78,11 +110,26 @@ describe('BP-TENANT-PROVISION-001 tenant provisioning', () => {
     const h = harness();
     const first = await h.service.provision(OPERATOR, dto);
     const replay = await h.service.provision(OPERATOR, dto);
-    expect(first).toEqual({ tenant_id: 'tenant-1', organization_ids: ['org-1'], state: 'COMMITTED', recovery_hint: null });
+    expect(first).toEqual({
+      tenant_id: 'tenant-1',
+      organization_ids: ['org-1'],
+      state: 'COMMITTED',
+      recovery_hint: null,
+    });
     expect(replay).toEqual(first);
-    expect(h.created).toEqual({ tenant: 1, organization: 1, school: 1, profile: 1, grant: 1 });
+    expect(h.created).toEqual({
+      tenant: 1,
+      organization: 1,
+      school: 1,
+      profile: 1,
+      grant: 1,
+    });
     expect(h.tx.user_roles.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ role: 'owner', user_id: SUBJECT, organization_id: null }),
+      data: expect.objectContaining({
+        role: 'owner',
+        user_id: SUBJECT,
+        organization_id: null,
+      }),
     });
   });
 
@@ -106,7 +153,13 @@ describe('BP-TENANT-PROVISION-001 tenant provisioning', () => {
   });
 
   it('rolls back at each aggregate write and a retry returns one coherent bootstrap', async () => {
-    for (const step of ['tenant', 'organization', 'school', 'profile', 'grant']) {
+    for (const step of [
+      'tenant',
+      'organization',
+      'school',
+      'profile',
+      'grant',
+    ]) {
       const h = harness(SUBJECT, step);
       await expect(h.service.provision(OPERATOR, dto)).rejects.toThrow(step);
       expect(h.intents[0].state).toBe('FAILED');
@@ -116,17 +169,23 @@ describe('BP-TENANT-PROVISION-001 tenant provisioning', () => {
 
   it('refuses an unknown country or group topology before any write', async () => {
     const h = harness();
-    await expect(h.service.provision(OPERATOR, { ...dto, country_code: 'ZZ' })).rejects.toMatchObject({
+    await expect(
+      h.service.provision(OPERATOR, { ...dto, country_code: 'ZZ' }),
+    ).rejects.toMatchObject({
       response: { code: 'TENANT.PROVISION.PROFILE_INVALID' },
     });
-    await expect(h.service.provision(OPERATOR, { ...dto, topology: 'GROUP' })).rejects.toMatchObject({
+    await expect(
+      h.service.provision(OPERATOR, { ...dto, topology: 'GROUP' }),
+    ).rejects.toMatchObject({
       response: { code: 'TENANT.PROVISION.PROFILE_INVALID' },
     });
     expect(h.intents).toHaveLength(0);
   });
 
   it('stays disabled while no subject verifier is bound', async () => {
-    await expect(new UnboundProvisioningSubjectVerifier().verify('x')).rejects.toMatchObject({
+    await expect(
+      new UnboundProvisioningSubjectVerifier().verify('x'),
+    ).rejects.toMatchObject({
       response: { code: 'TENANT.PROVISION.VERIFIER_UNAVAILABLE' },
     });
   });

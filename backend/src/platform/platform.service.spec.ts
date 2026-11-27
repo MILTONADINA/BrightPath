@@ -19,7 +19,6 @@ import { SubscriptionCacheService } from '../subscriptions/subscription-cache.se
 import { legacySubscriptionUpsertRetired } from './platform-legacy-bypass.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 
-
 /**
  * Feature 42 FR-016 / FR-003: a principal role swap ends the source
  * principal's tenant assurance (elevations, sessions, BFF probe) and bumps its
@@ -27,7 +26,9 @@ import { ErrorCode } from '../common/errors/error-codes';
  */
 function assuranceModels() {
   return {
-    session_elevations: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    session_elevations: {
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
     user_sessions: {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       create: jest.fn(),
@@ -37,14 +38,17 @@ function assuranceModels() {
 }
 
 function assuranceRaw(inner: jest.Mock): jest.Mock {
-  return jest.fn((query: { strings?: readonly string[] }, ...rest: unknown[]) => {
-    const text = (query?.strings ?? []).join('?');
-    if (text.includes('authority_generations')) return Promise.resolve([{ generation: 1n }]);
-    if (text.includes('to_regclass') || text.includes('to_regprocedure')) {
-      return Promise.resolve([{ installed: false }]);
-    }
-    return inner(query, ...rest);
-  });
+  return jest.fn(
+    (query: { strings?: readonly string[] }, ...rest: unknown[]) => {
+      const text = (query?.strings ?? []).join('?');
+      if (text.includes('authority_generations'))
+        return Promise.resolve([{ generation: 1n }]);
+      if (text.includes('to_regclass') || text.includes('to_regprocedure')) {
+        return Promise.resolve([{ installed: false }]);
+      }
+      return inner(query, ...rest);
+    },
+  );
 }
 
 describe('PlatformService', () => {

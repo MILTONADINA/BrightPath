@@ -11,8 +11,15 @@ import {
   type ChainedAuditFact,
   type RawAuditFactRow,
 } from '../common/graph-security-audit-policy-helper';
-import { AUDIT_SEAL_BATCH, chainFields, toCheckpointRef } from './audit-chain.helper';
-import type { AuditCheckpointMirror, AuditCheckpointSigner } from './audit-checkpoint.port';
+import {
+  AUDIT_SEAL_BATCH,
+  chainFields,
+  toCheckpointRef,
+} from './audit-chain.helper';
+import type {
+  AuditCheckpointMirror,
+  AuditCheckpointSigner,
+} from './audit-checkpoint.port';
 
 /**
  * FR-004 / FR-007 platform chain. Platform-operator actions are sealed in
@@ -65,7 +72,9 @@ async function lockPlatformChainHead(tx: Tx) {
     INSERT INTO public.audit_chain_heads (chain_scope, tenant_id, last_sequence, last_hash)
     VALUES (${PLATFORM}, NULL, 0, ${AUDIT_GENESIS_HASH})
     ON CONFLICT (chain_scope) DO NOTHING`;
-  const rows = await tx.$queryRaw<{ last_sequence: bigint | number; last_hash: string }[]>`
+  const rows = await tx.$queryRaw<
+    { last_sequence: bigint | number; last_hash: string }[]
+  >`
     SELECT last_sequence, last_hash FROM public.audit_chain_heads
      WHERE chain_scope = ${PLATFORM} AND tenant_id IS NULL
      FOR UPDATE`;
@@ -98,7 +107,8 @@ export async function sealPendingPlatformAuditFacts(
     for (const row of pending) {
       sequence += 1;
       const f = chainFields({ ...row, tenant_id: null }, sequence, prevHash);
-      if (f.chain_scope !== PLATFORM) throw new Error('audit platform chain scope mismatch');
+      if (f.chain_scope !== PLATFORM)
+        throw new Error('audit platform chain scope mismatch');
       await tx.$executeRaw`
         UPDATE public.platform_audit_log
            SET chain_scope = ${PLATFORM}, sequence = ${sequence}, prev_hash = ${f.prev_hash},
@@ -110,7 +120,11 @@ export async function sealPendingPlatformAuditFacts(
     if (pending.length) {
       await tx.audit_chain_heads.updateMany({
         where: { chain_scope: PLATFORM, tenant_id: null },
-        data: { last_sequence: BigInt(sequence), last_hash: prevHash, updated_at: new Date() },
+        data: {
+          last_sequence: BigInt(sequence),
+          last_hash: prevHash,
+          updated_at: new Date(),
+        },
       });
     }
     return pending.length;
@@ -170,7 +184,11 @@ export async function writePlatformAuditCheckpoint(
     body.through_sequence,
     JSON.stringify({ ...body, signature, key_ref: signer.keyRef }),
   );
-  const where = { chain_scope: PLATFORM, tenant_id: null, through_sequence: BigInt(body.through_sequence) };
+  const where = {
+    chain_scope: PLATFORM,
+    tenant_id: null,
+    through_sequence: BigInt(body.through_sequence),
+  };
   try {
     const row = await prisma.audit_chain_checkpoints.create({
       data: {
@@ -281,7 +299,11 @@ export async function appendPlatformOperatorAuditFact(
        WHERE id = ${created.id}::uuid AND sequence IS NULL`;
     await tx.audit_chain_heads.updateMany({
       where: { chain_scope: PLATFORM, tenant_id: null },
-      data: { last_sequence: BigInt(sequence), last_hash: fields.event_hash, updated_at: new Date() },
+      data: {
+        last_sequence: BigInt(sequence),
+        last_hash: fields.event_hash,
+        updated_at: new Date(),
+      },
     });
     return { id: created.id, sequence, event_hash: fields.event_hash };
   });
@@ -300,7 +322,12 @@ export function deletePlatformAuditFact(): never {
 const BROKEN = (
   break_class: Extract<AuditVerification, { status: 'BROKEN' }>['break_class'],
   sequence: number | null,
-): AuditVerification => ({ status: 'BROKEN', break_class, sequence, index: null });
+): AuditVerification => ({
+  status: 'BROKEN',
+  break_class,
+  sequence,
+  index: null,
+});
 
 /**
  * FR-008 live verification of a bounded platform range against the
@@ -313,9 +340,16 @@ export async function verifyPlatformLiveRange(
   mirror: AuditCheckpointMirror,
   from: number,
   through: number,
-): Promise<{ result: AuditVerification; range: { from: number; through: number } }> {
+): Promise<{
+  result: AuditVerification;
+  range: { from: number; through: number };
+}> {
   const head = await readPlatformChainHead(prisma);
-  const last = Math.min(through, head.lastSequence, from + AUDIT_PLATFORM_VERIFY_MAX_RANGE - 1);
+  const last = Math.min(
+    through,
+    head.lastSequence,
+    from + AUDIT_PLATFORM_VERIFY_MAX_RANGE - 1,
+  );
   const range = { from, through: Math.max(last, 0) };
   const verifySignature = (p: string, s: string) => signer.verify(p, s);
   const local = await latestPlatformAuditCheckpoint(prisma);
@@ -323,7 +357,9 @@ export async function verifyPlatformLiveRange(
     // A mirror outage throws (an operational failure, not a tamper finding),
     // exactly as the tenant verifier does; a missing or different copy breaks.
     const held = await mirror.get(PLATFORM, local.through_sequence);
-    const parsed = held ? (JSON.parse(held) as Omit<AuditCheckpointRef, 'id'>) : null;
+    const parsed = held
+      ? (JSON.parse(held) as Omit<AuditCheckpointRef, 'id'>)
+      : null;
     if (
       !parsed ||
       parsed.head_hash !== local.head_hash ||
@@ -337,14 +373,23 @@ export async function verifyPlatformLiveRange(
     }
   }
   if (last < from) {
-    return { result: { status: 'VERIFIED', fact_count: 0, head_hash: head.lastHash }, range };
+    return {
+      result: { status: 'VERIFIED', fact_count: 0, head_hash: head.lastHash },
+      range,
+    };
   }
   let next = from;
-  let expectedPrev: string | undefined = from === 1 ? AUDIT_GENESIS_HASH : undefined;
+  let expectedPrev: string | undefined =
+    from === 1 ? AUDIT_GENESIS_HASH : undefined;
   let running = expectedPrev ?? '';
   let total = 0;
   while (next <= last) {
-    const rows = await readPlatformChainPage(prisma, next, last, AUDIT_PLATFORM_PAGE);
+    const rows = await readPlatformChainPage(
+      prisma,
+      next,
+      last,
+      AUDIT_PLATFORM_PAGE,
+    );
     if (rows.length === 0) break;
     const page = rows.map(toChained);
     const result = verifyAuditChain(page, {
@@ -355,7 +400,9 @@ export async function verifyPlatformLiveRange(
       verifySignature,
     });
     if (result.status === 'BROKEN') return { result, range };
-    const atCheckpoint = local ? page.find((f) => f.sequence === local.through_sequence) : undefined;
+    const atCheckpoint = local
+      ? page.find((f) => f.sequence === local.through_sequence)
+      : undefined;
     if (local && atCheckpoint && atCheckpoint.event_hash !== local.head_hash) {
       return { result: BROKEN('MUTATION', local.through_sequence), range };
     }
@@ -368,5 +415,8 @@ export async function verifyPlatformLiveRange(
   if (last === head.lastSequence && running !== head.lastHash) {
     return { result: BROKEN('MANIFEST_MISMATCH', last), range };
   }
-  return { result: { status: 'VERIFIED', fact_count: total, head_hash: running }, range };
+  return {
+    result: { status: 'VERIFIED', fact_count: total, head_hash: running },
+    range,
+  };
 }

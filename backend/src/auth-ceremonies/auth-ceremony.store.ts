@@ -129,7 +129,11 @@ export class AuthCeremonyStore {
 
   /** Append-only redacted audit fact: no token, mailbox or password material. */
   async event(
-    input: { ceremonyId: string | null; subjectUserId: string | null; kind: string },
+    input: {
+      ceremonyId: string | null;
+      subjectUserId: string | null;
+      kind: string;
+    },
     db: Db = this.prisma,
   ): Promise<void> {
     await this.q(

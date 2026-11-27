@@ -47,13 +47,16 @@ export function publishedFeeVersionRow(v: PublishedFeeVersionFixture) {
   };
 }
 
-export function publishedFeeVersions(...versions: PublishedFeeVersionFixture[]) {
+export function publishedFeeVersions(
+  ...versions: PublishedFeeVersionFixture[]
+) {
   const rows = versions.map(publishedFeeVersionRow);
   return {
     fee_policy_versions: {
       findMany: jest.fn(async ({ where }: { where: VersionWhere }) =>
         rows.filter((row) => {
-          if (where.tenant_id && row.tenant_id !== where.tenant_id) return false;
+          if (where.tenant_id && row.tenant_id !== where.tenant_id)
+            return false;
           if (
             where.academic_year_id &&
             row.academic_year_id !== where.academic_year_id

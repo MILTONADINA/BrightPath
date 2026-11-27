@@ -85,19 +85,24 @@ describe('OrganizationPlanWriteService', () => {
       ['a cheaper plan in good standing', 'active'],
       ['an equal-priced plan in trial', 'trial'],
       ['any plan while delinquent', 'past_due'],
-    ])('refuses %s with OFFER_UNAVAILABLE and touches nothing', async (_label, status) => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue({
-        status,
-        plan_catalog: { monthly_price_cents: 1000 },
-      });
-      await expect(service.changePlan('t1', 'p1', 'yearly')).rejects.toMatchObject({
-        code: 'SAAS.OFFER.UNAVAILABLE',
-      });
-      expect(prisma.plan_catalog.findUnique).not.toHaveBeenCalled();
-      expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
-      expect(prisma.tenant_subscription.upsert).not.toHaveBeenCalled();
-      expect(subscriptionCache.invalidateTenantCache).not.toHaveBeenCalled();
-    });
+    ])(
+      'refuses %s with OFFER_UNAVAILABLE and touches nothing',
+      async (_label, status) => {
+        prisma.tenant_subscription.findUnique.mockResolvedValue({
+          status,
+          plan_catalog: { monthly_price_cents: 1000 },
+        });
+        await expect(
+          service.changePlan('t1', 'p1', 'yearly'),
+        ).rejects.toMatchObject({
+          code: 'SAAS.OFFER.UNAVAILABLE',
+        });
+        expect(prisma.plan_catalog.findUnique).not.toHaveBeenCalled();
+        expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
+        expect(prisma.tenant_subscription.upsert).not.toHaveBeenCalled();
+        expect(subscriptionCache.invalidateTenantCache).not.toHaveBeenCalled();
+      },
+    );
   });
 
   it('invalidates the guard status cache after a cancellation', async () => {

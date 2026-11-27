@@ -19,13 +19,19 @@ export class DomainPersistencePutTenantConfigDto {
   @IsDefined()
   value!: unknown;
 
-  @ApiProperty({ maximum: 2147483647, description: 'Version the caller read (0 when none exists)' })
+  @ApiProperty({
+    maximum: 2147483647,
+    description: 'Version the caller read (0 when none exists)',
+  })
   @IsInt()
   @Min(0)
   @Max(2147483647)
   base_version!: number;
 
-  @ApiProperty({ format: 'uuid', description: 'Leaf school (organization) of the override' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Leaf school (organization) of the override',
+  })
   @IsUUID()
   organization_id!: string;
 
@@ -60,7 +66,11 @@ export class DomainPersistenceSchoolCalendarQueryDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ format: 'date', example: '2026-03-10', description: 'School civil date (YYYY-MM-DD), never a client-local instant' })
+  @ApiProperty({
+    format: 'date',
+    example: '2026-03-10',
+    description: 'School civil date (YYYY-MM-DD), never a client-local instant',
+  })
   @Matches(CIVIL_DATE)
   on!: string;
 }
@@ -72,7 +82,11 @@ export class DomainPersistenceSchoolCalendarVersionView {
   @ApiProperty({ format: 'date' })
   on!: string;
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Null when no version had started by this day' })
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Null when no version had started by this day',
+  })
   version!: number | null;
 
   @ApiProperty({ type: String, format: 'date', nullable: true })

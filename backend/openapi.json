@@ -2893,7 +2893,7 @@
     },
     "/api/v1/integrations/callbacks/{providerOperation}": {
       "post": {
-        "description": "Verifies the provider signature over the raw bytes, records a durable receipt and only then acknowledges. Disabled unless the operation is admitted.",
+        "description": "Consumes the raw request bytes (application/json as sent by the provider; never parsed or validated before the signature check). Verifies the provider signature over those raw bytes, records a durable receipt and only then acknowledges. Disabled unless the operation is admitted.",
         "operationId": "ProviderCallbackController_receive",
         "parameters": [
           {
@@ -2906,17 +2906,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "string",
-                "format": "binary"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "",
@@ -36803,6 +36792,9 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid refund body or idempotency key"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -36883,6 +36875,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid refund body or idempotency key"
           },
           "401": {
             "description": "Unauthorized"
@@ -37042,7 +37037,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "format": "uuid"
+              "type": "string"
             }
           }
         ],
@@ -37117,6 +37112,9 @@
               }
             }
           },
+          "400": {
+            "description": "The refund id is not a valid UUID"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -37187,6 +37185,9 @@
               }
             }
           },
+          "400": {
+            "description": "The refund id is not a valid UUID"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -37256,6 +37257,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "The refund id is not a valid UUID"
           },
           "401": {
             "description": "Unauthorized"
@@ -49187,13 +49191,16 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "A page of the student's daily attendance marks"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Attendance learner not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -49499,6 +49506,9 @@
           "403": {
             "description": "Parent not linked to this student"
           },
+          "404": {
+            "description": "Attendance learner not found"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -49547,6 +49557,9 @@
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Attendance class not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -49626,6 +49639,9 @@
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Attendance teacher not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -50360,6 +50376,9 @@
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Attendance class not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -123925,6 +123944,9 @@
           "403": {
             "description": "Forbidden"
           },
+          "404": {
+            "description": "School not found"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -135637,6 +135659,9 @@
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Student not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -148406,13 +148431,16 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The student's weekly timetable entries"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Student not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -157061,7 +157089,7 @@
     },
     "/api/v1/integrations/video/webhooks/{accountRef}": {
       "post": {
-        "description": "Stores minimized join/leave participation evidence. Never marks attendance. Idempotent by provider event id; a callback for an unreconciled session is held, not applied. Body is the exact signed bytes, at most 16384 bytes.",
+        "description": "Stores minimized join/leave participation evidence. Never marks attendance. Idempotent by provider event id; a callback for an unreconciled session is held, not applied. Body is the exact signed bytes, at most 16384 bytes, read raw (never through the ValidationPipe) and validated as LmsVideoWebhookEventDto only after the signature verifies.",
         "operationId": "LmsVideoWebhookController_receive",
         "parameters": [
           {
@@ -157092,16 +157120,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LmsVideoWebhookEventDto"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Accepted, replay (no new effect) or held.",
@@ -177285,32 +177303,6 @@
         "deprecated": true,
         "operationId": "StorageController_upload",
         "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/UploadBodyDto"
-                  },
-                  {
-                    "type": "object",
-                    "required": [
-                      "file"
-                    ],
-                    "properties": {
-                      "file": {
-                        "type": "string",
-                        "format": "binary"
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          }
-        },
         "responses": {
           "401": {
             "description": "Unauthorized"
@@ -215445,6 +215437,27 @@
           "payment_method"
         ]
       },
+      "StripeRefundDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "description": "The payments row id to refund"
+          },
+          "payment_intent_id": {
+            "type": "string",
+            "description": "Stripe PaymentIntent id (pi_…)"
+          },
+          "amount": {
+            "type": "string",
+            "example": "5000.00",
+            "description": "Exact decimal major-unit refund amount"
+          }
+        },
+        "required": [
+          "transactionId"
+        ]
+      },
       "InvoicePdfDto": {
         "type": "object",
         "properties": {
@@ -215604,7 +215617,6 @@
         "properties": {
           "payment_id": {
             "type": "string",
-            "format": "uuid",
             "description": "UUID of the legacy payment"
           },
           "reason": {
@@ -215748,7 +215760,6 @@
         "properties": {
           "payment_id": {
             "type": "string",
-            "format": "uuid",
             "description": "UUID of the legacy payment"
           },
           "amount": {

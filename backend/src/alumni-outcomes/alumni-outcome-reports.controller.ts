@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
   ApiBearerAuth,
@@ -49,9 +57,17 @@ export class AlumniOutcomeReportsController {
 
   @Post('cohorts')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @AlumniOutcomesOperation({ row: 'BP-BLUEPRINT-0727-001', capability: CAP.COHORT_FREEZE })
-  @ApiOperation({ summary: 'Freeze an exact research or regulatory cohort (FR-003)' })
-  @ApiResponse({ status: 201, description: 'Cohort frozen; no person ids stored' })
+  @AlumniOutcomesOperation({
+    row: 'BP-BLUEPRINT-0727-001',
+    capability: CAP.COHORT_FREEZE,
+  })
+  @ApiOperation({
+    summary: 'Freeze an exact research or regulatory cohort (FR-003)',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Cohort frozen; no person ids stored',
+  })
   freezeCohort(
     @Body() dto: AlumniOutcomesFreezeCohortDto,
     @Req() req: RoleScopedRequest,
@@ -63,9 +79,17 @@ export class AlumniOutcomeReportsController {
   @Get('employment')
   @Throttle(ALUMNI_REPORT_THROTTLE)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @AlumniOutcomesOperation({ row: 'BP-BLUEPRINT-0727-001', capability: CAP.EMPLOYMENT_REPORT_READ })
-  @ApiOperation({ summary: 'Employment report: nonrespondents in the denominator and shown separately; salary suppressed' })
-  @ApiTooManyRequestsResponse({ description: 'Per-principal report budget exceeded' })
+  @AlumniOutcomesOperation({
+    row: 'BP-BLUEPRINT-0727-001',
+    capability: CAP.EMPLOYMENT_REPORT_READ,
+  })
+  @ApiOperation({
+    summary:
+      'Employment report: nonrespondents in the denominator and shown separately; salary suppressed',
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'Per-principal report budget exceeded',
+  })
   @ApiOkResponse({ type: AlumniOutcomesEmploymentReportDto })
   employmentReport(
     @Query() query: AlumniOutcomesEmploymentQueryDto,
@@ -78,9 +102,17 @@ export class AlumniOutcomeReportsController {
   @Get('geography')
   @Throttle(ALUMNI_REPORT_THROTTLE)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @AlumniOutcomesOperation({ row: 'BP-BLUEPRINT-0728-001', capability: CAP.GEOGRAPHY_READ })
-  @ApiOperation({ summary: 'Coarse geography projection; finer precision refused; minimum cohort applied' })
-  @ApiTooManyRequestsResponse({ description: 'Per-principal report budget exceeded' })
+  @AlumniOutcomesOperation({
+    row: 'BP-BLUEPRINT-0728-001',
+    capability: CAP.GEOGRAPHY_READ,
+  })
+  @ApiOperation({
+    summary:
+      'Coarse geography projection; finer precision refused; minimum cohort applied',
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'Per-principal report budget exceeded',
+  })
   @ApiOkResponse({ type: AlumniOutcomesGeographyProjectionDto })
   geographyProjection(
     @Query() query: AlumniOutcomesGeographyQueryDto,

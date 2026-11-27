@@ -51,7 +51,10 @@ export class CommProviderCallbackBodyDto {
   @MaxLength(200)
   event_ref!: string;
 
-  @ApiProperty({ description: 'Provider account the event is for', maxLength: 200 })
+  @ApiProperty({
+    description: 'Provider account the event is for',
+    maxLength: 200,
+  })
   @IsString()
   @MinLength(1)
   @MaxLength(200)
@@ -73,7 +76,8 @@ export class CommProviderCallbackBodyDto {
     type: String,
     nullable: true,
     format: 'uuid',
-    description: 'The operation effect id echoed by the provider, when supported',
+    description:
+      'The operation effect id echoed by the provider, when supported',
   })
   @IsOptional()
   @IsUUID()

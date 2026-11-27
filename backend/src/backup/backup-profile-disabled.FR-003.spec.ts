@@ -156,7 +156,9 @@ describe('FR-003 O-81-1 backup routes are disabled in FIRST_SCHOOL_PORTAL_V1', (
         .overrideGuard(RolesGuard)
         .useValue({ canActivate: rolesCanActivate });
       if (profileGuard) {
-        builder = builder.overrideGuard(BackupProfileGuard).useValue(profileGuard);
+        builder = builder
+          .overrideGuard(BackupProfileGuard)
+          .useValue(profileGuard);
       }
       const moduleRef = await builder.compile();
       app = moduleRef.createNestApplication();
@@ -192,7 +194,9 @@ describe('FR-003 O-81-1 backup routes are disabled in FIRST_SCHOOL_PORTAL_V1', (
     });
 
     it('(d) a test-only non-empty admitted set lets the admitted route through', async () => {
-      await boot(new AdmittingBackupProfileGuard(new Reflector(), ['backup.status']));
+      await boot(
+        new AdmittingBackupProfileGuard(new Reflector(), ['backup.status']),
+      );
       const server = app.getHttpServer();
 
       const status = await request(server).get('/backup/status');

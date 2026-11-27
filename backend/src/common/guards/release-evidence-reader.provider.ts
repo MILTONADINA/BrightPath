@@ -45,7 +45,10 @@ export const RELEASE_EVIDENCE_MAX_RECORDS_PER_JOURNEY = 100;
 /** O-40-3: release 1 is English only. */
 export const RELEASE_REQUIRED_LOCALES: readonly string[] = ['en'];
 
-const KNOWN_KINDS: readonly string[] = [...UX_EVIDENCE_KINDS, ...UX_INSUFFICIENT_ARTIFACTS];
+const KNOWN_KINDS: readonly string[] = [
+  ...UX_EVIDENCE_KINDS,
+  ...UX_INSUFFICIENT_ARTIFACTS,
+];
 
 interface EvidenceRow {
   journey_id: string;
@@ -120,20 +123,21 @@ export class ReleaseEvidenceReaderProvider
       });
       const byJourney = new Map<string, UxEvidenceRecord[]>();
       for (const { journey_id } of journeys) {
-        const rows: EvidenceRow[] = await this.prisma.ux_evidence_records.findMany({
-          where: { journey_id },
-          orderBy: [{ recorded_at: 'desc' }, { id: 'desc' }],
-          take: RELEASE_EVIDENCE_MAX_RECORDS_PER_JOURNEY,
-          select: {
-            journey_id: true,
-            kind: true,
-            artifact_digest: true,
-            device: true,
-            locale: true,
-            result: true,
-            recorded_at: true,
-          },
-        });
+        const rows: EvidenceRow[] =
+          await this.prisma.ux_evidence_records.findMany({
+            where: { journey_id },
+            orderBy: [{ recorded_at: 'desc' }, { id: 'desc' }],
+            take: RELEASE_EVIDENCE_MAX_RECORDS_PER_JOURNEY,
+            select: {
+              journey_id: true,
+              kind: true,
+              artifact_digest: true,
+              device: true,
+              locale: true,
+              result: true,
+              recorded_at: true,
+            },
+          });
         const records = rows
           .map(toRecord)
           .filter((r): r is UxEvidenceRecord => r !== null);
@@ -146,7 +150,10 @@ export class ReleaseEvidenceReaderProvider
     }
   }
 
-  snapshot(journeyId: string, environment: string): ReleaseEvidenceSnapshot | null {
+  snapshot(
+    journeyId: string,
+    environment: string,
+  ): ReleaseEvidenceSnapshot | null {
     const loaded = this.loaded;
     if (!loaded || !journeyId) return null;
     if (this.now() - loaded.loadedAt > RELEASE_EVIDENCE_MAX_AGE_MS) return null;

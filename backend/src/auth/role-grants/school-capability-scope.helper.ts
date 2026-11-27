@@ -19,7 +19,10 @@ import type { RoleScopedRequest } from '../roles.guard';
  *    (a grant in one school never authorizes a sibling). A named id that is
  *    not an organization or school of this tenant is not a claim.
  */
-type ScopeRequest = Pick<RoleScopedRequest, 'headers' | 'query' | 'body' | 'params'>;
+type ScopeRequest = Pick<
+  RoleScopedRequest,
+  'headers' | 'query' | 'body' | 'params'
+>;
 type OrganizationReader = Pick<PrismaService, 'organizations' | 'schools'>;
 
 export function assertNoSuppliedTenantMismatch(
@@ -53,7 +56,11 @@ export async function assertNamedSchoolsGranted(
     input.relationshipAuthorizedParams,
   ).filter((id) => !granted.has(id));
   if (uncovered.length === 0) return;
-  const resolved = await resolveNamedOrganizations(prisma, input.tenantId, uncovered);
+  const resolved = await resolveNamedOrganizations(
+    prisma,
+    input.tenantId,
+    uncovered,
+  );
   const foreign = resolved.filter((id) => !granted.has(id));
   if (foreign.length === 0) return;
   logger.warn(

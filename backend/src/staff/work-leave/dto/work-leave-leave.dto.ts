@@ -30,11 +30,17 @@ export class WorkLeaveLeaveTypeDto {
   @Matches(CODE)
   code!: string;
 
-  @ApiProperty({ example: 'ANNUAL', description: 'Category shown to ordinary managers and payroll' })
+  @ApiProperty({
+    example: 'ANNUAL',
+    description: 'Category shown to ordinary managers and payroll',
+  })
   @Matches(CODE)
   category!: string;
 
-  @ApiProperty({ example: '21', description: 'Maximum accrual per accrual entry (employer-supplied)' })
+  @ApiProperty({
+    example: '21',
+    description: 'Maximum accrual per accrual entry (employer-supplied)',
+  })
   @Matches(DAYS)
   accrual_days!: string;
 
@@ -42,7 +48,10 @@ export class WorkLeaveLeaveTypeDto {
   @IsBoolean()
   half_days_allowed!: boolean;
 
-  @ApiPropertyOptional({ example: 'HEALTH', description: 'Evidence category, if the policy requires evidence' })
+  @ApiPropertyOptional({
+    example: 'HEALTH',
+    description: 'Evidence category, if the policy requires evidence',
+  })
   @IsOptional()
   @Matches(CODE)
   evidence_category?: string;
@@ -68,7 +77,10 @@ export class WorkLeavePublishLeavePolicyDto {
   @Matches(DAY)
   effective_from!: string;
 
-  @ApiProperty({ maxLength: 200, description: 'Reference to the school-signed policy document' })
+  @ApiProperty({
+    maxLength: 200,
+    description: 'Reference to the school-signed policy document',
+  })
   @IsString()
   @MinLength(1)
   @MaxLength(200)
@@ -106,7 +118,10 @@ export class WorkLeaveEvidenceDto {
   @Matches(CODE)
   category!: string;
 
-  @ApiProperty({ example: 'HR-PAPER-2026-0042', description: 'Typed reference or paper record id; files are disabled' })
+  @ApiProperty({
+    example: 'HR-PAPER-2026-0042',
+    description: 'Typed reference or paper record id; files are disabled',
+  })
   @Matches(EVIDENCE_REF)
   evidence_ref!: string;
 }
@@ -129,12 +144,18 @@ export class WorkLeaveCreateLeaveRequestDto {
   @Matches(DAY)
   end_date!: string;
 
-  @ApiPropertyOptional({ description: 'Half day; only when start_date = end_date and the policy allows' })
+  @ApiPropertyOptional({
+    description:
+      'Half day; only when start_date = end_date and the policy allows',
+  })
   @IsOptional()
   @IsBoolean()
   half_day?: boolean;
 
-  @ApiPropertyOptional({ maxLength: 500, description: 'Visible to the requester and the decider only' })
+  @ApiPropertyOptional({
+    maxLength: 500,
+    description: 'Visible to the requester and the decider only',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(500)
@@ -147,7 +168,11 @@ export class WorkLeaveCreateLeaveRequestDto {
   evidence?: WorkLeaveEvidenceDto;
 }
 
-export const LEAVE_OUTCOMES = ['APPROVED', 'PARTLY_APPROVED', 'REJECTED'] as const;
+export const LEAVE_OUTCOMES = [
+  'APPROVED',
+  'PARTLY_APPROVED',
+  'REJECTED',
+] as const;
 
 /** FR-011/012: the one decision operation (replaces separate reject/deny). */
 export class WorkLeaveDecisionDto {
@@ -165,7 +190,10 @@ export class WorkLeaveDecisionDto {
   @IsIn(LEAVE_OUTCOMES)
   outcome!: (typeof LEAVE_OUTCOMES)[number];
 
-  @ApiPropertyOptional({ example: '1.5', description: 'Required for PARTLY_APPROVED' })
+  @ApiPropertyOptional({
+    example: '1.5',
+    description: 'Required for PARTLY_APPROVED',
+  })
   @ValidateIf((o: WorkLeaveDecisionDto) => o.outcome === 'PARTLY_APPROVED')
   @Matches(DAYS)
   approved_days?: string;
@@ -212,7 +240,9 @@ export class WorkLeaveLeaveListQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ description: 'Opaque keyset cursor from the previous page' })
+  @ApiPropertyOptional({
+    description: 'Opaque keyset cursor from the previous page',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(200)

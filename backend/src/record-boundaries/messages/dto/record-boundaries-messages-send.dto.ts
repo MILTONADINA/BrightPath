@@ -61,7 +61,8 @@ export class RecordBoundariesMessageClassSendDto extends RecordBoundariesMessage
 export class RecordBoundariesMessageDirectSendDto extends RecordBoundariesMessageSendBaseDto {
   @ApiProperty({
     format: 'uuid',
-    description: 'The school leaf the relationship belongs to (verified server-side)',
+    description:
+      'The school leaf the relationship belongs to (verified server-side)',
   })
   @IsUUID()
   organization_id!: string;

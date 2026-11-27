@@ -16,6 +16,7 @@ describe('FR-017 staff exit revokes grants and sessions and reports each item se
       sessionsInScope: true,
       bff: 'REVOKED',
     });
+    expect(Array.from(V1_EXIT_ITEMS).length).toBeGreaterThan(0);
     for (const item of V1_EXIT_ITEMS)
       expect(statusOf(lines, item)).toBe('DONE');
   });
@@ -46,6 +47,7 @@ describe('FR-017 staff exit revokes grants and sessions and reports each item se
       sessionsInScope: true,
       bff: null,
     });
+    expect(Array.from(V1_EXIT_ITEMS).length).toBeGreaterThan(0);
     for (const item of V1_EXIT_ITEMS)
       expect(statusOf(lines, item)).toBe('INTERRUPTED');
   });
@@ -69,6 +71,7 @@ describe('FR-017 staff exit revokes grants and sessions and reports each item se
       sessionsInScope: false,
       bff: null,
     });
+    expect(Array.from(V1_EXIT_ITEMS).length).toBeGreaterThan(0);
     for (const item of V1_EXIT_ITEMS)
       expect(statusOf(lines, item)).toBe('NOT_REQUIRED');
   });

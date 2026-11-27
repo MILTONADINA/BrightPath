@@ -31,97 +31,98 @@ export async function loadPreloadCollections(
   userId: string,
   organizationScope: ActorOrganizationScope,
 ): Promise<PreloadCollections> {
-    const attendanceSince = new Date();
-    attendanceSince.setUTCDate(
-      attendanceSince.getUTCDate() - ATTENDANCE_WINDOW_DAYS,
-    );
+  const attendanceSince = new Date();
+  attendanceSince.setUTCDate(
+    attendanceSince.getUTCDate() - ATTENDANCE_WINDOW_DAYS,
+  );
 
-    const [students, classes, subjects, attendance, messages] =
-      await Promise.all([
-        prisma.students.findMany({
-          where: {
-            tenant_id: tenantId,
-            deleted_at: null,
-            ...requiredOrganizationRecordScopeWhere(organizationScope),
-          },
-          select: {
-            id: true,
-            organization_id: true,
-            admission_number: true,
-            first_name: true,
-            last_name: true,
-            current_status: true,
-            photo_url: true,
-            updated_at: true,
-          },
-          orderBy: { updated_at: 'desc' },
-          take: CAP_STUDENTS,
-        }),
-        prisma.classes.findMany({
-          where: {
-            tenant_id: tenantId,
-            ...requiredOrganizationRecordScopeWhere(organizationScope),
-          },
-          select: {
-            id: true,
-            name: true,
-            code: true,
-            grade_level_id: true,
-            academic_year_id: true,
-            class_teacher_id: true,
-            is_active: true,
-            updated_at: true,
-          },
-          orderBy: { updated_at: 'desc' },
-          take: CAP_CLASSES,
-        }),
-        prisma.subjects.findMany({
-          where: { tenant_id: tenantId },
-          select: {
-            id: true,
-            name: true,
-            code: true,
-            category: true,
-            is_active: true,
-            updated_at: true,
-          },
-          orderBy: { updated_at: 'desc' },
-          take: CAP_SUBJECTS,
-        }),
-        loadPreloadAttendance(
-          prisma,
-          tenantId,
-          attendanceSince,
-          CAP_ATTENDANCE,
-          organizationScope,
-        ),
-        prisma.messages.findMany({
-          // Only messages the caller is a PARTY to (sender or recipient) — the
-          // preload bundle must not leak tenant-wide private correspondence to
-          // any staff member. Mirrors communication-student-thread scoping.
-          where: {
-            tenant_id: tenantId,
-            OR: [
-              { sender_id: userId },
-              {
-                message_recipients: {
-                  some: { recipient_id: userId, deleted_at: null },
-                },
+  const [students, classes, subjects, attendance, messages] = await Promise.all(
+    [
+      prisma.students.findMany({
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          ...requiredOrganizationRecordScopeWhere(organizationScope),
+        },
+        select: {
+          id: true,
+          organization_id: true,
+          admission_number: true,
+          first_name: true,
+          last_name: true,
+          current_status: true,
+          photo_url: true,
+          updated_at: true,
+        },
+        orderBy: { updated_at: 'desc' },
+        take: CAP_STUDENTS,
+      }),
+      prisma.classes.findMany({
+        where: {
+          tenant_id: tenantId,
+          ...requiredOrganizationRecordScopeWhere(organizationScope),
+        },
+        select: {
+          id: true,
+          name: true,
+          code: true,
+          grade_level_id: true,
+          academic_year_id: true,
+          class_teacher_id: true,
+          is_active: true,
+          updated_at: true,
+        },
+        orderBy: { updated_at: 'desc' },
+        take: CAP_CLASSES,
+      }),
+      prisma.subjects.findMany({
+        where: { tenant_id: tenantId },
+        select: {
+          id: true,
+          name: true,
+          code: true,
+          category: true,
+          is_active: true,
+          updated_at: true,
+        },
+        orderBy: { updated_at: 'desc' },
+        take: CAP_SUBJECTS,
+      }),
+      loadPreloadAttendance(
+        prisma,
+        tenantId,
+        attendanceSince,
+        CAP_ATTENDANCE,
+        organizationScope,
+      ),
+      prisma.messages.findMany({
+        // Only messages the caller is a PARTY to (sender or recipient) — the
+        // preload bundle must not leak tenant-wide private correspondence to
+        // any staff member. Mirrors communication-student-thread scoping.
+        where: {
+          tenant_id: tenantId,
+          OR: [
+            { sender_id: userId },
+            {
+              message_recipients: {
+                some: { recipient_id: userId, deleted_at: null },
               },
-            ],
-          },
-          select: {
-            id: true,
-            sender_id: true,
-            subject: true,
-            body: true,
-            sent_at: true,
-            created_at: true,
-          },
-          orderBy: { created_at: 'desc' },
-          take: CAP_MESSAGES,
-        }),
-      ]);
+            },
+          ],
+        },
+        select: {
+          id: true,
+          sender_id: true,
+          subject: true,
+          body: true,
+          sent_at: true,
+          created_at: true,
+        },
+        orderBy: { created_at: 'desc' },
+        take: CAP_MESSAGES,
+      }),
+    ],
+  );
   return { students, classes, subjects, attendance, messages };
 }
 

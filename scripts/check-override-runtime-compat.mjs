@@ -364,20 +364,36 @@ function walkPackageFiles(root, current = root, result = []) {
   return result;
 }
 
-function discoverPackageFiles(root) {
+// The tracked inventory is ~1.9 MB of NUL-separated paths. execFileSync's
+// default 1 MiB maxBuffer threw ENOBUFS, the old bare catch silently fell back
+// to a filesystem walk, and ignored build output (apps/flutter/build/**) was
+// reported as ungoverned manifests. Only a root outside any git work tree (the
+// selftest fixture) may use the walk; any other git failure is fatal.
+const GIT_INVENTORY_MAX_BUFFER = 256 * 1024 * 1024;
+
+function isGitWorkTree(root) {
   try {
-    return execFileSync('git', ['-C', root, 'ls-files', '-z'], {
+    return execFileSync('git', ['-C', root, 'rev-parse', '--is-inside-work-tree'], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
-    })
-      .split('\0')
-      .filter(Boolean)
-      .filter((file) => (file.endsWith('/package.json') || file === 'package.json'
-        || file.endsWith('/package-lock.json') || file === 'package-lock.json'))
-      .filter((file) => existsSync(path.join(root, file)));
+    }).trim() === 'true';
   } catch {
-    return walkPackageFiles(root);
+    return false;
   }
+}
+
+function discoverPackageFiles(root) {
+  if (!isGitWorkTree(root)) return walkPackageFiles(root);
+  return execFileSync('git', ['-C', root, 'ls-files', '-z'], {
+    encoding: 'utf8',
+    maxBuffer: GIT_INVENTORY_MAX_BUFFER,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+    .split('\0')
+    .filter(Boolean)
+    .filter((file) => (file.endsWith('/package.json') || file === 'package.json'
+      || file.endsWith('/package-lock.json') || file === 'package-lock.json'))
+    .filter((file) => existsSync(path.join(root, file)));
 }
 
 function validatePackageGovernance(root, failures) {
@@ -669,7 +685,21 @@ function selftest() {
     validateSmokeCoverage(new Set(['uuid', 'minimatch']), new Set(['uuid']), coverageFailures);
     assert.match(coverageFailures.join('\n'), /lacks installed consumer smoke: minimatch/);
 
-    console.log('PASS: override compatibility selftest (9 mutations: exactness, maps, locks, audit, orphan, smoke wiring)');
+    // In a git work tree the inventory is the tracked set: ignored build
+    // output is not a governed manifest, but a tracked orphan still is.
+    const git = (...args) => execFileSync('git', ['-C', root, ...args], { stdio: 'ignore' });
+    git('init', '-q');
+    writeFileSync(path.join(root, '.gitignore'), 'build/\n');
+    mkdirSync(path.join(root, 'build/vendor'), { recursive: true });
+    writeFileSync(path.join(root, 'build/vendor/package.json'), '{"name":"build-output"}\n');
+    git('add', '-A');
+    assert.deepEqual(inspect(root, { runtime: false }), []);
+    mkdirSync(path.join(root, 'server'));
+    writeFileSync(path.join(root, 'server/package.json'), '{"name":"retired-service"}\n');
+    git('add', 'server/package.json');
+    assert.match(inspect(root, { runtime: false }).join('\n'), /ungoverned standalone package manifest: server\/package\.json/);
+
+    console.log('PASS: override compatibility selftest (11 mutations: exactness, maps, locks, audit, orphan, tracked inventory, smoke wiring)');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

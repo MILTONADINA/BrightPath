@@ -91,15 +91,24 @@ export class WebNativeCredentialsRefusal extends DomainException {
 const refuse = (code: ErrorCode, message: string) =>
   new WebNativeCredentialsRefusal(code, message);
 export const sessionOperationDisabled = () =>
-  refuse(ErrorCode.RELEASE_OPERATION_DISABLED, 'This operation is not available.');
+  refuse(
+    ErrorCode.RELEASE_OPERATION_DISABLED,
+    'This operation is not available.',
+  );
 export const sessionRefNotFound = () =>
   refuse(ErrorCode.AUTH_SESSION_REF_NOT_FOUND, 'Session not found.');
 export const sessionScopeRequired = () =>
-  refuse(ErrorCode.AUTH_SESSION_SCOPE_REQUIRED, 'Select a school before managing sessions.');
+  refuse(
+    ErrorCode.AUTH_SESSION_SCOPE_REQUIRED,
+    'Select a school before managing sessions.',
+  );
 export const sessionListReasonRequired = () =>
   refuse(ErrorCode.AUTH_SESSION_LIST_REASON_REQUIRED, 'A reason is required.');
 export const sessionIntentRequired = () =>
-  refuse(ErrorCode.AUTH_SESSION_INTENT_REQUIRED, 'An Idempotency-Key header and intent_id are required.');
+  refuse(
+    ErrorCode.AUTH_SESSION_INTENT_REQUIRED,
+    'An Idempotency-Key header and intent_id are required.',
+  );
 export const sessionCursorInvalid = () =>
   refuse(ErrorCode.AUTH_SESSION_CURSOR_INVALID, 'Invalid pagination cursor.');
 /** 503 raised inside the effect transaction (rolls it back). Not marked no-effect. */
@@ -134,7 +143,14 @@ interface OwnRow extends SessionSourceRow {
 type Tx = Prisma.TransactionClient;
 type Db = Pick<
   PrismaService,
-  '$transaction' | '$queryRaw' | '$executeRaw' | 'bff_sessions' | 'bff_session_principals' | 'user_sessions' | 'profiles' | 'audit_logs'
+  | '$transaction'
+  | '$queryRaw'
+  | '$executeRaw'
+  | 'bff_sessions'
+  | 'bff_session_principals'
+  | 'user_sessions'
+  | 'profiles'
+  | 'audit_logs'
 >;
 
 export class WebNativeSessionService {
@@ -155,12 +171,33 @@ export class WebNativeSessionService {
   ): Promise<{ items: SessionFact[]; next_cursor: string | null }> {
     const tenantId = requireTenant(caller);
     const limit = clampLimit(input.limit);
-    if (input.targetUserId !== undefined && input.targetUserId !== caller.userId) {
-      return this.listOtherPrincipal(caller, tenantId, callerRole, input, limit);
+    if (
+      input.targetUserId !== undefined &&
+      input.targetUserId !== caller.userId
+    ) {
+      return this.listOtherPrincipal(
+        caller,
+        tenantId,
+        callerRole,
+        input,
+        limit,
+      );
     }
     // Self listing needs no reason; a supplied one is ignored, never stored.
-    const rows = await this.ownRows(this.db as unknown as Tx, caller.userId, tenantId, caller, false);
-    return this.page(caller.userId, rows, caller.sessionId, input.cursor, limit);
+    const rows = await this.ownRows(
+      this.db as unknown as Tx,
+      caller.userId,
+      tenantId,
+      caller,
+      false,
+    );
+    return this.page(
+      caller.userId,
+      rows,
+      caller.sessionId,
+      input.cursor,
+      limit,
+    );
   }
 
   private async listOtherPrincipal(
@@ -191,7 +228,9 @@ export class WebNativeSessionService {
     });
     if (decision !== 'ALLOW') {
       // Opaque denial log: no actor, target or tenant identifier.
-      this.logger.warn(`session list of another principal denied (${decision})`);
+      this.logger.warn(
+        `session list of another principal denied (${decision})`,
+      );
       if (decision === 'DENY_REASON') throw sessionListReasonRequired();
       throw sessionRefNotFound();
     }
@@ -206,7 +245,9 @@ export class WebNativeSessionService {
           action: 'SESSION_LIST_OTHER_PRINCIPAL',
           resource_type: 'user_session',
           resource_id: targetUserId,
-          changes: { reason: (input.reason ?? '').trim() } as Prisma.InputJsonValue,
+          changes: {
+            reason: (input.reason ?? '').trim(),
+          } as Prisma.InputJsonValue,
           status: 'SUCCESS',
         },
       });
@@ -222,7 +263,12 @@ export class WebNativeSessionService {
     limit: number,
   ) {
     const live = rows.filter((r) => r.live);
-    const facts = toSessionFactsUnbounded(this.refKey, principalId, live, currentSessionId);
+    const facts = toSessionFactsUnbounded(
+      this.refKey,
+      principalId,
+      live,
+      currentSessionId,
+    );
     let start = 0;
     if (cursor !== undefined) {
       if (!cursor.startsWith(CURSOR_PREFIX)) throw sessionCursorInvalid();
@@ -235,7 +281,10 @@ export class WebNativeSessionService {
     const more = start + limit < facts.length;
     return {
       items,
-      next_cursor: more && items.length > 0 ? `${CURSOR_PREFIX}${items[items.length - 1].ref}` : null,
+      next_cursor:
+        more && items.length > 0
+          ? `${CURSOR_PREFIX}${items[items.length - 1].ref}`
+          : null,
     };
   }
 
@@ -260,7 +309,10 @@ export class WebNativeSessionService {
       ? await db.bff_sessions.findMany({
           where: {
             user_id: userId,
-            OR: [{ scope: 'tenant', tenant_id: tenantId }, { scope: 'identity' }],
+            OR: [
+              { scope: 'tenant', tenant_id: tenantId },
+              { scope: 'identity' },
+            ],
             ...(withTerminal
               ? {}
               : {
@@ -307,7 +359,10 @@ export class WebNativeSessionService {
       userAgent: null,
       startedAt: row.created_at,
       lastActiveAt: new Date(
-        Math.max(row.created_at.getTime(), row.idle_expires_at.getTime() - this.idleMs),
+        Math.max(
+          row.created_at.getTime(),
+          row.idle_expires_at.getTime() - this.idleMs,
+        ),
       ),
       live:
         (row.state === 'ACTIVE' || row.state === 'REFRESHING') &&
@@ -318,7 +373,11 @@ export class WebNativeSessionService {
     const deviceRows: OwnRow[] = devices
       // The current portal session's provider session is already listed as
       // the PORTAL row; its device-row twin is not listed twice.
-      .filter((row) => !caller?.providerSessionId || row.session_token !== caller.providerSessionId)
+      .filter(
+        (row) =>
+          !caller?.providerSessionId ||
+          row.session_token !== caller.providerSessionId,
+      )
       .map((row) => ({
         id: row.id,
         surface: 'DEVICE' as const,
@@ -332,15 +391,27 @@ export class WebNativeSessionService {
 
   // --------------------------------------------------------------- revoke
 
-  async revokeOne(caller: WebNativeCaller, ref: string): Promise<WebNativeRevokeOutcome> {
+  async revokeOne(
+    caller: WebNativeCaller,
+    ref: string,
+  ): Promise<WebNativeRevokeOutcome> {
     const tenantId = requireTenant(caller);
-    const rows = await this.ownRows(this.db as unknown as Tx, caller.userId, tenantId, caller, true);
+    const rows = await this.ownRows(
+      this.db as unknown as Tx,
+      caller.userId,
+      tenantId,
+      caller,
+      true,
+    );
     const target = resolveRef(this.refKey, caller.userId, rows, ref);
     if (!target) {
-      this.logger.warn('session revoke reference did not resolve in caller scope');
+      this.logger.warn(
+        'session revoke reference did not resolve in caller scope',
+      );
       throw sessionRefNotFound();
     }
-    const current = target.surface === 'PORTAL' && target.id === caller.sessionId;
+    const current =
+      target.surface === 'PORTAL' && target.id === caller.sessionId;
     // Revocation is terminal: an already ended row returns the same outcome
     // (replay after success, or a race with expiry) without a new effect.
     if (!target.live) return { status: 'REVOKED', current_included: false };
@@ -350,11 +421,19 @@ export class WebNativeSessionService {
       } else {
         const now = new Date();
         await tx.user_sessions.updateMany({
-          where: { id: target.id, user_id: caller.userId, tenant_id: tenantId, is_active: true },
+          where: {
+            id: target.id,
+            user_id: caller.userId,
+            tenant_id: tenantId,
+            is_active: true,
+          },
           data: { is_active: false, ended_at: now, updated_at: now },
         });
       }
-      await audit(tx, caller, tenantId, 'SESSION_REVOKED', { surface: target.surface, current });
+      await audit(tx, caller, tenantId, 'SESSION_REVOKED', {
+        surface: target.surface,
+        current,
+      });
     });
     return { status: 'REVOKED', current_included: current };
   }
@@ -369,15 +448,24 @@ export class WebNativeSessionService {
   async revokeAll(caller: WebNativeCaller): Promise<WebNativeRevokeOutcome> {
     const tenantId = requireTenant(caller);
     await this.db.$transaction(async (tx) => {
-      await revokeAllUserSessions(tx as unknown as PrismaService, caller.userId, {
-        tenantId,
-        transactionClient: true,
-      });
-      const outcome = await revokeAllBffSessionsInTransaction(tx, caller.userId);
+      await revokeAllUserSessions(
+        tx as unknown as PrismaService,
+        caller.userId,
+        {
+          tenantId,
+          transactionClient: true,
+        },
+      );
+      const outcome = await revokeAllBffSessionsInTransaction(
+        tx,
+        caller.userId,
+      );
       // The caller holds a live BFF session, so storage must be installed and
       // a principal row must exist; anything else is not a revocation.
       if (outcome !== 'REVOKED') throw sessionRevocationUnavailable();
-      await audit(tx, caller, tenantId, 'SESSION_REVOKE_ALL', { current: true });
+      await audit(tx, caller, tenantId, 'SESSION_REVOKE_ALL', {
+        current: true,
+      });
     });
     return { status: 'REVOKED', current_included: true };
   }
@@ -490,7 +578,12 @@ function resolveRef(
   let found: OwnRow | null = null;
   for (const row of rows) {
     // Constant work per row; no early exit on a match.
-    const candidate = sessionRevokeRef(key, principalId, row.surface as SessionSurface, row.id);
+    const candidate = sessionRevokeRef(
+      key,
+      principalId,
+      row.surface as SessionSurface,
+      row.id,
+    );
     if (sameRef(candidate, ref) && found === null) found = row;
   }
   return found;
@@ -498,7 +591,9 @@ function resolveRef(
 
 /** Derive the reference key from the active BFF handle key (never stored). */
 export function deriveSessionRefKey(handleKey: Buffer): Buffer {
-  return Buffer.from(hkdfSync('sha256', handleKey, Buffer.alloc(0), REF_KEY_INFO, 32));
+  return Buffer.from(
+    hkdfSync('sha256', handleKey, Buffer.alloc(0), REF_KEY_INFO, 32),
+  );
 }
 
 /** Resolve the exact current portal session and live principal of this request. */
@@ -510,13 +605,15 @@ export async function resolveWebNativeCaller(
   const user = request.user as { sessionId?: unknown } | undefined;
   return {
     ...ctx,
-    providerSessionId: typeof user?.sessionId === 'string' ? user.sessionId : null,
+    providerSessionId:
+      typeof user?.sessionId === 'string' ? user.sessionId : null,
   };
 }
 
 /** Idempotency-Key header presence (the shared interceptor owns replay). */
 export function requireIdempotencyKey(request: Request): void {
-  const raw = request.headers['idempotency-key'] ?? request.headers['x-idempotency-key'];
+  const raw =
+    request.headers['idempotency-key'] ?? request.headers['x-idempotency-key'];
   const key = Array.isArray(raw) ? raw[0] : raw;
   if (typeof key !== 'string' || key.length < 8 || key.length > 255) {
     throw sessionIntentRequired();
@@ -549,8 +646,16 @@ export function createWebNativeCredentialsRuntime(
   const crypto = new BffSessionCrypto(config.keys.activeKeyId, versions);
   return {
     policy: bff.policy,
-    context: { policy: bff.policy, store: new BffSessionStore(prisma, crypto), crypto },
-    sessions: new WebNativeSessionService(prisma, deriveSessionRefKey(active.handleKey), bff.idleMs),
+    context: {
+      policy: bff.policy,
+      store: new BffSessionStore(prisma, crypto),
+      crypto,
+    },
+    sessions: new WebNativeSessionService(
+      prisma,
+      deriveSessionRefKey(active.handleKey),
+      bff.idleMs,
+    ),
     listEnabled: sessionListEnabled(env),
   };
 }

@@ -102,6 +102,7 @@ describe('feature 64 FR-015 no-store behaviour (real helpers and handlers)', () 
       ['history', (r) => results.history(ID, q, req, r), undefined],
       ['facts.list', (r) => facts.list(ID, q, req, r), undefined],
     ];
+    expect(Array.from(calls).length).toBeGreaterThan(0);
     for (const [name, call, status] of calls) {
       const res = fakeRes();
       await call(res as never);

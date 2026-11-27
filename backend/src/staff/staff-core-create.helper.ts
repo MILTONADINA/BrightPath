@@ -62,7 +62,13 @@ async function fenceStaffSeat(
 ): Promise<(staffId: string) => Promise<void>> {
   if (preHeldId) {
     return (staffId) =>
-      commitHeldSeatsInTransaction(tx, tenantId, STAFF, preHeldId, `staff:${staffId}`);
+      commitHeldSeatsInTransaction(
+        tx,
+        tenantId,
+        STAFF,
+        preHeldId,
+        `staff:${staffId}`,
+      );
   }
   const held = await holdSeatsInTransaction(
     tx,
@@ -73,9 +79,16 @@ async function fenceStaffSeat(
     seatLimitDenial(STAFF),
   );
   return (staffId) =>
-    commitHeldSeatsInTransaction(tx, tenantId, STAFF, held.id, `staff:${staffId}`, {
-      tenantLocked: true,
-    });
+    commitHeldSeatsInTransaction(
+      tx,
+      tenantId,
+      STAFF,
+      held.id,
+      `staff:${staffId}`,
+      {
+        tenantLocked: true,
+      },
+    );
 }
 
 /**

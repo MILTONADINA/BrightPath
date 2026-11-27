@@ -24,7 +24,10 @@ import type {
   PreloadDatasetReason,
   PreloadLeaseSummary,
 } from '../offline/offline-preload.types';
-import { SYNC_OFFLINE_RELEASE_PROFILE, isDatasetListed } from './sync-offline-profile';
+import {
+  SYNC_OFFLINE_RELEASE_PROFILE,
+  isDatasetListed,
+} from './sync-offline-profile';
 import { relationshipVersion } from './sync-authorization-lease.policy';
 import type { SyncPullBinding } from './sync-pull-cursor.service';
 import type { SyncDatasetCollection } from './sync-dataset-page.helper';

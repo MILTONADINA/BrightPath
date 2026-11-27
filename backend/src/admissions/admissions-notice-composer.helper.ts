@@ -84,9 +84,14 @@ export function formatInZone(instant: Date, timezone: string): string {
 
 /** End of the school-local deadline day (local midnight that follows it), in UTC. */
 function localDayEndUtc(timezone: string, localDeadline: Date): Date {
-  const next = new Date(`${localDeadline.toISOString().slice(0, 10)}T00:00:00Z`);
+  const next = new Date(
+    `${localDeadline.toISOString().slice(0, 10)}T00:00:00Z`,
+  );
   next.setUTCDate(next.getUTCDate() + 1);
-  return tenantWallClockToUtc(timezone, `${next.toISOString().slice(0, 10)}T00:00`);
+  return tenantWallClockToUtc(
+    timezone,
+    `${next.toISOString().slice(0, 10)}T00:00`,
+  );
 }
 
 /**
@@ -102,7 +107,8 @@ export function offerDeadline(
   const last =
     dayEnd.getTime() > offer.expires_at.getTime() ? dayEnd : offer.expires_at;
   // A day end is reported as 23:59 of the deadline day, not 00:00 of the next.
-  const lastShown = last === dayEnd ? new Date(dayEnd.getTime() - 60_000) : last;
+  const lastShown =
+    last === dayEnd ? new Date(dayEnd.getTime() - 60_000) : last;
   return {
     timezone,
     local_date: offer.local_deadline.toISOString().slice(0, 10),
@@ -111,7 +117,9 @@ export function offerDeadline(
   };
 }
 
-export function composeAdmissionNotice(input: ComposeNoticeInput): AdmissionNotice {
+export function composeAdmissionNotice(
+  input: ComposeNoticeInput,
+): AdmissionNotice {
   const { decision, currentOffer, timezone } = input;
   const outcome = OUTCOME_TEXT[decision.outcome] ?? 'Decision recorded';
   const deadline =

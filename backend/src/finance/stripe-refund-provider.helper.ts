@@ -21,7 +21,8 @@ export type RefundResult = {
  *    it resolves only through reconciliation of the stable idempotency key or
  *    the signed provider webhook.
  */
-export type RefundOutcome = 'succeeded' | 'pending' | 'failed' | 'indeterminate';
+export type RefundOutcome =
+  'succeeded' | 'pending' | 'failed' | 'indeterminate';
 
 /** The provider status recorded on a payment for an indeterminate attempt. */
 export const INDETERMINATE_PROVIDER_STATUS = 'indeterminate';
@@ -48,7 +49,10 @@ export function refundOutcomeHoldsHeadroom(outcome: RefundOutcome): boolean {
  * threw: a throw is an indeterminate outcome, not a failure.
  */
 export interface RefundProviderAdapter {
-  issue(request: { body: string; idempotencyKey: string }): Promise<RefundResult>;
+  issue(request: {
+    body: string;
+    idempotencyKey: string;
+  }): Promise<RefundResult>;
 }
 
 export function stripeRefundAdapter(secretKey: string): RefundProviderAdapter {

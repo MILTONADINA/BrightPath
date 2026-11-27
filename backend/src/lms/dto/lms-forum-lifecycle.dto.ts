@@ -85,7 +85,8 @@ export class LmsForumLifecycleViewDto {
   @ApiProperty({ format: 'uuid' }) organization_id!: string;
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   course_offering_id!: string | null;
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) class_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) class_id!:
+    string | null;
   @ApiProperty() title!: string;
   @ApiProperty({ type: String, nullable: true }) description!: string | null;
   @ApiProperty({

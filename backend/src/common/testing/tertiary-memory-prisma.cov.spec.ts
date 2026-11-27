@@ -9,7 +9,9 @@ describe('TertiaryMemoryDb', () => {
     db.seed('notes', { name: 'a', rank: 1 });
     const client = db.prisma() as unknown as {
       notes: {
-        findMany: (args?: object) => Promise<Array<{ id: string; name: string }>>;
+        findMany: (
+          args?: object,
+        ) => Promise<Array<{ id: string; name: string }>>;
         findUnique: (args: object) => Promise<{ name: string } | null>;
         findFirst: (args?: object) => Promise<{ name: string } | null>;
         count: (args?: object) => Promise<number>;
@@ -28,7 +30,9 @@ describe('TertiaryMemoryDb', () => {
       take: 1,
     });
     expect(page).toHaveLength(1);
-    expect(await client.notes.findUnique({ where: { name: 'missing' } })).toBeNull();
+    expect(
+      await client.notes.findUnique({ where: { name: 'missing' } }),
+    ).toBeNull();
     expect(await client.notes.findFirst()).toBeTruthy();
     expect(await client.notes.count({ where: { name: 'a' } })).toBe(2);
     expect(await client.notes.findMany()).toHaveLength(3);
@@ -51,7 +55,12 @@ describe('TertiaryMemoryDb', () => {
     };
     await client.tertiary_policy_versions.create({ data: base });
     await client.tertiary_policy_versions.create({
-      data: { ...base, intent_id: 'intent-2', version_no: 2, status: 'published' },
+      data: {
+        ...base,
+        intent_id: 'intent-2',
+        version_no: 2,
+        status: 'published',
+      },
     });
     await expect(
       client.tertiary_policy_versions.create({
@@ -66,24 +75,28 @@ describe('TertiaryMemoryDb', () => {
       $transaction: (cb: (tx: unknown) => Promise<unknown>) => Promise<unknown>;
       counters: { findMany: () => Promise<Array<{ n: number }>> };
     };
-    await prisma.$transaction(async (tx) => {
-      const client = tx as {
-        counters: {
-          createMany: (args: { data: object[] }) => Promise<{ count: number }>;
-          updateMany: (args: object) => Promise<{ count: number }>;
-          update: (args: object) => Promise<unknown>;
+    await prisma
+      .$transaction(async (tx) => {
+        const client = tx as {
+          counters: {
+            createMany: (args: {
+              data: object[];
+            }) => Promise<{ count: number }>;
+            updateMany: (args: object) => Promise<{ count: number }>;
+            update: (args: object) => Promise<unknown>;
+          };
         };
-      };
-      const created = await client.counters.createMany({
-        data: [{ n: 1 }, { n: 2 }],
-      });
-      expect(created.count).toBe(2);
-      await client.counters.updateMany({ data: { n: { increment: 3 } } });
-      await expect(
-        client.counters.update({ where: { n: 99 } }),
-      ).rejects.toThrow('Record to update not found');
-      throw new Error('rollback');
-    }).catch((error: Error) => expect(error.message).toBe('rollback'));
+        const created = await client.counters.createMany({
+          data: [{ n: 1 }, { n: 2 }],
+        });
+        expect(created.count).toBe(2);
+        await client.counters.updateMany({ data: { n: { increment: 3 } } });
+        await expect(
+          client.counters.update({ where: { n: 99 } }),
+        ).rejects.toThrow('Record to update not found');
+        throw new Error('rollback');
+      })
+      .catch((error: Error) => expect(error.message).toBe('rollback'));
     const left = await prisma.counters.findMany();
     expect(left).toEqual([]);
   });
@@ -106,6 +119,8 @@ describe('TertiaryMemoryDb', () => {
     });
     expect((await prisma.counters.findFirst())?.n).toBe(5);
     await db.audit().logAwait({ action: 'read' }, { tx: true });
-    expect(db.auditCalls).toEqual([{ params: { action: 'read' }, opts: { tx: true } }]);
+    expect(db.auditCalls).toEqual([
+      { params: { action: 'read' }, opts: { tx: true } },
+    ]);
   });
 });

@@ -310,6 +310,9 @@ describe('FR-020 retired legacy routes', () => {
       DisciplinarySanctionsController,
       DisciplinaryCounselingController,
     ]) {
+      expect(Object.getOwnPropertyNames(ctrl.prototype).length).toBeGreaterThan(
+        0,
+      );
       for (const name of Object.getOwnPropertyNames(ctrl.prototype)) {
         const handler = (ctrl.prototype as Record<string, unknown>)[name];
         if (typeof handler !== 'function') continue;

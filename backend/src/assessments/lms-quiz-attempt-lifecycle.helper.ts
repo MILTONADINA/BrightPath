@@ -41,7 +41,8 @@ export const ATTEMPT_TRANSITION_SOURCES = [
   'server.abandon',
   'server.invalidation',
 ] as const;
-export type AttemptTransitionSource = (typeof ATTEMPT_TRANSITION_SOURCES)[number];
+export type AttemptTransitionSource =
+  (typeof ATTEMPT_TRANSITION_SOURCES)[number];
 
 /** Statuses after which the attempt accepts no further learner work. */
 export const TERMINAL_ATTEMPT_STATUSES: readonly AttemptStatus[] = [
@@ -70,10 +71,14 @@ function isAttemptStatus(value: string): value is AttemptStatus {
 }
 
 function refuse(reason: string, attempt: lms_quiz_attempts): never {
-  throw new DomainException(ErrorCode.ATTEMPT_NOT_ACTIVE, 'Attempt cannot make this transition', {
-    reason,
-    status: attempt.status,
-  });
+  throw new DomainException(
+    ErrorCode.ATTEMPT_NOT_ACTIVE,
+    'Attempt cannot make this transition',
+    {
+      reason,
+      status: attempt.status,
+    },
+  );
 }
 
 /** Local wall-clock rendering of an instant in the policy's timezone. */
@@ -88,7 +93,8 @@ export function localInstantValue(instant: Date, timeZone: string): string {
     second: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(instant);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
+  const get = (type: string) =>
+    parts.find((p) => p.type === type)?.value ?? '00';
   return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}:${get('second')}`;
 }
 
@@ -102,13 +108,20 @@ export async function transitionAttemptTx(
   attempt: lms_quiz_attempts,
   request: AttemptTransitionRequest,
 ): Promise<lms_quiz_attempts> {
-  if (!(ATTEMPT_TRANSITION_SOURCES as readonly string[]).includes(request.source)) {
+  if (
+    !(ATTEMPT_TRANSITION_SOURCES as readonly string[]).includes(request.source)
+  ) {
     refuse('SOURCE_NOT_A_LIFECYCLE_ACTOR', attempt);
   }
-  if (!isAttemptStatus(attempt.status) || !isAttemptStatus(request.to)) refuse('UNKNOWN_STATUS', attempt);
+  if (!isAttemptStatus(attempt.status) || !isAttemptStatus(request.to))
+    refuse('UNKNOWN_STATUS', attempt);
   const from = attempt.status as AttemptStatus;
-  if (!attemptTransitionAllowed(from, request.to)) refuse('TRANSITION_NOT_ALLOWED', attempt);
-  const scope = { tenant_id: learner.tenantId, organization_id: learner.organizationId };
+  if (!attemptTransitionAllowed(from, request.to))
+    refuse('TRANSITION_NOT_ALLOWED', attempt);
+  const scope = {
+    tenant_id: learner.tenantId,
+    organization_id: learner.organizationId,
+  };
   const moved = await tx.lms_quiz_attempts.updateMany({
     where: {
       id: attempt.id,
@@ -117,7 +130,11 @@ export async function transitionAttemptTx(
       status: from,
       row_version: attempt.row_version,
     },
-    data: { status: request.to, row_version: { increment: 1 }, updated_at: request.now },
+    data: {
+      status: request.to,
+      row_version: { increment: 1 },
+      updated_at: request.now,
+    },
   });
   if (moved.count !== 1) {
     logger.warn({ signal: 'attempt_transition_cas_lost' });
@@ -139,8 +156,19 @@ export async function transitionAttemptTx(
   if (isTerminalAttemptStatus(request.to) && !isTerminalAttemptStatus(from)) {
     await writeReceipt(tx, learner, attempt, request, versionNo);
   }
-  await writeQuizAudit(tx, learner, `quiz.attempt_${request.to.toLowerCase()}`, 'lms_quiz_attempt', attempt.id);
-  return { ...attempt, status: request.to, row_version: versionNo, updated_at: request.now };
+  await writeQuizAudit(
+    tx,
+    learner,
+    `quiz.attempt_${request.to.toLowerCase()}`,
+    'lms_quiz_attempt',
+    attempt.id,
+  );
+  return {
+    ...attempt,
+    status: request.to,
+    row_version: versionNo,
+    updated_at: request.now,
+  };
 }
 
 async function writeReceipt(
@@ -150,7 +178,10 @@ async function writeReceipt(
   request: AttemptTransitionRequest,
   versionNo: number,
 ): Promise<void> {
-  const scope = { tenant_id: learner.tenantId, organization_id: learner.organizationId };
+  const scope = {
+    tenant_id: learner.tenantId,
+    organization_id: learner.organizationId,
+  };
   const version = await tx.lms_quiz_versions.findFirst({
     where: { ...scope, id: attempt.quiz_version_id },
     select: { policy_version_id: true },
@@ -180,7 +211,10 @@ async function writeReceipt(
       started_at: attempt.started_at,
       deadline_at: attempt.deadline_at,
       monotonic_start_ms: attempt.monotonic_start_ms,
-      monotonic_final_ms: finalMs > attempt.monotonic_start_ms ? finalMs : attempt.monotonic_start_ms,
+      monotonic_final_ms:
+        finalMs > attempt.monotonic_start_ms
+          ? finalMs
+          : attempt.monotonic_start_ms,
       transition_version_no: versionNo,
     },
   });
@@ -197,11 +231,16 @@ async function writeReceipt(
  * TODO(O-71-attempt-finalization): resolve from an explicit, signed attempt
  * policy field once the school policy (LB-07) names it.
  */
-export function deadlineFinalStatus(_policy: { attempt_policy_ref: string }): 'AUTO_SUBMITTED' | 'EXPIRED' | null {
+export function deadlineFinalStatus(_policy: {
+  attempt_policy_ref: string;
+}): 'AUTO_SUBMITTED' | 'EXPIRED' | null {
   return null;
 }
 
-export function deadlineReached(attempt: Pick<lms_quiz_attempts, 'status' | 'deadline_at'>, now: Date): boolean {
+export function deadlineReached(
+  attempt: Pick<lms_quiz_attempts, 'status' | 'deadline_at'>,
+  now: Date,
+): boolean {
   return (
     (attempt.status === 'AUTHORIZED' || attempt.status === 'IN_PROGRESS') &&
     now.getTime() >= attempt.deadline_at.getTime()
@@ -222,7 +261,10 @@ export async function finalizeAtDeadline(
   now: Date,
 ): Promise<lms_quiz_attempts> {
   if (!deadlineReached(attempt, now)) return attempt;
-  const scope = { tenant_id: learner.tenantId, organization_id: learner.organizationId };
+  const scope = {
+    tenant_id: learner.tenantId,
+    organization_id: learner.organizationId,
+  };
   const version = await prisma.lms_quiz_versions.findFirst({
     where: { ...scope, id: attempt.quiz_version_id },
     select: { policy_version_id: true },
@@ -240,10 +282,19 @@ export async function finalizeAtDeadline(
   }
   try {
     return await prisma.$transaction((tx) =>
-      transitionAttemptTx(tx, learner, attempt, { to, source: 'server.deadline', actorId: learner.userId, now }),
+      transitionAttemptTx(tx, learner, attempt, {
+        to,
+        source: 'server.deadline',
+        actorId: learner.userId,
+        now,
+      }),
     );
   } catch (error) {
-    if (!(error instanceof DomainException) || error.details?.reason !== 'CONCURRENT_TRANSITION') throw error;
+    if (
+      !(error instanceof DomainException) ||
+      error.details?.reason !== 'CONCURRENT_TRANSITION'
+    )
+      throw error;
     // A concurrent reader finalized first; return the stored outcome.
     const current = await prisma.lms_quiz_attempts.findFirst({
       where: { id: attempt.id, ...scope, student_id: learner.studentId },
@@ -262,14 +313,46 @@ export async function finalizeAtDeadline(
  * invalidate an attempt). Learner submission (SUBMITTED) belongs to
  * BPB-LMS-QUIZ-JOURNEY and has no route here either.
  */
-export function markAttemptConflictedTx(tx: QuizTx, learner: LearnerScope, attempt: lms_quiz_attempts, now: Date) {
-  return transitionAttemptTx(tx, learner, attempt, { to: 'CONFLICTED', source: 'server.conflict', actorId: learner.userId, now });
+export function markAttemptConflictedTx(
+  tx: QuizTx,
+  learner: LearnerScope,
+  attempt: lms_quiz_attempts,
+  now: Date,
+) {
+  return transitionAttemptTx(tx, learner, attempt, {
+    to: 'CONFLICTED',
+    source: 'server.conflict',
+    actorId: learner.userId,
+    now,
+  });
 }
 
-export function abandonAttemptTx(tx: QuizTx, learner: LearnerScope, attempt: lms_quiz_attempts, actorId: string, now: Date) {
-  return transitionAttemptTx(tx, learner, attempt, { to: 'ABANDONED', source: 'server.abandon', actorId, now });
+export function abandonAttemptTx(
+  tx: QuizTx,
+  learner: LearnerScope,
+  attempt: lms_quiz_attempts,
+  actorId: string,
+  now: Date,
+) {
+  return transitionAttemptTx(tx, learner, attempt, {
+    to: 'ABANDONED',
+    source: 'server.abandon',
+    actorId,
+    now,
+  });
 }
 
-export function invalidateAttemptTx(tx: QuizTx, learner: LearnerScope, attempt: lms_quiz_attempts, actorId: string, now: Date) {
-  return transitionAttemptTx(tx, learner, attempt, { to: 'INVALIDATED', source: 'server.invalidation', actorId, now });
+export function invalidateAttemptTx(
+  tx: QuizTx,
+  learner: LearnerScope,
+  attempt: lms_quiz_attempts,
+  actorId: string,
+  now: Date,
+) {
+  return transitionAttemptTx(tx, learner, attempt, {
+    to: 'INVALIDATED',
+    source: 'server.invalidation',
+    actorId,
+    now,
+  });
 }

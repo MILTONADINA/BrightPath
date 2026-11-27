@@ -46,6 +46,9 @@ export async function durableMessageAttachments(
       uploaded_by: senderId,
       category: 'chat_attachment',
       deleted_at: null,
+      // FR-025: only a scanned, USABLE object of the file lifecycle is attached;
+      // a QUARANTINED, REJECTED or other non-usable upload is refused.
+      lifecycle_state: 'USABLE',
     },
     select: { id: true, path: true },
   });

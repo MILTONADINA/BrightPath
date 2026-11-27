@@ -36,7 +36,11 @@ describe('FR-001 acquisition proceeds through separate recorded stages', () => {
   });
 
   it('never implies a later stage: a commitment does not record a receipt', () => {
-    const recorded = new Set<AcquisitionStage>(['REQUEST', 'APPROVAL', 'COMMITMENT']);
+    const recorded = new Set<AcquisitionStage>([
+      'REQUEST',
+      'APPROVAL',
+      'COMMITMENT',
+    ]);
     expect(() => assertStageOrder('IDENTITY', recorded)).toThrow();
   });
 
@@ -45,6 +49,7 @@ describe('FR-001 acquisition proceeds through separate recorded stages', () => {
   });
 
   it('exposes no ordering or payment operation in the journey catalogue', () => {
+    expect(Array.from(ASSET_JOURNEY_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of ASSET_JOURNEY_OPERATIONS) {
       expect(op).not.toMatch(/order\.(create|place)|payment|settle/);
     }

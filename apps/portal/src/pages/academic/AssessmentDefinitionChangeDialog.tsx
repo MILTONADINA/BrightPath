@@ -161,7 +161,7 @@ export default function AssessmentDefinitionChangeDialog({
             {confirming ? 'Back' : 'Cancel'}
           </Button>
           {confirming ? (
-            <Button variant="contained" onClick={save} disabled={saving || !online}>
+            <Button variant="contained" onClick={() => { void save(); }} disabled={saving || !online}>
               Save version {n + 1}
             </Button>
           ) : (

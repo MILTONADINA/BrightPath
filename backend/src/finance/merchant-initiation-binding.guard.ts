@@ -29,13 +29,14 @@ export type SchoolFeeGateway = 'mpesa' | 'mtn' | 'airtel' | 'bank_transfer';
  * the release profile admits them (ADMITTED_MERCHANT_PROVIDER_OPERATIONS is
  * empty), so no binding can be configured and every initiation denies today.
  */
-export const SCHOOL_FEE_PROVIDER_OPERATIONS: Readonly<Record<SchoolFeeGateway, string>> =
-  Object.freeze({
-    mpesa: 'finance.school-fee.mpesa.stk-push',
-    mtn: 'finance.school-fee.mtn.request-to-pay',
-    airtel: 'finance.school-fee.airtel.request-to-pay',
-    bank_transfer: 'finance.school-fee.bank-transfer.intent',
-  });
+export const SCHOOL_FEE_PROVIDER_OPERATIONS: Readonly<
+  Record<SchoolFeeGateway, string>
+> = Object.freeze({
+  mpesa: 'finance.school-fee.mpesa.stk-push',
+  mtn: 'finance.school-fee.mtn.request-to-pay',
+  airtel: 'finance.school-fee.airtel.request-to-pay',
+  bank_transfer: 'finance.school-fee.bank-transfer.intent',
+});
 
 /** Gateways whose effect uses a server-configured merchant account reference. */
 const CONFIGURED_ACCOUNT_FIELD: Partial<Record<SchoolFeeGateway, string>> = {
@@ -44,7 +45,10 @@ const CONFIGURED_ACCOUNT_FIELD: Partial<Record<SchoolFeeGateway, string>> = {
   airtel: 'merchant_account_ref',
 };
 
-type BindingDb = Pick<Prisma.TransactionClient, 'organizations' | 'merchant_bindings'>;
+type BindingDb = Pick<
+  Prisma.TransactionClient,
+  'organizations' | 'merchant_bindings'
+>;
 
 export interface SchoolFeeBindingRequest {
   tenantId: string;
@@ -165,7 +169,9 @@ export async function recheckSchoolFeeMerchantBinding(
 }
 
 /** Metadata projection stored on the payment row. */
-export function merchantIdentityMetadata(identity: MerchantIdentity): Prisma.InputJsonObject {
+export function merchantIdentityMetadata(
+  identity: MerchantIdentity,
+): Prisma.InputJsonObject {
   return { merchant_identity: { ...identity } };
 }
 
@@ -184,12 +190,17 @@ const IDENTITY_KEYS: readonly (keyof MerchantIdentity)[] = [
  * never re-resolved against the current binding. Missing or malformed
  * metadata yields null (the caller treats that effect as unbound).
  */
-export function storedMerchantIdentity(metadata: unknown): Readonly<MerchantIdentity> | null {
+export function storedMerchantIdentity(
+  metadata: unknown,
+): Readonly<MerchantIdentity> | null {
   if (!metadata || typeof metadata !== 'object') return null;
   const raw = (metadata as Record<string, unknown>).merchant_identity;
   if (!raw || typeof raw !== 'object') return null;
   const record = raw as Record<string, unknown>;
-  if (!IDENTITY_KEYS.every((key) => typeof record[key] === 'string')) return null;
-  const identity = Object.fromEntries(IDENTITY_KEYS.map((key) => [key, record[key]])) as unknown as MerchantIdentity;
+  if (!IDENTITY_KEYS.every((key) => typeof record[key] === 'string'))
+    return null;
+  const identity = Object.fromEntries(
+    IDENTITY_KEYS.map((key) => [key, record[key]]),
+  ) as unknown as MerchantIdentity;
   return reconciliationMerchantIdentity(identity);
 }

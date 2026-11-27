@@ -39,7 +39,12 @@ export async function draftSchedule(
   body: WorkLeaveDraftScheduleDto,
 ) {
   const scope = await requireGrant(deps, actor, CAP.SCHEDULE_PUBLISH);
-  const staff = await findStaffInScope(deps.prisma, actor.tenantId, body.staff_id, scope);
+  const staff = await findStaffInScope(
+    deps.prisma,
+    actor.tenantId,
+    body.staff_id,
+    scope,
+  );
   const digest = requestDigest(body);
   const prior = await deps.prisma.work_schedule_versions.findFirst({
     where: { tenant_id: actor.tenantId, intent_id: body.intent_id },
@@ -50,10 +55,19 @@ export async function draftSchedule(
   }
   for (const s of body.shifts) {
     if (s.ends_local <= s.starts_local) {
-      return refuse(deps, actor, 'employment.schedule', ErrorCode.WORK_LEAVE_DECISION_INVALID);
+      return refuse(
+        deps,
+        actor,
+        'employment.schedule',
+        ErrorCode.WORK_LEAVE_DECISION_INVALID,
+      );
     }
   }
-  const base = { tenant_id: actor.tenantId, organization_id: staff.organization_id, staff_id: staff.id };
+  const base = {
+    tenant_id: actor.tenantId,
+    organization_id: staff.organization_id,
+    staff_id: staff.id,
+  };
   const latest = await deps.prisma.work_schedule_versions.findFirst({
     where: base,
     orderBy: { version: 'desc' },
@@ -61,15 +75,34 @@ export async function draftSchedule(
   });
   const current = latest?.version ?? 0;
   if (!checkExpectedVersion(current, body.expected_version).ok) {
-    await auditRefusal(deps, actor, 'employment.schedule', ErrorCode.WORK_LEAVE_VERSION_STALE);
-    throw new DomainException(ErrorCode.WORK_LEAVE_VERSION_STALE, 'Schedule changed since this draft was based', {
-      current_version: current,
-      expected_version: body.expected_version,
-    });
+    await auditRefusal(
+      deps,
+      actor,
+      'employment.schedule',
+      ErrorCode.WORK_LEAVE_VERSION_STALE,
+    );
+    throw new DomainException(
+      ErrorCode.WORK_LEAVE_VERSION_STALE,
+      'Schedule changed since this draft was based',
+      {
+        current_version: current,
+        expected_version: body.expected_version,
+      },
+    );
   }
   const effective = await latestPublished(deps, base);
-  if (!checkEffectiveAfter(effective ? dateOnlyString(effective.effective_from) : null, body.effective_from).ok) {
-    return refuse(deps, actor, 'employment.schedule', ErrorCode.WORK_LEAVE_EFFECTIVE_OVERLAP);
+  if (
+    !checkEffectiveAfter(
+      effective ? dateOnlyString(effective.effective_from) : null,
+      body.effective_from,
+    ).ok
+  ) {
+    return refuse(
+      deps,
+      actor,
+      'employment.schedule',
+      ErrorCode.WORK_LEAVE_EFFECTIVE_OVERLAP,
+    );
   }
   try {
     return await deps.prisma.$transaction(async (tx) => {
@@ -98,16 +131,27 @@ export async function draftSchedule(
         })),
       });
       await deps.audit.logAwait(
-        { tenantId: actor.tenantId, userId: actor.actorUserId, action: 'CREATE', resourceType: 'employment.schedule.drafted', resourceId: version.id, schoolId: staff.organization_id },
+        {
+          tenantId: actor.tenantId,
+          userId: actor.actorUserId,
+          action: 'CREATE',
+          resourceType: 'employment.schedule.drafted',
+          resourceId: version.id,
+          schoolId: staff.organization_id,
+        },
         { tx },
       );
       return projectSchedule(version);
     });
   } catch (error) {
     if (isUniqueViolation(error)) {
-      throw new DomainException(ErrorCode.WORK_LEAVE_VERSION_STALE, 'Schedule changed since this draft was based', {
-        expected_version: body.expected_version,
-      });
+      throw new DomainException(
+        ErrorCode.WORK_LEAVE_VERSION_STALE,
+        'Schedule changed since this draft was based',
+        {
+          expected_version: body.expected_version,
+        },
+      );
     }
     throw error;
   }
@@ -138,25 +182,70 @@ export async function publishSchedule(
   assertRecordInScope(scope, row.organization_id);
   if (row.state === 'PUBLISHED') {
     if (row.publish_intent_id === body.intent_id) return projectSchedule(row);
-    return refuse(deps, actor, 'employment.schedule.publish', ErrorCode.WORK_LEAVE_STATE_INVALID);
+    return refuse(
+      deps,
+      actor,
+      'employment.schedule.publish',
+      ErrorCode.WORK_LEAVE_STATE_INVALID,
+    );
   }
-  const base = { tenant_id: row.tenant_id, organization_id: row.organization_id, staff_id: row.staff_id };
+  const base = {
+    tenant_id: row.tenant_id,
+    organization_id: row.organization_id,
+    staff_id: row.staff_id,
+  };
   const effective = await latestPublished(deps, base);
-  if (!checkEffectiveAfter(effective ? dateOnlyString(effective.effective_from) : null, dateOnlyString(row.effective_from)).ok) {
-    return refuse(deps, actor, 'employment.schedule.publish', ErrorCode.WORK_LEAVE_EFFECTIVE_OVERLAP);
+  if (
+    !checkEffectiveAfter(
+      effective ? dateOnlyString(effective.effective_from) : null,
+      dateOnlyString(row.effective_from),
+    ).ok
+  ) {
+    return refuse(
+      deps,
+      actor,
+      'employment.schedule.publish',
+      ErrorCode.WORK_LEAVE_EFFECTIVE_OVERLAP,
+    );
   }
   return deps.prisma.$transaction(async (tx) => {
     const now = new Date();
     const updated = await tx.work_schedule_versions.updateMany({
-      where: { id: row.id, tenant_id: row.tenant_id, organization_id: row.organization_id, state: 'DRAFT' },
-      data: { state: 'PUBLISHED', published_by: actor.actorUserId, published_at: now, publish_intent_id: body.intent_id, prior_version_id: effective?.id ?? null },
+      where: {
+        id: row.id,
+        tenant_id: row.tenant_id,
+        organization_id: row.organization_id,
+        state: 'DRAFT',
+      },
+      data: {
+        state: 'PUBLISHED',
+        published_by: actor.actorUserId,
+        published_at: now,
+        publish_intent_id: body.intent_id,
+        prior_version_id: effective?.id ?? null,
+      },
     });
-    if (updated.count !== 1) throw new DomainException(ErrorCode.WORK_LEAVE_STATE_INVALID, 'Schedule is no longer a draft');
+    if (updated.count !== 1)
+      throw new DomainException(
+        ErrorCode.WORK_LEAVE_STATE_INVALID,
+        'Schedule is no longer a draft',
+      );
     await deps.audit.logAwait(
-      { tenantId: row.tenant_id, userId: actor.actorUserId, action: 'UPDATE', resourceType: 'employment.schedule.published', resourceId: row.id, schoolId: row.organization_id },
+      {
+        tenantId: row.tenant_id,
+        userId: actor.actorUserId,
+        action: 'UPDATE',
+        resourceType: 'employment.schedule.published',
+        resourceId: row.id,
+        schoolId: row.organization_id,
+      },
       { tx },
     );
-    return projectSchedule({ ...row, state: 'PUBLISHED', prior_version_id: effective?.id ?? null });
+    return projectSchedule({
+      ...row,
+      state: 'PUBLISHED',
+      prior_version_id: effective?.id ?? null,
+    });
   });
 }
 

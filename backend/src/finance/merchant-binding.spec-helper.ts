@@ -26,7 +26,9 @@ export function verifiedMerchantBindings(opts: {
 }) {
   const rows = opts.bindings.map((b, i) => {
     const identity = {
-      binding_id: b.id ?? `00000000-0000-4000-8000-00000000b${String(i).padStart(3, '0')}`,
+      binding_id:
+        b.id ??
+        `00000000-0000-4000-8000-00000000b${String(i).padStart(3, '0')}`,
       organization_id: opts.organizationId,
       provider_operation_id: SCHOOL_FEE_PROVIDER_OPERATIONS[b.gateway],
       environment: b.environment,
@@ -57,34 +59,39 @@ export function verifiedMerchantBindings(opts: {
   const project = ({ tenant_id: _t, ...row }: (typeof rows)[number]) => row;
   return {
     organizations: {
-      findFirst: jest.fn(async ({ where }: { where: { id: string; tenant_id: string } }) =>
-        where.id === opts.organizationId && where.tenant_id === opts.tenantId
-          ? { id: where.id }
-          : null,
+      findFirst: jest.fn(
+        async ({ where }: { where: { id: string; tenant_id: string } }) =>
+          where.id === opts.organizationId && where.tenant_id === opts.tenantId
+            ? { id: where.id }
+            : null,
       ),
     },
     merchant_bindings: {
-      findMany: jest.fn(
-        async ({ where }: { where: Record<string, unknown> }) =>
-          rows
-            .filter(
-              (r) =>
-                r.tenant_id === where.tenant_id &&
-                r.organization_id === where.organization_id &&
-                r.provider_operation_id === where.provider_operation_id &&
-                r.environment === where.environment,
-            )
-            .map((r) => ({ id: r.id, merchant_account_ref: r.merchant_account_ref })),
+      findMany: jest.fn(async ({ where }: { where: Record<string, unknown> }) =>
+        rows
+          .filter(
+            (r) =>
+              r.tenant_id === where.tenant_id &&
+              r.organization_id === where.organization_id &&
+              r.provider_operation_id === where.provider_operation_id &&
+              r.environment === where.environment,
+          )
+          .map((r) => ({
+            id: r.id,
+            merchant_account_ref: r.merchant_account_ref,
+          })),
       ),
-      findFirst: jest.fn(async ({ where }: { where: Record<string, unknown> }) => {
-        const row = rows.find(
-          (r) =>
-            r.id === where.id &&
-            r.tenant_id === where.tenant_id &&
-            r.organization_id === where.organization_id,
-        );
-        return row ? project(row) : null;
-      }),
+      findFirst: jest.fn(
+        async ({ where }: { where: Record<string, unknown> }) => {
+          const row = rows.find(
+            (r) =>
+              r.id === where.id &&
+              r.tenant_id === where.tenant_id &&
+              r.organization_id === where.organization_id,
+          );
+          return row ? project(row) : null;
+        },
+      ),
     },
   };
 }

@@ -7,7 +7,10 @@ import {
   ceremonyFlagsOn,
   isCeremonyRowAdmitted,
 } from './ceremony-catalogue';
-import { CEREMONY_ROW_KEY, CeremonyReleaseGuard } from './ceremony-release.guard';
+import {
+  CEREMONY_ROW_KEY,
+  CeremonyReleaseGuard,
+} from './ceremony-release.guard';
 import { IdentityLinkController } from './identity-link.controller';
 import { MfaCeremonyController } from './mfa-ceremony.controller';
 import { OAuthCeremonyController } from './oauth-ceremony.controller';
@@ -27,7 +30,10 @@ const NEVER = [
   'BP-SUPPORT-EXCEPTIONAL-ACCESS-001',
 ];
 
-function ctx(target: object, handler: (...a: never[]) => unknown): ExecutionContext {
+function ctx(
+  target: object,
+  handler: (...a: never[]) => unknown,
+): ExecutionContext {
   return {
     getHandler: () => handler,
     getClass: () => target,
@@ -37,16 +43,27 @@ function ctx(target: object, handler: (...a: never[]) => unknown): ExecutionCont
 describe('FR-016 per-ceremony release gate', () => {
   const guard = new CeremonyReleaseGuard(new Reflector());
 
-  it.each(NEVER.map((r) => [r]))('%s is never admitted, even with both BFF flags on', (row) => {
-    expect(isCeremonyRowAdmitted(row, ON)).toBe(false);
-  });
+  it.each(NEVER.map((r) => [r]))(
+    '%s is never admitted, even with both BFF flags on',
+    (row) => {
+      expect(isCeremonyRowAdmitted(row, ON)).toBe(false);
+    },
+  );
 
   it('password, recovery and MFA need BOTH flags exactly "true"', () => {
-    for (const row of ['BP-IDENTITY-PASSWORD-001', 'BP-IDENTITY-RECOVERY-001', 'BP-IDENTITY-MFA-001']) {
+    for (const row of [
+      'BP-IDENTITY-PASSWORD-001',
+      'BP-IDENTITY-RECOVERY-001',
+      'BP-IDENTITY-MFA-001',
+    ]) {
       expect(isCeremonyRowAdmitted(row, ON)).toBe(true);
       expect(isCeremonyRowAdmitted(row, {})).toBe(false);
-      expect(isCeremonyRowAdmitted(row, { ...ON, BFF_CEREMONIES_ENABLED: 'TRUE' })).toBe(false);
-      expect(isCeremonyRowAdmitted(row, { BFF_CEREMONIES_ENABLED: 'true' })).toBe(false);
+      expect(
+        isCeremonyRowAdmitted(row, { ...ON, BFF_CEREMONIES_ENABLED: 'TRUE' }),
+      ).toBe(false);
+      expect(
+        isCeremonyRowAdmitted(row, { BFF_CEREMONIES_ENABLED: 'true' }),
+      ).toBe(false);
     }
     expect(ceremonyFlagsOn({ BFF_WEB_SESSION_ENABLED: 'true' })).toBe(false);
   });
@@ -75,12 +92,16 @@ describe('FR-016 per-ceremony release gate', () => {
       ApplicationIntakeController,
       OAuthCeremonyController,
     ];
+    expect(Array.from(controllers).length).toBeGreaterThan(0);
     for (const c of controllers) {
       for (const name of Object.getOwnPropertyNames(c.prototype)) {
         if (name === 'constructor' || name === 'snapshot') continue;
         const handler = (c.prototype as Record<string, unknown>)[name];
         if (typeof handler !== 'function') continue;
-        const row = reflector.getAllAndOverride<string>(CEREMONY_ROW_KEY, [handler, c]);
+        const row = reflector.getAllAndOverride<string>(CEREMONY_ROW_KEY, [
+          handler,
+          c,
+        ]);
         expect(CEREMONY_ROW_IDS).toContain(row);
       }
     }
@@ -93,14 +114,20 @@ describe('FR-016 per-ceremony release gate', () => {
       [IdentityLinkController, IdentityLinkController.prototype.link],
       [IdentityLinkController, IdentityLinkController.prototype.unlink],
       [IdentityLinkController, IdentityLinkController.prototype.split],
-      [ApplicationIntakeController, ApplicationIntakeController.prototype.submit],
+      [
+        ApplicationIntakeController,
+        ApplicationIntakeController.prototype.submit,
+      ],
     ];
     const saved = { ...process.env };
     Object.assign(process.env, ON);
     try {
+      expect(Array.from(disabled).length).toBeGreaterThan(0);
       for (const [c, h] of disabled) {
         expect(() => guard.canActivate(ctx(c, h))).toThrow(
-          expect.objectContaining({ code: ErrorCode.RELEASE_OPERATION_DISABLED }),
+          expect.objectContaining({
+            code: ErrorCode.RELEASE_OPERATION_DISABLED,
+          }),
         );
       }
     } finally {

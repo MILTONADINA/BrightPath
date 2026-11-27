@@ -66,7 +66,10 @@ export type LostActivationResolution =
     };
 
 function indeterminate(
-  reason: Extract<LostActivationResolution, { outcome: 'INDETERMINATE' }>['reason'],
+  reason: Extract<
+    LostActivationResolution,
+    { outcome: 'INDETERMINATE' }
+  >['reason'],
 ): LostActivationResolution {
   return Object.freeze({
     outcome: 'INDETERMINATE' as const,
@@ -88,10 +91,18 @@ export function reconcileLostActivationResponse(
   ) {
     return indeterminate('REQUEST_MALFORMED');
   }
-  if (!isLegalReleaseProfileTransition(request.prior_state, request.requested_state)) {
+  if (
+    !isLegalReleaseProfileTransition(
+      request.prior_state,
+      request.requested_state,
+    )
+  ) {
     return indeterminate('ILLEGAL_TRANSITION_REQUESTED');
   }
-  if (!observation || !isReleaseProfileRuntimeState(observation.committed_state)) {
+  if (
+    !observation ||
+    !isReleaseProfileRuntimeState(observation.committed_state)
+  ) {
     return indeterminate('RECORD_UNAVAILABLE');
   }
   if (observation.profile_id !== request.profile_id) {
@@ -105,7 +116,8 @@ export function reconcileLostActivationResponse(
     observation.last_transition_intent_id === request.intent_id;
 
   if (observation.committed_state === request.requested_state) {
-    if (!committedByThisIntent) return indeterminate('COMMITTED_BY_OTHER_INTENT');
+    if (!committedByThisIntent)
+      return indeterminate('COMMITTED_BY_OTHER_INTENT');
     if (!isNonEmptyString(observation.last_effect_id)) {
       return indeterminate('RECEIPT_MISSING');
     }
@@ -119,7 +131,8 @@ export function reconcileLostActivationResponse(
 
   if (observation.committed_state === request.prior_state) {
     // Our intent cannot be the last committed transition if state is unchanged.
-    if (committedByThisIntent) return indeterminate('UNEXPECTED_COMMITTED_STATE');
+    if (committedByThisIntent)
+      return indeterminate('UNEXPECTED_COMMITTED_STATE');
     return Object.freeze({
       outcome: 'RESOLVED_PRIOR_STATE' as const,
       committed_state: observation.committed_state,

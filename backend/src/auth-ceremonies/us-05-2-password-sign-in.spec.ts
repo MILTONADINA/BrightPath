@@ -1,7 +1,10 @@
 import { Logger } from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
 import { SECRET_CANARY } from './auth-ceremonies.fixtures.spec-helper';
-import { outcome, passwordLoginHarness } from './password-login.fixtures.spec-helper';
+import {
+  outcome,
+  passwordLoginHarness,
+} from './password-login.fixtures.spec-helper';
 
 // US-05.2 (BP-IDENTITY-PASSWORD-AC-001, BP-BLUEPRINT-0113-R02-AC-001):
 // sign in with valid, unknown, disabled and credential-less subjects, then run
@@ -14,7 +17,11 @@ const NAT = '198.51.100.20'; // one school NAT shared by every staff member
 describe('US-05.2 password sign-in through the provider and the BFF', () => {
   it('success: a staff member signs in and gets an opaque session', async () => {
     const h = passwordLoginHarness();
-    const r = (await h.signIn('staff@school.example', 'correct horse', NAT)) as { handle: string };
+    const r = (await h.signIn(
+      'staff@school.example',
+      'correct horse',
+      NAT,
+    )) as { handle: string };
     expect(r.handle).toBe('opaque-handle');
   });
 
@@ -38,7 +45,12 @@ describe('US-05.2 password sign-in through the provider and the BFF', () => {
     for (let i = 0; i < 20; i++) {
       // Distributed: each guess from a different address, alternating instances.
       const r = await outcome(
-        h.signIn('staff@school.example', `guess-${i}`, `203.0.113.${i + 1}`, (i % 2) as 0 | 1),
+        h.signIn(
+          'staff@school.example',
+          `guess-${i}`,
+          `203.0.113.${i + 1}`,
+          (i % 2) as 0 | 1,
+        ),
       );
       results.push(r.status);
     }
@@ -58,17 +70,24 @@ describe('US-05.2 password sign-in through the provider and the BFF', () => {
       password: 'colleague pw',
       disabled: false,
     });
-    const r = await outcome(h.signIn('colleague@school.example', 'colleague pw', NAT, 1));
+    const r = await outcome(
+      h.signIn('colleague@school.example', 'colleague pw', NAT, 1),
+    );
     expect(r.status).toBe(200);
   });
 
   it('a failed attempt only consumes budget: the account still signs in after the window resets', async () => {
     const h = passwordLoginHarness();
-    for (let i = 0; i < 4; i++) await outcome(h.signIn('staff@school.example', 'typo', NAT));
+    for (let i = 0; i < 4; i++)
+      await outcome(h.signIn('staff@school.example', 'typo', NAT));
     // 4 typos < 5 limit: no lock, no disabled account, sign-in succeeds.
-    const r = await outcome(h.signIn('staff@school.example', 'correct horse', NAT));
+    const r = await outcome(
+      h.signIn('staff@school.example', 'correct horse', NAT),
+    );
     expect(r.status).toBe(200);
-    expect(h.writes.some((w) => JSON.stringify(w).includes('locked'))).toBe(false);
+    expect(h.writes.some((w) => JSON.stringify(w).includes('locked'))).toBe(
+      false,
+    );
   });
 
   it('exhausted budget answers one generic 429 that does not reveal the account', async () => {
@@ -79,14 +98,20 @@ describe('US-05.2 password sign-in through the provider and the BFF', () => {
       statuses.push(await outcome(h.signIn(email, 'x', NAT)));
     }
     expect(statuses[0]).toEqual(statuses[1]);
-    expect((statuses[0].body as { code: string }).code).toBe(ErrorCode.AUTH_CEREMONY_BUDGET_EXHAUSTED);
+    expect((statuses[0].body as { code: string }).code).toBe(
+      ErrorCode.AUTH_CEREMONY_BUDGET_EXHAUSTED,
+    );
   });
 
   it('budget-store failure is degraded, not open', async () => {
     const h = passwordLoginHarness();
     h.budgetTable.fail();
-    const log = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
-    const r = await outcome(h.signIn('staff@school.example', 'correct horse', NAT));
+    const log = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    const r = await outcome(
+      h.signIn('staff@school.example', 'correct horse', NAT),
+    );
     expect(r.status).toBe(429);
     expect(h.provider.calls).toHaveLength(0);
     log.mockRestore();
@@ -95,13 +120,20 @@ describe('US-05.2 password sign-in through the provider and the BFF', () => {
   it('provider outage answers a generic 503', async () => {
     const h = passwordLoginHarness();
     h.provider.outage = true;
-    const r = await outcome(h.signIn('staff@school.example', 'correct horse', NAT));
+    const r = await outcome(
+      h.signIn('staff@school.example', 'correct horse', NAT),
+    );
     expect(r.status).toBe(503);
     expect(JSON.stringify(r.body)).not.toContain('staff@school.example');
   });
 
   it('paste, Unicode and long passwords reach the provider exactly as typed', async () => {
-    for (const pw of [' pasted with spaces ', SECRET_CANARY, 'ß'.repeat(300), 'p'.repeat(1024)]) {
+    for (const pw of [
+      ' pasted with spaces ',
+      SECRET_CANARY,
+      'ß'.repeat(300),
+      'p'.repeat(1024),
+    ]) {
       const h = passwordLoginHarness();
       h.provider.setPassword('staff@school.example', pw);
       const r = await outcome(h.signIn('staff@school.example', pw, NAT));
@@ -111,13 +143,16 @@ describe('US-05.2 password sign-in through the provider and the BFF', () => {
   });
 
   it('no password material appears in writes or logs', async () => {
-    const spies = (['log', 'error', 'warn', 'debug', 'verbose'] as const).map((m) =>
-      jest.spyOn(Logger.prototype, m).mockImplementation(() => undefined),
+    const spies = (['log', 'error', 'warn', 'debug', 'verbose'] as const).map(
+      (m) =>
+        jest.spyOn(Logger.prototype, m).mockImplementation(() => undefined),
     );
     const h = passwordLoginHarness();
     h.provider.setPassword('staff@school.example', SECRET_CANARY);
     await h.signIn('staff@school.example', SECRET_CANARY, NAT);
-    await outcome(h.signIn('staff@school.example', `${SECRET_CANARY}-wrong`, NAT));
+    await outcome(
+      h.signIn('staff@school.example', `${SECRET_CANARY}-wrong`, NAT),
+    );
     const logged = JSON.stringify(spies.map((s) => s.mock.calls));
     expect(logged).not.toContain(SECRET_CANARY);
     expect(JSON.stringify(h.writes)).not.toContain(SECRET_CANARY);

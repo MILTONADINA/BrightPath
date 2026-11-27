@@ -48,7 +48,8 @@ export interface MissingLifecycleRequirement {
 
 export interface RejectedLifecycleEntry {
   decision: string;
-  reason: 'DERIVED_FROM_OTHER_DECISION' | 'UNKNOWN_DECISION' | 'DUPLICATE_DECISION';
+  reason:
+    'DERIVED_FROM_OTHER_DECISION' | 'UNKNOWN_DECISION' | 'DUPLICATE_DECISION';
   derived_from: string | null;
 }
 
@@ -69,7 +70,9 @@ function missingCode(decision: LifecycleDecision): MissingRequirementCode {
 }
 
 function isIndependent(decision: LifecycleDecision): boolean {
-  return (INDEPENDENT_STANDING_DECISIONS as readonly string[]).includes(decision);
+  return (INDEPENDENT_STANDING_DECISIONS as readonly string[]).includes(
+    decision,
+  );
 }
 
 export function reportProgressionLifecycleCoverage(
@@ -80,26 +83,42 @@ export function reportProgressionLifecycleCoverage(
   for (const entry of mapping) {
     const derivedFrom = entry.derived_from ?? null;
     if (!isDecision(entry.decision)) {
-      rejected.push({ decision: entry.decision, reason: 'UNKNOWN_DECISION', derived_from: derivedFrom });
+      rejected.push({
+        decision: entry.decision,
+        reason: 'UNKNOWN_DECISION',
+        derived_from: derivedFrom,
+      });
       continue;
     }
     if (derivedFrom !== null) {
       // 0548-R04: no decision is implicitly created by another one.
-      rejected.push({ decision: entry.decision, reason: 'DERIVED_FROM_OTHER_DECISION', derived_from: derivedFrom });
+      rejected.push({
+        decision: entry.decision,
+        reason: 'DERIVED_FROM_OTHER_DECISION',
+        derived_from: derivedFrom,
+      });
       continue;
     }
     if (covered.has(entry.decision)) {
-      rejected.push({ decision: entry.decision, reason: 'DUPLICATE_DECISION', derived_from: null });
+      rejected.push({
+        decision: entry.decision,
+        reason: 'DUPLICATE_DECISION',
+        derived_from: null,
+      });
       continue;
     }
     covered.add(entry.decision);
   }
-  const missing = LIFECYCLE_DECISIONS.filter((d) => !covered.has(d)).map((decision) => ({
-    decision,
-    code: missingCode(decision),
-    independent: isIndependent(decision),
-  }));
-  const derivedRejections = rejected.some((r) => r.reason === 'DERIVED_FROM_OTHER_DECISION');
+  const missing = LIFECYCLE_DECISIONS.filter((d) => !covered.has(d)).map(
+    (decision) => ({
+      decision,
+      code: missingCode(decision),
+      independent: isIndependent(decision),
+    }),
+  );
+  const derivedRejections = rejected.some(
+    (r) => r.reason === 'DERIVED_FROM_OTHER_DECISION',
+  );
   return {
     complete: missing.length === 0 && !derivedRejections,
     covered: LIFECYCLE_DECISIONS.filter((d) => covered.has(d)),
@@ -109,6 +128,10 @@ export function reportProgressionLifecycleCoverage(
 }
 
 /** True only when probation is mapped as its own, independent decision. */
-export function claimsProbationCoverage(mapping: readonly LifecycleMappingEntry[]): boolean {
-  return reportProgressionLifecycleCoverage(mapping).covered.includes('probation');
+export function claimsProbationCoverage(
+  mapping: readonly LifecycleMappingEntry[],
+): boolean {
+  return reportProgressionLifecycleCoverage(mapping).covered.includes(
+    'probation',
+  );
 }

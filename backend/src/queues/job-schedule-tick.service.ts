@@ -59,7 +59,12 @@ export class JobScheduleTickService {
       take: JobScheduleTickService.MAX_POLICIES,
       select: { policy_key: true },
     });
-    const result: ScheduleTickResult = { policies: keys.length, runs: 0, skipped: 0, duplicates: 0 };
+    const result: ScheduleTickResult = {
+      policies: keys.length,
+      runs: 0,
+      skipped: 0,
+      duplicates: 0,
+    };
     for (const { policy_key } of keys) {
       const planned = await this.planPolicy(policy_key, now);
       for (const p of planned) await this.record(p, result);
@@ -72,21 +77,29 @@ export class JobScheduleTickService {
     return result;
   }
 
-  private async planPolicy(policyKey: string, now: Date): Promise<PlannedFire[]> {
-    const versions: TickPolicyVersion[] = await this.prisma.job_schedule_policies.findMany({
-      where: { policy_key: policyKey, effective_at: { lte: now } },
-      orderBy: { version: 'desc' },
-      take: 100,
-      select: VERSION_SELECT,
-    });
+  private async planPolicy(
+    policyKey: string,
+    now: Date,
+  ): Promise<PlannedFire[]> {
+    const versions: TickPolicyVersion[] =
+      await this.prisma.job_schedule_policies.findMany({
+        where: { policy_key: policyKey, effective_at: { lte: now } },
+        orderBy: { version: 'desc' },
+        take: 100,
+        select: VERSION_SELECT,
+      });
     if (versions.length === 0) return [];
     const last = await this.prisma.job_schedule_runs.findFirst({
       where: { policy_key: policyKey, scope_key: GLOBAL_SCOPE_KEY },
       orderBy: { logical_fire_at: 'desc' },
       select: { logical_fire_at: true },
     });
-    const earliest = versions.reduce((a, b) => (a.effective_at < b.effective_at ? a : b));
-    const from = last ? new Date(last.logical_fire_at.getTime() + 1) : earliest.effective_at;
+    const earliest = versions.reduce((a, b) =>
+      a.effective_at < b.effective_at ? a : b,
+    );
+    const from = last
+      ? new Date(last.logical_fire_at.getTime() + 1)
+      : earliest.effective_at;
     const inFlight = await this.prisma.job_schedule_runs.count({
       where: { policy_key: policyKey, status: 'running' },
     });
@@ -100,7 +113,10 @@ export class JobScheduleTickService {
   }
 
   /** One run row per logical fire key; duplicates are absorbed by the key. */
-  private async record(p: PlannedFire, result: ScheduleTickResult): Promise<void> {
+  private async record(
+    p: PlannedFire,
+    result: ScheduleTickResult,
+  ): Promise<void> {
     const v = p.version;
     const skip = p.verdict.action === 'skip' ? p.verdict.reason : null;
     try {
@@ -125,19 +141,31 @@ export class JobScheduleTickService {
         const job = await enqueueInTransaction(tx, {
           queue: v.target_queue,
           name: v.target_job_name,
-          payload: { scheduleRunId: run.id, policyKey: v.policy_key, policyVersion: v.version },
+          payload: {
+            scheduleRunId: run.id,
+            policyKey: v.policy_key,
+            policyVersion: v.version,
+          },
           tenantId: null,
           dedupeKey: dedupeKeyFor(p),
           scheduleRunId: run.id,
         });
-        await tx.job_schedule_runs.update({ where: { id: run.id }, data: { job_id: job.id } });
+        await tx.job_schedule_runs.update({
+          where: { id: run.id },
+          data: { job_id: job.id },
+        });
       });
       if (skip) {
         result.skipped++;
-        this.logger.log(`metric=schedule_skipped_total reason=${skip} policy=${v.policy_key}@${v.version}`);
+        this.logger.log(
+          `metric=schedule_skipped_total reason=${skip} policy=${v.policy_key}@${v.version}`,
+        );
       } else result.runs++;
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
         result.duplicates++;
         return;
       }

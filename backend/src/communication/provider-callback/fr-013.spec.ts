@@ -1,4 +1,9 @@
-import { ConflictException, ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import {
   ACTOR,
   ENQUEUE_INTENT,
@@ -73,7 +78,12 @@ function setup(overrides: Row = {}, supportsDelivery = true) {
   const fake = buildFake();
   const status = withProviderStatusTables(fake);
   const row = seedRow(fake, overrides);
-  return { fake, status, row, service: callbackService(fake, supportsDelivery) };
+  return {
+    fake,
+    status,
+    row,
+    service: callbackService(fake, supportsDelivery),
+  };
 }
 
 describe('FR-013', () => {
@@ -87,18 +97,18 @@ describe('FR-013', () => {
       );
       const body = statusBody();
       const { rawBody, headers } = signed(body);
-      await expect(service.receive(PROVIDER, rawBody, headers, body)).rejects.toBeInstanceOf(
-        UnauthorizedException,
-      );
+      await expect(
+        service.receive(PROVIDER, rawBody, headers, body),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
     it('refuses a callback for a provider with no verifier, even with a valid signature', async () => {
       const { service } = setup();
       const body = statusBody();
       const { rawBody, headers } = signed(body);
-      await expect(service.receive('other', rawBody, headers, body)).rejects.toBeInstanceOf(
-        UnauthorizedException,
-      );
+      await expect(
+        service.receive('other', rawBody, headers, body),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
     it('refuses a wrong signature and changes nothing', async () => {
@@ -122,14 +132,20 @@ describe('FR-013', () => {
       const { service } = setup();
       const body = statusBody();
       const { headers } = signed(body);
-      await expect(service.receive(PROVIDER, undefined, headers, body)).rejects.toBeInstanceOf(
-        UnauthorizedException,
-      );
+      await expect(
+        service.receive(PROVIDER, undefined, headers, body),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
     it('refuses a sandbox secret shorter than 32 bytes at construction', () => {
       expect(
-        () => new SandboxHmacStatusVerifier(PROVIDER, ACCOUNT, Buffer.alloc(8), true),
+        () =>
+          new SandboxHmacStatusVerifier(
+            PROVIDER,
+            ACCOUNT,
+            Buffer.alloc(8),
+            true,
+          ),
       ).toThrow();
     });
   });
@@ -146,22 +162,35 @@ describe('FR-013', () => {
       expect(String(row.cost_minor)).toBe('80');
       expect(row.cost_currency).toBe('KES');
       expect(fake.acceptances).toEqual([
-        expect.objectContaining({ tenant_id: TENANT, provider_reference: 'prov-ref-1', segments: 1 }),
+        expect.objectContaining({
+          tenant_id: TENANT,
+          provider_reference: 'prov-ref-1',
+          segments: 1,
+        }),
       ]);
       expect(fake.audit).toEqual([
         expect.objectContaining({
           resource_id: row.id,
           tenant_id: TENANT,
-          changes: expect.objectContaining({ state: 'accepted', reason: 'RESOLVED_BY_AUTHENTICATED_STATUS' }),
+          changes: expect.objectContaining({
+            state: 'accepted',
+            reason: 'RESOLVED_BY_AUTHENTICATED_STATUS',
+          }),
         }),
       ]);
     });
 
     it('resolves by the echoed effect id when the row has no provider reference', async () => {
-      const { service, row } = setup({ provider_reference: null, suppression_reason: 'PROVIDER_OUTCOME_UNKNOWN' });
+      const { service, row } = setup({
+        provider_reference: null,
+        suppression_reason: 'PROVIDER_OUTCOME_UNKNOWN',
+      });
       const result = await deliver(
         service,
-        statusBody({ provider_reference: 'prov-late', client_reference: EFFECT }),
+        statusBody({
+          provider_reference: 'prov-late',
+          client_reference: EFFECT,
+        }),
       );
       expect(result.outcome).toBe('applied');
       expect(row.state).toBe('accepted');
@@ -188,7 +217,9 @@ describe('FR-013', () => {
 
     it('records but never applies an unknown status', async () => {
       const { service, row } = setup();
-      expect(await deliver(service, statusBody({ status: 'unknown' }))).toEqual({ outcome: 'recorded' });
+      expect(await deliver(service, statusBody({ status: 'unknown' }))).toEqual(
+        { outcome: 'recorded' },
+      );
       expect(row.state).toBe('indeterminate');
     });
 
@@ -196,14 +227,19 @@ describe('FR-013', () => {
       const { service, row } = setup();
       const result = await deliver(
         service,
-        statusBody({ provider_reference: 'prov-other', client_reference: EFFECT }),
+        statusBody({
+          provider_reference: 'prov-other',
+          client_reference: EFFECT,
+        }),
       );
       expect(result.outcome).toBe('recorded');
       expect(row.state).toBe('indeterminate');
     });
 
     it('never matches an operation recorded under another provider account', async () => {
-      const { service, row } = setup({ provider_account_ref: 'sandbox-account-2' });
+      const { service, row } = setup({
+        provider_account_ref: 'sandbox-account-2',
+      });
       expect((await deliver(service, statusBody())).outcome).toBe('recorded');
       expect(row.state).toBe('indeterminate');
     });
@@ -212,7 +248,9 @@ describe('FR-013', () => {
       const { service, row, fake } = setup();
       const table = fake.prisma.comm_outbox as { updateMany: jest.Mock };
       table.updateMany.mockImplementationOnce(async () => ({ count: 0 }));
-      await expect(deliver(service, statusBody())).rejects.toBeInstanceOf(ConflictException);
+      await expect(deliver(service, statusBody())).rejects.toBeInstanceOf(
+        ConflictException,
+      );
       expect(row.state).toBe('indeterminate');
       expect(fake.acceptances).toHaveLength(0);
     });
@@ -235,7 +273,9 @@ describe('FR-013', () => {
       'records but never moves a %s row',
       async (state) => {
         const { service, row } = setup({ state });
-        expect((await deliver(service, statusBody({ status: 'delivered' }))).outcome).toBe('recorded');
+        expect(
+          (await deliver(service, statusBody({ status: 'delivered' }))).outcome,
+        ).toBe('recorded');
         expect(row.state).toBe(state);
         expect(row.delivery_state).toBeNull();
       },
@@ -244,7 +284,10 @@ describe('FR-013', () => {
 
   describe('delivery is set only from an authenticated report of a provider that supports it', () => {
     it('sets delivered on an accepted row when the provider supports delivery reports', async () => {
-      const { service, row } = setup({ state: 'accepted', suppression_reason: null });
+      const { service, row } = setup({
+        state: 'accepted',
+        suppression_reason: null,
+      });
       await deliver(service, statusBody({ status: 'delivered' }));
       expect(row.delivery_state).toBe('delivered');
       expect(row.state).toBe('accepted');
@@ -252,19 +295,36 @@ describe('FR-013', () => {
 
     it('records but never sets delivered when the provider does not support delivery reports', async () => {
       const { service, row } = setup({ state: 'accepted' }, false);
-      expect((await deliver(service, statusBody({ status: 'delivered' }))).outcome).toBe('recorded');
+      expect(
+        (await deliver(service, statusBody({ status: 'delivered' }))).outcome,
+      ).toBe('recorded');
       expect(row.delivery_state).toBeNull();
     });
 
     it('a reordered later accepted never overwrites a recorded delivery', async () => {
-      const { service, row } = setup({ state: 'accepted', delivery_state: 'delivered' });
-      await deliver(service, statusBody({ event_ref: 'evt-2', status: 'accepted' }));
-      await deliver(service, statusBody({ event_ref: 'evt-3', status: 'undelivered' }));
+      const { service, row } = setup({
+        state: 'accepted',
+        delivery_state: 'delivered',
+      });
+      await deliver(
+        service,
+        statusBody({ event_ref: 'evt-2', status: 'accepted' }),
+      );
+      await deliver(
+        service,
+        statusBody({ event_ref: 'evt-3', status: 'undelivered' }),
+      );
       expect(row.delivery_state).toBe('delivered');
     });
 
     it('the rules never produce a read state for any status', () => {
-      for (const status of ['accepted', 'delivered', 'undelivered', 'rejected', 'unknown'] as const) {
+      for (const status of [
+        'accepted',
+        'delivered',
+        'undelivered',
+        'rejected',
+        'unknown',
+      ] as const) {
         for (const state of ['indeterminate', 'accepted']) {
           const decision = decideProviderStatus(
             { state, delivery_state: null, provider_reference: 'r' },
@@ -283,17 +343,26 @@ describe('FR-013', () => {
     it('refuses by default: no grant source exists (communication.outbox.read)', async () => {
       const fake = buildFake();
       seedRow(fake);
-      const service = new CommDispatchStateService(fake.prisma as never, new DenyAllCommCapabilityGrants());
+      const service = new CommDispatchStateService(
+        fake.prisma as never,
+        new DenyAllCommCapabilityGrants(),
+      );
       await expect(
-        service.read(TENANT, ACTOR, ENQUEUE_INTENT, { organization_id: SCHOOL }),
+        service.read(TENANT, ACTOR, ENQUEUE_INTENT, {
+          organization_id: SCHOOL,
+        }),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
     it('projects per-recipient states with read and push never derived from provider state', async () => {
       const fake = buildFake();
       seedRow(fake, { state: 'accepted', delivery_state: 'delivered' });
-      const service = new CommDispatchStateService(fake.prisma as never, { isGranted: async () => true });
-      const result = await service.read(TENANT, ACTOR, ENQUEUE_INTENT, { organization_id: SCHOOL });
+      const service = new CommDispatchStateService(fake.prisma as never, {
+        isGranted: async () => true,
+      });
+      const result = await service.read(TENANT, ACTOR, ENQUEUE_INTENT, {
+        organization_id: SCHOOL,
+      });
       expect(result.items).toEqual([
         expect.objectContaining({
           operation_ref: 'outbox-901',
@@ -312,18 +381,30 @@ describe('FR-013', () => {
     it('reads a dispatch of another school as not found (tenant and school predicates)', async () => {
       const fake = buildFake();
       seedRow(fake);
-      const service = new CommDispatchStateService(fake.prisma as never, { isGranted: async () => true });
+      const service = new CommDispatchStateService(fake.prisma as never, {
+        isGranted: async () => true,
+      });
       await expect(
-        service.read(TENANT, ACTOR, ENQUEUE_INTENT, { organization_id: OTHER_SCHOOL }),
+        service.read(TENANT, ACTOR, ENQUEUE_INTENT, {
+          organization_id: OTHER_SCHOOL,
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('reports an indeterminate operation as indeterminate, never as accepted', async () => {
       const fake = buildFake();
       seedRow(fake);
-      const service = new CommDispatchStateService(fake.prisma as never, { isGranted: async () => true });
-      const result = await service.read(TENANT, ACTOR, ENQUEUE_INTENT, { organization_id: SCHOOL });
-      expect(result.items[0]).toMatchObject({ outcome: 'indeterminate', provider_accepted: false, delivered: null });
+      const service = new CommDispatchStateService(fake.prisma as never, {
+        isGranted: async () => true,
+      });
+      const result = await service.read(TENANT, ACTOR, ENQUEUE_INTENT, {
+        organization_id: SCHOOL,
+      });
+      expect(result.items[0]).toMatchObject({
+        outcome: 'indeterminate',
+        provider_accepted: false,
+        delivered: null,
+      });
     });
   });
 

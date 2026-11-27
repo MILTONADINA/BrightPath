@@ -99,7 +99,11 @@ export class DiscardRegistrationDraftDto extends DraftScopeDto {
   @MaxLength(128)
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Draft version discarded' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Draft version discarded',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)

@@ -39,7 +39,7 @@ void main() {
 
       expect(
         tester.getSemantics(find.byKey(const Key('custom-control'))),
-        containsSemantics(
+        isSemantics(
           label: 'Show details',
           isButton: true,
           hasEnabledState: true,
@@ -59,7 +59,7 @@ void main() {
       expect(find.byTooltip('Refresh'), findsOneWidget);
       expect(
         tester.getSemantics(find.byTooltip('Refresh')),
-        containsSemantics(tooltip: 'Refresh', isButton: true),
+        isSemantics(tooltip: 'Refresh', isButton: true),
       );
       handle.dispose();
     });

@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { normalizeRole } from '../auth/app-roles';
 import {
@@ -10,9 +10,13 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ASSIGNMENT_STAFF_CAPABILITY_ROLES } from './assignment-organization-scope.helper';
 
+/** No learner record and no staff role row: authorization, so 403. */
 export const OWN_SUBMISSIONS_ONLY = 'You can only read your own submissions';
-export const SUBMISSIONS_OUT_OF_SCOPE =
-  'Submissions of this learner are outside your scope';
+/**
+ * INV-TENANCY-013: a learner id outside the caller's scope (a peer, a
+ * sibling-school or foreign-tenant learner) answers exactly like a missing id.
+ */
+export const SUBMISSIONS_STUDENT_NOT_FOUND = 'Student not found';
 
 export interface StudentSubmissionsRead {
   /** The caller's own learner record, when the caller is a learner. */
@@ -37,11 +41,13 @@ function learnerSubmissionsWhere(
  * INV-TENANCY-013 — GET /assignments/submissions/student/:studentId.
  *
  * A learner reads only their own submissions: any other id (a peer, a
- * sibling-school or foreign-tenant learner, a missing id) and a learner-only
- * caller without a learner record get one 403. A staff caller reads only a
- * learner of a school its route-authorizing staff role rows cover, resolved by
- * one predicate carrying tenant, school scope and id; every other id gets one
- * 403 whether or not it exists. The returned predicate pins the submission
+ * sibling-school or foreign-tenant learner, a missing id) gets one 404, the
+ * same answer the module gives a learner for another learner's submission. A
+ * caller with neither a learner record nor a staff role row gets 403 (no role
+ * authorizes the read). A staff caller reads only a learner of a school its
+ * route-authorizing staff role rows cover, resolved by one predicate carrying
+ * tenant, school scope and id; every other id gets the same 404 whether or not
+ * it exists. The returned predicate pins the submission
  * read to the same tenant, learner and school. Per-row teaching authorization
  * still applies afterwards (filterSubmissionRowsForCaller).
  */
@@ -58,7 +64,7 @@ export async function resolveStudentSubmissionsRead(
   });
   if (own) {
     if (own.id !== studentId)
-      throw new ForbiddenException(OWN_SUBMISSIONS_ONLY);
+      throw new NotFoundException(SUBMISSIONS_STUDENT_NOT_FOUND);
     return {
       callerStudentId: own.id,
       where: learnerSubmissionsWhere(tenantId, own.id, own.organization_id),
@@ -81,7 +87,7 @@ export async function resolveStudentSubmissionsRead(
     },
     select: { id: true, organization_id: true },
   });
-  if (!target) throw new ForbiddenException(SUBMISSIONS_OUT_OF_SCOPE);
+  if (!target) throw new NotFoundException(SUBMISSIONS_STUDENT_NOT_FOUND);
   return {
     callerStudentId: null,
     where: learnerSubmissionsWhere(tenantId, target.id, target.organization_id),

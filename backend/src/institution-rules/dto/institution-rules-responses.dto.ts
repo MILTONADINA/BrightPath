@@ -32,7 +32,9 @@ export class InstitutionRulesVersionBaseResponseDto {
   @ApiProperty({ format: 'date-time' })
   created_at!: string;
 
-  @ApiProperty({ description: 'True when the intent replayed a stored version.' })
+  @ApiProperty({
+    description: 'True when the intent replayed a stored version.',
+  })
   replayed!: boolean;
 }
 

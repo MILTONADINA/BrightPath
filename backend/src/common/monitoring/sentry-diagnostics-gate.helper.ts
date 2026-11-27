@@ -58,7 +58,8 @@ export function crashBeforeSend(
     // a consent withdrawal (US-83.4) can stop the subject's events.
     const subject: SentryEvent = { ...(masked as unknown as SentryEvent) };
     if (event.user !== undefined) subject.user = event.user;
-    if (event.transaction !== undefined) subject.transaction = event.transaction;
+    if (event.transaction !== undefined)
+      subject.transaction = event.transaction;
     const kept = gate.filterEvent(subject);
     return kept ? scrubCrashEventDeviceStatus(kept) : null;
   };

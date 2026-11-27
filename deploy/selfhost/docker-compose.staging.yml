@@ -96,6 +96,11 @@ services:
       # credentials and lives only inside the container.
       INVITATION_CAPTURE_ENABLED: "true"
       INVITATION_CAPTURE_FILE: /tmp/bp-invitations.jsonl
+      # System identity email switch for the local Mailpit proofs. docker-compose.yml passes
+      # SYSTEM_EMAIL_ENABLED value-less (INV-VERIFY-095), and a compose `environment:` entry wins
+      # over env_file, so the staging value is set here rather than in ./staging/bff.env. The
+      # other SYSTEM_EMAIL_* values still come from bff.env (gen-staging-bff-env.sh).
+      SYSTEM_EMAIL_ENABLED: "true"
     volumes:
       - ./staging/certs/ca.pem:/run/bp-staging/ca.pem:ro
       # Bind the two public files one by one, never the root directory: the root also holds

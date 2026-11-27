@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Entry point main.tsx wiring runs the legacy purge before createRoot and imports retire-legacy-sw first.
 /**
  * Feature 57 FR-029, portal half (BP-OFFLINE-UNSUPPORTED-TRANSPORT-001,
  * BP-OFFLINE-STORAGE-ARCHITECTURE-001).

@@ -64,7 +64,7 @@ export function WithdrawalForm({
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpen(false)} autoFocus sx={admissionsTargetSx}>Cancel</Button>
-          <Button onClick={confirm} color="warning" sx={admissionsTargetSx}>Withdraw</Button>
+          <Button onClick={() => { void confirm(); }} color="warning" sx={admissionsTargetSx}>Withdraw</Button>
         </DialogActions>
       </Dialog>
       <MutationOutcome

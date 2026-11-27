@@ -38,7 +38,9 @@ export default function LibrarianDashboard() {
 
   // FR-021 / FR-008: the legacy counter borrow is retired. A loan is committed
   // against one physical copy at the circulation desk (POST /library/loans).
-  const handleIssueBook = () => navigate("/library/desk");
+  const handleIssueBook = () => {
+    void navigate("/library/desk");
+  };
 
   const statCards = [
     { label: "Total Books", value: stats?.totalBooks ?? 0, icon: MenuBookIcon, color: "info.main" },

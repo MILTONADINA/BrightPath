@@ -84,7 +84,10 @@ export class TvetPlacementAssessmentSchemaController {
   @Roles(...ATTACHMENT_READ_ROLES)
   @Contract.ApiTvetAssessmentRequirementsOk()
   @ApiParam({ name: 'id', format: 'uuid' })
-  requirements(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request): Promise<TvetRes.TvetPlacementAssessmentRequirementsResponseDto> {
+  requirements(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ): Promise<TvetRes.TvetPlacementAssessmentRequirementsResponseDto> {
     return this.schemas.requirements(
       id,
       requireTenantId(req.user?.tenant_id),

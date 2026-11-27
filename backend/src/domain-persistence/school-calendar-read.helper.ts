@@ -107,9 +107,17 @@ export class SchoolCalendarReader {
         effective_from: true,
       },
     });
-    const principal = principalForVerifiedSchool(actor.tenantId, actor.scope, school.id);
+    const principal = principalForVerifiedSchool(
+      actor.tenantId,
+      actor.scope,
+      school.id,
+    );
     const disclosed = rows.flatMap((row) => {
-      const scoped = { ...row, tenantId: row.tenant_id, organizationId: row.organization_id };
+      const scoped = {
+        ...row,
+        tenantId: row.tenant_id,
+        organizationId: row.organization_id,
+      };
       const op = 'settings.tenant-config.school-calendar.effective' as const;
       const kept = discloseOrCount(op, principal, scoped, true, () => row);
       return kept ? [kept] : [];

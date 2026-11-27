@@ -11,7 +11,10 @@ const base = {
 /** FR-008: a confirmation never yields a usable object or a read capability. */
 describe('FR-008 upload confirmation is quarantine-first', () => {
   it('strips any signed URL and its disclosure from a quarantined confirmation', () => {
-    const out = quarantinedConfirmation({ ...base, lifecycleState: 'QUARANTINED' } as FileResponseDto);
+    const out = quarantinedConfirmation({
+      ...base,
+      lifecycleState: 'QUARANTINED',
+    } as FileResponseDto);
     expect(out.lifecycleState).toBe('QUARANTINED');
     expect(out.signedUrl).toBeUndefined();
     expect(out.residualLifetimeSeconds).toBeNull();
@@ -20,7 +23,10 @@ describe('FR-008 upload confirmation is quarantine-first', () => {
 
   it('refuses a confirmation replay that would report a usable file', () => {
     expect(() =>
-      quarantinedConfirmation({ ...base, lifecycleState: 'USABLE' } as FileResponseDto),
+      quarantinedConfirmation({
+        ...base,
+        lifecycleState: 'USABLE',
+      } as FileResponseDto),
     ).toThrow('A confirmation never yields a usable file');
   });
 });

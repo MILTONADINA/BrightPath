@@ -105,7 +105,7 @@ export default function ExamModesPage() {
         Each mode is approved on its own. Approving one mode never allows a sitting in another mode.
       </Typography>
       <ExamMutationResult error={pending ? null : setMode.error} success={success} />
-      <ExamQueryState isLoading={modes.isLoading} error={modes.error} onRetry={() => modes.refetch()}>
+      <ExamQueryState isLoading={modes.isLoading} error={modes.error} onRetry={() => { void modes.refetch(); }}>
         <Stack component="ul" spacing={1} sx={{ listStyle: "none", p: 0, m: 0 }} aria-label="Exam modes">
           {EXAM_MODES.map((mode) => {
             const { status, row } = latestModeStatus(rows, mode);

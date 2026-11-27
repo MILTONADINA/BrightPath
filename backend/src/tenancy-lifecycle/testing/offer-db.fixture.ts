@@ -8,7 +8,9 @@ export const AUTHOR = '22222222-2222-4222-8222-222222222222';
 export const APPROVER = '44444444-4444-4444-8444-444444444444';
 export const NOW = new Date('2026-11-10T12:00:00Z');
 
-export function offerRow(over: Partial<CommercialOfferRow> = {}): CommercialOfferRow {
+export function offerRow(
+  over: Partial<CommercialOfferRow> = {},
+): CommercialOfferRow {
   return {
     id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     offer_key: 'pilot-agreement',
@@ -68,12 +70,23 @@ export function makeOfferDb(offers: CommercialOfferRow[] = []) {
     commercial_offers: {
       findUnique: jest.fn(({ where }) =>
         Promise.resolve(
-          offers.find((o) => (!where.eligible_tenant_id || o.eligible_tenant_id === where.eligible_tenant_id) && (where.id ? o.id === where.id : o.intent_id === where.intent_id)) ?? null,
+          offers.find(
+            (o) =>
+              (!where.eligible_tenant_id ||
+                o.eligible_tenant_id === where.eligible_tenant_id) &&
+              (where.id ? o.id === where.id : o.intent_id === where.intent_id),
+          ) ?? null,
         ),
       ),
       findFirst: jest.fn(({ where }) => {
         const rows = offers
-          .filter((o) => o.offer_key === where.offer_key && (!where.eligible_tenant_id || o.eligible_tenant_id === where.eligible_tenant_id) && (!where.state || o.state === where.state))
+          .filter(
+            (o) =>
+              o.offer_key === where.offer_key &&
+              (!where.eligible_tenant_id ||
+                o.eligible_tenant_id === where.eligible_tenant_id) &&
+              (!where.state || o.state === where.state),
+          )
           .sort((a, b) => b.version - a.version);
         return Promise.resolve(rows[0] ?? null);
       }),
@@ -87,23 +100,37 @@ export function makeOfferDb(offers: CommercialOfferRow[] = []) {
                 o.cohort === null &&
                 o.price_amount !== null,
             )
-            .sort((a, b) => a.offer_key.localeCompare(b.offer_key) || b.version - a.version),
+            .sort(
+              (a, b) =>
+                a.offer_key.localeCompare(b.offer_key) || b.version - a.version,
+            ),
         ),
       ),
       create: jest.fn(({ data }) => {
-        const row = { id: `offer-${offers.length + 1}`, cohort: null, approved_by: null, approved_at: null, ...data };
+        const row = {
+          id: `offer-${offers.length + 1}`,
+          cohort: null,
+          approved_by: null,
+          approved_at: null,
+          ...data,
+        };
         offers.push(row);
         return Promise.resolve(row);
       }),
       updateMany: jest.fn(({ where, data }) => {
         const row = offers.find(
-          (o) => o.id === where.id && o.state === where.state && o.authored_by !== where.authored_by.not,
+          (o) =>
+            o.id === where.id &&
+            o.state === where.state &&
+            o.authored_by !== where.authored_by.not,
         );
         if (!row) return Promise.resolve({ count: 0 });
         Object.assign(row, data);
         return Promise.resolve({ count: 1 });
       }),
-      findUniqueOrThrow: jest.fn(({ where }) => Promise.resolve(offers.find((o) => o.id === where.id))),
+      findUniqueOrThrow: jest.fn(({ where }) =>
+        Promise.resolve(offers.find((o) => o.id === where.id)),
+      ),
     },
     tenant_subscription_terms: {
       findUnique: jest.fn(({ where }) =>
@@ -121,7 +148,9 @@ export function makeOfferDb(offers: CommercialOfferRow[] = []) {
             (t) =>
               t.tenant_id === where.tenant_id &&
               (where.effect_id ? t.effect_id === where.effect_id : true) &&
-              (typeof where.state === 'string' ? t.state === where.state : where.state.in.includes(t.state)),
+              (typeof where.state === 'string'
+                ? t.state === where.state
+                : where.state.in.includes(t.state)),
           ) ?? null,
         ),
       ),
@@ -132,7 +161,10 @@ export function makeOfferDb(offers: CommercialOfferRow[] = []) {
       }),
       updateMany: jest.fn(({ where, data }) => {
         const row = terms.find(
-          (t) => t.id === where.id && t.tenant_id === where.tenant_id && t.state === where.state,
+          (t) =>
+            t.id === where.id &&
+            t.tenant_id === where.tenant_id &&
+            t.state === where.state,
         );
         if (!row) return Promise.resolve({ count: 0 });
         Object.assign(row, data);
@@ -141,7 +173,9 @@ export function makeOfferDb(offers: CommercialOfferRow[] = []) {
     },
     tenant_trials: {
       findUnique: jest.fn(({ where }) =>
-        Promise.resolve(trials.find((t) => t.tenant_id === where.tenant_id) ?? null),
+        Promise.resolve(
+          trials.find((t) => t.tenant_id === where.tenant_id) ?? null,
+        ),
       ),
       create: jest.fn(({ data }) => {
         const row = { id: `trial-${trials.length + 1}`, ...data };
@@ -149,7 +183,11 @@ export function makeOfferDb(offers: CommercialOfferRow[] = []) {
         return Promise.resolve(row);
       }),
     },
-    tenant_subscription: { create: subscriptionWrites, upsert: subscriptionWrites, update: subscriptionWrites },
+    tenant_subscription: {
+      create: subscriptionWrites,
+      upsert: subscriptionWrites,
+      update: subscriptionWrites,
+    },
     audit_logs: {
       create: jest.fn(({ data }) => {
         audits.push(data);

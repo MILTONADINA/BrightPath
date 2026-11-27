@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every role-grants production file and asserts none sources grants from the role rank map.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -63,6 +64,13 @@ describe('OWNER-GRANT-001 closed catalogue', () => {
 
   it('the @Roles rank map is never the grant source (gate [37])', () => {
     const dir = __dirname;
+    expect(
+      Array.from(
+        readdirSync(dir).filter(
+          (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'),
+        ),
+      ).length,
+    ).toBeGreaterThan(0);
     for (const file of readdirSync(dir).filter(
       (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'),
     )) {

@@ -24,7 +24,9 @@ const base = {
   currency: 'USD',
   bankReference: 'REF-1',
 };
-const digestFor = (extra: Partial<typeof base> & { src?: string | null } = {}) =>
+const digestFor = (
+  extra: Partial<typeof base> & { src?: string | null } = {},
+) =>
   semanticDigest('finance.settlement.manual', {
     student_id: extra.studentId ?? base.studentId,
     payer_ref: base.payerRef,
@@ -51,7 +53,10 @@ describe('recordManualLedgerSettlement', () => {
   it('creates a manual settlement under the learner school and audits it', async () => {
     const tx = makeTx();
     tx.collection_settlements.findFirst.mockResolvedValue(null);
-    tx.students.findFirst.mockResolvedValue({ id: 'stu-1', organization_id: SCHOOL });
+    tx.students.findFirst.mockResolvedValue({
+      id: 'stu-1',
+      organization_id: SCHOOL,
+    });
     tx.collection_settlements.create.mockResolvedValue({ id: 'set-1' });
 
     const row = await recordManualLedgerSettlement(tx as never, base);
@@ -95,7 +100,10 @@ describe('recordManualLedgerSettlement', () => {
   it('omits the school predicate for a tenant-wide actor and keeps the source payment', async () => {
     const tx = makeTx();
     tx.collection_settlements.findFirst.mockResolvedValue(null);
-    tx.students.findFirst.mockResolvedValue({ id: 'stu-1', organization_id: SCHOOL });
+    tx.students.findFirst.mockResolvedValue({
+      id: 'stu-1',
+      organization_id: SCHOOL,
+    });
     tx.collection_settlements.create.mockResolvedValue({ id: 'set-2' });
 
     await recordManualLedgerSettlement(tx as never, {
@@ -108,7 +116,9 @@ describe('recordManualLedgerSettlement', () => {
       tenant_id: TENANT,
       intent_id: 'intent-1',
     });
-    expect(tx.collection_settlements.create.mock.calls[0][0].data.source_payment_id).toBe('pay-9');
+    expect(
+      tx.collection_settlements.create.mock.calls[0][0].data.source_payment_id,
+    ).toBe('pay-9');
   });
 
   it('returns the stored row on an exact replay without writing or auditing', async () => {
@@ -116,7 +126,9 @@ describe('recordManualLedgerSettlement', () => {
     const stored = { id: 'set-1', semantic_digest: digestFor() };
     tx.collection_settlements.findFirst.mockResolvedValue(stored);
 
-    await expect(recordManualLedgerSettlement(tx as never, base)).resolves.toBe(stored);
+    await expect(recordManualLedgerSettlement(tx as never, base)).resolves.toBe(
+      stored,
+    );
     expect(tx.students.findFirst).not.toHaveBeenCalled();
     expect(tx.collection_settlements.create).not.toHaveBeenCalled();
     expect(writeLedgerAudit).not.toHaveBeenCalled();
@@ -128,9 +140,9 @@ describe('recordManualLedgerSettlement', () => {
       id: 'set-1',
       semantic_digest: digestFor({ amount: '99.00' }),
     });
-    await expect(recordManualLedgerSettlement(tx as never, base)).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      recordManualLedgerSettlement(tx as never, base),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(tx.collection_settlements.create).not.toHaveBeenCalled();
   });
 
@@ -138,9 +150,9 @@ describe('recordManualLedgerSettlement', () => {
     const tx = makeTx();
     tx.collection_settlements.findFirst.mockResolvedValue(null);
     tx.students.findFirst.mockResolvedValue(null);
-    await expect(recordManualLedgerSettlement(tx as never, base)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      recordManualLedgerSettlement(tx as never, base),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(tx.collection_settlements.create).not.toHaveBeenCalled();
     expect(writeLedgerAudit).not.toHaveBeenCalled();
   });
@@ -174,9 +186,9 @@ describe('provider settlement outcome', () => {
 
   it('refuses an outcome that was not minted from authenticated evidence', async () => {
     const tx = makeTx();
-    const err = await applyProviderSettlementOutcome(tx as never, { ...fields }).catch(
-      (e: unknown) => e,
-    );
+    const err = await applyProviderSettlementOutcome(tx as never, {
+      ...fields,
+    }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(DomainException);
     expect(tx.collection_settlements.findFirst).not.toHaveBeenCalled();
   });
@@ -185,7 +197,10 @@ describe('provider settlement outcome', () => {
     const tx = makeTx();
     tx.collection_settlements.findFirst.mockResolvedValue(null);
     await expect(
-      applyProviderSettlementOutcome(tx as never, mintAuthenticatedProviderSettlementOutcome(fields)),
+      applyProviderSettlementOutcome(
+        tx as never,
+        mintAuthenticatedProviderSettlementOutcome(fields),
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(tx.collection_settlements.findFirst).toHaveBeenCalledWith({
       where: {
@@ -203,7 +218,10 @@ describe('provider settlement outcome', () => {
     const row = { id: 'set-1', state: 'captured', version: 3 };
     tx.collection_settlements.findFirst.mockResolvedValue(row);
     await expect(
-      applyProviderSettlementOutcome(tx as never, mintAuthenticatedProviderSettlementOutcome(fields)),
+      applyProviderSettlementOutcome(
+        tx as never,
+        mintAuthenticatedProviderSettlementOutcome(fields),
+      ),
     ).resolves.toBe(row);
     expect(tx.collection_settlements.updateMany).not.toHaveBeenCalled();
     expect(writeLedgerAudit).not.toHaveBeenCalled();
@@ -218,8 +236,13 @@ describe('provider settlement outcome', () => {
         state,
         version: 1,
       });
-      const outcome = mintAuthenticatedProviderSettlementOutcome({ ...fields, outcome: 'indeterminate' });
-      await expect(applyProviderSettlementOutcome(tx as never, outcome)).rejects.toMatchObject({
+      const outcome = mintAuthenticatedProviderSettlementOutcome({
+        ...fields,
+        outcome: 'indeterminate',
+      });
+      await expect(
+        applyProviderSettlementOutcome(tx as never, outcome),
+      ).rejects.toMatchObject({
         code: ErrorCode.FINANCE_SETTLEMENT_NOT_CONCLUSIVE,
       });
       expect(tx.collection_settlements.updateMany).not.toHaveBeenCalled();

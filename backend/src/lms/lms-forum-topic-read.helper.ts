@@ -31,7 +31,8 @@ function decodeCursor(cursor?: string): { t: Date; i: string } | null {
   try {
     const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString());
     const t = new Date(parsed.t);
-    if (typeof parsed.i === 'string' && !Number.isNaN(t.getTime())) return { t, i: parsed.i };
+    if (typeof parsed.i === 'string' && !Number.isNaN(t.getTime()))
+      return { t, i: parsed.i };
   } catch {
     /* typed refusal below */
   }
@@ -80,10 +81,19 @@ export async function readForumTopic(
   query: LmsForumTopicReadQueryDto,
 ) {
   const topic = await prisma.lms_topics.findFirst({
-    where: { id: topicId, tenant_id: actor.tenantId, organization_id: schoolWhere(actor) },
+    where: {
+      id: topicId,
+      tenant_id: actor.tenantId,
+      organization_id: schoolWhere(actor),
+    },
   });
-  if (!topic || !isContributionVisible(topic.moderation_state)) return topicNotFound();
-  const { organizationId, roles } = await loadActiveForum(prisma, actor, topic.forum_id);
+  if (!topic || !isContributionVisible(topic.moderation_state))
+    return topicNotFound();
+  const { organizationId, roles } = await loadActiveForum(
+    prisma,
+    actor,
+    topic.forum_id,
+  );
   const scope = { tenant_id: actor.tenantId, organization_id: organizationId };
   const version = await prisma.lms_topic_versions.findFirst({
     where: { ...scope, topic_id: topicId, version: topic.current_version },
@@ -97,7 +107,12 @@ export async function readForumTopic(
       topic_id: topicId,
       moderation_state: 'visible',
       ...(cursor
-        ? { OR: [{ created_at: { gt: cursor.t } }, { created_at: cursor.t, id: { gt: cursor.i } }] }
+        ? {
+            OR: [
+              { created_at: { gt: cursor.t } },
+              { created_at: cursor.t, id: { gt: cursor.i } },
+            ],
+          }
         : {}),
     },
     orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
@@ -106,7 +121,10 @@ export async function readForumTopic(
   const page = replies.slice(0, limit);
   const versions = page.length
     ? await prisma.lms_reply_versions.findMany({
-        where: { ...scope, OR: page.map((r) => ({ reply_id: r.id, version: r.current_version })) },
+        where: {
+          ...scope,
+          OR: page.map((r) => ({ reply_id: r.id, version: r.current_version })),
+        },
         take: page.length,
       })
     : [];
@@ -117,8 +135,9 @@ export async function readForumTopic(
     select: { view_count: true, reply_count: true },
   });
   const last = page[page.length - 1];
-  const holds = (cap: (typeof LMS_FORUM_CAPABILITY)[keyof typeof LMS_FORUM_CAPABILITY]) =>
-    roleHoldsForumCapability(grants, cap, roles);
+  const holds = (
+    cap: (typeof LMS_FORUM_CAPABILITY)[keyof typeof LMS_FORUM_CAPABILITY],
+  ) => roleHoldsForumCapability(grants, cap, roles);
   return {
     ...topicStateView(topic),
     title: version.title,
@@ -150,9 +169,9 @@ export async function readForumTopic(
     }),
     next_reply_cursor:
       replies.length > limit && last
-        ? Buffer.from(JSON.stringify({ t: last.created_at.toISOString(), i: last.id })).toString(
-            'base64url',
-          )
+        ? Buffer.from(
+            JSON.stringify({ t: last.created_at.toISOString(), i: last.id }),
+          ).toString('base64url')
         : null,
   };
 }

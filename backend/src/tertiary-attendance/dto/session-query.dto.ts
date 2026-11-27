@@ -90,9 +90,17 @@ export class TertiaryAttendanceRosterLearnerDto {
   unit_status!: 'resolved' | 'pending_review';
   @ApiProperty({ nullable: true, enum: ATTENDANCE_UNITS, type: String })
   unit!: string | null;
-  @ApiProperty({ nullable: true, type: Number, description: 'Null when undefined (no counted sessions)' })
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: 'Null when undefined (no counted sessions)',
+  })
   denominator!: number | null;
-  @ApiProperty({ nullable: true, type: Number, description: 'Fraction 0..1 from the approved policy only' })
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: 'Fraction 0..1 from the approved policy only',
+  })
   threshold!: number | null;
   @ApiProperty({ nullable: true, type: String })
   pending_reason!: string | null;

@@ -3,7 +3,10 @@ import { JobReaperService } from './job-reaper.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SentryService } from '../common/monitoring/sentry.service';
 import * as webhookAdmission from '../integrations/webhook-admission.guard';
-import { WEBHOOK_LEASE_MS, WebhookProcessor } from './processors/webhook.processor';
+import {
+  WEBHOOK_LEASE_MS,
+  WebhookProcessor,
+} from './processors/webhook.processor';
 import {
   ORG,
   PUBLIC_RESOLVER,
@@ -62,7 +65,9 @@ describe('JobReaperService', () => {
     const text = sql.strings.join('');
     expect(text).toContain("WHERE status IN ('processing', 'dispatching')");
     expect(text).toContain("WHEN j.status = 'dispatching' THEN 'dispatching'");
-    expect(text).toContain("WHEN j.status = 'dispatching' THEN 'indeterminate'");
+    expect(text).toContain(
+      "WHEN j.status = 'dispatching' THEN 'indeterminate'",
+    );
     expect(text).not.toMatch(/dispatching'\s+THEN 'pending'/);
   });
 
@@ -123,7 +128,9 @@ describe('JobReaperService', () => {
       const prisma = makeWebhookPrisma();
       const now = new Date('2026-11-10T12:00:00Z');
       const secret = `bpwhsec_${Buffer.alloc(32, 9).toString('base64')}`;
-      const post = jest.fn().mockResolvedValue({ kind: 'response', status: 200 });
+      const post = jest
+        .fn()
+        .mockResolvedValue({ kind: 'response', status: 200 });
 
       // worker-1 claimed d-1, POSTed, then lost the response; its lease expired.
       prisma.webhook_deliveries.findMany.mockResolvedValue([
@@ -137,7 +144,9 @@ describe('JobReaperService', () => {
         subscription_id: SUB_ID,
         attempt: 2,
       });
-      prisma.webhook_subscriptions.findFirst.mockResolvedValue(activeSubscription());
+      prisma.webhook_subscriptions.findFirst.mockResolvedValue(
+        activeSubscription(),
+      );
       prisma.webhook_outbox.findFirst.mockResolvedValue({
         id: 'evt-1',
         event_type: 'attendance.marked',

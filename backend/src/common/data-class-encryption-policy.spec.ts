@@ -13,7 +13,8 @@ const BACKEND_ROOT = path.resolve(__dirname, '../..');
 describe('DataClassEncryptionPolicy registry (feature 80)', () => {
   it('FR-002 every encrypted data class names threat, owner, store, versioning, search, backup, failure and recovery', () => {
     expect(DATA_CLASS_ENCRYPTION_POLICIES.length).toBeGreaterThan(0);
-    for (const p of DATA_CLASS_ENCRYPTION_POLICIES) expect([p.data_class, policyProblems(p)]).toEqual([p.data_class, []]);
+    for (const p of DATA_CLASS_ENCRYPTION_POLICIES)
+      expect([p.data_class, policyProblems(p)]).toEqual([p.data_class, []]);
   });
 
   it('FR-002 data classes are unique and resolvable', () => {
@@ -24,15 +25,23 @@ describe('DataClassEncryptionPolicy registry (feature 80)', () => {
   });
 
   it('FR-002 every declared call site exists and uses encryption', () => {
+    expect(Array.from(DATA_CLASS_ENCRYPTION_POLICIES).length).toBeGreaterThan(
+      0,
+    );
     for (const p of DATA_CLASS_ENCRYPTION_POLICIES)
       for (const site of p.call_sites) {
         const file = path.join(BACKEND_ROOT, path.relative('backend', site));
         expect([site, existsSync(file)]).toEqual([site, true]);
-        expect(readFileSync(file, 'utf8')).toMatch(/encrypt|Encryption|ENCRYPTION_KEY/);
+        expect(readFileSync(file, 'utf8')).toMatch(
+          /encrypt|Encryption|ENCRYPTION_KEY/,
+        );
       }
   });
 
   it('FR-006 no data class is searchable without a documented leakage', () => {
+    expect(Array.from(DATA_CLASS_ENCRYPTION_POLICIES).length).toBeGreaterThan(
+      0,
+    );
     for (const p of DATA_CLASS_ENCRYPTION_POLICIES)
       if (p.searchable) expect(p.searchable.leakage.trim()).not.toBe('');
   });

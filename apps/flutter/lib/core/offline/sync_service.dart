@@ -173,7 +173,7 @@ class SyncService {
                 enabledLegacy: _enabledLegacy,
                 uploadReplay: _uploadReplay,
                 messageReplay: _messageReplay,
-                observationReplay: _observationReplay);
+                observationReplay: _observationReplay,);
           });
           if (requiresReadModelHandoff(op)) {
             await _queue.markCommitted(op.id);

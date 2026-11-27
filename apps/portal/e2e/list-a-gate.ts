@@ -28,7 +28,7 @@ const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
  * another path. A missing file only leaves those values unset. Never a credential.
  */
 const FIXTURES_PATH =
-  process.env.BP_E2E_FIXTURES ??
+  process.env.BP_E2E_FIXTURES ||
   resolve(dirname(fileURLToPath(import.meta.url)), '../../../deploy/selfhost/e2e-fixtures.local.env');
 const FIXTURES = resolveListAFixtures(
   process.env,

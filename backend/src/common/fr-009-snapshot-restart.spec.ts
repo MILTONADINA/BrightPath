@@ -53,8 +53,14 @@ describe('FR-009 complete-cohort claims bind to one snapshot or restart with a t
       queryDigest: 'q',
       consistency: 'LIVE_KEYSET',
     };
-    const cohort = { total: 7, as_of: new Date(NOW).toISOString(), snapshot_id: 's' };
-    expect(toBoundPage([{ id: 'a' }], 25, live, NOW, cohort).meta.cohort).toBeUndefined();
+    const cohort = {
+      total: 7,
+      as_of: new Date(NOW).toISOString(),
+      snapshot_id: 's',
+    };
+    expect(
+      toBoundPage([{ id: 'a' }], 25, live, NOW, cohort).meta.cohort,
+    ).toBeUndefined();
     const snap = { ...live, consistency: 'SNAPSHOT' as const, snapshotId: 's' };
     const page = toBoundPage([{ id: 'a' }], 25, snap, NOW, cohort);
     expect(page.meta.cohort).toEqual(cohort);

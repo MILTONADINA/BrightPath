@@ -24,16 +24,16 @@ const _otherScope = 'u2:no-organization:teacher';
 
 class _FakeAuth extends AuthNotifier {
   @override
-  AuthState build() => AuthState(
+  AuthState build() => const AuthState(
         status: AuthStatus.authenticated,
-        roles: const ['teacher'],
+        roles: ['teacher'],
         tenantId: 'tenant-1',
         // tenantClockProvider fails closed for a signed-in tenant with no zone
         tenantTimezone: 'Africa/Nairobi',
         user: User(
           id: 'u1',
-          appMetadata: const {},
-          userMetadata: const {},
+          appMetadata: {},
+          userMetadata: {},
           aud: 'authenticated',
           createdAt: '2026-01-01T00:00:00Z',
         ),

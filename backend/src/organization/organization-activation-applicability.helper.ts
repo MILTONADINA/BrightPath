@@ -87,9 +87,7 @@ export interface InstitutionOperationRequest {
 }
 
 export type InstitutionOperationRefusal =
-  | 'row_not_activatable'
-  | 'operation_not_admitted'
-  | 'dependency_not_admitted';
+  'row_not_activatable' | 'operation_not_admitted' | 'dependency_not_admitted';
 
 export interface InstitutionOperationVerdict {
   readonly allowed: boolean;

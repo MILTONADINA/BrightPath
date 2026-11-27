@@ -43,8 +43,20 @@ function setup(opts: { user?: boolean; notifier?: CeremonyNotifier } = {}) {
   });
   const prisma = db as unknown as PrismaService;
   const b = budgets as unknown as AuthAbuseBudgetService;
-  const recovery = new RecoveryService(prisma, b, store.asStore(), config, notifier);
-  const completion = new RecoveryCompletionService(prisma, b, store.asStore(), config, provider);
+  const recovery = new RecoveryService(
+    prisma,
+    b,
+    store.asStore(),
+    config,
+    notifier,
+  );
+  const completion = new RecoveryCompletionService(
+    prisma,
+    b,
+    store.asStore(),
+    config,
+    provider,
+  );
   return { recovery, completion, store, provider, sent, queries, config };
 }
 
@@ -77,11 +89,20 @@ describe('FR-003 recovery ceremony', () => {
     await t.recovery.request('staff@school.example', CTX);
     await flush();
     const token = t.sent[0].token;
-    const res = await t.completion.complete('recovery', { token, new_password: SECRET_CANARY, intent_id: 'intent-rec-0001' }, CTX);
-    expect(res).toEqual({ status: 'completed', reauthentication_required: true });
+    const res = await t.completion.complete(
+      'recovery',
+      { token, new_password: SECRET_CANARY, intent_id: 'intent-rec-0001' },
+      CTX,
+    );
+    expect(res).toEqual({
+      status: 'completed',
+      reauthentication_required: true,
+    });
     expect(t.queries.some((q) => q.includes('bff_revoke_all'))).toBe(true);
     expect(t.provider.revoked).toEqual([USER]);
-    expect(t.store.events.filter((e) => e.kind === 'link.completed')).toHaveLength(1);
+    expect(
+      t.store.events.filter((e) => e.kind === 'link.completed'),
+    ).toHaveLength(1);
     expect(JSON.stringify(t.store.events)).not.toContain(SECRET_CANARY);
   });
 
@@ -91,11 +112,25 @@ describe('FR-003 recovery ceremony', () => {
     await flush();
     const token = t.sent[0].token;
     await expect(
-      t.completion.complete('recovery', { token, new_password: 'x', intent_id: 'intent-swap-001' }, { ...CTX, origin: 'https://evil.example' }),
-    ).rejects.toMatchObject({ response: { code: ErrorCode.AUTH_CEREMONY_REFUSED } });
-    await t.completion.complete('recovery', { token, new_password: 'pw', intent_id: 'intent-rec-0001' }, CTX);
+      t.completion.complete(
+        'recovery',
+        { token, new_password: 'x', intent_id: 'intent-swap-001' },
+        { ...CTX, origin: 'https://evil.example' },
+      ),
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.AUTH_CEREMONY_REFUSED },
+    });
+    await t.completion.complete(
+      'recovery',
+      { token, new_password: 'pw', intent_id: 'intent-rec-0001' },
+      CTX,
+    );
     await expect(
-      t.completion.complete('recovery', { token, new_password: 'pw2', intent_id: 'intent-rec-0002' }, CTX),
+      t.completion.complete(
+        'recovery',
+        { token, new_password: 'pw2', intent_id: 'intent-rec-0002' },
+        CTX,
+      ),
     ).rejects.toBeInstanceOf(DomainException);
   });
 
@@ -103,11 +138,17 @@ describe('FR-003 recovery ceremony', () => {
     const t = setup();
     await t.recovery.request('staff@school.example', CTX);
     await flush();
-    const input = { token: t.sent[0].token, new_password: 'pw', intent_id: 'intent-lost-001' };
+    const input = {
+      token: t.sent[0].token,
+      new_password: 'pw',
+      intent_id: 'intent-lost-001',
+    };
     const first = await t.completion.complete('recovery', input, CTX);
     const again = await t.completion.complete('recovery', input, CTX);
     expect(again).toEqual(first);
-    expect(t.provider.calls.filter((c) => c.startsWith('setPassword'))).toHaveLength(1);
+    expect(
+      t.provider.calls.filter((c) => c.startsWith('setPassword')),
+    ).toHaveLength(1);
   });
 
   it('refuses an expired link with the same generic refusal', async () => {
@@ -116,8 +157,18 @@ describe('FR-003 recovery ceremony', () => {
     await flush();
     t.store.now += 1801 * 1000;
     await expect(
-      t.completion.complete('recovery', { token: t.sent[0].token, new_password: 'pw', intent_id: 'intent-exp-001' }, CTX),
-    ).rejects.toMatchObject({ response: { code: ErrorCode.AUTH_CEREMONY_REFUSED } });
+      t.completion.complete(
+        'recovery',
+        {
+          token: t.sent[0].token,
+          new_password: 'pw',
+          intent_id: 'intent-exp-001',
+        },
+        CTX,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.AUTH_CEREMONY_REFUSED },
+    });
   });
 
   it('lets only one of two competing completions claim the link', async () => {
@@ -128,7 +179,11 @@ describe('FR-003 recovery ceremony', () => {
     const row = t.store.rows[0];
     await t.store.claim(row.id, 'intent-other-01');
     await expect(
-      t.completion.complete('recovery', { token, new_password: 'pw', intent_id: 'intent-mine-001' }, CTX),
+      t.completion.complete(
+        'recovery',
+        { token, new_password: 'pw', intent_id: 'intent-mine-001' },
+        CTX,
+      ),
     ).rejects.toBeInstanceOf(DomainException);
     expect(t.provider.calls).toHaveLength(0);
   });
@@ -137,19 +192,35 @@ describe('FR-003 recovery ceremony', () => {
     const t = setup();
     await t.recovery.request('staff@school.example', CTX);
     await flush();
-    const input = { token: t.sent[0].token, new_password: 'pw', intent_id: 'intent-out-001' };
+    const input = {
+      token: t.sent[0].token,
+      new_password: 'pw',
+      intent_id: 'intent-out-001',
+    };
     t.provider.setPasswordOutcome = 'unavailable';
-    await expect(t.completion.complete('recovery', input, CTX)).rejects.toMatchObject({
+    await expect(
+      t.completion.complete('recovery', input, CTX),
+    ).rejects.toMatchObject({
       response: { code: ErrorCode.AUTH_CEREMONY_UNAVAILABLE },
     });
     expect(t.store.rows[0].outcome).toBe('indeterminate');
     t.provider.setPasswordOutcome = 'ok';
-    await expect(t.completion.complete('recovery', input, CTX)).resolves.toMatchObject({ status: 'completed' });
+    await expect(
+      t.completion.complete('recovery', input, CTX),
+    ).resolves.toMatchObject({ status: 'completed' });
   });
 
   it('does not fail the request when the notification fails', async () => {
-    const t = setup({ notifier: { send: async () => { throw new Error('mail down'); } } });
-    await expect(t.recovery.request('staff@school.example', CTX)).resolves.toEqual({ accepted: true });
+    const t = setup({
+      notifier: {
+        send: async () => {
+          throw new Error('mail down');
+        },
+      },
+    });
+    await expect(
+      t.recovery.request('staff@school.example', CTX),
+    ).resolves.toEqual({ accepted: true });
     await flush();
     expect(t.store.rows).toHaveLength(1);
   });
@@ -159,8 +230,15 @@ describe('FR-003 recovery ceremony', () => {
     await t.recovery.request('staff@school.example', CTX);
     await t.recovery.request('staff@school.example', CTX);
     await flush();
-    expect(t.store.rows.map((r) => r.outcome)).toEqual(['superseded', 'pending']);
-    const hash = keyedHash((t.config as { ok: true; config: { hashKey: Buffer } }).config.hashKey, 'ceremony:recovery', t.sent[0].token);
+    expect(t.store.rows.map((r) => r.outcome)).toEqual([
+      'superseded',
+      'pending',
+    ]);
+    const hash = keyedHash(
+      (t.config as { ok: true; config: { hashKey: Buffer } }).config.hashKey,
+      'ceremony:recovery',
+      t.sent[0].token,
+    );
     expect(t.store.rows[0].token_hash).toBe(hash);
   });
 });
@@ -177,8 +255,14 @@ describe('FR-003 completion edge outcomes', () => {
     const { t, token } = await issued();
     t.store.claim = async () => false;
     await expect(
-      t.completion.complete('recovery', { token, new_password: 'pw', intent_id: 'intent-race-001' }, CTX),
-    ).rejects.toMatchObject({ response: { code: ErrorCode.AUTH_CEREMONY_CONFLICT } });
+      t.completion.complete(
+        'recovery',
+        { token, new_password: 'pw', intent_id: 'intent-race-001' },
+        CTX,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.AUTH_CEREMONY_CONFLICT },
+    });
     expect(t.provider.calls).toHaveLength(0);
   });
 
@@ -187,8 +271,14 @@ describe('FR-003 completion edge outcomes', () => {
     t.store.rows[0].claim_intent_id = 'intent-same-001';
     t.store.rows[0].outcome = 'superseded';
     await expect(
-      t.completion.complete('recovery', { token, new_password: 'pw', intent_id: 'intent-same-001' }, CTX),
-    ).rejects.toMatchObject({ response: { code: ErrorCode.AUTH_CEREMONY_REFUSED } });
+      t.completion.complete(
+        'recovery',
+        { token, new_password: 'pw', intent_id: 'intent-same-001' },
+        CTX,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.AUTH_CEREMONY_REFUSED },
+    });
     expect(t.provider.calls).toHaveLength(0);
   });
 
@@ -196,9 +286,17 @@ describe('FR-003 completion edge outcomes', () => {
     const { t, token } = await issued();
     t.provider.setPasswordOutcome = 'rejected';
     await expect(
-      t.completion.complete('recovery', { token, new_password: 'weak', intent_id: 'intent-weak-001' }, CTX),
-    ).rejects.toMatchObject({ response: { code: ErrorCode.AUTH_CEREMONY_REFUSED } });
-    expect(t.store.events.filter((e) => e.kind === 'link.policy_rejected')).toHaveLength(1);
+      t.completion.complete(
+        'recovery',
+        { token, new_password: 'weak', intent_id: 'intent-weak-001' },
+        CTX,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.AUTH_CEREMONY_REFUSED },
+    });
+    expect(
+      t.store.events.filter((e) => e.kind === 'link.policy_rejected'),
+    ).toHaveLength(1);
     expect(t.store.rows[0].claim_intent_id).toBeNull();
     expect(t.provider.revoked).toHaveLength(0);
   });
@@ -207,8 +305,14 @@ describe('FR-003 completion edge outcomes', () => {
     const { t, token } = await issued();
     t.store.settle = async () => false;
     await expect(
-      t.completion.complete('recovery', { token, new_password: 'pw', intent_id: 'intent-settle-01' }, CTX),
-    ).rejects.toMatchObject({ response: { code: ErrorCode.AUTH_CEREMONY_REFUSED } });
+      t.completion.complete(
+        'recovery',
+        { token, new_password: 'pw', intent_id: 'intent-settle-01' },
+        CTX,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.AUTH_CEREMONY_REFUSED },
+    });
     expect(t.queries.some((q) => q.includes('bff_revoke_all'))).toBe(false);
     expect(t.provider.revoked).toHaveLength(0);
   });
@@ -217,8 +321,14 @@ describe('FR-003 completion edge outcomes', () => {
     const { t, token } = await issued();
     t.provider.revokeOutcome = 'unavailable';
     await expect(
-      t.completion.complete('recovery', { token, new_password: 'pw', intent_id: 'intent-rev-0001' }, CTX),
+      t.completion.complete(
+        'recovery',
+        { token, new_password: 'pw', intent_id: 'intent-rev-0001' },
+        CTX,
+      ),
     ).resolves.toMatchObject({ status: 'completed' });
-    expect(t.store.events.map((e) => e.kind)).toContain('link.provider_revocation_pending');
+    expect(t.store.events.map((e) => e.kind)).toContain(
+      'link.provider_revocation_pending',
+    );
   });
 });

@@ -1,4 +1,14 @@
-import { Body, Controller, Headers, HttpCode, Param, ParseUUIDPipe, Post, Request, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Headers,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -39,7 +49,9 @@ import {
  */
 @ApiTags('LMS Quiz Journey')
 @ApiBearerAuth('supabase-jwt')
-@ApiNotFoundResponse({ description: 'Unknown, foreign or another learner\'s attempt (identical body)' })
+@ApiNotFoundResponse({
+  description: "Unknown, foreign or another learner's attempt (identical body)",
+})
 @ApiForbiddenResponse({ description: 'LMS.ATTEMPT.NOT_AUTHORIZED' })
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -52,7 +64,10 @@ export class LmsQuizJourneyAttemptController {
 
   @Post('quizzes/:id/attempts/start')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Authorize and start a timed attempt on the exact published version' })
+  @ApiOperation({
+    summary:
+      'Authorize and start a timed attempt on the exact published version',
+  })
   @ApiCreatedResponse({ type: LmsQuizJourneyAttemptDto })
   start(
     @Request() req: LmsQuizJourneyRequest,
@@ -62,7 +77,11 @@ export class LmsQuizJourneyAttemptController {
   ): Promise<LmsQuizJourneyAttemptDto> {
     requireLmsIdempotencyKey(key);
     return this.attempts.start(
-      requireActorId(req.user.sub), id, dto, req.organizationScope, requireTenantId(req.user.tenant_id),
+      requireActorId(req.user.sub),
+      id,
+      dto,
+      req.organizationScope,
+      requireTenantId(req.user.tenant_id),
     );
   }
 
@@ -70,9 +89,13 @@ export class LmsQuizJourneyAttemptController {
   @HttpCode(200)
   @Throttle({ long: { ttl: 60_000, limit: 10 } })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Submit; a replay of the same intent returns the existing outcome' })
+  @ApiOperation({
+    summary: 'Submit; a replay of the same intent returns the existing outcome',
+  })
   @ApiOkResponse({ type: LmsQuizJourneyAttemptDto })
-  @ApiConflictResponse({ description: 'LMS.ATTEMPT.ALREADY_FINAL with the existing status' })
+  @ApiConflictResponse({
+    description: 'LMS.ATTEMPT.ALREADY_FINAL with the existing status',
+  })
   submit(
     @Request() req: LmsQuizJourneyRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -81,7 +104,11 @@ export class LmsQuizJourneyAttemptController {
   ): Promise<LmsQuizJourneyAttemptDto> {
     requireLmsIdempotencyKey(key);
     return this.answers.submit(
-      requireActorId(req.user.sub), id, dto, req.organizationScope, requireTenantId(req.user.tenant_id),
+      requireActorId(req.user.sub),
+      id,
+      dto,
+      req.organizationScope,
+      requireTenantId(req.user.tenant_id),
     );
   }
 }

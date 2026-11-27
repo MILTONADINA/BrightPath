@@ -78,7 +78,8 @@ export class AdmissionsOfferResponseService {
     }
     const answered = await this.findForOffer(tenantId, organizationId, offerId);
     if (answered) throw offerNotCurrent(answered.response);
-    if (offer.offer_state !== 'ISSUED') throw offerNotCurrent(offer.offer_state);
+    if (offer.offer_state !== 'ISSUED')
+      throw offerNotCurrent(offer.offer_state);
     if (offer.offer_version !== dto.offer_version) throw offerStaleVersion();
     if (offer.expires_at.getTime() <= now.getTime()) {
       throw offerNotCurrent('ISSUED_PAST_EXPIRY');

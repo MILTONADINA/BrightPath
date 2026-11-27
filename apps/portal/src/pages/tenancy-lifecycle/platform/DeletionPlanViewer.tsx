@@ -99,7 +99,7 @@ export default function DeletionPlanViewer({ tenantId }: DeletionPlanViewerProps
         </Typography>
         {!online && <Alert severity="warning" role="status">{OFFLINE_COPY}</Alert>}
         {error && <Alert severity="error" role="alert">{error}</Alert>}
-        <Box component="form" onSubmit={createDryRun} noValidate sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <Box component="form" onSubmit={(event) => { void createDryRun(event); }} noValidate sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
           <TextField
             id="deletion-plan-reason"
             label="Reason for the dry run"
@@ -132,7 +132,7 @@ export default function DeletionPlanViewer({ tenantId }: DeletionPlanViewerProps
             disabled={busy}
             sx={{ flex: '1 1 320px' }}
           />
-          <Button variant="text" onClick={openExisting} disabled={!UUID_PATTERN.test(planIdInput) || busy || !online} sx={{ mt: 1 }}>
+          <Button variant="text" onClick={() => { void openExisting(); }} disabled={!UUID_PATTERN.test(planIdInput) || busy || !online} sx={{ mt: 1 }}>
             Open plan
           </Button>
         </Box>

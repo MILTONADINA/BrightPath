@@ -46,7 +46,8 @@ export class RecoveryService {
     private readonly prisma: PrismaService,
     private readonly budgets: AuthAbuseBudgetService,
     private readonly store: AuthCeremonyStore,
-    @Inject(CEREMONY_CONFIG) private readonly configResult: CeremonyConfigResult,
+    @Inject(CEREMONY_CONFIG)
+    private readonly configResult: CeremonyConfigResult,
     @Inject(CEREMONY_NOTIFIER) private readonly notifier: CeremonyNotifier,
   ) {}
 
@@ -96,9 +97,24 @@ export class RecoveryService {
   ): Promise<void> {
     const w = config.issuanceWindowSeconds;
     const allowed = await this.budgets.charge(config, [
-      { scope: `${purpose}:account`, subject: mailbox, limit: config.issuanceLimit, windowSeconds: w },
-      { scope: `${purpose}:source`, subject: source, limit: config.sourceLimit, windowSeconds: w },
-      { scope: `${purpose}:global`, subject: '', limit: config.globalLimit, windowSeconds: w },
+      {
+        scope: `${purpose}:account`,
+        subject: mailbox,
+        limit: config.issuanceLimit,
+        windowSeconds: w,
+      },
+      {
+        scope: `${purpose}:source`,
+        subject: source,
+        limit: config.sourceLimit,
+        windowSeconds: w,
+      },
+      {
+        scope: `${purpose}:global`,
+        subject: '',
+        limit: config.globalLimit,
+        windowSeconds: w,
+      },
     ]);
     if (!allowed) throw ceremonyBudgetExhausted();
   }
@@ -118,13 +134,20 @@ export class RecoveryService {
       origin: ctx.origin,
       ttlSeconds: ceremonyTtlSeconds(config, purpose),
     });
-    await this.store.event({ ceremonyId: null, subjectUserId, kind: `${purpose}.issued` });
+    await this.store.event({
+      ceremonyId: null,
+      subjectUserId,
+      kind: `${purpose}.issued`,
+    });
     // A failed notification never fails or authorizes the ceremony (FR-003).
     void this.notifier
       .send({ purpose, mailbox, token, expiresAt })
       .then((sent) => {
-        if (!sent) this.logger.warn(`ceremony notification not sent (${purpose})`);
+        if (!sent)
+          this.logger.warn(`ceremony notification not sent (${purpose})`);
       })
-      .catch(() => this.logger.warn(`ceremony notification failed (${purpose})`));
+      .catch(() =>
+        this.logger.warn(`ceremony notification failed (${purpose})`),
+      );
   }
 }

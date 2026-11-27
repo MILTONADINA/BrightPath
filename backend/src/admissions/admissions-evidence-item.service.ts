@@ -149,7 +149,9 @@ export class AdmissionsEvidenceItemService {
       requireOpen: false,
     });
     if (item.receipt_state !== 'RECEIVED') {
-      throw evidenceItemStateConflict('Only received evidence can be verified.');
+      throw evidenceItemStateConflict(
+        'Only received evidence can be verified.',
+      );
     }
     try {
       return await this.prisma.$transaction((tx) =>

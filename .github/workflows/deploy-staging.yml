@@ -64,7 +64,8 @@ jobs:
           text: |
             Staging deployment ${{ job.status }}
             URL: ${{ steps.vercel_deploy.outputs['preview-url'] }}
-          webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }}
 
   smoke:
     name: Verify deployed staging portal

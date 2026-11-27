@@ -2,8 +2,13 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsFQDN, IsString, Length, Matches, MaxLength } from 'class-validator';
 import { LIFECYCLE_INTENT_PATTERN } from './slug-claim.dto';
 
-export const TENANT_DOMAIN_CLAIM_STATES = ['pending', 'verified', 'removed'] as const;
-export type TenantDomainClaimState = (typeof TENANT_DOMAIN_CLAIM_STATES)[number];
+export const TENANT_DOMAIN_CLAIM_STATES = [
+  'pending',
+  'verified',
+  'removed',
+] as const;
+export type TenantDomainClaimState =
+  (typeof TENANT_DOMAIN_CLAIM_STATES)[number];
 
 /** Lower-case ASCII host only; IDN/punycode needs a reviewed policy first. */
 const LOWER_HOST = /^(?!.*xn--)[a-z0-9.-]+$/;
@@ -12,7 +17,11 @@ const CHALLENGE_REF = /^[A-Za-z0-9._:-]{8,256}$/;
 /** BP-TENANT-DOMAIN-VERIFY-001: open a domain claim and request a provider challenge. */
 export class TenancyLifecycleRequestDomainClaimDto {
   @ApiProperty({ maxLength: 253, example: 'school.example.org' })
-  @IsFQDN({ require_tld: true, allow_underscores: false, allow_trailing_dot: false })
+  @IsFQDN({
+    require_tld: true,
+    allow_underscores: false,
+    allow_trailing_dot: false,
+  })
   @Matches(LOWER_HOST)
   @MaxLength(253)
   domain!: string;
@@ -24,7 +33,9 @@ export class TenancyLifecycleRequestDomainClaimDto {
 
 /** Verify against the exact outstanding provider challenge. */
 export class TenancyLifecycleVerifyDomainDto {
-  @ApiProperty({ description: 'The outstanding challenge reference issued for this claim' })
+  @ApiProperty({
+    description: 'The outstanding challenge reference issued for this claim',
+  })
   @Matches(CHALLENGE_REF)
   challenge_ref!: string;
 

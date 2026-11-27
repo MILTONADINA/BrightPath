@@ -179,7 +179,9 @@ export class SupabaseStrategy extends PassportStrategy(
             tenant_id,
             status: 'locked',
             updated_at: atNullableTimestampVersion(
-              profile.updatedAtMs !== null ? new Date(profile.updatedAtMs) : null,
+              profile.updatedAtMs !== null
+                ? new Date(profile.updatedAtMs)
+                : null,
             ),
           },
           data: { status: 'active' },
@@ -268,8 +270,9 @@ export class SupabaseStrategy extends PassportStrategy(
           impersonationToken,
           request,
         );
-        tenant_lifecycle = (await assertTenantActive(this.prisma, context.tenantId))
-          ?.lifecycle;
+        tenant_lifecycle = (
+          await assertTenantActive(this.prisma, context.tenantId)
+        )?.lifecycle;
         effectiveUserId = context.effectiveUserId;
         effectiveEmail = context.email ?? effectiveEmail;
         tenant_id = context.tenantId;

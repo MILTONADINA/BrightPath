@@ -1,0 +1,302 @@
+[
+  {
+    "ledger_reason_index": 36,
+    "finding_id": "onboarding-10",
+    "regression_test": "backend/src/onboarding/onboarding-otp-consume-storage.spec.ts",
+    "pinned_hash_in_state": "20e7d4d42283d6a5a9bd54ec220fb5317858fc708368f9667327999352b18808",
+    "current_hash": "162c8e39bbc1cb3a3de0a3cd2c9c4cae04679afaef06cb8f05e35fd0780726d4",
+    "fix_commit": "b2975c26d1",
+    "fix_location_today": "backend/src/onboarding/onboarding-otp-consume.helper.ts:18",
+    "test_changes_since_close": "0693b7d11b (system-email custody): adds SystemEmailCodeCustody provider and UUID challenge ids; fixture-only, no assertion changed",
+    "expect_calls_at_close": 9,
+    "expect_calls_now": 9,
+    "mutation": {
+      "file": "backend/src/onboarding/onboarding-otp-consume.helper.ts",
+      "change": "removed `expires_at: { gt: new Date() }` from the consume update where"
+    },
+    "fail_line": "Tests:       1 failed, 2 passed, 3 total (\u25cf ... J: consume predicate (INV-CONC-023) \u203a does not consume a code that expired between the expiry read and the consume write)",
+    "pass_lines": [
+      "run 1: Tests:       3 passed, 3 total",
+      "run 2: Tests:       3 passed, 3 total",
+      "run 3: Tests:       3 passed, 3 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Pinned blob matches b2975c26d1 (PR #478). Positive controls still pass."
+  },
+  {
+    "ledger_reason_index": 37,
+    "finding_id": "onboarding-11",
+    "regression_test": "backend/src/onboarding/onboarding-otp.service.spec.ts",
+    "pinned_hash_in_state": "4a1eb614e059b2757280f1c27cf19cacbe52892fbea0e640e3cd57d89cfecfd4",
+    "current_hash": "56b0e67ad812c409cbf189f0700840c9175a4b058a91819a6899a20a4d1d19df",
+    "fix_commit": "c43bdd12d8",
+    "fix_location_today": "backend/src/onboarding/onboarding-state-page.helper.ts:23",
+    "test_changes_since_close": "0693b7d11b: SystemEmailCodeCustody provider, UUID challenge ids, sendEmail now asserted with system-identity context, two new sendOtp tests; getOnboardingState assertions unchanged",
+    "expect_calls_at_close": 70,
+    "expect_calls_now": 76,
+    "mutation": {
+      "file": "backend/src/onboarding/onboarding-state-page.helper.ts",
+      "change": "`return toIdCursorPage(rows, limit, total);` -> `return rows;` (bare array, no completeness signal)"
+    },
+    "fail_line": "Tests:       2 failed, 27 passed, 29 total (\u25cf OnboardingOtpService \u203a getOnboardingState \u203a returns one bounded cursor page of the state history)",
+    "pass_lines": [
+      "run 1: Tests:       29 passed, 29 total",
+      "run 2: Tests:       29 passed, 29 total",
+      "run 3: Tests:       29 passed, 29 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Pinned blob is the merge result of 3b566ed886 (Merge onboarding-b convergence #484), not a non-merge commit; the code was extracted from onboarding-otp.service.ts:183 into onboarding-state-page.helper.ts."
+  },
+  {
+    "ledger_reason_index": 38,
+    "finding_id": "onboarding-12",
+    "regression_test": "backend/src/onboarding/onboarding-otp-consume-storage.spec.ts",
+    "pinned_hash_in_state": "20e7d4d42283d6a5a9bd54ec220fb5317858fc708368f9667327999352b18808",
+    "current_hash": "162c8e39bbc1cb3a3de0a3cd2c9c4cae04679afaef06cb8f05e35fd0780726d4",
+    "fix_commit": "b2975c26d1",
+    "fix_location_today": "backend/src/onboarding/onboarding-otp.service.ts:96",
+    "test_changes_since_close": "0693b7d11b (system-email custody): adds SystemEmailCodeCustody provider and UUID challenge ids; fixture-only, no assertion changed",
+    "expect_calls_at_close": 9,
+    "expect_calls_now": 9,
+    "mutation": {
+      "file": "backend/src/onboarding/onboarding-otp.service.ts",
+      "change": "`code: hashOnboardingOtpCode(code),` -> `code,` (plaintext storage)"
+    },
+    "fail_line": "Tests:       2 failed, 1 passed, 3 total (\u25cf ... M: one-time code storage (INV-SEC-062) \u203a does not store the emailed one-time code in plaintext; Expected: not \"350977\")",
+    "pass_lines": [
+      "run 1: Tests:       3 passed, 3 total",
+      "run 2: Tests:       3 passed, 3 total",
+      "run 3: Tests:       3 passed, 3 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Same spec as reason 36 (onboarding-10)."
+  },
+  {
+    "ledger_reason_index": 39,
+    "finding_id": "onboarding-13",
+    "regression_test": "backend/src/onboarding/onboarding-create-invitation-token.spec.ts",
+    "pinned_hash_in_state": "6d2ae9a3834bda1ee41e92b0ad3fee920fee4bccc1877edd91fc6347839f74e3",
+    "current_hash": "bbcc2afe53442d8475b3ecf0c898c0f7ab9026ab635a9792f25c866abc6664ba",
+    "fix_commit": "f8b3e0b136",
+    "fix_location_today": "backend/src/onboarding/onboarding.service.ts:139",
+    "test_changes_since_close": "15f4bebd98 adds RedirectAllowlistService mock; 0693b7d11b adds SystemEmailCodeCustody; no assertion changed, but 32616a3787 (Feature 96) moved the token to #t= so the token= regex guard became vacuous",
+    "expect_calls_at_close": 4,
+    "expect_calls_now": 6,
+    "mutation": {
+      "file": "backend/src/onboarding/onboarding.service.ts",
+      "change": "added `accept_link: invitationUrl,` to the createInvitation response (also `invitation_url: invitationUrl,` -> 2 failed)"
+    },
+    "fail_line": "Tests:       1 failed, 2 passed, 3 total (\u25cf ... does not return the raw token the invitation email carries, under any field)",
+    "pass_lines": [
+      "run 1: Tests:       3 passed, 3 total",
+      "run 2: Tests:       3 passed, 3 total",
+      "run 3: Tests:       3 passed, 3 total"
+    ],
+    "test_commit": "91e109548f",
+    "verdict": "STRENGTHENED_THEN_OK",
+    "notes": "Before strengthening, the accept_link mutation passed (\"Tests:       2 passed, 2 total\"). Added a test that extracts the raw token from the invitation email and asserts the response does not contain it. fix_location_today is the response object return."
+  },
+  {
+    "ledger_reason_index": 40,
+    "finding_id": "students-3",
+    "regression_test": "backend/src/students/students-school-import.spec.ts",
+    "pinned_hash_in_state": "61f34650afae92e32e759174d296a919e0855c89c77f1264d0db579498b36938",
+    "current_hash": "73b4f83e8ca6fb19d45748fd2373ff39ead7a655a65cf2a40ac64b0bffe05051",
+    "fix_commit": "0afa404fff",
+    "fix_location_today": "backend/src/students/legacy-student-import-scope.helper.ts:28",
+    "test_changes_since_close": "311d2c7133 (feature 36 seat reservation): adds seatReservation() constructor argument; fixture-only",
+    "expect_calls_at_close": 8,
+    "expect_calls_now": 8,
+    "mutation": {
+      "file": "backend/src/students/legacy-student-import-scope.helper.ts",
+      "change": "removed the `organization_id: { in: scope.organizationIds }` school-scope spread from the profile lookup"
+    },
+    "fail_line": "Tests:       1 failed, 4 passed, 5 total (\u25cf ... refuses a profile that belongs to a sibling school, as it would a missing one; Received promise resolved instead of rejected)",
+    "pass_lines": [
+      "run 1: Tests:       5 passed, 5 total",
+      "run 2: Tests:       5 passed, 5 total",
+      "run 3: Tests:       5 passed, 5 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Code moved from students-enroll-ops.service.ts:64 into legacy-student-import-scope.helper.ts."
+  },
+  {
+    "ledger_reason_index": 41,
+    "finding_id": "students-4",
+    "regression_test": "backend/src/students/students-school-import.spec.ts",
+    "pinned_hash_in_state": "61f34650afae92e32e759174d296a919e0855c89c77f1264d0db579498b36938",
+    "current_hash": "73b4f83e8ca6fb19d45748fd2373ff39ead7a655a65cf2a40ac64b0bffe05051",
+    "fix_commit": "0afa404fff",
+    "fix_location_today": "backend/src/students/legacy-student-import-scope.helper.ts:51",
+    "test_changes_since_close": "311d2c7133 (feature 36 seat reservation): adds seatReservation() constructor argument; fixture-only",
+    "expect_calls_at_close": 8,
+    "expect_calls_now": 8,
+    "mutation": {
+      "file": "backend/src/students/legacy-student-import-scope.helper.ts",
+      "change": "removed `if (!studentRow) throw new ForbiddenException(...)`"
+    },
+    "fail_line": "Tests:       1 failed, 4 passed, 5 total (\u25cf ... refuses a profile whose only role is parent (no student role row); Received promise resolved instead of rejected)",
+    "pass_lines": [
+      "run 1: Tests:       5 passed, 5 total",
+      "run 2: Tests:       5 passed, 5 total",
+      "run 3: Tests:       5 passed, 5 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Same spec as reason 40 (students-3)."
+  },
+  {
+    "ledger_reason_index": 42,
+    "finding_id": "students-5",
+    "regression_test": "backend/src/students/students-mutations-import.service.spec.ts",
+    "pinned_hash_in_state": "4aac828051e3be1b346ecbf02ae598ee584b22589a812b6af80310f24460d412",
+    "current_hash": "5bb9d7cc943d596eafbd054b09c227a78804c10148f81740fc1962376f2b3736",
+    "fix_commit": "0afa404fff",
+    "fix_location_today": "backend/src/students/students-mutations.service.ts:65",
+    "test_changes_since_close": "311d2c7133 adds seatReservation() constructor argument (fixture-only); spec never covered a profile school differing from the role-row school",
+    "expect_calls_at_close": 25,
+    "expect_calls_now": 27,
+    "mutation": {
+      "file": "backend/src/students/students-mutations.service.ts",
+      "change": "replaced resolveCreateOrganizationId(...) with pre-fix `options.organizationId ?? user?.organization_id ?? ''`"
+    },
+    "fail_line": "Tests:       1 failed, 6 passed, 7 total (\u25cf ... writes under the school of the authorizing role row, not the profile home school (students-5, INV-TENANCY-002))",
+    "pass_lines": [
+      "run 1: Tests:       7 passed, 7 total",
+      "run 2: Tests:       7 passed, 7 total",
+      "run 3: Tests:       7 passed, 7 total"
+    ],
+    "test_commit": "91e109548f",
+    "verdict": "STRENGTHENED_THEN_OK",
+    "notes": "Before strengthening, the same mutation passed (\"Tests:       6 passed, 6 total\"); the finding was proven only by students-school-import.spec.ts. Added a profile-home-B / role-row-A test to the pinned spec. Pinned blob matches 0eecca7d6c."
+  },
+  {
+    "ledger_reason_index": 43,
+    "finding_id": "users-11",
+    "regression_test": "backend/src/users/users-tenancy-convergence.spec.ts",
+    "pinned_hash_in_state": "6cc1de25ce28ea5b7535eed74572987e9584b10bbf3d1255fdf1b5ec73079ab2",
+    "current_hash": "5c1e1111f0d60d8b0477fae2a63b558c0f0498380a5fa10ef235bceb82ef7dca",
+    "fix_commit": "2de55dced9",
+    "fix_location_today": "backend/src/users/users-deprovision.helper.ts:128",
+    "test_changes_since_close": "685f5bb3f7/22e784eb59/b08c027ee9/fd46e14b47: deprovisionProfile takes a supabase admin client, assurance tx models and authority-aware $queryRaw, count mock split; one expect added (result toEqual removed:true); tenant assertions unchanged",
+    "expect_calls_at_close": 6,
+    "expect_calls_now": 7,
+    "mutation": {
+      "file": "backend/src/users/users-deprovision.helper.ts",
+      "change": "other-tenant survivor branch returns survivingMembership.tenant_id/organization_id instead of nulls (re-point)"
+    },
+    "fail_line": "Tests:       1 failed, 2 passed, 3 total (\u25cf ... a tenant-A school admin deprovisioning a user never re-points the profile to another tenant; Received: \"t2\")",
+    "pass_lines": [
+      "run 1: Tests:       3 passed, 3 total",
+      "run 2: Tests:       3 passed, 3 total",
+      "run 3: Tests:       3 passed, 3 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Pinned blob is the merge result of d99963e50a (Merge PR #510); fix commit 2de55dced9 (PR #509). Today the other-tenant branch clears tenant context (fail closed) rather than leaving it untouched."
+  },
+  {
+    "ledger_reason_index": 44,
+    "finding_id": "users-13",
+    "regression_test": "backend/src/users/users-tenancy-convergence.spec.ts",
+    "pinned_hash_in_state": "6cc1de25ce28ea5b7535eed74572987e9584b10bbf3d1255fdf1b5ec73079ab2",
+    "current_hash": "5c1e1111f0d60d8b0477fae2a63b558c0f0498380a5fa10ef235bceb82ef7dca",
+    "fix_commit": "2de55dced9",
+    "fix_location_today": "backend/src/users/user-role-grant.helper.ts:77",
+    "test_changes_since_close": "same as reason 43 (deprovision fixture changes); the role-grant test is unchanged",
+    "expect_calls_at_close": 6,
+    "expect_calls_now": 7,
+    "mutation": {
+      "file": "backend/src/users/user-role-grant.helper.ts",
+      "change": "removed `...profileOrganizationAuthorityWhere(actorScope),` from the target profile lookup"
+    },
+    "fail_line": "Tests:       1 failed, 2 passed, 3 total (\u25cf role grant target scope (INV-TENANCY-002) \u203a a school-A admin cannot grant a role to a user who has no school-A profile; Received promise resolved instead of rejected)",
+    "pass_lines": [
+      "run 1: Tests:       3 passed, 3 total",
+      "run 2: Tests:       3 passed, 3 total",
+      "run 3: Tests:       3 passed, 3 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Same spec as reason 43."
+  },
+  {
+    "ledger_reason_index": 45,
+    "finding_id": "users-14",
+    "regression_test": "backend/src/users/users-tenancy-convergence.spec.ts",
+    "pinned_hash_in_state": "6cc1de25ce28ea5b7535eed74572987e9584b10bbf3d1255fdf1b5ec73079ab2",
+    "current_hash": "5c1e1111f0d60d8b0477fae2a63b558c0f0498380a5fa10ef235bceb82ef7dca",
+    "fix_commit": "2de55dced9",
+    "fix_location_today": "backend/src/users/users-create-school.helper.ts:65",
+    "test_changes_since_close": "same as reason 43 (deprovision fixture changes); the create read-back test is unchanged",
+    "expect_calls_at_close": 6,
+    "expect_calls_now": 7,
+    "mutation": {
+      "file": "backend/src/users/users-create-school.helper.ts",
+      "change": "removed `...(creatorSchool !== undefined && { organization_id: creatorSchool }),` from the profile create"
+    },
+    "fail_line": "Tests:       1 failed, 2 passed, 3 total (\u25cf school-scoped create is readable by its creator (INV-TENANCY-002) \u203a a school-A admin can read back a profile it just created; Received promise rejected instead of resolved)",
+    "pass_lines": [
+      "run 1: Tests:       3 passed, 3 total",
+      "run 2: Tests:       3 passed, 3 total",
+      "run 3: Tests:       3 passed, 3 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Code moved from users.service.ts create into users-create-school.helper.ts createScopedProfile. 22e784eb59 says POST /users is disabled; UsersService.create still writes through this helper and the spec exercises it, so the finding code exists. Reachability of the route was not re-checked here."
+  },
+  {
+    "ledger_reason_index": 46,
+    "finding_id": "auth-F1",
+    "regression_test": "backend/src/auth/auth-verification-code-digest.spec.ts",
+    "pinned_hash_in_state": "d9d2b6a27033869efc6e31d43dcc65d3c48e1234d72b79922709390217d68a98",
+    "current_hash": "88d67afae3339ef358d7de3cc0602b92e7b8fa30cae405bc3c95c71a85ceffd8",
+    "fix_commit": "62339913fa",
+    "fix_location_today": "backend/src/auth/auth-verification-challenge.helper.ts:97",
+    "test_changes_since_close": "026ae75996 (system-email custody): UUID challenge id in the create mock and a SystemEmailCodeCustody constructor argument; fixture-only",
+    "expect_calls_at_close": 10,
+    "expect_calls_now": 10,
+    "mutation": {
+      "file": "backend/src/auth/auth-verification-challenge.helper.ts",
+      "change": "`code: hashOnboardingOtpCode(code),` -> `code,` (plaintext storage)"
+    },
+    "fail_line": "Tests:       2 failed, 3 passed, 5 total (\u25cf AuthVerificationService code storage (regression, INV-SEC-062) \u203a persists a keyed digest, never the emailed code; Expected: not \"612685\")",
+    "pass_lines": [
+      "run 1: Tests:       5 passed, 5 total",
+      "run 2: Tests:       5 passed, 5 total",
+      "run 3: Tests:       5 passed, 5 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "The pinned spec covers auth-verification only; the misc-auth-otp-* paths named in the finding are not exercised by this spec and were not mutated here."
+  },
+  {
+    "ledger_reason_index": 47,
+    "finding_id": "grades-F1",
+    "regression_test": "backend/src/grades/grades-bulk-upsert.spec.ts",
+    "pinned_hash_in_state": "3086cb8f9ec05ec53dad4668d2d22bfb2fb5625bd936147c838f3a3c6bde4ecd",
+    "current_hash": "fb6a98f14f7ecd1e9859697485559fc4838418794827daad065c3e8143f651a9",
+    "fix_commit": "bf46b154b6",
+    "fix_location_today": "backend/src/grades/grade-upsert-action.helper.ts:57",
+    "test_changes_since_close": "e483b508ac adds lockAssessmentsForGradeWrites mock; ec68aa9e7f adds class_sections fake; fixture-only, but no assertion ever covered the pre-read",
+    "expect_calls_at_close": 15,
+    "expect_calls_now": 17,
+    "mutation": {
+      "file": "backend/src/grades/grade-upsert-action.helper.ts",
+      "change": "bulkWriteActions pre-read where `matchKeyOf(dto)` -> `gradeSlotOf(dto)` (no tenant_id)"
+    },
+    "fail_line": "Tests:       1 failed, 6 passed, 7 total (\u25cf ... the created-vs-updated pre-read never reads another tenant row (grades-F1, INV-TENANCY-002))",
+    "pass_lines": [
+      "run 1: Tests:       7 passed, 7 total",
+      "run 2: Tests:       7 passed, 7 total",
+      "run 3: Tests:       7 passed, 7 total"
+    ],
+    "test_commit": "91e109548f",
+    "verdict": "STRENGTHENED_THEN_OK",
+    "notes": "Before strengthening, the same mutation passed (\"Tests:       6 passed, 6 total\"); the finding was proven by grades-upsert-audit.spec.ts, not the pinned spec. Added a pre-read tenant test to the pinned spec."
+  }
+]

@@ -1,4 +1,8 @@
-import { isDigest, isIdentifier, isPlainObject } from './release-authority-canonical.helper';
+import {
+  isDigest,
+  isIdentifier,
+  isPlainObject,
+} from './release-authority-canonical.helper';
 import type { ArtifactManifestBody } from './release-authority.types';
 
 /**
@@ -17,7 +21,8 @@ export function artifactBuildFindings(
     !isDigest(observation.provenance_digest) ||
     !Array.isArray(observation.members) ||
     observation.members.length === 0
-  ) return ['ARTIFACT_BUILD_OBSERVATION_INVALID'];
+  )
+    return ['ARTIFACT_BUILD_OBSERVATION_INVALID'];
 
   const observed = new Map<string, string>();
   for (const member of observation.members) {
@@ -26,7 +31,8 @@ export function artifactBuildFindings(
       !isIdentifier(member.kind) ||
       !isDigest(member.digest) ||
       observed.has(member.kind)
-    ) return ['ARTIFACT_BUILD_OBSERVATION_INVALID'];
+    )
+      return ['ARTIFACT_BUILD_OBSERVATION_INVALID'];
     observed.set(member.kind, member.digest);
   }
 

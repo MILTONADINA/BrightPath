@@ -109,21 +109,21 @@ export default function CorrectionsPage() {
           <FailureNotice failure={failure} />
         </Box>
       ) : null}
-      <CorrectionSourceStep source={source} loading={loadingSource} online={online} onLoad={loadSource} />
+      <CorrectionSourceStep source={source} loading={loadingSource} online={online} onLoad={(id) => { void loadSource(id); }} />
       {source && !record ? (
         <CorrectionPrepareForm
           source={source}
           values={values}
           errors={errors}
           onChange={onChange}
-          onSubmit={prepare}
+          onSubmit={(event) => { void prepare(event); }}
           pending={pending}
           online={online}
           retryLabel={failure?.kind === 'indeterminate'}
         />
       ) : null}
       {record ? (
-        <CorrectionResultPanel record={record} pending={pending} online={online} onDecide={decide} />
+        <CorrectionResultPanel record={record} pending={pending} online={online} onDecide={(input) => { void decide(input); }} />
       ) : null}
       <Box component="nav" aria-label="Correction approvals" sx={{ mt: 3 }}>
         <Typography>

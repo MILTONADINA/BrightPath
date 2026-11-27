@@ -42,7 +42,9 @@ export async function replayTransition(
   const event = await store.findEventByIntent(tenantId, intentId);
   if (!event) return null;
   if (event.request_digest !== digest) {
-    throw new ConflictException({ code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' });
+    throw new ConflictException({
+      code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+    });
   }
   return store.findGrant(tenantId, event.grant_id);
 }
@@ -61,7 +63,10 @@ async function casOrConflict(
     patch,
   });
   if (changed !== 1) {
-    refuse(ErrorCode.ACCESS_GRANT_VERSION_CONFLICT, 'The grant changed; reload and retry');
+    refuse(
+      ErrorCode.ACCESS_GRANT_VERSION_CONFLICT,
+      'The grant changed; reload and retry',
+    );
   }
 }
 
@@ -88,7 +93,10 @@ function event(
 }
 
 /** A boundary never lies in the past: authority already exercised is not rewritten. */
-export function boundaryAt(requested: Date | null | undefined, now: Date): Date {
+export function boundaryAt(
+  requested: Date | null | undefined,
+  now: Date,
+): Date {
   return requested && requested.getTime() > now.getTime() ? requested : now;
 }
 
@@ -106,7 +114,9 @@ export async function applyRevocation(
     effective_to: boundary,
     version: toVersion,
   });
-  await store.appendEvent(event(input, 'REVOKED', input.grant.id, toVersion, boundary));
+  await store.appendEvent(
+    event(input, 'REVOKED', input.grant.id, toVersion, boundary),
+  );
   return (await store.findGrant(input.tenantId, input.grant.id)) as GrantRecord;
 }
 
@@ -117,7 +127,10 @@ export async function applyReinstatement(
   effectiveTo: Date | null,
 ): Promise<GrantRecord> {
   if (effectiveTo && effectiveTo.getTime() <= input.now.getTime()) {
-    refuse(ErrorCode.VALIDATION_FIELD_INVALID, 'effective_to must be in the future');
+    refuse(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'effective_to must be in the future',
+    );
   }
   const toVersion = input.expectedVersion + 1;
   await casOrConflict(store, input, 'REVOKED', {
@@ -125,7 +138,9 @@ export async function applyReinstatement(
     effective_to: effectiveTo,
     version: toVersion,
   });
-  await store.appendEvent(event(input, 'REINSTATED', input.grant.id, toVersion, input.now));
+  await store.appendEvent(
+    event(input, 'REINSTATED', input.grant.id, toVersion, input.now),
+  );
   return (await store.findGrant(input.tenantId, input.grant.id)) as GrantRecord;
 }
 
@@ -134,24 +149,42 @@ export function narrowedShape(current: GrantRecord, change: NarrowingChange) {
   const operations = change.operations ?? current.operations;
   const purposes = change.purposes ?? current.purposes;
   const forbidden = change.forbidden_purposes ?? current.forbidden_purposes;
-  const effectiveTo = change.effective_to === undefined ? current.effective_to : change.effective_to;
+  const effectiveTo =
+    change.effective_to === undefined
+      ? current.effective_to
+      : change.effective_to;
   const narrower =
     operations.length > 0 &&
     operations.every((o) => current.operations.includes(o)) &&
     current.forbidden_purposes.every((p) => forbidden.includes(p)) &&
     (current.purposes.length === 0
       ? true
-      : purposes.length > 0 && purposes.every((p) => current.purposes.includes(p))) &&
+      : purposes.length > 0 &&
+        purposes.every((p) => current.purposes.includes(p))) &&
     (current.effective_to === null ||
-      (effectiveTo !== null && effectiveTo.getTime() <= current.effective_to.getTime()));
-  if (!narrower) refuse(ErrorCode.ACCESS_GRANT_NOT_NARROWER, 'A narrowing may only remove access');
+      (effectiveTo !== null &&
+        effectiveTo.getTime() <= current.effective_to.getTime()));
+  if (!narrower)
+    refuse(
+      ErrorCode.ACCESS_GRANT_NOT_NARROWER,
+      'A narrowing may only remove access',
+    );
   const changed =
     operations.length !== current.operations.length ||
     forbidden.length !== current.forbidden_purposes.length ||
     purposes.length !== current.purposes.length ||
     effectiveTo?.getTime() !== current.effective_to?.getTime();
-  if (!changed) refuse(ErrorCode.ACCESS_GRANT_NOT_NARROWER, 'The narrowing changes nothing');
-  return { operations, purposes, forbidden_purposes: forbidden, effective_to: effectiveTo };
+  if (!changed)
+    refuse(
+      ErrorCode.ACCESS_GRANT_NOT_NARROWER,
+      'The narrowing changes nothing',
+    );
+  return {
+    operations,
+    purposes,
+    forbidden_purposes: forbidden,
+    effective_to: effectiveTo,
+  };
 }
 
 /**
@@ -172,9 +205,17 @@ export async function applyNarrowing(
     shape.purposes.length === input.grant.purposes.length &&
     shape.forbidden_purposes.length === input.grant.forbidden_purposes.length;
   if (sameKeySet) {
-    await casOrConflict(store, input, 'ACTIVE', { effective_to: shape.effective_to, version: toVersion });
-    await store.appendEvent(event(input, 'NARROWED', input.grant.id, toVersion, boundary));
-    return (await store.findGrant(input.tenantId, input.grant.id)) as GrantRecord;
+    await casOrConflict(store, input, 'ACTIVE', {
+      effective_to: shape.effective_to,
+      version: toVersion,
+    });
+    await store.appendEvent(
+      event(input, 'NARROWED', input.grant.id, toVersion, boundary),
+    );
+    return (await store.findGrant(
+      input.tenantId,
+      input.grant.id,
+    )) as GrantRecord;
   }
   await casOrConflict(store, input, 'ACTIVE', {
     status: immediate ? 'SUPERSEDED' : 'ACTIVE',
@@ -192,8 +233,13 @@ export async function applyNarrowing(
     granted_by: input.actorId,
     intent_id: input.intentId,
     request_digest: input.digest,
-    grant_key: grantKey(input.grant.principal_id, { ...next, delegable: next.delegable }),
+    grant_key: grantKey(input.grant.principal_id, {
+      ...next,
+      delegable: next.delegable,
+    }),
   });
-  await store.appendEvent(event(input, 'NARROWED', created.id, toVersion, boundary));
+  await store.appendEvent(
+    event(input, 'NARROWED', created.id, toVersion, boundary),
+  );
   return created;
 }

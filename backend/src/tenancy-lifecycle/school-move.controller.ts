@@ -48,7 +48,9 @@ import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
   description:
     'LIFECYCLE.OPERATION.NOT_GRANTED, or authority over the leaf, source or destination is missing',
 })
-@ApiNotFoundResponse({ description: 'School or destination group not found in the caller tenant' })
+@ApiNotFoundResponse({
+  description: 'School or destination group not found in the caller tenant',
+})
 @Controller('organization')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.ORG_ADMIN)
@@ -73,7 +75,9 @@ export class SchoolMoveController {
     // their grants (both deny-by-default).
     await this.authority
       .assertGranted(actor, 'school.move')
-      .catch(() => this.authority.assertGranted(actor, 'staff.school.transfer'));
+      .catch(() =>
+        this.authority.assertGranted(actor, 'staff.school.transfer'),
+      );
     return this.moves.topology(
       requireTenantId(req.user?.tenant_id),
       req.organizationScope,
@@ -83,12 +87,16 @@ export class SchoolMoveController {
   }
 
   @Post('schools/:id/move')
-  @ApiOperation({ summary: 'Move a leaf school to another group root in the same tenant (SCHOOL_MOVE)' })
+  @ApiOperation({
+    summary:
+      'Move a leaf school to another group root in the same tenant (SCHOOL_MOVE)',
+  })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Leaf organization id' })
   @ApiResponse({
     status: 201,
     type: TenancyLifecycleSchoolMoveResponseDto,
-    description: 'Move committed (a replay of the same intent returns the same move)',
+    description:
+      'Move committed (a replay of the same intent returns the same move)',
   })
   @ApiConflictResponse({
     description:

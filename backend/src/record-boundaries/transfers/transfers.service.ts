@@ -139,7 +139,14 @@ export class TransfersService {
     transferId: string,
     dto: RecordBoundariesTransferSourceDecisionDto,
   ) {
-    return decideTransfer(this.prisma, 'source', tenantId, actorId, transferId, dto);
+    return decideTransfer(
+      this.prisma,
+      'source',
+      tenantId,
+      actorId,
+      transferId,
+      dto,
+    );
   }
 
   destinationDecision(

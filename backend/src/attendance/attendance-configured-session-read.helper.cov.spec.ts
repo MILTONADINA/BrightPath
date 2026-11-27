@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { ErrorCode } from '../common/errors/error-codes';
 import { resolveAttendanceScope } from './attendance-organization-scope.helper';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import {
@@ -25,18 +26,33 @@ describe('configured session read edges', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('refuses a tenant-wide scope resolved for another tenant', async () => {
-    (resolveAttendanceScope as jest.Mock).mockResolvedValue({ tenantId: 'other', organizationId: ORG });
+    (resolveAttendanceScope as jest.Mock).mockResolvedValue({
+      tenantId: 'other',
+      organizationId: ORG,
+    });
     await expect(
-      attendanceSchoolScope({} as never, ACTOR, TENANT, { tenantWide: true, organizationIds: [] }),
+      attendanceSchoolScope({} as never, ACTOR, TENANT, {
+        tenantWide: true,
+        organizationIds: [],
+      }),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('refuses a profile that belongs to another tenant', async () => {
     const prisma = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'other', organization_id: ORG, school_id: null }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({
+          tenant_id: 'other',
+          organization_id: ORG,
+          school_id: null,
+        }),
+      },
     };
     await expect(
-      attendanceSchoolScope(prisma as never, ACTOR, TENANT, { tenantWide: false, organizationIds: [ORG] }),
+      attendanceSchoolScope(prisma as never, ACTOR, TENANT, {
+        tenantWide: false,
+        organizationIds: [ORG],
+      }),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
@@ -55,10 +71,18 @@ describe('configured session read edges', () => {
         }),
       },
     };
-    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue('other-org');
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(
+      'other-org',
+    );
     await expect(
-      readScopedSession(prisma as never, ACTOR, TENANT, { grants: [] }, 'session-1'),
-    ).rejects.toThrow('Attendance class is outside your scope');
+      readScopedSession(
+        prisma as never,
+        ACTOR,
+        TENANT,
+        { grants: [] },
+        'session-1',
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_SESSION_NOT_FOUND });
   });
 
   it('uses the last returned learner as the next cursor when another page exists', async () => {

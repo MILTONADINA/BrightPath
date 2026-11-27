@@ -13,12 +13,13 @@
  * procedure exists (O-10-4); the versioned envelope (migration step 2) is the
  * path to rotation.
  */
-import type { KeyPurpose, SearchMode } from './graph-security-keys-supply-chain-policy-helper';
+import type {
+  KeyPurpose,
+  SearchMode,
+} from './graph-security-keys-supply-chain-policy-helper';
 
 export type MigrationState =
-  | 'LEGACY_UNVERSIONED'
-  | 'ENVELOPE_V2_DUAL_READ'
-  | 'ENVELOPE_V2_BACKFILLED';
+  'LEGACY_UNVERSIONED' | 'ENVELOPE_V2_DUAL_READ' | 'ENVELOPE_V2_BACKFILLED';
 
 export interface DataClassEncryptionPolicy {
   data_class: string;
@@ -39,7 +40,8 @@ export interface DataClassEncryptionPolicy {
 }
 
 const OWNER = 'Platform owner as key custodian (OPS-KEYS-001-CUSTODY)';
-const STORE = 'Vercel production environment (owner-bound), sealed offline copy';
+const STORE =
+  'Vercel production environment (owner-bound), sealed offline copy';
 const VERSIONING =
   'Legacy base64(iv|tag|ct) without key id; target bp1.A256GCM.<key_id> envelope, active encrypts, retained versions decrypt';
 const BACKUP =
@@ -67,7 +69,8 @@ export const DATA_CLASS_ENCRYPTION_POLICIES: readonly DataClassEncryptionPolicy[
     {
       ...base,
       data_class: 'MEDICAL_RECORD',
-      threat: 'Disclosure of learner health data through database or backup exposure',
+      threat:
+        'Disclosure of learner health data through database or backup exposure',
       call_sites: [
         'backend/src/medical-records/medical-records-crypto.helper.ts',
         'backend/src/medical-records/medical-records-encryption.service.ts',
@@ -91,7 +94,8 @@ export const DATA_CLASS_ENCRYPTION_POLICIES: readonly DataClassEncryptionPolicy[
       ...base,
       data_class: 'PASSKEY_MATERIAL',
       key_purpose: 'PASSKEY_MATERIAL',
-      threat: 'Credential replay or user-handle correlation from stored passkey data',
+      threat:
+        'Credential replay or user-handle correlation from stored passkey data',
       call_sites: [
         'backend/src/auth/passkey-authentication.helper.ts',
         'backend/src/auth/passkey.service.ts',
@@ -100,7 +104,8 @@ export const DATA_CLASS_ENCRYPTION_POLICIES: readonly DataClassEncryptionPolicy[
     {
       ...base,
       data_class: 'PAYMENT_GATEWAY_CREDENTIAL',
-      threat: 'Fraudulent collection or refund through a tenant gateway credential',
+      threat:
+        'Fraudulent collection or refund through a tenant gateway credential',
       call_sites: [
         'backend/src/finance/canonical-gateway-settings.helper.ts',
         'backend/src/finance/finance-gateway-settings.service.ts',
@@ -110,7 +115,8 @@ export const DATA_CLASS_ENCRYPTION_POLICIES: readonly DataClassEncryptionPolicy[
     {
       ...base,
       data_class: 'INTEGRATION_CREDENTIAL',
-      threat: 'Third-party account takeover through a stored integration secret',
+      threat:
+        'Third-party account takeover through a stored integration secret',
       call_sites: [
         'backend/src/integrations/integrations-credentials.service.ts',
         'backend/src/settings/settings-integration-store.helper.ts',
@@ -129,7 +135,9 @@ export const DATA_CLASS_ENCRYPTION_POLICIES: readonly DataClassEncryptionPolicy[
     },
   ]);
 
-export function policyFor(dataClass: string): DataClassEncryptionPolicy | undefined {
+export function policyFor(
+  dataClass: string,
+): DataClassEncryptionPolicy | undefined {
   return DATA_CLASS_ENCRYPTION_POLICIES.find((p) => p.data_class === dataClass);
 }
 

@@ -109,7 +109,12 @@ describe('ReleaseAuthorityStore reads', () => {
     (readCohortAssignments as jest.Mock).mockResolvedValue(['a']);
     const { store: s, prisma } = store();
     await expect(s.cohortAssignments('tk', 't1', null)).resolves.toEqual(['a']);
-    expect(readCohortAssignments).toHaveBeenCalledWith(prisma, 'tk', 't1', null);
+    expect(readCohortAssignments).toHaveBeenCalledWith(
+      prisma,
+      'tk',
+      't1',
+      null,
+    );
     prisma.release_authority_fences.findUnique
       .mockResolvedValueOnce({ generation: 9n })
       .mockResolvedValueOnce(null);

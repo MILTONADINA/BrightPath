@@ -15,7 +15,9 @@ describe('requireExportLeaf', () => {
     ).toThrow(ForbiddenException);
   });
   it('allows all schools for a tenant-wide actor', () => {
-    expect(requireExportLeaf({ tenantWide: true, organizationIds: [] })).toEqual({
+    expect(
+      requireExportLeaf({ tenantWide: true, organizationIds: [] }),
+    ).toEqual({
       kind: 'ALL',
     });
   });
@@ -66,14 +68,24 @@ describe('gradeExportPage', () => {
 
   it('adds the school leaf predicate inside the query for a school-scoped actor', async () => {
     const { client, calls } = fakeClient();
-    await gradeExportPage(client, 'T', { kind: 'IN', ids: ['s1'] }, {})(100, 199);
+    await gradeExportPage(
+      client,
+      'T',
+      { kind: 'IN', ids: ['s1'] },
+      {},
+    )(100, 199);
     expect(calls).toContainEqual(['in', 'students.organization_id', ['s1']]);
     expect(calls[calls.length - 1]).toEqual(['range', 100, 199]);
   });
 
   it('applies the student and term filters when given', async () => {
     const { client, calls } = fakeClient();
-    await gradeExportPage(client, 'T', { kind: 'ALL' }, { studentId: 'st', termId: 'tm' })(0, 9);
+    await gradeExportPage(
+      client,
+      'T',
+      { kind: 'ALL' },
+      { studentId: 'st', termId: 'tm' },
+    )(0, 9);
     expect(calls).toContainEqual(['eq', 'student_id', 'st']);
     expect(calls).toContainEqual(['eq', 'term_id', 'tm']);
   });

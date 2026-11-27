@@ -31,9 +31,17 @@ describe('US-96.1 BP-BLUEPRINT-0472-AC-001: a learner whose capacity changed fai
     for (let i = 0; i < 5; i += 1) {
       // Item 3's section was filled by a concurrent single enrolment.
       const tx = itemTx(i === 2 ? { capacity: 30, activeInSection: 30 } : {});
-      outcomes.push((await commitLearnerBatchItem(tx as never, itemContext(), i)) as string);
+      outcomes.push(
+        (await commitLearnerBatchItem(tx as never, itemContext(), i)) as string,
+      );
     }
-    expect(outcomes).toEqual(['committed', 'committed', 'rejected', 'committed', 'committed']);
+    expect(outcomes).toEqual([
+      'committed',
+      'committed',
+      'rejected',
+      'committed',
+      'committed',
+    ]);
 
     const finalizeTx = {
       learner_batches: {
@@ -51,14 +59,16 @@ describe('US-96.1 BP-BLUEPRINT-0472-AC-001: a learner whose capacity changed fai
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
     await finalizeLearnerBatch(
-      { $transaction: (fn: (t: unknown) => unknown) => fn(finalizeTx) } as never,
+      {
+        $transaction: (fn: (t: unknown) => unknown) => fn(finalizeTx),
+      } as never,
       { tenantId: TENANT, organizationId: SCHOOL, batchId: BATCH },
       'lease-1',
       ACTOR,
     );
-    expect(finalizeTx.learner_batches.updateMany.mock.calls[0][0].data.state).toBe(
-      'completed_with_failures',
-    );
+    expect(
+      finalizeTx.learner_batches.updateMany.mock.calls[0][0].data.state,
+    ).toBe('completed_with_failures');
   });
 
   it('restart applies each item at most once: a terminal item is skipped on resume', async () => {
@@ -70,9 +80,9 @@ describe('US-96.1 BP-BLUEPRINT-0472-AC-001: a learner whose capacity changed fai
 
   it('a lost lease (cancel or reclaim) stops the worker before any effect', async () => {
     const tx = itemTx({ leaseHeld: false });
-    await expect(commitLearnerBatchItem(tx as never, itemContext(), 0)).rejects.toThrow(
-      'Batch lease lost',
-    );
+    await expect(
+      commitLearnerBatchItem(tx as never, itemContext(), 0),
+    ).rejects.toThrow('Batch lease lost');
     expect(tx.student_enrollments.create).not.toHaveBeenCalled();
   });
 });

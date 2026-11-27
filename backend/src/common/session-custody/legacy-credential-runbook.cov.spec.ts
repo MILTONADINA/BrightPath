@@ -1,7 +1,11 @@
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { ReceiptSecretRefusedError } from './evidence-receipt-filter.helper';
-import { parseRunbookArgs, runRunbookCli, runbookMain } from './legacy-credential-runbook.cli';
+import {
+  parseRunbookArgs,
+  runRunbookCli,
+  runbookMain,
+} from './legacy-credential-runbook.cli';
 
 describe('parseRunbookArgs coverage gaps', () => {
   const OP = '11111111-1111-4111-8111-111111111111';
@@ -10,7 +14,15 @@ describe('parseRunbookArgs coverage gaps', () => {
   });
   it('requires an input file for custody-verdict', () => {
     expect(parseRunbookArgs(['custody-verdict', '--operator', OP])).toBeNull();
-    expect(parseRunbookArgs(['custody-verdict', '--operator', OP, '--input', 'r.json'])).toMatchObject({
+    expect(
+      parseRunbookArgs([
+        'custody-verdict',
+        '--operator',
+        OP,
+        '--input',
+        'r.json',
+      ]),
+    ).toMatchObject({
       command: 'custody-verdict',
       input: 'r.json',
     });
@@ -20,16 +32,23 @@ describe('parseRunbookArgs coverage gaps', () => {
     const OP = '11111111-1111-4111-8111-111111111111';
     const cases: Array<{ error: unknown; text: string; file?: string }> = [
       {
-        error: new ReceiptSecretRefusedError([{ path: 'receipt.field', kind: 'canary' } as never]),
+        error: new ReceiptSecretRefusedError([
+          { path: 'receipt.field', kind: 'canary' } as never,
+        ]),
         text: 'CUSTODY.RECEIPT.REFUSED at receipt.field',
       },
       {
         error: new DomainException(ErrorCode.VALIDATION_FAILED, 'nope'),
         text: `${ErrorCode.VALIDATION_FAILED}: nope`,
       },
-      { error: new SyntaxError('bad'), text: 'CUSTODY.INPUT.INVALID', file: '{' },
+      {
+        error: new SyntaxError('bad'),
+        text: 'CUSTODY.INPUT.INVALID',
+        file: '{',
+      },
       { error: 12, text: 'refused: Error' },
     ];
+    expect(Array.from(cases).length).toBeGreaterThan(0);
     for (const item of cases) {
       const err: string[] = [];
       const code = await runRunbookCli(['inventory', '--operator', OP], {
@@ -55,7 +74,11 @@ describe('parseRunbookArgs coverage gaps', () => {
     const code = await runRunbookCli(['inventory', '--operator', OP], {
       createContext: async () => ({
         get: () => ({
-          run: async () => ({ receiptId: 'r1', digest: 'd1', receipt: { ok: true } }),
+          run: async () => ({
+            receiptId: 'r1',
+            digest: 'd1',
+            receipt: { ok: true },
+          }),
         }),
         close: async () => {
           throw new Error('close');

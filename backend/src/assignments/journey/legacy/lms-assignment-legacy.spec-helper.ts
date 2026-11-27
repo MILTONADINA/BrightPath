@@ -12,17 +12,20 @@ import { codeOf } from '../lms-assignment-journey.spec-helper';
 type Handler = (...args: never[]) => unknown;
 
 export function routeGuards(handler: Handler): unknown[] {
-  return (Reflect.getMetadata(GUARDS_METADATA, handler) as unknown[] | undefined) ?? [];
+  return (
+    (Reflect.getMetadata(GUARDS_METADATA, handler) as unknown[] | undefined) ??
+    []
+  );
 }
 
 export function routeOperation(handler: Handler): string | undefined {
-  return Reflect.getMetadata(LMS_JOURNEY_OPERATION_KEY, handler) as string | undefined;
+  return Reflect.getMetadata(LMS_JOURNEY_OPERATION_KEY, handler) as
+    string | undefined;
 }
 
 export function routeIsDeprecated(handler: Handler): boolean {
   const operation = Reflect.getMetadata('swagger/apiOperation', handler) as
-    | { deprecated?: boolean }
-    | undefined;
+    { deprecated?: boolean } | undefined;
   return operation?.deprecated === true;
 }
 

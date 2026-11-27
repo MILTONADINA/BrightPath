@@ -22,7 +22,8 @@ function summaries(): string[] {
       .filter((n) => n !== 'constructor')
       .map((n) => {
         const handler = (c.prototype as Record<string, object>)[n];
-        const op = Reflect.getMetadata(DECORATORS.API_OPERATION, handler) as { summary?: string } | undefined;
+        const op = Reflect.getMetadata(DECORATORS.API_OPERATION, handler) as
+          { summary?: string } | undefined;
         return op?.summary ?? '';
       }),
   );
@@ -44,7 +45,16 @@ describe('security-ops FR-008 outage shows the manual procedure', () => {
   });
 
   it('FR-008: the copy gate rejects completion language in status, badge, summary or notification text', () => {
-    for (const claim of ['All clear', 'Evacuation complete', 'Headcount completed', 'Everyone accounted for', 'Access control secured', 'Round complete', 'Site is safe', 'Visitor cleared']) {
+    for (const claim of [
+      'All clear',
+      'Evacuation complete',
+      'Headcount completed',
+      'Everyone accounted for',
+      'Access control secured',
+      'Round complete',
+      'Site is safe',
+      'Visitor cleared',
+    ]) {
       expect(containsCompletionClaim(claim)).toBe(true);
     }
     for (const copy of Object.values(SECURITY_OPS_COPY)) {
@@ -58,13 +68,15 @@ describe('security-ops FR-008 outage shows the manual procedure', () => {
 
 describe('security-ops FR-009 not an emergency control', () => {
   it('FR-009: the UI copy states that security operations replace no physical procedure', () => {
-    expect(SECURITY_OPS_COPY.notAnEmergencyControl).toMatch(/does not open doors, control access, run an evacuation/);
+    expect(SECURITY_OPS_COPY.notAnEmergencyControl).toMatch(
+      /does not open doors, control access, run an evacuation/,
+    );
   });
 
   it('FR-009: no operation is named or documented as an emergency control', () => {
+    expect(Array.from(summaries()).length).toBeGreaterThan(0);
     for (const summary of summaries()) {
       expect(summary).not.toMatch(/emergency|evacuat|lockdown|access control/i);
     }
   });
-
 });

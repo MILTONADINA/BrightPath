@@ -24,7 +24,11 @@ const curriculum = (
   base_version_no: 0,
   source_document_ref: 'reviewed-source/programme-handbook/2026',
   duration: { value: '18', unit: 'months' },
-  credit: { system: 'Fixture credit system', total_required: '95.5', unit_label: 'units' },
+  credit: {
+    system: 'Fixture credit system',
+    total_required: '95.5',
+    unit_label: 'units',
+  },
   grading: {
     scale_name: 'Fixture four-band scale',
     bands: [
@@ -42,7 +46,11 @@ const curriculum = (
 describe('FR-008 polytechnic curriculum rules are versioned per programme', () => {
   it('BP-BLUEPRINT-0500-AC-001: a programme outside the example is governed by its own version', async () => {
     const rules = buildRules();
-    const v1 = await rules.curriculum.appendVersion(ctx, UNIVERSITY_PROGRAMME, curriculum());
+    const v1 = await rules.curriculum.appendVersion(
+      ctx,
+      UNIVERSITY_PROGRAMME,
+      curriculum(),
+    );
     expect(v1.version_no).toBe(1);
     expect(v1.duration).toEqual({ value: '18', unit: 'months' });
     expect(v1.attachment).toEqual({ required: false, minimum_weeks: null });
@@ -50,7 +58,11 @@ describe('FR-008 polytechnic curriculum rules are versioned per programme', () =
       { id: v1.id, rule: v1 as unknown as CurriculumRule },
       '46',
     );
-    expect(grade).toMatchObject({ label: 'C', passing: true, curriculum_rule_version_id: v1.id });
+    expect(grade).toMatchObject({
+      label: 'C',
+      passing: true,
+      curriculum_rule_version_id: v1.id,
+    });
   });
 
   it('answers 422 INSTITUTION.RULE.INCOMPLETE naming each missing element; nothing is defaulted', async () => {
@@ -66,7 +78,9 @@ describe('FR-008 polytechnic curriculum rules are versioned per programme', () =
       status: 422,
       response: expect.objectContaining({
         code: 'INSTITUTION.RULE.INCOMPLETE',
-        details: { missing: ['duration', 'grading.bands', 'practical.minimum_hours'] },
+        details: {
+          missing: ['duration', 'grading.bands', 'practical.minimum_hours'],
+        },
       }),
     });
     expect(rules.tables.curriculum_rule_versions).toHaveLength(0);
@@ -86,7 +100,9 @@ describe('FR-008 polytechnic curriculum rules are versioned per programme', () =
     );
     expect(() => gradeFromCurriculumRule(null, '55')).toThrow(
       expect.objectContaining({
-        response: expect.objectContaining({ code: 'INSTITUTION.AUTHORITY.REQUIRED' }),
+        response: expect.objectContaining({
+          code: 'INSTITUTION.AUTHORITY.REQUIRED',
+        }),
       }),
     );
   });
@@ -114,36 +130,61 @@ describe('FR-008 polytechnic curriculum rules are versioned per programme', () =
 
   it('keeps history ordered, refuses a stale base with 409 and pages within 100', async () => {
     const rules = buildRules();
-    await rules.curriculum.appendVersion(ctx, UNIVERSITY_PROGRAMME, curriculum());
     await rules.curriculum.appendVersion(
       ctx,
       UNIVERSITY_PROGRAMME,
-      curriculum({ base_version_no: 1, duration: { value: '30', unit: 'months' } }),
+      curriculum(),
+    );
+    await rules.curriculum.appendVersion(
+      ctx,
+      UNIVERSITY_PROGRAMME,
+      curriculum({
+        base_version_no: 1,
+        duration: { value: '30', unit: 'months' },
+      }),
     );
     await expectCode(
-      rules.curriculum.appendVersion(ctx, UNIVERSITY_PROGRAMME, curriculum({ base_version_no: 1 })),
+      rules.curriculum.appendVersion(
+        ctx,
+        UNIVERSITY_PROGRAMME,
+        curriculum({ base_version_no: 1 }),
+      ),
       'INSTITUTION.RULE_VERSION.CONFLICT',
       409,
     );
-    const page = await rules.curriculum.listForProgramme(ctx, UNIVERSITY_PROGRAMME, {
-      organization_id: SCHOOL,
-      limit: 1,
-    });
+    const page = await rules.curriculum.listForProgramme(
+      ctx,
+      UNIVERSITY_PROGRAMME,
+      {
+        organization_id: SCHOOL,
+        limit: 1,
+      },
+    );
     expect(page.items.map((v) => v.version_no)).toEqual([2]);
     expect(page.next_cursor).toBe('2');
-    const next = await rules.curriculum.listForProgramme(ctx, UNIVERSITY_PROGRAMME, {
-      organization_id: SCHOOL,
-      limit: 1,
-      cursor: page.next_cursor ?? undefined,
-    });
+    const next = await rules.curriculum.listForProgramme(
+      ctx,
+      UNIVERSITY_PROGRAMME,
+      {
+        organization_id: SCHOOL,
+        limit: 1,
+        cursor: page.next_cursor ?? undefined,
+      },
+    );
     expect(next.items.map((v) => v.version_no)).toEqual([1]);
     expect(next.next_cursor).toBeNull();
   });
 
   it('predicates tenant and the leaf through department -> faculty; another leaf is 404', async () => {
     const rules = buildRules();
-    await rules.curriculum.appendVersion(ctx, UNIVERSITY_PROGRAMME, curriculum());
-    const programmeCheck = rules.calls.find((c) => c.model === 'academic_programs');
+    await rules.curriculum.appendVersion(
+      ctx,
+      UNIVERSITY_PROGRAMME,
+      curriculum(),
+    );
+    const programmeCheck = rules.calls.find(
+      (c) => c.model === 'academic_programs',
+    );
     expect(programmeCheck?.where).toMatchObject({
       tenant_id: TENANT,
       academic_departments: {

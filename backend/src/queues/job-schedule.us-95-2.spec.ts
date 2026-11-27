@@ -46,19 +46,36 @@ const createDto: WorkflowJobsCreateScheduleVersionDto = {
   reason: 'calendar change',
 };
 
-function controlPlanePrisma(latestVersion: number | null, prior: unknown = null) {
+function controlPlanePrisma(
+  latestVersion: number | null,
+  prior: unknown = null,
+) {
   const tx = {
     $executeRaw: jest.fn(),
     job_schedule_policies: {
       findUnique: jest.fn().mockResolvedValue(prior),
-      findFirst: jest.fn().mockResolvedValue(latestVersion === null ? null : { id: 'p3', version: latestVersion, policy_key: 'nightly' }),
-      create: jest.fn().mockImplementation(({ data }) => Promise.resolve({ ...data, id: 'p4' })),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(
+          latestVersion === null
+            ? null
+            : { id: 'p3', version: latestVersion, policy_key: 'nightly' },
+        ),
+      create: jest
+        .fn()
+        .mockImplementation(({ data }) =>
+          Promise.resolve({ ...data, id: 'p4' }),
+        ),
     },
     job_schedule_runs: { updateMany: jest.fn() },
   };
   return {
     tx,
-    prisma: { $transaction: jest.fn(async (fn: (t: unknown) => Promise<unknown>) => fn(tx)) } as unknown as PrismaService,
+    prisma: {
+      $transaction: jest.fn(async (fn: (t: unknown) => Promise<unknown>) =>
+        fn(tx),
+      ),
+    } as unknown as PrismaService,
   };
 }
 
@@ -77,11 +94,17 @@ describe('US-95.2 versioned schedule timezone, misfire, fairness and disable pol
   });
 
   it('FR-008 a duplicate trigger on the same run key is absorbed by the unique key', async () => {
-    const dup = new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' });
+    const dup = new Prisma.PrismaClientKnownRequestError('dup', {
+      code: 'P2002',
+      clientVersion: 'x',
+    });
     const prisma = {
       $executeRaw: jest.fn(),
       job_schedule_policies: {
-        findMany: jest.fn().mockResolvedValueOnce([{ policy_key: 'nightly' }]).mockResolvedValueOnce([v({ misfire_grace_seconds: 86_400 })]),
+        findMany: jest
+          .fn()
+          .mockResolvedValueOnce([{ policy_key: 'nightly' }])
+          .mockResolvedValueOnce([v({ misfire_grace_seconds: 86_400 })]),
       },
       job_schedule_runs: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -108,14 +131,23 @@ describe('US-95.2 versioned schedule timezone, misfire, fairness and disable pol
   });
 
   it('FR-010 a schedule change is a new version and never rewrites a past run', () => {
-    const v4 = v({ id: 'p4', version: 4, local_times: ['03:00'], effective_at: new Date('2026-06-02T12:00:00Z') });
+    const v4 = v({
+      id: 'p4',
+      version: 4,
+      local_times: ['03:00'],
+      effective_at: new Date('2026-06-02T12:00:00Z'),
+    });
     const planned = planFires({
-      versions: [v({ misfire_grace_seconds: 86_400 * 5 }), { ...v4, misfire_grace_seconds: 86_400 * 5 }],
+      versions: [
+        v({ misfire_grace_seconds: 86_400 * 5 }),
+        { ...v4, misfire_grace_seconds: 86_400 * 5 },
+      ],
       from: new Date('2026-06-01T00:00:00Z'),
       to: new Date('2026-06-04T00:00:00Z'),
       runInFlight: false,
       maxFires: 50,
     });
+    expect(Array.from(planned).length).toBeGreaterThan(0);
     for (const p of planned) {
       const expected = p.fire.nominal_at < v4.effective_at ? 3 : 4;
       expect(p.version.version).toBe(expected);
@@ -124,7 +156,9 @@ describe('US-95.2 versioned schedule timezone, misfire, fairness and disable pol
 
   it('FR-010 a stale base version is refused with SCHEDULE.POLICY.STALE_VERSION', async () => {
     const { prisma, tx } = controlPlanePrisma(4);
-    await expect(createScheduleVersion(prisma, 'nightly', createDto, 'op1')).rejects.toMatchObject({
+    await expect(
+      createScheduleVersion(prisma, 'nightly', createDto, 'op1'),
+    ).rejects.toMatchObject({
       code: 'SCHEDULE.POLICY.STALE_VERSION',
     });
     expect(tx.job_schedule_policies.create).not.toHaveBeenCalled();
@@ -132,17 +166,33 @@ describe('US-95.2 versioned schedule timezone, misfire, fairness and disable pol
 
   it('FR-007 creates the next version append-only with effective instant and reason', async () => {
     const { prisma, tx } = controlPlanePrisma(3);
-    const created = await createScheduleVersion(prisma, 'nightly', createDto, 'op1');
+    const created = await createScheduleVersion(
+      prisma,
+      'nightly',
+      createDto,
+      'op1',
+    );
     expect(created.version).toBe(4);
     expect(tx.job_schedule_policies.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ supersedes: 'p3', reason: 'calendar change', created_by: 'op1' }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({
+          supersedes: 'p3',
+          reason: 'calendar change',
+          created_by: 'op1',
+        }),
+      }),
     );
   });
 
   it('FR-007 rejects a non-IANA timezone', async () => {
     const { prisma } = controlPlanePrisma(3);
     await expect(
-      createScheduleVersion(prisma, 'nightly', { ...createDto, timezone: 'Mars/Base' }, 'op1'),
+      createScheduleVersion(
+        prisma,
+        'nightly',
+        { ...createDto, timezone: 'Mars/Base' },
+        'op1',
+      ),
     ).rejects.toBeInstanceOf(DomainException);
   });
 
@@ -157,7 +207,9 @@ describe('US-95.2 versioned schedule timezone, misfire, fairness and disable pol
     expect(out.enabled).toBe(false);
     expect(tx.$executeRaw).toHaveBeenCalledTimes(2);
     expect(tx.job_schedule_runs.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { policy_key: 'nightly', status: 'running' } }),
+      expect.objectContaining({
+        where: { policy_key: 'nightly', status: 'running' },
+      }),
     );
   });
 });

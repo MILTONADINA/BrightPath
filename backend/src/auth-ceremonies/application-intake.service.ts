@@ -3,7 +3,11 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthorizationSnapshot } from './authorization-snapshot.helper';
 import { AuthorizationSnapshotService } from './authorization-snapshot.service';
-import { claimEffect, effectDigest, settleEffect } from './ceremony-effect.helper';
+import {
+  claimEffect,
+  effectDigest,
+  settleEffect,
+} from './ceremony-effect.helper';
 import { contactDigest } from './application-intake-policy.helper';
 import type { AuthCeremoniesSubmitApplicationDto } from './dto/auth-ceremonies-application.dto';
 

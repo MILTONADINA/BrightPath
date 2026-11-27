@@ -9,8 +9,16 @@ const offer = {
 
 describe('planOfferResponse', () => {
   it('refuses the same intent reused for the other decision', () => {
-    const plan = planOfferResponse(offer as never, 'idem-test-1', 'decline', new Date('2026-11-01T00:00:00Z'));
-    expect(plan).toMatchObject({ kind: 'refuse', code: ErrorCode.TERTIARY_WAITLIST_RESPONSE_INTENT_REUSED });
+    const plan = planOfferResponse(
+      offer as never,
+      'idem-test-1',
+      'decline',
+      new Date('2026-11-01T00:00:00Z'),
+    );
+    expect(plan).toMatchObject({
+      kind: 'refuse',
+      code: ErrorCode.TERTIARY_WAITLIST_RESPONSE_INTENT_REUSED,
+    });
   });
 
   it('refuses an offer that is already expired', () => {
@@ -20,7 +28,10 @@ describe('planOfferResponse', () => {
       'accept',
       new Date('2026-11-01T00:00:00Z'),
     );
-    expect(plan).toMatchObject({ kind: 'refuse', code: ErrorCode.TERTIARY_WAITLIST_OFFER_EXPIRED });
+    expect(plan).toMatchObject({
+      kind: 'refuse',
+      code: ErrorCode.TERTIARY_WAITLIST_OFFER_EXPIRED,
+    });
   });
 
   it('replays an intent that already expired the offer', () => {

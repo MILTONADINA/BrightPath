@@ -103,6 +103,7 @@ describe('US-69.1 / FR-001: release 1 admits no legacy offline operation', () =>
   it('the release-1 profile names none of the legacy ids', () => {
     const enabled =
       FIRST_SCHOOL_PORTAL_V1_LMS_OFFLINE.enabledOperations as ReadonlySet<string>;
+    expect(Array.from(LMS_OFFLINE_LEGACY_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of LMS_OFFLINE_LEGACY_OPERATIONS) {
       expect(enabled.has(op)).toBe(false);
     }
@@ -225,7 +226,10 @@ describe('US-69.1 / FR-001 / FR-012: lease-bound pack download', () => {
           .mockResolvedValue({ _sum: { byte_bound: BigInt(5_000) } }),
       },
     };
-    audit = { log: jest.fn(), logAwait: jest.fn().mockResolvedValue(undefined) };
+    audit = {
+      log: jest.fn(),
+      logAwait: jest.fn().mockResolvedValue(undefined),
+    };
     capability = { has: jest.fn().mockResolvedValue(true) };
   });
 
@@ -418,7 +422,9 @@ describe('US-69.1 / FR-001 / FR-012: lease-bound pack download', () => {
   it('refuses list/create without a school or without a grant', async () => {
     const g = gate();
     expect(
-      await refusal(g.assertSchoolGrant(actor, null, 'lms.offline.pack.create')),
+      await refusal(
+        g.assertSchoolGrant(actor, null, 'lms.offline.pack.create'),
+      ),
     ).toBe(ErrorCode.LMS_OFFLINE_RESOURCE_NOT_FOUND);
     capability.has.mockResolvedValue(false);
     expect(

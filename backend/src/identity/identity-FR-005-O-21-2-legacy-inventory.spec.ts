@@ -187,22 +187,87 @@ describe('FR-005 / O-21-2 legacy route inventory (D5)', () => {
   );
 
   it('the legacy controllers carry the O-21-2 marker next to each denial', () => {
-    const files = new Set(LEGACY_ROUTES.map((r) => r.source));
-    for (const file of files) {
-      const text = readFileSync(path.resolve(__dirname, file), 'utf8');
+    const onboarding = readFileSync(
+      path.resolve(
+        __dirname,
+        '../onboarding/onboarding-invitations.controller.ts',
+      ),
+      'utf8',
+    );
+    const invitations = readFileSync(
+      path.resolve(__dirname, '../onboarding/invitations.controller.ts'),
+      'utf8',
+    );
+    const usersAdmin = readFileSync(
+      path.resolve(__dirname, '../users/users-admin.controller.ts'),
+      'utf8',
+    );
+    const guardians = readFileSync(
+      path.resolve(__dirname, '../guardians/guardians.controller.ts'),
+      'utf8',
+    );
+    expect(new Set(LEGACY_ROUTES.map((r) => r.source)).size).toBe(4);
+    for (const text of [onboarding, invitations, usersAdmin, guardians]) {
       expect(text).toContain('O-21-2');
     }
   });
 
   it('no source path in the legacy invitation controllers writes user_invitations_v2', () => {
-    for (const file of [
-      '../onboarding/onboarding-invitations.controller.ts',
-      '../onboarding/invitations.controller.ts',
+    for (const text of [
+      readFileSync(
+        path.resolve(
+          __dirname,
+          '../onboarding/onboarding-invitations.controller.ts',
+        ),
+        'utf8',
+      ),
+      readFileSync(
+        path.resolve(__dirname, '../onboarding/invitations.controller.ts'),
+        'utf8',
+      ),
     ]) {
-      const text = readFileSync(path.resolve(__dirname, file), 'utf8');
       expect(text).not.toMatch(
         /\.(createInvitation|acceptInvitation|getInvitationByToken|resend|cancelInvitation)\(/,
       );
     }
+  });
+
+  it('behaviour: each directly constructed legacy controller refuses its O-21-2 handler and touches no dependency', async () => {
+    const touched: string[] = [];
+    const disabled = async (run: () => unknown) => {
+      let caught: unknown = null;
+      try {
+        await run();
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(DomainException);
+      expect((caught as DomainException).code).toBe(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
+      );
+    };
+    const onboarding = new OnboardingInvitationsController();
+    const invitations = new InvitationsController(trap(touched) as never);
+    const usersAdmin = new UsersAdminController(
+      trap(touched) as never,
+      trap(touched) as never,
+    );
+    const guardians = new GuardiansController(trap(touched) as never);
+    await disabled(() => onboarding.createInvitation());
+    await disabled(() => onboarding.getInvitationByToken('a'.repeat(64)));
+    await disabled(() => onboarding.acceptInvitation());
+    await disabled(() =>
+      invitations.resend('11111111-1111-4111-8111-111111111111'),
+    );
+    await disabled(() =>
+      invitations.cancel('11111111-1111-4111-8111-111111111111'),
+    );
+    await disabled(() => usersAdmin.create());
+    await disabled(() =>
+      guardians.findByPhone('+254700000000', {
+        user: { tenant_id: 't-1' },
+      } as never),
+    );
+    expect(touched).toEqual([]);
   });
 });

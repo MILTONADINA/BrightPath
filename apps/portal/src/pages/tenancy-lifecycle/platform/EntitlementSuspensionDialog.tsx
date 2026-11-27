@@ -131,7 +131,7 @@ export default function EntitlementSuspensionDialog({
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby="entitlement-suspension-title" fullWidth maxWidth="sm">
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={(event) => { void handleSubmit(event); }} noValidate>
         <DialogTitle id="entitlement-suspension-title">{title}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>

@@ -49,13 +49,20 @@ const trim = ({ value }: { value: unknown }) =>
 
 /** O-20-2 typed reference. The v1 kind vocabulary is empty (deny-by-default). */
 export class IctServiceApprovedReferenceDto {
-  @ApiProperty({ enum: ICT_REFERENCE_KINDS_V1, description: 'Kind from the versioned reference vocabulary' })
+  @ApiProperty({
+    enum: ICT_REFERENCE_KINDS_V1,
+    description: 'Kind from the versioned reference vocabulary',
+  })
   @IsString()
   @IsIctReferenceKind()
   @MaxLength(64)
   kind!: string;
 
-  @ApiProperty({ minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9._:-]{1,128}$' })
+  @ApiProperty({
+    minLength: 1,
+    maxLength: 128,
+    pattern: '^[A-Za-z0-9._:-]{1,128}$',
+  })
   @IsString()
   @IsIctOpaqueReference()
   @MaxLength(128)
@@ -76,23 +83,40 @@ class IctServiceRecordFieldsDto {
   @Type(() => IctServiceApprovedReferenceDto)
   approved_reference?: IctServiceApprovedReferenceDto | null;
 
-  @ApiPropertyOptional({ type: String, maxLength: 128, nullable: true, description: 'Opaque reference to the current provider account; never a credential' })
+  @ApiPropertyOptional({
+    type: String,
+    maxLength: 128,
+    nullable: true,
+    description:
+      'Opaque reference to the current provider account; never a credential',
+  })
   @IsOptional()
   @IsIctOpaqueReference()
   provider_account_ref?: string | null;
 
-  @ApiPropertyOptional({ type: String, maxLength: 128, nullable: true, description: 'Opaque reference to the current environment' })
+  @ApiPropertyOptional({
+    type: String,
+    maxLength: 128,
+    nullable: true,
+    description: 'Opaque reference to the current environment',
+  })
   @IsOptional()
   @IsIctOpaqueReference()
   environment?: string | null;
 }
 
 export class IctServiceCreateDto extends IctServiceRecordFieldsDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (ZERO_OR_ONE)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (ZERO_OR_ONE)',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'ADR-006 leaf school; must be granted to the caller' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'ADR-006 leaf school; must be granted to the caller',
+  })
   @IsUUID()
   organization_id!: string;
 
@@ -103,7 +127,10 @@ export class IctServiceCreateDto extends IctServiceRecordFieldsDto {
   @IsIctReferenceLabel({ message: 'name must not carry a credential or URL' })
   name!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Profile that owns the dependency (same tenant and school)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Profile that owns the dependency (same tenant and school)',
+  })
   @IsUUID()
   owner_id!: string;
 
@@ -121,11 +148,18 @@ export class IctServiceCreateDto extends IctServiceRecordFieldsDto {
 }
 
 export class IctServiceUpdateDto extends IctServiceRecordFieldsDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (ZERO_OR_ONE)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (ZERO_OR_ONE)',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the caller last read (compare-and-set)' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Version the caller last read (compare-and-set)',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -150,7 +184,11 @@ export class IctServiceUpdateDto extends IctServiceRecordFieldsDto {
   @IsIn(ICT_SERVICE_STATUSES)
   status?: IctServiceStatus;
 
-  @ApiPropertyOptional({ enum: ICT_SEPARATE_AUTHORITIES, isArray: true, minItems: 1 })
+  @ApiPropertyOptional({
+    enum: ICT_SEPARATE_AUTHORITIES,
+    isArray: true,
+    minItems: 1,
+  })
   @IsOptional()
   @IsArray()
   @ArrayMinSize(1)
@@ -184,13 +222,20 @@ export class IctServiceRecordResponseDto {
   @ApiProperty({ enum: ICT_SERVICE_STATUSES }) status!: IctServiceStatus;
   @ApiProperty({ type: IctServiceApprovedReferenceDto, nullable: true })
   approved_reference!: IctServiceApprovedReferenceDto | null;
-  @ApiProperty({ type: String, nullable: true }) provider_account_ref!: string | null;
+  @ApiProperty({ type: String, nullable: true }) provider_account_ref!:
+    string | null;
   @ApiProperty({ type: String, nullable: true }) environment!: string | null;
   @ApiProperty({ enum: ICT_SEPARATE_AUTHORITIES, isArray: true })
   separate_authority_dependencies!: IctSeparateAuthority[];
-  @ApiProperty({ enum: [false], description: 'A service record never grants provider activation' })
+  @ApiProperty({
+    enum: [false],
+    description: 'A service record never grants provider activation',
+  })
   grants_provider_activation!: false;
-  @ApiProperty({ enum: [false], description: 'A service record never grants secret access' })
+  @ApiProperty({
+    enum: [false],
+    description: 'A service record never grants secret access',
+  })
   grants_secret_access!: false;
   @ApiProperty() version!: number;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;

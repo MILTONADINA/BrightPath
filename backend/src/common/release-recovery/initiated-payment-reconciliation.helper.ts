@@ -49,7 +49,8 @@ export interface ExistingInitiatedPayment {
   readonly intent_id: string;
   readonly tenant_id: string;
   readonly school_id: string;
-  readonly status: 'INITIATED' | 'PENDING_PROVIDER' | 'SETTLED' | 'FAILED' | 'CANCELLED';
+  readonly status:
+    'INITIATED' | 'PENDING_PROVIDER' | 'SETTLED' | 'FAILED' | 'CANCELLED';
   /** Durable admission instant of the original effect. */
   readonly admitted_at: string;
 }

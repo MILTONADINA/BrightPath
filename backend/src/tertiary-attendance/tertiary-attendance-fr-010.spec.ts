@@ -31,8 +31,13 @@ describe('FR-010 / US-85.8 per-method gates', () => {
   });
 
   it('denies every method when course attendance is off', () => {
+    expect(Array.from(CAPTURE_METHODS).length).toBeGreaterThan(0);
     for (const m of CAPTURE_METHODS) {
-      const v = captureMethodGate(m, { qr: true, nfc: true, biometric: true }, {});
+      const v = captureMethodGate(
+        m,
+        { qr: true, nfc: true, biometric: true },
+        {},
+      );
       expect(v.allowed).toBe(false);
       expect(v.code).toBe(ErrorCode.TERTIARY_ATTENDANCE_DISABLED);
     }

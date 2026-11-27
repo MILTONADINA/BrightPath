@@ -71,7 +71,6 @@ describe('LibraryCirculationController', () => {
   const getCirc = () => controller['circulationService'] as any;
 
   describe('borrowings', () => {
-
     it('should return a book', () => {
       mockService.returnBook.mockResolvedValue({ returned: true });
       expect(returnController.returnBook('br1', req)).resolves.toEqual({
@@ -293,7 +292,6 @@ describe('LibraryCirculationController', () => {
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().findReservations).not.toHaveBeenCalled();
   });
-
 
   // branch coverage — findBorrowings with all filters
   it('should pass all filters for findBorrowings', () => {

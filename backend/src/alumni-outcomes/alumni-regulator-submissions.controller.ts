@@ -45,13 +45,21 @@ const ROW = 'BP-BLUEPRINT-0731-001' as const;
 @Controller('alumni/outcomes/regulator-submissions')
 @UseGuards(SupabaseGuard, RolesGuard, AlumniOutcomesActivationGuard)
 export class AlumniRegulatorSubmissionsController {
-  constructor(private readonly submissions: AlumniRegulatorSubmissionsService) {}
+  constructor(
+    private readonly submissions: AlumniRegulatorSubmissionsService,
+  ) {}
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.REGULATOR_SUBMIT })
-  @ApiOperation({ summary: 'Submit to one regulator schema (versioned; exact authority)' })
-  @ApiResponse({ status: 201, description: 'Submission recorded; duplicate dataset returns the same record' })
+  @ApiOperation({
+    summary: 'Submit to one regulator schema (versioned; exact authority)',
+  })
+  @ApiResponse({
+    status: 201,
+    description:
+      'Submission recorded; duplicate dataset returns the same record',
+  })
   submit(
     @Body() dto: AlumniOutcomesRegulatorSubmissionDto,
     @Req() req: RoleScopedRequest,
@@ -63,7 +71,10 @@ export class AlumniRegulatorSubmissionsController {
   @Post(':submissionId/corrections')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.REGULATOR_CORRECT })
-  @ApiOperation({ summary: 'Record a correction receipt; the original submission is unchanged' })
+  @ApiOperation({
+    summary:
+      'Record a correction receipt; the original submission is unchanged',
+  })
   @ApiParam({ name: 'submissionId', format: 'uuid' })
   @ApiCreatedResponse({ type: AlumniOutcomesCorrectionReceiptDto })
   correct(

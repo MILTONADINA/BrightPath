@@ -212,6 +212,24 @@ describe('bulkUpsert writes only within the caller tenant (INV-TENANCY-001)', ()
     expect(own.marks_obtained).toBe(95);
     expect(grades).toHaveLength(1);
   });
+
+  it('the created-vs-updated pre-read never reads another tenant row (grades-F1, INV-TENANCY-002)', async () => {
+    const foreign = grade({ id: 'g-t2', tenant_id: T2, marks_obtained: 40 });
+    const { prisma } = makeDb({ grades: [foreign] });
+    const preRead = jest.spyOn(prisma.grades, 'findMany');
+    const { audit } = auditSpy();
+    await settle(
+      new GradesUpsertService(prisma, audit).bulkUpsert(
+        [dto({ marks_obtained: 95 })],
+        'u1',
+      ),
+    );
+    expect(preRead).toHaveBeenCalled();
+    const read = (
+      await Promise.all(preRead.mock.results.map((result) => result.value))
+    ).flat();
+    expect(read).not.toContainEqual(expect.objectContaining({ tenant_id: T2 }));
+  });
 });
 
 describe('bulkUpsert recomputes derived fields on every write (INV-DATA-008)', () => {

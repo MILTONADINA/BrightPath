@@ -16,18 +16,26 @@ describe('AdmissionsApplicationReadController', () => {
 
   it('gets one application scoped to the requested school', async () => {
     q.get.mockResolvedValue('app');
-    await expect(c.get(req, 'app-1', { organization_id: 'o1' } as never)).resolves.toBe('app');
+    await expect(
+      c.get(req, 'app-1', { organization_id: 'o1' } as never),
+    ).resolves.toBe('app');
     expect(q.get).toHaveBeenCalledWith('t1', 'a1', 'app-1', 'o1');
   });
 
   it('gets the reviewer packet scoped to the school', async () => {
     q.reviewPacket.mockResolvedValue('packet');
-    await expect(c.reviewPacket(req, 'app-1', { organization_id: 'o1' } as never)).resolves.toBe('packet');
+    await expect(
+      c.reviewPacket(req, 'app-1', { organization_id: 'o1' } as never),
+    ).resolves.toBe('packet');
     expect(q.reviewPacket).toHaveBeenCalledWith('t1', 'a1', 'app-1', 'o1');
   });
 
   it('rejects requests without identity', async () => {
-    await expect(Promise.resolve().then(() => c.list({ user: undefined } as never, {} as never))).rejects.toThrow();
+    await expect(
+      Promise.resolve().then(() =>
+        c.list({ user: undefined } as never, {} as never),
+      ),
+    ).rejects.toThrow();
     expect(q.list).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,11 @@
-import { Body, Controller, Headers, HttpCode, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Headers,
+  HttpCode,
+  Param,
+  Post,
+} from '@nestjs/common';
 import {
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -26,13 +33,19 @@ export class TertiaryFeaturePhoneController {
 
   @Post(':provider/attendance')
   @HttpCode(200)
-  @Throttle({ short: { limit: 5, ttl: 1_000 }, long: { limit: 120, ttl: 60_000 } })
+  @Throttle({
+    short: { limit: 5, ttl: 1_000 },
+    long: { limit: 120, ttl: 60_000 },
+  })
   @ApiOperation({
-    summary: 'Provider webhook: SMS/USSD attendance check-in (evidence only, never presence)',
+    summary:
+      'Provider webhook: SMS/USSD attendance check-in (evidence only, never presence)',
   })
   @ApiParam({ name: 'provider' })
   @ApiOkResponse({ type: TertiaryFeaturePhoneAckDto })
-  @ApiNotFoundResponse({ description: 'TERTIARY_ATTENDANCE.OPERATION.DISABLED' })
+  @ApiNotFoundResponse({
+    description: 'TERTIARY_ATTENDANCE.OPERATION.DISABLED',
+  })
   receive(
     @Param('provider', TertiaryLabelPipe) provider: string,
     @Headers() headers: Record<string, string | string[] | undefined>,

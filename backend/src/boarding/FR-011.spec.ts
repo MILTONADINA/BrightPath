@@ -216,7 +216,11 @@ function fixture(model: string, mode: Mode, overrides: Record<string, any>) {
       student_id: LEARNER,
       status: 'active',
     },
-    bed_allocations: { student_id: LEARNER, dormitory_id: DORM, status: 'occupied' },
+    bed_allocations: {
+      student_id: LEARNER,
+      dormitory_id: DORM,
+      status: 'occupied',
+    },
   };
   return { ...base, ...(byModel[model] ?? {}), ...(overrides[model] ?? {}) };
 }
@@ -573,7 +577,10 @@ const OPERATIONS: Operation[] = [
   },
   {
     name: 'recipient dispute',
-    touches: ['boarding_recipient_authorizations', 'boarding_handover_disputes'],
+    touches: [
+      'boarding_recipient_authorizations',
+      'boarding_handover_disputes',
+    ],
     run: (p) =>
       disputeRecipientAuthorization(
         p,
@@ -691,7 +698,11 @@ async function settle(run: Run, prisma: any) {
 }
 
 function describeError(error: unknown) {
-  const e = error as { constructor?: { name?: string }; getStatus?: () => number; message?: string };
+  const e = error as {
+    constructor?: { name?: string };
+    getStatus?: () => number;
+    message?: string;
+  };
   return {
     type: e?.constructor?.name,
     status: typeof e?.getStatus === 'function' ? e.getStatus() : undefined,
@@ -751,7 +762,10 @@ describe('FR-011 tenant and leaf-school predicate proof', () => {
           );
           expect(strings.some((v) => v.includes(TENANT))).toBe(true);
           if (!isLockStatement(statement.sql)) {
-            expect({ sql: statement.sql, leaf: strings.includes(SCHOOL_A) }).toEqual({
+            expect({
+              sql: statement.sql,
+              leaf: strings.includes(SCHOOL_A),
+            }).toEqual({
               sql: statement.sql,
               leaf: true,
             });

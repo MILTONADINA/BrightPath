@@ -21,8 +21,12 @@ describe('PrincipalAccessController', () => {
   const ctl = new PrincipalAccessController(admin as never, prisma as never);
 
   it('delegates each admin operation with the guard-resolved actor', async () => {
-    await expect(ctl.check(req, { operation_id: 'x' } as never)).resolves.toBe('check');
-    await expect(ctl.composerOptions(req, { organization_id: 'o' } as never)).resolves.toBe('opts');
+    await expect(ctl.check(req, { operation_id: 'x' } as never)).resolves.toBe(
+      'check',
+    );
+    await expect(
+      ctl.composerOptions(req, { organization_id: 'o' } as never),
+    ).resolves.toBe('opts');
     await expect(ctl.compose(req, {} as never)).resolves.toBe('role');
     await expect(ctl.scheduleExit(req, {} as never)).resolves.toBe('fence');
     expect(admin.check).toHaveBeenCalledWith(actor, { operation_id: 'x' });
@@ -31,12 +35,24 @@ describe('PrincipalAccessController', () => {
 
   it('scopes exit reads to the actor tenant and requested school', async () => {
     await ctl.listExits(req, { organization_id: 'o' } as never);
-    expect(listExitFences).toHaveBeenCalledWith(prisma, { tenantId: 't-1', organizationId: 'o' }, { organization_id: 'o' });
-    await expect(ctl.readExit(req, 'f', { organization_id: 'o' } as never)).resolves.toEqual({ id: 'f' });
-    expect(readExitFence).toHaveBeenCalledWith(prisma, { tenantId: 't-1', organizationId: 'o' }, 'f');
+    expect(listExitFences).toHaveBeenCalledWith(
+      prisma,
+      { tenantId: 't-1', organizationId: 'o' },
+      { organization_id: 'o' },
+    );
+    await expect(
+      ctl.readExit(req, 'f', { organization_id: 'o' } as never),
+    ).resolves.toEqual({ id: 'f' });
+    expect(readExitFence).toHaveBeenCalledWith(
+      prisma,
+      { tenantId: 't-1', organizationId: 'o' },
+      'f',
+    );
   });
 
   it('refuses when no actor was resolved', () => {
-    expect(() => ctl.check({} as never, {} as never)).toThrow(ForbiddenException);
+    expect(() => ctl.check({} as never, {} as never)).toThrow(
+      ForbiddenException,
+    );
   });
 });

@@ -157,10 +157,18 @@ describe('QueueStatusService', () => {
   it('SCALE-4-dead-letter-listing: dead letters are listed in the caller scope, bounded and newest first', async () => {
     grant('u1', APP_ROLES.ADMIN, 'tenant-1');
     await service.getStatus({ tenantId: 'tenant-1', userId: 'u1' }, 10_000);
-    const dead = findMany.mock.calls.find((c) => c[0].where.dead_lettered_at)![0];
-    expect(dead.where).toEqual({ tenant_id: 'tenant-1', dead_lettered_at: { not: null } });
+    const dead = findMany.mock.calls.find(
+      (c) => c[0].where.dead_lettered_at,
+    )![0];
+    expect(dead.where).toEqual({
+      tenant_id: 'tenant-1',
+      dead_lettered_at: { not: null },
+    });
     expect(dead.take).toBe(100);
-    expect(dead.orderBy).toEqual([{ dead_lettered_at: 'desc' }, { id: 'desc' }]);
+    expect(dead.orderBy).toEqual([
+      { dead_lettered_at: 'desc' },
+      { id: 'desc' },
+    ]);
   });
 
   it('accepts the super_admin alias as platform admin (role normalization)', async () => {

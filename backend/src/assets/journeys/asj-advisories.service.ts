@@ -74,7 +74,10 @@ export class AssetJourneyAdvisoriesService {
     );
     const take = clampJourneyLimit(limit);
     const rows = await this.prisma.stock_advisories.findMany({
-      where: { ...scopeWhere(scope), ...(cursor ? { id: { lt: cursor } } : {}) },
+      where: {
+        ...scopeWhere(scope),
+        ...(cursor ? { id: { lt: cursor } } : {}),
+      },
       orderBy: { id: 'desc' },
       take: take + 1,
     });
@@ -82,7 +85,11 @@ export class AssetJourneyAdvisoriesService {
     const data = rows.slice(0, take);
     return {
       data,
-      meta: { limit: take, hasMore, nextCursor: hasMore ? data.at(-1)?.id : null },
+      meta: {
+        limit: take,
+        hasMore,
+        nextCursor: hasMore ? data.at(-1)?.id : null,
+      },
     };
   }
 }

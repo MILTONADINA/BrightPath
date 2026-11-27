@@ -21,6 +21,7 @@ describe('BPA-ACADEMIC-STRUCTURE D3', () => {
     // The core-school profile enables no outcome atomic contract. A parent family
     // id is refused for every outcome, whatever contracts exist in the profile.
     const enabledContracts = new Set<string>();
+    expect(Array.from(CORE_SCHOOL_OUTCOMES).length).toBeGreaterThan(0);
     for (const outcome of CORE_SCHOOL_OUTCOMES) {
       expect(
         evaluateCoreSchoolOutcome(
@@ -92,11 +93,12 @@ describe('BPA-ACADEMIC-STRUCTURE D4', () => {
       expect(base).not.toMatch(forbidden);
       for (const name of Object.getOwnPropertyNames(controller.prototype)) {
         if (name === 'constructor') continue;
-        const handler = (controller.prototype as unknown as Record<string, unknown>)[name];
+        const handler = (
+          controller.prototype as unknown as Record<string, unknown>
+        )[name];
         if (typeof handler !== 'function') continue;
         const path = Reflect.getMetadata(PATH_METADATA, handler) as
-          | string
-          | undefined;
+          string | undefined;
         if (path !== undefined) expect(String(path)).not.toMatch(forbidden);
       }
     }

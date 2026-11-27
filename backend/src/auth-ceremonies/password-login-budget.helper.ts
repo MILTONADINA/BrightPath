@@ -81,7 +81,9 @@ export function loadPasswordLoginBudgetConfig(
   }
   const config: PasswordLoginBudgetConfig = {
     identifierLimit: int('AUTH_PASSWORD_LOGIN_IDENTIFIER_LIMIT'),
-    identifierWindowSeconds: int('AUTH_PASSWORD_LOGIN_IDENTIFIER_WINDOW_SECONDS'),
+    identifierWindowSeconds: int(
+      'AUTH_PASSWORD_LOGIN_IDENTIFIER_WINDOW_SECONDS',
+    ),
     sourceLimit: int('AUTH_PASSWORD_LOGIN_SOURCE_LIMIT'),
     sourceWindowSeconds: int('AUTH_PASSWORD_LOGIN_SOURCE_WINDOW_SECONDS'),
     globalLimit: int('AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT'),
@@ -99,7 +101,8 @@ export function passwordLoginCharges(
   source: string,
 ): BudgetCharge[] {
   // Keyed lookup only: the identifier is never stored, logged or linked.
-  const subject = typeof identifier === 'string' ? normalizeMailbox(identifier) : '';
+  const subject =
+    typeof identifier === 'string' ? normalizeMailbox(identifier) : '';
   return [
     {
       scope: 'password-login:identifier',
@@ -130,7 +133,8 @@ export function passwordLoginThrottled(): DomainException {
   );
 }
 
-export const PASSWORD_LOGIN_BUDGET_ALERT = 'auth.password_login.budget_degraded';
+export const PASSWORD_LOGIN_BUDGET_ALERT =
+  'auth.password_login.budget_degraded';
 
 /**
  * Charges every password-login budget. Resolves when the attempt may reach

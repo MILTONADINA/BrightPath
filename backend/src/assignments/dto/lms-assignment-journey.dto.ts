@@ -32,7 +32,10 @@ export class LmsAssignmentJourneyPageQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Opaque cursor: last id of the previous page' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Opaque cursor: last id of the previous page',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;
@@ -40,13 +43,17 @@ export class LmsAssignmentJourneyPageQueryDto {
 
 /** POST /assignments/:id/publications (FR-001, FR-002). */
 export class LmsAssignmentJourneyPublishDto {
-  @ApiProperty({ format: 'uuid', description: 'Stable client intent id; a retry reuses it' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Stable client intent id; a retry reuses it',
+  })
   @IsUUID()
   intent_id!: string;
 
   @ApiProperty({
     minimum: 0,
-    description: 'Latest published version number the caller has seen (0 when never published)',
+    description:
+      'Latest published version number the caller has seen (0 when never published)',
   })
   @Type(() => Number)
   @IsInt()
@@ -55,8 +62,13 @@ export class LmsAssignmentJourneyPublishDto {
   version!: number;
 }
 
-export const LMS_JOURNEY_RESULT_ACTIONS = ['SAVE', 'RETURN', 'PUBLISH'] as const;
-export type LmsJourneyResultAction = (typeof LMS_JOURNEY_RESULT_ACTIONS)[number];
+export const LMS_JOURNEY_RESULT_ACTIONS = [
+  'SAVE',
+  'RETURN',
+  'PUBLISH',
+] as const;
+export type LmsJourneyResultAction =
+  (typeof LMS_JOURNEY_RESULT_ACTIONS)[number];
 
 /** POST /assignments/submissions/:attemptId/results (FR-008, FR-009). */
 export class LmsAssignmentJourneyRecordResultDto {
@@ -64,7 +76,10 @@ export class LmsAssignmentJourneyRecordResultDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ example: '17.50', description: 'Exact decimal string, at most 2 places' })
+  @ApiProperty({
+    example: '17.50',
+    description: 'Exact decimal string, at most 2 places',
+  })
   @IsString()
   @Matches(/^\d{1,4}(\.\d{1,2})?$/)
   score!: string;
@@ -79,7 +94,10 @@ export class LmsAssignmentJourneyRecordResultDto {
   @IsIn(LMS_JOURNEY_RESULT_ACTIONS)
   action!: LmsJourneyResultAction;
 
-  @ApiProperty({ minimum: 0, description: 'Latest result version the grader saw (0 when none)' })
+  @ApiProperty({
+    minimum: 0,
+    description: 'Latest result version the grader saw (0 when none)',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(0)
@@ -93,7 +111,8 @@ export const LMS_JOURNEY_REVIEW_OUTCOMES = [
   'APPLY_POLICY',
   'REFER',
 ] as const;
-export type LmsJourneyReviewOutcome = (typeof LMS_JOURNEY_REVIEW_OUTCOMES)[number];
+export type LmsJourneyReviewOutcome =
+  (typeof LMS_JOURNEY_REVIEW_OUTCOMES)[number];
 
 /** POST /assignments/lateness/:attemptId/review (FR-012, US-64.4). */
 export class LmsAssignmentJourneyLatenessReviewDto {
@@ -110,7 +129,10 @@ export class LmsAssignmentJourneyLatenessReviewDto {
   @Matches(/^[A-Z][A-Z0-9_]{1,63}$/)
   reasonCode!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Lateness fact version under review' })
+  @ApiProperty({
+    minimum: 1,
+    description: 'Lateness fact version under review',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -134,17 +156,32 @@ export class LmsAssignmentJourneyGraderAttemptFileDto {
   fileId!: string;
 
   @ApiProperty({
-    enum: ['RESERVED', 'TRANSFERRED', 'SCANNING', 'QUARANTINED', 'USABLE', 'REJECTED', 'UNKNOWN'],
+    enum: [
+      'RESERVED',
+      'TRANSFERRED',
+      'SCANNING',
+      'QUARANTINED',
+      'USABLE',
+      'REJECTED',
+      'UNKNOWN',
+    ],
   })
   state!: string;
 }
 
 /** Minimum learner fields only: an opaque school-scoped reference and a display name. */
 export class LmsAssignmentJourneyGraderLearnerDto {
-  @ApiProperty({ format: 'uuid', description: 'Opaque learner reference in this school' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Opaque learner reference in this school',
+  })
   studentRef!: string;
 
-  @ApiProperty({ type: String, nullable: true, description: 'Preferred or given plus family name' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Preferred or given plus family name',
+  })
   displayName!: string | null;
 }
 
@@ -159,20 +196,34 @@ export class LmsAssignmentJourneyGraderAttemptDto {
     type: String,
     format: 'uuid',
     nullable: true,
-    description: 'Policy version row the attempt is bound to (null for a legacy assignment)',
+    description:
+      'Policy version row the attempt is bound to (null for a legacy assignment)',
   })
   versionId!: string | null;
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Policy version number the attempt is bound to' })
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Policy version number the attempt is bound to',
+  })
   versionNo!: number | null;
 
-  @ApiProperty({ type: String, nullable: true, example: '20.00', description: 'Exact decimal maximum of that version' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '20.00',
+    description: 'Exact decimal maximum of that version',
+  })
   maxScore!: string | null;
 
   @ApiProperty({ enum: ['submitted', 'withdrawn', 'superseded', 'corrected'] })
   outcome!: string;
 
-  @ApiProperty({ type: String, nullable: true, description: 'Latest authoritative server receipt instant (ISO 8601)' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Latest authoritative server receipt instant (ISO 8601)',
+  })
   receiptAt!: string | null;
 
   @ApiProperty({ enum: LMS_JOURNEY_LATENESS_CLASSIFICATIONS, nullable: true })
@@ -181,10 +232,19 @@ export class LmsAssignmentJourneyGraderAttemptDto {
   @ApiProperty({ type: [LmsAssignmentJourneyGraderAttemptFileDto] })
   files!: LmsAssignmentJourneyGraderAttemptFileDto[];
 
-  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'Latest result version id' })
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'Latest result version id',
+  })
   latestResultId!: string | null;
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Latest result version number (0 base when null)' })
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Latest result version number (0 base when null)',
+  })
   latestResultVersion!: number | null;
 
   @ApiProperty({ type: LmsAssignmentJourneyGraderLearnerDto })
@@ -201,7 +261,10 @@ export class LmsAssignmentJourneyGraderAttemptPageDto {
 
 /** POST /assignments/:id/publications/:publicationId/deliveries/:deliveryId/retry (FR-003). */
 export class LmsAssignmentJourneyRetryDeliveryDto {
-  @ApiProperty({ format: 'uuid', description: 'Stable client intent id; a retry reuses it' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Stable client intent id; a retry reuses it',
+  })
   @IsUUID()
   intent_id!: string;
 }
@@ -210,6 +273,14 @@ export class LmsAssignmentJourneyDeliveryRetryResultDto {
   @ApiProperty({ format: 'uuid' })
   deliveryId!: string;
 
-  @ApiProperty({ enum: ['PENDING', 'PROVIDER_ACCEPTED', 'DELIVERED', 'FAILED', 'INDETERMINATE'] })
+  @ApiProperty({
+    enum: [
+      'PENDING',
+      'PROVIDER_ACCEPTED',
+      'DELIVERED',
+      'FAILED',
+      'INDETERMINATE',
+    ],
+  })
   state!: string;
 }

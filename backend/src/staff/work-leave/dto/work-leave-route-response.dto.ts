@@ -13,7 +13,13 @@ const JSON_VALUE = {
   ],
 };
 
-const CAPTURE_CHANNELS = ['MANUAL', 'QR', 'CARD', 'LOCATION', 'BIOMETRIC'] as const;
+const CAPTURE_CHANNELS = [
+  'MANUAL',
+  'QR',
+  'CARD',
+  'LOCATION',
+  'BIOMETRIC',
+] as const;
 const DAY_STATES = [
   'NOT_SCHEDULED',
   'OBSERVED',

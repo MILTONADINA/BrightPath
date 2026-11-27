@@ -115,7 +115,9 @@ export function captureScope(
 
 /** Unknown, foreign and unauthorised resources answer one identical body. */
 export function hiddenResource(logger: Logger, operation: string): never {
-  logger.warn(`attendance.authz_denied operation=${operation} reason_class=resource_hidden`);
+  logger.warn(
+    `attendance.authz_denied operation=${operation} reason_class=resource_hidden`,
+  );
   throw new NotFoundException('Not found');
 }
 
@@ -141,7 +143,11 @@ export function intentConflict(): never {
 }
 
 export function versionConflict(reason = 'base_mismatch'): never {
-  rejectCapture(ErrorCode.TERTIARY_ATTENDANCE_VERSION_CONFLICT, reason, 'Version conflict: reload and re-apply');
+  rejectCapture(
+    ErrorCode.TERTIARY_ATTENDANCE_VERSION_CONFLICT,
+    reason,
+    'Version conflict: reload and re-apply',
+  );
 }
 
 /** FR-007: receipt time is the server clock; the device claim is provenance only. */
@@ -153,11 +159,17 @@ export function captureTimeOrReject(input: {
   source: CaptureMethod;
 }): CaptureTimeRecord {
   const time = buildCaptureTime(input);
-  if (!time) rejectCapture(ErrorCode.TERTIARY_ATTENDANCE_SIGNAL_REJECTED, 'capture_time_invalid');
+  if (!time)
+    rejectCapture(
+      ErrorCode.TERTIARY_ATTENDANCE_SIGNAL_REJECTED,
+      'capture_time_invalid',
+    );
   return time;
 }
 
-export function toCaptureTimeView(t: CaptureTimeRecord): TertiaryAttendanceCaptureTimeDto {
+export function toCaptureTimeView(
+  t: CaptureTimeRecord,
+): TertiaryAttendanceCaptureTimeDto {
   return {
     captured_at_utc: t.capturedAtUtc,
     received_at_utc: t.receivedAtUtc,
@@ -280,17 +292,19 @@ export interface TertiaryAttendanceCaptureStoreExtension {
   ): Promise<CaptureWriteOutcome<CaptureRecordRow>>;
 }
 
-const EXTENSION_METHODS: readonly (keyof TertiaryAttendanceCaptureStoreExtension)[] = [
-  'captureSessionFacts',
-  'commitCaptureRecord',
-  'captureRecord',
-  'appendCaptureCorrection',
-];
+const EXTENSION_METHODS: readonly (keyof TertiaryAttendanceCaptureStoreExtension)[] =
+  [
+    'captureSessionFacts',
+    'commitCaptureRecord',
+    'captureRecord',
+    'appendCaptureCorrection',
+  ];
 
 export function captureStoreExtension(
   store: TertiaryAttendanceStore,
 ): TertiaryAttendanceCaptureStoreExtension {
-  const candidate = store as unknown as Partial<TertiaryAttendanceCaptureStoreExtension>;
+  const candidate =
+    store as unknown as Partial<TertiaryAttendanceCaptureStoreExtension>;
   for (const name of EXTENSION_METHODS) {
     if (typeof candidate[name] !== 'function') {
       throw new DomainException(
@@ -316,7 +330,8 @@ export function toRemarkView(
   remark: CaptureRemarkRow | null,
   viewerMayReadSensitive: boolean,
 ): TertiaryAttendanceCaptureRemarkViewDto | null {
-  if (!remark || !remarkVisible(remark.purpose, viewerMayReadSensitive)) return null;
+  if (!remark || !remarkVisible(remark.purpose, viewerMayReadSensitive))
+    return null;
   return {
     purpose: remark.purpose,
     audience: remark.audience,

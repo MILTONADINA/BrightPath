@@ -23,9 +23,7 @@ export const LEASE_SELECT = {
 } as const;
 
 export type LeaseAuditAction =
-  | 'sync.lease.issued'
-  | 'sync.lease.revoked'
-  | 'sync.lease.expired';
+  'sync.lease.issued' | 'sync.lease.revoked' | 'sync.lease.expired';
 
 /** The lease row predicate: tenant AND school AND principal AND dataset. */
 export function partitionWhere(partition: SyncLeasePartition) {
@@ -126,7 +124,8 @@ export async function endLeaseIfInvalid(
   };
 }
 
-export type LeaseRenewRefusal = 'MISSING' | 'REVOKED' | 'EXPIRED' | 'UNAVAILABLE';
+export type LeaseRenewRefusal =
+  'MISSING' | 'REVOKED' | 'EXPIRED' | 'UNAVAILABLE';
 
 /** Coded refusal for a renewal that did not happen (after the tx commits). */
 export function leaseRenewRefusal(kind: LeaseRenewRefusal): Error {

@@ -8,7 +8,10 @@ import {
   scopeIsEmpty,
 } from '../../common/capabilities/ict-support.capabilities';
 import type { PrismaService } from '../../prisma/prisma.service';
-import { ICT_NON_STAFF_ROLES, ICT_TENANT_LEAF_LIMIT } from './ict-devices.constants';
+import {
+  ICT_NON_STAFF_ROLES,
+  ICT_TENANT_LEAF_LIMIT,
+} from './ict-devices.constants';
 import {
   ictCapabilityDenied,
   ictDeviceNotFound,
@@ -73,7 +76,11 @@ export async function requireWritableLeaf(
 ): Promise<string> {
   const leaves = await resolveIctLeaves(prisma, grants, actor, operation);
   const covered = scopeCoversLeaf(
-    { capability: operation.capability as IctCapability, tenantWide: false, organizationIds: leaves },
+    {
+      capability: operation.capability as IctCapability,
+      tenantWide: false,
+      organizationIds: leaves,
+    },
     organizationId,
   );
   const leaf = covered

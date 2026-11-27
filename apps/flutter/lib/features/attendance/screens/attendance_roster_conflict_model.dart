@@ -98,7 +98,7 @@ class AttendanceRosterConflict {
     );
   }
 
-  static Map? _envelope(Object? body) {
+  static Map<Object?, Object?>? _envelope(Object? body) {
     if (body is! Map) return null;
     if (body['code'] is String) return body;
     final error = body['error'];

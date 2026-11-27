@@ -12,15 +12,17 @@ import { ErrorCode } from '../common/errors/error-codes';
  * agreement. A missed installment opens `review`; no edge terminates the plan
  * or restricts school access, and there is no event that can.
  */
-export type PlanEvent = 'proposed' | 'accepted' | 'missed_installment' | 'renegotiated';
+export type PlanEvent =
+  'proposed' | 'accepted' | 'missed_installment' | 'renegotiated';
 export type PlanState = 'proposed' | 'agreed' | 'review' | 'superseded';
 
-const NEXT: Readonly<Record<PlanState, Partial<Record<PlanEvent, PlanState>>>> = Object.freeze({
-  proposed: { accepted: 'agreed' },
-  agreed: { missed_installment: 'review', renegotiated: 'superseded' },
-  review: { missed_installment: 'review', renegotiated: 'superseded' },
-  superseded: {},
-});
+const NEXT: Readonly<Record<PlanState, Partial<Record<PlanEvent, PlanState>>>> =
+  Object.freeze({
+    proposed: { accepted: 'agreed' },
+    agreed: { missed_installment: 'review', renegotiated: 'superseded' },
+    review: { missed_installment: 'review', renegotiated: 'superseded' },
+    superseded: {},
+  });
 
 export function derivePlanState(events: readonly PlanEvent[]): PlanState {
   let state: PlanState | null = null;
@@ -43,5 +45,8 @@ export function transition(state: PlanState, event: PlanEvent): PlanState {
 }
 
 function invalid(): DomainException {
-  return new DomainException(ErrorCode.FINANCE_STATE_INVALID, 'Transition not allowed from the current plan state');
+  return new DomainException(
+    ErrorCode.FINANCE_STATE_INVALID,
+    'Transition not allowed from the current plan state',
+  );
 }

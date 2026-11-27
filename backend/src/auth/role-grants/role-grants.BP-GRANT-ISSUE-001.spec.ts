@@ -1,7 +1,8 @@
 import { ErrorCode } from '../../common/errors/error-codes';
 import { issueRoleGrant } from './role-grant-issue.helper';
 import { revokeRoleGrant } from './role-grant-revoke.helper';
-import { OUTSIDER,
+import {
+  OUTSIDER,
   actor,
   ADMIN,
   ADMIN_2,
@@ -56,7 +57,13 @@ describe('BP-GRANT-ISSUE-001 no self-grant', () => {
     const db = seeded();
     await refusedWith(
       db,
-      () => issueRoleGrant(asRoot(db), actor(ADMIN), issueBody({ principal_id: ADMIN }), NOW),
+      () =>
+        issueRoleGrant(
+          asRoot(db),
+          actor(ADMIN),
+          issueBody({ principal_id: ADMIN }),
+          NOW,
+        ),
       ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
     );
   });
@@ -69,7 +76,11 @@ describe('BP-GRANT-ISSUE-001 no self-grant', () => {
         issueRoleGrant(
           asRoot(db),
           actor(OPERATOR, TENANT_B),
-          issueBody({ principal_id: OPERATOR, role: 'school_administrator', tenant_id: TENANT_A }),
+          issueBody({
+            principal_id: OPERATOR,
+            role: 'school_administrator',
+            tenant_id: TENANT_A,
+          }),
           NOW,
         ),
       ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
@@ -80,7 +91,13 @@ describe('BP-GRANT-ISSUE-001 no self-grant', () => {
     const db = seeded();
     await refusedWith(
       db,
-      () => issueRoleGrant(asRoot(db), { ...actor(ADMIN), impersonated: true }, issueBody(), NOW),
+      () =>
+        issueRoleGrant(
+          asRoot(db),
+          { ...actor(ADMIN), impersonated: true },
+          issueBody(),
+          NOW,
+        ),
       ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
     );
   });
@@ -91,7 +108,12 @@ describe('BP-GRANT-ISSUE-001 who may grant what', () => {
     'BP-GRANT-ISSUE-001: a school administrator grants %s at their school, with event and audit in one transaction',
     async (role) => {
       const db = seeded();
-      const out = await issueRoleGrant(asRoot(db), actor(ADMIN), issueBody({ role }), NOW);
+      const out = await issueRoleGrant(
+        asRoot(db),
+        actor(ADMIN),
+        issueBody({ role }),
+        NOW,
+      );
       expect(out).toMatchObject({
         role,
         tenant_id: TENANT_A,
@@ -117,7 +139,13 @@ describe('BP-GRANT-ISSUE-001 who may grant what', () => {
     const db = seeded();
     await refusedWith(
       db,
-      () => issueRoleGrant(asRoot(db), actor(ADMIN), issueBody({ role: 'school_administrator' }), NOW),
+      () =>
+        issueRoleGrant(
+          asRoot(db),
+          actor(ADMIN),
+          issueBody({ role: 'school_administrator' }),
+          NOW,
+        ),
       ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
     );
   });
@@ -127,17 +155,31 @@ describe('BP-GRANT-ISSUE-001 who may grant what', () => {
     const out = await issueRoleGrant(
       asRoot(db),
       actor(OPERATOR, TENANT_B),
-      issueBody({ principal_id: ADMIN_2, role: 'school_administrator', tenant_id: TENANT_A }),
+      issueBody({
+        principal_id: ADMIN_2,
+        role: 'school_administrator',
+        tenant_id: TENANT_A,
+      }),
       NOW,
     );
-    expect(out).toMatchObject({ role: 'school_administrator', tenant_id: TENANT_A, granted_by: OPERATOR });
+    expect(out).toMatchObject({
+      role: 'school_administrator',
+      tenant_id: TENANT_A,
+      granted_by: OPERATOR,
+    });
   });
 
   it('BP-GRANT-ISSUE-001: the platform operator does not grant teacher or finance roles', async () => {
     const db = seeded();
     await refusedWith(
       db,
-      () => issueRoleGrant(asRoot(db), actor(OPERATOR, TENANT_B), issueBody({ tenant_id: TENANT_A }), NOW),
+      () =>
+        issueRoleGrant(
+          asRoot(db),
+          actor(OPERATOR, TENANT_B),
+          issueBody({ tenant_id: TENANT_A }),
+          NOW,
+        ),
       ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
     );
   });
@@ -150,7 +192,11 @@ describe('BP-GRANT-ISSUE-001 who may grant what', () => {
         issueRoleGrant(
           asRoot(db),
           actor(OPERATOR, TENANT_B),
-          issueBody({ principal_id: ADMIN_2, role: 'platform_operator', tenant_id: TENANT_A }),
+          issueBody({
+            principal_id: ADMIN_2,
+            role: 'platform_operator',
+            tenant_id: TENANT_A,
+          }),
           NOW,
         ),
       ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
@@ -172,7 +218,13 @@ describe('BP-GRANT-ISSUE-001 scope (ADR-006)', () => {
     const db = seeded();
     await refusedWith(
       db,
-      () => issueRoleGrant(asRoot(db), actor(ADMIN), issueBody({ organization_id: SCHOOL_A2 }), NOW),
+      () =>
+        issueRoleGrant(
+          asRoot(db),
+          actor(ADMIN),
+          issueBody({ organization_id: SCHOOL_A2 }),
+          NOW,
+        ),
       ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
     );
   });
@@ -181,7 +233,13 @@ describe('BP-GRANT-ISSUE-001 scope (ADR-006)', () => {
     const db = seeded();
     await refusedWith(
       db,
-      () => issueRoleGrant(asRoot(db), actor(ADMIN), issueBody({ principal_id: OUTSIDER }), NOW),
+      () =>
+        issueRoleGrant(
+          asRoot(db),
+          actor(ADMIN),
+          issueBody({ principal_id: OUTSIDER }),
+          NOW,
+        ),
       ErrorCode.ACCESS_GRANT_NOT_FOUND,
     );
   });
@@ -210,7 +268,12 @@ describe('BP-GRANT-ISSUE-001 scope (ADR-006)', () => {
           issueRoleGrant(
             asRoot(db),
             actor(OPERATOR, TENANT_B),
-            issueBody({ principal_id: ADMIN_2, role: 'school_administrator', tenant_id: TENANT_A, organization_id }),
+            issueBody({
+              principal_id: ADMIN_2,
+              role: 'school_administrator',
+              tenant_id: TENANT_A,
+              organization_id,
+            }),
             NOW,
           ),
         ErrorCode.ACCESS_GRANT_NOT_FOUND,
@@ -223,15 +286,29 @@ describe('BP-GRANT-ISSUE-001 separation of duties and duplicates', () => {
   it.each([
     ['finance_preparer', 'finance_approver'],
     ['finance_approver', 'finance_preparer'],
-  ])('BP-GRANT-ISSUE-001: holding %s refuses %s at the same school', async (first, second) => {
-    const db = seeded();
-    await issueRoleGrant(asRoot(db), actor(ADMIN), issueBody({ role: first }), NOW);
-    await refusedWith(
-      db,
-      () => issueRoleGrant(asRoot(db), actor(ADMIN), issueBody({ role: second }), NOW),
-      ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
-    );
-  });
+  ])(
+    'BP-GRANT-ISSUE-001: holding %s refuses %s at the same school',
+    async (first, second) => {
+      const db = seeded();
+      await issueRoleGrant(
+        asRoot(db),
+        actor(ADMIN),
+        issueBody({ role: first }),
+        NOW,
+      );
+      await refusedWith(
+        db,
+        () =>
+          issueRoleGrant(
+            asRoot(db),
+            actor(ADMIN),
+            issueBody({ role: second }),
+            NOW,
+          ),
+        ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
+      );
+    },
+  );
 
   it('BP-GRANT-ISSUE-001: a scheduled (future) approver grant still conflicts with preparer', async () => {
     const db = seeded();
@@ -243,16 +320,38 @@ describe('BP-GRANT-ISSUE-001 separation of duties and duplicates', () => {
     });
     await refusedWith(
       db,
-      () => issueRoleGrant(asRoot(db), actor(ADMIN), issueBody({ role: 'finance_preparer' }), NOW),
+      () =>
+        issueRoleGrant(
+          asRoot(db),
+          actor(ADMIN),
+          issueBody({ role: 'finance_preparer' }),
+          NOW,
+        ),
       ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
     );
   });
 
   it('BP-GRANT-ISSUE-001: preparer and approver are refused only per school; a revoked approver no longer conflicts', async () => {
     const db = seeded();
-    const approver = await issueRoleGrant(asRoot(db), actor(ADMIN), issueBody({ role: 'finance_approver' }), NOW);
-    await revokeRoleGrant(asRoot(db), actor(ADMIN), approver.id, { intent_id: '9a000000-0000-4000-8000-00000000009a' }, NOW);
-    const preparer = await issueRoleGrant(asRoot(db), actor(ADMIN), issueBody({ role: 'finance_preparer' }), NOW);
+    const approver = await issueRoleGrant(
+      asRoot(db),
+      actor(ADMIN),
+      issueBody({ role: 'finance_approver' }),
+      NOW,
+    );
+    await revokeRoleGrant(
+      asRoot(db),
+      actor(ADMIN),
+      approver.id,
+      { intent_id: '9a000000-0000-4000-8000-00000000009a' },
+      NOW,
+    );
+    const preparer = await issueRoleGrant(
+      asRoot(db),
+      actor(ADMIN),
+      issueBody({ role: 'finance_preparer' }),
+      NOW,
+    );
     expect(preparer.state).toBe('ACTIVE');
   });
 
@@ -283,7 +382,12 @@ describe('BP-GRANT-ISSUE-001 durable idempotency and windows', () => {
     const body = issueBody() as unknown as Record<string, unknown>;
     await issueRoleGrant(asRoot(db), actor(ADMIN), body as never, NOW);
     await expect(
-      issueRoleGrant(asRoot(db), actor(ADMIN), { ...body, role: 'finance_approver' } as never, NOW),
+      issueRoleGrant(
+        asRoot(db),
+        actor(ADMIN),
+        { ...body, role: 'finance_approver' } as never,
+        NOW,
+      ),
     ).rejects.toMatchObject({ status: 409 });
     expect(db.access_grants.rows).toHaveLength(3);
   });
@@ -294,9 +398,14 @@ describe('BP-GRANT-ISSUE-001 durable idempotency and windows', () => {
     const first = await issueRoleGrant(asRoot(db), actor(ADMIN), body, NOW);
     db.$transaction.mockImplementationOnce(async () => {
       const { Prisma } = await import('@prisma/client');
-      throw new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 't' });
+      throw new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 't',
+      });
     });
-    await expect(issueRoleGrant(asRoot(db), actor(ADMIN), body, NOW)).resolves.toEqual({
+    await expect(
+      issueRoleGrant(asRoot(db), actor(ADMIN), body, NOW),
+    ).resolves.toEqual({
       ...first,
       replayed: true,
     });
@@ -310,7 +419,9 @@ describe('BP-GRANT-ISSUE-001 durable idempotency and windows', () => {
         issueRoleGrant(
           asRoot(db),
           actor(ADMIN),
-          issueBody({ effective_from: new Date(NOW.getTime() - 3_600_000).toISOString() }),
+          issueBody({
+            effective_from: new Date(NOW.getTime() - 3_600_000).toISOString(),
+          }),
           NOW,
         ),
       ErrorCode.VALIDATION_FIELD_INVALID,

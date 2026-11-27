@@ -49,12 +49,27 @@ describe('EmploymentRelationships policy helper', () => {
     expect(effects.proposedRole).toBe('teacher');
 
     const at = d('2027-01-31');
-    expect(exitFencingDue({ state: 'scheduled', effective_at: at }, d('2027-01-30'))).toBe(false);
-    expect(exitFencingDue({ state: 'scheduled', effective_at: at }, at)).toBe(true);
-    expect(exitFencingDue({ state: 'cancelled', effective_at: at }, d('2027-02-01'))).toBe(false);
-    expect(exitCancellable({ state: 'scheduled', effective_at: at }, d('2027-01-30'))).toBe(true);
-    expect(exitCancellable({ state: 'scheduled', effective_at: at }, at)).toBe(false);
-    expect(exitCancellable({ state: 'effected', effective_at: at }, d('2027-01-01'))).toBe(false);
+    expect(
+      exitFencingDue({ state: 'scheduled', effective_at: at }, d('2027-01-30')),
+    ).toBe(false);
+    expect(exitFencingDue({ state: 'scheduled', effective_at: at }, at)).toBe(
+      true,
+    );
+    expect(
+      exitFencingDue({ state: 'cancelled', effective_at: at }, d('2027-02-01')),
+    ).toBe(false);
+    expect(
+      exitCancellable(
+        { state: 'scheduled', effective_at: at },
+        d('2027-01-30'),
+      ),
+    ).toBe(true);
+    expect(exitCancellable({ state: 'scheduled', effective_at: at }, at)).toBe(
+      false,
+    );
+    expect(
+      exitCancellable({ state: 'effected', effective_at: at }, d('2027-01-01')),
+    ).toBe(false);
   });
 
   it('BP-EMPLOYMENT-DATA-PURPOSE-AC-001 an ordinary manager reads assignment/contact fields', () => {
@@ -74,7 +89,13 @@ describe('EmploymentRelationships policy helper', () => {
       ['assignments', 'contact', 'id', 'organization_id', 'status'].sort(),
     );
     expect(projectEmployment(record, new Set())).not.toHaveProperty('contact');
-    for (const p of ['health', 'bank_tax', 'safeguarding', 'conduct', 'identity'] as const) {
+    for (const p of [
+      'health',
+      'bank_tax',
+      'safeguarding',
+      'conduct',
+      'identity',
+    ] as const) {
       expect(managerMayReadPartition(p)).toBe(false);
     }
     expect(managerMayReadPartition('contact')).toBe(true);
@@ -83,7 +104,9 @@ describe('EmploymentRelationships policy helper', () => {
     expect(new Set(caps).size).toBe(STAFF_DATA_PARTITIONS.length);
     expect(EMPLOYMENT_CAPABILITY_GRANTS.size).toBe(0);
     for (const cap of caps) {
-      expect(employmentCapabilityGranted(cap, ['admin', 'owner', 'principal'])).toBe(false);
+      expect(
+        employmentCapabilityGranted(cap, ['admin', 'owner', 'principal']),
+      ).toBe(false);
     }
   });
 
@@ -95,20 +118,68 @@ describe('EmploymentRelationships policy helper', () => {
     expect(outcome.payeesCreated).toHaveLength(0);
     expect(outcome.bankDestinationsCreated).toHaveLength(0);
 
-    expect(decideLinkage({ proofRef: null, requestedBy: 'a', verifiedBy: 'b' })).toEqual({ ok: false, reason: 'PROOF_MISSING' });
-    expect(decideLinkage({ proofRef: 'p', requestedBy: 'a', verifiedBy: null })).toEqual({ ok: false, reason: 'VERIFIER_MISSING' });
-    expect(decideLinkage({ proofRef: 'p', requestedBy: 'a', verifiedBy: 'a' })).toEqual({ ok: false, reason: 'SELF_VERIFIED' });
-    expect(decideLinkage({ proofRef: 'p', requestedBy: 'a', verifiedBy: 'b' })).toEqual({ ok: true });
+    expect(
+      decideLinkage({ proofRef: null, requestedBy: 'a', verifiedBy: 'b' }),
+    ).toEqual({ ok: false, reason: 'PROOF_MISSING' });
+    expect(
+      decideLinkage({ proofRef: 'p', requestedBy: 'a', verifiedBy: null }),
+    ).toEqual({ ok: false, reason: 'VERIFIER_MISSING' });
+    expect(
+      decideLinkage({ proofRef: 'p', requestedBy: 'a', verifiedBy: 'a' }),
+    ).toEqual({ ok: false, reason: 'SELF_VERIFIED' });
+    expect(
+      decideLinkage({ proofRef: 'p', requestedBy: 'a', verifiedBy: 'b' }),
+    ).toEqual({ ok: true });
   });
 
   it('BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf', () => {
     const period = { from: d('2027-01-01'), to: null };
-    expect(decideEmploymentTerms({ leafInScope: false, proofPresent: true, period, activePeriods: [] })).toEqual({ ok: false, reason: 'LEAF_OUT_OF_SCOPE' });
-    expect(decideEmploymentTerms({ leafInScope: true, proofPresent: false, period, activePeriods: [] })).toEqual({ ok: false, reason: 'PROOF_MISSING' });
-    expect(decideEmploymentTerms({ leafInScope: true, proofPresent: true, period: { from: d('2027-02-01'), to: d('2027-01-01') }, activePeriods: [] })).toEqual({ ok: false, reason: 'INVALID_PERIOD' });
-    expect(decideEmploymentTerms({ leafInScope: true, proofPresent: true, period, activePeriods: [{ from: d('2026-01-01'), to: d('2027-06-01') }] })).toEqual({ ok: false, reason: 'OVERLAP' });
-    expect(decideEmploymentTerms({ leafInScope: true, proofPresent: true, period, activePeriods: [{ from: d('2026-01-01'), to: d('2027-01-01') }] })).toEqual({ ok: true });
-    expect(periodsOverlap({ from: d('2026-01-01'), to: null }, { from: d('2030-01-01'), to: null })).toBe(true);
+    expect(
+      decideEmploymentTerms({
+        leafInScope: false,
+        proofPresent: true,
+        period,
+        activePeriods: [],
+      }),
+    ).toEqual({ ok: false, reason: 'LEAF_OUT_OF_SCOPE' });
+    expect(
+      decideEmploymentTerms({
+        leafInScope: true,
+        proofPresent: false,
+        period,
+        activePeriods: [],
+      }),
+    ).toEqual({ ok: false, reason: 'PROOF_MISSING' });
+    expect(
+      decideEmploymentTerms({
+        leafInScope: true,
+        proofPresent: true,
+        period: { from: d('2027-02-01'), to: d('2027-01-01') },
+        activePeriods: [],
+      }),
+    ).toEqual({ ok: false, reason: 'INVALID_PERIOD' });
+    expect(
+      decideEmploymentTerms({
+        leafInScope: true,
+        proofPresent: true,
+        period,
+        activePeriods: [{ from: d('2026-01-01'), to: d('2027-06-01') }],
+      }),
+    ).toEqual({ ok: false, reason: 'OVERLAP' });
+    expect(
+      decideEmploymentTerms({
+        leafInScope: true,
+        proofPresent: true,
+        period,
+        activePeriods: [{ from: d('2026-01-01'), to: d('2027-01-01') }],
+      }),
+    ).toEqual({ ok: true });
+    expect(
+      periodsOverlap(
+        { from: d('2026-01-01'), to: null },
+        { from: d('2030-01-01'), to: null },
+      ),
+    ).toBe(true);
   });
 
   it('admits no operation and grants no capability by default (FR-005)', () => {

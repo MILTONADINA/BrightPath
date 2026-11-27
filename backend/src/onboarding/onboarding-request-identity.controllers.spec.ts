@@ -154,11 +154,19 @@ describe('onboarding legacy issue is denied for every identity (O-21-2)', () => 
         ['no identity', NO_IDENTITY],
         ['no tenant', NO_TENANT],
         ['no actor', NO_ACTOR],
-        ['a full identity', { user: { sub: 'actor-1', tenant_id: 'tenant-1' } }],
+        [
+          'a full identity',
+          { user: { sub: 'actor-1', tenant_id: 'tenant-1' } },
+        ],
       ] as const) {
         it(`answers RELEASE.OPERATION.DISABLED for ${label} and reaches nothing`, async () => {
-          const controller = build(cls) as Record<string, (...a: unknown[]) => unknown>;
-          const refusal = await refusalOf(() => controller[method](req, req.user));
+          const controller = build(cls) as Record<
+            string,
+            (...a: unknown[]) => unknown
+          >;
+          const refusal = await refusalOf(() =>
+            controller[method](req, req.user),
+          );
           expect(refusal).toBeInstanceOf(DomainException);
           expect((refusal as DomainException).code).toBe(
             ErrorCode.RELEASE_OPERATION_DISABLED,

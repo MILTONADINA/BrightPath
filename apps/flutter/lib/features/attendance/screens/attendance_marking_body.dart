@@ -22,7 +22,6 @@ import 'attendance_online_save.dart';
 import 'attendance_roster_conflict_banner.dart';
 import 'attendance_save_bar.dart';
 import 'attendance_save_service.dart';
-import 'attendance_status_display.dart';
 import 'attendance_student_row.dart';
 
 part 'attendance_marking_conflict_refresh.dart';
@@ -97,7 +96,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
   int get _absentCount => _attendance.values.where((v) => v == 'absent').length;
   int get _unmarkedCount =>
       _students.where((s) => _attendance[s.id] == null ||
-          _attendance[s.id] == attendanceUnmarked).length;
+          _attendance[s.id] == attendanceUnmarked,).length;
 
   List<AttendanceStudent> get _filteredStudents =>
       filterAttendanceStudents(_students, _searchQuery);

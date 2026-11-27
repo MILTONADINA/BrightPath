@@ -6,11 +6,11 @@ import 'package:brightpath/features/attendance/screens/attendance_marking_body.d
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
-import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/shared/widgets/sync_status_indicator.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
+import '../../../helpers/isolated_sync_queue.dart';
 
 class _AttendanceAuth extends AuthNotifier {
   @override
@@ -31,7 +31,7 @@ Widget _wrap(Widget child, {bool online = true}) {
     overrides: [
       apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
       syncQueueProvider.overrideWithValue(
-        SyncQueueManager(storage: fakeStorage),
+        isolatedSyncQueue(storage: fakeStorage),
       ),
       authProvider.overrideWith(_AttendanceAuth.new),
       isOnlineProvider.overrideWithValue(online),
@@ -129,7 +129,7 @@ void main() {
         overrides: [
           apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
           syncQueueProvider.overrideWithValue(
-            SyncQueueManager(storage: fakeStorage),
+            isolatedSyncQueue(storage: fakeStorage),
           ),
           authProvider.overrideWith(_AttendanceAuth.new),
           isOnlineProvider.overrideWithValue(true),

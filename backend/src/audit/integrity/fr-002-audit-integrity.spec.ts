@@ -14,7 +14,12 @@ import { AuditController } from '../audit.controller';
 
 const fx = () => buildAdversePersistenceFixture();
 
-function fact(tenantId: string, organizationId: string | null, n: number, extra: Partial<AuditFactInput> = {}): AuditFactInput {
+function fact(
+  tenantId: string,
+  organizationId: string | null,
+  n: number,
+  extra: Partial<AuditFactInput> = {},
+): AuditFactInput {
   return {
     tenantId,
     organizationId,
@@ -36,13 +41,24 @@ async function seedChain(count = 5) {
   const store = createDurableProcessStore(f);
   const rows: AuditFactRow[] = [];
   for (let i = 1; i <= count; i++) {
-    rows.push(await store.db.$transaction((tx) => appendAuditFact(tx as never, fact(f.tenantA.tenantId, f.tenantA.s1.organizationId, i))));
+    rows.push(
+      await store.db.$transaction((tx) =>
+        appendAuditFact(
+          tx as never,
+          fact(f.tenantA.tenantId, f.tenantA.s1.organizationId, i),
+        ),
+      ),
+    );
   }
   return { f, store, rows };
 }
 
-const verify = (store: ReturnType<typeof createDurableProcessStore>, tenantId: string, to = BigInt(5), checkpoint?: { sequence: bigint; hash: string }) =>
-  verifyTenantChain(store.db as never, tenantId, BigInt(1), to, checkpoint);
+const verify = (
+  store: ReturnType<typeof createDurableProcessStore>,
+  tenantId: string,
+  to = BigInt(5),
+  checkpoint?: { sequence: bigint; hash: string },
+) => verifyTenantChain(store.db as never, tenantId, BigInt(1), to, checkpoint);
 
 describe('FR-002 audit integrity', () => {
   it('an untouched chain verifies and reports its head hash', async () => {
@@ -58,30 +74,43 @@ describe('FR-002 audit integrity', () => {
     store.tables.audit_facts.rows[2].reason_category = 'forged';
     const result = await verify(store, f.tenantA.tenantId);
     expect(result.verified).toBe(false);
-    expect(result.first_divergence).toMatchObject({ kind: 'HASH_MISMATCH', sequence: '3' });
+    expect(result.first_divergence).toMatchObject({
+      kind: 'HASH_MISMATCH',
+      sequence: '3',
+    });
   });
 
   it('detects deletion inside the range', async () => {
     const { f, store } = await seedChain();
     store.tables.audit_facts.rows.splice(1, 1);
     const result = await verify(store, f.tenantA.tenantId);
-    expect(result.first_divergence).toMatchObject({ kind: 'MISSING_SEQUENCE', sequence: '2' });
+    expect(result.first_divergence).toMatchObject({
+      kind: 'MISSING_SEQUENCE',
+      sequence: '2',
+    });
   });
 
   it('detects reorder (content swapped between positions)', async () => {
     const { f, store } = await seedChain();
     const t = store.tables.audit_facts.rows;
     const keepSeq = [t[1].sequence, t[2].sequence];
-    [t[1], t[2]] = [{ ...t[2], sequence: keepSeq[0] }, { ...t[1], sequence: keepSeq[1] }];
+    [t[1], t[2]] = [
+      { ...t[2], sequence: keepSeq[0] },
+      { ...t[1], sequence: keepSeq[1] },
+    ];
     const result = await verify(store, f.tenantA.tenantId);
     expect(result.verified).toBe(false);
-    expect(['PREV_HASH_MISMATCH', 'HASH_MISMATCH']).toContain(result.first_divergence?.kind);
+    expect(['PREV_HASH_MISMATCH', 'HASH_MISMATCH']).toContain(
+      result.first_divergence?.kind,
+    );
   });
 
   it('detects insertion of a forged fact in the middle', async () => {
     const { f, store, rows } = await seedChain();
     const t = store.tables.audit_facts.rows;
-    for (const r of t) if ((r.sequence as bigint) >= BigInt(3)) r.sequence = (r.sequence as bigint) + BigInt(1);
+    for (const r of t)
+      if ((r.sequence as bigint) >= BigInt(3))
+        r.sequence = (r.sequence as bigint) + BigInt(1);
     t.push({ ...rows[1], audit_event_id: 'forged', sequence: BigInt(3) });
     const result = await verify(store, f.tenantA.tenantId, BigInt(6));
     expect(result.verified).toBe(false);
@@ -91,17 +120,36 @@ describe('FR-002 audit integrity', () => {
     const { f, store, rows } = await seedChain();
     store.tables.audit_facts.rows.splice(3, 2);
     const checkpoint = { sequence: BigInt(5), hash: rows[4].hash };
-    const result = await verify(store, f.tenantA.tenantId, BigInt(5), checkpoint);
-    expect(result.first_divergence).toMatchObject({ kind: 'CHECKPOINT_MISMATCH' });
+    const result = await verify(
+      store,
+      f.tenantA.tenantId,
+      BigInt(5),
+      checkpoint,
+    );
+    expect(result.first_divergence).toMatchObject({
+      kind: 'CHECKPOINT_MISMATCH',
+    });
   });
 
   it('an export restored into a fresh store verifies; an altered copy does not', async () => {
     const { f, store, rows } = await seedChain();
-    const exported = JSON.stringify(store.tables.audit_facts.rows, (_k, v) => (typeof v === 'bigint' ? `bigint:${v}` : v));
-    const revive = (text: string) => JSON.parse(text, (k, v) => (typeof v === 'string' && v.startsWith('bigint:') ? BigInt(v.slice(7)) : k === 'occurred_at' ? new Date(v) : v));
+    const exported = JSON.stringify(store.tables.audit_facts.rows, (_k, v) =>
+      typeof v === 'bigint' ? `bigint:${v}` : v,
+    );
+    const revive = (text: string) =>
+      JSON.parse(text, (k, v) =>
+        typeof v === 'string' && v.startsWith('bigint:')
+          ? BigInt(v.slice(7))
+          : k === 'occurred_at'
+            ? new Date(v)
+            : v,
+      );
     const restored = createDurableProcessStore(f);
     restored.tables.audit_facts.rows = revive(exported);
-    const ok = await verify(restored, f.tenantA.tenantId, BigInt(5), { sequence: BigInt(5), hash: rows[4].hash });
+    const ok = await verify(restored, f.tenantA.tenantId, BigInt(5), {
+      sequence: BigInt(5),
+      hash: rows[4].hash,
+    });
     expect(ok.verified).toBe(true);
     const altered = createDurableProcessStore(f);
     altered.tables.audit_facts.rows = revive(exported);
@@ -112,20 +160,43 @@ describe('FR-002 audit integrity', () => {
   it('a correction is a new linked fact; deleting the original breaks integrity', async () => {
     const { f, store, rows } = await seedChain(2);
     const correction = await store.db.$transaction((tx) =>
-      appendAuditFact(tx as never, fact(f.tenantA.tenantId, f.tenantA.s1.organizationId, 1, { factClass: 'CORRECTION', correctsId: rows[0].audit_event_id, outcomeVersion: 2, reasonCategory: 'grade_corrected' })),
+      appendAuditFact(
+        tx as never,
+        fact(f.tenantA.tenantId, f.tenantA.s1.organizationId, 1, {
+          factClass: 'CORRECTION',
+          correctsId: rows[0].audit_event_id,
+          outcomeVersion: 2,
+          reasonCategory: 'grade_corrected',
+        }),
+      ),
     );
     expect(correction.corrects_id).toBe(rows[0].audit_event_id);
     expect(store.tables.audit_facts.rows).toHaveLength(3);
-    expect((await verify(store, f.tenantA.tenantId, BigInt(3))).verified).toBe(true);
+    expect((await verify(store, f.tenantA.tenantId, BigInt(3))).verified).toBe(
+      true,
+    );
     store.tables.audit_facts.rows.splice(0, 1);
-    const from2 = await verifyTenantChain(store.db as never, f.tenantA.tenantId, BigInt(2), BigInt(3));
+    const from2 = await verifyTenantChain(
+      store.db as never,
+      f.tenantA.tenantId,
+      BigInt(2),
+      BigInt(3),
+    );
     expect(from2.verified).toBe(false);
   });
 
   it('a correction must link an existing fact of the same tenant', async () => {
     const { f, store, rows } = await seedChain(1);
     await expect(
-      store.db.$transaction((tx) => appendAuditFact(tx as never, fact(f.tenantB.tenantId, f.tenantB.s2.organizationId, 9, { factClass: 'CORRECTION', correctsId: rows[0].audit_event_id }))),
+      store.db.$transaction((tx) =>
+        appendAuditFact(
+          tx as never,
+          fact(f.tenantB.tenantId, f.tenantB.s2.organizationId, 9, {
+            factClass: 'CORRECTION',
+            correctsId: rows[0].audit_event_id,
+          }),
+        ),
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.AUDIT_CORRECTION_LINK_INVALID });
   });
 
@@ -138,7 +209,12 @@ describe('FR-002 audit integrity', () => {
     const f = fx();
     const store = createDurableProcessStore(f);
     await expect(
-      store.db.$transaction((tx) => appendAuditFact(tx as never, fact(f.tenantA.tenantId, null, 1, { targetRef: secret }))),
+      store.db.$transaction((tx) =>
+        appendAuditFact(
+          tx as never,
+          fact(f.tenantA.tenantId, null, 1, { targetRef: secret }),
+        ),
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.AUDIT_FACT_PAYLOAD_REJECTED });
     expect(store.tables.audit_facts.rows).toHaveLength(0);
   });
@@ -147,20 +223,44 @@ describe('FR-002 audit integrity', () => {
     const f = fx();
     const store = createDurableProcessStore(f);
     for (let i = 1; i <= 3; i++) {
-      await store.db.$transaction((tx) => appendAuditFact(tx as never, fact(f.tenantA.tenantId, f.tenantA.s1.organizationId, i)));
-      await store.db.$transaction((tx) => appendAuditFact(tx as never, fact(f.tenantB.tenantId, f.tenantB.s3.organizationId, i)));
+      await store.db.$transaction((tx) =>
+        appendAuditFact(
+          tx as never,
+          fact(f.tenantA.tenantId, f.tenantA.s1.organizationId, i),
+        ),
+      );
+      await store.db.$transaction((tx) =>
+        appendAuditFact(
+          tx as never,
+          fact(f.tenantB.tenantId, f.tenantB.s3.organizationId, i),
+        ),
+      );
     }
-    expect((await verify(store, f.tenantA.tenantId, BigInt(3))).verified).toBe(true);
-    expect((await verify(store, f.tenantB.tenantId, BigInt(3))).verified).toBe(true);
+    expect((await verify(store, f.tenantA.tenantId, BigInt(3))).verified).toBe(
+      true,
+    );
+    expect((await verify(store, f.tenantB.tenantId, BigInt(3))).verified).toBe(
+      true,
+    );
   });
 
   it('POST /audit-logs cannot create an audit fact or extend the chain (disabled by default)', async () => {
     const record = jest.fn();
     const controller = new AuditController({ record } as never, {} as never);
-    const req = { user: { sub: 'u1', tenant_id: 't1' }, authorizedRoleRows: [{ role: 'admin', organization_id: 'o1' }], ip: '127.0.0.1', headers: {} };
-    const call = controller.create({ action: 'grade.changed', entity_type: 'grade' } as never, req as never);
+    const req = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      authorizedRoleRows: [{ role: 'admin', organization_id: 'o1' }],
+      ip: '127.0.0.1',
+      headers: {},
+    };
+    const call = controller.create(
+      { action: 'grade.changed', entity_type: 'grade' } as never,
+      req as never,
+    );
     await expect(call).rejects.toBeInstanceOf(DomainException);
-    await expect(call).rejects.toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
+    await expect(call).rejects.toMatchObject({
+      code: ErrorCode.RELEASE_OPERATION_DISABLED,
+    });
     expect(record).not.toHaveBeenCalled();
   });
 });

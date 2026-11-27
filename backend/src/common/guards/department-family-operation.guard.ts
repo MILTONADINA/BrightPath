@@ -41,8 +41,7 @@ export type FamilyAdmissionDenial =
   | 'DEPARTMENT_FACT_AS_AUTHORITY';
 
 export type FamilyAdmissionDecision =
-  | { allowed: true }
-  | { allowed: false; reason: FamilyAdmissionDenial };
+  { allowed: true } | { allowed: false; reason: FamilyAdmissionDenial };
 
 const DISABLED_MESSAGE = 'This operation is not available.';
 const logger = new Logger('DepartmentFamilyOperation');

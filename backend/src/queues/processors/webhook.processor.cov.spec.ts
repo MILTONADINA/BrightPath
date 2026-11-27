@@ -20,7 +20,9 @@ describe('WebhookProcessor drain', () => {
 
   it('returns zero when the feature is not admitted', async () => {
     admitted.mockReturnValue(false);
-    await expect(processor.drain('worker-1', 2, new Date('2026-01-01T00:00:00Z'))).resolves.toBe(0);
+    await expect(
+      processor.drain('worker-1', 2, new Date('2026-01-01T00:00:00Z')),
+    ).resolves.toBe(0);
     expect(findMany).not.toHaveBeenCalled();
   });
 
@@ -31,16 +33,29 @@ describe('WebhookProcessor drain', () => {
       { id: 'd1', tenant_id: 't1', status: 'PENDING' },
       { id: 'd2', tenant_id: 't1', status: 'IN_FLIGHT' },
     ]);
-    updateMany.mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 });
+    updateMany
+      .mockResolvedValueOnce({ count: 0 })
+      .mockResolvedValueOnce({ count: 1 });
     findFirst.mockResolvedValue({
-      id: 'd2', tenant_id: 't1', organization_id: 'org-1', outbox_id: 'o1', subscription_id: 's1', attempt: 2,
+      id: 'd2',
+      tenant_id: 't1',
+      organization_id: 'org-1',
+      outbox_id: 'o1',
+      subscription_id: 's1',
+      attempt: 2,
     });
     const attempt = jest.spyOn(processor, 'attempt').mockResolvedValue();
     await expect(processor.drain('worker-1', 2, now)).resolves.toBe(1);
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 2 }));
-    expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ id: 'd2', tenant_id: 't1', status: 'IN_FLIGHT' }),
-    }));
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'd2',
+          tenant_id: 't1',
+          status: 'IN_FLIGHT',
+        }),
+      }),
+    );
     expect(attempt).toHaveBeenCalled();
   });
 });

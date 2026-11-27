@@ -12,12 +12,17 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiExtraModels,
   ApiOkResponse,
   ApiResponse,
 } from '@nestjs/swagger';
 import { PaymentsGatewayService } from './payments-gateway.service';
 import { FinanceBankService } from './finance-bank.service';
-import { AirtelInitiateDto, BankInitiateDto } from './dto/payments-gateway.dto';
+import {
+  AirtelInitiateDto,
+  BankInitiateDto,
+  StripeRefundDto,
+} from './dto/payments-gateway.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -107,6 +112,10 @@ export class PaymentsGatewayController {
   @ApiOperation({
     summary: 'Refund a Stripe payment (disabled: no provider refund operation)',
   })
+  // The disabled route reads no header and no body (INV-SEC-008), so it
+  // publishes neither; their removal is a reviewed gate [63] exception citing
+  // FR-029. The released schema stays a component for generated clients.
+  @ApiExtraModels(StripeRefundDto)
   @LegacyFinanceWriterRoute()
   stripeRefund(): never {
     throw disabledOperation();

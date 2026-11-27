@@ -37,7 +37,9 @@ export async function listLearnerAttempts(
     select: { id: true, attempt_no: true, state: true },
   });
   const page = rows.slice(0, take);
-  const facts = await Promise.all(page.map((row) => attemptFacts(prisma, scope, row.id)));
+  const facts = await Promise.all(
+    page.map((row) => attemptFacts(prisma, scope, row.id)),
+  );
   const fileIds = facts.flatMap((f) => (f.fileId ? [f.fileId] : []));
   const states = fileIds.length
     ? await files.statesFor({
@@ -50,8 +52,16 @@ export async function listLearnerAttempts(
   const data = page.map((row, i) => ({
     ...attemptBody(row, facts[i]),
     files: facts[i].fileId
-      ? [{ fileId: facts[i].fileId, state: states.get(facts[i].fileId as string) ?? 'UNKNOWN' }]
+      ? [
+          {
+            fileId: facts[i].fileId,
+            state: states.get(facts[i].fileId as string) ?? 'UNKNOWN',
+          },
+        ]
       : [],
   }));
-  return { data, nextCursor: rows.length > take ? page[page.length - 1].id : null };
+  return {
+    data,
+    nextCursor: rows.length > take ? page[page.length - 1].id : null,
+  };
 }

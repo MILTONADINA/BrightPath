@@ -22,11 +22,13 @@ export const OFFLINE_RECOVERY_EXPORT_THROTTLE = {
 } as const;
 
 /** Pack manifest/download, preload and conflict reads: 30 per minute. */
-export function OfflineRecoveryReadThrottle(): MethodDecorator & ClassDecorator {
+export function OfflineRecoveryReadThrottle(): MethodDecorator &
+  ClassDecorator {
   return Throttle({ long: { ...OFFLINE_RECOVERY_READ_THROTTLE.long } });
 }
 
 /** Pack creation and sync offline-pack export: 10 per minute. */
-export function OfflineRecoveryExportThrottle(): MethodDecorator & ClassDecorator {
+export function OfflineRecoveryExportThrottle(): MethodDecorator &
+  ClassDecorator {
   return Throttle({ long: { ...OFFLINE_RECOVERY_EXPORT_THROTTLE.long } });
 }

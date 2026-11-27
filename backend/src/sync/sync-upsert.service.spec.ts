@@ -1578,6 +1578,9 @@ describe('SyncUpsertService', () => {
   it('dedup lookups do NOT filter out soft-deleted rows (tombstone visible)', async () => {
     await service.upsert('grades', gradeRaw(), USER, TENANT);
     // Both the id-based and natural-key lookups must omit a deleted_at filter.
+    expect(Array.from(tx.grades.findFirst.mock.calls).length).toBeGreaterThan(
+      0,
+    );
     for (const call of tx.grades.findFirst.mock.calls) {
       expect(call[0].where).not.toHaveProperty('deleted_at');
     }

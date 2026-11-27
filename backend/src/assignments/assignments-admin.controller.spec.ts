@@ -114,9 +114,17 @@ describe('AssignmentsAdminController', () => {
     });
 
     it('delegates only tenant, id and actor (the service refuses the flag flip)', async () => {
-      mockAssignmentsService.publish.mockRejectedValue(new Error('LEGACY_PATH_DENIED'));
-      await expect(controller.publish('asgn-1', req)).rejects.toThrow('LEGACY_PATH_DENIED');
-      expect(mockAssignmentsService.publish).toHaveBeenCalledWith('asgn-1', 't1', 'u1');
+      mockAssignmentsService.publish.mockRejectedValue(
+        new Error('LEGACY_PATH_DENIED'),
+      );
+      await expect(controller.publish('asgn-1', req)).rejects.toThrow(
+        'LEGACY_PATH_DENIED',
+      );
+      expect(mockAssignmentsService.publish).toHaveBeenCalledWith(
+        'asgn-1',
+        't1',
+        'u1',
+      );
     });
 
     it('leaves create, update, close and remove outside the cutover guard', () => {
@@ -252,7 +260,11 @@ describe('AssignmentsAdminController', () => {
  */
 function adminControllerWithRealService() {
   const prisma = {
-    lms_assignments: { update: jest.fn(), updateMany: jest.fn(), findFirst: jest.fn() },
+    lms_assignments: {
+      update: jest.fn(),
+      updateMany: jest.fn(),
+      findFirst: jest.fn(),
+    },
     $transaction: jest.fn(),
   };
   const service = new RealAssignmentsService(prisma as never, {} as never);
@@ -268,9 +280,11 @@ describe('BP-BLUEPRINT-0653-001', () => {
       'RELEASE.OPERATION.DISABLED',
     );
     const { prisma, controller } = adminControllerWithRealService();
-    expect(await codeOf(Promise.resolve().then(() => controller.publish('a-1', adminReq)))).toBe(
-      'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
-    );
+    expect(
+      await codeOf(
+        Promise.resolve().then(() => controller.publish('a-1', adminReq)),
+      ),
+    ).toBe('LMS.ASSIGNMENT.LEGACY_PATH_DENIED');
     expect(prisma.lms_assignments.update).not.toHaveBeenCalled();
     expect(prisma.lms_assignments.updateMany).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -282,20 +296,26 @@ describe('BP-BLUEPRINT-0653-001', () => {
     const handler = AssignmentsAdminController.prototype.publish;
     // Deprecated in favour of the versioned POST /assignments/:id/publications route.
     expect(routeIsDeprecated(handler)).toBe(true);
-    const operation = Reflect.getMetadata('swagger/apiOperation', handler) as { description?: string };
-    expect(operation.description).toContain('POST /assignments/:id/publications');
+    const operation = Reflect.getMetadata('swagger/apiOperation', handler) as {
+      description?: string;
+    };
+    expect(operation.description).toContain(
+      'POST /assignments/:id/publications',
+    );
     // No profile, including the first school profile, admits the legacy surface.
     for (const profile of [undefined, 'FIRST_SCHOOL_PORTAL_V1']) {
-      expect(await admissionCode(AssignmentsAdminController, handler, profile)).toBe(
-        'RELEASE.OPERATION.DISABLED',
-      );
+      expect(
+        await admissionCode(AssignmentsAdminController, handler, profile),
+      ).toBe('RELEASE.OPERATION.DISABLED');
     }
     // A repeated call stays a refusal: nothing is written, so nothing can be duplicated.
     const { prisma, controller } = adminControllerWithRealService();
     for (let i = 0; i < 2; i += 1) {
-      expect(await codeOf(Promise.resolve().then(() => controller.publish('a-1', adminReq)))).toBe(
-        'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
-      );
+      expect(
+        await codeOf(
+          Promise.resolve().then(() => controller.publish('a-1', adminReq)),
+        ),
+      ).toBe('LMS.ASSIGNMENT.LEGACY_PATH_DENIED');
     }
     expect(prisma.lms_assignments.update).not.toHaveBeenCalled();
   });

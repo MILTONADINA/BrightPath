@@ -17,7 +17,9 @@ import { HealthController } from '../health.controller';
 const FORBIDDEN_KEY = /custody|parameter|legacy|security_profile|unbound/i;
 
 function healthController() {
-  const prisma = { $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]) };
+  const prisma = {
+    $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
+  };
   const cache = { isAvailable: jest.fn().mockReturnValue(true) };
   return new HealthController(prisma as never, cache as never);
 }
@@ -41,8 +43,19 @@ describe('BPA-SESSION-CUSTODY public health probes are unchanged', () => {
   it('US-34.2 GET /health/detailed keeps exactly its monitoring keys and gains no custody, parameter or legacy field', async () => {
     const res = { status: jest.fn() };
     const body = await healthController().getDetailedHealth(res as never);
-    expect(Object.keys(body).sort()).toEqual(['checks', 'provider', 'status', 'uptime', 'version']);
-    expect(Object.keys(body.checks).sort()).toEqual(['artifact', 'cache', 'database', 'releaseAuthority']);
+    expect(Object.keys(body).sort()).toEqual([
+      'checks',
+      'provider',
+      'status',
+      'uptime',
+      'version',
+    ]);
+    expect(Object.keys(body.checks).sort()).toEqual([
+      'artifact',
+      'cache',
+      'database',
+      'releaseAuthority',
+    ]);
     for (const key of allKeys(body)) expect(key).not.toMatch(FORBIDDEN_KEY);
   });
 });
@@ -55,15 +68,23 @@ describe('BPA-SESSION-CUSTODY operator readiness denial', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('US-34.1 a non-operator call to GET /platform/system/health gets 403 and one redacted denial line', async () => {
-    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
-    const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const log = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+    const error = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
     // FR-014: RolesGuard reads one per-request snapshot of the live rows.
     const prisma = requestSnapshotPrisma(TENANT, {
       user_roles: {
         findMany: jest
           .fn()
-          .mockResolvedValue([{ role: 'teacher', tenant_id: TENANT, organization_id: SCHOOL }]),
+          .mockResolvedValue([
+            { role: 'teacher', tenant_id: TENANT, organization_id: SCHOOL },
+          ]),
         findFirst: jest.fn(),
       },
     });
@@ -85,11 +106,17 @@ describe('BPA-SESSION-CUSTODY operator readiness denial', () => {
       switchToHttp: () => ({ getRequest: () => request }),
     };
 
-    const err = await guard.canActivate(context as never).catch((e: unknown) => e);
+    const err = await guard
+      .canActivate(context as never)
+      .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ForbiddenException);
     expect((err as ForbiddenException).getStatus()).toBe(403);
 
-    const lines = [...warn.mock.calls, ...log.mock.calls, ...error.mock.calls].map((c) => String(c[0]));
+    const lines = [
+      ...warn.mock.calls,
+      ...log.mock.calls,
+      ...error.mock.calls,
+    ].map((c) => String(c[0]));
     expect(lines).toHaveLength(1);
     const parsed = JSON.parse(lines[0]) as Record<string, unknown>;
     expect(parsed).toEqual({

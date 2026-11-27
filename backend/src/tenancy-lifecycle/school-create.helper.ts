@@ -7,7 +7,11 @@ import {
 } from '../common/organization-scope.helper';
 import { INSTITUTION_LEAF_TYPE } from '../organization/organization-institutions-taxonomy.constants';
 import type { TenancyLifecycleSchoolCreateResponseDto } from './dto/school-create.dto';
-import { GROUP_ROOT_TYPE, loadTenantNode, type TopologyNode } from './school-move.helper';
+import {
+  GROUP_ROOT_TYPE,
+  loadTenantNode,
+  type TopologyNode,
+} from './school-move.helper';
 
 /**
  * ADR-006 items 2, 3 and 9: a school leaf is created only directly under a
@@ -25,7 +29,12 @@ export async function loadGroupRootForCreate(
     throw new DomainException(
       ErrorCode.SCHOOL_CREATE_PARENT_INVALID,
       'A school can only be created directly under a group of your organization',
-      { reason: root.type !== GROUP_ROOT_TYPE ? 'PARENT_NOT_GROUP_ROOT' : 'PARENT_NOT_ROOT' },
+      {
+        reason:
+          root.type !== GROUP_ROOT_TYPE
+            ? 'PARENT_NOT_GROUP_ROOT'
+            : 'PARENT_NOT_ROOT',
+      },
     );
   }
   return root;
@@ -105,7 +114,9 @@ interface CreationRow {
 }
 
 /** Response projection: the creation fact only, never another tenant's data. */
-export function projectCreation(row: CreationRow): TenancyLifecycleSchoolCreateResponseDto {
+export function projectCreation(
+  row: CreationRow,
+): TenancyLifecycleSchoolCreateResponseDto {
   return {
     id: row.id,
     tenant_id: row.tenant_id,

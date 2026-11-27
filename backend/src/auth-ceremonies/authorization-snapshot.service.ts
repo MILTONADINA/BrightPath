@@ -15,7 +15,12 @@ import {
   type OperationRequirement,
 } from './capability-decision.helper';
 
-const REVOKED_STATUSES = new Set(['suspended', 'locked', 'revoked', 'disabled']);
+const REVOKED_STATUSES = new Set([
+  'suspended',
+  'locked',
+  'revoked',
+  'disabled',
+]);
 const ACTIVE_TENANT_STATUSES = new Set(['active', 'trial']);
 const ACTIVE_SUBSCRIPTIONS = new Set(['active', 'trialing']);
 
@@ -35,18 +40,31 @@ export function tenantStateFromRow(row: {
 }
 
 /** public_users fields both `user` and `revoked` derive from (one row read). */
-export const SNAPSHOT_USER_SELECT = { status: true, deleted_at: true, tenant_id: true } as const;
+export const SNAPSHOT_USER_SELECT = {
+  status: true,
+  deleted_at: true,
+  tenant_id: true,
+} as const;
 
-type SnapshotUserRow = { status: string; deleted_at: Date | null; tenant_id: string | null };
+type SnapshotUserRow = {
+  status: string;
+  deleted_at: Date | null;
+  tenant_id: string | null;
+};
 
 /** Source `user` answer from one public_users row. */
 export function snapshotUserFromRow(row: SnapshotUserRow | null) {
   if (!row) return null;
-  return { active: row.status === 'active' && row.deleted_at === null, tenantId: row.tenant_id };
+  return {
+    active: row.status === 'active' && row.deleted_at === null,
+    tenantId: row.tenant_id,
+  };
 }
 
 /** Source `revoked` answer from the same public_users row. */
-export function snapshotRevokedFromRow(row: { status: string } | null): boolean {
+export function snapshotRevokedFromRow(
+  row: { status: string } | null,
+): boolean {
   return !row || REVOKED_STATUSES.has(row.status);
 }
 
@@ -99,7 +117,11 @@ export class AuthorizationSnapshotService implements AuthorizationSources {
    */
   async forRequest(
     req: object,
-    session: { subjectId: string; assurance: Assurance; leafSchoolId: string | null },
+    session: {
+      subjectId: string;
+      assurance: Assurance;
+      leafSchoolId: string | null;
+    },
   ): Promise<AuthorizationSnapshot> {
     const existing = readSnapshot(req);
     if (existing) {

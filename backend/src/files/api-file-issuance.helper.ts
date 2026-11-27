@@ -31,7 +31,9 @@ export async function resolveFileLifecycleScope(
 }
 
 /** Safe headers for proxied bytes: forced download, no sniffing, no caching. */
-export function promotedContentHeaders(mimeType: string): Record<string, string> {
+export function promotedContentHeaders(
+  mimeType: string,
+): Record<string, string> {
   return {
     'Content-Type': mimeType,
     'Content-Disposition': attachmentDisposition('download'),

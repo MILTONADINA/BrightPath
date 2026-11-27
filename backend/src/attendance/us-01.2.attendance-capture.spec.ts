@@ -38,9 +38,7 @@ describe('US-01.2 deliberate attendance capture', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prisma = configuredPrismaMock();
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
   });
 
   it('a stale roster cannot overwrite another teacher commit: typed conflict, no write', async () => {

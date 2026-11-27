@@ -46,7 +46,9 @@ export function activationSource(
   return { admittedOperations, cellsFor: () => cells };
 }
 
-export const ALL_SETUP_OPERATIONS = Object.values(INSTITUTION_SETUP_CAPABILITIES);
+export const ALL_SETUP_OPERATIONS = Object.values(
+  INSTITUTION_SETUP_CAPABILITIES,
+);
 
 const cmp = (value: unknown, cond: unknown): boolean => {
   if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
@@ -72,7 +74,9 @@ export interface RecordedCall {
 }
 
 /** In-memory Prisma double recording every where clause it receives. */
-export function createFakePrisma(roles: Array<{ role: string; organization_id: string | null }>) {
+export function createFakePrisma(
+  roles: Array<{ role: string; organization_id: string | null }>,
+) {
   const tables: Record<string, Row[]> = {
     organizations: [{ id: GROUP_ROOT, tenant_id: TENANT, type: 'group' }],
   };
@@ -86,29 +90,59 @@ export function createFakePrisma(roles: Array<{ role: string; organization_id: s
     if (!orderBy) return list;
     const [[key, dir]] = Object.entries(orderBy);
     return [...list].sort((a, b) => {
-      const l = a[key] instanceof Date ? (a[key] as Date).getTime() : (a[key] as number);
-      const r = b[key] instanceof Date ? (b[key] as Date).getTime() : (b[key] as number);
+      const l =
+        a[key] instanceof Date
+          ? (a[key] as Date).getTime()
+          : (a[key] as number);
+      const r =
+        b[key] instanceof Date
+          ? (b[key] as Date).getTime()
+          : (b[key] as number);
       return dir === 'desc' ? r - l : l - r;
     });
   };
   const delegate = (model: string) => ({
     findFirst: async (a: { where?: Row; orderBy?: Row } = {}) => {
-      calls.push({ model, op: 'findFirst', where: a.where, inTransaction: txDepth > 0 });
-      return sort(rows(model).filter((r) => match(r, a.where)), a.orderBy)[0] ?? null;
+      calls.push({
+        model,
+        op: 'findFirst',
+        where: a.where,
+        inTransaction: txDepth > 0,
+      });
+      return (
+        sort(
+          rows(model).filter((r) => match(r, a.where)),
+          a.orderBy,
+        )[0] ?? null
+      );
     },
     findMany: async (a: { where?: Row; orderBy?: Row; take?: number } = {}) => {
-      calls.push({ model, op: 'findMany', where: a.where, inTransaction: txDepth > 0 });
-      const list = sort(rows(model).filter((r) => match(r, a.where)), a.orderBy);
+      calls.push({
+        model,
+        op: 'findMany',
+        where: a.where,
+        inTransaction: txDepth > 0,
+      });
+      const list = sort(
+        rows(model).filter((r) => match(r, a.where)),
+        a.orderBy,
+      );
       return a.take ? list.slice(0, a.take) : list;
     },
     count: async (a: { where?: Row } = {}) => {
-      calls.push({ model, op: 'count', where: a.where, inTransaction: txDepth > 0 });
+      calls.push({
+        model,
+        op: 'count',
+        where: a.where,
+        inTransaction: txDepth > 0,
+      });
       return rows(model).filter((r) => match(r, a.where)).length;
     },
     create: async (a: { data: Row }) => {
       calls.push({ model, op: 'create', inTransaction: txDepth > 0 });
       const unique =
-        model === 'institution_taxonomy_versions' || model === 'institution_policy_versions';
+        model === 'institution_taxonomy_versions' ||
+        model === 'institution_policy_versions';
       if (
         unique &&
         rows(model).some(
@@ -145,7 +179,9 @@ export function createFakePrisma(roles: Array<{ role: string; organization_id: s
     audit_logs: delegate('audit_logs'),
     $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
       txDepth += 1;
-      const lengths = Object.fromEntries(Object.entries(tables).map(([k, v]) => [k, v.length]));
+      const lengths = Object.fromEntries(
+        Object.entries(tables).map(([k, v]) => [k, v.length]),
+      );
       try {
         return await fn(prisma);
       } catch (error) {
@@ -169,9 +205,21 @@ export function buildServices(
   const fake = createFakePrisma(roles);
   return {
     ...fake,
-    institutions: new OrganizationInstitutionsService(fake.prisma, grants, source),
-    taxonomy: new OrganizationInstitutionsTaxonomyService(fake.prisma, grants, source),
-    policy: new OrganizationInstitutionPolicyService(fake.prisma, grants, source),
+    institutions: new OrganizationInstitutionsService(
+      fake.prisma,
+      grants,
+      source,
+    ),
+    taxonomy: new OrganizationInstitutionsTaxonomyService(
+      fake.prisma,
+      grants,
+      source,
+    ),
+    policy: new OrganizationInstitutionPolicyService(
+      fake.prisma,
+      grants,
+      source,
+    ),
   };
 }
 
@@ -192,9 +240,15 @@ export const completePolicy = (
   base_version_no: null,
   effective_from: '2026-01-01T00:00:00.000Z',
   age: { age_of_majority_years: 18 },
-  guardian: { minor_requires_guardian: true, adult_guardian_access: 'explicit_grant_only' },
+  guardian: {
+    minor_requires_guardian: true,
+    adult_guardian_access: 'explicit_grant_only',
+  },
   calendar: { calendar_ref: 'cal-2026', timezone: 'Africa/Nairobi' },
   grading: { grading_scheme_ref: 'scheme-v1' },
-  attendance: { attendance_mode: 'per_session', notify_guardian_of_minor_absence: true },
+  attendance: {
+    attendance_mode: 'per_session',
+    notify_guardian_of_minor_absence: true,
+  },
   ...over,
 });

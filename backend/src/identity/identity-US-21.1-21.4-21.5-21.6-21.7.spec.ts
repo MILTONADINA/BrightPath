@@ -168,6 +168,7 @@ describe('US-21.6 / FR-015 / FR-009 context selection', () => {
   it('the denial is uniform and names no school', () => {
     try {
       selectContext('t-1', [], ORG_A);
+      throw new Error('expected a denial');
     } catch (error) {
       const e = error as DomainException;
       expect(e.code).toBe(ErrorCode.IDENTITY_CONTEXT_DENIED);

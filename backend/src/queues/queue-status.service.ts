@@ -90,29 +90,32 @@ export class QueueStatusService {
       this.prisma.job_queue.count({ where: { ...where, status } });
 
     const take = Math.min(Math.max(failureLimit, 1), DEAD_LETTER_LIST_MAX);
-    const [pending, processing, failed, blocked, recent, deadLettered, dead] = await Promise.all([
-      count('pending'),
-      count('processing'),
-      count('failed'),
-      count('blocked'),
-      controlPlaneOnly
-        ? Promise.resolve([] as FailedJobRow[])
-        : this.prisma.job_queue.findMany({
-            where: { ...where, status: 'failed' },
-            orderBy: { updated_at: 'desc' },
-            take,
-            select: FAILED_JOB_SELECT,
-          }),
-      this.prisma.job_queue.count({ where: { ...where, dead_lettered_at: { not: null } } }),
-      controlPlaneOnly
-        ? Promise.resolve([] as FailedJobRow[])
-        : this.prisma.job_queue.findMany({
-            where: { ...where, dead_lettered_at: { not: null } },
-            orderBy: [{ dead_lettered_at: 'desc' }, { id: 'desc' }],
-            take,
-            select: FAILED_JOB_SELECT,
-          }),
-    ]);
+    const [pending, processing, failed, blocked, recent, deadLettered, dead] =
+      await Promise.all([
+        count('pending'),
+        count('processing'),
+        count('failed'),
+        count('blocked'),
+        controlPlaneOnly
+          ? Promise.resolve([] as FailedJobRow[])
+          : this.prisma.job_queue.findMany({
+              where: { ...where, status: 'failed' },
+              orderBy: { updated_at: 'desc' },
+              take,
+              select: FAILED_JOB_SELECT,
+            }),
+        this.prisma.job_queue.count({
+          where: { ...where, dead_lettered_at: { not: null } },
+        }),
+        controlPlaneOnly
+          ? Promise.resolve([] as FailedJobRow[])
+          : this.prisma.job_queue.findMany({
+              where: { ...where, dead_lettered_at: { not: null } },
+              orderBy: [{ dead_lettered_at: 'desc' }, { id: 'desc' }],
+              take,
+              select: FAILED_JOB_SELECT,
+            }),
+      ]);
 
     return {
       pending,
@@ -135,7 +138,10 @@ export class QueueStatusService {
         scope.userId,
       );
       if (orgScope.tenantWide) {
-        return { where: { tenant_id: scope.tenantId }, controlPlaneOnly: false };
+        return {
+          where: { tenant_id: scope.tenantId },
+          controlPlaneOnly: false,
+        };
       }
       if (orgScope.organizationIds.length > 0) {
         return {
@@ -154,7 +160,10 @@ export class QueueStatusService {
       scope.userId,
     );
     if (!global) {
-      return this.deny(scope, 'no tenant context and no global control-plane capability row');
+      return this.deny(
+        scope,
+        'no tenant context and no global control-plane capability row',
+      );
     }
     // Control-plane counts only: granted by a global capability row.
     return { where: {}, controlPlaneOnly: true };

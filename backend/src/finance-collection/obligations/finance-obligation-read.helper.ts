@@ -101,7 +101,8 @@ function toItemResponse(row: {
     refusal_reason:
       row.refusal_reason as FinanceObligationItemResponseDto['refusal_reason'],
     invoice_id: row.invoice_id,
-    amount: row.amount === null ? null : new Prisma.Decimal(row.amount).toFixed(2),
+    amount:
+      row.amount === null ? null : new Prisma.Decimal(row.amount).toFixed(2),
     currency: row.currency,
   };
 }

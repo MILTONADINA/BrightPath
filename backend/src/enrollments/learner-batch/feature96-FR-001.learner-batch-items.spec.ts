@@ -11,7 +11,11 @@ import {
   validationPrisma,
 } from './learner-batch.spec-helper';
 
-const scope = { tenantId: TENANT, organizationId: SCHOOL, academicYearId: YEAR };
+const scope = {
+  tenantId: TENANT,
+  organizationId: SCHOOL,
+  academicYearId: YEAR,
+};
 
 describe('Feature 96 FR-001 (BP-BLUEPRINT-0472-001): one stable identity and one outcome per learner item', () => {
   it('keys items by school learner number: a later repeat in the batch is skipped_duplicate', async () => {
@@ -35,7 +39,10 @@ describe('Feature 96 FR-001 (BP-BLUEPRINT-0472-001): one stable identity and one
     const findings = await validateLearnerBatchItems(
       validationPrisma() as never,
       scope,
-      [rosterItem(1), rosterItem(2, { first_name: 'First1', last_name: 'Last1' })],
+      [
+        rosterItem(1),
+        rosterItem(2, { first_name: 'First1', last_name: 'Last1' }),
+      ],
     );
     expect(findings.map((f) => f.duplicate_of_index)).toEqual([null, null]);
     expect(findings.every((f) => f.outcome === 'pending')).toBe(true);
@@ -47,7 +54,11 @@ describe('Feature 96 FR-001 (BP-BLUEPRINT-0472-001): one stable identity and one
         students: [
           { admission_number: 'LN-1', current_status: 'active' },
           { admission_number: 'LN-2', current_status: 'graduated' },
-          { admission_number: 'LN-3', current_status: 'active', organization_id: OTHER_SCHOOL },
+          {
+            admission_number: 'LN-3',
+            current_status: 'active',
+            organization_id: OTHER_SCHOOL,
+          },
         ],
       }) as never,
       scope,

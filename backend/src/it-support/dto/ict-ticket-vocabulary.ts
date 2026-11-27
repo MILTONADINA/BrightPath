@@ -13,7 +13,12 @@ export const ICT_TICKET_STATUSES = [
 ] as const;
 export type IctTicketStatus = (typeof ICT_TICKET_STATUSES)[number];
 
-export const ICT_TICKET_PRIORITIES = ['low', 'normal', 'high', 'critical'] as const;
+export const ICT_TICKET_PRIORITIES = [
+  'low',
+  'normal',
+  'high',
+  'critical',
+] as const;
 export type IctTicketPriority = (typeof ICT_TICKET_PRIORITIES)[number];
 
 /**

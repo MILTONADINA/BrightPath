@@ -32,7 +32,8 @@ describe('restricted recovery authority survives profile disable and staff exit 
 
     // Profile disabled after initiation: ordinary payroll routes refuse.
     process.env.PAYROLL_ENABLED = 'false';
-    await expect(f.controller.paymentSummary(f.req(APPROVER), run.runId),
+    await expect(
+      f.controller.paymentSummary(f.req(APPROVER), run.runId),
     ).rejects.toThrow(ForbiddenException);
 
     // The recovery grant still reads every initiated instruction and its state.
@@ -53,10 +54,11 @@ describe('restricted recovery authority survives profile disable and staff exit 
     await f.controller.calculate(f.req(PREPARER), run.runId);
 
     // Same run, recovery principal: it cannot approve (no payroll.approve).
-    await expect(f.controller.approve(f.req(RECOVERY), run.runId)).rejects.toThrow(
-      ForbiddenException,
-    );
-    await expect(f.exports.generateBankFile(f.actor(RECOVERY), run.runId),
+    await expect(
+      f.controller.approve(f.req(RECOVERY), run.runId),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      f.exports.generateBankFile(f.actor(RECOVERY), run.runId),
     ).rejects.toThrow(ForbiddenException);
   });
 
@@ -64,11 +66,17 @@ describe('restricted recovery authority survives profile disable and staff exit 
     const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
     await f.controller.calculate(f.req(PREPARER), run.runId);
     await f.controller.approve(f.req(APPROVER), run.runId);
-    await f.controller.createInstructions(f.req(APPROVER), run.runId, INITIATE_BODY);
+    await f.controller.createInstructions(
+      f.req(APPROVER),
+      run.runId,
+      INITIATE_BODY,
+    );
 
-    await expect(f.recovery.instructionStates(f.req(APPROVER), run.runId),
+    await expect(
+      f.recovery.instructionStates(f.req(APPROVER), run.runId),
     ).rejects.toThrow(NotFoundException);
-    await expect(f.recovery.instructionStates(f.req('stranger-9'), run.runId),
+    await expect(
+      f.recovery.instructionStates(f.req('stranger-9'), run.runId),
     ).rejects.toThrow(NotFoundException);
   });
 });

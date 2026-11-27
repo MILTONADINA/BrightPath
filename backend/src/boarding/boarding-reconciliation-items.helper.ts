@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   actorDormitoryGrants,
@@ -729,6 +730,11 @@ export async function listReconciliationItems(
           next = { source, id: ids[k], exclusive: false };
           break scan;
         }
+        assertMaterializationWithinLimit(
+          out.length,
+          1,
+          'boarding reconciliation page',
+        );
         draft.state = state;
         out.push(draft);
       }

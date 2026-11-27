@@ -88,7 +88,9 @@ export class RecordBoundariesMessageClassService {
           digest,
         },
         async () => {
-          if (!(await isSenderAssignedToClass(this.prisma, classScope, actorId))) {
+          if (
+            !(await isSenderAssignedToClass(this.prisma, classScope, actorId))
+          ) {
             throw senderNotAuthorized();
           }
           const attachmentFileIds = await assertAcceptedAttachments(

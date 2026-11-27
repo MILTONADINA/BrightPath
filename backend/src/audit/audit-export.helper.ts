@@ -21,7 +21,10 @@ export interface AuditExportActor {
 
 /** Another tenant's or school's snapshot is identity-opaque 404. */
 export function auditExportNotFound(): DomainException {
-  return new DomainException(ErrorCode.AUDIT_EXPORT_NOT_FOUND, 'Export not found');
+  return new DomainException(
+    ErrorCode.AUDIT_EXPORT_NOT_FOUND,
+    'Export not found',
+  );
 }
 
 /**
@@ -60,11 +63,18 @@ export async function loadScopedSnapshot(
 export async function cohortScopeFor(
   prisma: PrismaService,
   tenantId: string,
-  snapshot: { organization_id: string | null; window_start: Date; window_end: Date },
+  snapshot: {
+    organization_id: string | null;
+    window_start: Date;
+    window_end: Date;
+  },
 ) {
   const school = snapshot.organization_id
     ? await prisma.schools.findFirst({
-        where: { tenant_id: tenantId, organization_id: snapshot.organization_id },
+        where: {
+          tenant_id: tenantId,
+          organization_id: snapshot.organization_id,
+        },
         select: { id: true },
       })
     : null;

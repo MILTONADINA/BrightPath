@@ -63,8 +63,14 @@ export class SecurityRoundObservationsController {
   @ApiOperation({
     summary: 'An assigned round with its server-computed completion state',
   })
-  @ApiResponse({ status: 200, description: 'Round view (own observations only)' })
-  @ApiResponse({ status: 404, description: 'Not assigned to you in your school' })
+  @ApiResponse({
+    status: 200,
+    description: 'Round view (own observations only)',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Not assigned to you in your school',
+  })
   async get(
     @Param('roundId', ParseUUIDPipe) roundId: string,
     @Request() req: ExpressRequest,
@@ -78,7 +84,10 @@ export class SecurityRoundObservationsController {
     summary:
       'Record one checkpoint observation with capture provenance (security_round_observation.record)',
   })
-  @ApiResponse({ status: 201, description: 'Recorded, or the duplicate reconciled' })
+  @ApiResponse({
+    status: 201,
+    description: 'Recorded, or the duplicate reconciled',
+  })
   @ApiResponse({ status: 400, description: 'SYNC.ROUND_TIME_AHEAD' })
   @ApiResponse({ status: 403, description: 'SECURITY.ROUND.NOT_ASSIGNED' })
   async record(
@@ -86,6 +95,10 @@ export class SecurityRoundObservationsController {
     @Body() dto: SecurityOpsRoundObservationDto,
     @Request() req: ExpressRequest,
   ) {
-    return this.rounds.record(await this.actors.resolve(req.user), roundId, dto);
+    return this.rounds.record(
+      await this.actors.resolve(req.user),
+      roundId,
+      dto,
+    );
   }
 }

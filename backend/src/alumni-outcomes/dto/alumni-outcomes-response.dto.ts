@@ -49,10 +49,18 @@ export class AlumniOutcomesChapterViewDto {
   @ApiProperty({ enum: ['NOT_ACTIVE', 'APPROVED_NO_IMPLEMENTATION_CLAIM'] })
   implementation!: 'NOT_ACTIVE' | 'APPROVED_NO_IMPLEMENTATION_CLAIM';
 
-  @ApiProperty({ type: Number, enum: [0], description: 'Members are never inferred' })
+  @ApiProperty({
+    type: Number,
+    enum: [0],
+    description: 'Members are never inferred',
+  })
   inferred_members!: 0;
 
-  @ApiProperty({ type: Boolean, enum: [false], description: 'A chapter is never wire authority' })
+  @ApiProperty({
+    type: Boolean,
+    enum: [false],
+    description: 'A chapter is never wire authority',
+  })
   wire_authority!: false;
 }
 

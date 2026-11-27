@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every clinical-referrals production file and asserts none defines a receipt state literal.
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { ConflictException, RequestMethod } from '@nestjs/common';
@@ -276,7 +277,13 @@ describe('US-07.7 issue or update a minimum-data referral', () => {
       /receiv|deliver|acknowledg|read_at|seen/i,
     );
     expect(Object.keys(issued).sort()).toEqual(
-      ['dispatch_state', 'follow_up_state', 'id', 'replayed', 'version_no'].sort(),
+      [
+        'dispatch_state',
+        'follow_up_state',
+        'id',
+        'replayed',
+        'version_no',
+      ].sort(),
     );
     // No production source in the module defines a receipt state.
     const dir = __dirname;
@@ -286,7 +293,11 @@ describe('US-07.7 issue or update a minimum-data referral', () => {
       const code = readFileSync(join(dir, file), 'utf8')
         .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/\/\/.*$/gm, '');
-      expect({ file, hit: /['"`](received|delivered|acknowledged)['"`]/.exec(code)?.[0] ?? null }).toEqual({
+      expect({
+        file,
+        hit:
+          /['"`](received|delivered|acknowledged)['"`]/.exec(code)?.[0] ?? null,
+      }).toEqual({
         file,
         hit: null,
       });
@@ -297,11 +308,9 @@ describe('US-07.7 issue or update a minimum-data referral', () => {
     const issued = await controller.issue(issueDto(), req());
     await controller.update(issued.id, updateDto(), req());
     // The referral path touched only the learner lookup and the referral table.
-    expect([...delegates]
-        .filter((d) => !d.startsWith('$') && d !== 'then')
-        .sort()).toEqual(
-      ['clinical_referrals', 'students'],
-    );
+    expect(
+      [...delegates].filter((d) => !d.startsWith('$') && d !== 'then').sort(),
+    ).toEqual(['clinical_referrals', 'students']);
     expect(raw.clinical_referrals.create).toHaveBeenCalledTimes(1);
     // The recipient is only asked about, never granted anything.
     for (const [input] of authority.recipientHasAuthority.mock.calls) {

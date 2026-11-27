@@ -57,7 +57,8 @@ export interface LifecycleEdge {
 
 function archiveEdge(from: TenantLifecycleState | null): LifecycleEdge {
   const forbidden = from === 'ACTIVE' || from === 'ARCHIVED';
-  const allowed = from !== null && !forbidden && ARCHIVE_ALLOWED_FROM.includes(from);
+  const allowed =
+    from !== null && !forbidden && ARCHIVE_ALLOWED_FROM.includes(from);
   return {
     operation: 'archive',
     from,
@@ -80,13 +81,17 @@ function restoreEdge(from: TenantLifecycleState | null): LifecycleEdge {
   };
 }
 
-const FROM_STATES: readonly (TenantLifecycleState | null)[] = [null, ...TENANT_LIFECYCLE_STATES];
+const FROM_STATES: readonly (TenantLifecycleState | null)[] = [
+  null,
+  ...TENANT_LIFECYCLE_STATES,
+];
 
 /** The full explicit matrix: one row per (operation, from state), no gaps. */
-export const TENANT_LIFECYCLE_EDGE_MATRIX: readonly LifecycleEdge[] = Object.freeze([
-  ...FROM_STATES.map(archiveEdge),
-  ...FROM_STATES.map(restoreEdge),
-]);
+export const TENANT_LIFECYCLE_EDGE_MATRIX: readonly LifecycleEdge[] =
+  Object.freeze([
+    ...FROM_STATES.map(archiveEdge),
+    ...FROM_STATES.map(restoreEdge),
+  ]);
 
 /** Request fields that would let one flag erase pending recovery or audit; always refused. */
 export const ERASURE_FLAGS: readonly string[] = [
@@ -101,7 +106,9 @@ export const ERASURE_FLAGS: readonly string[] = [
 ];
 
 export function findErasureFlags(body: object): string[] {
-  return Object.keys(body).filter((key) => ERASURE_FLAGS.includes(key.toLowerCase()));
+  return Object.keys(body).filter((key) =>
+    ERASURE_FLAGS.includes(key.toLowerCase()),
+  );
 }
 
 export function lookupLifecycleEdge(
@@ -118,7 +125,8 @@ export function lookupLifecycleEdge(
       from,
       to: operation === 'archive' ? 'ARCHIVED' : 'ARCHIVED_FROM',
       status: 'FORBIDDEN',
-      effectiveTime: operation === 'archive' ? 'REQUESTED_EFFECTIVE_AT' : 'COMMIT_TIME',
+      effectiveTime:
+        operation === 'archive' ? 'REQUESTED_EFFECTIVE_AT' : 'COMMIT_TIME',
       reason: 'FORBIDDEN_EDGE',
     }
   );
@@ -128,7 +136,9 @@ export type LifecycleEdgeDecision =
   | { allowed: true; to: TenantLifecycleState; effectiveAt: Date }
   | { allowed: false; reason: LifecycleEdgeReason };
 
-function asState(value: string | null | undefined): TenantLifecycleState | null {
+function asState(
+  value: string | null | undefined,
+): TenantLifecycleState | null {
   if (value === null || value === undefined) return null;
   return (TENANT_LIFECYCLE_STATES as readonly string[]).includes(value)
     ? (value as TenantLifecycleState)
@@ -147,7 +157,8 @@ export function decideLifecycleEdge(args: {
   body: object;
   now: Date;
 }): LifecycleEdgeDecision {
-  if (findErasureFlags(args.body).length > 0) return { allowed: false, reason: 'ERASURE_FLAG' };
+  if (findErasureFlags(args.body).length > 0)
+    return { allowed: false, reason: 'ERASURE_FLAG' };
   const edge = lookupLifecycleEdge(args.operation, asState(args.currentState));
   if (edge.status !== 'ALLOWED') {
     return { allowed: false, reason: edge.reason ?? 'FORBIDDEN_EDGE' };
@@ -155,7 +166,11 @@ export function decideLifecycleEdge(args: {
   if (edge.operation === 'restore') {
     const target = asState(args.archivedFrom);
     // Restore needs a real archived-from state; ARCHIVED or unknown is not one.
-    if (target === null || target === 'ARCHIVED' || !TENANT_LIFECYCLE_STATES.includes(target)) {
+    if (
+      target === null ||
+      target === 'ARCHIVED' ||
+      !TENANT_LIFECYCLE_STATES.includes(target)
+    ) {
       return { allowed: false, reason: 'NOT_ARCHIVED' };
     }
     return { allowed: true, to: target, effectiveAt: args.now };

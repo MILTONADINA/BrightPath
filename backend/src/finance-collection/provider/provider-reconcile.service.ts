@@ -121,11 +121,15 @@ export class ProviderReconcileService {
       ) {
         throw error;
       }
-      this.logger.warn('reconcile raced a recorded event; reporting current state');
+      this.logger.warn(
+        'reconcile raced a recorded event; reporting current state',
+      );
     }
     const after = await this.reload(this.prisma, tenantId, scope, id);
     if (!isConclusive(after)) {
-      this.logger.log(`reconcile outcome=still_indeterminate state=${after.state}`);
+      this.logger.log(
+        `reconcile outcome=still_indeterminate state=${after.state}`,
+      );
     }
     const [intent] = await decorateIntents(
       this.prisma,
@@ -147,7 +151,12 @@ export class ProviderReconcileService {
     id: string,
   ): Promise<ReconcileIntentRow> {
     const tx = db as Prisma.TransactionClient;
-    return (await loadIntentInScope(tx, tenantId, scope, id)) as ReconcileIntentRow;
+    return (await loadIntentInScope(
+      tx,
+      tenantId,
+      scope,
+      id,
+    )) as ReconcileIntentRow;
   }
 
   /**

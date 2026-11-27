@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -54,10 +63,14 @@ export class TenantConfigController {
    */
   @Get('school-calendar/effective')
   @Roles(...rolesForDomainPersistenceCapability('settings.config.read'))
-  @ApiOperation({ summary: 'Read the school calendar version effective on a civil date' })
+  @ApiOperation({
+    summary: 'Read the school calendar version effective on a civil date',
+  })
   @ApiOkResponse({ type: DomainPersistenceSchoolCalendarVersionView })
   @ApiNotFoundResponse({ description: 'School not found in scope' })
-  @ApiUnprocessableEntityResponse({ description: 'Calendar key not registered or invalid date' })
+  @ApiUnprocessableEntityResponse({
+    description: 'Calendar key not registered or invalid date',
+  })
   schoolCalendarEffective(
     @Req() req: RoleScopedRequest,
     @Query() query: DomainPersistenceSchoolCalendarQueryDto,
@@ -68,18 +81,27 @@ export class TenantConfigController {
   @Put(':key')
   @Roles(...rolesForDomainPersistenceCapability('settings.config.write'))
   @Throttle(CONFIG_WRITE_THROTTLE)
-  @ApiOperation({ summary: 'Write a new version of a tenant configuration override' })
+  @ApiOperation({
+    summary: 'Write a new version of a tenant configuration override',
+  })
   @ApiOkResponse({ type: DomainPersistenceTenantConfigVersionView })
   @ApiNotFoundResponse({ description: 'School not found in scope' })
   @ApiConflictResponse({
-    description: 'base_version is stale, or the tenant is archived (TENANT.ARCHIVED.EFFECT_DENIED)',
+    description:
+      'base_version is stale, or the tenant is archived (TENANT.ARCHIVED.EFFECT_DENIED)',
   })
-  @ApiUnprocessableEntityResponse({ description: 'Unknown key or invalid value' })
+  @ApiUnprocessableEntityResponse({
+    description: 'Unknown key or invalid value',
+  })
   put(
     @Req() req: RoleScopedRequest,
     @Param() params: DomainPersistenceTenantConfigKeyParamsDto,
     @Body() dto: DomainPersistencePutTenantConfigDto,
   ) {
-    return this.configs.put(domainPersistenceMutationActor(req), params.key, dto);
+    return this.configs.put(
+      domainPersistenceMutationActor(req),
+      params.key,
+      dto,
+    );
   }
 }

@@ -1,5 +1,8 @@
 import { ValidationPipe, BadRequestException } from '@nestjs/common';
-import { IdentityLearnerRelationshipEstablishDto, IdentityLearnerRelationshipListQueryDto } from './dto/identity-learner-relationship.dto';
+import {
+  IdentityLearnerRelationshipEstablishDto,
+  IdentityLearnerRelationshipListQueryDto,
+} from './dto/identity-learner-relationship.dto';
 
 /**
  * FR-002 (BP-GLOBAL-AC-002): identity write and list contracts reject unknown,

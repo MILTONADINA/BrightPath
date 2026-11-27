@@ -196,3 +196,39 @@ describe('auth principals: seeded P3 guardian and payer', () => {
     expect(requirementLabels.payer).toMatch(/SYNTH_PAYER_EMAIL/);
   });
 });
+
+/** The `student` journeys sign in as the seeded synthetic learner (SYNTH_LEARNER_*); placeholder values only. */
+// Built at run time so no secret-shaped literal sits in the repository.
+const placeholderTotp = 'A2'.repeat(8);
+const learnerSeed = {
+  SYNTH_LEARNER_EMAIL: 'synthetic.learner@example.org',
+  SYNTH_LEARNER_PASSWORD: 'seed-learner-password',
+  SYNTH_LEARNER_TOTP_SECRET: placeholderTotp,
+};
+
+describe('auth principals: seeded student', () => {
+  it('maps student from the seeded learner triple, exactly as learner', () => {
+    const resolved = resolvePrincipalCredentials({}, learnerSeed);
+    expect(resolved.student).toEqual({
+      email: 'synthetic.learner@example.org',
+      password: 'seed-learner-password',
+      totpSecret: placeholderTotp,
+    });
+    expect(resolved.student).toEqual(resolved.learner);
+  });
+
+  it('keeps E2E_STUDENT_* ahead of the seeded learner and declares nothing without either', () => {
+    const resolved = resolvePrincipalCredentials(
+      { E2E_STUDENT_EMAIL: 'student@example.test', E2E_STUDENT_PASSWORD: 'env-student' },
+      learnerSeed,
+    );
+    expect(resolved.student).toEqual({ email: 'student@example.test', password: 'env-student' });
+    expect(resolvePrincipalCredentials({}, {}).student).toBeNull();
+    expect(resolvePrincipalCredentials({}, { ...learnerSeed, SYNTH_LEARNER_TOTP_SECRET: undefined }).student).toBeNull();
+  });
+
+  it('names both sources in the student requirement label', () => {
+    expect(requirementLabels.student).toMatch(/E2E_STUDENT_EMAIL \/ E2E_STUDENT_PASSWORD/);
+    expect(requirementLabels.student).toMatch(/SYNTH_LEARNER_EMAIL/);
+  });
+});

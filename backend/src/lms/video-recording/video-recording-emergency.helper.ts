@@ -24,7 +24,8 @@ export async function emergencyStopActive(
     readonly actorId: string;
     readonly intentId: string;
     readonly reason: string;
-    readonly cause: 'emergency_stop' | 'consent_withdrawn' | 'host_authority_lost';
+    readonly cause:
+      'emergency_stop' | 'consent_withdrawn' | 'host_authority_lost';
     /** False when the caller audits its own event (consent withdrawal). */
     readonly auditWhenIdle?: boolean;
   },

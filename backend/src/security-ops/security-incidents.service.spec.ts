@@ -236,16 +236,33 @@ describe('SecurityIncidentsService', () => {
 // family from this patrol/campus-incident service.
 import { randomUUID as f81Uuid } from 'node:crypto';
 import { TRACKED_ITEMS as F81_ITEMS } from '../common/graph-security-operations-incidents-policy-helper';
-import { HANDLER as F81_HANDLER, NOW as F81_NOW, STRANGER as F81_STRANGER, privacyIncidentWorld as f81World } from './testing/privacy-incident-world';
+import {
+  HANDLER as F81_HANDLER,
+  NOW as F81_NOW,
+  STRANGER as F81_STRANGER,
+  privacyIncidentWorld as f81World,
+} from './testing/privacy-incident-world';
 import { refusalOf as f81Refusal } from './testing/privacy-incident-refusal';
 
 describe('BPB-SECURITY-OPERATIONS-INCIDENTS domain', () => {
   it('BP-INCIDENT-MANAGE-AC-001 Clock origin, scope, evidence, deadline, recipients, provider, recovery and exercise fail independently', async () => {
+    expect(Array.from(F81_ITEMS).length).toBeGreaterThan(0);
     for (const left of F81_ITEMS) {
       const w = await f81World();
       await w.toCorrection([left]);
-      const r = await f81Refusal(w.helper.transition(F81_HANDLER, w.id, { intent_id: f81Uuid(), to: 'CLOSED', baseVersion: w.version() }, 'c', F81_NOW));
-      expect(r.details).toMatchObject({ refusal: 'INCIDENT_NOT_CLOSABLE', unresolvedItems: [left] });
+      const r = await f81Refusal(
+        w.helper.transition(
+          F81_HANDLER,
+          w.id,
+          { intent_id: f81Uuid(), to: 'CLOSED', baseVersion: w.version() },
+          'c',
+          F81_NOW,
+        ),
+      );
+      expect(r.details).toMatchObject({
+        refusal: 'INCIDENT_NOT_CLOSABLE',
+        unresolvedItems: [left],
+      });
     }
   });
 
@@ -255,21 +272,47 @@ describe('BPB-SECURITY-OPERATIONS-INCIDENTS domain', () => {
     await w.step('CONTAINMENT');
     await w.step('EVIDENCE');
     await w.step('ASSESSMENT', { evidence_digest: 'sha256:f' });
-    expect(await w.step('NOTIFICATION_DECISION')).toMatchObject({ deadlineBasis: 'UNDECIDED', deadlineState: 'UNDECIDED', routeTo: 'COMPETENT_AUTHORITY' });
+    expect(await w.step('NOTIFICATION_DECISION')).toMatchObject({
+      deadlineBasis: 'UNDECIDED',
+      deadlineState: 'UNDECIDED',
+      routeTo: 'COMPETENT_AUTHORITY',
+    });
     expect(w.prisma.privacy_incidents.rows[0].deadline_basis).toBe('UNDECIDED');
   });
 
   it('BP-BLUEPRINT-0490-AC-001 Skipping from report to notified on an unverified story is refused', async () => {
     const w = await f81World();
-    const r = await f81Refusal(w.helper.transition(F81_HANDLER, w.id, { intent_id: f81Uuid(), to: 'NOTIFIED', baseVersion: 1 }, 'k', F81_NOW));
-    expect(r).toMatchObject({ code: 'PRIVACY_INCIDENT.TRANSITION.NOT_ALLOWED', details: { refusal: 'TRANSITION_NOT_ALLOWED' } });
-    expect(w.prisma.privacy_incident_events.rows.some((e) => e.kind === 'REFUSAL' && e.refusal_code === 'TRANSITION_NOT_ALLOWED')).toBe(true);
+    const r = await f81Refusal(
+      w.helper.transition(
+        F81_HANDLER,
+        w.id,
+        { intent_id: f81Uuid(), to: 'NOTIFIED', baseVersion: 1 },
+        'k',
+        F81_NOW,
+      ),
+    );
+    expect(r).toMatchObject({
+      code: 'PRIVACY_INCIDENT.TRANSITION.NOT_ALLOWED',
+      details: { refusal: 'TRANSITION_NOT_ALLOWED' },
+    });
+    expect(
+      w.prisma.privacy_incident_events.rows.some(
+        (e) =>
+          e.kind === 'REFUSAL' && e.refusal_code === 'TRANSITION_NOT_ALLOWED',
+      ),
+    ).toBe(true);
   });
 
   it('BP-INCIDENT-MANAGE-AC-001 Suspected and confirmed states, unknown scope and deadlines stay visible with least-privilege access', async () => {
     const w = await f81World();
-    expect(await w.helper.get(F81_HANDLER, w.id, F81_NOW)).toMatchObject({ suspectedOrConfirmed: 'SUSPECTED', scopeUncertain: true, open: true });
-    expect((await f81Refusal(w.helper.get(F81_STRANGER, w.id, F81_NOW))).code).toBe('RESOURCE.NOT_FOUND');
+    expect(await w.helper.get(F81_HANDLER, w.id, F81_NOW)).toMatchObject({
+      suspectedOrConfirmed: 'SUSPECTED',
+      scopeUncertain: true,
+      open: true,
+    });
+    expect(
+      (await f81Refusal(w.helper.get(F81_STRANGER, w.id, F81_NOW))).code,
+    ).toBe('RESOURCE.NOT_FOUND');
   });
 });
 
@@ -296,12 +339,24 @@ describe('SecurityIncidentEvidenceService (FR-004, FR-005, FR-006, US-33.3)', ()
   const CURRENT = '88888888-8888-4888-8888-888888888888';
   const REVIEWER = '99999999-9999-4999-8999-999999999999';
   const LEARNER_REF = 'learner-ref-0042';
-  const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const uuid = (n: number) =>
+    `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   const t0 = new Date('2026-05-01T09:00:00Z');
   const t1 = new Date('2026-05-01T12:00:00Z');
   const t1Later = new Date('2026-05-01T13:00:00Z');
   const afterRetention = new Date('2026-05-04T09:00:00Z');
-  const SUMMARY_KEYS = ['external_reports', 'id', 'incident_type', 'legal_hold', 'location', 'occurred_at', 'retention_class', 'severity', 'status', 'title'];
+  const SUMMARY_KEYS = [
+    'external_reports',
+    'id',
+    'incident_type',
+    'legal_hold',
+    'location',
+    'occurred_at',
+    'retention_class',
+    'severity',
+    'status',
+    'title',
+  ];
 
   it('BPA-SECURITY-OPERATIONS D3 BP-SECURITY-INCIDENT-AC-001: category or history cannot infer dangerousness; evidence follows current actors', async () => {
     const db = new SecurityOpsFakeDb();
@@ -319,20 +374,64 @@ describe('SecurityIncidentEvidenceService (FR-004, FR-005, FR-006, US-33.3)', ()
     const actors = new SecurityIncidentActorsService(prisma);
     const reporter = d3ActorOf(REPORTER);
     const review = d3ActorOf(REVIEWER);
-    const fetchSpy = jest.spyOn(globalThis, 'fetch' as never).mockImplementation((() => {
-      throw new Error('outbound call from security-ops');
-    }) as never);
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch' as never)
+      .mockImplementation((() => {
+        throw new Error('outbound call from security-ops');
+      }) as never);
 
     try {
       // Prior history: two earlier weapon allegations naming the same learner.
       for (const n of [1, 2]) {
-        await evidence.record(reporter, { id: uuid(100 + n), incident_type: 'weapon', severity: 'high', title: `Prior ${n}`, description: 'Earlier allegation', location: 'Gate' }, t0);
-        await evidence.appendEvidence(reporter, uuid(100 + n), { intent_id: uuid(200 + n), description: 'Names learner', reason: 'detail', persons_involved: [LEARNER_REF] }, t0);
+        await evidence.record(
+          reporter,
+          {
+            id: uuid(100 + n),
+            incident_type: 'weapon',
+            severity: 'high',
+            title: `Prior ${n}`,
+            description: 'Earlier allegation',
+            location: 'Gate',
+          },
+          t0,
+        );
+        await evidence.appendEvidence(
+          reporter,
+          uuid(100 + n),
+          {
+            intent_id: uuid(200 + n),
+            description: 'Names learner',
+            reason: 'detail',
+            persons_involved: [LEARNER_REF],
+          },
+          t0,
+        );
       }
       // The incident under test: category "weapon", same learner.
       const INCIDENT = uuid(300);
-      const summary = await evidence.record(reporter, { id: INCIDENT, incident_type: 'weapon', severity: 'high', title: 'Gate report', description: 'Alleged item seen', location: 'Block C' }, t0);
-      await evidence.appendEvidence(reporter, INCIDENT, { intent_id: uuid(301), description: 'Alleged item seen', reason: 'persons', persons_involved: [LEARNER_REF] }, t0);
+      const summary = await evidence.record(
+        reporter,
+        {
+          id: INCIDENT,
+          incident_type: 'weapon',
+          severity: 'high',
+          title: 'Gate report',
+          description: 'Alleged item seen',
+          location: 'Block C',
+        },
+        t0,
+      );
+      await evidence.appendEvidence(
+        reporter,
+        INCIDENT,
+        {
+          intent_id: uuid(301),
+          description: 'Alleged item seen',
+          reason: 'persons',
+          persons_involved: [LEARNER_REF],
+        },
+        t0,
+      );
 
       // No dangerousness flag, risk score, person label or external report.
       expect(Object.keys(summary).sort()).toEqual(SUMMARY_KEYS);
@@ -340,7 +439,9 @@ describe('SecurityIncidentEvidenceService (FR-004, FR-005, FR-006, US-33.3)', ()
       expect(fetchSpy).not.toHaveBeenCalled();
       const inferenceWords = /danger|risk|score|label|flag|threat/i;
       for (const row of db.rows('security_incidents')) {
-        expect(Object.keys(row).filter((k) => inferenceWords.test(k))).toEqual([]);
+        expect(Object.keys(row).filter((k) => inferenceWords.test(k))).toEqual(
+          [],
+        );
       }
       expect(db.writtenTables().sort()).toEqual([
         'audit_logs',
@@ -349,24 +450,84 @@ describe('SecurityIncidentEvidenceService (FR-004, FR-005, FR-006, US-33.3)', ()
         'security_incidents',
       ]);
       await expect(
-        evidence.record(reporter, { id: uuid(302), incident_type: 'weapon', severity: 'high', title: 't', description: 'd', location: 'l', dangerousness: 'high' } as never, t0),
-      ).rejects.toMatchObject({ code: 'SECURITY.INCIDENT.INFERENCE_FORBIDDEN' });
+        evidence.record(
+          reporter,
+          {
+            id: uuid(302),
+            incident_type: 'weapon',
+            severity: 'high',
+            title: 't',
+            description: 'd',
+            location: 'l',
+            dangerousness: 'high',
+          } as never,
+          t0,
+        ),
+      ).rejects.toMatchObject({
+        code: 'SECURITY.INCIDENT.INFERENCE_FORBIDDEN',
+      });
 
       // Evidence follows the current actor set.
-      await actors.change(review, INCIDENT, { intent_id: uuid(400), principal_id: FORMER, role: 'handler', action: 'add' }, t0);
-      await actors.change(review, INCIDENT, { intent_id: uuid(401), principal_id: FORMER, role: 'handler', action: 'end' }, t1);
-      await actors.change(review, INCIDENT, { intent_id: uuid(402), principal_id: CURRENT, role: 'handler', action: 'add' }, t1);
-      await expect(evidence.readEvidence(d3ActorOf(CURRENT), INCIDENT, t1Later)).resolves.toMatchObject({ reader_role: 'handler' });
-      await expect(evidence.readEvidence(d3ActorOf(FORMER), INCIDENT, t1Later)).rejects.toMatchObject({ code: 'SECURITY.INCIDENT.ACCESS_ENDED' });
-      await expect(evidence.readEvidence(d3ActorOf(CURRENT, D3_SCHOOL_B), INCIDENT, t1Later)).rejects.toMatchObject({ code: 'SECURITY.RECORD.NOT_FOUND' });
+      await actors.change(
+        review,
+        INCIDENT,
+        {
+          intent_id: uuid(400),
+          principal_id: FORMER,
+          role: 'handler',
+          action: 'add',
+        },
+        t0,
+      );
+      await actors.change(
+        review,
+        INCIDENT,
+        {
+          intent_id: uuid(401),
+          principal_id: FORMER,
+          role: 'handler',
+          action: 'end',
+        },
+        t1,
+      );
+      await actors.change(
+        review,
+        INCIDENT,
+        {
+          intent_id: uuid(402),
+          principal_id: CURRENT,
+          role: 'handler',
+          action: 'add',
+        },
+        t1,
+      );
+      await expect(
+        evidence.readEvidence(d3ActorOf(CURRENT), INCIDENT, t1Later),
+      ).resolves.toMatchObject({ reader_role: 'handler' });
+      await expect(
+        evidence.readEvidence(d3ActorOf(FORMER), INCIDENT, t1Later),
+      ).rejects.toMatchObject({ code: 'SECURITY.INCIDENT.ACCESS_ENDED' });
+      await expect(
+        evidence.readEvidence(
+          d3ActorOf(CURRENT, D3_SCHOOL_B),
+          INCIDENT,
+          t1Later,
+        ),
+      ).rejects.toMatchObject({ code: 'SECURITY.RECORD.NOT_FOUND' });
 
       // After the lawful retention period, absent a legal hold, no actor reads.
       for (const who of [REPORTER, CURRENT]) {
-        await expect(evidence.readEvidence(d3ActorOf(who), INCIDENT, afterRetention)).rejects.toMatchObject({ code: 'SECURITY.INCIDENT.ACCESS_ENDED' });
+        await expect(
+          evidence.readEvidence(d3ActorOf(who), INCIDENT, afterRetention),
+        ).rejects.toMatchObject({ code: 'SECURITY.INCIDENT.ACCESS_ENDED' });
       }
-      const held = db.rows('security_incidents').find((r) => r.id === INCIDENT)!;
+      const held = db
+        .rows('security_incidents')
+        .find((r) => r.id === INCIDENT)!;
       held.legal_hold = true;
-      await expect(evidence.readEvidence(d3ActorOf(CURRENT), INCIDENT, afterRetention)).resolves.toBeDefined();
+      await expect(
+        evidence.readEvidence(d3ActorOf(CURRENT), INCIDENT, afterRetention),
+      ).resolves.toBeDefined();
     } finally {
       fetchSpy.mockRestore();
     }

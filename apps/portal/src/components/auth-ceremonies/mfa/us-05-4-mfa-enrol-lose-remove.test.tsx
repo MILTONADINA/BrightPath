@@ -188,6 +188,6 @@ describe('BPA-AUTH-CEREMONIES D4', () => {
     const code = await screen.findByLabelText(/6-digit code/i);
     code.focus();
     await user.keyboard('123456{Enter}');
-    await screen.findByText('1 of 2 authenticators set up');
+    expect(await screen.findByText('1 of 2 authenticators set up')).toBeInTheDocument();
   });
 });

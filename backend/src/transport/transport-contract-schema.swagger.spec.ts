@@ -31,6 +31,9 @@ describe('transport response schemas', () => {
         AssignStudentResponseDto.prototype,
       ) as string[]
     ).map((name) => name.replace(/^:/, ''));
+    expect(
+      Object.values(Prisma.Transport_assignmentsScalarFieldEnum).length,
+    ).toBeGreaterThan(0);
     for (const field of Object.values(
       Prisma.Transport_assignmentsScalarFieldEnum,
     )) {

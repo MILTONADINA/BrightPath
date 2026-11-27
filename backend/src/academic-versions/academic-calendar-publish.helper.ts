@@ -33,33 +33,37 @@ export async function publishCalendarInTransaction(
   input: CalendarPublishInput,
 ): Promise<void> {
   try {
-    await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`academic_calendar:${input.tenantId}:${input.organizationId}:${input.academicYearId}`}))`;
-      const current = await tx.academic_calendar_versions.findFirst({
-        where: {
-          tenant_id: input.tenantId,
-          organization_id: input.organizationId,
-          academic_year_id: input.academicYearId,
-          status: 'published',
-        },
-        select: { id: true },
-      });
-      if ((current?.id ?? null) !== input.supersedesVersionId) {
-        throw academicVersionStale('The published calendar');
-      }
-      const claimed = await tx.academic_calendar_versions.updateMany({
-        where: {
-          id: input.versionId,
-          tenant_id: input.tenantId,
-          organization_id: input.organizationId,
-          status: 'draft',
-          publish_intent_id: null,
-        },
-        data: { publish_intent_id: input.intentId },
-      });
-      if (claimed.count !== 1) throw academicVersionStale('The calendar draft');
-      await tx.$executeRaw`SELECT public.academic_calendar_publish(${input.tenantId}::uuid, ${input.organizationId}::uuid, ${input.versionId}::uuid, ${input.actorId}::uuid)`;
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`academic_calendar:${input.tenantId}:${input.organizationId}:${input.academicYearId}`}))`;
+        const current = await tx.academic_calendar_versions.findFirst({
+          where: {
+            tenant_id: input.tenantId,
+            organization_id: input.organizationId,
+            academic_year_id: input.academicYearId,
+            status: 'published',
+          },
+          select: { id: true },
+        });
+        if ((current?.id ?? null) !== input.supersedesVersionId) {
+          throw academicVersionStale('The published calendar');
+        }
+        const claimed = await tx.academic_calendar_versions.updateMany({
+          where: {
+            id: input.versionId,
+            tenant_id: input.tenantId,
+            organization_id: input.organizationId,
+            status: 'draft',
+            publish_intent_id: null,
+          },
+          data: { publish_intent_id: input.intentId },
+        });
+        if (claimed.count !== 1)
+          throw academicVersionStale('The calendar draft');
+        await tx.$executeRaw`SELECT public.academic_calendar_publish(${input.tenantId}::uuid, ${input.organizationId}::uuid, ${input.versionId}::uuid, ${input.actorId}::uuid)`;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
   } catch (error) {
     if (error instanceof DomainException) throw error;
     rethrowAcademicWriteError(error, 'The calendar');

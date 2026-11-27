@@ -72,7 +72,11 @@ const digestOf = (operation: SeparatedOperation, amount = '1000') =>
 /** Shared scenario body for the four D2 anchors. */
 function assertSeparatedOperation(operation: SeparatedOperation): void {
   // Admitted exactly.
-  const allowed = admitProviderOperation(request(operation), [decision(operation)], NOW);
+  const allowed = admitProviderOperation(
+    request(operation),
+    [decision(operation)],
+    NOW,
+  );
   expect(allowed).toEqual({ outcome: 'allow', decisionId: `dec-${operation}` });
   // Declared states only.
   expect(canTransition(operation, 'REQUESTED', 'AWAITING_PROVIDER')).toBe(true);
@@ -81,23 +85,50 @@ function assertSeparatedOperation(operation: SeparatedOperation): void {
   expect(canTransition(operation, 'FAILED', 'SUCCEEDED')).toBe(false);
   // Identity survives a lost response: same inputs, same digest -> replay.
   const d = digestOf(operation);
-  expect(classifyIntentReplay({ inputDigest: d, operation }, digestOf(operation), operation)).toEqual({
+  expect(
+    classifyIntentReplay(
+      { inputDigest: d, operation },
+      digestOf(operation),
+      operation,
+    ),
+  ).toEqual({
     kind: 'replay',
   });
   // Only collection (and refund) enabled: denied before effect.
   const collectionOnly = [decision('COLLECTION'), decision('REFUND')];
-  expect(admitProviderOperation(request(operation), collectionOnly, NOW)).toEqual({
+  expect(
+    admitProviderOperation(request(operation), collectionOnly, NOW),
+  ).toEqual({
     outcome: 'deny',
     reason: 'operation_not_admitted',
   });
   // Wrong provider, account, scope and stale authority deny.
   const only = [decision(operation)];
-  expect(admitProviderOperation(request(operation, { provider: 'other' }), only, NOW).outcome).toBe('deny');
-  expect(admitProviderOperation(request(operation, { accountRef: 'acct-2' }), only, NOW).outcome).toBe('deny');
-  expect(admitProviderOperation(request(operation, { organizationId: 'other-school' }), only, NOW).outcome).toBe(
-    'deny',
-  );
-  expect(admitProviderOperation(request(operation), only, new Date('2027-02-01T00:00:00Z'))).toEqual({
+  expect(
+    admitProviderOperation(request(operation, { provider: 'other' }), only, NOW)
+      .outcome,
+  ).toBe('deny');
+  expect(
+    admitProviderOperation(
+      request(operation, { accountRef: 'acct-2' }),
+      only,
+      NOW,
+    ).outcome,
+  ).toBe('deny');
+  expect(
+    admitProviderOperation(
+      request(operation, { organizationId: 'other-school' }),
+      only,
+      NOW,
+    ).outcome,
+  ).toBe('deny');
+  expect(
+    admitProviderOperation(
+      request(operation),
+      only,
+      new Date('2027-02-01T00:00:00Z'),
+    ),
+  ).toEqual({
     outcome: 'deny',
     reason: 'authority_stale',
   });
@@ -125,9 +156,14 @@ describe('providerOperationSeparationPolicy', () => {
   });
 
   it('FR-001 FR-003 FR-005 FR-007 one approval never admits a sibling (six operations by six approvals)', () => {
+    expect(Array.from(MONEY_OPERATIONS).length).toBeGreaterThan(0);
     for (const approved of MONEY_OPERATIONS) {
       for (const asked of MONEY_OPERATIONS) {
-        const verdict = admitProviderOperation(request(asked), [decision(approved)], NOW);
+        const verdict = admitProviderOperation(
+          request(asked),
+          [decision(approved)],
+          NOW,
+        );
         expect(verdict.outcome).toBe(approved === asked ? 'allow' : 'deny');
       }
     }
@@ -144,18 +180,29 @@ describe('providerOperationSeparationPolicy', () => {
       [{ currency: 'UGX' }, 'currency_mismatch'],
       [{ currency: null }, 'currency_mismatch'],
     ];
+    expect(Array.from(SEPARATED_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of SEPARATED_OPERATIONS) {
       for (const [over, reason] of cases) {
-        expect(admitProviderOperation(request(op, over), [decision(op)], NOW)).toEqual({
+        expect(
+          admitProviderOperation(request(op, over), [decision(op)], NOW),
+        ).toEqual({
           outcome: 'deny',
           reason,
         });
       }
       expect(
-        admitProviderOperation(request(op), [decision(op, { revokedAt: new Date('2026-06-01T00:00:00Z') })], NOW),
+        admitProviderOperation(
+          request(op),
+          [decision(op, { revokedAt: new Date('2026-06-01T00:00:00Z') })],
+          NOW,
+        ),
       ).toEqual({ outcome: 'deny', reason: 'authority_revoked' });
       expect(
-        admitProviderOperation(request(op), [decision(op, { validFrom: new Date('2026-12-01T00:00:00Z') })], NOW),
+        admitProviderOperation(
+          request(op),
+          [decision(op, { validFrom: new Date('2026-12-01T00:00:00Z') })],
+          NOW,
+        ),
       ).toEqual({ outcome: 'deny', reason: 'authority_stale' });
     }
   });
@@ -164,8 +211,20 @@ describe('providerOperationSeparationPolicy', () => {
     const a = digestOf('PROMPT', '1000');
     const b = digestOf('PROMPT', '1001');
     expect(a).not.toBe(b);
-    expect(classifyIntentReplay({ inputDigest: a, operation: 'PROMPT' }, b, 'PROMPT')).toEqual({ kind: 'conflict' });
-    expect(classifyIntentReplay({ inputDigest: a, operation: 'PROMPT' }, a, 'PAYOUT')).toEqual({ kind: 'conflict' });
+    expect(
+      classifyIntentReplay(
+        { inputDigest: a, operation: 'PROMPT' },
+        b,
+        'PROMPT',
+      ),
+    ).toEqual({ kind: 'conflict' });
+    expect(
+      classifyIntentReplay(
+        { inputDigest: a, operation: 'PROMPT' },
+        a,
+        'PAYOUT',
+      ),
+    ).toEqual({ kind: 'conflict' });
     expect(classifyIntentReplay(null, a, 'PROMPT')).toEqual({ kind: 'new' });
   });
 
@@ -175,31 +234,53 @@ describe('providerOperationSeparationPolicy', () => {
     expect(isExactMinorUnits(1500)).toBe(false);
     expect(isExactMinorUnits('1e5')).toBe(false);
     expect(parsePositiveMinorUnits('0')).toBeNull();
-    expect(parsePositiveMinorUnits('900719925474099312')).toBe(900719925474099312n);
-    expect(providerResultMatchesDecision({ accountRef: 'a', currency: 'KES' }, { accountRef: 'a', currency: 'kes' })).toBe(
-      true,
+    expect(parsePositiveMinorUnits('900719925474099312')).toBe(
+      900719925474099312n,
     );
-    expect(providerResultMatchesDecision({ accountRef: 'a', currency: 'KES' }, { accountRef: 'a', currency: 'USD' })).toBe(
-      false,
-    );
+    expect(
+      providerResultMatchesDecision(
+        { accountRef: 'a', currency: 'KES' },
+        { accountRef: 'a', currency: 'kes' },
+      ),
+    ).toBe(true);
+    expect(
+      providerResultMatchesDecision(
+        { accountRef: 'a', currency: 'KES' },
+        { accountRef: 'a', currency: 'USD' },
+      ),
+    ).toBe(false);
   });
 
   it('FR-014 a delayed effect revalidates current authority and the admitting decision', () => {
     const req = request('PAYOUT');
-    expect(revalidateBeforeDelayedEffect(req, 'dec-PAYOUT', [decision('PAYOUT')], NOW).outcome).toBe('allow');
+    expect(
+      revalidateBeforeDelayedEffect(
+        req,
+        'dec-PAYOUT',
+        [decision('PAYOUT')],
+        NOW,
+      ).outcome,
+    ).toBe('allow');
     expect(revalidateBeforeDelayedEffect(req, 'dec-PAYOUT', [], NOW)).toEqual({
       outcome: 'deny',
       reason: 'operation_not_admitted',
     });
     expect(
-      revalidateBeforeDelayedEffect(req, 'dec-PAYOUT', [decision('PAYOUT', { id: 'dec-renewed' })], NOW),
+      revalidateBeforeDelayedEffect(
+        req,
+        'dec-PAYOUT',
+        [decision('PAYOUT', { id: 'dec-renewed' })],
+        NOW,
+      ),
     ).toEqual({ outcome: 'deny', reason: 'authority_stale' });
   });
 
   it('FR-006 a mandate may be revoked after success but a payout or prompt never leaves a terminal state', () => {
     expect(canTransition('MANDATE', 'SUCCEEDED', 'REVOKED')).toBe(true);
     expect(canTransition('PAYOUT', 'SUCCEEDED', 'REVOKED')).toBe(false);
-    expect(canTransition('PROMPT', 'INDETERMINATE', 'AWAITING_PROVIDER')).toBe(false);
+    expect(canTransition('PROMPT', 'INDETERMINATE', 'AWAITING_PROVIDER')).toBe(
+      false,
+    );
     expect(canTransition('PROMPT', 'INDETERMINATE', 'SUCCEEDED')).toBe(true);
   });
 });

@@ -13,7 +13,11 @@
  *
  * Excluded from coverage and from the build (`*.spec-helper.ts`).
  */
-import { BadRequestException, ParseUUIDPipe, ValidationPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  ParseUUIDPipe,
+  ValidationPipe,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import * as teacherAssignments from '../teacher/teacher-effective-assignment.helper';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -38,7 +42,8 @@ import {
   LmsQuizReorderDto,
 } from './dto/lms-quiz-model.dto';
 
-export const uuid = (n: number): string => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
+export const uuid = (n: number): string =>
+  `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
 
 export const T = uuid(0x1);
 export const X = uuid(0xa1);
@@ -56,14 +61,35 @@ export const OFFERING = uuid(0x41);
 
 const UNIQUE_KEYS: Record<string, string[][]> = {
   lms_quizzes: [['tenant_id', 'intent_id']],
-  lms_quiz_policy_versions: [['tenant_id', 'intent_id'], ['quiz_id', 'version_no']],
+  lms_quiz_policy_versions: [
+    ['tenant_id', 'intent_id'],
+    ['quiz_id', 'version_no'],
+  ],
   lms_questions: [['tenant_id', 'intent_id']],
-  lms_question_keys: [['tenant_id', 'intent_id'], ['question_id', 'version_no']],
+  lms_question_keys: [
+    ['tenant_id', 'intent_id'],
+    ['question_id', 'version_no'],
+  ],
   lms_question_explanations: [['tenant_id', 'intent_id'], ['question_id']],
-  lms_quiz_versions: [['tenant_id', 'intent_id'], ['quiz_id', 'version_no']],
-  lms_quiz_attempts: [['tenant_id', 'intent_id'], ['tenant_id', 'organization_id', 'quiz_version_id', 'student_id', 'attempt_no']],
+  lms_quiz_versions: [
+    ['tenant_id', 'intent_id'],
+    ['quiz_id', 'version_no'],
+  ],
+  lms_quiz_attempts: [
+    ['tenant_id', 'intent_id'],
+    [
+      'tenant_id',
+      'organization_id',
+      'quiz_version_id',
+      'student_id',
+      'attempt_no',
+    ],
+  ],
   lms_attempt_transitions: [['attempt_id', 'version_no']],
-  lms_answer_entries: [['tenant_id', 'intent_id'], ['attempt_id', 'question_id', 'sequence_no']],
+  lms_answer_entries: [
+    ['tenant_id', 'intent_id'],
+    ['attempt_id', 'question_id', 'sequence_no'],
+  ],
   lms_attempt_receipts: [['attempt_id']],
 };
 
@@ -94,11 +120,13 @@ function matches(row: Row, where: Row | undefined): boolean {
     if (expected === null) {
       if (actual !== null && actual !== undefined) return false;
     } else if (expected instanceof Date) {
-      if (!(actual instanceof Date) || actual.getTime() !== expected.getTime()) return false;
+      if (!(actual instanceof Date) || actual.getTime() !== expected.getTime())
+        return false;
     } else if (typeof expected === 'object' && !Array.isArray(expected)) {
       // `{ in: [...] }`; nested relation filters (e.g. class_sections) are
       // satisfied by the seeded rows and not modelled.
-      if ('in' in expected && !(expected.in as unknown[]).includes(actual)) return false;
+      if ('in' in expected && !(expected.in as unknown[]).includes(actual))
+        return false;
     } else if (actual !== expected) {
       return false;
     }
@@ -107,7 +135,9 @@ function matches(row: Row, where: Row | undefined): boolean {
 }
 
 function sortRows(rows: Row[], orderBy: Row | Row[] | undefined): Row[] {
-  const keys = (Array.isArray(orderBy) ? orderBy : orderBy ? [orderBy] : []).flatMap((o) => Object.entries(o));
+  const keys = (
+    Array.isArray(orderBy) ? orderBy : orderBy ? [orderBy] : []
+  ).flatMap((o) => Object.entries(o));
   return [...rows].sort((a, b) => {
     for (const [field, dir] of keys) {
       const av = a[field] instanceof Date ? a[field].getTime() : a[field];
@@ -121,16 +151,23 @@ function sortRows(rows: Row[], orderBy: Row | Row[] | undefined): Row[] {
 }
 
 function uniqueViolation(): Error {
-  return new Prisma.PrismaClientKnownRequestError('Unique constraint failed', { code: 'P2002', clientVersion: 'world' });
+  return new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+    code: 'P2002',
+    clientVersion: 'world',
+  });
 }
 
 export class QuizWorld {
   readonly tables: Record<string, Row[]> = {};
   readonly calls: Array<{ table: string; op: string; actor?: string }> = [];
-  readonly grants: Record<string, Partial<Record<LmsQuizCapability, string>>> = {};
+  readonly grants: Record<string, Partial<Record<LmsQuizCapability, string>>> =
+    {};
   readonly creatorVersions: Record<string, number> = {};
   readonly learnerVersions: Record<string, number> = {};
-  readonly assignments: Record<string, Array<{ subjectId: string; parentClassId: string }>> = {};
+  readonly assignments: Record<
+    string,
+    Array<{ subjectId: string; parentClassId: string }>
+  > = {};
   readonly prisma: any;
   private seq = 0x1000;
   private chain: Promise<unknown> = Promise.resolve();
@@ -139,7 +176,13 @@ export class QuizWorld {
   constructor() {
     const prisma: any = {};
     const names = [
-      'profiles', 'classes', 'subjects', 'students', 'student_enrollments', 'lms_quiz_audit_events', 'lms_accommodation_partitions',
+      'profiles',
+      'classes',
+      'subjects',
+      'students',
+      'student_enrollments',
+      'lms_quiz_audit_events',
+      'lms_accommodation_partitions',
       ...Object.keys(UNIQUE_KEYS),
     ];
     for (const name of names) {
@@ -162,7 +205,10 @@ export class QuizWorld {
     this.prisma = prisma;
     this.spy = jest
       .spyOn(teacherAssignments, 'loadEffectiveTeachingAssignments')
-      .mockImplementation((async (_p: unknown, _t: string, userId: string) => this.assignments[userId] ?? []) as never);
+      .mockImplementation(
+        (async (_p: unknown, _t: string, userId: string) =>
+          this.assignments[userId] ?? []) as never,
+      );
     this.seedSchool();
   }
 
@@ -180,7 +226,12 @@ export class QuizWorld {
   }
 
   private snapshot(): Record<string, Row[]> {
-    return Object.fromEntries(Object.entries(this.tables).map(([k, v]) => [k, v.map((r) => ({ ...r }))]));
+    return Object.fromEntries(
+      Object.entries(this.tables).map(([k, v]) => [
+        k,
+        v.map((r) => ({ ...r })),
+      ]),
+    );
   }
 
   private restore(snapshot: Record<string, Row[]>): void {
@@ -190,7 +241,10 @@ export class QuizWorld {
   private delegate(name: string) {
     const log = (op: string) => this.calls.push({ table: name, op });
     const find = (args: Row = {}) => {
-      let rows = sortRows(this.tables[name].filter((r) => matches(r, args.where)), args.orderBy);
+      let rows = sortRows(
+        this.tables[name].filter((r) => matches(r, args.where)),
+        args.orderBy,
+      );
       if (args.distinct) {
         const seen = new Set<string>();
         rows = rows.filter((r) => {
@@ -217,16 +271,29 @@ export class QuizWorld {
       if (APPEND_ONLY.has(name)) throw new Error(`${name} is append-only`);
     };
     return {
-      findFirst: async (args?: Row) => (log('findFirst'), find(args)[0] ?? null),
-      findUnique: async (args?: Row) => (log('findUnique'), find(args)[0] ?? null),
+      findFirst: async (args?: Row) => (
+        log('findFirst'),
+        find(args)[0] ?? null
+      ),
+      findUnique: async (args?: Row) => (
+        log('findUnique'),
+        find(args)[0] ?? null
+      ),
       findMany: async (args?: Row) => (log('findMany'), find(args)),
       count: async (args?: Row) => (log('count'), find(args).length),
       create: async ({ data }: Row) => {
         log('create');
         const now = new Date();
-        const row: Row = { id: this.nextId(), created_at: now, updated_at: now, ...DEFAULTS[name], ...data };
+        const row: Row = {
+          id: this.nextId(),
+          created_at: now,
+          updated_at: now,
+          ...DEFAULTS[name],
+          ...data,
+        };
         for (const key of UNIQUE_KEYS[name] ?? []) {
-          if (this.tables[name].some((r) => key.every((f) => r[f] === row[f]))) throw uniqueViolation();
+          if (this.tables[name].some((r) => key.every((f) => r[f] === row[f])))
+            throw uniqueViolation();
         }
         this.tables[name].push(row);
         return { ...row };
@@ -237,51 +304,104 @@ export class QuizWorld {
         const hits = this.tables[name].filter((r) => matches(r, where));
         for (const row of hits) {
           for (const [field, value] of Object.entries(data as Row)) {
-            row[field] = value && typeof value === 'object' && 'increment' in value ? row[field] + value.increment : value;
+            row[field] =
+              value && typeof value === 'object' && 'increment' in value
+                ? row[field] + value.increment
+                : value;
           }
         }
         return { count: hits.length };
       },
       update: async () => (log('update'), assertMutable(), null),
       delete: async () => (log('delete'), assertMutable(), null),
-      deleteMany: async () => (log('deleteMany'), assertMutable(), { count: 0 }),
+      deleteMany: async () => (
+        log('deleteMany'),
+        assertMutable(),
+        { count: 0 }
+      ),
       upsert: async () => (log('upsert'), assertMutable(), null),
     };
   }
 
   private seedSchool(): void {
     const profile = (id: string) => ({ id, tenant_id: T });
-    this.tables.profiles.push(profile(USER_TEACHER), profile(USER_EXAMINER), profile(USER_LEARNER), profile(USER_TEACHER_Y));
-    this.tables.classes.push({ id: CLASS_7A, tenant_id: T, organization_id: X }, { id: CLASS_Y, tenant_id: T, organization_id: Y });
+    this.tables.profiles.push(
+      profile(USER_TEACHER),
+      profile(USER_EXAMINER),
+      profile(USER_LEARNER),
+      profile(USER_TEACHER_Y),
+    );
+    this.tables.classes.push(
+      { id: CLASS_7A, tenant_id: T, organization_id: X },
+      { id: CLASS_Y, tenant_id: T, organization_id: Y },
+    );
     this.tables.subjects.push(
       { id: SUBJECT_X, tenant_id: T, departments: { organization_id: X } },
       { id: SUBJECT_Y, tenant_id: T, departments: { organization_id: Y } },
     );
     this.tables.lms_accommodation_partitions.push(
-      { id: 'a0000000-0000-4000-8000-0000000acc01', tenant_id: T, organization_id: X },
-      { id: 'a0000000-0000-4000-8000-0000000acc01', tenant_id: T, organization_id: Y },
+      {
+        id: 'a0000000-0000-4000-8000-0000000acc01',
+        tenant_id: T,
+        organization_id: X,
+      },
+      {
+        id: 'a0000000-0000-4000-8000-0000000acc01',
+        tenant_id: T,
+        organization_id: Y,
+      },
     );
-    this.tables.students.push({ id: STUDENT_L, profile_id: USER_LEARNER, tenant_id: T, organization_id: X, deleted_at: null });
-    this.tables.student_enrollments.push({ id: this.nextId(), tenant_id: T, student_id: STUDENT_L, status: 'enrolled', deleted_at: null });
+    this.tables.students.push({
+      id: STUDENT_L,
+      profile_id: USER_LEARNER,
+      tenant_id: T,
+      organization_id: X,
+      deleted_at: null,
+    });
+    this.tables.student_enrollments.push({
+      id: this.nextId(),
+      tenant_id: T,
+      student_id: STUDENT_L,
+      status: 'enrolled',
+      deleted_at: null,
+    });
     this.grants[USER_TEACHER] = { 'lms.quiz.author': X };
     this.grants[USER_TEACHER_Y] = { 'lms.quiz.author': Y };
-    this.grants[USER_EXAMINER] = { 'lms.quiz.key.read': X, 'lms.quiz.key.write': X };
+    this.grants[USER_EXAMINER] = {
+      'lms.quiz.key.read': X,
+      'lms.quiz.key.write': X,
+    };
     this.creatorVersions[USER_TEACHER] = 4;
     this.creatorVersions[USER_TEACHER_Y] = 2;
     this.learnerVersions[STUDENT_L] = 3;
-    this.assignments[USER_TEACHER] = [{ subjectId: SUBJECT_X, parentClassId: CLASS_7A }];
-    this.assignments[USER_TEACHER_Y] = [{ subjectId: SUBJECT_Y, parentClassId: CLASS_Y }];
+    this.assignments[USER_TEACHER] = [
+      { subjectId: SUBJECT_X, parentClassId: CLASS_7A },
+    ];
+    this.assignments[USER_TEACHER_Y] = [
+      { subjectId: SUBJECT_Y, parentClassId: CLASS_Y },
+    ];
   }
 
   ports() {
     return {
       grants: {
-        grantedOrganizationId: async (_t: string, user: string, capability: LmsQuizCapability) =>
-          this.grants[user]?.[capability] ?? null,
+        grantedOrganizationId: async (
+          _t: string,
+          user: string,
+          capability: LmsQuizCapability,
+        ) => this.grants[user]?.[capability] ?? null,
       },
       versions: {
-        creatorAssignmentVersion: async (_t: string, _o: string, user: string) => this.creatorVersions[user] ?? null,
-        learnerRelationshipVersion: async (_t: string, _o: string, student: string) => this.learnerVersions[student] ?? null,
+        creatorAssignmentVersion: async (
+          _t: string,
+          _o: string,
+          user: string,
+        ) => this.creatorVersions[user] ?? null,
+        learnerRelationshipVersion: async (
+          _t: string,
+          _o: string,
+          student: string,
+        ) => this.learnerVersions[student] ?? null,
       },
     };
   }
@@ -299,10 +419,25 @@ export interface QuizDriver {
   bindPolicy(user: string, quizId: string, body: Row): Promise<any>;
   addQuestion(user: string, quizId: string, body: Row): Promise<any>;
   reorder(user: string, quizId: string, body: Row): Promise<any>;
-  writeKey(user: string, quizId: string, questionId: string, body: Row): Promise<any>;
-  readKey(user: string, quizId: string, questionId: string, purpose: string): Promise<any>;
+  writeKey(
+    user: string,
+    quizId: string,
+    questionId: string,
+    body: Row,
+  ): Promise<any>;
+  readKey(
+    user: string,
+    quizId: string,
+    questionId: string,
+    purpose: string,
+  ): Promise<any>;
   allocate(user: string, quizId: string, body: Row): Promise<any>;
-  saveAnswer(user: string, attemptId: string, questionId: string, body: Row): Promise<any>;
+  saveAnswer(
+    user: string,
+    attemptId: string,
+    questionId: string,
+    body: Row,
+  ): Promise<any>;
   getAttempt(user: string, attemptId: string): Promise<any>;
 }
 
@@ -323,37 +458,56 @@ export function serviceDriver(world: QuizWorld): QuizDriver {
   return {
     layer: 'service',
     create: (u, b) => s.authoring.create(u, b as LmsQuizCreateDto),
-    bindPolicy: (u, q, b) => s.authoring.bindPolicy(u, q, b as LmsQuizPolicyBindDto),
-    addQuestion: (u, q, b) => s.questions.addQuestion(u, q, b as LmsQuizQuestionCreateDto),
+    bindPolicy: (u, q, b) =>
+      s.authoring.bindPolicy(u, q, b as LmsQuizPolicyBindDto),
+    addQuestion: (u, q, b) =>
+      s.questions.addQuestion(u, q, b as LmsQuizQuestionCreateDto),
     reorder: (u, q, b) => s.questions.reorder(u, q, b as LmsQuizReorderDto),
-    writeKey: (u, q, id, b) => s.keys.writeKey(u, q, id, b as LmsQuizKeyWriteDto),
+    writeKey: (u, q, id, b) =>
+      s.keys.writeKey(u, q, id, b as LmsQuizKeyWriteDto),
     readKey: (u, q, id, p) => s.keys.readKey(u, q, id, p),
-    allocate: (u, q, b) => s.attempts.allocate(u, q, b as LmsQuizAttemptAllocateDto),
-    saveAnswer: (u, a, id, b) => s.attempts.saveAnswer(u, a, id, b as LmsQuizAnswerSaveDto),
+    allocate: (u, q, b) =>
+      s.attempts.allocate(u, q, b as LmsQuizAttemptAllocateDto),
+    saveAnswer: (u, a, id, b) =>
+      s.attempts.saveAnswer(u, a, id, b as LmsQuizAnswerSaveDto),
     getAttempt: (u, a) => s.attempts.getAttempt(u, a),
   };
 }
 
-const validation = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });
+const validation = new ValidationPipe({
+  whitelist: true,
+  forbidNonWhitelisted: true,
+  transform: true,
+});
 const uuidPipe = new ParseUUIDPipe();
 
-export async function dtoBody<T>(metatype: new () => T, value: unknown, type: 'body' | 'query' = 'body'): Promise<T> {
+export async function dtoBody<T>(
+  metatype: new () => T,
+  value: unknown,
+  type: 'body' | 'query' = 'body',
+): Promise<T> {
   return validation.transform(value, { type, metatype }) as Promise<T>;
 }
 
 /** Property names the global ValidationPipe options reject (empty when accepted). */
-export async function dtoRejects(metatype: new () => unknown, value: unknown): Promise<string[]> {
+export async function dtoRejects(
+  metatype: new () => unknown,
+  value: unknown,
+): Promise<string[]> {
   const pipe = new ValidationPipe({
     whitelist: true,
     forbidNonWhitelisted: true,
     transform: true,
-    exceptionFactory: (errors) => new BadRequestException({ fields: errors.map((e) => e.property) }),
+    exceptionFactory: (errors) =>
+      new BadRequestException({ fields: errors.map((e) => e.property) }),
   });
   try {
     await pipe.transform(value, { type: 'body', metatype });
     return [];
   } catch (error) {
-    return ((error as BadRequestException).getResponse() as { fields: string[] }).fields;
+    return (
+      (error as BadRequestException).getResponse() as { fields: string[] }
+    ).fields;
   }
 }
 
@@ -365,19 +519,58 @@ export function controllerDriver(world: QuizWorld): QuizDriver {
   const model = new LmsQuizModelController(s.authoring, s.questions);
   const keys = new LmsQuizKeysController(s.keys);
   const attempts = new LmsQuizAttemptsController(s.attempts);
-  const req = (sub: string) => ({ user: { sub, tenant_id: 'tenant-quiz-world' } }) as never;
+  const req = (sub: string) =>
+    ({ user: { sub, tenant_id: 'tenant-quiz-world' } }) as never;
   return {
     layer: 'controller',
-    create: async (u, b) => model.create(await dtoBody(LmsQuizCreateDto, b), req(u)),
-    bindPolicy: async (u, q, b) => model.bindPolicy(await param(q), await dtoBody(LmsQuizPolicyBindDto, b), req(u)),
-    addQuestion: async (u, q, b) => model.addQuestion(await param(q), await dtoBody(LmsQuizQuestionCreateDto, b), req(u)),
-    reorder: async (u, q, b) => model.reorder(await param(q), await dtoBody(LmsQuizReorderDto, b), req(u)),
-    writeKey: async (u, q, id, b) => keys.write(await param(q), await param(id), await dtoBody(LmsQuizKeyWriteDto, b), req(u)),
+    create: async (u, b) =>
+      model.create(await dtoBody(LmsQuizCreateDto, b), req(u)),
+    bindPolicy: async (u, q, b) =>
+      model.bindPolicy(
+        await param(q),
+        await dtoBody(LmsQuizPolicyBindDto, b),
+        req(u),
+      ),
+    addQuestion: async (u, q, b) =>
+      model.addQuestion(
+        await param(q),
+        await dtoBody(LmsQuizQuestionCreateDto, b),
+        req(u),
+      ),
+    reorder: async (u, q, b) =>
+      model.reorder(
+        await param(q),
+        await dtoBody(LmsQuizReorderDto, b),
+        req(u),
+      ),
+    writeKey: async (u, q, id, b) =>
+      keys.write(
+        await param(q),
+        await param(id),
+        await dtoBody(LmsQuizKeyWriteDto, b),
+        req(u),
+      ),
     readKey: async (u, q, id, p) =>
-      keys.read(await param(q), await param(id), await dtoBody(LmsQuizKeyReadQueryDto, { purpose: p }, 'query'), req(u)),
-    allocate: async (u, q, b) => attempts.allocate(await param(q), await dtoBody(LmsQuizAttemptAllocateDto, b), req(u)),
+      keys.read(
+        await param(q),
+        await param(id),
+        await dtoBody(LmsQuizKeyReadQueryDto, { purpose: p }, 'query'),
+        req(u),
+      ),
+    allocate: async (u, q, b) =>
+      attempts.allocate(
+        await param(q),
+        await dtoBody(LmsQuizAttemptAllocateDto, b),
+        req(u),
+      ),
     saveAnswer: async (u, a, id, b) =>
-      attempts.save(await param(a), await param(id), await dtoBody(LmsQuizAnswerSaveDto, b), req(u), 'quiz-world-save-key'),
+      attempts.save(
+        await param(a),
+        await param(id),
+        await dtoBody(LmsQuizAnswerSaveDto, b),
+        req(u),
+        'quiz-world-save-key',
+      ),
     getAttempt: async (u, a) => attempts.get(await param(a), req(u)),
   };
 }
@@ -422,18 +615,40 @@ export interface QuestionSpec {
   accessibility?: Row;
 }
 
-export const trueFalse = (prompt: string, points: string, extra: Partial<QuestionSpec> = {}): QuestionSpec => ({
-  question_type: 'TRUE_FALSE', prompt, points, payload: {}, key: { correct: true }, ...extra,
+export const trueFalse = (
+  prompt: string,
+  points: string,
+  extra: Partial<QuestionSpec> = {},
+): QuestionSpec => ({
+  question_type: 'TRUE_FALSE',
+  prompt,
+  points,
+  payload: {},
+  key: { correct: true },
+  ...extra,
 });
 
-export async function createDraft(world: QuizWorld, drive: QuizDriver, title = 'Quiz 1'): Promise<string> {
+export async function createDraft(
+  world: QuizWorld,
+  drive: QuizDriver,
+  title = 'Quiz 1',
+): Promise<string> {
   const quiz = await drive.create(USER_TEACHER, {
-    intent_id: world.nextId(), title, assessment_category_version: 'category/v1', class_id: CLASS_7A, subject_id: SUBJECT_X,
+    intent_id: world.nextId(),
+    title,
+    assessment_category_version: 'category/v1',
+    class_id: CLASS_7A,
+    subject_id: SUBJECT_X,
   });
   return quiz.id as string;
 }
 
-export async function addKeyedQuestion(world: QuizWorld, drive: QuizDriver, quizId: string, q: QuestionSpec): Promise<string> {
+export async function addKeyedQuestion(
+  world: QuizWorld,
+  drive: QuizDriver,
+  quizId: string,
+  q: QuestionSpec,
+): Promise<string> {
   const added = await drive.addQuestion(USER_TEACHER, quizId, {
     intent_id: world.nextId(),
     question_type: q.question_type,
@@ -455,14 +670,22 @@ export async function addKeyedQuestion(world: QuizWorld, drive: QuizDriver, quiz
  * Publication itself belongs to BPB-LMS-QUIZ-JOURNEY (no route in this
  * feature); it reuses the real createQuizVersion primitive, which this does.
  */
-export async function publishQuiz(world: QuizWorld, quizId: string, creatorAuthorityCurrent = true) {
+export async function publishQuiz(
+  world: QuizWorld,
+  quizId: string,
+  creatorAuthorityCurrent = true,
+) {
   const scope = { tenantId: T, organizationId: X, userId: USER_TEACHER };
   return world.prisma.$transaction(async (tx: any) => {
     const version = await createQuizVersion(
       tx,
       scope,
       quizId,
-      (current) => current.map((q) => ({ question_id: q.id, question_version: q.version_no })),
+      (current) =>
+        current.map((q) => ({
+          question_id: q.id,
+          question_version: q.version_no,
+        })),
       world.nextId(),
       creatorAuthorityCurrent,
     );
@@ -475,11 +698,17 @@ export async function publishQuiz(world: QuizWorld, quizId: string, creatorAutho
 }
 
 /** A published quiz with the given questions, keys and policy. */
-export async function publishedQuiz(world: QuizWorld, drive: QuizDriver, questions: QuestionSpec[], policy: Row = {}) {
+export async function publishedQuiz(
+  world: QuizWorld,
+  drive: QuizDriver,
+  questions: QuestionSpec[],
+  policy: Row = {},
+) {
   const quizId = await createDraft(world, drive);
   await drive.bindPolicy(USER_TEACHER, quizId, policyBody(world, policy));
   const questionIds: string[] = [];
-  for (const q of questions) questionIds.push(await addKeyedQuestion(world, drive, quizId, q));
+  for (const q of questions)
+    questionIds.push(await addKeyedQuestion(world, drive, quizId, q));
   const version = await publishQuiz(world, quizId);
   return { quizId, questionIds, version };
 }
@@ -497,7 +726,9 @@ export async function errorOf(promise: Promise<unknown>): Promise<any> {
 export function codeOf(error: any): string {
   if (error?.code) return error.code;
   const response = error?.getResponse?.();
-  return response?.code ?? response?.error?.code ?? `HTTP_${error?.getStatus?.()}`;
+  return (
+    response?.code ?? response?.error?.code ?? `HTTP_${error?.getStatus?.()}`
+  );
 }
 
 export function detailsOf(error: any): Row {

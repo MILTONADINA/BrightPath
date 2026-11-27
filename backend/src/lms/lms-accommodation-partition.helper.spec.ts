@@ -6,7 +6,10 @@ import { LMS_OPERATION } from './lms-provenance-operations';
 
 const P = 'a0000000-0000-4000-8000-0000000acc01';
 
-function tx(row: { id: string } | null, anyInScope: { id: string } | null = null) {
+function tx(
+  row: { id: string } | null,
+  anyInScope: { id: string } | null = null,
+) {
   const findFirst = jest
     .fn()
     .mockResolvedValueOnce(row)
@@ -47,7 +50,12 @@ describe('FR-004 accommodation partition pointer (feature 66 / 71)', () => {
 
   it('LB-07 gap: a school with no accommodation partition gets the typed 409 NOT_CONFIGURED, counted only in its own scope', async () => {
     const { client, findFirst } = tx(null, null);
-    const err = await assertAccommodationPartition(client, 't-1', 'school-x', P).catch((e) => e);
+    const err = await assertAccommodationPartition(
+      client,
+      't-1',
+      'school-x',
+      P,
+    ).catch((e) => e);
     expect(err).toBeInstanceOf(DomainException);
     expect(err).not.toBeInstanceOf(NotFoundException);
     expect(err.getStatus()).toBe(409);
@@ -62,7 +70,9 @@ describe('FR-004 accommodation partition pointer (feature 66 / 71)', () => {
 
   it('LB-07 gap: a tenant-scoped caller without a leaf school counts partitions by tenant only', async () => {
     const { client, findFirst } = tx(null, null);
-    await expect(assertAccommodationPartition(client, 't-1', null, P)).rejects.toBeInstanceOf(DomainException);
+    await expect(
+      assertAccommodationPartition(client, 't-1', null, P),
+    ).rejects.toBeInstanceOf(DomainException);
     expect(findFirst.mock.calls[1][0].where).toEqual({ tenant_id: 't-1' });
   });
 

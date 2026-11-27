@@ -188,14 +188,20 @@ function assertExactRequirementId(id: unknown, key: string): void {
 
 function assertExactOperationId(id: unknown, key: string): void {
   if (typeof id !== 'string' || WILDCARD.test(id) || !OPERATION_ID.test(id)) {
-    malformed(key, 'catalogue_operation_id is a wildcard, family-level or invalid');
+    malformed(
+      key,
+      'catalogue_operation_id is a wildcard, family-level or invalid',
+    );
   }
 }
 
 function validateRows(rows: readonly DepartmentAtomicRow[]): void {
   const seen = new Set<string>();
   for (const row of rows) {
-    const key = rowKeyOf(String(row.requirement_id), String(row.catalogue_operation_id));
+    const key = rowKeyOf(
+      String(row.requirement_id),
+      String(row.catalogue_operation_id),
+    );
     assertExactRequirementId(row.requirement_id, key);
     assertExactOperationId(row.catalogue_operation_id, key);
     if (seen.has(key)) malformed(key, 'duplicate row key');
@@ -245,7 +251,10 @@ function validateEvidence(evidence: readonly EvidenceItem[]): void {
     }
     if (item.success_or_adverse === 'SUCCESS_PATH') {
       if (item.category !== DEPARTMENT_SUCCESS_PATH_CATEGORY) {
-        malformed(key, 'a success-path item must use the success_path category');
+        malformed(
+          key,
+          'a success-path item must use the success_path category',
+        );
       }
     } else if (item.success_or_adverse === 'ADVERSE') {
       if (!ADVERSE_SET.has(item.category)) malformed(key, 'unknown category');
@@ -261,13 +270,20 @@ function validateEvidence(evidence: readonly EvidenceItem[]): void {
     if (typeof item.author !== 'string' || item.author === '') {
       malformed(key, 'author is missing');
     }
-    if (typeof item.reviewed_digest !== 'string' || item.reviewed_digest === '') {
+    if (
+      typeof item.reviewed_digest !== 'string' ||
+      item.reviewed_digest === ''
+    ) {
       malformed(key, 'reviewed digest is missing');
     }
-    if (!Array.isArray(item.catalogue_operation_ids) || !Array.isArray(item.acceptance_ids)) {
+    if (
+      !Array.isArray(item.catalogue_operation_ids) ||
+      !Array.isArray(item.acceptance_ids)
+    ) {
       malformed(key, 'operation ids and acceptance ids are required');
     }
-    for (const op of item.catalogue_operation_ids) assertExactOperationId(op, key);
+    for (const op of item.catalogue_operation_ids)
+      assertExactOperationId(op, key);
   }
 }
 
@@ -300,6 +316,27 @@ const appliesToRow = (e: EvidenceItem, row: DepartmentAtomicRow): boolean =>
   e.catalogue_operation_ids.includes(row.catalogue_operation_id) &&
   row.acceptance_ids.every((ac) => e.acceptance_ids.includes(ac));
 
+/**
+ * FR-004: a success-path proof and an adverse proof MUST be separate
+ * artifacts. A test anchor submitted for the same row both as a SUCCESS_PATH
+ * item and as an ADVERSE item is one artifact claiming both roles, so it
+ * counts for neither. This is incomplete evidence, not malformed input: the
+ * row reports the success path and the category as missing.
+ */
+function withoutReusedAnchors(items: readonly EvidenceItem[]): EvidenceItem[] {
+  const anchorsOf = (kind: EvidenceItem['success_or_adverse']): Set<string> =>
+    new Set(
+      items
+        .filter((e) => e.success_or_adverse === kind)
+        .map((e) => e.test_anchor),
+    );
+  const success = anchorsOf('SUCCESS_PATH');
+  const adverse = anchorsOf('ADVERSE');
+  return items.filter(
+    (e) => !(success.has(e.test_anchor) && adverse.has(e.test_anchor)),
+  );
+}
+
 type ItemState = 'USABLE' | 'STALE' | 'NOT_INDEPENDENT';
 
 function itemState(e: EvidenceItem, row: DepartmentAtomicRow): ItemState {
@@ -331,7 +368,10 @@ function applicabilityReasons(
     if (!cell || cell.decision === 'PENDING') {
       reasons.push({ code: 'MISSING_APPLICABILITY', subject: criterion });
     } else if (cell.decision === 'NOT_APPLICABLE' && !cell.receipt_ref) {
-      reasons.push({ code: 'NOT_APPLICABLE_WITHOUT_RECEIPT', subject: criterion });
+      reasons.push({
+        code: 'NOT_APPLICABLE_WITHOUT_RECEIPT',
+        subject: criterion,
+      });
     }
   }
   for (const category of DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES) {
@@ -349,7 +389,10 @@ function applicabilityReasons(
         !!cell.receipt_ref &&
         cell.receipt_ref.includes(row.target_profile));
     if (!cell.receipt_ref || !citesProfile) {
-      reasons.push({ code: 'NOT_APPLICABLE_WITHOUT_RECEIPT', subject: label(category) });
+      reasons.push({
+        code: 'NOT_APPLICABLE_WITHOUT_RECEIPT',
+        subject: label(category),
+      });
     } else {
       exempt.add(category);
     }
@@ -363,7 +406,9 @@ function evidenceReasons(
   exempt: ReadonlySet<string>,
 ): DepartmentAcceptanceReason[] {
   const reasons: DepartmentAcceptanceReason[] = [];
-  const scoped = items.filter((e) => appliesToRow(e, row));
+  const scoped = withoutReusedAnchors(
+    items.filter((e) => appliesToRow(e, row)),
+  );
   const states = scoped.map((e) => ({ e, state: itemState(e, row) }));
   const usable = states.filter((s) => s.state === 'USABLE').map((s) => s.e);
   const unusableFor = (category: string): void => {
@@ -378,19 +423,24 @@ function evidenceReasons(
 
   // FR-004: only an ALLOWED success-path item proves the success path.
   const hasSuccess = usable.some(
-    (e) => e.success_or_adverse === 'SUCCESS_PATH' && e.asserted_outcome === 'ALLOWED',
+    (e) =>
+      e.success_or_adverse === 'SUCCESS_PATH' &&
+      e.asserted_outcome === 'ALLOWED',
   );
   if (!hasSuccess) {
     // Denial-only: no success-path test asserts ALLOWED at all (not even a
     // stale or self-authored one), and every usable item asserts a denial.
     const anySuccessAttempt = scoped.some(
-      (e) => e.success_or_adverse === 'SUCCESS_PATH' && e.asserted_outcome === 'ALLOWED',
+      (e) =>
+        e.success_or_adverse === 'SUCCESS_PATH' &&
+        e.asserted_outcome === 'ALLOWED',
     );
     const denialOnly =
       !anySuccessAttempt &&
       usable.length > 0 &&
       usable.every((e) => e.asserted_outcome === 'DENIED');
-    if (denialOnly) reasons.push({ code: 'DENIAL_ONLY_EVIDENCE', subject: 'success path' });
+    if (denialOnly)
+      reasons.push({ code: 'DENIAL_ONLY_EVIDENCE', subject: 'success path' });
     reasons.push({ code: 'MISSING_SUCCESS_PATH', subject: 'success path' });
     unusableFor(DEPARTMENT_SUCCESS_PATH_CATEGORY);
   }
@@ -401,7 +451,10 @@ function evidenceReasons(
       (e) => e.success_or_adverse === 'ADVERSE' && e.category === category,
     );
     if (proven) continue;
-    reasons.push({ code: 'MISSING_ADVERSE_CATEGORY', subject: label(category) });
+    reasons.push({
+      code: 'MISSING_ADVERSE_CATEGORY',
+      subject: label(category),
+    });
     unusableFor(category);
   }
   return reasons;
@@ -456,7 +509,9 @@ export function assertDepartmentAcceptance(
   ].sort();
   const cellsByRequirement = new Map<string, Map<string, ApplicabilityRow>>();
   for (const cell of register) {
-    const cells = cellsByRequirement.get(cell.requirement_id) ?? new Map();
+    const cells =
+      cellsByRequirement.get(cell.requirement_id) ??
+      new Map<string, ApplicabilityRow>();
     cells.set(cell.criterion, cell);
     cellsByRequirement.set(cell.requirement_id, cells);
   }
@@ -493,10 +548,13 @@ export function assertDepartmentAcceptance(
  * receipt) or a bare `N/A` / `NOT_APPLICABLE` (no receipt). An unparsable
  * register throws the typed malformed-input error; nothing is admitted.
  */
-export function parseDepartmentAcceptanceRegister(csv: string): ApplicabilityRow[] {
+export function parseDepartmentAcceptanceRegister(
+  csv: string,
+): ApplicabilityRow[] {
   const lines = csv.split(/\r?\n/).filter((l) => l.trim() !== '');
   if (lines.length === 0) malformed('register', 'register is empty');
-  if (csv.includes('"')) malformed('register', 'quoted CSV fields are not supported');
+  if (csv.includes('"'))
+    malformed('register', 'quoted CSV fields are not supported');
   const header = lines[0].split(',');
   const reqIdx = header.indexOf('requirement_id');
   if (reqIdx < 0) malformed('register', 'requirement_id column is missing');
@@ -507,10 +565,17 @@ export function parseDepartmentAcceptanceRegister(csv: string): ApplicabilityRow
   lines.slice(1).forEach((line, n) => {
     const cells = line.split(',');
     if (cells.length !== header.length) {
-      malformed(`register line ${n + 2}`, 'column count differs from the header');
+      malformed(
+        `register line ${n + 2}`,
+        'column count differs from the header',
+      );
     }
     for (const c of criteria) {
-      out.push({ requirement_id: cells[reqIdx], criterion: c.name, ...parseCell(cells[c.idx], `register line ${n + 2}`) });
+      out.push({
+        requirement_id: cells[reqIdx],
+        criterion: c.name,
+        ...parseCell(cells[c.idx], `register line ${n + 2}`),
+      });
     }
   });
   return out;
@@ -529,7 +594,10 @@ function parseCell(
   }
   if (value.startsWith('N/A:')) {
     const receipt = value.slice(4).trim();
-    return { decision: 'NOT_APPLICABLE', receipt_ref: receipt === '' ? null : receipt };
+    return {
+      decision: 'NOT_APPLICABLE',
+      receipt_ref: receipt === '' ? null : receipt,
+    };
   }
   return malformed(key, `unknown applicability cell "${value}"`);
 }
@@ -541,7 +609,9 @@ export const DEPARTMENT_ACCEPTANCE_NO_ROWS_MESSAGE =
   'No department row is proposed for admission; nothing to check.';
 
 /** Registered copy per reason code: what happened and what to do next. */
-export function departmentAcceptanceReasonCopy(reason: DepartmentAcceptanceReason): string {
+export function departmentAcceptanceReasonCopy(
+  reason: DepartmentAcceptanceReason,
+): string {
   switch (reason.code) {
     case 'DENIAL_ONLY_EVIDENCE':
       return 'Rejected: the only evidence is that production denies the route. Add a success-path proof and the missing adverse cases.';
@@ -576,12 +646,16 @@ export function renderDepartmentAcceptanceReport(
   const lines: string[][] = [];
   for (const v of targeted) {
     const base = [v.catalogue_operation_id, v.requirement_id, v.verdict];
-    if (v.reasons.length === 0) lines.push([...base, '-', 'All evidence is present.']);
+    if (v.reasons.length === 0)
+      lines.push([...base, '-', 'All evidence is present.']);
     for (const r of v.reasons) {
       lines.push([...base, r.code, departmentAcceptanceReasonCopy(r)]);
     }
   }
-  const pages = Math.max(1, Math.ceil(lines.length / DEPARTMENT_ACCEPTANCE_REPORT_PAGE_SIZE));
+  const pages = Math.max(
+    1,
+    Math.ceil(lines.length / DEPARTMENT_ACCEPTANCE_REPORT_PAGE_SIZE),
+  );
   const current = Math.min(Math.max(1, Math.trunc(page)), pages);
   const start = (current - 1) * DEPARTMENT_ACCEPTANCE_REPORT_PAGE_SIZE;
   const body = lines
@@ -600,13 +674,17 @@ export function renderDepartmentAcceptanceReport(
 export function departmentAcceptanceExitCode(
   verdicts: readonly AcceptanceVerdict[],
 ): 0 | 1 {
-  return verdicts.some((v) => v.target_profile !== null && v.verdict !== 'EVIDENCED')
+  return verdicts.some(
+    (v) => v.target_profile !== null && v.verdict !== 'EVIDENCED',
+  )
     ? 1
     : 0;
 }
 
 /** Counts per verdict and per missing category for the run summary. */
-export function summariseDepartmentAcceptance(verdicts: readonly AcceptanceVerdict[]): {
+export function summariseDepartmentAcceptance(
+  verdicts: readonly AcceptanceVerdict[],
+): {
   readonly by_verdict: Record<DepartmentAcceptanceVerdictValue, number>;
   readonly by_missing_category: Record<string, number>;
 } {

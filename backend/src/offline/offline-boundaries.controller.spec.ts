@@ -58,16 +58,22 @@ const nativeAttendance: OfflineBoundaryProfile = {
 
 describe('OfflineBoundariesController (feature 27)', () => {
   it('FR-011: POST /lms/pwa/install answers RELEASE.OPERATION.DISABLED while PWA mode is off', () => {
-    expect(codeOf(() => assertPwaInstallAdmitted())).toBe('RELEASE.OPERATION.DISABLED');
+    expect(codeOf(() => assertPwaInstallAdmitted())).toBe(
+      'RELEASE.OPERATION.DISABLED',
+    );
   });
 
   it('FR-010: GET /offline/preload is disabled when no PWA or native journey is admitted', () => {
-    expect(codeOf(() => assertPreloadAdmitted())).toBe('RELEASE.OPERATION.DISABLED');
+    expect(codeOf(() => assertPreloadAdmitted())).toBe(
+      'RELEASE.OPERATION.DISABLED',
+    );
     expect(() => assertPreloadAdmitted(nativeAttendance)).not.toThrow();
   });
 
   it('US-27.3: the V1 manifest retains nothing on every surface and reads no projection', async () => {
-    const { helper, findMany } = helperWith([row('attendance', 'attendance.capture.commit')]);
+    const { helper, findMany } = helperWith([
+      row('attendance', 'attendance.capture.commit'),
+    ]);
     const controller = new OfflineBoundariesController(helper);
     for (const surface of ['marketing', 'portal', 'pwa', 'native'] as const) {
       await expect(controller.manifest({ surface })).resolves.toMatchObject({
@@ -109,13 +115,19 @@ describe('OfflineBoundariesController (feature 27)', () => {
       retentionRule: 'max_age_7d',
       purgeRule: 'sign_out',
     };
-    const off = { ...FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY, pwaJourneys: [journey] };
+    const off = {
+      ...FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY,
+      pwaJourneys: [journey],
+    };
     expect(admittedBoundaryKeys('pwa', off).size).toBe(0);
     expect(admittedBoundaryKeys('pwa', { ...off, pwaMode: 'on' }).size).toBe(1);
   });
 
   it('rejects an unknown surface at the DTO boundary', async () => {
-    const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true });
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
     await expect(
       pipe.transform(
         { surface: 'desktop' },

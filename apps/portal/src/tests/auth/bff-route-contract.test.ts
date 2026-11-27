@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies the self-host Caddy route configuration forwards api requests before the portal SPA fallback.
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { describe, expect, it } from 'vitest';

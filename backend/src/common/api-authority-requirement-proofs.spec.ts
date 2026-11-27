@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies AppModule APP_GUARD registration order puts BffIntakeGate before the policy guards.
 /**
  * Feature 51 requirement proofs. Each test title carries the requirement id
  * and the spec row id. Real policy, intake, gate, CORS, inventory and
@@ -755,6 +756,10 @@ describe('BP-BLUEPRINT-0383-001 FR-010 intake runs before the policy guards on t
     ].map((m) => m[1]);
     const at = (n: string) => names.indexOf(n);
     expect(at('BffIntakeGate')).toBeGreaterThanOrEqual(0);
+    // The registered gate is bound to the intake module's export.
+    expect(source).toMatch(
+      /import \{\s*AmbiguousCredentialGuard,\s*BffIntakeGate,\s*\} from '\.\/auth\/bff-intake\.gate';/,
+    );
     for (const later of [
       'SubscriptionGuard',
       'MustChangePasswordGuard',

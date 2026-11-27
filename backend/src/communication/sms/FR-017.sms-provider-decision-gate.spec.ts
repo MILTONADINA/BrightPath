@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies the email dispatch modules keep no import wiring to the SMS provider decision gate.
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { ProviderDecisionsService } from '../../integrations/provider-decisions.service';

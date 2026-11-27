@@ -9,7 +9,8 @@ import { JobReaperService } from './job-reaper.service';
 // is exhausted must land in the dead-letter state; one with budget left, a
 // dispatching job (indeterminate) and a cancelled schedule run must not.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { PGlite } = require('@electric-sql/pglite') as typeof import('@electric-sql/pglite');
+const { PGlite } =
+  require('@electric-sql/pglite') as typeof import('@electric-sql/pglite');
 
 const MIGRATION = join(
   __dirname,
@@ -51,9 +52,15 @@ async function reaperStatement(): Promise<Step> {
       return [];
     },
   };
-  await new JobReaperService(prisma as never, { captureException: () => undefined } as never).reclaimOrphaned();
+  await new JobReaperService(
+    prisma as never,
+    { captureException: () => undefined } as never,
+  ).reclaimOrphaned();
   const q = captured as Prisma.Sql;
-  return { sql: q.text, values: q.values.map((v) => (v instanceof Date ? v.toISOString() : v)) };
+  return {
+    sql: q.text,
+    values: q.values.map((v) => (v instanceof Date ? v.toISOString() : v)),
+  };
 }
 
 describe('SCALE-4 dead-letter state through the lease reaper (PGlite)', () => {
@@ -78,13 +85,37 @@ describe('SCALE-4 dead-letter state through the lease reaper (PGlite)', () => {
         values: [],
       },
     ]);
-    expect(results.map((r, i) => (r.error ? `${i}:${r.error}` : null)).filter(Boolean)).toEqual([]);
+    expect(
+      results
+        .map((r, i) => (r.error ? `${i}:${r.error}` : null))
+        .filter(Boolean),
+    ).toEqual([]);
     expect(results[3].rows).toHaveLength(4);
     expect(results[4].rows).toEqual([
-      { name: 'budget-left', status: 'pending', dead_letter_reason: null, dead: false },
-      { name: 'cancelled', status: 'cancelled', dead_letter_reason: null, dead: false },
-      { name: 'dispatching', status: 'dispatching', dead_letter_reason: null, dead: false },
-      { name: 'exhausted', status: 'failed', dead_letter_reason: 'MAX_ATTEMPTS_EXHAUSTED', dead: true },
+      {
+        name: 'budget-left',
+        status: 'pending',
+        dead_letter_reason: null,
+        dead: false,
+      },
+      {
+        name: 'cancelled',
+        status: 'cancelled',
+        dead_letter_reason: null,
+        dead: false,
+      },
+      {
+        name: 'dispatching',
+        status: 'dispatching',
+        dead_letter_reason: null,
+        dead: false,
+      },
+      {
+        name: 'exhausted',
+        status: 'failed',
+        dead_letter_reason: 'MAX_ATTEMPTS_EXHAUSTED',
+        dead: true,
+      },
     ]);
   });
 });

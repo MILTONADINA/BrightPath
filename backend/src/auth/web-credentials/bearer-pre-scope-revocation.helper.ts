@@ -64,7 +64,9 @@ export async function assertBearerSessionLiveBeforeScope(
     // reused instead of reading user_sessions twice in one request. Any other
     // case reads live state; nothing is reused across requests.
     revoked =
-      sameRequest && sameRequest.subjectId === userId && sameRequest.sessionId === sessionId
+      sameRequest &&
+      sameRequest.subjectId === userId &&
+      sameRequest.sessionId === sessionId
         ? sameRequest.sessionRevoked
         : await isSessionRevoked(prisma, userId, sessionId, iat, null);
     provider = revoked ? 'UNKNOWN' : await liveness.check(userId, sessionId);

@@ -13,7 +13,10 @@ import {
   Min,
 } from 'class-validator';
 
-export const ALUMNI_OUTCOMES_COHORT_PURPOSES = ['RESEARCH', 'REGULATORY'] as const;
+export const ALUMNI_OUTCOMES_COHORT_PURPOSES = [
+  'RESEARCH',
+  'REGULATORY',
+] as const;
 
 /** FR-003: the exact research or regulatory cohort, period and provenance. */
 export class AlumniOutcomesFreezeCohortDto {
@@ -70,7 +73,8 @@ export class AlumniOutcomesEmploymentQueryDto {
   cohort_id!: string;
 
   @ApiPropertyOptional({
-    description: 'Ask for a complete-population label; refused unless every member is observed',
+    description:
+      'Ask for a complete-population label; refused unless every member is observed',
   })
   @IsOptional()
   @Transform(({ value }) => value === true || value === 'true')

@@ -9,7 +9,12 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ApiCookieAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiCookieAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SkipSubscription } from '../../common/decorators/skip-subscription.decorator';
@@ -20,9 +25,18 @@ import { BffRoute } from '../bff-route-mode.decorator';
 import { BFF_SESSION_SECURITY } from '../bff-web-session.swagger';
 import { SupabaseGuard } from '../supabase.guard';
 import { resolveCeremonyContext } from './ceremony-context.helper';
-import { WebCeremonyElevateDto, WebCeremonyElevationDto } from './dto/web-ceremony-mfa.dto';
-import { WEB_CEREMONIES_RUNTIME, type WebCeremoniesRuntime } from './web-ceremonies.runtime';
-import { CEREMONY_THROTTLE, WebCeremonyApiErrors } from './web-ceremonies.swagger';
+import {
+  WebCeremonyElevateDto,
+  WebCeremonyElevationDto,
+} from './dto/web-ceremony-mfa.dto';
+import {
+  WEB_CEREMONIES_RUNTIME,
+  type WebCeremoniesRuntime,
+} from './web-ceremonies.runtime';
+import {
+  CEREMONY_THROTTLE,
+  WebCeremonyApiErrors,
+} from './web-ceremonies.swagger';
 
 /**
  * Feature 42 FR-014 step-up: a fresh current password plus TOTP on an active
@@ -49,7 +63,9 @@ export class ElevationCeremonyController {
   @BffRoute('principal')
   @HttpCode(200)
   @Throttle(CEREMONY_THROTTLE)
-  @ApiOperation({ summary: 'Step up with password + TOTP for one purpose (15 minutes)' })
+  @ApiOperation({
+    summary: 'Step up with password + TOTP for one purpose (15 minutes)',
+  })
   @ApiOkResponse({ type: WebCeremonyElevationDto })
   @WebCeremonyApiErrors(400, 401, 403, 429, 503)
   async elevate(
@@ -65,6 +81,9 @@ export class ElevationCeremonyController {
       code: dto.code,
     });
     res.set(BFF_PRIVATE_HEADERS);
-    return { purpose: dto.purpose, expires_at: granted.expiresAt.toISOString() };
+    return {
+      purpose: dto.purpose,
+      expires_at: granted.expiresAt.toISOString(),
+    };
   }
 }

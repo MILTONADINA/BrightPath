@@ -31,7 +31,10 @@ export class BulkDepartmentItemDto {
   @MaxLength(255)
   code?: string;
 
-  @ApiPropertyOptional({ description: 'Department description', maxLength: 2000 })
+  @ApiPropertyOptional({
+    description: 'Department description',
+    maxLength: 2000,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(2000)

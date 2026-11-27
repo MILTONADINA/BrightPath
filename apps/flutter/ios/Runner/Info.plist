@@ -24,6 +24,12 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- ADR-012 D1 / OWNER-PROVIDER-001: FCM must not start a token or
+	     installation before PushProviderGate admits push; an admitted profile
+	     re-enables auto-init from Dart. AppDelegate never calls
+	     FirebaseApp.configure(). -->
+	<key>FirebaseMessagingAutoInitEnabled</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>

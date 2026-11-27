@@ -132,6 +132,10 @@ describe('US-93.4 / FR-007 / FR-012 operator subscription queues', () => {
       [],
     );
     await svc.renewalsDue({});
+    expect(
+      Array.from((prisma.subscription_terms.groupBy as jest.Mock).mock.calls)
+        .length,
+    ).toBeGreaterThan(0);
     for (const [args] of (prisma.subscription_terms.groupBy as jest.Mock).mock
       .calls) {
       expect(args.where.tenant_id).toEqual({ in: [T1] });

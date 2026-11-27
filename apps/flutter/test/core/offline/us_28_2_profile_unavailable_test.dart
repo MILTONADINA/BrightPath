@@ -72,7 +72,7 @@ void main() {
         await SyncService(
                 enabledLegacyOperations: kTestEnabledLegacyReplays,
                 api: api,
-                queue: queue)
+                queue: queue,)
             .processQueue();
 
         expect(api.calls, 1);
@@ -92,7 +92,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue();
       await service.processQueue();
@@ -107,7 +107,7 @@ void main() {
       await SyncService(
               enabledLegacyOperations: kTestEnabledLegacyReplays,
               api: coded,
-              queue: codedQueue)
+              queue: codedQueue,)
           .processQueue();
       expect(isProfileUnavailableOperation(codedQueue.all.single), isTrue);
 
@@ -116,7 +116,7 @@ void main() {
       await SyncService(
               enabledLegacyOperations: kTestEnabledLegacyReplays,
               api: plain404,
-              queue: plainQueue)
+              queue: plainQueue,)
           .processQueue();
       final op = plainQueue.all.single;
       expect(op.lastError, isNot(profileUnavailableQueueMarker));

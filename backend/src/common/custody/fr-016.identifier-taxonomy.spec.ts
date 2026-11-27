@@ -20,14 +20,18 @@ describe('FR-016 identifier taxonomy for mutations', () => {
   });
 
   it('fails closed when each identifier is omitted or malformed', () => {
-    expect(validateMutationBinding({ ...ok, catalogue_operation_id: undefined })).toEqual({
+    expect(
+      validateMutationBinding({ ...ok, catalogue_operation_id: undefined }),
+    ).toEqual({
       ok: false,
       failure: 'MISSING_CATALOGUE_OPERATION_ID',
     });
-    expect(validateMutationBinding({ ...ok, intent_id: 'not-a-uuid' })).toEqual({
-      ok: false,
-      failure: 'MALFORMED_INTENT_ID',
-    });
+    expect(validateMutationBinding({ ...ok, intent_id: 'not-a-uuid' })).toEqual(
+      {
+        ok: false,
+        failure: 'MALFORMED_INTENT_ID',
+      },
+    );
     expect(validateMutationBinding({ ...ok, request_id: '' })).toEqual({
       ok: false,
       failure: 'MISSING_REQUEST_ID',
@@ -56,8 +60,12 @@ describe('FR-016 identifier taxonomy for mutations', () => {
     };
 
     it('is NEW with no stored binding and REPLAY for an identical one', () => {
-      expect(compareIdempotencyBinding(null, stored)).toEqual({ outcome: 'NEW' });
-      expect(compareIdempotencyBinding(stored, { ...stored })).toEqual({ outcome: 'REPLAY' });
+      expect(compareIdempotencyBinding(null, stored)).toEqual({
+        outcome: 'NEW',
+      });
+      expect(compareIdempotencyBinding(stored, { ...stored })).toEqual({
+        outcome: 'REPLAY',
+      });
     });
 
     it.each<keyof IdempotencyBinding>([
@@ -68,7 +76,9 @@ describe('FR-016 identifier taxonomy for mutations', () => {
       'resourceScope',
       'semanticDigest',
     ])('conflicts when %s changes', (field) => {
-      expect(compareIdempotencyBinding(stored, { ...stored, [field]: 'swapped' })).toEqual({
+      expect(
+        compareIdempotencyBinding(stored, { ...stored, [field]: 'swapped' }),
+      ).toEqual({
         outcome: 'CONFLICT',
         field,
       });

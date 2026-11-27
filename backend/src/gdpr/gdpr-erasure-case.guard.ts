@@ -48,13 +48,18 @@ export async function assertApprovedErasureCase(
   // A school-scoped handler may run only a case filed under one of its schools;
   // a tenant-level case needs a tenant-wide handler (deny by default).
   const scope = actor?.organizationScope;
-  if (actor && (!scope || !scopeCoversOrganization(scope, row.organization_id))) {
+  if (
+    actor &&
+    (!scope || !scopeCoversOrganization(scope, row.organization_id))
+  ) {
     throw new ForbiddenException(NOT_APPROVED);
   }
 
   // Self-opened and staff-opened cases key on the subject's profile id; a
   // verified case may instead name the learner row the profile owns.
-  if (row.dedupe_key === rightsCaseDedupeKey(tenantId, subjectUserId, 'ERASURE'))
+  if (
+    row.dedupe_key === rightsCaseDedupeKey(tenantId, subjectUserId, 'ERASURE')
+  )
     return;
   if (row.subject_ref === subjectUserId) return;
   if (row.subject_ref) {

@@ -26,7 +26,13 @@ import { OnboardingInvitationSetupLinkIssuer } from './onboarding-invitation-set
   // AuthCeremoniesModule exports RecoveryService (FR-003 setup links). The
   // ceremony store is stateless over PrismaService and is provided here only
   // to record redacted withheld-link facts.
-  imports: [PrismaModule, CommunicationModule, ConfigModule, SecurityContentModule, AuthCeremoniesModule],
+  imports: [
+    PrismaModule,
+    CommunicationModule,
+    ConfigModule,
+    SecurityContentModule,
+    AuthCeremoniesModule,
+  ],
   controllers: [
     OnboardingController,
     OnboardingInvitationsController,

@@ -507,7 +507,10 @@ describe('BPA-ADMISSIONS FR-007 offer response (BP-OFFER-RESPOND-001)', () => {
     });
     expect(db.rows('admission_applications')[0].state).toBe('WITHDRAWN');
     expect(db.rows('admission_withdrawals')).toEqual([
-      expect.objectContaining({ offer_id: OFFER, capacity_outcome: 'RELEASED' }),
+      expect.objectContaining({
+        offer_id: OFFER,
+        capacity_outcome: 'RELEASED',
+      }),
     ]);
     // A later application withdrawal converges on the same one withdrawal.
     const repeat = await withdrawals.withdraw(
@@ -608,7 +611,10 @@ describe('BPA-ADMISSIONS FR-007 offer response (BP-OFFER-RESPOND-001)', () => {
     const second = responses.respond(
       TENANT,
       OFFER,
-      respondDto({ intent_id: 'intent-respond-f007-02', response: 'WITHDRAWN' }),
+      respondDto({
+        intent_id: 'intent-respond-f007-02',
+        response: 'WITHDRAWN',
+      }),
       REPRESENTATIVE,
       NOW,
     );

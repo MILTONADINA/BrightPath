@@ -328,9 +328,9 @@ describe('graph lms-analytics-recognition acceptance', () => {
         ),
       ).rejects.toBeInstanceOf(UnprocessableEntityException);
     }
-    expect(indicators.denials.countFor('participation.indicators.request')).toBe(
-      3,
-    );
+    expect(
+      indicators.denials.countFor('participation.indicators.request'),
+    ).toBe(3);
     // The DTO itself refuses an unknown quality parameter.
     await expect(
       new ValidationPipe({
@@ -370,7 +370,9 @@ describe('graph lms-analytics-recognition acceptance', () => {
     ).resolves.toMatchObject({ state: 'REVIEWED' });
     expect(writes).not.toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/^(grades|attendance_entries|student_enrollments)\./),
+        expect.stringMatching(
+          /^(grades|attendance_entries|student_enrollments)\./,
+        ),
       ]),
     );
     expect(tables.grades.update).not.toHaveBeenCalled();
@@ -401,11 +403,10 @@ describe('graph lms-analytics-recognition acceptance', () => {
 
     // When the cue generator runs for the class window
     const intentId = randomUUID();
-    const created = await generator.generateFromIndicatorValue(
-      SCOPE,
-      TEACHER,
-      { valueId: value.valueId, intentId },
-    );
+    const created = await generator.generateFromIndicatorValue(SCOPE, TEACHER, {
+      valueId: value.valueId,
+      intentId,
+    });
 
     // Then a cue in state SUGGESTED is created with reason codes, the sources used and the missing source
     expect(created.state).toBe('SUGGESTED');
@@ -633,7 +634,8 @@ describe('graph lms-analytics-recognition acceptance', () => {
     ).toEqual(['award published', 'Wrong book count']);
     expect(writes).not.toContain('recognition_awards.update');
     expect(writes).not.toContain('recognition_awards.updateMany');
-    expect(tables.recognition_definitions.findFirst.mock.calls[0][0]?.where)
-      .toMatchObject({ tenant_id: TENANT, organization_id: SCHOOL });
+    expect(
+      tables.recognition_definitions.findFirst.mock.calls[0][0]?.where,
+    ).toMatchObject({ tenant_id: TENANT, organization_id: SCHOOL });
   });
 });

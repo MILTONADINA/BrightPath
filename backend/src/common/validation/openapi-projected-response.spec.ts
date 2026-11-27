@@ -1,3 +1,5 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies AuthModule controller registration excludes the impersonation controller from the build.
+// INV-VERIFY-024-CLASS: Enumerates every backend production source and asserts each ProjectedResponse binding is projected in the OpenAPI document.
 import { readFileSync, readdirSync } from 'fs';
 import { join, relative, resolve, sep } from 'path';
 

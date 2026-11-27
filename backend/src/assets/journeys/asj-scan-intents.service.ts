@@ -28,30 +28,56 @@ export class AssetJourneyScanIntentsService {
 
   async ingest(actorId: string, dto: AssetJourneyScanBatchDto) {
     assertScanBatchBounds(dto, dto.items?.length ?? 0);
-    const scope = await resolveJourneyScope(this.prisma, actorId, 'asset.scan.capture', dto.organizationId);
+    const scope = await resolveJourneyScope(
+      this.prisma,
+      actorId,
+      'asset.scan.capture',
+      dto.organizationId,
+    );
     const results: Array<ItemDecision & { deviceSequence: number }> = [];
     // Items are independent: an unsupported or conflicting item never blocks the rest.
     for (const item of dto.items) {
-      const decision = precheckItem(item, actorId) ?? (await this.processItem(scope, item));
+      const decision =
+        precheckItem(item, actorId) ?? (await this.processItem(scope, item));
       results.push({ ...decision, deviceSequence: item.deviceSequence });
     }
     return { results };
   }
 
-  private async processItem(scope: JourneyScope, item: ScanItem): Promise<ItemDecision> {
+  private async processItem(
+    scope: JourneyScope,
+    item: ScanItem,
+  ): Promise<ItemDecision> {
     const where = scopeWhere(scope);
     const digest = intentDigest({ ...item });
     const existing = await this.prisma.asset_scan_intents.findFirst({
-      where: { tenant_id: scope.tenantId, device_id: item.deviceId, device_sequence: BigInt(item.deviceSequence) },
+      where: {
+        tenant_id: scope.tenantId,
+        device_id: item.deviceId,
+        device_sequence: BigInt(item.deviceSequence),
+      },
       select: { request_digest: true },
     });
     if (existing) return duplicateDecision(existing.request_digest, digest);
     const matches = await this.prisma.assets.findMany({
       where: {
         ...where,
-        ...(item.assetId ? { id: item.assetId } : { OR: [{ barcode: item.identityHint }, { asset_code: item.identityHint }] }),
+        ...(item.assetId
+          ? { id: item.assetId }
+          : {
+              OR: [
+                { barcode: item.identityHint },
+                { asset_code: item.identityHint },
+              ],
+            }),
       },
-      select: { id: true, custody_version: true, status: true, barcode: true, asset_category_id: true },
+      select: {
+        id: true,
+        custody_version: true,
+        status: true,
+        barcode: true,
+        asset_category_id: true,
+      },
       take: 2,
     });
     let scannerEnabled = false;
@@ -60,7 +86,9 @@ export class AssetJourneyScanIntentsService {
         where: { ...where, asset_category_id: matches[0].asset_category_id },
         orderBy: { version: 'desc' },
       });
-      scannerEnabled = missingActivationInputs(inputs).length === 0 && inputs?.scanner_available === true;
+      scannerEnabled =
+        missingActivationInputs(inputs).length === 0 &&
+        inputs?.scanner_available === true;
     }
     const decision = revalidateItem(item, matches, scannerEnabled);
     try {
@@ -89,15 +117,26 @@ export class AssetJourneyScanIntentsService {
             current_version: decision.currentVersion ?? null,
           },
         });
-        await writeJourneyAudit(tx, scope, SCAN_AUDIT[decision.result], 'asset_scan_intent', intent.id, {
-          result: decision.result,
-        });
+        await writeJourneyAudit(
+          tx,
+          scope,
+          SCAN_AUDIT[decision.result],
+          'asset_scan_intent',
+          intent.id,
+          {
+            result: decision.result,
+          },
+        );
       });
     } catch (error) {
       // A concurrent replay of the same (device, sequence) won the insert.
       if (isUniqueViolation(error)) {
         const winner = await this.prisma.asset_scan_intents.findFirst({
-          where: { tenant_id: scope.tenantId, device_id: item.deviceId, device_sequence: BigInt(item.deviceSequence) },
+          where: {
+            tenant_id: scope.tenantId,
+            device_id: item.deviceId,
+            device_sequence: BigInt(item.deviceSequence),
+          },
           select: { request_digest: true },
         });
         if (winner) return duplicateDecision(winner.request_digest, digest);

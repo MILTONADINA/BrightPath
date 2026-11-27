@@ -34,7 +34,11 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
     runId = run.runId;
     await f.controller.calculate(f.req(PREPARER), runId);
     await f.controller.approve(f.req(APPROVER), runId);
-    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      INITIATE_BODY,
+    );
     await f.controller.acceptBatch(
       f.req(APPROVER),
       runId,
@@ -88,7 +92,11 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
 
     // No blind re-instruction: the returned employee's instruction is not reissued.
     expect(
-      await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY),
+      await f.controller.createInstructions(
+        f.req(APPROVER),
+        runId,
+        INITIATE_BODY,
+      ),
     ).toEqual({
       created: 0,
       instructions: 2,
@@ -97,7 +105,8 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
 
   it('FR-020: a refused, unsigned return triggers no recovery and leaves the accepted instruction in place', async () => {
     const emp2 = `${runId}:emp-2`;
-    await expect(f.returns.recordReturn(f.req(APPROVER), runId, {
+    await expect(
+      f.returns.recordReturn(f.req(APPROVER), runId, {
         returnId: 'ret-x',
         instructionId: emp2,
         evidenceRef: 'bank-return-x',

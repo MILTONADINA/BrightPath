@@ -3,7 +3,10 @@
  * rate-limited per principal (provisional 20/min) and repeated differencing
  * over overlapping cohorts within 24 h is detected.
  */
-import { THROTTLER_LIMIT, THROTTLER_TTL } from '@nestjs/throttler/dist/throttler.constants';
+import {
+  THROTTLER_LIMIT,
+  THROTTLER_TTL,
+} from '@nestjs/throttler/dist/throttler.constants';
 import {
   ALUMNI_REPORT_THROTTLE,
   DIFFERENCING_WINDOW_MS,
@@ -15,8 +18,13 @@ import { CTX } from './alumni-outcomes.spec-helper';
 
 describe('FR-017 per-principal report budget and differencing detection', () => {
   it('report reads carry a 20 per minute override', () => {
-    expect(ALUMNI_REPORT_THROTTLE).toEqual({ long: { limit: 20, ttl: 60_000 } });
-    for (const handler of ['employmentReport', 'geographyProjection'] as const) {
+    expect(ALUMNI_REPORT_THROTTLE).toEqual({
+      long: { limit: 20, ttl: 60_000 },
+    });
+    for (const handler of [
+      'employmentReport',
+      'geographyProjection',
+    ] as const) {
       const fn = AlumniOutcomeReportsController.prototype[handler];
       expect(Reflect.getMetadata(`${THROTTLER_LIMIT}long`, fn)).toBe(20);
       expect(Reflect.getMetadata(`${THROTTLER_TTL}long`, fn)).toBe(60_000);
@@ -47,7 +55,9 @@ describe('FR-017 per-principal report budget and differencing detection', () => 
   it('tracking looks back 24 h for this principal in this leaf only, bounded', async () => {
     const db = {
       alumni_report_reads: {
-        findMany: jest.fn().mockResolvedValue([{ base_digest: 'b', filter_digest: 'f1' }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ base_digest: 'b', filter_digest: 'f1' }]),
         create: jest.fn(),
       },
     };
@@ -68,6 +78,8 @@ describe('FR-017 per-principal report budget and differencing detection', () => 
       created_at: { gte: new Date(now.getTime() - DIFFERENCING_WINDOW_MS) },
     });
     expect(args.take).toBe(200);
-    expect(db.alumni_report_reads.create.mock.calls[0][0].data).not.toHaveProperty('count');
+    expect(
+      db.alumni_report_reads.create.mock.calls[0][0].data,
+    ).not.toHaveProperty('count');
   });
 });

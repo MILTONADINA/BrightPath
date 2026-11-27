@@ -19,7 +19,10 @@ export class UniversityFacultyService {
   constructor(private prisma: PrismaService) {}
 
   /** FR-015: the concrete operational-leaf predicate for one operation. */
-  private leaves(context: UniversityAuthorizationContext, op: TertiaryOperation) {
+  private leaves(
+    context: UniversityAuthorizationContext,
+    op: TertiaryOperation,
+  ) {
     return tertiaryOrganizationWhere(this.prisma, context, op);
   }
   async getFaculties(context: UniversityAuthorizationContext) {
@@ -47,7 +50,11 @@ export class UniversityFacultyService {
       select: universityFacultySelect,
     });
     if (!faculty)
-      throw tertiaryResourceNotFound('faculty.read', id, `Faculty with ID ${id} not found`);
+      throw tertiaryResourceNotFound(
+        'faculty.read',
+        id,
+        `Faculty with ID ${id} not found`,
+      );
     return mapUniversityFaculty(faculty);
   }
 
@@ -74,7 +81,11 @@ export class UniversityFacultyService {
       select: { id: true },
     });
     if (!authorized)
-      throw tertiaryResourceNotFound('faculty.write', id, `Faculty with ID ${id} not found`);
+      throw tertiaryResourceNotFound(
+        'faculty.write',
+        id,
+        `Faculty with ID ${id} not found`,
+      );
     return deleteFacultyLocked(this.prisma, tenantId, id);
   }
   async getPotentialDeans(context: UniversityAuthorizationContext) {

@@ -5,7 +5,6 @@
 import 'dart:convert';
 
 import 'package:brightpath/core/auth/offline_identity_lease.dart';
-import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/auth/native_custody_activation.dart';
 import 'package:brightpath/core/router/app_router_redirect.dart';

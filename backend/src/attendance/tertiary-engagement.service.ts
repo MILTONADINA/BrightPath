@@ -10,7 +10,10 @@ import {
   withTertiarySchema,
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
-import { loadApprovedRule, parseEngagementModel } from './tertiary-policy-rules.helper';
+import {
+  loadApprovedRule,
+  parseEngagementModel,
+} from './tertiary-policy-rules.helper';
 
 /**
  * FR-006 / US-86.5: engagement indicators are a separate analytics product,
@@ -24,14 +27,27 @@ import { loadApprovedRule, parseEngagementModel } from './tertiary-policy-rules.
 export class TertiaryEngagementService {
   constructor(private readonly prisma: PrismaService) {}
 
-  list(actor: TertiaryActor, query: TertiaryEngagementQueryDto, now = new Date()) {
+  list(
+    actor: TertiaryActor,
+    query: TertiaryEngagementQueryDto,
+    now = new Date(),
+  ) {
     return withTertiarySchema(async () => {
       await requireTertiaryCapabilityOpaque(
-        this.prisma, actor, 'tertiary.analytics.engagement.read', now,
+        this.prisma,
+        actor,
+        'tertiary.analytics.engagement.read',
+        now,
       );
       const limit = query.limit ?? 25;
       const model = parseEngagementModel(
-        await loadApprovedRule(this.prisma, actor, 'ENGAGEMENT_MODEL', query.model_rule_id, now),
+        await loadApprovedRule(
+          this.prisma,
+          actor,
+          'ENGAGEMENT_MODEL',
+          query.model_rule_id,
+          now,
+        ),
       );
       if (!model) {
         return {
@@ -74,7 +90,9 @@ export class TertiaryEngagementService {
             cohort_size: row.cohort_size,
             source_complete: row.source_complete,
             published: verdict.publish,
-            indicator: verdict.publish ? (row.indicator as Prisma.JsonObject) : null,
+            indicator: verdict.publish
+              ? (row.indicator as Prisma.JsonObject)
+              : null,
             interpretation: verdict.publish ? row.interpretation : null,
             suppression: verdict.publish ? null : verdict.suppression,
             human_review: verdict.publish ? false : verdict.humanReview,

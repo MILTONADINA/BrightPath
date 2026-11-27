@@ -29,7 +29,11 @@ export class RecordScreeningObservationDto {
   @MaxLength(64)
   protocol_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Approved protocol version' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Approved protocol version',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)

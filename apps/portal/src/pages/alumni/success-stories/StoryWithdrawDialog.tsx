@@ -105,7 +105,7 @@ export default function StoryWithdrawDialog({ storyId, onClose, onDone, onError 
           <IntentFeedback
             status={intent.status}
             error={intent.error}
-            onCheckStatus={async () => handle(await intent.checkStatus())}
+            onCheckStatus={() => { void intent.checkStatus().then(handle); }}
           />
         </Stack>
       </DialogContent>

@@ -75,7 +75,8 @@ export function parseEligibilityRule(
   row: ApprovedRuleRow | null,
 ): TertiaryEligibilityRule | null {
   const rule = row ? asObject(row.rule) : null;
-  if (!row || !rule || typeof rule.requires_attendance !== 'boolean') return null;
+  if (!row || !rule || typeof rule.requires_attendance !== 'boolean')
+    return null;
   const attended = stringList(rule.attended_statuses);
   if (!attended) return null;
   return {
@@ -102,7 +103,8 @@ export function parseNoticePolicy(
     (TERTIARY_NOTICE_CHANNELS as readonly string[]).includes(c);
   const isAudience = (a: string): a is TertiaryNoticeAudience =>
     a === 'LEARNER' || a === 'GUARDIAN';
-  if (!channels.every(isChannel) || !authenticated.every(isChannel)) return null;
+  if (!channels.every(isChannel) || !authenticated.every(isChannel))
+    return null;
   if (!audiences.every(isAudience)) return null;
   return {
     policyVersionId: row.id,
@@ -143,7 +145,8 @@ export function parseEngagementModel(
 ): TertiaryEngagementModel | null {
   const rule = row ? asObject(row.rule) : null;
   if (!row || !rule) return null;
-  const { purpose, minimum_cohort, purpose_withdrawn, bias_evidence_valid } = rule;
+  const { purpose, minimum_cohort, purpose_withdrawn, bias_evidence_valid } =
+    rule;
   if (
     typeof purpose !== 'string' ||
     typeof minimum_cohort !== 'number' ||

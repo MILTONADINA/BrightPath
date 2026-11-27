@@ -28,7 +28,9 @@ export const PROXY_RESIDUAL_STATEMENT =
   'Revocation takes effect at the next chunk request. Chunks already delivered, ' +
   'buffered or in flight before that boundary cannot be recalled.';
 
-export function objectByteLength(object: Pick<ScopedFileObject, 'bytes'>): number {
+export function objectByteLength(
+  object: Pick<ScopedFileObject, 'bytes'>,
+): number {
   return Number(object.bytes);
 }
 
@@ -41,7 +43,11 @@ export function chunkRange(
   totalBytes: number,
   chunk: number,
 ): { start: number; endInclusive: number } {
-  if (!Number.isInteger(chunk) || chunk < 0 || chunk >= chunkCount(totalBytes)) {
+  if (
+    !Number.isInteger(chunk) ||
+    chunk < 0 ||
+    chunk >= chunkCount(totalBytes)
+  ) {
     throw new DomainException(
       ErrorCode.FILE_READ_RANGE_INVALID,
       'The requested chunk is outside the object',

@@ -60,7 +60,9 @@ describe('FR-035 internal transfer: independent dual authority and minimum discl
 
   it('refuses the destination decision by the source approver even with destination authority', async () => {
     const roles = {
-      [T.REQUESTER]: [{ tenant_id: T.TENANT, role: 'admin', organization_id: T.SOURCE }],
+      [T.REQUESTER]: [
+        { tenant_id: T.TENANT, role: 'admin', organization_id: T.SOURCE },
+      ],
       [T.BOTH_SCHOOLS]: [
         { tenant_id: T.TENANT, role: 'admin', organization_id: T.SOURCE },
         { tenant_id: T.TENANT, role: 'admin', organization_id: T.DESTINATION },
@@ -107,10 +109,15 @@ describe('FR-035 internal transfer: independent dual authority and minimum discl
     const opened = await service.request(T.TENANT, T.REQUESTER, requestBody());
     expect(
       await codeOf(
-        service.destinationDecision(T.TENANT, T.DESTINATION_APPROVER, opened.id, {
-          decision: 'accept',
-          intent_id: intent(),
-        }),
+        service.destinationDecision(
+          T.TENANT,
+          T.DESTINATION_APPROVER,
+          opened.id,
+          {
+            decision: 'accept',
+            intent_id: intent(),
+          },
+        ),
       ),
     ).toBe(ErrorCode.TRANSFER_STATE_CONFLICT);
   });
@@ -136,7 +143,9 @@ describe('FR-035 internal transfer: independent dual authority and minimum discl
       ErrorCode.RECORD_BOUNDARY_NOT_FOUND,
     );
     expect(
-      await codeOf(service.read(T.OTHER_TENANT, T.OTHER_TENANT_ADMIN, opened.id)),
+      await codeOf(
+        service.read(T.OTHER_TENANT, T.OTHER_TENANT_ADMIN, opened.id),
+      ),
     ).toBe(ErrorCode.RECORD_BOUNDARY_NOT_FOUND);
   });
 
@@ -162,8 +171,18 @@ describe('FR-035 internal transfer: independent dual authority and minimum discl
     const { service, state } = setup();
     const opened = await service.request(T.TENANT, T.REQUESTER, requestBody());
     const decision = { decision: 'approve' as const, intent_id: intent() };
-    const a = await service.sourceDecision(T.TENANT, T.SOURCE_APPROVER, opened.id, decision);
-    const b = await service.sourceDecision(T.TENANT, T.SOURCE_APPROVER, opened.id, decision);
+    const a = await service.sourceDecision(
+      T.TENANT,
+      T.SOURCE_APPROVER,
+      opened.id,
+      decision,
+    );
+    const b = await service.sourceDecision(
+      T.TENANT,
+      T.SOURCE_APPROVER,
+      opened.id,
+      decision,
+    );
     expect(b).toEqual(a);
     expect(state.audits).toHaveLength(2);
     expect(

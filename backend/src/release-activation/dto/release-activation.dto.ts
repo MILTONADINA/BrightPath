@@ -1,5 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import {
+  IsIn,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import {
   RELEASE_ACTIVATION_STATES,
   type ReleaseActivationState,
@@ -73,7 +80,9 @@ export class DurableProcessActivationTransitionResponseDto {
   @ApiProperty({ type: DurableProcessActivationReceiptDto })
   receipt!: DurableProcessActivationReceiptDto;
 
-  @ApiProperty({ description: 'True when this is a replay of a committed intent' })
+  @ApiProperty({
+    description: 'True when this is a replay of a committed intent',
+  })
   replayed!: boolean;
 }
 
@@ -101,7 +110,11 @@ export class DurableProcessReleaseProfileDto {
   @ApiProperty()
   profile_id!: string;
 
-  @ApiPropertyOptional({ enum: RELEASE_ACTIVATION_STATES, nullable: true, type: String })
+  @ApiPropertyOptional({
+    enum: RELEASE_ACTIVATION_STATES,
+    nullable: true,
+    type: String,
+  })
   state!: string | null;
 
   @ApiPropertyOptional({ nullable: true, type: String })

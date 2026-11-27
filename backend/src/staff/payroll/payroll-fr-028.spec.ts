@@ -34,7 +34,9 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
     ({ f, runId } = await setup(undefined));
     let thrown: unknown = null;
     try {
-      await f.aggregates.aggregate(f.req(APPROVER), runId, { purpose: 'payroll' });
+      await f.aggregates.aggregate(f.req(APPROVER), runId, {
+        purpose: 'payroll',
+      });
     } catch (e) {
       thrown = e;
     }
@@ -84,7 +86,8 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
 
   it('FR-028: a probe from another tenant gets a non-disclosing 404 for the run', async () => {
     ({ f, runId } = await setup('2'));
-    await expect(f.aggregates.aggregate(f.req(APPROVER, `${TENANT}-other`), runId, {
+    await expect(
+      f.aggregates.aggregate(f.req(APPROVER, `${TENANT}-other`), runId, {
         purpose: 'payroll',
       }),
     ).rejects.toThrow(NotFoundException);
@@ -95,7 +98,9 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
     for (const principal of [PREPARER, RECOVERY]) {
       let thrown: unknown = null;
       try {
-        await f.aggregates.aggregate(f.req(principal), runId, { purpose: 'payroll' });
+        await f.aggregates.aggregate(f.req(principal), runId, {
+          purpose: 'payroll',
+        });
       } catch (e) {
         thrown = e;
       }

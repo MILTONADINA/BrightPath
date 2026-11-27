@@ -32,7 +32,9 @@ export async function readClaimReplay(
   digest: string,
 ): Promise<{ claim_id: string; claim_kind: string } | null> {
   const stored = await tx.tenant_claim_events.findUnique({
-    where: { tenant_id_intent_id: { tenant_id: tenantId, intent_id: intentId } },
+    where: {
+      tenant_id_intent_id: { tenant_id: tenantId, intent_id: intentId },
+    },
   });
   return replayOrRefuse(stored, digest);
 }
@@ -69,7 +71,10 @@ export async function recordClaimTransition(
  * server-derived tenant must equal it. A mismatch answers "not found" so the
  * response reveals nothing about the other tenant.
  */
-export function assertOwnTenant(pathTenantId: string, callerTenantId: string): void {
+export function assertOwnTenant(
+  pathTenantId: string,
+  callerTenantId: string,
+): void {
   if (pathTenantId !== callerTenantId) {
     throw new DomainException(ErrorCode.TENANT_NOT_FOUND, 'Tenant not found');
   }
@@ -77,5 +82,8 @@ export function assertOwnTenant(pathTenantId: string, callerTenantId: string): v
 
 /** Uniform not-found for a claim that is absent or belongs to another tenant. */
 export function claimNotFound(): DomainException {
-  return new DomainException(ErrorCode.TENANT_CLAIM_NOT_FOUND, 'Claim not found');
+  return new DomainException(
+    ErrorCode.TENANT_CLAIM_NOT_FOUND,
+    'Claim not found',
+  );
 }

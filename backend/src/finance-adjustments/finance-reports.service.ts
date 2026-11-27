@@ -18,16 +18,26 @@ import {
 } from './finance-report-projection.helper';
 
 /** Resolve the cohort as-of time; a cursor without its as-of is refused. */
-export function resolveAsOf(asOf: string | undefined, after: string | undefined, now = new Date()): Date {
+export function resolveAsOf(
+  asOf: string | undefined,
+  after: string | undefined,
+  now = new Date(),
+): Date {
   if (!asOf) {
     if (after) {
-      throw new DomainException(ErrorCode.FINANCE_COHORT_REQUIRED, 'A cursor must carry the as_of of its cohort');
+      throw new DomainException(
+        ErrorCode.FINANCE_COHORT_REQUIRED,
+        'A cursor must carry the as_of of its cohort',
+      );
     }
     return now;
   }
   const t = new Date(asOf);
   if (Number.isNaN(t.getTime()) || t.getTime() > now.getTime()) {
-    throw new DomainException(ErrorCode.FINANCE_COHORT_REQUIRED, 'as_of must be a past instant');
+    throw new DomainException(
+      ErrorCode.FINANCE_COHORT_REQUIRED,
+      'as_of must be a past instant',
+    );
   }
   return t;
 }
@@ -66,7 +76,8 @@ export class FinanceReportsService {
         return {
           ...projection,
           rows,
-          next_cursor: page.length > limit ? rows[rows.length - 1].settlement_id : null,
+          next_cursor:
+            page.length > limit ? rows[rows.length - 1].settlement_id : null,
           completeness: 'COMPLETE' as const,
         };
       },

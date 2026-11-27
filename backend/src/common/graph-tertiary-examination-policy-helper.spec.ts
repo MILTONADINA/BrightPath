@@ -79,7 +79,13 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
       allowed: true,
       reason: 'MODE_APPROVED',
     });
-    for (const mode of ['oral', 'digital', 'practical', 'competency', 'external']) {
+    for (const mode of [
+      'oral',
+      'digital',
+      'practical',
+      'competency',
+      'external',
+    ]) {
       expect(policy.examModeEnabled(mode, approvals)).toEqual({
         allowed: false,
         reason: 'MODE_NOT_APPROVED',
@@ -154,9 +160,9 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
     );
     expect(at(NOW, { ...window, status: 'draft' })).toBe('not_published');
     // A school timezone change never moves a canonical boundary.
-    expect(policy.registrationWindowState(window, CLOSES, 'Africa/Lagos').state).toBe(
-      'closed',
-    );
+    expect(
+      policy.registrationWindowState(window, CLOSES, 'Africa/Lagos').state,
+    ).toBe('closed');
     expect(policy.registrationWindowState(window, NOW, 'Not/AZone').state).toBe(
       'invalid_timezone',
     );
@@ -187,7 +193,12 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
     ).toBe(false);
     // A slip has no settlement effect, whatever payment field accompanies it.
     const slip = policy.slipIssuable(
-      { id: 'r1', status: 'approved', student_id: 's1', payment_flag: true } as never,
+      {
+        id: 'r1',
+        status: 'approved',
+        student_id: 's1',
+        payment_flag: true,
+      } as never,
       { registration_id: 'r1', student_id: 's1' },
     );
     expect(slip).toMatchObject({ allowed: true, settlement_effect: 'none' });
@@ -264,7 +275,10 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
     ).toBe('DURATION_MISMATCH');
     expect(
       policy.timetableConsistent(
-        { ...entry, end_instant: new Date(entry.end_instant.getTime() + 60_000) },
+        {
+          ...entry,
+          end_instant: new Date(entry.end_instant.getTime() + 60_000),
+        },
         offering,
       ).reason,
     ).toBe('INTERVAL_INCONSISTENT');
@@ -309,7 +323,9 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
     expect(policy.venueSchedulable(venue, NOW).allowed).toBe(true);
     const noSafety = {
       ...venue,
-      evidence: allEvidence().filter((e) => e.evidence_kind !== 'safety_inspection'),
+      evidence: allEvidence().filter(
+        (e) => e.evidence_kind !== 'safety_inspection',
+      ),
     };
     expect(policy.venueSchedulable(noSafety, NOW)).toMatchObject({
       allowed: false,
@@ -341,7 +357,12 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
 
   it('BP-BLUEPRINT-0566-AC-001 Racing seat allocation with matching counts cannot duplicate or over-seat', () => {
     const held = [
-      { timetable_id: 't1', registration_id: 'r1', seat_number: 1, intent_id: 'a' },
+      {
+        timetable_id: 't1',
+        registration_id: 'r1',
+        seat_number: 1,
+        intent_id: 'a',
+      },
     ];
     const seat = {
       timetable_id: 't1',
@@ -365,7 +386,12 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
     ).toBe('SEAT_OUTSIDE_CAPACITY');
     const full = [
       ...held,
-      { timetable_id: 't1', registration_id: 'r3', seat_number: 2, intent_id: 'c' },
+      {
+        timetable_id: 't1',
+        registration_id: 'r3',
+        seat_number: 2,
+        intent_id: 'c',
+      },
     ];
     expect(
       policy.seatReservationAllowed(
@@ -434,7 +460,10 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
 
   it('BP-BLUEPRINT-0568-AC-001 Rollback before commit leaves nothing visible; outage after commit never republishes', () => {
     expect(
-      policy.publicationOutcome({ committed: false }, { status: 'not_attempted' }),
+      policy.publicationOutcome(
+        { committed: false },
+        { status: 'not_attempted' },
+      ),
     ).toEqual({
       publication: 'none',
       dispatchable: false,
@@ -443,13 +472,16 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
       notification_proves_publication: false,
     });
     const committed = { committed: true, version_id: 'v1' };
-    expect(policy.publicationOutcome(committed, { status: 'outage' })).toMatchObject({
+    expect(
+      policy.publicationOutcome(committed, { status: 'outage' }),
+    ).toMatchObject({
       publication: 'authoritative',
       delivery: 'pending',
       republish: false,
     });
     expect(
-      policy.publicationOutcome(committed, { status: 'response_lost' }).delivery,
+      policy.publicationOutcome(committed, { status: 'response_lost' })
+        .delivery,
     ).toBe('indeterminate');
     expect(
       policy.publicationOutcome(committed, { status: 'delivered' })
@@ -468,16 +500,22 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
     }
     // A commit claim without a version id is treated as not committed.
     expect(
-      policy.publicationOutcome({ committed: true, version_id: null }, {
-        status: 'delivered',
-      }).publication,
+      policy.publicationOutcome(
+        { committed: true, version_id: null },
+        {
+          status: 'delivered',
+        },
+      ).publication,
     ).toBe('none');
   });
 
   it('BP-BLUEPRINT-0569-AC-001 Exam card requires current approval; arrangements request is not approval; waiver registers without settlement', () => {
     const recipient = { registration_id: 'r1', student_id: 's1' };
     expect(
-      policy.slipIssuable({ id: 'r1', status: 'approved', student_id: 's1' }, recipient),
+      policy.slipIssuable(
+        { id: 'r1', status: 'approved', student_id: 's1' },
+        recipient,
+      ),
     ).toEqual({
       allowed: true,
       reason: 'SLIP_ISSUABLE',
@@ -486,22 +524,34 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
     });
     // Arrangements requested but the registration is still under review.
     expect(
-      policy.slipIssuable({ id: 'r1', status: 'pending', student_id: 's1' }, recipient)
-        .reason,
+      policy.slipIssuable(
+        { id: 'r1', status: 'pending', student_id: 's1' },
+        recipient,
+      ).reason,
     ).toBe('REGISTRATION_NOT_APPROVED');
     expect(
-      policy.slipIssuable({ id: 'r1', status: 'cancelled', student_id: 's1' }, recipient)
-        .allowed,
+      policy.slipIssuable(
+        { id: 'r1', status: 'cancelled', student_id: 's1' },
+        recipient,
+      ).allowed,
     ).toBe(false);
     expect(
-      policy.slipIssuable({ id: 'r1', status: 'approved', student_id: 's1' }, {
-        ...recipient,
-        student_id: 's2',
-      }).reason,
+      policy.slipIssuable(
+        { id: 'r1', status: 'approved', student_id: 's1' },
+        {
+          ...recipient,
+          student_id: 's2',
+        },
+      ).reason,
     ).toBe('NOT_AUTHORISED');
     // Waiver: the slip is issued without any settlement effect.
     const waived = policy.slipIssuable(
-      { id: 'r1', status: 'approved', student_id: 's1', fee_waiver: 'w1' } as never,
+      {
+        id: 'r1',
+        status: 'approved',
+        student_id: 's1',
+        fee_waiver: 'w1',
+      } as never,
       recipient,
     );
     expect(waived.settlement_effect).toBe('none');
@@ -558,7 +608,11 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
   });
 
   it('BP-BLUEPRINT-0571-AC-001 Deterministic allocation proposal is not authority; plans publish only after human review', () => {
-    const inputs = { capacity: 3, candidateIds: ['r1', 'r2'], staffIds: ['s1'] };
+    const inputs = {
+      capacity: 3,
+      candidateIds: ['r1', 'r2'],
+      staffIds: ['s1'],
+    };
     const digest = seatPlanDigest(inputs, 1);
     const proposal = {
       status: 'proposed',
@@ -586,13 +640,19 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
         .reason,
     ).toBe('STALE_REFERENCE');
     expect(
-      policy.planPublishable({ ...proposal, status: 'published' }, human).reason,
+      policy.planPublishable({ ...proposal, status: 'published' }, human)
+        .reason,
     ).toBe('STATE_CONFLICT');
     const over = { ...inputs, capacity: 1 };
     const overDigest = seatPlanDigest(over, 1);
     expect(
       policy.planPublishable(
-        { ...proposal, inputs: over, input_digest: overDigest, current_digest: overDigest },
+        {
+          ...proposal,
+          inputs: over,
+          input_digest: overDigest,
+          current_digest: overDigest,
+        },
         human,
       ).allowed,
     ).toBe(false);
@@ -601,16 +661,26 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
   it('BP-BLUEPRINT-0572-AC-001 Paper custody is not proof of digital assessment; each mode needs its own evidence', () => {
     const paper = { exam_mode: 'written', ...refs };
     expect(policy.modeCustodyComplete('written', [paper]).allowed).toBe(true);
-    for (const mode of ['digital', 'take_home', 'oral', 'practical', 'competency']) {
+    for (const mode of [
+      'digital',
+      'take_home',
+      'oral',
+      'practical',
+      'competency',
+    ]) {
       expect(policy.modeCustodyComplete(mode, [paper])).toMatchObject({
         allowed: false,
         reason: 'POLICY_MISSING',
       });
     }
-    const partial = { exam_mode: 'digital', ...refs, submission_receipt_ref: '' };
-    expect(policy.modeCustodyComplete('digital', [paper, partial]).missing).toEqual([
-      'submission_receipt_ref',
-    ]);
+    const partial = {
+      exam_mode: 'digital',
+      ...refs,
+      submission_receipt_ref: '',
+    };
+    expect(
+      policy.modeCustodyComplete('digital', [paper, partial]).missing,
+    ).toEqual(['submission_receipt_ref']);
     expect(
       policy.modeCustodyComplete('digital', [
         paper,
@@ -631,7 +701,10 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
       reason: 'RESULT_PUBLISHABLE',
       schedules_retake: false,
     });
-    const unmoderated = policy.resultPublishable({ ...ok, hasModeration: false });
+    const unmoderated = policy.resultPublishable({
+      ...ok,
+      hasModeration: false,
+    });
     expect(unmoderated.allowed).toBe(false);
     expect(unmoderated.reason).toContain('NOT_MODERATED');
     expect(unmoderated.schedules_retake).toBe(false);
@@ -644,18 +717,20 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
     expect(
       policy.resultPublishable({ ...ok, reviewerConflicted: true }).reason,
     ).toBe('REVIEWER_CONFLICT');
-    expect(policy.resultPublishable({ ...ok, isLatestMark: false }).reason).toBe(
-      'STATE_CONFLICT',
-    );
+    expect(
+      policy.resultPublishable({ ...ok, isLatestMark: false }).reason,
+    ).toBe('STATE_CONFLICT');
   });
 
   it('BP-BLUEPRINT-0574-AC-001 Integrity suspicion is not a finding and incident evidence stays out of ordinary results', () => {
-    const ordinary = policy.integrityVisibility({ kind: 'ordinary_result_viewer' });
+    const ordinary = policy.integrityVisibility({
+      kind: 'ordinary_result_viewer',
+    });
     expect(ordinary.incident_fields).toEqual([]);
     expect(ordinary.in_ordinary_results).toBe(false);
-    expect(policy.integrityVisibility({ kind: 'learner' }).incident_fields).toEqual(
-      [],
-    );
+    expect(
+      policy.integrityVisibility({ kind: 'learner' }).incident_fields,
+    ).toEqual([]);
     expect(policy.integrityVisibility(null).evidence_visible).toBe(false);
     const officer = policy.integrityVisibility({ kind: 'integrity_officer' });
     expect(officer.incident_fields).not.toContain('evidence_ref');
@@ -699,7 +774,10 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
     ).toBeNull();
     expect(
       policy.accommodationProjection(
-        { ...decision, latest: { ...decision.latest, decision_status: 'withdrawn' } },
+        {
+          ...decision,
+          latest: { ...decision.latest, decision_status: 'withdrawn' },
+        },
         { kind: 'scheduler', capability: true },
       )?.operational_adjustments,
     ).toEqual([]);
@@ -725,7 +803,8 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
       value: null,
     });
     expect(
-      policy.distributionSuppressed({ count: 50 }, { min_cohort_size: 0 }).refused,
+      policy.distributionSuppressed({ count: 50 }, { min_cohort_size: 0 })
+        .refused,
     ).toBe(true);
   });
 
@@ -755,14 +834,17 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
         .outcome,
     ).toBe('denied_purge');
     expect(
-      policy.cachedViewAllowed(view, { ...session, principal_id: 'u2' }).outcome,
+      policy.cachedViewAllowed(view, { ...session, principal_id: 'u2' })
+        .outcome,
     ).toBe('denied_purge');
     expect(
       policy.cachedViewAllowed({ ...view, expires_at: NOW }, session).allowed,
     ).toBe(false);
     expect(
-      policy.cachedViewAllowed({ ...view, view_key: 'registration_decisions' }, session)
-        .outcome,
+      policy.cachedViewAllowed(
+        { ...view, view_key: 'registration_decisions' },
+        session,
+      ).outcome,
     ).toBe('connected_only');
   });
 
@@ -781,11 +863,15 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
       activation_allowed: false,
       blocked: ['offer_expired_or_corrected'],
     });
-    expect(
-      policy.adverseCasesComplete(full.slice(1)).missing,
-    ).toEqual(['applicant_identity_duplicate_or_swap']);
+    expect(policy.adverseCasesComplete(full.slice(1)).missing).toEqual([
+      'applicant_identity_duplicate_or_swap',
+    ]);
     // An admission number, card or rendered transcript is never acceptance proof.
-    for (const kind of ['admission_number', 'exam_card', 'rendered_transcript']) {
+    for (const kind of [
+      'admission_number',
+      'exam_card',
+      'rendered_transcript',
+    ]) {
       const cardOnly = full.map((e) =>
         e.case_id === 'result_supersession' ? { ...e, evidence_kind: kind } : e,
       );
@@ -796,6 +882,8 @@ describe('BPB-TERTIARY-EXAMINATION policy', () => {
     const noOutcome = full.map((e) =>
       e.case_id === 'seat_race' ? { ...e, expected_outcome: null } : e,
     );
-    expect(policy.adverseCasesComplete(noOutcome).activation_allowed).toBe(false);
+    expect(policy.adverseCasesComplete(noOutcome).activation_allowed).toBe(
+      false,
+    );
   });
 });

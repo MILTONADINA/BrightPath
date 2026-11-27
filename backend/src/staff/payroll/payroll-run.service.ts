@@ -114,7 +114,8 @@ export class PayrollRunService {
     if (!outcome.ok)
       throw refuse(422, outcome.code, { issues: outcome.issues });
     // FR-011: a replay over the same frozen inputs yields the same digest; nothing new is stored.
-    const replay = run.calculation?.contentDigest === outcome.result.contentDigest;
+    const replay =
+      run.calculation?.contentDigest === outcome.result.contentDigest;
     const next: StoredPayrollRun = replay
       ? run
       : await this.store.put(

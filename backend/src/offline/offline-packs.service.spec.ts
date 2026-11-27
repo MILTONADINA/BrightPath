@@ -227,8 +227,12 @@ describe('OfflinePacksService', () => {
   });
 
   it('no longer exposes the legacy download or install write paths', () => {
-    expect((service as unknown as Record<string, unknown>).recordDownload).toBeUndefined();
-    expect((service as unknown as Record<string, unknown>).logInstall).toBeUndefined();
+    expect(
+      (service as unknown as Record<string, unknown>).recordDownload,
+    ).toBeUndefined();
+    expect(
+      (service as unknown as Record<string, unknown>).logInstall,
+    ).toBeUndefined();
   });
 });
 
@@ -314,7 +318,11 @@ function serviceFor(prisma: ReturnType<typeof schoolPrisma>) {
 
 /** Flatten a Prisma.sql template into its text and values for assertions. */
 function sqlOf(call: unknown[]): { text: string; values: unknown[] } {
-  const query = call[0] as { strings?: string[]; values?: unknown[]; sql?: string };
+  const query = call[0] as {
+    strings?: string[];
+    values?: unknown[];
+    sql?: string;
+  };
   return {
     text: (query.strings ?? [query.sql ?? '']).join('?'),
     values: query.values ?? [],
@@ -385,7 +393,8 @@ describe('OfflinePacksService profile admission (feature 28)', () => {
       for (const attempt of [
         () => serviceFor(other).list('t-x', 'org-1', {}, 'user-x'),
         () => serviceFor(other).create('t-x', 'org-1', { name: 'P' }, 'user-x'),
-        () => serviceFor(other).assertDownloadAdmitted('t-x', 'user-x', 'pack-1'),
+        () =>
+          serviceFor(other).assertDownloadAdmitted('t-x', 'user-x', 'pack-1'),
       ]) {
         const error = await attempt().then(
           () => null,
@@ -399,9 +408,11 @@ describe('OfflinePacksService profile admission (feature 28)', () => {
     }
 
     // The Kenyan claim stays valid after the refusals.
-    kenya.$queryRaw.mockReset().mockResolvedValue([
-      { id: 'pack-1', profile_id: KENYA_PROFILE, profile_generation: 3 },
-    ]);
+    kenya.$queryRaw
+      .mockReset()
+      .mockResolvedValue([
+        { id: 'pack-1', profile_id: KENYA_PROFILE, profile_generation: 3 },
+      ]);
     // The admitted stamp is returned for the gate to record on the download row.
     await expect(
       serviceFor(kenya).assertDownloadAdmitted('t-ke', 'user-ke', 'pack-1'),
@@ -430,7 +441,9 @@ describe('OfflinePacksService profile admission (feature 28)', () => {
     await expect(service.list('t1', 'sch-1', {}, 'u1')).rejects.toMatchObject({
       code: OFFLINE_RECOVERY_UNAVAILABLE.code,
     });
-    await expect(service.create('t1', 'sch-1', { name: 'P' }, 'u1')).rejects.toMatchObject({
+    await expect(
+      service.create('t1', 'sch-1', { name: 'P' }, 'u1'),
+    ).rejects.toMatchObject({
       code: OFFLINE_RECOVERY_UNAVAILABLE.code,
     });
     expect(prisma.tenants.findUnique).not.toHaveBeenCalled();

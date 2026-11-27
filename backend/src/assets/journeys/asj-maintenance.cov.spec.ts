@@ -6,17 +6,39 @@ jest.mock('./asj-context.helper', () => ({
 }));
 import { intentDigest, resolveJourneyScope } from './asj-context.helper';
 import { AssetJourneyMaintenanceService } from './asj-maintenance.service';
-import { ASSET, INTENT, SCHOOL, SCOPE, makeFakePrisma } from './asj-test-fixtures.spec-helper';
+import {
+  ASSET,
+  INTENT,
+  SCHOOL,
+  SCOPE,
+  makeFakePrisma,
+} from './asj-test-fixtures.spec-helper';
 import type { PrismaService } from '../../prisma/prisma.service';
 
-const faultDto = { organizationId: SCHOOL, intent_id: INTENT, assetId: ASSET, risk: 'LOW', description: 'noise' } as const;
+const faultDto = {
+  organizationId: SCHOOL,
+  intent_id: INTENT,
+  assetId: ASSET,
+  risk: 'LOW',
+  description: 'noise',
+} as const;
 const woDto = {
-  organizationId: SCHOOL, intent_id: INTENT, faultId: 'f', performerId: 'p',
-  parts: [], costAmount: '10', costCurrency: 'KES', evidenceRef: 'ev',
+  organizationId: SCHOOL,
+  intent_id: INTENT,
+  faultId: 'f',
+  performerId: 'p',
+  parts: [],
+  costAmount: '10',
+  costCurrency: 'KES',
+  evidenceRef: 'ev',
 } as const;
 const accDto = {
-  organizationId: SCHOOL, intent_id: INTENT, safetyInspectionRef: 'insp-1',
-  inspectionOutcome: 'PASSED', condition: 'good', baseCustodyVersion: 2,
+  organizationId: SCHOOL,
+  intent_id: INTENT,
+  safetyInspectionRef: 'insp-1',
+  inspectionOutcome: 'PASSED',
+  condition: 'good',
+  baseCustodyVersion: 2,
 } as const;
 
 describe('asset journey maintenance service coverage', () => {
@@ -25,70 +47,117 @@ describe('asset journey maintenance service coverage', () => {
   beforeEach(() => {
     (resolveJourneyScope as jest.Mock).mockResolvedValue(SCOPE);
     prisma = makeFakePrisma();
-    service = new AssetJourneyMaintenanceService(prisma as unknown as PrismaService);
+    service = new AssetJourneyMaintenanceService(
+      prisma as unknown as PrismaService,
+    );
   });
 
   it('reportFault replays a stored identical intent without writing', async () => {
     const stored = { id: 'f0', request_digest: intentDigest({ ...faultDto }) };
     prisma.maintenance_faults.findFirst.mockResolvedValue(stored);
-    await expect(service.reportFault(SCOPE.actorId, { ...faultDto })).resolves.toBe(stored);
+    await expect(
+      service.reportFault(SCOPE.actorId, { ...faultDto }),
+    ).resolves.toBe(stored);
     expect(prisma.maintenance_faults.create).not.toHaveBeenCalled();
   });
 
   it('reportFault answers not-found for an asset outside the scope', async () => {
-    await expect(service.reportFault(SCOPE.actorId, { ...faultDto })).rejects.toMatchObject({
+    await expect(
+      service.reportFault(SCOPE.actorId, { ...faultDto }),
+    ).rejects.toMatchObject({
       code: ErrorCode.RESOURCE_NOT_FOUND,
     });
-    expect(prisma.assets.findFirst.mock.calls[0][0].where).toMatchObject({ id: ASSET, organization_id: SCHOOL });
+    expect(prisma.assets.findFirst.mock.calls[0][0].where).toMatchObject({
+      id: ASSET,
+      organization_id: SCHOOL,
+    });
   });
 
   it('issueWorkOrder replays a stored identical intent', async () => {
     const stored = { id: 'w0', request_digest: intentDigest({ ...woDto }) };
     prisma.maintenance_work_orders.findFirst.mockResolvedValue(stored);
-    await expect(service.issueWorkOrder(SCOPE.actorId, { ...woDto, parts: [] })).resolves.toBe(stored);
+    await expect(
+      service.issueWorkOrder(SCOPE.actorId, { ...woDto, parts: [] }),
+    ).resolves.toBe(stored);
     expect(prisma.maintenance_work_orders.create).not.toHaveBeenCalled();
   });
 
   it('issueWorkOrder answers not-found for an unknown fault', async () => {
-    await expect(service.issueWorkOrder(SCOPE.actorId, { ...woDto, parts: [] })).rejects.toMatchObject({
+    await expect(
+      service.issueWorkOrder(SCOPE.actorId, { ...woDto, parts: [] }),
+    ).rejects.toMatchObject({
       code: ErrorCode.RESOURCE_NOT_FOUND,
     });
   });
 
   it('accept replays a stored identical intent', async () => {
-    const stored = { id: 'a0', request_digest: intentDigest({ workOrderId: 'wo', ...accDto }) };
+    const stored = {
+      id: 'a0',
+      request_digest: intentDigest({ workOrderId: 'wo', ...accDto }),
+    };
     prisma.maintenance_acceptances.findFirst.mockResolvedValue(stored);
-    await expect(service.accept(SCOPE.actorId, 'wo', { ...accDto })).resolves.toBe(stored);
+    await expect(
+      service.accept(SCOPE.actorId, 'wo', { ...accDto }),
+    ).resolves.toBe(stored);
     expect(prisma.maintenance_acceptances.create).not.toHaveBeenCalled();
   });
 
   it('accept answers not-found for an unknown work order', async () => {
-    await expect(service.accept(SCOPE.actorId, 'wo', { ...accDto })).rejects.toMatchObject({
+    await expect(
+      service.accept(SCOPE.actorId, 'wo', { ...accDto }),
+    ).rejects.toMatchObject({
       code: ErrorCode.RESOURCE_NOT_FOUND,
     });
   });
 
   it('accept answers not-found when the asset is gone', async () => {
-    prisma.maintenance_work_orders.findFirst.mockResolvedValue({ id: 'wo', asset_id: ASSET, performer_id: 'p', state: 'ISSUED' });
-    await expect(service.accept(SCOPE.actorId, 'wo', { ...accDto })).rejects.toMatchObject({
+    prisma.maintenance_work_orders.findFirst.mockResolvedValue({
+      id: 'wo',
+      asset_id: ASSET,
+      performer_id: 'p',
+      state: 'ISSUED',
+    });
+    await expect(
+      service.accept(SCOPE.actorId, 'wo', { ...accDto }),
+    ).rejects.toMatchObject({
       code: ErrorCode.RESOURCE_NOT_FOUND,
     });
   });
 
   it('accept rejects a stale custody version before writing', async () => {
-    prisma.maintenance_work_orders.findFirst.mockResolvedValue({ id: 'wo', asset_id: ASSET, performer_id: 'p', state: 'ISSUED' });
-    prisma.assets.findFirst.mockResolvedValue({ custody_version: 5, condition_version: 1 });
-    await expect(service.accept(SCOPE.actorId, 'wo', { ...accDto })).rejects.toMatchObject({
+    prisma.maintenance_work_orders.findFirst.mockResolvedValue({
+      id: 'wo',
+      asset_id: ASSET,
+      performer_id: 'p',
+      state: 'ISSUED',
+    });
+    prisma.assets.findFirst.mockResolvedValue({
+      custody_version: 5,
+      condition_version: 1,
+    });
+    await expect(
+      service.accept(SCOPE.actorId, 'wo', { ...accDto }),
+    ).rejects.toMatchObject({
       code: ErrorCode.ASSET_STALE_CUSTODY,
     });
     expect(prisma.assets.updateMany).not.toHaveBeenCalled();
   });
 
   it('accept rejects when the custody CAS loses the race', async () => {
-    prisma.maintenance_work_orders.findFirst.mockResolvedValue({ id: 'wo', asset_id: ASSET, performer_id: 'p', state: 'ISSUED' });
-    prisma.assets.findFirst.mockResolvedValue({ custody_version: 2, condition_version: 1 });
+    prisma.maintenance_work_orders.findFirst.mockResolvedValue({
+      id: 'wo',
+      asset_id: ASSET,
+      performer_id: 'p',
+      state: 'ISSUED',
+    });
+    prisma.assets.findFirst.mockResolvedValue({
+      custody_version: 2,
+      condition_version: 1,
+    });
     prisma.assets.updateMany.mockResolvedValue({ count: 0 });
-    await expect(service.accept(SCOPE.actorId, 'wo', { ...accDto })).rejects.toMatchObject({
+    await expect(
+      service.accept(SCOPE.actorId, 'wo', { ...accDto }),
+    ).rejects.toMatchObject({
       code: ErrorCode.ASSET_STALE_CUSTODY,
     });
     expect(prisma.maintenance_acceptances.create).not.toHaveBeenCalled();

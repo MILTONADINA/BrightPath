@@ -20,6 +20,7 @@ describe('BP-BLUEPRINT-0172-001 FR-003', () => {
   });
 
   it('BP-BLUEPRINT-0172-001 FR-003: a core-school parent id activates no outcome even with every contract enabled', () => {
+    expect(Array.from(CORE_SCHOOL_OUTCOMES).length).toBeGreaterThan(0);
     for (const outcome of CORE_SCHOOL_OUTCOMES) {
       expect(
         evaluateCoreSchoolOutcome(
@@ -35,6 +36,7 @@ describe('BP-BLUEPRINT-0172-001 FR-003', () => {
   });
 
   it('BP-BLUEPRINT-0172-001 FR-003: each outcome activates only through its own enabled contract, not another outcome contract or none', () => {
+    expect(Array.from(CORE_SCHOOL_OUTCOMES).length).toBeGreaterThan(0);
     for (const outcome of CORE_SCHOOL_OUTCOMES) {
       const own = CORE_SCHOOL_OUTCOME_CONTRACT[outcome];
       expect(

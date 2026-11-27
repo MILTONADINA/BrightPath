@@ -6,7 +6,10 @@ import {
   FORBIDDEN_APPLICATION_KEYS,
   HANDOFF_TOKEN_TTL_SECONDS,
 } from '../common/graph-alumni-jobs-community-policy-helper';
-import type { AlumniJobsHandoffDto, AlumniJobsReportDto } from './dto/alumni-jobs-community.dto';
+import type {
+  AlumniJobsHandoffDto,
+  AlumniJobsReportDto,
+} from './dto/alumni-jobs-community.dto';
 import {
   alumniIntentDigest,
   replayOrRefuse,
@@ -59,7 +62,12 @@ export async function issueHandoff(
 ) {
   assertNoApplicationPayload(body);
   const { row } = await findVisiblePosting(deps, actor, postingId, now);
-  const digest = alumniIntentDigest('alumni.handoff.issue', actor, postingId, body);
+  const digest = alumniIntentDigest(
+    'alumni.handoff.issue',
+    actor,
+    postingId,
+    body,
+  );
   const prior = replayOrRefuse(
     await deps.prisma.alumni_job_handoffs.findFirst({
       where: {
@@ -93,8 +101,16 @@ export async function issueHandoff(
   if (!verdict.ok) {
     await deps.prisma.$transaction(async (tx) => {
       await tx.alumni_job_postings.updateMany({
-        where: { id: row.id, tenant_id: actor.tenantId, organization_id: row.organization_id },
-        data: { destination_result: 'DENIED', moderation_state: 'FLAGGED', updated_at: now },
+        where: {
+          id: row.id,
+          tenant_id: actor.tenantId,
+          organization_id: row.organization_id,
+        },
+        data: {
+          destination_result: 'DENIED',
+          moderation_state: 'FLAGGED',
+          updated_at: now,
+        },
       });
       await deps.audit.logAwait(
         {
@@ -107,9 +123,13 @@ export async function issueHandoff(
         { tx },
       );
     });
-    throw new DomainException(ErrorCode.ALUMNI_JOB_DESTINATION_INVALID, 'Destination refused', {
-      reason: verdict.reason,
-    });
+    throw new DomainException(
+      ErrorCode.ALUMNI_JOB_DESTINATION_INVALID,
+      'Destination refused',
+      {
+        reason: verdict.reason,
+      },
+    );
   }
 
   const token = randomBytes(32).toString('base64url');
@@ -158,7 +178,12 @@ export async function reportJobPosting(
   now: Date,
 ) {
   const { row } = await findVisiblePosting(deps, actor, postingId, now);
-  const digest = alumniIntentDigest('alumni.job.report', actor, postingId, body);
+  const digest = alumniIntentDigest(
+    'alumni.job.report',
+    actor,
+    postingId,
+    body,
+  );
   const prior = replayOrRefuse(
     await deps.prisma.alumni_job_reports.findFirst({
       where: {

@@ -42,6 +42,7 @@ import {
 } from './dto/report-card-issue.dto';
 import { RecordBoundariesReportCardIssueReadService } from './report-card-issue-read.service';
 import { RecordBoundariesReportCardIssuesService } from './report-card-issues.service';
+import * as ReportCardIssuesSwagger from './report-card-issues.controller.swagger';
 
 /**
  * Report-card issues (US-31.7; FR-030..FR-032). Grants are deny-by-default
@@ -51,8 +52,8 @@ import { RecordBoundariesReportCardIssuesService } from './report-card-issues.se
 @ApiTags('Report card issues')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden or REPORT_CARD.ISSUE.NOT_APPROVED' })
-@ApiNotFoundResponse({ description: 'RECORD_BOUNDARY.RECORD.NOT_FOUND (non-disclosing)' })
+@ApiForbiddenResponse(ReportCardIssuesSwagger.CLASS_FORBIDDEN)
+@ApiNotFoundResponse(ReportCardIssuesSwagger.CLASS_NOT_FOUND)
 @Controller('report-cards/issues')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class RecordBoundariesReportCardIssuesController {
@@ -63,15 +64,10 @@ export class RecordBoundariesReportCardIssuesController {
 
   @Post()
   @Roles(...recordBoundaryRoles(OPS.REPORT_CARD_ISSUE))
-  @ApiOperation({ summary: 'Issue one content-addressed report card from exact published sources' })
-  @ApiCreatedResponse({ type: RecordBoundariesReportCardIssueDto, description: 'Issued (or the same document on replay)' })
-  @ApiConflictResponse({
-    description:
-      'REPORT_CARD.ISSUE.SOURCE_NOT_PUBLISHED, REPORT_CARD.ISSUE.SOURCE_CHANGED or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
-  })
-  @ApiUnprocessableEntityResponse({
-    description: 'REPORT_CARD.ISSUE.RENDER_INCOMPLETE or REPORT_CARD.ISSUE.FIELD_NOT_APPROVED',
-  })
+  @ApiOperation(ReportCardIssuesSwagger.ISSUE_OPERATION)
+  @ApiCreatedResponse(ReportCardIssuesSwagger.ISSUE_CREATED)
+  @ApiConflictResponse(ReportCardIssuesSwagger.ISSUE_CONFLICT)
+  @ApiUnprocessableEntityResponse(ReportCardIssuesSwagger.ISSUE_UNPROCESSABLE)
   issue(
     @Req() req: RoleScopedRequest,
     @Body() dto: RecordBoundariesIssueReportCardDto,
@@ -86,15 +82,10 @@ export class RecordBoundariesReportCardIssuesController {
 
   @Post(':id/reissues')
   @Roles(...recordBoundaryRoles(OPS.REPORT_CARD_REISSUE))
-  @ApiOperation({ summary: 'Reissue the current report card as a linked version; both are retained' })
-  @ApiCreatedResponse({ type: RecordBoundariesReportCardIssueDto, description: 'Linked reissue' })
-  @ApiConflictResponse({
-    description:
-      'REPORT_CARD.REISSUE.NOT_CURRENT, REPORT_CARD.REISSUE.NO_CHANGE, REPORT_CARD.ISSUE.SOURCE_CHANGED or REPORT_CARD.ISSUE.SOURCE_NOT_PUBLISHED',
-  })
-  @ApiUnprocessableEntityResponse({
-    description: 'REPORT_CARD.ISSUE.RENDER_INCOMPLETE or REPORT_CARD.ISSUE.FIELD_NOT_APPROVED',
-  })
+  @ApiOperation(ReportCardIssuesSwagger.REISSUE_OPERATION)
+  @ApiCreatedResponse(ReportCardIssuesSwagger.REISSUE_CREATED)
+  @ApiConflictResponse(ReportCardIssuesSwagger.REISSUE_CONFLICT)
+  @ApiUnprocessableEntityResponse(ReportCardIssuesSwagger.REISSUE_UNPROCESSABLE)
   reissue(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -111,7 +102,7 @@ export class RecordBoundariesReportCardIssuesController {
 
   @Get()
   @Roles(...recordBoundaryRoles(OPS.REPORT_CARD_ISSUE_READ))
-  @ApiOperation({ summary: "List a learner's report-card issues with lineage (paginated, at most 100)" })
+  @ApiOperation(ReportCardIssuesSwagger.LIST_OPERATION)
   @ApiOkResponse({ type: RecordBoundariesReportCardIssuePageDto })
   list(
     @Req() req: RoleScopedRequest,
@@ -122,7 +113,7 @@ export class RecordBoundariesReportCardIssuesController {
 
   @Get(':id')
   @Roles(...recordBoundaryRoles(OPS.REPORT_CARD_ISSUE_READ))
-  @ApiOperation({ summary: 'Read one report-card issue after re-checking current authority' })
+  @ApiOperation(ReportCardIssuesSwagger.GET_OPERATION)
   @ApiOkResponse({ type: RecordBoundariesReportCardIssueDto })
   get(
     @Req() req: RoleScopedRequest,

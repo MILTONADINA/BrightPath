@@ -41,19 +41,14 @@ import {
   RecordBoundaryReceiptIssueDto,
   RecordBoundaryReceiptResponseDto,
 } from './dto/statement-receipt.dto';
-
-const CONFLICTS =
-  'STATEMENT.RECEIPT.SETTLEMENT_NOT_AUTHENTICATED, STATEMENT.RECEIPT.NOT_CURRENT or STATEMENT.RECEIPT.NO_CHANGE';
+import * as StatementReceiptSwagger from './statement-receipt.controller.swagger';
 
 /** Receipts from authenticated settlements only (FR-034). Grants are empty: every route answers 403. */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({
-  description:
-    'STATEMENT.RECEIPT.NOT_APPROVED, STATEMENT.RECEIPT.RECIPIENT_NOT_AUTHORIZED or no grant',
-})
-@ApiNotFoundResponse({ description: 'RECORD_BOUNDARY.RECORD.NOT_FOUND (non-disclosing)' })
+@ApiForbiddenResponse(StatementReceiptSwagger.CLASS_FORBIDDEN)
+@ApiNotFoundResponse(StatementReceiptSwagger.CLASS_NOT_FOUND)
 @Controller('finance/statement-receipts')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class RecordBoundaryStatementReceiptController {
@@ -62,9 +57,9 @@ export class RecordBoundaryStatementReceiptController {
   @Post()
   @Roles(...recordBoundaryRoles(OPS.STATEMENT_RECEIPT_ISSUE))
   @Throttle({ long: { ttl: 60_000, limit: 30 } })
-  @ApiOperation({ summary: 'Issue the content-addressed receipt of one authenticated settlement' })
+  @ApiOperation(StatementReceiptSwagger.ISSUE_OPERATION)
   @ApiCreatedResponse({ type: RecordBoundaryReceiptResponseDto })
-  @ApiConflictResponse({ description: CONFLICTS })
+  @ApiConflictResponse(StatementReceiptSwagger.ISSUE_CONFLICT)
   issue(@Req() req: RoleScopedRequest, @Body() dto: RecordBoundaryReceiptIssueDto) {
     return this.receipts.issue(
       requestActorId(req),
@@ -77,10 +72,10 @@ export class RecordBoundaryStatementReceiptController {
   @Post(':id/corrections')
   @Roles(...recordBoundaryRoles(OPS.STATEMENT_RECEIPT_CORRECT))
   @Throttle({ long: { ttl: 60_000, limit: 30 } })
-  @ApiOperation({ summary: 'Issue a linked corrected version of the latest receipt' })
+  @ApiOperation(StatementReceiptSwagger.CORRECT_OPERATION)
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiCreatedResponse({ type: RecordBoundaryReceiptResponseDto })
-  @ApiConflictResponse({ description: CONFLICTS })
+  @ApiConflictResponse(StatementReceiptSwagger.CORRECT_CONFLICT)
   correct(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -98,7 +93,7 @@ export class RecordBoundaryStatementReceiptController {
   @Post(':id/deliveries')
   @Roles(...recordBoundaryRoles(OPS.STATEMENT_RECEIPT_DELIVER))
   @Throttle({ long: { ttl: 60_000, limit: 30 } })
-  @ApiOperation({ summary: 'Queue one recipient delivery; never changes settlement state' })
+  @ApiOperation(StatementReceiptSwagger.DELIVER_OPERATION)
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiCreatedResponse({ type: RecordBoundaryReceiptDeliveryResponseDto })
   @ApiConflictResponse({ description: 'STATEMENT.RECEIPT.NOT_CURRENT' })
@@ -119,7 +114,7 @@ export class RecordBoundaryStatementReceiptController {
   @Get('deliveries/:deliveryId')
   @Roles(...recordBoundaryRoles(OPS.STATEMENT_RECEIPT_READ))
   @Throttle({ long: { ttl: 60_000, limit: 120 } })
-  @ApiOperation({ summary: "A recipient's delivered receipt; the recipient's authority is re-proved" })
+  @ApiOperation(StatementReceiptSwagger.DELIVERED_OPERATION)
   @ApiParam({ name: 'deliveryId', format: 'uuid' })
   @ApiOkResponse({ type: RecordBoundaryReceiptResponseDto })
   delivered(

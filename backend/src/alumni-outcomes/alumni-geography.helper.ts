@@ -12,7 +12,12 @@ import {
  * address, a person marker) is refused outright - a precise-person map has
  * no lawful projection.
  */
-export const GEOGRAPHY_LEVELS = ['COUNTRY', 'REGION', 'CITY', 'PRECISE'] as const;
+export const GEOGRAPHY_LEVELS = [
+  'COUNTRY',
+  'REGION',
+  'CITY',
+  'PRECISE',
+] as const;
 export type GeographyLevel = (typeof GEOGRAPHY_LEVELS)[number];
 export const COARSE_LEVELS: readonly GeographyLevel[] = ['COUNTRY', 'REGION'];
 
@@ -32,7 +37,8 @@ export function assertPrecisionAllowed(
   consentedMax: GeographyLevel | null,
 ): void {
   const coarse = COARSE_LEVELS.includes(requested);
-  const consented = consentedMax !== null && RANK[requested] <= RANK[consentedMax];
+  const consented =
+    consentedMax !== null && RANK[requested] <= RANK[consentedMax];
   if (!coarse || !consented) {
     throw new DomainException(
       ErrorCode.ALUMNI_GEOGRAPHY_PRECISION_REFUSED,

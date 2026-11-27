@@ -18,7 +18,10 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { requestTenantId, requestGrantPrincipalId } from '../common/request-identity';
+import {
+  requestTenantId,
+  requestGrantPrincipalId,
+} from '../common/request-identity';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import { ProfileClaimsService } from './profile-claims.service';
 import {

@@ -71,10 +71,14 @@ export class FinanceLedgerAllocationController {
     summary: 'Allocate a captured or manual settlement to named obligations',
   })
   @ApiResponse({ status: 201, type: FinanceLedgerAllocateResponseDto })
-  @ApiResponse({ status: 404, description: 'Settlement or obligation not in scope' })
+  @ApiResponse({
+    status: 404,
+    description: 'Settlement or obligation not in scope',
+  })
   @ApiResponse({
     status: 409,
-    description: 'Headroom exceeded, settlement not conclusive or intent conflict',
+    description:
+      'Headroom exceeded, settlement not conclusive or intent conflict',
   })
   @ApiResponse({
     status: 422,
@@ -97,7 +101,8 @@ export class FinanceLedgerAllocationController {
   @Get(':id/allocations')
   @RequiresFinanceCollectionCapability(LEDGER_CAPABILITY.ADJUSTMENT_READ)
   @ApiOperation({
-    summary: 'List allocation facts of one settlement with its unallocated remainder',
+    summary:
+      'List allocation facts of one settlement with its unallocated remainder',
   })
   @ApiResponse({ status: 200, type: FinanceLedgerAllocationPageDto })
   @ApiResponse({ status: 404, description: 'Settlement not in scope' })

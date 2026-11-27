@@ -39,7 +39,8 @@ interface Tally {
 
 function tally(statuses: string[]): Tally & { rate_state: string } {
   const by_status: Record<string, number> = {};
-  for (const status of statuses) by_status[status] = (by_status[status] ?? 0) + 1;
+  for (const status of statuses)
+    by_status[status] = (by_status[status] ?? 0) + 1;
   const numerator = by_status.PRESENT ?? 0;
   const denominator = statuses.length;
   return {
@@ -88,7 +89,9 @@ export function buildExportArtifact(
     };
   }
 
-  const allStatuses = input.sessions.flatMap((s) => s.marks.map((m) => m.status));
+  const allStatuses = input.sessions.flatMap((s) =>
+    s.marks.map((m) => m.status),
+  );
   const totals = tally(allStatuses);
   const artifact = {
     ...base,
@@ -105,7 +108,10 @@ export function buildExportArtifact(
     })),
     learners: [...learners.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([learnerId, statuses]) => ({ learner_id: learnerId, ...tally(statuses) })),
+      .map(([learnerId, statuses]) => ({
+        learner_id: learnerId,
+        ...tally(statuses),
+      })),
   };
   return {
     artifact,

@@ -32,7 +32,9 @@ export function isJourneyOperationEnabled(
   profile: string | undefined,
   _operation: LmsJourneyOperation,
 ): boolean {
-  return profile !== undefined && LMS_JOURNEY_ENABLED_PROFILES.includes(profile);
+  return (
+    profile !== undefined && LMS_JOURNEY_ENABLED_PROFILES.includes(profile)
+  );
 }
 
 /** Header every journey response carries so no intermediary stores a private file URL. */

@@ -41,9 +41,15 @@ export function applyPushDeliveryEvent(
 ): PushDeliveryState {
   switch (event.kind) {
     case 'PROVIDER_ACCEPTED':
-      return { ...state, providerAcceptedAt: earliest(state.providerAcceptedAt, event.at) };
+      return {
+        ...state,
+        providerAcceptedAt: earliest(state.providerAcceptedAt, event.at),
+      };
     case 'PROVIDER_REJECTED':
-      return { ...state, providerRejectedAt: earliest(state.providerRejectedAt, event.at) };
+      return {
+        ...state,
+        providerRejectedAt: earliest(state.providerRejectedAt, event.at),
+      };
     case 'DEVICE_WOKE':
       return { ...state, wokeAt: earliest(state.wokeAt, event.at) };
     case 'AUTHENTICATED_READ':
@@ -53,10 +59,7 @@ export function applyPushDeliveryEvent(
 }
 
 export type PushDeliveryLabel =
-  | 'NOT_ACCEPTED'
-  | 'PROVIDER_ACCEPTED'
-  | 'WOKE'
-  | 'READ';
+  'NOT_ACCEPTED' | 'PROVIDER_ACCEPTED' | 'WOKE' | 'READ';
 
 /** Three distinct observable states; READ requires an authenticated read. */
 export function describePushDelivery(state: PushDeliveryState): {

@@ -21,7 +21,10 @@ import {
   type SettlementEvidenceReader,
 } from './statement-receipt-settlement.helper';
 import { correctReceipt, issueReceipt } from './statement-receipt-write.helper';
-import { deliverReceipt, retrieveDeliveredReceipt } from './statement-receipt-delivery.helper';
+import {
+  deliverReceipt,
+  retrieveDeliveredReceipt,
+} from './statement-receipt-delivery.helper';
 import { RecordBoundaryStatementReceiptService } from './statement-receipt.service';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -34,7 +37,10 @@ const GUARDIAN = '77777777-7777-4777-8777-777777777777';
 const leaf = { tenantWide: false, organizationIds: [SCHOOL] };
 
 const evidence: SettlementEvidenceReader = {
-  read: async () => ({ evidenceRef: 'evt_signed_1', authenticatedAt: new Date() }),
+  read: async () => ({
+    evidenceRef: 'evt_signed_1',
+    authenticatedAt: new Date(),
+  }),
 };
 
 function payment(status: string, amount = '1500.00') {
@@ -52,7 +58,9 @@ function payment(status: string, amount = '1500.00') {
   };
 }
 
-async function refusal(p: Promise<unknown> | (() => unknown)): Promise<ErrorCode | undefined> {
+async function refusal(
+  p: Promise<unknown> | (() => unknown),
+): Promise<ErrorCode | undefined> {
   try {
     await (typeof p === 'function' ? p() : p);
   } catch (error) {
@@ -110,7 +118,11 @@ function mockTx() {
   return {
     statement_receipts: {
       findFirst: jest.fn().mockResolvedValue(null),
-      create: jest.fn().mockImplementation(({ data }) => ({ ...receiptRow(), ...data, id: 'new-receipt' })),
+      create: jest.fn().mockImplementation(({ data }) => ({
+        ...receiptRow(),
+        ...data,
+        id: 'new-receipt',
+      })),
     },
     statement_receipt_deliveries: {
       findFirst: jest.fn().mockResolvedValue(null),
@@ -120,8 +132,16 @@ function mockTx() {
         requested_at: new Date('2026-11-12T00:00:00Z'),
       })),
     },
-    student_guardians: { findFirst: jest.fn().mockResolvedValue({ guardians: { user_id: 'guardian-user' } }) },
-    payments: { findFirst: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
+    student_guardians: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ guardians: { user_id: 'guardian-user' } }),
+    },
+    payments: {
+      findFirst: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+    },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
 }
@@ -135,63 +155,123 @@ describe('FR-034 receipts follow authenticated settlement only', () => {
     expect(await refusal(() => assertStatementReceiptProfileApproved())).toBe(
       ErrorCode.STATEMENT_RECEIPT_NOT_APPROVED,
     );
-    expect(await refusal(() => service.issue(STAFF, TENANT, leaf, { intent_id: INTENT, payment_id: PAYMENT }))).toBe(
-      ErrorCode.STATEMENT_RECEIPT_NOT_APPROVED,
-    );
+    expect(
+      await refusal(() =>
+        service.issue(STAFF, TENANT, leaf, {
+          intent_id: INTENT,
+          payment_id: PAYMENT,
+        }),
+      ),
+    ).toBe(ErrorCode.STATEMENT_RECEIPT_NOT_APPROVED);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it.each(['pending', 'accepted', 'processing', 'redirect_success'])(
     'a %s payment (redirect or accepted request) produces no receipt',
     async (status) => {
-      jest.spyOn(relationGuard, 'lockAndAssertPaymentRelations').mockResolvedValue(undefined as never);
+      jest
+        .spyOn(relationGuard, 'lockAndAssertPaymentRelations')
+        .mockResolvedValue(undefined as never);
       const tx = mockTx();
       tx.payments.findFirst.mockResolvedValue(payment(status));
-      expect(await refusal(lockAuthenticatedSettlement(tx as never, TENANT, PAYMENT, leaf, evidence))).toBe(
-        ErrorCode.STATEMENT_RECEIPT_SETTLEMENT_NOT_AUTHENTICATED,
-      );
+      expect(
+        await refusal(
+          lockAuthenticatedSettlement(
+            tx as never,
+            TENANT,
+            PAYMENT,
+            leaf,
+            evidence,
+          ),
+        ),
+      ).toBe(ErrorCode.STATEMENT_RECEIPT_SETTLEMENT_NOT_AUTHENTICATED);
     },
   );
 
   it('a completed payment without approved settlement evidence produces no receipt', async () => {
-    jest.spyOn(relationGuard, 'lockAndAssertPaymentRelations').mockResolvedValue(undefined as never);
+    jest
+      .spyOn(relationGuard, 'lockAndAssertPaymentRelations')
+      .mockResolvedValue(undefined as never);
     const tx = mockTx();
     tx.payments.findFirst.mockResolvedValue(payment('completed'));
     expect(
-      await refusal(lockAuthenticatedSettlement(tx as never, TENANT, PAYMENT, leaf, NO_APPROVED_SETTLEMENT_EVIDENCE)),
+      await refusal(
+        lockAuthenticatedSettlement(
+          tx as never,
+          TENANT,
+          PAYMENT,
+          leaf,
+          NO_APPROVED_SETTLEMENT_EVIDENCE,
+        ),
+      ),
     ).toBe(ErrorCode.STATEMENT_RECEIPT_SETTLEMENT_NOT_AUTHENTICATED);
   });
 
   it('a sibling-school payment is a non-disclosing 404', async () => {
     const tx = mockTx();
-    tx.payments.findFirst.mockResolvedValue({ ...payment('completed'), students: { organization_id: 'other' } });
-    expect(await refusal(lockAuthenticatedSettlement(tx as never, TENANT, PAYMENT, leaf, evidence))).toBe(
-      ErrorCode.RECORD_BOUNDARY_NOT_FOUND,
-    );
+    tx.payments.findFirst.mockResolvedValue({
+      ...payment('completed'),
+      students: { organization_id: 'other' },
+    });
+    expect(
+      await refusal(
+        lockAuthenticatedSettlement(
+          tx as never,
+          TENANT,
+          PAYMENT,
+          leaf,
+          evidence,
+        ),
+      ),
+    ).toBe(ErrorCode.RECORD_BOUNDARY_NOT_FOUND);
   });
 
   it('an authenticated settlement yields one content-addressed, attributable receipt with an audit row', async () => {
-    jest.spyOn(settlementHelper, 'lockAuthenticatedSettlement').mockResolvedValue(settlement());
+    jest
+      .spyOn(settlementHelper, 'lockAuthenticatedSettlement')
+      .mockResolvedValue(settlement());
     const tx = mockTx();
-    const view = await issueReceipt(tx as never, STAFF, TENANT, leaf, { intent_id: INTENT, payment_id: PAYMENT }, evidence);
+    const view = await issueReceipt(
+      tx as never,
+      STAFF,
+      TENANT,
+      leaf,
+      { intent_id: INTENT, payment_id: PAYMENT },
+      evidence,
+    );
     expect(view.version_no).toBe(1);
     expect(view.issued_by).toBe(STAFF);
     const data = tx.statement_receipts.create.mock.calls[0][0].data;
     expect(data.content_digest).toMatch(/^[0-9a-f]{64}$/);
-    expect(data).toMatchObject({ tenant_id: TENANT, organization_id: SCHOOL, payment_id: PAYMENT });
-    expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe('STATEMENT_RECEIPT_ISSUE');
+    expect(data).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      payment_id: PAYMENT,
+    });
+    expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe(
+      'STATEMENT_RECEIPT_ISSUE',
+    );
     expect(tx.payments.update).not.toHaveBeenCalled();
     expect(tx.payments.updateMany).not.toHaveBeenCalled();
   });
 
   it('duplicate generation requests resolve to the same receipt', async () => {
-    jest.spyOn(settlementHelper, 'lockAuthenticatedSettlement').mockResolvedValue(settlement());
+    jest
+      .spyOn(settlementHelper, 'lockAuthenticatedSettlement')
+      .mockResolvedValue(settlement());
     const tx = mockTx();
     tx.statement_receipts.findFirst
       .mockResolvedValueOnce(null) // intent replay
       .mockResolvedValueOnce(receiptRow()) // existing original
       .mockResolvedValueOnce(null); // superseded by?
-    const view = await issueReceipt(tx as never, STAFF, TENANT, leaf, { intent_id: INTENT, payment_id: PAYMENT }, evidence);
+    const view = await issueReceipt(
+      tx as never,
+      STAFF,
+      TENANT,
+      leaf,
+      { intent_id: INTENT, payment_id: PAYMENT },
+      evidence,
+    );
     expect(view.id).toBe(RECEIPT);
     expect(tx.statement_receipts.create).not.toHaveBeenCalled();
   });
@@ -210,20 +290,44 @@ describe('FR-034 receipts follow authenticated settlement only', () => {
       .mockResolvedValueOnce(receiptRow()) // base
       .mockResolvedValueOnce(null) // base superseded?
       .mockResolvedValue(null);
-    jest.spyOn(settlementHelper, 'lockAuthenticatedSettlement').mockResolvedValue(settlement('1400.00'));
-    const view = await correctReceipt(tx as never, STAFF, TENANT, leaf, RECEIPT, { intent_id: INTENT, reason: 'Amount keyed wrongly' }, evidence);
+    jest
+      .spyOn(settlementHelper, 'lockAuthenticatedSettlement')
+      .mockResolvedValue(settlement('1400.00'));
+    const view = await correctReceipt(
+      tx as never,
+      STAFF,
+      TENANT,
+      leaf,
+      RECEIPT,
+      { intent_id: INTENT, reason: 'Amount keyed wrongly' },
+      evidence,
+    );
     expect(view.version_no).toBe(2);
     expect(view.supersedes_id).toBe(RECEIPT);
-    expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe('STATEMENT_RECEIPT_CORRECT');
+    expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe(
+      'STATEMENT_RECEIPT_CORRECT',
+    );
 
     const same = mockTx();
     same.statement_receipts.findFirst
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(receiptRow())
       .mockResolvedValueOnce(null);
-    jest.spyOn(settlementHelper, 'lockAuthenticatedSettlement').mockResolvedValue(settlement());
+    jest
+      .spyOn(settlementHelper, 'lockAuthenticatedSettlement')
+      .mockResolvedValue(settlement());
     expect(
-      await refusal(correctReceipt(same as never, STAFF, TENANT, leaf, RECEIPT, { intent_id: INTENT, reason: 'x' }, evidence)),
+      await refusal(
+        correctReceipt(
+          same as never,
+          STAFF,
+          TENANT,
+          leaf,
+          RECEIPT,
+          { intent_id: INTENT, reason: 'x' },
+          evidence,
+        ),
+      ),
     ).toBe(ErrorCode.STATEMENT_RECEIPT_NO_CHANGE);
   });
 
@@ -234,10 +338,22 @@ describe('FR-034 receipts follow authenticated settlement only', () => {
       .mockResolvedValueOnce(receiptRow())
       .mockResolvedValueOnce({ id: 'newer' });
     expect(
-      await refusal(correctReceipt(tx as never, STAFF, TENANT, leaf, RECEIPT, { intent_id: INTENT, reason: 'x' }, evidence)),
+      await refusal(
+        correctReceipt(
+          tx as never,
+          STAFF,
+          TENANT,
+          leaf,
+          RECEIPT,
+          { intent_id: INTENT, reason: 'x' },
+          evidence,
+        ),
+      ),
     ).toBe(ErrorCode.STATEMENT_RECEIPT_NOT_CURRENT);
     const d = mockTx();
-    d.statement_receipts.findFirst.mockResolvedValueOnce(receiptRow()).mockResolvedValueOnce({ id: 'newer' });
+    d.statement_receipts.findFirst
+      .mockResolvedValueOnce(receiptRow())
+      .mockResolvedValueOnce({ id: 'newer' });
     expect(
       await refusal(
         deliverReceipt(d as never, STAFF, TENANT, leaf, RECEIPT, {
@@ -251,7 +367,9 @@ describe('FR-034 receipts follow authenticated settlement only', () => {
 
   it('delivery is a separate operation refused while no payer-recipient policy is approved', async () => {
     const tx = mockTx();
-    tx.statement_receipts.findFirst.mockResolvedValueOnce(receiptRow()).mockResolvedValueOnce(null);
+    tx.statement_receipts.findFirst
+      .mockResolvedValueOnce(receiptRow())
+      .mockResolvedValueOnce(null);
     expect(
       await refusal(
         deliverReceipt(tx as never, STAFF, TENANT, leaf, RECEIPT, {
@@ -279,8 +397,15 @@ describe('FR-034 receipts follow authenticated settlement only', () => {
     });
     tx.statement_receipts.findFirst.mockResolvedValue(receiptRow());
     tx.student_guardians.findFirst.mockResolvedValue(null);
-    expect(await refusal(retrieveDeliveredReceipt(tx as never, 'guardian-user', TENANT, 'delivery-1'))).toBe(
-      ErrorCode.RECORD_BOUNDARY_NOT_FOUND,
-    );
+    expect(
+      await refusal(
+        retrieveDeliveredReceipt(
+          tx as never,
+          'guardian-user',
+          TENANT,
+          'delivery-1',
+        ),
+      ),
+    ).toBe(ErrorCode.RECORD_BOUNDARY_NOT_FOUND);
   });
 });

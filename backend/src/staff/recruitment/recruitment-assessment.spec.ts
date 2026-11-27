@@ -65,8 +65,13 @@ function createStore(seed: Record<string, Row[]>) {
   const matches = (row: Row, where: Where = {}) =>
     Object.entries(where).every(([key, value]) => {
       if (value === undefined) return true;
-      if (value !== null && typeof value === 'object' && !(value instanceof Date)) {
-        if ('in' in value) return (value as { in: unknown[] }).in.includes(row[key]);
+      if (
+        value !== null &&
+        typeof value === 'object' &&
+        !(value instanceof Date)
+      ) {
+        if ('in' in value)
+          return (value as { in: unknown[] }).in.includes(row[key]);
         if ('not' in value) return row[key] !== (value as { not: unknown }).not;
       }
       return row[key] === value;
@@ -208,8 +213,16 @@ async function codeOf(promise: Promise<unknown>): Promise<string> {
 
 describe('US-32.3 assessment primitives (BP-RECRUITMENT-ASSESSMENT-RIGHTS)', () => {
   it('primitive: BP-RECRUITMENT-ASSESSMENT-RIGHTS-AC-001: Interviewers use the same approved criterion version and minimized notes', async () => {
-    const { store, audit, actor, assessments, accommodations, checks, review, decisions } =
-      setup();
+    const {
+      store,
+      audit,
+      actor,
+      assessments,
+      accommodations,
+      checks,
+      review,
+      decisions,
+    } = setup();
 
     // A scorecard against a different criterion version is refused, unwritten.
     expect(
@@ -261,7 +274,14 @@ describe('US-32.3 assessment primitives (BP-RECRUITMENT-ASSESSMENT-RIGHTS)', () 
     expect(a.criterion_version).toBe(3);
     expect(b.criterion_version).toBe(3);
     expect(Object.keys(a).sort()).toEqual(
-      ['application_id', 'criterion_version', 'id', 'notes', 'recorded_at', 'scores'].sort(),
+      [
+        'application_id',
+        'criterion_version',
+        'id',
+        'notes',
+        'recorded_at',
+        'scores',
+      ].sort(),
     );
 
     // An accommodation lives in its own table and audience; the response echoes

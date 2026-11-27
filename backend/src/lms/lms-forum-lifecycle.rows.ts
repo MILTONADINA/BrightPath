@@ -80,7 +80,10 @@ export function requireForumSchool(
   actor: LmsForumActor,
   organizationId: string | null,
 ): string[] {
-  if (!organizationId || !scopeCoversOrganization(actor.roleScope, organizationId)) {
+  if (
+    !organizationId ||
+    !scopeCoversOrganization(actor.roleScope, organizationId)
+  ) {
     return forumNotFound();
   }
   const roles = forumEffectiveRoles(actor, organizationId);

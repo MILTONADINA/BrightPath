@@ -49,8 +49,7 @@ export const EMAIL_EFFECT_ERRORS = {
   scopeInvalid: 'EMAIL_EFFECT_SCOPE_INVALID',
 } as const;
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function contextIsComplete(effect: EmailEffectContext): boolean {
   const { tenantId, organizationId, actorId } = effect.scope;

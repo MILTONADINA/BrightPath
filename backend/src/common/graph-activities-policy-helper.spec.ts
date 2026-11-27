@@ -39,7 +39,9 @@ describe('BPA-ACTIVITIES D2', () => {
     // The boundary exposes exactly the five FR-002..FR-006 decisions: nothing
     // derives a recognition, merit, ability or conduct label from a result.
     const exported = Object.keys(policy)
-      .filter((k) => typeof (policy as Record<string, unknown>)[k] === 'function')
+      .filter(
+        (k) => typeof (policy as Record<string, unknown>)[k] === 'function',
+      )
       .sort();
     expect(exported).toEqual([
       'decideEventChange',
@@ -48,9 +50,9 @@ describe('BPA-ACTIVITIES D2', () => {
       'decideRecognitionPublish',
       'decideResultCorrection',
     ]);
-    expect(exported.some((k) => /merit|conduct|ability|label|rank/i.test(k))).toBe(
-      false,
-    );
+    expect(
+      exported.some((k) => /merit|conduct|ability|label|rank/i.test(k)),
+    ).toBe(false);
 
     // Recording/correcting a result answers only allow/deny: no projection.
     for (const isConfiguredCorrector of [true, false]) {
@@ -252,7 +254,10 @@ describe('BPA-ACTIVITIES D2', () => {
               code: ErrorCode.ACTIVITY_CUSTODY_UNRESOLVED,
             };
           else if (!learnerActiveInLeaf)
-            expected = { allowed: false, code: ErrorCode.ACTIVITY_NOT_ELIGIBLE };
+            expected = {
+              allowed: false,
+              code: ErrorCode.ACTIVITY_NOT_ELIGIBLE,
+            };
           else expected = { allowed: true };
           expect(decision).toEqual(expected);
           if (decision.allowed) allowed += 1;

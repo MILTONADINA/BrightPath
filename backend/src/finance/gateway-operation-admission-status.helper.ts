@@ -39,7 +39,10 @@ const DECISION_PROVIDER_FOR_GATEWAY: Readonly<Record<string, string>> = {
 
 export function emptyAdmissionStatus(): GatewayOperationAdmissionStatus {
   return Object.fromEntries(
-    SEPARATED_OPERATIONS.map((op) => [op, { admitted: false, organization_ids: [] }]),
+    SEPARATED_OPERATIONS.map((op) => [
+      op,
+      { admitted: false, organization_ids: [] },
+    ]),
   ) as unknown as GatewayOperationAdmissionStatus;
 }
 

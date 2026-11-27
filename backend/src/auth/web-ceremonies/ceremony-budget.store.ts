@@ -1,6 +1,9 @@
 import type { PrismaService } from '../../prisma/prisma.service';
 import { CEREMONY_LIMITS, type BudgetPurpose } from './ceremony-catalogue';
-import { ceremonyUnavailable, mfaBudgetExhausted } from './ceremony-errors.helper';
+import {
+  ceremonyUnavailable,
+  mfaBudgetExhausted,
+} from './ceremony-errors.helper';
 
 type Db = Pick<PrismaService, 'bff_ceremony_failures'>;
 
@@ -21,12 +24,21 @@ export class CeremonyBudgetStore {
   constructor(private readonly db: Db) {}
 
   /** Returns the reservation id or throws the generic 429. */
-  async reserve(userId: string, purpose: BudgetPurpose, nowMs: number): Promise<string> {
+  async reserve(
+    userId: string,
+    purpose: BudgetPurpose,
+    nowMs: number,
+  ): Promise<string> {
     let id: string;
     let count: number;
     try {
       const row = await this.db.bff_ceremony_failures.create({
-        data: { user_id: userId, purpose, status: 'RESERVED', occurred_at: new Date(nowMs) },
+        data: {
+          user_id: userId,
+          purpose,
+          status: 'RESERVED',
+          occurred_at: new Date(nowMs),
+        },
         select: { id: true },
       });
       id = row.id;

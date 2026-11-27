@@ -7,11 +7,16 @@ describe('AssignmentsModule', () => {
   });
 
   it('leaves the journey profile resolver disabled', () => {
-    const providers = Reflect.getMetadata('providers', AssignmentsModule) as Array<{
+    const providers = Reflect.getMetadata(
+      'providers',
+      AssignmentsModule,
+    ) as Array<{
       provide?: unknown;
       useValue?: () => unknown;
     }>;
-    const resolver = providers.find((p) => p.provide === LMS_JOURNEY_PROFILE_RESOLVER);
+    const resolver = providers.find(
+      (p) => p.provide === LMS_JOURNEY_PROFILE_RESOLVER,
+    );
     expect(resolver?.useValue?.()).toBeUndefined();
   });
 });

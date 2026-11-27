@@ -4,7 +4,10 @@ import type {
   InstitutionRulesRegulatorVersionResponseDto,
   InstitutionRulesVocabularyVersionResponseDto,
 } from './dto/institution-rules-responses.dto';
-import type { CompositionRule, CurriculumRule } from './institution-rules-shapes.helper';
+import type {
+  CompositionRule,
+  CurriculumRule,
+} from './institution-rules-shapes.helper';
 import {
   storedCompetencies,
   storedResultTerms,
@@ -106,7 +109,9 @@ export function toCurriculumResponse(
     duration: row.duration as CurriculumRule['duration'],
     credit: row.credit as CurriculumRule['credit'],
     grading: row.grading as CurriculumRule['grading'],
-    practical: row.practical as InstitutionRulesCurriculumVersionResponseDto['practical'],
-    attachment: row.attachment as InstitutionRulesCurriculumVersionResponseDto['attachment'],
+    practical:
+      row.practical as InstitutionRulesCurriculumVersionResponseDto['practical'],
+    attachment:
+      row.attachment as InstitutionRulesCurriculumVersionResponseDto['attachment'],
   };
 }

@@ -73,8 +73,12 @@ describe('SecurityOnpremController', () => {
   });
 
   it('FR-007: no longer exposes the legacy visitor reads (moved behind the visitor capability)', () => {
-    expect((controller as unknown as Record<string, unknown>).getVisitors).toBeUndefined();
-    expect((controller as unknown as Record<string, unknown>).getCurrentVisitors).toBeUndefined();
+    expect(
+      (controller as unknown as Record<string, unknown>).getVisitors,
+    ).toBeUndefined();
+    expect(
+      (controller as unknown as Record<string, unknown>).getCurrentVisitors,
+    ).toBeUndefined();
   });
 
   it('getGatePasses passes status', async () => {

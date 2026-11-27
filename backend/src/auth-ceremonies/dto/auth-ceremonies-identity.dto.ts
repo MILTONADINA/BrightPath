@@ -17,11 +17,18 @@ import {
 const INTENT_ID = /^[A-Za-z0-9._:-]{8,128}$/;
 
 export class AuthCeremoniesLinkIdentityDto {
-  @ApiProperty({ enum: ['oidc'], description: 'Profile-approved provider kind' })
+  @ApiProperty({
+    enum: ['oidc'],
+    description: 'Profile-approved provider kind',
+  })
   @IsIn(['oidc'])
   provider!: string;
 
-  @ApiProperty({ maxLength: 4096, writeOnly: true, description: 'Fresh single-use provider proof' })
+  @ApiProperty({
+    maxLength: 4096,
+    writeOnly: true,
+    description: 'Fresh single-use provider proof',
+  })
   @IsString()
   @MaxLength(4096)
   proof!: string;

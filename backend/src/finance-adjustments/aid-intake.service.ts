@@ -10,21 +10,38 @@ import {
   FinanceAdjustmentsAidRecordResponseDto,
 } from './dto/finance-adjustments-aid.dto';
 import { toMinorUnits } from './finance-adjustments-money.helper';
-import { commitOnce, semanticDigest, writeFinanceAdjustmentsAudit } from './finance-adjustments-intent.helper';
-import { assertLearnerInLeaf, leafWhere, notInScope } from './finance-adjustments-scope.helper';
+import {
+  commitOnce,
+  semanticDigest,
+  writeFinanceAdjustmentsAudit,
+} from './finance-adjustments-intent.helper';
+import {
+  assertLearnerInLeaf,
+  leafWhere,
+  notInScope,
+} from './finance-adjustments-scope.helper';
 
 type Db = Prisma.TransactionClient;
 
 /** A policy is current when no later version supersedes it. */
-export async function assertPolicyCurrent(db: Db, p: FinanceAdjustmentsPrincipal, policyId: string) {
-  const policy = await db.aid_policies.findFirst({ where: { id: policyId, ...leafWhere(p) } });
+export async function assertPolicyCurrent(
+  db: Db,
+  p: FinanceAdjustmentsPrincipal,
+  policyId: string,
+) {
+  const policy = await db.aid_policies.findFirst({
+    where: { id: policyId, ...leafWhere(p) },
+  });
   if (!policy) throw notInScope();
   const successor = await db.aid_policies.findFirst({
     where: { ...leafWhere(p), supersedes_id: policyId },
     select: { id: true },
   });
   if (successor) {
-    throw new DomainException(ErrorCode.FINANCE_STALE_BASE, 'The aid policy has been superseded');
+    throw new DomainException(
+      ErrorCode.FINANCE_STALE_BASE,
+      'The aid policy has been superseded',
+    );
   }
   return policy;
 }
@@ -47,10 +64,16 @@ export class AidIntakeService {
     const opens = new Date(dto.applications_open_from);
     const closes = new Date(dto.applications_close_at);
     if (closes.getTime() <= opens.getTime()) {
-      throw new DomainException(ErrorCode.FINANCE_POLICY_REQUIRED, 'Application window is empty');
+      throw new DomainException(
+        ErrorCode.FINANCE_POLICY_REQUIRED,
+        'Application window is empty',
+      );
     }
     const digest = semanticDigest(p, dto);
-    const find = () => this.prisma.aid_policies.findFirst({ where: { ...leafWhere(p), intent_id: dto.intent_id } });
+    const find = () =>
+      this.prisma.aid_policies.findFirst({
+        where: { ...leafWhere(p), intent_id: dto.intent_id },
+      });
     const { fact, replayed } = await commitOnce(digest, find, () =>
       this.prisma.$transaction(async (tx) => {
         let version = 1;
@@ -77,7 +100,14 @@ export class AidIntakeService {
             request_digest: digest,
           },
         });
-        await writeFinanceAdjustmentsAudit(tx, p, 'aid.policy.published', 'aid_policy', row.id, dto.intent_id);
+        await writeFinanceAdjustmentsAudit(
+          tx,
+          p,
+          'aid.policy.published',
+          'aid_policy',
+          row.id,
+          dto.intent_id,
+        );
         return row;
       }),
     );
@@ -90,12 +120,21 @@ export class AidIntakeService {
     now: Date = new Date(),
   ): Promise<FinanceAdjustmentsAidRecordResponseDto> {
     const digest = semanticDigest(p, dto);
-    const find = () => this.prisma.aid_applications.findFirst({ where: { ...leafWhere(p), intent_id: dto.intent_id } });
+    const find = () =>
+      this.prisma.aid_applications.findFirst({
+        where: { ...leafWhere(p), intent_id: dto.intent_id },
+      });
     const { fact, replayed } = await commitOnce(digest, find, () =>
       this.prisma.$transaction(async (tx) => {
         const policy = await assertPolicyCurrent(tx, p, dto.policy_id);
-        if (now < policy.applications_open_from || now > policy.applications_close_at) {
-          throw new DomainException(ErrorCode.FINANCE_STATE_INVALID, 'The application window is closed');
+        if (
+          now < policy.applications_open_from ||
+          now > policy.applications_close_at
+        ) {
+          throw new DomainException(
+            ErrorCode.FINANCE_STATE_INVALID,
+            'The application window is closed',
+          );
         }
         await assertLearnerInLeaf(tx, p, dto.student_id);
         const row = await tx.aid_applications.create({
@@ -110,7 +149,14 @@ export class AidIntakeService {
             request_digest: digest,
           },
         });
-        await writeFinanceAdjustmentsAudit(tx, p, 'aid.application.submitted', 'aid_application', row.id, dto.intent_id);
+        await writeFinanceAdjustmentsAudit(
+          tx,
+          p,
+          'aid.application.submitted',
+          'aid_application',
+          row.id,
+          dto.intent_id,
+        );
         return row;
       }),
     );

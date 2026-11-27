@@ -66,7 +66,9 @@ function argType(
   paramTypes: Function[],
 ): { present: boolean; type: Function | null } {
   if (!args) return { present: false, type: null };
-  const entry = Object.entries(args).find(([key]) => key.split(':')[0] === String(kind));
+  const entry = Object.entries(args).find(
+    ([key]) => key.split(':')[0] === String(kind),
+  );
   if (!entry) return { present: false, type: null };
   const type = paramTypes[entry[1].index];
   const plain = !type || type === Object || type === String || type === Number;
@@ -89,11 +91,14 @@ export function financeRoutes(): FinanceRouteRecord[] {
         if (typeof handler !== 'function') continue;
         const route = handlerRoute(controller, handler);
         if (!route) continue;
-        const args = Reflect.getMetadata(ROUTE_ARGS_METADATA, controller, name) as
-          | Record<string, { index: number }>
-          | undefined;
+        const args = Reflect.getMetadata(
+          ROUTE_ARGS_METADATA,
+          controller,
+          name,
+        ) as Record<string, { index: number }> | undefined;
         const paramTypes =
-          (Reflect.getMetadata('design:paramtypes', proto, name) as Function[] | undefined) ?? [];
+          (Reflect.getMetadata('design:paramtypes', proto, name) as
+            Function[] | undefined) ?? [];
         const body = argType(args, RouteParamtypes.BODY, paramTypes);
         const query = argType(args, RouteParamtypes.QUERY, paramTypes);
         const param = argType(args, RouteParamtypes.PARAM, paramTypes);
@@ -118,14 +123,26 @@ export function financeRoutes(): FinanceRouteRecord[] {
 }
 
 /** Every exported class of every feature-19 *.dto.ts file. */
-export function financeDtoClasses(): Array<{ file: string; name: string; cls: Function }> {
+export function financeDtoClasses(): Array<{
+  file: string;
+  name: string;
+  cls: Function;
+}> {
   const out: Array<{ file: string; name: string; cls: Function }> = [];
   for (const file of financeDtoFiles()) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const mod = require(file) as Record<string, unknown>;
     for (const [name, value] of Object.entries(mod)) {
-      if (typeof value === 'function' && /^[A-Z]/.test(name) && value.prototype) {
-        out.push({ file: path.relative(FINANCE_COLLECTION_ROOT, file), name, cls: value as Function });
+      if (
+        typeof value === 'function' &&
+        /^[A-Z]/.test(name) &&
+        value.prototype
+      ) {
+        out.push({
+          file: path.relative(FINANCE_COLLECTION_ROOT, file),
+          name,
+          cls: value as Function,
+        });
       }
     }
   }

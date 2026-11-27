@@ -281,7 +281,9 @@ describe('US-32.4 human decision primitives (BP-RECRUITMENT-HUMAN-DECISION)', ()
       criteria_revision: 3,
       evidence_digest: packet.evidence_digest,
       outcome: 'proceed',
-      reasons: ['Teaching certificate sighted (application v2, qualifications)'],
+      reasons: [
+        'Teaching certificate sighted (application v2, qualifications)',
+      ],
       ...overrides,
     });
 
@@ -334,7 +336,11 @@ describe('US-32.4 human decision primitives (BP-RECRUITMENT-HUMAN-DECISION)', ()
     expect(audit.logAwait).not.toHaveBeenCalled();
 
     // The authorized, non-conflicted reviewer records one bound decision.
-    const recorded = await decisions.record(actor(REVIEWER), APPLICATION, dto());
+    const recorded = await decisions.record(
+      actor(REVIEWER),
+      APPLICATION,
+      dto(),
+    );
     expect(recorded).toMatchObject({
       application_id: APPLICATION,
       application_version: 2,
@@ -389,7 +395,10 @@ describe('US-32.4 human decision primitives (BP-RECRUITMENT-HUMAN-DECISION)', ()
 
     // Recording issued no offer, conversion, grant or notification: only the
     // decision and the appeal were written, and no foreign table was touched.
-    expect(store.writes).toEqual(['recruitment_decisions', 'recruitment_appeals']);
+    expect(store.writes).toEqual([
+      'recruitment_decisions',
+      'recruitment_appeals',
+    ]);
     expect(store.touched).toEqual([]);
     expect(
       audit.logAwait.mock.calls.map(

@@ -8,18 +8,36 @@ import { S1, S2, TENANT, scopeFor } from './ict-admin.test-support';
  * guard's tenant AND granted school leaves only.
  */
 describe.each([
-  ['IctServicesService', IctServicesService, 'ict_service_records', 'ict.service.read'],
-  ['IctIntegrationChangesService', IctIntegrationChangesService, 'ict_integration_changes', 'ict.integration.review'],
+  [
+    'IctServicesService',
+    IctServicesService,
+    'ict_service_records',
+    'ict.service.read',
+  ],
+  [
+    'IctIntegrationChangesService',
+    IctIntegrationChangesService,
+    'ict_integration_changes',
+    'ict.integration.review',
+  ],
 ] as const)('%s.list', (_n, Svc, model, capability) => {
   let prisma: any;
   let service: any;
   beforeEach(() => {
-    prisma = { [model]: { findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) } };
+    prisma = {
+      [model]: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
+    };
     service = new (Svc as any)(prisma, {});
   });
 
   it('scopes to tenant and granted leaves with default page size', async () => {
-    const out = await service.list(scopeFor(capability as never, undefined, [S1, S2]), {});
+    const out = await service.list(
+      scopeFor(capability as never, undefined, [S1, S2]),
+      {},
+    );
     const args = prisma[model].findMany.mock.calls[0][0];
     expect(args.where.tenant_id).toBe(TENANT);
     expect(JSON.stringify(args.where.organization_id)).toContain(S1);
@@ -30,7 +48,10 @@ describe.each([
   });
 
   it('clamps the limit and applies a keyset cursor', async () => {
-    const after = encodeCreatedAtCursor({ id: 'x', created_at: new Date('2026-01-01T00:00:00Z') } as never);
+    const after = encodeCreatedAtCursor({
+      id: 'x',
+      created_at: new Date('2026-01-01T00:00:00Z'),
+    } as never);
     await service.list(scopeFor(capability as never), { limit: 1000, after });
     const args = prisma[model].findMany.mock.calls[0][0];
     expect(args.take).toBe(101);

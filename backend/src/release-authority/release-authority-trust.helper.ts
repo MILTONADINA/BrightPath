@@ -26,15 +26,34 @@ export function trustedSelectable(
   for (const m of manifests) {
     if (m.policy_digest !== trust.policy_digest) continue;
     if (m.artifact_manifest_digest !== trust.artifact_manifest_digest) continue;
-    const body = storedProfileStillTrusted(m.manifest_bytes, m.manifest_digest, trust.policy);
-    if (!body || body.artifact_manifest_digest !== trust.artifact_manifest_digest) continue;
-    if (deploymentTargetKey(body.target) !== m.target_key ||
-        canonicalJson(body.cohort) !== canonicalJson(m.cohort) || body.sequence !== m.sequence) continue;
+    const body = storedProfileStillTrusted(
+      m.manifest_bytes,
+      m.manifest_digest,
+      trust.policy,
+    );
+    if (
+      !body ||
+      body.artifact_manifest_digest !== trust.artifact_manifest_digest
+    )
+      continue;
+    if (
+      deploymentTargetKey(body.target) !== m.target_key ||
+      canonicalJson(body.cohort) !== canonicalJson(m.cohort) ||
+      body.sequence !== m.sequence
+    )
+      continue;
     // Authority comes from the verified signed bytes, not from mutable columns.
-    trusted.push({ ...m,
-      effective_from: new Date(Math.max(m.effective_from.getTime(), Date.parse(body.effective_from))),
-      effective_to: new Date(Math.min(m.effective_to.getTime(), Date.parse(body.effective_to))),
-      enabled_operations: [...body.enabled_operations], stream_bounds: { ...body.stream_bounds } });
+    trusted.push({
+      ...m,
+      effective_from: new Date(
+        Math.max(m.effective_from.getTime(), Date.parse(body.effective_from)),
+      ),
+      effective_to: new Date(
+        Math.min(m.effective_to.getTime(), Date.parse(body.effective_to)),
+      ),
+      enabled_operations: [...body.enabled_operations],
+      stream_bounds: { ...body.stream_bounds },
+    });
   }
   return trusted;
 }

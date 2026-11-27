@@ -327,7 +327,13 @@ describe('FR-002 the admission key is the full tuple and absence denies', () => 
   it('denies before the effective window and after it closes', () => {
     const early = new Date('2026-10-01T00:00:00.000Z');
     expect(
-      decideAdmission(tuples, [KENYA_COHORT], kenyaKey, 'offline.preload', early),
+      decideAdmission(
+        tuples,
+        [KENYA_COHORT],
+        kenyaKey,
+        'offline.preload',
+        early,
+      ),
     ).toEqual({ admitted: false, reason: 'not_yet_effective' });
     const closed = tuples.map((t) => ({ ...t, effectiveTo: FROM }));
     expect(
@@ -426,7 +432,9 @@ describe('FR-006 boundary statement is bounded by the evidence cohort', () => {
   };
 
   it("states 'none' for FIRST_SCHOOL_PORTAL_V1", () => {
-    expect(OFFLINE_RECOVERY_POLICY_INPUT.profileId).toBe(FIRST_SCHOOL_PORTAL_V1);
+    expect(OFFLINE_RECOVERY_POLICY_INPUT.profileId).toBe(
+      FIRST_SCHOOL_PORTAL_V1,
+    );
     expect(OFFLINE_RECOVERY_POLICY_INPUT.activating).toBe(false);
     expect(
       offlineBoundaryStatement(OFFLINE_RECOVERY_POLICY_INPUT, v1Key, NOW),

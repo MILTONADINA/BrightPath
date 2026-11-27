@@ -32,7 +32,8 @@ export const PURGEABLE_JOB_STATUSES = [
   'cancelled',
 ] as const;
 
-export type EffectState = 'none' | 'dispatched' | 'indeterminate' | 'reconciled';
+export type EffectState =
+  'none' | 'dispatched' | 'indeterminate' | 'reconciled';
 
 // --------------------------------------------------------------------- lease
 
@@ -95,22 +96,37 @@ export interface GateFacts {
 }
 
 export type GateDecision =
-  | { open: true }
-  | { open: false; gate: GateName; reasonClass: string };
+  { open: true } | { open: false; gate: GateName; reasonClass: string };
 
 /** First closed gate wins, in a fixed order so the reason is deterministic. */
 export function decideGate(facts: GateFacts): GateDecision {
   if (!facts.profileAdmitted) {
-    return { open: false, gate: 'profile', reasonClass: 'operation_not_admitted' };
+    return {
+      open: false,
+      gate: 'profile',
+      reasonClass: 'operation_not_admitted',
+    };
   }
   if (!facts.authorityCurrent) {
-    return { open: false, gate: 'authorization', reasonClass: 'authority_revoked' };
+    return {
+      open: false,
+      gate: 'authorization',
+      reasonClass: 'authority_revoked',
+    };
   }
   if (!facts.entitlementOpen) {
-    return { open: false, gate: 'entitlement', reasonClass: 'entitlement_lapsed' };
+    return {
+      open: false,
+      gate: 'entitlement',
+      reasonClass: 'entitlement_lapsed',
+    };
   }
   if (!facts.providerAdmitted) {
-    return { open: false, gate: 'provider', reasonClass: 'provider_not_admitted' };
+    return {
+      open: false,
+      gate: 'provider',
+      reasonClass: 'provider_not_admitted',
+    };
   }
   return { open: true };
 }
@@ -158,7 +174,9 @@ export function isStarved(
   now: Date,
 ): boolean {
   if (!oldestRunAfter) return false;
-  return now.getTime() - oldestRunAfter.getTime() > starvationBoundSeconds * 1000;
+  return (
+    now.getTime() - oldestRunAfter.getTime() > starvationBoundSeconds * 1000
+  );
 }
 
 // ------------------------------------------------------------- retention (FR-012)
@@ -175,8 +193,12 @@ export function retentionCutoffs(
 ): { completedBefore: Date; terminalBefore: Date } {
   const day = 86_400_000;
   return {
-    completedBefore: new Date(now.getTime() - rule.completed_retention_days * day),
-    terminalBefore: new Date(now.getTime() - rule.terminal_retention_days * day),
+    completedBefore: new Date(
+      now.getTime() - rule.completed_retention_days * day,
+    ),
+    terminalBefore: new Date(
+      now.getTime() - rule.terminal_retention_days * day,
+    ),
   };
 }
 
@@ -188,7 +210,10 @@ export function isPurgeable(
   if (!(PURGEABLE_JOB_STATUSES as readonly string[]).includes(row.status)) {
     return false;
   }
-  if (row.effect_state === 'indeterminate' || row.effect_state === 'dispatched') {
+  if (
+    row.effect_state === 'indeterminate' ||
+    row.effect_state === 'dispatched'
+  ) {
     return false;
   }
   if (!row.updated_at) return false;
@@ -228,7 +253,13 @@ function wallClockAt(instant: number, zone: string): WallClock {
     minute: '2-digit',
   }).formatToParts(new Date(instant));
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-  return { y: get('year'), mo: get('month'), d: get('day'), h: get('hour'), mi: get('minute') };
+  return {
+    y: get('year'),
+    mo: get('month'),
+    d: get('day'),
+    h: get('hour'),
+    mi: get('minute'),
+  };
 }
 
 function offsetMsAt(instant: number, zone: string): number {
@@ -249,7 +280,13 @@ export function wallTimeInstants(local: WallClock, zone: string): Date[] {
   for (const off of offsets) {
     const candidate = naive - off;
     const w = wallClockAt(candidate, zone);
-    if (w.y === local.y && w.mo === local.mo && w.d === local.d && w.h === local.h && w.mi === local.mi) {
+    if (
+      w.y === local.y &&
+      w.mo === local.mo &&
+      w.d === local.d &&
+      w.h === local.h &&
+      w.mi === local.mi
+    ) {
       if (!out.includes(candidate)) out.push(candidate);
     }
   }
@@ -277,12 +314,20 @@ export function resolveLocalFire(
   const instants = wallTimeInstants(local, zone);
   if (instants.length === 1) return { kind: 'fire', at: instants[0] };
   if (instants.length > 1) {
-    return { kind: 'fire', at: repeatedRule === 'first' ? instants[0] : instants[instants.length - 1] };
+    return {
+      kind: 'fire',
+      at:
+        repeatedRule === 'first' ? instants[0] : instants[instants.length - 1],
+    };
   }
-  if (gapRule === 'skip') return { kind: 'skip', reason: 'nonexistent_local_time' };
+  if (gapRule === 'skip')
+    return { kind: 'skip', reason: 'nonexistent_local_time' };
   // Shift forward by the gap: apply the pre-transition offset.
   const naive = Date.UTC(local.y, local.mo - 1, local.d, local.h, local.mi);
-  return { kind: 'fire', at: new Date(naive - offsetMsAt(naive - 86_400_000, zone)) };
+  return {
+    kind: 'fire',
+    at: new Date(naive - offsetMsAt(naive - 86_400_000, zone)),
+  };
 }
 
 export interface RecurrenceRule {
@@ -320,12 +365,35 @@ export function logicalFiresBetween(
     if (rule.weekdays.length === 0 || rule.weekdays.includes(isoWeekday)) {
       for (const hhmm of [...rule.local_times].sort()) {
         const [h, mi] = hhmm.split(':').map(Number);
-        const local = { y: day.getUTCFullYear(), mo: day.getUTCMonth() + 1, d: day.getUTCDate(), h, mi };
-        const resolution = resolveLocalFire(local, rule.timezone, rule.gap_rule, rule.repeated_hour_rule);
-        const shifted = resolveLocalFire(local, rule.timezone, 'shift_forward', rule.repeated_hour_rule);
-        const at = resolution.kind === 'fire' ? resolution.at : (shifted as { at: Date }).at;
+        const local = {
+          y: day.getUTCFullYear(),
+          mo: day.getUTCMonth() + 1,
+          d: day.getUTCDate(),
+          h,
+          mi,
+        };
+        const resolution = resolveLocalFire(
+          local,
+          rule.timezone,
+          rule.gap_rule,
+          rule.repeated_hour_rule,
+        );
+        const shifted = resolveLocalFire(
+          local,
+          rule.timezone,
+          'shift_forward',
+          rule.repeated_hour_rule,
+        );
+        const at =
+          resolution.kind === 'fire'
+            ? resolution.at
+            : (shifted as { at: Date }).at;
         if (at.getTime() >= from.getTime() && at.getTime() <= to.getTime()) {
-          out.push({ local_key: `${day.toISOString().slice(0, 10)}T${hhmm}`, nominal_at: at, resolution });
+          out.push({
+            local_key: `${day.toISOString().slice(0, 10)}T${hhmm}`,
+            nominal_at: at,
+            resolution,
+          });
         }
       }
     }
@@ -341,7 +409,10 @@ export type OverlapRule = 'forbid' | 'allow';
 
 export type FireVerdict =
   | { action: 'run' }
-  | { action: 'skip'; reason: 'misfire' | 'overlap' | 'nonexistent_local_time' | 'disabled' };
+  | {
+      action: 'skip';
+      reason: 'misfire' | 'overlap' | 'nonexistent_local_time' | 'disabled';
+    };
 
 /**
  * Decide each due logical fire (oldest first). A fire older than the grace is
@@ -358,18 +429,29 @@ export function decideDueFires(input: {
   enabled: boolean;
 }): Array<{ fire: LogicalFire; verdict: FireVerdict }> {
   const graceMs = input.misfire_grace_seconds * 1000;
-  const due = input.fires.filter((f) => f.nominal_at.getTime() <= input.now.getTime());
+  const due = input.fires.filter(
+    (f) => f.nominal_at.getTime() <= input.now.getTime(),
+  );
   const isLate = (f: LogicalFire) =>
-    f.resolution.kind === 'fire' && input.now.getTime() - f.nominal_at.getTime() > graceMs;
-  const lateRunnable = due.filter((f) => f.resolution.kind === 'fire' && isLate(f));
-  const catchUp = input.misfire_rule === 'catch_up_one' ? lateRunnable[lateRunnable.length - 1] : undefined;
+    f.resolution.kind === 'fire' &&
+    input.now.getTime() - f.nominal_at.getTime() > graceMs;
+  const lateRunnable = due.filter(
+    (f) => f.resolution.kind === 'fire' && isLate(f),
+  );
+  const catchUp =
+    input.misfire_rule === 'catch_up_one'
+      ? lateRunnable[lateRunnable.length - 1]
+      : undefined;
   let inFlight = input.run_in_flight;
   return due.map((fire) => {
     let verdict: FireVerdict;
     if (!input.enabled) verdict = { action: 'skip', reason: 'disabled' };
-    else if (fire.resolution.kind === 'skip') verdict = { action: 'skip', reason: 'nonexistent_local_time' };
-    else if (isLate(fire) && fire !== catchUp) verdict = { action: 'skip', reason: 'misfire' };
-    else if (input.overlap_rule === 'forbid' && inFlight) verdict = { action: 'skip', reason: 'overlap' };
+    else if (fire.resolution.kind === 'skip')
+      verdict = { action: 'skip', reason: 'nonexistent_local_time' };
+    else if (isLate(fire) && fire !== catchUp)
+      verdict = { action: 'skip', reason: 'misfire' };
+    else if (input.overlap_rule === 'forbid' && inFlight)
+      verdict = { action: 'skip', reason: 'overlap' };
     else {
       verdict = { action: 'run' };
       inFlight = true;
@@ -379,10 +461,9 @@ export function decideDueFires(input: {
 }
 
 /** FR-010: the version effective at an instant (append-only history, newest wins). */
-export function versionEffectiveAt<T extends { version: number; effective_at: Date }>(
-  versions: readonly T[],
-  at: Date,
-): T | null {
+export function versionEffectiveAt<
+  T extends { version: number; effective_at: Date },
+>(versions: readonly T[], at: Date): T | null {
   let best: T | null = null;
   for (const v of versions) {
     if (v.effective_at.getTime() > at.getTime()) continue;

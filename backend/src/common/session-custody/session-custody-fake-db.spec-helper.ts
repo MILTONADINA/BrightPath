@@ -20,7 +20,9 @@ export interface CustodyFakeDb {
 }
 
 /** `rolesPerCall`: role lists returned by successive authority rechecks; the last repeats. */
-export function custodyFakeDb(rolesPerCall: string[][] = [['platform_admin']]): CustodyFakeDb {
+export function custodyFakeDb(
+  rolesPerCall: string[][] = [['platform_admin']],
+): CustodyFakeDb {
   const receipts: Row[] = [];
   const audits: Record<string, unknown>[] = [];
   let call = 0;
@@ -40,20 +42,30 @@ export function custodyFakeDb(rolesPerCall: string[][] = [['platform_admin']]): 
         const clash = receipts.some(
           (r) =>
             r.run_id === data.run_id ||
-            (r.claim === data.claim && r.evidence_digest === data.evidence_digest),
+            (r.claim === data.claim &&
+              r.evidence_digest === data.evidence_digest),
         );
-        if (clash) throw Object.assign(new Error('unique violation'), { code: 'P2002' });
-        const row: Row = { id: `rec-${receipts.length + 1}`, created_at: new Date(), ...data };
+        if (clash)
+          throw Object.assign(new Error('unique violation'), { code: 'P2002' });
+        const row: Row = {
+          id: `rec-${receipts.length + 1}`,
+          created_at: new Date(),
+          ...data,
+        };
         receipts.push(row);
         return row;
       }),
-      findFirst: jest.fn(async ({ where }: { where: { OR: Record<string, unknown>[] } }) => {
-        return (
-          receipts.find((r) =>
-            where.OR.some((c) => Object.entries(c).every(([k, v]) => r[k] === v)),
-          ) ?? null
-        );
-      }),
+      findFirst: jest.fn(
+        async ({ where }: { where: { OR: Record<string, unknown>[] } }) => {
+          return (
+            receipts.find((r) =>
+              where.OR.some((c) =>
+                Object.entries(c).every(([k, v]) => r[k] === v),
+              ),
+            ) ?? null
+          );
+        },
+      ),
     },
     session_custody_audit_events: {
       create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
@@ -74,7 +86,9 @@ export function custodyFakeDb(rolesPerCall: string[][] = [['platform_admin']]): 
     $queryRaw: jest.fn(async (strings: TemplateStringsArray) => {
       const sql = strings.join('?');
       if (sql.includes('information_schema.columns')) {
-        return LEGACY_CREDENTIAL_COLUMNS.map((c) => ({ column_name: c.column }));
+        return LEGACY_CREDENTIAL_COLUMNS.map((c) => ({
+          column_name: c.column,
+        }));
       }
       if (sql.includes('column_privileges')) {
         return [
@@ -94,7 +108,8 @@ export function custodyFakeDb(rolesPerCall: string[][] = [['platform_admin']]): 
 
 /** Everything the fake persisted, as one string (for "never stored" checks). */
 export function persisted(db: CustodyFakeDb): string {
-  return JSON.stringify({ receipts: db.receipts, audits: db.audits }, (_k, v) =>
-    typeof v === 'bigint' ? v.toString() : v,
+  return JSON.stringify(
+    { receipts: db.receipts, audits: db.audits },
+    (_k, v) => (typeof v === 'bigint' ? v.toString() : v),
   );
 }

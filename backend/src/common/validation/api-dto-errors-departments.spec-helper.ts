@@ -67,7 +67,10 @@ export async function createDepartmentsContractApp(
         const req = context
           .switchToHttp()
           .getRequest<{ user?: { sub: string; tenant_id: string } }>();
-        req.user = { sub: 'user-departments-1', tenant_id: DEPARTMENTS_FIXTURE_TENANT };
+        req.user = {
+          sub: 'user-departments-1',
+          tenant_id: DEPARTMENTS_FIXTURE_TENANT,
+        };
         return true;
       },
     })

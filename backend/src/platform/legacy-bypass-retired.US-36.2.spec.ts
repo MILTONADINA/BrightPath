@@ -48,36 +48,65 @@ async function rejection(promise: Promise<unknown>): Promise<DomainException> {
 
 function tenantsHarness() {
   const tenants = {
-    create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: TENANT, ...data })),
-    update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: TENANT, ...data })),
+    create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: TENANT,
+      ...data,
+    })),
+    update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: TENANT,
+      ...data,
+    })),
     findUnique: jest.fn(),
   };
-  const tenantSubscription = { create: jest.fn(), update: jest.fn(), upsert: jest.fn(), findUnique: jest.fn() };
+  const tenantSubscription = {
+    create: jest.fn(),
+    update: jest.fn(),
+    upsert: jest.fn(),
+    findUnique: jest.fn(),
+  };
   const tx = { tenants };
   const prisma = {
     tenants,
     tenant_subscription: tenantSubscription,
-    $transaction: jest.fn(async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
+    $transaction: jest.fn(async (fn: (t: typeof tx) => Promise<unknown>) =>
+      fn(tx),
+    ),
   };
   const slugClaims = {
     reserveInTx: jest.fn(async () => ({ id: 'claim-1', state: 'reserved' })),
-    transitionInTx: jest.fn(async () => ({ id: 'claim-1', state: 'confirmed' })),
+    transitionInTx: jest.fn(async () => ({
+      id: 'claim-1',
+      state: 'confirmed',
+    })),
   };
-  const service = new PlatformTenantsService(prisma as never, slugClaims as never);
+  const service = new PlatformTenantsService(
+    prisma as never,
+    slugClaims as never,
+  );
   return { tenants, tenantSubscription, prisma, slugClaims, service };
 }
 
 describe('US-36.2 (a) the legacy subscription upsert cannot activate, trial or extend anything', () => {
   it('refuses with a typed 410 naming the activation and trial operations, without calling any service', () => {
-    const platformService = { upsertTenantSubscription: jest.fn(), getTenantSubscription: jest.fn() };
-    const controller = new PlatformSubscriptionsController(platformService as never);
+    const platformService = {
+      upsertTenantSubscription: jest.fn(),
+      getTenantSubscription: jest.fn(),
+    };
+    const controller = new PlatformSubscriptionsController(
+      platformService as never,
+    );
     const error = caught(() => controller.upsertTenantSubscription(TENANT));
     expect(error.code).toBe(ErrorCode.PLATFORM_LEGACY_OPERATION_RETIRED);
     expect(error.getStatus()).toBe(HttpStatus.GONE);
-    expect(ERROR_STATUS_MAP[ErrorCode.PLATFORM_LEGACY_OPERATION_RETIRED]).toBe(410);
+    expect(ERROR_STATUS_MAP[ErrorCode.PLATFORM_LEGACY_OPERATION_RETIRED]).toBe(
+      410,
+    );
     expect(error.details).toEqual(
       expect.objectContaining({
-        replacements: [LEGACY_REPLACEMENTS.subscription, LEGACY_REPLACEMENTS.trial],
+        replacements: [
+          LEGACY_REPLACEMENTS.subscription,
+          LEGACY_REPLACEMENTS.trial,
+        ],
       }),
     );
     expect(platformService.upsertTenantSubscription).not.toHaveBeenCalled();
@@ -85,7 +114,9 @@ describe('US-36.2 (a) the legacy subscription upsert cannot activate, trial or e
 
   it('the hard-coded 30-day upsert no longer exists on the tenants service', () => {
     const { service, tenantSubscription } = tenantsHarness();
-    expect((service as unknown as Record<string, unknown>).upsertTenantSubscription).toBeUndefined();
+    expect(
+      (service as unknown as Record<string, unknown>).upsertTenantSubscription,
+    ).toBeUndefined();
     expect(tenantSubscription.create).not.toHaveBeenCalled();
     expect(tenantSubscription.update).not.toHaveBeenCalled();
   });
@@ -93,7 +124,11 @@ describe('US-36.2 (a) the legacy subscription upsert cannot activate, trial or e
   it('tenant create refuses a client-chosen tier (plan text grants nothing, FR-006/FR-012)', async () => {
     const { prisma, service } = tenantsHarness();
     const denied = await rejection(
-      service.createTenant({ name: 'Green Hill', country_code: 'ke', tier: 'premium' }, ACTOR, T0),
+      service.createTenant(
+        { name: 'Green Hill', country_code: 'ke', tier: 'premium' },
+        ACTOR,
+        T0,
+      ),
     );
     expect(denied.code).toBe(ErrorCode.PLATFORM_LEGACY_OPERATION_RETIRED);
     expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -101,30 +136,59 @@ describe('US-36.2 (a) the legacy subscription upsert cannot activate, trial or e
 });
 
 describe('US-36.2 (b) PATCH tenant cannot bind a domain, change status or set a plan tier', () => {
-  it.each(['domain', 'status', 'subscription_tier'])('the DTO rejects `%s`', async (field) => {
-    const dto = plainToInstance(UpdateTenantDto, { name: 'Green Hill', [field]: 'active' });
-    const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
-    expect(errors.map((e) => e.property)).toContain(field);
-  });
+  it.each(['domain', 'status', 'subscription_tier'])(
+    'the DTO rejects `%s`',
+    async (field) => {
+      const dto = plainToInstance(UpdateTenantDto, {
+        name: 'Green Hill',
+        [field]: 'active',
+      });
+      const errors = await validate(dto, {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      });
+      expect(errors.map((e) => e.property)).toContain(field);
+    },
+  );
 
   it.each([
     [{ domain: 'school.example.org' }, [LEGACY_REPLACEMENTS.domain]],
-    [{ status: 'active' }, [LEGACY_REPLACEMENTS.restrict, LEGACY_REPLACEMENTS.lift]],
-    [{ status: 'suspended' }, [LEGACY_REPLACEMENTS.restrict, LEGACY_REPLACEMENTS.lift]],
-    [{ is_active: true }, [LEGACY_REPLACEMENTS.restrict, LEGACY_REPLACEMENTS.lift]],
+    [
+      { status: 'active' },
+      [LEGACY_REPLACEMENTS.restrict, LEGACY_REPLACEMENTS.lift],
+    ],
+    [
+      { status: 'suspended' },
+      [LEGACY_REPLACEMENTS.restrict, LEGACY_REPLACEMENTS.lift],
+    ],
+    [
+      { is_active: true },
+      [LEGACY_REPLACEMENTS.restrict, LEGACY_REPLACEMENTS.lift],
+    ],
     [{ slug: 'new-slug' }, [LEGACY_REPLACEMENTS.slug]],
-    [{ subscription_tier: 'enterprise' }, [LEGACY_REPLACEMENTS.subscription, LEGACY_REPLACEMENTS.trial]],
-  ])('the service refuses %j behind the DTO and writes nothing', async (body, replacements) => {
-    const { tenants, service } = tenantsHarness();
-    const denied = await rejection(service.updateTenant(TENANT, body as never));
-    expect(denied.code).toBe(ErrorCode.PLATFORM_LEGACY_OPERATION_RETIRED);
-    expect(denied.details).toEqual(expect.objectContaining({ replacements }));
-    expect(tenants.update).not.toHaveBeenCalled();
-  });
+    [
+      { subscription_tier: 'enterprise' },
+      [LEGACY_REPLACEMENTS.subscription, LEGACY_REPLACEMENTS.trial],
+    ],
+  ])(
+    'the service refuses %j behind the DTO and writes nothing',
+    async (body, replacements) => {
+      const { tenants, service } = tenantsHarness();
+      const denied = await rejection(
+        service.updateTenant(TENANT, body as never),
+      );
+      expect(denied.code).toBe(ErrorCode.PLATFORM_LEGACY_OPERATION_RETIRED);
+      expect(denied.details).toEqual(expect.objectContaining({ replacements }));
+      expect(tenants.update).not.toHaveBeenCalled();
+    },
+  );
 
   it('name and country still update, and nothing else reaches Prisma', async () => {
     const { tenants, service } = tenantsHarness();
-    await service.updateTenant(TENANT, { name: 'Green Hill', country_code: 'UG' });
+    await service.updateTenant(TENANT, {
+      name: 'Green Hill',
+      country_code: 'UG',
+    });
     expect(tenants.update).toHaveBeenCalledWith({
       where: { id: TENANT },
       data: { name: 'Green Hill', country_code: 'UG' },
@@ -135,14 +199,34 @@ describe('US-36.2 (b) PATCH tenant cannot bind a domain, change status or set a 
 describe('US-36.2 (c) tenant create uses the slug claim, not find-then-suffix', () => {
   it('reserves and confirms the exact slug inside the create transaction', async () => {
     const { tenants, slugClaims, service } = tenantsHarness();
-    const tenant = await service.createTenant({ name: 'Green Hill', country_code: 'ke' }, ACTOR, T0);
-    expect(tenant).toEqual(expect.objectContaining({ slug: 'green-hill', domain: null, is_active: true }));
+    const tenant = await service.createTenant(
+      { name: 'Green Hill', country_code: 'ke' },
+      ACTOR,
+      T0,
+    );
+    expect(tenant).toEqual(
+      expect.objectContaining({
+        slug: 'green-hill',
+        domain: null,
+        is_active: true,
+      }),
+    );
     expect(tenants.findUnique).not.toHaveBeenCalled();
     expect(slugClaims.reserveInTx).toHaveBeenCalledWith(
-      expect.anything(), TENANT, ACTOR, expect.objectContaining({ slug: 'green-hill' }), T0,
+      expect.anything(),
+      TENANT,
+      ACTOR,
+      expect.objectContaining({ slug: 'green-hill' }),
+      T0,
     );
     expect(slugClaims.transitionInTx).toHaveBeenCalledWith(
-      expect.anything(), 'confirm', TENANT, 'claim-1', ACTOR, expect.objectContaining({ intent_id: expect.any(String) }), T0,
+      expect.anything(),
+      'confirm',
+      TENANT,
+      'claim-1',
+      ACTOR,
+      expect.objectContaining({ intent_id: expect.any(String) }),
+      T0,
     );
   });
 
@@ -150,9 +234,18 @@ describe('US-36.2 (c) tenant create uses the slug claim, not find-then-suffix', 
     const { tenants, prisma, service } = tenantsHarness();
     const { Prisma } = jest.requireActual('@prisma/client');
     tenants.create.mockRejectedValueOnce(
-      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', { code: 'P2002', clientVersion: 'test' }),
+      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
     );
-    const denied = await rejection(service.createTenant({ name: 'Green Hill', country_code: 'ke' }, ACTOR, T0));
+    const denied = await rejection(
+      service.createTenant(
+        { name: 'Green Hill', country_code: 'ke' },
+        ACTOR,
+        T0,
+      ),
+    );
     expect(denied.code).toBe(ErrorCode.SLUG_CONFLICT);
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(tenants.create).toHaveBeenCalledTimes(1);
@@ -161,7 +254,11 @@ describe('US-36.2 (c) tenant create uses the slug claim, not find-then-suffix', 
   it('an inactive tenant at create is a restriction, not a flag (FR-022)', async () => {
     const { prisma, service } = tenantsHarness();
     const denied = await rejection(
-      service.createTenant({ name: 'Green Hill', country_code: 'ke', active: false }, ACTOR, T0),
+      service.createTenant(
+        { name: 'Green Hill', country_code: 'ke', active: false },
+        ACTOR,
+        T0,
+      ),
     );
     expect(denied.code).toBe(ErrorCode.PLATFORM_LEGACY_OPERATION_RETIRED);
     expect(prisma.$transaction).not.toHaveBeenCalled();

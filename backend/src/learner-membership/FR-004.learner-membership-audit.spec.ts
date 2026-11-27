@@ -11,7 +11,11 @@ describe('FR-004 atomic, opaque audit facts', () => {
     const world = buildLearnerMembershipWorld();
     const { learnerId } = world.addLearner(['Abena', 'Owusu']);
     const dto = world.decisionDto(learnerId);
-    const decision = await world.decisions.record(world.ids.tenant, world.ids.decider, dto);
+    const decision = await world.decisions.record(
+      world.ids.tenant,
+      world.ids.decider,
+      dto,
+    );
     const [audit] = world.audits('progression.decision.recorded');
     expect(audit).toMatchObject({
       tenant_id: world.ids.tenant,
@@ -32,10 +36,16 @@ describe('FR-004 atomic, opaque audit facts', () => {
       if (table === 'audit_logs') throw new Error('audit store down');
     };
     await expect(
-      world.decisions.record(world.ids.tenant, world.ids.decider, world.decisionDto(learnerId)),
+      world.decisions.record(
+        world.ids.tenant,
+        world.ids.decider,
+        world.decisionDto(learnerId),
+      ),
     ).rejects.toThrow('audit store down');
     expect(world.prisma.rows('progression_decisions')).toHaveLength(0);
-    expect(world.activeMemberships(learnerId).map((m) => m.id)).toEqual([membershipId]);
+    expect(world.activeMemberships(learnerId).map((m) => m.id)).toEqual([
+      membershipId,
+    ]);
   });
 
   it('records a transfer stage event for every saga stage', async () => {
@@ -47,11 +57,17 @@ describe('FR-004 atomic, opaque audit facts', () => {
       counterpart_ref: 'school/destination',
       intent_id: '7d1f0e8e-3d7e-4a3c-9a55-0c1e7c1c1a01',
     });
-    await world.sagas.decide(world.ids.tenant, world.ids.decider, saga.id, 'source_decision', {
-      decision: 'refuse',
-      evidence_ref: 'decision/1',
-      intent_id: '7d1f0e8e-3d7e-4a3c-9a55-0c1e7c1c1a02',
-    });
+    await world.sagas.decide(
+      world.ids.tenant,
+      world.ids.decider,
+      saga.id,
+      'source_decision',
+      {
+        decision: 'refuse',
+        evidence_ref: 'decision/1',
+        intent_id: '7d1f0e8e-3d7e-4a3c-9a55-0c1e7c1c1a02',
+      },
+    );
     // Every stage writes its event: the request advances; a refusal moves the
     // saga to a failed state and is recorded as transfer.stage.failed
     // (feature 22 audit events: transfer.stage.advanced|failed|compensated).
@@ -64,29 +80,48 @@ describe('FR-004 atomic, opaque audit facts', () => {
   it('records progression.decision.corrected atomically with opaque ids only', async () => {
     const world = buildLearnerMembershipWorld();
     const { learnerId } = world.addLearner();
-    const decision = await world.decisions.record(world.ids.tenant, world.ids.decider, world.decisionDto(learnerId));
+    const decision = await world.decisions.record(
+      world.ids.tenant,
+      world.ids.decider,
+      world.decisionDto(learnerId),
+    );
     const reason = 'Correction of a clerical error in the notice';
-    const correction = await world.corrections.correct(world.ids.tenant, world.ids.decider, decision.id, {
-      kind: 'correction',
-      outcome: 'amended',
-      reason,
-      intent_id: randomUUID(),
-    });
+    const correction = await world.corrections.correct(
+      world.ids.tenant,
+      world.ids.decider,
+      decision.id,
+      {
+        kind: 'correction',
+        outcome: 'amended',
+        reason,
+        intent_id: randomUUID(),
+      },
+    );
     const [audit] = world.audits('progression.decision.corrected');
-    expect(audit).toMatchObject({ resource_id: correction.id, school_id: world.ids.school });
+    expect(audit).toMatchObject({
+      resource_id: correction.id,
+      school_id: world.ids.school,
+    });
     expect(JSON.stringify(audit.changes)).not.toContain(reason);
 
     world.prisma.beforeCreate = (table) => {
       if (table === 'audit_logs') throw new Error('audit store down');
     };
     await expect(
-      world.corrections.correct(world.ids.tenant, world.ids.decider, decision.id, {
-        kind: 'correction',
-        outcome: 'upheld',
-        reason,
-        intent_id: randomUUID(),
-      }),
+      world.corrections.correct(
+        world.ids.tenant,
+        world.ids.decider,
+        decision.id,
+        {
+          kind: 'correction',
+          outcome: 'upheld',
+          reason,
+          intent_id: randomUUID(),
+        },
+      ),
     ).rejects.toThrow('audit store down');
-    expect(world.prisma.rows('progression_decision_corrections')).toHaveLength(1);
+    expect(world.prisma.rows('progression_decision_corrections')).toHaveLength(
+      1,
+    );
   });
 });

@@ -9,11 +9,18 @@ describe('FR-022 report projection: complete currency-grouped totals independent
       { currency: 'UGX', _sum: { amount_minor: 5000n } },
     ]);
     prisma.ledger_settlements.count.mockResolvedValue(30);
-    prisma.ledger_settlements.findMany.mockResolvedValue([settlementRow(), settlementRow({ id: 'z' })]);
-    const res = await new FinanceReportsService(prisma as never).view(principal(), 'settlements', {
-      as_of: '2026-11-01T00:00:00Z',
-      limit: 1,
-    });
+    prisma.ledger_settlements.findMany.mockResolvedValue([
+      settlementRow(),
+      settlementRow({ id: 'z' }),
+    ]);
+    const res = await new FinanceReportsService(prisma as never).view(
+      principal(),
+      'settlements',
+      {
+        as_of: '2026-11-01T00:00:00Z',
+        limit: 1,
+      },
+    );
     expect(res.rows).toHaveLength(1);
     expect(res.next_cursor).not.toBeNull();
     expect(res.settlement_count).toBe(30);
@@ -24,8 +31,14 @@ describe('FR-022 report projection: complete currency-grouped totals independent
 
   it('disputed and indeterminate amounts are untracked, never reported as zero', async () => {
     const prisma = prismaMock();
-    prisma.ledger_settlements.groupBy.mockResolvedValue([{ currency: 'KES', _sum: { amount_minor: 1n } }]);
-    const res = await new FinanceReportsService(prisma as never).view(principal(), 'settlements', { as_of: '2026-11-01T00:00:00Z' });
+    prisma.ledger_settlements.groupBy.mockResolvedValue([
+      { currency: 'KES', _sum: { amount_minor: 1n } },
+    ]);
+    const res = await new FinanceReportsService(prisma as never).view(
+      principal(),
+      'settlements',
+      { as_of: '2026-11-01T00:00:00Z' },
+    );
     expect(res.untracked_states).toEqual(['disputed', 'indeterminate']);
     expect(res.currency_groups[0].disputed).toBeNull();
   });

@@ -64,16 +64,26 @@ function complete(over: Partial<OperationProposal> = {}): OperationProposal {
     operationId: 'clinic.visit.record',
     domain: 'CLINIC',
     actors: [{ role: 'nurse', capability: 'clinic.visit.record' }],
-    privacyPartition: { jurisdiction: 'KE', dataClass: 'clinic.visit', audience: ['nurse'] },
+    privacyPartition: {
+      jurisdiction: 'KE',
+      dataClass: 'clinic.visit',
+      audience: ['nurse'],
+    },
     adverseTransitions: ['visit voided', 'student transferred'],
-    offlineEnvelope: { mode: 'ONLINE_ONLY', allowlistedRecords: [], conflictState: null },
+    offlineEnvelope: {
+      mode: 'ONLINE_ONLY',
+      allowlistedRecords: [],
+      conflictState: null,
+    },
     manualRecovery: { procedureId: 'RB-CLINIC-01', owner: 'school nurse lead' },
     siblingEffects: [],
     ...over,
   };
 }
 
-function ctx(over: Partial<ProposalAdmissionContext> = {}): ProposalAdmissionContext {
+function ctx(
+  over: Partial<ProposalAdmissionContext> = {},
+): ProposalAdmissionContext {
   return {
     matrixEntries: [matrixEntry],
     acceptedDependencies: [],
@@ -87,24 +97,59 @@ function ctx(over: Partial<ProposalAdmissionContext> = {}): ProposalAdmissionCon
 describe('BP-BLUEPRINT-0169-R01-AC-001 operation proposal admission', () => {
   it('admits a complete proposal with lawful, current evidence', () => {
     const d = decideOperationProposal(complete(), ctx());
-    expect(d).toMatchObject({ admitted: true, defects: [], siblingEffectsAdmittedByProposal: false });
+    expect(d).toMatchObject({
+      admitted: true,
+      defects: [],
+      siblingEffectsAdmittedByProposal: false,
+    });
   });
 
   it.each([
     ['actors', { actors: [] }, 'ACTORS_MISSING'],
-    ['actor capability', { actors: [{ role: 'nurse', capability: ' ' }] }, 'ACTORS_MISSING'],
-    ['privacy partition', { privacyPartition: null }, 'PRIVACY_PARTITION_MISSING'],
-    ['partition audience', { privacyPartition: { jurisdiction: 'KE', dataClass: 'clinic.visit', audience: [] } }, 'PRIVACY_PARTITION_MISSING'],
-    ['adverse transitions', { adverseTransitions: [] }, 'ADVERSE_TRANSITIONS_MISSING'],
+    [
+      'actor capability',
+      { actors: [{ role: 'nurse', capability: ' ' }] },
+      'ACTORS_MISSING',
+    ],
+    [
+      'privacy partition',
+      { privacyPartition: null },
+      'PRIVACY_PARTITION_MISSING',
+    ],
+    [
+      'partition audience',
+      {
+        privacyPartition: {
+          jurisdiction: 'KE',
+          dataClass: 'clinic.visit',
+          audience: [],
+        },
+      },
+      'PRIVACY_PARTITION_MISSING',
+    ],
+    [
+      'adverse transitions',
+      { adverseTransitions: [] },
+      'ADVERSE_TRANSITIONS_MISSING',
+    ],
     ['offline envelope', { offlineEnvelope: null }, 'OFFLINE_ENVELOPE_MISSING'],
     [
       'offline capture conflict state',
-      { offlineEnvelope: { mode: 'OFFLINE_CAPTURE' as const, allowlistedRecords: ['visit'], conflictState: null } },
+      {
+        offlineEnvelope: {
+          mode: 'OFFLINE_CAPTURE' as const,
+          allowlistedRecords: ['visit'],
+          conflictState: null,
+        },
+      },
       'OFFLINE_ENVELOPE_MISSING',
     ],
     ['manual recovery', { manualRecovery: null }, 'MANUAL_RECOVERY_MISSING'],
   ])('rejects a proposal missing its %s', (_l, over, defect) => {
-    const d = decideOperationProposal(complete(over as Partial<OperationProposal>), ctx());
+    const d = decideOperationProposal(
+      complete(over as Partial<OperationProposal>),
+      ctx(),
+    );
     expect(d.admitted).toBe(false);
     expect(d.defects.map((x) => x.defect)).toContain(defect);
   });
@@ -112,31 +157,48 @@ describe('BP-BLUEPRINT-0169-R01-AC-001 operation proposal admission', () => {
   it.each(['ACTIVITY', 'LIBRARY', 'BOARDING'] as const)(
     'applies the same rule to a %s proposal',
     (domain) => {
-      const d = decideOperationProposal(complete({ domain, actors: [] }), ctx());
+      const d = decideOperationProposal(
+        complete({ domain, actors: [] }),
+        ctx(),
+      );
       expect(d.admitted).toBe(false);
     },
   );
 
   it('rejects an unknown domain', () => {
-    expect(decideOperationProposal(complete({ domain: 'CAFETERIA' }), ctx()).admitted).toBe(false);
+    expect(
+      decideOperationProposal(complete({ domain: 'CAFETERIA' }), ctx())
+        .admitted,
+    ).toBe(false);
   });
 
   it('rejects a privacy partition with no effective matrix entry', () => {
     const d = decideOperationProposal(complete(), ctx({ matrixEntries: [] }));
-    expect(d.defects.map((x) => x.defect)).toContain('PRIVACY_PARTITION_NO_MATRIX_ENTRY');
+    expect(d.defects.map((x) => x.defect)).toContain(
+      'PRIVACY_PARTITION_NO_MATRIX_ENTRY',
+    );
   });
 
   it.each(['FILE', 'MONEY', 'PROVIDER'] as const)(
     'requires a separately accepted dependency for a sibling %s effect',
     (kind) => {
-      const proposal = complete({ siblingEffects: [{ kind, dependencyId: `dep-${kind}` }] });
+      const proposal = complete({
+        siblingEffects: [{ kind, dependencyId: `dep-${kind}` }],
+      });
       const missing = decideOperationProposal(proposal, ctx());
       expect(missing.admitted).toBe(false);
-      expect(missing.defects).toContainEqual({ defect: 'SIBLING_EFFECT_DEPENDENCY_MISSING', detail: kind });
+      expect(missing.defects).toContainEqual({
+        defect: 'SIBLING_EFFECT_DEPENDENCY_MISSING',
+        detail: kind,
+      });
 
       const unaccepted = decideOperationProposal(
         proposal,
-        ctx({ acceptedDependencies: [{ dependencyId: `dep-${kind}`, kind, accepted: false }] }),
+        ctx({
+          acceptedDependencies: [
+            { dependencyId: `dep-${kind}`, kind, accepted: false },
+          ],
+        }),
       );
       expect(unaccepted.admitted).toBe(false);
 
@@ -144,7 +206,11 @@ describe('BP-BLUEPRINT-0169-R01-AC-001 operation proposal admission', () => {
         proposal,
         ctx({
           acceptedDependencies: [
-            { dependencyId: `dep-${kind}`, kind: kind === 'FILE' ? 'MONEY' : 'FILE', accepted: true },
+            {
+              dependencyId: `dep-${kind}`,
+              kind: kind === 'FILE' ? 'MONEY' : 'FILE',
+              accepted: true,
+            },
           ],
         }),
       );
@@ -152,7 +218,11 @@ describe('BP-BLUEPRINT-0169-R01-AC-001 operation proposal admission', () => {
 
       const accepted = decideOperationProposal(
         proposal,
-        ctx({ acceptedDependencies: [{ dependencyId: `dep-${kind}`, kind, accepted: true }] }),
+        ctx({
+          acceptedDependencies: [
+            { dependencyId: `dep-${kind}`, kind, accepted: true },
+          ],
+        }),
       );
       expect(accepted.admitted).toBe(true);
       expect(accepted.siblingEffectsAdmittedByProposal).toBe(false);
@@ -165,7 +235,10 @@ describe('BP-BLUEPRINT-0169-R01-AC-001 operation proposal admission', () => {
       ctx({ evidenceRecords: [{ ...record, environment: 'SANDBOX' }] }),
     );
     expect(sandbox.defects.map((x) => x.defect)).toContain('EVIDENCE_DEFECT');
-    const undeclared = decideOperationProposal(complete(), ctx({ evidenceRequirements: [] }));
+    const undeclared = decideOperationProposal(
+      complete(),
+      ctx({ evidenceRequirements: [] }),
+    );
     expect(undeclared.admitted).toBe(false);
   });
 });

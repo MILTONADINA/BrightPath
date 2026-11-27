@@ -95,7 +95,9 @@ export class AdmissionsWithdrawalService {
     );
     if (existing) return toWithdrawalView(existing);
     if (application.state === 'ACCEPTED') throw acceptedEnrolmentRefusal();
-    if (!(WITHDRAWABLE_STATES as readonly string[]).includes(application.state)) {
+    if (
+      !(WITHDRAWABLE_STATES as readonly string[]).includes(application.state)
+    ) {
       throw applicationStateConflict(
         'The application is not in a state that accepts a withdrawal.',
       );

@@ -22,7 +22,14 @@ import type {
  */
 
 type Row = Record<string, unknown>;
-type Tables = Record<'staff' | 'hr_employments' | 'hr_employment_versions' | 'audit_logs' | 'user_roles', Row[]>;
+type Tables = Record<
+  | 'staff'
+  | 'hr_employments'
+  | 'hr_employment_versions'
+  | 'audit_logs'
+  | 'user_roles',
+  Row[]
+>;
 
 const TENANT_A = '00000000-0000-4000-8000-00000000000a';
 const TENANT_B = '00000000-0000-4000-8000-00000000000b';
@@ -52,7 +59,11 @@ function matches(row: Row, where: Row | undefined): boolean {
       continue;
     }
     const cell = row[key];
-    if (expected !== null && typeof expected === 'object' && !(expected instanceof Date)) {
+    if (
+      expected !== null &&
+      typeof expected === 'object' &&
+      !(expected instanceof Date)
+    ) {
       const op = expected as Row;
       if ('in' in op) {
         if (!(op.in as unknown[]).includes(cell)) return false;
@@ -83,12 +94,17 @@ function makeStore(seed: Tables) {
       return hit ? structuredClone(hit) : null;
     }),
     findMany: jest.fn(async ({ where, take }: { where?: Row; take?: number }) =>
-      structuredClone(tables[name].filter((r) => matches(r, where)).slice(0, take ?? 1000)),
+      structuredClone(
+        tables[name].filter((r) => matches(r, where)).slice(0, take ?? 1000),
+      ),
     ),
     create: jest.fn(async ({ data }: { data: Row }) => {
       writes.push(`${name}.create`);
       seq += 1;
-      const row = { id: `00000000-0000-4000-8000-${String(900000000000 + seq)}`, ...data };
+      const row = {
+        id: `00000000-0000-4000-8000-${String(900000000000 + seq)}`,
+        ...data,
+      };
       tables[name].push(row);
       return structuredClone(row);
     }),
@@ -134,7 +150,11 @@ function seed(): Tables {
     users: { tenant_id: tenant },
   });
   return {
-    staff: [staff(STAFF_S1, TENANT_A, S1), staff(STAFF_S2, TENANT_A, S2), staff(STAFF_TB, TENANT_B, SB)],
+    staff: [
+      staff(STAFF_S1, TENANT_A, S1),
+      staff(STAFF_S2, TENANT_A, S2),
+      staff(STAFF_TB, TENANT_B, SB),
+    ],
     hr_employments: [
       {
         id: EMP_1,
@@ -176,7 +196,9 @@ function seed(): Tables {
 
 const scopeS1 = { tenantWide: false, organizationIds: [S1] };
 
-const createDto = (over: Partial<EmploymentRelationshipsCreateDto> = {}): EmploymentRelationshipsCreateDto => ({
+const createDto = (
+  over: Partial<EmploymentRelationshipsCreateDto> = {},
+): EmploymentRelationshipsCreateDto => ({
   intent_id: '00000000-0000-4000-8000-000000000601',
   staff_id: STAFF_S1,
   organization_id: S1,
@@ -188,7 +210,9 @@ const createDto = (over: Partial<EmploymentRelationshipsCreateDto> = {}): Employ
   ...over,
 });
 
-const versionDto = (over: Partial<EmploymentRelationshipsVersionDto> = {}): EmploymentRelationshipsVersionDto => ({
+const versionDto = (
+  over: Partial<EmploymentRelationshipsVersionDto> = {},
+): EmploymentRelationshipsVersionDto => ({
   intent_id: '00000000-0000-4000-8000-000000000701',
   expected_version: 1,
   effective_from: '2026-09-01',
@@ -199,7 +223,9 @@ const versionDto = (over: Partial<EmploymentRelationshipsVersionDto> = {}): Empl
   ...over,
 });
 
-async function refusal(promise: Promise<unknown>): Promise<{ status: number; code: unknown; body: unknown }> {
+async function refusal(
+  promise: Promise<unknown>,
+): Promise<{ status: number; code: unknown; body: unknown }> {
   try {
     await promise;
   } catch (error) {
@@ -222,7 +248,10 @@ describe('US-17.5 employment terms are scoped, effective-dated and versioned', (
   it('creates at the exact tenant and leaf with effective dates and minimum contract proof, granting nothing', async () => {
     // A second staff member at S1 with no employment yet.
     const base = seed();
-    base.staff.push({ ...base.staff[0], id: '00000000-0000-4000-8000-000000000104' });
+    base.staff.push({
+      ...base.staff[0],
+      id: '00000000-0000-4000-8000-000000000104',
+    });
     const store = makeStore(base);
     const result = await store.service.create(
       TENANT_A,
@@ -231,7 +260,9 @@ describe('US-17.5 employment terms are scoped, effective-dated and versioned', (
       ACTOR,
     );
     const rows = store.rows();
-    const created = rows.hr_employments.find((r) => r.staff_id === '00000000-0000-4000-8000-000000000104');
+    const created = rows.hr_employments.find(
+      (r) => r.staff_id === '00000000-0000-4000-8000-000000000104',
+    );
     expect(created).toMatchObject({
       tenant_id: TENANT_A,
       organization_id: S1,
@@ -241,7 +272,9 @@ describe('US-17.5 employment terms are scoped, effective-dated and versioned', (
       current_version: 1,
       created_by: ACTOR,
     });
-    const version = rows.hr_employment_versions.find((r) => r.employment_id === created?.id);
+    const version = rows.hr_employment_versions.find(
+      (r) => r.employment_id === created?.id,
+    );
     expect(version).toMatchObject({
       tenant_id: TENANT_A,
       organization_id: S1,
@@ -254,7 +287,11 @@ describe('US-17.5 employment terms are scoped, effective-dated and versioned', (
     });
     expect(created?.current_version_id).toBe(version?.id);
     expect(rows.audit_logs).toHaveLength(1);
-    expect(rows.audit_logs[0]).toMatchObject({ tenant_id: TENANT_A, school_id: S1, action: 'employment.create' });
+    expect(rows.audit_logs[0]).toMatchObject({
+      tenant_id: TENANT_A,
+      school_id: S1,
+      action: 'employment.create',
+    });
     expect(rows.user_roles).toHaveLength(0);
     expect(result).toMatchObject({ access_granted: false });
     expect(priorRows(rows)).toStrictEqual(priorRows(seed()));
@@ -263,41 +300,95 @@ describe('US-17.5 employment terms are scoped, effective-dated and versioned', (
   it.each([
     ['missing proof issuer', { proof_issuer: '' }],
     ['missing proof date', { proof_date: '' }],
-  ])('refuses %s with EMPLOYMENT_PROOF_REQUIRED and no write', async (_label, over) => {
-    const base = seed();
-    base.staff.push({ ...base.staff[0], id: '00000000-0000-4000-8000-000000000104' });
-    const store = makeStore(base);
-    const before = store.rows();
-    const out = await refusal(
-      store.service.create(TENANT_A, scopeS1, createDto({ staff_id: '00000000-0000-4000-8000-000000000104', ...over }), ACTOR),
-    );
-    expect(out).toMatchObject({ status: 422, code: 'EMPLOYMENT.PROOF.REQUIRED' });
-    expect(store.writes).toEqual([]);
-    expect(JSON.stringify(store.rows())).toBe(JSON.stringify(before));
-  });
+  ])(
+    'refuses %s with EMPLOYMENT_PROOF_REQUIRED and no write',
+    async (_label, over) => {
+      const base = seed();
+      base.staff.push({
+        ...base.staff[0],
+        id: '00000000-0000-4000-8000-000000000104',
+      });
+      const store = makeStore(base);
+      const before = store.rows();
+      const out = await refusal(
+        store.service.create(
+          TENANT_A,
+          scopeS1,
+          createDto({
+            staff_id: '00000000-0000-4000-8000-000000000104',
+            ...over,
+          }),
+          ACTOR,
+        ),
+      );
+      expect(out).toMatchObject({
+        status: 422,
+        code: 'EMPLOYMENT.PROOF.REQUIRED',
+      });
+      expect(store.writes).toEqual([]);
+      expect(JSON.stringify(store.rows())).toBe(JSON.stringify(before));
+    },
+  );
 
   it.each([
-    ['a sibling leaf the actor does not hold', TENANT_A, createDto({ staff_id: STAFF_S2, organization_id: S2 })],
-    ['a sibling-leaf staff member named under the actor leaf', TENANT_A, createDto({ staff_id: STAFF_S2, organization_id: S1 })],
-    ['another tenant staff member', TENANT_A, createDto({ staff_id: STAFF_TB, organization_id: S1 })],
-    ['another tenant leaf', TENANT_A, createDto({ staff_id: STAFF_TB, organization_id: SB })],
-  ])('refuses %s with the uniform not-found, no existence hint and no write', async (_label, tenant, dto) => {
-    const store = makeStore(seed());
-    const before = store.rows();
-    const out = await refusal(store.service.create(tenant, scopeS1, dto, ACTOR));
-    expect(out).toMatchObject({ status: 404, code: 'EMPLOYMENT.NOT_FOUND' });
-    expect(out.body).toEqual({ code: 'EMPLOYMENT.NOT_FOUND', message: 'Employment record not found', details: null });
-    expect(store.writes).toEqual([]);
-    expect(JSON.stringify(store.rows())).toBe(JSON.stringify(before));
-    expect(store.rows()).toStrictEqual(before);
-  });
+    [
+      'a sibling leaf the actor does not hold',
+      TENANT_A,
+      createDto({ staff_id: STAFF_S2, organization_id: S2 }),
+    ],
+    [
+      'a sibling-leaf staff member named under the actor leaf',
+      TENANT_A,
+      createDto({ staff_id: STAFF_S2, organization_id: S1 }),
+    ],
+    [
+      'another tenant staff member',
+      TENANT_A,
+      createDto({ staff_id: STAFF_TB, organization_id: S1 }),
+    ],
+    [
+      'another tenant leaf',
+      TENANT_A,
+      createDto({ staff_id: STAFF_TB, organization_id: SB }),
+    ],
+  ])(
+    'refuses %s with the uniform not-found, no existence hint and no write',
+    async (_label, tenant, dto) => {
+      const store = makeStore(seed());
+      const before = store.rows();
+      const out = await refusal(
+        store.service.create(tenant, scopeS1, dto, ACTOR),
+      );
+      expect(out).toMatchObject({ status: 404, code: 'EMPLOYMENT.NOT_FOUND' });
+      expect(out.body).toEqual({
+        code: 'EMPLOYMENT.NOT_FOUND',
+        message: 'Employment record not found',
+        details: null,
+      });
+      expect(store.writes).toEqual([]);
+      expect(JSON.stringify(store.rows())).toBe(JSON.stringify(before));
+      expect(store.rows()).toStrictEqual(before);
+    },
+  );
 
   it('answers the same body for an unknown staff id as for an out-of-scope one', async () => {
     const store = makeStore(seed());
     const unknown = await refusal(
-      store.service.create(TENANT_A, scopeS1, createDto({ staff_id: '00000000-0000-4000-8000-000000000999' }), ACTOR),
+      store.service.create(
+        TENANT_A,
+        scopeS1,
+        createDto({ staff_id: '00000000-0000-4000-8000-000000000999' }),
+        ACTOR,
+      ),
     );
-    const sibling = await refusal(store.service.create(TENANT_A, scopeS1, createDto({ staff_id: STAFF_S2 }), ACTOR));
+    const sibling = await refusal(
+      store.service.create(
+        TENANT_A,
+        scopeS1,
+        createDto({ staff_id: STAFF_S2 }),
+        ACTOR,
+      ),
+    );
     expect(unknown).toEqual(sibling);
   });
 
@@ -305,12 +396,22 @@ describe('US-17.5 employment terms are scoped, effective-dated and versioned', (
     const store = makeStore(seed());
     const before = store.rows();
     const out = await refusal(
-      store.service.create(TENANT_A, scopeS1, createDto({ effective_from: '2026-06-01', effective_to: undefined }), ACTOR),
+      store.service.create(
+        TENANT_A,
+        scopeS1,
+        createDto({ effective_from: '2026-06-01', effective_to: undefined }),
+        ACTOR,
+      ),
     );
-    expect(out).toMatchObject({ status: 409, code: 'EMPLOYMENT.VERSION.OVERLAP' });
+    expect(out).toMatchObject({
+      status: 409,
+      code: 'EMPLOYMENT.VERSION.OVERLAP',
+    });
     expect(store.writes).toEqual([]);
     const after = store.rows();
-    expect(JSON.stringify(priorRows(after))).toBe(JSON.stringify(priorRows(before)));
+    expect(JSON.stringify(priorRows(after))).toBe(
+      JSON.stringify(priorRows(before)),
+    );
     expect(after).toStrictEqual(before);
   });
 
@@ -318,9 +419,18 @@ describe('US-17.5 employment terms are scoped, effective-dated and versioned', (
     const store = makeStore(seed());
     const before = store.rows();
     const out = await refusal(
-      store.service.addVersion(TENANT_A, scopeS1, EMP_1, versionDto({ expected_version: 0 }), ACTOR),
+      store.service.addVersion(
+        TENANT_A,
+        scopeS1,
+        EMP_1,
+        versionDto({ expected_version: 0 }),
+        ACTOR,
+      ),
     );
-    expect(out).toMatchObject({ status: 409, code: 'EMPLOYMENT.VERSION.CONFLICT' });
+    expect(out).toMatchObject({
+      status: 409,
+      code: 'EMPLOYMENT.VERSION.CONFLICT',
+    });
     expect(store.writes).toEqual([]);
     expect(JSON.stringify(store.rows())).toBe(JSON.stringify(before));
   });
@@ -328,10 +438,22 @@ describe('US-17.5 employment terms are scoped, effective-dated and versioned', (
   it('appends a new version without touching the prior version row', async () => {
     const store = makeStore(seed());
     const before = store.rows();
-    const version = await store.service.addVersion(TENANT_A, scopeS1, EMP_1, versionDto(), ACTOR);
-    expect(version).toMatchObject({ version: 2, prior_version_id: VER_1, reason: 'Contract renewed' });
+    const version = await store.service.addVersion(
+      TENANT_A,
+      scopeS1,
+      EMP_1,
+      versionDto(),
+      ACTOR,
+    );
+    expect(version).toMatchObject({
+      version: 2,
+      prior_version_id: VER_1,
+      reason: 'Contract renewed',
+    });
     const after = store.rows();
-    expect(after.hr_employment_versions.find((r) => r.id === VER_1)).toStrictEqual(priorRows(before).version);
+    expect(
+      after.hr_employment_versions.find((r) => r.id === VER_1),
+    ).toStrictEqual(priorRows(before).version);
     expect(after.hr_employments.find((r) => r.id === EMP_1)).toMatchObject({
       current_version: 2,
       current_version_id: (version as unknown as Row).id,

@@ -1,7 +1,10 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -287,13 +290,26 @@ function p75Setup(enabled: MoneyOperation[]) {
     });
   }
   const fixture = new FixtureProvider();
-  const encryption = { encrypt: (v: string) => `ciphertext:${v.length}` } as unknown as EncryptionService;
+  const encryption = {
+    encrypt: (v: string) => `ciphertext:${v.length}`,
+  } as unknown as EncryptionService;
   const prisma = db as unknown as PrismaService;
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, P75_GRANTS, approvingFixtureEntitlements()),
-    reads: new ProviderOperationsReadService(prisma, encryption, fixture, P75_GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(
+      prisma,
+      encryption,
+      fixture,
+      P75_GRANTS,
+      approvingFixtureEntitlements(),
+    ),
+    reads: new ProviderOperationsReadService(
+      prisma,
+      encryption,
+      fixture,
+      P75_GRANTS,
+    ),
   };
 }
 
@@ -311,7 +327,10 @@ const p75MandateDto = (intent_id = p75Uuid()) => ({
 });
 
 /** The effect's recorded path, asserting every step is a declared transition. */
-function p75Path(db: ProviderOperationFakePrisma, effectId: string): OperationState[] {
+function p75Path(
+  db: ProviderOperationFakePrisma,
+  effectId: string,
+): OperationState[] {
   const declared = Object.keys(OPERATION_STATE_MACHINES.MANDATE);
   const rows = db.operation_effect_transitions.rows
     .filter((r) => r.effect_ref === effectId)
@@ -321,7 +340,8 @@ function p75Path(db: ProviderOperationFakePrisma, effectId: string): OperationSt
     const to = row.to_state as OperationState;
     expect(declared).toContain(to);
     expect(row.from_state ?? null).toBe(previous);
-    if (previous !== null) expect(canTransition('MANDATE', previous, to)).toBe(true);
+    if (previous !== null)
+      expect(canTransition('MANDATE', previous, to)).toBe(true);
     previous = to;
   }
   return rows.map((r) => r.to_state as OperationState);
@@ -361,11 +381,19 @@ describe('subscription-collection-lifecycle', () => {
     expect(first.state).toBe('INDETERMINATE');
     for (let i = 0; i < 10; i += 1) {
       const again = await lost.service.createMandate(P75_ACTOR, dto);
-      expect(again).toMatchObject({ id: first.id, effect_id: first.effect_id, state: 'INDETERMINATE' });
+      expect(again).toMatchObject({
+        id: first.id,
+        effect_id: first.effect_id,
+        state: 'INDETERMINATE',
+      });
     }
     lost.fixture.setQueryOutcome('SUCCEEDED');
     const reconciled = await lost.reads.reconcile(P75_ACTOR, first.id);
-    expect(reconciled).toMatchObject({ id: first.id, effect_id: first.effect_id, state: 'SUCCEEDED' });
+    expect(reconciled).toMatchObject({
+      id: first.id,
+      effect_id: first.effect_id,
+      state: 'SUCCEEDED',
+    });
     expect(lost.fixture.dispatchCount('MANDATE')).toBe(1);
     expect(lost.db.operation_intents.rows).toHaveLength(1);
     expect(lost.db.operation_effects.rows).toHaveLength(1);

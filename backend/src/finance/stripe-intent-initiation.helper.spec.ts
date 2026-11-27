@@ -10,7 +10,10 @@ import { createStripePendingPayment } from './stripe-pending-payment.helper';
 import { requestStripePaymentIntent } from './stripe-payment-intent-request.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -215,8 +218,19 @@ function p75Setup(enabled: MoneyOperation[]) {
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, P75_GRANTS, approvingFixtureEntitlements()),
-    reads: new ProviderOperationsReadService(prisma, encryption, fixture, P75_GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(
+      prisma,
+      encryption,
+      fixture,
+      P75_GRANTS,
+      approvingFixtureEntitlements(),
+    ),
+    reads: new ProviderOperationsReadService(
+      prisma,
+      encryption,
+      fixture,
+      P75_GRANTS,
+    ),
   };
 }
 
@@ -231,7 +245,10 @@ const p75TokenDto = (intent_id = p75Uuid()) => ({
 });
 
 /** The effect's recorded path, asserting every step is a declared transition. */
-function p75Path(db: ProviderOperationFakePrisma, effectId: string): OperationState[] {
+function p75Path(
+  db: ProviderOperationFakePrisma,
+  effectId: string,
+): OperationState[] {
   const declared = Object.keys(OPERATION_STATE_MACHINES.TOKENIZE);
   const rows = db.operation_effect_transitions.rows
     .filter((r) => r.effect_ref === effectId)
@@ -241,14 +258,17 @@ function p75Path(db: ProviderOperationFakePrisma, effectId: string): OperationSt
     const to = row.to_state as OperationState;
     expect(declared).toContain(to);
     expect(row.from_state ?? null).toBe(previous);
-    if (previous !== null) expect(canTransition('TOKENIZE', previous, to)).toBe(true);
+    if (previous !== null)
+      expect(canTransition('TOKENIZE', previous, to)).toBe(true);
     previous = to;
   }
   return rows.map((r) => r.to_state as OperationState);
 }
 
 const p75Serialize = (value: unknown): string =>
-  JSON.stringify(value, (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v)) ?? '';
+  JSON.stringify(value, (_k, v: unknown) =>
+    typeof v === 'bigint' ? v.toString() : v,
+  ) ?? '';
 
 describe('stripe-intent-initiation', () => {
   it('card tokenization advances only through declared states, keeps identity after response loss and stores no card data', async () => {
@@ -276,11 +296,19 @@ describe('stripe-intent-initiation', () => {
     expect(first.state).toBe('INDETERMINATE');
     for (let i = 0; i < 10; i += 1) {
       const again = await lost.service.startTokenization(P75_ACTOR, dto);
-      expect(again).toMatchObject({ id: first.id, effect_id: first.effect_id, state: 'INDETERMINATE' });
+      expect(again).toMatchObject({
+        id: first.id,
+        effect_id: first.effect_id,
+        state: 'INDETERMINATE',
+      });
     }
     lost.fixture.setQueryOutcome('SUCCEEDED');
     const reconciled = await lost.reads.reconcile(P75_ACTOR, first.id);
-    expect(reconciled).toMatchObject({ id: first.id, effect_id: first.effect_id, state: 'SUCCEEDED' });
+    expect(reconciled).toMatchObject({
+      id: first.id,
+      effect_id: first.effect_id,
+      state: 'SUCCEEDED',
+    });
     expect(lost.fixture.dispatchCount('TOKENIZE')).toBe(1);
     expect(lost.db.operation_intents.rows).toHaveLength(1);
     expect(lost.db.operation_effects.rows).toHaveLength(1);
@@ -304,14 +332,22 @@ describe('stripe-intent-initiation', () => {
         brand_last4_masked: 'Fixture ****4242',
       });
       expect(String(token.provider_token_ciphertext)).toMatch(/^ciphertext:/);
-      expect(String(token.provider_token_ciphertext)).not.toContain('fixture-tok-');
+      expect(String(token.provider_token_ciphertext)).not.toContain(
+        'fixture-tok-',
+      );
       expect(token.provider_token_digest).toMatch(/^[0-9a-f]{64}$/);
       for (const row of db.allRows()) {
         expect(hasForbiddenCardField(row)).toBe(false);
         // Random hex/base64 token material is excluded: a long digit run in a
         // digest is not card data and would make the scan nondeterministic.
-        const { provider_token_digest: _d, provider_token_ciphertext: _c, ...plain } = row;
-        expect(containsCardNumberDeep(JSON.parse(p75Serialize(plain)))).toBe(false);
+        const {
+          provider_token_digest: _d,
+          provider_token_ciphertext: _c,
+          ...plain
+        } = row;
+        expect(containsCardNumberDeep(JSON.parse(p75Serialize(plain)))).toBe(
+          false,
+        );
       }
     }
 

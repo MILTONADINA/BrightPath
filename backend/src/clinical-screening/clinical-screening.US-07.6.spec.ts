@@ -225,15 +225,20 @@ describe('US-07.6 record a consented screening observation', () => {
       expect(['recorded', 'review_required']).toContain(result.review_state);
     }
     for (const row of rows) {
-      expect(Object.keys(row).filter((k) => CLINICAL_CONCLUSION.test(k))).toEqual(
-        [],
-      );
+      expect(
+        Object.keys(row).filter((k) => CLINICAL_CONCLUSION.test(k)),
+      ).toEqual([]);
     }
     // Review reasons are server-computed codes, never a clinical conclusion.
-    for (const code of [...held.review_reason_codes, ...valid.review_reason_codes]) {
-      expect(['consent_missing', 'protocol_version_unapproved', 'unit_invalid']).toContain(
-        code,
-      );
+    for (const code of [
+      ...held.review_reason_codes,
+      ...valid.review_reason_codes,
+    ]) {
+      expect([
+        'consent_missing',
+        'protocol_version_unapproved',
+        'unit_invalid',
+      ]).toContain(code);
     }
   });
 
@@ -340,11 +345,15 @@ describe('US-07.6 record a consented screening observation', () => {
       learner_id: LEARNER,
       organization_id: SCHOOL,
     });
-    expect(prisma.clinical_screening_observations.update).not.toHaveBeenCalled();
+    expect(
+      prisma.clinical_screening_observations.update,
+    ).not.toHaveBeenCalled();
     expect(
       prisma.clinical_screening_observations.updateMany,
     ).not.toHaveBeenCalled();
-    expect(prisma.clinical_screening_observations.delete).not.toHaveBeenCalled();
+    expect(
+      prisma.clinical_screening_observations.delete,
+    ).not.toHaveBeenCalled();
   });
 
   it('US-07.6 every screening read is tenant-predicated and the consent and protocol checks name the leaf school', async () => {

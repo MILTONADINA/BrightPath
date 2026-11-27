@@ -27,10 +27,10 @@ export function maxMarksExactAtResponseEdge(
 }
 
 /** A client number (legacy DTO field) as an exact decimal, through its string form. */
-export function exactOf(value: number | string | Prisma.Decimal): Prisma.Decimal {
-  return new Prisma.Decimal(
-    typeof value === 'number' ? String(value) : value,
-  );
+export function exactOf(
+  value: number | string | Prisma.Decimal,
+): Prisma.Decimal {
+  return new Prisma.Decimal(typeof value === 'number' ? String(value) : value);
 }
 
 /**

@@ -23,7 +23,9 @@ describe('FR-003 export redaction policy', () => {
   it('reduces a user agent to a coarse class', () => {
     expect(classifyUserAgent('curl/8.0')).toBe('AUTOMATED');
     expect(classifyUserAgent('Dart/3.4 (dart:io)')).toBe('NATIVE_APP');
-    expect(classifyUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)')).toBe('MOBILE_BROWSER');
+    expect(classifyUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)')).toBe(
+      'MOBILE_BROWSER',
+    );
     expect(classifyUserAgent('something')).toBe('OTHER');
     expect(classifyUserAgent(undefined)).toBeNull();
   });
@@ -52,7 +54,13 @@ describe('FR-003 export redaction policy', () => {
       event_hash: '1'.repeat(64),
     });
     const text = JSON.stringify(fact);
-    for (const leaked of ['hunter2', 'eyJ.abc.def', '192.0.2.10', 'okhttp', 'password']) {
+    for (const leaked of [
+      'hunter2',
+      'eyJ.abc.def',
+      '192.0.2.10',
+      'okhttp',
+      'password',
+    ]) {
       expect(text).not.toContain(leaked);
     }
     expect(fact.changes_digest).toMatch(/^[0-9a-f]{64}$/);

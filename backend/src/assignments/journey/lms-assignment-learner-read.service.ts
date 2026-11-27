@@ -21,12 +21,25 @@ import { LmsAssignmentJourneyPageQueryDto } from '../dto/lms-assignment-journey.
 export class LmsAssignmentLearnerReadService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(LMS_JOURNEY_FILE_STATE_PORT) private readonly files: LmsJourneyFileStatePort,
+    @Inject(LMS_JOURNEY_FILE_STATE_PORT)
+    private readonly files: LmsJourneyFileStatePort,
   ) {}
 
-  async publishedVersion(tenantId: string, userId: string, assignmentId: string) {
-    const scope = await resolveJourneyAssignment(this.prisma, tenantId, assignmentId);
-    const { studentId } = await resolveJourneyLearner(this.prisma, scope, userId);
+  async publishedVersion(
+    tenantId: string,
+    userId: string,
+    assignmentId: string,
+  ) {
+    const scope = await resolveJourneyAssignment(
+      this.prisma,
+      tenantId,
+      assignmentId,
+    );
+    const { studentId } = await resolveJourneyLearner(
+      this.prisma,
+      scope,
+      userId,
+    );
     return resolveLearnerPublishedVersion(this.prisma, scope, studentId);
   }
 
@@ -36,8 +49,16 @@ export class LmsAssignmentLearnerReadService {
     assignmentId: string,
     query: LmsAssignmentJourneyPageQueryDto,
   ) {
-    const scope = await resolveJourneyAssignment(this.prisma, tenantId, assignmentId);
-    const { studentId } = await resolveJourneyLearner(this.prisma, scope, userId);
+    const scope = await resolveJourneyAssignment(
+      this.prisma,
+      tenantId,
+      assignmentId,
+    );
+    const { studentId } = await resolveJourneyLearner(
+      this.prisma,
+      scope,
+      userId,
+    );
     return listLearnerAttempts(this.prisma, this.files, {
       scope,
       studentId,

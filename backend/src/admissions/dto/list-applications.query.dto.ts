@@ -206,7 +206,10 @@ export class AdmissionsApplicationReadModelDto extends AdmissionsApplicationQueu
     description: 'Offer versions newest first (supersession history, max 20)',
   })
   offer_history!: AdmissionsOfferHistoryItemDto[];
-  @ApiProperty({ type: AdmissionsCapacityReservationSummaryDto, nullable: true })
+  @ApiProperty({
+    type: AdmissionsCapacityReservationSummaryDto,
+    nullable: true,
+  })
   capacity_reservation!: AdmissionsCapacityReservationSummaryDto | null;
   @ApiProperty({ type: AdmissionsOfferResponseSummaryDto, nullable: true })
   offer_response!: AdmissionsOfferResponseSummaryDto | null;

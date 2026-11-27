@@ -706,7 +706,9 @@ describe('HttpExceptionFilter', () => {
 
   // Feature 79 D3 anchor (BP-BLUEPRINT-0424-AC-001).
   it('error responses carry no-store cache control, nosniff and the typed envelope without stack or internal paths', () => {
-    const headers: Record<string, string> = { 'cache-control': 'public, max-age=600' };
+    const headers: Record<string, string> = {
+      'cache-control': 'public, max-age=600',
+    };
     const response = {
       headersSent: false,
       setHeader: jest.fn((k: string, v: string) => {
@@ -718,7 +720,12 @@ describe('HttpExceptionFilter', () => {
     const host = {
       switchToHttp: () => ({
         getResponse: () => response,
-        getRequest: () => ({ method: 'GET', path: '/api/v1/x', url: '/api/v1/x?sig=s3cret', headers: {} }),
+        getRequest: () => ({
+          method: 'GET',
+          path: '/api/v1/x',
+          url: '/api/v1/x?sig=s3cret',
+          headers: {},
+        }),
       }),
     };
     const err = new Error('boom at /var/task/dist/main.js:1:1');
@@ -726,7 +733,11 @@ describe('HttpExceptionFilter', () => {
     expect(headers['cache-control']).toMatch(/\bno-store\b/);
     expect(headers['x-content-type-options']).toBe('nosniff');
     const body = response.json.mock.calls[0][0];
-    expect(body).toMatchObject({ success: false, data: null, error: { code: 'INTERNAL_SERVER_ERROR' } });
+    expect(body).toMatchObject({
+      success: false,
+      data: null,
+      error: { code: 'INTERNAL_SERVER_ERROR' },
+    });
     expect(JSON.stringify(body)).not.toMatch(/\/var\/task|main\.js|s3cret/);
   });
 });
@@ -821,12 +832,29 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     const validation = new BadRequestException({
       message: 'Validation failed',
       errors: [
-        { property: 'email', value: 'amina@', target: { email: 'amina@', password: secret }, constraints: { isEmail: 'email must be an email' } },
-        { property: 'password', value: undefined, constraints: { isNotEmpty: 'password should not be empty' } },
+        {
+          property: 'email',
+          value: 'amina@',
+          target: { email: 'amina@', password: secret },
+          constraints: { isEmail: 'email must be an email' },
+        },
+        {
+          property: 'password',
+          value: undefined,
+          constraints: { isNotEmpty: 'password should not be empty' },
+        },
         {
           property: 'guardian',
           value: { phone },
-          children: [{ property: 'phone', value: phone, constraints: { isPhoneNumber: 'phone must be a valid phone number' } }],
+          children: [
+            {
+              property: 'phone',
+              value: phone,
+              constraints: {
+                isPhoneNumber: 'phone must be a valid phone number',
+              },
+            },
+          ],
         },
       ],
     });
@@ -842,7 +870,8 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
         { path: 'guardian.phone', code: ErrorCode.VALIDATION_FIELD_INVALID },
       ],
     });
-    for (const f of v.body.error.fields) expect(Object.keys(f).sort()).toEqual(['code', 'path']);
+    for (const f of v.body.error.fields)
+      expect(Object.keys(f).sort()).toEqual(['code', 'path']);
     const served = JSON.stringify(v.body);
     expect(served).not.toContain(secret);
     expect(served).not.toContain(phone);
@@ -854,12 +883,22 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     //    envelope (status, code, message, key, action); so is a consumed
     //    ceremony or an existence-revealing domain answer.
     const login = '/api/v1/auth/web-session/login';
-    const wrongCredential = send(new UnauthorizedException('Authentication failed'), login);
-    const unknownAccount = send(
-      new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'No account for amina@school.example', { email: 'amina@school.example' }),
+    const wrongCredential = send(
+      new UnauthorizedException('Authentication failed'),
       login,
     );
-    const consumed = send(new ConflictException('Passkey ceremony has already been consumed'), '/api/v1/auth/passkeys/authentication/verify');
+    const unknownAccount = send(
+      new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'No account for amina@school.example',
+        { email: 'amina@school.example' },
+      ),
+      login,
+    );
+    const consumed = send(
+      new ConflictException('Passkey ceremony has already been consumed'),
+      '/api/v1/auth/passkeys/authentication/verify',
+    );
     expect(unknownAccount).toEqual(wrongCredential);
     expect({ ...consumed, body: { ...consumed.body, meta: null } }).toEqual({
       ...wrongCredential,
@@ -868,7 +907,8 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     expect(wrongCredential.status).toBe(401);
     expect(wrongCredential.body.error).toEqual({
       code: 'UNAUTHORIZED',
-      message: 'We could not sign you in with those details. Check them and try again.',
+      message:
+        'We could not sign you in with those details. Check them and try again.',
       user_key: 'errors.pre_auth.not_completed',
       next_action: 'SIGN_IN_AGAIN',
       // Later envelope fields (versioned error contract).
@@ -881,27 +921,56 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       retryability: 'after_user_action',
       retryable: false,
     });
-    expect(JSON.stringify(unknownAccount.body)).not.toContain('amina@school.example');
+    expect(JSON.stringify(unknownAccount.body)).not.toContain(
+      'amina@school.example',
+    );
     expect(isBlameFree(wrongCredential.body.error.message)).toBe(true);
     // Account-independent answers keep their own envelope on the ceremony...
-    expect(send(new HttpException('Too many attempts', HttpStatus.TOO_MANY_REQUESTS), login).status).toBe(429);
+    expect(
+      send(
+        new HttpException('Too many attempts', HttpStatus.TOO_MANY_REQUESTS),
+        login,
+      ).status,
+    ).toBe(429);
     // ...and outside the closed ceremony set nothing is rewritten.
-    expect(send(new DomainException(ErrorCode.STUDENT_NOT_FOUND, 'Student not found'), '/api/v1/students/s1', 'GET').status).toBe(404);
+    expect(
+      send(
+        new DomainException(ErrorCode.STUDENT_NOT_FOUND, 'Student not found'),
+        '/api/v1/students/s1',
+        'GET',
+      ).status,
+    ).toBe(404);
     expect(isPreAuthCeremonyPath('/api/v1/auth/web-session/login/')).toBe(true);
-    expect(isPreAuthCeremonyPath('/api/v1/auth/web-session/status')).toBe(false);
+    expect(isPreAuthCeremonyPath('/api/v1/auth/web-session/status')).toBe(
+      false,
+    );
 
     // 3. An unknown provider outcome maps to CHECK_STATUS and never offers a
     //    charge-again action; the same holds for every registered code.
-    const reconcile = send(new DomainException(ErrorCode.UX_RECONCILE_REQUIRED, 'The payment result is not known yet'), '/api/v1/finance/payments');
+    const reconcile = send(
+      new DomainException(
+        ErrorCode.UX_RECONCILE_REQUIRED,
+        'The payment result is not known yet',
+      ),
+      '/api/v1/finance/payments',
+    );
     expect(reconcile.status).toBe(409);
     expect(reconcile.body.error).toMatchObject({
       code: 'UX.OUTCOME.RECONCILE_REQUIRED',
       user_key: 'errors.ux.outcome.reconcile_required',
       next_action: 'CHECK_STATUS',
     });
-    const gateway = send(new DomainException(ErrorCode.PAYMENT_GATEWAY_ERROR, 'Gateway timeout'), '/api/v1/finance/payments');
+    const gateway = send(
+      new DomainException(ErrorCode.PAYMENT_GATEWAY_ERROR, 'Gateway timeout'),
+      '/api/v1/finance/payments',
+    );
     expect(gateway.body.error.next_action).toBe('CHECK_STATUS');
-    expect(offersChargeAgain([reconcile.body.error.next_action, gateway.body.error.next_action])).toBe(false);
+    expect(
+      offersChargeAgain([
+        reconcile.body.error.next_action,
+        gateway.body.error.next_action,
+      ]),
+    ).toBe(false);
     for (const p of errorProjectionTable()) {
       expect(offersChargeAgain([p.next_action])).toBe(false);
     }

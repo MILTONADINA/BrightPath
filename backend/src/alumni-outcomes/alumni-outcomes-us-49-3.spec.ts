@@ -16,10 +16,15 @@ describe('US-49.3 coarse, consented, cohort-protected geography', () => {
   });
 
   it('a suppressed projection discloses nothing and makes no chapter claim', () => {
-    const p = projectGeography('COUNTRY', null, [{ region_code: 'KE', count: 6 }]);
+    const p = projectGeography('COUNTRY', null, [
+      { region_code: 'KE', count: 6 },
+    ]);
     expect(p).toMatchObject({ total: null, regions: [], person_markers: [] });
-    expect(chapterImplementationClaim({ state: 'PENDING_APPROVAL', approval_ref: null })).toBe(
-      'NOT_ACTIVE',
-    );
+    expect(
+      chapterImplementationClaim({
+        state: 'PENDING_APPROVAL',
+        approval_ref: null,
+      }),
+    ).toBe('NOT_ACTIVE');
   });
 });

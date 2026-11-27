@@ -61,7 +61,8 @@ function recordingClient(handlers: Handlers) {
             get(_m, method) {
               if (typeof method !== 'string') return undefined;
               return (...args: unknown[]) => {
-                if (WRITE_METHODS.has(method)) writes.push(`${model}.${method}`);
+                if (WRITE_METHODS.has(method))
+                  writes.push(`${model}.${method}`);
                 const handler = handlers[model]?.[method];
                 return Promise.resolve(handler ? handler(...args) : null);
               };
@@ -120,12 +121,14 @@ function inviteSupabase() {
   return {
     auth: {
       admin: {
-        inviteUserByEmail: jest
-          .fn()
-          .mockResolvedValue({ data: { user: { id: 'hired-1' } }, error: null }),
-        listUsers: jest
-          .fn()
-          .mockResolvedValue({ data: { users: [], nextPage: null }, error: null }),
+        inviteUserByEmail: jest.fn().mockResolvedValue({
+          data: { user: { id: 'hired-1' } },
+          error: null,
+        }),
+        listUsers: jest.fn().mockResolvedValue({
+          data: { users: [], nextPage: null },
+          error: null,
+        }),
         deleteUser: jest
           .fn()
           .mockResolvedValue({ data: { user: null }, error: null }),
@@ -138,8 +141,12 @@ function inviteSupabase() {
 const passThroughSeats = {
   holdOrCloseSaga: jest.fn().mockResolvedValue('seat-held-1'),
   guardEffect: jest.fn(
-    (_tenantId: string, _reservationId: string, _sagaId: string, effect: () => Promise<unknown>) =>
-      effect(),
+    (
+      _tenantId: string,
+      _reservationId: string,
+      _sagaId: string,
+      effect: () => Promise<unknown>,
+    ) => effect(),
   ),
   settleQuietly: jest.fn().mockResolvedValue(undefined),
 };
@@ -175,8 +182,9 @@ describe('FR-013 hiring creates no roles, grants or sessions', () => {
     // The hire records that no grant was created; FR-004 keeps the requested
     // role (and every other personal/authority label) out of the audit fact.
     expect(audit.log).not.toHaveBeenCalled();
-    const changes = (auditCreate.mock.calls[0] as unknown as [{ data: { changes: object } }])[0]
-      .data.changes;
+    const changes = (
+      auditCreate.mock.calls[0] as unknown as [{ data: { changes: object } }]
+    )[0].data.changes;
     expect(changes).toEqual({ grants_created: 0 });
     expect(JSON.stringify(changes)).not.toContain('teacher');
   });
@@ -209,7 +217,11 @@ describe('FR-013 hiring creates no roles, grants or sessions', () => {
       client as never,
       supabase as never,
       'hirer-1',
-      { full_name: 'Grace Wanjiru', email: 'grace@school.ke', role: 'teacher' } as never,
+      {
+        full_name: 'Grace Wanjiru',
+        email: 'grace@school.ke',
+        role: 'teacher',
+      } as never,
     );
 
     expect(result).toEqual(
@@ -226,10 +238,22 @@ describe('FR-013 hiring creates no roles, grants or sessions', () => {
 
   it('positive control: the recorder catches an authority write when one happens', async () => {
     const { client, writes } = recordingClient(employmentHandlers());
-    await (client.user_roles as { create: (a: unknown) => Promise<unknown> }).create({
-      data: { user_id: 'hired-1', tenant_id: T1, organization_id: SCHOOL_A, role: 'teacher' },
+    await (
+      client.user_roles as { create: (a: unknown) => Promise<unknown> }
+    ).create({
+      data: {
+        user_id: 'hired-1',
+        tenant_id: T1,
+        organization_id: SCHOOL_A,
+        role: 'teacher',
+      },
     });
-    await (client.access_grants as { create: (a: unknown) => Promise<unknown> }).create({ data: {} });
-    expect(authorityWrites(writes)).toEqual(['user_roles.create', 'access_grants.create']);
+    await (
+      client.access_grants as { create: (a: unknown) => Promise<unknown> }
+    ).create({ data: {} });
+    expect(authorityWrites(writes)).toEqual([
+      'user_roles.create',
+      'access_grants.create',
+    ]);
   });
 });

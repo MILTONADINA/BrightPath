@@ -18,7 +18,9 @@ export class DurableProcessScanResultDto {
   @IsIn(FILE_SCAN_OUTCOMES as unknown as string[])
   outcome!: FileScanOutcome;
 
-  @ApiProperty({ description: 'Scanner evidence reference (unique per result)' })
+  @ApiProperty({
+    description: 'Scanner evidence reference (unique per result)',
+  })
   @IsString()
   @MaxLength(200)
   @Matches(/^[A-Za-z0-9:._\-/]+$/, { message: 'invalid evidence_ref' })

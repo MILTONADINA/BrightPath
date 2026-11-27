@@ -178,9 +178,11 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
     const prisma = {
       ...reads,
       user_roles: {
-        findMany: jest.fn().mockResolvedValue([
-          { role: 'admin', tenant_id: TENANT_A, organization_id: LEAF_OWN },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { role: 'admin', tenant_id: TENANT_A, organization_id: LEAF_OWN },
+          ]),
         findFirst: jest.fn(),
       },
       organizations: {
@@ -222,9 +224,9 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
       (error: unknown) => error,
     );
     expect(denial).toBeInstanceOf(ForbiddenException);
-    expect(JSON.stringify((denial as ForbiddenException).getResponse())).not.toContain(
-      RESOURCE,
-    );
+    expect(
+      JSON.stringify((denial as ForbiddenException).getResponse()),
+    ).not.toContain(RESOURCE);
     // The school predicate is explicit and tenant-bound (service_role bypasses RLS).
     expect(prisma.organizations.findMany).toHaveBeenCalledWith(
       expect.objectContaining({

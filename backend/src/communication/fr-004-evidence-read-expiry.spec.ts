@@ -149,9 +149,9 @@ describe('FR-004 separately authorized evidence read', () => {
   it('a hold in another tenant is not found', async () => {
     const { prisma } = evidencePrisma({ hold: null });
     const service = new EvidenceHoldService(prisma, new Grants(() => true));
-    await expect(service.readSnapshot(TENANT, ACTOR, HOLD)).rejects.toMatchObject(
-      { code: ErrorCode.COMM_EVIDENCE_HOLD_NOT_FOUND },
-    );
+    await expect(
+      service.readSnapshot(TENANT, ACTOR, HOLD),
+    ).rejects.toMatchObject({ code: ErrorCode.COMM_EVIDENCE_HOLD_NOT_FOUND });
   });
 
   it('an expired time-limited hold is refused with COMM.EVIDENCE_HOLD.EXPIRED', async () => {
@@ -164,9 +164,9 @@ describe('FR-004 separately authorized evidence read', () => {
       },
     });
     const service = new EvidenceHoldService(prisma, new Grants(() => true));
-    await expect(service.readSnapshot(TENANT, ACTOR, HOLD)).rejects.toMatchObject(
-      { code: ErrorCode.COMM_EVIDENCE_HOLD_EXPIRED },
-    );
+    await expect(
+      service.readSnapshot(TENANT, ACTOR, HOLD),
+    ).rejects.toMatchObject({ code: ErrorCode.COMM_EVIDENCE_HOLD_EXPIRED });
     expect(tx.comm_evidence_snapshots.findFirst).not.toHaveBeenCalled();
   });
 });
@@ -174,33 +174,52 @@ describe('FR-004 separately authorized evidence read', () => {
 describe('FR-004 explicit expiry treatment', () => {
   it('a legal hold never expires by time; a time-limited hold expires at hold_until', () => {
     expect(
-      isEvidenceHoldExpired({ hold_kind: 'legal_hold', hold_until: null }, false, NOW),
+      isEvidenceHoldExpired(
+        { hold_kind: 'legal_hold', hold_until: null },
+        false,
+        NOW,
+      ),
     ).toBe(false);
     expect(
       isEvidenceHoldExpired(
-        { hold_kind: 'time_limited', hold_until: new Date('2026-11-12T08:00:00Z') },
+        {
+          hold_kind: 'time_limited',
+          hold_until: new Date('2026-11-12T08:00:00Z'),
+        },
         false,
         NOW,
       ),
     ).toBe(true);
     expect(
       isEvidenceHoldExpired(
-        { hold_kind: 'time_limited', hold_until: new Date('2026-12-01T00:00:00Z') },
+        {
+          hold_kind: 'time_limited',
+          hold_until: new Date('2026-12-01T00:00:00Z'),
+        },
         false,
         NOW,
       ),
     ).toBe(false);
     expect(
-      isEvidenceHoldExpired({ hold_kind: 'legal_hold', hold_until: null }, true, NOW),
+      isEvidenceHoldExpired(
+        { hold_kind: 'legal_hold', hold_until: null },
+        true,
+        NOW,
+      ),
     ).toBe(true);
   });
 
-  function sweepPrisma(due: Array<Record<string, unknown>>, conflictOn?: string) {
+  function sweepPrisma(
+    due: Array<Record<string, unknown>>,
+    conflictOn?: string,
+  ) {
     const tx = {
       comm_evidence_hold_expiries: {
         create: jest.fn(({ data }: { data: { hold_id: string } }) => {
           if (data.hold_id === conflictOn) {
-            return Promise.reject(Object.assign(new Error('dup'), { code: 'P2002' }));
+            return Promise.reject(
+              Object.assign(new Error('dup'), { code: 'P2002' }),
+            );
           }
           return Promise.resolve({ id: `exp-${data.hold_id}` });
         }),
@@ -218,8 +237,16 @@ describe('FR-004 explicit expiry treatment', () => {
 
   it('appends one expiry record and audit row per due hold, deleting and updating nothing', async () => {
     const due = [
-      { id: 'h1', tenant_id: TENANT, hold_until: new Date('2026-11-01T00:00:00Z') },
-      { id: 'h2', tenant_id: 'other-tenant', hold_until: new Date('2026-11-02T00:00:00Z') },
+      {
+        id: 'h1',
+        tenant_id: TENANT,
+        hold_until: new Date('2026-11-01T00:00:00Z'),
+      },
+      {
+        id: 'h2',
+        tenant_id: 'other-tenant',
+        hold_until: new Date('2026-11-02T00:00:00Z'),
+      },
     ];
     const { prisma, tx } = sweepPrisma(due);
     const result = await expireDueEvidenceHolds(prisma as never, NOW, 100);
@@ -246,13 +273,21 @@ describe('FR-004 explicit expiry treatment', () => {
 
   it('counts a hold a concurrent run recorded first instead of failing', async () => {
     const { prisma } = sweepPrisma(
-      [{ id: 'h1', tenant_id: TENANT, hold_until: new Date('2026-11-01T00:00:00Z') }],
+      [
+        {
+          id: 'h1',
+          tenant_id: TENANT,
+          hold_until: new Date('2026-11-01T00:00:00Z'),
+        },
+      ],
       'h1',
     );
-    await expect(expireDueEvidenceHolds(prisma as never, NOW)).resolves.toEqual({
-      expired: 0,
-      already_expired: 1,
-    });
+    await expect(expireDueEvidenceHolds(prisma as never, NOW)).resolves.toEqual(
+      {
+        expired: 0,
+        already_expired: 1,
+      },
+    );
   });
 
   it('the cron route is CronSecretGuard-protected and registered in cron-jobs and vercel.json', () => {

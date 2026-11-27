@@ -82,7 +82,11 @@ export class DepartmentsService {
       departmentCreateData(scope.tenantId, leaves[i], d),
     );
     // One department.created fact per inserted row, in the same transaction.
-    const created = await bulkCreateDepartmentsAudited(this.prisma, scope, data);
+    const created = await bulkCreateDepartmentsAudited(
+      this.prisma,
+      scope,
+      data,
+    );
     return { success: true, created };
   }
 

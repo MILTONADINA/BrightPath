@@ -20,7 +20,10 @@ describe('scanApiAuthorityControllerRoutes coverage gaps', () => {
       join(root, 'nested', 'dyn-route.controller.ts'),
       "@Controller('ok')\nexport class DynRoute {\n  @Get(`t${1}`) a() {}\n  @Post('b') b() {}\n}\n",
     );
-    writeFileSync(join(root, 'ignored.service.ts'), "@Controller('no')\nexport class X {}\n");
+    writeFileSync(
+      join(root, 'ignored.service.ts'),
+      "@Controller('no')\nexport class X {}\n",
+    );
     const scan = scanApiAuthorityControllerRoutes(root);
     expect(scan.unsupported).toEqual([
       `${join(root, 'dyn-prefix.controller.ts')}:DynPrefix`,

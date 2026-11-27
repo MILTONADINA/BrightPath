@@ -126,7 +126,12 @@ describe('FR-016 safeguarding domains never combine', () => {
       .filter(
         (file) => file !== self && pattern.test(readFileSync(file, 'utf8')),
       )
-      .map((file) => file.slice(root.length + 1).split('\\').join('/'))
+      .map((file) =>
+        file
+          .slice(root.length + 1)
+          .split('\\')
+          .join('/'),
+      )
       .sort();
     expect(hits).toEqual(REFUSAL_SITES);
   });

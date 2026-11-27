@@ -155,10 +155,7 @@ export function projectInstants(
  * counting) and the stored contribution record is never edited.
  */
 export type FinanceSettlementStatus =
-  | 'settled'
-  | 'pending'
-  | 'reversed'
-  | 'refunded';
+  'settled' | 'pending' | 'reversed' | 'refunded';
 
 export interface FinanceSettlementFacts {
   currency: string;

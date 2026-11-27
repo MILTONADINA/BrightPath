@@ -106,7 +106,10 @@ export const OPERATION_DENIALS: Readonly<
   Record<OperationDenialReason, { status: 403 | 409; label: string }>
 > = {
   operation_not_admitted: { status: 403, label: 'OPERATION_NOT_ADMITTED' },
-  provider_account_mismatch: { status: 403, label: 'PROVIDER_ACCOUNT_MISMATCH' },
+  provider_account_mismatch: {
+    status: 403,
+    label: 'PROVIDER_ACCOUNT_MISMATCH',
+  },
   scope_mismatch: { status: 403, label: 'OPERATION_NOT_ADMITTED' },
   environment_mismatch: { status: 403, label: 'OPERATION_NOT_ADMITTED' },
   country_mismatch: { status: 403, label: 'OPERATION_NOT_ADMITTED' },
@@ -178,7 +181,10 @@ export function admitProviderOperation(
       note('scope_mismatch');
       continue;
     }
-    if (d.provider !== request.provider || d.accountRef !== request.accountRef) {
+    if (
+      d.provider !== request.provider ||
+      d.accountRef !== request.accountRef
+    ) {
       note('provider_account_mismatch');
       continue;
     }

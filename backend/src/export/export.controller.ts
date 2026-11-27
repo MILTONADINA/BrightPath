@@ -60,10 +60,16 @@ export class ExportController {
 
   @Get('students/json')
   @ExportLifecycleDataset('students')
-  @ApiOperation({ summary: 'Get students data as JSON', description: LIFECYCLE_DOC })
+  @ApiOperation({
+    summary: 'Get students data as JSON',
+    description: LIFECYCLE_DOC,
+  })
   @ApiOkResponse({
     description: 'Allowlisted student columns of one school',
-    schema: { type: 'array', items: { type: 'object', additionalProperties: true } },
+    schema: {
+      type: 'array',
+      items: { type: 'object', additionalProperties: true },
+    },
   })
   async getStudentsJson(
     @Req() req: AuthenticatedRequest & ExportLifecycleCarrier,
@@ -82,10 +88,16 @@ export class ExportController {
 
   @Get('staff/json')
   @ExportLifecycleDataset('staff')
-  @ApiOperation({ summary: 'Get staff data as JSON', description: LIFECYCLE_DOC })
+  @ApiOperation({
+    summary: 'Get staff data as JSON',
+    description: LIFECYCLE_DOC,
+  })
   @ApiOkResponse({
     description: 'Allowlisted staff columns of one school',
-    schema: { type: 'array', items: { type: 'object', additionalProperties: true } },
+    schema: {
+      type: 'array',
+      items: { type: 'object', additionalProperties: true },
+    },
   })
   async getStaffJson(
     @Req() req: AuthenticatedRequest & ExportLifecycleCarrier,

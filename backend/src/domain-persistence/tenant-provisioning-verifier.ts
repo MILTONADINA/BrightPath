@@ -17,9 +17,7 @@ export const PROVISIONING_SUBJECT_VERIFIER = Symbol(
 );
 
 @Injectable()
-export class UnboundProvisioningSubjectVerifier
-  implements ProvisioningSubjectVerifier
-{
+export class UnboundProvisioningSubjectVerifier implements ProvisioningSubjectVerifier {
   verify(_proof: string): Promise<{ subject: string }> {
     return Promise.reject(
       new DomainException(

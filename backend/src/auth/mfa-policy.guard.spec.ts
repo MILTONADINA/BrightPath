@@ -500,7 +500,10 @@ describe('MfaPolicyGuard', () => {
     switchToHttp: () => ({ getRequest: () => request }),
   } as unknown as ExecutionContext;
 
-  function instances(): Map<GuardClass, { canActivate(c: ExecutionContext): unknown }> {
+  function instances(): Map<
+    GuardClass,
+    { canActivate(c: ExecutionContext): unknown }
+  > {
     const reflector = new Reflector();
     // The tenant does not require MFA, so the MFA guard admits the caller.
     const prisma = requestSnapshotReads({ requireMfa: false });
@@ -566,7 +569,9 @@ describe('MfaPolicyGuard', () => {
     // The release guard is inventoried as a controlling guard.
     expect(
       SAAS_LIFECYCLE_GUARD_INVENTORY.some((g) =>
-        g.location.startsWith('subscriptions/release/release-operation.guard.ts'),
+        g.location.startsWith(
+          'subscriptions/release/release-operation.guard.ts',
+        ),
       ),
     ).toBe(true);
 

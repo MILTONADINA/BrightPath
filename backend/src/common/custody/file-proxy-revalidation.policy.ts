@@ -65,18 +65,27 @@ export function compareFileAuthority(
   if (!current) return { ok: false, reason: 'REVOKED' };
   const dimensions: RevalidationDimension[] = [];
   if (current.principalId !== bound.principalId) dimensions.push('PRINCIPAL');
-  if (current.relationshipId !== bound.relationshipId) dimensions.push('RELATIONSHIP');
-  if (current.tenantId !== bound.tenantId || current.schoolId !== bound.schoolId) {
+  if (current.relationshipId !== bound.relationshipId)
+    dimensions.push('RELATIONSHIP');
+  if (
+    current.tenantId !== bound.tenantId ||
+    current.schoolId !== bound.schoolId
+  ) {
     dimensions.push('SCOPE');
   }
   if (current.purpose !== bound.purpose) dimensions.push('PURPOSE');
-  if (current.objectKey !== bound.objectKey || current.objectVersion !== bound.objectVersion) {
+  if (
+    current.objectKey !== bound.objectKey ||
+    current.objectVersion !== bound.objectVersion
+  ) {
     dimensions.push('OBJECT');
   }
   if (current.profileGeneration !== bound.profileGeneration) {
     dimensions.push('PROFILE_GENERATION');
   }
-  return dimensions.length === 0 ? { ok: true } : { ok: false, reason: 'MISMATCH', dimensions };
+  return dimensions.length === 0
+    ? { ok: true }
+    : { ok: false, reason: 'MISMATCH', dimensions };
 }
 
 export type ProxyBoundaryKind = 'FIRST_BYTE' | 'REQUEST' | 'RANGE' | 'CHUNK';
@@ -119,7 +128,8 @@ export class FileProxyRevalidationGate {
 
   constructor(
     private readonly bound: FileAuthorityBinding,
-    private readonly declaration: FileExposureBoundaryDeclaration | null | undefined,
+    private readonly declaration:
+      FileExposureBoundaryDeclaration | null | undefined,
     private readonly resolveCurrent: CurrentFileAuthorityResolver,
     private readonly now: () => number = Date.now,
   ) {}
@@ -141,8 +151,11 @@ export class FileProxyRevalidationGate {
   }
 
   /** Every new HTTP request or range on the stream is its own boundary. */
-  beforeRequest(kind: 'REQUEST' | 'RANGE' = 'REQUEST'): Promise<ProxyGateDecision> {
-    if (!this.firstByteRevalidated) return Promise.resolve(this.stop(kind, 'FIRST_BYTE_NOT_REVALIDATED'));
+  beforeRequest(
+    kind: 'REQUEST' | 'RANGE' = 'REQUEST',
+  ): Promise<ProxyGateDecision> {
+    if (!this.firstByteRevalidated)
+      return Promise.resolve(this.stop(kind, 'FIRST_BYTE_NOT_REVALIDATED'));
     return this.revalidate(kind);
   }
 
@@ -153,11 +166,16 @@ export class FileProxyRevalidationGate {
    */
   async beforeChunk(chunkBytes: number): Promise<ProxyGateDecision> {
     if (this.stopped) return this.sticky();
-    if (!this.firstByteRevalidated) return this.stop('CHUNK', 'FIRST_BYTE_NOT_REVALIDATED');
+    if (!this.firstByteRevalidated)
+      return this.stop('CHUNK', 'FIRST_BYTE_NOT_REVALIDATED');
     const verdict = validateBoundaryDeclaration(this.declaration);
     if (!verdict.ok) return this.stop('CHUNK', 'NO_BOUNDARY_DECLARATION');
     const { maxBytes, maxMillis } = verdict.declaration;
-    if (!Number.isInteger(chunkBytes) || chunkBytes <= 0 || chunkBytes > maxBytes) {
+    if (
+      !Number.isInteger(chunkBytes) ||
+      chunkBytes <= 0 ||
+      chunkBytes > maxBytes
+    ) {
       return this.stop('CHUNK', 'CHUNK_EXCEEDS_BOUNDARY');
     }
     const due =
@@ -174,7 +192,9 @@ export class FileProxyRevalidationGate {
     this.bytesSinceRevalidation += bytes;
   }
 
-  private async revalidate(boundary: ProxyBoundaryKind): Promise<ProxyGateDecision> {
+  private async revalidate(
+    boundary: ProxyBoundaryKind,
+  ): Promise<ProxyGateDecision> {
     if (this.stopped) return this.sticky();
     if (!validateBoundaryDeclaration(this.declaration).ok) {
       return this.stop(boundary, 'NO_BOUNDARY_DECLARATION');
@@ -187,7 +207,11 @@ export class FileProxyRevalidationGate {
     }
     const cmp = compareFileAuthority(this.bound, current);
     if (!cmp.ok) {
-      return this.stop(boundary, cmp.reason, cmp.reason === 'MISMATCH' ? cmp.dimensions : []);
+      return this.stop(
+        boundary,
+        cmp.reason,
+        cmp.reason === 'MISMATCH' ? cmp.dimensions : [],
+      );
     }
     this.bytesSinceRevalidation = 0;
     this.lastRevalidationAt = this.now();
@@ -213,7 +237,10 @@ export class FileProxyRevalidationGate {
   }
 
   private sticky(): ProxyGateDecision {
-    return { ...(this.stopped as Extract<ProxyGateDecision, { proceed: false }>), reason: 'ALREADY_STOPPED' };
+    return {
+      ...(this.stopped as Extract<ProxyGateDecision, { proceed: false }>),
+      reason: 'ALREADY_STOPPED',
+    };
   }
 }
 
@@ -274,7 +301,11 @@ export function directCapabilityHonouredByProvider(
   providerInvalidationConfirmed: boolean,
 ): boolean {
   if (now.getTime() >= capability.expiresAt.getTime()) return false;
-  if (capability.providerInvalidation === 'SUPPORTED' && providerInvalidationConfirmed) return false;
+  if (
+    capability.providerInvalidation === 'SUPPORTED' &&
+    providerInvalidationConfirmed
+  )
+    return false;
   return true;
 }
 
@@ -286,9 +317,14 @@ export function directCapabilityHonouredByProvider(
 export async function decideDirectCapabilityRenewal(
   capability: DirectBearerCapability,
   resolveCurrent: CurrentFileAuthorityResolver,
-): Promise<AuthorityComparison | { ok: false; reason: 'AUTHORITY_UNAVAILABLE' }> {
+): Promise<
+  AuthorityComparison | { ok: false; reason: 'AUTHORITY_UNAVAILABLE' }
+> {
   try {
-    return compareFileAuthority(capability.binding, await resolveCurrent(capability.binding));
+    return compareFileAuthority(
+      capability.binding,
+      await resolveCurrent(capability.binding),
+    );
   } catch {
     return { ok: false, reason: 'AUTHORITY_UNAVAILABLE' };
   }

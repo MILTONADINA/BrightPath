@@ -15,14 +15,22 @@ function service(prisma: Record<string, unknown>) {
 
 describe('admissions lead query', () => {
   it('rejects a cursor that is not a lead of this school', async () => {
-    const prisma = { admission_leads: { findFirst: jest.fn(), findMany: jest.fn() } };
+    const prisma = {
+      admission_leads: { findFirst: jest.fn(), findMany: jest.fn() },
+    };
     const query = service(prisma);
     await expect(
-      query.list('tenant-1', 'actor-1', { organization_id: 'org-1', cursor: 'not-a-uuid' } as never),
+      query.list('tenant-1', 'actor-1', {
+        organization_id: 'org-1',
+        cursor: 'not-a-uuid',
+      } as never),
     ).rejects.toBeInstanceOf(BadRequestException);
     prisma.admission_leads.findFirst.mockResolvedValue(null);
     await expect(
-      query.list('tenant-1', 'actor-1', { organization_id: 'org-1', cursor: CURSOR } as never),
+      query.list('tenant-1', 'actor-1', {
+        organization_id: 'org-1',
+        cursor: CURSOR,
+      } as never),
     ).rejects.toThrow('Invalid pagination cursor');
     expect(prisma.admission_leads.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -54,9 +62,18 @@ describe('admissions lead query', () => {
       limit: 1,
       state: 'PENDING_FOLLOW_UP',
     } as never);
-    expect(page.meta).toEqual({ limit: 1, hasMore: true, nextCursor: 'lead-1' });
+    expect(page.meta).toEqual({
+      limit: 1,
+      hasMore: true,
+      nextCursor: 'lead-1',
+    });
     expect(page.data[0].latest_disposition).toBe('CONTACTED');
-    expect(latestLeadDisposition).toHaveBeenCalledWith(prisma, 'tenant-1', 'org-1', 'lead-1');
+    expect(latestLeadDisposition).toHaveBeenCalledWith(
+      prisma,
+      'tenant-1',
+      'org-1',
+      'lead-1',
+    );
     expect(prisma.admission_leads.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -71,7 +88,9 @@ describe('admissions lead query', () => {
     );
 
     prisma.admission_leads.findMany.mockResolvedValue([row]);
-    const last = await service(prisma).list('tenant-1', 'actor-1', { organization_id: 'org-1' } as never);
+    const last = await service(prisma).list('tenant-1', 'actor-1', {
+      organization_id: 'org-1',
+    } as never);
     expect(last.meta).toEqual({ limit: 25, hasMore: false, nextCursor: null });
   });
 });

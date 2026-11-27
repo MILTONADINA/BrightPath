@@ -41,9 +41,16 @@ const SECRET = 'secret draft text';
 const valuesOf = (call: unknown[]) => call.slice(1);
 const sqlOf = (call: unknown[]) => (call[0] as string[]).join('?');
 
-function withClasses(prisma: ReturnType<typeof prismaMock>, organizationId: string) {
-  const out = prisma as ReturnType<typeof prismaMock> & { classes: { findFirst: jest.Mock } };
-  out.classes = { findFirst: jest.fn().mockResolvedValue({ organization_id: organizationId }) };
+function withClasses(
+  prisma: ReturnType<typeof prismaMock>,
+  organizationId: string,
+) {
+  const out = prisma as ReturnType<typeof prismaMock> & {
+    classes: { findFirst: jest.Mock };
+  };
+  out.classes = {
+    findFirst: jest.fn().mockResolvedValue({ organization_id: organizationId }),
+  };
   return out;
 }
 
@@ -55,9 +62,17 @@ function stageTransition(
   to: string,
 ) {
   prisma.$queryRaw
-    .mockResolvedValueOnce([forumRow({ lifecycle_state: from, lifecycle_version: version, description: SECRET })])
+    .mockResolvedValueOnce([
+      forumRow({
+        lifecycle_state: from,
+        lifecycle_version: version,
+        description: SECRET,
+      }),
+    ])
     .mockResolvedValueOnce([])
-    .mockResolvedValueOnce([forumRow({ lifecycle_state: to, lifecycle_version: version + 1 })]);
+    .mockResolvedValueOnce([
+      forumRow({ lifecycle_state: to, lifecycle_version: version + 1 }),
+    ]);
 }
 
 describe('graph-lms-forum-model acceptance', () => {
@@ -65,11 +80,14 @@ describe('graph-lms-forum-model acceptance', () => {
     // Given I created a forum on class 7A with the single valid anchor ...
     const prisma = withClasses(prismaMock(), S);
     const lifecycle = new LmsForumLifecycleService(prisma as any, NO_GRANTS);
-    prisma.$queryRaw
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([
-        forumRow({ lifecycle_state: 'draft', lifecycle_version: 1, created_by: ME, class_id: CLASS_7A }),
-      ]);
+    prisma.$queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      forumRow({
+        lifecycle_state: 'draft',
+        lifecycle_version: 1,
+        created_by: ME,
+        class_id: CLASS_7A,
+      }),
+    ]);
     const created = await lifecycle.createDraft(teacher, {
       title: 'Class 7A',
       class_id: CLASS_7A,
@@ -81,53 +99,94 @@ describe('graph-lms-forum-model acceptance', () => {
     expect(created.course_offering_id).toBeNull();
     const createTransition = prisma.$executeRaw.mock.calls[0];
     expect(sqlOf(createTransition)).toContain("'create', NULL, 'draft'");
-    expect(valuesOf(createTransition)).toEqual(expect.arrayContaining([T, S, ME, 'intent-d5-0650-create']));
+    expect(valuesOf(createTransition)).toEqual(
+      expect.arrayContaining([T, S, ME, 'intent-d5-0650-create']),
+    );
 
     // When a participant lists forums, the draft is undiscoverable.
     const participant = { ...teacher, actorId: PARTICIPANT };
     prisma.$queryRaw.mockResolvedValueOnce([]);
     const listed = await lifecycle.list(participant, { limit: 100 });
     expect(listed).toEqual({ items: [], next_cursor: null });
-    const listCall = prisma.$queryRaw.mock.calls[prisma.$queryRaw.mock.calls.length - 1];
+    const listCall =
+      prisma.$queryRaw.mock.calls[prisma.$queryRaw.mock.calls.length - 1];
     expect(sqlOf(listCall)).toContain("lifecycle_state = 'active'");
-    expect(valuesOf(listCall)).toEqual(expect.arrayContaining([T, PARTICIPANT, 101]));
+    expect(valuesOf(listCall)).toEqual(
+      expect.arrayContaining([T, PARTICIPANT, 101]),
+    );
 
     // ... and reading it by id answers the uniform not-found, never a 403.
-    prisma.$queryRaw.mockResolvedValueOnce([forumRow({ lifecycle_state: 'draft', created_by: ME, description: SECRET })]);
+    prisma.$queryRaw.mockResolvedValueOnce([
+      forumRow({
+        lifecycle_state: 'draft',
+        created_by: ME,
+        description: SECRET,
+      }),
+    ]);
     const guessed = await lifecycle
-      .transition(participant, 'publish', FORUM, { base_version: 1, reason: 'go', intent_id: 'intent-d5-0650-guess' })
+      .transition(participant, 'publish', FORUM, {
+        base_version: 1,
+        reason: 'go',
+        intent_id: 'intent-d5-0650-guess',
+      })
       .catch((e) => e);
     expect(guessed).toBeInstanceOf(NotFoundException);
     expect(JSON.stringify(guessed.getResponse())).not.toContain(SECRET);
 
     // When I request activation without the publication capability, it is denied.
     prisma.$queryRaw.mockResolvedValueOnce([
-      forumRow({ lifecycle_state: 'reviewed', lifecycle_version: 2, created_by: ME, description: SECRET }),
+      forumRow({
+        lifecycle_state: 'reviewed',
+        lifecycle_version: 2,
+        created_by: ME,
+        description: SECRET,
+      }),
     ]);
     const denied = await lifecycle
-      .transition(teacher, 'publish', FORUM, { base_version: 2, reason: 'go', intent_id: 'intent-d5-0650-publish' })
+      .transition(teacher, 'publish', FORUM, {
+        base_version: 2,
+        reason: 'go',
+        intent_id: 'intent-d5-0650-publish',
+      })
       .catch((e) => e);
     expect(codeOf(denied)).toBe(ErrorCode.CAPABILITY_REQUIRED);
     expect(JSON.stringify(denied.getResponse())).not.toContain(SECRET);
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
 
     // And no anchor, both anchors, or a cross-school anchor is rejected at creation.
-    for (const anchors of [{}, { class_id: CLASS_7A, course_offering_id: FORUM }]) {
+    for (const anchors of [
+      {},
+      { class_id: CLASS_7A, course_offering_id: FORUM },
+    ]) {
       const bad = await lifecycle
-        .createDraft(teacher, { title: 'x', intent_id: 'intent-d5-0650-bad', ...anchors })
+        .createDraft(teacher, {
+          title: 'x',
+          intent_id: 'intent-d5-0650-bad',
+          ...anchors,
+        })
         .catch((e) => e);
       expect(codeOf(bad)).toBe(ErrorCode.FORUM_ANCHOR_INVALID);
     }
-    prisma.classes.findFirst.mockResolvedValueOnce({ organization_id: OTHER_S });
+    prisma.classes.findFirst.mockResolvedValueOnce({
+      organization_id: OTHER_S,
+    });
     await expect(
-      lifecycle.createDraft(teacher, { title: 'x', class_id: CLASS_7A, intent_id: 'intent-d5-0650-cross' }),
+      lifecycle.createDraft(teacher, {
+        title: 'x',
+        class_id: CLASS_7A,
+        intent_id: 'intent-d5-0650-cross',
+      }),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
 
     // Continued: with the review, publish and moderation capabilities every
     // transition stores actor, authority, base version and reason; the time is
     // the database's (no client-supplied instant is ever bound).
-    const all = grantsFor(LMS_FORUM_CAPABILITY.REVIEW, LMS_FORUM_CAPABILITY.PUBLISH, LMS_FORUM_CAPABILITY.MANAGE);
+    const all = grantsFor(
+      LMS_FORUM_CAPABILITY.REVIEW,
+      LMS_FORUM_CAPABILITY.PUBLISH,
+      LMS_FORUM_CAPABILITY.MANAGE,
+    );
     const p2 = prismaMock();
     const moderator = new LmsForumLifecycleService(p2 as any, all);
     const steps = [
@@ -145,11 +204,24 @@ describe('graph-lms-forum-model acceptance', () => {
       });
       expect(out.lifecycle_state).toBe(to);
       expect(out.lifecycle_version).toBe(version + 1);
-      const insert = p2.$executeRaw.mock.calls[p2.$executeRaw.mock.calls.length - 1];
+      const insert =
+        p2.$executeRaw.mock.calls[p2.$executeRaw.mock.calls.length - 1];
       expect(sqlOf(insert)).toContain('INSERT INTO lms_forum_transitions');
       expect(sqlOf(insert)).not.toMatch(/occurred_at|created_at/);
       expect(valuesOf(insert)).toEqual(
-        expect.arrayContaining([T, S, FORUM, op, from, to, version, version + 1, `reason for ${op}`, ME, authority]),
+        expect.arrayContaining([
+          T,
+          S,
+          FORUM,
+          op,
+          from,
+          to,
+          version,
+          version + 1,
+          `reason for ${op}`,
+          ME,
+          authority,
+        ]),
       );
     }
     expect(p2.$executeRaw).toHaveBeenCalledTimes(steps.length);
@@ -162,7 +234,13 @@ describe('graph-lms-forum-model acceptance', () => {
       reason: 'reason for suspend',
     });
     p2.$queryRaw
-      .mockResolvedValueOnce([forumRow({ lifecycle_state: 'superseded', lifecycle_version: 7, description: SECRET })])
+      .mockResolvedValueOnce([
+        forumRow({
+          lifecycle_state: 'superseded',
+          lifecycle_version: 7,
+          description: SECRET,
+        }),
+      ])
       .mockResolvedValueOnce([{ effect_digest: replayDigest }]);
     const transactionsBefore = p2.$transaction.mock.calls.length;
     const replay = await moderator.transition(teacher, 'suspend', FORUM, {
@@ -175,10 +253,20 @@ describe('graph-lms-forum-model acceptance', () => {
 
     // And the invalid transition from closed is refused without exposing content.
     p2.$queryRaw
-      .mockResolvedValueOnce([forumRow({ lifecycle_state: 'closed', lifecycle_version: 6, description: SECRET })])
+      .mockResolvedValueOnce([
+        forumRow({
+          lifecycle_state: 'closed',
+          lifecycle_version: 6,
+          description: SECRET,
+        }),
+      ])
       .mockResolvedValueOnce([]);
     const invalid = await moderator
-      .transition(teacher, 'suspend', FORUM, { base_version: 6, reason: 'again', intent_id: 'intent-d5-0650-invalid' })
+      .transition(teacher, 'suspend', FORUM, {
+        base_version: 6,
+        reason: 'again',
+        intent_id: 'intent-d5-0650-invalid',
+      })
       .catch((e) => e);
     expect(codeOf(invalid)).toBe(ErrorCode.FORUM_TRANSITION_INVALID);
     expect(JSON.stringify(invalid.getResponse())).not.toContain(SECRET);
@@ -198,13 +286,23 @@ describe('graph-lms-forum-model acceptance', () => {
     // When the topic shows a high view count and I request it directly,
     // access follows my current relationship, not the counter.
     prisma.lms_topics.findFirst.mockResolvedValueOnce(null);
-    await expect(topics.readTopic(outsider, TOPIC, {})).rejects.toBeInstanceOf(NotFoundException);
+    await expect(topics.readTopic(outsider, TOPIC, {})).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
     const outsiderWhere = prisma.lms_topics.findFirst.mock.calls[0][0].where;
-    expect(outsiderWhere).toEqual({ id: TOPIC, tenant_id: T, organization_id: { in: [OTHER_S] } });
+    expect(outsiderWhere).toEqual({
+      id: TOPIC,
+      tenant_id: T,
+      organization_id: { in: [OTHER_S] },
+    });
     expect(prisma.lms_topic_counters.findFirst).not.toHaveBeenCalled();
     // A member is also refused once the topic's explicit moderation state is not visible.
-    prisma.lms_topics.findFirst.mockResolvedValueOnce(topicRow({ moderation_state: 'quarantined' }));
-    await expect(topics.readTopic(teacher, TOPIC, {})).rejects.toBeInstanceOf(NotFoundException);
+    prisma.lms_topics.findFirst.mockResolvedValueOnce(
+      topicRow({ moderation_state: 'quarantined' }),
+    );
+    await expect(topics.readTopic(teacher, TOPIC, {})).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
 
     // When I claim a different audience in the request body, it is ignored:
     // author and audience relationship version come from the server.
@@ -221,22 +319,38 @@ describe('graph-lms-forum-model acceptance', () => {
     const version = prisma.lms_topic_versions.create.mock.calls[0][0].data;
     expect(version.author_id).toBe(ME);
     expect(version.audience_relationship_version).toBe(
-      audienceRelationshipVersion(forumEffectiveRoles(teacher, S), forumRow() as any),
+      audienceRelationshipVersion(
+        forumEffectiveRoles(teacher, S),
+        forumRow() as any,
+      ),
     );
     expect(JSON.stringify(version)).not.toContain('class-7b');
     expect(JSON.stringify(version)).not.toContain('someone-else');
 
     // And hostile rich text renders inert or is refused before any write.
     const hostile = [
-      doc({ type: 'paragraph', content: [{ type: 'text', text: 'x', attrs: { onclick: 'alert(1)' } }] }),
-      doc({ type: 'paragraph', content: [{ type: 'link', href: 'javascript:alert(1)' }] }),
-      doc({ type: 'paragraph', content: [{ type: 'text', text: 'x', marks: [{ type: 'link' }] }] }),
+      doc({
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'x', attrs: { onclick: 'alert(1)' } }],
+      }),
+      doc({
+        type: 'paragraph',
+        content: [{ type: 'link', href: 'javascript:alert(1)' }],
+      }),
+      doc({
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'x', marks: [{ type: 'link' }] }],
+      }),
       { type: 'doc', content: [nest(9)] },
       doc({ type: 'script', content: [] }),
     ];
     for (const body of hostile) {
       const refused = await topics
-        .createTopic(teacher, FORUM, { title: 'bad', body, intent_id: 'intent-d5-0651-hostile' })
+        .createTopic(teacher, FORUM, {
+          title: 'bad',
+          body,
+          intent_id: 'intent-d5-0651-hostile',
+        })
         .catch((e) => e);
       expect(codeOf(refused)).toBe(ErrorCode.RICH_TEXT_INVALID);
     }
@@ -256,23 +370,39 @@ describe('graph-lms-forum-model acceptance', () => {
     expect(read.body_html).not.toMatch(/<[a-z]+\s/);
     expect(read.body_html).toContain('&lt;script&gt;');
     // And counters stay within their declared bound under the telemetry purpose.
-    expect(read.counters).toEqual({ views: FORUM_COUNTER_BOUND, replies: FORUM_COUNTER_BOUND });
-    expect(read.capabilities).toEqual({ can_pin: false, can_lock: false, can_endorse: false });
+    expect(read.counters).toEqual({
+      views: FORUM_COUNTER_BOUND,
+      replies: FORUM_COUNTER_BOUND,
+    });
+    expect(read.capabilities).toEqual({
+      can_pin: false,
+      can_lock: false,
+      can_endorse: false,
+    });
 
     // And pin/unpin and lock/unlock each need a current scoped capability ...
     for (const op of ['pin', 'lock'] as const) {
       prisma.lms_topics.findFirst.mockResolvedValueOnce(topicRow());
       const refused = await topics
-        .topicTransition(teacher, op, TOPIC, { base_version: 1, reason: 'r', intent_id: `intent-d5-0651-${op}` })
+        .topicTransition(teacher, op, TOPIC, {
+          base_version: 1,
+          reason: 'r',
+          intent_id: `intent-d5-0651-${op}`,
+        })
         .catch((e) => e);
       expect(codeOf(refused)).toBe(ErrorCode.CAPABILITY_REQUIRED);
     }
     expect(prisma.lms_topics.updateMany).not.toHaveBeenCalled();
     // ... and write an attributable transition when it is held.
-    const pinner = new LmsForumTopicService(prisma as any, grantsFor(LMS_FORUM_CAPABILITY.TOPIC_PIN));
+    const pinner = new LmsForumTopicService(
+      prisma as any,
+      grantsFor(LMS_FORUM_CAPABILITY.TOPIC_PIN),
+    );
     prisma.lms_topics.findFirst
       .mockResolvedValueOnce(topicRow())
-      .mockResolvedValueOnce(topicRow({ pin_state: 'pinned', state_version: 2 }));
+      .mockResolvedValueOnce(
+        topicRow({ pin_state: 'pinned', state_version: 2 }),
+      );
     prisma.lms_contribution_transitions.findFirst.mockResolvedValueOnce(null);
     prisma.lms_topics.updateMany.mockResolvedValueOnce({ count: 1 });
     const pinned = await pinner.topicTransition(teacher, 'pin', TOPIC, {
@@ -281,7 +411,9 @@ describe('graph-lms-forum-model acceptance', () => {
       intent_id: 'intent-d5-0651-pin-ok',
     });
     expect(pinned.pin_state).toBe('pinned');
-    expect(prisma.lms_contribution_transitions.create.mock.calls[0][0].data).toEqual(
+    expect(
+      prisma.lms_contribution_transitions.create.mock.calls[0][0].data,
+    ).toEqual(
       expect.objectContaining({
         tenant_id: T,
         organization_id: S,
@@ -298,7 +430,11 @@ describe('graph-lms-forum-model acceptance', () => {
     // Holding pin never confers lock.
     prisma.lms_topics.findFirst.mockResolvedValueOnce(topicRow());
     const noLock = await pinner
-      .topicTransition(teacher, 'lock', TOPIC, { base_version: 1, reason: 'r', intent_id: 'intent-d5-0651-lock-2' })
+      .topicTransition(teacher, 'lock', TOPIC, {
+        base_version: 1,
+        reason: 'r',
+        intent_id: 'intent-d5-0651-lock-2',
+      })
       .catch((e) => e);
     expect(codeOf(noLock)).toBe(ErrorCode.CAPABILITY_REQUIRED);
   });
@@ -313,7 +449,10 @@ describe('graph-lms-forum-model acceptance', () => {
 
     // When I endorse an answer, it is denied with a typed error and no state change.
     prisma.lms_replies.findFirst.mockResolvedValueOnce(replyRow());
-    prisma.lms_topics.findFirst.mockResolvedValueOnce({ forum_id: FORUM, moderation_state: 'visible' });
+    prisma.lms_topics.findFirst.mockResolvedValueOnce({
+      forum_id: FORUM,
+      moderation_state: 'visible',
+    });
     const endorse = await titleOnly
       .endorsement(teacher, 'endorse', REPLY, {
         reply_version: 1,
@@ -323,7 +462,9 @@ describe('graph-lms-forum-model acceptance', () => {
       })
       .catch((e) => e);
     expect(codeOf(endorse)).toBe(ErrorCode.CAPABILITY_REQUIRED);
-    expect((endorse as DomainException).details).toEqual({ capability: LMS_FORUM_CAPABILITY.REPLY_ENDORSE });
+    expect((endorse as DomainException).details).toEqual({
+      capability: LMS_FORUM_CAPABILITY.REPLY_ENDORSE,
+    });
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(prisma.lms_replies.updateMany).not.toHaveBeenCalled();
     expect(prisma.lms_contribution_transitions.create).not.toHaveBeenCalled();
@@ -336,15 +477,30 @@ describe('graph-lms-forum-model acceptance', () => {
       reveal = e;
     }
     expect(codeOf(reveal)).toBe(ErrorCode.CAPABILITY_REQUIRED);
-    expect((reveal as DomainException).details).toEqual({ capability: LMS_FORUM_CAPABILITY.SAFEGUARDING_READ });
+    expect((reveal as DomainException).details).toEqual({
+      capability: LMS_FORUM_CAPABILITY.SAFEGUARDING_READ,
+    });
 
     // And with the distinct current capability the endorsement is recorded
     // for the exact reply version.
-    const endorser = new LmsForumTopicService(prisma as any, grantsFor(LMS_FORUM_CAPABILITY.REPLY_ENDORSE));
+    const endorser = new LmsForumTopicService(
+      prisma as any,
+      grantsFor(LMS_FORUM_CAPABILITY.REPLY_ENDORSE),
+    );
     prisma.lms_replies.findFirst
       .mockResolvedValueOnce(replyRow({ current_version: 2 }))
-      .mockResolvedValueOnce(replyRow({ current_version: 2, endorsement_state: 'endorsed', endorsed_version: 2, state_version: 2 }));
-    prisma.lms_topics.findFirst.mockResolvedValueOnce({ forum_id: FORUM, moderation_state: 'visible' });
+      .mockResolvedValueOnce(
+        replyRow({
+          current_version: 2,
+          endorsement_state: 'endorsed',
+          endorsed_version: 2,
+          state_version: 2,
+        }),
+      );
+    prisma.lms_topics.findFirst.mockResolvedValueOnce({
+      forum_id: FORUM,
+      moderation_state: 'visible',
+    });
     prisma.lms_contribution_transitions.findFirst.mockResolvedValueOnce(null);
     prisma.lms_replies.updateMany.mockResolvedValueOnce({ count: 1 });
     const endorsed = await endorser.endorsement(teacher, 'endorse', REPLY, {
@@ -353,14 +509,29 @@ describe('graph-lms-forum-model acceptance', () => {
       reason: 'correct and complete',
       intent_id: 'intent-d5-0652-endorse-ok',
     });
-    expect(endorsed).toEqual(expect.objectContaining({ endorsement_state: 'endorsed', endorsed_version: 2 }));
-    expect(prisma.lms_replies.updateMany.mock.calls[0][0]).toEqual(
+    expect(endorsed).toEqual(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: T, organization_id: S, id: REPLY, state_version: 1 }),
-        data: expect.objectContaining({ endorsement_state: 'endorsed', endorsed_version: 2 }),
+        endorsement_state: 'endorsed',
+        endorsed_version: 2,
       }),
     );
-    expect(prisma.lms_contribution_transitions.create.mock.calls[0][0].data).toEqual(
+    expect(prisma.lms_replies.updateMany.mock.calls[0][0]).toEqual(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: T,
+          organization_id: S,
+          id: REPLY,
+          state_version: 1,
+        }),
+        data: expect.objectContaining({
+          endorsement_state: 'endorsed',
+          endorsed_version: 2,
+        }),
+      }),
+    );
+    expect(
+      prisma.lms_contribution_transitions.create.mock.calls[0][0].data,
+    ).toEqual(
       expect.objectContaining({
         reply_id: REPLY,
         reply_version: 2,
@@ -370,8 +541,13 @@ describe('graph-lms-forum-model acceptance', () => {
       }),
     );
     // A stale reply version is refused even with the capability.
-    prisma.lms_replies.findFirst.mockResolvedValueOnce(replyRow({ current_version: 3 }));
-    prisma.lms_topics.findFirst.mockResolvedValueOnce({ forum_id: FORUM, moderation_state: 'visible' });
+    prisma.lms_replies.findFirst.mockResolvedValueOnce(
+      replyRow({ current_version: 3 }),
+    );
+    prisma.lms_topics.findFirst.mockResolvedValueOnce({
+      forum_id: FORUM,
+      moderation_state: 'visible',
+    });
     prisma.lms_contribution_transitions.findFirst.mockResolvedValueOnce(null);
     const stale = await endorser
       .endorsement(teacher, 'endorse', REPLY, {
@@ -401,19 +577,30 @@ describe('graph-lms-forum-model acceptance', () => {
     }
     let disabled: unknown;
     try {
-      refuseSafeguardingReveal(grantsFor(LMS_FORUM_CAPABILITY.SAFEGUARDING_READ), roles);
+      refuseSafeguardingReveal(
+        grantsFor(LMS_FORUM_CAPABILITY.SAFEGUARDING_READ),
+        roles,
+      );
     } catch (e) {
       disabled = e;
     }
-    expect((disabled as DomainException).details).toEqual(expect.objectContaining({ disabled: true }));
+    expect((disabled as DomainException).details).toEqual(
+      expect.objectContaining({ disabled: true }),
+    );
   });
 });
 
 /** A paragraph nested `depth` list levels deep (exceeds the depth bound at 9). */
 function nest(depth: number): unknown {
-  let node: unknown = { type: 'paragraph', content: [{ type: 'text', text: 'deep' }] };
+  let node: unknown = {
+    type: 'paragraph',
+    content: [{ type: 'text', text: 'deep' }],
+  };
   for (let i = 0; i < depth; i += 1) {
-    node = { type: 'bullet_list', content: [{ type: 'list_item', content: [node] }] };
+    node = {
+      type: 'bullet_list',
+      content: [{ type: 'list_item', content: [node] }],
+    };
   }
   return node;
 }

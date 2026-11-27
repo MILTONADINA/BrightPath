@@ -46,7 +46,11 @@ const denialLogger = new Logger('IctAccess');
  */
 export function logIctDenial(operationId: string, reason: string): void {
   denialLogger.warn(
-    JSON.stringify({ event: 'ict.access.denied', operation: operationId, reason }),
+    JSON.stringify({
+      event: 'ict.access.denied',
+      operation: operationId,
+      reason,
+    }),
   );
 }
 

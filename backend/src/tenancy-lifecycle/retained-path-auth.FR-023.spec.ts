@@ -10,14 +10,22 @@
  *   route is admitted only when RETAINED_PATH_POLICY and the separate
  *   RETAINED_PATH_GRANTS both authorize it. The shipped defaults deny.
  */
-import { Controller, Get, INestApplication, UnauthorizedException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  INestApplication,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { assertTenantActive } from '../auth/tenant-active.guard';
 import { Public } from '../auth/public.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { LifecycleBoundary, LifecycleBoundaryGuard } from './lifecycle-boundary.guard';
+import {
+  LifecycleBoundary,
+  LifecycleBoundaryGuard,
+} from './lifecycle-boundary.guard';
 import { RETAINED_CLASS_TO_CATALOGUE } from './lifecycle-boundary.helper';
 import {
   DenyAllRetainedPathGrants,
@@ -65,19 +73,28 @@ class RetainedProbeController {
 function db(restrictions: unknown[] = []) {
   const audits: any[] = [];
   const prisma: any = {
-    tenants: { findUnique: jest.fn(async () => ({ status: 'active', is_active: true })) },
+    tenants: {
+      findUnique: jest.fn(async () => ({ status: 'active', is_active: true })),
+    },
     profiles: { findUnique: jest.fn(async () => null) },
     tenant_restrictions: { findMany: jest.fn(async () => restrictions) },
     entitlement_suspensions: { findMany: jest.fn(async () => []) },
     tenant_cancellations: { findFirst: jest.fn(async () => null) },
-    audit_logs: { create: jest.fn(async ({ data }) => (audits.push(data), data)) },
+    audit_logs: {
+      create: jest.fn(async ({ data }) => (audits.push(data), data)),
+    },
   };
   return { prisma, audits };
 }
 
-const approvedPolicy = (paths: RetainedPath[], until = new Date(Date.now() + 86_400_000)) => ({
+const approvedPolicy = (
+  paths: RetainedPath[],
+  until = new Date(Date.now() + 86_400_000),
+) => ({
   activePolicy: jest.fn(async (_tenant: string, path: RetainedPath) =>
-    paths.includes(path) ? { policy_ref: `pol-${path}`, purpose: path, retain_until: until } : null,
+    paths.includes(path)
+      ? { policy_ref: `pol-${path}`, purpose: path, retain_until: until }
+      : null,
   ),
 });
 const grantAll = () => ({ isGranted: jest.fn(async () => true) });
@@ -92,15 +109,25 @@ async function app(
     controllers: [RetainedProbeController],
     providers: [
       { provide: PrismaService, useValue: prisma },
-      { provide: RETAINED_PATH_POLICY, useValue: ports.policy ?? new NoRetainedPathPolicy() },
-      { provide: RETAINED_PATH_GRANTS, useValue: ports.grants ?? new DenyAllRetainedPathGrants() },
+      {
+        provide: RETAINED_PATH_POLICY,
+        useValue: ports.policy ?? new NoRetainedPathPolicy(),
+      },
+      {
+        provide: RETAINED_PATH_GRANTS,
+        useValue: ports.grants ?? new DenyAllRetainedPathGrants(),
+      },
       { provide: APP_GUARD, useClass: LifecycleBoundaryGuard },
     ],
   }).compile();
   const nest: INestApplication = moduleRef.createNestApplication();
   nest.use((req: any, _res: unknown, next: () => void) => {
     if (req.headers['x-test-principal']) {
-      req.user = { sub: ACTOR, tenant_id: tenantId, tenant_lifecycle: lifecycle };
+      req.user = {
+        sub: ACTOR,
+        tenant_id: tenantId,
+        tenant_lifecycle: lifecycle,
+      };
     }
     next();
   });
@@ -117,34 +144,55 @@ describe('FR-023 retained paths are reachable, least-privilege and audited', () 
     request(nest.getHttpServer()).get(path).set('x-test-principal', '1');
 
   describe('authentication carries the lifecycle state', () => {
-    const tenants = (row: unknown) => ({ tenants: { findUnique: jest.fn(async () => row) } }) as any;
+    const tenants = (row: unknown) =>
+      ({ tenants: { findUnique: jest.fn(async () => row) } }) as any;
 
-    it.each(['restricted', 'suspended'])('a %s tenant authenticates with its state', async (status) => {
-      await expect(assertTenantActive(tenants({ status, is_active: false }), TENANT)).resolves.toEqual({
-        tenantId: TENANT,
-        lifecycle: status,
-      });
-    });
+    it.each(['restricted', 'suspended'])(
+      'a %s tenant authenticates with its state',
+      async (status) => {
+        await expect(
+          assertTenantActive(tenants({ status, is_active: false }), TENANT),
+        ).resolves.toEqual({
+          tenantId: TENANT,
+          lifecycle: status,
+        });
+      },
+    );
 
-    it.each(['decommissioned', 'cancelled', 'terminated'])('a %s tenant still fails closed', async (status) => {
-      await expect(assertTenantActive(tenants({ status, is_active: true }), TENANT)).rejects.toBeInstanceOf(
-        UnauthorizedException,
-      );
-    });
+    it.each(['decommissioned', 'cancelled', 'terminated'])(
+      'a %s tenant still fails closed',
+      async (status) => {
+        await expect(
+          assertTenantActive(tenants({ status, is_active: true }), TENANT),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+      },
+    );
 
     it('a missing tenant row or an inactive flag on another status fails closed', async () => {
-      await expect(assertTenantActive(tenants(null), TENANT)).rejects.toBeInstanceOf(UnauthorizedException);
       await expect(
-        assertTenantActive(tenants({ status: 'active', is_active: false }), TENANT),
+        assertTenantActive(tenants(null), TENANT),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(
+        assertTenantActive(
+          tenants({ status: 'active', is_active: false }),
+          TENANT,
+        ),
       ).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
     it('an active tenant is active and a tenantless principal is unaffected', async () => {
-      await expect(assertTenantActive(tenants({ status: 'active', is_active: true }), TENANT)).resolves.toEqual({
+      await expect(
+        assertTenantActive(
+          tenants({ status: 'active', is_active: true }),
+          TENANT,
+        ),
+      ).resolves.toEqual({
         tenantId: TENANT,
         lifecycle: 'active',
       });
-      await expect(assertTenantActive(tenants(null), null)).resolves.toBeUndefined();
+      await expect(
+        assertTenantActive(tenants(null), null),
+      ).resolves.toBeUndefined();
     });
   });
 
@@ -159,7 +207,10 @@ describe('FR-023 retained paths are reachable, least-privilege and audited', () 
         expect(res.status).toBe(403);
         expect(JSON.stringify(res.body)).toContain('TENANT.RESTRICTED');
       }
-      expect(audits.map((a) => a.action)).toEqual(['LIFECYCLE_BOUNDARY_DENIED', 'LIFECYCLE_BOUNDARY_DENIED']);
+      expect(audits.map((a) => a.action)).toEqual([
+        'LIFECYCLE_BOUNDARY_DENIED',
+        'LIFECYCLE_BOUNDARY_DENIED',
+      ]);
       expect(audits[0].changes).toEqual({ operation_id: 'UNCLASSIFIED_ROUTE' });
       expect(JSON.stringify(audits)).not.toContain('x-test-principal');
     });
@@ -173,11 +224,15 @@ describe('FR-023 retained paths are reachable, least-privilege and audited', () 
     });
 
     it('a retained route needs BOTH an approved policy and a separate grant, and its use is audited', async () => {
-      const policyOnly = await app(db().prisma, 'restricted', { policy: approvedPolicy(['LEGAL_RIGHTS']) });
+      const policyOnly = await app(db().prisma, 'restricted', {
+        policy: approvedPolicy(['LEGAL_RIGHTS']),
+      });
       apps.push(policyOnly);
       expect((await get(policyOnly, '/r/export')).status).toBe(403);
 
-      const grantOnly = await app(db().prisma, 'restricted', { grants: grantAll() });
+      const grantOnly = await app(db().prisma, 'restricted', {
+        grants: grantAll(),
+      });
       apps.push(grantOnly);
       expect((await get(grantOnly, '/r/export')).status).toBe(403);
 
@@ -189,7 +244,10 @@ describe('FR-023 retained paths are reachable, least-privilege and audited', () 
       apps.push(admitted);
       expect((await get(admitted, '/r/export')).status).toBe(200);
       expect(both.audits).toEqual([
-        expect.objectContaining({ action: 'LIFECYCLE_RETAINED_PATH_USED', changes: { operation_id: 'DATA_EXPORT' } }),
+        expect.objectContaining({
+          action: 'LIFECYCLE_RETAINED_PATH_USED',
+          changes: { operation_id: 'DATA_EXPORT' },
+        }),
       ]);
       // Least privilege: the retained grant opens nothing else.
       expect((await get(admitted, '/r/dependent')).status).toBe(403);
@@ -206,15 +264,22 @@ describe('FR-023 retained paths are reachable, least-privilege and audited', () 
 
     it('the security class has no catalogue entry yet and stays refused even with policy and grant', async () => {
       expect(RETAINED_CLASS_TO_CATALOGUE.security).toBeNull();
-      const all = Object.values(RETAINED_CLASS_TO_CATALOGUE).filter(Boolean) as RetainedPath[];
-      const nest = await app(db().prisma, 'restricted', { policy: approvedPolicy(all), grants: grantAll() });
+      const all = Object.values(RETAINED_CLASS_TO_CATALOGUE).filter(
+        Boolean,
+      ) as RetainedPath[];
+      const nest = await app(db().prisma, 'restricted', {
+        policy: approvedPolicy(all),
+        grants: grantAll(),
+      });
       apps.push(nest);
       expect((await get(nest, '/r/security')).status).toBe(403);
     });
 
     it('a failing policy port is a refusal (fail closed)', async () => {
       const nest = await app(db().prisma, 'restricted', {
-        policy: { activePolicy: jest.fn(async () => Promise.reject(new Error('down'))) },
+        policy: {
+          activePolicy: jest.fn(async () => Promise.reject(new Error('down'))),
+        },
         grants: grantAll(),
       });
       apps.push(nest);
@@ -224,7 +289,12 @@ describe('FR-023 retained paths are reachable, least-privilege and audited', () 
 
   describe('restriction rows and the active tenant', () => {
     it('an in-force restriction row stops unmarked routes even when the tenant flag is active', async () => {
-      const row = { id: 'r1', state: 'in_force', effective_at: new Date(Date.now() - 60_000), lift_effective_at: null };
+      const row = {
+        id: 'r1',
+        state: 'in_force',
+        effective_at: new Date(Date.now() - 60_000),
+        lift_effective_at: null,
+      };
       const nest = await app(db([row]).prisma, 'active');
       apps.push(nest);
       expect((await get(nest, '/r/unmarked')).status).toBe(403);
@@ -256,7 +326,10 @@ describe('FR-023 retained paths are reachable, least-privilege and audited', () 
 
     it('when authentication attached no lifecycle state, the tenant flag is re-read (fail closed)', async () => {
       const { prisma } = db();
-      prisma.tenants.findUnique.mockResolvedValue({ status: 'suspended', is_active: false });
+      prisma.tenants.findUnique.mockResolvedValue({
+        status: 'suspended',
+        is_active: false,
+      });
       const nest = await app(prisma, undefined);
       apps.push(nest);
       const res = await get(nest, '/r/unmarked');

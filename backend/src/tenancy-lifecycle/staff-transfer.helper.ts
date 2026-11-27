@@ -37,7 +37,12 @@ export async function assertSiblingLeaves(
   destinationId: string,
 ): Promise<void> {
   const source = await loadTenantNode(tx, tenantId, sourceId, 'Source school');
-  const destination = await loadTenantNode(tx, tenantId, destinationId, 'Destination school');
+  const destination = await loadTenantNode(
+    tx,
+    tenantId,
+    destinationId,
+    'Destination school',
+  );
   assertBothSchoolScopes(scope, source.id, destination.id);
   const siblings =
     source.id !== destination.id &&
@@ -65,7 +70,10 @@ export async function assertProfilesOpen(
   destinationId: string,
 ): Promise<void> {
   const profiles = await tx.schools.findMany({
-    where: { tenant_id: tenantId, organization_id: { in: [sourceId, destinationId] } },
+    where: {
+      tenant_id: tenantId,
+      organization_id: { in: [sourceId, destinationId] },
+    },
     select: { organization_id: true, archived_at: true },
     take: 2,
   });
@@ -104,10 +112,18 @@ export async function loadTransferStaff(
 ): Promise<TransferStaff> {
   const staff = await tx.staff.findFirst({
     where: { id: staffId, tenant_id: tenantId, deleted_at: null },
-    select: { id: true, user_id: true, profile_id: true, organization_id: true },
+    select: {
+      id: true,
+      user_id: true,
+      profile_id: true,
+      organization_id: true,
+    },
   });
   if (!staff) {
-    throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Staff member not found');
+    throw new DomainException(
+      ErrorCode.RESOURCE_NOT_FOUND,
+      'Staff member not found',
+    );
   }
   if (staff.organization_id !== sourceId) {
     throw new DomainException(
@@ -130,7 +146,11 @@ export async function assertNotSourcePrincipal(
 ): Promise<void> {
   const ids = [staff.user_id, ...(staff.profile_id ? [staff.profile_id] : [])];
   const leading = await tx.schools.count({
-    where: { tenant_id: tenantId, organization_id: sourceId, principal_id: { in: ids } },
+    where: {
+      tenant_id: tenantId,
+      organization_id: sourceId,
+      principal_id: { in: ids },
+    },
   });
   if (leading > 0) {
     throw new DomainException(
@@ -149,7 +169,12 @@ export async function claimStaffAssignment(
   destinationId: string,
 ): Promise<void> {
   const claimed = await tx.staff.updateMany({
-    where: { id: staffId, tenant_id: tenantId, organization_id: sourceId, deleted_at: null },
+    where: {
+      id: staffId,
+      tenant_id: tenantId,
+      organization_id: sourceId,
+      deleted_at: null,
+    },
     data: { organization_id: destinationId, updated_at: new Date() },
   });
   if (claimed.count !== 1) {
@@ -168,7 +193,14 @@ export async function claimStaffAssignment(
  */
 export async function rotateAssignmentHistory(
   tx: Prisma.TransactionClient,
-  input: { tenantId: string; staffId: string; sourceId: string; destinationId: string; transferId: string; at: Date },
+  input: {
+    tenantId: string;
+    staffId: string;
+    sourceId: string;
+    destinationId: string;
+    transferId: string;
+    at: Date;
+  },
 ): Promise<void> {
   const closed = await tx.staff_school_assignments.updateMany({
     where: {
@@ -229,10 +261,17 @@ export async function refileSchoolScope(
     select: { id: true, role: true, organization_id: true },
   });
   const atDestination = new Set(
-    held.filter((row) => row.organization_id === destinationId).map((row) => row.role),
+    held
+      .filter((row) => row.organization_id === destinationId)
+      .map((row) => row.role),
   );
   for (const row of held.filter((r) => r.organization_id === sourceId)) {
-    const where = { id: row.id, user_id: staff.user_id, tenant_id: tenantId, organization_id: sourceId };
+    const where = {
+      id: row.id,
+      user_id: staff.user_id,
+      tenant_id: tenantId,
+      organization_id: sourceId,
+    };
     if (atDestination.has(row.role)) {
       await tx.user_roles.deleteMany({ where });
     } else {

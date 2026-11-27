@@ -80,7 +80,9 @@ export function isAdmissionsEvidenceItemOperationAdmitted(
   ) {
     return false;
   }
-  if (!isAdmissionsRowAdmitted('BP-APPLICATION-EVIDENCE-REQUEST-001', profile)) {
+  if (
+    !isAdmissionsRowAdmitted('BP-APPLICATION-EVIDENCE-REQUEST-001', profile)
+  ) {
     return false;
   }
   return (

@@ -20,7 +20,8 @@ export function FinanceAdjustmentsControllerDocs() {
     ApiUnauthorizedResponse({ description: 'Unauthorized' }),
     ApiForbiddenResponse({ description: 'FINANCE.CAPABILITY.DENIED' }),
     ApiNotFoundResponse({
-      description: 'RELEASE.OPERATION.DISABLED, or uniform not-found for out-of-scope ids',
+      description:
+        'RELEASE.OPERATION.DISABLED, or uniform not-found for out-of-scope ids',
     }),
     ApiTooManyRequestsResponse({ description: 'Rate limited' }),
   );
@@ -34,7 +35,11 @@ export function FinanceAdjustmentsMutationDocs() {
       required: true,
       description: 'Durable idempotency key; bind to the body intent_id',
     }),
-    ApiConflictResponse({ description: 'Reference, headroom, state, stale-base or intent conflict' }),
-    ApiUnprocessableEntityResponse({ description: 'Provenance, policy or currency refusal' }),
+    ApiConflictResponse({
+      description: 'Reference, headroom, state, stale-base or intent conflict',
+    }),
+    ApiUnprocessableEntityResponse({
+      description: 'Provenance, policy or currency refusal',
+    }),
   );
 }

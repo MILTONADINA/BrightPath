@@ -5,7 +5,9 @@ import type { LearnerMembershipWorld } from './learner-membership-world';
 /** A learner whose only membership was closed by withdrawal (owned by BPA-DOMAIN-PERSISTENCE). */
 export function withdrawnLearner(world: LearnerMembershipWorld) {
   const { learnerId, membershipId } = world.addLearner(['Yaw', 'Asante']);
-  const membership = world.prisma.rows('learner_memberships').find((m) => m.id === membershipId);
+  const membership = world.prisma
+    .rows('learner_memberships')
+    .find((m) => m.id === membershipId);
   Object.assign(membership ?? {}, {
     status: 'closed',
     closed_reason: 'withdrawn',

@@ -404,7 +404,9 @@ it('BP-BLUEPRINT-0752-001 BP-BLUEPRINT-0752-AC-001: Maintenance completes only w
   const db = {
     // The performed instant is labelled in the school's own timezone.
     tenants: {
-      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Johannesburg' }),
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ timezone: 'Africa/Johannesburg' }),
     },
     profiles: {
       findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
@@ -552,7 +554,9 @@ it('BP-BLUEPRINT-0752-001 BP-BLUEPRINT-0752-AC-001: Maintenance completes only w
     expect(cas.data).toMatchObject({ status: 'completed' });
     expect(
       tx.maintenance_completions.create.mock.invocationCallOrder[0],
-    ).toBeLessThan(tx.maintenance_requests.updateMany.mock.invocationCallOrder[0]);
+    ).toBeLessThan(
+      tx.maintenance_requests.updateMany.mock.invocationCallOrder[0],
+    );
   } finally {
     warn.mockRestore();
   }

@@ -680,14 +680,19 @@ function v72RecordingPrisma() {
 }
 
 function v72Authority(record: VideoProviderProfileFacts | null) {
-  const school: ActorOrganizationScope = { tenantWide: false, organizationIds: [V72_SCHOOL] };
+  const school: ActorOrganizationScope = {
+    tenantWide: false,
+    organizationIds: [V72_SCHOOL],
+  };
   return new VideoRecordingAuthority(
     { grantedScope: () => Promise.resolve(school) },
     { recordOperationFacts: () => Promise.resolve(record) },
   );
 }
 
-async function v72Refusal(run: () => Promise<unknown>): Promise<DomainException> {
+async function v72Refusal(
+  run: () => Promise<unknown>,
+): Promise<DomainException> {
   try {
     await run();
   } catch (error) {
@@ -706,7 +711,11 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
     let prisma = v72RecordingPrisma();
     prisma.lms_recording_authorizations.findFirst.mockResolvedValue(null);
     let refusal = await v72Refusal(() =>
-      new VideoRecordingService(prisma, v72Authority(V72_RECORD_ENABLED)).start(host, V72_LESSON, start),
+      new VideoRecordingService(prisma, v72Authority(V72_RECORD_ENABLED)).start(
+        host,
+        V72_LESSON,
+        start,
+      ),
     );
     expect(refusal.code).toBe(ErrorCode.LMS_VIDEO_RECORDING_NOT_AUTHORIZED);
     expect(refusal.details?.missing).toEqual(
@@ -721,17 +730,30 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
       withdrawn_at: new Date('2026-11-02T08:00:00Z'),
     });
     refusal = await v72Refusal(() =>
-      new VideoRecordingService(prisma, v72Authority(V72_RECORD_ENABLED)).start(host, V72_LESSON, start),
+      new VideoRecordingService(prisma, v72Authority(V72_RECORD_ENABLED)).start(
+        host,
+        V72_LESSON,
+        start,
+      ),
     );
-    expect(refusal.details).toMatchObject({ withdrawn: true, missing: ['lawful_basis'] });
+    expect(refusal.details).toMatchObject({
+      withdrawn: true,
+      missing: ['lawful_basis'],
+    });
     expect(prisma.lms_recordings.create).not.toHaveBeenCalled();
 
     // A withdrawal that commits between the verdict and the grant lock still
     // refuses the start inside the transaction.
     prisma = v72RecordingPrisma();
-    prisma.lms_recording_authorizations.updateMany.mockResolvedValue({ count: 0 });
+    prisma.lms_recording_authorizations.updateMany.mockResolvedValue({
+      count: 0,
+    });
     refusal = await v72Refusal(() =>
-      new VideoRecordingService(prisma, v72Authority(V72_RECORD_ENABLED)).start(host, V72_LESSON, start),
+      new VideoRecordingService(prisma, v72Authority(V72_RECORD_ENABLED)).start(
+        host,
+        V72_LESSON,
+        start,
+      ),
     );
     expect(refusal.details).toMatchObject({ withdrawn: true });
     expect(prisma.lms_recordings.create).not.toHaveBeenCalled();
@@ -749,13 +771,15 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
     ];
     for (const [requirement, patch, actorId] of omissions) {
       prisma = v72RecordingPrisma();
-      prisma.lms_recording_authorizations.findFirst.mockResolvedValue({ ...V72_FULL_GRANT, ...patch });
+      prisma.lms_recording_authorizations.findFirst.mockResolvedValue({
+        ...V72_FULL_GRANT,
+        ...patch,
+      });
       refusal = await v72Refusal(() =>
-        new VideoRecordingService(prisma, v72Authority(V72_RECORD_ENABLED)).start(
-          { tenantId: V72_TENANT, actorId },
-          V72_LESSON,
-          start,
-        ),
+        new VideoRecordingService(
+          prisma,
+          v72Authority(V72_RECORD_ENABLED),
+        ).start({ tenantId: V72_TENANT, actorId }, V72_LESSON, start),
       );
       expect(refusal.details?.missing).toEqual([requirement]);
       expect(prisma.lms_recordings.create).not.toHaveBeenCalled();
@@ -763,24 +787,47 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
 
     // Recording was running when consent was withdrawn: it is stopped.
     prisma = v72RecordingPrisma();
-    prisma.lms_recordings.findFirst.mockResolvedValue({ id: V72_REC, state: 'recording' });
-    prisma.lms_recording_authorizations.findFirst.mockResolvedValue({ ...V72_FULL_GRANT, withdrawn_at: new Date() });
-    const withdrawn = await new VideoRecordingConsentService(prisma, v72Authority(null)).withdraw(
-      { tenantId: V72_TENANT, actorId: V72_OTHER },
-      V72_LESSON,
-      { intent_id: V72_INTENT, reason: 'guardian objected' },
-    );
+    prisma.lms_recordings.findFirst.mockResolvedValue({
+      id: V72_REC,
+      state: 'recording',
+    });
+    prisma.lms_recording_authorizations.findFirst.mockResolvedValue({
+      ...V72_FULL_GRANT,
+      withdrawn_at: new Date(),
+    });
+    const withdrawn = await new VideoRecordingConsentService(
+      prisma,
+      v72Authority(null),
+    ).withdraw({ tenantId: V72_TENANT, actorId: V72_OTHER }, V72_LESSON, {
+      intent_id: V72_INTENT,
+      reason: 'guardian objected',
+    });
     expect(withdrawn.state).toBe('emergency_stopped');
     expect(withdrawn.notice_active).toBe(false);
     expect(prisma.lms_recordings.updateMany.mock.calls[0][0]).toMatchObject({
-      where: { tenant_id: V72_TENANT, organization_id: V72_SCHOOL, lesson_id: V72_LESSON, id: V72_REC, state: 'recording' },
-      data: { state: 'emergency_stopped', emergency_stop_cause: 'consent_withdrawn' },
+      where: {
+        tenant_id: V72_TENANT,
+        organization_id: V72_SCHOOL,
+        lesson_id: V72_LESSON,
+        id: V72_REC,
+        state: 'recording',
+      },
+      data: {
+        state: 'emergency_stopped',
+        emergency_stop_cause: 'consent_withdrawn',
+      },
     });
 
     // The emergency stop ends recording immediately, even with `record` disabled.
     prisma = v72RecordingPrisma();
-    prisma.lms_recordings.findFirst.mockResolvedValue({ id: V72_REC, state: 'recording' });
-    const stopped = await new VideoRecordingService(prisma, v72Authority(null)).emergencyStop(host, V72_LESSON, {
+    prisma.lms_recordings.findFirst.mockResolvedValue({
+      id: V72_REC,
+      state: 'recording',
+    });
+    const stopped = await new VideoRecordingService(
+      prisma,
+      v72Authority(null),
+    ).emergencyStop(host, V72_LESSON, {
       intent_id: V72_INTENT,
       reason: 'safeguarding concern',
     });
@@ -793,13 +840,31 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
 
     // Accepted bytes enter quarantine by opaque reference only.
     prisma = v72RecordingPrisma();
-    const scope = { tenantId: V72_TENANT, organizationId: V72_SCHOOL, lessonId: V72_LESSON, hostUserId: V72_HOST };
-    prisma.lms_recordings.findFirst.mockResolvedValue({ id: V72_REC, state: 'emergency_stopped', storage_object_ref: null });
+    const scope = {
+      tenantId: V72_TENANT,
+      organizationId: V72_SCHOOL,
+      lessonId: V72_LESSON,
+      hostUserId: V72_HOST,
+    };
+    prisma.lms_recordings.findFirst.mockResolvedValue({
+      id: V72_REC,
+      state: 'emergency_stopped',
+      storage_object_ref: null,
+    });
     await expect(
-      quarantineAcceptedBytes(prisma, scope, { recordingId: V72_REC, storageObjectRef: 'obj_rec_00000001', intentId: V72_INTENT }),
+      quarantineAcceptedBytes(prisma, scope, {
+        recordingId: V72_REC,
+        storageObjectRef: 'obj_rec_00000001',
+        intentId: V72_INTENT,
+      }),
     ).resolves.toEqual({ recording_id: V72_REC, state: 'quarantined' });
     expect(prisma.lms_recordings.updateMany.mock.calls[0][0]).toMatchObject({
-      where: { tenant_id: V72_TENANT, organization_id: V72_SCHOOL, lesson_id: V72_LESSON, state: 'emergency_stopped' },
+      where: {
+        tenant_id: V72_TENANT,
+        organization_id: V72_SCHOOL,
+        lesson_id: V72_LESSON,
+        state: 'emergency_stopped',
+      },
       data: { state: 'quarantined', storage_object_ref: 'obj_rec_00000001' },
     });
     expect(
@@ -818,15 +883,26 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
     // any read, and a withdrawn grant blocks release even once a flow exists.
     prisma = v72RecordingPrisma();
     refusal = await v72Refusal(() =>
-      new VideoRecordingConsentService(prisma, v72Authority(V72_RECORD_ENABLED)).publish(host, V72_REC),
+      new VideoRecordingConsentService(
+        prisma,
+        v72Authority(V72_RECORD_ENABLED),
+      ).publish(host, V72_REC),
     );
     expect(refusal.code).toBe(ErrorCode.LMS_VIDEO_RECORDING_NOT_AUTHORIZED);
     expect(prisma.lms_recordings.findFirst).not.toHaveBeenCalled();
     expect(
-      quarantinedRecordingReleasable({ state: 'quarantined', authorizationWithdrawn: true, publicationFlowAvailable: true }),
+      quarantinedRecordingReleasable({
+        state: 'quarantined',
+        authorizationWithdrawn: true,
+        publicationFlowAvailable: true,
+      }),
     ).toBe(false);
     expect(
-      quarantinedRecordingReleasable({ state: 'quarantined', authorizationWithdrawn: false, publicationFlowAvailable: false }),
+      quarantinedRecordingReleasable({
+        state: 'quarantined',
+        authorizationWithdrawn: false,
+        publicationFlowAvailable: false,
+      }),
     ).toBe(false);
 
     // A learner who was absent obtains no recording-access grant by absence.
@@ -835,17 +911,25 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
     // The course-material write path is no side door around quarantine: a raw
     // recording or signed storage URL is rejected before any write.
     const materialsPrisma = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: V72_TENANT }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: V72_TENANT }),
+      },
       organizations: { findMany: jest.fn() },
       course_materials: { create: jest.fn() },
       courses: { findFirst: jest.fn() },
       subjects: { findFirst: jest.fn() },
       classes: { findFirst: jest.fn() },
     };
-    const materials = new LmsMaterialsCreateService(materialsPrisma as never, {} as never);
+    const materials = new LmsMaterialsCreateService(
+      materialsPrisma as never,
+      {} as never,
+    );
     for (const smuggled of [
       { recording_url: 'https://cdn.example.test/raw/recording.mp4' },
-      { external_url: 'https://bucket.example.test/rec.mp4?X-Amz-Signature=abc&X-Amz-Expires=600' },
+      {
+        external_url:
+          'https://bucket.example.test/rec.mp4?X-Amz-Signature=abc&X-Amz-Expires=600',
+      },
     ]) {
       const error = await v72Refusal(() =>
         materials.create(V72_HOST, {

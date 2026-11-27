@@ -47,7 +47,9 @@ describe('DEC-ERASURE staff intake keys on the subject profile id', () => {
 
   it('DEC-ERASURE a learner id or admission number resolves to the learner profile id, tenant-scoped', async () => {
     const byId = reader({ learner: { profile_id: PROFILE } });
-    await expect(resolveSubjectKey(byId as never, TENANT, LEARNER)).resolves.toBe(PROFILE);
+    await expect(
+      resolveSubjectKey(byId as never, TENANT, LEARNER),
+    ).resolves.toBe(PROFILE);
     expect(byId.students.findFirst.mock.calls[0][0].where).toEqual({
       id: LEARNER,
       tenant_id: TENANT,
@@ -69,9 +71,11 @@ describe('DEC-ERASURE staff intake keys on the subject profile id', () => {
     const selfKey = rightsCaseDedupeKey(TENANT, PROFILE, 'ERASURE');
     const tx = {
       rights_cases: {
-        findMany: jest.fn().mockResolvedValue([
-          { id: 'case-self', dedupe_key: selfKey, status: 'RECEIVED' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'case-self', dedupe_key: selfKey, status: 'RECEIVED' },
+          ]),
         create: jest.fn(),
       },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
@@ -91,7 +95,9 @@ describe('DEC-ERASURE staff intake keys on the subject profile id', () => {
         claimed_subject: 'ADM-0042',
       }),
     ).resolves.toEqual({ caseRef: 'case-self', status: 'RECEIVED' });
-    expect(tx.rights_cases.findMany.mock.calls[0][0].where.dedupe_key).toBe(selfKey);
+    expect(tx.rights_cases.findMany.mock.calls[0][0].where.dedupe_key).toBe(
+      selfKey,
+    );
     expect(tx.rights_cases.create).not.toHaveBeenCalled();
   });
 });

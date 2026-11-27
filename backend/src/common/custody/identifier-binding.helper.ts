@@ -26,7 +26,8 @@ export type BindingFailure =
   | 'READ_CARRIES_MUTATION_IDENTIFIER'
   | 'CLIENT_SUPPLIED_EFFECT_ID';
 
-export type BindingVerdict = { ok: true } | { ok: false; failure: BindingFailure };
+export type BindingVerdict =
+  { ok: true } | { ok: false; failure: BindingFailure };
 
 export interface RequestIdentifiers {
   catalogue_operation_id?: unknown;
@@ -36,7 +37,10 @@ export interface RequestIdentifiers {
   effect_id?: unknown;
 }
 
-const fail = (failure: BindingFailure): BindingVerdict => ({ ok: false, failure });
+const fail = (failure: BindingFailure): BindingVerdict => ({
+  ok: false,
+  failure,
+});
 
 function checkId(
   value: unknown,
@@ -52,8 +56,18 @@ function checkId(
 /** FR-018: a read carries type + request id and invents nothing else. */
 export function validateReadBinding(ids: RequestIdentifiers): BindingVerdict {
   const base =
-    checkId(ids.catalogue_operation_id, ID_PATTERN, 'MISSING_CATALOGUE_OPERATION_ID', 'MALFORMED_CATALOGUE_OPERATION_ID') ??
-    checkId(ids.request_id, UUID_PATTERN, 'MISSING_REQUEST_ID', 'MALFORMED_REQUEST_ID');
+    checkId(
+      ids.catalogue_operation_id,
+      ID_PATTERN,
+      'MISSING_CATALOGUE_OPERATION_ID',
+      'MALFORMED_CATALOGUE_OPERATION_ID',
+    ) ??
+    checkId(
+      ids.request_id,
+      UUID_PATTERN,
+      'MISSING_REQUEST_ID',
+      'MALFORMED_REQUEST_ID',
+    );
   if (base) return fail(base);
   if (
     ids.intent_id !== undefined ||
@@ -66,13 +80,35 @@ export function validateReadBinding(ids: RequestIdentifiers): BindingVerdict {
 }
 
 /** FR-016: a mutation carries all four client ids and never an effect id. */
-export function validateMutationBinding(ids: RequestIdentifiers): BindingVerdict {
+export function validateMutationBinding(
+  ids: RequestIdentifiers,
+): BindingVerdict {
   if (ids.effect_id !== undefined) return fail('CLIENT_SUPPLIED_EFFECT_ID');
   const failure =
-    checkId(ids.catalogue_operation_id, ID_PATTERN, 'MISSING_CATALOGUE_OPERATION_ID', 'MALFORMED_CATALOGUE_OPERATION_ID') ??
-    checkId(ids.intent_id, UUID_PATTERN, 'MISSING_INTENT_ID', 'MALFORMED_INTENT_ID') ??
-    checkId(ids.request_id, UUID_PATTERN, 'MISSING_REQUEST_ID', 'MALFORMED_REQUEST_ID') ??
-    checkId(ids.idempotency_key, ID_PATTERN, 'MISSING_IDEMPOTENCY_KEY', 'MALFORMED_IDEMPOTENCY_KEY');
+    checkId(
+      ids.catalogue_operation_id,
+      ID_PATTERN,
+      'MISSING_CATALOGUE_OPERATION_ID',
+      'MALFORMED_CATALOGUE_OPERATION_ID',
+    ) ??
+    checkId(
+      ids.intent_id,
+      UUID_PATTERN,
+      'MISSING_INTENT_ID',
+      'MALFORMED_INTENT_ID',
+    ) ??
+    checkId(
+      ids.request_id,
+      UUID_PATTERN,
+      'MISSING_REQUEST_ID',
+      'MALFORMED_REQUEST_ID',
+    ) ??
+    checkId(
+      ids.idempotency_key,
+      ID_PATTERN,
+      'MISSING_IDEMPOTENCY_KEY',
+      'MALFORMED_IDEMPOTENCY_KEY',
+    );
   return failure ? fail(failure) : { ok: true };
 }
 
@@ -115,7 +151,8 @@ export function compareIdempotencyBinding(
 ): ReuseVerdict {
   if (!stored) return { outcome: 'NEW' };
   for (const field of BINDING_FIELDS) {
-    if (stored[field] !== presented[field]) return { outcome: 'CONFLICT', field };
+    if (stored[field] !== presented[field])
+      return { outcome: 'CONFLICT', field };
   }
   return { outcome: 'REPLAY' };
 }

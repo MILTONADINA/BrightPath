@@ -70,7 +70,10 @@ export async function proveByMutation<I>(
   const passedBefore = await passes(c, c.real, fixtureFactory);
   const mutants: MutantVerdict[] = [];
   for (const [name, impl] of Object.entries(c.mutants)) {
-    mutants.push({ mutant: name, killed: !(await passes(c, impl, fixtureFactory)) });
+    mutants.push({
+      mutant: name,
+      killed: !(await passes(c, impl, fixtureFactory)),
+    });
   }
   const passedAfterRestore = await passes(c, c.real, fixtureFactory);
   return {
@@ -79,7 +82,8 @@ export async function proveByMutation<I>(
     passedBefore,
     mutants,
     passedAfterRestore,
-    proven: passedBefore && passedAfterRestore && mutants.every((m) => m.killed),
+    proven:
+      passedBefore && passedAfterRestore && mutants.every((m) => m.killed),
   };
 }
 

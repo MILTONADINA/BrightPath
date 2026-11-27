@@ -19,7 +19,10 @@ import {
   assertWriteoffAdmissible,
   type LockedWriteoffObligation,
 } from './finance-writeoff-headroom.helper';
-import { approveWriteoff, prepareWriteoff } from './finance-writeoff-write.helper';
+import {
+  approveWriteoff,
+  prepareWriteoff,
+} from './finance-writeoff-write.helper';
 import { RecordBoundaryWriteoffService } from './finance-writeoff.service';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -40,7 +43,9 @@ const policy: policyHelper.RecordBoundaryWriteoffPolicy = {
   taxTreatmentDecided: true,
 };
 
-function obligation(over: Partial<LockedWriteoffObligation> = {}): LockedWriteoffObligation {
+function obligation(
+  over: Partial<LockedWriteoffObligation> = {},
+): LockedWriteoffObligation {
   return {
     invoiceId: INVOICE,
     studentId: 'student-1',
@@ -144,67 +149,136 @@ describe('FR-019 write-off boundary', () => {
     );
     expect(
       code(() =>
-        assertWriteoffWithinPolicy({ ...policy, noticeAppealDecided: false }, 'KES', amount),
+        assertWriteoffWithinPolicy(
+          { ...policy, noticeAppealDecided: false },
+          'KES',
+          amount,
+        ),
       ),
     ).toBe(ErrorCode.FINANCE_WRITEOFF_NOT_APPROVED);
     expect(
       code(() =>
-        assertWriteoffWithinPolicy({ ...policy, taxTreatmentDecided: false }, 'KES', amount),
+        assertWriteoffWithinPolicy(
+          { ...policy, taxTreatmentDecided: false },
+          'KES',
+          amount,
+        ),
       ),
     ).toBe(ErrorCode.FINANCE_WRITEOFF_NOT_APPROVED);
   });
 
   it('applies the threshold per currency and never converts', () => {
     expect(
-      code(() => assertWriteoffWithinPolicy(policy, 'KES', new Prisma.Decimal('5000.00'))),
+      code(() =>
+        assertWriteoffWithinPolicy(
+          policy,
+          'KES',
+          new Prisma.Decimal('5000.00'),
+        ),
+      ),
     ).toBeUndefined();
     expect(
-      code(() => assertWriteoffWithinPolicy(policy, 'KES', new Prisma.Decimal('5000.01'))),
+      code(() =>
+        assertWriteoffWithinPolicy(
+          policy,
+          'KES',
+          new Prisma.Decimal('5000.01'),
+        ),
+      ),
     ).toBe(ErrorCode.FINANCE_WRITEOFF_NOT_APPROVED);
     expect(
-      code(() => assertWriteoffWithinPolicy(policy, 'USD', new Prisma.Decimal('1.00'))),
+      code(() =>
+        assertWriteoffWithinPolicy(policy, 'USD', new Prisma.Decimal('1.00')),
+      ),
     ).toBe(ErrorCode.FINANCE_WRITEOFF_NOT_APPROVED);
   });
 
   it('refuses excess, a currency mismatch and a non-owing obligation', () => {
     const headroom = new Prisma.Decimal('6000.00');
     expect(
-      code(() => assertWriteoffAdmissible(obligation(), 'KES', new Prisma.Decimal('6000.01'), headroom)),
+      code(() =>
+        assertWriteoffAdmissible(
+          obligation(),
+          'KES',
+          new Prisma.Decimal('6000.01'),
+          headroom,
+        ),
+      ),
     ).toBe(ErrorCode.FINANCE_WRITEOFF_EXCEEDS_HEADROOM);
     expect(
-      code(() => assertWriteoffAdmissible(obligation(), 'KES', new Prisma.Decimal('0.00'), headroom)),
+      code(() =>
+        assertWriteoffAdmissible(
+          obligation(),
+          'KES',
+          new Prisma.Decimal('0.00'),
+          headroom,
+        ),
+      ),
     ).toBe(ErrorCode.FINANCE_WRITEOFF_EXCEEDS_HEADROOM);
     expect(
-      code(() => assertWriteoffAdmissible(obligation(), 'USD', new Prisma.Decimal('1.00'), headroom)),
+      code(() =>
+        assertWriteoffAdmissible(
+          obligation(),
+          'USD',
+          new Prisma.Decimal('1.00'),
+          headroom,
+        ),
+      ),
     ).toBe(ErrorCode.FINANCE_WRITEOFF_CURRENCY_MISMATCH);
     expect(
       code(() =>
-        assertWriteoffAdmissible(obligation({ status: 'cancelled' }), 'KES', new Prisma.Decimal('1.00'), headroom),
+        assertWriteoffAdmissible(
+          obligation({ status: 'cancelled' }),
+          'KES',
+          new Prisma.Decimal('1.00'),
+          headroom,
+        ),
       ),
     ).toBe(ErrorCode.FINANCE_WRITEOFF_STATE_CONFLICT);
     expect(
-      code(() => assertWriteoffAdmissible(obligation(), 'KES', new Prisma.Decimal('6000.00'), headroom)),
+      code(() =>
+        assertWriteoffAdmissible(
+          obligation(),
+          'KES',
+          new Prisma.Decimal('6000.00'),
+          headroom,
+        ),
+      ),
     ).toBeUndefined();
   });
 
   it('treats a payment that landed since the basis as a concurrent payment', () => {
     expect(
-      code(() => assertSettledBasis(obligation(), new Prisma.Decimal('3999.99'), null)),
-    ).toBe(ErrorCode.FINANCE_WRITEOFF_CONCURRENT_PAYMENT);
-    expect(
       code(() =>
-        assertSettledBasis(obligation(), new Prisma.Decimal('4000.00'), new Prisma.Decimal('9000.00')),
+        assertSettledBasis(obligation(), new Prisma.Decimal('3999.99'), null),
       ),
     ).toBe(ErrorCode.FINANCE_WRITEOFF_CONCURRENT_PAYMENT);
     expect(
-      code(() => assertSettledBasis(obligation(), new Prisma.Decimal('4000.00'), null)),
+      code(() =>
+        assertSettledBasis(
+          obligation(),
+          new Prisma.Decimal('4000.00'),
+          new Prisma.Decimal('9000.00'),
+        ),
+      ),
+    ).toBe(ErrorCode.FINANCE_WRITEOFF_CONCURRENT_PAYMENT);
+    expect(
+      code(() =>
+        assertSettledBasis(obligation(), new Prisma.Decimal('4000.00'), null),
+      ),
     ).toBeUndefined();
   });
 
   it('prepares one append-only fact with its audit row and never touches the invoice or its receipts', async () => {
-    jest.spyOn(headroomHelper, 'lockWriteoffObligation').mockResolvedValue(obligation());
-    jest.spyOn(headroomHelper, 'writeoffHeadroom').mockResolvedValue(new Prisma.Decimal('6000.00'));
-    jest.spyOn(policyHelper, 'resolveApprovedWriteoffPolicy').mockResolvedValue(policy);
+    jest
+      .spyOn(headroomHelper, 'lockWriteoffObligation')
+      .mockResolvedValue(obligation());
+    jest
+      .spyOn(headroomHelper, 'writeoffHeadroom')
+      .mockResolvedValue(new Prisma.Decimal('6000.00'));
+    jest
+      .spyOn(policyHelper, 'resolveApprovedWriteoffPolicy')
+      .mockResolvedValue(policy);
     const tx = mockTx();
     const view = await prepareWriteoff(tx as never, PREPARER, TENANT, leaf, {
       intent_id: INTENT,
@@ -218,14 +292,23 @@ describe('FR-019 write-off boundary', () => {
     expect(view.amount).toBe('1500.00');
     expect(tx.finance_writeoffs.create).toHaveBeenCalledTimes(1);
     const data = tx.finance_writeoffs.create.mock.calls[0][0].data;
-    expect(data).toMatchObject({ tenant_id: TENANT, organization_id: SCHOOL, currency: 'KES' });
+    expect(data).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      currency: 'KES',
+    });
     expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
     expect(tx.audit_logs.create.mock.calls[0][0].data).toMatchObject({
       action: 'FINANCE_WRITEOFF_PREPARE',
       tenant_id: TENANT,
       school_id: SCHOOL,
     });
-    for (const writer of [tx.invoices.update, tx.invoices.updateMany, tx.payments.update, tx.payments.updateMany]) {
+    for (const writer of [
+      tx.invoices.update,
+      tx.invoices.updateMany,
+      tx.payments.update,
+      tx.payments.updateMany,
+    ]) {
       expect(writer).not.toHaveBeenCalled();
     }
   });
@@ -234,7 +317,11 @@ describe('FR-019 write-off boundary', () => {
     const tx = mockTx();
     tx.finance_writeoffs.findFirst.mockResolvedValue(writeoffRow());
     expect(
-      await asyncCode(approveWriteoff(tx as never, PREPARER, TENANT, leaf, WRITEOFF, { intent_id: INTENT })),
+      await asyncCode(
+        approveWriteoff(tx as never, PREPARER, TENANT, leaf, WRITEOFF, {
+          intent_id: INTENT,
+        }),
+      ),
     ).toBe(ErrorCode.FINANCE_WRITEOFF_SEPARATION_REQUIRED);
     expect(tx.finance_writeoff_approvals.create).not.toHaveBeenCalled();
   });
@@ -244,43 +331,83 @@ describe('FR-019 write-off boundary', () => {
     tx.finance_writeoffs.findFirst.mockResolvedValue(writeoffRow());
     tx.finance_writeoff_approvals.findFirst
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ approved_by: APPROVER, approved_at: new Date() });
+      .mockResolvedValueOnce({
+        approved_by: APPROVER,
+        approved_at: new Date(),
+      });
     expect(
-      await asyncCode(approveWriteoff(tx as never, APPROVER, TENANT, leaf, WRITEOFF, { intent_id: INTENT })),
+      await asyncCode(
+        approveWriteoff(tx as never, APPROVER, TENANT, leaf, WRITEOFF, {
+          intent_id: INTENT,
+        }),
+      ),
     ).toBe(ErrorCode.FINANCE_WRITEOFF_STATE_CONFLICT);
 
     const sibling = mockTx();
-    sibling.finance_writeoffs.findFirst.mockResolvedValue(writeoffRow({ organization_id: SIBLING }));
+    sibling.finance_writeoffs.findFirst.mockResolvedValue(
+      writeoffRow({ organization_id: SIBLING }),
+    );
     expect(
-      await asyncCode(approveWriteoff(sibling as never, APPROVER, TENANT, leaf, WRITEOFF, { intent_id: INTENT })),
+      await asyncCode(
+        approveWriteoff(sibling as never, APPROVER, TENANT, leaf, WRITEOFF, {
+          intent_id: INTENT,
+        }),
+      ),
     ).toBe(ErrorCode.RECORD_BOUNDARY_NOT_FOUND);
     // A tenant-wide or group-root grant is not leaf authority.
     expect(
       await asyncCode(
-        approveWriteoff(tx as never, APPROVER, TENANT, { tenantWide: true, organizationIds: [] }, WRITEOFF, {
-          intent_id: INTENT,
-        }),
+        approveWriteoff(
+          tx as never,
+          APPROVER,
+          TENANT,
+          { tenantWide: true, organizationIds: [] },
+          WRITEOFF,
+          {
+            intent_id: INTENT,
+          },
+        ),
       ),
     ).toBe(ErrorCode.RECORD_BOUNDARY_NOT_FOUND);
   });
 
   it('approves under the lock with a separate principal and an audit row', async () => {
-    jest.spyOn(headroomHelper, 'lockWriteoffObligation').mockResolvedValue(obligation());
-    jest.spyOn(headroomHelper, 'writeoffHeadroom').mockResolvedValue(new Prisma.Decimal('6000.00'));
-    jest.spyOn(policyHelper, 'resolveApprovedWriteoffPolicy').mockResolvedValue(policy);
+    jest
+      .spyOn(headroomHelper, 'lockWriteoffObligation')
+      .mockResolvedValue(obligation());
+    jest
+      .spyOn(headroomHelper, 'writeoffHeadroom')
+      .mockResolvedValue(new Prisma.Decimal('6000.00'));
+    jest
+      .spyOn(policyHelper, 'resolveApprovedWriteoffPolicy')
+      .mockResolvedValue(policy);
     const tx = mockTx();
     tx.finance_writeoffs.findFirst.mockResolvedValue(writeoffRow());
     tx.finance_writeoff_approvals.findFirst
       .mockResolvedValueOnce(null) // intent replay
       .mockResolvedValueOnce(null) // already decided?
-      .mockResolvedValueOnce({ approved_by: APPROVER, approved_at: new Date() });
-    const view = await approveWriteoff(tx as never, APPROVER, TENANT, leaf, WRITEOFF, { intent_id: INTENT });
+      .mockResolvedValueOnce({
+        approved_by: APPROVER,
+        approved_at: new Date(),
+      });
+    const view = await approveWriteoff(
+      tx as never,
+      APPROVER,
+      TENANT,
+      leaf,
+      WRITEOFF,
+      { intent_id: INTENT },
+    );
     expect(view.state).toBe('APPROVED');
-    expect(tx.finance_writeoff_approvals.create.mock.calls[0][0].data).toMatchObject({
+    expect(
+      tx.finance_writeoff_approvals.create.mock.calls[0][0].data,
+    ).toMatchObject({
       prepared_by: PREPARER,
       approved_by: APPROVER,
       organization_id: SCHOOL,
     });
-    expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe('FINANCE_WRITEOFF_APPROVE');
+    expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe(
+      'FINANCE_WRITEOFF_APPROVE',
+    );
   });
 });

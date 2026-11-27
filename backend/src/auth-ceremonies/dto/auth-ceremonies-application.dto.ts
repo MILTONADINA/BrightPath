@@ -18,7 +18,10 @@ const INTENT_ID = /^[A-Za-z0-9._:-]{8,128}$/;
  * file reference is rejected as an unknown field rather than trusted.
  */
 export class AuthCeremoniesSubmitApplicationDto {
-  @ApiProperty({ format: 'uuid', description: 'Leaf school (ADR-006) applied to' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Leaf school (ADR-006) applied to',
+  })
   @IsUUID()
   organization_id!: string;
 

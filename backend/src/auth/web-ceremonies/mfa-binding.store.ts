@@ -48,7 +48,8 @@ const map = (r: Raw): FactorBindingRow => ({
   enrolmentHandleDigest: r.enrolment_handle_digest,
   enrolmentTenantId: r.enrolment_tenant_id,
   replacesBindingId: r.replaces_binding_id,
-  lastVerifiedStep: r.last_verified_step === null ? null : Number(r.last_verified_step),
+  lastVerifiedStep:
+    r.last_verified_step === null ? null : Number(r.last_verified_step),
   pendingExpiresAt: r.pending_expires_at,
 });
 
@@ -85,7 +86,9 @@ export class MfaBindingStore {
 
   find(userId: string, id: string): Promise<FactorBindingRow | null> {
     return this.run(async () => {
-      const row = await this.db.mfa_factor_bindings.findFirst({ where: { id, user_id: userId } });
+      const row = await this.db.mfa_factor_bindings.findFirst({
+        where: { id, user_id: userId },
+      });
       return row ? map(row) : null;
     });
   }
@@ -144,42 +147,66 @@ export class MfaBindingStore {
    * ACTIVE at time step `step`, in one transaction. False when either CAS loses
    * (the transaction rolls back, nothing changes).
    */
-  activate(binding: FactorBindingRow, step: number, nowMs: number, transaction?: Tx): Promise<boolean> {
+  activate(
+    binding: FactorBindingRow,
+    step: number,
+    nowMs: number,
+    transaction?: Tx,
+  ): Promise<boolean> {
     const now = new Date(nowMs);
     const activate = async (tx: Tx) => {
-        // Retire the replaced factor first so the two-active ceiling holds.
-        if (binding.replacesBindingId !== null) {
-          const replaced = await tx.mfa_factor_bindings.updateMany({
-            where: { id: binding.replacesBindingId, user_id: binding.userId, status: 'ACTIVE' },
-            data: { status: 'REPLACED', ended_at: now },
-          });
-          if (replaced.count !== 1) throw new Error('replaced factor changed');
-        }
-        const won = await tx.mfa_factor_bindings.updateMany({
+      // Retire the replaced factor first so the two-active ceiling holds.
+      if (binding.replacesBindingId !== null) {
+        const replaced = await tx.mfa_factor_bindings.updateMany({
           where: {
-            id: binding.id,
+            id: binding.replacesBindingId,
             user_id: binding.userId,
-            status: 'PENDING',
-            pending_expires_at: { gt: now },
+            status: 'ACTIVE',
           },
-          data: { status: 'ACTIVE', activated_at: now, last_verified_step: BigInt(step) },
+          data: { status: 'REPLACED', ended_at: now },
         });
-        // Losing the CAS rolls the replacement back with the transaction.
-        if (won.count !== 1) throw new Error('pending factor changed');
-        return true;
-      };
-    return this.run(() => transaction ? activate(transaction) : this.db.$transaction(activate)).catch(() => false);
+        if (replaced.count !== 1) throw new Error('replaced factor changed');
+      }
+      const won = await tx.mfa_factor_bindings.updateMany({
+        where: {
+          id: binding.id,
+          user_id: binding.userId,
+          status: 'PENDING',
+          pending_expires_at: { gt: now },
+        },
+        data: {
+          status: 'ACTIVE',
+          activated_at: now,
+          last_verified_step: BigInt(step),
+        },
+      });
+      // Losing the CAS rolls the replacement back with the transaction.
+      if (won.count !== 1) throw new Error('pending factor changed');
+      return true;
+    };
+    return this.run(() =>
+      transaction ? activate(transaction) : this.db.$transaction(activate),
+    ).catch(() => false);
   }
 
   /** Single-use TOTP per time step: a step at or below the last one loses. */
-  recordStep(binding: FactorBindingRow, step: number, transaction?: Tx): Promise<boolean> {
+  recordStep(
+    binding: FactorBindingRow,
+    step: number,
+    transaction?: Tx,
+  ): Promise<boolean> {
     return this.run(async () => {
-      const result = await (transaction ?? this.db).mfa_factor_bindings.updateMany({
+      const result = await (
+        transaction ?? this.db
+      ).mfa_factor_bindings.updateMany({
         where: {
           id: binding.id,
           user_id: binding.userId,
           status: 'ACTIVE',
-          OR: [{ last_verified_step: null }, { last_verified_step: { lt: BigInt(step) } }],
+          OR: [
+            { last_verified_step: null },
+            { last_verified_step: { lt: BigInt(step) } },
+          ],
         },
         data: { last_verified_step: BigInt(step) },
       });

@@ -132,10 +132,7 @@ describe('FR-021 / US-21.9 payer per-item obligations', () => {
   it('duplicate_payer_linkage: two live payers for one learner refuse; no first one is chosen', () => {
     const view = evaluatePayerObligationItems(
       input({
-        relationships: [
-          rel(),
-          rel({ party_id: OTHER.party_id }),
-        ],
+        relationships: [rel(), rel({ party_id: OTHER.party_id })],
       }),
     );
     expect(view.items).toEqual([]);
@@ -250,7 +247,10 @@ describe('FR-021 / US-21.9 payer per-item obligations', () => {
   it('currencies are never summed: each item keeps its own currency', () => {
     const view = evaluatePayerObligationItems(
       input({
-        invoices: [inv(), inv({ id: 'inv-2', currency: 'UGX', total_amount: '9' })],
+        invoices: [
+          inv(),
+          inv({ id: 'inv-2', currency: 'UGX', total_amount: '9' }),
+        ],
       }),
     );
     expect(view.items.map((i) => [i.currency, i.total_amount])).toEqual([
@@ -332,9 +332,14 @@ describe('FR-024 sponsor isolation', () => {
       effective_to: null,
       proof_ref: 'proof-1',
     };
-    expect(projectSponsorshipProof({ ...base, purpose: 'payer' }, AT)).toBeNull();
     expect(
-      projectSponsorshipProof({ ...base, purpose: 'sponsor', state: 'revoked' }, AT),
+      projectSponsorshipProof({ ...base, purpose: 'payer' }, AT),
+    ).toBeNull();
+    expect(
+      projectSponsorshipProof(
+        { ...base, purpose: 'sponsor', state: 'revoked' },
+        AT,
+      ),
     ).toBeNull();
   });
 });
@@ -463,7 +468,12 @@ describe('resolvePayerObligationItems read path', () => {
   });
 
   it('read-only: ending payer or sponsor cannot write guardian rows or payments here', async () => {
-    const { r } = reader({ own: [dbRel()], all: [dbRel()], invoices: [inv()], students: [enr()] });
+    const { r } = reader({
+      own: [dbRel()],
+      all: [dbRel()],
+      invoices: [inv()],
+      students: [enr()],
+    });
     const writes = {
       guardians: { update: jest.fn(), delete: jest.fn() },
       student_guardians: { update: jest.fn(), delete: jest.fn() },

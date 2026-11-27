@@ -776,16 +776,23 @@ describe('SecurityController', () => {
 // after a passing post-activation DEPLOYMENT verification of that artifact.
 // OWNER-GRANT-001 is undecided, so the grant table is empty; the test grants
 // the read capability to one principal through the capability module only.
-jest.mock('../common/capabilities/security-keys-supply-chain.capabilities', () => {
-  const actual = jest.requireActual(
-    '../common/capabilities/security-keys-supply-chain.capabilities',
-  );
-  return {
-    ...actual,
-    holdsSecurityKeysCapability: (principal: string | undefined, capability: string) =>
-      principal === 'operator-1' && capability === 'security.release_evidence.read',
-  };
-});
+jest.mock(
+  '../common/capabilities/security-keys-supply-chain.capabilities',
+  () => {
+    const actual = jest.requireActual(
+      '../common/capabilities/security-keys-supply-chain.capabilities',
+    );
+    return {
+      ...actual,
+      holdsSecurityKeysCapability: (
+        principal: string | undefined,
+        capability: string,
+      ) =>
+        principal === 'operator-1' &&
+        capability === 'security.release_evidence.read',
+    };
+  },
+);
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const {
@@ -814,7 +821,9 @@ describe('SecurityController', () => {
     population_count: 3,
     captured_at: new Date(Date.UTC(2026, 10, 12, 12, 0) - minutesAgo * 60_000),
   });
-  const operator = { user: { sub: 'operator-1', tenant_id: 'platform-1' } } as any;
+  const operator = {
+    user: { sub: 'operator-1', tenant_id: 'platform-1' },
+  } as any;
 
   async function handlerOver(rows: unknown[]) {
     const findMany = jest.fn().mockResolvedValue(rows);
@@ -843,7 +852,9 @@ describe('SecurityController', () => {
       .releaseEvidence(operator, { surface: 'backend' })
       .catch((e: unknown) => e);
     expect(missing).toBeInstanceOf(DomainException);
-    expect((missing as { code: string }).code).toBe('SECURITY.EVIDENCE.MISSING');
+    expect((missing as { code: string }).code).toBe(
+      'SECURITY.EVIDENCE.MISSING',
+    );
     expect((missing as { getStatus(): number }).getStatus()).toBe(503);
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { surface: 'backend' }, take: 100 }),
@@ -851,8 +862,13 @@ describe('SecurityController', () => {
 
     // Post-activation verification rejected the served artifact (a rebuilt or
     // wrong-branch artifact): reported, but with no verified digest.
-    ({ controller } = await handlerOver([evidenceRow('DEPLOYMENT', 'FAIL', 1), ...preDeploy]));
-    const rejected = await controller.releaseEvidence(operator, { surface: 'backend' });
+    ({ controller } = await handlerOver([
+      evidenceRow('DEPLOYMENT', 'FAIL', 1),
+      ...preDeploy,
+    ]));
+    const rejected = await controller.releaseEvidence(operator, {
+      surface: 'backend',
+    });
     expect(rejected.verified_artifact_digest).toBeNull();
     expect(rejected.complete).toBe(false);
 
@@ -867,14 +883,23 @@ describe('SecurityController', () => {
     ).rejects.toBeInstanceOf(DomainException);
 
     // The exact tested artifact, verified after activation: digest reported.
-    ({ controller } = await handlerOver([evidenceRow('DEPLOYMENT', 'PASS', 1), ...preDeploy]));
-    const verified = await controller.releaseEvidence(operator, { surface: 'backend' });
+    ({ controller } = await handlerOver([
+      evidenceRow('DEPLOYMENT', 'PASS', 1),
+      ...preDeploy,
+    ]));
+    const verified = await controller.releaseEvidence(operator, {
+      surface: 'backend',
+    });
     expect(verified.verified_artifact_digest).toBe(TESTED);
     expect(verified.complete).toBe(true);
-    expect(verified.evidence.map((e: { kind: string }) => e.kind)).toContain('DEPLOYMENT');
+    expect(verified.evidence.map((e: { kind: string }) => e.kind)).toContain(
+      'DEPLOYMENT',
+    );
 
     // Deny by default: a principal without the catalogue grant reads nothing.
-    ({ controller, findMany } = await handlerOver([evidenceRow('DEPLOYMENT', 'PASS', 1)]));
+    ({ controller, findMany } = await handlerOver([
+      evidenceRow('DEPLOYMENT', 'PASS', 1),
+    ]));
     await expect(
       controller.releaseEvidence(
         { user: { sub: 'tenant-admin', tenant_id: 't-1' } } as any,

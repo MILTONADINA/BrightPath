@@ -10,7 +10,11 @@ import { ICT_OPERATION } from '../../common/capabilities/ict-support.capabilitie
 import type { IctSupportCreateTicketDto } from '../dto/create-ticket.dto';
 import type { IctSupportTicketMutationDto } from '../dto/ict-ticket-response.dto';
 import { ICT_TICKET_BOUNDS } from '../dto/ict-ticket-vocabulary';
-import { type IctActorContext, ictCapabilityDenied, ictNotFound } from './ict-ticket-access.helper';
+import {
+  type IctActorContext,
+  ictCapabilityDenied,
+  ictNotFound,
+} from './ict-ticket-access.helper';
 import { writeIctTicketAudit } from './ict-ticket-audit.helper';
 import {
   clampCodePoints,
@@ -48,19 +52,26 @@ export async function createIctTicket(
     description: dto.description ?? null,
   });
   const title =
-    clampCodePoints(screened.values.title ?? '', ICT_TICKET_BOUNDS.TITLE_MAX).trim() ||
-    '[redacted]';
+    clampCodePoints(
+      screened.values.title ?? '',
+      ICT_TICKET_BOUNDS.TITLE_MAX,
+    ).trim() || '[redacted]';
   const description =
     screened.values.description === null
       ? null
-      : clampCodePoints(screened.values.description, ICT_TICKET_BOUNDS.DESCRIPTION_MAX);
+      : clampCodePoints(
+          screened.values.description,
+          ICT_TICKET_BOUNDS.DESCRIPTION_MAX,
+        );
   // Classified on the raw request (the result is an enum, never the text) so a
   // redaction marker cannot hide "reset my password" from the classifier.
   const escalation = classifyIctTicketEscalation({
     title: dto.title,
     description: dto.description ?? null,
   });
-  const notices = screened.removed.length ? [contentRedactedNotice(screened.removed)] : [];
+  const notices = screened.removed.length
+    ? [contentRedactedNotice(screened.removed)]
+    : [];
 
   const binding: IctIntentBinding = {
     tenantId: ctx.tenantId,
@@ -70,15 +81,22 @@ export async function createIctTicket(
     operation: OP,
     // Digest over screened values only: a stored hash of raw text could be
     // brute-forced back to a short secret.
-    digest: ictIntentDigest(OP, ctx.actorId, { organizationId: leafId, ticketId: null }, {
-      title,
-      description,
-      category: dto.category,
-      priority: dto.priority,
-    }),
+    digest: ictIntentDigest(
+      OP,
+      ctx.actorId,
+      { organizationId: leafId, ticketId: null },
+      {
+        title,
+        description,
+        category: dto.category,
+        priority: dto.priority,
+      },
+    ),
   };
 
-  const replay = async (ticketId: string): Promise<IctSupportTicketMutationDto> => {
+  const replay = async (
+    ticketId: string,
+  ): Promise<IctSupportTicketMutationDto> => {
     const row = await readTicketInLeaf(prisma, ctx.tenantId, leafId, ticketId);
     if (!row) throw ictNotFound(OP.operationId);
     return { ticket: toIctTicketDto(row), notices, replayed: true };

@@ -34,7 +34,10 @@ function service() {
   };
   return {
     prisma,
-    svc: new RecordBoundariesMessageDirectService(prisma as never, { resume: jest.fn() } as never),
+    svc: new RecordBoundariesMessageDirectService(
+      prisma as never,
+      { resume: jest.fn() } as never,
+    ),
   };
 }
 

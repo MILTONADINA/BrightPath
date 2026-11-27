@@ -21,8 +21,12 @@ jest.mock('../tenancy-lifecycle/quota-reservation.helper', () => ({
 const passThroughSeats = {
   holdOrCloseSaga: jest.fn().mockResolvedValue('seat-held-1'),
   guardEffect: jest.fn(
-    (_tenantId: string, _reservationId: string, _sagaId: string, effect: () => Promise<unknown>) =>
-      effect(),
+    (
+      _tenantId: string,
+      _reservationId: string,
+      _sagaId: string,
+      effect: () => Promise<unknown>,
+    ) => effect(),
   ),
   settleQuietly: jest.fn().mockResolvedValue(undefined),
 };

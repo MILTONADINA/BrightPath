@@ -24,7 +24,10 @@ export class TertiaryAttendanceDecisionPageQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Id of the last item of the previous page' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Id of the last item of the previous page',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;
@@ -35,7 +38,10 @@ export class TertiaryProjectionQueryDto {
   @IsUUID()
   learner_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Cohort (offering/unit) the sessions belong to' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Cohort (offering/unit) the sessions belong to',
+  })
   @IsUUID()
   cohort_id!: string;
 }
@@ -47,21 +53,38 @@ export class TertiaryProjectionViewDto {
   status_counts!: Record<string, number>;
   @ApiProperty() denominator!: number;
   @ApiProperty() is_complete!: boolean;
-  @ApiProperty({ description: 'Changes whenever a commit or correction in scope changes' })
+  @ApiProperty({
+    description: 'Changes whenever a commit or correction in scope changes',
+  })
   projection_version!: string;
-  @ApiProperty({ nullable: true, enum: ['policy_missing'], description: 'Never an eligibility verdict' })
+  @ApiProperty({
+    nullable: true,
+    enum: ['policy_missing'],
+    description: 'Never an eligibility verdict',
+  })
   signal!: 'policy_missing' | null;
 }
 
-export const TERTIARY_DECISION_KINDS = ['DECISION', 'OVERRIDE', 'CORRECTION'] as const;
+export const TERTIARY_DECISION_KINDS = [
+  'DECISION',
+  'OVERRIDE',
+  'CORRECTION',
+] as const;
 
 export class TertiaryRecordEligibilityDecisionDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intent_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() learner_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() cohort_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() exam_ref!: string;
-  @ApiProperty({ minimum: 1, maximum: 2147483647 }) @IsInt() @Min(1) @Max(2147483647) exam_version!: number;
-  @ApiProperty({ format: 'uuid', description: 'Approved ELIGIBILITY rule version' })
+  @ApiProperty({ minimum: 1, maximum: 2147483647 })
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  exam_version!: number;
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Approved ELIGIBILITY rule version',
+  })
   @IsUUID()
   rule_id!: string;
 
@@ -71,7 +94,11 @@ export class TertiaryRecordEligibilityDecisionDto {
   @MaxLength(128)
   projection_version!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'Current chain version (0 when none)' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 0,
+    description: 'Current chain version (0 when none)',
+  })
   @IsInt()
   @Min(0)
   @Max(2147483647)
@@ -102,12 +129,18 @@ export class TertiaryRecordEligibilityDecisionDto {
   @IsDateString()
   appeal_window_ends?: string;
 
-  @ApiPropertyOptional({ format: 'date-time', description: 'Required for OVERRIDE' })
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Required for OVERRIDE',
+  })
   @IsOptional()
   @IsDateString()
   override_expires?: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Required when base_version > 0' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Required when base_version > 0',
+  })
   @IsOptional()
   @IsUUID()
   supersedes_id?: string;
@@ -126,10 +159,14 @@ export class TertiaryEligibilityDecisionViewDto {
   @ApiProperty({ enum: TERTIARY_ELIGIBILITY_STATES }) state!: string;
   @ApiProperty({ enum: TERTIARY_DECISION_KINDS }) kind!: string;
   @ApiProperty() reason!: string;
-  @ApiProperty({ type: String, nullable: true }) notice_reference!: string | null;
-  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) appeal_window_ends!: string | null;
-  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) override_expires!: string | null;
-  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) supersedes_id!: string | null;
+  @ApiProperty({ type: String, nullable: true }) notice_reference!:
+    string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' })
+  appeal_window_ends!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' })
+  override_expires!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' })
+  supersedes_id!: string | null;
   @ApiProperty({ format: 'uuid' }) decided_by!: string;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
 }
@@ -148,7 +185,12 @@ export class TertiaryEligibilityHistoryPageDto {
 
 export class TertiaryExamEligibilityQueryDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() learner_id!: string;
-  @ApiProperty({ minimum: 1, maximum: 2147483647 }) @Type(() => Number) @IsInt() @Min(1) @Max(2147483647) exam_version!: number;
+  @ApiProperty({ minimum: 1, maximum: 2147483647 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  exam_version!: number;
   @ApiProperty({ format: 'uuid' }) @IsUUID() rule_id!: string;
 }
 
@@ -157,8 +199,18 @@ export class TertiaryExamEligibilityViewDto {
   @ApiProperty() exam_version!: number;
   @ApiProperty({ format: 'uuid' }) learner_id!: string;
   @ApiProperty({ enum: TERTIARY_ELIGIBILITY_STATES }) state!: string;
-  @ApiProperty({ enum: ['decision', 'not_required', 'policy_missing', 'no_decision', 'exception'] })
+  @ApiProperty({
+    enum: [
+      'decision',
+      'not_required',
+      'policy_missing',
+      'no_decision',
+      'exception',
+    ],
+  })
   source!: string;
-  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) decision_id!: string | null;
-  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) exception_id!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) decision_id!:
+    string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) exception_id!:
+    string | null;
 }

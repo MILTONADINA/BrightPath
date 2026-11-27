@@ -102,10 +102,7 @@ export interface CatalogueEntry {
 }
 
 export type RevalidationKind =
-  | 'ENTITLEMENT'
-  | 'RELATIONSHIP'
-  | 'PROFILE'
-  | 'PROVIDER_GATE';
+  'ENTITLEMENT' | 'RELATIONSHIP' | 'PROFILE' | 'PROVIDER_GATE';
 
 export type CatalogueDefect =
   | 'MISSING_MAPPING'
@@ -165,37 +162,76 @@ export function validateCatalogueEntry(
   const out: CatalogueFinding[] = [];
   const id = entry.catalogue_operation_id;
   if (blank(id) || !ID_PATTERN.test(id)) {
-    out.push({ defect: 'INCOMPLETE_METADATA', subject: String(id), detail: 'catalogue_operation_id' });
+    out.push({
+      defect: 'INCOMPLETE_METADATA',
+      subject: String(id),
+      detail: 'catalogue_operation_id',
+    });
   }
   for (const field of METADATA_FIELDS) {
-    if (blank(entry[field])) out.push({ defect: 'INCOMPLETE_METADATA', subject: id, detail: field });
+    if (blank(entry[field]))
+      out.push({ defect: 'INCOMPLETE_METADATA', subject: id, detail: field });
   }
-  if (!Array.isArray(entry.acceptance_ids) || entry.acceptance_ids.length === 0) {
-    out.push({ defect: 'INCOMPLETE_METADATA', subject: id, detail: 'acceptance_ids' });
+  if (
+    !Array.isArray(entry.acceptance_ids) ||
+    entry.acceptance_ids.length === 0
+  ) {
+    out.push({
+      defect: 'INCOMPLETE_METADATA',
+      subject: id,
+      detail: 'acceptance_ids',
+    });
   }
   if (!Array.isArray(entry.signals) || entry.signals.length === 0) {
     out.push({ defect: 'INCOMPLETE_METADATA', subject: id, detail: 'signals' });
   }
   for (const field of AUTHZ_FIELDS) {
     if (blank(entry[field])) {
-      out.push({ defect: 'MISSING_AUTHORIZATION_CONTRACT', subject: id, detail: field });
+      out.push({
+        defect: 'MISSING_AUTHORIZATION_CONTRACT',
+        subject: id,
+        detail: field,
+      });
     }
   }
-  if (!Array.isArray(entry.effect_time_revalidation) || entry.effect_time_revalidation.length === 0) {
-    out.push({ defect: 'MISSING_AUTHORIZATION_CONTRACT', subject: id, detail: 'effect_time_revalidation' });
+  if (
+    !Array.isArray(entry.effect_time_revalidation) ||
+    entry.effect_time_revalidation.length === 0
+  ) {
+    out.push({
+      defect: 'MISSING_AUTHORIZATION_CONTRACT',
+      subject: id,
+      detail: 'effect_time_revalidation',
+    });
   }
-  if (FAMILY_MARKERS.some((m) => entry.binding?.includes(m)) || /\/$/.test(entry.binding ?? '')) {
-    out.push({ defect: 'FAMILY_ONLY_BINDING', subject: id, detail: entry.binding });
+  if (
+    FAMILY_MARKERS.some((m) => entry.binding?.includes(m)) ||
+    /\/$/.test(entry.binding ?? '')
+  ) {
+    out.push({
+      defect: 'FAMILY_ONLY_BINDING',
+      subject: id,
+      detail: entry.binding,
+    });
   }
-  if (entry.effect_class === 'BOUNDED_GRAPH' && !(Number.isInteger(entry.effect_bound) && (entry.effect_bound ?? 0) > 0)) {
+  if (
+    entry.effect_class === 'BOUNDED_GRAPH' &&
+    !(Number.isInteger(entry.effect_bound) && (entry.effect_bound ?? 0) > 0)
+  ) {
     out.push({ defect: 'UNBOUNDED_EFFECT', subject: id });
   }
   if (entry.effect_class !== 'NONE' && entry.idempotency !== 'INTENT_ID') {
-    out.push({ defect: 'INCOMPLETE_METADATA', subject: id, detail: 'idempotency' });
+    out.push({
+      defect: 'INCOMPLETE_METADATA',
+      subject: id,
+      detail: 'idempotency',
+    });
   }
   if (
     entry.operation_class === 'PROVIDER_CALLBACK' &&
-    (entry.boot_rule !== 'PROVIDER_AUTHENTICATED' || entry.idempotency !== 'INTENT_ID' || !entry.gates?.includes('tenant-correlation'))
+    (entry.boot_rule !== 'PROVIDER_AUTHENTICATED' ||
+      entry.idempotency !== 'INTENT_ID' ||
+      !entry.gates?.includes('tenant-correlation'))
   ) {
     out.push({ defect: 'CALLBACK_UNAUTHENTICATED', subject: id });
   }
@@ -248,9 +284,15 @@ export function validateCatalogue(
     findings.push(...validateCatalogueEntry(entry));
     const prior = byId.get(entry.catalogue_operation_id);
     if (prior && prior.binding === entry.binding) {
-      findings.push({ defect: 'DUPLICATE_ID', subject: entry.catalogue_operation_id });
+      findings.push({
+        defect: 'DUPLICATE_ID',
+        subject: entry.catalogue_operation_id,
+      });
     } else if (prior && !sameSemantics(prior, entry)) {
-      findings.push({ defect: 'ALIAS_SEMANTICS_DIFFER', subject: entry.catalogue_operation_id });
+      findings.push({
+        defect: 'ALIAS_SEMANTICS_DIFFER',
+        subject: entry.catalogue_operation_id,
+      });
     } else if (!prior) {
       byId.set(entry.catalogue_operation_id, entry);
     }
@@ -260,14 +302,23 @@ export function validateCatalogue(
       byBinding.set(entry.binding, entry);
     }
     if (!artifactMembers.includes(entry.artifact_member)) {
-      findings.push({ defect: 'WRONG_ARTIFACT', subject: entry.catalogue_operation_id, detail: entry.artifact_member });
+      findings.push({
+        defect: 'WRONG_ARTIFACT',
+        subject: entry.catalogue_operation_id,
+        detail: entry.artifact_member,
+      });
     }
   }
   for (const c of compiled) {
     const entry = byBinding.get(c.binding);
-    if (!entry) findings.push({ defect: 'MISSING_MAPPING', subject: c.binding });
+    if (!entry)
+      findings.push({ defect: 'MISSING_MAPPING', subject: c.binding });
     else if (entry.artifact_member !== c.artifact_member) {
-      findings.push({ defect: 'WRONG_ARTIFACT', subject: entry.catalogue_operation_id, detail: c.artifact_member });
+      findings.push({
+        defect: 'WRONG_ARTIFACT',
+        subject: entry.catalogue_operation_id,
+        detail: c.artifact_member,
+      });
     }
   }
   const compiledSet = new Set(compiled.map((c) => c.binding));
@@ -294,18 +345,29 @@ function sameSemantics(a: CatalogueEntry, b: CatalogueEntry): boolean {
   );
 }
 
-function dependencyFindings(byId: Map<string, CatalogueEntry>): CatalogueFinding[] {
+function dependencyFindings(
+  byId: Map<string, CatalogueEntry>,
+): CatalogueFinding[] {
   const out: CatalogueFinding[] = [];
   for (const entry of byId.values()) {
     for (const dep of entry.dependencies ?? []) {
-      if (!byId.has(dep)) out.push({ defect: 'UNKNOWN_DEPENDENCY', subject: entry.catalogue_operation_id, detail: dep });
+      if (!byId.has(dep))
+        out.push({
+          defect: 'UNKNOWN_DEPENDENCY',
+          subject: entry.catalogue_operation_id,
+          detail: dep,
+        });
     }
   }
   const state = new Map<string, 'visiting' | 'done'>();
   const visit = (id: string, path: string[]): void => {
     if (state.get(id) === 'done') return;
     if (state.get(id) === 'visiting') {
-      out.push({ defect: 'CYCLIC_DEPENDENCY', subject: id, detail: [...path, id].join(' -> ') });
+      out.push({
+        defect: 'CYCLIC_DEPENDENCY',
+        subject: id,
+        detail: [...path, id].join(' -> '),
+      });
       return;
     }
     state.set(id, 'visiting');
@@ -319,8 +381,12 @@ function dependencyFindings(byId: Map<string, CatalogueEntry>): CatalogueFinding
 }
 
 /** FR-012: every boot/meta kind needs at least one explicitly classed entry. */
-export function missingBootRouteKinds(entries: readonly CatalogueEntry[]): BootRouteKind[] {
-  const present = new Set(entries.map((e) => e.boot_route_kind).filter(Boolean));
+export function missingBootRouteKinds(
+  entries: readonly CatalogueEntry[],
+): BootRouteKind[] {
+  const present = new Set(
+    entries.map((e) => e.boot_route_kind).filter(Boolean),
+  );
   return BOOT_ROUTE_KINDS.filter((k) => !present.has(k));
 }
 
@@ -328,7 +394,11 @@ export function missingBootRouteKinds(entries: readonly CatalogueEntry[]): BootR
 
 export type GateDecision =
   | { allow: true; catalogue_operation_id: string }
-  | { allow: false; code: 'RELEASE.OPERATION.DISABLED' | 'RELEASE.AUTHORITY.UNAVAILABLE'; reason: GateDenyReason };
+  | {
+      allow: false;
+      code: 'RELEASE.OPERATION.DISABLED' | 'RELEASE.AUTHORITY.UNAVAILABLE';
+      reason: GateDenyReason;
+    };
 
 export type GateDenyReason =
   | 'UNLISTED_BINDING'
@@ -353,18 +423,39 @@ export interface GateInput {
  */
 export function gateOperation(input: GateInput): GateDecision {
   if (input.admitted === null) {
-    return { allow: false, code: 'RELEASE.AUTHORITY.UNAVAILABLE', reason: 'AUTHORITY_UNAVAILABLE' };
+    return {
+      allow: false,
+      code: 'RELEASE.AUTHORITY.UNAVAILABLE',
+      reason: 'AUTHORITY_UNAVAILABLE',
+    };
   }
   const entry = input.catalogue.get(input.binding);
-  if (!entry) return { allow: false, code: 'RELEASE.OPERATION.DISABLED', reason: 'UNLISTED_BINDING' };
+  if (!entry)
+    return {
+      allow: false,
+      code: 'RELEASE.OPERATION.DISABLED',
+      reason: 'UNLISTED_BINDING',
+    };
   if (validateCatalogueEntry(entry).length > 0) {
-    return { allow: false, code: 'RELEASE.OPERATION.DISABLED', reason: 'METADATA_MISSING' };
+    return {
+      allow: false,
+      code: 'RELEASE.OPERATION.DISABLED',
+      reason: 'METADATA_MISSING',
+    };
   }
   if (!input.admitted.has(entry.catalogue_operation_id)) {
-    return { allow: false, code: 'RELEASE.OPERATION.DISABLED', reason: 'NOT_ADMITTED' };
+    return {
+      allow: false,
+      code: 'RELEASE.OPERATION.DISABLED',
+      reason: 'NOT_ADMITTED',
+    };
   }
   if (input.tenant_disabled?.has(entry.catalogue_operation_id)) {
-    return { allow: false, code: 'RELEASE.OPERATION.DISABLED', reason: 'TENANT_DISABLED' };
+    return {
+      allow: false,
+      code: 'RELEASE.OPERATION.DISABLED',
+      reason: 'TENANT_DISABLED',
+    };
   }
   return { allow: true, catalogue_operation_id: entry.catalogue_operation_id };
 }
@@ -402,11 +493,17 @@ export function revalidateAtEffectTime(
   };
   const declared = entry.effect_time_revalidation ?? [];
   if (declared.length === 0) {
-    return { decision: 'DENY_BEFORE_EFFECT', failed: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE', 'PROVIDER_GATE'] };
+    return {
+      decision: 'DENY_BEFORE_EFFECT',
+      failed: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE', 'PROVIDER_GATE'],
+    };
   }
   const failed = declared.filter((k) => !checks[k]);
   if (failed.length === 0) return { decision: 'PROCEED' };
-  if (facts.effect_initiated && entry.operation_class === 'RECONCILIATION_RECOVERY') {
+  if (
+    facts.effect_initiated &&
+    entry.operation_class === 'RECONCILIATION_RECOVERY'
+  ) {
     return { decision: 'RECONCILE_ONLY', failed };
   }
   return { decision: 'DENY_BEFORE_EFFECT', failed };
@@ -441,7 +538,9 @@ export interface CallbackFacts {
  * authentication, tenant correlation and idempotency; a replay returns the
  * recorded outcome and applies nothing.
  */
-export function callbackVerdict(f: CallbackFacts): 'APPLY' | 'REPLAY_NO_EFFECT' | 'DENY' {
+export function callbackVerdict(
+  f: CallbackFacts,
+): 'APPLY' | 'REPLAY_NO_EFFECT' | 'DENY' {
   if (!f.provider_signature_valid || !f.tenant_correlated) return 'DENY';
   return f.event_already_recorded ? 'REPLAY_NO_EFFECT' : 'APPLY';
 }

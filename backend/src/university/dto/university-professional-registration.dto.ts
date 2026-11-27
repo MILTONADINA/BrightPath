@@ -29,7 +29,10 @@ export class InstitutionModelRegistrationCaseCreateDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (idempotency).' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (idempotency).',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -37,7 +40,10 @@ export class InstitutionModelRegistrationCaseCreateDto {
   @IsUUID()
   learner_student_id!: string;
 
-  @ApiProperty({ maxLength: 120, description: 'Exact selected regulator reference.' })
+  @ApiProperty({
+    maxLength: 120,
+    description: 'Exact selected regulator reference.',
+  })
   @IsString()
   @Length(1, 120)
   regulator_ref!: string;
@@ -46,7 +52,10 @@ export class InstitutionModelRegistrationCaseCreateDto {
   @Matches(/^[A-Z]{2}$/)
   jurisdiction_code!: string;
 
-  @ApiProperty({ maxLength: 120, description: 'Exact professional route reference.' })
+  @ApiProperty({
+    maxLength: 120,
+    description: 'Exact professional route reference.',
+  })
   @IsString()
   @Length(1, 120)
   route_ref!: string;
@@ -63,7 +72,10 @@ export class InstitutionModelRegistrationCaseCreateDto {
 }
 
 export class InstitutionModelRegistrationEvidenceDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (idempotency).' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (idempotency).',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -109,7 +121,8 @@ export class InstitutionModelRegistrationCaseDto {
 export class InstitutionModelRegistrationBindingDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) checklist_item_id!: string;
-  @ApiProperty({ enum: REGISTRATION_EVIDENCE_SOURCES }) evidence_source!: string;
+  @ApiProperty({ enum: REGISTRATION_EVIDENCE_SOURCES })
+  evidence_source!: string;
   @ApiProperty({
     enum: ['verified', 'pending', 'expired', 'disputed', 'unverified'],
   })
@@ -121,13 +134,23 @@ export class InstitutionModelRegistrationBindingDto {
 }
 
 export class InstitutionModelReadinessItemDto {
-  @ApiProperty({ format: 'uuid', description: 'Checklist item id to bind evidence against.' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Checklist item id to bind evidence against.',
+  })
   checklist_item_id!: string;
 
   @ApiProperty() item_key!: string;
   @ApiProperty() label!: string;
   @ApiProperty({
-    enum: ['verified', 'pending', 'expired', 'disputed', 'unverified', 'missing'],
+    enum: [
+      'verified',
+      'pending',
+      'expired',
+      'disputed',
+      'unverified',
+      'missing',
+    ],
   })
   state!: string;
   @ApiProperty() requires_verified!: boolean;
@@ -149,7 +172,8 @@ export class InstitutionModelReadinessDto {
   @ApiProperty() stale!: boolean;
   @ApiProperty({ nullable: true, type: String }) stale_reason!: string | null;
   @ApiProperty({
-    description: 'Preparation readiness only; never eligibility or registration.',
+    description:
+      'Preparation readiness only; never eligibility or registration.',
   })
   preparation_ready!: boolean;
   @ApiProperty({ enum: [false] }) submitted_to_regulator!: false;

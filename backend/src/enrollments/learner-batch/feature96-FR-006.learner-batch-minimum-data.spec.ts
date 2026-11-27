@@ -8,16 +8,26 @@ const pipe = new ValidationPipe({
   forbidNonWhitelisted: true,
   transform: true,
 });
-const meta = { type: 'body' as const, metatype: Feature96LearnerBatchCreateDto };
+const meta = {
+  type: 'body' as const,
+  metatype: Feature96LearnerBatchCreateDto,
+};
 
 function withItem(item: Record<string, unknown>) {
-  return { intent_id: INTENT, organization_id: SCHOOL, academic_year_id: YEAR, items: [item] };
+  return {
+    intent_id: INTENT,
+    organization_id: SCHOOL,
+    academic_year_id: YEAR,
+    items: [item],
+  };
 }
 
 describe('Feature 96 FR-006 (BP-BLUEPRINT-0472-001): minimum roster data only, no file', () => {
   it('accepts name, learner number, period, cohort and status', async () => {
     const { date_of_birth: _d, gender: _g, ...minimum } = rosterItem(1);
-    await expect(pipe.transform(withItem(minimum), meta)).resolves.toBeDefined();
+    await expect(
+      pipe.transform(withItem(minimum), meta),
+    ).resolves.toBeDefined();
   });
 
   it.each([
@@ -41,10 +51,16 @@ describe('Feature 96 FR-006 (BP-BLUEPRINT-0472-001): minimum roster data only, n
   });
 
   it('the batch route declares JSON only and registers no file interceptor', () => {
-    const consumes = Reflect.getMetadata('swagger/apiConsumes', LearnerBatchController);
+    const consumes = Reflect.getMetadata(
+      'swagger/apiConsumes',
+      LearnerBatchController,
+    );
     expect(consumes).toEqual(['application/json']);
     const interceptors =
-      Reflect.getMetadata('__interceptors__', LearnerBatchController.prototype.create) ?? [];
+      Reflect.getMetadata(
+        '__interceptors__',
+        LearnerBatchController.prototype.create,
+      ) ?? [];
     expect(interceptors).toHaveLength(0);
   });
 });

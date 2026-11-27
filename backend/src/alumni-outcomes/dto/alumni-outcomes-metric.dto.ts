@@ -39,51 +39,76 @@ export class AlumniOutcomesActivateMetricDto {
   name!: string;
 
   @ApiPropertyOptional({ maxLength: 200 })
-  @IsOptional() @IsString() @MaxLength(200)
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
   event_inventory_ref?: string;
 
   @ApiPropertyOptional({ maxLength: 500 })
-  @IsOptional() @IsString() @MaxLength(500)
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
   purpose?: string;
 
   @ApiPropertyOptional({ maxLength: 200 })
-  @IsOptional() @IsString() @MaxLength(200)
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
   legal_basis_ref?: string;
 
   @ApiPropertyOptional({ maxLength: 500 })
-  @IsOptional() @IsString() @MaxLength(500)
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
   population?: string;
 
   @ApiPropertyOptional({ maxLength: 500 })
-  @IsOptional() @IsString() @MaxLength(500)
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
   denominator_rule?: string;
 
   @ApiPropertyOptional({ maxLength: 500 })
-  @IsOptional() @IsString() @MaxLength(500)
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
   nonresponse_rule?: string;
 
   @ApiPropertyOptional({ maxLength: 200 })
-  @IsOptional() @IsString() @MaxLength(200)
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
   window?: string;
 
   @ApiPropertyOptional({ maxLength: 200 })
-  @IsOptional() @IsString() @MaxLength(200)
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
   retention?: string;
 
   @ApiPropertyOptional({ minimum: 10, maximum: 100000 })
-  @IsOptional() @IsInt() @Min(1) @Max(100000)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100000)
   min_cohort?: number;
 
   @ApiPropertyOptional({ maxLength: 500 })
-  @IsOptional() @IsString() @MaxLength(500)
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
   access_rule?: string;
 
   @ApiPropertyOptional({ maxLength: 200 })
-  @IsOptional() @IsString() @MaxLength(200)
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
   correction_route?: string;
 
   @ApiPropertyOptional({ maxLength: 200 })
-  @IsOptional() @IsString() @MaxLength(200)
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
   kill_switch_owner_ref?: string;
 }
 
@@ -100,8 +125,13 @@ export class AlumniOutcomesWithdrawMetricDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Compare-and-set version' })
-  @IsInt() @Min(1)
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Compare-and-set version',
+  })
+  @IsInt()
+  @Min(1)
   @Max(2147483647)
   expected_version!: number;
 
@@ -110,7 +140,8 @@ export class AlumniOutcomesWithdrawMetricDto {
   reason_code!: (typeof ALUMNI_OUTCOMES_WITHDRAWAL_REASONS)[number];
 
   @ApiProperty({ maxLength: 200, description: 'Correction record reference' })
-  @IsString() @Length(1, 200)
+  @IsString()
+  @Length(1, 200)
   correction_ref!: string;
 }
 
@@ -121,7 +152,8 @@ export class AlumniOutcomesKillSwitchDto {
 
   @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @Transform(({ value }) => Number(value))
-  @IsInt() @Min(1)
+  @IsInt()
+  @Min(1)
   @Max(2147483647)
   expected_version!: number;
 }

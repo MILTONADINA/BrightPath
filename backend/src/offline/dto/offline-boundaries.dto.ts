@@ -45,7 +45,9 @@ export class OfflineBoundariesManifestDto {
   @ApiProperty({ enum: ['off', 'on'] })
   pwa_mode!: 'off' | 'on';
 
-  @ApiProperty({ description: 'True when the surface may retain nothing offline.' })
+  @ApiProperty({
+    description: 'True when the surface may retain nothing offline.',
+  })
   retains_nothing!: boolean;
 
   @ApiProperty({ type: [OfflineBoundariesJourneyDto], maxItems: 100 })

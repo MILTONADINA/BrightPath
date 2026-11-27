@@ -12,7 +12,11 @@ export const SECTION = '00000000-0000-4000-8000-0000000000e1';
 export const ACTOR = '00000000-0000-4000-8000-0000000000f1';
 
 export const SCOPE = { tenantId: TENANT, organizationId: SCHOOL_A };
-export const TARGET = { studentId: STUDENT, termId: TERM, classSectionId: SECTION };
+export const TARGET = {
+  studentId: STUDENT,
+  termId: TERM,
+  classSectionId: SECTION,
+};
 
 export function gradeRow(
   id: string,
@@ -66,7 +70,9 @@ export function sourceDb(rows: unknown[], pendingRevisions = 0, policy = true) {
   };
 }
 
-export async function domainCode(work: () => unknown): Promise<string | undefined> {
+export async function domainCode(
+  work: () => unknown,
+): Promise<string | undefined> {
   try {
     await work();
   } catch (error) {

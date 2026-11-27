@@ -19,7 +19,8 @@ export class RecordBoundariesTransferSourceDecisionDto {
   reason?: string;
 
   @ApiProperty({
-    description: 'Client intent id; a retry with the same intent returns the same decision',
+    description:
+      'Client intent id; a retry with the same intent returns the same decision',
     format: 'uuid',
   })
   @IsUUID()
@@ -43,7 +44,8 @@ export class RecordBoundariesTransferDestinationDecisionDto {
   reason?: string;
 
   @ApiProperty({
-    description: 'Client intent id; a retry with the same intent returns the same decision',
+    description:
+      'Client intent id; a retry with the same intent returns the same decision',
     format: 'uuid',
   })
   @IsUUID()

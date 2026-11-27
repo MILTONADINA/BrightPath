@@ -16,7 +16,8 @@
 import Joi from 'joi';
 
 export const AUTH_JWKS_VALIDATION_MODES = ['enforce', 'dual'] as const;
-export type AuthJwksValidationMode = (typeof AUTH_JWKS_VALIDATION_MODES)[number];
+export type AuthJwksValidationMode =
+  (typeof AUTH_JWKS_VALIDATION_MODES)[number];
 
 export const jwksValidationEnvConfig = {
   AUTH_JWKS_VALIDATION: Joi.string().valid(...AUTH_JWKS_VALIDATION_MODES),

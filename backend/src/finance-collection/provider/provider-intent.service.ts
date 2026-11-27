@@ -84,7 +84,12 @@ export class ProviderIntentService {
     if (row.state === 'reserved' && !row.dispatched_at) {
       await this.dispatch(row, actorId);
     }
-    const current = await loadIntentInScope(this.prisma, tenantId, scope, row.id);
+    const current = await loadIntentInScope(
+      this.prisma,
+      tenantId,
+      scope,
+      row.id,
+    );
     return toIntentResponse(current);
   }
 

@@ -55,18 +55,17 @@ function operation(operationId: string): SyncOperationRecordDto {
 }
 
 function routesOf(controller: object): Array<{ method: string; path: string }> {
-  const proto = (controller as { prototype: Record<string, unknown> }).prototype;
+  const proto = (controller as { prototype: Record<string, unknown> })
+    .prototype;
   return Object.getOwnPropertyNames(proto)
     .filter((name) => name !== 'constructor')
     .map((name) => proto[name])
     .filter((fn) => typeof fn === 'function')
     .flatMap((fn) => {
       const method = Reflect.getMetadata(METHOD_METADATA, fn as object) as
-        | RequestMethod
-        | undefined;
+        RequestMethod | undefined;
       const path = Reflect.getMetadata(PATH_METADATA, fn as object) as
-        | string
-        | undefined;
+        string | undefined;
       return method === undefined
         ? []
         : [{ method: RequestMethod[method], path: String(path) }];
@@ -90,7 +89,7 @@ describe('US-57.7 installability and caching expose no unproven transports (BP-O
   it('US-57.7: the offline write surface is exactly the generated operation, batch and authenticated status routes', () => {
     expect(
       routesOf(SyncOperationController).sort((a, b) =>
-        (a.path < b.path ? -1 : 1),
+        a.path < b.path ? -1 : 1,
       ),
     ).toEqual([
       { method: 'POST', path: 'intents' },
@@ -106,29 +105,47 @@ describe('US-57.7 installability and caching expose no unproven transports (BP-O
     for (const id of SYNC_OFFLINE_RELEASE_PROFILE.operations) {
       expect(SYNC_OPERATION_IDS).toContain(id);
       expect(id).not.toMatch(UNPROVEN_TRANSPORT);
-      expect(SYNC_OPERATION_CATALOGUE[id].action).toMatch(/^(?:upsert|delete)$/);
+      expect(SYNC_OPERATION_CATALOGUE[id].action).toMatch(
+        /^(?:upsert|delete)$/,
+      );
     }
     for (const dataset of SYNC_OFFLINE_RELEASE_PROFILE.datasets) {
       expect(dataset).not.toMatch(UNPROVEN_TRANSPORT);
     }
   });
 
-  it.each(['peer_sync.upsert', 'predictive_cache.preload', 'background_delivery.send', 'device_bytes.recover'])(
+  it.each([
+    'peer_sync.upsert',
+    'predictive_cache.preload',
+    'background_delivery.send',
+    'device_bytes.recover',
+  ])(
     'US-57.7: a requested %s operation is refused even if a profile lists it',
     (requested) => {
       const widened = {
         ...SYNC_OFFLINE_RELEASE_PROFILE,
         operations: [...SYNC_OPERATION_IDS, requested],
       } as unknown as SyncOfflineProfile;
-      expect(isOperationListed(SYNC_OFFLINE_RELEASE_PROFILE, requested)).toBe(false);
+      expect(isOperationListed(SYNC_OFFLINE_RELEASE_PROFILE, requested)).toBe(
+        false,
+      );
       expect(() =>
-        validateOperation(operation(requested), widened, SYNC_OPERATION_JOURNEYS),
-      ).toThrow(expect.objectContaining({ code: ErrorCode.SYNC_ENVELOPE_REFUSED }));
+        validateOperation(
+          operation(requested),
+          widened,
+          SYNC_OPERATION_JOURNEYS,
+        ),
+      ).toThrow(
+        expect.objectContaining({ code: ErrorCode.SYNC_ENVELOPE_REFUSED }),
+      );
     },
   );
 
   it('US-57.7: the profile records that it is not yet signed, rather than claiming a signature', () => {
-    const source = readFileSync(join(__dirname, 'sync-offline-profile.ts'), 'utf8');
+    const source = readFileSync(
+      join(__dirname, 'sync-offline-profile.ts'),
+      'utf8',
+    );
     expect(source).toMatch(/Not yet cryptographically signed/);
   });
 });
@@ -143,10 +160,16 @@ describe('US-57.7 real mutants and two-device cases prove the offline boundaries
     ['timestamp cursor', /timestamp-cursor mutant[^']*fails the matrix/],
     ['missing partitions', /missing-partition mutant[^']*fails the matrix/],
     ['discard-on-conflict', /discard-on-conflict mutant[^']*fails the matrix/],
-    ['duplicate operation identity', /duplicate-operation-identity mutant[^']*fails the matrix/],
-  ])('US-57.7: the matrix mutates the %s boundary and requires the mutant to fail', (_label, pattern) => {
-    expect(matrix).toMatch(pattern);
-  });
+    [
+      'duplicate operation identity',
+      /duplicate-operation-identity mutant[^']*fails the matrix/,
+    ],
+  ])(
+    'US-57.7: the matrix mutates the %s boundary and requires the mutant to fail',
+    (_label, pattern) => {
+      expect(matrix).toMatch(pattern);
+    },
+  );
 
   it('US-57.7: the real implementation must pass every matrix row', () => {
     expect(matrix).toMatch(/the real implementation passes every matrix row/);
@@ -154,12 +177,17 @@ describe('US-57.7 real mutants and two-device cases prove the offline boundaries
 
   it('US-57.7: a missing result is MISSING and can never be replaced by a generic PASS', () => {
     expect(matrix).toMatch(/missing result is reported MISSING/);
-    expect(matrix).toMatch(/passed:\s*failed\.length === 0 && missing\.length === 0/);
+    expect(matrix).toMatch(
+      /passed:\s*failed\.length === 0 && missing\.length === 0/,
+    );
   });
 
   it.each([
     ['cursor tombstones and full resync', /cursor tombstones and full resync/],
-    ['dependency order and long disconnect', /dependency order and long disconnect/],
+    [
+      'dependency order and long disconnect',
+      /dependency order and long disconnect/,
+    ],
     ['capacity pressure', /capacity pressure/],
     ['schema migration', /schema migration/],
     ['corruption', /corruption/],
@@ -174,7 +202,9 @@ describe('US-57.7 real mutants and two-device cases prove the offline boundaries
   });
 
   it('US-57.7: an indeterminate provider effect (no HTTP answer) is INDETERMINATE, never a pass or a refusal', () => {
-    expect(classifySyncBatchError(new Error('provider timed out after send'))).toEqual({
+    expect(
+      classifySyncBatchError(new Error('provider timed out after send')),
+    ).toEqual({
       status: 'INDETERMINATE',
     });
   });

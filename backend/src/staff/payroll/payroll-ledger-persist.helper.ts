@@ -68,7 +68,10 @@ async function writeLedgers(
     });
   }
   if (appended > 0) {
-    audit.push({ action: 'payroll.payment_fact.recorded', details: { appended } });
+    audit.push({
+      action: 'payroll.payment_fact.recorded',
+      details: { appended },
+    });
   }
 }
 

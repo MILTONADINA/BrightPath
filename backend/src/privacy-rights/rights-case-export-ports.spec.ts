@@ -6,7 +6,9 @@ import {
 
 describe('release-1 rights export ports are undecided and fail closed', () => {
   it('the source inventory collects nothing (null means "not decided", never "empty")', async () => {
-    await expect(new DisabledRightsSourceInventory().collect()).resolves.toBeNull();
+    await expect(
+      new DisabledRightsSourceInventory().collect(),
+    ).resolves.toBeNull();
   });
 
   it('the artifact store stores and opens nothing', async () => {

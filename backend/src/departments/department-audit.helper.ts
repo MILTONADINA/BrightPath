@@ -28,7 +28,10 @@ export type DepartmentWriteAction =
 
 export const DEPARTMENT_AUDIT_RESOURCE = 'department';
 
-type DepartmentAuditTx = Pick<Prisma.TransactionClient, 'audit_logs' | 'schools'>;
+type DepartmentAuditTx = Pick<
+  Prisma.TransactionClient,
+  'audit_logs' | 'schools'
+>;
 
 export interface DepartmentAuditFact {
   action: DepartmentWriteAction;
@@ -176,8 +179,7 @@ export function suppliedFieldNames(data: object): string[] {
 }
 
 export type DepartmentDenialReason =
-  | 'CAPABILITY_MISSING'
-  | 'RELEASE_OPERATION_DISABLED';
+  'CAPABILITY_MISSING' | 'RELEASE_OPERATION_DISABLED';
 
 const denialLogger = new Logger('DepartmentAccessDenied');
 

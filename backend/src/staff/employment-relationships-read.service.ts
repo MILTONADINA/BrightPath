@@ -43,14 +43,25 @@ export class EmploymentRelationshipsReadService {
     employmentId: string,
     roles: readonly string[],
   ) {
-    const employment = await loadScopedEmployment(this.prisma, tenantId, scope, employmentId);
+    const employment = await loadScopedEmployment(
+      this.prisma,
+      tenantId,
+      scope,
+      employmentId,
+    );
     const assignments = await this.prisma.hr_staff_assignments.findMany({
       where: {
         tenant_id: tenantId,
         organization_id: employment.organization_id,
         employment_id: employment.id,
       },
-      select: { id: true, kind: true, target_id: true, effective_from: true, effective_to: true },
+      select: {
+        id: true,
+        kind: true,
+        target_id: true,
+        effective_from: true,
+        effective_to: true,
+      },
       orderBy: { id: 'asc' },
       take: MAX_ROWS,
     });
@@ -110,7 +121,11 @@ export class EmploymentRelationshipsReadService {
       });
       if (!staff) throw employmentNotFound();
       const employments = await tx.hr_employments.findMany({
-        where: { tenant_id: tenantId, organization_id: staff.organization_id, staff_id: staff.id },
+        where: {
+          tenant_id: tenantId,
+          organization_id: staff.organization_id,
+          staff_id: staff.id,
+        },
         select: { id: true },
         orderBy: { id: 'asc' },
         take: MAX_ROWS,
@@ -140,7 +155,9 @@ export class EmploymentRelationshipsReadService {
           id: row.id,
           employment_id: row.employment_id,
           classification: row.classification,
-          payload: JSON.parse(this.encryption.decrypt(row.payload_ciphertext)) as unknown,
+          payload: JSON.parse(
+            this.encryption.decrypt(row.payload_ciphertext),
+          ) as unknown,
         })),
       };
     });

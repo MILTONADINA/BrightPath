@@ -57,7 +57,10 @@ export class SupportHandoffsController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 403, description: 'Not a verified support actor' })
   @ApiResponse({ status: 404, description: 'Not found (non-disclosing)' })
-  @ApiResponse({ status: 409, description: 'intent_id reused with a different request' })
+  @ApiResponse({
+    status: 409,
+    description: 'intent_id reused with a different request',
+  })
   @ApiResponse({ status: 429, description: 'Too many requests' })
   create(
     @Body() dto: UxJourneysCreateSupportHandoffDto,
@@ -68,7 +71,9 @@ export class SupportHandoffsController {
 
   @Get()
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Keyset-paged handoffs in the caller scope (<= 100)' })
+  @ApiOperation({
+    summary: 'Keyset-paged handoffs in the caller scope (<= 100)',
+  })
   @ApiOkResponse({ type: UxJourneysSupportHandoffPageDto })
   @ApiResponse({ status: 403, description: 'Not a verified support actor' })
   @ApiResponse({ status: 404, description: 'Not found (non-disclosing)' })
@@ -89,7 +94,10 @@ export class SupportHandoffsController {
   @ApiOkResponse({ type: UxJourneysSupportHandoffDto })
   @ApiResponse({ status: 403, description: 'Not a verified support actor' })
   @ApiResponse({ status: 404, description: 'Not found (non-disclosing)' })
-  @ApiResponse({ status: 409, description: 'Already reconciled or version changed' })
+  @ApiResponse({
+    status: 409,
+    description: 'Already reconciled or version changed',
+  })
   reconcile(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UxJourneysReconcileSupportHandoffDto,

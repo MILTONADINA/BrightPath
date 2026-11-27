@@ -33,14 +33,17 @@ function pick(row: Row, select?: Record<string, boolean>): Row {
 function applyData(row: Row, data: Row): void {
   for (const [key, value] of Object.entries(data)) {
     if (value && typeof value === 'object' && 'increment' in (value as Row)) {
-      row[key] = (row[key] as number) + ((value as { increment: number }).increment);
+      row[key] =
+        (row[key] as number) + (value as { increment: number }).increment;
     } else if (value !== undefined) {
       row[key] = value;
     }
   }
 }
 
-function uniqueViolation(target: string[]): Prisma.PrismaClientKnownRequestError {
+function uniqueViolation(
+  target: string[],
+): Prisma.PrismaClientKnownRequestError {
   return new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
     code: 'P2002',
     clientVersion: 'test',
@@ -61,19 +64,31 @@ class FakeModel {
   private set rows(value: Row[]) {
     (this.store as unknown as Record<string, Row[]>)[this.name] = value;
   }
-  findMany = async (args: { where?: Where; select?: Record<string, boolean>; take?: number } = {}) => {
+  findMany = async (
+    args: {
+      where?: Where;
+      select?: Record<string, boolean>;
+      take?: number;
+    } = {},
+  ) => {
     const rows = this.rows
       .filter((r) => matches(r, args.where))
       .sort((a, b) => String(b.id).localeCompare(String(a.id)));
-    return rows.slice(0, args.take ?? rows.length).map((r) => pick(r, args.select));
+    return rows
+      .slice(0, args.take ?? rows.length)
+      .map((r) => pick(r, args.select));
   };
   count = async (args: { where?: Where } = {}) =>
     this.rows.filter((r) => matches(r, args.where)).length;
-  findFirst = async (args: { where?: Where; select?: Record<string, boolean> } = {}) => {
+  findFirst = async (
+    args: { where?: Where; select?: Record<string, boolean> } = {},
+  ) => {
     const row = this.rows.find((r) => matches(r, args.where));
     return row ? pick(row, args.select) : null;
   };
-  findFirstOrThrow = async (args: { where?: Where; select?: Record<string, boolean> } = {}) => {
+  findFirstOrThrow = async (
+    args: { where?: Where; select?: Record<string, boolean> } = {},
+  ) => {
     const row = await this.findFirst(args);
     if (!row) throw new Error(`${this.name} not found`);
     return row;
@@ -103,7 +118,11 @@ class FakeModel {
     if (count) this.store.touched.add(this.name);
     return { count };
   };
-  update = async (args: { where: Where; data: Row; select?: Record<string, boolean> }) => {
+  update = async (args: {
+    where: Where;
+    data: Row;
+    select?: Record<string, boolean>;
+  }) => {
     const row = this.rows.find((r) => matches(r, args.where));
     if (!row) throw new Error(`${this.name} not found`);
     applyData(row, args.data);
@@ -118,32 +137,64 @@ export function createIctAdminFakePrisma() {
     touched: Set<string>;
   } & Record<string, Row[] | Set<string>>;
   const now = () => new Date();
-  const model = (name: string, defaults: () => Row, check?: (row: Row) => void) =>
-    new FakeModel(name, store as never, defaults, check);
+  const model = (
+    name: string,
+    defaults: () => Row,
+    check?: (row: Row) => void,
+  ) => new FakeModel(name, store as never, defaults, check);
   const prisma = {
     ict_service_records: model('ict_service_records', () => ({
-      id: randomUUID(), version: 1, created_at: now(), updated_at: now(),
-      approved_reference_kind: null, approved_reference: null, approved_reference_label: null,
-      provider_account_ref: null, environment: null, updated_by: null,
+      id: randomUUID(),
+      version: 1,
+      created_at: now(),
+      updated_at: now(),
+      approved_reference_kind: null,
+      approved_reference: null,
+      approved_reference_label: null,
+      provider_account_ref: null,
+      environment: null,
+      updated_by: null,
     })),
-    ict_integration_changes: model('ict_integration_changes', () => ({
-      id: randomUUID(), version: 1, created_at: now(), state: 'proposed',
-      reviewed_by: null, reviewed_provider_account_ref: null, reviewed_environment: null,
-      reviewer_evidence_ref: null, reviewed_at: null, applied_by: null, applied_at: null,
-      provider_receipt_ref: null,
-    }), (row) => {
-      if (row.reviewed_by && row.reviewed_by === row.proposed_by) {
-        throw new Error('ict_integration_changes_reviewer_separation');
-      }
-    }),
-    ict_admin_intents: model('ict_admin_intents', () => ({ id: randomUUID(), created_at: now() })),
+    ict_integration_changes: model(
+      'ict_integration_changes',
+      () => ({
+        id: randomUUID(),
+        version: 1,
+        created_at: now(),
+        state: 'proposed',
+        reviewed_by: null,
+        reviewed_provider_account_ref: null,
+        reviewed_environment: null,
+        reviewer_evidence_ref: null,
+        reviewed_at: null,
+        applied_by: null,
+        applied_at: null,
+        provider_receipt_ref: null,
+      }),
+      (row) => {
+        if (row.reviewed_by && row.reviewed_by === row.proposed_by) {
+          throw new Error('ict_integration_changes_reviewer_separation');
+        }
+      },
+    ),
+    ict_admin_intents: model('ict_admin_intents', () => ({
+      id: randomUUID(),
+      created_at: now(),
+    })),
     profiles: model('profiles', () => ({ id: randomUUID() })),
-    audit_logs: model('audit_logs', () => ({ id: randomUUID(), created_at: now() })),
+    audit_logs: model('audit_logs', () => ({
+      id: randomUUID(),
+      created_at: now(),
+    })),
     async $transaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
       const snapshot = new Map<string, Row[]>();
       for (const key of Object.keys(store)) {
         const value = store[key];
-        if (Array.isArray(value)) snapshot.set(key, value.map((r) => ({ ...r })));
+        if (Array.isArray(value))
+          snapshot.set(
+            key,
+            value.map((r) => ({ ...r })),
+          );
       }
       try {
         return await fn(prisma);
@@ -157,7 +208,8 @@ export function createIctAdminFakePrisma() {
       }
     },
   };
-  const rowsOf = (name: string): Row[] => (store[name] as Row[] | undefined) ?? [];
+  const rowsOf = (name: string): Row[] =>
+    (store[name] as Row[] | undefined) ?? [];
   const seed = (name: string, row: Row) => {
     store[name] = [...rowsOf(name), row];
   };

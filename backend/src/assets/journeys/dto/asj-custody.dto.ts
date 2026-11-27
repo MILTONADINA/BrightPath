@@ -17,7 +17,11 @@ export class AssetJourneyReservationDto extends AssetJourneyIntentDto {
   @IsUUID()
   recipientId!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Custody version the caller read' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Custody version the caller read',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -30,7 +34,10 @@ export class AssetJourneyHandoverDto {
   @IsUUID()
   organizationId!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Stable handover id; a retry reuses it' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Stable handover id; a retry reuses it',
+  })
   @IsUUID()
   handoverId!: string;
 
@@ -59,7 +66,10 @@ export class AssetJourneyTransitionDto extends AssetJourneyIntentDto {
   @Length(1, 500)
   reason!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'New holder for REASSIGN' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'New holder for REASSIGN',
+  })
   @IsOptional()
   @IsUUID()
   toHolderId?: string;

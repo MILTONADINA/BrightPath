@@ -15,11 +15,17 @@ export const ALUMNI_JOB_QUEUE_STATES = ['PENDING', 'APPROVED'] as const;
 export type AlumniJobQueueState = (typeof ALUMNI_JOB_QUEUE_STATES)[number];
 
 class AlumniJobModerationPageQueryDto {
-  @ApiProperty({ format: 'uuid', description: 'Leaf school (ADR-006) the moderator acts in' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Leaf school (ADR-006) the moderator acts in',
+  })
   @IsUUID()
   organization_id!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Keyset cursor (last id of the previous page)' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Keyset cursor (last id of the previous page)',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;
@@ -43,16 +49,26 @@ export class AlumniJobModerationQueueQueryDto extends AlumniJobModerationPageQue
 export class AlumniJobReportsQueryDto extends AlumniJobModerationPageQueryDto {}
 
 export class AlumniJobQueueDestinationDto {
-  @ApiProperty({ description: 'Result recorded on the posting (VALID or DENIED)' })
+  @ApiProperty({
+    description: 'Result recorded on the posting (VALID or DENIED)',
+  })
   result!: string;
 
   @ApiProperty({ type: String, nullable: true, description: 'Validated host' })
   host!: string | null;
 
-  @ApiProperty({ type: String, nullable: true, description: 'Validated scheme' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Validated scheme',
+  })
   scheme!: string | null;
 
-  @ApiProperty({ type: String, nullable: true, description: 'Refusal reason, if any' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Refusal reason, if any',
+  })
   reason!: string | null;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
@@ -63,7 +79,9 @@ export class AlumniJobQueueAudienceDto {
   @ApiProperty({ type: [Number], description: 'Graduation-year audiences' })
   graduation_years!: number[];
 
-  @ApiProperty({ description: 'Number of programme audiences (ids are not exposed)' })
+  @ApiProperty({
+    description: 'Number of programme audiences (ids are not exposed)',
+  })
   programme_count!: number;
 }
 
@@ -74,7 +92,9 @@ export class AlumniJobQueueDecisionDto {
   @ApiProperty()
   reason!: string;
 
-  @ApiProperty({ description: 'Posting version the decision was recorded against' })
+  @ApiProperty({
+    description: 'Posting version the decision was recorded against',
+  })
   posting_version!: number;
 
   @ApiProperty({ format: 'date-time' })
@@ -100,7 +120,10 @@ export class AlumniJobQueueItemDto {
   @ApiProperty({ description: 'Poster verification status' })
   poster_verified!: boolean;
 
-  @ApiProperty({ description: 'True when the moderator posted it (self-moderation is refused)' })
+  @ApiProperty({
+    description:
+      'True when the moderator posted it (self-moderation is refused)',
+  })
   is_own_posting!: boolean;
 
   @ApiProperty({ type: AlumniJobQueueDestinationDto })
@@ -140,7 +163,10 @@ export class AlumniJobReportItemDto {
   @ApiProperty({ format: 'uuid' })
   posting_id!: string;
 
-  @ApiProperty({ description: 'Per-posting reporter pseudonym; not linkable to a person or across postings' })
+  @ApiProperty({
+    description:
+      'Per-posting reporter pseudonym; not linkable to a person or across postings',
+  })
   reporter_ref!: string;
 
   @ApiProperty()

@@ -67,7 +67,9 @@ export class AnalyticsRiskController {
         analyticsAccessContext(req),
         { limit: query.limit, after: query.after },
       )
-      .then((page) => assertAnalyticsResponseShape(page, 'analytics.risk.alerts'));
+      .then((page) =>
+        assertAnalyticsResponseShape(page, 'analytics.risk.alerts'),
+      );
   }
 
   @Post('calculate/:studentId')

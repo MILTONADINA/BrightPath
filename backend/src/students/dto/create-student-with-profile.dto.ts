@@ -25,7 +25,10 @@ import {
 export class CreateStudentWithProfileDto {
   // Split into first_name/last_name (each @db.VarChar(100)) downstream.
   // FR-016: a single-part name is valid (family part persisted as '').
-  @ApiProperty({ description: 'Full name; a single name is valid', maxLength: 200 })
+  @ApiProperty({
+    description: 'Full name; a single name is valid',
+    maxLength: 200,
+  })
   @IsString()
   @MaxLength(200)
   @HasSinglePartName({ mode: 'full', given: 'p_full_name' })

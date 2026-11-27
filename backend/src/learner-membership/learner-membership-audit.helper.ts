@@ -31,7 +31,10 @@ export type OpaqueAuditFacts = Record<string, string | number | boolean | null>;
  */
 export async function writeLearnerMembershipAudit(
   tx: Prisma.TransactionClient,
-  scope: Pick<LearnerMembershipScope, 'tenantId' | 'organizationId' | 'actorId'>,
+  scope: Pick<
+    LearnerMembershipScope,
+    'tenantId' | 'organizationId' | 'actorId'
+  >,
   event: LearnerMembershipAuditEvent,
   resourceType: string,
   resourceId: string,

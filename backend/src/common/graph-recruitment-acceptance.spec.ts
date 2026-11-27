@@ -646,7 +646,11 @@ async function submit(
   by = MANAGER,
 ) {
   return w.route(RecruitmentApplicationsController, 'submit', by, (req) =>
-    w.c.applications.submit(requisitionId, { intent_id: intentId, fields }, req),
+    w.c.applications.submit(
+      requisitionId,
+      { intent_id: intentId, fields },
+      req,
+    ),
   );
 }
 
@@ -675,8 +679,11 @@ async function score(
 }
 
 async function packetOf(w: World, applicationId: string, by = INTERVIEWER_1) {
-  return w.route(RecruitmentApplicationVersionsController, 'packet', by, (req) =>
-    w.c.versions.packet(applicationId, req),
+  return w.route(
+    RecruitmentApplicationVersionsController,
+    'packet',
+    by,
+    (req) => w.c.versions.packet(applicationId, req),
   );
 }
 
@@ -799,8 +806,7 @@ describe('BPA-RECRUITMENT acceptance (features/feature-32-recruitment.md, Accept
   it('acceptance: BP-EMPLOYMENT-CONVERSION-AC-001: Retry onboarding after ambiguous response and changed authority', async () => {
     const w = createWorld();
     const { offer } = await acceptedOffer(w);
-    const employments = () =>
-      w.db.rows('recruitment_employment_relationships');
+    const employments = () => w.db.rows('recruitment_employment_relationships');
     const complete = (by: string, intentId: string) =>
       w.route(RecruitmentConversionController, 'complete', by, (req) =>
         w.c.conversion.complete(offer.id, { intent_id: intentId }, req),
@@ -826,7 +832,10 @@ describe('BPA-RECRUITMENT acceptance (features/feature-32-recruitment.md, Accept
       APPROVER_A,
       (req) => w.c.conversion.abandon(offer.id, { intent_id: intent() }, req),
     );
-    expect(abandoned).toMatchObject({ state: 'abandoned', employment_id: null });
+    expect(abandoned).toMatchObject({
+      state: 'abandoned',
+      employment_id: null,
+    });
     expect(employments()).toHaveLength(0);
 
     // Onboarding resumes; it commits but the response is ambiguous.
@@ -958,7 +967,9 @@ describe('BPA-RECRUITMENT acceptance (features/feature-32-recruitment.md, Accept
     // ...then exactly one versioned offer outcome remains.
     expect(codes.filter((code) => code === 'ECONNRESET')).toHaveLength(1);
     expect(
-      codes.filter((code) => code === ErrorCode.RECRUITMENT_OFFER_STATE_CONFLICT),
+      codes.filter(
+        (code) => code === ErrorCode.RECRUITMENT_OFFER_STATE_CONFLICT,
+      ),
     ).toHaveLength(2);
     const winner = attempts[codes.indexOf('ECONNRESET')];
     const offers = w.db.rows('recruitment_offers');
@@ -1156,7 +1167,12 @@ describe('BPA-RECRUITMENT acceptance (features/feature-32-recruitment.md, Accept
 
     // The applicant disputes the source: it leaves the decision packet and the evidence digest moves.
     await w.route(RecruitmentChecksController, 'dispute', MANAGER, (req) =>
-      w.c.checks.dispute(application.id, check.id, { intent_id: intent() }, req),
+      w.c.checks.dispute(
+        application.id,
+        check.id,
+        { intent_id: intent() },
+        req,
+      ),
     );
     const disputed = await packetOf(w, application.id);
     expect(disputed.checks).toEqual([]);
@@ -1263,7 +1279,8 @@ describe('BPA-RECRUITMENT acceptance (features/feature-32-recruitment.md, Accept
       RecruitmentRequisitionReviewController,
       'reviewStatus',
       MANAGER,
-      (req) => w.c.requisitionReview.reviewStatus(draft.id, draft.revision, req),
+      (req) =>
+        w.c.requisitionReview.reviewStatus(draft.id, draft.revision, req),
     );
     expect(review.review_valid).toBe(false);
     expect(await codeOf(publish(w, draft.id, draft.revision))).toBe(
@@ -1271,22 +1288,26 @@ describe('BPA-RECRUITMENT acceptance (features/feature-32-recruitment.md, Accept
     );
 
     // Conflicted, cross-school and cross-tenant actors are refused before publication.
-    expect(await codeOf(publish(w, edited.id, edited.revision, CONFLICTED))).toBe(
-      ErrorCode.RECRUITMENT_REQUISITION_ACTOR_CONFLICTED,
-    );
-    expect(await codeOf(publish(w, edited.id, edited.revision, OUTSIDER_B))).toBe(
-      ErrorCode.RESOURCE_NOT_FOUND,
-    );
+    expect(
+      await codeOf(publish(w, edited.id, edited.revision, CONFLICTED)),
+    ).toBe(ErrorCode.RECRUITMENT_REQUISITION_ACTOR_CONFLICTED);
+    expect(
+      await codeOf(publish(w, edited.id, edited.revision, OUTSIDER_B)),
+    ).toBe(ErrorCode.RESOURCE_NOT_FOUND);
     expect(
       await codeOf(publish(w, edited.id, edited.revision, OUTSIDER_T2)),
     ).toBe(ErrorCode.RESOURCE_NOT_FOUND);
     expect(
       await codeOf(
-        w.route(RecruitmentRequisitionsController, 'create', OUTSIDER_B, (req) =>
-          w.c.requisitions.create(
-            { intent_id: intent(), organization_id: SCHOOL_A, ...CONTENT },
-            req,
-          ),
+        w.route(
+          RecruitmentRequisitionsController,
+          'create',
+          OUTSIDER_B,
+          (req) =>
+            w.c.requisitions.create(
+              { intent_id: intent(), organization_id: SCHOOL_A, ...CONTENT },
+              req,
+            ),
         ),
       ),
     ).toBe(ErrorCode.RECRUITMENT_REQUISITION_SCOPE_MISMATCH);
@@ -1406,7 +1427,9 @@ describe('BPA-RECRUITMENT acceptance (features/feature-32-recruitment.md, Accept
       criteria_revision: packet.criteria_revision ?? 0,
       evidence_digest: packet.evidence_digest,
       outcome: 'decline',
-      reasons: [`application:${application.id}:v${packet.version}:qualifications-missing`],
+      reasons: [
+        `application:${application.id}:v${packet.version}:qualifications-missing`,
+      ],
     };
 
     // Only the authorized, conflict-checked human records the decision.
@@ -1464,7 +1487,13 @@ describe('BPA-RECRUITMENT acceptance (features/feature-32-recruitment.md, Accept
     expect(
       await codeOf(publish(w, draft.id, draft.revision, MANAGER, PUBLISH)),
     ).toBe('ECONNRESET');
-    const retried = await publish(w, draft.id, draft.revision, MANAGER, PUBLISH);
+    const retried = await publish(
+      w,
+      draft.id,
+      draft.revision,
+      MANAGER,
+      PUBLISH,
+    );
     const replayed = await publish(
       w,
       draft.id,
@@ -1495,7 +1524,10 @@ describe('BPA-RECRUITMENT acceptance (features/feature-32-recruitment.md, Accept
     expect(await codeOf(publish(w, other.id, other.revision, OUTSIDER_B))).toBe(
       ErrorCode.RESOURCE_NOT_FOUND,
     );
-    const noCriteria = await createDraft(w, { ...CONTENT, essential_criteria: [] });
+    const noCriteria = await createDraft(w, {
+      ...CONTENT,
+      essential_criteria: [],
+    });
     expect(await codeOf(publish(w, noCriteria.id, noCriteria.revision))).toBe(
       ErrorCode.RECRUITMENT_REQUISITION_INCOMPLETE,
     );
@@ -1535,7 +1567,10 @@ describe('BPA-RECRUITMENT acceptance (features/feature-32-recruitment.md, Accept
     const prior = w.db
       .rows('recruitment_requisitions')
       .find((row) => row.id === draft.id);
-    expect(prior).toMatchObject({ status: 'superseded', location: 'Main campus' });
+    expect(prior).toMatchObject({
+      status: 'superseded',
+      location: 'Main campus',
+    });
     expect(w.db.rows('recruitment_applications')).toHaveLength(0);
     expect(w.db.rows('recruitment_decisions')).toHaveLength(0);
     expect(w.db.rows('recruitment_offers')).toHaveLength(0);
@@ -1585,9 +1620,9 @@ describe('BPA-RECRUITMENT acceptance (features/feature-32-recruitment.md, Accept
     const requisition = await publishedRequisition(w);
     const SUBMIT = intent();
     w.db.loseNextResponse();
-    expect(
-      await codeOf(submit(w, requisition.id, APPLICANT, SUBMIT)),
-    ).toBe('ECONNRESET');
+    expect(await codeOf(submit(w, requisition.id, APPLICANT, SUBMIT))).toBe(
+      'ECONNRESET',
+    );
     const resubmitted = await submit(w, requisition.id, APPLICANT, SUBMIT);
     const replayed = await submit(w, requisition.id, APPLICANT, SUBMIT);
     expect(replayed).toEqual(resubmitted);
@@ -1668,12 +1703,16 @@ describe('BPA-RECRUITMENT acceptance (features/feature-32-recruitment.md, Accept
     });
 
     // A stale (superseded) requisition admits no new application.
-    await w.route(RecruitmentRequisitionsController, 'supersede', MANAGER, (req) =>
-      w.c.requisitions.supersede(
-        requisition.id,
-        { intent_id: intent(), location: 'Annex campus' },
-        req,
-      ),
+    await w.route(
+      RecruitmentRequisitionsController,
+      'supersede',
+      MANAGER,
+      (req) =>
+        w.c.requisitions.supersede(
+          requisition.id,
+          { intent_id: intent(), location: 'Annex campus' },
+          req,
+        ),
     );
     expect(await codeOf(submit(w, requisition.id))).toBe(
       ErrorCode.RECRUITMENT_REQUISITION_NOT_PUBLISHED,

@@ -2,7 +2,11 @@ import { DomainException } from '../common/errors/domain.exception';
 import { RecoveryController } from './recovery.controller';
 
 function request(origin: string | undefined, ip?: string, remote?: string) {
-  return { get: jest.fn().mockReturnValue(origin), ip, socket: { remoteAddress: remote } } as never;
+  return {
+    get: jest.fn().mockReturnValue(origin),
+    ip,
+    socket: { remoteAddress: remote },
+  } as never;
 }
 
 describe('RecoveryController', () => {
@@ -13,18 +17,38 @@ describe('RecoveryController', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('passes the origin and client address as ceremony context', async () => {
-    await expect(ctl.request(request('https://app', '1.2.3.4'), { email: 'a@b.c' } as never)).resolves.toEqual({ accepted: true });
-    expect(recovery.request).toHaveBeenCalledWith('a@b.c', { origin: 'https://app', source: '1.2.3.4' });
+    await expect(
+      ctl.request(request('https://app', '1.2.3.4'), {
+        email: 'a@b.c',
+      } as never),
+    ).resolves.toEqual({ accepted: true });
+    expect(recovery.request).toHaveBeenCalledWith('a@b.c', {
+      origin: 'https://app',
+      source: '1.2.3.4',
+    });
     const body = { token: 't' } as never;
-    await ctl.completeRecovery(request('https://app', undefined, '5.6.7.8'), body);
-    expect(completion.complete).toHaveBeenLastCalledWith('recovery', body, { origin: 'https://app', source: '5.6.7.8' });
+    await ctl.completeRecovery(
+      request('https://app', undefined, '5.6.7.8'),
+      body,
+    );
+    expect(completion.complete).toHaveBeenLastCalledWith('recovery', body, {
+      origin: 'https://app',
+      source: '5.6.7.8',
+    });
     await ctl.completeSetup(request('https://app'), body);
-    expect(completion.complete).toHaveBeenLastCalledWith('setup', body, { origin: 'https://app', source: 'unknown' });
+    expect(completion.complete).toHaveBeenLastCalledWith('setup', body, {
+      origin: 'https://app',
+      source: 'unknown',
+    });
   });
 
   it('refuses a request without an Origin before any effect', () => {
-    expect(() => ctl.request(request(undefined, '1.1.1.1'), { email: 'a@b.c' } as never)).toThrow(DomainException);
-    expect(() => ctl.completeSetup(request(''), {} as never)).toThrow(DomainException);
+    expect(() =>
+      ctl.request(request(undefined, '1.1.1.1'), { email: 'a@b.c' } as never),
+    ).toThrow(DomainException);
+    expect(() => ctl.completeSetup(request(''), {} as never)).toThrow(
+      DomainException,
+    );
     expect(recovery.request).not.toHaveBeenCalled();
     expect(completion.complete).not.toHaveBeenCalled();
   });

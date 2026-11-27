@@ -8,10 +8,14 @@ describe('admissions cron controllers', () => {
   afterEach(() => jest.useRealTimers());
 
   it('sweeps due offers using the server clock only', async () => {
-    const expiry = { sweepDueOffers: jest.fn().mockResolvedValue({ expired: 2 }) };
+    const expiry = {
+      sweepDueOffers: jest.fn().mockResolvedValue({ expired: 2 }),
+    };
     const c = new AdmissionsExpiryCronController(expiry as never);
     await expect(c.run()).resolves.toEqual({ expired: 2 });
-    expect(expiry.sweepDueOffers).toHaveBeenCalledWith(new Date('2026-03-04T05:06:07Z'));
+    expect(expiry.sweepDueOffers).toHaveBeenCalledWith(
+      new Date('2026-03-04T05:06:07Z'),
+    );
   });
 
   it('sweeps the notice outbox using the server clock only', async () => {
@@ -22,7 +26,11 @@ describe('admissions cron controllers', () => {
   });
 
   it('propagates sweep failures instead of swallowing them', async () => {
-    const relay = { sweep: jest.fn().mockRejectedValue(new Error('relay down')) };
-    await expect(new AdmissionsOutboxRelayCronController(relay as never).run()).rejects.toThrow('relay down');
+    const relay = {
+      sweep: jest.fn().mockRejectedValue(new Error('relay down')),
+    };
+    await expect(
+      new AdmissionsOutboxRelayCronController(relay as never).run(),
+    ).rejects.toThrow('relay down');
   });
 });

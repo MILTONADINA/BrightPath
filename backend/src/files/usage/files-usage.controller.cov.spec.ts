@@ -9,14 +9,25 @@ const caller = { tenantId: T, userId: U };
 
 describe('FilesUsageController', () => {
   const mk = () => {
-    const attachService = { attach: jest.fn().mockResolvedValue({ id: 'att' }) };
+    const attachService = {
+      attach: jest.fn().mockResolvedValue({ id: 'att' }),
+    };
     const readService = {
       envelope: jest.fn().mockResolvedValue({ mode: 'PROXY' }),
       chunk: jest.fn().mockResolvedValue({
-        bytes: Buffer.from('abc'), chunk: 2, start: 10, endInclusive: 12, totalBytes: 30, objectVersion: 'v1',
+        bytes: Buffer.from('abc'),
+        chunk: 2,
+        start: 10,
+        endInclusive: 12,
+        totalBytes: 30,
+        objectVersion: 'v1',
       }),
     };
-    return { attachService, readService, ctl: new FilesUsageController(attachService as any, readService as any) };
+    return {
+      attachService,
+      readService,
+      ctl: new FilesUsageController(attachService as any, readService as any),
+    };
   };
 
   it('filesUseCaller takes tenant and user from the verified principal only', () => {
@@ -34,8 +45,14 @@ describe('FilesUsageController', () => {
   it('read without chunk returns the envelope and sets no chunk headers', async () => {
     const { ctl, readService } = mk();
     const res: any = { setHeader: jest.fn() };
-    await expect(ctl.read(ID, { variant: 'original' } as any, req, res)).resolves.toEqual({ mode: 'PROXY' });
-    expect(readService.envelope).toHaveBeenCalledWith(ID, { variant: 'original' }, caller);
+    await expect(
+      ctl.read(ID, { variant: 'original' } as any, req, res),
+    ).resolves.toEqual({ mode: 'PROXY' });
+    expect(readService.envelope).toHaveBeenCalledWith(
+      ID,
+      { variant: 'original' },
+      caller,
+    );
     expect(res.setHeader).not.toHaveBeenCalled();
   });
 
@@ -53,6 +70,8 @@ describe('FilesUsageController', () => {
       'X-BrightPath-Chunk-Range': '10-12/30',
       'X-BrightPath-Next-Check': 'next-chunk-request',
     });
-    expect((out as StreamableFile).getHeaders().disposition).toContain(`${ID}.part2`);
+    expect((out as StreamableFile).getHeaders().disposition).toContain(
+      `${ID}.part2`,
+    );
   });
 });

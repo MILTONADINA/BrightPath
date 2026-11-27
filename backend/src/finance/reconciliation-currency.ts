@@ -1,4 +1,7 @@
-import { exactCurrencyWhere, requireExplicitCurrency } from './currency-default';
+import {
+  exactCurrencyWhere,
+  requireExplicitCurrency,
+} from './currency-default';
 
 /**
  * Canonical currency of a reconciliation participant (payment or invoice).

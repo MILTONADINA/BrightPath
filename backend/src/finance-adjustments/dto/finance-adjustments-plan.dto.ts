@@ -34,14 +34,20 @@ export class FinanceAdjustmentsPlanInstallmentDto {
 export class FinanceAdjustmentsProposePlanDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID('4') intent_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID('4') student_id!: string;
-  @ApiProperty({ format: 'uuid', description: 'Guardian who must accept' }) @IsUUID('4') payer_ref!: string;
+  @ApiProperty({ format: 'uuid', description: 'Guardian who must accept' })
+  @IsUUID('4')
+  payer_ref!: string;
 
   @ApiProperty({ enum: LEDGER_CURRENCIES })
   @Transform(upper)
   @IsIn(LEDGER_CURRENCIES)
   currency!: string;
 
-  @ApiProperty({ type: [FinanceAdjustmentsPlanInstallmentDto], minItems: 1, maxItems: 24 })
+  @ApiProperty({
+    type: [FinanceAdjustmentsPlanInstallmentDto],
+    minItems: 1,
+    maxItems: 24,
+  })
   @ArrayMinSize(1)
   @ArrayMaxSize(24)
   @ValidateNested({ each: true })
@@ -53,7 +59,11 @@ export class FinanceAdjustmentsProposePlanDto {
 export class FinanceAdjustmentsRenegotiatePlanDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID('4') intent_id!: string;
 
-  @ApiProperty({ type: [FinanceAdjustmentsPlanInstallmentDto], minItems: 1, maxItems: 24 })
+  @ApiProperty({
+    type: [FinanceAdjustmentsPlanInstallmentDto],
+    minItems: 1,
+    maxItems: 24,
+  })
   @ArrayMinSize(1)
   @ArrayMaxSize(24)
   @ValidateNested({ each: true })
@@ -77,16 +87,28 @@ export class FinanceAdjustmentsMissedInstallmentDto {
   note?: string;
 }
 
-export const PLAN_STATES = ['proposed', 'agreed', 'review', 'superseded'] as const;
+export const PLAN_STATES = [
+  'proposed',
+  'agreed',
+  'review',
+  'superseded',
+] as const;
 
 export class FinanceAdjustmentsPlanResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ enum: PLAN_STATES }) state!: string;
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) supersedes_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  supersedes_id!: string | null;
   @ApiProperty() currency!: string;
   @ApiProperty() total_minor!: string;
-  @ApiProperty({ type: [FinanceAdjustmentsPlanInstallmentDto] }) installments!: FinanceAdjustmentsPlanInstallmentDto[];
-  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'Agreement that superseded this one' })
+  @ApiProperty({ type: [FinanceAdjustmentsPlanInstallmentDto] })
+  installments!: FinanceAdjustmentsPlanInstallmentDto[];
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'Agreement that superseded this one',
+  })
   successor_id!: string | null;
   @ApiProperty() replayed!: boolean;
 }

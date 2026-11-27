@@ -93,7 +93,11 @@ interface PolicyInputBase {
 }
 
 function base(row: AlumniOutcomesRowId): PolicyInputBase {
-  return { row, activates: false, register_blockers: rowActivationBlockers(row) };
+  return {
+    row,
+    activates: false,
+    register_blockers: rowActivationBlockers(row),
+  };
 }
 
 /** Error code and details of a DomainException, or null when none was thrown. */
@@ -122,7 +126,10 @@ export interface MetricDefinitionPolicyInput extends PolicyInputBase {
 
 export function metricDefinitionPolicyInput(
   definition: MetricDefinitionInput | null,
-  options: { state?: 'ACTIVE' | 'WITHDRAWN'; kill_switch_engaged?: boolean } = {},
+  options: {
+    state?: 'ACTIVE' | 'WITHDRAWN';
+    kill_switch_engaged?: boolean;
+  } = {},
 ): MetricDefinitionPolicyInput {
   const view = definition
     ? {
@@ -165,7 +172,10 @@ export interface OutcomeCohortPolicyInput extends PolicyInputBase {
 export function outcomeCohortPolicyInput(
   cohort: FrozenCohort,
   observation: EmploymentObservation,
-  options: { claimCompletePopulation?: boolean; threshold?: number | null } = {},
+  options: {
+    claimCompletePopulation?: boolean;
+    threshold?: number | null;
+  } = {},
 ): OutcomeCohortPolicyInput {
   let report: EmploymentReport | null = null;
   const refusal = refusalOf(() => {
@@ -202,9 +212,7 @@ export interface GeographyPolicyInput extends PolicyInputBase {
   refusal: { code: string; details: unknown } | null;
   projection: GeographyProjection | null;
   chapter_members_inferred: 0;
-  chapter_implementation:
-    | 'NOT_ACTIVE'
-    | 'APPROVED_NO_IMPLEMENTATION_CLAIM';
+  chapter_implementation: 'NOT_ACTIVE' | 'APPROVED_NO_IMPLEMENTATION_CLAIM';
   activation_allowed: false;
 }
 
@@ -218,12 +226,16 @@ export function geographyPolicyInput(
   },
   threshold?: number | null,
 ): GeographyPolicyInput {
-  const refusal = refusalOf(() => assertPrecisionAllowed(requested, consentedMax));
+  const refusal = refusalOf(() =>
+    assertPrecisionAllowed(requested, consentedMax),
+  );
   return {
     ...base('BP-BLUEPRINT-0728-001'),
     requested_level: requested,
     refusal,
-    projection: refusal ? null : projectGeography(requested, null, rows, threshold),
+    projection: refusal
+      ? null
+      : projectGeography(requested, null, rows, threshold),
     // A projection never writes a chapter member (FR-006).
     chapter_members_inferred: 0,
     chapter_implementation: chapterImplementationClaim(chapter),
@@ -299,13 +311,17 @@ export function regulatorPolicyInput(
   registry: readonly RegulatorSchema[] = APPROVED_REGULATOR_SCHEMAS,
   marketingClaim: MarketingClaimInput | null = null,
 ): RegulatorPolicyInput {
-  const refusal = refusalOf(() => assertRegulatorSubmissionValid(submission, registry));
+  const refusal = refusalOf(() =>
+    assertRegulatorSubmissionValid(submission, registry),
+  );
   const b = base('BP-BLUEPRINT-0731-001');
   return {
     ...b,
     approved_schemas: registry.length,
     refusal,
-    marketing_rejections: marketingClaim ? marketingClaimRejections(marketingClaim) : null,
+    marketing_rejections: marketingClaim
+      ? marketingClaimRejections(marketingClaim)
+      : null,
     activation_allowed: refusal === null && b.register_blockers.length === 0,
   };
 }
@@ -318,14 +334,17 @@ export interface CompletionPolicyInput extends PolicyInputBase {
   activation_allowed: boolean;
 }
 
-export function completionPolicyInput(evidence: CompletionEvidence): CompletionPolicyInput {
+export function completionPolicyInput(
+  evidence: CompletionEvidence,
+): CompletionPolicyInput {
   const result = evaluateCompletionClaim(evidence);
   const b = base('BP-BLUEPRINT-0732-001');
   return {
     ...b,
     status: result.status,
     missing: result.missing,
-    activation_allowed: result.status === 'SUPPORTED' && b.register_blockers.length === 0,
+    activation_allowed:
+      result.status === 'SUPPORTED' && b.register_blockers.length === 0,
   };
 }
 

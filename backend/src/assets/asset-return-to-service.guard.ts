@@ -42,7 +42,10 @@ export interface ReturnToServiceAsset {
  * between this read and the write, and for writers that bypass this guard.
  */
 export async function assertReturnToServiceAllowed(
-  prisma: Pick<PrismaService, 'maintenance_requests' | 'maintenance_completions'>,
+  prisma: Pick<
+    PrismaService,
+    'maintenance_requests' | 'maintenance_completions'
+  >,
   asset: ReturnToServiceAsset,
   nextStatus: unknown,
 ): Promise<void> {

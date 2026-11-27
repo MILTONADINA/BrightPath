@@ -273,7 +273,10 @@ export class CreateSessionDto {
   @MaxLength(255)
   location?: string;
 
-  @ApiPropertyOptional({ description: 'Session notes → description column', maxLength: 2000 })
+  @ApiPropertyOptional({
+    description: 'Session notes → description column',
+    maxLength: 2000,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
@@ -294,13 +297,19 @@ export class UpdateSessionDto {
   @IsDateString()
   session_date?: string;
 
-  @ApiPropertyOptional({ description: 'Start time (HH:mm) → session_time', maxLength: 8 })
+  @ApiPropertyOptional({
+    description: 'Start time (HH:mm) → session_time',
+    maxLength: 8,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(8)
   start_time?: string;
 
-  @ApiPropertyOptional({ description: 'End time (HH:mm) → duration_minutes', maxLength: 8 })
+  @ApiPropertyOptional({
+    description: 'End time (HH:mm) → duration_minutes',
+    maxLength: 8,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(8)
@@ -312,13 +321,19 @@ export class UpdateSessionDto {
   @MaxLength(255)
   location?: string;
 
-  @ApiPropertyOptional({ description: 'Notes → description column', maxLength: 2000 })
+  @ApiPropertyOptional({
+    description: 'Notes → description column',
+    maxLength: 2000,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
   notes?: string;
 
-  @ApiPropertyOptional({ description: 'Status → outcome column', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'Status → outcome column',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
@@ -374,7 +389,11 @@ export class SessionsQueryDto extends PaginationQueryDto {
   @IsDateString()
   toDate?: string;
 
-  @ApiPropertyOptional({ description: 'Upcoming only', example: 'true', maxLength: 5 })
+  @ApiPropertyOptional({
+    description: 'Upcoming only',
+    example: 'true',
+    maxLength: 5,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(5)
@@ -509,7 +528,11 @@ export class AwardHousePointsDto {
 // ============ SPORTS ============
 
 export class CreateSportsTeamDto {
-  @ApiProperty({ description: 'Team name', example: 'U16 Football', maxLength: 255 })
+  @ApiProperty({
+    description: 'Team name',
+    example: 'U16 Football',
+    maxLength: 255,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
@@ -521,7 +544,10 @@ export class CreateSportsTeamDto {
   @MaxLength(100)
   sport!: string;
 
-  @ApiPropertyOptional({ description: 'Category (e.g., U14, U16, Open)', maxLength: 100 })
+  @ApiPropertyOptional({
+    description: 'Category (e.g., U14, U16, Open)',
+    maxLength: 100,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
@@ -551,7 +577,10 @@ export class CreateSportsEventDto {
   @MaxLength(100)
   sport!: string;
 
-  @ApiPropertyOptional({ description: 'Opponent team/school name', maxLength: 255 })
+  @ApiPropertyOptional({
+    description: 'Opponent team/school name',
+    maxLength: 255,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(255)
@@ -582,7 +611,11 @@ export class UpdateSportsEventDto {
   @MaxLength(50)
   result?: string;
 
-  @ApiPropertyOptional({ description: 'Final score', example: '3-1', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'Final score',
+    example: '3-1',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
@@ -590,7 +623,11 @@ export class UpdateSportsEventDto {
 }
 
 export class SportsEventsQueryDto {
-  @ApiPropertyOptional({ description: 'Upcoming events only', example: 'true', maxLength: 5 })
+  @ApiPropertyOptional({
+    description: 'Upcoming events only',
+    example: 'true',
+    maxLength: 5,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(5)

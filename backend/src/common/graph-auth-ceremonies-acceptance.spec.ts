@@ -17,7 +17,10 @@ import {
   SandboxProvider,
   SECRET_CANARY,
 } from '../auth-ceremonies/auth-ceremonies.fixtures.spec-helper';
-import { outcome, passwordLoginHarness } from '../auth-ceremonies/password-login.fixtures.spec-helper';
+import {
+  outcome,
+  passwordLoginHarness,
+} from '../auth-ceremonies/password-login.fixtures.spec-helper';
 import { AuthorizationSnapshotService } from '../auth-ceremonies/authorization-snapshot.service';
 import { CeremonyReleaseGuard } from '../auth-ceremonies/ceremony-release.guard';
 import { loadCeremonyConfig } from '../auth-ceremonies/ceremony-lifetimes.config';
@@ -32,9 +35,16 @@ import {
   ApplicationIntakeController,
   ApplicationProtectedFieldGuard,
 } from '../auth-ceremonies/application-intake.controller';
-import { decideLink, decideSplit, decideUnlink } from '../auth-ceremonies/identity-link-policy.helper';
+import {
+  decideLink,
+  decideSplit,
+  decideUnlink,
+} from '../auth-ceremonies/identity-link-policy.helper';
 import { AuthCeremoniesSubmitApplicationDto } from '../auth-ceremonies/dto/auth-ceremonies-application.dto';
-import { acceptanceRow, AUTHORITY_SEPARATION_ROW } from './graph-auth-ceremonies-policy-helper';
+import {
+  acceptanceRow,
+  AUTHORITY_SEPARATION_ROW,
+} from './graph-auth-ceremonies-policy-helper';
 
 /**
  * BPA-AUTH-CEREMONIES D5 acceptance: every anchor drives the REAL components
@@ -54,7 +64,8 @@ const SUBJECT = '30000000-0000-4000-8000-0000000000d5';
 
 function withEnv<T>(env: Record<string, string>, fn: () => T): T {
   const saved = { ...process.env };
-  for (const k of ['BFF_WEB_SESSION_ENABLED', 'BFF_CEREMONIES_ENABLED']) delete process.env[k];
+  for (const k of ['BFF_WEB_SESSION_ENABLED', 'BFF_CEREMONIES_ENABLED'])
+    delete process.env[k];
   Object.assign(process.env, env);
   try {
     return fn();
@@ -63,10 +74,18 @@ function withEnv<T>(env: Record<string, string>, fn: () => T): T {
   }
 }
 
-function gate(controller: object, name: string | undefined, env: Record<string, string>): unknown {
-  const proto = (controller as { prototype: Record<string, unknown> }).prototype;
+function gate(
+  controller: object,
+  name: string | undefined,
+  env: Record<string, string>,
+): unknown {
+  const proto = (controller as { prototype: Record<string, unknown> })
+    .prototype;
   const handler = name ? proto[name] : () => undefined;
-  const ctx = { getHandler: () => handler, getClass: () => controller } as unknown as ExecutionContext;
+  const ctx = {
+    getHandler: () => handler,
+    getClass: () => controller,
+  } as unknown as ExecutionContext;
   return withEnv(env, () => {
     try {
       return new CeremonyReleaseGuard(new Reflector()).canActivate(ctx);
@@ -78,17 +97,27 @@ function gate(controller: object, name: string | undefined, env: Record<string, 
 
 function expectDisabled(result: unknown, row: string): void {
   expect(result).toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
-  const body = (result as { getResponse(): { details?: { operation?: unknown } } }).getResponse();
+  const body = (
+    result as { getResponse(): { details?: { operation?: unknown } } }
+  ).getResponse();
   expect(body.details?.operation).toBe(row);
   expect(JSON.stringify(body)).not.toMatch(/sms|e-?mail|otp|fallback/i);
 }
 
 const handlers = (c: object) =>
-  Object.getOwnPropertyNames((c as { prototype: object }).prototype).filter((n) => n !== 'constructor');
+  Object.getOwnPropertyNames((c as { prototype: object }).prototype).filter(
+    (n) => n !== 'constructor',
+  );
 
 const DISABLED_ROUTES: Record<string, Array<[object, string]>> = {
-  'BP-IDENTITY-OAUTH-001': handlers(OAuthCeremonyController).map((n) => [OAuthCeremonyController, n]),
-  'BP-IDENTITY-PASSKEY-001': handlers(PasskeyController).map((n) => [PasskeyController, n]),
+  'BP-IDENTITY-OAUTH-001': handlers(OAuthCeremonyController).map((n) => [
+    OAuthCeremonyController,
+    n,
+  ]),
+  'BP-IDENTITY-PASSKEY-001': handlers(PasskeyController).map((n) => [
+    PasskeyController,
+    n,
+  ]),
   'BP-IDENTITY-LINK-001': [[IdentityLinkController, 'link']],
   'BP-IDENTITY-UNLINK-001': [[IdentityLinkController, 'unlink']],
   'BP-IDENTITY-REPAIR-001': [[IdentityLinkController, 'split']],
@@ -98,7 +127,9 @@ const DISABLED_ROUTES: Record<string, Array<[object, string]>> = {
 async function passwordSignIn(): Promise<void> {
   const h = passwordLoginHarness();
   h.provider.setPassword('staff@school.example', SECRET_CANARY);
-  const ok = (await h.signIn('staff@school.example', SECRET_CANARY, NAT)) as { handle: string };
+  const ok = (await h.signIn('staff@school.example', SECRET_CANARY, NAT)) as {
+    handle: string;
+  };
   expect(ok.handle).toBe('opaque-handle');
   const failures = await Promise.all(
     [
@@ -114,7 +145,18 @@ async function passwordSignIn(): Promise<void> {
   const victim = passwordLoginHarness();
   const statuses: number[] = [];
   for (let i = 0; i < 8; i++) {
-    statuses.push((await outcome(victim.signIn('staff@school.example', `g-${i}`, `203.0.113.${i + 1}`, (i % 2) as 0 | 1))).status);
+    statuses.push(
+      (
+        await outcome(
+          victim.signIn(
+            'staff@school.example',
+            `g-${i}`,
+            `203.0.113.${i + 1}`,
+            (i % 2) as 0 | 1,
+          ),
+        )
+      ).status,
+    );
   }
   expect(statuses.slice(0, 5).every((s) => s === 401)).toBe(true);
   expect(statuses.slice(5).every((s) => s === 429)).toBe(true);
@@ -122,7 +164,9 @@ async function passwordSignIn(): Promise<void> {
   // Provider outage is a generic 503; nothing stores password material.
   const down = passwordLoginHarness();
   down.provider.outage = true;
-  const outage = await outcome(down.signIn('staff@school.example', 'correct horse', NAT));
+  const outage = await outcome(
+    down.signIn('staff@school.example', 'correct horse', NAT),
+  );
   expect(outage.status).toBe(503);
   expect(JSON.stringify(outage.body)).not.toContain('staff@school.example');
   expect(JSON.stringify(h.writes)).not.toContain(SECRET_CANARY);
@@ -143,13 +187,25 @@ async function recoverySequence(): Promise<void> {
     },
   });
   const prisma = db as unknown as PrismaService;
-  const recovery = new RecoveryService(prisma, budgets, store.asStore(), config, {
-    send: async (m) => {
-      tokens.push(m.token);
-      return true;
+  const recovery = new RecoveryService(
+    prisma,
+    budgets,
+    store.asStore(),
+    config,
+    {
+      send: async (m) => {
+        tokens.push(m.token);
+        return true;
+      },
     },
-  });
-  const completion = new RecoveryCompletionService(prisma, budgets, store.asStore(), config, provider);
+  );
+  const completion = new RecoveryCompletionService(
+    prisma,
+    budgets,
+    store.asStore(),
+    config,
+    provider,
+  );
   // Identity-opaque: known and unknown contacts get the same answer.
   expect(await recovery.request('alice@school.example', CTX)).toEqual(
     await recovery.request('mallory@school.example', CTX),
@@ -159,25 +215,51 @@ async function recoverySequence(): Promise<void> {
   expect(token).toBeDefined();
   // A swapped origin spends nothing; a raced claim loses without effect.
   await expect(
-    completion.complete('recovery', { token, new_password: 'a', intent_id: 'intent-d5-swap-01' }, { ...CTX, origin: 'https://evil.example' }),
+    completion.complete(
+      'recovery',
+      { token, new_password: 'a', intent_id: 'intent-d5-swap-01' },
+      { ...CTX, origin: 'https://evil.example' },
+    ),
   ).rejects.toBeDefined();
   await store.claim(store.rows[0].id, 'intent-d5-race-01');
   await expect(
-    completion.complete('recovery', { token, new_password: 'b', intent_id: 'intent-d5-mine-01' }, CTX),
+    completion.complete(
+      'recovery',
+      { token, new_password: 'b', intent_id: 'intent-d5-mine-01' },
+      CTX,
+    ),
   ).rejects.toBeDefined();
   expect(provider.passwords.size).toBe(0);
   // The winner's lost response replays exactly once. FR-013 allows 3
   // verifications per artifact per 900 s and the winner spent the third, so
   // a replay within that window is refused without effect...
-  const won = await completion.complete('recovery', { token, new_password: 'c', intent_id: 'intent-d5-race-01' }, CTX);
+  const won = await completion.complete(
+    'recovery',
+    { token, new_password: 'c', intent_id: 'intent-d5-race-01' },
+    CTX,
+  );
   await expect(
-    completion.complete('recovery', { token, new_password: 'c', intent_id: 'intent-d5-race-01' }, CTX),
-  ).rejects.toMatchObject({ response: { code: ErrorCode.AUTH_CEREMONY_BUDGET_EXHAUSTED } });
+    completion.complete(
+      'recovery',
+      { token, new_password: 'c', intent_id: 'intent-d5-race-01' },
+      CTX,
+    ),
+  ).rejects.toMatchObject({
+    response: { code: ErrorCode.AUTH_CEREMONY_BUDGET_EXHAUSTED },
+  });
   // ...and replays the stored result in a later window (the link lives 1800 s).
   memoryBudgets.counts.clear();
-  expect(await completion.complete('recovery', { token, new_password: 'c', intent_id: 'intent-d5-race-01' }, CTX)).toEqual(won);
+  expect(
+    await completion.complete(
+      'recovery',
+      { token, new_password: 'c', intent_id: 'intent-d5-race-01' },
+      CTX,
+    ),
+  ).toEqual(won);
   expect([...provider.passwords.keys()]).toEqual([ALICE]);
-  expect(store.events.filter((e) => e.kind === 'link.completed')).toHaveLength(1);
+  expect(store.events.filter((e) => e.kind === 'link.completed')).toHaveLength(
+    1,
+  );
   expect(JSON.stringify(store.events)).not.toContain('alice@school.example');
 }
 
@@ -188,14 +270,22 @@ async function mfaSequence(): Promise<void> {
   const store = new MemoryCeremonyStore();
   const provider = new SandboxProvider();
   const { db, queries } = prismaDouble();
-  const mfa = new MfaCeremonyService(db as unknown as PrismaService, store.asStore(), provider);
+  const mfa = new MfaCeremonyService(
+    db as unknown as PrismaService,
+    store.asStore(),
+    provider,
+  );
   const one = await mfa.enrol(user, 'totp', 'phone');
   await mfa.challenge(user, one.factor_id, '111111', SESSION);
   const two = await mfa.enrol(user, 'totp', 'tablet');
   await mfa.challenge(user, two.factor_id, '222222', SESSION);
-  await expect(mfa.remove(user, one.factor_id)).resolves.toMatchObject({ status: 'removed' });
+  await expect(mfa.remove(user, one.factor_id)).resolves.toMatchObject({
+    status: 'removed',
+  });
   provider.verifyOutcome = 'rejected';
-  await expect(mfa.challenge(user, two.factor_id, '222222', SESSION)).rejects.toMatchObject({
+  await expect(
+    mfa.challenge(user, two.factor_id, '222222', SESSION),
+  ).rejects.toMatchObject({
     response: { code: ErrorCode.AUTH_CEREMONY_REFUSED },
   });
   await expect(mfa.enrol(user, 'sms', 'fallback')).rejects.toMatchObject({
@@ -206,7 +296,9 @@ async function mfaSequence(): Promise<void> {
   });
   // Removing a factor ends every session of that principal.
   expect(queries.filter((q) => q.includes('bff_revoke_all'))).toHaveLength(1);
-  expect(JSON.stringify({ events: store.events, queries })).not.toContain(SECRET_CANARY);
+  expect(JSON.stringify({ events: store.events, queries })).not.toContain(
+    SECRET_CANARY,
+  );
 }
 
 function disabledDomainCheck(row: string): void {
@@ -214,13 +306,30 @@ function disabledDomainCheck(row: string): void {
   const B = '30000000-0000-4000-8000-0000000d56b1';
   if (row === 'BP-IDENTITY-LINK-001') {
     // Equal emails never merge two provider subjects.
-    expect(decideLink({ principalId: B, subjectHeldBy: A, freshProofVerified: true })).toMatchObject({ reason: 'COLLISION' });
+    expect(
+      decideLink({
+        principalId: B,
+        subjectHeldBy: A,
+        freshProofVerified: true,
+      }),
+    ).toMatchObject({ reason: 'COLLISION' });
   } else if (row === 'BP-IDENTITY-UNLINK-001') {
     const only = { id: 'l1', principalId: A };
-    expect(decideUnlink({ actorPrincipalId: A, target: only, actorActiveLinks: [only] })).toMatchObject({ reason: 'LAST_FACTOR' });
+    expect(
+      decideUnlink({
+        actorPrincipalId: A,
+        target: only,
+        actorActiveLinks: [only],
+      }),
+    ).toMatchObject({ reason: 'LAST_FACTOR' });
   } else if (row === 'BP-IDENTITY-REPAIR-001') {
     expect(
-      decideSplit({ sourcePrincipalId: A, reviewerPrincipalId: B, evidenceRefs: ['case-1'], moves: [{ recordType: 'enrolment', recordId: 'e1', settled: false }] }),
+      decideSplit({
+        sourcePrincipalId: A,
+        reviewerPrincipalId: B,
+        evidenceRefs: ['case-1'],
+        moves: [{ recordType: 'enrolment', recordId: 'e1', settled: false }],
+      }),
     ).toEqual({ ok: true });
   } else if (row === 'BP-APPLICATION-SUBMIT-001') {
     const body = {
@@ -232,10 +341,24 @@ function disabledDomainCheck(row: string): void {
       contact_email: 'family@example.org',
       intent_id: 'intent-d5-app-001',
     };
-    const withFile = plainToInstance(AuthCeremoniesSubmitApplicationDto, { ...body, attachment_ids: ['quarantined'] });
-    expect(validateSync(withFile, { whitelist: true, forbidNonWhitelisted: true }).length).toBeGreaterThan(0);
-    const ctx = { switchToHttp: () => ({ getRequest: () => ({ body: { ...body, religion: 'x' } }) }) };
-    expect(() => new ApplicationProtectedFieldGuard().canActivate(ctx as unknown as ExecutionContext)).toThrow(
+    const withFile = plainToInstance(AuthCeremoniesSubmitApplicationDto, {
+      ...body,
+      attachment_ids: ['quarantined'],
+    });
+    expect(
+      validateSync(withFile, { whitelist: true, forbidNonWhitelisted: true })
+        .length,
+    ).toBeGreaterThan(0);
+    const ctx = {
+      switchToHttp: () => ({
+        getRequest: () => ({ body: { ...body, religion: 'x' } }),
+      }),
+    };
+    expect(() =>
+      new ApplicationProtectedFieldGuard().canActivate(
+        ctx as unknown as ExecutionContext,
+      ),
+    ).toThrow(
       expect.objectContaining({ code: ErrorCode.APPLICATION_FIELD_PROTECTED }),
     );
   }
@@ -245,23 +368,46 @@ function disabledRow(row: string): void {
   const routes = DISABLED_ROUTES[row];
   expect(routes.length).toBeGreaterThan(0);
   // Flags on cannot reach any success path; the response offers no fallback.
-  for (const [controller, name] of routes) expectDisabled(gate(controller, name, ON), row);
+  for (const [controller, name] of routes)
+    expectDisabled(gate(controller, name, ON), row);
   disabledDomainCheck(row);
 }
 
 /** FR-001 through the real RolesGuard over the FR-014 request snapshot. */
 async function authoritySeparation(): Promise<void> {
   const prisma = {
-    profiles: { findUnique: async () => ({ tenant_id: TENANT, organization_id: null, status: 'active', updated_at: null, must_change_password: false }) },
-    tenants: { findUnique: async () => ({ status: 'active', is_active: true, subscription_status: 'active' }) },
+    profiles: {
+      findUnique: async () => ({
+        tenant_id: TENANT,
+        organization_id: null,
+        status: 'active',
+        updated_at: null,
+        must_change_password: false,
+      }),
+    },
+    tenants: {
+      findUnique: async () => ({
+        status: 'active',
+        is_active: true,
+        subscription_status: 'active',
+      }),
+    },
     user_roles: { findMany: async () => [] },
     organizations: { findFirst: async () => null },
     access_grants: { findMany: async () => [] },
     access_grant_revocations: { findMany: async () => [] },
-    tenant_security_settings: { findUnique: async () => ({ require_mfa: false }) },
+    tenant_security_settings: {
+      findUnique: async () => ({ require_mfa: false }),
+    },
     user_mfa: { findFirst: async () => null },
     user_sessions: { findMany: async () => [], findFirst: async () => null },
-    public_users: { findFirst: async () => ({ status: 'active', deleted_at: null, tenant_id: TENANT }) },
+    public_users: {
+      findFirst: async () => ({
+        status: 'active',
+        deleted_at: null,
+        tenant_id: TENANT,
+      }),
+    },
     // bc707a4da: assurance comes from the provider-session elevation row only.
     $queryRaw: async () => [],
   } as unknown as PrismaService;
@@ -273,18 +419,36 @@ async function authoritySeparation(): Promise<void> {
     query: {},
     body: {},
     // A valid provider subject whose token carries role labels.
-    user: { sub: SUBJECT, userId: SUBJECT, role: 'admin', appMetadata: { role: 'platform_admin' }, sessionId: 's-d5' },
+    user: {
+      sub: SUBJECT,
+      userId: SUBJECT,
+      role: 'admin',
+      appMetadata: { role: 'platform_admin' },
+      sessionId: 's-d5',
+    },
   };
   const ctx = {
     getHandler: () => handler,
     getClass: () => class Route {},
     switchToHttp: () => ({ getRequest: () => req }),
   } as unknown as ExecutionContext;
-  await expect(new RolesGuard(new Reflector(), prisma).canActivate(ctx)).rejects.toBeInstanceOf(ForbiddenException);
+  await expect(
+    new RolesGuard(new Reflector(), prisma).canActivate(ctx),
+  ).rejects.toBeInstanceOf(ForbiddenException);
   // The same snapshot answers the capability check: still no business access.
   const svc = new AuthorizationSnapshotService(prisma);
-  const snapshot = await svc.forRequest(req, { subjectId: SUBJECT, assurance: 'aal2', leafSchoolId: null });
-  expect(() => svc.require(snapshot, { capability: 'students.read', tenantId: TENANT, leafSchoolId: null })).toThrow(
+  const snapshot = await svc.forRequest(req, {
+    subjectId: SUBJECT,
+    assurance: 'aal2',
+    leafSchoolId: null,
+  });
+  expect(() =>
+    svc.require(snapshot, {
+      capability: 'students.read',
+      tenantId: TENANT,
+      leafSchoolId: null,
+    }),
+  ).toThrow(
     expect.objectContaining({ code: ErrorCode.AUTH_CAPABILITY_DENIED }),
   );
   // A parent requirement offered as the grant does not enable the child operation.

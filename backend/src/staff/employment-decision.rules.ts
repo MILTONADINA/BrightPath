@@ -193,7 +193,9 @@ export function assertMatterFitsKind(
 }
 
 /** The waiver step exists only where the bound policy version defines it. */
-export function assertWaiverStepDefined(rules: DecisionPolicyRules | null): void {
+export function assertWaiverStepDefined(
+  rules: DecisionPolicyRules | null,
+): void {
   if (!rules?.responseWaiverStep) {
     throw new DomainException(
       ErrorCode.EMPLOYMENT_WAIVER_NOT_DEFINED,

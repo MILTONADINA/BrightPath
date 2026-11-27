@@ -1,5 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
-import type { Db, InstitutionRulesContext } from './institution-rules-scope.helper';
+import type {
+  Db,
+  InstitutionRulesContext,
+} from './institution-rules-scope.helper';
 
 /**
  * Programme ownership checks. A programme id from another tenant or another

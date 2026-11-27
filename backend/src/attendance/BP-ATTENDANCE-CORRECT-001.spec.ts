@@ -96,9 +96,7 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
       ],
     }).compile();
     service = module.get(AttendanceCorrectionService);
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
     prisma.attendance_commits.findFirst.mockResolvedValue(commitRow());
     prisma.attendance_sessions.findFirst.mockResolvedValue({
       cohort_id: COHORT,
@@ -218,9 +216,9 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
   });
 
   it('re-checks the actor authority for the cohort and refuses when it is gone', async () => {
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValueOnce(undefined);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValueOnce(
+      undefined,
+    );
 
     await expect(
       service.correct(ACTOR, TENANT, [], COMMIT, dtoFor()),

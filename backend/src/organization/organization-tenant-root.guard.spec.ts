@@ -64,7 +64,9 @@ describe('OrganizationTenantRootGuard', () => {
           subscription_status: 'active',
         }),
       },
-      tenant_security_settings: { findUnique: jest.fn().mockResolvedValue(null) },
+      tenant_security_settings: {
+        findUnique: jest.fn().mockResolvedValue(null),
+      },
       public_users: {
         findFirst: jest.fn().mockResolvedValue({
           status: 'active',
@@ -90,7 +92,10 @@ describe('OrganizationTenantRootGuard', () => {
       // is authorized only by the user_roles org_admin assignment above.
       access_grants: { findMany: jest.fn().mockResolvedValue([]) },
       access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
-      organizations: { findMany: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
+      organizations: {
+        findMany: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       schools: { findMany: jest.fn() },
     } as unknown as PrismaService;
     const routeContext = {

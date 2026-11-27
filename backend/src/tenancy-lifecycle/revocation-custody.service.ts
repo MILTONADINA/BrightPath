@@ -48,8 +48,10 @@ export interface CustodyActor {
 export class RevocationCustodyService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(CUSTODY_POLICY_SOURCE) private readonly policies: CustodyPolicySourcePort,
-    @Inject(CUSTODY_EXCEPTION_GRANTS) private readonly grants: CustodyExceptionGrantPort,
+    @Inject(CUSTODY_POLICY_SOURCE)
+    private readonly policies: CustodyPolicySourcePort,
+    @Inject(CUSTODY_EXCEPTION_GRANTS)
+    private readonly grants: CustodyExceptionGrantPort,
   ) {}
 
   /**
@@ -57,10 +59,16 @@ export class RevocationCustodyService {
    * source failure is never read as permission: it falls back to the default
    * (lock + quarantine, no purge).
    */
-  async decide(subject: CustodySubject, now = new Date()): Promise<CustodyDecision> {
+  async decide(
+    subject: CustodySubject,
+    now = new Date(),
+  ): Promise<CustodyDecision> {
     let policy: CustodyPolicyRow | null = null;
     try {
-      policy = await this.policies.policyFor(subject.tenantId, subject.dataClass);
+      policy = await this.policies.policyFor(
+        subject.tenantId,
+        subject.dataClass,
+      );
     } catch {
       policy = null;
     }
@@ -81,7 +89,13 @@ export class RevocationCustodyService {
   ): Promise<CustodyDecision> {
     await this.assertRevokedPrincipal(subject);
     const decision = await this.decide(subject);
-    await authorizeCustodyAction(this.grants, subject, decision, requested, actor);
+    await authorizeCustodyAction(
+      this.grants,
+      subject,
+      decision,
+      requested,
+      actor,
+    );
     return decision;
   }
 

@@ -16,7 +16,10 @@ import {
 } from './asj-class-activation.helper';
 import type { AssetJourneyClassActivationDto } from './dto/asj-reports.dto';
 
-type ActivationReader = Pick<Prisma.TransactionClient, 'asset_class_activation_inputs'>;
+type ActivationReader = Pick<
+  Prisma.TransactionClient,
+  'asset_class_activation_inputs'
+>;
 
 /** Latest input set for a class in a leaf, then the FR-011 gate. */
 export async function requireActivatedClass(
@@ -39,7 +42,12 @@ export class AssetJourneyClassActivationService {
   constructor(private readonly prisma: PrismaService) {}
 
   async record(actorId: string, dto: AssetJourneyClassActivationDto) {
-    const scope = await resolveJourneyScope(this.prisma, actorId, 'asset.class.activate', dto.organizationId);
+    const scope = await resolveJourneyScope(
+      this.prisma,
+      actorId,
+      'asset.class.activate',
+      dto.organizationId,
+    );
     const where = scopeWhere(scope);
     const digest = intentDigest({ ...dto });
     const replay = await this.prisma.asset_class_activation_inputs.findFirst({
@@ -50,7 +58,8 @@ export class AssetJourneyClassActivationService {
       where: { id: dto.assetCategoryId, tenant_id: scope.tenantId },
       select: { id: true },
     });
-    if (!category) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
+    if (!category)
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
     return this.prisma.$transaction(async (tx) => {
       const latest = await tx.asset_class_activation_inputs.findFirst({
         where: { ...where, asset_category_id: dto.assetCategoryId },
@@ -76,9 +85,16 @@ export class AssetJourneyClassActivationService {
           request_digest: digest,
         },
       });
-      await writeJourneyAudit(tx, scope, 'asset.class.activation.recorded', 'asset_category', dto.assetCategoryId, {
-        version: row.version,
-      });
+      await writeJourneyAudit(
+        tx,
+        scope,
+        'asset.class.activation.recorded',
+        'asset_category',
+        dto.assetCategoryId,
+        {
+          version: row.version,
+        },
+      );
       return row;
     });
   }

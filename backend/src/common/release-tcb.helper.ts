@@ -78,7 +78,10 @@ export interface TcbState {
  * FR-011 / BP-RELEASE-AC-007: establish the TCB from the approved boot policy
  * only, then compare every component's content address and liveness.
  */
-export function establishTcb(policy: BootPolicy, observed: TcbObservation): TcbState {
+export function establishTcb(
+  policy: BootPolicy,
+  observed: TcbObservation,
+): TcbState {
   const disable_path_available =
     observed.local_disable_policy_digest !== null &&
     observed.local_disable_policy_digest === policy.local_disable_policy_digest;
@@ -91,7 +94,8 @@ export function establishTcb(policy: BootPolicy, observed: TcbObservation): TcbS
     reconciliation_available: true,
   });
   if (policy.source !== 'APPROVED_ROOT') return closed('CIRCULAR_TRUST');
-  if (TCB_COMPONENTS.some((c) => !policy.component_digests[c])) return closed('POLICY_INCOMPLETE');
+  if (TCB_COMPONENTS.some((c) => !policy.component_digests[c]))
+    return closed('POLICY_INCOMPLETE');
   const faults = componentFaults(policy, observed);
   const established = faults.length === 0;
   return {
@@ -103,15 +107,21 @@ export function establishTcb(policy: BootPolicy, observed: TcbObservation): TcbS
   };
 }
 
-function componentFaults(policy: BootPolicy, observed: TcbObservation): TcbState['faults'] {
+function componentFaults(
+  policy: BootPolicy,
+  observed: TcbObservation,
+): TcbState['faults'] {
   const faults: TcbState['faults'] = [];
   const byName = new Map(observed.components.map((o) => [o.component, o]));
   for (const component of TCB_COMPONENTS) {
     const o = byName.get(component);
     if (!o || o.digest === null) faults.push({ component, fault: 'REMOVED' });
-    else if (!o.permitted || !o.reachable) faults.push({ component, fault: 'DENIED' });
-    else if (!o.response_received) faults.push({ component, fault: 'RESPONSE_LOST' });
-    else if (o.digest !== policy.component_digests[component]) faults.push({ component, fault: 'CORRUPTED' });
+    else if (!o.permitted || !o.reachable)
+      faults.push({ component, fault: 'DENIED' });
+    else if (!o.response_received)
+      faults.push({ component, fault: 'RESPONSE_LOST' });
+    else if (o.digest !== policy.component_digests[component])
+      faults.push({ component, fault: 'CORRUPTED' });
   }
   const skew = observed.clock_skew_ms;
   if (skew === null || Math.abs(skew) > policy.max_clock_skew_ms) {
@@ -149,14 +159,20 @@ export type ActivationDenial =
  * key-registry, clock, state-store or audit fault, and on an unknown key,
  * insufficient quorum or an older (or equal) monotonic generation.
  */
-export function decideActivation(f: ActivationFacts): { allow: boolean; denials: ActivationDenial[] } {
+export function decideActivation(f: ActivationFacts): {
+  allow: boolean;
+  denials: ActivationDenial[];
+} {
   const denials: ActivationDenial[] = [];
   if (!f.tcb.established) denials.push('TCB_NOT_ESTABLISHED');
   if (!f.key_registry_available) denials.push('KEY_REGISTRY_UNAVAILABLE');
   if (!f.all_keys_known) denials.push('UNKNOWN_KEY');
-  if (f.valid_signatures < Math.max(1, f.quorum)) denials.push('INSUFFICIENT_QUORUM');
-  if (f.current_generation === null || !f.state_store_consistent) denials.push('STATE_STORE_INCONSISTENT');
-  else if (!(f.presented_generation > f.current_generation)) denials.push('OLDER_GENERATION');
+  if (f.valid_signatures < Math.max(1, f.quorum))
+    denials.push('INSUFFICIENT_QUORUM');
+  if (f.current_generation === null || !f.state_store_consistent)
+    denials.push('STATE_STORE_INCONSISTENT');
+  else if (!(f.presented_generation > f.current_generation))
+    denials.push('OLDER_GENERATION');
   if (!f.audit_receipt_available) denials.push('AUDIT_RECEIPT_UNAVAILABLE');
   return { allow: denials.length === 0, denials };
 }

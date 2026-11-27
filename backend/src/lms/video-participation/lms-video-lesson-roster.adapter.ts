@@ -21,13 +21,22 @@ export class ClassAudienceLmsVideoLessonRoster implements LmsVideoLessonRosterSo
     participantUserId: string,
   ): Promise<boolean> {
     const lesson = await this.prisma.lms_lessons.findFirst({
-      where: { id: lessonId, tenant_id: tenantId, organization_id: organizationId },
+      where: {
+        id: lessonId,
+        tenant_id: tenantId,
+        organization_id: organizationId,
+      },
       select: { class_id: true, subject_id: true },
     });
     if (!lesson) return false;
     return isCurrentParticipant(
       this.prisma,
-      { tenantId, organizationId, classId: lesson.class_id, subjectId: lesson.subject_id },
+      {
+        tenantId,
+        organizationId,
+        classId: lesson.class_id,
+        subjectId: lesson.subject_id,
+      },
       participantUserId,
     );
   }

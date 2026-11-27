@@ -5,10 +5,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { HttpExceptionFilter } from './filters/http-exception.filter';
-import {
-  isSensitiveLogKey,
-  passesLuhn,
-} from './log-redaction-patterns.helper';
+import { isSensitiveLogKey, passesLuhn } from './log-redaction-patterns.helper';
 import {
   redactExceptionForReport,
   scrubLogText,
@@ -34,7 +31,11 @@ describe('FR-008 seeded-canary log and error-report redaction', () => {
       'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
     // Assembled at runtime so the staged source holds no JWT-shaped literal
     // (the pre-commit secret matcher would reject it).
-    jwt: ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiJjYW5hcnkifQ', 'c2lnbmF0dXJlLWNhbmFyeQ'].join('.'),
+    jwt: [
+      'eyJhbGciOiJIUzI1NiJ9',
+      'eyJzdWIiOiJjYW5hcnkifQ',
+      'c2lnbmF0dXJlLWNhbmFyeQ',
+    ].join('.'),
     bearer: 'opaque-canary-7Q2x9',
     basic: 'Y2FuYXJ5OnBhc3N3b3Jk',
     pan: '4111 1111 1111 1111',
@@ -210,10 +211,7 @@ describe('FR-008 seeded-canary log and error-report redaction', () => {
     let filter: HttpExceptionFilter;
 
     function loggedText(): string {
-      return JSON.stringify([
-        loggerError.mock.calls,
-        loggerWarn.mock.calls,
-      ]);
+      return JSON.stringify([loggerError.mock.calls, loggerWarn.mock.calls]);
     }
 
     function reportedText(): string {

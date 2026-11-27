@@ -15,18 +15,21 @@ import { Prisma, PrismaClient } from '@prisma/client';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { isProvenNoEffect } from '../errors/proven-no-effect-conflict.exception';
-import { runAtomicAuditedMutation, type AuditScope } from './audit-atomicity.helper';
+import {
+  runAtomicAuditedMutation,
+  type AuditScope,
+} from './audit-atomicity.helper';
 
 export const PROVIDER_ATTEMPT_AUDIT_CLASS = 'ProviderAttempt';
 
 /** RESERVED is the durable pre-attempt fact; ACCEPTED/REJECTED are terminal. */
 export type ProviderAttemptStatus =
-  | 'RESERVED'
-  | 'INDETERMINATE'
-  | 'ACCEPTED'
-  | 'REJECTED';
+  'RESERVED' | 'INDETERMINATE' | 'ACCEPTED' | 'REJECTED';
 
-const TERMINAL: ReadonlySet<ProviderAttemptStatus> = new Set(['ACCEPTED', 'REJECTED']);
+const TERMINAL: ReadonlySet<ProviderAttemptStatus> = new Set([
+  'ACCEPTED',
+  'REJECTED',
+]);
 
 export interface ProviderAttemptRequest {
   scope: AuditScope & { schoolId: string };
@@ -50,7 +53,10 @@ export interface ProviderInitiationResult {
 }
 
 export interface IrreversibleProviderAdapter {
-  initiate(ctx: { attemptId: string; effectId: string }): Promise<ProviderInitiationResult>;
+  initiate(ctx: {
+    attemptId: string;
+    effectId: string;
+  }): Promise<ProviderInitiationResult>;
 }
 
 export interface ProviderAttemptStore {
@@ -87,7 +93,9 @@ export type ProviderAttemptResult =
     };
 
 /** Pure: may a new irreversible effect start? Unknown halt state denies. */
-export function decideNewEffect(halted: boolean | 'UNKNOWN'): 'PROCEED' | 'DENY_HALTED' {
+export function decideNewEffect(
+  halted: boolean | 'UNKNOWN',
+): 'PROCEED' | 'DENY_HALTED' {
   return halted === false ? 'PROCEED' : 'DENY_HALTED';
 }
 
@@ -113,7 +121,8 @@ function attemptUnrecorded(cause: unknown): DomainException {
   );
   // No provider call happened; the marker passes through only when the
   // reservation transaction itself proved it rolled back.
-  if (isProvenNoEffect(cause)) Object.assign(ex, { provenNoEffect: true as const });
+  if (isProvenNoEffect(cause))
+    Object.assign(ex, { provenNoEffect: true as const });
   return ex;
 }
 
@@ -132,7 +141,10 @@ export async function runIrreversibleProviderAttempt(
 ): Promise<ProviderAttemptResult> {
   let halted: boolean | 'UNKNOWN';
   try {
-    halted = await deps.halt.isHalted(request.scope.tenantId, request.capability);
+    halted = await deps.halt.isHalted(
+      request.scope.tenantId,
+      request.capability,
+    );
   } catch {
     halted = 'UNKNOWN';
   }
@@ -162,7 +174,13 @@ export async function runIrreversibleProviderAttempt(
 
   let write: 'RECORDED' | 'CAS_LOST' | 'FAILED';
   try {
-    const won = await deps.store.recordOutcome(request, attempt, 'RESERVED', next, reference);
+    const won = await deps.store.recordOutcome(
+      request,
+      attempt,
+      'RESERVED',
+      next,
+      reference,
+    );
     write = won ? 'RECORDED' : 'CAS_LOST';
   } catch {
     write = 'FAILED';
@@ -171,13 +189,21 @@ export async function runIrreversibleProviderAttempt(
     return { kind: 'RECORDED', attemptId: attempt.attemptId, status: next };
   }
   if (write === 'CAS_LOST') {
-    return { kind: 'PENDING_RECONCILIATION', attemptId: attempt.attemptId, halt: 'NOT_REQUIRED' };
+    return {
+      kind: 'PENDING_RECONCILIATION',
+      attemptId: attempt.attemptId,
+      halt: 'NOT_REQUIRED',
+    };
   }
   // Audit/outcome write failed after initiation: stop new effects, keep the
   // RESERVED fact as-is, and leave the outcome to reconciliation.
   let halt: 'RECORDED' | 'FAILED' = 'RECORDED';
   try {
-    await deps.halt.halt(request.scope.tenantId, request.capability, 'AUDIT_AFTER_INITIATION_FAILED');
+    await deps.halt.halt(
+      request.scope.tenantId,
+      request.capability,
+      'AUDIT_AFTER_INITIATION_FAILED',
+    );
   } catch {
     halt = 'FAILED';
   }
@@ -193,12 +219,15 @@ export const RECONCILER_PERMISSIONS = Object.freeze([
 ] as const);
 export type ReconcilerPermission = (typeof RECONCILER_PERMISSIONS)[number];
 
-export function reconcilerMay(operation: string): operation is ReconcilerPermission {
+export function reconcilerMay(
+  operation: string,
+): operation is ReconcilerPermission {
   return (RECONCILER_PERMISSIONS as readonly string[]).includes(operation);
 }
 
 /** What the reconciler observed from the provider's status API. */
-export type ProviderObservation = 'ACCEPTED' | 'REJECTED' | 'NOT_FOUND' | 'UNAVAILABLE';
+export type ProviderObservation =
+  'ACCEPTED' | 'REJECTED' | 'NOT_FOUND' | 'UNAVAILABLE';
 
 export type ReconciliationDecision =
   | { action: 'RECORD'; next: 'ACCEPTED' | 'REJECTED' }
@@ -214,9 +243,12 @@ export function decideReconciliation(
   current: ProviderAttemptStatus,
   observed: ProviderObservation,
 ): ReconciliationDecision {
-  if (observed === 'NOT_FOUND' || observed === 'UNAVAILABLE') return { action: 'NO_CHANGE' };
+  if (observed === 'NOT_FOUND' || observed === 'UNAVAILABLE')
+    return { action: 'NO_CHANGE' };
   if (TERMINAL.has(current)) {
-    return current === observed ? { action: 'NO_CHANGE' } : { action: 'ESCALATE_CONFLICT' };
+    return current === observed
+      ? { action: 'NO_CHANGE' }
+      : { action: 'ESCALATE_CONFLICT' };
   }
   return { action: 'RECORD', next: observed };
 }
@@ -234,7 +266,13 @@ export async function reconcileAttempt(
 ): Promise<ReconciliationDecision & { recorded: boolean }> {
   const decision = decideReconciliation(current, observed);
   if (decision.action !== 'RECORD') return { ...decision, recorded: false };
-  const recorded = await store.recordOutcome(request, attempt, current, decision.next, null);
+  const recorded = await store.recordOutcome(
+    request,
+    attempt,
+    current,
+    decision.next,
+    null,
+  );
   return { ...decision, recorded };
 }
 
@@ -307,7 +345,9 @@ export function prismaProviderAttemptStore(
             },
             data: {
               status: next,
-              ...(providerReference !== null ? { provider_reference: providerReference } : {}),
+              ...(providerReference !== null
+                ? { provider_reference: providerReference }
+                : {}),
               generation: attempt.generation + 1,
             },
           });
@@ -344,9 +384,12 @@ interface HaltDelegate {
   }): Promise<unknown>;
 }
 
-export function prismaCapabilityEffectHalt(prisma: PrismaClient): CapabilityEffectHalt {
-  const halts = (prisma as unknown as { custody_capability_effect_halts: HaltDelegate })
-    .custody_capability_effect_halts;
+export function prismaCapabilityEffectHalt(
+  prisma: PrismaClient,
+): CapabilityEffectHalt {
+  const halts = (
+    prisma as unknown as { custody_capability_effect_halts: HaltDelegate }
+  ).custody_capability_effect_halts;
   return {
     isHalted: async (tenantId, capability) =>
       (await halts.findFirst({

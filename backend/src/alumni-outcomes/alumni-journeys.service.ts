@@ -27,7 +27,10 @@ export class AlumniJourneysService {
   async list(ctx: AlumniOutcomesContext, query: PageQuery) {
     const limit = boundedLimit(query.limit);
     const rows = await this.prisma.alumni_journey_evidence.findMany({
-      where: { ...leafWhere(ctx), ...(query.after && { id: { gt: query.after } }) },
+      where: {
+        ...leafWhere(ctx),
+        ...(query.after && { id: { gt: query.after } }),
+      },
       orderBy: { id: 'asc' },
       take: limit + 1,
     });

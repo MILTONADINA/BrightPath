@@ -22,7 +22,10 @@ import type { Request } from 'express';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 import { Public } from '../auth/public.decorator';
-import { CeremonyOperation, CeremonyReleaseGuard } from './ceremony-release.guard';
+import {
+  CeremonyOperation,
+  CeremonyReleaseGuard,
+} from './ceremony-release.guard';
 import {
   AuthCeremoniesCompleteLinkDto,
   AuthCeremoniesLinkCompletedDto,
@@ -33,7 +36,10 @@ import {
   ceremonyRefused,
   RecoveryCompletionService,
 } from './recovery-completion.service';
-import { type CeremonyRequestContext, RecoveryService } from './recovery.service';
+import {
+  type CeremonyRequestContext,
+  RecoveryService,
+} from './recovery.service';
 
 /** Exact Origin binding: a link completed from another origin is refused. */
 function context(req: Request): CeremonyRequestContext {

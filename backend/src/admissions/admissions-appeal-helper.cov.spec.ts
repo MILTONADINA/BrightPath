@@ -34,27 +34,54 @@ describe('admissions appeal helper', () => {
       intent_id: 'idem-test-1',
       created_at: row.created_at,
     });
-    expect(appealConflict('busy').code).toBe(ErrorCode.ADMISSIONS_APPEAL_STATE_CONFLICT);
-    expect(reviewerConflicted().code).toBe(ErrorCode.ADMISSIONS_APPEAL_REVIEWER_CONFLICTED);
+    expect(appealConflict('busy').code).toBe(
+      ErrorCode.ADMISSIONS_APPEAL_STATE_CONFLICT,
+    );
+    expect(reviewerConflicted().code).toBe(
+      ErrorCode.ADMISSIONS_APPEAL_REVIEWER_CONFLICTED,
+    );
   });
 
   it('replays a filing only when decision, school and reason match', () => {
-    const dto = { organization_id: 'org-1', reason: 'because', intent_id: 'idem-test-1' };
-    expect(appealFileReplayOrConflict(row, 'dec-1', dto as never).id).toBe('appeal-1');
-    expect(() => appealFileReplayOrConflict(row, 'dec-2', dto as never)).toThrow(DomainException);
+    const dto = {
+      organization_id: 'org-1',
+      reason: 'because',
+      intent_id: 'idem-test-1',
+    };
+    expect(appealFileReplayOrConflict(row, 'dec-1', dto as never).id).toBe(
+      'appeal-1',
+    );
+    expect(() =>
+      appealFileReplayOrConflict(row, 'dec-2', dto as never),
+    ).toThrow(DomainException);
     try {
-      appealFileReplayOrConflict(row, 'dec-1', { ...dto, reason: 'other' } as never);
+      appealFileReplayOrConflict(row, 'dec-1', {
+        ...dto,
+        reason: 'other',
+      } as never);
     } catch (error) {
-      expect((error as DomainException).code).toBe(ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST);
+      expect((error as DomainException).code).toBe(
+        ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+      );
     }
   });
 
   it('replays a resolution only for the same appeal and outcome', () => {
     const resolved = { ...row, resolution: 'UPHELD' };
-    const dto = { organization_id: 'org-1', resolution: 'UPHELD', intent_id: 'idem-test-2' };
-    expect(appealResolveReplayOrConflict(resolved, 'appeal-1', dto as never).resolution).toBe('UPHELD');
+    const dto = {
+      organization_id: 'org-1',
+      resolution: 'UPHELD',
+      intent_id: 'idem-test-2',
+    };
+    expect(
+      appealResolveReplayOrConflict(resolved, 'appeal-1', dto as never)
+        .resolution,
+    ).toBe('UPHELD');
     expect(() =>
-      appealResolveReplayOrConflict(resolved, 'appeal-1', { ...dto, resolution: 'OVERTURNED' } as never),
+      appealResolveReplayOrConflict(resolved, 'appeal-1', {
+        ...dto,
+        resolution: 'OVERTURNED',
+      } as never),
     ).toThrow(DomainException);
   });
 });

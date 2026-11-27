@@ -86,13 +86,17 @@ describe('payroll payment journey: initiate, accept, settle, return, reconcile, 
   afterEach(() => f.restoreEnv());
 
   const stateOf = async (employeeId: string) =>
-    (await f.controller.paymentSummary(f.req(APPROVER), runId)).instructions.find(
-      (i) => i.employeeId === employeeId,
-    )?.state;
+    (
+      await f.controller.paymentSummary(f.req(APPROVER), runId)
+    ).instructions.find((i) => i.employeeId === employeeId)?.state;
 
   it('walks every step once, survives a lost response and a replay, and re-reads the same state from durable rows', async () => {
     // 1. Initiate: the provider response is lost for both payees.
-    const first = await f.controller.createInstructions(f.req(APPROVER), runId, INTENT);
+    const first = await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      INTENT,
+    );
     expect(first).toEqual({ created: 2, instructions: 2 });
     expect(provider.calls).toHaveLength(2);
     expect(await stateOf('emp-1')).toBe('INDETERMINATE');
@@ -104,7 +108,11 @@ describe('payroll payment journey: initiate, accept, settle, return, reconcile, 
     expect([...persistedEffects].sort()).toEqual([...effectIds].sort());
 
     // 2. Replay with the same intent: the provider is never called again.
-    const replay = await f.controller.createInstructions(f.req(APPROVER), runId, INTENT);
+    const replay = await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      INTENT,
+    );
     expect(replay).toEqual({ created: 0, instructions: 2 });
     expect(provider.calls).toHaveLength(2);
     expect(f.db.__tables.payroll_instructions).toHaveLength(2);
@@ -128,7 +136,9 @@ describe('payroll payment journey: initiate, accept, settle, return, reconcile, 
     // 4. Settle emp-2 through reconciliation citing authenticated evidence.
     const emp1 = `${runId}:emp-1`;
     const emp2 = `${runId}:emp-2`;
-    const amount2 = accepted.instructions.find((i) => i.employeeId === 'emp-2')?.amount;
+    const amount2 = accepted.instructions.find(
+      (i) => i.employeeId === 'emp-2',
+    )?.amount;
     if (!amount2) throw new Error('no instruction for emp-2');
     await f.evidence.ingest(f.actor(APPROVER), runId, {
       evidenceId: 'pev-journey-s2',
@@ -167,7 +177,9 @@ describe('payroll payment journey: initiate, accept, settle, return, reconcile, 
       signedReturn('ret-journey-1', emp1),
     );
     expect(returnReplay.replay).toBe(true);
-    expect(f.db.__tables.payroll_instruction_facts).toHaveLength(factsAfterReturn);
+    expect(f.db.__tables.payroll_instruction_facts).toHaveLength(
+      factsAfterReturn,
+    );
 
     // 6. Reconcile replay: the same reconciliation is a replay, not a second settlement.
     const reconcileReplay = await f.reconciliation.record(f.req(RECONCILER), {
@@ -239,11 +251,7 @@ describe('payroll payment journey: initiate, accept, settle, return, reconcile, 
     const kinds = f.db.__tables.payroll_instruction_facts.map((r) => r.kind);
     expect(kinds).toEqual(expect.arrayContaining(['INITIATION_ATTEMPT']));
     // A new module (fresh process) over the same rows: no instruction is re-sent.
-    const reopened = await createPayrollFixture(
-      PAYROLL_ENV,
-      provider,
-      f.db,
-    );
+    const reopened = await createPayrollFixture(PAYROLL_ENV, provider, f.db);
     try {
       const again = await reopened.controller.createInstructions(
         reopened.req(APPROVER),

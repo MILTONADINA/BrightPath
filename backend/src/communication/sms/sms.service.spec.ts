@@ -25,8 +25,8 @@ describe('SmsService', () => {
     period_end: new Date('2100-01-01T00:00:00.000Z'),
   };
   const mockPrismaService = {
-    $transaction: jest.fn(
-      (run: (tx: unknown) => unknown): unknown => run(mockPrismaService),
+    $transaction: jest.fn((run: (tx: unknown) => unknown): unknown =>
+      run(mockPrismaService),
     ),
     $queryRaw: jest.fn().mockResolvedValue([budgetPolicyRow]),
     broadcast_logs: {
@@ -71,7 +71,9 @@ describe('SmsService', () => {
   };
   // Feature 75 FR-015: the exact SMS channel is admitted for this suite's sends.
   const admittingChannel = {
-    admit: jest.fn().mockResolvedValue({ admitted: true, decisionId: 'decision-1' }),
+    admit: jest
+      .fn()
+      .mockResolvedValue({ admitted: true, decisionId: 'decision-1' }),
   };
 
   beforeEach(async () => {
@@ -88,7 +90,10 @@ describe('SmsService', () => {
         { provide: EntitlementsService, useValue: mockEntitlements },
         { provide: DependentProcessingGate, useValue: admittingGate },
         { provide: SmsProviderGate, useValue: admittingProviderGate },
-        { provide: CommunicationProviderAdmissionService, useValue: admittingChannel },
+        {
+          provide: CommunicationProviderAdmissionService,
+          useValue: admittingChannel,
+        },
       ],
     }).compile();
 
@@ -228,7 +233,10 @@ describe('SmsService', () => {
           { provide: EntitlementsService, useValue: mockEntitlements },
           { provide: DependentProcessingGate, useValue: admittingGate },
           { provide: SmsProviderGate, useValue: admittingProviderGate },
-          { provide: CommunicationProviderAdmissionService, useValue: admittingChannel },
+          {
+            provide: CommunicationProviderAdmissionService,
+            useValue: admittingChannel,
+          },
         ],
       }).compile();
 
@@ -374,7 +382,12 @@ describe('SmsService', () => {
   describe('sendBulkSms', () => {
     async function expectRefusedBeforeLookup(): Promise<void> {
       const guardianLookup = jest.fn().mockResolvedValue([
-        { user_id: 'u-1', phone_primary: '+254700000001', first_name: 'A', last_name: 'K' },
+        {
+          user_id: 'u-1',
+          phone_primary: '+254700000001',
+          first_name: 'A',
+          last_name: 'K',
+        },
       ]);
       mockPrismaService.guardians = { findMany: guardianLookup };
       const sendSpy = jest.spyOn(service, 'sendSms');
@@ -519,7 +532,10 @@ describe('SmsService', () => {
           { provide: EntitlementsService, useValue: mockEntitlements },
           { provide: DependentProcessingGate, useValue: admittingGate },
           { provide: SmsProviderGate, useValue: admittingProviderGate },
-          { provide: CommunicationProviderAdmissionService, useValue: admittingChannel },
+          {
+            provide: CommunicationProviderAdmissionService,
+            useValue: admittingChannel,
+          },
         ],
       }).compile();
       const svc2 = module2.get<SmsService>(SmsService);

@@ -4,7 +4,10 @@ import {
   decideEmploymentTerms,
   type TermsRefusal,
 } from '../common/graph-employment-relationships-policy-helper';
-import { type EmploymentTx, toIsoDateValue } from './employment-relationships.helper';
+import {
+  type EmploymentTx,
+  toIsoDateValue,
+} from './employment-relationships.helper';
 import type {
   EmploymentRelationshipsCreateDto,
   EmploymentRelationshipsVersionDto,
@@ -13,10 +16,22 @@ import type {
 export type EmploymentPeriod = { from: Date; to: Date | null };
 
 const TERMS_REFUSAL: Record<TermsRefusal, [ErrorCode, string]> = {
-  LEAF_OUT_OF_SCOPE: [ErrorCode.EMPLOYMENT_NOT_FOUND, 'Employment record not found'],
-  PROOF_MISSING: [ErrorCode.EMPLOYMENT_PROOF_REQUIRED, 'Contract proof is required'],
-  INVALID_PERIOD: [ErrorCode.EMPLOYMENT_PERIOD_INVALID, 'The end date must be after the start date'],
-  OVERLAP: [ErrorCode.EMPLOYMENT_OVERLAP, 'An active employment already covers these dates at this school'],
+  LEAF_OUT_OF_SCOPE: [
+    ErrorCode.EMPLOYMENT_NOT_FOUND,
+    'Employment record not found',
+  ],
+  PROOF_MISSING: [
+    ErrorCode.EMPLOYMENT_PROOF_REQUIRED,
+    'Contract proof is required',
+  ],
+  INVALID_PERIOD: [
+    ErrorCode.EMPLOYMENT_PERIOD_INVALID,
+    'The end date must be after the start date',
+  ],
+  OVERLAP: [
+    ErrorCode.EMPLOYMENT_OVERLAP,
+    'An active employment already covers these dates at this school',
+  ],
 };
 
 export function employmentPeriod(from: string, to?: string): EmploymentPeriod {
@@ -45,7 +60,9 @@ export async function assertEmploymentTerms(
       organization_id: input.organizationId,
       staff_id: input.staffId,
       status: 'active',
-      ...(input.excludeEmploymentId ? { NOT: { id: input.excludeEmploymentId } } : {}),
+      ...(input.excludeEmploymentId
+        ? { NOT: { id: input.excludeEmploymentId } }
+        : {}),
     },
     select: { effective_from: true, effective_to: true },
     take: 100,
@@ -53,9 +70,14 @@ export async function assertEmploymentTerms(
   const { proof } = input;
   const decision = decideEmploymentTerms({
     leafInScope: true,
-    proofPresent: Boolean(proof.proof_class && proof.proof_issuer && proof.proof_date),
+    proofPresent: Boolean(
+      proof.proof_class && proof.proof_issuer && proof.proof_date,
+    ),
     period: input.period,
-    activePeriods: active.map((a) => ({ from: a.effective_from, to: a.effective_to })),
+    activePeriods: active.map((a) => ({
+      from: a.effective_from,
+      to: a.effective_to,
+    })),
   });
   if (!decision.ok) {
     const [code, message] = TERMS_REFUSAL[decision.reason];

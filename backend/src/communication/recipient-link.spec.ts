@@ -1,4 +1,7 @@
-import { fakeCommIntents, nextIntent } from './comm-mutation-intent.spec-helper';
+import {
+  fakeCommIntents,
+  nextIntent,
+} from './comm-mutation-intent.spec-helper';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { RecipientLinkService } from './recipient-link.service';

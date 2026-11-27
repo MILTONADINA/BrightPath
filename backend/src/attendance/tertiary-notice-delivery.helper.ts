@@ -100,7 +100,10 @@ export async function revalidatePendingDeliveriesDetailed(
   policy: TertiaryNoticePolicy | null,
   now: Date,
 ): Promise<{ denied: number; admitted: AdmittedDelivery[] }> {
-  const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+  const scope = {
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+  };
   const pending = await tx.attendance_notice_deliveries.findMany({
     where: { ...scope, notice_id: notice.id, state: 'PENDING' },
     select: { id: true, audience: true, channel: true, recipient_ref: true },
@@ -124,7 +127,12 @@ export async function revalidatePendingDeliveriesDetailed(
       policy,
     );
     if (verdict.ok) {
-      admitted.push({ id: delivery.id, audience, channel, recipient_ref: delivery.recipient_ref });
+      admitted.push({
+        id: delivery.id,
+        audience,
+        channel,
+        recipient_ref: delivery.recipient_ref,
+      });
       continue;
     }
     const result = await tx.attendance_notice_deliveries.updateMany({
@@ -144,5 +152,7 @@ export async function revalidatePendingDeliveries(
   policy: TertiaryNoticePolicy | null,
   now: Date,
 ): Promise<number> {
-  return (await revalidatePendingDeliveriesDetailed(tx, actor, notice, policy, now)).denied;
+  return (
+    await revalidatePendingDeliveriesDetailed(tx, actor, notice, policy, now)
+  ).denied;
 }

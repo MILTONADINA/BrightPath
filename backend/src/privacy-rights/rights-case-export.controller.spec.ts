@@ -1,7 +1,12 @@
 import { StreamableFile } from '@nestjs/common';
 import { RightsCaseExportController } from './rights-case-export.controller';
 
-jest.mock('./privacy-actor.helper', () => ({ privacyActor: jest.fn((user: { id: string }) => ({ tenantId: 't1', userId: user.id })) }));
+jest.mock('./privacy-actor.helper', () => ({
+  privacyActor: jest.fn((user: { id: string }) => ({
+    tenantId: 't1',
+    userId: user.id,
+  })),
+}));
 
 const user = { id: 'u1' } as never;
 const req = {} as never;
@@ -13,28 +18,52 @@ function setup() {
     issue: jest.fn().mockResolvedValue({ capability: 'cap' }),
   };
   const delivery = { redeem: jest.fn() };
-  return { exportsSvc, delivery, ctl: new RightsCaseExportController(exportsSvc as never, delivery as never) };
+  return {
+    exportsSvc,
+    delivery,
+    ctl: new RightsCaseExportController(exportsSvc as never, delivery as never),
+  };
 }
 
 describe('RightsCaseExportController', () => {
   it('prepare and issue delegate under the derived actor with the case id and body', async () => {
     const { ctl, exportsSvc } = setup();
     const dto = { marker: 'dto' } as never;
-    await expect(ctl.prepare(user, req, ID, dto)).resolves.toEqual({ manifest: true });
-    expect(exportsSvc.prepare).toHaveBeenCalledWith({ tenantId: 't1', userId: 'u1' }, ID, dto);
-    await expect(ctl.issue(user, req, ID, dto)).resolves.toEqual({ capability: 'cap' });
-    expect(exportsSvc.issue).toHaveBeenCalledWith({ tenantId: 't1', userId: 'u1' }, ID, dto);
+    await expect(ctl.prepare(user, req, ID, dto)).resolves.toEqual({
+      manifest: true,
+    });
+    expect(exportsSvc.prepare).toHaveBeenCalledWith(
+      { tenantId: 't1', userId: 'u1' },
+      ID,
+      dto,
+    );
+    await expect(ctl.issue(user, req, ID, dto)).resolves.toEqual({
+      capability: 'cap',
+    });
+    expect(exportsSvc.issue).toHaveBeenCalledWith(
+      { tenantId: 't1', userId: 'u1' },
+      ID,
+      dto,
+    );
   });
 
   it('redeem streams the delivered bytes as an attachment named by the digest prefix', async () => {
     const { ctl, delivery } = setup();
     const bytes = Buffer.from('{"a":1}');
-    delivery.redeem.mockResolvedValue({ bytes, digest: 'abcdef0123456789ffff' });
+    delivery.redeem.mockResolvedValue({
+      bytes,
+      digest: 'abcdef0123456789ffff',
+    });
     const dto = { marker: 'dto' } as never;
     const out = await ctl.redeem(user, req, dto);
-    expect(delivery.redeem).toHaveBeenCalledWith({ tenantId: 't1', userId: 'u1' }, dto);
+    expect(delivery.redeem).toHaveBeenCalledWith(
+      { tenantId: 't1', userId: 'u1' },
+      dto,
+    );
     expect(out).toBeInstanceOf(StreamableFile);
-    expect(out.getHeaders().disposition).toContain('rights-export-abcdef0123456789.json');
+    expect(out.getHeaders().disposition).toContain(
+      'rights-export-abcdef0123456789.json',
+    );
   });
 
   it('redeem propagates a refusal without producing a file', async () => {

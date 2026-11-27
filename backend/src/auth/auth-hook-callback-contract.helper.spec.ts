@@ -3,7 +3,10 @@ import { ExecutionContext } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { AUTH_HOOK_SECRET_ENV, AuthHookSecretGuard } from './auth-hook-secret.guard';
+import {
+  AUTH_HOOK_SECRET_ENV,
+  AuthHookSecretGuard,
+} from './auth-hook-secret.guard';
 import { AuthHookController } from './auth-hook.controller';
 import {
   AUTH_HOOK_IDEMPOTENCY_PREFIX,
@@ -80,7 +83,9 @@ describe('FR-010 auth-hook callback contract', () => {
 
   it('publishes nothing in a release-restricted runtime (deny by default)', () => {
     expect(publishedAuthHookOperations(PROD_ENV)).toEqual([]);
-    expect(publishedAuthHookOperations({ NODE_ENV: 'test', VERCEL: '1' })).toEqual([]);
+    expect(
+      publishedAuthHookOperations({ NODE_ENV: 'test', VERCEL: '1' }),
+    ).toEqual([]);
     expect(publishedAuthHookOperations(DEV_ENV)).toEqual([
       AUTH_HOOK_LOGIN_ATTEMPT_OPERATION,
     ]);
@@ -122,7 +127,10 @@ describe('FR-010 auth-hook callback contract', () => {
     expect(invalidLoginAttemptProperties(null)).toEqual(['body']);
     expect(invalidLoginAttemptProperties([validBody()])).toEqual(['body']);
     const { verdict, invalidProperties } = evaluateAuthHookCallback(
-      ctxFor({ headers: validHeaders(), body: { ...validBody(), role: 'admin' } }),
+      ctxFor({
+        headers: validHeaders(),
+        body: { ...validBody(), role: 'admin' },
+      }),
       DEV_ENV,
       NOW,
     );
@@ -133,10 +141,14 @@ describe('FR-010 auth-hook callback contract', () => {
   it('requires a present, bounded provider correlation id', () => {
     expect(providerCorrelationId({ headers: {} } as never)).toBeNull();
     expect(
-      providerCorrelationId({ headers: { 'webhook-id': 'a'.repeat(129) } } as never),
+      providerCorrelationId({
+        headers: { 'webhook-id': 'a'.repeat(129) },
+      } as never),
     ).toBeNull();
     expect(
-      providerCorrelationId({ headers: { 'webhook-id': 'has space' } } as never),
+      providerCorrelationId({
+        headers: { 'webhook-id': 'has space' },
+      } as never),
     ).toBeNull();
     expect(
       providerCorrelationId({ headers: { 'webhook-id': ['a', 'b'] } } as never),
@@ -144,26 +156,37 @@ describe('FR-010 auth-hook callback contract', () => {
     const headers: Record<string, unknown> = validHeaders();
     delete headers['webhook-id'];
     expect(
-      evaluateAuthHookCallback(ctxFor({ headers, body: validBody() }), DEV_ENV, NOW)
-        .verdict.rejection,
+      evaluateAuthHookCallback(
+        ctxFor({ headers, body: validBody() }),
+        DEV_ENV,
+        NOW,
+      ).verdict.rejection,
     ).toBe('CALLBACK_CORRELATION_MISSING');
   });
 
   it('rejects a stale or missing provider timestamp', () => {
-    expect(providerSentAt({ headers: { 'webhook-timestamp': 'abc' } } as never)).toBeNull();
+    expect(
+      providerSentAt({ headers: { 'webhook-timestamp': 'abc' } } as never),
+    ).toBeNull();
     const stale = {
       ...validHeaders(),
       'webhook-timestamp': String(Math.floor(NOW.getTime() / 1000) - 301),
     };
     expect(
-      evaluateAuthHookCallback(ctxFor({ headers: stale, body: validBody() }), DEV_ENV, NOW)
-        .verdict.rejection,
+      evaluateAuthHookCallback(
+        ctxFor({ headers: stale, body: validBody() }),
+        DEV_ENV,
+        NOW,
+      ).verdict.rejection,
     ).toBe('CALLBACK_STALE');
     const headers: Record<string, unknown> = validHeaders();
     delete headers['webhook-timestamp'];
     expect(
-      evaluateAuthHookCallback(ctxFor({ headers, body: validBody() }), DEV_ENV, NOW)
-        .verdict.rejection,
+      evaluateAuthHookCallback(
+        ctxFor({ headers, body: validBody() }),
+        DEV_ENV,
+        NOW,
+      ).verdict.rejection,
     ).toBe('CALLBACK_STALE');
   });
 
@@ -171,18 +194,32 @@ describe('FR-010 auth-hook callback contract', () => {
     ['CALLBACK_NOT_PUBLISHED', ErrorCode.AUTH_CALLBACK_NOT_PUBLISHED, 404],
     ['CALLBACK_UNAUTHENTICATED', ErrorCode.AUTH_CALLBACK_UNAUTHENTICATED, 401],
     ['CALLBACK_INPUT_INVALID', ErrorCode.AUTH_CALLBACK_INPUT_INVALID, 422],
-    ['CALLBACK_CORRELATION_MISSING', ErrorCode.AUTH_CALLBACK_CORRELATION_MISSING, 422],
-    ['CALLBACK_IDEMPOTENCY_MISSING', ErrorCode.AUTH_CALLBACK_IDEMPOTENCY_MISSING, 422],
+    [
+      'CALLBACK_CORRELATION_MISSING',
+      ErrorCode.AUTH_CALLBACK_CORRELATION_MISSING,
+      422,
+    ],
+    [
+      'CALLBACK_IDEMPOTENCY_MISSING',
+      ErrorCode.AUTH_CALLBACK_IDEMPOTENCY_MISSING,
+      422,
+    ],
     ['CALLBACK_STALE', ErrorCode.AUTH_CALLBACK_STALE, 401],
-  ] as const)('maps %s to its own typed DomainException', (rejection, code, status) => {
-    const error = callbackRejectionException(rejection, ['user_id']);
-    expect(error).toBeInstanceOf(DomainException);
-    expect(error.getStatus()).toBe(status);
-    const body = error.getResponse() as { code: string; details: Record<string, unknown> };
-    expect(body.code).toBe(code);
-    expect(body.details.publicFallback).toBe(false);
-    expect(body.details.rejection).toBe(rejection);
-  });
+  ] as const)(
+    'maps %s to its own typed DomainException',
+    (rejection, code, status) => {
+      const error = callbackRejectionException(rejection, ['user_id']);
+      expect(error).toBeInstanceOf(DomainException);
+      expect(error.getStatus()).toBe(status);
+      const body = error.getResponse() as {
+        code: string;
+        details: Record<string, unknown>;
+      };
+      expect(body.code).toBe(code);
+      expect(body.details.publicFallback).toBe(false);
+      expect(body.details.rejection).toBe(rejection);
+    },
+  );
 
   it('never echoes protected identifiers in a rejection body', () => {
     const guard = new AuthHookCallbackContractGuard();
@@ -193,7 +230,9 @@ describe('FR-010 auth-hook callback contract', () => {
     } catch (error) {
       thrown = error;
     }
-    const serialized = JSON.stringify((thrown as DomainException).getResponse());
+    const serialized = JSON.stringify(
+      (thrown as DomainException).getResponse(),
+    );
     expect(serialized).not.toContain(body.user_id);
     expect(serialized).not.toContain('203.0.113.7');
     expect(serialized).not.toContain('msg_2Kf9xYz0001');
@@ -213,7 +252,9 @@ describe('FR-010 auth-hook callback contract', () => {
     const previousEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = 'test';
     try {
-      expect(new AuthHookCallbackContractGuard().canActivate(ctxFor(req))).toBe(true);
+      expect(new AuthHookCallbackContractGuard().canActivate(ctxFor(req))).toBe(
+        true,
+      );
     } finally {
       process.env.NODE_ENV = previousEnv;
     }
@@ -221,7 +262,9 @@ describe('FR-010 auth-hook callback contract', () => {
       `${AUTH_HOOK_IDEMPOTENCY_PREFIX}msg_2Kf9xYz0001`,
     );
     expect(req.headers['x-idempotency-key']).toBeUndefined();
-    const other = { headers: { 'idempotency-key': 'caller' } as Record<string, string> };
+    const other = {
+      headers: { 'idempotency-key': 'caller' } as Record<string, string>,
+    };
     bindProviderIdempotencyKey(other as never, 'msg_1');
     expect(other.headers['idempotency-key']).toBe('auth-hook:msg_1');
   });

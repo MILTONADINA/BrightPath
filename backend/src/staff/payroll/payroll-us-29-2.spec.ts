@@ -1,4 +1,8 @@
-import { ForbiddenException, HttpException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  HttpException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { type RoleScopedRequest } from '../../auth/roles.guard';
 import { SandboxInitiationAdapter } from './payroll-initiation.adapter';
@@ -41,7 +45,10 @@ describe('US-29.2: a durable run freezes one cohort and its exact lines; runs ar
   afterEach(() => f.restoreEnv());
 
   async function calculatedRun(period = PERIODS[2]) {
-    const run = await f.controller.createRun(f.req(PREPARER), createRunDto(period));
+    const run = await f.controller.createRun(
+      f.req(PREPARER),
+      createRunDto(period),
+    );
     const calc = await f.controller.calculate(f.req(PREPARER), run.runId);
     return { runId: run.runId, calc: calc.result };
   }
@@ -74,7 +81,9 @@ describe('US-29.2: a durable run freezes one cohort and its exact lines; runs ar
       expect(Prisma.Decimal.isDecimal(line.amount)).toBe(true);
       expect(line.amount_text).toMatch(/^-?\d+\.\d{2}$/);
       expect(
-        new Prisma.Decimal(String(line.amount_text)).equals(line.amount as Prisma.Decimal),
+        new Prisma.Decimal(String(line.amount_text)).equals(
+          line.amount as Prisma.Decimal,
+        ),
       ).toBe(true);
       expect(line.currency).toBe('ZAR');
     }
@@ -177,7 +186,8 @@ describe('US-29.2: a durable run freezes one cohort and its exact lines; runs ar
     const probes = [
       () => f.runsRead.get(sibling, runId),
       () => f.runsRead.get(f.req(APPROVER, 'tenant-b'), runId),
-      () => f.runsRead.get(f.req(APPROVER), '00000000-0000-4000-8000-000000000000'),
+      () =>
+        f.runsRead.get(f.req(APPROVER), '00000000-0000-4000-8000-000000000000'),
       () => f.runsRead.get(f.req(APPROVER), 'not-a-uuid'),
     ];
     for (const probe of probes) {
@@ -193,9 +203,9 @@ describe('US-29.2: a durable run freezes one cohort and its exact lines; runs ar
       await expect(f.runsRead.list(f.req(APPROVER), {})).rejects.toBeInstanceOf(
         ForbiddenException,
       );
-      await expect(f.runsRead.get(f.req(APPROVER), runId)).rejects.toBeInstanceOf(
-        ForbiddenException,
-      );
+      await expect(
+        f.runsRead.get(f.req(APPROVER), runId),
+      ).rejects.toBeInstanceOf(ForbiddenException);
     } finally {
       process.env.PAYROLL_ENABLED = saved;
     }

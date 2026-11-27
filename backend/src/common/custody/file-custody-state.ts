@@ -29,7 +29,10 @@ export type FileCustodyEvent =
   | 'BEGIN_CLEANUP'
   | 'PURGE_COMPLETED';
 
-const TRANSITIONS: Record<FileCustodyState, Partial<Record<FileCustodyEvent, FileCustodyState>>> = {
+const TRANSITIONS: Record<
+  FileCustodyState,
+  Partial<Record<FileCustodyEvent, FileCustodyState>>
+> = {
   [FileCustodyState.RESERVED]: {
     BYTES_CONFIRMED: FileCustodyState.CONFIRMED,
     RESERVATION_ABANDONED: FileCustodyState.CLEANUP,
@@ -63,12 +66,16 @@ export function transitionFile(
   event: FileCustodyEvent,
 ): TransitionResult {
   const to = TRANSITIONS[from]?.[event];
-  return to ? { ok: true, state: to } : { ok: false, reason: 'ILLEGAL_TRANSITION' };
+  return to
+    ? { ok: true, state: to }
+    : { ok: false, reason: 'ILLEGAL_TRANSITION' };
 }
 
 /** Bytes are servable only from USABLE/ATTACHED; never from a failed scan. */
 export function isServable(state: FileCustodyState): boolean {
-  return state === FileCustodyState.USABLE || state === FileCustodyState.ATTACHED;
+  return (
+    state === FileCustodyState.USABLE || state === FileCustodyState.ATTACHED
+  );
 }
 
 export interface PurgeContext {
@@ -87,7 +94,11 @@ export type PurgeDecision =
   | { purge: true }
   | {
       purge: false;
-      reason: 'NOT_IN_CLEANUP' | 'ACTIVE_REFERENCES' | 'LEGAL_HOLD' | 'OBJECT_CHANGED';
+      reason:
+        | 'NOT_IN_CLEANUP'
+        | 'ACTIVE_REFERENCES'
+        | 'LEGAL_HOLD'
+        | 'OBJECT_CHANGED';
     };
 
 /**
@@ -97,8 +108,10 @@ export type PurgeDecision =
  */
 export function decidePurge(ctx: PurgeContext): PurgeDecision {
   if (ctx.legalHold) return { purge: false, reason: 'LEGAL_HOLD' };
-  if (ctx.activeReferenceCount > 0) return { purge: false, reason: 'ACTIVE_REFERENCES' };
-  if (ctx.state !== FileCustodyState.CLEANUP) return { purge: false, reason: 'NOT_IN_CLEANUP' };
+  if (ctx.activeReferenceCount > 0)
+    return { purge: false, reason: 'ACTIVE_REFERENCES' };
+  if (ctx.state !== FileCustodyState.CLEANUP)
+    return { purge: false, reason: 'NOT_IN_CLEANUP' };
   if (
     ctx.currentObjectKey !== ctx.expectedObjectKey ||
     ctx.currentObjectVersion !== ctx.expectedObjectVersion
@@ -135,7 +148,11 @@ export function resumeFrom(
   }
   // The server's acknowledgement is authoritative; a client offset beyond it
   // is never trusted.
-  const offset = Math.min(checkpoint.acknowledgedOffset, serverAcknowledgedOffset);
-  if (offset < 0 || offset > checkpoint.totalBytes) return { resumable: false, offset: 0 };
+  const offset = Math.min(
+    checkpoint.acknowledgedOffset,
+    serverAcknowledgedOffset,
+  );
+  if (offset < 0 || offset > checkpoint.totalBytes)
+    return { resumable: false, offset: 0 };
   return { resumable: true, offset };
 }

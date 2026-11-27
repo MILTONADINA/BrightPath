@@ -83,11 +83,13 @@ describe('FR-012 the split keeps every rights-case route and its deny-by-default
       roles: [],
     });
     for (const m of ['open', 'read']) {
-      expect(Reflect.getMetadata(GUARDS_METADATA, survivor[m as 'open'])).toContain(RolesGuard);
+      expect(
+        Reflect.getMetadata(GUARDS_METADATA, survivor[m as 'open']),
+      ).toContain(RolesGuard);
     }
-    expect(Reflect.getMetadata(PATH_METADATA, LocalePolicyRightsController)).toBe(
-      'privacy/rights-cases',
-    );
+    expect(
+      Reflect.getMetadata(PATH_METADATA, LocalePolicyRightsController),
+    ).toBe('privacy/rights-cases');
   });
 
   it('fulfilment and export routes are denied by default too', () => {

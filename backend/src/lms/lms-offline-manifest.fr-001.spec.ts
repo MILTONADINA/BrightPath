@@ -73,9 +73,7 @@ describe('FR-001 / US-69.1: GET /offline/preload is profile-gated', () => {
     expect(reflector.get(LMS_OFFLINE_OPERATION_KEY, handler)).toBe(
       'lms.offline.preload.authorize',
     );
-    expect(reflector.get(LMS_OFFLINE_RATE_BUCKET_KEY, handler)).toBe(
-      'preload',
-    );
+    expect(reflector.get(LMS_OFFLINE_RATE_BUCKET_KEY, handler)).toBe('preload');
   });
 });
 

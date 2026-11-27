@@ -79,7 +79,10 @@ describe('feature 56 replay attached to the feature 57 intent routes', () => {
 
   it('every catalogue operation, and a batch body, is refused before any write', () => {
     const declared = reflector.get(API_REPLAY_BODY_POLICY_KEY, handlers.submit);
-    for (const operation_id of [...SYNC_OPERATION_IDS, 'clinic_visits.upsert']) {
+    for (const operation_id of [
+      ...SYNC_OPERATION_IDS,
+      'clinic_visits.upsert',
+    ]) {
       expect(
         refusalCode(() =>
           apiReplayRequestPolicy(
@@ -125,7 +128,9 @@ describe('feature 56 replay attached to the feature 57 intent routes', () => {
     expect(viaPost.catalogueOperationId).toBe('PROBE.CREATE');
     // An absent declared base version binds as ABSENT (create), never omitted.
     const binding = apiReplayBinding(
-      replayRequest({ body: { ...body, intent_id: '33333333-3333-4333-8333-333333333333' } } as never),
+      replayRequest({
+        body: { ...body, intent_id: '33333333-3333-4333-8333-333333333333' },
+      } as never),
       viaPost,
     );
     expect(binding.baseVersions).toEqual({

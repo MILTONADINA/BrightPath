@@ -44,9 +44,15 @@ export async function quarantineAcceptedBytes(
       select: { id: true, state: true, storage_object_ref: true },
     });
     if (!row) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Recording not found');
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Recording not found',
+      );
     }
-    if (row.state === 'quarantined' && row.storage_object_ref === input.storageObjectRef) {
+    if (
+      row.state === 'quarantined' &&
+      row.storage_object_ref === input.storageObjectRef
+    ) {
       return { recording_id: row.id, state: 'quarantined' as const };
     }
     const from = row.state as RecordingState;
@@ -62,7 +68,9 @@ export async function quarantineAcceptedBytes(
     if (!moved) {
       // Bytes for a still-running or already-released recording are refused;
       // the caller holds the callback (FR-003), nothing is published.
-      throw new ConflictException('Recording cannot accept bytes in its current state');
+      throw new ConflictException(
+        'Recording cannot accept bytes in its current state',
+      );
     }
     await writeRecordingAudit(tx, scope, {
       actorId: null,

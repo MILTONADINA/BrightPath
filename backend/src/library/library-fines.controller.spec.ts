@@ -43,7 +43,6 @@ describe('LibraryFinesController', () => {
   const getSvc = () => controller['libraryService'] as any;
 
   describe('fines', () => {
-
     it('should list fines with filters', async () => {
       mockService.findFines.mockResolvedValue([]);
       const result = await controller.findFines(req, {

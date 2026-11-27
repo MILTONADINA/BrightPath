@@ -30,7 +30,10 @@ export type { IctTicketStatus as TicketStatus } from './ict-ticket-vocabulary';
  * rejected by validation.
  */
 export class IctSupportUpdateTicketStatusDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id for this change' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id for this change',
+  })
   @IsUUID()
   intent_id!: string;
 

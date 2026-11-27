@@ -93,13 +93,11 @@ export function toReportCardIssueView(
     reason: row.reason,
     issued_at: row.issued_at.toISOString(),
     document: isCurrent ? (row.document as Record<string, unknown>) : null,
-    deliveries: deliveries.map(
-      (d): RecordBoundariesReportCardDeliveryDto => ({
-        channel: d.channel,
-        state: d.state,
-        failure_code: d.failure_code,
-        recorded_at: d.recorded_at.toISOString(),
-      }),
-    ),
+    deliveries: deliveries.map((d): RecordBoundariesReportCardDeliveryDto => ({
+      channel: d.channel,
+      state: d.state,
+      failure_code: d.failure_code,
+      recorded_at: d.recorded_at.toISOString(),
+    })),
   };
 }

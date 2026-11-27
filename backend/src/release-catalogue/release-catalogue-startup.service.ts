@@ -1,13 +1,31 @@
-import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnApplicationBootstrap,
+} from '@nestjs/common';
 import { DiscoveryService, MetadataScanner } from '@nestjs/core';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { BACKEND_ARTIFACT_MEMBER } from './release-catalogue.entries';
-import { compiledBindingsOf, isRouteHandler, type DiscoveredController } from './release-catalogue-binding.helper';
-import { evaluateCatalogueTotality, type CatalogueTotalityReport } from './release-catalogue-startup.helper';
-import { RELEASE_ARTIFACT_MEMBERS, RELEASE_CATALOGUE_ENTRIES_TOKEN } from './release-catalogue.tokens';
+import {
+  compiledBindingsOf,
+  isRouteHandler,
+  type DiscoveredController,
+} from './release-catalogue-binding.helper';
+import {
+  evaluateCatalogueTotality,
+  type CatalogueTotalityReport,
+} from './release-catalogue-startup.helper';
+import {
+  RELEASE_ARTIFACT_MEMBERS,
+  RELEASE_CATALOGUE_ENTRIES_TOKEN,
+} from './release-catalogue.tokens';
 import { assertReleaseSignals } from '../release-control/release-signals-startup.helper';
-import { admittedReleaseEntries, parseReleaseBuildAllowlist } from './adr007-release-exclusion.helper';
+import {
+  admittedReleaseEntries,
+  parseReleaseBuildAllowlist,
+} from './adr007-release-exclusion.helper';
 
 /**
  * Feature 39 FR-008 / SC-002: startup fails closed on a missing, duplicate,
@@ -30,8 +48,10 @@ export class ReleaseCatalogueStartupService implements OnApplicationBootstrap {
   constructor(
     private readonly discovery: DiscoveryService,
     private readonly scanner: MetadataScanner,
-    @Inject(RELEASE_CATALOGUE_ENTRIES_TOKEN) private readonly entries: readonly CatalogueEntry[],
-    @Inject(RELEASE_ARTIFACT_MEMBERS) private readonly artifactMembers: readonly string[],
+    @Inject(RELEASE_CATALOGUE_ENTRIES_TOKEN)
+    private readonly entries: readonly CatalogueEntry[],
+    @Inject(RELEASE_ARTIFACT_MEMBERS)
+    private readonly artifactMembers: readonly string[],
   ) {}
 
   onApplicationBootstrap(): void {
@@ -46,13 +66,28 @@ export class ReleaseCatalogueStartupService implements OnApplicationBootstrap {
     return this.lastReport;
   }
 
-  check(env: Readonly<Record<string, string | undefined>>): CatalogueTotalityReport {
-    const compiled = compiledBindingsOf(this.discoverControllers(), BACKEND_ARTIFACT_MEMBER);
-    const admitted = admittedReleaseEntries(this.entries, parseReleaseBuildAllowlist(env.RELEASE_BUILD_ALLOWLIST_JSON));
-    const report = evaluateCatalogueTotality(admitted, compiled, this.artifactMembers, this.entries);
+  check(
+    env: Readonly<Record<string, string | undefined>>,
+  ): CatalogueTotalityReport {
+    const compiled = compiledBindingsOf(
+      this.discoverControllers(),
+      BACKEND_ARTIFACT_MEMBER,
+    );
+    const admitted = admittedReleaseEntries(
+      this.entries,
+      parseReleaseBuildAllowlist(env.RELEASE_BUILD_ALLOWLIST_JSON),
+    );
+    const report = evaluateCatalogueTotality(
+      admitted,
+      compiled,
+      this.artifactMembers,
+      this.entries,
+    );
     this.lastReport = report;
     if (report.ok) {
-      this.logger.log(`release catalogue total: ${report.compiled_count} bindings, ${report.entry_count} entries`);
+      this.logger.log(
+        `release catalogue total: ${report.compiled_count} bindings, ${report.entry_count} entries`,
+      );
       return report;
     }
     if (isReleaseRestrictedRuntime(env)) {

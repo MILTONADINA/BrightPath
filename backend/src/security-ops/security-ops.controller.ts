@@ -113,17 +113,15 @@ export class SecurityOpsController {
     );
     // FR-005/FR-007: the list carries the allegation summary only; evidence
     // (descriptions, persons, witnesses) is read per incident by its actors.
-    const data = (result.data as Array<Record<string, unknown>>).map(
-      (row) => ({
-        id: row.id,
-        incident_type: row.incident_type,
-        severity: row.severity,
-        title: row.title,
-        location: row.location,
-        occurred_at: row.occurred_at,
-        status: row.status,
-      }),
-    );
+    const data = (result.data as Array<Record<string, unknown>>).map((row) => ({
+      id: row.id,
+      incident_type: row.incident_type,
+      severity: row.severity,
+      title: row.title,
+      location: row.location,
+      occurred_at: row.occurred_at,
+      status: row.status,
+    }));
     return { success: true, data, meta: result.meta };
   }
 
@@ -139,6 +137,9 @@ export class SecurityOpsController {
   ) {
     // FR-004..FR-006: summary row + evidence version 1 + reporter actor; no
     // inference and no external effect.
-    return this.incidentRecords.record(await this.actors.resolve(req.user), data);
+    return this.incidentRecords.record(
+      await this.actors.resolve(req.user),
+      data,
+    );
   }
 }

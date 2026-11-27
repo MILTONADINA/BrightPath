@@ -12,6 +12,8 @@ describe('configured session query transforms', () => {
         limit: '20',
       }).limit,
     ).toBe(20);
-    expect(plainToInstance(ConfiguredRosterQueryDto, { limit: '50' }).limit).toBe(50);
+    expect(
+      plainToInstance(ConfiguredRosterQueryDto, { limit: '50' }).limit,
+    ).toBe(50);
   });
 });

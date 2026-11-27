@@ -65,7 +65,12 @@ export async function updateRoleContextWithCeiling(
     }
     // FR-003: a role change may narrow authority; bump in the same tx.
     if (principalId && data.role !== undefined) {
-      await bumpPrincipalAuthority(tx, { tenantId, principalId, reason: 'ROLE', actorUserId });
+      await bumpPrincipalAuthority(tx, {
+        tenantId,
+        principalId,
+        reason: 'ROLE',
+        actorUserId,
+      });
     }
     const updated = await tx.user_roles.findFirst({
       where: { id, tenant_id: tenantId },

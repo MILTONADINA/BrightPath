@@ -45,7 +45,10 @@ export class CreateDormitoryDto {
   @MaxLength(50)
   code?: string;
 
-  @ApiPropertyOptional({ description: 'Dormitory description', maxLength: 2000 })
+  @ApiPropertyOptional({
+    description: 'Dormitory description',
+    maxLength: 2000,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
@@ -122,7 +125,10 @@ export class UpdateDormitoryDto {
   @MaxLength(50)
   code?: string;
 
-  @ApiPropertyOptional({ description: 'Dormitory description', maxLength: 2000 })
+  @ApiPropertyOptional({
+    description: 'Dormitory description',
+    maxLength: 2000,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(2000)

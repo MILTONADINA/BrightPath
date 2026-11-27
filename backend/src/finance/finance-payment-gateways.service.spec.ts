@@ -202,7 +202,9 @@ describe('FinancePaymentGatewaysService', () => {
         { currency: null, _sum: { amount: null }, _count: { _all: 2 } },
       ]);
     const res = await service.listTransactions(U, {});
-    expect(res.aggregates).toEqual([{ currency: 'KES', amount: '0', count: 1 }]);
+    expect(res.aggregates).toEqual([
+      { currency: 'KES', amount: '0', count: 1 },
+    ]);
     expect(res.settledAggregates).toEqual([
       { currency: 'KES', amount: '0', count: 2 },
     ]);

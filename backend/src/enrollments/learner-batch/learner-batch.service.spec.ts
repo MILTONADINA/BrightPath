@@ -6,7 +6,15 @@ import * as chunk from './learner-batch-chunk.helper';
 import * as validate from './learner-batch-validate.helper';
 import * as cancel from './learner-batch-cancel.helper';
 import * as bulk from '../enrollment-bulk-capacity-guard';
-import { ACTOR, BATCH, INTENT, SCHOOL, TENANT, YEAR, rosterItem } from './learner-batch.spec-helper';
+import {
+  ACTOR,
+  BATCH,
+  INTENT,
+  SCHOOL,
+  TENANT,
+  YEAR,
+  rosterItem,
+} from './learner-batch.spec-helper';
 
 jest.mock('./learner-batch-scope.helper', () => ({
   ...jest.requireActual('./learner-batch-scope.helper'),
@@ -56,10 +64,16 @@ const batchRow = (over: Record<string, unknown> = {}) => ({
 });
 
 const uniqueError = () =>
-  new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' });
+  new Prisma.PrismaClientKnownRequestError('dup', {
+    code: 'P2002',
+    clientVersion: 'x',
+  });
 
 describe('LearnerBatchService', () => {
-  let prisma: { learner_batches: { findFirst: jest.Mock }; $transaction: jest.Mock };
+  let prisma: {
+    learner_batches: { findFirst: jest.Mock };
+    $transaction: jest.Mock;
+  };
   let service: LearnerBatchService;
 
   beforeEach(() => {
@@ -70,13 +84,19 @@ describe('LearnerBatchService', () => {
     };
     service = new LearnerBatchService(prisma as never);
     (validate.validateLearnerBatchItems as jest.Mock).mockResolvedValue([]);
-    (create.persistValidatedLearnerBatch as jest.Mock).mockResolvedValue(batchRow());
+    (create.persistValidatedLearnerBatch as jest.Mock).mockResolvedValue(
+      batchRow(),
+    );
   });
 
   describe('create', () => {
     it('checks authority, validates in the batch school/year, persists and returns the summary', async () => {
       const out = await service.create(actor, dto, 'hdr-key');
-      expect(scope.assertLearnerBatchAuthority).toHaveBeenCalledWith(prisma, actor, SCHOOL);
+      expect(scope.assertLearnerBatchAuthority).toHaveBeenCalledWith(
+        prisma,
+        actor,
+        SCHOOL,
+      );
       expect(validate.validateLearnerBatchItems).toHaveBeenCalledWith(
         prisma,
         { tenantId: TENANT, organizationId: SCHOOL, academicYearId: YEAR },
@@ -87,17 +107,24 @@ describe('LearnerBatchService', () => {
         actor,
         dto,
         [],
-        { idempotencyKey: create.learnerBatchIdempotencyKey(INTENT, 'hdr-key'), fingerprint: create.learnerBatchFingerprint(dto) },
+        {
+          idempotencyKey: create.learnerBatchIdempotencyKey(INTENT, 'hdr-key'),
+          fingerprint: create.learnerBatchFingerprint(dto),
+        },
       );
       expect(out).toMatchObject({ batch_id: BATCH, state: 'validated' });
-      expect(prisma.learner_batches.findFirst.mock.calls[0][0].where).toMatchObject({
+      expect(
+        prisma.learner_batches.findFirst.mock.calls[0][0].where,
+      ).toMatchObject({
         tenant_id: TENANT,
         organization_id: SCHOOL,
       });
     });
 
     it('stops before reading anything when authority is refused', async () => {
-      (scope.assertLearnerBatchAuthority as jest.Mock).mockRejectedValue(new Error('forbidden'));
+      (scope.assertLearnerBatchAuthority as jest.Mock).mockRejectedValue(
+        new Error('forbidden'),
+      );
       await expect(service.create(actor, dto)).rejects.toThrow('forbidden');
       expect(prisma.learner_batches.findFirst).not.toHaveBeenCalled();
     });
@@ -111,7 +138,9 @@ describe('LearnerBatchService', () => {
     });
 
     it('rejects a replay whose content differs (idempotency mismatch)', async () => {
-      prisma.learner_batches.findFirst.mockResolvedValue(batchRow({ request_fingerprint: 'other' }));
+      prisma.learner_batches.findFirst.mockResolvedValue(
+        batchRow({ request_fingerprint: 'other' }),
+      );
       await expect(service.create(actor, dto)).rejects.toMatchObject({
         response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
       });
@@ -122,7 +151,9 @@ describe('LearnerBatchService', () => {
       prisma.learner_batches.findFirst
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce(batchRow());
-      await expect(service.create(actor, dto)).resolves.toMatchObject({ batch_id: BATCH });
+      await expect(service.create(actor, dto)).resolves.toMatchObject({
+        batch_id: BATCH,
+      });
 
       prisma.learner_batches.findFirst
         .mockResolvedValueOnce(null)
@@ -144,17 +175,24 @@ describe('LearnerBatchService', () => {
   });
 
   describe('commit', () => {
-    const load = (row: unknown) => (scope.loadScopedLearnerBatch as jest.Mock).mockResolvedValue(row);
+    const load = (row: unknown) =>
+      (scope.loadScopedLearnerBatch as jest.Mock).mockResolvedValue(row);
 
     beforeEach(() => {
       (lease.claimLearnerBatchLease as jest.Mock).mockResolvedValue('owner-1');
-      (lease.releaseLearnerBatchLease as jest.Mock).mockResolvedValue(undefined);
-      (bulk.resolveBulkEnrollDate as jest.Mock).mockResolvedValue(new Date('2026-11-10'));
+      (lease.releaseLearnerBatchLease as jest.Mock).mockResolvedValue(
+        undefined,
+      );
+      (bulk.resolveBulkEnrollDate as jest.Mock).mockResolvedValue(
+        new Date('2026-11-10'),
+      );
     });
 
     it('rejects a different intent id before touching the lease', async () => {
       load(batchRow());
-      await expect(service.commit(actor, BATCH, 'other-intent')).rejects.toMatchObject({
+      await expect(
+        service.commit(actor, BATCH, 'other-intent'),
+      ).rejects.toMatchObject({
         response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
       });
       expect(lease.claimLearnerBatchLease).not.toHaveBeenCalled();
@@ -181,37 +219,68 @@ describe('LearnerBatchService', () => {
     it('claims, re-checks authority, runs one chunk, finalizes, releases and returns fresh state', async () => {
       load(batchRow());
       const order: string[] = [];
-      (lease.claimLearnerBatchLease as jest.Mock).mockImplementation(async () => (order.push('claim'), 'owner-1'));
-      (scope.assertLearnerBatchAuthority as jest.Mock).mockImplementation(async () => void order.push('auth'));
-      (chunk.runLearnerBatchChunk as jest.Mock).mockImplementation(async () => void order.push('chunk'));
-      (lease.finalizeLearnerBatch as jest.Mock).mockImplementation(async () => void order.push('finalize'));
-      (lease.releaseLearnerBatchLease as jest.Mock).mockImplementation(async () => void order.push('release'));
+      (lease.claimLearnerBatchLease as jest.Mock).mockImplementation(
+        async () => (order.push('claim'), 'owner-1'),
+      );
+      (scope.assertLearnerBatchAuthority as jest.Mock).mockImplementation(
+        async () => void order.push('auth'),
+      );
+      (chunk.runLearnerBatchChunk as jest.Mock).mockImplementation(
+        async () => void order.push('chunk'),
+      );
+      (lease.finalizeLearnerBatch as jest.Mock).mockImplementation(
+        async () => void order.push('finalize'),
+      );
+      (lease.releaseLearnerBatchLease as jest.Mock).mockImplementation(
+        async () => void order.push('release'),
+      );
       const out = await service.commit(actor, BATCH, INTENT);
       expect(order).toEqual(['claim', 'auth', 'chunk', 'finalize', 'release']);
       const key = { tenantId: TENANT, organizationId: SCHOOL, batchId: BATCH };
       expect(chunk.runLearnerBatchChunk).toHaveBeenCalledWith(
         prisma,
-        expect.objectContaining({ ...key, academicYearId: YEAR, leaseOwner: 'owner-1', actorId: ACTOR }),
+        expect.objectContaining({
+          ...key,
+          academicYearId: YEAR,
+          leaseOwner: 'owner-1',
+          actorId: ACTOR,
+        }),
       );
-      expect(lease.finalizeLearnerBatch).toHaveBeenCalledWith(prisma, key, 'owner-1', ACTOR);
+      expect(lease.finalizeLearnerBatch).toHaveBeenCalledWith(
+        prisma,
+        key,
+        'owner-1',
+        ACTOR,
+      );
       expect(out.batch_id).toBe(BATCH);
     });
 
     it('revoked access mid-flow: no chunk runs but the lease is still released', async () => {
       load(batchRow());
-      (scope.assertLearnerBatchAuthority as jest.Mock).mockRejectedValue(new Error('revoked'));
-      await expect(service.commit(actor, BATCH, INTENT)).rejects.toThrow('revoked');
+      (scope.assertLearnerBatchAuthority as jest.Mock).mockRejectedValue(
+        new Error('revoked'),
+      );
+      await expect(service.commit(actor, BATCH, INTENT)).rejects.toThrow(
+        'revoked',
+      );
       expect(chunk.runLearnerBatchChunk).not.toHaveBeenCalled();
       expect(lease.releaseLearnerBatchLease).toHaveBeenCalled();
     });
 
     it('a failing lease release is logged without losing the commit result', async () => {
       load(batchRow());
-      (lease.releaseLearnerBatchLease as jest.Mock).mockRejectedValue(new TypeError('x'));
+      (lease.releaseLearnerBatchLease as jest.Mock).mockRejectedValue(
+        new TypeError('x'),
+      );
       const warn = jest
-        .spyOn((service as unknown as { logger: { warn: () => void } }).logger, 'warn')
+        .spyOn(
+          (service as unknown as { logger: { warn: () => void } }).logger,
+          'warn',
+        )
         .mockImplementation(() => undefined);
-      await expect(service.commit(actor, BATCH, INTENT)).resolves.toMatchObject({ batch_id: BATCH });
+      await expect(service.commit(actor, BATCH, INTENT)).resolves.toMatchObject(
+        { batch_id: BATCH },
+      );
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('TypeError'));
       (lease.releaseLearnerBatchLease as jest.Mock).mockRejectedValue('weird');
       await service.commit(actor, BATCH, INTENT);
@@ -222,16 +291,26 @@ describe('LearnerBatchService', () => {
   describe('get / items / cancel', () => {
     it('get returns the scoped batch summary', async () => {
       (scope.loadScopedLearnerBatch as jest.Mock).mockResolvedValue(batchRow());
-      await expect(service.get(actor, BATCH)).resolves.toMatchObject({ batch_id: BATCH });
-      expect(scope.loadScopedLearnerBatch).toHaveBeenCalledWith(prisma, actor, BATCH);
+      await expect(service.get(actor, BATCH)).resolves.toMatchObject({
+        batch_id: BATCH,
+      });
+      expect(scope.loadScopedLearnerBatch).toHaveBeenCalledWith(
+        prisma,
+        actor,
+        BATCH,
+      );
     });
 
     it('items pages through the scoped batch only', async () => {
       (scope.loadScopedLearnerBatch as jest.Mock).mockResolvedValue(batchRow());
       const prismaItems = prisma as unknown as Record<string, unknown>;
-      prismaItems.learner_batch_items = { findMany: jest.fn().mockResolvedValue([]) };
+      prismaItems.learner_batch_items = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       prismaItems.learner_batch_item_supersessions = { findMany: jest.fn() };
-      await expect(service.items(actor, BATCH, { limit: 10 })).resolves.toMatchObject({
+      await expect(
+        service.items(actor, BATCH, { limit: 10 }),
+      ).resolves.toMatchObject({
         data: [],
         meta: { limit: 10 },
       });
@@ -239,12 +318,20 @@ describe('LearnerBatchService', () => {
 
     it('cancel requires the matching intent and then returns fresh state', async () => {
       (scope.loadScopedLearnerBatch as jest.Mock).mockResolvedValue(batchRow());
-      await expect(service.cancel(actor, BATCH, 'other')).rejects.toMatchObject({
-        response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
-      });
+      await expect(service.cancel(actor, BATCH, 'other')).rejects.toMatchObject(
+        {
+          response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
+        },
+      );
       expect(cancel.cancelLearnerBatch).not.toHaveBeenCalled();
-      await expect(service.cancel(actor, BATCH, INTENT)).resolves.toMatchObject({ batch_id: BATCH });
-      expect(cancel.cancelLearnerBatch).toHaveBeenCalledWith(prisma, actor, expect.objectContaining({ id: BATCH }));
+      await expect(service.cancel(actor, BATCH, INTENT)).resolves.toMatchObject(
+        { batch_id: BATCH },
+      );
+      expect(cancel.cancelLearnerBatch).toHaveBeenCalledWith(
+        prisma,
+        actor,
+        expect.objectContaining({ id: BATCH }),
+      );
     });
   });
 });

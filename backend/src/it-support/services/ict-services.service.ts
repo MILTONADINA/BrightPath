@@ -80,7 +80,12 @@ export class IctServicesService {
       this.prisma,
       ref,
       async (tx) => {
-        await requireOwnerInLeaf(tx, scope.tenantId, organizationId, dto.owner_id);
+        await requireOwnerInLeaf(
+          tx,
+          scope.tenantId,
+          organizationId,
+          dto.owner_id,
+        );
         const row = await tx.ict_service_records.create({
           data: ictServiceCreateData(scope, organizationId, dto),
           select: ICT_SERVICE_SELECT,
@@ -114,7 +119,10 @@ export class IctServicesService {
     });
     if (!current) throw ictNotFound();
     const organizationId = current.organization_id;
-    const where = { ...ictServiceScopeWhere(scope, serviceId), organization_id: organizationId };
+    const where = {
+      ...ictServiceScopeWhere(scope, serviceId),
+      organization_id: organizationId,
+    };
     const ref = {
       tenantId: scope.tenantId,
       organizationId,
@@ -128,7 +136,12 @@ export class IctServicesService {
       ref,
       async (tx) => {
         if (dto.owner_id) {
-          await requireOwnerInLeaf(tx, scope.tenantId, organizationId, dto.owner_id);
+          await requireOwnerInLeaf(
+            tx,
+            scope.tenantId,
+            organizationId,
+            dto.owner_id,
+          );
         }
         const changed = await tx.ict_service_records.updateMany({
           where: { ...where, version: dto.version },

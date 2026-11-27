@@ -1,11 +1,19 @@
 import { ErrorCode } from '../../common/errors/error-codes';
-import { MessageVersionsService, toMessageVersionDto } from './message-versions.service';
+import {
+  MessageVersionsService,
+  toMessageVersionDto,
+} from './message-versions.service';
 
-jest.mock('../../common/capabilities/durable-process-release-comms.capabilities', () => ({
-  ...jest.requireActual('../../common/capabilities/durable-process-release-comms.capabilities'),
-  assertDurableCommsOperationAdmitted: jest.fn(),
-  assertDurableProcessCapability: jest.fn(),
-}));
+jest.mock(
+  '../../common/capabilities/durable-process-release-comms.capabilities',
+  () => ({
+    ...jest.requireActual(
+      '../../common/capabilities/durable-process-release-comms.capabilities',
+    ),
+    assertDurableCommsOperationAdmitted: jest.fn(),
+    assertDurableProcessCapability: jest.fn(),
+  }),
+);
 jest.mock('./message-edit.helper', () => ({ appendMessageEdit: jest.fn() }));
 jest.mock('./message-retract.helper', () => ({ retractMessage: jest.fn() }));
 jest.mock('./message-version-snapshot.helper', () => ({
@@ -32,7 +40,11 @@ const row = (over: Record<string, unknown> = {}) =>
 
 function makePrisma() {
   return {
-    user_roles: { findMany: jest.fn().mockResolvedValue([{ role: 'teacher', organization_id: 'o' }]) },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'teacher', organization_id: 'o' }]),
+    },
     conversation_messages: { findFirst: jest.fn() },
     conversation_participants: { findFirst: jest.fn() },
     message_versions: { findFirst: jest.fn(), findMany: jest.fn() },
@@ -63,7 +75,10 @@ describe('MessageVersionsService', () => {
 
   it('edit delegates tenant-scoped to the edit helper', async () => {
     const prisma = makePrisma();
-    (appendMessageEdit as jest.Mock).mockResolvedValue({ version: row(), replayed: false });
+    (appendMessageEdit as jest.Mock).mockResolvedValue({
+      version: row(),
+      replayed: false,
+    });
     const out = await new MessageVersionsService(prisma as never).edit(
       'm1',
       { body: 'b', baseVersion: 1, intentId: 'i' },
@@ -105,9 +120,15 @@ describe('MessageVersionsService', () => {
       const prisma = makePrisma();
       prisma.conversation_messages.findFirst.mockResolvedValue(null);
       await expect(
-        new MessageVersionsService(prisma as never).history('m1', {} as never, actor),
+        new MessageVersionsService(prisma as never).history(
+          'm1',
+          {} as never,
+          actor,
+        ),
       ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
-      expect(prisma.conversation_messages.findFirst.mock.calls[0][0].where).toEqual({
+      expect(
+        prisma.conversation_messages.findFirst.mock.calls[0][0].where,
+      ).toEqual({
         id: 'm1',
         tenant_id: 'tenant-1',
       });
@@ -116,19 +137,35 @@ describe('MessageVersionsService', () => {
 
     it('hides a message from a non-participant', async () => {
       const prisma = makePrisma();
-      prisma.conversation_messages.findFirst.mockResolvedValue({ conversation_id: 'c', sender_id: 's' });
+      prisma.conversation_messages.findFirst.mockResolvedValue({
+        conversation_id: 'c',
+        sender_id: 's',
+      });
       prisma.conversation_participants.findFirst.mockResolvedValue(null);
       await expect(
-        new MessageVersionsService(prisma as never).history('m1', {} as never, actor),
+        new MessageVersionsService(prisma as never).history(
+          'm1',
+          {} as never,
+          actor,
+        ),
       ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
     });
 
     it('returns only the retraction marker after a retraction', async () => {
       const prisma = makePrisma();
-      prisma.conversation_messages.findFirst.mockResolvedValue({ conversation_id: 'c', sender_id: 's' });
+      prisma.conversation_messages.findFirst.mockResolvedValue({
+        conversation_id: 'c',
+        sender_id: 's',
+      });
       prisma.conversation_participants.findFirst.mockResolvedValue({ id: 'p' });
-      prisma.message_versions.findFirst.mockResolvedValue(row({ kind: 'RETRACTION' }));
-      const out = await new MessageVersionsService(prisma as never).history('m1', {} as never, actor);
+      prisma.message_versions.findFirst.mockResolvedValue(
+        row({ kind: 'RETRACTION' }),
+      );
+      const out = await new MessageVersionsService(prisma as never).history(
+        'm1',
+        {} as never,
+        actor,
+      );
       expect(out.next_before_version).toBeNull();
       expect(out.data).toHaveLength(1);
       expect(out.data[0].kind).toBe('RETRACTION');
@@ -137,7 +174,10 @@ describe('MessageVersionsService', () => {
 
     it('pages audience-filtered versions with a cursor and a 100 cap', async () => {
       const prisma = makePrisma();
-      prisma.conversation_messages.findFirst.mockResolvedValue({ conversation_id: 'c', sender_id: 's' });
+      prisma.conversation_messages.findFirst.mockResolvedValue({
+        conversation_id: 'c',
+        sender_id: 's',
+      });
       prisma.conversation_participants.findFirst.mockResolvedValue({ id: 'p' });
       prisma.message_versions.findFirst.mockResolvedValue(row());
       prisma.message_versions.findMany.mockResolvedValue([
@@ -164,16 +204,27 @@ describe('MessageVersionsService', () => {
 
     it('uses the default page size and no cursor on the last page', async () => {
       const prisma = makePrisma();
-      prisma.conversation_messages.findFirst.mockResolvedValue({ conversation_id: 'c', sender_id: 's' });
+      prisma.conversation_messages.findFirst.mockResolvedValue({
+        conversation_id: 'c',
+        sender_id: 's',
+      });
       prisma.conversation_participants.findFirst.mockResolvedValue({ id: 'p' });
       prisma.message_versions.findFirst.mockResolvedValue(null);
       prisma.message_versions.findMany.mockResolvedValue([row()]);
-      const out = await new MessageVersionsService(prisma as never).history('m1', {} as never, actor);
+      const out = await new MessageVersionsService(prisma as never).history(
+        'm1',
+        {} as never,
+        actor,
+      );
       expect(out.next_before_version).toBeNull();
       const args = prisma.message_versions.findMany.mock.calls[0][0];
       expect(args.take).toBe(26);
       expect(args.where.version_no).toBeUndefined();
-      await new MessageVersionsService(prisma as never).history('m1', { limit: 500 } as never, actor);
+      await new MessageVersionsService(prisma as never).history(
+        'm1',
+        { limit: 500 } as never,
+        actor,
+      );
       expect(prisma.message_versions.findMany.mock.calls[1][0].take).toBe(101);
     });
   });

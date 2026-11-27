@@ -49,20 +49,28 @@ export function validateNameParts(parts: {
   return { ok: true };
 }
 
-export function validateAddressLines(lines: readonly string[]): UxContentVerdict {
-  if (!Array.isArray(lines) || lines.length === 0) return { ok: false, reason: 'empty' };
-  if (lines.length > UX_ADDRESS_MAX_LINES) return { ok: false, reason: 'too_many_lines' };
+export function validateAddressLines(
+  lines: readonly string[],
+): UxContentVerdict {
+  if (!Array.isArray(lines) || lines.length === 0)
+    return { ok: false, reason: 'empty' };
+  if (lines.length > UX_ADDRESS_MAX_LINES)
+    return { ok: false, reason: 'too_many_lines' };
   for (const l of lines) {
-    if (typeof l !== 'string' || l.trim() === '') return { ok: false, reason: 'empty_line' };
-    if (l.length > UX_ADDRESS_LINE_MAX_LENGTH) return { ok: false, reason: 'line_too_long' };
+    if (typeof l !== 'string' || l.trim() === '')
+      return { ok: false, reason: 'empty_line' };
+    if (l.length > UX_ADDRESS_LINE_MAX_LENGTH)
+      return { ok: false, reason: 'line_too_long' };
     if (CONTROL.test(l)) return { ok: false, reason: 'control_character' };
   }
   return { ok: true };
 }
 
 export function validateFamilyLabel(label: string): UxContentVerdict {
-  if (typeof label !== 'string' || label.trim() === '') return { ok: false, reason: 'empty' };
-  if (label.length > UX_FAMILY_LABEL_MAX_LENGTH) return { ok: false, reason: 'too_long' };
+  if (typeof label !== 'string' || label.trim() === '')
+    return { ok: false, reason: 'empty' };
+  if (label.length > UX_FAMILY_LABEL_MAX_LENGTH)
+    return { ok: false, reason: 'too_long' };
   if (CONTROL.test(label)) return { ok: false, reason: 'control_character' };
   return { ok: true };
 }
@@ -73,7 +81,8 @@ export function listDisplayName(
   max = 32,
 ): { display: string; accessible_name: string } {
   const chars = Array.from(name);
-  const display = chars.length > max ? `${chars.slice(0, max - 1).join('')}…` : name;
+  const display =
+    chars.length > max ? `${chars.slice(0, max - 1).join('')}…` : name;
   return { display, accessible_name: name };
 }
 
@@ -112,7 +121,8 @@ export function emergencyTemplateVerdict(
     return { ok: false, reason: 'unsupported_safety_fact' };
   }
   for (const m of template.matchAll(PLACEHOLDER)) {
-    if (!allowedFacts.includes(m[1])) return { ok: false, reason: `unknown_fact:${m[1]}` };
+    if (!allowedFacts.includes(m[1]))
+      return { ok: false, reason: `unknown_fact:${m[1]}` };
   }
   if (!isBlameFree(literal)) return { ok: false, reason: 'blame' };
   return { ok: true };

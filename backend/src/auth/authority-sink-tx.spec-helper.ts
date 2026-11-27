@@ -13,7 +13,9 @@ type RawSql = { strings?: readonly string[] };
 
 export function authoritySinkTx(otherRows: unknown[] = []) {
   return {
-    session_elevations: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    session_elevations: {
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
     user_sessions: {
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       create: jest.fn().mockResolvedValue({}),

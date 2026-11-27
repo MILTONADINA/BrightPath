@@ -2,7 +2,10 @@ import type { Request } from 'express';
 import type { BffHttpPolicy } from '../bff-http-policy.helper';
 import type { SessionIssuingCeremony } from './ceremony-catalogue';
 import { sessionCreationDenied } from './ceremony-errors.helper';
-import { CEREMONY_SIGNALS, type CeremonySignalSink } from './ceremony-signals.helper';
+import {
+  CEREMONY_SIGNALS,
+  type CeremonySignalSink,
+} from './ceremony-signals.helper';
 
 /**
  * Feature 42 FR-006 / US-42.3 (BP-SESSION-CREATE-001): the one gate every

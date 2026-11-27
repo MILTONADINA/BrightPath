@@ -9,7 +9,10 @@ import * as idempotency from './pending-payment-idempotency.helper';
 import * as tz from '../common/tenant-timezone.util';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -54,7 +57,11 @@ describe('FinanceBankService', () => {
     tenantId: 'tenant-1',
     organizationId: 'school-1',
     bindings: [
-      { gateway: 'bank_transfer', environment: 'production', accountRef: 'BANK-ACCT-1' },
+      {
+        gateway: 'bank_transfer',
+        environment: 'production',
+        accountRef: 'BANK-ACCT-1',
+      },
     ],
   });
   const prisma = {
@@ -388,13 +395,26 @@ function p75Setup(enabled: MoneyOperation[]) {
     });
   }
   const fixture = new FixtureProvider();
-  const encryption = { encrypt: (v: string) => `ciphertext:${v.length}` } as unknown as EncryptionService;
+  const encryption = {
+    encrypt: (v: string) => `ciphertext:${v.length}`,
+  } as unknown as EncryptionService;
   const prisma = db as unknown as PrismaService;
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, P75_GRANTS, approvingFixtureEntitlements()),
-    reads: new ProviderOperationsReadService(prisma, encryption, fixture, P75_GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(
+      prisma,
+      encryption,
+      fixture,
+      P75_GRANTS,
+      approvingFixtureEntitlements(),
+    ),
+    reads: new ProviderOperationsReadService(
+      prisma,
+      encryption,
+      fixture,
+      P75_GRANTS,
+    ),
   };
 }
 
@@ -411,7 +431,10 @@ const p75PayoutDto = (intent_id = p75Uuid()) => ({
 });
 
 /** The effect's recorded path, asserting every step is a declared transition. */
-function p75Path(db: ProviderOperationFakePrisma, effectId: string): OperationState[] {
+function p75Path(
+  db: ProviderOperationFakePrisma,
+  effectId: string,
+): OperationState[] {
   const declared = Object.keys(OPERATION_STATE_MACHINES.PAYOUT);
   const rows = db.operation_effect_transitions.rows
     .filter((r) => r.effect_ref === effectId)
@@ -421,7 +444,8 @@ function p75Path(db: ProviderOperationFakePrisma, effectId: string): OperationSt
     const to = row.to_state as OperationState;
     expect(declared).toContain(to);
     expect(row.from_state ?? null).toBe(previous);
-    if (previous !== null) expect(canTransition('PAYOUT', previous, to)).toBe(true);
+    if (previous !== null)
+      expect(canTransition('PAYOUT', previous, to)).toBe(true);
     previous = to;
   }
   return rows.map((r) => r.to_state as OperationState);
@@ -433,13 +457,24 @@ describe('FinanceBankService', () => {
     //    different approver approves it, through declared states only.
     const ok = p75Setup(['PAYOUT']);
     ok.fixture.setScript({ PAYOUT: 'SUCCEEDED' });
-    const requested = await ok.service.createPayout(P75_PREPARER, p75PayoutDto());
+    const requested = await ok.service.createPayout(
+      P75_PREPARER,
+      p75PayoutDto(),
+    );
     expect(requested.state).toBe('REQUESTED');
     expect(ok.fixture.calls).toHaveLength(0);
-    const approved = await ok.service.approvePayout(P75_APPROVER, requested.id, {
-      intent_id: p75Uuid(),
+    const approved = await ok.service.approvePayout(
+      P75_APPROVER,
+      requested.id,
+      {
+        intent_id: p75Uuid(),
+      },
+    );
+    expect(approved).toMatchObject({
+      id: requested.id,
+      effect_id: requested.effect_id,
+      state: 'SUCCEEDED',
     });
-    expect(approved).toMatchObject({ id: requested.id, effect_id: requested.effect_id, state: 'SUCCEEDED' });
     expect(p75Path(ok.db, requested.effect_id as string)).toEqual([
       'REQUESTED',
       'AWAITING_PROVIDER',
@@ -463,16 +498,28 @@ describe('FinanceBankService', () => {
     lost.fixture.setScript({ PAYOUT: 'TIMEOUT_AFTER_SEND' });
     const dto = p75PayoutDto();
     const pending = await lost.service.createPayout(P75_PREPARER, dto);
-    const sent = await lost.service.approvePayout(P75_APPROVER, pending.id, { intent_id: p75Uuid() });
+    const sent = await lost.service.approvePayout(P75_APPROVER, pending.id, {
+      intent_id: p75Uuid(),
+    });
     expect(sent.state).toBe('INDETERMINATE');
     for (let i = 0; i < 10; i += 1) {
       const again = await lost.service.createPayout(P75_PREPARER, dto);
-      expect(again).toMatchObject({ id: pending.id, effect_id: pending.effect_id, state: 'INDETERMINATE' });
-      await lost.service.approvePayout(P75_APPROVER, pending.id, { intent_id: p75Uuid() });
+      expect(again).toMatchObject({
+        id: pending.id,
+        effect_id: pending.effect_id,
+        state: 'INDETERMINATE',
+      });
+      await lost.service.approvePayout(P75_APPROVER, pending.id, {
+        intent_id: p75Uuid(),
+      });
     }
     lost.fixture.setQueryOutcome('SUCCEEDED');
     const reconciled = await lost.reads.reconcile(P75_APPROVER, pending.id);
-    expect(reconciled).toMatchObject({ id: pending.id, effect_id: pending.effect_id, state: 'SUCCEEDED' });
+    expect(reconciled).toMatchObject({
+      id: pending.id,
+      effect_id: pending.effect_id,
+      state: 'SUCCEEDED',
+    });
     expect(lost.fixture.dispatchCount('PAYOUT')).toBe(1);
     expect(lost.db.operation_intents.rows).toHaveLength(1);
     expect(lost.db.operation_effects.rows).toHaveLength(1);

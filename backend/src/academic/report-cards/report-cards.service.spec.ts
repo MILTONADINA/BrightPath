@@ -1097,7 +1097,8 @@ describe('BPA-ACADEMIC-STRUCTURE D3', () => {
       percentage: '100',
     });
     expect(tampered).toEqual({ score: '17' });
-    for (const key of CLIENT_OUTPUT_KEYS) expect(tampered).not.toHaveProperty(key);
+    for (const key of CLIENT_OUTPUT_KEYS)
+      expect(tampered).not.toHaveProperty(key);
 
     // The service entry points take ids only; there is no parameter through
     // which a client total could be supplied.

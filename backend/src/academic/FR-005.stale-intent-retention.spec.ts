@@ -72,7 +72,9 @@ function gradeTx(opts: {
             },
       ),
     },
-    terms: { findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'y' }) },
+    terms: {
+      findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'y' }),
+    },
     class_subjects: {
       findFirst: jest
         .fn()
@@ -124,9 +126,9 @@ describe('FR-005: stale inputs retain authored intent and the current version', 
     expect(authored.effect_digest).toBe(
       effectDigest('ASSESSMENT_CHANGE', DEF, body),
     );
-    expect(semanticDigest('ASSESSMENT_CHANGE', DEF, { ...body, intent_id: ACTOR })).not.toBe(
-      authored.effect_digest,
-    );
+    expect(
+      semanticDigest('ASSESSMENT_CHANGE', DEF, { ...body, intent_id: ACTOR }),
+    ).not.toBe(authored.effect_digest);
   });
 
   it('FR-005: a stale base becomes a 409 retained-intent refusal with the current definition version', async () => {
@@ -137,7 +139,9 @@ describe('FR-005: stale inputs retain authored intent and the current version', 
       { definition },
     );
     await expect(attempt).rejects.toBeInstanceOf(AcademicStaleRefusalException);
-    const error = (await attempt.catch((e: unknown) => e)) as AcademicStaleRefusalException;
+    const error = (await attempt.catch(
+      (e: unknown) => e,
+    )) as AcademicStaleRefusalException;
     expect(error.getStatus()).toBe(409);
     expect(error.provenNoEffect).toBe(true);
     expect(error.getResponse()).toMatchObject({
@@ -183,7 +187,11 @@ describe('FR-005: stale inputs retain authored intent and the current version', 
     const host = {
       switchToHttp: () => ({
         getResponse: () => ({ status }),
-        getRequest: () => ({ url: '/api/v1/academic/assessments/x', method: 'PUT', headers: {} }),
+        getRequest: () => ({
+          url: '/api/v1/academic/assessments/x',
+          method: 'PUT',
+          headers: {},
+        }),
       }),
     };
     new HttpExceptionFilter().catch(
@@ -209,9 +217,17 @@ describe('FR-005: grade-commit precondition (definition, policy, assignment)', (
     expect(result.policy.id).toBe(POLICY_V1);
     expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
     const where = tx.assessment_definitions.findFirst.mock.calls[0][0].where;
-    expect(where).toEqual({ id: DEF, tenant_id: TENANT, organization_id: SCHOOL });
-    const vWhere = tx.assessment_definition_versions.findFirst.mock.calls[0][0].where;
-    expect(vWhere).toMatchObject({ tenant_id: TENANT, organization_id: SCHOOL });
+    expect(where).toEqual({
+      id: DEF,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+    });
+    const vWhere =
+      tx.assessment_definition_versions.findFirst.mock.calls[0][0].where;
+    expect(vWhere).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+    });
   });
 
   it('FR-005: no live assignment refuses NO_ASSIGNMENT before any version is read', async () => {
@@ -224,9 +240,10 @@ describe('FR-005: grade-commit precondition (definition, policy, assignment)', (
 
   it('FR-005: a newer definition version refuses STALE_BASE_VERSION with the current version', async () => {
     const tx = gradeTx({ version: 2 });
-    const error = (await assertGradeCommitPreconditions(tx as never, input).catch(
-      (e: unknown) => e,
-    )) as AcademicStaleRefusalException;
+    const error = (await assertGradeCommitPreconditions(
+      tx as never,
+      input,
+    ).catch((e: unknown) => e)) as AcademicStaleRefusalException;
     expect(error.refusal).toBe('STALE_BASE_VERSION');
     expect(error.currentVersion).toMatchObject({
       kind: 'ASSESSMENT_DEFINITION_VERSION',
@@ -237,9 +254,10 @@ describe('FR-005: grade-commit precondition (definition, policy, assignment)', (
 
   it('FR-005: a different bound policy refuses POLICY_STALE with the bound version', async () => {
     const tx = gradeTx({ boundPolicy: POLICY_V2 });
-    const error = (await assertGradeCommitPreconditions(tx as never, input).catch(
-      (e: unknown) => e,
-    )) as AcademicStaleRefusalException;
+    const error = (await assertGradeCommitPreconditions(
+      tx as never,
+      input,
+    ).catch((e: unknown) => e)) as AcademicStaleRefusalException;
     expect(error.refusal).toBe('POLICY_STALE');
     expect(error.currentVersion).toMatchObject({
       kind: 'ASSESSMENT_POLICY_VERSION',
@@ -248,10 +266,14 @@ describe('FR-005: grade-commit precondition (definition, policy, assignment)', (
   });
 
   it('FR-005: a foreign or unknown school or definition answers the identical not-found body', async () => {
-    for (const tx of [gradeTx({ locked: false }), gradeTx({ identity: false })]) {
-      const error = await assertGradeCommitPreconditions(tx as never, input).catch(
-        (e: unknown) => e,
-      );
+    for (const tx of [
+      gradeTx({ locked: false }),
+      gradeTx({ identity: false }),
+    ]) {
+      const error = await assertGradeCommitPreconditions(
+        tx as never,
+        input,
+      ).catch((e: unknown) => e);
       expect(error).toBeInstanceOf(NotFoundException);
       expect((error as NotFoundException).getResponse()).toEqual(
         new NotFoundException('Academic record not found').getResponse(),

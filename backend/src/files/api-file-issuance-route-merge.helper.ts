@@ -27,9 +27,16 @@ const enforceRoles = (...roles: AppRole[]) =>
 
 /** Feature 15 intake roles: staff only; guardian/student surfaces stay disabled. */
 const FILE_STAFF_ROLES = [
-  UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL, UserRole.OWNER,
-  UserRole.BURSAR, UserRole.LIBRARIAN, UserRole.NURSE, UserRole.COUNSELOR,
-  UserRole.HOD, UserRole.LECTURER,
+  UserRole.ADMIN,
+  UserRole.TEACHER,
+  UserRole.PRINCIPAL,
+  UserRole.OWNER,
+  UserRole.BURSAR,
+  UserRole.LIBRARIAN,
+  UserRole.NURSE,
+  UserRole.COUNSELOR,
+  UserRole.HOD,
+  UserRole.LECTURER,
 ];
 
 /** Removed feature 15 reserve: durable admission, staff roles, intent-only replay key, never cached. */
@@ -61,7 +68,16 @@ export const QuarantineLifecycleRefusals = () =>
 /** Removed feature 26 proxy read: its role list (the profile/authority checks run in the handler). */
 export const ProxyReadRoleRefusal = () =>
   enforceRoles(
-    UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT,
-    UserRole.PRINCIPAL, UserRole.OWNER, UserRole.BURSAR, UserRole.LIBRARIAN,
-    UserRole.NURSE, UserRole.COUNSELOR, UserRole.HOD, UserRole.LECTURER,
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+    UserRole.PRINCIPAL,
+    UserRole.OWNER,
+    UserRole.BURSAR,
+    UserRole.LIBRARIAN,
+    UserRole.NURSE,
+    UserRole.COUNSELOR,
+    UserRole.HOD,
+    UserRole.LECTURER,
   );

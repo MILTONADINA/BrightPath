@@ -55,12 +55,26 @@ export function planFires(input: {
   let inFlight = input.runInFlight;
   for (let i = 0; i < ordered.length && out.length < input.maxFires; i++) {
     const v = ordered[i];
-    const next = ordered.slice(i + 1).find((n) => n.effective_at.getTime() > v.effective_at.getTime());
-    const segFrom = new Date(Math.max(input.from.getTime(), v.effective_at.getTime()));
-    const segTo = new Date(Math.min(input.to.getTime(), next ? next.effective_at.getTime() - 1 : input.to.getTime()));
+    const next = ordered
+      .slice(i + 1)
+      .find((n) => n.effective_at.getTime() > v.effective_at.getTime());
+    const segFrom = new Date(
+      Math.max(input.from.getTime(), v.effective_at.getTime()),
+    );
+    const segTo = new Date(
+      Math.min(
+        input.to.getTime(),
+        next ? next.effective_at.getTime() - 1 : input.to.getTime(),
+      ),
+    );
     if (segFrom.getTime() > segTo.getTime()) continue;
     // A version superseded at the same instant by a later version never fires.
-    if (ordered.slice(i + 1).some((n) => n.effective_at.getTime() <= v.effective_at.getTime())) continue;
+    if (
+      ordered
+        .slice(i + 1)
+        .some((n) => n.effective_at.getTime() <= v.effective_at.getTime())
+    )
+      continue;
     const fires = logicalFiresBetween(
       {
         timezone: v.timezone,

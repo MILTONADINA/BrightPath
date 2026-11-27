@@ -43,14 +43,18 @@ export const AdmitLegacyPrompt = (
   source: LegacyPromptSource = 'invoice',
 ) =>
   applyDecorators(
-    SetMetadata(LEGACY_PROMPT_ADMISSION_KEY, { provider, source } satisfies LegacyPromptRoute),
+    SetMetadata(LEGACY_PROMPT_ADMISSION_KEY, {
+      provider,
+      source,
+    } satisfies LegacyPromptRoute),
     UseGuards(LegacyPromptAdmissionGuard),
     ApiForbiddenResponse({
       description:
         'PROVIDER.OPERATION.NOT_ADMITTED or PROVIDER.ACCOUNT.MISMATCH: no current exact PROMPT decision for this provider, account, environment, country, currency and school',
     }),
     ApiConflictResponse({
-      description: 'PROVIDER.AUTHORITY.STALE: the PROMPT decision is expired or revoked',
+      description:
+        'PROVIDER.AUTHORITY.STALE: the PROMPT decision is expired or revoked',
     }),
   );
 
@@ -81,7 +85,8 @@ export class LegacyPromptAdmissionGuard implements CanActivate {
     );
     // Only decorated handlers reach this guard; an undecorated one is a wiring
     // defect and must not silently pass.
-    if (!route) throw new ForbiddenException('Prompt admission is not configured');
+    if (!route)
+      throw new ForbiddenException('Prompt admission is not configured');
     const request = context.switchToHttp().getRequest<PromptAdmittedRequest>();
     const tenantId = request.tenantId ?? request.user?.tenant_id;
     if (!tenantId) throw new ForbiddenException('Tenant context required');

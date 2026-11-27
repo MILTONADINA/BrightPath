@@ -92,7 +92,13 @@ export function indeterminateOutcome(
   effectId: string | null,
   next: FinanceIndeterminateOutcome['next'] = 'RETRY_SAME_INTENT',
 ): FinanceIndeterminateOutcome {
-  return { state: 'indeterminate', committed: false, intent_id: intentId, effect_id: effectId, next };
+  return {
+    state: 'indeterminate',
+    committed: false,
+    intent_id: intentId,
+    effect_id: effectId,
+    next,
+  };
 }
 
 /**
@@ -102,7 +108,11 @@ export function indeterminateOutcome(
  * IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST. Never a second effect.
  */
 export function replayIntent<T>(
-  stored: { semantic_digest: string | null; state?: string | null; effect_id?: string | null },
+  stored: {
+    semantic_digest: string | null;
+    state?: string | null;
+    effect_id?: string | null;
+  },
   requestDigest: string,
   args: {
     intentId: string;
@@ -115,7 +125,11 @@ export function replayIntent<T>(
   if (stored.state === undefined) return args.present();
   const outcome = classifyIntentOutcome(stored.state, args);
   if (outcome === 'INDETERMINATE') {
-    return indeterminateOutcome(args.intentId, stored.effect_id ?? null, 'RECONCILE');
+    return indeterminateOutcome(
+      args.intentId,
+      stored.effect_id ?? null,
+      'RECONCILE',
+    );
   }
   return args.present();
 }
@@ -139,11 +153,17 @@ export async function runWithUnknownOutcome<T>(
   } catch (error) {
     if (error instanceof HttpException) throw error;
     onUnknown?.(error);
-    return indeterminateOutcome(intentId, effectId, effectId ? 'RECONCILE' : 'RETRY_SAME_INTENT');
+    return indeterminateOutcome(
+      intentId,
+      effectId,
+      effectId ? 'RECONCILE' : 'RETRY_SAME_INTENT',
+    );
   }
 }
 
-export function isIndeterminateOutcome(value: unknown): value is FinanceIndeterminateOutcome {
+export function isIndeterminateOutcome(
+  value: unknown,
+): value is FinanceIndeterminateOutcome {
   return (
     typeof value === 'object' &&
     value !== null &&

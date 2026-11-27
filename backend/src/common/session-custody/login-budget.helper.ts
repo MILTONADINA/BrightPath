@@ -153,7 +153,10 @@ export function evaluateBudget(
       retryAfterSeconds: c.identifierWindowSeconds,
     };
   }
-  if (c.globalLimitPerMinute !== null && counts.global > c.globalLimitPerMinute) {
+  if (
+    c.globalLimitPerMinute !== null &&
+    counts.global > c.globalLimitPerMinute
+  ) {
     return { allowed: false, ceiling: 'global', retryAfterSeconds: 60 };
   }
   const enforceAddress = config.addressMeasurementId !== null;

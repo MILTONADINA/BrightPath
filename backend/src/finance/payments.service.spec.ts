@@ -973,7 +973,9 @@ describe('PaymentsService', () => {
 
     it('FR-009: stores the invoice currency, read under tenant and student predicates', async () => {
       mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
-      mockPrisma.payment_installments.createMany.mockResolvedValue({ count: 2 });
+      mockPrisma.payment_installments.createMany.mockResolvedValue({
+        count: 2,
+      });
       mockPrisma.invoices.findFirst.mockResolvedValue({
         id: PLAN_INVOICE,
         currency: 'UGX',

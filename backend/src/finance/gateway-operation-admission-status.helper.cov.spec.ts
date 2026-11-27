@@ -8,8 +8,14 @@ describe('admission status fold', () => {
       { operation: 'PROMPT', organization_id: 'sch-b' },
       { operation: 'PAYOUT', organization_id: 'sch-a' },
     ]);
-    expect(status.PROMPT).toEqual({ admitted: true, organization_ids: ['sch-b'] });
-    expect(status.PAYOUT).toEqual({ admitted: true, organization_ids: ['sch-a'] });
+    expect(status.PROMPT).toEqual({
+      admitted: true,
+      organization_ids: ['sch-b'],
+    });
+    expect(status.PAYOUT).toEqual({
+      admitted: true,
+      organization_ids: ['sch-a'],
+    });
     expect(status.MANDATE.admitted).toBe(false);
   });
 });

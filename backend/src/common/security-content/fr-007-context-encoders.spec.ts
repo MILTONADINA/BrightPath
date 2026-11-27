@@ -18,7 +18,10 @@ describe('FR-007 context-specific encoders', () => {
       ok: true,
       value: '&lt;img src=x onerror=alert(1)&gt;',
     });
-    expect(encodeHtmlAttribute('a`b=c"')).toEqual({ ok: true, value: 'a&#96;b&#61;c&quot;' });
+    expect(encodeHtmlAttribute('a`b=c"')).toEqual({
+      ok: true,
+      value: 'a&#96;b&#61;c&quot;',
+    });
   });
 
   it.each([
@@ -44,22 +47,39 @@ describe('FR-007 context-specific encoders', () => {
       value: 'https://example.org/a?b=1',
     });
     expect(validateNavigationUrl('mailto:office@example.org').ok).toBe(true);
-    expect(validateNavigationUrl('/students/1')).toEqual({ ok: true, value: '/students/1' });
-    expect(validateNavigationUrl('https://[bad', ['https:'])).toEqual({ ok: false, reason: 'malformed' });
+    expect(validateNavigationUrl('/students/1')).toEqual({
+      ok: true,
+      value: '/students/1',
+    });
+    expect(validateNavigationUrl('https://[bad', ['https:'])).toEqual({
+      ok: false,
+      reason: 'malformed',
+    });
   });
 
   it('accepts only the closed CSS value grammar', () => {
     expect(validateCssValue('#1a2b3c').ok).toBe(true);
     expect(validateCssValue('dark-blue').ok).toBe(true);
-    for (const hostile of ['expression(alert(1))', 'url(javascript:x)', 'red;background:url(x)', '@import x']) {
-      expect(validateCssValue(hostile)).toEqual({ ok: false, reason: 'css_value_not_allowed' });
+    for (const hostile of [
+      'expression(alert(1))',
+      'url(javascript:x)',
+      'red;background:url(x)',
+      '@import x',
+    ]) {
+      expect(validateCssValue(hostile)).toEqual({
+        ok: false,
+        reason: 'css_value_not_allowed',
+      });
     }
   });
 
-  it.each(['=SUM(A1)', '+1', '-2', '@cmd', '\tx', '\rx'])('neutralises formula cell %p', (cell) => {
-    const out = encodeCsvCell(cell);
-    expect(out.ok && out.value.startsWith(`"'`)).toBe(true);
-  });
+  it.each(['=SUM(A1)', '+1', '-2', '@cmd', '\tx', '\rx'])(
+    'neutralises formula cell %p',
+    (cell) => {
+      const out = encodeCsvCell(cell);
+      expect(out.ok && out.value.startsWith(`"'`)).toBe(true);
+    },
+  );
 
   it('quotes CSV cells and doubles embedded quotes', () => {
     expect(encodeCsvCell('a"b')).toEqual({ ok: true, value: '"a""b"' });
@@ -67,12 +87,22 @@ describe('FR-007 context-specific encoders', () => {
 
   it.each(['a\r\nSet-Cookie: x=1', 'a\nb', 'a\u0000b', 'a\tb', 'a\u007fb'])(
     'refuses header value with control characters %p',
-    (v) => expect(validateHeaderValue(v)).toEqual({ ok: false, reason: 'control_character' }),
+    (v) =>
+      expect(validateHeaderValue(v)).toEqual({
+        ok: false,
+        reason: 'control_character',
+      }),
   );
 
   it('admits a plain header value and refuses a non-string', () => {
-    expect(validateHeaderValue('report.pdf')).toEqual({ ok: true, value: 'report.pdf' });
-    expect(validateHeaderValue(42 as unknown as string)).toEqual({ ok: false, reason: 'malformed' });
+    expect(validateHeaderValue('report.pdf')).toEqual({
+      ok: true,
+      value: 'report.pdf',
+    });
+    expect(validateHeaderValue(42 as unknown as string)).toEqual({
+      ok: false,
+      reason: 'malformed',
+    });
   });
 
   it('builds a safe attachment Content-Disposition for any script', () => {
@@ -84,16 +114,35 @@ describe('FR-007 context-specific encoders', () => {
   });
 
   it('refuses every deep link until a scheme is approved', () => {
-    expect(validateDeepLink('brightpath://x')).toEqual({ ok: false, reason: 'context_requires_allowlist' });
-    expect(validateDeepLink('brightpath://open/x', ['brightpath:']).ok).toBe(true);
+    expect(validateDeepLink('brightpath://x')).toEqual({
+      ok: false,
+      reason: 'context_requires_allowlist',
+    });
+    expect(validateDeepLink('brightpath://open/x', ['brightpath:']).ok).toBe(
+      true,
+    );
   });
 
   it('selects a versioned encoder per context and has no default', () => {
-    const contexts: OutputContext[] = ['html_text', 'html_attribute', 'url', 'css', 'csv', 'header', 'deep_link', 'redirect'];
-    for (const c of contexts) expect(selectContextEncoder(c).version).toBe(CONTEXT_ENCODER_VERSION);
-    expect(selectContextEncoder('redirect').encode('https://x.example')).toEqual({ ok: false, reason: 'context_requires_allowlist' });
+    const contexts: OutputContext[] = [
+      'html_text',
+      'html_attribute',
+      'url',
+      'css',
+      'csv',
+      'header',
+      'deep_link',
+      'redirect',
+    ];
+    for (const c of contexts)
+      expect(selectContextEncoder(c).version).toBe(CONTEXT_ENCODER_VERSION);
+    expect(
+      selectContextEncoder('redirect').encode('https://x.example'),
+    ).toEqual({ ok: false, reason: 'context_requires_allowlist' });
     expect(selectContextEncoder('url').encode('javascript:x').ok).toBe(false);
     expect(selectContextEncoder('deep_link').encode('x:y').ok).toBe(false);
-    expect(() => selectContextEncoder('sql' as OutputContext)).toThrow('No reviewed encoder');
+    expect(() => selectContextEncoder('sql' as OutputContext)).toThrow(
+      'No reviewed encoder',
+    );
   });
 });

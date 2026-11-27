@@ -7,22 +7,39 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
  */
 
 export class SecurityKeysSupplyChainPostureDto {
-  @ApiProperty({ description: 'Current passing, populated SCAN evidence exists for the running artifact' })
+  @ApiProperty({
+    description:
+      'Current passing, populated SCAN evidence exists for the running artifact',
+  })
   supply_chain_scans!: boolean;
 
-  @ApiProperty({ description: 'Current passing PROVENANCE evidence exists for the running artifact' })
+  @ApiProperty({
+    description:
+      'Current passing PROVENANCE evidence exists for the running artifact',
+  })
   build_provenance!: boolean;
 
-  @ApiProperty({ description: 'Current passing SBOM evidence exists for the running artifact' })
+  @ApiProperty({
+    description:
+      'Current passing SBOM evidence exists for the running artifact',
+  })
   sbom!: boolean;
 
-  @ApiProperty({ description: 'Current passing HEADERS evidence exists for the running artifact' })
+  @ApiProperty({
+    description:
+      'Current passing HEADERS evidence exists for the running artifact',
+  })
   security_headers!: boolean;
 
-  @ApiProperty({ description: 'Every key purpose has exactly one ACTIVE key version' })
+  @ApiProperty({
+    description: 'Every key purpose has exactly one ACTIVE key version',
+  })
   key_versioning!: boolean;
 
-  @ApiProperty({ type: [String], description: 'One static note per control, in field order' })
+  @ApiProperty({
+    type: [String],
+    description: 'One static note per control, in field order',
+  })
   notes!: string[];
 }
 
@@ -38,7 +55,8 @@ export class SecuritySettingsEnforcementDto {
 
   @ApiPropertyOptional({
     type: () => SecurityKeysSupplyChainPostureDto,
-    description: 'Supply-chain and key-version posture; all false without current evidence',
+    description:
+      'Supply-chain and key-version posture; all false without current evidence',
   })
   supply_chain?: SecurityKeysSupplyChainPostureDto;
 }

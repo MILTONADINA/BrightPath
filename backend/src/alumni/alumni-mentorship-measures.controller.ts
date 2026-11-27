@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
@@ -26,7 +34,9 @@ import {
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Capability not granted' })
-@ApiNotFoundResponse({ description: 'Not found, or RELEASE.OPERATION.DISABLED' })
+@ApiNotFoundResponse({
+  description: 'Not found, or RELEASE.OPERATION.DISABLED',
+})
 @Controller('mentorship')
 @UseGuards(SupabaseGuard, AlumniDmOperationGuard)
 export class AlumniMentorshipMeasuresController {
@@ -37,9 +47,15 @@ export class AlumniMentorshipMeasuresController {
 
   @Post('event-inventories')
   @AlumniDmOperation('MENTORSHIP_INVENTORY_APPROVE')
-  @ApiOperation({ summary: 'Approve an event inventory (purpose, denominator, nonresponse, retention)' })
+  @ApiOperation({
+    summary:
+      'Approve an event inventory (purpose, denominator, nonresponse, retention)',
+  })
   @ApiResponse({ status: 201, description: 'Inventory approved' })
-  async approve(@Req() req: Request, @Body() dto: AlumniMentorshipInventoryDto) {
+  async approve(
+    @Req() req: Request,
+    @Body() dto: AlumniMentorshipInventoryDto,
+  ) {
     const scope = await this.scope.resolve(req, 'mentorship.inventory.approve');
     return this.measures.approveInventory(scope, dto);
   }
@@ -59,16 +75,26 @@ export class AlumniMentorshipMeasuresController {
 
   @Post('measures')
   @AlumniDmOperation('MENTORSHIP_MEASURE_RECORD')
-  @ApiOperation({ summary: 'Record an observation; NOT_COLLECTED without an inventory' })
-  @ApiResponse({ status: 201, description: 'Collected, or explicitly not collected' })
+  @ApiOperation({
+    summary: 'Record an observation; NOT_COLLECTED without an inventory',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Collected, or explicitly not collected',
+  })
   async record(@Req() req: Request, @Body() dto: AlumniMentorshipMeasureDto) {
-    const scope = await this.scope.resolveAny(req, ['mentorship.participate', 'mentorship.review']);
+    const scope = await this.scope.resolveAny(req, [
+      'mentorship.participate',
+      'mentorship.review',
+    ]);
     return this.measures.recordMeasure(scope, dto);
   }
 
   @Get('programme-report')
   @AlumniDmOperation('MENTORSHIP_PROGRAMME_REPORT')
-  @ApiOperation({ summary: 'Measures with completeness; NOT_COLLECTED / SUPPRESSED explicit' })
+  @ApiOperation({
+    summary: 'Measures with completeness; NOT_COLLECTED / SUPPRESSED explicit',
+  })
   @ApiResponse({ status: 200, description: 'Programme report' })
   async report(@Req() req: Request) {
     const scope = await this.scope.resolve(req, 'mentorship.report');

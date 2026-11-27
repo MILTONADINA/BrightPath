@@ -24,7 +24,9 @@ function makeTx() {
     schools: {
       findMany: jest
         .fn()
-        .mockResolvedValue([{ id: 'school-row-1', organization_id: 'leaf-s1' }]),
+        .mockResolvedValue([
+          { id: 'school-row-1', organization_id: 'leaf-s1' },
+        ]),
     },
     departments: {
       createManyAndReturn: jest.fn(),
@@ -111,7 +113,12 @@ describe('department audit helper (Feature 13, BP-AUDIT-WRITE-001)', () => {
 
     tx.audit_logs.createMany.mockRejectedValueOnce(new Error('audit down'));
     await expect(
-      auditedDepartmentWrite(prisma, SCOPE, DEPARTMENT_AUDIT_ACTION.created, write),
+      auditedDepartmentWrite(
+        prisma,
+        SCOPE,
+        DEPARTMENT_AUDIT_ACTION.created,
+        write,
+      ),
     ).rejects.toThrow('audit down');
   });
 
@@ -133,7 +140,10 @@ describe('department audit helper (Feature 13, BP-AUDIT-WRITE-001)', () => {
     );
     const { data } = tx.audit_logs.createMany.mock.calls[0][0];
     expect(data).toHaveLength(1);
-    expect(data[0]).toMatchObject({ action: 'department.created', resource_id: 'd-1' });
+    expect(data[0]).toMatchObject({
+      action: 'department.created',
+      resource_id: 'd-1',
+    });
   });
 
   it('writes department.deleted only when a scoped row was really removed', async () => {
@@ -162,7 +172,11 @@ describe('department audit helper (Feature 13, BP-AUDIT-WRITE-001)', () => {
 
   it('lists supplied field names sorted, never values', () => {
     expect(
-      suppliedFieldNames({ name: 'Health', code: undefined, budget_allocated: 5 }),
+      suppliedFieldNames({
+        name: 'Health',
+        code: undefined,
+        budget_allocated: 5,
+      }),
     ).toEqual(['budget_allocated', 'name']);
   });
 

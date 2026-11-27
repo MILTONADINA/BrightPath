@@ -13,7 +13,10 @@ import {
   discloseCatalogueRow,
   type CataloguePrincipal,
 } from '../common/domain-persistence-review/disclosure-wiring.helper';
-import { intentReused, requestDigest } from './domain-persistence-identity.helper';
+import {
+  intentReused,
+  requestDigest,
+} from './domain-persistence-identity.helper';
 import type {
   DomainPersistenceProvisionResultView,
   DomainPersistenceProvisionTenantDto,
@@ -98,12 +101,19 @@ export class TenantProvisioningService {
     }
     if (existing && decision.action === 'REPLAY') {
       if (existing.tenant_id) {
-        await assertTenantAcceptsNewEffects(this.prisma, existing.tenant_id, { kind: 'session' });
+        await assertTenantAcceptsNewEffects(this.prisma, existing.tenant_id, {
+          kind: 'session',
+        });
       }
       return provisioningView(existing);
     }
-    if (existing && (existing.state === 'ABANDONED' || intentExpired(existing, now))) {
-      return provisioningView(await abandonProvisioningIntent(this.prisma, existing));
+    if (
+      existing &&
+      (existing.state === 'ABANDONED' || intentExpired(existing, now))
+    ) {
+      return provisioningView(
+        await abandonProvisioningIntent(this.prisma, existing),
+      );
     }
     const intent =
       existing ??
@@ -164,7 +174,9 @@ export class TenantProvisioningService {
       'Provisioning intent',
     );
     if (intentExpired(intent, new Date())) {
-      return provisioningView(await abandonProvisioningIntent(this.prisma, intent));
+      return provisioningView(
+        await abandonProvisioningIntent(this.prisma, intent),
+      );
     }
     return provisioningView(intent);
   }

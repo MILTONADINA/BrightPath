@@ -17,8 +17,7 @@ export type OfferRefusal =
   | 'manipulated';
 
 export type OfferVerdict =
-  | { ok: true; offer: CommercialOfferRow }
-  | { ok: false; reason: OfferRefusal };
+  { ok: true; offer: CommercialOfferRow } | { ok: false; reason: OfferRefusal };
 
 /**
  * Digest of every term a tenant is bound by. A presented digest that differs

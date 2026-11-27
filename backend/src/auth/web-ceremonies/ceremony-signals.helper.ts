@@ -38,8 +38,7 @@ export interface CeremonySignalSink {
 }
 
 const REASON = /^[A-Z][A-Z0-9_]{0,63}$/;
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Structured, redacted log sink. Malformed fields are dropped, not echoed. */
 export class LoggerCeremonySignalSink implements CeremonySignalSink {

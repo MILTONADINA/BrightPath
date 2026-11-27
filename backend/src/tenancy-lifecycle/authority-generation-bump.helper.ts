@@ -28,13 +28,19 @@ import { revocationCustodyAuditFact } from './revocation-custody.policy';
  */
 
 /** Minimal transaction surface the bump needs (raw upsert + audit row). */
-export type AuthorityBumpTx = Pick<Prisma.TransactionClient, '$queryRaw' | 'audit_logs'>;
+export type AuthorityBumpTx = Pick<
+  Prisma.TransactionClient,
+  '$queryRaw' | 'audit_logs'
+>;
 
 export interface PrincipalAuthorityChange {
   tenantId: string;
   /** The principal whose authority was removed or narrowed. */
   principalId: string;
-  reason: Exclude<AuthorityRevocationReason, 'SUBSCRIPTION' | 'TENANT_RESTRICTION'>;
+  reason: Exclude<
+    AuthorityRevocationReason,
+    'SUBSCRIPTION' | 'TENANT_RESTRICTION'
+  >;
   actorUserId: string | null;
 }
 
@@ -54,7 +60,14 @@ export async function bumpPrincipalAuthority(
     // Type-level exclusion above; this guards untyped (JS / any) callers.
     throw new Error('A tenant-wide revocation must bump the tenant generation');
   }
-  return bumpAndAudit(tx, change.tenantId, 'principal', change.principalId, change.reason, change.actorUserId);
+  return bumpAndAudit(
+    tx,
+    change.tenantId,
+    'principal',
+    change.principalId,
+    change.reason,
+    change.actorUserId,
+  );
 }
 
 /**
@@ -64,9 +77,17 @@ export async function bumpPrincipalAuthority(
  */
 export async function bumpPrincipalsAuthority(
   tx: AuthorityBumpTx,
-  change: Omit<PrincipalAuthorityChange, 'principalId'> & { principalIds: readonly string[] },
+  change: Omit<PrincipalAuthorityChange, 'principalId'> & {
+    principalIds: readonly string[];
+  },
 ): Promise<void> {
-  const ids = [...new Set(change.principalIds.filter((id) => typeof id === 'string' && id.length > 0))].sort();
+  const ids = [
+    ...new Set(
+      change.principalIds.filter(
+        (id) => typeof id === 'string' && id.length > 0,
+      ),
+    ),
+  ].sort();
   for (const principalId of ids) {
     await bumpPrincipalAuthority(tx, { ...change, principalId });
   }
@@ -84,7 +105,14 @@ export async function bumpTenantAuthority(
   change: TenantAuthorityChange,
 ): Promise<bigint> {
   assertReason(change.reason);
-  return bumpAndAudit(tx, change.tenantId, 'tenant', change.tenantId, change.reason, change.actorUserId);
+  return bumpAndAudit(
+    tx,
+    change.tenantId,
+    'tenant',
+    change.tenantId,
+    change.reason,
+    change.actorUserId,
+  );
 }
 
 /** The principal that holds a user_roles row; read BEFORE the row is deleted. */
@@ -132,7 +160,9 @@ async function bumpAndAudit(
       reason,
       generation: generation.toString(),
       // FR-005: the custody decision is recorded with the revocation itself.
-      ...(kind === 'principal' ? { custody: revocationCustodyAuditFact(tenantId, subjectId) } : {}),
+      ...(kind === 'principal'
+        ? { custody: revocationCustodyAuditFact(tenantId, subjectId) }
+        : {}),
     },
   });
   countAuthorityMetric('authority_generation_bump_total');

@@ -27,7 +27,13 @@ export function principal(
 
 type Fn = jest.Mock;
 export type ModelMock = Record<
-  'findFirst' | 'findMany' | 'create' | 'count' | 'groupBy' | 'aggregate' | 'updateMany',
+  | 'findFirst'
+  | 'findMany'
+  | 'create'
+  | 'count'
+  | 'groupBy'
+  | 'aggregate'
+  | 'updateMany',
   Fn
 >;
 

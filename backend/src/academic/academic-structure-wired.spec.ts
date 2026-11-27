@@ -52,7 +52,7 @@ function matches(row: Row, where: Where | undefined): boolean {
       typeof value === 'object' &&
       Array.isArray((value as { in?: unknown }).in)
     ) {
-      return ((value as { in: unknown[] }).in).includes(row[key]);
+      return (value as { in: unknown[] }).in.includes(row[key]);
     }
     if (isNotFilter(value)) return row[key] !== value.not;
     if (value !== null && typeof value === 'object') {
@@ -411,7 +411,11 @@ describe('FR-005', () => {
         }),
         current_version: {
           kind: 'ASSESSMENT_POLICY_VERSION',
-          value: expect.objectContaining({ id: POLICY, organization_id: ORG, version: 1 }),
+          value: expect.objectContaining({
+            id: POLICY,
+            organization_id: ORG,
+            version: 1,
+          }),
         },
         written: false,
       },

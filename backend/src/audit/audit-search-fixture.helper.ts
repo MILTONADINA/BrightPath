@@ -23,7 +23,10 @@ export interface AuditRow {
 
 type Where = Record<string, unknown>;
 
-function matches(row: Record<string, unknown>, where: Where | undefined): boolean {
+function matches(
+  row: Record<string, unknown>,
+  where: Where | undefined,
+): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, cond]) => {
     if (cond === undefined) return true;
@@ -43,11 +46,13 @@ function matches(row: Record<string, unknown>, where: Where | undefined): boolea
 }
 
 const order = (a: AuditRow, b: AuditRow) =>
-  b.created_at.getTime() - a.created_at.getTime() || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+  b.created_at.getTime() - a.created_at.getTime() ||
+  (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
 
 function project(row: AuditRow) {
   const out: Record<string, unknown> = {};
-  for (const key of Object.keys(AUDIT_SEARCH_SELECT)) out[key] = row[key as keyof AuditRow];
+  for (const key of Object.keys(AUDIT_SEARCH_SELECT))
+    out[key] = row[key as keyof AuditRow];
   return out;
 }
 
@@ -58,10 +63,20 @@ export function inMemoryAuditPrisma(rows: AuditRow[]) {
     audit_logs: {
       count: ({ where }: { where?: Where }) =>
         Promise.resolve(rows.filter((r) => matches(r as never, where)).length),
-      findMany: (args: { where?: Where; take: number; cursor?: { id: string } }) => {
-        const sorted = rows.filter((r) => matches(r as never, args.where)).sort(order);
-        const start = args.cursor ? sorted.findIndex((r) => r.id === args.cursor!.id) : 0;
-        return Promise.resolve(start < 0 ? [] : sorted.slice(start, start + args.take).map(project));
+      findMany: (args: {
+        where?: Where;
+        take: number;
+        cursor?: { id: string };
+      }) => {
+        const sorted = rows
+          .filter((r) => matches(r as never, args.where))
+          .sort(order);
+        const start = args.cursor
+          ? sorted.findIndex((r) => r.id === args.cursor!.id)
+          : 0;
+        return Promise.resolve(
+          start < 0 ? [] : sorted.slice(start, start + args.take).map(project),
+        );
       },
       create: ({ data }: { data: Record<string, unknown> }) => {
         written.push(data);
@@ -69,7 +84,13 @@ export function inMemoryAuditPrisma(rows: AuditRow[]) {
       },
     },
     audit_search_snapshots: {
-      findUnique: ({ where }: { where: { principal_id_intent_id: { principal_id: string; intent_id: string } } }) =>
+      findUnique: ({
+        where,
+      }: {
+        where: {
+          principal_id_intent_id: { principal_id: string; intent_id: string };
+        };
+      }) =>
         Promise.resolve(
           snapshots.find(
             (s) =>
@@ -87,7 +108,10 @@ export function inMemoryAuditPrisma(rows: AuditRow[]) {
     },
     schools: {
       findFirst: ({ where }: { where: { id: string; tenant_id: string } }) =>
-        Promise.resolve({ id: where.id, organization_id: `org-of-${where.id}` }),
+        Promise.resolve({
+          id: where.id,
+          organization_id: `org-of-${where.id}`,
+        }),
     },
   } as unknown as PrismaService;
   return { prisma, snapshots, written };

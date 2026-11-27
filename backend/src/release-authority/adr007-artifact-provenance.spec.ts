@@ -32,7 +32,12 @@ function context(): AdmissionContext {
 const cases = [
   {
     name: 'refuses a signed artifact member absent from the observed build',
-    override: { members: [...testArtifactBody().members, { kind: 'ghost', digest: sha256Digest('ghost') }] },
+    override: {
+      members: [
+        ...testArtifactBody().members,
+        { kind: 'ghost', digest: sha256Digest('ghost') },
+      ],
+    },
     finding: 'ARTIFACT_MEMBER_NOT_OBSERVED:ghost',
   },
   {
@@ -42,7 +47,12 @@ const cases = [
   },
   {
     name: 'refuses a signed member digest mismatch',
-    override: { members: [{ kind: 'backend', digest: sha256Digest('substituted-build') }, testArtifactBody().members[1]] },
+    override: {
+      members: [
+        { kind: 'backend', digest: sha256Digest('substituted-build') },
+        testArtifactBody().members[1],
+      ],
+    },
     finding: 'ARTIFACT_MEMBER_DIGEST_MISMATCH:backend',
   },
   {
@@ -66,13 +76,17 @@ it('RELEASE-AUTH-AC-011 admits exact observed membership and provenance regardle
   const result = admitArtifactManifest(signEnvelope(body, [signer]), context());
   expect(result.ok).toBe(true);
   if (!result.ok) throw new Error('Exact observed build refused');
-  expect(result.receipt.checks).toEqual(expect.arrayContaining(['MEMBERS', 'PROVENANCE']));
+  expect(result.receipt.checks).toEqual(
+    expect.arrayContaining(['MEMBERS', 'PROVENANCE']),
+  );
 });
 
 it('RELEASE-AUTH-AC-011 refuses absent build observations rather than trusting signed claims', () => {
   const ctx = context();
   delete ctx.observed_build;
-  expect(admitArtifactManifest(signEnvelope(testArtifactBody(), [signer]), ctx)).toEqual({
+  expect(
+    admitArtifactManifest(signEnvelope(testArtifactBody(), [signer]), ctx),
+  ).toEqual({
     ok: false,
     findings: ['ARTIFACT_BUILD_OBSERVATION_MISSING'],
   });
@@ -83,30 +97,55 @@ it.each([
   { ...testBuildObservation(), provenance_digest: 'latest' },
   { ...testBuildObservation(), members: [] },
   { ...testBuildObservation(), members: [null] },
-  { ...testBuildObservation(), members: [{ kind: '', digest: sha256Digest('build') }] },
-  { ...testBuildObservation(), members: [{ kind: 'backend', digest: 'latest' }] },
-  { ...testBuildObservation(), members: [testBuildObservation().members[0], testBuildObservation().members[0]] },
-])('RELEASE-AUTH-AC-011 refuses malformed or ambiguous observed build %j', (observation) => {
-  expect(artifactBuildFindings(testArtifactBody(), observation)).toEqual([
-    'ARTIFACT_BUILD_OBSERVATION_INVALID',
-  ]);
-});
+  {
+    ...testBuildObservation(),
+    members: [{ kind: '', digest: sha256Digest('build') }],
+  },
+  {
+    ...testBuildObservation(),
+    members: [{ kind: 'backend', digest: 'latest' }],
+  },
+  {
+    ...testBuildObservation(),
+    members: [
+      testBuildObservation().members[0],
+      testBuildObservation().members[0],
+    ],
+  },
+])(
+  'RELEASE-AUTH-AC-011 refuses malformed or ambiguous observed build %j',
+  (observation) => {
+    expect(artifactBuildFindings(testArtifactBody(), observation)).toEqual([
+      'ARTIFACT_BUILD_OBSERVATION_INVALID',
+    ]);
+  },
+);
 
-it.each(cases)('RELEASE-AUTH-AC-011 durable admission $name without writes', async ({ override, finding }) => {
-  const tx = {
-    release_authority_fences: { findUnique: jest.fn() },
-    release_authority_manifests: { create: jest.fn() },
-    release_authority_audit: { findUnique: jest.fn().mockResolvedValue(null), create: jest.fn() },
-  };
-  const store = new ReleaseAuthorityAdmissionStore({
-    $transaction: jest.fn((fn: (transaction: typeof tx) => unknown) => fn(tx)),
-  } as never);
-  await expect(store.admitArtifact(
-    signEnvelope(testArtifactBody(override), [signer]),
-    context(),
-    { intent_id: 'admit', request_id: 'attempt', actor_ref: 'owner' },
-  )).resolves.toEqual({ outcome: 'REFUSED', findings: [finding] });
-  expect(tx.release_authority_fences.findUnique).not.toHaveBeenCalled();
-  expect(tx.release_authority_manifests.create).not.toHaveBeenCalled();
-  expect(tx.release_authority_audit.create).not.toHaveBeenCalled();
-});
+it.each(cases)(
+  'RELEASE-AUTH-AC-011 durable admission $name without writes',
+  async ({ override, finding }) => {
+    const tx = {
+      release_authority_fences: { findUnique: jest.fn() },
+      release_authority_manifests: { create: jest.fn() },
+      release_authority_audit: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
+    };
+    const store = new ReleaseAuthorityAdmissionStore({
+      $transaction: jest.fn((fn: (transaction: typeof tx) => unknown) =>
+        fn(tx),
+      ),
+    } as never);
+    await expect(
+      store.admitArtifact(
+        signEnvelope(testArtifactBody(override), [signer]),
+        context(),
+        { intent_id: 'admit', request_id: 'attempt', actor_ref: 'owner' },
+      ),
+    ).resolves.toEqual({ outcome: 'REFUSED', findings: [finding] });
+    expect(tx.release_authority_fences.findUnique).not.toHaveBeenCalled();
+    expect(tx.release_authority_manifests.create).not.toHaveBeenCalled();
+    expect(tx.release_authority_audit.create).not.toHaveBeenCalled();
+  },
+);

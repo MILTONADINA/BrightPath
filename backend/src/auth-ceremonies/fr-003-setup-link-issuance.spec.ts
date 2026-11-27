@@ -10,7 +10,10 @@ import {
 } from './auth-ceremonies.fixtures.spec-helper';
 import { keyedHash } from './ceremony-hash.helper';
 import { loadCeremonyConfig } from './ceremony-lifetimes.config';
-import type { CeremonyMessage, CeremonyNotifier } from './identity-provider.adapter';
+import type {
+  CeremonyMessage,
+  CeremonyNotifier,
+} from './identity-provider.adapter';
 import { RecoveryService } from './recovery.service';
 import {
   configuredPortalOrigin,
@@ -66,7 +69,9 @@ function build(opts: Options = {}) {
     notifier,
   );
   const frontendUrl = 'frontendUrl' in opts ? opts.frontendUrl : PORTAL;
-  const config = { get: (k: string) => (k === 'FRONTEND_URL' ? frontendUrl : undefined) };
+  const config = {
+    get: (k: string) => (k === 'FRONTEND_URL' ? frontendUrl : undefined),
+  };
   const issuer = new OnboardingInvitationSetupLinkIssuer(
     prisma,
     config as unknown as ConfigService,
@@ -95,7 +100,9 @@ describe('FR-003 setup link issuance from invitations', () => {
 
   it('an invitation issues exactly one setup link bound to the portal origin', async () => {
     const t = build();
-    await expect(t.issuer.issueForInvitation(invitation, ON)).resolves.toBe('issued');
+    await expect(t.issuer.issueForInvitation(invitation, ON)).resolves.toBe(
+      'issued',
+    );
     await flush();
     expect(t.store.rows).toHaveLength(1);
     expect(t.store.rows[0]).toMatchObject({
@@ -142,21 +149,28 @@ describe('FR-003 setup link issuance from invitations', () => {
     ['web session only', { BFF_WEB_SESSION_ENABLED: 'true' }],
     ['ceremonies only', { BFF_CEREMONIES_ENABLED: 'true' }],
     ['typo', { ...ON, BFF_CEREMONIES_ENABLED: 'TRUE' }],
-  ])('a disabled flag (%s) issues no link and records an event', async (_n, env) => {
-    const t = build();
-    await expect(t.issuer.issueForInvitation(invitation, env)).resolves.toBe(
-      'withheld_disabled',
-    );
-    await flush();
-    expect(t.store.rows).toHaveLength(0);
-    expect(t.sent).toHaveLength(0);
-    expect(t.lookups).toHaveLength(0);
-    expect(t.store.events.map((e) => e.kind)).toEqual(['setup.withheld_disabled']);
-  });
+  ])(
+    'a disabled flag (%s) issues no link and records an event',
+    async (_n, env) => {
+      const t = build();
+      await expect(t.issuer.issueForInvitation(invitation, env)).resolves.toBe(
+        'withheld_disabled',
+      );
+      await flush();
+      expect(t.store.rows).toHaveLength(0);
+      expect(t.sent).toHaveLength(0);
+      expect(t.lookups).toHaveLength(0);
+      expect(t.store.events.map((e) => e.kind)).toEqual([
+        'setup.withheld_disabled',
+      ]);
+    },
+  );
 
   it('missing ceremony wiring is fail-closed', async () => {
     const t = build({ recovery: false });
-    await expect(t.issuer.issueForInvitation(invitation, ON)).resolves.toBe('withheld_disabled');
+    await expect(t.issuer.issueForInvitation(invitation, ON)).resolves.toBe(
+      'withheld_disabled',
+    );
     expect(t.sent).toHaveLength(0);
   });
 
@@ -167,16 +181,22 @@ describe('FR-003 setup link issuance from invitations', () => {
     );
     expect(t.store.rows).toHaveLength(0);
     expect(t.sent).toHaveLength(0);
-    expect(t.store.events.map((e) => e.kind)).toEqual(['setup.withheld_unavailable']);
+    expect(t.store.events.map((e) => e.kind)).toEqual([
+      'setup.withheld_unavailable',
+    ]);
   });
 
   it.each([[undefined], [''], ['not a url'], ['javascript:alert(1)']])(
     'a missing or malformed portal origin (%p) issues no link',
     async (frontendUrl) => {
       const t = build({ frontendUrl });
-      await expect(t.issuer.issueForInvitation(invitation, ON)).resolves.toBe('withheld_config');
+      await expect(t.issuer.issueForInvitation(invitation, ON)).resolves.toBe(
+        'withheld_config',
+      );
       expect(t.sent).toHaveLength(0);
-      expect(t.store.events.map((e) => e.kind)).toEqual(['setup.withheld_config']);
+      expect(t.store.events.map((e) => e.kind)).toEqual([
+        'setup.withheld_config',
+      ]);
     },
   );
 
@@ -200,28 +220,48 @@ describe('FR-003 setup link issuance from invitations', () => {
     expect(keys).toContain(`setup:account|${MAILBOX.toLowerCase()}`);
     expect(keys).toContain(`setup:source|inviter:${ACTOR}`);
     expect(keys).toContain('setup:global|');
-    expect(t.budgets.counts.get(`setup:account|${MAILBOX.toLowerCase()}`)).toBe(4);
-    expect(t.store.events.map((e) => e.kind)).toContain('setup.withheld_budget');
+    expect(t.budgets.counts.get(`setup:account|${MAILBOX.toLowerCase()}`)).toBe(
+      4,
+    );
+    expect(t.store.events.map((e) => e.kind)).toContain(
+      'setup.withheld_budget',
+    );
   });
 
   it('stores only a keyed hash and never logs or records the mailbox or token', async () => {
     const t = build();
     await t.issuer.issueForInvitation(invitation, ON);
-    await t.issuer.issueForInvitation({ ...invitation, email: 'x@y.example' }, {});
+    await t.issuer.issueForInvitation(
+      { ...invitation, email: 'x@y.example' },
+      {},
+    );
     await flush();
     const token = t.sent[0].token;
     const config = loadCeremonyConfig(APPROVED_ENV);
     if (!config.ok) throw new Error('fixture config invalid');
-    expect(t.store.rows[0].token_hash).toBe(keyedHash(config.config.hashKey, 'ceremony:setup', token));
+    expect(t.store.rows[0].token_hash).toBe(
+      keyedHash(config.config.hashKey, 'ceremony:setup', token),
+    );
     expect(t.store.rows[0].token_hash).not.toContain(token);
-    const recorded = JSON.stringify({ events: t.store.events, rows: t.store.rows, logs });
-    for (const secret of [token, MAILBOX, MAILBOX.toLowerCase(), 'x@y.example']) {
+    const recorded = JSON.stringify({
+      events: t.store.events,
+      rows: t.store.rows,
+      logs,
+    });
+    for (const secret of [
+      token,
+      MAILBOX,
+      MAILBOX.toLowerCase(),
+      'x@y.example',
+    ]) {
       expect(recorded).not.toContain(secret);
     }
   });
 
   it('configuredPortalOrigin keeps only the exact origin', () => {
-    expect(configuredPortalOrigin('https://portal.example/path?q=1')).toBe(PORTAL);
+    expect(configuredPortalOrigin('https://portal.example/path?q=1')).toBe(
+      PORTAL,
+    );
     expect(configuredPortalOrigin('ftp://portal.example')).toBeNull();
   });
 });

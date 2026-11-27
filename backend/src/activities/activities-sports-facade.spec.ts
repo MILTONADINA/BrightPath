@@ -1143,13 +1143,18 @@ describe('BPA-ACTIVITIES D3', () => {
     // configured corrector it is refused; with one it appends version 2 only.
     expect(
       await d3DomainCodeOf(
-        services.corrections.correctResult(D3_SCOPE, D3_ACTOR, result.result_id, {
-          base_version: 1,
-          value: 'Silver, 100m under-14',
-          source_ref: 'meet-sheet-4',
-          reason: 'Photo-finish review',
-          intent_id: 'intent-correct-unset',
-        }),
+        services.corrections.correctResult(
+          D3_SCOPE,
+          D3_ACTOR,
+          result.result_id,
+          {
+            base_version: 1,
+            value: 'Silver, 100m under-14',
+            source_ref: 'meet-sheet-4',
+            reason: 'Photo-finish review',
+            intent_id: 'intent-correct-unset',
+          },
+        ),
       ),
     ).toBe(ErrorCode.ACTIVITY_CORRECTOR_REQUIRED);
     facts.setCorrector(D3_ACTOR);

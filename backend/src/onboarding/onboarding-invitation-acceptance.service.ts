@@ -74,13 +74,17 @@ export class OnboardingInvitationAcceptanceService {
       const failure = invitationAcceptPrecheck(invitation, user, new Date());
       if (failure || !invitation) {
         this.logger.log(
-          invitationFailureLogLine(failure ?? 'not_found_or_used', invitation?.id),
+          invitationFailureLogLine(
+            failure ?? 'not_found_or_used',
+            invitation?.id,
+          ),
         );
         return genericInvitationFailure();
       }
       // FR-005: the claim predicate uses the digest the row actually stores.
       const tokenHash =
-        candidates.find((c) => c === invitation.invitation_token) ?? candidates[0];
+        candidates.find((c) => c === invitation.invitation_token) ??
+        candidates[0];
 
       await this.prisma.$transaction(async (tx) => {
         const acceptedAt = new Date();

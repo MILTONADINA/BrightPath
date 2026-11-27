@@ -27,9 +27,16 @@ import {
   scheduleRefusal,
   type ProviderSessionRow,
 } from '../lms/video/lms-video-lessons.helper';
-import { joinExpiry, participantKey, requestHandoff } from '../lms/video/lms-video-join.helper';
+import {
+  joinExpiry,
+  participantKey,
+  requestHandoff,
+} from '../lms/video/lms-video-join.helper';
 import { LmsVideoWebhookService } from './lms-video-webhook.service';
-import { sandboxCallbackMac, type LmsVideoCallbackAccount } from './lms-video-webhook.helper';
+import {
+  sandboxCallbackMac,
+  type LmsVideoCallbackAccount,
+} from './lms-video-webhook.helper';
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import {
   INBOUND_PROVIDER_CALLBACK_ENDPOINTS,
@@ -114,8 +121,10 @@ function fakeDecisions(rows: ProviderOperationDecision[]) {
   const of = (provider: string) => rows.filter((d) => d.provider === provider);
   return {
     evaluate: jest.fn(
-      async (_tenant: string, req: Parameters<typeof decideProviderOperation>[0]) =>
-        decideProviderOperation(req, of(req.provider), DECISION_NOW),
+      async (
+        _tenant: string,
+        req: Parameters<typeof decideProviderOperation>[0],
+      ) => decideProviderOperation(req, of(req.provider), DECISION_NOW),
     ),
     status: jest.fn(async (_tenant: string, provider: string) =>
       bestStatus(of(provider), DECISION_NOW),
@@ -1236,12 +1245,18 @@ describe('IntegrationsService', () => {
     const providerSecret = Buffer.alloc(32, 6).toString('base64');
     const ts = 1_800_000_000;
     const body = '{"reference":"MM-REF-1","amount":"100.00","currency":"KES"}';
-    const tenantHeaders = buildSignedHeaders('evt-tenant-1', ts, body, [tenantSecret]);
+    const tenantHeaders = buildSignedHeaders('evt-tenant-1', ts, body, [
+      tenantSecret,
+    ]);
 
     // The tenant signature verifies only under the tenant secret, never under
     // a provider secret, so it cannot authenticate a provider callback.
-    expect(verifyWebhookSignature(tenantSecret, tenantHeaders, body, ts)).toBe(true);
-    expect(verifyWebhookSignature(providerSecret, tenantHeaders, body, ts)).toBe(false);
+    expect(verifyWebhookSignature(tenantSecret, tenantHeaders, body, ts)).toBe(
+      true,
+    );
+    expect(
+      verifyWebhookSignature(providerSecret, tenantHeaders, body, ts),
+    ).toBe(false);
 
     // Separation is decided on the presence of tenant signature material,
     // whatever its header casing, and is refused by reason class only.
@@ -1250,19 +1265,28 @@ describe('IntegrationsService', () => {
       reason: 'tenant_webhook_signature_presented',
     });
     expect(
-      inboundCallbackSeparation({ 'Webhook-Signature': tenantHeaders['webhook-signature'] }),
+      inboundCallbackSeparation({
+        'Webhook-Signature': tenantHeaders['webhook-signature'],
+      }),
     ).toEqual({ accept: false, reason: 'tenant_webhook_signature_presented' });
-    expect(inboundCallbackSeparation({ 'x-brightpath-signature': 'v1,abc' }).accept).toBe(false);
+    expect(
+      inboundCallbackSeparation({ 'x-brightpath-signature': 'v1,abc' }).accept,
+    ).toBe(false);
     // A genuine provider callback (no tenant material) is not blocked here.
     expect(
-      inboundCallbackSeparation({ 'content-type': 'application/json', authorization: 'Bearer p' }),
+      inboundCallbackSeparation({
+        'content-type': 'application/json',
+        authorization: 'Bearer p',
+      }),
     ).toEqual({ accept: true });
 
     // The guard refuses before any correlation: an identity-opaque 401.
     const correlate = jest.fn();
     const guard = new InboundProviderCallbackSeparationGuard();
     const ctx = {
-      switchToHttp: () => ({ getRequest: () => ({ headers: tenantHeaders, body }) }),
+      switchToHttp: () => ({
+        getRequest: () => ({ headers: tenantHeaders, body }),
+      }),
     } as unknown as ExecutionContext;
     let refused: unknown;
     try {
@@ -1273,18 +1297,27 @@ describe('IntegrationsService', () => {
     expect(refused).toBeInstanceOf(UnauthorizedException);
     const response = (refused as UnauthorizedException).getResponse();
     expect(response).toEqual({ statusCode: 401, message: 'Unauthorized' });
-    expect(JSON.stringify(response)).not.toMatch(/evt-tenant-1|MM-REF-1|bpwhsec_/);
+    expect(JSON.stringify(response)).not.toMatch(
+      /evt-tenant-1|MM-REF-1|bpwhsec_/,
+    );
     expect(correlate).not.toHaveBeenCalled();
 
     // The sandbox matrix records the same refusal as a DENIED outcome.
-    const sandbox = PROVIDER_SANDBOX_CASES.find((c) => c.id === 'tenant_signature_on_inbound');
+    const sandbox = PROVIDER_SANDBOX_CASES.find(
+      (c) => c.id === 'tenant_signature_on_inbound',
+    );
     expect(sandbox?.expected).toBe('DENIED');
-    expect(sandbox?.run()).toEqual({ outcome: 'DENIED', reason: 'tenant_webhook_signature_presented' });
+    expect(sandbox?.run()).toEqual({
+      outcome: 'DENIED',
+      reason: 'tenant_webhook_signature_presented',
+    });
 
     // Secret spaces: no provider secret may be shaped like or equal a tenant one.
     expect(secretSpacesDisjoint([providerSecret], [tenantSecret])).toBe(true);
     expect(secretSpacesDisjoint([tenantSecret], [])).toBe(false);
-    expect(secretSpacesDisjoint([providerSecret], [providerSecret])).toBe(false);
+    expect(secretSpacesDisjoint([providerSecret], [providerSecret])).toBe(
+      false,
+    );
     for (const endpoint of INBOUND_PROVIDER_CALLBACK_ENDPOINTS) {
       for (const name of endpoint.providerSecrets) {
         expect(name.startsWith(TENANT_WEBHOOK_SECRET_PREFIX)).toBe(false);
@@ -1321,13 +1354,16 @@ function v72SessionStore(initial: V72Row) {
   const prisma = {
     rows,
     lms_provider_sessions: {
-      updateMany: jest.fn(async ({ where, data }: { where: V72Row; data: V72Row }) => {
-        const hit = rows.filter((r) => v72Matches(r, where));
-        hit.forEach((r) => Object.assign(r, data));
-        return { count: hit.length };
-      }),
-      findFirst: jest.fn(async ({ where }: { where: V72Row }) =>
-        rows.find((r) => v72Matches(r, where)) ?? null,
+      updateMany: jest.fn(
+        async ({ where, data }: { where: V72Row; data: V72Row }) => {
+          const hit = rows.filter((r) => v72Matches(r, where));
+          hit.forEach((r) => Object.assign(r, data));
+          return { count: hit.length };
+        },
+      ),
+      findFirst: jest.fn(
+        async ({ where }: { where: V72Row }) =>
+          rows.find((r) => v72Matches(r, where)) ?? null,
       ),
     },
   };
@@ -1349,7 +1385,12 @@ function v72CallbackDb() {
     },
   ];
   const grants: V72Row[] = [
-    { tenant_id: V72_TENANT, organization_id: V72_ORG, session_id: V72_SESSION, participant_user_id: V72_LEARNER_A },
+    {
+      tenant_id: V72_TENANT,
+      organization_id: V72_ORG,
+      session_id: V72_SESSION,
+      participant_user_id: V72_LEARNER_A,
+    },
   ];
   const attendance = {
     create: jest.fn(),
@@ -1365,7 +1406,10 @@ function v72CallbackDb() {
   };
   const client = {
     lms_participation_evidence: {
-      findFirst: jest.fn(async ({ where }: { where: V72Row }) => evidence.find((r) => v72Matches(r, where)) ?? null),
+      findFirst: jest.fn(
+        async ({ where }: { where: V72Row }) =>
+          evidence.find((r) => v72Matches(r, where)) ?? null,
+      ),
       create: jest.fn(async ({ data }: { data: V72Row }) => {
         unique(evidence, data);
         const row = { id: `ev-${evidence.length + 1}`, ...data };
@@ -1374,7 +1418,10 @@ function v72CallbackDb() {
       }),
     },
     lms_video_callback_holds: {
-      findFirst: jest.fn(async ({ where }: { where: V72Row }) => holds.find((r) => v72Matches(r, where)) ?? null),
+      findFirst: jest.fn(
+        async ({ where }: { where: V72Row }) =>
+          holds.find((r) => v72Matches(r, where)) ?? null,
+      ),
       create: jest.fn(async ({ data }: { data: V72Row }) => {
         unique(holds, data);
         const row = { id: `hold-${holds.length + 1}`, ...data };
@@ -1383,22 +1430,33 @@ function v72CallbackDb() {
       }),
     },
     lms_provider_sessions: {
-      findFirst: jest.fn(async ({ where }: { where: V72Row }) => sessions.find((r) => v72Matches(r, where)) ?? null),
+      findFirst: jest.fn(
+        async ({ where }: { where: V72Row }) =>
+          sessions.find((r) => v72Matches(r, where)) ?? null,
+      ),
     },
     lms_join_grants: {
-      findMany: jest.fn(async ({ where }: { where: V72Row }) => grants.filter((r) => v72Matches(r, where))),
+      findMany: jest.fn(async ({ where }: { where: V72Row }) =>
+        grants.filter((r) => v72Matches(r, where)),
+      ),
     },
     attendance_records: attendance,
     attendance,
   };
   const prisma = {
     ...client,
-    $transaction: jest.fn(async (fn: (tx: typeof client) => Promise<unknown>) => fn(client)),
+    $transaction: jest.fn(async (fn: (tx: typeof client) => Promise<unknown>) =>
+      fn(client),
+    ),
   };
   return { prisma, evidence, holds, attendance };
 }
 
-function v72Delivery(body: V72Row, secret = V72_SECRET, ts = Math.floor(Date.now() / 1000)) {
+function v72Delivery(
+  body: V72Row,
+  secret = V72_SECRET,
+  ts = Math.floor(Date.now() / 1000),
+) {
   const rawBody = Buffer.from(JSON.stringify(body));
   return {
     accountRef: V72_ACCOUNT,
@@ -1420,7 +1478,9 @@ function v72Event(over: V72Row = {}): V72Row {
   };
 }
 
-async function v72Rejected(run: () => Promise<unknown>): Promise<string | undefined> {
+async function v72Rejected(
+  run: () => Promise<unknown>,
+): Promise<string | undefined> {
   try {
     await run();
   } catch (error) {
@@ -1464,13 +1524,26 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
 
     // Given the provider created a room but the response was lost.
     adapter.scriptFault('create', 'timeout_after_create');
-    const first = await driveProviderEffect(prisma as never, adapter, { ...initial }, interval);
+    const first = await driveProviderEffect(
+      prisma as never,
+      adapter,
+      { ...initial },
+      interval,
+    );
     expect(first).toBe('indeterminate'); // a timeout is never success
-    expect(prisma.rows[0]).toMatchObject({ reconciliation_state: 'indeterminate', provider_session_ref: null });
+    expect(prisma.rows[0]).toMatchObject({
+      reconciliation_state: 'indeterminate',
+      provider_session_ref: null,
+    });
     expect(adapter.roomCount()).toBe(1);
 
     // A concurrent duplicate holding the stale 'pending' snapshot cannot create.
-    const duplicate = await driveProviderEffect(prisma as never, adapter, { ...initial }, interval);
+    const duplicate = await driveProviderEffect(
+      prisma as never,
+      adapter,
+      { ...initial },
+      interval,
+    );
     expect(duplicate).toBe('indeterminate');
     expect(createRoom).toHaveBeenCalledTimes(1);
 
@@ -1489,21 +1562,44 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
     expect(reconciled.provider_session_ref).toMatch(/^sbx_room_/);
     // Every session write is predicated by tenant and school.
     for (const call of prisma.lms_provider_sessions.updateMany.mock.calls) {
-      expect(call[0].where).toMatchObject({ tenant_id: V72_TENANT, organization_id: V72_ORG });
+      expect(call[0].where).toMatchObject({
+        tenant_id: V72_TENANT,
+        organization_id: V72_ORG,
+      });
     }
     // A reconciled session takes no further provider action.
-    await driveProviderEffect(prisma as never, adapter, { ...reconciled }, interval);
+    await driveProviderEffect(
+      prisma as never,
+      adapter,
+      { ...reconciled },
+      interval,
+    );
     expect(createRoom).toHaveBeenCalledTimes(1);
 
     // Each permitted participant receives a participant-specific short-lived
     // handoff, never a URL or password.
     const now = new Date('2026-11-20T06:01:00.000Z');
     const expiresAt = joinExpiry(now);
-    expect(expiresAt.getTime() - now.getTime()).toBeLessThanOrEqual(JOIN_GRANT_MAX_TTL_SECONDS * 1000);
+    expect(expiresAt.getTime() - now.getTime()).toBeLessThanOrEqual(
+      JOIN_GRANT_MAX_TTL_SECONDS * 1000,
+    );
     const handoff = jest.spyOn(adapter, 'issueParticipantHandoff');
-    const session = { ...reconciled, provider_session_ref: reconciled.provider_session_ref as string };
-    const tokenA = await requestHandoff(adapter, session, V72_LEARNER_A, expiresAt);
-    const tokenB = await requestHandoff(adapter, session, V72_LEARNER_B, expiresAt);
+    const session = {
+      ...reconciled,
+      provider_session_ref: reconciled.provider_session_ref as string,
+    };
+    const tokenA = await requestHandoff(
+      adapter,
+      session,
+      V72_LEARNER_A,
+      expiresAt,
+    );
+    const tokenB = await requestHandoff(
+      adapter,
+      session,
+      V72_LEARNER_B,
+      expiresAt,
+    );
     expect(tokenA).not.toBe(tokenB);
     for (const token of [tokenA, tokenB]) {
       expect(token).not.toMatch(/^https?:\/\//);
@@ -1512,13 +1608,17 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
     const keys = handoff.mock.calls.map((call) => call[0].participantKey);
     expect(keys[0]).not.toBe(keys[1]);
     expect(keys[0]).not.toContain(V72_LEARNER_A); // opaque, non-identifying
-    expect(handoff.mock.calls.every((call) => call[0].expiresAt === expiresAt)).toBe(true);
+    expect(
+      handoff.mock.calls.every((call) => call[0].expiresAt === expiresAt),
+    ).toBe(true);
 
     // A delivery failure to one recipient creates no room and claims nothing.
     adapter.scriptFault('handoff', 'error');
-    expect(await v72Rejected(() => requestHandoff(adapter, session, V72_LEARNER_A, expiresAt))).toBe(
-      ErrorCode.NOTIFICATION_DELIVERY_FAILED,
-    );
+    expect(
+      await v72Rejected(() =>
+        requestHandoff(adapter, session, V72_LEARNER_A, expiresAt),
+      ),
+    ).toBe(ErrorCode.NOTIFICATION_DELIVERY_FAILED);
     expect(adapter.createEffects).toBe(1);
     expect(prisma.rows[0].reconciliation_state).toBe('reconciled');
   });
@@ -1536,12 +1636,23 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
     const accounts = { resolve: jest.fn(async () => account) };
     // Given the participant was removed from the class roster during the lesson.
     const roster = { isCurrentParticipant: jest.fn(async () => false) };
-    const service = new LmsVideoWebhookService(db.prisma as never, audit as never, accounts, roster);
+    const service = new LmsVideoWebhookService(
+      db.prisma as never,
+      audit as never,
+      accounts,
+      roster,
+    );
 
     // When signed join and leave callbacks arrive ...
     const joined = await service.receive(v72Delivery(v72Event()));
     const left = await service.receive(
-      v72Delivery(v72Event({ event_id: 'evt-leave-1', event_type: 'participant.left', occurred_at: '2026-11-20T06:30:00.000Z' })),
+      v72Delivery(
+        v72Event({
+          event_id: 'evt-leave-1',
+          event_type: 'participant.left',
+          occurred_at: '2026-11-20T06:30:00.000Z',
+        }),
+      ),
     );
     // ... authentic evidence is reconciled and retained in minimized form ...
     expect(joined).toEqual({ outcome: 'accepted', attendance_effect: 'none' });
@@ -1556,29 +1667,70 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
         correlation_state: 'participant_not_in_roster',
       });
       expect(Object.keys(row).sort()).toEqual(
-        ['correlation_state', 'event_kind', 'id', 'occurred_at', 'operation_id', 'organization_id', 'participant_user_id', 'provider_event_id', 'session_id', 'tenant_id'].sort(),
+        [
+          'correlation_state',
+          'event_kind',
+          'id',
+          'occurred_at',
+          'operation_id',
+          'organization_id',
+          'participant_user_id',
+          'provider_event_id',
+          'session_id',
+          'tenant_id',
+        ].sort(),
       );
     }
     expect(db.evidence.map((r) => r.event_kind)).toEqual(['join', 'leave']);
-    expect(roster.isCurrentParticipant).toHaveBeenCalledWith(V72_TENANT, V72_ORG, V72_LESSON, V72_LEARNER_A);
+    expect(roster.isCurrentParticipant).toHaveBeenCalledWith(
+      V72_TENANT,
+      V72_ORG,
+      V72_LESSON,
+      V72_LEARNER_A,
+    );
 
     // ... and the forged, replayed and wrongly correlated callbacks are rejected.
-    expect(await v72Rejected(() => service.receive(v72Delivery(v72Event({ event_id: 'evt-forged' }), 'attacker-secret')))).toBe(
-      ErrorCode.LMS_VIDEO_CALLBACK_REJECTED,
-    );
-    const replay = await service.receive(v72Delivery(v72Event()));
-    expect(replay.outcome).toBe('replay');
-    expect(await v72Rejected(() => service.receive(v72Delivery(v72Event({ event_id: 'evt-wrong', lesson_ref: V72_OTHER_LESSON })))))
-      .toBe(ErrorCode.LMS_VIDEO_CALLBACK_REJECTED);
     expect(
       await v72Rejected(() =>
-        service.receive(v72Delivery(v72Event({ event_id: 'evt-wrong-2', participant_ref: participantKey(V72_SESSION, V72_LEARNER_B) }))),
+        service.receive(
+          v72Delivery(v72Event({ event_id: 'evt-forged' }), 'attacker-secret'),
+        ),
+      ),
+    ).toBe(ErrorCode.LMS_VIDEO_CALLBACK_REJECTED);
+    const replay = await service.receive(v72Delivery(v72Event()));
+    expect(replay.outcome).toBe('replay');
+    expect(
+      await v72Rejected(() =>
+        service.receive(
+          v72Delivery(
+            v72Event({ event_id: 'evt-wrong', lesson_ref: V72_OTHER_LESSON }),
+          ),
+        ),
+      ),
+    ).toBe(ErrorCode.LMS_VIDEO_CALLBACK_REJECTED);
+    expect(
+      await v72Rejected(() =>
+        service.receive(
+          v72Delivery(
+            v72Event({
+              event_id: 'evt-wrong-2',
+              participant_ref: participantKey(V72_SESSION, V72_LEARNER_B),
+            }),
+          ),
+        ),
       ),
     ).toBe(ErrorCode.LMS_VIDEO_CALLBACK_REJECTED);
     expect(db.evidence).toHaveLength(2);
 
     // An unknown provider session is held, never applied.
-    const held = await service.receive(v72Delivery(v72Event({ event_id: 'evt-held', provider_session_ref: 'room-unknown' })));
+    const held = await service.receive(
+      v72Delivery(
+        v72Event({
+          event_id: 'evt-held',
+          provider_session_ref: 'room-unknown',
+        }),
+      ),
+    );
     expect(held.outcome).toBe('held');
     expect(db.evidence).toHaveLength(2);
     expect(db.holds).toHaveLength(1);
@@ -1587,9 +1739,12 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
     for (const fn of Object.values(db.attendance)) {
       expect(fn).not.toHaveBeenCalled();
     }
-    for (const call of audit.logAwait.mock.calls as unknown as [{ changes?: V72Row }][]) {
+    for (const call of audit.logAwait.mock.calls as unknown as [
+      { changes?: V72Row },
+    ][]) {
       const changes = call[0].changes ?? {};
-      if (changes.outcome === 'accepted') expect(changes.attendance_effect).toBe('none');
+      if (changes.outcome === 'accepted')
+        expect(changes.attendance_effect).toBe('none');
     }
   });
 });
@@ -1773,9 +1928,10 @@ describe('IntegrationsService', () => {
       service.providerStatus('t1', 'mtn_momo', NOW),
     ).resolves.toEqual({ provider: 'mtn_momo', ...candidate });
     // Not named in any decision at all: still only a candidate.
-    await expect(
-      service.providerStatus('t1', 'stripe', NOW),
-    ).resolves.toEqual({ provider: 'stripe', ...candidate });
+    await expect(service.providerStatus('t1', 'stripe', NOW)).resolves.toEqual({
+      provider: 'stripe',
+      ...candidate,
+    });
 
     await expect(
       service.assertNewEffectAdmitted(
@@ -1804,20 +1960,42 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
       verified_at: new Date('2026-11-01T00:00:00Z'),
       valid_until: new Date('2026-12-01T00:00:00Z'),
     };
-    const request = { country_code: 'GB', currency: 'GBP', account_ref: 'ACC-1' };
+    const request = {
+      country_code: 'GB',
+      currency: 'GBP',
+      account_ref: 'ACC-1',
+    };
     expect(F49_WIRE_ENABLED).toBe(false);
     // Even complete inputs stay disabled (no environment switch).
-    expect(f49EvaluateWirePrerequisites(request, full, now)).toEqual(['WIRE_SETTLEMENT_DISABLED']);
+    expect(f49EvaluateWirePrerequisites(request, full, now)).toEqual([
+      'WIRE_SETTLEMENT_DISABLED',
+    ]);
     // No prerequisite row at all: country, account and every element unknown.
     expect(f49EvaluateWirePrerequisites(request, null, now)).toEqual(
-      expect.arrayContaining(['WIRE_SETTLEMENT_DISABLED', 'UNKNOWN_COUNTRY', 'UNKNOWN_ACCOUNT']),
+      expect.arrayContaining([
+        'WIRE_SETTLEMENT_DISABLED',
+        'UNKNOWN_COUNTRY',
+        'UNKNOWN_ACCOUNT',
+      ]),
     );
-    expect(f49EvaluateWirePrerequisites({ ...request, currency: 'XYZ' }, full, now)).toContain('UNKNOWN_CURRENCY');
+    expect(
+      f49EvaluateWirePrerequisites({ ...request, currency: 'XYZ' }, full, now),
+    ).toContain('UNKNOWN_CURRENCY');
     for (const element of F49_WIRE_ELEMENTS) {
-      expect(f49EvaluateWirePrerequisites(request, { ...full, [element]: null }, now)).toContain(
-        `MISSING_${element.toUpperCase()}`,
-      );
+      expect(
+        f49EvaluateWirePrerequisites(
+          request,
+          { ...full, [element]: null },
+          now,
+        ),
+      ).toContain(`MISSING_${element.toUpperCase()}`);
     }
-    expect(f49EvaluateWirePrerequisites(request, { ...full, verified_at: null }, now)).toContain('STALE_PREREQUISITE');
+    expect(
+      f49EvaluateWirePrerequisites(
+        request,
+        { ...full, verified_at: null },
+        now,
+      ),
+    ).toContain('STALE_PREREQUISITE');
   });
 });

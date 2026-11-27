@@ -141,5 +141,8 @@ async function withActiveSeats<T extends { id: string }>(
     _count: { _all: true },
   });
   const byLicence = new Map(counts.map((c) => [c.licence_id, c._count._all]));
-  return licences.map((l) => ({ ...l, active_seats: byLicence.get(l.id) ?? 0 }));
+  return licences.map((l) => ({
+    ...l,
+    active_seats: byLicence.get(l.id) ?? 0,
+  }));
 }

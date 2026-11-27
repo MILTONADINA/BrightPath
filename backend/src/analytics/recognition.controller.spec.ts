@@ -189,9 +189,9 @@ it('BP-BLUEPRINT-0671-001 BP-BLUEPRINT-0671-AC-001: Recognition needs an approve
     Reflect.getMetadata(ANALYTICS_CAPABILITY_KEY, proto.correctAward),
   ).toEqual(['recognition.award.correct']);
   for (const handler of [proto.publishAward, proto.correctAward]) {
-    expect(
-      Reflect.getMetadata(SWAGGER_API_RESPONSE, handler),
-    ).toHaveProperty('201');
+    expect(Reflect.getMetadata(SWAGGER_API_RESPONSE, handler)).toHaveProperty(
+      '201',
+    );
   }
 
   // DTO: the legacy mutable is_public flag is not an input and is refused.
@@ -247,9 +247,9 @@ it('BP-BLUEPRINT-0671-001 BP-BLUEPRINT-0671-AC-001: Recognition needs an approve
     definitionId: APPROVED,
     studentRef: STUDENT,
   });
-  await expect(controller.publishAward(stale, publishReq)).rejects.toBeInstanceOf(
-    ConflictException,
-  );
+  await expect(
+    controller.publishAward(stale, publishReq),
+  ).rejects.toBeInstanceOf(ConflictException);
   expect(store.awards).toHaveLength(0);
   store.consentCurrent = true;
 

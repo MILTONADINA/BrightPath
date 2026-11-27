@@ -1,7 +1,25 @@
-import { prismaMock, PAYER, PREPARER, SCHOOL, SETTLEMENT, STUDENT, TENANT, INTENT, CORRECTION } from './row-fixtures';
+import {
+  prismaMock,
+  PAYER,
+  PREPARER,
+  SCHOOL,
+  SETTLEMENT,
+  STUDENT,
+  TENANT,
+  INTENT,
+  CORRECTION,
+} from './row-fixtures';
 
 export function lockedSource(amount = 150000n) {
-  return [{ id: SETTLEMENT, amount_minor: amount, currency: 'KES', payer_ref: PAYER, student_id: STUDENT }];
+  return [
+    {
+      id: SETTLEMENT,
+      amount_minor: amount,
+      currency: 'KES',
+      payer_ref: PAYER,
+      student_id: STUDENT,
+    },
+  ];
 }
 
 export function correctionRow(overrides: Record<string, unknown> = {}) {
@@ -68,6 +86,8 @@ export function settlementLockCall(prisma: {
 export function correctionPrisma(approved: bigint[] = [], amount = 150000n) {
   const prisma = prismaMock();
   prisma.$queryRaw.mockResolvedValue(lockedSource(amount));
-  prisma.ledger_corrections.findMany.mockResolvedValue(approved.map((a) => ({ amount_minor: a })));
+  prisma.ledger_corrections.findMany.mockResolvedValue(
+    approved.map((a) => ({ amount_minor: a })),
+  );
   return prisma;
 }

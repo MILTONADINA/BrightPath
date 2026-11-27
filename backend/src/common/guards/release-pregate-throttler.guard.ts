@@ -1,6 +1,18 @@
-import { Injectable, Logger, type CanActivate, type ExecutionContext } from '@nestjs/common';
-import { InjectThrottlerStorage, ThrottlerException, type ThrottlerStorage } from '@nestjs/throttler';
-import { isReleaseRestrictedRuntime, releaseAuthorityUnavailable } from './release-admission.guard';
+import {
+  Injectable,
+  Logger,
+  type CanActivate,
+  type ExecutionContext,
+} from '@nestjs/common';
+import {
+  InjectThrottlerStorage,
+  ThrottlerException,
+  type ThrottlerStorage,
+} from '@nestjs/throttler';
+import {
+  isReleaseRestrictedRuntime,
+  releaseAuthorityUnavailable,
+} from './release-admission.guard';
 import { releasePreGateBudget } from './release-pregate-budget.helper';
 
 const HEALTH_PATHS = new Set(['/health', '/api/health', '/api/v1/health']);
@@ -20,15 +32,28 @@ export class ReleasePreGateThrottlerGuard implements CanActivate {
   private readonly logger = new Logger(ReleasePreGateThrottlerGuard.name);
   private readonly budget = releasePreGateBudget();
 
-  constructor(@InjectThrottlerStorage() private readonly storage: ThrottlerStorage) {
+  constructor(
+    @InjectThrottlerStorage() private readonly storage: ThrottlerStorage,
+  ) {
     if (this.budget.invalid.length > 0) {
-      this.logger.warn(`release_pregate_config_invalid{keys=${this.budget.invalid.join(',')}} using documented defaults`);
+      this.logger.warn(
+        `release_pregate_config_invalid{keys=${this.budget.invalid.join(',')}} using documented defaults`,
+      );
     }
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    if (context.getType() !== 'http' || !isReleaseRestrictedRuntime(process.env)) return true;
-    const req = context.switchToHttp().getRequest<{ method?: string; path?: string; url?: string; ip?: string }>();
+    if (
+      context.getType() !== 'http' ||
+      !isReleaseRestrictedRuntime(process.env)
+    )
+      return true;
+    const req = context.switchToHttp().getRequest<{
+      method?: string;
+      path?: string;
+      url?: string;
+      ip?: string;
+    }>();
     const path = req.path ?? req.url?.split('?')[0];
     if (req.method === 'GET' && path && HEALTH_PATHS.has(path)) return true;
     let record;
@@ -43,7 +68,8 @@ export class ReleasePreGateThrottlerGuard implements CanActivate {
     } catch {
       throw releaseAuthorityUnavailable();
     }
-    if (record.isBlocked || record.totalHits > this.budget.limit) throw new ThrottlerException();
+    if (record.isBlocked || record.totalHits > this.budget.limit)
+      throw new ThrottlerException();
     return true;
   }
 }

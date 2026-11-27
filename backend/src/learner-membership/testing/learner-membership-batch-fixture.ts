@@ -2,8 +2,15 @@ import { randomUUID } from 'crypto';
 import type { LearnerMembershipWorld } from './learner-membership-world';
 
 /** Records `count` learners each with an approved (apply_mode=batch) promotion. */
-export async function approvedBatchDecisions(world: LearnerMembershipWorld, count: number) {
-  const items: { decision_id: string; item_intent_id: string; learnerId: string }[] = [];
+export async function approvedBatchDecisions(
+  world: LearnerMembershipWorld,
+  count: number,
+) {
+  const items: {
+    decision_id: string;
+    item_intent_id: string;
+    learnerId: string;
+  }[] = [];
   for (let index = 0; index < count; index += 1) {
     const { learnerId } = world.addLearner([`Learner${index}`, 'Batch']);
     const decision = await world.decisions.record(
@@ -11,13 +18,20 @@ export async function approvedBatchDecisions(world: LearnerMembershipWorld, coun
       world.ids.decider,
       world.decisionDto(learnerId, { apply_mode: 'batch' }),
     );
-    items.push({ decision_id: decision.id, item_intent_id: randomUUID(), learnerId });
+    items.push({
+      decision_id: decision.id,
+      item_intent_id: randomUUID(),
+      learnerId,
+    });
   }
   return items;
 }
 
 /** Makes the Nth membership insert (1-based) throw a non-domain error, like a dying process. */
-export function crashOnMembershipInsert(world: LearnerMembershipWorld, nth: number) {
+export function crashOnMembershipInsert(
+  world: LearnerMembershipWorld,
+  nth: number,
+) {
   let inserts = 0;
   world.prisma.beforeCreate = (table) => {
     if (table !== 'learner_memberships') return;
@@ -30,7 +44,10 @@ export function crashOnMembershipInsert(world: LearnerMembershipWorld, nth: numb
 }
 
 /** Appends a revoking correction to a decision, as an upheld appeal against it would. */
-export function revokeDecision(world: LearnerMembershipWorld, decisionId: string) {
+export function revokeDecision(
+  world: LearnerMembershipWorld,
+  decisionId: string,
+) {
   world.prisma.seed('progression_decision_corrections', {
     tenant_id: world.ids.tenant,
     organization_id: world.ids.school,
@@ -45,7 +62,12 @@ export function revokeDecision(world: LearnerMembershipWorld, decisionId: string
   });
 }
 
-export const batchBody = (items: { decision_id: string; item_intent_id: string }[]) => ({
-  items: items.map(({ decision_id, item_intent_id }) => ({ decision_id, item_intent_id })),
+export const batchBody = (
+  items: { decision_id: string; item_intent_id: string }[],
+) => ({
+  items: items.map(({ decision_id, item_intent_id }) => ({
+    decision_id,
+    item_intent_id,
+  })),
   intent_id: randomUUID(),
 });

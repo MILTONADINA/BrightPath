@@ -128,9 +128,7 @@ describe('FR-006 one complete aggregate, one server-issued effect', () => {
     prisma.$transaction.mockImplementation(
       async (fn: (client: typeof tx) => unknown) => fn(tx),
     );
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
     prisma.attendance_sessions.findFirst.mockResolvedValue(sessionRow());
     prisma.attendance_commits.findFirst.mockResolvedValue(null);
     prisma.attendance_policy_versions.findFirst.mockResolvedValue({
@@ -224,13 +222,7 @@ describe('FR-006 one complete aggregate, one server-issued effect', () => {
     expect(unmarked.length).toBeGreaterThan(0);
 
     await expect(
-      service.commit(
-        ACTOR,
-        TENANT,
-        [],
-        SESSION,
-        dtoFor({ marks: [MARKS[0]] }),
-      ),
+      service.commit(ACTOR, TENANT, [], SESSION, dtoFor({ marks: [MARKS[0]] })),
     ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_COMMIT_INCOMPLETE });
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -292,9 +284,7 @@ describe('FR-006 one complete aggregate, one server-issued effect', () => {
   });
 
   it('refuses a teacher whose assignment was removed before the commit', async () => {
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockRejectedValueOnce(
+    (resolveGrantedAttendanceCohort as jest.Mock).mockRejectedValueOnce(
       new ForbiddenException('Attendance class is outside your scope'),
     );
 

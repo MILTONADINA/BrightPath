@@ -54,7 +54,7 @@ void main() {
         lockPath: lockPath,
         mutexName: mutexName,
         providerPort: provider.port,
-        attemptTimeout: attempt ?? const Duration(seconds: 3),
+        attemptTimeout: attempt ?? f3WaiterAttempt,
       );
 
   Map<String, dynamic> stored() =>

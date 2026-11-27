@@ -23,7 +23,8 @@ import {
 
 // ------------------------------------------------------------ vocabulary
 
-export type SecurityRecordKind = 'round' | 'visitor' | 'incident' | 'work_order';
+export type SecurityRecordKind =
+  'round' | 'visitor' | 'incident' | 'work_order';
 
 /**
  * FR-007: may a principal holding `capabilities` read records of `kind`?
@@ -135,12 +136,14 @@ export interface VisitorEntryProcedure {
  * yields null (unconfigured): BrightPath invents no identity field, no
  * retention class and no day boundary.
  */
-export function parseVisitorEntryProcedure(row: {
-  version?: unknown;
-  required_fields?: unknown;
-  retention_class?: unknown;
-  day_boundary_minutes?: unknown;
-} | null): VisitorEntryProcedure | null {
+export function parseVisitorEntryProcedure(
+  row: {
+    version?: unknown;
+    required_fields?: unknown;
+    retention_class?: unknown;
+    day_boundary_minutes?: unknown;
+  } | null,
+): VisitorEntryProcedure | null {
   if (!row) return null;
   const fields = row.required_fields;
   if (!Array.isArray(fields)) return null;
@@ -248,9 +251,7 @@ export function visitorExpiryInstant(
 }
 
 export type VisitorEntryState =
-  | 'on_site'
-  | 'departed'
-  | 'expired_not_confirmed_departed';
+  'on_site' | 'departed' | 'expired_not_confirmed_departed';
 
 /** FR-015: an expired entry is never shown as departed. */
 export function visitorEntryState(
@@ -470,11 +471,7 @@ export type IncidentEvidenceAccessVerdict =
   | { allowed: true; role: IncidentActorRole }
   | {
       allowed: false;
-      reason:
-        | 'not_actor'
-        | 'actor_ended'
-        | 'left_school'
-        | 'retention_expired';
+      reason: 'not_actor' | 'actor_ended' | 'left_school' | 'retention_expired';
     };
 
 /** FR-006: retention expiry with legal hold. Null expiry means no promise. */
@@ -510,7 +507,9 @@ export function retentionExpiryFrom(
 export function evaluateIncidentEvidenceAccess(
   input: IncidentEvidenceAccessInput,
 ): IncidentEvidenceAccessVerdict {
-  if (isRetentionExpired(input.now, input.retentionExpiresAt, input.legalHold)) {
+  if (
+    isRetentionExpired(input.now, input.retentionExpiresAt, input.legalHold)
+  ) {
     return { allowed: false, reason: 'retention_expired' };
   }
   const mine = input.actors.filter((a) => a.principalId === input.principalId);
@@ -559,7 +558,9 @@ export function evaluateWorkOrderClose(
   if (!requiredKinds) return { ok: false, refusal: 'type_unconfigured' };
   const supplied = new Set(
     evidence
-      .filter((e) => typeof e.reference === 'string' && e.reference.trim() !== '')
+      .filter(
+        (e) => typeof e.reference === 'string' && e.reference.trim() !== '',
+      )
       .map((e) => e.kind),
   );
   const missing = requiredKinds.filter((k) => !supplied.has(k));
@@ -568,7 +569,8 @@ export function evaluateWorkOrderClose(
     : { ok: false, refusal: 'evidence_required', missing };
 }
 
-export type SiteSafetyDisplay = 'not_decided' | 'decided_safe' | 'decided_not_safe';
+export type SiteSafetyDisplay =
+  'not_decided' | 'decided_safe' | 'decided_not_safe';
 
 /**
  * FR-002: closure never implies "site safe". Only a separately recorded safety

@@ -49,7 +49,9 @@ export function tenantConfigValueValid(
   value: unknown,
 ): boolean {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
-    const extra = Object.keys(value).filter((k) => !definition.keys.includes(k));
+    const extra = Object.keys(value).filter(
+      (k) => !definition.keys.includes(k),
+    );
     if (extra.length > 0) return false;
   }
   return definition.validate(value);

@@ -1,7 +1,10 @@
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { QuotaCounterKey, type SeatQuotaKey } from '../entitlements/quota-counter-key';
+import {
+  QuotaCounterKey,
+  type SeatQuotaKey,
+} from '../entitlements/quota-counter-key';
 import {
   lifecycleRequestDigest,
   replayOrRefuse,
@@ -29,7 +32,9 @@ export async function lockSeatLimit(
   if (!tenant) {
     throw new DomainException(ErrorCode.TENANT_NOT_FOUND, 'Tenant not found');
   }
-  return key === QuotaCounterKey.MAX_STUDENTS ? tenant.max_students : tenant.max_staff;
+  return key === QuotaCounterKey.MAX_STUDENTS
+    ? tenant.max_students
+    : tenant.max_staff;
 }
 
 /** Live seats plus every unit still held by a reservation awaiting outcome proof. */
@@ -40,8 +45,12 @@ export async function seatsInUse(
 ): Promise<number> {
   const live =
     key === QuotaCounterKey.MAX_STUDENTS
-      ? await tx.students.count({ where: { tenant_id: tenantId, deleted_at: null } })
-      : await tx.staff.count({ where: { tenant_id: tenantId, deleted_at: null } });
+      ? await tx.students.count({
+          where: { tenant_id: tenantId, deleted_at: null },
+        })
+      : await tx.staff.count({
+          where: { tenant_id: tenantId, deleted_at: null },
+        });
   const held = await tx.quota_reservations.aggregate({
     where: { tenant_id: tenantId, counter_key: key, state: 'held' },
     _sum: { units: true },
@@ -68,7 +77,10 @@ export type SeatDenial = (context: { limit: number; inUse: number }) => Error;
 
 export function assertPositiveUnits(units: number): void {
   if (!Number.isInteger(units) || units < 1) {
-    throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'units must be a positive integer');
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'units must be a positive integer',
+    );
   }
 }
 
@@ -96,7 +108,9 @@ export async function holdSeatsInTransaction(
   const limit = await lockSeatLimit(tx, tenantId, key);
   const replay = replayOrRefuse(
     await tx.quota_reservations.findUnique({
-      where: { tenant_id_intent_id: { tenant_id: tenantId, intent_id: intentId } },
+      where: {
+        tenant_id_intent_id: { tenant_id: tenantId, intent_id: intentId },
+      },
     }),
     digest,
   );
@@ -106,9 +120,13 @@ export async function holdSeatsInTransaction(
     if (inUse + units > limit) {
       throw deny
         ? deny({ limit, inUse })
-        : new DomainException(ErrorCode.QUOTA_EXCEEDED, 'No quota unit is available', {
-            counterKey: key,
-          });
+        : new DomainException(
+            ErrorCode.QUOTA_EXCEEDED,
+            'No quota unit is available',
+            {
+              counterKey: key,
+            },
+          );
     }
   }
   return tx.quota_reservations.create({
@@ -140,8 +158,17 @@ export async function commitHeldSeatsInTransaction(
 ): Promise<void> {
   if (!options.tenantLocked) await lockSeatLimit(tx, tenantId, key);
   const result = await tx.quota_reservations.updateMany({
-    where: { id: reservationId, tenant_id: tenantId, counter_key: key, state: 'held' },
-    data: { state: 'committed', outcome_ref: proofRef, settled_at: options.now ?? new Date() },
+    where: {
+      id: reservationId,
+      tenant_id: tenantId,
+      counter_key: key,
+      state: 'held',
+    },
+    data: {
+      state: 'committed',
+      outcome_ref: proofRef,
+      settled_at: options.now ?? new Date(),
+    },
   });
   if (result.count !== 1) {
     throw new DomainException(

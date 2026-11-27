@@ -525,7 +525,10 @@ describe('DataExportService', () => {
  * verified by TranscriptVerifyService, driven here over the shared issuance fixture
  * (real issuance, key, record and verify services on migration-equivalent tables).
  */
-const TRANSCRIPT_TTL_ENV = ['TRANSCRIPT_RETENTION_MS', 'TRANSCRIPT_RETRIEVAL_TTL_MS'];
+const TRANSCRIPT_TTL_ENV = [
+  'TRANSCRIPT_RETENTION_MS',
+  'TRANSCRIPT_RETRIEVAL_TTL_MS',
+];
 function withTranscriptTtlEnv() {
   const prior = new Map<string, string | undefined>();
   beforeAll(() => {
@@ -569,7 +572,9 @@ describe('ExportService issuance authenticity', () => {
       }) as never;
 
     // The issued bytes verify against the registered issuer key.
-    await expect(env.verifier.verify(TRANSCRIPT_TENANT, claim())).resolves.toMatchObject({
+    await expect(
+      env.verifier.verify(TRANSCRIPT_TENANT, claim()),
+    ).resolves.toMatchObject({
       verified: true,
       issuer_id: ISSUER,
       key_version: 1,
@@ -581,12 +586,16 @@ describe('ExportService issuance authenticity', () => {
     const refused = { response: { code: 'TRANSCRIPT.SIGNATURE.INVALID' } };
 
     // A client-generated PDF carrying a scanned seal image is not an official document.
-    const scannedSeal = Buffer.from('PNG scanned registrar seal').toString('base64');
+    const scannedSeal = Buffer.from('PNG scanned registrar seal').toString(
+      'base64',
+    );
     await expect(
       env.verifier.verify(
         TRANSCRIPT_TENANT,
         claim({
-          document_base64: Buffer.from('%PDF-1.7 client transcript').toString('base64'),
+          document_base64: Buffer.from('%PDF-1.7 client transcript').toString(
+            'base64',
+          ),
           signature_base64: scannedSeal,
         }),
       ),
@@ -606,7 +615,9 @@ describe('ExportService issuance authenticity', () => {
         env.verifier.verify(TRANSCRIPT_TENANT, claim(over)),
       ).rejects.toMatchObject(refused);
     }
-    await expect(env.verifier.verify('tenant-B', claim())).rejects.toMatchObject(refused);
+    await expect(
+      env.verifier.verify('tenant-B', claim()),
+    ).rejects.toMatchObject(refused);
     // A key registered later cannot claim the earlier bytes.
     await env.keys.register(TRANSCRIPT_TENANT, PREPARER, {
       intent_id: randomUUID(),
@@ -684,7 +695,11 @@ describe('ExportService exact bytes', () => {
         document_base64: originalBytes.toString('base64'),
         signature_base64: originalSignature,
       }),
-    ).resolves.toMatchObject({ verified: true, key_version: 1, key_state: 'superseded' });
+    ).resolves.toMatchObject({
+      verified: true,
+      key_version: 1,
+      key_state: 'superseded',
+    });
     // The new key cannot claim the old bytes.
     await expect(
       env.verifier.verify(TRANSCRIPT_TENANT, {
@@ -694,7 +709,9 @@ describe('ExportService exact bytes', () => {
         document_base64: originalBytes.toString('base64'),
         signature_base64: originalSignature,
       }),
-    ).rejects.toMatchObject({ response: { code: 'TRANSCRIPT.SIGNATURE.INVALID' } });
+    ).rejects.toMatchObject({
+      response: { code: 'TRANSCRIPT.SIGNATURE.INVALID' },
+    });
 
     // The old record points to the correction; the correction names what it supersedes.
     const oldRecord = await env.records.record(original.id, env.as(HOLDER));
@@ -706,7 +723,10 @@ describe('ExportService exact bytes', () => {
       signature_valid: true,
     });
     const newRecord = await env.records.record(corrected.id, env.as(HOLDER));
-    expect(newRecord).toMatchObject({ supersedes: original.id, superseded_by: null });
+    expect(newRecord).toMatchObject({
+      supersedes: original.id,
+      superseded_by: null,
+    });
   });
 });
 

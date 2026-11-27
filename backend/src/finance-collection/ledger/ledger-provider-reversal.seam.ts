@@ -123,7 +123,10 @@ export async function recordProviderReversal(
       const settlement = await loadLedgerSettlement(tx, {
         tenantId: evidence.tenantId,
         settlementId: evidence.settlementId,
-        scope: { tenantWide: false, organizationIds: [evidence.organizationId] },
+        scope: {
+          tenantWide: false,
+          organizationIds: [evidence.organizationId],
+        },
       });
       if (
         settlement.origin !== 'provider' ||

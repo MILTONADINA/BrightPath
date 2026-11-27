@@ -38,7 +38,10 @@ import {
   requireFinanceOperationContract,
 } from './finance-collection-operation.catalogue';
 import { FinanceCollectionOperationContractGuard } from './finance-collection-operation-contract.guard';
-import { financeRoutes, financeSourceFiles } from './finance-collection-routes.spec-helper';
+import {
+  financeRoutes,
+  financeSourceFiles,
+} from './finance-collection-routes.spec-helper';
 import {
   canonicalSemanticDigest,
   requestSemanticDigest,
@@ -70,12 +73,17 @@ describe('FR-003 operation catalogue', () => {
   it('declares a contract for every controller mutation route (deny by default)', () => {
     const missing = mutations
       .filter((r) => !findFinanceOperationContract(r.method, r.path))
-      .map((r) => `${r.file}#${r.handlerName} ${financeRouteKey(r.method, r.path)}`);
+      .map(
+        (r) =>
+          `${r.file}#${r.handlerName} ${financeRouteKey(r.method, r.path)}`,
+      );
     expect(missing).toEqual([]);
   });
 
   it('marks every routed contract IMPLEMENTED and every unrouted one SPECIFIED', () => {
-    const routed = new Set(mutations.map((r) => financeRouteKey(r.method, r.path)));
+    const routed = new Set(
+      mutations.map((r) => financeRouteKey(r.method, r.path)),
+    );
     expect(
       Array.from(FINANCE_COLLECTION_OPERATION_CATALOGUE).length,
     ).toBeGreaterThan(0);
@@ -89,8 +97,12 @@ describe('FR-003 operation catalogue', () => {
   });
 
   it('has unique catalogue ids and unique routes', () => {
-    const ids = FINANCE_COLLECTION_OPERATION_CATALOGUE.map((c) => c.catalogueOperationId);
-    const keys = FINANCE_COLLECTION_OPERATION_CATALOGUE.map((c) => financeRouteKey(c.method, c.path));
+    const ids = FINANCE_COLLECTION_OPERATION_CATALOGUE.map(
+      (c) => c.catalogueOperationId,
+    );
+    const keys = FINANCE_COLLECTION_OPERATION_CATALOGUE.map((c) =>
+      financeRouteKey(c.method, c.path),
+    );
     expect(new Set(ids).size).toBe(ids.length);
     expect(new Set(keys).size).toBe(keys.length);
   });
@@ -100,7 +112,9 @@ describe('FR-003 operation catalogue', () => {
       Array.from(FINANCE_COLLECTION_OPERATION_CATALOGUE).length,
     ).toBeGreaterThan(0);
     for (const c of FINANCE_COLLECTION_OPERATION_CATALOGUE) {
-      expect(['NONE', 'ZERO_OR_ONE', 'EFFECT_GRAPH']).toContain(c.cardinality.kind);
+      expect(['NONE', 'ZERO_OR_ONE', 'EFFECT_GRAPH']).toContain(
+        c.cardinality.kind,
+      );
       if (c.cardinality.kind === 'EFFECT_GRAPH') {
         expect(c.cardinality.nodes.length).toBeGreaterThan(0);
         for (const n of c.cardinality.nodes) {
@@ -126,7 +140,9 @@ describe('FR-003 operation catalogue', () => {
   });
 
   it('binds each implemented session operation to the digest its service computes', () => {
-    const source = financeSourceFiles().map((f) => readFileSync(f, 'utf8')).join('\n');
+    const source = financeSourceFiles()
+      .map((f) => readFileSync(f, 'utf8'))
+      .join('\n');
     const notInSource = FINANCE_COLLECTION_OPERATION_CATALOGUE.filter(
       (c) =>
         c.status === 'IMPLEMENTED' &&
@@ -148,13 +164,20 @@ describe('FR-003 operation catalogue', () => {
         'financeCollectionRequirement',
         [r.handler, r.controller],
       );
-      expect({ route: r.path, declared }).toEqual({ route: r.path, declared: c.requirementId });
+      expect({ route: r.path, declared }).toEqual({
+        route: r.path,
+        declared: c.requirementId,
+      });
     }
   });
 
   it('refuses an unknown catalogue id', () => {
-    expect(() => requireFinanceOperationContract('finance.unknown.op')).toThrow();
-    expect(requireFinanceOperationContract('finance.waiver.request').path).toBe('/finance/waivers');
+    expect(() =>
+      requireFinanceOperationContract('finance.unknown.op'),
+    ).toThrow();
+    expect(requireFinanceOperationContract('finance.waiver.request').path).toBe(
+      '/finance/waivers',
+    );
   });
 });
 
@@ -203,39 +226,66 @@ describe('FR-003 contract guard', () => {
   const guard = new FinanceCollectionOperationContractGuard(new Reflector());
   let warn: jest.SpyInstance;
   beforeEach(() => {
-    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
   afterEach(() => warn.mockRestore());
 
   it('admits a declared mutation that carries an Idempotency-Key', () => {
-    const ctx = contextFor(DeclaredController, DeclaredController.prototype.request, {
-      'idempotency-key': '6f1c2a54-1f7e-4d55-9a0c-2a8f6a7d2b11',
-    });
+    const ctx = contextFor(
+      DeclaredController,
+      DeclaredController.prototype.request,
+      {
+        'idempotency-key': '6f1c2a54-1f7e-4d55-9a0c-2a8f6a7d2b11',
+      },
+    );
     expect(guard.canActivate(ctx)).toBe(true);
   });
 
   it('accepts the legacy X-Idempotency-Key header', () => {
-    const ctx = contextFor(DeclaredController, DeclaredController.prototype.request, {
-      'x-idempotency-key': 'abc-123',
-    });
+    const ctx = contextFor(
+      DeclaredController,
+      DeclaredController.prototype.request,
+      {
+        'x-idempotency-key': 'abc-123',
+      },
+    );
     expect(guard.canActivate(ctx)).toBe(true);
   });
 
   it('refuses a declared mutation without a well-formed Idempotency-Key', () => {
-    for (const headers of [{}, { 'idempotency-key': '' }, { 'idempotency-key': 'a b' }, { 'idempotency-key': 'x'.repeat(129) }]) {
-      const ctx = contextFor(DeclaredController, DeclaredController.prototype.request, headers);
+    for (const headers of [
+      {},
+      { 'idempotency-key': '' },
+      { 'idempotency-key': 'a b' },
+      { 'idempotency-key': 'x'.repeat(129) },
+    ]) {
+      const ctx = contextFor(
+        DeclaredController,
+        DeclaredController.prototype.request,
+        headers,
+      );
       expect(() => guard.canActivate(ctx)).toThrow(HttpException);
     }
   });
 
   it('lets reads through (their bounds are FR-002)', () => {
-    expect(guard.canActivate(contextFor(DeclaredController, DeclaredController.prototype.list))).toBe(true);
+    expect(
+      guard.canActivate(
+        contextFor(DeclaredController, DeclaredController.prototype.list),
+      ),
+    ).toBe(true);
   });
 
   it('O-53-4 / DC-5 denies an undeclared mutation with 404 RELEASE.OPERATION.DISABLED and a redacted log', () => {
-    const ctx = contextFor(UndeclaredController, UndeclaredController.prototype.sneak, {
-      'idempotency-key': 'k1',
-    });
+    const ctx = contextFor(
+      UndeclaredController,
+      UndeclaredController.prototype.sneak,
+      {
+        'idempotency-key': 'k1',
+      },
+    );
     let thrown: unknown;
     try {
       guard.canActivate(ctx);
@@ -254,13 +304,24 @@ describe('FR-003 contract guard', () => {
   });
 
   it('denies a route whose handler row differs from the contract row', () => {
-    const ctx = contextFor(WrongRowController, WrongRowController.prototype.request, { 'idempotency-key': 'k' });
+    const ctx = contextFor(
+      WrongRowController,
+      WrongRowController.prototype.request,
+      { 'idempotency-key': 'k' },
+    );
     expect(() => guard.canActivate(ctx)).toThrow(DomainException);
   });
 
   it('denies a contract that is only SPECIFIED (no implemented, reviewed handler yet)', () => {
-    const contract = findFinanceOperationContract('POST', '/finance/fee-policy-drafts');
-    const ctx = contextFor(SpecifiedOnlyController, SpecifiedOnlyController.prototype.create, { 'idempotency-key': 'k' });
+    const contract = findFinanceOperationContract(
+      'POST',
+      '/finance/fee-policy-drafts',
+    );
+    const ctx = contextFor(
+      SpecifiedOnlyController,
+      SpecifiedOnlyController.prototype.create,
+      { 'idempotency-key': 'k' },
+    );
     if (contract?.status === 'SPECIFIED') {
       expect(() => guard.canActivate(ctx)).toThrow(DomainException);
     } else {
@@ -271,44 +332,102 @@ describe('FR-003 contract guard', () => {
 
 describe('FR-003 semantic digest', () => {
   it('is independent of key order and nested key order', () => {
-    const a = canonicalSemanticDigest('op', { b: '2', a: { y: 1, x: [1, 'two'] } });
-    const b = canonicalSemanticDigest('op', { a: { x: [1, 'two'], y: 1 }, b: '2' });
+    const a = canonicalSemanticDigest('op', {
+      b: '2',
+      a: { y: 1, x: [1, 'two'] },
+    });
+    const b = canonicalSemanticDigest('op', {
+      a: { x: [1, 'two'], y: 1 },
+      b: '2',
+    });
     expect(a).toBe(b);
   });
 
   it('changes when any authorized value, the operation or array order changes', () => {
-    const base = canonicalSemanticDigest('op', { amount: '10.00', currency: 'GHS', lines: ['a', 'b'] });
-    expect(canonicalSemanticDigest('op', { amount: '10.01', currency: 'GHS', lines: ['a', 'b'] })).not.toBe(base);
-    expect(canonicalSemanticDigest('op', { amount: '10.00', currency: 'NGN', lines: ['a', 'b'] })).not.toBe(base);
-    expect(canonicalSemanticDigest('op', { amount: '10.00', currency: 'GHS', lines: ['b', 'a'] })).not.toBe(base);
-    expect(canonicalSemanticDigest('op2', { amount: '10.00', currency: 'GHS', lines: ['a', 'b'] })).not.toBe(base);
+    const base = canonicalSemanticDigest('op', {
+      amount: '10.00',
+      currency: 'GHS',
+      lines: ['a', 'b'],
+    });
+    expect(
+      canonicalSemanticDigest('op', {
+        amount: '10.01',
+        currency: 'GHS',
+        lines: ['a', 'b'],
+      }),
+    ).not.toBe(base);
+    expect(
+      canonicalSemanticDigest('op', {
+        amount: '10.00',
+        currency: 'NGN',
+        lines: ['a', 'b'],
+      }),
+    ).not.toBe(base);
+    expect(
+      canonicalSemanticDigest('op', {
+        amount: '10.00',
+        currency: 'GHS',
+        lines: ['b', 'a'],
+      }),
+    ).not.toBe(base);
+    expect(
+      canonicalSemanticDigest('op2', {
+        amount: '10.00',
+        currency: 'GHS',
+        lines: ['a', 'b'],
+      }),
+    ).not.toBe(base);
   });
 
   it('keeps strings exact and never confuses an array with an object', () => {
-    expect(canonicalSemanticDigest('op', { r: 'a' })).not.toBe(canonicalSemanticDigest('op', { r: 'a ' }));
-    expect(canonicalSemanticDigest('op', { r: [['k', 'v']] })).not.toBe(canonicalSemanticDigest('op', { r: { k: 'v' } }));
-    expect(canonicalSemanticDigest('op', { n: -0 })).toBe(canonicalSemanticDigest('op', { n: 0 }));
+    expect(canonicalSemanticDigest('op', { r: 'a' })).not.toBe(
+      canonicalSemanticDigest('op', { r: 'a ' }),
+    );
+    expect(canonicalSemanticDigest('op', { r: [['k', 'v']] })).not.toBe(
+      canonicalSemanticDigest('op', { r: { k: 'v' } }),
+    );
+    expect(canonicalSemanticDigest('op', { n: -0 })).toBe(
+      canonicalSemanticDigest('op', { n: 0 }),
+    );
   });
 
   it('treats a top-level undefined as null, and refuses unknowable input', () => {
-    expect(canonicalSemanticDigest('op', { a: undefined })).toBe(canonicalSemanticDigest('op', { a: null }));
-    expect(() => canonicalSemanticDigest('op', { n: Number.NaN })).toThrow(SemanticDigestInputError);
-    expect(() => canonicalSemanticDigest('op', { f: (() => 1) as unknown as string })).toThrow(SemanticDigestInputError);
+    expect(canonicalSemanticDigest('op', { a: undefined })).toBe(
+      canonicalSemanticDigest('op', { a: null }),
+    );
+    expect(() => canonicalSemanticDigest('op', { n: Number.NaN })).toThrow(
+      SemanticDigestInputError,
+    );
+    expect(() =>
+      canonicalSemanticDigest('op', { f: (() => 1) as unknown as string }),
+    ).toThrow(SemanticDigestInputError);
     const cyclic: Record<string, unknown> = {};
     cyclic.self = cyclic;
-    expect(() => canonicalSemanticDigest('op', { c: cyclic })).toThrow(SemanticDigestInputError);
-    expect(() => canonicalSemanticDigest('', {})).toThrow(SemanticDigestInputError);
+    expect(() => canonicalSemanticDigest('op', { c: cyclic })).toThrow(
+      SemanticDigestInputError,
+    );
+    expect(() => canonicalSemanticDigest('', {})).toThrow(
+      SemanticDigestInputError,
+    );
   });
 
   it('is byte-identical to the original flat encoding, so stored digests stay valid', () => {
-    const fields = { invoice_id: 'i1', amount: '5.00', reason: null, currency: 'KES' };
+    const fields = {
+      invoice_id: 'i1',
+      amount: '5.00',
+      reason: null,
+      currency: 'KES',
+    };
     const legacy = createHash('sha256')
       .update(
         JSON.stringify([
           'finance.waiver.request',
           Object.keys(fields)
             .sort()
-            .map((k) => [k, (fields as Record<string, string | null>)[k] ?? null]),
+            .map((k) => [
+              k,
+              (fields as Record<string, string | null>)[k] ?? null,
+            ]),
         ]),
       )
       .digest('hex');
@@ -324,9 +443,16 @@ describe('FR-003 semantic digest', () => {
       body: { invoice_id: 'i1', amount: '1.00', intent_id: 'x' },
     };
     const d = requestSemanticDigest(base);
-    expect(requestSemanticDigest({ ...base, body: { ...base.body, intent_id: 'y', request_id: 'r' } })).toBe(d);
+    expect(
+      requestSemanticDigest({
+        ...base,
+        body: { ...base.body, intent_id: 'y', request_id: 'r' },
+      }),
+    ).toBe(d);
     expect(requestSemanticDigest({ ...base, tenantId: 't2' })).not.toBe(d);
-    expect(requestSemanticDigest({ ...base, organizationId: 's2' })).not.toBe(d);
+    expect(requestSemanticDigest({ ...base, organizationId: 's2' })).not.toBe(
+      d,
+    );
     expect(requestSemanticDigest({ ...base, actorId: 'u2' })).not.toBe(d);
   });
 });
@@ -362,15 +488,30 @@ describe('FR-003 replay and unknown outcomes', () => {
   });
 
   it('reports a stored non-conclusive state as indeterminate, never success', () => {
-    for (const state of ['reserved', 'indeterminate', 'pending', 'something_new', null, '']) {
-      const out = replayIntent({ semantic_digest: 'd', state, effect_id: 'e1' }, 'd', {
-        intentId: 'i',
-        committed: ['settled'],
-        refused: ['failed'],
-        present: () => ({ state: 'settled' }),
-      });
+    for (const state of [
+      'reserved',
+      'indeterminate',
+      'pending',
+      'something_new',
+      null,
+      '',
+    ]) {
+      const out = replayIntent(
+        { semantic_digest: 'd', state, effect_id: 'e1' },
+        'd',
+        {
+          intentId: 'i',
+          committed: ['settled'],
+          refused: ['failed'],
+          present: () => ({ state: 'settled' }),
+        },
+      );
       expect(isIndeterminateOutcome(out)).toBe(true);
-      expect(out).toMatchObject({ committed: false, effect_id: 'e1', next: 'RECONCILE' });
+      expect(out).toMatchObject({
+        committed: false,
+        effect_id: 'e1',
+        next: 'RECONCILE',
+      });
     }
   });
 
@@ -378,7 +519,9 @@ describe('FR-003 replay and unknown outcomes', () => {
     const states = { committed: ['settled'], refused: ['failed'] };
     expect(classifyIntentOutcome('settled', states)).toBe('COMMITTED');
     expect(classifyIntentOutcome('failed', states)).toBe('REFUSED');
-    expect(classifyIntentOutcome('indeterminate', states)).toBe('INDETERMINATE');
+    expect(classifyIntentOutcome('indeterminate', states)).toBe(
+      'INDETERMINATE',
+    );
     expect(classifyIntentOutcome(undefined, states)).toBe('INDETERMINATE');
   });
 
@@ -386,12 +529,19 @@ describe('FR-003 replay and unknown outcomes', () => {
     const lost = await runWithUnknownOutcome('i', 'e', async () => {
       throw new Error('socket hang up');
     });
-    expect(lost).toMatchObject({ state: 'indeterminate', committed: false, intent_id: 'i', effect_id: 'e' });
+    expect(lost).toMatchObject({
+      state: 'indeterminate',
+      committed: false,
+      intent_id: 'i',
+      effect_id: 'e',
+    });
     await expect(
       runWithUnknownOutcome('i', null, async () => {
         throw new NotFoundException('Obligation not found');
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
-    await expect(runWithUnknownOutcome('i', null, async () => 'done')).resolves.toBe('done');
+    await expect(
+      runWithUnknownOutcome('i', null, async () => 'done'),
+    ).resolves.toBe('done');
   });
 });

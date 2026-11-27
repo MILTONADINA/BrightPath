@@ -31,7 +31,10 @@ export class EmploymentDecisionReviewDto {
   @Matches(/^[a-z][a-z0-9_]{0,39}$/)
   review_kind!: string;
 
-  @ApiProperty({ description: 'Reference to the resolved review record', maxLength: 200 })
+  @ApiProperty({
+    description: 'Reference to the resolved review record',
+    maxLength: 200,
+  })
   @IsString()
   @Length(1, 200)
   review_ref!: string;
@@ -43,7 +46,10 @@ export class EmploymentDecisionReviewDto {
  * none of them may select a decision. Whitelisted validation rejects them.
  */
 export class EmploymentDecisionCommitDto {
-  @ApiProperty({ description: 'Client-generated intent id; a replay returns the same decision' })
+  @ApiProperty({
+    description:
+      'Client-generated intent id; a replay returns the same decision',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -51,26 +57,38 @@ export class EmploymentDecisionCommitDto {
   @IsIn(EMPLOYMENT_DECISION_KINDS)
   decision_kind!: EmploymentDecisionKind;
 
-  @ApiPropertyOptional({ description: 'Finding the sanction or dismissal rests on' })
+  @ApiPropertyOptional({
+    description: 'Finding the sanction or dismissal rests on',
+  })
   @IsOptional()
   @IsUUID()
   finding_id?: string;
 
-  @ApiPropertyOptional({ description: 'Redundancy proposal a redundancy decision rests on' })
+  @ApiPropertyOptional({
+    description: 'Redundancy proposal a redundancy decision rests on',
+  })
   @IsOptional()
   @IsUUID()
   redundancy_proposal_id?: string;
 
-  @ApiProperty({ description: 'Jurisdiction of the decision policy, e.g. KE or NG-LA', example: 'KE' })
+  @ApiProperty({
+    description: 'Jurisdiction of the decision policy, e.g. KE or NG-LA',
+    example: 'KE',
+  })
   @Matches(JURISDICTION)
   jurisdiction!: string;
 
-  @ApiProperty({ description: 'Reference to the written reasons (no reasons text)', maxLength: 200 })
+  @ApiProperty({
+    description: 'Reference to the written reasons (no reasons text)',
+    maxLength: 200,
+  })
   @IsString()
   @Length(1, 200)
   reasons_ref!: string;
 
-  @ApiProperty({ description: 'When the decision takes effect (ISO 8601 timestamp)' })
+  @ApiProperty({
+    description: 'When the decision takes effect (ISO 8601 timestamp)',
+  })
   @IsISO8601({ strict: true })
   effective_at!: string;
 
@@ -85,7 +103,10 @@ export class EmploymentDecisionCommitDto {
 
 /** The subject employee's own response or accommodation request on one matter. */
 export class EmploymentResponseSubmitDto {
-  @ApiProperty({ description: 'Client-generated intent id; a replay returns the same response' })
+  @ApiProperty({
+    description:
+      'Client-generated intent id; a replay returns the same response',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -98,12 +119,17 @@ export class EmploymentResponseSubmitDto {
   @IsUUID()
   finding_id?: string;
 
-  @ApiPropertyOptional({ description: 'Redundancy proposal the response concerns' })
+  @ApiPropertyOptional({
+    description: 'Redundancy proposal the response concerns',
+  })
   @IsOptional()
   @IsUUID()
   redundancy_proposal_id?: string;
 
-  @ApiProperty({ description: 'Reference to the response record (no response text)', maxLength: 200 })
+  @ApiProperty({
+    description: 'Reference to the response record (no response text)',
+    maxLength: 200,
+  })
   @IsString()
   @Length(1, 200)
   response_ref!: string;
@@ -111,7 +137,9 @@ export class EmploymentResponseSubmitDto {
 
 /** A human-recorded waiver of the response step, only where the policy defines one. */
 export class EmploymentResponseWaiverDto {
-  @ApiProperty({ description: 'Client-generated intent id; a replay returns the same waiver' })
+  @ApiProperty({
+    description: 'Client-generated intent id; a replay returns the same waiver',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -120,16 +148,24 @@ export class EmploymentResponseWaiverDto {
   @IsUUID()
   finding_id?: string;
 
-  @ApiPropertyOptional({ description: 'Redundancy proposal whose response step is waived' })
+  @ApiPropertyOptional({
+    description: 'Redundancy proposal whose response step is waived',
+  })
   @IsOptional()
   @IsUUID()
   redundancy_proposal_id?: string;
 
-  @ApiProperty({ description: 'Jurisdiction of the decision policy', example: 'KE' })
+  @ApiProperty({
+    description: 'Jurisdiction of the decision policy',
+    example: 'KE',
+  })
   @Matches(JURISDICTION)
   jurisdiction!: string;
 
-  @ApiProperty({ description: 'Reference to the recorded waiver reason', maxLength: 200 })
+  @ApiProperty({
+    description: 'Reference to the recorded waiver reason',
+    maxLength: 200,
+  })
   @IsString()
   @Length(1, 200)
   reason_ref!: string;
@@ -143,7 +179,8 @@ export class EmploymentDecisionRecordDto {
   @ApiProperty({ enum: EMPLOYMENT_DECISION_KINDS }) decision_kind!: string;
   @ApiProperty({ nullable: true, type: String }) complaint_id!: string | null;
   @ApiProperty({ nullable: true, type: String }) finding_id!: string | null;
-  @ApiProperty({ nullable: true, type: String }) redundancy_proposal_id!: string | null;
+  @ApiProperty({ nullable: true, type: String }) redundancy_proposal_id!:
+    string | null;
   @ApiProperty({ nullable: true, type: String }) response_id!: string | null;
   @ApiProperty({ nullable: true, type: String }) waiver_id!: string | null;
   @ApiProperty() policy_version_id!: string;
@@ -159,8 +196,10 @@ export class EmploymentDecisionEffectDto {
 }
 
 export class EmploymentDecisionCommitResultDto {
-  @ApiProperty({ type: EmploymentDecisionRecordDto }) decision!: EmploymentDecisionRecordDto;
-  @ApiProperty({ type: EmploymentDecisionEffectDto }) effect!: EmploymentDecisionEffectDto;
+  @ApiProperty({ type: EmploymentDecisionRecordDto })
+  decision!: EmploymentDecisionRecordDto;
+  @ApiProperty({ type: EmploymentDecisionEffectDto })
+  effect!: EmploymentDecisionEffectDto;
 }
 
 /** 422 body detail: the unmet gates. */
@@ -174,7 +213,8 @@ export class EmploymentResponseRecordDto {
   @ApiProperty() staff_id!: string;
   @ApiProperty({ enum: EMPLOYMENT_RESPONSE_KINDS }) response_kind!: string;
   @ApiProperty({ nullable: true, type: String }) finding_id!: string | null;
-  @ApiProperty({ nullable: true, type: String }) redundancy_proposal_id!: string | null;
+  @ApiProperty({ nullable: true, type: String }) redundancy_proposal_id!:
+    string | null;
   @ApiProperty({ type: String, format: 'date-time' }) received_at!: Date;
 }
 
@@ -182,7 +222,8 @@ export class EmploymentResponseWaiverRecordDto {
   @ApiProperty() id!: string;
   @ApiProperty() staff_id!: string;
   @ApiProperty({ nullable: true, type: String }) finding_id!: string | null;
-  @ApiProperty({ nullable: true, type: String }) redundancy_proposal_id!: string | null;
+  @ApiProperty({ nullable: true, type: String }) redundancy_proposal_id!:
+    string | null;
   @ApiProperty() policy_version_id!: string;
   @ApiProperty() waived_by!: string;
 }

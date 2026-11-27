@@ -222,7 +222,13 @@ export async function linkFinanceContribution(
       const instants = [
         { kind: 'receipt', at: settledAt, source: 'finance_settlement' },
         ...(allocation && allocatedAt
-          ? [{ kind: 'allocation', at: allocatedAt, source: 'finance_allocation' }]
+          ? [
+              {
+                kind: 'allocation',
+                at: allocatedAt,
+                source: 'finance_allocation',
+              },
+            ]
           : []),
       ];
       for (const instant of instants) {

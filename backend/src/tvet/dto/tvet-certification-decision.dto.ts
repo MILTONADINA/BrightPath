@@ -9,7 +9,10 @@ import { InstitutionRulesLeafDto } from '../../institution-rules/dto/institution
  * version of another programme, leaf or tenant refuses.
  */
 export class InstitutionRulesCertificationDecisionDto extends InstitutionRulesLeafDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (idempotency).' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (idempotency).',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -49,7 +52,10 @@ export class InstitutionRulesCertificationDecisionResponseDto {
   })
   result_term!: string | null;
 
-  @ApiProperty({ type: [String], description: 'Evidence components that were absent.' })
+  @ApiProperty({
+    type: [String],
+    description: 'Evidence components that were absent.',
+  })
   missing_evidence!: string[];
 
   @ApiProperty({ type: String, format: 'date-time' })

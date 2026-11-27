@@ -46,7 +46,9 @@ export const OFFER_READ_ROLES = admissionReadRoles(
   'tertiary.offer.respond',
 );
 /** Waitlist positions: the waitlist operation's own grant only (staff only). */
-export const WAITLIST_READ_ROLES = admissionReadRoles('tertiary.waitlist.manage');
+export const WAITLIST_READ_ROLES = admissionReadRoles(
+  'tertiary.waitlist.manage',
+);
 /** Admission number: the enrolment grant that allocates it. */
 export const IDENTIFIER_READ_ROLES = admissionReadRoles(
   'tertiary.enrolment.create',
@@ -315,7 +317,11 @@ export async function readAdmissionIdentifier(
   if (!enrolment) throw tertiaryNotFound('Enrolment');
   const identifier = await db.tertiary_admission_identifiers.findFirst({
     where: { ...scopeWhere(ctx), enrolment_id: enrolment.id },
-    select: { admission_number: true, format_version: true, allocated_at: true },
+    select: {
+      admission_number: true,
+      format_version: true,
+      allocated_at: true,
+    },
   });
   return {
     enrolment_id: enrolment.id,

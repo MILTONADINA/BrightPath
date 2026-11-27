@@ -36,7 +36,9 @@ const EXPECTED: Record<ReleaseActivationState, ReleaseActivationState[]> = {
   SUPERSEDED: [],
 };
 
-function verified(overrides: Partial<VerifiedReleaseAuthority> = {}): VerifiedReleaseAuthority {
+function verified(
+  overrides: Partial<VerifiedReleaseAuthority> = {},
+): VerifiedReleaseAuthority {
   return {
     ok: true,
     signers: ['signer-a', 'signer-b'],
@@ -70,15 +72,19 @@ describe('FR-015 release activation state machine', () => {
   });
 
   it('REVOKED, EXPIRED and SUPERSEDED are terminal for the manifest version', () => {
-    expect(RELEASE_ACTIVATION_STATES.filter(isTerminalReleaseActivationState).sort()).toEqual(
-      ['EXPIRED', 'REVOKED', 'SUPERSEDED'],
-    );
+    expect(
+      RELEASE_ACTIVATION_STATES.filter(isTerminalReleaseActivationState).sort(),
+    ).toEqual(['EXPIRED', 'REVOKED', 'SUPERSEDED']);
   });
 
   it('NOT_LISTED is not an activation state and has no edges', () => {
     expect(isReleaseActivationState('NOT_LISTED')).toBe(false);
-    expect(isAllowedReleaseActivationTransition('NOT_LISTED', 'STAGED')).toBe(false);
-    expect(isAllowedReleaseActivationTransition('DISABLED', 'NOT_LISTED')).toBe(false);
+    expect(isAllowedReleaseActivationTransition('NOT_LISTED', 'STAGED')).toBe(
+      false,
+    );
+    expect(isAllowedReleaseActivationTransition('DISABLED', 'NOT_LISTED')).toBe(
+      false,
+    );
   });
 
   it('an admitted manifest without a row starts DISABLED and may be retired directly', () => {
@@ -86,7 +92,9 @@ describe('FR-015 release activation state machine', () => {
     for (const to of ['REVOKED', 'EXPIRED', 'SUPERSEDED'] as const) {
       expect(isAllowedReleaseActivationTransition('DISABLED', to)).toBe(true);
     }
-    expect(isAllowedReleaseActivationTransition('DISABLED', 'ENABLED')).toBe(false);
+    expect(isAllowedReleaseActivationTransition('DISABLED', 'ENABLED')).toBe(
+      false,
+    );
   });
 
   it('current activation prefers a serving row and never a terminal one', () => {
@@ -104,45 +112,71 @@ describe('FR-015 release activation state machine', () => {
     it('the default verifier rejects every request', async () => {
       const verdict = await new DenyAllReleaseAuthorityVerifier().verify();
       expect(verdict.ok).toBe(false);
-      expect(() => assertVerifiedAuthority(verdict, 'STAGED', new Date())).toThrow(
-        expect.objectContaining({ code: ErrorCode.RELEASE_ACTIVATION_AUTHORITY_INVALID }),
+      expect(() =>
+        assertVerifiedAuthority(verdict, 'STAGED', new Date()),
+      ).toThrow(
+        expect.objectContaining({
+          code: ErrorCode.RELEASE_ACTIVATION_AUTHORITY_INVALID,
+        }),
       );
     });
 
     it('the default readiness and revalidation evaluators never pass', async () => {
-      expect((await new DenyAllReleaseReadinessEvaluator().evaluate()).ready).toBe(false);
-      const reval = await new DenyAllReleaseRevalidationEvaluator().revalidate();
+      expect(
+        (await new DenyAllReleaseReadinessEvaluator().evaluate()).ready,
+      ).toBe(false);
+      const reval =
+        await new DenyAllReleaseRevalidationEvaluator().revalidate();
       expect(missingRevalidationChecks(reval)).toHaveLength(5);
     });
 
     it('a partial fresh revalidation is still missing checks', () => {
       expect(
-        missingRevalidationChecks({ passed: ['DEPENDENCY', 'AUTHORITY', 'HEALTH'] }),
+        missingRevalidationChecks({
+          passed: ['DEPENDENCY', 'AUTHORITY', 'HEALTH'],
+        }),
       ).toEqual(['CONFIGURATION', 'COMPATIBILITY']);
     });
 
     it('an expired manifest cannot be staged or enabled but can be retired', () => {
-      const expired = verified({ manifestExpiresAt: new Date('2026-01-01T00:00:00Z') });
+      const expired = verified({
+        manifestExpiresAt: new Date('2026-01-01T00:00:00Z'),
+      });
       const now = new Date('2026-11-12T00:00:00Z');
       for (const to of ['STAGED', 'ENABLED'] as const) {
         expect(() => assertVerifiedAuthority(expired, to, now)).toThrow(
-          expect.objectContaining({ code: ErrorCode.RELEASE_ACTIVATION_AUTHORITY_INVALID }),
+          expect.objectContaining({
+            code: ErrorCode.RELEASE_ACTIVATION_AUTHORITY_INVALID,
+          }),
         );
       }
       expect(assertVerifiedAuthority(expired, 'EXPIRED', now)).toBe(expired);
     });
 
     it('authority without any signer identity is rejected', () => {
-      expect(() => assertVerifiedAuthority(verified({ signers: [] }), 'STAGED', new Date())).toThrow(
-        expect.objectContaining({ code: ErrorCode.RELEASE_ACTIVATION_AUTHORITY_INVALID }),
+      expect(() =>
+        assertVerifiedAuthority(
+          verified({ signers: [] }),
+          'STAGED',
+          new Date(),
+        ),
+      ).toThrow(
+        expect.objectContaining({
+          code: ErrorCode.RELEASE_ACTIVATION_AUTHORITY_INVALID,
+        }),
       );
     });
   });
 
   describe('executable operation set', () => {
     const prismaWith = (rows: unknown[]) =>
-      ({ release_activations: { findMany: jest.fn().mockResolvedValue(rows) } }) as never;
-    const enabledRow = { manifest_digest: `sha256:${'a'.repeat(64)}`, receipt_id: 'r1' };
+      ({
+        release_activations: { findMany: jest.fn().mockResolvedValue(rows) },
+      }) as never;
+    const enabledRow = {
+      manifest_digest: `sha256:${'a'.repeat(64)}`,
+      receipt_id: 'r1',
+    };
 
     it('missing or unaccepted authority exposes no executable operation', async () => {
       const ops = await resolveExecutableReleaseOperations(
@@ -155,9 +189,19 @@ describe('FR-015 release activation state machine', () => {
 
     it('no ENABLED row, or an ambiguous pair, exposes nothing', async () => {
       const verifier = { verify: jest.fn().mockResolvedValue(verified()) };
-      expect(await resolveExecutableReleaseOperations(prismaWith([]), verifier, 'P_ONE')).toEqual([]);
       expect(
-        await resolveExecutableReleaseOperations(prismaWith([enabledRow, enabledRow]), verifier, 'P_ONE'),
+        await resolveExecutableReleaseOperations(
+          prismaWith([]),
+          verifier,
+          'P_ONE',
+        ),
+      ).toEqual([]);
+      expect(
+        await resolveExecutableReleaseOperations(
+          prismaWith([enabledRow, enabledRow]),
+          verifier,
+          'P_ONE',
+        ),
       ).toEqual([]);
     });
 
@@ -165,28 +209,46 @@ describe('FR-015 release activation state machine', () => {
       const verifier = {
         verify: jest
           .fn()
-          .mockResolvedValue(verified({ manifestExpiresAt: new Date('2020-01-01T00:00:00Z') })),
+          .mockResolvedValue(
+            verified({ manifestExpiresAt: new Date('2020-01-01T00:00:00Z') }),
+          ),
       };
-      expect(await resolveExecutableReleaseOperations(prismaWith([enabledRow]), verifier, 'P_ONE')).toEqual(
-        [],
-      );
+      expect(
+        await resolveExecutableReleaseOperations(
+          prismaWith([enabledRow]),
+          verifier,
+          'P_ONE',
+        ),
+      ).toEqual([]);
     });
 
     it('a read failure yields the empty set, never a partial one', async () => {
       const prisma = {
-        release_activations: { findMany: jest.fn().mockRejectedValue(new Error('db down')) },
+        release_activations: {
+          findMany: jest.fn().mockRejectedValue(new Error('db down')),
+        },
       } as never;
       const verifier = { verify: jest.fn().mockResolvedValue(verified()) };
-      expect(await resolveExecutableReleaseOperations(prisma, verifier, 'P_ONE')).toEqual([]);
+      expect(
+        await resolveExecutableReleaseOperations(prisma, verifier, 'P_ONE'),
+      ).toEqual([]);
     });
 
     it('only a currently verified ENABLED manifest exposes its exact operations', async () => {
       const verifier = {
-        verify: jest.fn().mockResolvedValue(verified({ operations: ['b.op', 'a.op', 'a.op'] })),
+        verify: jest
+          .fn()
+          .mockResolvedValue(
+            verified({ operations: ['b.op', 'a.op', 'a.op'] }),
+          ),
       };
-      expect(await resolveExecutableReleaseOperations(prismaWith([enabledRow]), verifier, 'P_ONE')).toEqual(
-        ['a.op', 'b.op'],
-      );
+      expect(
+        await resolveExecutableReleaseOperations(
+          prismaWith([enabledRow]),
+          verifier,
+          'P_ONE',
+        ),
+      ).toEqual(['a.op', 'b.op']);
     });
   });
 });

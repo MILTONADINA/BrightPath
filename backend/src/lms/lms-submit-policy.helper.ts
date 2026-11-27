@@ -43,7 +43,8 @@ export interface LmsLegacyLatenessProjection {
 export function legacyLatenessProjection(
   classification: string | null,
 ): LmsLegacyLatenessProjection {
-  const late = classification === 'LATE' || classification === 'REVIEW_REQUIRED';
+  const late =
+    classification === 'LATE' || classification === 'REVIEW_REQUIRED';
   return {
     status: late ? 'late' : 'submitted',
     review: late ? 'REVIEW_REQUIRED' : 'NONE',
@@ -160,5 +161,9 @@ export async function assertLmsSubmitAllowed(
   // true instant. Late work is recorded as a fact and routed to review; it is never
   // refused, whatever allow_late_submission says (FR-012, LB-07-VALUES 'none').
   const isLate = assignment.due_date != null && now > assignment.due_date;
-  return { assignment, isLate, ...legacyLatenessProjection(isLate ? 'LATE' : 'ON_TIME') };
+  return {
+    assignment,
+    isLate,
+    ...legacyLatenessProjection(isLate ? 'LATE' : 'ON_TIME'),
+  };
 }

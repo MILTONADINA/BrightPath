@@ -190,7 +190,8 @@ export function evaluateColumnDropReadiness(input: {
   if (!input.rehearsal.ok) blockers.push('rehearsal_not_green');
   if (!input.verifiedBackupId) blockers.push('no_verified_backup');
   if (!input.quarantineApplied) blockers.push('quarantine_not_applied');
-  if (input.releasesWithZeroReaders < 1) blockers.push('no_zero_reader_release');
+  if (input.releasesWithZeroReaders < 1)
+    blockers.push('no_zero_reader_release');
   if (input.sourceReaderCount > 0) blockers.push('source_readers_present');
   return { ok: blockers.length === 0, blockers };
 }

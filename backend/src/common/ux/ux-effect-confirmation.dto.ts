@@ -19,16 +19,27 @@ export class UxConfirmedEffectDto {
 }
 
 export class UxEffectPreviewDto {
-  @ApiProperty({ description: 'SHA-256 over the canonical subject JSON', pattern: '^[a-f0-9]{64}$' })
+  @ApiProperty({
+    description: 'SHA-256 over the canonical subject JSON',
+    pattern: '^[a-f0-9]{64}$',
+  })
   effect_digest!: string;
 
   @ApiProperty({ description: 'Exact subject id' })
   subject_id!: string;
 
-  @ApiPropertyOptional({ description: 'Amount in integer minor units', nullable: true, type: String })
+  @ApiPropertyOptional({
+    description: 'Amount in integer minor units',
+    nullable: true,
+    type: String,
+  })
   amount_minor!: string | null;
 
-  @ApiPropertyOptional({ description: 'ISO 4217 currency of amount_minor', nullable: true, type: String })
+  @ApiPropertyOptional({
+    description: 'ISO 4217 currency of amount_minor',
+    nullable: true,
+    type: String,
+  })
   currency!: string | null;
 
   @ApiProperty({ description: 'Effect kind, e.g. PAYMENT.RECORD' })

@@ -38,7 +38,8 @@ describe('OWNER-IDENTITY-001 release-1 web ceremony catalogue', () => {
   });
 
   it('BP-IDENTITY-OAUTH-001 / BP-IDENTITY-PASSKEY-001 no provider ceremony (OAuth, passkey, magic link, OTP) is enabled', () => {
-    for (const c of PROVIDER_CEREMONIES) expect(RELEASE_1_WEB_CEREMONIES.has(c)).toBe(false);
+    for (const c of PROVIDER_CEREMONIES)
+      expect(RELEASE_1_WEB_CEREMONIES.has(c)).toBe(false);
     expect(ENABLED_PROVIDER_CEREMONIES.size).toBe(0);
   });
 
@@ -47,25 +48,41 @@ describe('OWNER-IDENTITY-001 release-1 web ceremony catalogue', () => {
     async (ceremony) => {
       const begin = jest.fn();
       const flow = new ProviderCeremonyFlow({
-        attempts: { begin, findByState: jest.fn(), invalidate: jest.fn(), invalidateFlight: jest.fn(), consume: jest.fn() } as never,
+        attempts: {
+          begin,
+          findByState: jest.fn(),
+          invalidate: jest.fn(),
+          invalidateFlight: jest.fn(),
+          consume: jest.fn(),
+        } as never,
         signals: { emit: jest.fn() },
         origin: 'https://portal.example.test',
         adapter: null,
         session: null,
       });
-      const error = await flow.start(ceremony, '/portal', 'flight', 'https://portal.example.test').catch((e) => e);
+      const error = await flow
+        .start(ceremony, '/portal', 'flight', 'https://portal.example.test')
+        .catch((e) => e);
       expect(error).toBeInstanceOf(DomainException);
-      expect((error as DomainException).code).toBe('RELEASE.OPERATION.DISABLED');
+      expect((error as DomainException).code).toBe(
+        'RELEASE.OPERATION.DISABLED',
+      );
       expect(begin).not.toHaveBeenCalled();
     },
   );
 
   it('BP-IDENTITY-MFA-001 feature-05 rows: password, recovery and MFA admitted only with both BFF switches on', () => {
-    for (const row of ['BP-IDENTITY-PASSWORD-001', 'BP-IDENTITY-RECOVERY-001', 'BP-IDENTITY-MFA-001']) {
+    for (const row of [
+      'BP-IDENTITY-PASSWORD-001',
+      'BP-IDENTITY-RECOVERY-001',
+      'BP-IDENTITY-MFA-001',
+    ]) {
       expect(isCeremonyRowAdmitted(row, ON)).toBe(true);
       expect(isCeremonyRowAdmitted(row, {})).toBe(false);
     }
-    expect(ceremonyFlagsOn({ ...ON, BFF_CEREMONIES_ENABLED: 'false' })).toBe(false);
+    expect(ceremonyFlagsOn({ ...ON, BFF_CEREMONIES_ENABLED: 'false' })).toBe(
+      false,
+    );
   });
 
   it.each([
@@ -92,13 +109,18 @@ describe('OWNER-IDENTITY-001 release-1 web ceremony catalogue', () => {
     [ElevationCeremonyController, 'elevate'],
     [MfaCeremonyController, 'enrol'],
     [MfaCeremonyController, 'challenge'],
-  ] as const)('every enabled ceremony endpoint is rate limited: %p %s', (cls, method) => {
-    const handler = (cls.prototype as unknown as Record<string, object>)[method];
-    expect(handler).toBeDefined();
-    const limit =
-      Reflect.getMetadata('THROTTLER:LIMITlong', handler) ??
-      Reflect.getMetadata('THROTTLER:LIMITlong', cls);
-    expect(typeof limit).toBe('number');
-    expect(limit).toBeLessThanOrEqual(10);
-  });
+  ] as const)(
+    'every enabled ceremony endpoint is rate limited: %p %s',
+    (cls, method) => {
+      const handler = (cls.prototype as unknown as Record<string, object>)[
+        method
+      ];
+      expect(handler).toBeDefined();
+      const limit =
+        Reflect.getMetadata('THROTTLER:LIMITlong', handler) ??
+        Reflect.getMetadata('THROTTLER:LIMITlong', cls);
+      expect(typeof limit).toBe('number');
+      expect(limit).toBeLessThanOrEqual(10);
+    },
+  );
 });

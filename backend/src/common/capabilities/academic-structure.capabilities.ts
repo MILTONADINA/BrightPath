@@ -46,10 +46,13 @@ export const ACADEMIC_CATALOGUE_OPERATIONS = Object.freeze({
   'academic.assessment_policy.supersede': 'academic_structure.policy.supersede',
   'academic.assessment_policy.list': 'academic_structure.policy.read',
   'academic.assessment_policy.get': 'academic_structure.policy.read',
-  'academic.assessment_definition.define': 'academic_structure.definition.define',
-  'academic.assessment_definition.change': 'academic_structure.definition.change',
+  'academic.assessment_definition.define':
+    'academic_structure.definition.define',
+  'academic.assessment_definition.change':
+    'academic_structure.definition.change',
   'academic.assessment_definition.list': 'academic_structure.definition.read',
-  'academic.assessment_definition.versions': 'academic_structure.definition.read',
+  'academic.assessment_definition.versions':
+    'academic_structure.definition.read',
   'academic.assessment_definition.preview':
     'academic_structure.definition.preview',
   'academic.assessment_assignment.list_mine':

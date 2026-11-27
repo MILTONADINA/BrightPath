@@ -74,8 +74,8 @@ function harness(options: {
   const prisma = {
     // FR-023: the direct send locks the covering budget row (FOR UPDATE) inside
     // a transaction; every other raw query is the usage reservation.
-    $transaction: jest.fn(
-      (run: (tx: unknown) => unknown): unknown => run(prisma),
+    $transaction: jest.fn((run: (tx: unknown) => unknown): unknown =>
+      run(prisma),
     ),
     $queryRaw: jest.fn(async (query: { sql?: string }) =>
       String(query.sql ?? '').includes('communication_sms_budget_policies')

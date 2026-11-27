@@ -22,7 +22,10 @@ import { LEDGER_ADJUSTMENT_STATUSES } from '../ledger.constants';
  * is a distinct ledger fact: it never writes the invoice or any payment row.
  */
 export class FinanceLedgerCreditRequestDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (ZERO_OR_ONE)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (ZERO_OR_ONE)',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -86,7 +89,10 @@ export class FinanceLedgerAdjustmentListQueryDto {
   @IsIn(LEDGER_ADJUSTMENT_STATUSES)
   status?: (typeof LEDGER_ADJUSTMENT_STATUSES)[number];
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Opaque cursor (last id)' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Opaque cursor (last id)',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;
@@ -115,7 +121,8 @@ export class FinanceLedgerAdjustmentResponseDto {
   @ApiProperty({ nullable: true, type: String }) correction_of!: string | null;
   @ApiProperty() version!: number;
   @ApiProperty({
-    description: 'Always false: a credit or reversal is never cash or provider settlement',
+    description:
+      'Always false: a credit or reversal is never cash or provider settlement',
   })
   is_payment!: false;
 }

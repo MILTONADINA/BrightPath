@@ -20,7 +20,12 @@ import { hasKnownFileSignature } from './file-signature.helper';
 export function assertServerAssignedLocation(
   dto: DurableProcessReserveFileDto,
 ): void {
-  const locationBearing = [dto.purpose, dto.scope_ref, dto.intent_id, dto.checksum];
+  const locationBearing = [
+    dto.purpose,
+    dto.scope_ref,
+    dto.intent_id,
+    dto.checksum,
+  ];
   const named = locationBearing.some(
     (value) => typeof value !== 'string' || /[/\\:?#@]/.test(value),
   );

@@ -45,7 +45,15 @@ export const OPS_ALERT_KINDS = [
 ] as const;
 export type OpsAlertKind = (typeof OPS_ALERT_KINDS)[number];
 
-export const PROVIDER_CLASSES = ['PAYMENT', 'SMS', 'EMAIL', 'PUSH', 'STORAGE', 'AUTH', 'WHATSAPP'] as const;
+export const PROVIDER_CLASSES = [
+  'PAYMENT',
+  'SMS',
+  'EMAIL',
+  'PUSH',
+  'STORAGE',
+  'AUTH',
+  'WHATSAPP',
+] as const;
 export const PROVIDER_ERROR_CLASSES = [
   'TIMEOUT',
   'HTTP_5XX',
@@ -70,43 +78,45 @@ type FieldSpec =
 const SECONDS_MAX = 7 * 24 * 3600;
 const NAME = /^[a-z][a-z0-9_.-]{0,63}$/;
 
-export const OPS_ALERT_FIELD_ALLOWLIST: Readonly<Record<OpsAlertKind, Readonly<Record<string, FieldSpec>>>> =
-  Object.freeze({
-    QUEUE_DELAY: {
-      queueName: { type: 'name' },
-      delaySeconds: { type: 'int', min: 0, max: SECONDS_MAX },
-      thresholdSeconds: { type: 'int', min: 1, max: SECONDS_MAX },
-    },
-    PROVIDER_OUTAGE: {
-      providerClass: { type: 'enum', values: PROVIDER_CLASSES },
-      errorClass: { type: 'enum', values: PROVIDER_ERROR_CLASSES },
-      consecutiveFailures: { type: 'int', min: 0, max: 1_000_000 },
-      thresholdFailures: { type: 'int', min: 1, max: 1_000_000 },
-    },
-    RESTORE_CORRUPTION: {
-      defectClass: { type: 'enum', values: RESTORE_DEFECTS },
-      defectCount: { type: 'int', min: 1, max: RESTORE_DEFECTS.length },
-    },
-    INDETERMINATE_PAYMENT: {
-      providerClass: { type: 'enum', values: ['PAYMENT'] },
-      environment: { type: 'enum', values: ALERT_ENVIRONMENTS },
-      ageSeconds: { type: 'int', min: 0, max: SECONDS_MAX },
-      thresholdSeconds: { type: 'int', min: 1, max: SECONDS_MAX },
-    },
-    CALLBACK_AUTH_FAILURE: {
-      providerClass: { type: 'enum', values: PROVIDER_CLASSES },
-      environment: { type: 'enum', values: ALERT_ENVIRONMENTS },
-      reasonClass: { type: 'enum', values: CALLBACK_AUTH_REASONS },
-    },
-  });
-
-const SEVERITY: Readonly<Record<OpsAlertKind, 'PAGE' | 'TICKET'>> = Object.freeze({
-  QUEUE_DELAY: 'PAGE',
-  PROVIDER_OUTAGE: 'PAGE',
-  RESTORE_CORRUPTION: 'PAGE',
-  INDETERMINATE_PAYMENT: 'PAGE',
-  CALLBACK_AUTH_FAILURE: 'PAGE',
+export const OPS_ALERT_FIELD_ALLOWLIST: Readonly<
+  Record<OpsAlertKind, Readonly<Record<string, FieldSpec>>>
+> = Object.freeze({
+  QUEUE_DELAY: {
+    queueName: { type: 'name' },
+    delaySeconds: { type: 'int', min: 0, max: SECONDS_MAX },
+    thresholdSeconds: { type: 'int', min: 1, max: SECONDS_MAX },
+  },
+  PROVIDER_OUTAGE: {
+    providerClass: { type: 'enum', values: PROVIDER_CLASSES },
+    errorClass: { type: 'enum', values: PROVIDER_ERROR_CLASSES },
+    consecutiveFailures: { type: 'int', min: 0, max: 1_000_000 },
+    thresholdFailures: { type: 'int', min: 1, max: 1_000_000 },
+  },
+  RESTORE_CORRUPTION: {
+    defectClass: { type: 'enum', values: RESTORE_DEFECTS },
+    defectCount: { type: 'int', min: 1, max: RESTORE_DEFECTS.length },
+  },
+  INDETERMINATE_PAYMENT: {
+    providerClass: { type: 'enum', values: ['PAYMENT'] },
+    environment: { type: 'enum', values: ALERT_ENVIRONMENTS },
+    ageSeconds: { type: 'int', min: 0, max: SECONDS_MAX },
+    thresholdSeconds: { type: 'int', min: 1, max: SECONDS_MAX },
+  },
+  CALLBACK_AUTH_FAILURE: {
+    providerClass: { type: 'enum', values: PROVIDER_CLASSES },
+    environment: { type: 'enum', values: ALERT_ENVIRONMENTS },
+    reasonClass: { type: 'enum', values: CALLBACK_AUTH_REASONS },
+  },
 });
+
+const SEVERITY: Readonly<Record<OpsAlertKind, 'PAGE' | 'TICKET'>> =
+  Object.freeze({
+    QUEUE_DELAY: 'PAGE',
+    PROVIDER_OUTAGE: 'PAGE',
+    RESTORE_CORRUPTION: 'PAGE',
+    INDETERMINATE_PAYMENT: 'PAGE',
+    CALLBACK_AUTH_FAILURE: 'PAGE',
+  });
 
 /** Owner per alert kind, set by the release profile (OWNER-OPS-001). */
 export type AlertRouting = Partial<Record<OpsAlertKind, string>>;
@@ -122,8 +132,14 @@ export interface OpsAlert {
 }
 
 function fieldValid(spec: FieldSpec, v: unknown): v is string | number {
-  if (spec.type === 'enum') return typeof v === 'string' && spec.values.includes(v);
-  if (spec.type === 'int') return Number.isInteger(v) && (v as number) >= spec.min && (v as number) <= spec.max;
+  if (spec.type === 'enum')
+    return typeof v === 'string' && spec.values.includes(v);
+  if (spec.type === 'int')
+    return (
+      Number.isInteger(v) &&
+      (v as number) >= spec.min &&
+      (v as number) <= spec.max
+    );
   return typeof v === 'string' && NAME.test(v);
 }
 
@@ -136,7 +152,9 @@ export function redactAlertFields(
   const fields: Record<string, string | number> = {};
   let dropped = 0;
   for (const [k, v] of Object.entries(raw)) {
-    const spec = Object.prototype.hasOwnProperty.call(allow, k) ? allow[k] : undefined;
+    const spec = Object.prototype.hasOwnProperty.call(allow, k)
+      ? allow[k]
+      : undefined;
     if (spec && fieldValid(spec, v)) fields[k] = v;
     else dropped += 1;
   }
@@ -161,7 +179,9 @@ export function buildOpsAlert(
 
 function requireThreshold(n: number): void {
   if (!Number.isInteger(n) || n < 1) {
-    throw new Error('Alert threshold must be a positive integer from the release profile');
+    throw new Error(
+      'Alert threshold must be a positive integer from the release profile',
+    );
   }
 }
 
@@ -175,7 +195,11 @@ export function queueDelayAlert(
   if (!(oldestReadyAgeSeconds >= thresholdSeconds)) return null;
   return buildOpsAlert(
     'QUEUE_DELAY',
-    { queueName, delaySeconds: Math.min(Math.trunc(oldestReadyAgeSeconds), SECONDS_MAX), thresholdSeconds },
+    {
+      queueName,
+      delaySeconds: Math.min(Math.trunc(oldestReadyAgeSeconds), SECONDS_MAX),
+      thresholdSeconds,
+    },
     routing,
   );
 }
@@ -197,7 +221,10 @@ export function providerOutageAlert(
 }
 
 /** A failing restore proof always raises a restore-corruption alert. */
-export function restoreCorruptionAlert(proof: RestoreProof, routing: AlertRouting): OpsAlert | null {
+export function restoreCorruptionAlert(
+  proof: RestoreProof,
+  routing: AlertRouting,
+): OpsAlert | null {
   if (proof.passed) return null;
   return buildOpsAlert(
     'RESTORE_CORRUPTION',
@@ -216,7 +243,12 @@ export function indeterminatePaymentAlert(
   if (!(ageSeconds >= thresholdSeconds)) return null;
   return buildOpsAlert(
     'INDETERMINATE_PAYMENT',
-    { providerClass: 'PAYMENT', environment, ageSeconds: Math.min(Math.trunc(ageSeconds), SECONDS_MAX), thresholdSeconds },
+    {
+      providerClass: 'PAYMENT',
+      environment,
+      ageSeconds: Math.min(Math.trunc(ageSeconds), SECONDS_MAX),
+      thresholdSeconds,
+    },
     routing,
   );
 }
@@ -227,7 +259,11 @@ export function callbackAuthFailureAlert(
   environment: (typeof ALERT_ENVIRONMENTS)[number],
   routing: AlertRouting,
 ): OpsAlert {
-  return buildOpsAlert('CALLBACK_AUTH_FAILURE', { providerClass, reasonClass, environment }, routing);
+  return buildOpsAlert(
+    'CALLBACK_AUTH_FAILURE',
+    { providerClass, reasonClass, environment },
+    routing,
+  );
 }
 
 /** Alert kinds the profile has not given an owner. */
@@ -252,7 +288,12 @@ export const TARGET_PATH_CLASSES = [
 export type TargetPathClass = (typeof TARGET_PATH_CLASSES)[number];
 
 /** Path classes whose responses must never be stored by any cache. */
-const NO_STORE_CLASSES: readonly TargetPathClass[] = ['AUTHENTICATED_JSON', 'ERROR', 'REDIRECT', 'DOWNLOAD'];
+const NO_STORE_CLASSES: readonly TargetPathClass[] = [
+  'AUTHENTICATED_JSON',
+  'ERROR',
+  'REDIRECT',
+  'DOWNLOAD',
+];
 
 export interface HeaderObservation {
   pathClass: TargetPathClass;
@@ -279,7 +320,8 @@ export interface HeaderExpectations {
  * Vercel for any artifact, so the receipt is recorded as absent. This value
  * changes only by a reviewed code change carrying a real edge observation.
  */
-export const CURRENT_HEADER_VERIFICATION_RECEIPT: HeaderVerificationReceipt | null = null;
+export const CURRENT_HEADER_VERIFICATION_RECEIPT: HeaderVerificationReceipt | null =
+  null;
 
 export function evaluateHeaderVerification(
   receipt: HeaderVerificationReceipt | null,
@@ -288,8 +330,10 @@ export function evaluateHeaderVerification(
 ): { proved: boolean; defects: string[] } {
   if (receipt === null) return { proved: false, defects: ['RECEIPT_ABSENT'] };
   const defects: string[] = [];
-  if (receipt.observedVia !== 'VERCEL_EDGE') defects.push('NOT_OBSERVED_THROUGH_VERCEL');
-  if (receipt.artifactDigest !== artifactDigest) defects.push('ARTIFACT_MISMATCH');
+  if (receipt.observedVia !== 'VERCEL_EDGE')
+    defects.push('NOT_OBSERVED_THROUGH_VERCEL');
+  if (receipt.artifactDigest !== artifactDigest)
+    defects.push('ARTIFACT_MISMATCH');
   for (const cls of TARGET_PATH_CLASSES) {
     const obs = receipt.observations.filter((o) => o.pathClass === cls);
     if (obs.length === 0) {
@@ -298,20 +342,31 @@ export function evaluateHeaderVerification(
     }
     for (const o of obs) {
       const h = (n: string) => o.headers[n]?.trim() ?? '';
-      if (NO_STORE_CLASSES.includes(cls) && !/(^|[\s,])no-store([\s,]|$)/i.test(h('cache-control'))) {
+      if (
+        NO_STORE_CLASSES.includes(cls) &&
+        !/(^|[\s,])no-store([\s,]|$)/i.test(h('cache-control'))
+      ) {
         defects.push(`NO_STORE_MISSING:${cls}`);
       }
-      if (h('content-security-policy') === '') defects.push(`CSP_MISSING:${cls}`);
+      if (h('content-security-policy') === '')
+        defects.push(`CSP_MISSING:${cls}`);
       const acao = h('access-control-allow-origin');
-      if (acao === '*' || (expect.allowedCorsOrigin === null ? acao !== '' : acao !== expect.allowedCorsOrigin)) {
+      if (
+        acao === '*' ||
+        (expect.allowedCorsOrigin === null
+          ? acao !== ''
+          : acao !== expect.allowedCorsOrigin)
+      ) {
         defects.push(`CORS_MISMATCH:${cls}`);
       }
       const hsts = h('strict-transport-security');
       const maxAge = /max-age=(\d+)/i.exec(hsts);
       if (!maxAge || Number(maxAge[1]) < 1) defects.push(`HSTS_MISSING:${cls}`);
       const sub = /includesubdomains/i.test(hsts);
-      if (sub && !expect.hstsIncludeSubdomainsEvidenced) defects.push(`HSTS_SUBDOMAIN_UNSUPPORTED:${cls}`);
-      if (!sub && expect.hstsIncludeSubdomainsEvidenced) defects.push(`HSTS_SUBDOMAIN_MISSING:${cls}`);
+      if (sub && !expect.hstsIncludeSubdomainsEvidenced)
+        defects.push(`HSTS_SUBDOMAIN_UNSUPPORTED:${cls}`);
+      if (!sub && expect.hstsIncludeSubdomainsEvidenced)
+        defects.push(`HSTS_SUBDOMAIN_MISSING:${cls}`);
     }
   }
   const unique = [...new Set(defects)];
@@ -326,13 +381,17 @@ export interface OperationalReadinessInput {
   definition: ReadinessDefinition;
   receipts: readonly ReleaseReceipt[];
   restore: { drill: RestoreDrillReceipt | null; backupId: string | null };
-  headers: { receipt: HeaderVerificationReceipt | null; expectations: HeaderExpectations };
+  headers: {
+    receipt: HeaderVerificationReceipt | null;
+    expectations: HeaderExpectations;
+  };
   alertRouting: AlertRouting;
 }
 
-export function operationalReadinessLabel(
-  input: OperationalReadinessInput,
-): { label: ReadinessLabel; missing: string[] } {
+export function operationalReadinessLabel(input: OperationalReadinessInput): {
+  label: ReadinessLabel;
+  missing: string[];
+} {
   const digest = input.definition.artifactDigest;
   // A RESTORE receipt is never accepted from the caller; it is derived.
   const receipts = input.receipts.filter((r) => r.kind !== 'RESTORE');
@@ -348,14 +407,21 @@ export function operationalReadinessLabel(
     restoreMissing.push(...proof.defects.map((d) => `restore:${d}`));
   }
   const base = readinessLabel(input.definition, receipts);
-  const headers = evaluateHeaderVerification(input.headers.receipt, digest, input.headers.expectations);
+  const headers = evaluateHeaderVerification(
+    input.headers.receipt,
+    digest,
+    input.headers.expectations,
+  );
   const missing = [
     ...base.missing,
     ...restoreMissing,
     ...headers.defects.map((d) => `headers:${d}`),
     ...unroutedAlertKinds(input.alertRouting).map((k) => `alert-owner:${k}`),
   ];
-  return { label: missing.length === 0 ? 'RELEASE_READY' : 'NOT_RELEASE_READY', missing };
+  return {
+    label: missing.length === 0 ? 'RELEASE_READY' : 'NOT_RELEASE_READY',
+    missing,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -369,7 +435,11 @@ export interface UserSuccessEvidence {
   environment: ClaimEnvironment;
   /** Recorded but never sufficient: component tests cannot claim user success. */
   componentTestsGreen: boolean;
-  deployedJourneySynthetics: readonly { journeyId: string; artifactDigest: string; passed: boolean }[];
+  deployedJourneySynthetics: readonly {
+    journeyId: string;
+    artifactDigest: string;
+    passed: boolean;
+  }[];
   approvedOutcomeSignals: readonly string[];
   rollbackRehearsalReceiptId: string | null;
   observationWindowCompletedHours: number;
@@ -378,12 +448,20 @@ export interface UserSuccessEvidence {
 export function evaluateUserSuccessClaim(
   e: UserSuccessEvidence,
   definition: ReadinessDefinition,
-): { accepted: boolean; supportedEnvironment: ClaimEnvironment | null; defects: string[] } {
+): {
+  accepted: boolean;
+  supportedEnvironment: ClaimEnvironment | null;
+  defects: string[];
+} {
   const defects: string[] = [];
-  if (e.artifactDigest !== definition.artifactDigest) defects.push('ARTIFACT_MISMATCH');
+  if (e.artifactDigest !== definition.artifactDigest)
+    defects.push('ARTIFACT_MISMATCH');
   for (const j of definition.journeys) {
     const ok = e.deployedJourneySynthetics.some(
-      (s) => s.journeyId === j.id && s.passed && s.artifactDigest === definition.artifactDigest,
+      (s) =>
+        s.journeyId === j.id &&
+        s.passed &&
+        s.artifactDigest === definition.artifactDigest,
     );
     if (!ok) defects.push(`SYNTHETIC_MISSING:${j.id}`);
   }
@@ -391,13 +469,21 @@ export function evaluateUserSuccessClaim(
   if (e.approvedOutcomeSignals.filter((s) => s.trim() !== '').length === 0) {
     defects.push('OUTCOME_SIGNALS_MISSING');
   }
-  if (!e.rollbackRehearsalReceiptId?.trim()) defects.push('ROLLBACK_REHEARSAL_MISSING');
-  if (!(definition.observationWindowHours > 0) || e.observationWindowCompletedHours < definition.observationWindowHours) {
+  if (!e.rollbackRehearsalReceiptId?.trim())
+    defects.push('ROLLBACK_REHEARSAL_MISSING');
+  if (
+    !(definition.observationWindowHours > 0) ||
+    e.observationWindowCompletedHours < definition.observationWindowHours
+  ) {
     defects.push('OBSERVATION_WINDOW_INCOMPLETE');
   }
   const accepted = defects.length === 0;
   // The claim supports only the environment it was observed in.
-  return { accepted, supportedEnvironment: accepted ? e.environment : null, defects };
+  return {
+    accepted,
+    supportedEnvironment: accepted ? e.environment : null,
+    defects,
+  };
 }
 
 export interface ArtifactDeploymentProposal {
@@ -407,16 +493,23 @@ export interface ArtifactDeploymentProposal {
   origin: string | null;
   region: string | null;
   cronLimit: number | null;
-  tls: { hostnameConfigured: boolean; certificateChainVerified: boolean; ownershipChallengePassed: boolean };
+  tls: {
+    hostnameConfigured: boolean;
+    certificateChainVerified: boolean;
+    ownershipChallengePassed: boolean;
+  };
 }
 
-export function deploymentProposalDefects(p: ArtifactDeploymentProposal): string[] {
+export function deploymentProposalDefects(
+  p: ArtifactDeploymentProposal,
+): string[] {
   const defects: string[] = [];
   for (const k of ['project', 'team', 'plan', 'origin', 'region'] as const) {
     const v = p[k];
     if (typeof v !== 'string' || !isSpecificEvidence(v)) defects.push(k);
   }
-  if (!Number.isInteger(p.cronLimit) || (p.cronLimit as number) < 0) defects.push('cronLimit');
+  if (!Number.isInteger(p.cronLimit) || (p.cronLimit as number) < 0)
+    defects.push('cronLimit');
   if (!tlsOwnershipProved(p.tls)) defects.push('TLS_OWNERSHIP_NOT_PROVED');
   return defects;
 }
@@ -444,7 +537,8 @@ export function topologyEnablement(p: TopologyProposal): {
     ['failover', p.failoverEvidenceId],
     ['restore', p.restoreEvidenceId],
   ];
-  for (const [name, id] of ev) if (!id || !isSpecificEvidence(id)) defects.push(`${name}EvidenceMissing`);
+  for (const [name, id] of ev)
+    if (!id || !isSpecificEvidence(id)) defects.push(`${name}EvidenceMissing`);
   if (!p.legalMatrixEntryResolved) defects.push('legalMatrixEntryMissing');
   // Deny by default: both operational and legal evidence are required.
   const ok = defects.length === 0;

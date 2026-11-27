@@ -34,7 +34,9 @@ import { assertStorageUploadAdmitted } from '../storage-object-lifecycle.helper'
  * Deliberately no environment switch: development and test are denied too,
  * because the policy is the profile, not the runtime.
  */
-export function activeUploadProfileId(profile: ActiveReleaseProfile | undefined): string {
+export function activeUploadProfileId(
+  profile: ActiveReleaseProfile | undefined,
+): string {
   const p = profile ?? UNSIGNED_EMPTY_RELEASE_PROFILE;
   return p.signed && typeof p.profileId === 'string' ? p.profileId : '';
 }
@@ -55,7 +57,9 @@ export class UploadAdmissionGuard implements CanActivate {
       assertStorageUploadAdmitted(activeUploadProfileId(this.profile));
     } catch (error) {
       // Denial signal without identifiers, paths or payloads (rule 8).
-      this.logger.warn('upload_admission_denied_total{reason=profile_not_upload_enabled}');
+      this.logger.warn(
+        'upload_admission_denied_total{reason=profile_not_upload_enabled}',
+      );
       throw error;
     }
     return true;

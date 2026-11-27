@@ -12,7 +12,10 @@ import {
   type GrantRecord,
   type GrantStore,
 } from './principal-grant.store';
-import { applyNarrowing, applyRevocation } from './principal-grant-transition.helper';
+import {
+  applyNarrowing,
+  applyRevocation,
+} from './principal-grant-transition.helper';
 
 /**
  * Scheduled staff exit fence (FEATURE-30 FR-013, FR-017). Hiring and exit are
@@ -22,17 +25,19 @@ import { applyNarrowing, applyRevocation } from './principal-grant-transition.he
  * item by item and every item is reported separately.
  */
 
-export type ExitItemState = 'PENDING' | 'DONE' | 'FAILED' | 'PRESERVED' | 'OPEN_ELSEWHERE';
+export type ExitItemState =
+  'PENDING' | 'DONE' | 'FAILED' | 'PRESERVED' | 'OPEN_ELSEWHERE';
 
 /** Initial state: grants and sessions are fenced here; the rest is reported, not done here. */
-export const EXIT_ITEM_INITIAL_STATE: Record<ExitWorkItemKind, ExitItemState> = {
-  GRANTS: 'PENDING',
-  SESSIONS: 'PENDING',
-  ASSETS: 'OPEN_ELSEWHERE',
-  HANDOVER: 'OPEN_ELSEWHERE',
-  RETENTION: 'OPEN_ELSEWHERE',
-  PAYROLL_RECOVERY: 'PRESERVED',
-};
+export const EXIT_ITEM_INITIAL_STATE: Record<ExitWorkItemKind, ExitItemState> =
+  {
+    GRANTS: 'PENDING',
+    SESSIONS: 'PENDING',
+    ASSETS: 'OPEN_ELSEWHERE',
+    HANDOVER: 'OPEN_ELSEWHERE',
+    RETENTION: 'OPEN_ELSEWHERE',
+    PAYROLL_RECOVERY: 'PRESERVED',
+  };
 
 type ExitClient = GrantClient;
 
@@ -43,7 +48,9 @@ export function derivedIntentId(...parts: string[]): string {
 }
 
 /** Splits one live grant into what the exit removes and what it must keep. */
-export function exitDisposition(grant: GrantRecord): 'REVOKE' | 'KEEP' | 'NARROW' {
+export function exitDisposition(
+  grant: GrantRecord,
+): 'REVOKE' | 'KEEP' | 'NARROW' {
   const kept = grant.operations.filter((o) => EXIT_PRESERVED_OPERATIONS.has(o));
   if (kept.length === 0) return 'REVOKE';
   return kept.length === grant.operations.length ? 'KEEP' : 'NARROW';
@@ -52,7 +59,13 @@ export function exitDisposition(grant: GrantRecord): 'REVOKE' | 'KEEP' | 'NARROW
 /** Fences every live grant of the principal at the fence's school. */
 export async function fenceGrants(
   store: GrantStore,
-  fence: { id: string; tenant_id: string; organization_id: string; principal_id: string; created_by: string },
+  fence: {
+    id: string;
+    tenant_id: string;
+    organization_id: string;
+    principal_id: string;
+    created_by: string;
+  },
   now: Date,
 ): Promise<number> {
   const live = await store.findLiveGrants({
@@ -62,10 +75,17 @@ export async function fenceGrants(
     at: now,
   });
   let fenced = 0;
-  for (const grant of live.filter((g) => g.organization_id === fence.organization_id)) {
+  for (const grant of live.filter(
+    (g) => g.organization_id === fence.organization_id,
+  )) {
     const disposition = exitDisposition(grant);
     if (disposition === 'KEEP') continue;
-    const intentId = derivedIntentId('exit', fence.id, grant.id, String(grant.version));
+    const intentId = derivedIntentId(
+      'exit',
+      fence.id,
+      grant.id,
+      String(grant.version),
+    );
     if (await store.findEventByIntent(fence.tenant_id, intentId)) continue;
     const input = {
       tenantId: fence.tenant_id,
@@ -81,7 +101,9 @@ export async function fenceGrants(
       await applyRevocation(store, input, now);
     } else {
       await applyNarrowing(store, input, {
-        operations: grant.operations.filter((o) => EXIT_PRESERVED_OPERATIONS.has(o)),
+        operations: grant.operations.filter((o) =>
+          EXIT_PRESERVED_OPERATIONS.has(o),
+        ),
         effective_at: now,
       });
     }
@@ -98,7 +120,12 @@ async function setItem(
   detail: string | null,
 ): Promise<void> {
   await client.access_exit_work_items.updateMany({
-    where: { fence_id: fence.id, tenant_id: fence.tenant_id, organization_id: fence.organization_id, kind },
+    where: {
+      fence_id: fence.id,
+      tenant_id: fence.tenant_id,
+      organization_id: fence.organization_id,
+      kind,
+    },
     data: { state, detail, updated_at: new Date() },
   });
 }
@@ -118,15 +145,24 @@ export async function runExitFence(
     effective_at: Date;
   },
   now: Date,
-  storeFor: (tx: Prisma.TransactionClient) => GrantStore = createPrismaGrantStore,
+  storeFor: (
+    tx: Prisma.TransactionClient,
+  ) => GrantStore = createPrismaGrantStore,
 ): Promise<{ due: boolean; items: Record<string, string> }> {
-  if (now.getTime() < fence.effective_at.getTime()) return { due: false, items: {} };
+  if (now.getTime() < fence.effective_at.getTime())
+    return { due: false, items: {} };
   const items = await prisma.access_exit_work_items.findMany({
-    where: { fence_id: fence.id, tenant_id: fence.tenant_id, organization_id: fence.organization_id },
+    where: {
+      fence_id: fence.id,
+      tenant_id: fence.tenant_id,
+      organization_id: fence.organization_id,
+    },
     take: EXIT_WORK_ITEM_KINDS.length,
   });
   const pending = new Set(
-    items.filter((i) => i.state === 'PENDING' || i.state === 'FAILED').map((i) => i.kind),
+    items
+      .filter((i) => i.state === 'PENDING' || i.state === 'FAILED')
+      .map((i) => i.kind),
   );
   const run = async (fn: (tx: Prisma.TransactionClient) => Promise<void>) => {
     const open = prisma.$transaction as
@@ -167,7 +203,10 @@ export async function runExitFence(
         });
         const revoked = live.length
           ? await tx.access_grant_revocations.findMany({
-              where: { tenant_id: fence.tenant_id, grant_id: { in: live.map((g) => g.id) } },
+              where: {
+                tenant_id: fence.tenant_id,
+                grant_id: { in: live.map((g) => g.id) },
+              },
               select: { grant_id: true },
               take: live.length, // at most one revocation fact per live grant (unique grant_id)
             })
@@ -182,15 +221,28 @@ export async function runExitFence(
             transactionClient: true,
           });
         }
-        await setItem(tx, fence, 'SESSIONS', 'DONE', remaining === 0 ? 'SESSIONS_REVOKED' : 'OTHER_SCHOOL_GRANTS_REMAIN');
+        await setItem(
+          tx,
+          fence,
+          'SESSIONS',
+          'DONE',
+          remaining === 0 ? 'SESSIONS_REVOKED' : 'OTHER_SCHOOL_GRANTS_REMAIN',
+        );
       });
     } catch {
       await setItem(prisma, fence, 'SESSIONS', 'FAILED', 'RETRY');
     }
   }
   const after = await prisma.access_exit_work_items.findMany({
-    where: { fence_id: fence.id, tenant_id: fence.tenant_id, organization_id: fence.organization_id },
+    where: {
+      fence_id: fence.id,
+      tenant_id: fence.tenant_id,
+      organization_id: fence.organization_id,
+    },
     take: EXIT_WORK_ITEM_KINDS.length,
   });
-  return { due: true, items: Object.fromEntries(after.map((i) => [i.kind, i.state])) };
+  return {
+    due: true,
+    items: Object.fromEntries(after.map((i) => [i.kind, i.state])),
+  };
 }

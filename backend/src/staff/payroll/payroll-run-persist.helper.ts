@@ -18,7 +18,6 @@ import { writeLedgerAndVersions } from './payroll-ledger-persist.helper';
 
 type Row = Record<string, any>;
 
-
 /**
  * Append one run's new facts inside the caller's transaction. Existing rows are
  * never updated: the run row changes only by compare-and-set on revision, and
@@ -137,7 +136,10 @@ async function createRunRoot(
   run: StoredPayrollRun,
   vault: PayrollPayeeVault,
 ): Promise<void> {
-  const scope = { tenant_id: run.tenantId, organization_id: run.organizationId };
+  const scope = {
+    tenant_id: run.tenantId,
+    organization_id: run.organizationId,
+  };
   const ruleSetId = await ensureRuleSet(db, run);
   const s = run.snapshot;
   await db.payroll_runs.create({
@@ -268,7 +270,9 @@ async function writeCalculation(
       minor_units: c.policy.minorUnits,
       rounding_mode: c.policy.roundingMode,
       effective_from: dateOnly(c.policy.effectiveFrom),
-      effective_to: c.policy.effectiveTo ? dateOnly(c.policy.effectiveTo) : null,
+      effective_to: c.policy.effectiveTo
+        ? dateOnly(c.policy.effectiveTo)
+        : null,
       created_by: actorId,
     },
   });

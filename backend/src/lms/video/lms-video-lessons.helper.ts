@@ -19,9 +19,7 @@ import { Prisma } from '@prisma/client';
 import type { AuditService } from '../../audit/audit.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
-import {
-  isVideoOperationListedByReleaseProfile,
-} from '../../common/capabilities/lms-video-provider.capabilities';
+import { isVideoOperationListedByReleaseProfile } from '../../common/capabilities/lms-video-provider.capabilities';
 import {
   nextProviderAction,
   providerCorrelationKey,
@@ -74,12 +72,14 @@ export class LmsVideoOperationGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const operation = this.reflector.getAllAndOverride<VideoOperation | undefined>(
-      LMS_VIDEO_OPERATION_KEY,
-      [context.getHandler(), context.getClass()],
+    const operation = this.reflector.getAllAndOverride<
+      VideoOperation | undefined
+    >(LMS_VIDEO_OPERATION_KEY, [context.getHandler(), context.getClass()]);
+    if (operation && isVideoOperationListedByReleaseProfile(operation))
+      return true;
+    this.logger.warn(
+      `video operation not admitted: ${operation ?? 'undeclared'}`,
     );
-    if (operation && isVideoOperationListedByReleaseProfile(operation)) return true;
-    this.logger.warn(`video operation not admitted: ${operation ?? 'undeclared'}`);
     throw new DomainException(
       ErrorCode.RELEASE_OPERATION_DISABLED,
       'This operation is not available.',
@@ -87,7 +87,9 @@ export class LmsVideoOperationGuard implements CanActivate {
   }
 }
 
-type HeaderRequest = { headers?: Record<string, string | string[] | undefined> };
+type HeaderRequest = {
+  headers?: Record<string, string | string[] | undefined>;
+};
 
 export function readIdempotencyKey(req: HeaderRequest): string | null {
   const headers = req.headers ?? {};
@@ -100,7 +102,9 @@ export function readIdempotencyKey(req: HeaderRequest): string | null {
 @Injectable()
 export class LmsVideoIdempotencyKeyGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
-    const key = readIdempotencyKey(context.switchToHttp().getRequest<HeaderRequest>());
+    const key = readIdempotencyKey(
+      context.switchToHttp().getRequest<HeaderRequest>(),
+    );
     if (!key || key.length > 200) {
       throw new DomainException(
         ErrorCode.VALIDATION_FIELD_REQUIRED,
@@ -142,11 +146,20 @@ export interface LessonInterval {
 /** School-local wall clock to instants in the school (tenant) IANA zone. */
 export function lessonIntervalFromLocal(
   timezone: string,
-  dto: Pick<LmsVideoLessonsScheduleDto, 'local_date' | 'local_start_time' | 'local_end_time'>,
+  dto: Pick<
+    LmsVideoLessonsScheduleDto,
+    'local_date' | 'local_start_time' | 'local_end_time'
+  >,
 ): LessonInterval {
   return {
-    startsAt: tenantWallClockToUtc(timezone, `${dto.local_date}T${dto.local_start_time}`),
-    endsAt: tenantWallClockToUtc(timezone, `${dto.local_date}T${dto.local_end_time}`),
+    startsAt: tenantWallClockToUtc(
+      timezone,
+      `${dto.local_date}T${dto.local_start_time}`,
+    ),
+    endsAt: tenantWallClockToUtc(
+      timezone,
+      `${dto.local_date}T${dto.local_end_time}`,
+    ),
   };
 }
 
@@ -173,7 +186,10 @@ export function scheduleRequestDigest(input: {
 }
 
 /** Versions the exact assignment set that authorized the scheduling teacher. */
-export function assignmentVersion(sectionIds: readonly string[], subjectId: string): string {
+export function assignmentVersion(
+  sectionIds: readonly string[],
+  subjectId: string,
+): string {
   return sha256Hex([...sectionIds].sort().join(',') + `|${subjectId}`);
 }
 
@@ -193,7 +209,8 @@ export async function loadVideoProfileFacts(
   return {
     ...row,
     operation,
-    release_profile_lists_operation: isVideoOperationListedByReleaseProfile(operation),
+    release_profile_lists_operation:
+      isVideoOperationListedByReleaseProfile(operation),
   };
 }
 
@@ -209,7 +226,9 @@ export interface ProviderSessionRow {
   provider_session_ref: string | null;
 }
 
-async function callSafely(call: () => Promise<ProviderCallOutcome>): Promise<ProviderCallOutcome> {
+async function callSafely(
+  call: () => Promise<ProviderCallOutcome>,
+): Promise<ProviderCallOutcome> {
   try {
     return await call();
   } catch {
@@ -296,7 +315,9 @@ async function readSessionState(
 
 // -------------------------------------------------------------------- view
 
-export function meetingStateOf(state: ProviderSessionState | null): LmsVideoMeetingState {
+export function meetingStateOf(
+  state: ProviderSessionState | null,
+): LmsVideoMeetingState {
   if (state === 'reconciled') return 'ready';
   if (state === 'failed') return 'unavailable';
   return 'creating';
@@ -312,8 +333,12 @@ const localParts = (instant: Date, timeZone: string) => {
     minute: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(instant);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
-  return { date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}` };
+  const get = (type: string) =>
+    parts.find((p) => p.type === type)?.value ?? '00';
+  return {
+    date: `${get('year')}-${get('month')}-${get('day')}`,
+    time: `${get('hour')}:${get('minute')}`,
+  };
 };
 
 export interface LessonRow {
@@ -372,7 +397,9 @@ export const LESSON_VIEW_SELECT = {
 export function organizationScopeWhere(scope: ActorOrganizationScope): {
   organization_id?: { in: string[] };
 } {
-  return scope.tenantWide ? {} : { organization_id: { in: scope.organizationIds } };
+  return scope.tenantWide
+    ? {}
+    : { organization_id: { in: scope.organizationIds } };
 }
 
 /** Unknown, foreign-tenant and foreign-school resources look alike (404). */
@@ -388,7 +415,11 @@ export async function resolveClassSchool(
   classId: string,
 ): Promise<string> {
   const klass = await prisma.classes.findFirst({
-    where: { id: classId, tenant_id: tenantId, ...organizationScopeWhere(scope) },
+    where: {
+      id: classId,
+      tenant_id: tenantId,
+      ...organizationScopeWhere(scope),
+    },
     select: { organization_id: true },
   });
   if (!klass) throw lmsVideoNotFound();
@@ -397,7 +428,11 @@ export async function resolveClassSchool(
 
 /** 403 for a disabled operation, a missing grant or a stale teacher; 400 for a bad interval. */
 export function scheduleRefusal(
-  refusal: 'operation_disabled' | 'capability_missing' | 'assignment_not_current' | 'interval_invalid',
+  refusal:
+    | 'operation_disabled'
+    | 'capability_missing'
+    | 'assignment_not_current'
+    | 'interval_invalid',
 ): DomainException {
   if (refusal === 'interval_invalid') {
     return new DomainException(
@@ -414,7 +449,10 @@ export function scheduleRefusal(
   return new DomainException(
     ErrorCode.AUTH_ROLE_INSUFFICIENT,
     'You cannot schedule this lesson.',
-    { reason: refusal === 'operation_disabled' ? 'not_available' : 'not_authorized' },
+    {
+      reason:
+        refusal === 'operation_disabled' ? 'not_available' : 'not_authorized',
+    },
   );
 }
 
@@ -533,7 +571,10 @@ export async function createLessonWithSession(
       return lesson;
     });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
       return null;
     }
     throw error;
@@ -587,7 +628,9 @@ export async function loadLessonStates(
   tenantId: string,
   organizationIds: string[],
   rows: ReadonlyArray<{ id: string; lesson_version: number }>,
-): Promise<(row: { id: string; lesson_version: number }) => ProviderSessionState | null> {
+): Promise<
+  (row: { id: string; lesson_version: number }) => ProviderSessionState | null
+> {
   const sessions = await prisma.lms_provider_sessions.findMany({
     where: {
       tenant_id: tenantId,
@@ -595,9 +638,14 @@ export async function loadLessonStates(
       lesson_id: { in: rows.map((r) => r.id) },
     },
     take: 100,
-    select: { lesson_id: true, lesson_version: true, reconciliation_state: true },
+    select: {
+      lesson_id: true,
+      lesson_version: true,
+      reconciliation_state: true,
+    },
   });
   return (row) =>
-    (sessions.find((s) => s.lesson_id === row.id && s.lesson_version === row.lesson_version)
-      ?.reconciliation_state ?? null) as ProviderSessionState | null;
+    (sessions.find(
+      (s) => s.lesson_id === row.id && s.lesson_version === row.lesson_version,
+    )?.reconciliation_state ?? null) as ProviderSessionState | null;
 }

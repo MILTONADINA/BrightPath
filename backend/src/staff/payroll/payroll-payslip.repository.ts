@@ -2,7 +2,10 @@ import { randomUUID } from 'crypto';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { canonicalJson, payrollDigest } from './payroll-digest';
 import type { PayrollPayslip } from './payroll-documents';
-import { mapPayrollUniqueViolation, payrollStoreIntegrity } from './payroll-errors';
+import {
+  mapPayrollUniqueViolation,
+  payrollStoreIntegrity,
+} from './payroll-errors';
 import type { PayrollPayeeVault } from './payroll-payee-vault';
 import type { PayrollReadScope, StoredPayrollRun } from './payroll-run-context';
 
@@ -123,7 +126,10 @@ export class PayrollPayslipRecords {
   async find(
     scope: PayrollReadScope,
     payslipId: string,
-  ): Promise<{ record: PayrollPayslipRecord; document: PayrollPayslip } | null> {
+  ): Promise<{
+    record: PayrollPayslipRecord;
+    document: PayrollPayslip;
+  } | null> {
     const row = await this.prisma.payroll_payslips.findFirst({
       where: {
         tenant_id: scope.tenantId,

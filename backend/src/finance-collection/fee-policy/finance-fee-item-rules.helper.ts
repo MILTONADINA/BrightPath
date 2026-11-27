@@ -29,7 +29,12 @@ export interface FeeItemScope {
 
 export function assertDueRule(rule: string, offset: number): void {
   const max = DUE_OFFSET_MAX[rule];
-  if (max === undefined || !Number.isInteger(offset) || offset < 1 || offset > max) {
+  if (
+    max === undefined ||
+    !Number.isInteger(offset) ||
+    offset < 1 ||
+    offset > max
+  ) {
     throw new DomainException(
       ErrorCode.VALIDATION_FIELD_INVALID,
       'due_offset is outside the range for due_rule',

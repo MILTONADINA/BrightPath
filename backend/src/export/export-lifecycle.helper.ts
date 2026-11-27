@@ -14,7 +14,11 @@ import {
   declareExportCompleteness,
   neutralizeExportCell,
 } from '../common/graph-provider-data-exchange-policy-helper';
-import { EXPORT_MAX_ROWS, EXPORT_PAGE_SIZE, PagedSelect } from './export-students-paging.helper';
+import {
+  EXPORT_MAX_ROWS,
+  EXPORT_PAGE_SIZE,
+  PagedSelect,
+} from './export-students-paging.helper';
 
 export type LegacyExportDataset = 'students' | 'staff' | 'grades';
 
@@ -106,7 +110,8 @@ export async function fetchPagesWithCompleteness<T>(
     }
   }
   const probe = await runPage(maxRows, maxRows);
-  if (probe.error) return { data: null, error: probe.error, completeness: empty };
+  if (probe.error)
+    return { data: null, error: probe.error, completeness: empty };
   const more = (probe.data || []).length > 0;
   return {
     data: rows,
@@ -124,10 +129,16 @@ export function applyCompletenessHeaders(
   res: Pick<Response, 'setHeader'>,
   completeness: ExportCompleteness,
 ): void {
-  res.setHeader('X-Export-Completeness', completeness.isPartial ? 'PARTIAL' : 'COMPLETE');
+  res.setHeader(
+    'X-Export-Completeness',
+    completeness.isPartial ? 'PARTIAL' : 'COMPLETE',
+  );
   res.setHeader('X-Export-Row-Count', String(completeness.rowCount));
   if (completeness.isPartial) {
     res.setHeader('X-Export-Code', ErrorCode.EXPORT_PARTIAL);
-    res.setHeader('X-Export-Partial-Reason', completeness.partialReason ?? 'row_ceiling');
+    res.setHeader(
+      'X-Export-Partial-Reason',
+      completeness.partialReason ?? 'row_ceiling',
+    );
   }
 }

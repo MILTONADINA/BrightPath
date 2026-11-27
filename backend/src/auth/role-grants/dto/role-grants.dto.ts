@@ -16,7 +16,8 @@ import {
 export class RoleGrantIssueDto {
   @ApiProperty({
     format: 'uuid',
-    description: 'Client intent; a retry with the same body returns the same grant',
+    description:
+      'Client intent; a retry with the same body returns the same grant',
   })
   @IsUUID()
   intent_id!: string;
@@ -51,7 +52,8 @@ export class RoleGrantIssueDto {
 
   @ApiPropertyOptional({
     format: 'date-time',
-    description: 'Start of the grant window; omitted means now; never in the past',
+    description:
+      'Start of the grant window; omitted means now; never in the past',
   })
   @IsOptional()
   @IsISO8601({ strict: true })
@@ -59,7 +61,8 @@ export class RoleGrantIssueDto {
 
   @ApiPropertyOptional({
     format: 'date-time',
-    description: 'End of the grant window (exclusive); omitted means open-ended',
+    description:
+      'End of the grant window (exclusive); omitted means open-ended',
   })
   @IsOptional()
   @IsISO8601({ strict: true })
@@ -98,19 +101,24 @@ export class RoleGrantRevokeDto {
 export class PlatformGrantIssueDto {
   @ApiProperty({
     format: 'uuid',
-    description: 'Client intent; a retry with the same body returns the same grant',
+    description:
+      'Client intent; a retry with the same body returns the same grant',
   })
   @IsUUID()
   intent_id!: string;
 
   @ApiProperty({
     format: 'uuid',
-    description: 'The existing, active profile receiving the platform operator role (never the caller)',
+    description:
+      'The existing, active profile receiving the platform operator role (never the caller)',
   })
   @IsUUID()
   principal_id!: string;
 
-  @ApiPropertyOptional({ maxLength: 500, description: 'Recorded reason (stored as a digest)' })
+  @ApiPropertyOptional({
+    maxLength: 500,
+    description: 'Recorded reason (stored as a digest)',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(500)
@@ -122,10 +130,20 @@ export class RoleGrantViewDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'Null only for a PLATFORM (platform operator) grant' })
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'Null only for a PLATFORM (platform operator) grant',
+  })
   tenant_id!: string | null;
 
-  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'Null only for a PLATFORM (platform operator) grant' })
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'Null only for a PLATFORM (platform operator) grant',
+  })
   organization_id!: string | null;
 
   @ApiProperty({ format: 'uuid' })

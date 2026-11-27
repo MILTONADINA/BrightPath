@@ -84,7 +84,11 @@ export function compareWithApprovedProfile(
   const unsupportedFeatures = (
     profile?.parameters.required_provider_features ?? []
   ).filter((f) => !supported.has(f));
-  const evidenceStale = isEvidenceStale(profile, input.evidenceCreatedAt, input.now);
+  const evidenceStale = isEvidenceStale(
+    profile,
+    input.evidenceCreatedAt,
+    input.now,
+  );
   const profileMissing = profile === null;
   return {
     ok:

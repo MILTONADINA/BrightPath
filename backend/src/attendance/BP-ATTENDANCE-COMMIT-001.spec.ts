@@ -109,9 +109,7 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
       ],
     }).compile();
     service = module.get(AttendanceConfiguredCommitService);
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
     prisma.attendance_sessions.findFirst.mockResolvedValue(sessionRow());
     prisma.attendance_commits.findFirst.mockResolvedValue(null);
     prisma.attendance_policy_versions.findFirst.mockResolvedValue({
@@ -283,9 +281,9 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
   });
 
   it('refuses a session whose school is not the actor authorized school', async () => {
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValueOnce('99999999-9999-4999-8999-000000000000');
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValueOnce(
+      '99999999-9999-4999-8999-000000000000',
+    );
 
     await expect(
       service.commit(ACTOR, TENANT, [], SESSION, dtoFor()),

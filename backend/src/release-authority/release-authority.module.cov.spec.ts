@@ -5,7 +5,9 @@ import { ReleaseAuthorityModule } from './release-authority.module';
 
 describe('ReleaseAuthorityModule', () => {
   it('installs an uninstalled boot source', async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [ReleaseAuthorityModule] })
+    const moduleRef = await Test.createTestingModule({
+      imports: [ReleaseAuthorityModule],
+    })
       .overrideProvider(PrismaService)
       .useValue({})
       .compile();

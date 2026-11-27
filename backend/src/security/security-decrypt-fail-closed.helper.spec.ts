@@ -19,24 +19,39 @@ describe('fail-closed stored-secret decryption (feature 80)', () => {
       throw new Error('returned stored bytes');
     } catch (e) {
       expect(e).toBeInstanceOf(DomainException);
-      expect((e as DomainException).code).toBe(ErrorCode.SECURITY_DECRYPTION_FAILED);
-      expect(JSON.stringify((e as DomainException).getResponse())).not.toContain('stored-bytes');
+      expect((e as DomainException).code).toBe(
+        ErrorCode.SECURITY_DECRYPTION_FAILED,
+      );
+      expect(
+        JSON.stringify((e as DomainException).getResponse()),
+      ).not.toContain('stored-bytes');
     }
   });
 
   it('FR-004 legacy plaintext is returned only inside the bounded window', () => {
     const open = new Date('2026-11-11T00:00:00Z');
     expect(decryptStoredMfaSecret(failing, 'legacy', NOW, open)).toBe('legacy');
-    expect(() => decryptStoredMfaSecret(failing, 'legacy', new Date('2026-11-12T00:00:00Z'), open)).toThrow(DomainException);
+    expect(() =>
+      decryptStoredMfaSecret(
+        failing,
+        'legacy',
+        new Date('2026-11-12T00:00:00Z'),
+        open,
+      ),
+    ).toThrow(DomainException);
   });
 
   it('FR-004 a successful decrypt is returned unchanged', () => {
-    expect(decryptStoredMfaSecret({ decrypt: () => 'plain' }, 'ct', NOW, null)).toBe('plain');
+    expect(
+      decryptStoredMfaSecret({ decrypt: () => 'plain' }, 'ct', NOW, null),
+    ).toBe('plain');
   });
 
   it('FR-004 an unset or invalid window end means no window', () => {
     expect(legacyPlaintextWindowEnd(undefined)).toBeNull();
     expect(legacyPlaintextWindowEnd('not a date')).toBeNull();
-    expect(legacyPlaintextWindowEnd('2026-12-01T00:00:00Z')?.toISOString()).toBe('2026-12-01T00:00:00.000Z');
+    expect(
+      legacyPlaintextWindowEnd('2026-12-01T00:00:00Z')?.toISOString(),
+    ).toBe('2026-12-01T00:00:00.000Z');
   });
 });

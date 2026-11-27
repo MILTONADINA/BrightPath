@@ -41,10 +41,17 @@ export class ReleaseAuthorityStore {
   /** D-CP-6: opaque intent possession is never lookup authority. */
   async lookupIntent(targetKey: string, intentId: string, principal: string) {
     try {
-      const row = await this.prisma.release_authority_audit.findUnique({ where: { intent_id: intentId } });
+      const row = await this.prisma.release_authority_audit.findUnique({
+        where: { intent_id: intentId },
+      });
       if (!row || row.target_key !== targetKey || row.actor_ref !== principal)
         return { outcome: 'REFUSED' as const, code: 'INTENT_NOT_ACCESSIBLE' };
-      return { outcome: 'REPLAYED' as const, effect_id: row.effect_id, generation: row.generation, state: row.to_state };
+      return {
+        outcome: 'REPLAYED' as const,
+        effect_id: row.effect_id,
+        generation: row.generation,
+        state: row.to_state,
+      };
     } catch {
       return { outcome: 'UNAVAILABLE' as const };
     }

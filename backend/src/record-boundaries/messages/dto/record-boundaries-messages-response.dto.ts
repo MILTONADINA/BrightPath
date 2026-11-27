@@ -4,7 +4,9 @@ export class RecordBoundariesMessageExclusionCountsDto {
   @ApiProperty({ description: 'Guardians without a receiving account' })
   no_account!: number;
 
-  @ApiProperty({ description: 'Guardians without a parent role in this school' })
+  @ApiProperty({
+    description: 'Guardians without a parent role in this school',
+  })
   no_parent_role_in_school!: number;
 
   @ApiProperty({
@@ -36,7 +38,9 @@ export class RecordBoundariesMessageSnapshotDto {
   @ApiProperty({ enum: ['accepted', 'dispatching', 'complete'] })
   dispatch_state!: string;
 
-  @ApiProperty({ description: 'Candidates found when the audience was derived' })
+  @ApiProperty({
+    description: 'Candidates found when the audience was derived',
+  })
   estimated_count!: number;
 
   @ApiProperty({ description: 'Candidates excluded at derivation' })

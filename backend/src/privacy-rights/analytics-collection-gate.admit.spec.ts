@@ -9,16 +9,41 @@ import type { AnalyticsEventInventoryEntry } from './analytics-event-policy.help
 import type { TelemetryInventory } from './telemetry-inventory.helper';
 
 const inventory: TelemetryInventory = {
-  kind: 'ANALYTICS', version: 1, status: 'APPROVED', approvalReceiptRef: 'r1', purpose: 'p', lawfulBasis: 'consent',
-  approvedFields: [], retentionPolicyRef: 'ret', provider: 'x', residency: 'r', killSwitchKey: 'ANALYTICS_KEY', owner: 'o',
+  kind: 'ANALYTICS',
+  version: 1,
+  status: 'APPROVED',
+  approvalReceiptRef: 'r1',
+  purpose: 'p',
+  lawfulBasis: 'consent',
+  approvedFields: [],
+  retentionPolicyRef: 'ret',
+  provider: 'x',
+  residency: 'r',
+  killSwitchKey: 'ANALYTICS_KEY',
+  owner: 'o',
 };
 const entry: AnalyticsEventInventoryEntry = {
-  eventName: 'page_view', version: 1, category: 'PRODUCT', purpose: 'p', lawfulBasis: { kind: 'CONSENT' },
-  minimumFields: ['route'], subjectAudience: 'adult', retentionPolicyRef: 'ret', offlineBehaviour: 'DROP',
-  aggregationThreshold: 0, killSwitchActive: false,
+  eventName: 'page_view',
+  version: 1,
+  category: 'PRODUCT',
+  purpose: 'p',
+  lawfulBasis: { kind: 'CONSENT' },
+  minimumFields: ['route'],
+  subjectAudience: 'adult',
+  retentionPolicyRef: 'ret',
+  offlineBehaviour: 'DROP',
+  aggregationThreshold: 0,
+  killSwitchActive: false,
 };
-const src = { env: { ANALYTICS_KEY: 'k' }, inventories: [inventory], events: [entry] };
-const adult = { subject: { consent: 'GRANTED' as const, isMinor: false, deleted: false }, providerAvailable: true };
+const src = {
+  env: { ANALYTICS_KEY: 'k' },
+  inventories: [inventory],
+  events: [entry],
+};
+const adult = {
+  subject: { consent: 'GRANTED' as const, isMinor: false, deleted: false },
+  providerAvailable: true,
+};
 const event = { eventName: 'page_view', fields: { route: '/a', ssn: 'x' } };
 
 let log: jest.SpyInstance;
@@ -36,30 +61,52 @@ describe('admitAnalyticsEvent', () => {
   });
 
   it('refuses with a bounded denial log line (reason only, no payload)', () => {
-    const v = admitAnalyticsEvent(event, { ...adult, subject: { ...adult.subject, consent: 'WITHDRAWN' } }, src);
+    const v = admitAnalyticsEvent(
+      event,
+      { ...adult, subject: { ...adult.subject, consent: 'WITHDRAWN' } },
+      src,
+    );
     expect(v).toEqual({ allowed: false, code: 'ANALYTICS.CONSENT.WITHDRAWN' });
-    expect(JSON.parse(log.mock.calls[0][0])).toEqual({ metric: 'analytics_events_denied_total', reason: 'ANALYTICS.CONSENT.WITHDRAWN' });
+    expect(JSON.parse(log.mock.calls[0][0])).toEqual({
+      metric: 'analytics_events_denied_total',
+      reason: 'ANALYTICS.CONSENT.WITHDRAWN',
+    });
   });
 
   it('treats unknown subject, missing context and a killed key as denials (fail closed)', () => {
-    expect(admitAnalyticsEvent(event, { subject: UNKNOWN_ANALYTICS_SUBJECT }, src)).toMatchObject({ allowed: false, code: 'ANALYTICS.SUBJECT.MINOR' });
-    expect(admitAnalyticsEvent(event, { subject: adult.subject }, src)).toMatchObject({ code: 'ANALYTICS.PROVIDER.UNAVAILABLE' });
-    expect(admitAnalyticsEvent(event, adult, { ...src, env: {} })).toMatchObject({ code: 'ANALYTICS.INVENTORY.KILLED' });
-    expect(admitAnalyticsEvent({ eventName: 'other', fields: {} }, adult, src)).toMatchObject({ code: 'ANALYTICS.EVENT.NOT_INVENTORIED' });
+    expect(
+      admitAnalyticsEvent(event, { subject: UNKNOWN_ANALYTICS_SUBJECT }, src),
+    ).toMatchObject({ allowed: false, code: 'ANALYTICS.SUBJECT.MINOR' });
+    expect(
+      admitAnalyticsEvent(event, { subject: adult.subject }, src),
+    ).toMatchObject({ code: 'ANALYTICS.PROVIDER.UNAVAILABLE' });
+    expect(
+      admitAnalyticsEvent(event, adult, { ...src, env: {} }),
+    ).toMatchObject({ code: 'ANALYTICS.INVENTORY.KILLED' });
+    expect(
+      admitAnalyticsEvent({ eventName: 'other', fields: {} }, adult, src),
+    ).toMatchObject({ code: 'ANALYTICS.EVENT.NOT_INVENTORIED' });
   });
 
   it('defaults to the release manifest, which admits nothing today', () => {
-    expect(admitAnalyticsEvent(event, adult, { env: {} })).toMatchObject({ allowed: false });
+    expect(admitAnalyticsEvent(event, adult, { env: {} })).toMatchObject({
+      allowed: false,
+    });
     expect(admitAnalyticsEvent(event, adult)).toMatchObject({ allowed: false });
   });
 
   it('offline: DROP events are dropped while online events need the provider', () => {
-    expect(admitAnalyticsEvent(event, { ...adult, offline: true }, src)).toMatchObject({ code: 'ANALYTICS.OFFLINE.DROPPED' });
+    expect(
+      admitAnalyticsEvent(event, { ...adult, offline: true }, src),
+    ).toMatchObject({ code: 'ANALYTICS.OFFLINE.DROPPED' });
   });
 });
 
 describe('replayAnalyticsQueue', () => {
-  const queued = (name: string) => ({ event: { eventName: name, fields: { route: '/a' } }, enqueuedAt: new Date() });
+  const queued = (name: string) => ({
+    event: { eventName: name, fields: { route: '/a' } },
+    enqueuedAt: new Date(),
+  });
 
   it('re-evaluates each queued event against current state', () => {
     const queue = [queued('page_view'), queued('other')];
@@ -70,7 +117,13 @@ describe('replayAnalyticsQueue', () => {
 
   it('a withdrawal drops the whole queue', () => {
     const queue = [queued('page_view'), queued('page_view')];
-    expect(replayAnalyticsQueue(queue, { ...adult, subject: { ...adult.subject, consent: 'WITHDRAWN' } }, src)).toEqual({ send: [], dropped: 2 });
+    expect(
+      replayAnalyticsQueue(
+        queue,
+        { ...adult, subject: { ...adult.subject, consent: 'WITHDRAWN' } },
+        src,
+      ),
+    ).toEqual({ send: [], dropped: 2 });
   });
 
   it('uses the manifest defaults when no sources are given', () => {
@@ -80,8 +133,12 @@ describe('replayAnalyticsQueue', () => {
 
 describe('assertAnalyticsCollectionAdmitted', () => {
   it('refuses with the disabled-operation error when no approved ANALYTICS inventory exists', () => {
-    expect(() => assertAnalyticsCollectionAdmitted({}, event)).toThrow('This operation is not enabled in this release');
-    expect(() => assertAnalyticsCollectionAdmitted({})).toThrow('This operation is not enabled in this release');
+    expect(() => assertAnalyticsCollectionAdmitted({}, event)).toThrow(
+      'This operation is not enabled in this release',
+    );
+    expect(() => assertAnalyticsCollectionAdmitted({})).toThrow(
+      'This operation is not enabled in this release',
+    );
   });
 });
 
@@ -92,7 +149,8 @@ describe('assertAnalyticsCollectionAdmitted with an approved manifest inventory'
       jest.doMock('./telemetry-release-manifest', () => ({
         TELEMETRY_RELEASE_MANIFEST: [inventory],
         ANALYTICS_EVENT_INVENTORY: [entry],
-        presentTelemetryKeys: (env: Record<string, string | undefined>) => new Set(env.ANALYTICS_KEY ? ['ANALYTICS_KEY'] : []),
+        presentTelemetryKeys: (env: Record<string, string | undefined>) =>
+          new Set(env.ANALYTICS_KEY ? ['ANALYTICS_KEY'] : []),
       }));
       mod = require('./analytics-collection-gate.helper');
     });
@@ -102,13 +160,23 @@ describe('assertAnalyticsCollectionAdmitted with an approved manifest inventory'
 
   it('returns the event verdict instead of throwing once admitted, and still refuses without an event', () => {
     const m = load();
-    const out = m.assertAnalyticsCollectionAdmitted({ ANALYTICS_KEY: 'k' }, event, adult);
+    const out = m.assertAnalyticsCollectionAdmitted(
+      { ANALYTICS_KEY: 'k' },
+      event,
+      adult,
+    );
     expect(out).toMatchObject({ allowed: true, fields: { route: '/a' } });
-    expect(m.assertAnalyticsCollectionAdmitted({ ANALYTICS_KEY: 'k' }, event)).toMatchObject({ allowed: false, code: 'ANALYTICS.SUBJECT.MINOR' });
-    expect(() => m.assertAnalyticsCollectionAdmitted({ ANALYTICS_KEY: 'k' })).toThrow('not enabled');
+    expect(
+      m.assertAnalyticsCollectionAdmitted({ ANALYTICS_KEY: 'k' }, event),
+    ).toMatchObject({ allowed: false, code: 'ANALYTICS.SUBJECT.MINOR' });
+    expect(() =>
+      m.assertAnalyticsCollectionAdmitted({ ANALYTICS_KEY: 'k' }),
+    ).toThrow('not enabled');
   });
 
   it('is disabled again when the provider key is removed (kill switch)', () => {
-    expect(() => load().assertAnalyticsCollectionAdmitted({}, event, adult)).toThrow('not enabled');
+    expect(() =>
+      load().assertAnalyticsCollectionAdmitted({}, event, adult),
+    ).toThrow('not enabled');
   });
 });

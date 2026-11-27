@@ -25,11 +25,18 @@ const PURPOSE = /^[a-z][a-z0-9_.-]{1,63}$/;
 const STAMP = /^[a-f0-9]{64}$/;
 
 export class PrincipalCapabilitiesIssueGrantDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a retry with the same body returns the same grant' })
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'Client intent; a retry with the same body returns the same grant',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'The principal receiving the grant (never the caller)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'The principal receiving the grant (never the caller)',
+  })
   @IsUUID()
   principal_id!: string;
 
@@ -37,26 +44,41 @@ export class PrincipalCapabilitiesIssueGrantDto {
   @IsIn(['SCHOOL', 'TENANT'])
   scope_kind!: 'SCHOOL' | 'TENANT';
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Leaf school; required when scope_kind is SCHOOL' })
-  @ValidateIf((o: PrincipalCapabilitiesIssueGrantDto) => o.scope_kind === 'SCHOOL' || o.organization_id !== undefined)
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Leaf school; required when scope_kind is SCHOOL',
+  })
+  @ValidateIf(
+    (o: PrincipalCapabilitiesIssueGrantDto) =>
+      o.scope_kind === 'SCHOOL' || o.organization_id !== undefined,
+  )
   @IsUUID()
   organization_id?: string;
 
-  @ApiProperty({ type: [String], description: 'Exact catalogued operation ids' })
+  @ApiProperty({
+    type: [String],
+    description: 'Exact catalogued operation ids',
+  })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(50)
   @Matches(OPERATION_ID, { each: true })
   operations!: string[];
 
-  @ApiPropertyOptional({ type: [String], description: 'Allowed purposes; empty means any not forbidden' })
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Allowed purposes; empty means any not forbidden',
+  })
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(20)
   @Matches(PURPOSE, { each: true })
   purposes?: string[];
 
-  @ApiPropertyOptional({ type: [String], description: 'Purposes this grant forbids' })
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Purposes this grant forbids',
+  })
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(20)
@@ -67,7 +89,9 @@ export class PrincipalCapabilitiesIssueGrantDto {
   @IsIn(['NONE', 'REQUIRED'])
   mfa_condition!: 'NONE' | 'REQUIRED';
 
-  @ApiPropertyOptional({ description: 'Whether the holder may pass these operations on' })
+  @ApiPropertyOptional({
+    description: 'Whether the holder may pass these operations on',
+  })
   @IsOptional()
   @IsBoolean()
   delegable?: boolean;
@@ -82,7 +106,10 @@ export class PrincipalCapabilitiesIssueGrantDto {
   @IsISO8601({ strict: true })
   effective_to?: string;
 
-  @ApiProperty({ description: 'authority_stamp from the delegable read; a changed grantor is refused as stale' })
+  @ApiProperty({
+    description:
+      'authority_stamp from the delegable read; a changed grantor is refused as stale',
+  })
   @Matches(STAMP)
   grantor_authority_stamp!: string;
 }
@@ -93,7 +120,10 @@ export class PrincipalCapabilitiesDelegableQueryDto {
   scope_kind!: 'SCHOOL' | 'TENANT';
 
   @ApiPropertyOptional({ format: 'uuid' })
-  @ValidateIf((o: PrincipalCapabilitiesDelegableQueryDto) => o.scope_kind === 'SCHOOL' || o.organization_id !== undefined)
+  @ValidateIf(
+    (o: PrincipalCapabilitiesDelegableQueryDto) =>
+      o.scope_kind === 'SCHOOL' || o.organization_id !== undefined,
+  )
   @IsUUID()
   organization_id?: string;
 }
@@ -108,7 +138,10 @@ export class PrincipalCapabilitiesGrantListQueryDto {
   @IsUUID()
   principal_id?: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Keyset cursor: last grant id of the previous page' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Keyset cursor: last grant id of the previous page',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;
@@ -145,7 +178,10 @@ class PrincipalCapabilitiesTransitionBaseDto {
 }
 
 export class PrincipalCapabilitiesRevokeGrantDto extends PrincipalCapabilitiesTransitionBaseDto {
-  @ApiPropertyOptional({ format: 'date-time', description: 'Boundary; omitted or past means now' })
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Boundary; omitted or past means now',
+  })
   @IsOptional()
   @IsISO8601({ strict: true })
   effective_at?: string;
@@ -190,7 +226,10 @@ export class PrincipalCapabilitiesNarrowGrantDto extends PrincipalCapabilitiesTr
   @IsISO8601({ strict: true })
   effective_to?: string;
 
-  @ApiPropertyOptional({ format: 'date-time', description: 'Effective boundary; omitted or past means now' })
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Effective boundary; omitted or past means now',
+  })
   @IsOptional()
   @IsISO8601({ strict: true })
   effective_at?: string;
@@ -281,16 +320,25 @@ export class PrincipalCapabilitiesOrganizationQueryDto {
 }
 
 export class PrincipalCapabilitiesExitListQueryDto {
-  @ApiProperty({ format: 'uuid', description: 'The school whose exit checklists are listed' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'The school whose exit checklists are listed',
+  })
   @IsUUID()
   organization_id!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Only exits of this principal' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Only exits of this principal',
+  })
   @IsOptional()
   @IsUUID()
   principal_id?: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Keyset cursor: last fence id of the previous page' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Keyset cursor: last fence id of the previous page',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;
@@ -305,13 +353,28 @@ export class PrincipalCapabilitiesExitListQueryDto {
 }
 
 export class PrincipalCapabilitiesExitWorkItemDto {
-  @ApiProperty({ enum: ['GRANTS', 'SESSIONS', 'ASSETS', 'HANDOVER', 'RETENTION', 'PAYROLL_RECOVERY'] })
+  @ApiProperty({
+    enum: [
+      'GRANTS',
+      'SESSIONS',
+      'ASSETS',
+      'HANDOVER',
+      'RETENTION',
+      'PAYROLL_RECOVERY',
+    ],
+  })
   kind!: string;
 
-  @ApiProperty({ enum: ['PENDING', 'DONE', 'FAILED', 'PRESERVED', 'OPEN_ELSEWHERE'] })
+  @ApiProperty({
+    enum: ['PENDING', 'DONE', 'FAILED', 'PRESERVED', 'OPEN_ELSEWHERE'],
+  })
   state!: string;
 
-  @ApiProperty({ type: String, nullable: true, description: 'Machine-readable outcome, e.g. FENCED_2 or RETRY' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Machine-readable outcome, e.g. FENCED_2 or RETRY',
+  })
   detail!: string | null;
 
   @ApiProperty({ format: 'date-time' })
@@ -340,7 +403,10 @@ export class PrincipalCapabilitiesExitChecklistDto {
   @ApiProperty({ format: 'date-time' })
   updated_at!: Date;
 
-  @ApiProperty({ type: [PrincipalCapabilitiesExitWorkItemDto], description: 'One entry per work item, each with its own state' })
+  @ApiProperty({
+    type: [PrincipalCapabilitiesExitWorkItemDto],
+    description: 'One entry per work item, each with its own state',
+  })
   items!: PrincipalCapabilitiesExitWorkItemDto[];
 }
 
@@ -348,6 +414,11 @@ export class PrincipalCapabilitiesExitPageDto {
   @ApiProperty({ type: [PrincipalCapabilitiesExitChecklistDto] })
   items!: PrincipalCapabilitiesExitChecklistDto[];
 
-  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'Pass as cursor for the next page; null at the end' })
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'Pass as cursor for the next page; null at the end',
+  })
   next_cursor!: string | null;
 }

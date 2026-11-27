@@ -12,12 +12,19 @@ import {
 
 describe('US-49.4 mobile and provider claims; wire denial', () => {
   it('mobile-ready because the portal is responsive: refused', () => {
-    expect(evaluateReleaseClaim('MOBILE_READY', [], ['RESPONSIVE_PORTAL']).supported).toBe(false);
+    expect(
+      evaluateReleaseClaim('MOBILE_READY', [], ['RESPONSIVE_PORTAL']).supported,
+    ).toBe(false);
   });
 
   it('international chapter allowed, unknown country/account/currency: denied', () => {
     const reasons = evaluateWirePrerequisites(
-      { country_code: 'ZZ', currency: 'ABC', account_ref: 'x', authority_basis: ['chapter:intl'] },
+      {
+        country_code: 'ZZ',
+        currency: 'ABC',
+        account_ref: 'x',
+        authority_basis: ['chapter:intl'],
+      },
       null,
     );
     expect(reasons).toEqual(

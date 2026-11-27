@@ -68,6 +68,7 @@ export function isInternalOnlyOperation(
 ): boolean {
   return (
     policy !== null &&
-    (policy.effectClass === 'READ' || policy.effectClass === 'IDEMPOTENT_INTERNAL')
+    (policy.effectClass === 'READ' ||
+      policy.effectClass === 'IDEMPOTENT_INTERNAL')
   );
 }

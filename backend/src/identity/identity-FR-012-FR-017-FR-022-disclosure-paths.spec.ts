@@ -131,8 +131,7 @@ function world(relationships: Rel[]) {
       findMany: jest.fn(async ({ where }: Args = {}) => {
         if (where?.tenant_id !== T) return [];
         const orgFilter = where?.students?.organization_id?.in as
-          | string[]
-          | undefined;
+          string[] | undefined;
         return legacy
           .filter((id) => inList(where?.student_id, id))
           .filter((id) => !orgFilter || orgFilter.includes(orgOf(id)))
@@ -292,12 +291,9 @@ const PATHS: Record<string, (p: World, learner: string) => Promise<boolean>> = {
       ),
     ),
   lms: async (p, l) => {
-    const audience = await resolveMaterialAudienceForCaller(
-      p,
-      PARENT_USER,
-      T,
-      [APP_ROLES.PARENT],
-    );
+    const audience = await resolveMaterialAudienceForCaller(p, PARENT_USER, T, [
+      APP_ROLES.PARENT,
+    ]);
     return audience?.classIds.includes(`class-${l}`) ?? false;
   },
 };
@@ -330,7 +326,8 @@ const every = (v: boolean) =>
 describe('FR-012 FR-017 FR-018 FR-022 US-21.8 US-21.10 disclosure paths', () => {
   const saved = process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV];
   afterEach(() => {
-    if (saved === undefined) delete process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV];
+    if (saved === undefined)
+      delete process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV];
     else process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV] = saved;
   });
 
@@ -385,7 +382,9 @@ describe('FR-012 FR-017 FR-018 FR-022 US-21.8 US-21.10 disclosure paths', () => 
 
     it('a relationship in another tenant or the wrong school never counts', async () => {
       const p = world([
-        rel(A, 'guardian', { tenant_id: '00000000-0000-4000-8000-0000000000ff' }),
+        rel(A, 'guardian', {
+          tenant_id: '00000000-0000-4000-8000-0000000000ff',
+        }),
         rel(B, 'guardian', { organization_id: ORG_A }),
       ]);
       expect((await verdicts(p, A)).grades).toBe(false);
@@ -438,7 +437,9 @@ describe('FR-012 FR-017 FR-018 FR-022 US-21.8 US-21.10 disclosure paths', () => 
         );
         for (const p of [before, after]) {
           expect(
-            await narrowGuardianDerivedPaymentStudentIds(p, T, PARENT_USER, [A]),
+            await narrowGuardianDerivedPaymentStudentIds(p, T, PARENT_USER, [
+              A,
+            ]),
           ).toEqual([A]);
         }
         expect((await verdicts(after, A)).grades).toBe(true);
@@ -455,7 +456,12 @@ describe('FR-012 FR-017 FR-018 FR-022 US-21.8 US-21.10 disclosure paths', () => 
       );
       expect(sql.sql).toContain('learner_relationships');
       expect(sql.values).toContain('guardian');
-      for (const purpose of ['emergency_contact', 'payer', 'sponsor', 'pickup']) {
+      for (const purpose of [
+        'emergency_contact',
+        'payer',
+        'sponsor',
+        'pickup',
+      ]) {
         expect(sql.values).not.toContain(purpose);
       }
     });

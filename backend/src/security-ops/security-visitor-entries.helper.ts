@@ -7,7 +7,10 @@ import {
   VISITOR_OPTIONAL_IDENTITY_FIELDS,
   type VisitorEntryProcedure,
 } from '../common/graph-security-operations-policy-helper';
-import { auditSecurityOperation, type SecurityActor } from './security-operations.helper';
+import {
+  auditSecurityOperation,
+  type SecurityActor,
+} from './security-operations.helper';
 
 /**
  * Visitor-entry persistence helpers (FR-013..FR-015). Every query predicates
@@ -59,7 +62,12 @@ export async function expireDueVisitorEntries(
 ): Promise<number> {
   const scope = { tenant_id: actor.tenantId, organization_id: actor.schoolId };
   const due = await prisma.security_visitor_entries.findMany({
-    where: { ...scope, exited_at: null, expired_at: null, expires_at: { lte: now } },
+    where: {
+      ...scope,
+      exited_at: null,
+      expired_at: null,
+      expires_at: { lte: now },
+    },
     select: { id: true },
     orderBy: { expires_at: 'asc' },
     take: EXPIRY_SWEEP_BATCH,
@@ -73,12 +81,22 @@ export async function expireDueVisitorEntries(
       });
       if (res.count !== 1) return 0;
       await tx.security_visitor_entry_events.create({
-        data: { ...scope, entry_id: id, event_type: 'expired', changes: {}, occurred_at: now },
+        data: {
+          ...scope,
+          entry_id: id,
+          event_type: 'expired',
+          changes: {},
+          occurred_at: now,
+        },
       });
       await auditSecurityOperation(
         tx,
         { tenantId: actor.tenantId, schoolId: actor.schoolId, userId: null },
-        { action: 'security.visitor.expired', resourceType: 'SecurityVisitorEntry', resourceId: id },
+        {
+          action: 'security.visitor.expired',
+          resourceType: 'SecurityVisitorEntry',
+          resourceId: id,
+        },
       );
       return 1;
     });
@@ -86,7 +104,11 @@ export async function expireDueVisitorEntries(
   return closed;
 }
 
-type CorrectionEvent = { entry_id: string; changes: Prisma.JsonValue; occurred_at: Date };
+type CorrectionEvent = {
+  entry_id: string;
+  changes: Prisma.JsonValue;
+  occurred_at: Date;
+};
 
 const CORRECTABLE = [
   'visitor_name',
@@ -127,7 +149,8 @@ export function projectVisitorEntry(
     ...view,
     retention_class: row.retention_class,
     procedure_version: row.procedure_version,
-    staff_performed_procedure: VISITOR_ENTRY_SEMANTICS.staff_performed_procedure,
+    staff_performed_procedure:
+      VISITOR_ENTRY_SEMANTICS.staff_performed_procedure,
     cleared: VISITOR_ENTRY_SEMANTICS.cleared,
     entered_at: row.entered_at,
     exited_at: row.exited_at,
@@ -141,20 +164,26 @@ export function projectVisitorEntry(
 export function visitorCorrectionChanges(
   dto: Partial<Record<(typeof CORRECTABLE)[number], string | undefined>>,
   procedure: VisitorEntryProcedure | null,
-): { ok: true; changes: Record<string, string> } | { ok: false; fields: string[] } {
+):
+  | { ok: true; changes: Record<string, string> }
+  | { ok: false; fields: string[] } {
   const changes: Record<string, string> = {};
   const refused: string[] = [];
   for (const f of CORRECTABLE) {
     const v = dto[f];
     if (typeof v !== 'string' || v.trim() === '') continue;
-    const optional = (VISITOR_OPTIONAL_IDENTITY_FIELDS as readonly string[]).includes(f);
+    const optional = (
+      VISITOR_OPTIONAL_IDENTITY_FIELDS as readonly string[]
+    ).includes(f);
     if (optional && !procedure?.requiredFields.includes(f as never)) {
       refused.push(f);
       continue;
     }
     changes[f] = v.trim();
   }
-  return refused.length ? { ok: false, fields: refused } : { ok: true, changes };
+  return refused.length
+    ? { ok: false, fields: refused }
+    : { ok: true, changes };
 }
 
 /** The corrected-history events for some entries of the actor's school. */

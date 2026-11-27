@@ -10,10 +10,14 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogu
 @Module({
   imports: [PrismaModule],
   controllers: [ReleaseControlController],
-  providers: [ReleaseControlService, ReleaseDisableStateService, {
-    provide: RELEASE_CATALOGUE_ENTRIES_TOKEN,
-    useValue: RELEASE_CATALOGUE_ENTRIES,
-  }],
+  providers: [
+    ReleaseControlService,
+    ReleaseDisableStateService,
+    {
+      provide: RELEASE_CATALOGUE_ENTRIES_TOKEN,
+      useValue: RELEASE_CATALOGUE_ENTRIES,
+    },
+  ],
   exports: [ReleaseDisableStateService],
 })
 export class ReleaseControlModule {}

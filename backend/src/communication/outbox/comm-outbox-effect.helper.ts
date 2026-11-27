@@ -17,10 +17,7 @@ import {
 import { finishOutboxRow } from './comm-outbox-transition.helper';
 
 export type OutboxEffectOutcome =
-  | 'accepted'
-  | 'failed'
-  | 'indeterminate'
-  | 'lostLease';
+  'accepted' | 'failed' | 'indeterminate' | 'lostLease';
 
 type EffectClient = Pick<
   PrismaService,

@@ -27,9 +27,7 @@ export const AUDIT_INTEGRITY_VERDICT_SOURCE = Symbol(
 );
 
 /** No producer exists yet: nothing is reported mutated, nothing is verified. */
-export class UnverifiedAuditIntegritySource
-  implements AuditIntegrityVerdictSource
-{
+export class UnverifiedAuditIntegritySource implements AuditIntegrityVerdictSource {
   verify(): Promise<AuditIntegrityVerdict> {
     return Promise.resolve({ status: 'UNVERIFIED', mutatedIds: [] });
   }
@@ -68,7 +66,10 @@ export async function assertPageIntegrity(
   eventIds: string[],
 ): Promise<AuditIntegrityStatus> {
   if (eventIds.length === 0) return 'VERIFIED';
-  const decision = evaluatePageIntegrity(await source.verify(eventIds), eventIds);
+  const decision = evaluatePageIntegrity(
+    await source.verify(eventIds),
+    eventIds,
+  );
   if (!decision.allowed) {
     logger.error('Audit integrity: mutated retained event in requested range');
     throw new DomainException(

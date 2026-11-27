@@ -107,9 +107,11 @@ describe('queue durable-result edge contracts', () => {
     expect(summary.cases).toBe(PROVIDER_SANDBOX_CASES.length);
     expect(summary.mismatches).toEqual([]);
 
-    expect(prisma.provider_sandbox_case_records.createMany).toHaveBeenCalledTimes(1);
-    const rows = prisma.provider_sandbox_case_records.createMany.mock.calls[0][0]
-      .data as Array<Record<string, unknown>>;
+    expect(
+      prisma.provider_sandbox_case_records.createMany,
+    ).toHaveBeenCalledTimes(1);
+    const rows = prisma.provider_sandbox_case_records.createMany.mock
+      .calls[0][0].data as Array<Record<string, unknown>>;
     expect(rows).toHaveLength(PROVIDER_SANDBOX_CASES.length);
     expect(new Set(rows.map((r) => r.case_id)).size).toBe(rows.length);
     expect(new Set(rows.map((r) => r.run_id)).size).toBe(1);
@@ -157,7 +159,11 @@ describe('queue durable-result edge contracts', () => {
 
     // A mismatching case is reported by id, not hidden in an aggregate.
     const drifted = await recorder.runAndRecord(TENANT, ACTOR, 'sandbox', [
-      { id: 'drift', expected: 'DENIED', run: () => ({ outcome: 'RECONCILED', reason: 'allowed' }) },
+      {
+        id: 'drift',
+        expected: 'DENIED',
+        run: () => ({ outcome: 'RECONCILED', reason: 'allowed' }),
+      },
     ]);
     expect(drifted.mismatches).toEqual(['drift']);
 
@@ -165,10 +171,14 @@ describe('queue durable-result edge contracts', () => {
     const run = jest.fn(() => ({ outcome: 'DENIED' as const, reason: 'x' }));
     prisma.provider_sandbox_case_records.createMany.mockClear();
     await expect(
-      recorder.runAndRecord(TENANT, ACTOR, 'live', [{ id: 'live', expected: 'DENIED', run }]),
+      recorder.runAndRecord(TENANT, ACTOR, 'live', [
+        { id: 'live', expected: 'DENIED', run },
+      ]),
     ).rejects.toBeInstanceOf(DomainException);
     expect(run).not.toHaveBeenCalled();
-    expect(prisma.provider_sandbox_case_records.createMany).not.toHaveBeenCalled();
+    expect(
+      prisma.provider_sandbox_case_records.createMany,
+    ).not.toHaveBeenCalled();
   });
 });
 
@@ -301,24 +311,47 @@ describe('provisioning cleanup fail-closed metadata', () => {
 describe('queue edge contracts', () => {
   it('BP-BLUEPRINT-0486-AC-001 honours versioned timezone misfire fairness and disable policy without duplicate or starved effects', () => {
     const v3 = {
-      id: 'p3', policy_key: 'nightly', version: 3, timezone: 'Europe/London', local_times: ['01:30'], weekdays: [],
-      gap_rule: 'skip', repeated_hour_rule: 'first', misfire_rule: 'skip_and_record', misfire_grace_seconds: 86_400 * 3,
-      overlap_rule: 'allow', enabled: true, effective_at: new Date('2026-10-01T00:00:00Z'),
-      target_queue: 'report', target_job_name: 'nightly',
+      id: 'p3',
+      policy_key: 'nightly',
+      version: 3,
+      timezone: 'Europe/London',
+      local_times: ['01:30'],
+      weekdays: [],
+      gap_rule: 'skip',
+      repeated_hour_rule: 'first',
+      misfire_rule: 'skip_and_record',
+      misfire_grace_seconds: 86_400 * 3,
+      overlap_rule: 'allow',
+      enabled: true,
+      effective_at: new Date('2026-10-01T00:00:00Z'),
+      target_queue: 'report',
+      target_job_name: 'nightly',
     };
     // Europe/London falls back on 2026-10-25: 01:30 repeats, yet one key, one run.
     const planned = planFires95({
-      versions: [v3], from: new Date('2026-10-24T00:00:00Z'), to: new Date('2026-10-26T12:00:00Z'),
-      runInFlight: false, maxFires: 20,
+      versions: [v3],
+      from: new Date('2026-10-24T00:00:00Z'),
+      to: new Date('2026-10-26T12:00:00Z'),
+      runInFlight: false,
+      maxFires: 20,
     });
     const keys = planned.map((p) => p.fire.local_key);
     expect(keys.filter((k) => k === '2026-10-25T01:30')).toHaveLength(1);
     expect(new Set(keys).size).toBe(keys.length);
     // Disable is a new version: no fire after it runs.
-    const v4 = { ...v3, id: 'p4', version: 4, enabled: false, effective_at: new Date('2026-10-25T12:00:00Z') };
+    const v4 = {
+      ...v3,
+      id: 'p4',
+      version: 4,
+      enabled: false,
+      effective_at: new Date('2026-10-25T12:00:00Z'),
+    };
     const after = planFires95({
-      versions: [v3, v4], from: new Date('2026-10-24T00:00:00Z'), to: new Date('2026-10-27T12:00:00Z'),
-      runInFlight: false, maxFires: 20,
+      versions: [v3, v4],
+      from: new Date('2026-10-24T00:00:00Z'),
+      to: new Date('2026-10-27T12:00:00Z'),
+      runInFlight: false,
+      maxFires: 20,
     }).filter((p) => p.fire.nominal_at >= v4.effective_at);
     expect(after.length).toBeGreaterThan(0);
     expect(after.every((p) => p.verdict.action === 'skip')).toBe(true);

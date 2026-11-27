@@ -318,11 +318,7 @@ describe('GradesGradingScaleController', () => {
     const answers = await Promise.all(
       (['grade_mapping', 'gpa', 'official_transcript', 'fee'] as const).map(
         (operation) =>
-          readinessController.check(
-            { operation } as never,
-            {} as never,
-            req,
-          ),
+          readinessController.check({ operation } as never, {} as never, req),
       ),
     );
     for (const answer of answers) {

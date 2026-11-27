@@ -1,10 +1,7 @@
 import type { Prisma } from '@prisma/client';
 
 export type LedgerAuditResource =
-  | 'LedgerAllocation'
-  | 'LedgerCredit'
-  | 'LedgerReversal'
-  | 'LedgerSettlement';
+  'LedgerAllocation' | 'LedgerCredit' | 'LedgerReversal' | 'LedgerSettlement';
 
 /**
  * Audit fact written on the ledger effect's own transaction (FR-004). It

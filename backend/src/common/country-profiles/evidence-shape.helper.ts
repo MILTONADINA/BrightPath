@@ -45,7 +45,9 @@ export function parseIsoInstant(value: unknown): number | null {
   if (!isNonEmptyString(value)) return null;
   // Require an ISO-8601 calendar date prefix so locale strings such as
   // "March 3" are never accepted by Date.parse leniency.
-  if (!/^\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(value)) {
+  if (
+    !/^\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(value)
+  ) {
     return null;
   }
   const time = Date.parse(value);
@@ -64,17 +66,64 @@ export function isAlpha2Shape(value: unknown): value is string {
  * reviewed change, never an implicit wildcard.
  */
 export const AFRICAN_ISO_3166_ALPHA2_CODES: readonly string[] = Object.freeze([
-  'AO', 'BF', 'BI', 'BJ', 'BW', 'CD', 'CF', 'CG', 'CI', 'CM', 'CV', 'DJ',
-  'DZ', 'EG', 'ER', 'ET', 'GA', 'GH', 'GM', 'GN', 'GQ', 'GW', 'KE', 'KM',
-  'LR', 'LS', 'LY', 'MA', 'MG', 'ML', 'MR', 'MU', 'MW', 'MZ', 'NA', 'NE',
-  'NG', 'RW', 'SC', 'SD', 'SL', 'SN', 'SO', 'SS', 'ST', 'SZ', 'TD', 'TG',
-  'TN', 'TZ', 'UG', 'ZA', 'ZM', 'ZW',
+  'AO',
+  'BF',
+  'BI',
+  'BJ',
+  'BW',
+  'CD',
+  'CF',
+  'CG',
+  'CI',
+  'CM',
+  'CV',
+  'DJ',
+  'DZ',
+  'EG',
+  'ER',
+  'ET',
+  'GA',
+  'GH',
+  'GM',
+  'GN',
+  'GQ',
+  'GW',
+  'KE',
+  'KM',
+  'LR',
+  'LS',
+  'LY',
+  'MA',
+  'MG',
+  'ML',
+  'MR',
+  'MU',
+  'MW',
+  'MZ',
+  'NA',
+  'NE',
+  'NG',
+  'RW',
+  'SC',
+  'SD',
+  'SL',
+  'SN',
+  'SO',
+  'SS',
+  'ST',
+  'SZ',
+  'TD',
+  'TG',
+  'TN',
+  'TZ',
+  'UG',
+  'ZA',
+  'ZM',
+  'ZW',
 ]);
 
 export function isCatalogueCountryCode(value: unknown): value is string {
-  return (
-    isAlpha2Shape(value) && AFRICAN_ISO_3166_ALPHA2_CODES.includes(value)
-  );
+  return isAlpha2Shape(value) && AFRICAN_ISO_3166_ALPHA2_CODES.includes(value);
 }
 
 /** Frozen, de-duplicated copy preserving first-seen order. */

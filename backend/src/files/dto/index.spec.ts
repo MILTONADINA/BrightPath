@@ -35,9 +35,9 @@ describe('files/dto/index', () => {
     expect(new exported.DurableProcessFileCapabilityDto()).toBeInstanceOf(
       exported.DurableProcessFileCapabilityDto,
     );
-    expect(new exported.DurableProcessFileReservationResponseDto()).toBeInstanceOf(
-      exported.DurableProcessFileReservationResponseDto,
-    );
+    expect(
+      new exported.DurableProcessFileReservationResponseDto(),
+    ).toBeInstanceOf(exported.DurableProcessFileReservationResponseDto);
     expect(new exported.DurableProcessConfirmFileDto()).toBeInstanceOf(
       exported.DurableProcessConfirmFileDto,
     );

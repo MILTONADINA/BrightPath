@@ -13,14 +13,17 @@ describe('legacy reconciliation currency normalization', () => {
 
   // FR-009 (BP-GLOBAL-AC-006): no compiled-in currency; an unrecorded unit is
   // refused with FINANCE.CURRENCY.UNRESOLVED instead of folding into KES.
-  it.each([null, undefined, '', 'XYZ'])('refuses an unresolved currency %p', (raw) => {
-    expect(() => canonicalReconciliationCurrency(raw)).toThrow(
-      expect.objectContaining({
-        code: 'FINANCE.CURRENCY.UNRESOLVED',
-        details: { source: 'reconciliation record' },
-      }),
-    );
-  });
+  it.each([null, undefined, '', 'XYZ'])(
+    'refuses an unresolved currency %p',
+    (raw) => {
+      expect(() => canonicalReconciliationCurrency(raw)).toThrow(
+        expect.objectContaining({
+          code: 'FINANCE.CURRENCY.UNRESOLVED',
+          details: { source: 'reconciliation record' },
+        }),
+      );
+    },
+  );
 
   it('keeps database candidate matching case-insensitive during migration', () => {
     expect(sameCurrencyWhere(' usd ')).toEqual({

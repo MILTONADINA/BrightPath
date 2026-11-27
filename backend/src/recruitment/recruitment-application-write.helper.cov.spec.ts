@@ -15,34 +15,57 @@ function codeOf(error: unknown): string {
 
 describe('replayApplicationIntent', () => {
   it('refuses when the winning intent row is missing', async () => {
-    const prisma = { recruitment_application_intents: { findFirst: jest.fn().mockResolvedValue(null) } };
-    const error = await replayApplicationIntent(prisma as never, actor, 'idem-test-1', 'digest-a').catch(
-      (e: unknown) => e,
-    );
+    const prisma = {
+      recruitment_application_intents: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+    };
+    const error = await replayApplicationIntent(
+      prisma as never,
+      actor,
+      'idem-test-1',
+      'digest-a',
+    ).catch((e: unknown) => e);
     expect(codeOf(error)).toBe(ErrorCode.RECRUITMENT_INTENT_CONFLICT);
   });
 
   it('refuses when the stored digest is a different request', async () => {
     const prisma = {
       recruitment_application_intents: {
-        findFirst: jest.fn().mockResolvedValue({ digest: 'other', application_id: 'app-1' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ digest: 'other', application_id: 'app-1' }),
       },
     };
-    const error = await replayApplicationIntent(prisma as never, actor, 'idem-test-1', 'digest-a').catch(
-      (e: unknown) => e,
+    const error = await replayApplicationIntent(
+      prisma as never,
+      actor,
+      'idem-test-1',
+      'digest-a',
+    ).catch((e: unknown) => e);
+    expect(codeOf(error)).toBe(
+      ErrorCode.RECRUITMENT_APPLICATION_REPLAY_MISMATCH,
     );
-    expect(codeOf(error)).toBe(ErrorCode.RECRUITMENT_APPLICATION_REPLAY_MISMATCH);
   });
 
   it('reloads the winning application for the same digest, scoped to the tenant', async () => {
     const row = { id: 'app-1', tenant_id: 'tenant-1' };
     const prisma = {
       recruitment_application_intents: {
-        findFirst: jest.fn().mockResolvedValue({ digest: 'digest-a', application_id: 'app-1' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ digest: 'digest-a', application_id: 'app-1' }),
       },
       recruitment_applications: { findFirst: jest.fn().mockResolvedValue(row) },
     };
-    await expect(replayApplicationIntent(prisma as never, actor, 'idem-test-1', 'digest-a')).resolves.toBe(row);
+    await expect(
+      replayApplicationIntent(
+        prisma as never,
+        actor,
+        'idem-test-1',
+        'digest-a',
+      ),
+    ).resolves.toBe(row);
     expect(prisma.recruitment_applications.findFirst).toHaveBeenCalledWith({
       where: { id: 'app-1', tenant_id: 'tenant-1' },
     });

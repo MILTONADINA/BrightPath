@@ -15,7 +15,8 @@ type Row = Record<string, unknown>;
 type Where = Record<string, unknown>;
 
 function same(a: unknown, b: unknown): boolean {
-  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+  if (a instanceof Date && b instanceof Date)
+    return a.getTime() === b.getTime();
   if (a === undefined) a = null;
   if (b === undefined) b = null;
   return a === b;
@@ -32,13 +33,18 @@ function matchField(value: unknown, cond: unknown): boolean {
     cond !== null &&
     typeof cond === 'object' &&
     !(cond instanceof Date) &&
-    Object.keys(cond).some((k) => ['in', 'lt', 'lte', 'gt', 'gte', 'not'].includes(k));
+    Object.keys(cond).some((k) =>
+      ['in', 'lt', 'lte', 'gt', 'gte', 'not'].includes(k),
+    );
   if (!isOps) return same(value, cond);
   const ops = cond as Record<string, unknown>;
-  if ('in' in ops && !(ops.in as unknown[]).some((v) => same(value, v))) return false;
+  if ('in' in ops && !(ops.in as unknown[]).some((v) => same(value, v)))
+    return false;
   if (value === null || value === undefined) {
-    return !('lt' in ops || 'lte' in ops || 'gt' in ops || 'gte' in ops) &&
-      (!('not' in ops) || !same(value, ops.not));
+    return (
+      !('lt' in ops || 'lte' in ops || 'gt' in ops || 'gte' in ops) &&
+      (!('not' in ops) || !same(value, ops.not))
+    );
   }
   if ('lt' in ops && !(cmp(value, ops.lt) < 0)) return false;
   if ('lte' in ops && !(cmp(value, ops.lte) <= 0)) return false;
@@ -51,13 +57,16 @@ function matchField(value: unknown, cond: unknown): boolean {
 export function matchesWhere(row: Row, where: Where = {}): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (cond === undefined) return true;
-    if (key === 'OR') return (cond as Where[]).some((w) => matchesWhere(row, w));
-    if (key === 'AND') return (cond as Where[]).every((w) => matchesWhere(row, w));
+    if (key === 'OR')
+      return (cond as Where[]).some((w) => matchesWhere(row, w));
+    if (key === 'AND')
+      return (cond as Where[]).every((w) => matchesWhere(row, w));
     return matchField(row[key], cond);
   });
 }
 
-type OrderBy = Record<string, 'asc' | 'desc'> | Array<Record<string, 'asc' | 'desc'>>;
+type OrderBy =
+  Record<string, 'asc' | 'desc'> | Array<Record<string, 'asc' | 'desc'>>;
 
 function sortRows(rows: Row[], orderBy?: OrderBy): Row[] {
   if (!orderBy) return rows;
@@ -75,13 +84,17 @@ function sortRows(rows: Row[], orderBy?: OrderBy): Row[] {
 
 function pick(row: Row, select?: Record<string, boolean>): Row {
   if (!select) return { ...row };
-  return Object.fromEntries(Object.keys(select).filter((k) => select[k]).map((k) => [k, row[k]]));
+  return Object.fromEntries(
+    Object.keys(select)
+      .filter((k) => select[k])
+      .map((k) => [k, row[k]]),
+  );
 }
 
 function applyData(row: Row, data: Row): void {
   for (const [k, v] of Object.entries(data)) {
     if (v && typeof v === 'object' && 'increment' in (v as Row)) {
-      row[k] = (row[k] as number) + ((v as { increment: number }).increment);
+      row[k] = (row[k] as number) + (v as { increment: number }).increment;
     } else if (v !== undefined) {
       row[k] = v;
     }
@@ -101,17 +114,41 @@ export class InMemoryTable {
 
   constructor(
     private readonly uniques: string[][] = [],
-    private readonly faults: { create?: () => void; updateMany?: () => void } = {},
+    private readonly faults: {
+      create?: () => void;
+      updateMany?: () => void;
+    } = {},
   ) {}
 
-  async findFirst(args: { where?: Where; orderBy?: OrderBy; select?: Record<string, boolean> } = {}) {
-    const found = sortRows(this.rows.filter((r) => matchesWhere(r, args.where)), args.orderBy)[0];
+  async findFirst(
+    args: {
+      where?: Where;
+      orderBy?: OrderBy;
+      select?: Record<string, boolean>;
+    } = {},
+  ) {
+    const found = sortRows(
+      this.rows.filter((r) => matchesWhere(r, args.where)),
+      args.orderBy,
+    )[0];
     return found ? pick(found, args.select) : null;
   }
 
-  async findMany(args: { where?: Where; orderBy?: OrderBy; select?: Record<string, boolean>; take?: number } = {}) {
-    const sorted = sortRows(this.rows.filter((r) => matchesWhere(r, args.where)), args.orderBy);
-    return sorted.slice(0, args.take ?? sorted.length).map((r) => pick(r, args.select));
+  async findMany(
+    args: {
+      where?: Where;
+      orderBy?: OrderBy;
+      select?: Record<string, boolean>;
+      take?: number;
+    } = {},
+  ) {
+    const sorted = sortRows(
+      this.rows.filter((r) => matchesWhere(r, args.where)),
+      args.orderBy,
+    );
+    return sorted
+      .slice(0, args.take ?? sorted.length)
+      .map((r) => pick(r, args.select));
   }
 
   async count(args: { where?: Where } = {}) {
@@ -154,7 +191,9 @@ export function createInMemoryPrisma<T extends Record<string, InMemoryTable>>(
   const client: InMemoryPrisma<T> = {
     ...tables,
     $executeRaw: async () => 0,
-    $transaction: async <R>(fn: (tx: InMemoryPrisma<T>) => Promise<R>): Promise<R> => {
+    $transaction: async <R>(
+      fn: (tx: InMemoryPrisma<T>) => Promise<R>,
+    ): Promise<R> => {
       const saved = Object.fromEntries(
         Object.entries(tables).map(([name, t]) => [name, t.snapshot()]),
       );

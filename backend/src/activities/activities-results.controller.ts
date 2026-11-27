@@ -24,7 +24,10 @@ import { ActivityOperationGuard } from './activities-operation.guard';
 import { ActivitiesLeafScopeService } from './activities-leaf-scope.service';
 import { ActivitiesResultsService } from './activities-results.service';
 import { ActivitiesResultCorrectionService } from './activities-result-correction.service';
-import { ActivityCorrectResultDto, RecordResultDto } from './dto/activity-records.dto';
+import {
+  ActivityCorrectResultDto,
+  RecordResultDto,
+} from './dto/activity-records.dto';
 
 /** BP-ACTIVITY-ACHIEVEMENT-RECORD-001 routes (FR-004). Recording a result publishes nothing. */
 @ApiTags('Activities')

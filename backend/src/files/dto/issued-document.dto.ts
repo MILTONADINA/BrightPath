@@ -1,11 +1,22 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsUUID, Matches, Max, Min } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsUUID,
+  Matches,
+  Max,
+  Min,
+} from 'class-validator';
 import { ISSUANCE_STATES, IssuanceState } from '../issued-document.types';
 import { FileIssuanceSchoolScopeDto } from './api-file-issuance.dto';
 
 export class FileIssuanceDocumentRequestDto extends FileIssuanceSchoolScopeDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a replay returns the same issue' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a replay returns the same issue',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -13,15 +24,24 @@ export class FileIssuanceDocumentRequestDto extends FileIssuanceSchoolScopeDto {
   @Matches(/^[a-z][a-z0-9_]{0,63}$/)
   purpose!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Subject record of the document' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Subject record of the document',
+  })
   @IsUUID()
   subject_id!: string;
 
-  @ApiProperty({ example: 'en-KE', pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$' })
+  @ApiProperty({
+    example: 'en-KE',
+    pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$',
+  })
   @Matches(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/)
   locale!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Prior issue this corrects' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Prior issue this corrects',
+  })
   @IsOptional()
   @IsUUID()
   supersedes_id?: string;
@@ -36,7 +56,10 @@ export class FileIssuanceDocumentListQueryDto extends FileIssuanceSchoolScopeDto
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Keyset cursor (last id of the previous page)' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Keyset cursor (last id of the previous page)',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;
@@ -53,12 +76,19 @@ export class FileIssuanceDocumentResponseDto {
   @ApiProperty({ enum: ISSUANCE_STATES }) state!: string;
   @ApiProperty({ format: 'date-time' }) stateChangedAt!: string;
   @ApiProperty({ minimum: 0 }) ageSeconds!: number;
-  @ApiProperty({ description: 'Source-frozen/generating longer than the stuck threshold' }) stuck!: boolean;
-  @ApiProperty({ format: 'uuid', nullable: true, type: String }) supersedesId!: string | null;
-  @ApiProperty({ format: 'date-time', nullable: true, type: String }) issuedAt!: string | null;
+  @ApiProperty({
+    description: 'Source-frozen/generating longer than the stuck threshold',
+  })
+  stuck!: boolean;
+  @ApiProperty({ format: 'uuid', nullable: true, type: String }) supersedesId!:
+    string | null;
+  @ApiProperty({ format: 'date-time', nullable: true, type: String })
+  issuedAt!: string | null;
 }
 
 export class FileIssuanceDocumentListResponseDto {
-  @ApiProperty({ type: [FileIssuanceDocumentResponseDto] }) items!: FileIssuanceDocumentResponseDto[];
-  @ApiProperty({ format: 'uuid', nullable: true, type: String }) nextCursor!: string | null;
+  @ApiProperty({ type: [FileIssuanceDocumentResponseDto] })
+  items!: FileIssuanceDocumentResponseDto[];
+  @ApiProperty({ format: 'uuid', nullable: true, type: String }) nextCursor!:
+    string | null;
 }

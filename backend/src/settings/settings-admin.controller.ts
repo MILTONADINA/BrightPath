@@ -14,7 +14,10 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SettingsAuditLogsQueryDto } from './dto/settings-audit-logs-query.dto';
 import { requireTenantId } from '../common/require-tenant-id';
-import { AuditDisclosureGuard, AuditDisclosureRoute } from '../audit/audit-disclosure.guard';
+import {
+  AuditDisclosureGuard,
+  AuditDisclosureRoute,
+} from '../audit/audit-disclosure.guard';
 
 @ApiTags('Settings')
 @ApiBearerAuth('supabase-jwt')

@@ -83,7 +83,9 @@ function makeStub(
   };
   const creates = {
     definition: jest.fn(async ({ data }: { data: Row }) => ({ ...data })),
-    actors: jest.fn(async ({ data }: { data: Row[] }) => ({ count: data.length })),
+    actors: jest.fn(async ({ data }: { data: Row[] }) => ({
+      count: data.length,
+    })),
     version: jest.fn(async ({ data }: { data: Row }) => ({
       id: `version-${String(data.version)}`,
       version: data.version,

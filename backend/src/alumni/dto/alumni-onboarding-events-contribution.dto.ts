@@ -27,7 +27,8 @@ const INTENT_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
 
 export class AlumniOnboardIntentDto {
   @ApiProperty({
-    description: 'Client-generated logical mutation id; a replay returns the committed result',
+    description:
+      'Client-generated logical mutation id; a replay returns the committed result',
     minLength: 8,
     maxLength: 128,
   })
@@ -37,16 +38,23 @@ export class AlumniOnboardIntentDto {
 }
 
 export class AlumniOnboardIssueInvitationDto extends AlumniOnboardIntentDto {
-  @ApiProperty({ description: 'Leaf school (ADR-006) that holds the eligibility', format: 'uuid' })
+  @ApiProperty({
+    description: 'Leaf school (ADR-006) that holds the eligibility',
+    format: 'uuid',
+  })
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ description: 'Private eligibility record to invite', format: 'uuid' })
+  @ApiProperty({
+    description: 'Private eligibility record to invite',
+    format: 'uuid',
+  })
   @IsUUID()
   eligibility_id!: string;
 
   @ApiProperty({
-    description: 'Reference to an already verified destination (never a raw address)',
+    description:
+      'Reference to an already verified destination (never a raw address)',
     maxLength: 128,
   })
   @IsString()
@@ -57,7 +65,8 @@ export class AlumniOnboardIssueInvitationDto extends AlumniOnboardIntentDto {
 
 export class AlumniOnboardAcceptInvitationDto extends AlumniOnboardIntentDto {
   @ApiProperty({
-    description: 'Single-use invitation secret delivered to the verified destination',
+    description:
+      'Single-use invitation secret delivered to the verified destination',
     minLength: 32,
     maxLength: 128,
   })
@@ -66,7 +75,8 @@ export class AlumniOnboardAcceptInvitationDto extends AlumniOnboardIntentDto {
   invitation_secret!: string;
 
   @ApiProperty({
-    description: 'Reference to the completed profile-approved identity ceremony',
+    description:
+      'Reference to the completed profile-approved identity ceremony',
     maxLength: 128,
   })
   @IsString()
@@ -76,12 +86,16 @@ export class AlumniOnboardAcceptInvitationDto extends AlumniOnboardIntentDto {
 }
 
 export class AlumniOnboardFieldPublicationDto extends AlumniOnboardIntentDto {
-  @ApiProperty({ description: 'Leaf school of the alumnus relationship', format: 'uuid' })
+  @ApiProperty({
+    description: 'Leaf school of the alumnus relationship',
+    format: 'uuid',
+  })
   @IsUUID()
   organization_id!: string;
 
   @ApiProperty({
-    description: 'Value the graduate supplies or confirms (never copied from the student record)',
+    description:
+      'Value the graduate supplies or confirms (never copied from the student record)',
     maxLength: 500,
   })
   @IsString()
@@ -90,7 +104,8 @@ export class AlumniOnboardFieldPublicationDto extends AlumniOnboardIntentDto {
   value!: string;
 
   @ApiProperty({
-    description: 'Requested audience; PRIVATE is the default and needs no review',
+    description:
+      'Requested audience; PRIVATE is the default and needs no review',
     maxLength: 64,
   })
   @IsString()
@@ -98,7 +113,8 @@ export class AlumniOnboardFieldPublicationDto extends AlumniOnboardIntentDto {
   audience!: string;
 
   @ApiProperty({
-    description: 'Independent, revocable purposes this field may serve (empty means none)',
+    description:
+      'Independent, revocable purposes this field may serve (empty means none)',
     enum: ALUMNI_PURPOSES,
     isArray: true,
   })
@@ -110,7 +126,8 @@ export class AlumniOnboardFieldPublicationDto extends AlumniOnboardIntentDto {
 
   @ApiPropertyOptional({
     maximum: 2147483647,
-    description: 'Version of the current choice for compare-and-set (0 when none exists)',
+    description:
+      'Version of the current choice for compare-and-set (0 when none exists)',
     minimum: 0,
   })
   @IsOptional()

@@ -12,31 +12,47 @@ describe('assertTimetableFksInTenant', () => {
   });
 
   it('checks both foreign keys against the tenant', async () => {
-    await expect(assertTimetableFksInTenant(prisma, 't1', { academic_year_id: 'ay', term_id: 'tm' })).resolves.toBeUndefined();
-    expect(years.findFirst).toHaveBeenCalledWith({ where: { id: 'ay', tenant_id: 't1' }, select: { id: true } });
-    expect(terms.findFirst).toHaveBeenCalledWith({ where: { id: 'tm', tenant_id: 't1' }, select: { id: true } });
+    await expect(
+      assertTimetableFksInTenant(prisma, 't1', {
+        academic_year_id: 'ay',
+        term_id: 'tm',
+      }),
+    ).resolves.toBeUndefined();
+    expect(years.findFirst).toHaveBeenCalledWith({
+      where: { id: 'ay', tenant_id: 't1' },
+      select: { id: true },
+    });
+    expect(terms.findFirst).toHaveBeenCalledWith({
+      where: { id: 'tm', tenant_id: 't1' },
+      select: { id: true },
+    });
   });
 
   it('accepts update-style { set } operations and skips unset or null fields', async () => {
-    await assertTimetableFksInTenant(prisma, 't1', { academic_year_id: { set: 'ay2' }, term_id: undefined });
+    await assertTimetableFksInTenant(prisma, 't1', {
+      academic_year_id: { set: 'ay2' },
+      term_id: undefined,
+    });
     expect(years.findFirst.mock.calls[0][0].where.id).toBe('ay2');
     expect(terms.findFirst).not.toHaveBeenCalled();
-    await assertTimetableFksInTenant(prisma, 't1', { term_id: { set: 5 as never } });
+    await assertTimetableFksInTenant(prisma, 't1', {
+      term_id: { set: 5 as never },
+    });
     expect(years.findFirst).toHaveBeenCalledTimes(1);
     expect(terms.findFirst).not.toHaveBeenCalled();
   });
 
   it('404s a foreign academic year', async () => {
     years.findFirst.mockResolvedValue(null);
-    await expect(assertTimetableFksInTenant(prisma, 't1', { academic_year_id: 'ay' })).rejects.toThrow(
-      new NotFoundException('Academic year not found'),
-    );
+    await expect(
+      assertTimetableFksInTenant(prisma, 't1', { academic_year_id: 'ay' }),
+    ).rejects.toThrow(new NotFoundException('Academic year not found'));
   });
 
   it('404s a foreign term', async () => {
     terms.findFirst.mockResolvedValue(null);
-    await expect(assertTimetableFksInTenant(prisma, 't1', { term_id: 'tm' })).rejects.toThrow(
-      new NotFoundException('Term not found'),
-    );
+    await expect(
+      assertTimetableFksInTenant(prisma, 't1', { term_id: 'tm' }),
+    ).rejects.toThrow(new NotFoundException('Term not found'));
   });
 });

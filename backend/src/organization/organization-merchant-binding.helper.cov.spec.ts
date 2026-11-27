@@ -1,8 +1,12 @@
 import { assertPaymentInitiationBinding } from './organization-merchant-binding.helper';
 
 const request = {
-  tenantId: 'tenant-1', organizationId: 'sch', bindingId: 'bind',
-  providerOperationId: 'fees.collect', environment: 'sandbox', merchantAccountRef: 'acct',
+  tenantId: 'tenant-1',
+  organizationId: 'sch',
+  bindingId: 'bind',
+  providerOperationId: 'fees.collect',
+  environment: 'sandbox',
+  merchantAccountRef: 'acct',
 };
 
 function db(row: Record<string, unknown> | null) {
@@ -14,10 +18,24 @@ function db(row: Record<string, unknown> | null) {
 
 describe('payment initiation binding denials', () => {
   it('denies a binding that is missing, inactive, or not yet effective', async () => {
-    await expect(assertPaymentInitiationBinding(db(null) as never, request)).rejects.toBeDefined();
-    await expect(assertPaymentInitiationBinding(db({ state: 'proposed', revoked_at: null }) as never, request)).rejects.toBeDefined();
-    await expect(assertPaymentInitiationBinding(db({
-      state: 'active', revoked_at: null, effective_from: null,
-    }) as never, request)).rejects.toBeDefined();
+    await expect(
+      assertPaymentInitiationBinding(db(null) as never, request),
+    ).rejects.toBeDefined();
+    await expect(
+      assertPaymentInitiationBinding(
+        db({ state: 'proposed', revoked_at: null }) as never,
+        request,
+      ),
+    ).rejects.toBeDefined();
+    await expect(
+      assertPaymentInitiationBinding(
+        db({
+          state: 'active',
+          revoked_at: null,
+          effective_from: null,
+        }) as never,
+        request,
+      ),
+    ).rejects.toBeDefined();
   });
 });

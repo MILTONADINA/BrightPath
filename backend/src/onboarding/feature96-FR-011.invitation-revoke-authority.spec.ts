@@ -22,7 +22,9 @@ describe('Feature 96 FR-011 (BP-INVITATION-REVOKE-001): current authority, ceili
       roles: [{ role: 'admin', organization_id: SCHOOL }],
       invitation: pendingInvitation({ role: 'principal' }),
     });
-    await expect(service.revoke(actor, INVITATION, revokeBody)).rejects.toMatchObject({
+    await expect(
+      service.revoke(actor, INVITATION, revokeBody),
+    ).rejects.toMatchObject({
       code: 'INVITATION.NOT_REVOCABLE',
     });
   });
@@ -34,9 +36,14 @@ describe('Feature 96 FR-011 (BP-INVITATION-REVOKE-001): current authority, ceili
     ]) {
       const { service } = revokePrisma({
         roles,
-        invitation: pendingInvitation({ role: 'platform_admin', organization_id: null }),
+        invitation: pendingInvitation({
+          role: 'platform_admin',
+          organization_id: null,
+        }),
       });
-      await expect(service.revoke(actor, INVITATION, revokeBody)).rejects.toMatchObject({
+      await expect(
+        service.revoke(actor, INVITATION, revokeBody),
+      ).rejects.toMatchObject({
         code: 'INVITATION.NOT_REVOCABLE',
       });
     }
@@ -51,7 +58,9 @@ describe('Feature 96 FR-011 (BP-INVITATION-REVOKE-001): current authority, ceili
         revoked_version: '123',
       },
     });
-    await expect(service.revoke(actor, INVITATION, revokeBody)).resolves.toEqual({
+    await expect(
+      service.revoke(actor, INVITATION, revokeBody),
+    ).resolves.toEqual({
       invitation_id: INVITATION,
       status: 'revoked',
       version: '123',
@@ -62,7 +71,12 @@ describe('Feature 96 FR-011 (BP-INVITATION-REVOKE-001): current authority, ceili
 
   it('the same intent id for a different invitation is refused', async () => {
     const { service } = revokePrisma({
-      replay: { invitation_id: 'other', actor_id: ACTOR, reason_class: 'wrong_recipient', revoked_version: '1' },
+      replay: {
+        invitation_id: 'other',
+        actor_id: ACTOR,
+        reason_class: 'wrong_recipient',
+        revoked_version: '1',
+      },
     });
     await expect(
       service.revoke(actor, INVITATION, { ...revokeBody, intent_id: INTENT }),

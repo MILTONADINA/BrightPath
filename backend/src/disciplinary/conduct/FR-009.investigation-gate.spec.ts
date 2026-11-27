@@ -48,26 +48,39 @@ function investigationPrisma(
         .mockResolvedValue([{ role: 'principal', organization_id: ORG }]),
     },
     behavior_incidents: {
-      findFirst: jest.fn().mockResolvedValue({ id: CASE_ID, student_id: 'st-1' }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: CASE_ID, student_id: 'st-1' }),
     },
-    students: { findFirst: jest.fn().mockResolvedValue({ organization_id: ORG }) },
+    students: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: ORG }),
+    },
     profiles: { findFirst: jest.fn().mockResolvedValue({ id: INVESTIGATOR }) },
     conduct_allegations: {
       findFirst: jest
         .fn()
-        .mockResolvedValue(opts.allegation === undefined ? { id: 'alg-1' } : opts.allegation),
+        .mockResolvedValue(
+          opts.allegation === undefined ? { id: 'alg-1' } : opts.allegation,
+        ),
     },
     conduct_policy_versions: {
-      findFirst: jest.fn().mockResolvedValue(opts.policy === undefined ? POLICY : opts.policy),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(opts.policy === undefined ? POLICY : opts.policy),
     },
     conduct_conflict_checks: {
       findFirst: jest
         .fn()
-        .mockResolvedValue(opts.check === undefined ? { conflict_declared: false } : opts.check),
+        .mockResolvedValue(
+          opts.check === undefined ? { conflict_declared: false } : opts.check,
+        ),
     },
     conduct_investigations: {
       findFirst: jest.fn().mockResolvedValue(opts.replay ?? null),
-      create: jest.fn(async ({ data }: { data: object }) => ({ id: 'inv-1', ...data })),
+      create: jest.fn(async ({ data }: { data: object }) => ({
+        id: 'inv-1',
+        ...data,
+      })),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(prisma)),
@@ -87,7 +100,13 @@ function assignService(prisma: object) {
 describe('FR-009 investigator assignment gate', () => {
   it('FR-009: no triage leads to refusal (CONDUCT.INVESTIGATION.TRIAGE_REQUIRED) with no write', async () => {
     const prisma = investigationPrisma({ allegation: null });
-    const attempt = assignService(prisma).assign(TENANT, ACTOR, CASE_ID, ASSIGN_DTO, NOW);
+    const attempt = assignService(prisma).assign(
+      TENANT,
+      ACTOR,
+      CASE_ID,
+      ASSIGN_DTO,
+      NOW,
+    );
     await expect(attempt).rejects.toBeInstanceOf(DomainException);
     await expect(attempt).rejects.toMatchObject({
       code: ErrorCode.CONDUCT_INVESTIGATION_TRIAGE_REQUIRED,
@@ -108,7 +127,13 @@ describe('FR-009 investigator assignment gate', () => {
 
   it('FR-009: no active policy leads to refusal naming the policy (POLICY_MISSING)', async () => {
     const prisma = investigationPrisma({ policy: null });
-    const attempt = assignService(prisma).assign(TENANT, ACTOR, CASE_ID, ASSIGN_DTO, NOW);
+    const attempt = assignService(prisma).assign(
+      TENANT,
+      ACTOR,
+      CASE_ID,
+      ASSIGN_DTO,
+      NOW,
+    );
     await expect(attempt).rejects.toBeInstanceOf(UnprocessableEntityException);
     await expect(attempt).rejects.toMatchObject({
       response: {
@@ -118,7 +143,10 @@ describe('FR-009 investigator assignment gate', () => {
     });
     expect(prisma.conduct_policy_versions.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: TENANT, organization_id: ORG }),
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          organization_id: ORG,
+        }),
       }),
     );
     expect(prisma.conduct_investigations.create).not.toHaveBeenCalled();
@@ -134,7 +162,13 @@ describe('FR-009 investigator assignment gate', () => {
 
   it('FR-009: a valid case stores policy_version_id on the assignment', async () => {
     const prisma = investigationPrisma();
-    const out = await assignService(prisma).assign(TENANT, ACTOR, CASE_ID, ASSIGN_DTO, NOW);
+    const out = await assignService(prisma).assign(
+      TENANT,
+      ACTOR,
+      CASE_ID,
+      ASSIGN_DTO,
+      NOW,
+    );
     expect(out).toEqual({ id: 'inv-1', replayed: false });
     expect(prisma.conduct_investigations.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -147,9 +181,21 @@ describe('FR-009 investigator assignment gate', () => {
   });
 
   it('FR-009: replay returns one assignment and runs no gate or write again', async () => {
-    const digest = intakeRequestDigest({ ...ASSIGN_DTO, incident_id: CASE_ID, actor_id: ACTOR });
-    const prisma = investigationPrisma({ replay: { id: 'inv-1', request_digest: digest } });
-    const out = await assignService(prisma).assign(TENANT, ACTOR, CASE_ID, ASSIGN_DTO, NOW);
+    const digest = intakeRequestDigest({
+      ...ASSIGN_DTO,
+      incident_id: CASE_ID,
+      actor_id: ACTOR,
+    });
+    const prisma = investigationPrisma({
+      replay: { id: 'inv-1', request_digest: digest },
+    });
+    const out = await assignService(prisma).assign(
+      TENANT,
+      ACTOR,
+      CASE_ID,
+      ASSIGN_DTO,
+      NOW,
+    );
     expect(out).toEqual({ id: 'inv-1', replayed: true });
     expect(prisma.conduct_investigations.create).not.toHaveBeenCalled();
   });

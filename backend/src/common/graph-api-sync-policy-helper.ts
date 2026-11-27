@@ -250,7 +250,8 @@ export function labelPreloadDataset(
   descriptor: PreloadDatasetDescriptor | null,
 ): DatasetLabel {
   // First-run offline: no server descriptor was ever observed.
-  if (!descriptor) return { label: 'UNAVAILABLE', complete: false, reasons: [] };
+  if (!descriptor)
+    return { label: 'UNAVAILABLE', complete: false, reasons: [] };
   const reasons = [...descriptor.reasons];
   const stale = reasons.some((r) =>
     (PRELOAD_STALE_REASONS as readonly string[]).includes(r),
@@ -365,8 +366,7 @@ export function evaluateRetainedReport(input: RetainedReportInput) {
   if (
     !input.expiresAt ||
     elapsed === null ||
-    input.observation.serverNow.getTime() + elapsed >=
-      input.expiresAt.getTime()
+    input.observation.serverNow.getTime() + elapsed >= input.expiresAt.getTime()
   ) {
     return { ...base, access: 'LOCKED' as const };
   }
@@ -410,7 +410,14 @@ export const OPERATION_RECORD_FIELDS = [
 ] as const;
 
 /** Table/action envelope shapes, including Flutter SyncOperation(table, entityId, data). */
-const ENVELOPE_KEYS = ['table', 'action', 'entity', 'entityId', 'entity_id', 'data'];
+const ENVELOPE_KEYS = [
+  'table',
+  'action',
+  'entity',
+  'entityId',
+  'entity_id',
+  'data',
+];
 
 const CREDENTIAL_KEY =
   /^(authorization|proxy[-_]?authorization|cookie|set[-_]?cookie|password|passcode|pin|secret|client[-_]?secret|api[-_]?key|access[-_]?token|refresh[-_]?token|id[-_]?token|session[-_]?token|bearer|private[-_]?key|provider[-_]?(key|token|secret))$/i;
@@ -421,13 +428,19 @@ const CREDENTIAL_VALUE =
  * Paths of every credential-shaped key or value (bounded depth). FR-008 /
  * FR-012: no credential may enter a queued or durable payload.
  */
-export function findCredentialPaths(value: unknown, path = '$', depth = 0): string[] {
+export function findCredentialPaths(
+  value: unknown,
+  path = '$',
+  depth = 0,
+): string[] {
   if (depth > 8) return [path];
   if (typeof value === 'string') {
     return CREDENTIAL_VALUE.test(value.trim()) ? [path] : [];
   }
   if (Array.isArray(value)) {
-    return value.flatMap((v, i) => findCredentialPaths(v, `${path}[${i}]`, depth + 1));
+    return value.flatMap((v, i) =>
+      findCredentialPaths(v, `${path}[${i}]`, depth + 1),
+    );
   }
   if (!isRecord(value)) return [];
   return Object.keys(value).flatMap((key) => {
@@ -463,7 +476,12 @@ export type QueueVerdict =
       identity: IntentIdentity;
       baseVersion: string | null;
     }
-  | { outcome: 'REFUSED'; saved: false; reason: QueueRefusal; detail: string[] };
+  | {
+      outcome: 'REFUSED';
+      saved: false;
+      reason: QueueRefusal;
+      detail: string[];
+    };
 
 function refused(reason: QueueRefusal, detail: string[] = []): QueueVerdict {
   return { outcome: 'REFUSED', saved: false, reason, detail };
@@ -486,7 +504,8 @@ export function evaluateQueueRequest(
   if (envelope.length > 0) return refused('TABLE_ENVELOPE', envelope);
   const credentials = findCredentialPaths(request);
   if (credentials.length > 0) return refused('CREDENTIAL', credentials);
-  if ('request_id' in request) return refused('TRANSPORT_IDENTITY', ['request_id']);
+  if ('request_id' in request)
+    return refused('TRANSPORT_IDENTITY', ['request_id']);
   const unknown = keys.filter(
     (k) => !(OPERATION_RECORD_FIELDS as readonly string[]).includes(k),
   );
@@ -572,7 +591,8 @@ export type RetainOutcome =
   | {
       outcome: 'REFUSED_BEFORE_SAVE';
       queue: RetainedIntent[];
-      reason: 'IDENTITY_REUSED' | 'QUEUE_FULL' | 'KEY_FAILURE' | 'STORE_FAILURE';
+      reason:
+        'IDENTITY_REUSED' | 'QUEUE_FULL' | 'KEY_FAILURE' | 'STORE_FAILURE';
     };
 
 /**
@@ -589,10 +609,18 @@ export function retainIntent(
 ): RetainOutcome {
   const current = [...queue];
   if (!storage.keyAvailable) {
-    return { outcome: 'REFUSED_BEFORE_SAVE', queue: current, reason: 'KEY_FAILURE' };
+    return {
+      outcome: 'REFUSED_BEFORE_SAVE',
+      queue: current,
+      reason: 'KEY_FAILURE',
+    };
   }
   if (!storage.writable) {
-    return { outcome: 'REFUSED_BEFORE_SAVE', queue: current, reason: 'STORE_FAILURE' };
+    return {
+      outcome: 'REFUSED_BEFORE_SAVE',
+      queue: current,
+      reason: 'STORE_FAILURE',
+    };
   }
   const byId = current.find(
     (q) => q.identity.intent_id === candidate.identity.intent_id,
@@ -600,18 +628,30 @@ export function retainIntent(
   if (byId) {
     return sameIntent(byId.identity, candidate.identity)
       ? { outcome: 'DUPLICATE', queue: current }
-      : { outcome: 'REFUSED_BEFORE_SAVE', queue: current, reason: 'IDENTITY_REUSED' };
+      : {
+          outcome: 'REFUSED_BEFORE_SAVE',
+          queue: current,
+          reason: 'IDENTITY_REUSED',
+        };
   }
   if (
     current.some(
       (q) => q.identity.idempotency_key === candidate.identity.idempotency_key,
     )
   ) {
-    return { outcome: 'REFUSED_BEFORE_SAVE', queue: current, reason: 'IDENTITY_REUSED' };
+    return {
+      outcome: 'REFUSED_BEFORE_SAVE',
+      queue: current,
+      reason: 'IDENTITY_REUSED',
+    };
   }
   const bound = journeys[candidate.operationId]?.queue_bound ?? 0;
   if (current.length >= bound) {
-    return { outcome: 'REFUSED_BEFORE_SAVE', queue: current, reason: 'QUEUE_FULL' };
+    return {
+      outcome: 'REFUSED_BEFORE_SAVE',
+      queue: current,
+      reason: 'QUEUE_FULL',
+    };
   }
   return { outcome: 'RETAINED', queue: [...current, candidate] };
 }
@@ -627,7 +667,9 @@ export function dispatchOrder(
 ): { order: string[]; blocked: string[] } {
   const done = new Set(acknowledged);
   const order: string[] = [];
-  const pending = [...queue].sort((a, b) => a.identity.sequence - b.identity.sequence);
+  const pending = [...queue].sort(
+    (a, b) => a.identity.sequence - b.identity.sequence,
+  );
   let progressed = true;
   while (progressed) {
     progressed = false;
@@ -677,7 +719,11 @@ export function typedBatchResults(
  * (this verdict grants nothing).
  */
 export function changedAuthorityGate(reason: ChangedAuthorityReason | null):
-  | { status: SyncBatchItemStatus; effectAllowed: false; reason: ChangedAuthorityReason }
+  | {
+      status: SyncBatchItemStatus;
+      effectAllowed: false;
+      reason: ChangedAuthorityReason;
+    }
   | { status: null; effectAllowed: true } {
   if (reason === null) return { status: null, effectAllowed: true };
   return {
@@ -765,7 +811,10 @@ export function intentView(
  *  - an unreachable backend keeps the intent PENDING and says UNAVAILABLE;
  *  - 409/401/timeout/exhausted retries never delete it: visible attention.
  */
-export function nextIntentState(current: IntentView, event: SendEvent): IntentView {
+export function nextIntentState(
+  current: IntentView,
+  event: SendEvent,
+): IntentView {
   if (current.state === 'COMMITTED') return current;
   switch (event.kind) {
     case 'authenticated_status':
@@ -791,7 +840,11 @@ export function nextIntentState(current: IntentView, event: SendEvent): IntentVi
  * resume and app start always reconcile; a background task only when allowed.
  */
 export function shouldReconcile(
-  trigger: 'foreground_resume' | 'app_start' | 'background_task' | 'connectivity_change',
+  trigger:
+    | 'foreground_resume'
+    | 'app_start'
+    | 'background_task'
+    | 'connectivity_change',
   backgroundWorkAllowed: boolean,
 ): boolean {
   if (trigger === 'foreground_resume' || trigger === 'app_start') return true;
@@ -907,7 +960,11 @@ export function nextDurableCursor(p: PullPageApplication): CheckpointVerdict {
     (f) => p.activeBinding[f] !== p.pageBinding[f],
   );
   if (switched) {
-    return { action: 'FENCE_AND_BOOTSTRAP', cursor: null, fenced: p.pageBinding };
+    return {
+      action: 'FENCE_AND_BOOTSTRAP',
+      cursor: null,
+      fenced: p.pageBinding,
+    };
   }
   if (p.retentionGap) return { action: 'FULL_RESYNC', cursor: null };
   if (
@@ -940,7 +997,10 @@ export function admitPulledRows(
   const applied = new Map<string, PulledRow>();
   const rejected: PulledRow[] = [];
   for (const row of rows) {
-    if (row.tenant !== binding.tenant || `school:${row.school}` !== binding.school) {
+    if (
+      row.tenant !== binding.tenant ||
+      `school:${row.school}` !== binding.school
+    ) {
       rejected.push(row);
       continue;
     }
@@ -1037,8 +1097,16 @@ export function evaluateTwoDeviceEdits<T>(
 }
 
 export type ResolutionVerdict =
-  | { outcome: 'RESOLVED'; nextVersion: number; retained: { authored: unknown; server: unknown } }
-  | { outcome: 'REFUSED'; reason: 'STALE_RESOLVER_AUTHORITY' | 'STALE_RESOLUTION_VERSION'; expectedVersion: number };
+  | {
+      outcome: 'RESOLVED';
+      nextVersion: number;
+      retained: { authored: unknown; server: unknown };
+    }
+  | {
+      outcome: 'REFUSED';
+      reason: 'STALE_RESOLVER_AUTHORITY' | 'STALE_RESOLUTION_VERSION';
+      expectedVersion: number;
+    };
 
 /**
  * FR-021: one versioned result. The submitted version must be exactly the
@@ -1055,10 +1123,18 @@ export function evaluateResolution(input: {
 }): ResolutionVerdict {
   const expectedVersion = input.appended + 1;
   if (!input.resolverAuthorityCurrent) {
-    return { outcome: 'REFUSED', reason: 'STALE_RESOLVER_AUTHORITY', expectedVersion };
+    return {
+      outcome: 'REFUSED',
+      reason: 'STALE_RESOLVER_AUTHORITY',
+      expectedVersion,
+    };
   }
   if (input.submittedVersion !== expectedVersion) {
-    return { outcome: 'REFUSED', reason: 'STALE_RESOLUTION_VERSION', expectedVersion };
+    return {
+      outcome: 'REFUSED',
+      reason: 'STALE_RESOLUTION_VERSION',
+      expectedVersion,
+    };
   }
   return {
     outcome: 'RESOLVED',
@@ -1077,15 +1153,31 @@ export function evaluateRosterReplay(input: {
   capturedSchemaVersion: number;
   currentSchemaVersion: number;
   dependenciesCommitted: boolean;
-}): { status: SyncBatchItemStatus | null; preserved: boolean; effectAllowed: boolean } {
+}): {
+  status: SyncBatchItemStatus | null;
+  preserved: boolean;
+  effectAllowed: boolean;
+} {
   if (input.changedAuthority !== null) {
-    return { status: statusForCode(ErrorCode.SYNC_AUTHORITY_CHANGED), preserved: true, effectAllowed: false };
+    return {
+      status: statusForCode(ErrorCode.SYNC_AUTHORITY_CHANGED),
+      preserved: true,
+      effectAllowed: false,
+    };
   }
   if (input.capturedSchemaVersion !== input.currentSchemaVersion) {
-    return { status: statusForCode(ErrorCode.SYNC_ENVELOPE_REFUSED), preserved: true, effectAllowed: false };
+    return {
+      status: statusForCode(ErrorCode.SYNC_ENVELOPE_REFUSED),
+      preserved: true,
+      effectAllowed: false,
+    };
   }
   if (!input.dependenciesCommitted) {
-    return { status: statusForCode(ErrorCode.SYNC_DEPENDENCY_MISSING), preserved: true, effectAllowed: false };
+    return {
+      status: statusForCode(ErrorCode.SYNC_DEPENDENCY_MISSING),
+      preserved: true,
+      effectAllowed: false,
+    };
   }
   return { status: null, preserved: true, effectAllowed: true };
 }
@@ -1099,14 +1191,33 @@ export function evaluateOfflineApproval(input: {
   operationId: string;
   policyVersionAtDraft: number;
   currentPolicyVersion: number | null;
-}): { outcome: 'DRAFT_ONLY'; autoCommit: false; reason: 'NO_ADMITTED_APPROVAL_OPERATION' | 'POLICY_CHANGED' | 'FRESH_REVIEW_REQUIRED' } {
+}): {
+  outcome: 'DRAFT_ONLY';
+  autoCommit: false;
+  reason:
+    | 'NO_ADMITTED_APPROVAL_OPERATION'
+    | 'POLICY_CHANGED'
+    | 'FRESH_REVIEW_REQUIRED';
+} {
   if (!isCatalogueOperation(input.operationId)) {
-    return { outcome: 'DRAFT_ONLY', autoCommit: false, reason: 'NO_ADMITTED_APPROVAL_OPERATION' };
+    return {
+      outcome: 'DRAFT_ONLY',
+      autoCommit: false,
+      reason: 'NO_ADMITTED_APPROVAL_OPERATION',
+    };
   }
   if (input.currentPolicyVersion !== input.policyVersionAtDraft) {
-    return { outcome: 'DRAFT_ONLY', autoCommit: false, reason: 'POLICY_CHANGED' };
+    return {
+      outcome: 'DRAFT_ONLY',
+      autoCommit: false,
+      reason: 'POLICY_CHANGED',
+    };
   }
-  return { outcome: 'DRAFT_ONLY', autoCommit: false, reason: 'FRESH_REVIEW_REQUIRED' };
+  return {
+    outcome: 'DRAFT_ONLY',
+    autoCommit: false,
+    reason: 'FRESH_REVIEW_REQUIRED',
+  };
 }
 
 // ------------------------------------------------- repair and status UX
@@ -1134,19 +1245,28 @@ export function repairDisclosure(input: {
   activePartition: SyncLeasePartition | null;
   exportPermitted: boolean;
 }) {
-  const own = evaluatePartitionAccess(input.storeOwner, input.activePartition).reveal;
+  const own = evaluatePartitionAccess(
+    input.storeOwner,
+    input.activePartition,
+  ).reveal;
   const actions: RepairAction[] = own
     ? input.trigger === 'device_lost'
       ? ['LOCK']
       : ['LOCK', 'QUARANTINE', 'REPAIR']
     : ['LOCK'];
-  if (own && input.exportPermitted && input.trigger !== 'device_lost' && input.trigger !== 'key_lost') {
+  if (
+    own &&
+    input.exportPermitted &&
+    input.trigger !== 'device_lost' &&
+    input.trigger !== 'key_lost'
+  ) {
     actions.push('EXPORT');
   }
   return {
     rpo: API_SYNC_DEVICE_LOSS_RPO,
     unsyncedAtRisk: Math.max(0, input.unsyncedIntentCount),
-    warning: input.unsyncedIntentCount > 0 ? ('UNSYNCED_DATA_LOSS' as const) : null,
+    warning:
+      input.unsyncedIntentCount > 0 ? ('UNSYNCED_DATA_LOSS' as const) : null,
     recoversLostBytes: false as const,
     foreignPartition: own ? null : ('LOCKED_UNTOUCHED' as const),
     silentPurge: false as const,
@@ -1176,10 +1296,13 @@ export function deriveSyncStatus(s: SyncStatusInput): {
   label: 'OFFLINE' | 'UNAVAILABLE' | 'ATTENTION' | 'PENDING' | 'SYNCHRONIZED';
   allChangesSynced: boolean;
 } {
-  const open = s.queued + s.pending + s.indeterminate + s.conflicted + s.attention;
+  const open =
+    s.queued + s.pending + s.indeterminate + s.conflicted + s.attention;
   const allChangesSynced = s.backendReachable && open === 0;
-  if (!s.networkInterfaceUp) return { label: 'OFFLINE', allChangesSynced: false };
-  if (!s.backendReachable) return { label: 'UNAVAILABLE', allChangesSynced: false };
+  if (!s.networkInterfaceUp)
+    return { label: 'OFFLINE', allChangesSynced: false };
+  if (!s.backendReachable)
+    return { label: 'UNAVAILABLE', allChangesSynced: false };
   if (s.conflicted + s.indeterminate + s.attention > 0) {
     return { label: 'ATTENTION', allChangesSynced: false };
   }
@@ -1221,9 +1344,13 @@ export function evaluateOfflineStore(store: {
   surface: OfflineSurface;
   holds: 'intents' | 'projections' | 'public_shell';
 }): { admitted: boolean; survivesRestart: boolean } {
-  const structured = store.engine === 'drift_sqlite' || store.engine === 'indexeddb';
+  const structured =
+    store.engine === 'drift_sqlite' || store.engine === 'indexeddb';
   if (store.holds === 'public_shell') {
-    return { admitted: store.engine === 'cache_storage', survivesRestart: true };
+    return {
+      admitted: store.engine === 'cache_storage',
+      survivesRestart: true,
+    };
   }
   const surfaceAdmitted = OFFLINE_ADMITTED_SURFACES.includes(store.surface);
   const engineMatches =
@@ -1251,7 +1378,9 @@ function isSignedUrl(url: string): boolean {
   return url
     .slice(q + 1)
     .split('&')
-    .some((pair) => SIGNED_QUERY.test(decodeURIComponent(pair.split('=')[0] ?? '')));
+    .some((pair) =>
+      SIGNED_QUERY.test(decodeURIComponent(pair.split('=')[0] ?? '')),
+    );
 }
 
 /**
@@ -1259,24 +1388,39 @@ function isSignedUrl(url: string): boolean {
  * a mutation is queued in the service worker, or an authenticated response is
  * cached. Only the public shell passes.
  */
-export function evaluateServiceWorkerPolicy(entries: readonly CachePolicyEntry[]): {
+export function evaluateServiceWorkerPolicy(
+  entries: readonly CachePolicyEntry[],
+): {
   pass: boolean;
-  violations: Array<{ url: string; rule: 'SIGNED_PRIVATE_URL' | 'GENERIC_MUTATION' | 'AUTHENTICATED_RESPONSE' }>;
+  violations: Array<{
+    url: string;
+    rule: 'SIGNED_PRIVATE_URL' | 'GENERIC_MUTATION' | 'AUTHENTICATED_RESPONSE';
+  }>;
 } {
-  const violations: Array<{ url: string; rule: 'SIGNED_PRIVATE_URL' | 'GENERIC_MUTATION' | 'AUTHENTICATED_RESPONSE' }> = [];
+  const violations: Array<{
+    url: string;
+    rule: 'SIGNED_PRIVATE_URL' | 'GENERIC_MUTATION' | 'AUTHENTICATED_RESPONSE';
+  }> = [];
   for (const e of entries) {
-    if (isSignedUrl(e.url)) violations.push({ url: e.url, rule: 'SIGNED_PRIVATE_URL' });
+    if (isSignedUrl(e.url))
+      violations.push({ url: e.url, rule: 'SIGNED_PRIVATE_URL' });
     if (e.kind === 'mutation_queue' || e.method.toUpperCase() !== 'GET') {
       violations.push({ url: e.url, rule: 'GENERIC_MUTATION' });
     }
-    if (e.authenticated) violations.push({ url: e.url, rule: 'AUTHENTICATED_RESPONSE' });
+    if (e.authenticated)
+      violations.push({ url: e.url, rule: 'AUTHENTICATED_RESPONSE' });
   }
   return { pass: violations.length === 0, violations };
 }
 
 /** FR-004: logout or any tenant/school/profile switch locks or purges projections. */
 export function onSessionBoundary(
-  event: 'logout' | 'tenant_switch' | 'school_switch' | 'profile_switch' | 'principal_switch',
+  event:
+    | 'logout'
+    | 'tenant_switch'
+    | 'school_switch'
+    | 'profile_switch'
+    | 'principal_switch',
 ): { projections: 'LOCK_OR_PURGE'; event: typeof event } {
   return { projections: 'LOCK_OR_PURGE', event };
 }
@@ -1292,8 +1436,10 @@ export const UNPROVEN_TRANSPORTS = [
 export type UnprovenTransport = (typeof UNPROVEN_TRANSPORTS)[number];
 
 const TRANSPORT_CLAIMS: Record<UnprovenTransport, RegExp> = {
-  peer_to_peer_sync: /\b(peer[- ]to[- ]peer|p2p|mesh sync|bluetooth sync|nearby sync)\b/i,
-  predictive_private_caching: /\bpredictive(ly)?\s+(private\s+)?(cach|prefetch)/i,
+  peer_to_peer_sync:
+    /\b(peer[- ]to[- ]peer|p2p|mesh sync|bluetooth sync|nearby sync)\b/i,
+  predictive_private_caching:
+    /\bpredictive(ly)?\s+(private\s+)?(cach|prefetch)/i,
   guaranteed_background_delivery:
     /\bguarantee[sd]?\b[^.]{0,40}\bbackground\b|\bbackground\b[^.]{0,40}\bguarantee[sd]?\b/i,
   lost_byte_recovery:
@@ -1306,7 +1452,10 @@ export function findUnprovenTransportClaims(text: string): UnprovenTransport[] {
 }
 
 /** FR-026: an unproven transport is never exposed, whatever is requested. */
-export function requestTransport(_transport: string): { exposed: false; promised: false } {
+export function requestTransport(_transport: string): {
+  exposed: false;
+  promised: false;
+} {
   return { exposed: false, promised: false };
 }
 
@@ -1327,7 +1476,8 @@ export const OFFLINE_EVIDENCE_DIMENSIONS = [
   'role_relationship_profile_revocation',
   'indeterminate_provider_effect',
 ] as const;
-export type OfflineEvidenceDimension = (typeof OFFLINE_EVIDENCE_DIMENSIONS)[number];
+export type OfflineEvidenceDimension =
+  (typeof OFFLINE_EVIDENCE_DIMENSIONS)[number];
 
 /** FR-027 required boundary mutants (plus the client-clock lease mutant). */
 export const OFFLINE_REQUIRED_MUTANTS = [

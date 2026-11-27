@@ -274,7 +274,10 @@ describe('DocumentsUploadService', () => {
 
     it('create quarantines an upload whose detected type is an executable despite an image label and never publishes or serves it inline', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.documents.create.mockResolvedValue({ ...CREATED_ROW, file_url: '' });
+      prisma.documents.create.mockResolvedValue({
+        ...CREATED_ROW,
+        file_url: '',
+      });
       const err = await service
         .create(
           'u1',

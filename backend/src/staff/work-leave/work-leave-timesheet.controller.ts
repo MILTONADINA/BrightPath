@@ -44,7 +44,9 @@ import * as WLRes from './dto/work-leave-route-response.dto';
 @ApiTags('Staff Work and Leave')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Capability not granted or separation of duties' })
+@ApiForbiddenResponse({
+  description: 'Capability not granted or separation of duties',
+})
 @ApiNotFoundResponse({ description: 'Not found in caller scope' })
 @Controller()
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -54,17 +56,30 @@ export class WorkLeaveTimesheetController {
 
   @Post('staff/timesheets')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Prepare a timesheet from observations; never self-approves (FR-010)' })
-  @ApiCreatedResponse({ description: 'The prepared timesheet (id and version on replay)', type: WLRes.StaffWorkLeaveTimesheetPreparedResponseDto })
-  prepare(@Body() body: WorkLeavePrepareTimesheetDto, @Req() req: Request): Promise<WLRes.StaffWorkLeaveTimesheetPreparedResponseDto> {
+  @ApiOperation({
+    summary:
+      'Prepare a timesheet from observations; never self-approves (FR-010)',
+  })
+  @ApiCreatedResponse({
+    description: 'The prepared timesheet (id and version on replay)',
+    type: WLRes.StaffWorkLeaveTimesheetPreparedResponseDto,
+  })
+  prepare(
+    @Body() body: WorkLeavePrepareTimesheetDto,
+    @Req() req: Request,
+  ): Promise<WLRes.StaffWorkLeaveTimesheetPreparedResponseDto> {
     return prepareTimesheet(this.ctx.deps, actorOf(req), body);
   }
 
   @Post('staff/timesheets/:id/approve')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Human approval as a new version after explicit review (FR-010)' })
+  @ApiOperation({
+    summary: 'Human approval as a new version after explicit review (FR-010)',
+  })
   @ApiConflictResponse({ description: 'Stale version or conflicted approver' })
-  @ApiUnprocessableEntityResponse({ description: 'Disputed, unresolved or leave-overlap entries not reviewed' })
+  @ApiUnprocessableEntityResponse({
+    description: 'Disputed, unresolved or leave-overlap entries not reviewed',
+  })
   @ApiResponse({ status: 200, description: 'OK' })
   approve(
     @Param('id', ParseUUIDPipe) timesheetId: string,
@@ -76,7 +91,9 @@ export class WorkLeaveTimesheetController {
 
   @Post('staff/timesheets/:id/corrections')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Human correction as a new linked version (FR-010)' })
+  @ApiOperation({
+    summary: 'Human correction as a new linked version (FR-010)',
+  })
   @ApiConflictResponse({ description: 'Stale version or conflicted approver' })
   @ApiResponse({ status: 201, description: 'Created' })
   correct(
@@ -89,8 +106,13 @@ export class WorkLeaveTimesheetController {
 
   @Post('payroll/time-inputs')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Admit an approved versioned time or leave input to a frozen cohort (FR-015)' })
-  @ApiUnprocessableEntityResponse({ description: 'Unapproved source or conflicting versions' })
+  @ApiOperation({
+    summary:
+      'Admit an approved versioned time or leave input to a frozen cohort (FR-015)',
+  })
+  @ApiUnprocessableEntityResponse({
+    description: 'Unapproved source or conflicting versions',
+  })
   @ApiResponse({ status: 201, description: 'Created' })
   admit(@Body() body: WorkLeavePayrollTimeInputDto, @Req() req: Request) {
     return admitPayrollTimeInput(this.ctx.deps, actorOf(req), body);

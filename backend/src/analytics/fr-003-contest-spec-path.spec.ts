@@ -82,7 +82,10 @@ describe('FR-003 contest spec path POST /analytics/participation/indicators/:val
 
   it('FR-003 is a 201 POST at the spec path under the raise capability', () => {
     expect(
-      Reflect.getMetadata(PATH_METADATA, ParticipationIndicatorContestsController),
+      Reflect.getMetadata(
+        PATH_METADATA,
+        ParticipationIndicatorContestsController,
+      ),
     ).toBe('analytics/participation/indicators');
     expect(Reflect.getMetadata(PATH_METADATA, proto.raise)).toBe(
       ':valueId/contests',
@@ -93,9 +96,9 @@ describe('FR-003 contest spec path POST /analytics/participation/indicators/:val
     expect(Reflect.getMetadata(HTTP_CODE_METADATA, proto.raise)).toBe(
       HttpStatus.CREATED,
     );
-    expect(Reflect.getMetadata(ANALYTICS_CAPABILITY_KEY, proto.raise)).toEqual(
-      ['analytics.participation.contest.raise'],
-    );
+    expect(Reflect.getMetadata(ANALYTICS_CAPABILITY_KEY, proto.raise)).toEqual([
+      'analytics.participation.contest.raise',
+    ]);
     expect(
       Reflect.getMetadata(
         ANALYTICS_CAPABILITY_KEY,
@@ -116,12 +119,12 @@ describe('FR-003 contest spec path POST /analytics/participation/indicators/:val
 
   it('FR-003 validates the body as { intent_id, reason }', async () => {
     const errors = async (body: Record<string, unknown>) =>
-      (await validate(plainToInstance(LmsAnalyticsIndicatorContestDto, body))).map(
-        (e) => e.property,
-      );
-    expect(await errors({ intent_id: INTENT, reason: 'Forum was offline' })).toEqual(
-      [],
-    );
+      (
+        await validate(plainToInstance(LmsAnalyticsIndicatorContestDto, body))
+      ).map((e) => e.property);
+    expect(
+      await errors({ intent_id: INTENT, reason: 'Forum was offline' }),
+    ).toEqual([]);
     expect(await errors({ reason: 'x' })).toContain('intent_id');
     expect(await errors({ intent_id: INTENT, reason: '' })).toContain('reason');
     expect(
@@ -138,7 +141,9 @@ describe('FR-003 contest spec path POST /analytics/participation/indicators/:val
       request(TEACHER, [SCHOOL]) as never,
     );
     expect(result).toEqual({ contestId: 'contest-1' });
-    expect(prisma.participation_indicator_values.findFirst).toHaveBeenCalledWith({
+    expect(
+      prisma.participation_indicator_values.findFirst,
+    ).toHaveBeenCalledWith({
       where: { id: VALUE, tenant_id: TENANT },
       select: { organization_id: true, student_id: true },
     });
@@ -201,12 +206,12 @@ describe('FR-003 contest spec path POST /analytics/participation/indicators/:val
     const prisma = makePrisma();
     const { controller } = makeController(prisma);
     expect(() =>
-      controller.raise(
-        VALUE,
-        { intent_id: INTENT, reason: 'r' },
-        { user: { sub: TEACHER, tenant_id: TENANT } } as never,
-      ),
+      controller.raise(VALUE, { intent_id: INTENT, reason: 'r' }, {
+        user: { sub: TEACHER, tenant_id: TENANT },
+      } as never),
     ).toThrow(ForbiddenException);
-    expect(prisma.participation_indicator_values.findFirst).not.toHaveBeenCalled();
+    expect(
+      prisma.participation_indicator_values.findFirst,
+    ).not.toHaveBeenCalled();
   });
 });

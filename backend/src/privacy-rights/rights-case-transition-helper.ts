@@ -57,9 +57,7 @@ export function planRightsWorkItems(
   }));
   if (caseType === 'ERASURE') return buildErasurePlan(holds);
   const requested = [...new Set(dto.stores ?? [])] as RightsStore[];
-  const held = holds
-    .map((h) => h.store)
-    .filter((s) => !requested.includes(s));
+  const held = holds.map((h) => h.store).filter((s) => !requested.includes(s));
   return [...requested, ...new Set(held)].map((store) => {
     const hold = holds.find((h) => h.store === store);
     return hold

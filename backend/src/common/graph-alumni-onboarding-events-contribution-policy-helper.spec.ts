@@ -64,12 +64,23 @@ const request = (amountMinor: bigint, over = {}) => ({
 describe('graph-alumni-onboarding-events-contribution policy', () => {
   it('BP-BLUEPRINT-0708-AC-001 Graduation with an ignored invitation creates no searchable profile', () => {
     expect(
-      eligibilityVerdict({ awardPublished: true, purposeRef: 'p', legalBasisRef: 'l' }).ok,
+      eligibilityVerdict({
+        awardPublished: true,
+        purposeRef: 'p',
+        legalBasisRef: 'l',
+      }).ok,
     ).toBe(true);
     // Second graduation: no purpose or legal basis -> no eligibility, no invitation.
     expect(
-      eligibilityVerdict({ awardPublished: true, purposeRef: null, legalBasisRef: 'l' }),
-    ).toEqual({ ok: false, code: ErrorCode.ALUMNI_ELIGIBILITY_PURPOSE_MISSING });
+      eligibilityVerdict({
+        awardPublished: true,
+        purposeRef: null,
+        legalBasisRef: 'l',
+      }),
+    ).toEqual({
+      ok: false,
+      code: ErrorCode.ALUMNI_ELIGIBILITY_PURPOSE_MISSING,
+    });
     // Third graduation: unverified destination -> no invitation.
     expect(
       invitationIssueVerdict({
@@ -78,8 +89,16 @@ describe('graph-alumni-onboarding-events-contribution policy', () => {
         channelConsented: true,
         issuedInWindow: 0,
       }),
-    ).toMatchObject({ ok: false, code: ErrorCode.ALUMNI_INVITATION_DESTINATION_UNVERIFIED });
-    for (const outcome of ['DECLINED', 'EXPIRED', 'BOUNCED', 'WITHDRAWN'] as const) {
+    ).toMatchObject({
+      ok: false,
+      code: ErrorCode.ALUMNI_INVITATION_DESTINATION_UNVERIFIED,
+    });
+    for (const outcome of [
+      'DECLINED',
+      'EXPIRED',
+      'BOUNCED',
+      'WITHDRAWN',
+    ] as const) {
       const verdict = invitationOutcomeTransition('INVITED', outcome);
       expect(verdict).toEqual({
         ok: true,
@@ -90,19 +109,27 @@ describe('graph-alumni-onboarding-events-contribution policy', () => {
 
   it('BP-BLUEPRINT-0709-AC-001 Swapped or expired invitation cannot bind a wrong or second alumnus', () => {
     expect(bindingVerdict(binding()).ok).toBe(true);
-    expect(bindingVerdict(binding({ ceremonySubjectMatchesGraduate: false }))).toMatchObject({
+    expect(
+      bindingVerdict(binding({ ceremonySubjectMatchesGraduate: false })),
+    ).toMatchObject({
       code: ErrorCode.ALUMNI_BINDING_REFUSED,
     });
     expect(bindingVerdict(binding({ expiresAt: NOW }))).toMatchObject({
       code: ErrorCode.ALUMNI_INVITATION_EXPIRED,
     });
-    expect(bindingVerdict(binding({ invitationState: 'ACCEPTED' }))).toMatchObject({
+    expect(
+      bindingVerdict(binding({ invitationState: 'ACCEPTED' })),
+    ).toMatchObject({
       code: ErrorCode.ALUMNI_INVITATION_REPLAYED,
     });
-    expect(bindingVerdict(binding({ graduateBoundToOtherPrincipal: true }))).toMatchObject({
+    expect(
+      bindingVerdict(binding({ graduateBoundToOtherPrincipal: true })),
+    ).toMatchObject({
       code: ErrorCode.ALUMNI_BINDING_DUPLICATE,
     });
-    expect(bindingVerdict(binding({ eligibilityState: 'WITHDRAWN' }))).toMatchObject({
+    expect(
+      bindingVerdict(binding({ eligibilityState: 'WITHDRAWN' })),
+    ).toMatchObject({
       code: ErrorCode.ALUMNI_BINDING_REFUSED,
     });
     const choice = fieldChoiceVerdict({
@@ -147,7 +174,12 @@ describe('graph-alumni-onboarding-events-contribution policy', () => {
     ).toEqual({ ok: true, value: { headroomAfterMinor: 0n } });
     for (const bad of [{ currency: 'UGX' }, { purposeRef: 'other' }]) {
       expect(
-        allocationVerdict({ settlement, fund, netAllocatedMinor: 0n, request: request(1n, bad) }),
+        allocationVerdict({
+          settlement,
+          fund,
+          netAllocatedMinor: 0n,
+          request: request(1n, bad),
+        }),
       ).toMatchObject({ code: ErrorCode.FINANCE_FUND_MISMATCH });
     }
     expect(
@@ -171,7 +203,11 @@ describe('graph-alumni-onboarding-events-contribution policy', () => {
     ).toMatchObject({ code: ErrorCode.FINANCE_SETTLEMENT_NOT_AUTHENTIC });
     expect(
       correctionVerdict({
-        original: { fundId: 'f1', amountMinor: 300n, netOfCorrectionsMinor: 300n },
+        original: {
+          fundId: 'f1',
+          amountMinor: 300n,
+          netOfCorrectionsMinor: 300n,
+        },
         deltaMinor: -400n,
         headroomMinor: 0n,
       }).ok,
@@ -181,7 +217,9 @@ describe('graph-alumni-onboarding-events-contribution policy', () => {
       { id: 'c1', fundId: 'f1', amountMinor: -100n, correctsId: 'a1' },
     ];
     // Receipts and reports call the same projection: identical ledger state.
-    expect(ledgerProjection(facts)).toEqual(ledgerProjection([...facts].reverse()));
+    expect(ledgerProjection(facts)).toEqual(
+      ledgerProjection([...facts].reverse()),
+    );
     expect(ledgerProjection(facts).get('f1')).toBe(200n);
   });
 
@@ -200,7 +238,11 @@ describe('graph-alumni-onboarding-events-contribution policy', () => {
       }),
     ).toMatchObject({ code: ErrorCode.ALUMNI_CONTRIBUTION_ACTOR_CONFLICTED });
     expect(
-      serviceAcceptVerdict({ ...base, actorCapabilities: caps(), actorIsOfferingAlumnus: false }),
+      serviceAcceptVerdict({
+        ...base,
+        actorCapabilities: caps(),
+        actorIsOfferingAlumnus: false,
+      }),
     ).toMatchObject({ code: ErrorCode.ALUMNI_CAPABILITY_MISSING });
     expect(
       serviceScheduleVerdict({
@@ -219,7 +261,11 @@ describe('graph-alumni-onboarding-events-contribution policy', () => {
       }),
     ).toEqual({ ok: true, value: { nextState: 'SCHEDULED' } });
     expect(
-      contributionIndeterminateAgeSeconds('SCHEDULED', new Date(NOW.getTime() - 60_000), NOW),
+      contributionIndeterminateAgeSeconds(
+        'SCHEDULED',
+        new Date(NOW.getTime() - 60_000),
+        NOW,
+      ),
     ).toBe(60);
   });
 
@@ -243,7 +289,9 @@ describe('graph-alumni-onboarding-events-contribution policy', () => {
         ...over,
       });
     expect(publish().ok).toBe(true);
-    expect(publish({ requestedVersion: 1 })).toMatchObject({ code: ErrorCode.ALUMNI_VERSION_STALE });
+    expect(publish({ requestedVersion: 1 })).toMatchObject({
+      code: ErrorCode.ALUMNI_VERSION_STALE,
+    });
     expect(publish({ actorCapabilities: caps() }).ok).toBe(false);
     expect(
       publish({ version: { ...version, providerSessionRef: 'provider-x' } }),
@@ -267,7 +315,12 @@ describe('graph-alumni-onboarding-events-contribution policy', () => {
       messaging: false,
     });
     expect(
-      feedbackVerdict({ grant: null, eventId: 'e', participantId: 'p', alreadyResponded: false }),
+      feedbackVerdict({
+        grant: null,
+        eventId: 'e',
+        participantId: 'p',
+        alreadyResponded: false,
+      }),
     ).toMatchObject({ ok: false, code: ErrorCode.ALUMNI_CONSENT_MISSING });
   });
 
@@ -286,7 +339,9 @@ describe('graph-alumni-onboarding-events-contribution policy', () => {
     expect(decide({ evidenceForParticipant: 0 })).toMatchObject({
       code: ErrorCode.ALUMNI_EVENT_EVIDENCE_REQUIRED,
     });
-    expect(decide({ deciderCapabilities: caps('alumni.event.operate') })).toMatchObject({
+    expect(
+      decide({ deciderCapabilities: caps('alumni.event.operate') }),
+    ).toMatchObject({
       code: ErrorCode.ALUMNI_CAPABILITY_MISSING,
     });
     expect(decide({ eventVersionMatches: false }).ok).toBe(false);
@@ -307,7 +362,10 @@ describe('graph-alumni-onboarding-events-contribution policy', () => {
     expect(permissionsFromParticipation().media).toBe(false);
     expect(
       mediaPublishVerdict({
-        actorCapabilities: caps('alumni.event.operate', 'alumni.event.attendance'),
+        actorCapabilities: caps(
+          'alumni.event.operate',
+          'alumni.event.attendance',
+        ),
         actorIsDraftPublisher: true,
         draftAudience: 'A',
         requestedAudience: 'A',
@@ -328,8 +386,12 @@ describe('graph-alumni-onboarding-events-contribution policy', () => {
     expect(checkInVerdict({ ...base, eventMatches: false })).toMatchObject({
       code: ErrorCode.RESOURCE_NOT_FOUND,
     });
-    expect(checkInVerdict({ ...base, participantRegistered: false }).ok).toBe(false);
-    expect(checkInVerdict({ ...base, operatorCapabilities: caps() })).toMatchObject({
+    expect(checkInVerdict({ ...base, participantRegistered: false }).ok).toBe(
+      false,
+    );
+    expect(
+      checkInVerdict({ ...base, operatorCapabilities: caps() }),
+    ).toMatchObject({
       code: ErrorCode.ALUMNI_CAPABILITY_MISSING,
     });
   });
@@ -352,17 +414,34 @@ describe('graph-alumni-onboarding-events-contribution policy', () => {
       code: ErrorCode.ALUMNI_CONSENT_MISSING,
       signal: 'event_media_denied',
     });
-    expect(publish({ requestedAudience: 'PUBLIC' })).toMatchObject({ signal: 'event_media_denied' });
+    expect(publish({ requestedAudience: 'PUBLIC' })).toMatchObject({
+      signal: 'event_media_denied',
+    });
     expect(publish({ actorIsDraftPublisher: false }).ok).toBe(false);
   });
 
   it('BP-BLUEPRINT-0713-SURVEY-AC-001 Feedback requires the exact grant and excludes withdrawn participants', () => {
-    const grant = { eventId: 'e', participantId: 'p', purpose: 'EVENT_FEEDBACK', withdrawnAt: null };
-    expect(feedbackVerdict({ grant, eventId: 'e', participantId: 'p', alreadyResponded: false }).ok).toBe(
-      true,
-    );
+    const grant = {
+      eventId: 'e',
+      participantId: 'p',
+      purpose: 'EVENT_FEEDBACK',
+      withdrawnAt: null,
+    };
     expect(
-      feedbackVerdict({ grant, eventId: 'e', participantId: 'p', alreadyResponded: true }),
+      feedbackVerdict({
+        grant,
+        eventId: 'e',
+        participantId: 'p',
+        alreadyResponded: false,
+      }).ok,
+    ).toBe(true);
+    expect(
+      feedbackVerdict({
+        grant,
+        eventId: 'e',
+        participantId: 'p',
+        alreadyResponded: true,
+      }),
     ).toMatchObject({ code: ErrorCode.ALUMNI_INTENT_REUSED });
     expect(
       feedbackVerdict({
@@ -373,7 +452,12 @@ describe('graph-alumni-onboarding-events-contribution policy', () => {
       }),
     ).toMatchObject({ code: ErrorCode.ALUMNI_CONSENT_MISSING });
     expect(
-      feedbackVerdict({ grant, eventId: 'other', participantId: 'p', alreadyResponded: false }).ok,
+      feedbackVerdict({
+        grant,
+        eventId: 'other',
+        participantId: 'p',
+        alreadyResponded: false,
+      }).ok,
     ).toBe(false);
   });
 
@@ -402,6 +486,9 @@ describe('graph-alumni-onboarding-events-contribution policy', () => {
       code: ErrorCode.ALUMNI_VERSION_STALE,
     });
     expect(dispatch({ authorStillAuthorized: false }).ok).toBe(false);
-    expect(dispatch({ dispatcherCapabilities: caps('alumni.event.thanks.author') }).ok).toBe(false);
+    expect(
+      dispatch({ dispatcherCapabilities: caps('alumni.event.thanks.author') })
+        .ok,
+    ).toBe(false);
   });
 });

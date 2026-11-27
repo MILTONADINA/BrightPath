@@ -7,7 +7,16 @@ import { DenyAllPlacementGrantSource } from './tvet-placement-capability.guard';
 import { PLACEMENT_CASES } from './tvet-placement-case-catalogue';
 import { TvetPlacementCaseController } from './tvet-placement-case.controller';
 import { TvetPlacementCaseService } from './tvet-placement-case.service';
-import { ACTOR, CASE, ORG, PLACEMENT, TENANT, grantAll, harness, open } from './tvet-placement-case.spec-helper';
+import {
+  ACTOR,
+  CASE,
+  ORG,
+  PLACEMENT,
+  TENANT,
+  grantAll,
+  harness,
+  open,
+} from './tvet-placement-case.spec-helper';
 
 function readPrisma() {
   return {
@@ -23,7 +32,8 @@ function readPrisma() {
   };
 }
 const audit = {} as AuditService;
-const svc = (p: unknown, grants = grantAll) => new TvetPlacementCaseService(p as PrismaService, audit, grants);
+const svc = (p: unknown, grants = grantAll) =>
+  new TvetPlacementCaseService(p as PrismaService, audit, grants);
 
 describe('TvetPlacementCaseService reads', () => {
   it('returns the closed catalogue', () => {
@@ -32,12 +42,26 @@ describe('TvetPlacementCaseService reads', () => {
 
   it('lists a keyset page scoped to the placement school, with next cursor', async () => {
     const p = readPrisma();
-    p.placement_cases.findMany.mockResolvedValue([{ id: 'c3' }, { id: 'c2' }, { id: 'c1' }]);
-    const res = await svc(p).list(PLACEMENT, TENANT, ACTOR, { limit: 2, cursor: 'c4' } as never);
-    expect(res).toEqual({ data: [{ id: 'c3' }, { id: 'c2' }], next_cursor: 'c2' });
+    p.placement_cases.findMany.mockResolvedValue([
+      { id: 'c3' },
+      { id: 'c2' },
+      { id: 'c1' },
+    ]);
+    const res = await svc(p).list(PLACEMENT, TENANT, ACTOR, {
+      limit: 2,
+      cursor: 'c4',
+    } as never);
+    expect(res).toEqual({
+      data: [{ id: 'c3' }, { id: 'c2' }],
+      next_cursor: 'c2',
+    });
     expect(p.placement_cases.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: TENANT, organization_id: ORG, placement_id: PLACEMENT },
+        where: {
+          tenant_id: TENANT,
+          organization_id: ORG,
+          placement_id: PLACEMENT,
+        },
         take: 3,
         cursor: { id: 'c4' },
         skip: 1,
@@ -50,25 +74,43 @@ describe('TvetPlacementCaseService reads', () => {
     p.placement_cases.findMany.mockResolvedValue([{ id: 'c1' }]);
     const res = await svc(p).list(PLACEMENT, TENANT, ACTOR, {} as never);
     expect(res).toEqual({ data: [{ id: 'c1' }], next_cursor: null });
-    expect(p.placement_cases.findMany.mock.calls[0][0]).toMatchObject({ take: 21 });
-    expect(p.placement_cases.findMany.mock.calls[0][0]).not.toHaveProperty('cursor');
+    expect(p.placement_cases.findMany.mock.calls[0][0]).toMatchObject({
+      take: 21,
+    });
+    expect(p.placement_cases.findMany.mock.calls[0][0]).not.toHaveProperty(
+      'cursor',
+    );
     await svc(p).list(PLACEMENT, TENANT, ACTOR, { limit: 1000 } as never);
-    expect(p.placement_cases.findMany.mock.calls[1][0]).toMatchObject({ take: 101 });
+    expect(p.placement_cases.findMany.mock.calls[1][0]).toMatchObject({
+      take: 101,
+    });
   });
 
   it('applies the actor organization scope to the placement lookup', async () => {
     const p = readPrisma();
     p.industry_attachments.findFirst.mockResolvedValue(null);
     await expect(
-      svc(p).list(PLACEMENT, TENANT, ACTOR, {} as never, { tenantWide: false, organizationIds: ['org-9'] }),
+      svc(p).list(PLACEMENT, TENANT, ACTOR, {} as never, {
+        tenantWide: false,
+        organizationIds: ['org-9'],
+      }),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(p.industry_attachments.findFirst.mock.calls[0][0].where).toMatchObject({ id: PLACEMENT, tenant_id: TENANT });
+    expect(
+      p.industry_attachments.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({ id: PLACEMENT, tenant_id: TENANT });
     expect(p.placement_cases.findMany).not.toHaveBeenCalled();
   });
 
   it('denies a list without the read capability', async () => {
     const p = readPrisma();
-    await expect(svc(p, new DenyAllPlacementGrantSource()).list(PLACEMENT, TENANT, ACTOR, {} as never)).rejects.toMatchObject({
+    await expect(
+      svc(p, new DenyAllPlacementGrantSource()).list(
+        PLACEMENT,
+        TENANT,
+        ACTOR,
+        {} as never,
+      ),
+    ).rejects.toMatchObject({
       code: ErrorCode.PLACEMENT_CAPABILITY_UNGRANTED,
     });
     expect(p.placement_cases.findMany).not.toHaveBeenCalled();
@@ -90,13 +132,22 @@ describe('TvetPlacementCaseService reads', () => {
   it('answers not-found for an unknown case, a cross-school case or a vanished row', async () => {
     const p = readPrisma();
     p.placement_cases.findFirst.mockResolvedValueOnce(null);
-    await expect(svc(p).read(CASE, TENANT, ACTOR)).rejects.toBeInstanceOf(NotFoundException);
-    p.placement_cases.findFirst.mockResolvedValueOnce({ placement_id: PLACEMENT, organization_id: 'org-2' });
-    await expect(svc(p).read(CASE, TENANT, ACTOR)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(svc(p).read(CASE, TENANT, ACTOR)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    p.placement_cases.findFirst.mockResolvedValueOnce({
+      placement_id: PLACEMENT,
+      organization_id: 'org-2',
+    });
+    await expect(svc(p).read(CASE, TENANT, ACTOR)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
     p.placement_cases.findFirst
       .mockResolvedValueOnce({ placement_id: PLACEMENT, organization_id: ORG })
       .mockResolvedValueOnce(null);
-    await expect(svc(p).read(CASE, TENANT, ACTOR)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(svc(p).read(CASE, TENANT, ACTOR)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('opens and routes through the service', async () => {
@@ -106,7 +157,8 @@ describe('TvetPlacementCaseService reads', () => {
     expect(row).toMatchObject({ kind: 'employer_outage', state: 'open' });
     const route = await s.route(CASE, TENANT, ACTOR, {
       intent_id: 'intent-route-1',
-      route: PLACEMENT_CASES.find((c) => c.kind === 'employer_outage')!.recoveryRoutes[0],
+      route: PLACEMENT_CASES.find((c) => c.kind === 'employer_outage')!
+        .recoveryRoutes[0],
       base_case_version: 1,
       reason: 'Agreed with employer',
     } as never);
@@ -134,9 +186,21 @@ describe('TvetPlacementCaseController', () => {
     expect(c.catalogue()).toBe(PLACEMENT_CASES);
     const dto = open();
     await expect(c.open(PLACEMENT, dto, req as never)).resolves.toBe('o');
-    expect(cases.open).toHaveBeenCalledWith(PLACEMENT, TENANT, ACTOR, dto, scope);
+    expect(cases.open).toHaveBeenCalledWith(
+      PLACEMENT,
+      TENANT,
+      ACTOR,
+      dto,
+      scope,
+    );
     await c.list(PLACEMENT, {} as never, req as never);
-    expect(cases.list).toHaveBeenCalledWith(PLACEMENT, TENANT, ACTOR, {}, scope);
+    expect(cases.list).toHaveBeenCalledWith(
+      PLACEMENT,
+      TENANT,
+      ACTOR,
+      {},
+      scope,
+    );
     await c.read(CASE, req as never);
     expect(cases.read).toHaveBeenCalledWith(CASE, TENANT, ACTOR, scope);
     await c.route(CASE, {} as never, req as never);
@@ -146,6 +210,8 @@ describe('TvetPlacementCaseController', () => {
   it('rejects a request without tenant or actor', () => {
     const c = new TvetPlacementCaseController({ read: jest.fn() } as never);
     expect(() => c.read(CASE, { user: { sub: ACTOR } } as never)).toThrow();
-    expect(() => c.read(CASE, { user: { tenant_id: TENANT } } as never)).toThrow();
+    expect(() =>
+      c.read(CASE, { user: { tenant_id: TENANT } } as never),
+    ).toThrow();
   });
 });

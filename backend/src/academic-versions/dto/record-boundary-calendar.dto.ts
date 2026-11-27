@@ -28,18 +28,27 @@ export class RecordBoundaryCalendarTermDto {
   @MaxLength(120)
   label!: string;
 
-  @ApiProperty({ example: '2027-01-06', description: 'School-local calendar day' })
+  @ApiProperty({
+    example: '2027-01-06',
+    description: 'School-local calendar day',
+  })
   @IsCalendarDate()
   starts_on!: string;
 
-  @ApiProperty({ example: '2027-04-02', description: 'School-local calendar day' })
+  @ApiProperty({
+    example: '2027-04-02',
+    description: 'School-local calendar day',
+  })
   @IsCalendarDate()
   ends_on!: string;
 }
 
 /** Draft one calendar version for an academic year (FR-003, FR-004). */
 export class RecordBoundaryCalendarDraftDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a replay returns the same draft' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a replay returns the same draft',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -57,7 +66,10 @@ export class RecordBoundaryCalendarDraftDto {
 
 /** Deliberate publication of a validated draft (FR-004). */
 export class RecordBoundaryCalendarPublishDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a replay returns the same version' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a replay returns the same version',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -84,7 +96,11 @@ export class RecordBoundaryCalendarListQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ maximum: 2147483647, minimum: 1, description: 'Return versions below this version number' })
+  @ApiPropertyOptional({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Return versions below this version number',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -105,7 +121,8 @@ export class RecordBoundaryCalendarViewDto {
   @ApiProperty({ format: 'uuid' }) academic_year_id!: string;
   @ApiProperty() version_no!: number;
   @ApiProperty({ enum: ['draft', 'published', 'superseded'] }) status!: string;
-  @ApiPropertyOptional({ type: String, nullable: true }) published_at!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) published_at!:
+    string | null;
   @ApiProperty({ type: [RecordBoundaryCalendarTermViewDto] })
   terms!: RecordBoundaryCalendarTermViewDto[];
 }

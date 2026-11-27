@@ -154,9 +154,7 @@ export async function decideTransfer(
           resourceId: row.id,
           changes: { side, decision: dto.decision, intent_id: dto.intent_id },
         });
-        return rule.view(
-          await loadTransfer(tx, tenantId, transferId, leafIds),
-        );
+        return rule.view(await loadTransfer(tx, tenantId, transferId, leafIds));
       },
     ),
   );

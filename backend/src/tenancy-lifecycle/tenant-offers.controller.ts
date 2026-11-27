@@ -29,8 +29,13 @@ export class TenantOffersController {
   constructor(private readonly offers: CommercialOfferService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Approved offers for this tenant, or status "unavailable"' })
-  @ApiResponse({ status: 200, description: '{ status: "unavailable" } or { status: "available", offers }' })
+  @ApiOperation({
+    summary: 'Approved offers for this tenant, or status "unavailable"',
+  })
+  @ApiResponse({
+    status: 200,
+    description: '{ status: "unavailable" } or { status: "available", offers }',
+  })
   getOffers(@Req() req: Request) {
     return this.offers.offersForTenant(requireTenantId(req.user?.tenant_id));
   }

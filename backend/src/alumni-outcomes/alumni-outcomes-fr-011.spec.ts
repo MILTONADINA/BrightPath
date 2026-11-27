@@ -27,10 +27,16 @@ const VALID: MarketingClaimInput = {
 
 describe('FR-011 nonresponse is not unemployment; marketing claims are valid aggregates', () => {
   it('mapping nonresponse to unemployment is rejected', () => {
-    expect(() => assertNonresponseNotOutcome({ NONRESPONSE: 'UNEMPLOYED' })).toThrow(
-      expect.objectContaining({ code: ErrorCode.ALUMNI_OUTCOME_DENOMINATOR_REJECTED }),
+    expect(() =>
+      assertNonresponseNotOutcome({ NONRESPONSE: 'UNEMPLOYED' }),
+    ).toThrow(
+      expect.objectContaining({
+        code: ErrorCode.ALUMNI_OUTCOME_DENOMINATOR_REJECTED,
+      }),
     );
-    expect(() => assertNonresponseNotOutcome({ NONRESPONSE: 'NONRESPONSE' })).not.toThrow();
+    expect(() =>
+      assertNonresponseNotOutcome({ NONRESPONSE: 'NONRESPONSE' }),
+    ).not.toThrow();
     expect(() => assertNonresponseNotOutcome(undefined)).not.toThrow();
   });
 
@@ -44,13 +50,20 @@ describe('FR-011 nonresponse is not unemployment; marketing claims are valid agg
         dataset_fields: ['x'],
         category_mapping: { nonresponse: 'UNEMPLOYED' },
       }),
-    ).toThrow(expect.objectContaining({ code: ErrorCode.ALUMNI_OUTCOME_DENOMINATOR_REJECTED }));
+    ).toThrow(
+      expect.objectContaining({
+        code: ErrorCode.ALUMNI_OUTCOME_DENOMINATOR_REJECTED,
+      }),
+    );
   });
 
   it('OWNER-OUTCOME-001: no outcome claim while the profile disallows it', () => {
-    expect(marketingClaimRejections({ ...VALID, profile_allows_outcome_claims: false })).toEqual([
-      'OWNER_OUTCOME_001_NO_OUTCOME_CLAIM',
-    ]);
+    expect(
+      marketingClaimRejections({
+        ...VALID,
+        profile_allows_outcome_claims: false,
+      }),
+    ).toEqual(['OWNER_OUTCOME_001_NO_OUTCOME_CLAIM']);
   });
 
   it('"90% employed" without methodology, period or valid aggregation is refused', () => {

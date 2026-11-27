@@ -14,10 +14,15 @@ import { communicationRowCells } from '../communication/communication-activation
 export type AcCell = 'APPLIES' | 'PENDING' | `N/A:${string}`;
 export type GlobalAc = `AC-${string}`;
 
-const ac = (n: number): GlobalAc => `AC-${String(n).padStart(3, '0')}` as GlobalAc;
-const range = (a: number, b: number): GlobalAc[] => Array.from({ length: b - a + 1 }, (_, i) => ac(a + i));
+const ac = (n: number): GlobalAc =>
+  `AC-${String(n).padStart(3, '0')}` as GlobalAc;
+const range = (a: number, b: number): GlobalAc[] =>
+  Array.from({ length: b - a + 1 }, (_, i) => ac(a + i));
 
-function cells(applies: GlobalAc[], pending: GlobalAc[]): Readonly<Record<GlobalAc, AcCell>> {
+function cells(
+  applies: GlobalAc[],
+  pending: GlobalAc[],
+): Readonly<Record<GlobalAc, AcCell>> {
   const out: Record<string, AcCell> = {};
   for (const a of applies) out[a] = 'APPLIES';
   for (const p of pending) out[p] = 'PENDING';
@@ -29,7 +34,9 @@ const RELEASE_ROW_CELLS = cells(
   [...range(1, 6), ac(8), ac(9)],
 );
 
-export const TYPED_OFFLINE_REGISTER: Readonly<Record<string, Readonly<Record<GlobalAc, AcCell>>>> = {
+export const TYPED_OFFLINE_REGISTER: Readonly<
+  Record<string, Readonly<Record<GlobalAc, AcCell>>>
+> = {
   'BP-BLUEPRINT-0017-001': cells([ac(13)], range(1, 12)),
   'BP-RELEASE-MANIFEST-001': RELEASE_ROW_CELLS,
   'BP-RELEASE-OPERATIONS-001': RELEASE_ROW_CELLS,
@@ -37,11 +44,13 @@ export const TYPED_OFFLINE_REGISTER: Readonly<Record<string, Readonly<Record<Glo
 };
 
 /** FR-014: a row may activate only when no cell is PENDING (or unknown). */
-export function rowActivationBlockers(rowId: string): GlobalAc[] | 'UNKNOWN_ROW' {
+export function rowActivationBlockers(
+  rowId: string,
+): GlobalAc[] | 'UNKNOWN_ROW' {
   const communication = communicationRowCells(rowId);
   if (communication) {
-    return range(1, 13).filter((a) =>
-      communication[`BP_GLOBAL_${a.replace('-', '_')}`] === 'PENDING',
+    return range(1, 13).filter(
+      (a) => communication[`BP_GLOBAL_${a.replace('-', '_')}`] === 'PENDING',
     );
   }
   const row = TYPED_OFFLINE_REGISTER[rowId];
@@ -69,9 +78,12 @@ const RECEIPT_ALLOWED_FIELDS = [
  * AC-007: a receipt/manifest projection keeps only identifiers, outcome and
  * typed reasons; bodies, signatures, payloads and actor identities are dropped.
  */
-export function redactReceipt(raw: Readonly<Record<string, unknown>>): Record<string, unknown> {
+export function redactReceipt(
+  raw: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const k of RECEIPT_ALLOWED_FIELDS) if (raw[k] !== undefined) out[k] = raw[k];
+  for (const k of RECEIPT_ALLOWED_FIELDS)
+    if (raw[k] !== undefined) out[k] = raw[k];
   return out;
 }
 
@@ -86,25 +98,68 @@ export interface ReleaseSignal {
 
 /** Spec Observability & Operations: no tenant labels; owner per OWNER-OPS-001. */
 export const TYPED_OFFLINE_SIGNALS: readonly ReleaseSignal[] = [
-  { metric: 'operation_gate_denied_total', owner: 'OWNER-OPS-001', threshold: 'review weekly; page on generic-sync write > 0', runbook: 'emergency disable' },
-  { metric: 'catalogue_unmapped_binding_total', owner: 'OWNER-OPS-001', threshold: '> 0 in a production-candidate build blocks and pages', runbook: 'manifest rollback' },
-  { metric: 'manifest_admission_total', owner: 'OWNER-OPS-001', threshold: 'any refused production admission reviewed', runbook: 'manifest rollback' },
-  { metric: 'tcb_fault_total', owner: 'OWNER-OPS-001', threshold: 'any increment pages', runbook: 'key registry unreachable' },
-  { metric: 'outbox_pending_age_seconds', owner: 'OWNER-OPS-001', threshold: 'p95 above envelope freshness warns', runbook: 'indeterminate outbox' },
-  { metric: 'outbox_conflict_total', owner: 'OWNER-OPS-001', threshold: 'indeterminate older than 24 h warns; growth 3 h pages', runbook: 'indeterminate outbox' },
-  { metric: 'revocation_denied_before_effect_total', owner: 'OWNER-OPS-001', threshold: 'weekly review; any effect after revocation is an incident', runbook: 'queued intent after revocation' },
+  {
+    metric: 'operation_gate_denied_total',
+    owner: 'OWNER-OPS-001',
+    threshold: 'review weekly; page on generic-sync write > 0',
+    runbook: 'emergency disable',
+  },
+  {
+    metric: 'catalogue_unmapped_binding_total',
+    owner: 'OWNER-OPS-001',
+    threshold: '> 0 in a production-candidate build blocks and pages',
+    runbook: 'manifest rollback',
+  },
+  {
+    metric: 'manifest_admission_total',
+    owner: 'OWNER-OPS-001',
+    threshold: 'any refused production admission reviewed',
+    runbook: 'manifest rollback',
+  },
+  {
+    metric: 'tcb_fault_total',
+    owner: 'OWNER-OPS-001',
+    threshold: 'any increment pages',
+    runbook: 'key registry unreachable',
+  },
+  {
+    metric: 'outbox_pending_age_seconds',
+    owner: 'OWNER-OPS-001',
+    threshold: 'p95 above envelope freshness warns',
+    runbook: 'indeterminate outbox',
+  },
+  {
+    metric: 'outbox_conflict_total',
+    owner: 'OWNER-OPS-001',
+    threshold: 'indeterminate older than 24 h warns; growth 3 h pages',
+    runbook: 'indeterminate outbox',
+  },
+  {
+    metric: 'revocation_denied_before_effect_total',
+    owner: 'OWNER-OPS-001',
+    threshold: 'weekly review; any effect after revocation is an incident',
+    runbook: 'queued intent after revocation',
+  },
 ];
 
 export function signalDefects(signals: readonly ReleaseSignal[]): string[] {
   return signals
-    .filter((s) => [s.metric, s.owner, s.threshold, s.runbook].some((v) => !v || v.trim() === ''))
+    .filter((s) =>
+      [s.metric, s.owner, s.threshold, s.runbook].some(
+        (v) => !v || v.trim() === '',
+      ),
+    )
     .map((s) => s.metric || '<unnamed>');
 }
 
 // --------------------------------------------- AC-010 / AC-012 rehearsals
 
 /** AC-010: paths that must be rehearsed against the real topology. */
-export const REHEARSAL_PATHS = ['MIXED_VERSION_COEXISTENCE', 'ROLLBACK', 'FEATURE_DISABLE'] as const;
+export const REHEARSAL_PATHS = [
+  'MIXED_VERSION_COEXISTENCE',
+  'ROLLBACK',
+  'FEATURE_DISABLE',
+] as const;
 
 /** AC-012: enforcement boundaries that need a revert/fail/restore/pass proof. */
 export const MUTATION_PROOF_TARGETS = [
@@ -122,8 +177,13 @@ export interface RehearsalRecord {
 }
 
 /** AC-010: every path rehearsed and passed against a named topology. */
-export function missingRehearsals(records: readonly RehearsalRecord[]): string[] {
+export function missingRehearsals(
+  records: readonly RehearsalRecord[],
+): string[] {
   return REHEARSAL_PATHS.filter(
-    (p) => !records.some((r) => r.path === p && r.passed && r.topology_ref.trim() !== ''),
+    (p) =>
+      !records.some(
+        (r) => r.path === p && r.passed && r.topology_ref.trim() !== '',
+      ),
   );
 }

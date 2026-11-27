@@ -50,7 +50,9 @@ import {
 @ApiNotFoundResponse({
   description: 'Not published to the caller, or RELEASE.OPERATION.DISABLED',
 })
-@ApiTooManyRequestsResponse({ description: 'Rate or differencing budget exhausted' })
+@ApiTooManyRequestsResponse({
+  description: 'Rate or differencing budget exhausted',
+})
 @Controller('alumni/directory')
 @UseGuards(SupabaseGuard, AlumniDmOperationGuard)
 @Throttle({ medium: { limit: 30, ttl: 10_000 } })
@@ -81,12 +83,18 @@ export class AlumniDirectoryMentorshipController {
   @ApiOkResponse({ type: AlumniDirectoryCountDto })
   async count(@Req() req: Request, @Query() q: AlumniDirectorySearchQueryDto) {
     const scope = await this.scope.resolve(req, 'alumni.directory.search');
-    return this.directory.count(scope, q.purpose ?? 'DIRECTORY', filtersFromQuery(q));
+    return this.directory.count(
+      scope,
+      q.purpose ?? 'DIRECTORY',
+      filtersFromQuery(q),
+    );
   }
 
   @Get(':profileId')
   @AlumniDmOperation('ALUMNI_DIRECTORY_LOOKUP')
-  @ApiOperation({ summary: 'Direct lookup of published fields (404 when hidden)' })
+  @ApiOperation({
+    summary: 'Direct lookup of published fields (404 when hidden)',
+  })
   @ApiOkResponse({ type: AlumniDirectoryEntryDto })
   async lookup(
     @Req() req: Request,
@@ -100,9 +108,18 @@ export class AlumniDirectoryMentorshipController {
   @Post('exports')
   @HttpCode(202)
   @AlumniDmOperation('ALUMNI_DIRECTORY_EXPORT')
-  @ApiOperation({ summary: 'Export under the same policy (disabled: OWNER-EXPORT-001)' })
-  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: no exports in release 1 (OWNER-EXPORT-001); nothing is exported' })
-  async export(@Req() req: Request, @Body() _body: AlumniDirectoryExportDto): Promise<never> {
+  @ApiOperation({
+    summary: 'Export under the same policy (disabled: OWNER-EXPORT-001)',
+  })
+  @ApiResponse({
+    status: 404,
+    description:
+      'RELEASE.OPERATION.DISABLED: no exports in release 1 (OWNER-EXPORT-001); nothing is exported',
+  })
+  async export(
+    @Req() req: Request,
+    @Body() _body: AlumniDirectoryExportDto,
+  ): Promise<never> {
     await this.scope.resolve(req, 'alumni.directory.export');
     return this.directory.export();
   }

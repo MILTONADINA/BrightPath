@@ -86,7 +86,8 @@ export class FinanceCollectionOperationContractGuard implements CanActivate {
     if (!route) return this.deny('UNROUTED', 'unknown');
     if (!isFinanceMutationMethod(route.method)) return true;
     const contract = findFinanceOperationContract(route.method, route.path);
-    if (!contract) return this.deny('UNDECLARED_CONTRACT', `${route.method} ${route.path}`);
+    if (!contract)
+      return this.deny('UNDECLARED_CONTRACT', `${route.method} ${route.path}`);
     if (contract.status !== 'IMPLEMENTED') {
       return this.deny(
         'CONTRACT_NOT_IMPLEMENTED',
@@ -113,9 +114,9 @@ export class FinanceCollectionOperationContractGuard implements CanActivate {
     context: ExecutionContext,
   ): void {
     if (contract.binding.idempotencyHeader !== 'REQUIRED') return;
-    const req = context
-      .switchToHttp()
-      .getRequest<{ headers?: Record<string, string | string[] | undefined> }>();
+    const req = context.switchToHttp().getRequest<{
+      headers?: Record<string, string | string[] | undefined>;
+    }>();
     const raw =
       req.headers?.['idempotency-key'] ?? req.headers?.['x-idempotency-key'];
     const key = Array.isArray(raw) ? raw[0] : raw;

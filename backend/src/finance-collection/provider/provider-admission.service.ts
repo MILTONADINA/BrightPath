@@ -12,7 +12,8 @@ import {
 } from './provider-admission.register';
 
 /** Injection token so a sandbox harness can supply its own register. */
-export const PROVIDER_ADMISSION_REGISTER = 'FINANCE_COLLECTION_PROVIDER_REGISTER';
+export const PROVIDER_ADMISSION_REGISTER =
+  'FINANCE_COLLECTION_PROVIDER_REGISTER';
 
 /** Requirement rows whose activation gates each provider path (FR-030). */
 export const PROVIDER_ROW = {
@@ -50,7 +51,9 @@ export class ProviderAdmissionService {
     register: readonly ProviderOperationAdmission[] | null = null,
     @Optional()
     @Inject('FINANCE_COLLECTION_ROW_ACTIVATABLE')
-    private readonly rowActivatable: (row: string) => boolean = financeCollectionRowActivatable,
+    private readonly rowActivatable: (
+      row: string,
+    ) => boolean = financeCollectionRowActivatable,
   ) {
     this.register = register ?? PROVIDER_OPERATION_ADMISSIONS;
   }

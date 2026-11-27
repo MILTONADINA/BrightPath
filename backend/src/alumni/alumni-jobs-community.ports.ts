@@ -1,4 +1,8 @@
-import { ConflictException, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { AuditService } from '../audit/audit.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -27,40 +31,60 @@ import type {
  *  - no messaging provider is approved (O-09-1, OWNER-PROVIDER-001).
  */
 export interface AlumniJobsCommunityPorts {
-  flagEnabled(tenantId: string, flag: AlumniJobsCommunityFlag): Promise<boolean>;
+  flagEnabled(
+    tenantId: string,
+    flag: AlumniJobsCommunityFlag,
+  ): Promise<boolean>;
   hasCapability(
     tenantId: string,
     userId: string,
     organizationId: string,
     capability: AlumniJobsCommunityCapability,
   ): Promise<boolean>;
-  posterVerified(tenantId: string, userId: string, organizationId: string): Promise<boolean>;
-  viewerAudience(tenantId: string, userId: string): Promise<ViewerAudience | null>;
+  posterVerified(
+    tenantId: string,
+    userId: string,
+    organizationId: string,
+  ): Promise<boolean>;
+  viewerAudience(
+    tenantId: string,
+    userId: string,
+  ): Promise<ViewerAudience | null>;
   /** The alumni record the signed-in principal is bound to, if any. */
   viewerAlumniId(tenantId: string, userId: string): Promise<string | null>;
   destinationHostPolicy(
     tenantId: string,
     organizationId: string,
   ): Promise<DestinationHostPolicy | null>;
-  forumBinding(tenantId: string, organizationId: string): Promise<ForumBindingFacts | null>;
+  forumBinding(
+    tenantId: string,
+    organizationId: string,
+  ): Promise<ForumBindingFacts | null>;
   providerApproved(tenantId: string, channel: string): Promise<boolean>;
   /** Provider adapter (sandbox only); a timeout answers INDETERMINATE, never SENT. */
-  deliver(tenantId: string, dispatchId: string, channel: string): Promise<'SENT' | 'INDETERMINATE'>;
+  deliver(
+    tenantId: string,
+    dispatchId: string,
+    channel: string,
+  ): Promise<'SENT' | 'INDETERMINATE'>;
 }
 
-export const ALUMNI_JOBS_COMMUNITY_PORTS = Symbol('ALUMNI_JOBS_COMMUNITY_PORTS');
+export const ALUMNI_JOBS_COMMUNITY_PORTS = Symbol(
+  'ALUMNI_JOBS_COMMUNITY_PORTS',
+);
 
-export const UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS: AlumniJobsCommunityPorts = {
-  flagEnabled: async () => false,
-  hasCapability: async () => false,
-  posterVerified: async () => false,
-  viewerAudience: async () => null,
-  viewerAlumniId: async () => null,
-  destinationHostPolicy: async () => null,
-  forumBinding: async () => null,
-  providerApproved: async () => false,
-  deliver: async () => 'INDETERMINATE',
-};
+export const UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS: AlumniJobsCommunityPorts =
+  {
+    flagEnabled: async () => false,
+    hasCapability: async () => false,
+    posterVerified: async () => false,
+    viewerAudience: async () => null,
+    viewerAlumniId: async () => null,
+    destinationHostPolicy: async () => null,
+    forumBinding: async () => null,
+    providerApproved: async () => false,
+    deliver: async () => 'INDETERMINATE',
+  };
 
 export interface AlumniJcDeps {
   prisma: PrismaService;
@@ -76,7 +100,11 @@ export interface AlumniJcActor {
 const signalLogger = new Logger('AlumniJobsCommunitySignals');
 
 /** Signals carry only the signal name and the opaque tenant id (LB-26). */
-export function emitAlumniSignal(signal: AlumniSignal, tenantId: string, value = 1): void {
+export function emitAlumniSignal(
+  signal: AlumniSignal,
+  tenantId: string,
+  value = 1,
+): void {
   signalLogger.warn(JSON.stringify({ signal, tenantId, value }));
 }
 
@@ -107,7 +135,10 @@ export async function requireCapability(
     capability,
   );
   if (!granted) {
-    throw new DomainException(ErrorCode.ALUMNI_CAPABILITY_DENIED, 'Not permitted');
+    throw new DomainException(
+      ErrorCode.ALUMNI_CAPABILITY_DENIED,
+      'Not permitted',
+    );
   }
 }
 

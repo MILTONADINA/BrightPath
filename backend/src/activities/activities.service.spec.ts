@@ -1558,10 +1558,12 @@ describe('ActivitiesService', () => {
       mockPrismaService.activity_participation.updateMany.mockResolvedValue({
         count: 1,
       });
-      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue({
-        id: 'p-old',
-        status: 'active',
-      });
+      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue(
+        {
+          id: 'p-old',
+          status: 'active',
+        },
+      );
 
       const res = await service.enrollStudent({
         studentId: 's1',
@@ -1774,10 +1776,12 @@ describe('ActivitiesService', () => {
       mockPrismaService.activity_participation.updateMany.mockResolvedValue({
         count: 1,
       });
-      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue({
-        id: 'p1',
-        status: 'inactive',
-      });
+      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue(
+        {
+          id: 'p1',
+          status: 'inactive',
+        },
+      );
 
       const result = await service.unenrollStudent('p1', 'tenant-1', 'user-1');
 
@@ -1821,10 +1825,12 @@ describe('ActivitiesService', () => {
       mockPrismaService.activity_participation.updateMany.mockResolvedValue({
         count: 1,
       });
-      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue({
-        id: 'p1',
-        role: 'leader',
-      });
+      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue(
+        {
+          id: 'p1',
+          role: 'leader',
+        },
+      );
 
       const result = await service.updateParticipation(
         'p1',
@@ -1912,10 +1918,12 @@ describe('ActivitiesService', () => {
       mockPrismaService.activity_participation.updateMany.mockResolvedValue({
         count: 1,
       });
-      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue({
-        id: 'p1',
-        status: 'active',
-      });
+      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue(
+        {
+          id: 'p1',
+          status: 'active',
+        },
+      );
 
       const result = await service.updateParticipation(
         'p1',
@@ -1950,10 +1958,12 @@ describe('ActivitiesService', () => {
       mockPrismaService.activity_participation.updateMany.mockResolvedValue({
         count: 1,
       });
-      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue({
-        id: 'p1',
-        status: 'active',
-      });
+      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue(
+        {
+          id: 'p1',
+          status: 'active',
+        },
+      );
 
       await service.updateParticipation(
         'p1',

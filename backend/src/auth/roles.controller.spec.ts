@@ -927,9 +927,11 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
     const prisma = {
       ...reads,
       user_roles: {
-        findMany: jest.fn().mockResolvedValue([
-          { role: 'admin', tenant_id: 'tenant-1', organization_id: SCHOOL_A },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { role: 'admin', tenant_id: 'tenant-1', organization_id: SCHOOL_A },
+          ]),
         findFirst: jest.fn(),
       },
       organizations: {
@@ -945,7 +947,10 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
     };
     const guard = new RolesGuard(reflector as never, prisma as never);
     const warn = jest
-      .spyOn((guard as unknown as { logger: { warn: jest.Mock } }).logger, 'warn')
+      .spyOn(
+        (guard as unknown as { logger: { warn: jest.Mock } }).logger,
+        'warn',
+      )
       .mockImplementation(() => undefined);
     const request: Record<string, unknown> = {
       user: { sub: PRINCIPAL_ID, tenant_id: 'tenant-1' },

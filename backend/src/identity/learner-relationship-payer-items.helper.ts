@@ -392,7 +392,10 @@ async function readPayerRelationships(
 export function delegatedPairs(
   own: readonly { learner_id: string; organization_id: string }[],
 ): { student_id: string; organization_id: string }[] {
-  const seen = new Map<string, { student_id: string; organization_id: string }>();
+  const seen = new Map<
+    string,
+    { student_id: string; organization_id: string }
+  >();
   for (const r of own) {
     seen.set(`${r.organization_id}:${r.learner_id}`, {
       student_id: r.learner_id,

@@ -145,7 +145,13 @@ describe('assessment-assignments-read.helper', () => {
         false,
       );
       await expect(
-        listAssignmentHolders(prisma as never, query as never, undefined, 'tenant-1', actor),
+        listAssignmentHolders(
+          prisma as never,
+          query as never,
+          undefined,
+          'tenant-1',
+          actor,
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(structure.hasLiveSubjectCohortAssignment).toHaveBeenCalledWith(
         prisma,
@@ -163,7 +169,13 @@ describe('assessment-assignments-read.helper', () => {
       (readActor.isSchoolWideReader as jest.Mock).mockReturnValue(true);
       prisma.terms.findFirst.mockResolvedValue(null);
       await expect(
-        listAssignmentHolders(prisma as never, query as never, undefined, 'tenant-1', actor),
+        listAssignmentHolders(
+          prisma as never,
+          query as never,
+          undefined,
+          'tenant-1',
+          actor,
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.terms.findFirst).toHaveBeenCalledWith({
         where: { id: 'p-1', tenant_id: 'tenant-1' },
@@ -178,9 +190,21 @@ describe('assessment-assignments-read.helper', () => {
       );
       prisma.terms.findFirst.mockResolvedValue({ academic_year_id: 'ay-1' });
       prisma.class_subjects.findMany.mockResolvedValue([
-        { id: 'a', teacher_id: 't1', users: { first_name: 'Ann', last_name: 'Lee', preferred_name: null } },
+        {
+          id: 'a',
+          teacher_id: 't1',
+          users: { first_name: 'Ann', last_name: 'Lee', preferred_name: null },
+        },
         { id: 'b', teacher_id: 't1', users: null },
-        { id: 'c', teacher_id: 't2', users: { first_name: 'Bo', last_name: 'X', preferred_name: ' Bobby ' } },
+        {
+          id: 'c',
+          teacher_id: 't2',
+          users: {
+            first_name: 'Bo',
+            last_name: 'X',
+            preferred_name: ' Bobby ',
+          },
+        },
         { id: 'd', teacher_id: 't3', users: null },
         { id: 'e', teacher_id: null, users: null },
       ]);

@@ -52,9 +52,16 @@ export class SchoolRenameService {
           select: { id: true, name: true },
         });
         if (!org) {
-          throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'School not found');
+          throw new DomainException(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            'School not found',
+          );
         }
-        assertScopeCoversOrganization(actorScope, organizationId, 'that school');
+        assertScopeCoversOrganization(
+          actorScope,
+          organizationId,
+          'that school',
+        );
         const replay = replayOrRefuse(
           await tx.school_name_versions.findUnique({
             where: { tenant_id_intent_id: { tenant_id: tenantId, intent_id } },

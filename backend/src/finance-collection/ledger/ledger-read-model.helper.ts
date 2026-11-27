@@ -75,7 +75,10 @@ export async function reconcileByCurrency(
     organizationId?: string;
     currency?: string;
   },
-): Promise<{ currencies: FinanceLedgerCurrencyTotalsDto[]; complete: boolean }> {
+): Promise<{
+  currencies: FinanceLedgerCurrencyTotalsDto[];
+  complete: boolean;
+}> {
   const schools = args.organizationId
     ? args.scope.organizationIds.filter((id) => id === args.organizationId)
     : args.scope.organizationIds;
@@ -130,20 +133,23 @@ export async function reconcileByCurrency(
   for (const g of settlements) {
     const t = bucket(g.currency);
     const v = dec(g._sum.amount);
-    if (g.state === 'captured' || g.state === 'manual') t.settled = t.settled.plus(v);
+    if (g.state === 'captured' || g.state === 'manual')
+      t.settled = t.settled.plus(v);
     else if (g.state !== 'failed') t.not_settled = t.not_settled.plus(v);
   }
   for (const g of allocations) {
     const t = bucket(g.currency);
     const v = dec(g._sum.amount);
-    t.allocated = g.kind === 'allocate' ? t.allocated.plus(v) : t.allocated.minus(v);
+    t.allocated =
+      g.kind === 'allocate' ? t.allocated.plus(v) : t.allocated.minus(v);
   }
   for (const g of adjustments) {
     const t = bucket(g.currency);
     const v = dec(g._sum.amount);
     if (g.kind === 'refund' || g.kind === 'reversal') {
       if (g.status === 'applied') t.returned = t.returned.plus(v);
-      if (g.status === 'requested') t.returns_pending = t.returns_pending.plus(v);
+      if (g.status === 'requested')
+        t.returns_pending = t.returns_pending.plus(v);
     }
     if (g.kind === 'credit' && g.status === 'applied') {
       t.credited = t.credited.plus(v);

@@ -1,4 +1,8 @@
-import { bootstrapDatabaseUrl, isLocalBootstrapHost, runBootstrapCli } from './bootstrap-platform-operator';
+import {
+  bootstrapDatabaseUrl,
+  isLocalBootstrapHost,
+  runBootstrapCli,
+} from './bootstrap-platform-operator';
 import { bootstrapFirstPlatformOperator } from '../auth/role-grants/platform-operator-bootstrap.helper';
 
 jest.mock('../auth/role-grants/platform-operator-bootstrap.helper', () => ({
@@ -7,15 +11,29 @@ jest.mock('../auth/role-grants/platform-operator-bootstrap.helper', () => ({
 
 const boot = bootstrapFirstPlatformOperator as jest.Mock;
 const PRINCIPAL = '123e4567-e89b-42d3-a456-426614174000';
-const ARGS = ['--principal', PRINCIPAL, '--reason', 'first operator', '--i-understand-local-only'];
-const DEV = { NODE_ENV: 'development', DATABASE_URL: 'postgresql://postgres@127.0.0.1:54322/postgres' };
+const ARGS = [
+  '--principal',
+  PRINCIPAL,
+  '--reason',
+  'first operator',
+  '--i-understand-local-only',
+];
+const DEV = {
+  NODE_ENV: 'development',
+  DATABASE_URL: 'postgresql://postgres@127.0.0.1:54322/postgres',
+};
 
 function run(argv: string[], env: Record<string, string | undefined> = DEV) {
   const out: string[] = [];
   const err: string[] = [];
   const close = jest.fn().mockResolvedValue(undefined);
   const createClient = jest.fn(() => ({ client: {} as never, close }));
-  const code = runBootstrapCli(argv, { createClient, out: (l) => out.push(l), err: (l) => err.push(l), environment: env });
+  const code = runBootstrapCli(argv, {
+    createClient,
+    out: (l) => out.push(l),
+    err: (l) => err.push(l),
+    environment: env,
+  });
   return { code, out, err, close, createClient };
 }
 
@@ -26,7 +44,9 @@ describe('bootstrapDatabaseUrl refusals', () => {
     expect(bootstrapDatabaseUrl([], { DATABASE_URL: 'not a url' })).toEqual({
       refusal: 'refused: the database URL is not a valid URL',
     });
-    expect(bootstrapDatabaseUrl([], { DATABASE_URL: 'postgresql:///db' })).toEqual({
+    expect(
+      bootstrapDatabaseUrl([], { DATABASE_URL: 'postgresql:///db' }),
+    ).toEqual({
       refusal: 'refused: the database URL names no host',
     });
   });
@@ -37,19 +57,31 @@ describe('bootstrapDatabaseUrl refusals', () => {
       refusal: expect.stringContaining('not loopback or Docker-internal'),
     });
     expect(
-      bootstrapDatabaseUrl([], { DATABASE_URL: url, BRIGHTPATH_ALLOW_BOOTSTRAP_HOST: 'other.example.com' }),
+      bootstrapDatabaseUrl([], {
+        DATABASE_URL: url,
+        BRIGHTPATH_ALLOW_BOOTSTRAP_HOST: 'other.example.com',
+      }),
     ).toHaveProperty('refusal');
     expect(
-      bootstrapDatabaseUrl([], { DATABASE_URL: url, BRIGHTPATH_ALLOW_BOOTSTRAP_HOST: 'db.example.com' }),
+      bootstrapDatabaseUrl([], {
+        DATABASE_URL: url,
+        BRIGHTPATH_ALLOW_BOOTSTRAP_HOST: 'db.example.com',
+      }),
     ).toEqual({ url });
   });
 
   it('refuses a bad or unset --database-url-env name', () => {
-    expect(bootstrapDatabaseUrl(['--database-url-env', 'lower-case'], {})).toHaveProperty('refusal');
+    expect(
+      bootstrapDatabaseUrl(['--database-url-env', 'lower-case'], {}),
+    ).toHaveProperty('refusal');
     expect(bootstrapDatabaseUrl(['--database-url-env', 'MY_DB'], {})).toEqual({
       refusal: 'refused: MY_DB is not set in the environment',
     });
-    expect(bootstrapDatabaseUrl(['--database-url-env', 'MY_DB'], { MY_DB: DEV.DATABASE_URL })).toEqual({
+    expect(
+      bootstrapDatabaseUrl(['--database-url-env', 'MY_DB'], {
+        MY_DB: DEV.DATABASE_URL,
+      }),
+    ).toEqual({
       url: DEV.DATABASE_URL,
     });
     expect(isLocalBootstrapHost('localhost')).toBe(true);
@@ -59,7 +91,9 @@ describe('bootstrapDatabaseUrl refusals', () => {
 
 describe('runBootstrapCli outcome handling', () => {
   it('reports a thrown Error and a thrown non-Error as a failed bootstrap and still closes the client', async () => {
-    boot.mockRejectedValueOnce(new Error('connection refused')).mockRejectedValueOnce('plain string');
+    boot
+      .mockRejectedValueOnce(new Error('connection refused'))
+      .mockRejectedValueOnce('plain string');
     const a = run(ARGS);
     expect(await a.code).toBe(1);
     expect(a.err).toEqual(['bootstrap failed: connection refused']);
@@ -71,11 +105,16 @@ describe('runBootstrapCli outcome handling', () => {
   });
 
   it('prints the grant id on success and a fixed refusal text on a refused outcome', async () => {
-    boot.mockResolvedValueOnce({ ok: true, grantId: 'g-1' }).mockResolvedValueOnce({ ok: false, reason: 'PRINCIPAL_NOT_FOUND' });
+    boot
+      .mockResolvedValueOnce({ ok: true, grantId: 'g-1' })
+      .mockResolvedValueOnce({ ok: false, reason: 'PRINCIPAL_NOT_FOUND' });
     const ok = run(ARGS);
     expect(await ok.code).toBe(0);
     expect(JSON.parse(ok.out[0])).toEqual({ ok: true, grant_id: 'g-1' });
-    expect(boot).toHaveBeenCalledWith({}, { principalId: PRINCIPAL, reason: 'first operator' });
+    expect(boot).toHaveBeenCalledWith(
+      {},
+      { principalId: PRINCIPAL, reason: 'first operator' },
+    );
     const no = run(ARGS);
     expect(await no.code).toBe(1);
     expect(no.err).toEqual(['refused: no profile exists for that principal']);

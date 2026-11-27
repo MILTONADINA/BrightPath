@@ -32,7 +32,10 @@ import {
 
 /** FR-004 create: one school leaf + one schools profile + taxonomy v1. */
 export class InstitutionModelCreateInstitutionDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (idempotency).' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (idempotency).',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -43,7 +46,8 @@ export class InstitutionModelCreateInstitutionDto {
 
   @ApiProperty({
     enum: INSTITUTION_TYPES,
-    description: 'Classification only. Choosing a type does not turn on features.',
+    description:
+      'Classification only. Choosing a type does not turn on features.',
   })
   @IsIn(INSTITUTION_TYPES)
   institution_type!: (typeof INSTITUTION_TYPES)[number];
@@ -90,7 +94,11 @@ export class InstitutionModelAppendTaxonomyDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, description: 'Version this change was based on (optimistic).', minimum: 1 })
+  @ApiProperty({
+    maximum: 2147483647,
+    description: 'Version this change was based on (optimistic).',
+    minimum: 1,
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -116,7 +124,11 @@ export class InstitutionModelKeysetQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ maximum: 2147483647, description: 'Return versions below this version_no.', minimum: 1 })
+  @ApiPropertyOptional({
+    maximum: 2147483647,
+    description: 'Return versions below this version_no.',
+    minimum: 1,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -128,7 +140,11 @@ export class InstitutionModelKeysetQueryDto {
 // ------------------------------------------------------------- FR-005 policy
 
 export class InstitutionModelAgePolicyDto {
-  @ApiPropertyOptional({ minimum: 1, maximum: 40, description: 'No default: the institution supplies it.' })
+  @ApiPropertyOptional({
+    minimum: 1,
+    maximum: 40,
+    description: 'No default: the institution supplies it.',
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -137,14 +153,18 @@ export class InstitutionModelAgePolicyDto {
 }
 
 export class InstitutionModelGuardianPolicyDto {
-  @ApiPropertyOptional({ description: 'Whether a minor subject needs an active guardian relationship.' })
+  @ApiPropertyOptional({
+    description:
+      'Whether a minor subject needs an active guardian relationship.',
+  })
   @IsOptional()
   @IsBoolean()
   minor_requires_guardian?: boolean;
 
   @ApiPropertyOptional({
     enum: ['explicit_grant_only', 'none'],
-    description: 'Guardian access to an adult subject: only with that adult’s explicit grant, or never.',
+    description:
+      'Guardian access to an adult subject: only with that adult’s explicit grant, or never.',
   })
   @IsOptional()
   @IsIn(['explicit_grant_only', 'none'])
@@ -152,13 +172,19 @@ export class InstitutionModelGuardianPolicyDto {
 }
 
 export class InstitutionModelCalendarPolicyDto {
-  @ApiPropertyOptional({ maxLength: 120, description: 'Reference to the institution calendar definition.' })
+  @ApiPropertyOptional({
+    maxLength: 120,
+    description: 'Reference to the institution calendar definition.',
+  })
   @IsOptional()
   @IsString()
   @Length(1, 120)
   calendar_ref?: string;
 
-  @ApiPropertyOptional({ maxLength: 64, description: 'IANA time zone, e.g. Africa/Lagos.' })
+  @ApiPropertyOptional({
+    maxLength: 64,
+    description: 'IANA time zone, e.g. Africa/Lagos.',
+  })
   @IsOptional()
   @IsString()
   @Length(1, 64)
@@ -166,7 +192,10 @@ export class InstitutionModelCalendarPolicyDto {
 }
 
 export class InstitutionModelGradingPolicyDto {
-  @ApiPropertyOptional({ maxLength: 120, description: 'Reference to the selected grading scheme version.' })
+  @ApiPropertyOptional({
+    maxLength: 120,
+    description: 'Reference to the selected grading scheme version.',
+  })
   @IsOptional()
   @IsString()
   @Length(1, 120)
@@ -179,7 +208,9 @@ export class InstitutionModelAttendancePolicyDto {
   @IsIn(['daily', 'per_session'])
   attendance_mode?: 'daily' | 'per_session';
 
-  @ApiPropertyOptional({ description: 'Notify the guardian of a minor subject’s absence.' })
+  @ApiPropertyOptional({
+    description: 'Notify the guardian of a minor subject’s absence.',
+  })
   @IsOptional()
   @IsBoolean()
   notify_guardian_of_minor_absence?: boolean;
@@ -195,7 +226,12 @@ export class InstitutionModelPublishPolicyDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, nullable: true, type: Number, description: 'Current version_no, or null for the first version.' })
+  @ApiProperty({
+    maximum: 2147483647,
+    nullable: true,
+    type: Number,
+    description: 'Current version_no, or null for the first version.',
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -259,14 +295,18 @@ export class InstitutionModelInstitutionResponseDto {
   @ApiProperty({ format: 'uuid' }) school_id!: string;
   @ApiProperty({ type: InstitutionModelTaxonomyVersionResponseDto })
   taxonomy!: InstitutionModelTaxonomyVersionResponseDto;
-  @ApiProperty({ type: [String], description: 'Always empty: a classification enables nothing.' })
+  @ApiProperty({
+    type: [String],
+    description: 'Always empty: a classification enables nothing.',
+  })
   enabled_operations!: string[];
 }
 
 export class InstitutionModelTaxonomyPageDto {
   @ApiProperty({ type: [InstitutionModelTaxonomyVersionResponseDto] })
   items!: InstitutionModelTaxonomyVersionResponseDto[];
-  @ApiProperty({ nullable: true, type: Number }) next_before_version_no!: number | null;
+  @ApiProperty({ nullable: true, type: Number }) next_before_version_no!:
+    number | null;
 }
 
 export class InstitutionModelPolicyVersionResponseDto {
@@ -274,7 +314,8 @@ export class InstitutionModelPolicyVersionResponseDto {
   @ApiProperty({ format: 'uuid' }) organization_id!: string;
   @ApiProperty() version_no!: number;
   @ApiProperty({ format: 'date-time', type: String }) effective_from!: Date;
-  @ApiProperty({ format: 'date-time', nullable: true, type: String }) effective_to!: Date | null;
+  @ApiProperty({ format: 'date-time', nullable: true, type: String })
+  effective_to!: Date | null;
   @ApiProperty({ type: Object }) age_policy!: Record<string, unknown>;
   @ApiProperty({ type: Object }) guardian_policy!: Record<string, unknown>;
   @ApiProperty({ type: Object }) calendar_policy!: Record<string, unknown>;
@@ -286,7 +327,8 @@ export class InstitutionModelPolicyVersionResponseDto {
 export class InstitutionModelPolicyPageDto {
   @ApiProperty({ type: [InstitutionModelPolicyVersionResponseDto] })
   items!: InstitutionModelPolicyVersionResponseDto[];
-  @ApiProperty({ nullable: true, type: Number }) next_before_version_no!: number | null;
+  @ApiProperty({ nullable: true, type: Number }) next_before_version_no!:
+    number | null;
 }
 
 export class InstitutionModelOperationAccessResponseDto {
@@ -295,9 +337,17 @@ export class InstitutionModelOperationAccessResponseDto {
   @ApiProperty({
     type: String,
     nullable: true,
-    enum: ['row_not_activatable', 'operation_not_admitted', 'dependency_not_admitted'],
+    enum: [
+      'row_not_activatable',
+      'operation_not_admitted',
+      'dependency_not_admitted',
+    ],
   })
   refusal!: string | null;
-  @ApiProperty({ type: Object, isArray: true, description: 'Applicability blockers (cell, reason).' })
+  @ApiProperty({
+    type: Object,
+    isArray: true,
+    description: 'Applicability blockers (cell, reason).',
+  })
   blockers!: Array<{ cell: string; reason: string }>;
 }

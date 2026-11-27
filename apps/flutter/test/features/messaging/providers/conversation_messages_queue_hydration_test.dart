@@ -16,6 +16,7 @@ import '../../../core/offline/sync_service_test_helpers.dart';
 import '../../../helpers/async_wait.dart';
 import '../../../helpers/fake_secure_storage.dart';
 import '../../../helpers/offline_admission_fixtures.dart';
+import '../../../helpers/isolated_sync_queue.dart';
 
 class _MessagingAuth extends AuthNotifier {
   @override
@@ -305,7 +306,7 @@ void main() {
   test(
       '[R101-6 regression] an authoritative empty refresh prevents deleted '
       'messages from returning offline', () async {
-    final queue = SyncQueueManager(storage: FakeSecureStorage());
+    final queue = isolatedSyncQueue(storage: FakeSecureStorage());
     await queue.init();
     final api = _OfflineMessagesApiClient()
       ..messages = [
@@ -381,7 +382,7 @@ void main() {
 
   test('a real HTTP rejection never serves cached conversation history',
       () async {
-    final queue = SyncQueueManager(storage: FakeSecureStorage());
+    final queue = isolatedSyncQueue(storage: FakeSecureStorage());
     await queue.init();
     final api = _OfflineMessagesApiClient()
       ..messages = [

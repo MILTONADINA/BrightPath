@@ -74,8 +74,14 @@ import {
     AuditIntegrityAlertService,
     AuditDisclosureGuard,
     // Feature 78: custody and capability grants fail closed until provisioned.
-    { provide: AUDIT_CHECKPOINT_SIGNER, useValue: unavailableAuditCheckpointSigner },
-    { provide: AUDIT_CHECKPOINT_MIRROR, useValue: unavailableAuditCheckpointMirror },
+    {
+      provide: AUDIT_CHECKPOINT_SIGNER,
+      useValue: unavailableAuditCheckpointSigner,
+    },
+    {
+      provide: AUDIT_CHECKPOINT_MIRROR,
+      useValue: unavailableAuditCheckpointMirror,
+    },
     {
       provide: SECURITY_AUDIT_CAPABILITY_SOURCE,
       useValue: deniedByDefaultSecurityAuditCapabilities,

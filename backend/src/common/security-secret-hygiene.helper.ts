@@ -50,7 +50,9 @@ export function looksSecret(name: string): boolean {
   const upper = name.toUpperCase();
   if (SECRET_WORDS.some((w) => upper.includes(w))) return true;
   // `*_KEY` that is not a publishable/anon key is treated as secret.
-  return /(^|_)KEY$/.test(upper) && !/(ANON|PUBLISHABLE|PUBLIC)_KEY$/.test(upper);
+  return (
+    /(^|_)KEY$/.test(upper) && !/(ANON|PUBLISHABLE|PUBLIC)_KEY$/.test(upper)
+  );
 }
 
 /** FR-007: every public-prefixed, secret-shaped name not on the allowlist. */
@@ -96,7 +98,11 @@ export function scanForCanaries(
 ): CanaryResult {
   const leaks: CanaryResult['leaks'] = [];
   const usable = canaries.filter((c) => c.length >= 16);
-  if (samples.length === 0 || usable.length === 0 || usable.length !== canaries.length)
+  if (
+    samples.length === 0 ||
+    usable.length === 0 ||
+    usable.length !== canaries.length
+  )
     return { pass: false, scanned: samples.length, leaks };
   usable.forEach((canary, index) => {
     const forms = encodings(canary);
@@ -127,7 +133,10 @@ const DSN_PASSWORD = /\b(postgres(?:ql)?:\/\/[^:\s/]+:)[^@\s]+@/gi;
  * caller passes the configured secret values once at startup; nothing here
  * stores or logs them.
  */
-export function redactSecrets(text: string, secretValues: readonly string[] = []): string {
+export function redactSecrets(
+  text: string,
+  secretValues: readonly string[] = [],
+): string {
   let out = text;
   for (const value of secretValues) {
     if (value.length < 8) continue;

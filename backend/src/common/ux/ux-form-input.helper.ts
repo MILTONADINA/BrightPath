@@ -18,7 +18,8 @@ export const UX_AUTOFILL_PROTECTED_KINDS = [
   'guardian_link',
   'destructive_confirmation',
 ] as const;
-export type UxAutofillProtectedKind = (typeof UX_AUTOFILL_PROTECTED_KINDS)[number];
+export type UxAutofillProtectedKind =
+  (typeof UX_AUTOFILL_PROTECTED_KINDS)[number];
 
 export type UxFieldKind =
   | UxAutofillProtectedKind
@@ -32,21 +33,22 @@ export type UxFieldKind =
   | 'free_text';
 
 /** The one autocomplete token each kind may render. */
-export const UX_AUTOCOMPLETE_TOKENS: Readonly<Record<UxFieldKind, string>> = Object.freeze({
-  role: 'off',
-  consent: 'off',
-  payer_link: 'off',
-  guardian_link: 'off',
-  destructive_confirmation: 'off',
-  guardian_email: 'section-guardian email',
-  payer_email: 'section-payer email',
-  person_given_name: 'given-name',
-  person_family_name: 'family-name',
-  person_full_name: 'name',
-  phone: 'tel',
-  address_line: 'street-address',
-  free_text: 'off',
-});
+export const UX_AUTOCOMPLETE_TOKENS: Readonly<Record<UxFieldKind, string>> =
+  Object.freeze({
+    role: 'off',
+    consent: 'off',
+    payer_link: 'off',
+    guardian_link: 'off',
+    destructive_confirmation: 'off',
+    guardian_email: 'section-guardian email',
+    payer_email: 'section-payer email',
+    person_given_name: 'given-name',
+    person_family_name: 'family-name',
+    person_full_name: 'name',
+    phone: 'tel',
+    address_line: 'street-address',
+    free_text: 'off',
+  });
 
 export function autocompleteTokenFor(kind: UxFieldKind): string {
   return UX_AUTOCOMPLETE_TOKENS[kind];
@@ -76,11 +78,16 @@ const TEXTUAL_REQUIRED = /\b(required|must be filled)\b/i;
  * explicitly (absence lets the browser autofill). Guardian and payer emails
  * must not share a token.
  */
-export function auditFormInputs(fields: readonly UxRenderedField[]): UxFormInputViolation[] {
+export function auditFormInputs(
+  fields: readonly UxRenderedField[],
+): UxFormInputViolation[] {
   const v: UxFormInputViolation[] = [];
   const tokens = new Map<string, UxFieldKind>();
   for (const f of fields) {
-    if ((UX_AUTOFILL_PROTECTED_KINDS as readonly string[]).includes(f.kind) && f.autocomplete !== 'off') {
+    if (
+      (UX_AUTOFILL_PROTECTED_KINDS as readonly string[]).includes(f.kind) &&
+      f.autocomplete !== 'off'
+    ) {
       v.push({ field: f.name, rule: 'autofill_on_protected_field' });
     }
     if (f.kind === 'guardian_email' || f.kind === 'payer_email') {
@@ -91,8 +98,12 @@ export function auditFormInputs(fields: readonly UxRenderedField[]): UxFormInput
       }
       tokens.set(token, f.kind);
     }
-    if (!f.label || f.label.trim() === '') v.push({ field: f.name, rule: 'missing_label' });
-    if (f.required && !TEXTUAL_REQUIRED.test(`${f.label} ${f.required_text ?? ''}`)) {
+    if (!f.label || f.label.trim() === '')
+      v.push({ field: f.name, rule: 'missing_label' });
+    if (
+      f.required &&
+      !TEXTUAL_REQUIRED.test(`${f.label} ${f.required_text ?? ''}`)
+    ) {
       v.push({ field: f.name, rule: 'required_not_textual' });
     }
   }

@@ -47,7 +47,9 @@ function fixtureRow(
 
 function fixtureRegister(
   requirementId = FIXTURE_REQUIREMENT,
-  decide: (criterion: string) => Pick<ApplicabilityRow, 'decision' | 'receipt_ref'> = () => ({
+  decide: (
+    criterion: string,
+  ) => Pick<ApplicabilityRow, 'decision' | 'receipt_ref'> = () => ({
     decision: 'APPLIES',
     receipt_ref: null,
   }),
@@ -115,7 +117,9 @@ function expectMalformed(run: () => unknown, rowKey: string): void {
   }
   expect(caught).toBeInstanceOf(DomainException);
   const ex = caught as DomainException;
-  expect(ex.code).toBe(ErrorCode.VALIDATION_DEPARTMENT_ACCEPTANCE_MALFORMED_INPUT);
+  expect(ex.code).toBe(
+    ErrorCode.VALIDATION_DEPARTMENT_ACCEPTANCE_MALFORMED_INPUT,
+  );
   expect(ex.details).toMatchObject({ row_key: rowKey });
 }
 
@@ -169,7 +173,9 @@ describe('graph department acceptance policy helper', () => {
   });
 
   it('keeps the required adverse-category list frozen and complete (FR-003)', () => {
-    expect(Object.isFrozen(DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES)).toBe(true);
+    expect(Object.isFrozen(DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES)).toBe(
+      true,
+    );
     expect(DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES).toHaveLength(12);
     expect(Object.keys(DEPARTMENT_ADVERSE_CATEGORY_LABELS).sort()).toEqual(
       [...DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES].sort(),
@@ -229,7 +235,10 @@ describe('graph department acceptance policy helper', () => {
       );
       const v = run(evidence);
       expect(v.verdict).toBe('REJECTED');
-      expect(codes(v)).toEqual(['DENIAL_ONLY_EVIDENCE', 'MISSING_SUCCESS_PATH']);
+      expect(codes(v)).toEqual([
+        'DENIAL_ONLY_EVIDENCE',
+        'MISSING_SUCCESS_PATH',
+      ]);
     });
 
     it('MISSING_SUCCESS_PATH: adverse proofs that allow cannot stand in for success', () => {
@@ -256,7 +265,9 @@ describe('graph department acceptance policy helper', () => {
 
     it('STALE_EVIDENCE: a changed digest reverts the category to pending', () => {
       const evidence = completeEvidence().map((e) =>
-        e.category === 'wrong_tenant' ? { ...e, current_digest: 'sha256:changed' } : e,
+        e.category === 'wrong_tenant'
+          ? { ...e, current_digest: 'sha256:changed' }
+          : e,
       );
       const v = run(evidence);
       expect(v.verdict).toBe('APPLICABILITY_PENDING');
@@ -264,7 +275,8 @@ describe('graph department acceptance policy helper', () => {
         { code: 'MISSING_ADVERSE_CATEGORY', subject: 'wrong tenant' },
         {
           code: 'STALE_EVIDENCE',
-          subject: 'JEST-CASE backend/src/departments/fixture.spec.ts::wrong_tenant',
+          subject:
+            'JEST-CASE backend/src/departments/fixture.spec.ts::wrong_tenant',
         },
       ]);
     });
@@ -273,7 +285,10 @@ describe('graph department acceptance policy helper', () => {
       const evidence = completeEvidence().map((e) =>
         e.category === 'success_path' ? { ...e, current_digest: null } : e,
       );
-      expect(codes(run(evidence))).toEqual(['MISSING_SUCCESS_PATH', 'STALE_EVIDENCE']);
+      expect(codes(run(evidence))).toEqual([
+        'MISSING_SUCCESS_PATH',
+        'STALE_EVIDENCE',
+      ]);
     });
 
     it('NOT_INDEPENDENT: evidence authored by the implementation author does not count', () => {
@@ -288,16 +303,22 @@ describe('graph department acceptance policy helper', () => {
         { code: 'MISSING_ADVERSE_CATEGORY', subject: 'retention or deletion' },
         {
           code: 'NOT_INDEPENDENT',
-          subject: 'JEST-CASE backend/src/departments/fixture.spec.ts::retention_or_deletion',
+          subject:
+            'JEST-CASE backend/src/departments/fixture.spec.ts::retention_or_deletion',
         },
       ]);
     });
 
     it('NOT_INDEPENDENT: a revoked reviewer is not independent', () => {
       const evidence = completeEvidence().map((e) =>
-        e.category === 'manual_recovery' ? { ...e, author_authority: 'REVOKED' as const } : e,
+        e.category === 'manual_recovery'
+          ? { ...e, author_authority: 'REVOKED' as const }
+          : e,
       );
-      expect(codes(run(evidence))).toEqual(['MISSING_ADVERSE_CATEGORY', 'NOT_INDEPENDENT']);
+      expect(codes(run(evidence))).toEqual([
+        'MISSING_ADVERSE_CATEGORY',
+        'NOT_INDEPENDENT',
+      ]);
     });
 
     it('an independent item clears a category even when a self-authored one exists', () => {
@@ -324,14 +345,20 @@ describe('graph department acceptance policy helper', () => {
         completeEvidence().filter((e) => e.category !== category),
         [
           ...fixtureRegister(),
-          { requirement_id: 'BP-BLUEPRINT-0171-001', criterion: category, decision, receipt_ref },
+          {
+            requirement_id: 'BP-BLUEPRINT-0171-001',
+            criterion: category,
+            decision,
+            receipt_ref,
+          },
         ],
       )[0];
 
     it('an adverse category decided NOT_APPLICABLE with a receipt needs no evidence', () => {
-      expect(withCategory('correction_or_appeal', 'NOT_APPLICABLE', 'receipt:x').verdict).toBe(
-        'EVIDENCED',
-      );
+      expect(
+        withCategory('correction_or_appeal', 'NOT_APPLICABLE', 'receipt:x')
+          .verdict,
+      ).toBe('EVIDENCED');
     });
 
     it('a PENDING adverse category decision is named', () => {
@@ -344,19 +371,37 @@ describe('graph department acceptance policy helper', () => {
 
     it('offline is NOT_APPLICABLE only when the receipt cites the online-only profile', () => {
       expect(
-        withCategory('offline_restart_or_conflict', 'NOT_APPLICABLE', `profile:${FIXTURE_PROFILE}`)
-          .verdict,
+        withCategory(
+          'offline_restart_or_conflict',
+          'NOT_APPLICABLE',
+          `profile:${FIXTURE_PROFILE}`,
+        ).verdict,
       ).toBe('EVIDENCED');
-      const uncited = withCategory('offline_restart_or_conflict', 'NOT_APPLICABLE', 'receipt:x');
+      const uncited = withCategory(
+        'offline_restart_or_conflict',
+        'NOT_APPLICABLE',
+        'receipt:x',
+      );
       expect(uncited.verdict).toBe('REJECTED');
       expect(uncited.reasons).toEqual(
         expect.arrayContaining([
-          { code: 'NOT_APPLICABLE_WITHOUT_RECEIPT', subject: 'offline restart or conflict' },
-          { code: 'MISSING_ADVERSE_CATEGORY', subject: 'offline restart or conflict' },
+          {
+            code: 'NOT_APPLICABLE_WITHOUT_RECEIPT',
+            subject: 'offline restart or conflict',
+          },
+          {
+            code: 'MISSING_ADVERSE_CATEGORY',
+            subject: 'offline restart or conflict',
+          },
         ]),
       );
       expect(
-        withCategory('offline_restart_or_conflict', 'NOT_APPLICABLE', 'profile:x', null).verdict,
+        withCategory(
+          'offline_restart_or_conflict',
+          'NOT_APPLICABLE',
+          'profile:x',
+          null,
+        ).verdict,
       ).toBe('REJECTED');
     });
   });
@@ -365,17 +410,27 @@ describe('graph department acceptance policy helper', () => {
     it('a shared test counts only when it names both operation ids and each AC', () => {
       const second = 'backend:PATCH /api/v1/departments/:id';
       const shared = completeEvidence({
-        catalogue_operation_ids: ['backend:GET /api/v1/departments/:id', second],
+        catalogue_operation_ids: [
+          'backend:GET /api/v1/departments/:id',
+          second,
+        ],
       });
       const verdicts = assertDepartmentAcceptance(
         [fixtureRow(), fixtureRow({ catalogue_operation_id: second })],
         shared,
         fixtureRegister(),
       );
-      expect(verdicts.map((v) => v.verdict)).toEqual(['EVIDENCED', 'EVIDENCED']);
+      expect(verdicts.map((v) => v.verdict)).toEqual([
+        'EVIDENCED',
+        'EVIDENCED',
+      ]);
 
       const missingAc = assertDepartmentAcceptance(
-        [fixtureRow({ acceptance_ids: ['BP-BLUEPRINT-0171-AC-001', 'BP-X-AC-002'] })],
+        [
+          fixtureRow({
+            acceptance_ids: ['BP-BLUEPRINT-0171-AC-001', 'BP-X-AC-002'],
+          }),
+        ],
         completeEvidence(),
         fixtureRegister(),
       )[0];
@@ -392,7 +447,11 @@ describe('graph department acceptance policy helper', () => {
           receipt_ref: null,
         },
       ];
-      const [v] = assertDepartmentAcceptance([fixtureRow()], completeEvidence(), register);
+      const [v] = assertDepartmentAcceptance(
+        [fixtureRow()],
+        completeEvidence(),
+        register,
+      );
       expect(v.reasons).toEqual([
         { code: 'MISSING_APPLICABILITY', subject: 'BP_GLOBAL_AC_014' },
       ]);
@@ -400,8 +459,14 @@ describe('graph department acceptance policy helper', () => {
 
     it('duplicate evidence items are deduplicated deterministically', () => {
       const evidence = [...completeEvidence(), ...completeEvidence()];
-      expect(assertDepartmentAcceptance([fixtureRow()], evidence, fixtureRegister())).toEqual(
-        assertDepartmentAcceptance([fixtureRow()], completeEvidence(), fixtureRegister()),
+      expect(
+        assertDepartmentAcceptance([fixtureRow()], evidence, fixtureRegister()),
+      ).toEqual(
+        assertDepartmentAcceptance(
+          [fixtureRow()],
+          completeEvidence(),
+          fixtureRegister(),
+        ),
       );
     });
   });
@@ -410,11 +475,16 @@ describe('graph department acceptance policy helper', () => {
     it('output is deep-equal across invocations with shuffled input order', () => {
       const rows = [
         fixtureRow(),
-        fixtureRow({ catalogue_operation_id: 'backend:DELETE /api/v1/departments/:id' }),
+        fixtureRow({
+          catalogue_operation_id: 'backend:DELETE /api/v1/departments/:id',
+        }),
         fixtureRow({ requirement_id: 'BP-OTHER-ROW-001' }),
       ];
       const evidence = completeEvidence().slice(0, 7);
-      const register = [...fixtureRegister(), ...fixtureRegister('BP-OTHER-ROW-001')];
+      const register = [
+        ...fixtureRegister(),
+        ...fixtureRegister('BP-OTHER-ROW-001'),
+      ];
       const first = assertDepartmentAcceptance(rows, evidence, register);
       const second = assertDepartmentAcceptance(
         [...rows].reverse(),
@@ -442,7 +512,12 @@ describe('graph department acceptance policy helper', () => {
 
     it('duplicate row key', () => {
       expectMalformed(
-        () => assertDepartmentAcceptance([fixtureRow(), fixtureRow()], [], fixtureRegister()),
+        () =>
+          assertDepartmentAcceptance(
+            [fixtureRow(), fixtureRow()],
+            [],
+            fixtureRegister(),
+          ),
         key,
       );
     });
@@ -451,7 +526,11 @@ describe('graph department acceptance policy helper', () => {
       expectMalformed(
         () =>
           assertDepartmentAcceptance(
-            [fixtureRow({ catalogue_operation_id: 'backend:GET /api/v1/departments/*' })],
+            [
+              fixtureRow({
+                catalogue_operation_id: 'backend:GET /api/v1/departments/*',
+              }),
+            ],
             [],
             [],
           ),
@@ -471,28 +550,45 @@ describe('graph department acceptance policy helper', () => {
       );
       expectMalformed(
         () =>
-          assertDepartmentAcceptance([fixtureRow({ requirement_id: 'BP-BLUEPRINT-0171' })], [], []),
+          assertDepartmentAcceptance(
+            [fixtureRow({ requirement_id: 'BP-BLUEPRINT-0171' })],
+            [],
+            [],
+          ),
         'BP-BLUEPRINT-0171|backend:GET /api/v1/departments/:id',
       );
     });
 
     it('missing implementation authors', () => {
       expectMalformed(
-        () => assertDepartmentAcceptance([fixtureRow({ implementation_authors: [] })], [], []),
+        () =>
+          assertDepartmentAcceptance(
+            [fixtureRow({ implementation_authors: [] })],
+            [],
+            [],
+          ),
         key,
       );
     });
 
     it('unknown evidence category', () => {
-      const bad = { ...fixtureEvidence('wrong_tenant'), category: 'vibes' } as never;
+      const bad = {
+        ...fixtureEvidence('wrong_tenant'),
+        category: 'vibes',
+      } as never;
       expectMalformed(
-        () => assertDepartmentAcceptance([fixtureRow()], [bad], fixtureRegister()),
+        () =>
+          assertDepartmentAcceptance([fixtureRow()], [bad], fixtureRegister()),
         'JEST-CASE backend/src/departments/fixture.spec.ts::wrong_tenant',
       );
     });
 
     it('missing receipt reference field', () => {
-      const cell = { requirement_id: 'BP-BLUEPRINT-0171-001', criterion: 'BP_GLOBAL_AC_001', decision: 'APPLIES' } as never;
+      const cell = {
+        requirement_id: 'BP-BLUEPRINT-0171-001',
+        criterion: 'BP_GLOBAL_AC_001',
+        decision: 'APPLIES',
+      } as never;
       expectMalformed(
         () => assertDepartmentAcceptance([fixtureRow()], [], [cell]),
         'BP-BLUEPRINT-0171-001|BP_GLOBAL_AC_001',
@@ -520,24 +616,50 @@ describe('graph department acceptance policy helper', () => {
     it('parses APPLIES, PENDING and N/A:<receipt> cells', () => {
       const csv = `${header}\n1,P,ATOMIC,BP-BLUEPRINT-0171-001,APPLIES,N/A:receipt-9\n1,P,ATOMIC,BP-OTHER-ROW-001,PENDING,N/A\n`;
       expect(parseDepartmentAcceptanceRegister(csv)).toEqual([
-        { requirement_id: 'BP-BLUEPRINT-0171-001', criterion: 'BP_GLOBAL_AC_001', decision: 'APPLIES', receipt_ref: null },
-        { requirement_id: 'BP-BLUEPRINT-0171-001', criterion: 'BP_GLOBAL_AC_002', decision: 'NOT_APPLICABLE', receipt_ref: 'receipt-9' },
-        { requirement_id: 'BP-OTHER-ROW-001', criterion: 'BP_GLOBAL_AC_001', decision: 'PENDING', receipt_ref: null },
-        { requirement_id: 'BP-OTHER-ROW-001', criterion: 'BP_GLOBAL_AC_002', decision: 'NOT_APPLICABLE', receipt_ref: null },
+        {
+          requirement_id: 'BP-BLUEPRINT-0171-001',
+          criterion: 'BP_GLOBAL_AC_001',
+          decision: 'APPLIES',
+          receipt_ref: null,
+        },
+        {
+          requirement_id: 'BP-BLUEPRINT-0171-001',
+          criterion: 'BP_GLOBAL_AC_002',
+          decision: 'NOT_APPLICABLE',
+          receipt_ref: 'receipt-9',
+        },
+        {
+          requirement_id: 'BP-OTHER-ROW-001',
+          criterion: 'BP_GLOBAL_AC_001',
+          decision: 'PENDING',
+          receipt_ref: null,
+        },
+        {
+          requirement_id: 'BP-OTHER-ROW-001',
+          criterion: 'BP_GLOBAL_AC_002',
+          decision: 'NOT_APPLICABLE',
+          receipt_ref: null,
+        },
       ]);
     });
 
     it('an unparsable register throws the typed error', () => {
       expectMalformed(() => parseDepartmentAcceptanceRegister(''), 'register');
       expectMalformed(
-        () => parseDepartmentAcceptanceRegister(`${header}\n1,P,A,BP-X-ROW-001,MAYBE,APPLIES`),
+        () =>
+          parseDepartmentAcceptanceRegister(
+            `${header}\n1,P,A,BP-X-ROW-001,MAYBE,APPLIES`,
+          ),
         'register line 2',
       );
       expectMalformed(
         () => parseDepartmentAcceptanceRegister(`${header}\n1,P,A`),
         'register line 2',
       );
-      expectMalformed(() => parseDepartmentAcceptanceRegister('a,b\n1,2'), 'register');
+      expectMalformed(
+        () => parseDepartmentAcceptanceRegister('a,b\n1,2'),
+        'register',
+      );
     });
   });
 
@@ -566,9 +688,11 @@ describe('graph department acceptance policy helper', () => {
       expect(lines.length).toBe(verdicts[0].reasons.length);
       for (const line of lines) {
         expect(line).toContain('REJECTED');
-        expect(DEPARTMENT_ACCEPTANCE_REASON_CODES.some((c) => line.includes(`| ${c} |`))).toBe(
-          true,
-        );
+        expect(
+          DEPARTMENT_ACCEPTANCE_REASON_CODES.some((c) =>
+            line.includes(`| ${c} |`),
+          ),
+        ).toBe(true);
         expect(line).not.toMatch(/\u001b\[/);
       }
       expect(departmentAcceptanceExitCode(verdicts)).toBe(1);
@@ -576,18 +700,32 @@ describe('graph department acceptance policy helper', () => {
 
     it('each reason code renders the registered copy naming the item and next action', () => {
       expect(
-        departmentAcceptanceReasonCopy({ code: 'DENIAL_ONLY_EVIDENCE', subject: 'success path' }),
+        departmentAcceptanceReasonCopy({
+          code: 'DENIAL_ONLY_EVIDENCE',
+          subject: 'success path',
+        }),
       ).toBe(
         'Rejected: the only evidence is that production denies the route. Add a success-path proof and the missing adverse cases.',
       );
       expect(
-        departmentAcceptanceReasonCopy({ code: 'MISSING_ADVERSE_CATEGORY', subject: 'sibling school' }),
-      ).toBe('Pending: no evidence for category `sibling school`. Add an independent test and re-run.');
-      expect(departmentAcceptanceReasonCopy({ code: 'STALE_EVIDENCE', subject: 'x' })).toBe(
-        'Pending: the test changed since it was reviewed. Re-review it.',
+        departmentAcceptanceReasonCopy({
+          code: 'MISSING_ADVERSE_CATEGORY',
+          subject: 'sibling school',
+        }),
+      ).toBe(
+        'Pending: no evidence for category `sibling school`. Add an independent test and re-run.',
       );
+      expect(
+        departmentAcceptanceReasonCopy({
+          code: 'STALE_EVIDENCE',
+          subject: 'x',
+        }),
+      ).toBe('Pending: the test changed since it was reviewed. Re-review it.');
       for (const code of DEPARTMENT_ACCEPTANCE_REASON_CODES) {
-        const copy = departmentAcceptanceReasonCopy({ code, subject: 'subject-x' });
+        const copy = departmentAcceptanceReasonCopy({
+          code,
+          subject: 'subject-x',
+        });
         expect(copy).toMatch(/^(Rejected|Pending): /);
       }
     });
@@ -598,13 +736,17 @@ describe('graph department acceptance policy helper', () => {
         completeEvidence(),
         fixtureRegister(),
       );
-      expect(renderDepartmentAcceptanceReport(verdicts)).toContain('| EVIDENCED | - |');
+      expect(renderDepartmentAcceptanceReport(verdicts)).toContain(
+        '| EVIDENCED | - |',
+      );
       expect(departmentAcceptanceExitCode(verdicts)).toBe(0);
     });
 
     it('caps a page at 100 table rows', () => {
       const rows = Array.from({ length: 30 }, (_, i) =>
-        fixtureRow({ catalogue_operation_id: `backend:GET /api/v1/departments/r${i}` }),
+        fixtureRow({
+          catalogue_operation_id: `backend:GET /api/v1/departments/r${i}`,
+        }),
       );
       const verdicts = assertDepartmentAcceptance(rows, [], fixtureRegister());
       const page1 = renderDepartmentAcceptanceReport(verdicts, 1);

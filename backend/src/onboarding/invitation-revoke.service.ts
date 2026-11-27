@@ -49,8 +49,7 @@ export class InvitationRevokeService {
       ) {
         throw new ConflictException({
           code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
-          message:
-            'This intent id is already bound to a different revocation.',
+          message: 'This intent id is already bound to a different revocation.',
         });
       }
       return this.revoked(replay.invitation_id, replay.revoked_version);
@@ -63,7 +62,10 @@ export class InvitationRevokeService {
     );
     await assertActorMayRevoke(this.prisma, actor, invitation);
 
-    if (invitation.status !== 'pending' || isExpiredInvitation(invitation, new Date())) {
+    if (
+      invitation.status !== 'pending' ||
+      isExpiredInvitation(invitation, new Date())
+    ) {
       const outcome: InvitationRevokeAuditOutcome = isExpiredInvitation(
         invitation,
         new Date(),

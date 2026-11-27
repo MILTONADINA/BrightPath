@@ -6,7 +6,10 @@ import { ErrorCode } from '../../common/errors/error-codes';
 export type MessageVersionRow = message_versions;
 type Tx = Prisma.TransactionClient;
 
-export function messageContentDigest(kind: string, content: string | null): string {
+export function messageContentDigest(
+  kind: string,
+  content: string | null,
+): string {
   return `sha256:${createHash('sha256')
     .update(JSON.stringify([kind, content]))
     .digest('hex')}`;
@@ -16,14 +19,22 @@ export function messageContentDigest(kind: string, content: string | null): stri
  * Load the message in the caller tenant WITHOUT the is_deleted filter, so a
  * repeated retraction resolves idempotently. Missing = 404 (no oracle).
  */
-export async function loadVersionedMessage(tx: Tx, messageId: string, tenantId: string) {
+export async function loadVersionedMessage(
+  tx: Tx,
+  messageId: string,
+  tenantId: string,
+) {
   const message = await tx.conversation_messages.findFirst({
     where: { id: messageId, tenant_id: tenantId },
   });
   if (!message) {
-    throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Message not found', {
-      messageId,
-    });
+    throw new DomainException(
+      ErrorCode.RESOURCE_NOT_FOUND,
+      'Message not found',
+      {
+        messageId,
+      },
+    );
   }
   return message;
 }
@@ -70,14 +81,21 @@ export async function currentConversationAudience(
   const rows = await tx.conversation_participants.findMany({
     // prisma-scan-allow-unbounded: one conversation's membership; the edit
     // audience must be complete, a page could silently drop a recipient.
-    where: { conversation_id: conversationId, tenant_id: tenantId, left_at: null },
+    where: {
+      conversation_id: conversationId,
+      tenant_id: tenantId,
+      left_at: null,
+    },
     select: { user_id: true },
   });
   return rows.map((row) => row.user_id).sort();
 }
 
 /** Intersection only: an edit can narrow the audience, never broaden it. */
-export function narrowedAudience(original: readonly string[], current: readonly string[]): string[] {
+export function narrowedAudience(
+  original: readonly string[],
+  current: readonly string[],
+): string[] {
   const now = new Set(current);
   return [...new Set(original)].filter((id) => now.has(id)).sort();
 }
@@ -89,7 +107,11 @@ export async function latestMessageVersion(
   messageId: string,
 ): Promise<MessageVersionRow | null> {
   return tx.message_versions.findFirst({
-    where: { tenant_id: tenantId, organization_id: organizationId, message_id: messageId },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      message_id: messageId,
+    },
     orderBy: { version_no: 'desc' },
   });
 }
@@ -111,7 +133,12 @@ export async function ensureOriginalMessageVersion(
   },
   organizationId: string,
 ): Promise<MessageVersionRow> {
-  const latest = await latestMessageVersion(tx, message.tenant_id, organizationId, message.id);
+  const latest = await latestMessageVersion(
+    tx,
+    message.tenant_id,
+    organizationId,
+    message.id,
+  );
   if (latest) return latest;
   const audience = await currentConversationAudience(
     tx,
@@ -147,6 +174,8 @@ export function staleBase(currentVersion?: number): DomainException {
   return new DomainException(
     ErrorCode.MESSAGE_VERSION_STALE_BASE,
     'The message changed since this version was read.',
-    currentVersion === undefined ? undefined : { current_version: currentVersion },
+    currentVersion === undefined
+      ? undefined
+      : { current_version: currentVersion },
   );
 }

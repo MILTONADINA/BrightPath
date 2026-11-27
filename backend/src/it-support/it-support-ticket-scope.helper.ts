@@ -7,19 +7,40 @@
  * authority. Legacy `tenant_settings` it_ticket_* rows are backfilled by the
  * migration and are no longer read here (they stay read-only for one release).
  */
-import { ICT_CAPABILITY, ICT_OPERATION } from '../common/capabilities/ict-support.capabilities';
-import { decodeCreatedAtCursor, createdAtCursorArgs, toCursorPage } from '../common/keyset-pagination.helper';
+import {
+  ICT_CAPABILITY,
+  ICT_OPERATION,
+} from '../common/capabilities/ict-support.capabilities';
+import {
+  decodeCreatedAtCursor,
+  createdAtCursorArgs,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import type { IctSupportTicketDto, IctSupportTicketPageDto } from './dto/ict-ticket-response.dto';
+import type {
+  IctSupportTicketDto,
+  IctSupportTicketPageDto,
+} from './dto/ict-ticket-response.dto';
 import type { IctSupportTicketListQueryDto } from './dto/it-ticket-query.dto';
-import { type IctActorContext, ictNotFound, ictScope, ticketReadWhere } from './tickets/ict-ticket-access.helper';
-import { ICT_TICKET_SELECT, type IctTicketRow, toIctTicketDto } from './tickets/ict-ticket-projection.helper';
+import {
+  type IctActorContext,
+  ictNotFound,
+  ictScope,
+  ticketReadWhere,
+} from './tickets/ict-ticket-access.helper';
+import {
+  ICT_TICKET_SELECT,
+  type IctTicketRow,
+  toIctTicketDto,
+} from './tickets/ict-ticket-projection.helper';
 
 export const ICT_TICKET_PAGE_DEFAULT = 25;
 export const ICT_TICKET_PAGE_MAX = 100;
 
 export function boundedTicketLimit(limit: number | undefined): number {
-  const value = Number.isInteger(limit) ? (limit as number) : ICT_TICKET_PAGE_DEFAULT;
+  const value = Number.isInteger(limit)
+    ? (limit as number)
+    : ICT_TICKET_PAGE_DEFAULT;
   return Math.min(Math.max(value, 1), ICT_TICKET_PAGE_MAX);
 }
 

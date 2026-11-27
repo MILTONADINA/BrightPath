@@ -91,13 +91,21 @@ describe('US-59.3 an asset returns to service only from accepted work', () => {
 
   it('does not gate a move to an out-of-service status or between in-service statuses', async () => {
     const prisma = db({ open: [{ id: ORDER, work_order_version: 2 }] });
-    await assertReturnToServiceAllowed(prisma as never, outOfService, 'disposed');
+    await assertReturnToServiceAllowed(
+      prisma as never,
+      outOfService,
+      'disposed',
+    );
     await assertReturnToServiceAllowed(
       prisma as never,
       { ...outOfService, status: 'in_use' },
       'assigned',
     );
-    await assertReturnToServiceAllowed(prisma as never, outOfService, undefined);
+    await assertReturnToServiceAllowed(
+      prisma as never,
+      outOfService,
+      undefined,
+    );
     expect(prisma.maintenance_requests.findMany).not.toHaveBeenCalled();
   });
 

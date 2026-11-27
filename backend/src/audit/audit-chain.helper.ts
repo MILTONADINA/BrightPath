@@ -13,7 +13,10 @@ import {
   minimizeIpAddress,
   type RawAuditFactRow,
 } from '../common/graph-security-audit-redaction.helper';
-import type { AuditCheckpointMirror, AuditCheckpointSigner } from './audit-checkpoint.port';
+import type {
+  AuditCheckpointMirror,
+  AuditCheckpointSigner,
+} from './audit-checkpoint.port';
 
 /**
  * FR-004 / FR-007 chain persistence. Sequence allocation is serialized per
@@ -70,15 +73,28 @@ async function lockChainHead(tx: Tx, tenantId: string): Promise<ChainHead> {
   return rows[0];
 }
 
-async function saveChainHead(tx: Tx, tenantId: string, sequence: number, hash: string) {
+async function saveChainHead(
+  tx: Tx,
+  tenantId: string,
+  sequence: number,
+  hash: string,
+) {
   await tx.audit_chain_heads.updateMany({
     where: { chain_scope: auditChainScope(tenantId), tenant_id: tenantId },
-    data: { last_sequence: BigInt(sequence), last_hash: hash, updated_at: new Date() },
+    data: {
+      last_sequence: BigInt(sequence),
+      last_hash: hash,
+      updated_at: new Date(),
+    },
   });
 }
 
 /** Chain columns for one fact; shared with the platform chain helper. */
-export function chainFields(row: RawAuditFactRow, sequence: number, prevHash: string) {
+export function chainFields(
+  row: RawAuditFactRow,
+  sequence: number,
+  prevHash: string,
+) {
   const input = auditFactHashInput(row, sequence);
   return {
     chain_scope: input.chain_scope,
@@ -104,7 +120,11 @@ export async function sealPendingAuditFacts(
   return prisma.$transaction(async (tx) => {
     const head = await lockChainHead(tx, tenantId);
     const pending = await tx.audit_logs.findMany({
-      where: { tenant_id: tenantId, sequence: null, fact_class: 'AUTHORITATIVE' },
+      where: {
+        tenant_id: tenantId,
+        sequence: null,
+        fact_class: 'AUTHORITATIVE',
+      },
       orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
       take: AUDIT_SEAL_BATCH,
       select: AUDIT_FACT_SELECT,
@@ -155,7 +175,11 @@ export async function appendChainedAuditFact(
     },
     select: AUDIT_FACT_SELECT,
   });
-  const fields = chainFields(created as RawAuditFactRow, sequence, head.last_hash);
+  const fields = chainFields(
+    created as RawAuditFactRow,
+    sequence,
+    head.last_hash,
+  );
   await tx.audit_logs.updateMany({
     where: { id: created.id, tenant_id: data.tenant_id, sequence: null },
     data: { ...fields, chain_origin: 'APPEND' },
@@ -211,7 +235,10 @@ export function toCheckpointRef(row: {
   };
 }
 
-export async function latestAuditCheckpoint(prisma: PrismaService, tenantId: string) {
+export async function latestAuditCheckpoint(
+  prisma: PrismaService,
+  tenantId: string,
+) {
   const row = await prisma.audit_chain_checkpoints.findFirst({
     where: { chain_scope: auditChainScope(tenantId), tenant_id: tenantId },
     orderBy: { through_sequence: 'desc' },

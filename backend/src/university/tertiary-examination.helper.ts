@@ -86,9 +86,11 @@ export function reviewTertiaryExamSchemaScope(schemaText: string) {
   return examSchemaScopeSafe(describeTertiaryExamRelations(schemaText));
 }
 
-const EXTENDED = 'backend/src/university/university-exam-adverse-cases-extended.spec.ts';
+const EXTENDED =
+  'backend/src/university/university-exam-adverse-cases-extended.spec.ts';
 const ADVERSE = 'backend/src/university/university-exam-adverse-cases.spec.ts';
-const RESULTS = 'backend/src/university/university-exam-results.service.spec.ts';
+const RESULTS =
+  'backend/src/university/university-exam-results.service.spec.ts';
 
 const covered = (
   case_id: string,
@@ -116,27 +118,65 @@ const blocked = (case_id: string, why: string): AdverseSuiteEntry => ({
  * repository has no source for the case, so activation stays denied.
  */
 export const TERTIARY_EXAM_ADVERSE_SUITE: readonly AdverseSuiteEntry[] = [
-  blocked('applicant_identity_duplicate_or_swap', 'no applicant identity source'),
-  blocked('qualification_equivalency_stale', 'no qualification or equivalency source'),
-  covered('reviewer_conflict', RESULTS, 'conflicted reviewer approval refused; mark unchanged'),
+  blocked(
+    'applicant_identity_duplicate_or_swap',
+    'no applicant identity source',
+  ),
+  blocked(
+    'qualification_equivalency_stale',
+    'no qualification or equivalency source',
+  ),
+  covered(
+    'reviewer_conflict',
+    RESULTS,
+    'conflicted reviewer approval refused; mark unchanged',
+  ),
   blocked('offer_expired_or_corrected', 'no offer entity'),
   blocked(
     'enrolment_idempotency_cross_school_replay',
     'no leaf-school key on exam relations until FR-002 is unblocked',
   ),
-  covered('deferral_withdrawal_race', EXTENDED, 'losing decision refused; winner and history kept'),
+  covered(
+    'deferral_withdrawal_race',
+    EXTENDED,
+    'losing decision refused; winner and history kept',
+  ),
   blocked('award_rule_source_result_correction', 'no award-rule source'),
-  covered('exam_window_boundary', ADVERSE, 'boundary follows the stored inclusive/exclusive policy'),
-  covered('venue_race', EXTENDED, 'withdrawn evidence refuses publication; prior state kept'),
-  covered('seat_race', EXTENDED, 'overlapping learner seat refused despite matching counts'),
+  covered(
+    'exam_window_boundary',
+    ADVERSE,
+    'boundary follows the stored inclusive/exclusive policy',
+  ),
+  covered(
+    'venue_race',
+    EXTENDED,
+    'withdrawn evidence refuses publication; prior state kept',
+  ),
+  covered(
+    'seat_race',
+    EXTENDED,
+    'overlapping learner seat refused despite matching counts',
+  ),
   covered(
     'invigilator_replacement',
     EXTENDED,
     'expired authority or missing acknowledgment refused; history kept',
   ),
-  covered('accommodation_disclosure', ADVERSE, 'only operational fields of a current decision'),
-  covered('script_custody', EXTENDED, 'interruption recorded as an attributable custody gap'),
-  covered('result_supersession', EXTENDED, 'correction inserts a new version; prior version kept'),
+  covered(
+    'accommodation_disclosure',
+    ADVERSE,
+    'only operational fields of a current decision',
+  ),
+  covered(
+    'script_custody',
+    EXTENDED,
+    'interruption recorded as an attributable custody gap',
+  ),
+  covered(
+    'result_supersession',
+    EXTENDED,
+    'correction inserts a new version; prior version kept',
+  ),
 ];
 
 /** Activation review over the manifest: false while any case is blocked. */

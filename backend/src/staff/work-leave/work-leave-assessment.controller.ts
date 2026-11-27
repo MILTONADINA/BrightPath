@@ -48,7 +48,9 @@ import * as WLRes from './dto/work-leave-route-response.dto';
 @ApiTags('Staff Work and Leave')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Capability not granted or separation of duties' })
+@ApiForbiddenResponse({
+  description: 'Capability not granted or separation of duties',
+})
 @ApiNotFoundResponse({ description: 'Not found in caller scope' })
 @Controller('staff/assessments')
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -58,32 +60,58 @@ export class WorkLeaveAssessmentController {
 
   @Post('criteria')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Publish job-related criteria and permitted source kinds' })
-  @ApiCreatedResponse({ description: 'The published criteria version', type: WLRes.StaffWorkLeaveCriteriaVersionResponseDto })
-  publishCriteria(@Body() body: WorkLeavePublishCriteriaDto, @Req() req: Request): Promise<WLRes.StaffWorkLeaveCriteriaVersionResponseDto> {
+  @ApiOperation({
+    summary: 'Publish job-related criteria and permitted source kinds',
+  })
+  @ApiCreatedResponse({
+    description: 'The published criteria version',
+    type: WLRes.StaffWorkLeaveCriteriaVersionResponseDto,
+  })
+  publishCriteria(
+    @Body() body: WorkLeavePublishCriteriaDto,
+    @Req() req: Request,
+  ): Promise<WLRes.StaffWorkLeaveCriteriaVersionResponseDto> {
     return publishCriteria(this.ctx.deps, actorOf(req), body);
   }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Record an assessment, or correct one as a new linked version' })
-  @ApiConflictResponse({ description: 'Conflicted assessor, stale criteria or concurrent correction' })
+  @ApiOperation({
+    summary: 'Record an assessment, or correct one as a new linked version',
+  })
+  @ApiConflictResponse({
+    description: 'Conflicted assessor, stale criteria or concurrent correction',
+  })
   @ApiResponse({ status: 201, description: 'Created' })
   record(@Body() body: WorkLeaveRecordAssessmentDto, @Req() req: Request) {
     return recordAssessment(this.ctx.deps, actorOf(req), body);
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Employee or assessor view: versions, permitted sources, responses, appeals' })
-  @ApiOkResponse({ description: 'Versions, responses and appeals', type: WLRes.StaffWorkLeaveAssessmentViewResponseDto })
-  read(@Param('id', ParseUUIDPipe) assessmentId: string, @Req() req: Request): Promise<WLRes.StaffWorkLeaveAssessmentViewResponseDto> {
+  @ApiOperation({
+    summary:
+      'Employee or assessor view: versions, permitted sources, responses, appeals',
+  })
+  @ApiOkResponse({
+    description: 'Versions, responses and appeals',
+    type: WLRes.StaffWorkLeaveAssessmentViewResponseDto,
+  })
+  read(
+    @Param('id', ParseUUIDPipe) assessmentId: string,
+    @Req() req: Request,
+  ): Promise<WLRes.StaffWorkLeaveAssessmentViewResponseDto> {
     return readAssessment(this.ctx.deps, actorOf(req), assessmentId);
   }
 
   @Post(':id/responses')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Employee response or accommodation request on an exact version' })
-  @ApiCreatedResponse({ description: 'The stored response', type: WLRes.StaffWorkLeaveAssessmentReplyResponseDto })
+  @ApiOperation({
+    summary: 'Employee response or accommodation request on an exact version',
+  })
+  @ApiCreatedResponse({
+    description: 'The stored response',
+    type: WLRes.StaffWorkLeaveAssessmentReplyResponseDto,
+  })
   respond(
     @Param('id', ParseUUIDPipe) assessmentId: string,
     @Body() body: WorkLeaveAssessmentResponseDto,
@@ -95,7 +123,10 @@ export class WorkLeaveAssessmentController {
   @Post(':id/appeals')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Employee appeal of an exact assessment version' })
-  @ApiCreatedResponse({ description: 'The stored appeal', type: WLRes.StaffWorkLeaveAssessmentAppealResponseDto })
+  @ApiCreatedResponse({
+    description: 'The stored appeal',
+    type: WLRes.StaffWorkLeaveAssessmentAppealResponseDto,
+  })
   appeal(
     @Param('id', ParseUUIDPipe) assessmentId: string,
     @Body() body: WorkLeaveAssessmentAppealDto,

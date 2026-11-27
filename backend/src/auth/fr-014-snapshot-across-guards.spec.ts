@@ -31,9 +31,17 @@ const BOB = '30000000-0000-4000-8000-0000000014b1';
 interface World {
   profile: Record<string, unknown> | null;
   tenant: Record<string, unknown> | null;
-  roles: Array<{ role: string; tenant_id: string | null; organization_id: string | null }>;
+  roles: Array<{
+    role: string;
+    tenant_id: string | null;
+    organization_id: string | null;
+  }>;
   requireMfa: boolean;
-  sessions: Array<{ session_token: string; is_active: boolean; ended_at: Date | null }>;
+  sessions: Array<{
+    session_token: string;
+    is_active: boolean;
+    ended_at: Date | null;
+  }>;
   failProfiles?: boolean;
 }
 
@@ -46,7 +54,11 @@ function world(over: Partial<World> = {}) {
       updated_at: new Date('2026-11-01T00:00:00Z'),
       must_change_password: false,
     },
-    tenant: { status: 'active', is_active: true, subscription_status: 'active' },
+    tenant: {
+      status: 'active',
+      is_active: true,
+      subscription_status: 'active',
+    },
     roles: [{ role: 'teacher', tenant_id: TENANT, organization_id: SCHOOL }],
     requireMfa: false,
     sessions: [],
@@ -76,14 +88,20 @@ function world(over: Partial<World> = {}) {
       findFirst: seen('user_roles.findFirst', () => state.roles[0] ?? null),
     },
     organizations: {
-      findFirst: seen('organizations.findFirst', () => ({ id: SCHOOL, type: 'school', is_active: true })),
+      findFirst: seen('organizations.findFirst', () => ({
+        id: SCHOOL,
+        type: 'school',
+        is_active: true,
+      })),
       findMany: seen('organizations.findMany', () => []),
     },
     schools: { findMany: seen('schools.findMany', () => []) },
     access_grants: { findMany: jest.fn().mockResolvedValue([]) },
     access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
     tenant_security_settings: {
-      findUnique: seen('tenant_security_settings.findUnique', () => ({ require_mfa: state.requireMfa })),
+      findUnique: seen('tenant_security_settings.findUnique', () => ({
+        require_mfa: state.requireMfa,
+      })),
     },
     user_mfa: { findFirst: seen('user_mfa.findFirst', () => null) },
     user_sessions: {
@@ -94,7 +112,11 @@ function world(over: Partial<World> = {}) {
       create: seen('user_sessions.create', () => ({})),
     },
     public_users: {
-      findFirst: seen('public_users.findFirst', () => ({ status: 'active', deleted_at: null, tenant_id: TENANT })),
+      findFirst: seen('public_users.findFirst', () => ({
+        status: 'active',
+        deleted_at: null,
+        tenant_id: TENANT,
+      })),
     },
     // US-05.4 (bc707a4da): session elevation is read from auth_mfa_elevations
     // by raw SQL; no row means no elevation (aal1).
@@ -110,7 +132,13 @@ function request(sub = ALICE, extra: Record<string, unknown> = {}) {
     query: {},
     body: {},
     originalUrl: '/api/students',
-    user: { sub, userId: sub, sessionId: 'session-1', iat: 1_800_000_000, ...extra },
+    user: {
+      sub,
+      userId: sub,
+      sessionId: 'session-1',
+      iat: 1_800_000_000,
+      ...extra,
+    },
   };
 }
 
@@ -183,7 +211,9 @@ describe('FR-014 one authorization snapshot across the guard chain', () => {
     const taken = readSnapshot(req);
     expect(taken).toBeDefined();
     // A second build attempt returns the same object.
-    await expect(requestAuthorizationSnapshot(prisma, req)).resolves.toBe(taken);
+    await expect(requestAuthorizationSnapshot(prisma, req)).resolves.toBe(
+      taken,
+    );
     // Feature-05 controllers reuse it rather than taking another.
     await expect(
       new AuthorizationSnapshotService(prisma).forRequest(req, {
@@ -199,17 +229,32 @@ describe('FR-014 one authorization snapshot across the guard chain', () => {
   it('is deep-frozen: no field, role row or MFA section can change after it is taken', async () => {
     const { prisma } = world();
     const req = request();
-    const s = (await requestAuthorizationSnapshot(prisma, req)) as RequestAuthorizationSnapshot;
-    for (const part of [s, s.profile, s.tenantState, s.roleRows, s.roleRows[0], s.mfa]) {
+    const s = (await requestAuthorizationSnapshot(
+      prisma,
+      req,
+    )) as RequestAuthorizationSnapshot;
+    for (const part of [
+      s,
+      s.profile,
+      s.tenantState,
+      s.roleRows,
+      s.roleRows[0],
+      s.mfa,
+    ]) {
       expect(Object.isFrozen(part)).toBe(true);
     }
     expect(() => {
       (s.profile as { mustChangePassword: boolean }).mustChangePassword = true;
     }).toThrow(TypeError);
     expect(() => {
-      (s.roleRows as unknown as unknown[]).push({ role: 'admin', organization_id: null });
+      (s.roleRows as unknown as unknown[]).push({
+        role: 'admin',
+        organization_id: null,
+      });
     }).toThrow(TypeError);
-    expect((s.capabilities as unknown as { add?: unknown }).add).toBeUndefined();
+    expect(
+      (s.capabilities as unknown as { add?: unknown }).add,
+    ).toBeUndefined();
   });
 
   it('a later live change in the same request is not seen: guards decide on one state', async () => {
@@ -234,28 +279,44 @@ describe('FR-014 one authorization snapshot across the guard chain', () => {
     });
     const req = request();
     const reflector = new Reflector();
-    await expect(new MustChangePasswordGuard(reflector, prisma).canActivate(ctx(req))).resolves.toBe(true);
+    await expect(
+      new MustChangePasswordGuard(reflector, prisma).canActivate(ctx(req)),
+    ).resolves.toBe(true);
     await expect(
       new SupabaseStrategy(prisma).validate(req as never, payload()),
     ).rejects.toBeInstanceOf(UnauthorizedException);
-    await expect(new RolesGuard(reflector, prisma).canActivate(ctx(req))).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(
+      new RolesGuard(reflector, prisma).canActivate(ctx(req)),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('a revoked session and an inactive tenant are seen by every authority guard', async () => {
     for (const over of [
-      { sessions: [{ session_token: 'session-1', is_active: false, ended_at: new Date() }] },
-      { tenant: { status: 'terminated', is_active: false, subscription_status: 'active' } },
+      {
+        sessions: [
+          {
+            session_token: 'session-1',
+            is_active: false,
+            ended_at: new Date(),
+          },
+        ],
+      },
+      {
+        tenant: {
+          status: 'terminated',
+          is_active: false,
+          subscription_status: 'active',
+        },
+      },
     ]) {
       const { prisma } = world(over);
       const req = request();
       await expect(
         new SupabaseStrategy(prisma).validate(req as never, payload()),
       ).rejects.toBeInstanceOf(UnauthorizedException);
-      await expect(new RolesGuard(new Reflector(), prisma).canActivate(ctx(req))).rejects.toBeInstanceOf(
-        UnauthorizedException,
-      );
+      await expect(
+        new RolesGuard(new Reflector(), prisma).canActivate(ctx(req)),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
       const s = readSnapshot(req) as RequestAuthorizationSnapshot;
       expect(s.sessionRevoked || s.tenantState?.inactive).toBe(true);
     }
@@ -263,12 +324,19 @@ describe('FR-014 one authorization snapshot across the guard chain', () => {
 
   it('ignores a role label in the token: no live role row means no access', async () => {
     const { prisma, calls } = world({ roles: [] });
-    const req = request(ALICE, { role: 'admin', appMetadata: { role: 'platform_admin' } });
+    const req = request(ALICE, {
+      role: 'admin',
+      appMetadata: { role: 'platform_admin' },
+    });
     const denied = await settle(chain(prisma, req));
     expect(denied).toBeInstanceOf(ForbiddenException);
-    expect((denied as ForbiddenException).message).toBe('No roles assigned to this user');
+    expect((denied as ForbiddenException).message).toBe(
+      'No roles assigned to this user',
+    );
     expect(calls.filter((c) => c === 'user_roles.findMany')).toHaveLength(1);
-    expect((prisma.user_roles.findMany as jest.Mock).mock.calls[0][0]).toMatchObject({
+    expect(
+      (prisma.user_roles.findMany as jest.Mock).mock.calls[0][0],
+    ).toMatchObject({
       where: { user_id: ALICE, tenant_id: TENANT },
     });
   });
@@ -276,22 +344,38 @@ describe('FR-014 one authorization snapshot across the guard chain', () => {
   it('decides mandatory MFA from the snapshot and keeps assurance at aal1 without a session proof', async () => {
     const { prisma } = world({ requireMfa: true });
     const req = request();
-    const denied = await settle(new MfaPolicyGuard(new Reflector(), prisma).canActivate(ctx(req)));
+    const denied = await settle(
+      new MfaPolicyGuard(new Reflector(), prisma).canActivate(ctx(req)),
+    );
     expect(denied).toBeInstanceOf(ForbiddenException);
-    expect((denied as ForbiddenException).getResponse()).toMatchObject({ code: 'MFA_REQUIRED' });
-    expect((readSnapshot(req) as RequestAuthorizationSnapshot).assurance).toBe('aal1');
+    expect((denied as ForbiddenException).getResponse()).toMatchObject({
+      code: 'MFA_REQUIRED',
+    });
+    expect((readSnapshot(req) as RequestAuthorizationSnapshot).assurance).toBe(
+      'aal1',
+    );
   });
 
   it('fails closed when the snapshot cannot be taken', async () => {
     const reflector = new Reflector();
     const mk = () => world({ failProfiles: true }).prisma;
-    const mustChange = await settle(new MustChangePasswordGuard(reflector, mk()).canActivate(ctx(request())));
-    const mfa = await settle(new MfaPolicyGuard(reflector, mk()).canActivate(ctx(request())));
-    const roles = await settle(new RolesGuard(reflector, mk()).canActivate(ctx(request())));
+    const mustChange = await settle(
+      new MustChangePasswordGuard(reflector, mk()).canActivate(ctx(request())),
+    );
+    const mfa = await settle(
+      new MfaPolicyGuard(reflector, mk()).canActivate(ctx(request())),
+    );
+    const roles = await settle(
+      new RolesGuard(reflector, mk()).canActivate(ctx(request())),
+    );
     expect(mustChange).toBeInstanceOf(ServiceUnavailableException);
-    expect((mustChange as ServiceUnavailableException).getResponse()).toMatchObject({ code: 'PASSWORD_POLICY_UNAVAILABLE' });
+    expect(
+      (mustChange as ServiceUnavailableException).getResponse(),
+    ).toMatchObject({ code: 'PASSWORD_POLICY_UNAVAILABLE' });
     expect(mfa).toBeInstanceOf(ServiceUnavailableException);
-    expect((mfa as ServiceUnavailableException).getResponse()).toMatchObject({ code: 'MFA_POLICY_UNAVAILABLE' });
+    expect((mfa as ServiceUnavailableException).getResponse()).toMatchObject({
+      code: 'MFA_POLICY_UNAVAILABLE',
+    });
     expect(roles).toBeInstanceOf(ServiceUnavailableException);
     await expect(
       new SupabaseStrategy(mk()).validate(request() as never, payload()),
@@ -304,8 +388,8 @@ describe('FR-014 one authorization snapshot across the guard chain', () => {
     await requestAuthorizationSnapshot(prisma, req);
     req.user.sub = BOB;
     req.user.userId = BOB;
-    await expect(new RolesGuard(new Reflector(), prisma).canActivate(ctx(req))).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      new RolesGuard(new Reflector(), prisma).canActivate(ctx(req)),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

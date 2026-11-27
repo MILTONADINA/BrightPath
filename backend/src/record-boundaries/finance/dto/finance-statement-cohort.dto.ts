@@ -49,7 +49,10 @@ export class RecordBoundaryStatementPageQueryDto extends RecordBoundaryStatement
   @IsIn(['invoices', 'payments'])
   kind!: 'invoices' | 'payments';
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Last row id of the previous page' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Last row id of the previous page',
+  })
   @IsOptional()
   @IsUUID()
   after?: string;
@@ -86,7 +89,8 @@ export class RecordBoundaryStatementCohortMetaDto {
   @ApiProperty({ type: [String] }) currencies!: string[];
   @ApiProperty({ type: String, nullable: true }) currencyFilter!: string | null;
   @ApiProperty({
-    description: 'Always { capped: false, estimated: false }: the cohort is complete',
+    description:
+      'Always { capped: false, estimated: false }: the cohort is complete',
   })
   coverage!: { capped: false; estimated: false };
   @ApiProperty({ description: "{ scope: 'school' | 'tenant' }" })
@@ -106,16 +110,20 @@ export class RecordBoundaryStatementPageResponseDto {
   @ApiProperty({
     type: 'array',
     items: { type: 'object' },
-    description: 'Rows of the requested kind, exact money strings with row currency',
+    description:
+      'Rows of the requested kind, exact money strings with row currency',
   })
   data!: Record<string, unknown>[];
   @ApiProperty({
     type: () => [RecordBoundaryStatementCurrencyTotalDto],
-    description: 'Cohort-wide totals per currency; never a page subtotal, never summed across currencies',
+    description:
+      'Cohort-wide totals per currency; never a page subtotal, never summed across currencies',
   })
   totals!: RecordBoundaryStatementCurrencyTotalDto[];
-  @ApiProperty({ type: RecordBoundaryStatementPageInfoDto }) page!: RecordBoundaryStatementPageInfoDto;
-  @ApiProperty({ type: RecordBoundaryStatementCohortMetaDto }) meta!: RecordBoundaryStatementCohortMetaDto;
+  @ApiProperty({ type: RecordBoundaryStatementPageInfoDto })
+  page!: RecordBoundaryStatementPageInfoDto;
+  @ApiProperty({ type: RecordBoundaryStatementCohortMetaDto })
+  meta!: RecordBoundaryStatementCohortMetaDto;
 }
 
 export class RecordBoundaryStatementExportRowsDto {
@@ -126,8 +134,10 @@ export class RecordBoundaryStatementExportRowsDto {
 }
 
 export class RecordBoundaryStatementExportResponseDto {
-  @ApiProperty({ type: RecordBoundaryStatementExportRowsDto }) data!: RecordBoundaryStatementExportRowsDto;
+  @ApiProperty({ type: RecordBoundaryStatementExportRowsDto })
+  data!: RecordBoundaryStatementExportRowsDto;
   @ApiProperty({ type: () => [RecordBoundaryStatementCurrencyTotalDto] })
   totals!: RecordBoundaryStatementCurrencyTotalDto[];
-  @ApiProperty({ type: RecordBoundaryStatementCohortMetaDto }) meta!: RecordBoundaryStatementCohortMetaDto;
+  @ApiProperty({ type: RecordBoundaryStatementCohortMetaDto })
+  meta!: RecordBoundaryStatementCohortMetaDto;
 }

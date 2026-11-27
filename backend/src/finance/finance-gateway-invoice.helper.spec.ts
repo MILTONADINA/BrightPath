@@ -153,7 +153,9 @@ describe('finance-gateway-invoice.helper', () => {
           currency,
           status: 'partial',
         });
-        await expect(resolveChargeContext(prisma, T, INV)).rejects.toMatchObject({
+        await expect(
+          resolveChargeContext(prisma, T, INV),
+        ).rejects.toMatchObject({
           code: 'FINANCE.CURRENCY.UNRESOLVED',
           status: 422,
         });

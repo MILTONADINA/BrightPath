@@ -38,7 +38,12 @@ export const DELETION_ITEM_OUTCOMES = [
 ] as const;
 export type DeletionItemOutcome = (typeof DELETION_ITEM_OUTCOMES)[number];
 
-export const DELETION_PLAN_STATES = ['dry_run', 'executing', 'partial', 'completed'] as const;
+export const DELETION_PLAN_STATES = [
+  'dry_run',
+  'executing',
+  'partial',
+  'completed',
+] as const;
 export type DeletionPlanState = (typeof DELETION_PLAN_STATES)[number];
 
 /**
@@ -68,7 +73,9 @@ export class TenancyLifecycleDeletionPlanItemDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ description: "Counsel data class, or '*' when no policy row exists" })
+  @ApiProperty({
+    description: "Counsel data class, or '*' when no policy row exists",
+  })
   data_class!: string;
 
   @ApiProperty({ enum: DELETION_STORES })
@@ -83,7 +90,11 @@ export class TenancyLifecycleDeletionPlanItemDto {
   @ApiProperty({ nullable: true, type: String })
   hold_ref!: string | null;
 
-  @ApiProperty({ nullable: true, type: String, description: 'Disclosed irreversible omission' })
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Disclosed irreversible omission',
+  })
   irreversible_omission!: string | null;
 
   @ApiProperty({ minimum: 0 })
@@ -103,7 +114,9 @@ export class TenancyLifecycleDeletionPlanResponseDto {
   @ApiProperty({ enum: DELETION_PLAN_STATES })
   state!: DeletionPlanState;
 
-  @ApiProperty({ description: 'False when no counsel retention policy row exists' })
+  @ApiProperty({
+    description: 'False when no counsel retention policy row exists',
+  })
   purge_permitted!: boolean;
 
   @ApiProperty({ nullable: true, type: String })

@@ -46,7 +46,8 @@ function isGlobalOperator(req: RoleScopedRequest): boolean {
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({
-  description: 'AUDIT.CAPABILITY.DENIED: capability not granted or school outside scope',
+  description:
+    'AUDIT.CAPABILITY.DENIED: capability not granted or school outside scope',
 })
 @Controller()
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -64,7 +65,8 @@ export class AuditIntegrityController {
       'Search audit facts (metadata only). The search is itself recorded as an access-audit fact.',
   })
   @ApiOkResponse({
-    description: 'Keyset page of audit facts; meta.next_cursor is null on the last page.',
+    description:
+      'Keyset page of audit facts; meta.next_cursor is null on the last page.',
     type: DurableProcessAuditEventsPageDto,
   })
   @ApiBadRequestResponse({
@@ -95,11 +97,13 @@ export class AuditIntegrityController {
       'Verify one tenant audit chain over a sequence range (operator capability audit.integrity.verify)',
   })
   @ApiOkResponse({
-    description: 'verified=false carries the first divergence (kind and sequence).',
+    description:
+      'verified=false carries the first divergence (kind and sequence).',
     type: DurableProcessAuditIntegrityResultDto,
   })
   @ApiBadRequestResponse({
-    description: 'AUDIT.INTEGRITY.RANGE_INVALID: descending range, over 50000 facts, or half a checkpoint',
+    description:
+      'AUDIT.INTEGRITY.RANGE_INVALID: descending range, over 50000 facts, or half a checkpoint',
   })
   verify(
     @Query() query: DurableProcessAuditIntegrityQueryDto,

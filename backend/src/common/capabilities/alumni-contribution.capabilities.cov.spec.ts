@@ -2,7 +2,9 @@ import { RequiresAlumniContributionCapability } from './alumni-contribution.capa
 
 describe('alumni contribution capability decorator', () => {
   it('attaches the capability name as route metadata', () => {
-    const decorator = RequiresAlumniContributionCapability('alumni.contribution.read');
+    const decorator = RequiresAlumniContributionCapability(
+      'alumni.contribution.read',
+    );
     expect(typeof decorator).toBe('function');
   });
 });

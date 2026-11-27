@@ -118,7 +118,12 @@ export class NotificationDeliveryService {
         read: false,
         createdAt: row.created_at,
       };
-      const outcomes = await enqueueChannelJobs(this.queueService, tx, full, contacts);
+      const outcomes = await enqueueChannelJobs(
+        this.queueService,
+        tx,
+        full,
+        contacts,
+      );
       return { saved: full, queued: outcomes };
     });
 

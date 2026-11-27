@@ -63,7 +63,10 @@ export function assertEncryptedSearchAllowed(
   mode: SearchMode,
   resolve: EncryptionPolicyResolver = policyFor,
 ): void {
-  const decision = decideEncryptedSearch(searchPolicyOf(resolve(dataClass)), mode);
+  const decision = decideEncryptedSearch(
+    searchPolicyOf(resolve(dataClass)),
+    mode,
+  );
   if (decision.kind !== 'ALLOW') throw encryptedSearchRefused();
   if (!INDEXABLE_MODES.includes(mode)) throw encryptedSearchRefused();
 }

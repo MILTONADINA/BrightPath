@@ -81,7 +81,11 @@ export class FinanceDuePolicyService {
           assertSameIntent(replay.semantic_digest, digest);
           return toDuePolicyResponse(replay);
         }
-        const current = await currentDuePolicy(tx, tenantId, dto.organization_id);
+        const current = await currentDuePolicy(
+          tx,
+          tenantId,
+          dto.organization_id,
+        );
         if ((current?.version ?? null) !== (dto.expected_version ?? null)) {
           throw versionConflict();
         }
@@ -144,6 +148,12 @@ export class FinanceDuePolicyService {
   }
 
   evaluate(tenantId: string, scope: ActorOrganizationScope, invoiceId: string) {
-    return evaluateObligation(this.prisma, tenantId, scope, invoiceId, new Date());
+    return evaluateObligation(
+      this.prisma,
+      tenantId,
+      scope,
+      invoiceId,
+      new Date(),
+    );
   }
 }

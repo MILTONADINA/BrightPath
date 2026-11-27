@@ -166,7 +166,10 @@ describe('SubscriptionService', () => {
         );
       expect(pastDueWrites).toHaveLength(0);
       expect(prisma.tenant_subscription.count).toHaveBeenCalledWith({
-        where: { status: 'active', current_period_end: { lt: expect.any(Date) } },
+        where: {
+          status: 'active',
+          current_period_end: { lt: expect.any(Date) },
+        },
       });
     });
 
@@ -937,9 +940,7 @@ describe('SubscriptionService', () => {
         cancelAtPeriodEnd: true,
         currentPeriodEnd: new Date('2027-02-15T00:00:00.000Z'),
       });
-      expect(status.currentPeriodEnd!.getTime()).toBeGreaterThan(
-        NOW.getTime(),
-      );
+      expect(status.currentPeriodEnd!.getTime()).toBeGreaterThan(NOW.getTime());
 
       // Its expiry sweep only flips a status after the effective time; it
       // deletes and archives nothing.
@@ -984,7 +985,11 @@ describe('SubscriptionService', () => {
         new SaasReactivationDependencyAdapter(),
       );
       const history = () =>
-        JSON.stringify({ sub: f.state.sub, terms: f.terms, intents: f.intents });
+        JSON.stringify({
+          sub: f.state.sub,
+          terms: f.terms,
+          intents: f.intents,
+        });
       const before = history();
 
       await expect(
@@ -1027,13 +1032,13 @@ describe('SubscriptionService', () => {
         ...f.state.sub,
         trial_ends_at: null,
       });
-      await expect(service.checkSubscriptionStatus(TENANT)).resolves.toMatchObject(
-        {
-          status: 'cancelled',
-          cancelAtPeriodEnd: true,
-          currentPeriodEnd: f.state.sub.current_period_end,
-        },
-      );
+      await expect(
+        service.checkSubscriptionStatus(TENANT),
+      ).resolves.toMatchObject({
+        status: 'cancelled',
+        cancelAtPeriodEnd: true,
+        currentPeriodEnd: f.state.sub.current_period_end,
+      });
       prisma.tenant_subscription.updateMany.mockResolvedValue({ count: 0 });
       prisma.tenant_subscription.findMany.mockResolvedValue([]);
       await service.handleExpiration();

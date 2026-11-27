@@ -20,7 +20,9 @@ describe('provider callback receipt gaps', () => {
   });
 
   it('the default key and profile ports admit nothing', async () => {
-    await expect(new NoProviderCallbackKeys().resolveKeys()).resolves.toEqual([]);
+    await expect(new NoProviderCallbackKeys().resolveKeys()).resolves.toEqual(
+      [],
+    );
     expect(new NoProviderCallbackProfile().admits()).toBe(false);
   });
 });

@@ -1,4 +1,7 @@
-import { totalsByCurrency, type CurrencyTotal } from '../common/cohort-totals.helper';
+import {
+  totalsByCurrency,
+  type CurrencyTotal,
+} from '../common/cohort-totals.helper';
 
 /**
  * Feature 37 FR-012 (BP-REPORT-VIEW-001, BP-BLUEPRINT-0088-R01,

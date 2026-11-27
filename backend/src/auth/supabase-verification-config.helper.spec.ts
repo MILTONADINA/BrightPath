@@ -71,7 +71,10 @@ describe('Supabase verification startup configuration', () => {
     );
     expect(provider).toBeDefined();
     const codec = provider?.useFactory(
-      new ConfigService({ SUPABASE_JWT_SECRET: 'legacy', EVENT_FEED_CURSOR_SECRET: 'cursor' }),
+      new ConfigService({
+        SUPABASE_JWT_SECRET: 'legacy',
+        EVENT_FEED_CURSOR_SECRET: 'cursor',
+      }),
     );
     const dedicated = new EventFeedCursorService(
       new ConfigService({ SUPABASE_JWT_SECRET: 'cursor' }),
@@ -80,11 +83,16 @@ describe('Supabase verification startup configuration', () => {
       new ConfigService({ SUPABASE_JWT_SECRET: 'legacy' }),
     );
     expect(
-      codec?.decode(dedicated.encode('tenant', 'user', 1n), 'tenant', 'user')?.cursor,
+      codec?.decode(dedicated.encode('tenant', 'user', 1n), 'tenant', 'user')
+        ?.cursor,
     ).toBe(1n);
-    expect(codec?.decode(legacy.encode('tenant', 'user', 1n), 'tenant', 'user')).toBeNull();
+    expect(
+      codec?.decode(legacy.encode('tenant', 'user', 1n), 'tenant', 'user'),
+    ).toBeNull();
     expect(() =>
-      provider?.useFactory(new ConfigService({ SUPABASE_JWT_SECRET: 'legacy' })),
+      provider?.useFactory(
+        new ConfigService({ SUPABASE_JWT_SECRET: 'legacy' }),
+      ),
     ).toThrow();
   });
 });

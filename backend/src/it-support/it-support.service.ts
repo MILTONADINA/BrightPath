@@ -19,8 +19,14 @@ import type {
 } from './dto/ict-ticket-response.dto';
 import type { IctSupportTicketListQueryDto } from './dto/it-ticket-query.dto';
 import type { IctSupportUpdateTicketStatusDto } from './dto/update-ticket-status.dto';
-import { countActiveDevices, countTicketStats } from './it-support-stats.helper';
-import { getScopedTicket, listScopedTickets } from './it-support-ticket-scope.helper';
+import {
+  countActiveDevices,
+  countTicketStats,
+} from './it-support-stats.helper';
+import {
+  getScopedTicket,
+  listScopedTickets,
+} from './it-support-ticket-scope.helper';
 import {
   type IctActor,
   type IctActorContext,
@@ -29,7 +35,10 @@ import {
   loadIctActorContext,
 } from './tickets/ict-ticket-access.helper';
 import { createIctTicket } from './tickets/ict-ticket-create.helper';
-import { assignIctTicket, changeIctTicketStatus } from './tickets/ict-ticket-update.helper';
+import {
+  assignIctTicket,
+  changeIctTicketStatus,
+} from './tickets/ict-ticket-update.helper';
 
 /**
  * Feature 20 ticket desk (US-20.1, US-20.3). Thin orchestration: the actor
@@ -63,13 +72,19 @@ export class ItSupportService {
     const ctx = await this.context(actor);
     const ticketScope = ictScope(ctx, ICT_CAPABILITY.TICKET_READ);
     const inventoryScope = ictScope(ctx, ICT_CAPABILITY.INVENTORY_READ);
-    const none = (s: typeof ticketScope) => !s.tenantWide && s.organizationIds.length === 0;
+    const none = (s: typeof ticketScope) =>
+      !s.tenantWide && s.organizationIds.length === 0;
     if (none(ticketScope) && none(inventoryScope)) {
       throw ictCapabilityDenied(ICT_OPERATION.STATS.operationId);
     }
     const tz = await resolveTenantTimezone(this.prisma, actor.tenantId);
     const [tickets, activeDevices] = await Promise.all([
-      countTicketStats(this.prisma, actor.tenantId, tenantDayStartUtc(tz), ticketScope),
+      countTicketStats(
+        this.prisma,
+        actor.tenantId,
+        tenantDayStartUtc(tz),
+        ticketScope,
+      ),
       countActiveDevices(this.prisma, actor.tenantId, inventoryScope),
     ]);
     return { ...tickets, activeDevices };
@@ -82,7 +97,10 @@ export class ItSupportService {
     return listScopedTickets(this.prisma, await this.context(actor), query);
   }
 
-  async getTicket(actor: IctActor, ticketId: string): Promise<IctSupportTicketDto> {
+  async getTicket(
+    actor: IctActor,
+    ticketId: string,
+  ): Promise<IctSupportTicketDto> {
     return getScopedTicket(this.prisma, await this.context(actor), ticketId);
   }
 
@@ -110,6 +128,11 @@ export class ItSupportService {
     ticketId: string,
     dto: IctSupportUpdateTicketStatusDto,
   ): Promise<IctSupportTicketMutationDto> {
-    return changeIctTicketStatus(this.prisma, await this.context(actor), ticketId, dto);
+    return changeIctTicketStatus(
+      this.prisma,
+      await this.context(actor),
+      ticketId,
+      dto,
+    );
   }
 }

@@ -50,7 +50,9 @@ const delegate = () => ({
  * filtered by an explicit `id IN (...)` exactly as the real predicate would.
  * No grant table (user_roles, role grants) is present: touching one throws.
  */
-export function tertiaryPrisma(operationalLeaves: string[] = [SCHOOL_A, SCHOOL_B]) {
+export function tertiaryPrisma(
+  operationalLeaves: string[] = [SCHOOL_A, SCHOOL_B],
+) {
   const prisma = {
     organizations: {
       findMany: jest.fn(({ where }: { where?: { id?: { in?: string[] } } }) => {

@@ -38,7 +38,11 @@ function matches(row: Row, where: Where = {}): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (cond === undefined) return true;
     const value = row[key];
-    if (cond !== null && typeof cond === 'object' && !(cond instanceof Prisma.Decimal)) {
+    if (
+      cond !== null &&
+      typeof cond === 'object' &&
+      !(cond instanceof Prisma.Decimal)
+    ) {
       const c = cond as { in?: unknown[]; not?: unknown; gt?: unknown };
       if (c.in && !c.in.includes(value)) return false;
       if ('not' in c && value === c.not) return false;
@@ -54,13 +58,15 @@ function table(rows: Row[]) {
     rows
       .filter((r) => matches(r, where))
       .reduce<Prisma.Decimal | null>(
-        (acc, r) => (acc ?? new Prisma.Decimal(0)).plus(r.amount as Prisma.Decimal),
+        (acc, r) =>
+          (acc ?? new Prisma.Decimal(0)).plus(r.amount as Prisma.Decimal),
         null,
       );
   return {
     rows,
-    findFirst: jest.fn(async ({ where }: { where: Where }) =>
-      rows.find((r) => matches(r, where)) ?? null,
+    findFirst: jest.fn(
+      async ({ where }: { where: Where }) =>
+        rows.find((r) => matches(r, where)) ?? null,
     ),
     findMany: jest.fn(
       async ({ where, take }: { where: Where; take?: number }) =>
@@ -87,7 +93,9 @@ function table(rows: Row[]) {
         // (e.g. finance_payment_dispute_events) stores none.
         ...(data.amount === undefined
           ? {}
-          : { amount: new Prisma.Decimal(data.amount as Prisma.Decimal.Value) }),
+          : {
+              amount: new Prisma.Decimal(data.amount as Prisma.Decimal.Value),
+            }),
       };
       const dup = rows.find(
         (r) =>
@@ -106,7 +114,7 @@ function table(rows: Row[]) {
         for (const r of hit) {
           for (const [k, v] of Object.entries(data)) {
             if (v && typeof v === 'object' && 'increment' in (v as Row)) {
-              r[k] = (r[k] as number) + ((v as { increment: number }).increment);
+              r[k] = (r[k] as number) + (v as { increment: number }).increment;
             } else {
               r[k] = v;
             }
@@ -200,10 +208,11 @@ export function ledgerStore() {
     $queryRaw: jest.fn(async () => [{ locked: true }]),
     invoices: invoicesApi,
     payments: {
-      findFirst: jest.fn(async ({ where }: { where: Where }) =>
-        paymentRows.find(
-          (p) => p.id === where.id && p.tenant_id === where.tenant_id,
-        ) ?? null,
+      findFirst: jest.fn(
+        async ({ where }: { where: Where }) =>
+          paymentRows.find(
+            (p) => p.id === where.id && p.tenant_id === where.tenant_id,
+          ) ?? null,
       ),
       create: jest.fn(),
       update: jest.fn(),
@@ -219,7 +228,10 @@ export function ledgerStore() {
     ledger_corrections: correctionsTable(),
     finance_waivers: waivers,
     students: {
-      findFirst: jest.fn(async () => ({ id: STUDENT, organization_id: SCHOOL })),
+      findFirst: jest.fn(async () => ({
+        id: STUDENT,
+        organization_id: SCHOOL,
+      })),
     },
     audit_logs: audit,
   };

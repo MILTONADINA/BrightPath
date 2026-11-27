@@ -2,7 +2,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { archivedTenantAllowsEffect } from '../common/graph-domain-persistence-policy-helper';
 import { persistenceNotFound } from './domain-persistence-identity.helper';
-import { latestTransition, type TransitionStore } from './tenant-lifecycle.helper';
+import {
+  latestTransition,
+  type TransitionStore,
+} from './tenant-lifecycle.helper';
 
 /**
  * Feature 14 FR-011 / BP-TENANT-ARCHIVE-AC-001: an archived tenant's jobs,
@@ -22,15 +25,27 @@ import { latestTransition, type TransitionStore } from './tenant-lifecycle.helpe
  * Archive never erases pending recovery or audit: reads of audit and
  * recovery state are not effects and are never routed through this gate.
  */
-export const TENANT_EFFECT_KINDS = ['job', 'session', 'provider', 'local_client'] as const;
+export const TENANT_EFFECT_KINDS = [
+  'job',
+  'session',
+  'provider',
+  'local_client',
+] as const;
 export type TenantEffectKind = (typeof TENANT_EFFECT_KINDS)[number];
 
 /** Kinds that may carry the reconcile-initiated-effect allowance. */
-export const RECONCILE_ALLOWED_KINDS: readonly TenantEffectKind[] = ['job', 'provider'];
+export const RECONCILE_ALLOWED_KINDS: readonly TenantEffectKind[] = [
+  'job',
+  'provider',
+];
 
 export type TenantEffectRequest =
   | { kind: TenantEffectKind; mode?: 'new-effect' }
-  | { kind: TenantEffectKind; mode: 'reconcile-initiated-effect'; initiatedAt: Date };
+  | {
+      kind: TenantEffectKind;
+      mode: 'reconcile-initiated-effect';
+      initiatedAt: Date;
+    };
 
 export type TenantEffectVerdict =
   | { allowed: true; basis: 'NOT_ARCHIVED' | 'RECONCILE_INITIATED_EFFECT' }
@@ -70,7 +85,10 @@ export function decideTenantEffect(
 /** `tenant_archive_blocked_effects_total{kind}`: counted by effect kind only, never logged. */
 const blocked = new Map<TenantEffectKind, number>();
 
-export function tenantArchiveBlockedEffectsSnapshot(): Record<TenantEffectKind, number> {
+export function tenantArchiveBlockedEffectsSnapshot(): Record<
+  TenantEffectKind,
+  number
+> {
   return {
     job: blocked.get('job') ?? 0,
     session: blocked.get('session') ?? 0,
@@ -84,7 +102,9 @@ export function resetTenantArchiveBlockedEffects(): void {
   blocked.clear();
 }
 
-export function tenantArchivedEffectDenied(kind: TenantEffectKind): DomainException {
+export function tenantArchivedEffectDenied(
+  kind: TenantEffectKind,
+): DomainException {
   return new DomainException(
     ErrorCode.TENANT_ARCHIVED_EFFECT_DENIED,
     'This organisation is archived; new changes are not accepted',

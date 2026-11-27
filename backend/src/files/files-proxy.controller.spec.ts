@@ -38,7 +38,9 @@ function record(state: string | null = FileCustodyState.USABLE) {
   };
 }
 
-function profileSource(profiles: (FileProxyProfile | null)[]): FileProxyProfileSource {
+function profileSource(
+  profiles: (FileProxyProfile | null)[],
+): FileProxyProfileSource {
   let i = 0;
   return {
     current: async () => profiles[Math.min(i++, profiles.length - 1)],
@@ -54,17 +56,27 @@ function harness(opts: {
   rolesByCall?: { role: string; organization_id: string | null }[][];
   state?: string | null;
 }) {
-  const rolesByCall = opts.rolesByCall ?? [[{ role: 'teacher', organization_id: SCHOOL_A1 }]];
+  const rolesByCall = opts.rolesByCall ?? [
+    [{ role: 'teacher', organization_id: SCHOOL_A1 }],
+  ];
   let call = 0;
-  const findMany = jest.fn(async () => rolesByCall[Math.min(call++, rolesByCall.length - 1)]);
-  const findFirst = jest.fn(async () => record(opts.state === undefined ? FileCustodyState.USABLE : opts.state));
+  const findMany = jest.fn(
+    async () => rolesByCall[Math.min(call++, rolesByCall.length - 1)],
+  );
+  const findFirst = jest.fn(async () =>
+    record(opts.state === undefined ? FileCustodyState.USABLE : opts.state),
+  );
   const prisma = {
     user_roles: { findMany },
     file_records: { findFirst },
   } as unknown as PrismaService;
   const written: Buffer[] = [];
   const headers: Record<string, string> = {};
-  const sink: ProxySink & { statusCode?: number; aborted: boolean; ended: boolean } = {
+  const sink: ProxySink & {
+    statusCode?: number;
+    aborted: boolean;
+    ended: boolean;
+  } = {
     aborted: false,
     ended: false,
     status(code) {
@@ -94,13 +106,19 @@ describe('FR-010 proxy read: GET /files/:id/content', () => {
     const h = harness({});
     await expect(
       serveFileThroughProxy(
-        { prisma: h.prisma, profiles: disabledFileProxyProfileSource, fetchObject: h.fetchObject },
+        {
+          prisma: h.prisma,
+          profiles: disabledFileProxyProfileSource,
+          fetchObject: h.fetchObject,
+        },
         caller,
         FILE_ID,
         undefined,
         h.sink,
       ),
-    ).rejects.toMatchObject({ code: ErrorCode.STORAGE_PROXY_PROFILE_UNAVAILABLE });
+    ).rejects.toMatchObject({
+      code: ErrorCode.STORAGE_PROXY_PROFILE_UNAVAILABLE,
+    });
     expect(h.fetchObject).not.toHaveBeenCalled();
   });
 
@@ -110,7 +128,11 @@ describe('FR-010 proxy read: GET /files/:id/content', () => {
       const h = harness({ state });
       await expect(
         serveFileThroughProxy(
-          { prisma: h.prisma, profiles: profileSource([PROFILE]), fetchObject: h.fetchObject },
+          {
+            prisma: h.prisma,
+            profiles: profileSource([PROFILE]),
+            fetchObject: h.fetchObject,
+          },
           caller,
           FILE_ID,
           undefined,
@@ -124,15 +146,25 @@ describe('FR-010 proxy read: GET /files/:id/content', () => {
   it('carries the tenant predicate and the school scope on every record read', async () => {
     const h = harness({});
     await serveFileThroughProxy(
-      { prisma: h.prisma, profiles: profileSource([PROFILE]), fetchObject: h.fetchObject },
+      {
+        prisma: h.prisma,
+        profiles: profileSource([PROFILE]),
+        fetchObject: h.fetchObject,
+      },
       caller,
       FILE_ID,
       undefined,
       h.sink,
     );
     expect(Array.from(h.findFirst.mock.calls).length).toBeGreaterThan(0);
-    for (const [args] of h.findFirst.mock.calls as unknown as [{ where: Record<string, unknown> }][]) {
-      expect(args.where).toMatchObject({ id: FILE_ID, tenant_id: TENANT_A, deleted_at: null });
+    for (const [args] of h.findFirst.mock.calls as unknown as [
+      { where: Record<string, unknown> },
+    ][]) {
+      expect(args.where).toMatchObject({
+        id: FILE_ID,
+        tenant_id: TENANT_A,
+        deleted_at: null,
+      });
       expect(JSON.stringify(args.where)).toContain(SCHOOL_A1);
     }
   });
@@ -140,7 +172,11 @@ describe('FR-010 proxy read: GET /files/:id/content', () => {
   it('streams a USABLE file with private, no-store, nosniff, attachment headers', async () => {
     const h = harness({});
     const out = await serveFileThroughProxy(
-      { prisma: h.prisma, profiles: profileSource([PROFILE]), fetchObject: h.fetchObject },
+      {
+        prisma: h.prisma,
+        profiles: profileSource([PROFILE]),
+        fetchObject: h.fetchObject,
+      },
       caller,
       FILE_ID,
       undefined,
@@ -153,7 +189,9 @@ describe('FR-010 proxy read: GET /files/:id/content', () => {
     expect(h.headers['X-Content-Type-Options']).toBe('nosniff');
     expect(h.headers['Content-Disposition']).toMatch(/^attachment;/);
     // every chunk respects the declared boundary
-    expect(h.written.every((c) => c.length <= PROFILE.declaration.maxBytes)).toBe(true);
+    expect(
+      h.written.every((c) => c.length <= PROFILE.declaration.maxBytes),
+    ).toBe(true);
   });
 
   it('stops before the next chunk when the school role is revoked mid-stream; bytes are not recalled', async () => {
@@ -169,7 +207,11 @@ describe('FR-010 proxy read: GET /files/:id/content', () => {
       .mockResolvedValueOnce(record())
       .mockResolvedValueOnce(null as never);
     const out = await serveFileThroughProxy(
-      { prisma: h.prisma, profiles: profileSource([PROFILE]), fetchObject: h.fetchObject },
+      {
+        prisma: h.prisma,
+        profiles: profileSource([PROFILE]),
+        fetchObject: h.fetchObject,
+      },
       caller,
       FILE_ID,
       undefined,
@@ -177,7 +219,11 @@ describe('FR-010 proxy read: GET /files/:id/content', () => {
     );
     expect(out.completed).toBe(false);
     expect(out.deliveredBytes).toBe(4);
-    expect(out.stop).toMatchObject({ boundary: 'CHUNK', reason: 'REVOKED', recallable: false });
+    expect(out.stop).toMatchObject({
+      boundary: 'CHUNK',
+      reason: 'REVOKED',
+      recallable: false,
+    });
     expect(Buffer.concat(h.written).length).toBe(4);
     expect(h.sink.aborted).toBe(true);
     expect(h.sink.ended).toBe(false);
@@ -188,7 +234,12 @@ describe('FR-010 proxy read: GET /files/:id/content', () => {
     const out = await serveFileThroughProxy(
       {
         prisma: h.prisma,
-        profiles: profileSource([PROFILE, PROFILE, PROFILE, { ...PROFILE, generation: 8 }]),
+        profiles: profileSource([
+          PROFILE,
+          PROFILE,
+          PROFILE,
+          { ...PROFILE, generation: 8 },
+        ]),
         fetchObject: h.fetchObject,
       },
       caller,
@@ -197,7 +248,10 @@ describe('FR-010 proxy read: GET /files/:id/content', () => {
       h.sink,
     );
     expect(out.completed).toBe(false);
-    expect(out.stop).toMatchObject({ reason: 'MISMATCH', dimensions: ['PROFILE_GENERATION'] });
+    expect(out.stop).toMatchObject({
+      reason: 'MISMATCH',
+      dimensions: ['PROFILE_GENERATION'],
+    });
   });
 
   it('denies before the first byte when authority is gone at the gate', async () => {
@@ -206,7 +260,11 @@ describe('FR-010 proxy read: GET /files/:id/content', () => {
     });
     await expect(
       serveFileThroughProxy(
-        { prisma: h.prisma, profiles: profileSource([PROFILE]), fetchObject: h.fetchObject },
+        {
+          prisma: h.prisma,
+          profiles: profileSource([PROFILE]),
+          fetchObject: h.fetchObject,
+        },
         caller,
         FILE_ID,
         undefined,
@@ -219,7 +277,11 @@ describe('FR-010 proxy read: GET /files/:id/content', () => {
   it('serves one range as 206 after revalidating the RANGE boundary', async () => {
     const h = harness({});
     const out = await serveFileThroughProxy(
-      { prisma: h.prisma, profiles: profileSource([PROFILE]), fetchObject: h.fetchObject },
+      {
+        prisma: h.prisma,
+        profiles: profileSource([PROFILE]),
+        fetchObject: h.fetchObject,
+      },
       caller,
       FILE_ID,
       'bytes=2-5',
@@ -237,7 +299,9 @@ describe('FR-010 proxy read: GET /files/:id/content', () => {
     'refuses an unsatisfiable range %s',
     (header) => {
       expect(() => parseSingleByteRange(header, 10)).toThrow(
-        expect.objectContaining({ code: ErrorCode.STORAGE_PROXY_RANGE_NOT_SATISFIABLE }),
+        expect.objectContaining({
+          code: ErrorCode.STORAGE_PROXY_RANGE_NOT_SATISFIABLE,
+        }),
       );
     },
   );

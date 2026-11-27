@@ -32,7 +32,10 @@ export const TERTIARY_ATTENDANCE_COMMITTABLE_STATES = DECISION_STATES.filter(
 
 /** FR-006: commit one deliberate decision against exact roster, policy and base versions. */
 export class TertiaryAttendanceCaptureRecordDto {
-  @ApiProperty({ format: 'uuid', description: 'ADR-006 leaf school of the session' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'ADR-006 leaf school of the session',
+  })
   @IsUUID()
   organization_id!: string;
 
@@ -44,19 +47,31 @@ export class TertiaryAttendanceCaptureRecordDto {
   @IsIn(TERTIARY_ATTENDANCE_COMMITTABLE_STATES)
   state!: Exclude<DecisionState, 'unmarked'>;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'Aggregate base version the lecturer saw' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 0,
+    description: 'Aggregate base version the lecturer saw',
+  })
   @IsInt()
   @Min(0)
   @Max(2147483647)
   base_version!: number;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'Roster version stamped on the opened roster' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 0,
+    description: 'Roster version stamped on the opened roster',
+  })
   @IsInt()
   @Min(0)
   @Max(2147483647)
   roster_version!: number;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'Attendance policy version stamped on the roster' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 0,
+    description: 'Attendance policy version stamped on the roster',
+  })
   @IsInt()
   @Min(0)
   @Max(2147483647)
@@ -64,7 +79,8 @@ export class TertiaryAttendanceCaptureRecordDto {
 
   @ApiProperty({
     format: 'date-time',
-    description: 'Device-claimed capture instant; provenance only. Receipt time is server-set and must not be sent.',
+    description:
+      'Device-claimed capture instant; provenance only. Receipt time is server-set and must not be sent.',
   })
   @IsISO8601({ strict: true })
   captured_at!: string;
@@ -76,7 +92,8 @@ export class TertiaryAttendanceCaptureRecordDto {
    */
   @ApiPropertyOptional({
     type: String,
-    description: 'MUST be absent. Receipt time is server-set; any value is rejected (client_receipt_time).',
+    description:
+      'MUST be absent. Receipt time is server-set; any value is rejected (client_receipt_time).',
     deprecated: true,
   })
   @IsOptional()
@@ -91,7 +108,10 @@ export class TertiaryAttendanceCaptureRecordDto {
 
 /** FR-007: a correction appends a superseding version and always carries a reason. */
 export class TertiaryAttendanceCaptureCorrectionDto {
-  @ApiProperty({ format: 'uuid', description: 'ADR-006 leaf school of the record' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'ADR-006 leaf school of the record',
+  })
   @IsUUID()
   organization_id!: string;
 
@@ -99,13 +119,20 @@ export class TertiaryAttendanceCaptureCorrectionDto {
   @IsIn(TERTIARY_ATTENDANCE_COMMITTABLE_STATES)
   state!: Exclude<DecisionState, 'unmarked'>;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Record version being superseded' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Record version being superseded',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
   base_version!: number;
 
-  @ApiProperty({ maxLength: 500, description: 'Mandatory, attributable correction reason' })
+  @ApiProperty({
+    maxLength: 500,
+    description: 'Mandatory, attributable correction reason',
+  })
   @IsString()
   @Matches(/\S/, { message: 'reason must not be blank' })
   @MaxLength(500)
@@ -129,7 +156,10 @@ export class TertiaryAttendanceCaptureRecordResultDto {
   @ApiProperty({ enum: DECISION_STATES })
   state!: DecisionState;
 
-  @ApiProperty({ minimum: 1, description: 'Record version (corrections append)' })
+  @ApiProperty({
+    minimum: 1,
+    description: 'Record version (corrections append)',
+  })
   version!: number;
 
   @ApiProperty({ description: 'Aggregate base version after this write' })
@@ -144,10 +174,17 @@ export class TertiaryAttendanceCaptureRecordResultDto {
   @ApiProperty()
   intent_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Attributable decider of this version' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Attributable decider of this version',
+  })
   decided_by!: string;
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Version this one supersedes' })
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Version this one supersedes',
+  })
   supersedes_version!: number | null;
 
   @ApiProperty({ type: String, nullable: true })
@@ -159,7 +196,8 @@ export class TertiaryAttendanceCaptureRecordResultDto {
   @ApiProperty({
     type: TertiaryAttendanceCaptureRemarkViewDto,
     nullable: true,
-    description: 'Null when absent or when the viewer may not read its purpose class',
+    description:
+      'Null when absent or when the viewer may not read its purpose class',
   })
   remark!: TertiaryAttendanceCaptureRemarkViewDto | null;
 }

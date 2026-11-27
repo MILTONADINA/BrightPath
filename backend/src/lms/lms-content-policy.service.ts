@@ -88,7 +88,10 @@ export class LmsContentPolicyService {
     const prior = await this.findIntent(actor.tenantId, dto.intent_id);
     if (prior) return this.replay(prior, actor, dto, verdict.value);
     const latest = await this.prisma.lms_content_policies.findFirst({
-      where: { tenant_id: actor.tenantId, organization_id: dto.organization_id },
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: dto.organization_id,
+      },
       orderBy: { version_no: 'desc' },
       select: { version_no: true },
     });

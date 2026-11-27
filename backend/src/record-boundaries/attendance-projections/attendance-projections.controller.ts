@@ -1,4 +1,12 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -19,7 +27,11 @@ import {
   recordBoundaryRoles,
 } from '../../common/capabilities/record-boundaries.capabilities';
 import { ParentChildGuard } from '../../common/guards/parent-child.guard';
-import { requestActorId, requestRoleScope, requestTenantId } from '../../common/request-identity';
+import {
+  requestActorId,
+  requestRoleScope,
+  requestTenantId,
+} from '../../common/request-identity';
 import { RecordBoundariesAttendanceProjectionsService } from './attendance-projections.service';
 import {
   RecordBoundariesAttendanceCourseProjectionPageDto,
@@ -36,27 +48,38 @@ import {
 @ApiTags('Attendance projections')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden (no role holds the operation)' })
-@ApiNotFoundResponse({ description: 'RECORD_BOUNDARY.RECORD.NOT_FOUND (non-disclosing)' })
-@ApiConflictResponse({ description: 'ATTENDANCE.PROJECTION.POLICY_CHANGED: retry the read' })
+@ApiForbiddenResponse({
+  description: 'Forbidden (no role holds the operation)',
+})
+@ApiNotFoundResponse({
+  description: 'RECORD_BOUNDARY.RECORD.NOT_FOUND (non-disclosing)',
+})
+@ApiConflictResponse({
+  description: 'ATTENDANCE.PROJECTION.POLICY_CHANGED: retry the read',
+})
 @ApiUnprocessableEntityResponse({
-  description: 'ATTENDANCE.PROJECTION.PERIOD_INVALID or ATTENDANCE.PROJECTION.SIZE_EXCEEDED',
+  description:
+    'ATTENDANCE.PROJECTION.PERIOD_INVALID or ATTENDANCE.PROJECTION.SIZE_EXCEEDED',
 })
 @Controller('attendance/projections')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class RecordBoundariesAttendanceProjectionsController {
-  constructor(private readonly projections: RecordBoundariesAttendanceProjectionsService) {}
+  constructor(
+    private readonly projections: RecordBoundariesAttendanceProjectionsService,
+  ) {}
 
   @Get('learners/:studentId/courses')
   @Roles(...recordBoundaryRoles(OPS.ATTENDANCE_PROJECTION_LEARNER_READ))
   @UseGuards(ParentChildGuard)
   @ApiOperation({
-    summary: "A learner's own (or a linked guardian's learner's) course attendance percentages",
+    summary:
+      "A learner's own (or a linked guardian's learner's) course attendance percentages",
   })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiOkResponse({
     type: RecordBoundariesAttendanceCourseProjectionPageDto,
-    description: 'Per-course numerator, denominator, exclusions, source version and completeness',
+    description:
+      'Per-course numerator, denominator, exclusions, source version and completeness',
   })
   learnerCourses(
     @Req() req: RoleScopedRequest,
@@ -73,11 +96,18 @@ export class RecordBoundariesAttendanceProjectionsController {
 
   @Get('cohorts/:cohortId/learners')
   @Roles(...recordBoundaryRoles(OPS.ATTENDANCE_PROJECTION_ROSTER_READ))
-  @ApiOperation({ summary: 'Per-learner attendance percentages of an assigned roster' })
-  @ApiParam({ name: 'cohortId', format: 'uuid', description: 'classes.id of the cohort' })
+  @ApiOperation({
+    summary: 'Per-learner attendance percentages of an assigned roster',
+  })
+  @ApiParam({
+    name: 'cohortId',
+    format: 'uuid',
+    description: 'classes.id of the cohort',
+  })
   @ApiOkResponse({
     type: RecordBoundariesAttendanceCourseProjectionPageDto,
-    description: 'Per-learner numerator, denominator, exclusions, source version and completeness',
+    description:
+      'Per-learner numerator, denominator, exclusions, source version and completeness',
   })
   rosterLearners(
     @Req() req: RoleScopedRequest,

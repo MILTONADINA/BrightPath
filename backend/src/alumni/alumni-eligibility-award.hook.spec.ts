@@ -16,7 +16,9 @@ const OTHER_ORG = '44444444-4444-4444-8444-444444444444';
 const STUDENT = '33333333-3333-4333-8333-333333333333';
 const AWARD = '55555555-5555-4555-8555-555555555555';
 
-const ON: AlumniOecFlagReader = { isEnabled: (flag) => flag === 'alumni.onboarding.enabled' };
+const ON: AlumniOecFlagReader = {
+  isEnabled: (flag) => flag === 'alumni.onboarding.enabled',
+};
 
 function makeDeps() {
   const prisma = {
@@ -24,7 +26,11 @@ function makeDeps() {
     students: { update: jest.fn() },
     alumni_eligibility: {
       findFirst: jest.fn(async () => null),
-      create: jest.fn(async ({ data }) => ({ id: 'elig-1', version: 1, ...data })),
+      create: jest.fn(async ({ data }) => ({
+        id: 'elig-1',
+        version: 1,
+        ...data,
+      })),
     },
     $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
   };
@@ -32,22 +38,44 @@ function makeDeps() {
   return { prisma, audit };
 }
 
-const ports = (over: Partial<AlumniOnboardingPorts> = {}): AlumniOnboardingPorts => ({
+const ports = (
+  over: Partial<AlumniOnboardingPorts> = {},
+): AlumniOnboardingPorts => ({
   ...UNCONFIGURED_ONBOARDING_PORTS,
-  awardFacts: async () => ({ studentId: STUDENT, organizationId: ORG, published: true }),
-  purposeBasis: async () => ({ purposeRef: 'purpose-1', legalBasisRef: 'basis-1' }),
+  awardFacts: async () => ({
+    studentId: STUDENT,
+    organizationId: ORG,
+    published: true,
+  }),
+  purposeBasis: async () => ({
+    purposeRef: 'purpose-1',
+    legalBasisRef: 'basis-1',
+  }),
   ...over,
 });
 
-const hook = (deps: ReturnType<typeof makeDeps>, flags: AlumniOecFlagReader, p: AlumniOnboardingPorts) =>
-  new AlumniEligibilityAwardHook(deps.prisma as never, deps.audit as never, flags, p);
+const hook = (
+  deps: ReturnType<typeof makeDeps>,
+  flags: AlumniOecFlagReader,
+  p: AlumniOnboardingPorts,
+) =>
+  new AlumniEligibilityAwardHook(
+    deps.prisma as never,
+    deps.audit as never,
+    flags,
+    p,
+  );
 
 const event = { tenantId: T, organizationId: ORG, awardRefId: AWARD };
 
 describe('FR-001 US-48.1 award publication creates only a private eligibility record', () => {
   it('writes nothing while alumni.onboarding.enabled is off (shipped profile)', async () => {
     const deps = makeDeps();
-    const result = await hook(deps, UNSIGNED_PROFILE_ALUMNI_OEC_FLAGS, ports()).onAwardPublished(event);
+    const result = await hook(
+      deps,
+      UNSIGNED_PROFILE_ALUMNI_OEC_FLAGS,
+      ports(),
+    ).onAwardPublished(event);
     expect(result).toEqual({ outcome: 'DISABLED' });
     expect(deps.prisma.alumni_eligibility.create).not.toHaveBeenCalled();
     expect(deps.prisma.alumni_eligibility.findFirst).not.toHaveBeenCalled();
@@ -55,8 +83,15 @@ describe('FR-001 US-48.1 award publication creates only a private eligibility re
 
   it('writes nothing with the shipped unconfigured ports even if the flag were on', async () => {
     const deps = makeDeps();
-    const result = await hook(deps, ON, UNCONFIGURED_ONBOARDING_PORTS).onAwardPublished(event);
-    expect(result).toEqual({ outcome: 'REFUSED', code: ErrorCode.RESOURCE_NOT_FOUND });
+    const result = await hook(
+      deps,
+      ON,
+      UNCONFIGURED_ONBOARDING_PORTS,
+    ).onAwardPublished(event);
+    expect(result).toEqual({
+      outcome: 'REFUSED',
+      code: ErrorCode.RESOURCE_NOT_FOUND,
+    });
     expect(deps.prisma.alumni_eligibility.create).not.toHaveBeenCalled();
   });
 
@@ -83,7 +118,11 @@ describe('FR-001 US-48.1 award publication creates only a private eligibility re
 
   it('second graduate without purpose or legal basis: refused and nothing written', async () => {
     const deps = makeDeps();
-    const result = await hook(deps, ON, ports({ purposeBasis: async () => null })).onAwardPublished(event);
+    const result = await hook(
+      deps,
+      ON,
+      ports({ purposeBasis: async () => null }),
+    ).onAwardPublished(event);
     expect(result.outcome).toBe('REFUSED');
     expect(deps.prisma.alumni_eligibility.create).not.toHaveBeenCalled();
     expect(deps.prisma.alumni.create).not.toHaveBeenCalled();
@@ -91,9 +130,18 @@ describe('FR-001 US-48.1 award publication creates only a private eligibility re
 
   it('an award of another school is treated as not found (tenant AND school predicate)', async () => {
     const deps = makeDeps();
-    const p = ports({ awardFacts: async () => ({ studentId: STUDENT, organizationId: OTHER_ORG, published: true }) });
+    const p = ports({
+      awardFacts: async () => ({
+        studentId: STUDENT,
+        organizationId: OTHER_ORG,
+        published: true,
+      }),
+    });
     const result = await hook(deps, ON, p).onAwardPublished(event);
-    expect(result).toEqual({ outcome: 'REFUSED', code: ErrorCode.RESOURCE_NOT_FOUND });
+    expect(result).toEqual({
+      outcome: 'REFUSED',
+      code: ErrorCode.RESOURCE_NOT_FOUND,
+    });
     expect(deps.prisma.alumni_eligibility.create).not.toHaveBeenCalled();
   });
 
@@ -112,14 +160,24 @@ describe('FR-001 US-48.1 award publication creates only a private eligibility re
   });
 
   it('intent ids are stable per award and distinct across awards and tenants', () => {
-    expect(awardEligibilityIntentId(T, AWARD)).toBe(awardEligibilityIntentId(T, AWARD));
-    expect(awardEligibilityIntentId(T, AWARD)).not.toBe(awardEligibilityIntentId(T, STUDENT));
-    expect(awardEligibilityIntentId(T, AWARD)).not.toBe(awardEligibilityIntentId(ORG, AWARD));
+    expect(awardEligibilityIntentId(T, AWARD)).toBe(
+      awardEligibilityIntentId(T, AWARD),
+    );
+    expect(awardEligibilityIntentId(T, AWARD)).not.toBe(
+      awardEligibilityIntentId(T, STUDENT),
+    );
+    expect(awardEligibilityIntentId(T, AWARD)).not.toBe(
+      awardEligibilityIntentId(ORG, AWARD),
+    );
   });
 
   it('infrastructure failures propagate so the publisher can retry with the same intent', async () => {
     const deps = makeDeps();
-    deps.prisma.alumni_eligibility.findFirst.mockRejectedValue(new Error('db down') as never);
-    await expect(hook(deps, ON, ports()).onAwardPublished(event)).rejects.toThrow('db down');
+    deps.prisma.alumni_eligibility.findFirst.mockRejectedValue(
+      new Error('db down') as never,
+    );
+    await expect(
+      hook(deps, ON, ports()).onAwardPublished(event),
+    ).rejects.toThrow('db down');
   });
 });

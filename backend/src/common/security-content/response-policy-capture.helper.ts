@@ -73,18 +73,29 @@ export async function captureResponsePolicy(
   fetcher: Fetcher,
   now: Date,
 ): Promise<CaptureReport> {
-  if (!plan.artifactId.trim()) throw new Error('A capture must name the deployed artifact');
+  if (!plan.artifactId.trim())
+    throw new Error('A capture must name the deployed artifact');
   const records: CaptureRecord[] = [];
   for (const target of plan.targets) {
     const res = await fetcher(target.url);
-    const observed: ObservedResponse = { ...target, status: res.status, headers: res.headers };
+    const observed: ObservedResponse = {
+      ...target,
+      status: res.status,
+      headers: res.headers,
+    };
     let decision = evaluateResponseHeaders(observed, plan.policy);
     if (!statusMatchesKind(target.kind, res.status)) {
-      const violation = { header: ':status', reason: `unexpected_status_${res.status}` };
+      const violation = {
+        header: ':status',
+        reason: `unexpected_status_${res.status}`,
+      };
       decision =
         decision.outcome === 'pass'
           ? { outcome: 'fail', violations: [violation] }
-          : { outcome: 'fail', violations: [...decision.violations, violation] };
+          : {
+              outcome: 'fail',
+              violations: [...decision.violations, violation],
+            };
     }
     records.push({
       url: target.url,
@@ -94,12 +105,18 @@ export async function captureResponsePolicy(
       decision,
     });
   }
-  const required = plan.policy.surface === 'api'
-    ? REQUIRED_KINDS.filter((k) => k !== 'static_asset' && k !== 'service_worker')
-    : REQUIRED_KINDS;
-  const missingKinds = required.filter((k) => !records.some((r) => r.kind === k));
+  const required =
+    plan.policy.surface === 'api'
+      ? REQUIRED_KINDS.filter(
+          (k) => k !== 'static_asset' && k !== 'service_worker',
+        )
+      : REQUIRED_KINDS;
+  const missingKinds = required.filter(
+    (k) => !records.some((r) => r.kind === k),
+  );
   const outcome =
-    missingKinds.length === 0 && records.every((r) => r.decision.outcome === 'pass')
+    missingKinds.length === 0 &&
+    records.every((r) => r.decision.outcome === 'pass')
       ? 'pass'
       : 'fail';
   return {

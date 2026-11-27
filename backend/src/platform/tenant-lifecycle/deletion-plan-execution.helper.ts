@@ -42,11 +42,21 @@ export async function applyCurrentHolds(
 ): Promise<PlanItem[]> {
   const attemptable: PlanItem[] = [];
   for (const item of plan.items) {
-    if (item.planned_action !== 'purge' || !RESUMABLE.has(item.outcome)) continue;
-    const holdRef = holdFor(holds, item.data_class, item.store as DeletionStore);
+    if (item.planned_action !== 'purge' || !RESUMABLE.has(item.outcome))
+      continue;
+    const holdRef = holdFor(
+      holds,
+      item.data_class,
+      item.store as DeletionStore,
+    );
     if (holdRef) {
       await tx.tenant_deletion_plan_items.updateMany({
-        where: { id: item.id, plan_id: plan.id, tenant_id: plan.tenant_id, outcome: item.outcome },
+        where: {
+          id: item.id,
+          plan_id: plan.id,
+          tenant_id: plan.tenant_id,
+          outcome: item.outcome,
+        },
         data: { outcome: 'held', hold_ref: holdRef },
       });
       continue;
@@ -93,7 +103,11 @@ export async function recordStoreResults(
         tenant_id: plan.tenant_id,
         outcome: { in: [...RESUMABLE] },
       },
-      data: { outcome: result, attempts: { increment: 1 }, last_attempt_at: now },
+      data: {
+        outcome: result,
+        attempts: { increment: 1 },
+        last_attempt_at: now,
+      },
     });
   }
 }
@@ -108,10 +122,15 @@ export async function finishPass(
   plan: DeletionPlanWithItems,
   now: Date,
 ): Promise<DeletionPlanState> {
-  const purgeItems = plan.items.filter((item) => item.planned_action === 'purge');
-  const done = purgeItems.length > 0 && purgeItems.every((item) => item.outcome === 'purged');
+  const purgeItems = plan.items.filter(
+    (item) => item.planned_action === 'purge',
+  );
+  const done =
+    purgeItems.length > 0 &&
+    purgeItems.every((item) => item.outcome === 'purged');
   const retainedOpen = plan.items.some((item) => item.outcome === 'held');
-  const state: DeletionPlanState = done && !retainedOpen ? 'completed' : 'partial';
+  const state: DeletionPlanState =
+    done && !retainedOpen ? 'completed' : 'partial';
   await tx.tenant_deletion_plans.updateMany({
     where: { id: plan.id, tenant_id: plan.tenant_id, version: plan.version },
     data: { state, version: { increment: 1 }, updated_at: now },
@@ -119,7 +138,11 @@ export async function finishPass(
   if (state === 'completed') {
     const omissions = plan.items
       .filter((item) => item.irreversible_omission !== null)
-      .map((item) => ({ store: item.store, data_class: item.data_class, omission: item.irreversible_omission }));
+      .map((item) => ({
+        store: item.store,
+        data_class: item.data_class,
+        omission: item.irreversible_omission,
+      }));
     await tx.tenant_deletion_tombstones.create({
       data: {
         plan_id: plan.id,

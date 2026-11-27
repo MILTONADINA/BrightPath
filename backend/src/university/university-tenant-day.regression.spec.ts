@@ -25,7 +25,9 @@ describe('university tenant calendar day and advisory lock', () => {
       const reads = new UniversityAcademicPeriodReadService(prisma);
 
       await expect(
-        reads.effectiveOn(universityTestContext(), 'P1', { organization_id: 'org-1' }),
+        reads.effectiveOn(universityTestContext(), 'P1', {
+          organization_id: 'org-1',
+        }),
       ).rejects.toThrow();
 
       expect(findMany).toHaveBeenCalledWith(
@@ -67,11 +69,19 @@ describe('university tenant calendar day and advisory lock', () => {
   it('takes the version-chain lock through $executeRaw, never $queryRaw', async () => {
     const $executeRaw = jest.fn().mockResolvedValue(1);
     const $queryRaw = jest.fn();
-    await lockVersionChain({ $executeRaw, $queryRaw } as never, 'department_versions', 'org-1', 'd-1');
+    await lockVersionChain(
+      { $executeRaw, $queryRaw } as never,
+      'department_versions',
+      'org-1',
+      'd-1',
+    );
 
     expect($queryRaw).not.toHaveBeenCalled();
     expect($executeRaw).toHaveBeenCalledTimes(1);
-    const [strings, ...values] = $executeRaw.mock.calls[0] as [TemplateStringsArray, ...unknown[]];
+    const [strings, ...values] = $executeRaw.mock.calls[0] as [
+      TemplateStringsArray,
+      ...unknown[],
+    ];
     expect(strings.join('?')).toContain('pg_advisory_xact_lock');
     expect(values).toEqual(['department_versions:org-1:d-1']);
   });

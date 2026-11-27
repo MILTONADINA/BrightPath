@@ -618,7 +618,9 @@ export function decideOfficialVerification(
       'the signing key version is revoked',
     );
   }
-  if (!verifyEd25519Signature(claim.bytes, claim.signature, key.public_key_pem)) {
+  if (
+    !verifyEd25519Signature(claim.bytes, claim.signature, key.public_key_pem)
+  ) {
     return invalid();
   }
   return {
@@ -787,7 +789,11 @@ export interface StandingDecisionFacts {
 }
 
 export type StandingVerdict =
-  | { ok: true; standing: StandingCode | typeof NO_DECISION; appealable: boolean }
+  | {
+      ok: true;
+      standing: StandingCode | typeof NO_DECISION;
+      appealable: boolean;
+    }
   | Refusal<
       | 'STANDING.DECISION.REQUIRED'
       | 'STANDING.ACTOR.UNAUTHORIZED'
@@ -909,7 +915,9 @@ export function decideAppealAdmission(input: {
   /** The learner the filer is currently permitted to act for. */
   filerPermittedStudentIds: readonly string[];
   reviewerId: string;
-}): AppealAdmission | Refusal<'APPEAL.IDENTITY.MISMATCH' | 'APPEAL.REVIEWER.CONFLICT'> {
+}):
+  | AppealAdmission
+  | Refusal<'APPEAL.IDENTITY.MISMATCH' | 'APPEAL.REVIEWER.CONFLICT'> {
   if (!input.filerPermittedStudentIds.includes(input.decisionStudentId)) {
     return refuse(
       'APPEAL.IDENTITY.MISMATCH',

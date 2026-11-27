@@ -54,9 +54,7 @@ describe('BP-ATTENDANCE-CORRECT-001 enabled statuses on correction', () => {
       ],
     }).compile();
     service = module.get(AttendanceCorrectionService);
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
     prisma.attendance_commits.findFirst.mockResolvedValue({
       id: COMMIT,
       session_id: SESSION,

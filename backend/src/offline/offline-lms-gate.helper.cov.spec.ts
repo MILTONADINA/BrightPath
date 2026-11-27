@@ -59,7 +59,10 @@ describe('offline LMS pack gate remaining branches', () => {
   });
 
   it('returns the school when the capability is granted', async () => {
-    const { instance, capability, audit } = gate({}, { has: jest.fn().mockResolvedValue(true) });
+    const { instance, capability, audit } = gate(
+      {},
+      { has: jest.fn().mockResolvedValue(true) },
+    );
     await expect(
       instance.assertSchoolGrant(actor, ORG, 'lms.offline.pack.download'),
     ).resolves.toBe(ORG);
@@ -95,11 +98,9 @@ describe('offline LMS pack gate remaining branches', () => {
     lms_offline_leases: { findFirst: jest.fn().mockResolvedValue(lease) },
   });
   const run = (tx: unknown) =>
-    gate({ $transaction: (fn: (t: unknown) => unknown) => fn(tx) }).instance.download(
-      actor,
-      PACK,
-      dto,
-    );
+    gate({
+      $transaction: (fn: (t: unknown) => unknown) => fn(tx),
+    }).instance.download(actor, PACK, dto);
 
   it('answers not found when the replayed intent has no lease', async () => {
     await expect(

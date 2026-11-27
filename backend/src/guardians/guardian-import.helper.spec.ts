@@ -27,7 +27,10 @@ describe('guardian import link flags (LB-08 / FR-018)', () => {
   });
 
   it.each([
-    [{ is_emergency_contact: true }, { is_emergency_contact: true, can_pickup: false }],
+    [
+      { is_emergency_contact: true },
+      { is_emergency_contact: true, can_pickup: false },
+    ],
     [{ can_pickup: true }, { is_emergency_contact: false, can_pickup: true }],
     [
       { is_emergency_contact: true, can_pickup: true },
@@ -37,18 +40,18 @@ describe('guardian import link flags (LB-08 / FR-018)', () => {
     expect(explicitLinkFlags({ ...base, ...flags })).toEqual(expected);
   });
 
-  it.each([
-    ['yes'],
-    ['true'],
-    [1],
-    [null],
-    [undefined],
-    [{}],
-  ])('a non-boolean value %p never grants a flag', (value) => {
-    expect(
-      explicitLinkFlags({ ...base, is_emergency_contact: value, can_pickup: value }),
-    ).toEqual({ is_emergency_contact: false, can_pickup: false });
-  });
+  it.each([['yes'], ['true'], [1], [null], [undefined], [{}]])(
+    'a non-boolean value %p never grants a flag',
+    (value) => {
+      expect(
+        explicitLinkFlags({
+          ...base,
+          is_emergency_contact: value,
+          can_pickup: value,
+        }),
+      ).toEqual({ is_emergency_contact: false, can_pickup: false });
+    },
+  );
 
   it('a null or absent row writes false', () => {
     expect(explicitLinkFlags(null)).toEqual({

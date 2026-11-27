@@ -42,8 +42,14 @@ export class AssetJourneyCustodyController {
   @Post('handovers')
   @AssetJourneyMutation('asset.handover.create')
   @ApiOperation({ summary: 'Create (or replay) a handover for a reservation' })
-  @ApiResponse({ status: 201, description: 'Handover awaiting acknowledgement' })
-  handover(@Body() dto: AssetJourneyHandoverDto, @Request() req: AuthedRequest) {
+  @ApiResponse({
+    status: 201,
+    description: 'Handover awaiting acknowledgement',
+  })
+  handover(
+    @Body() dto: AssetJourneyHandoverDto,
+    @Request() req: AuthedRequest,
+  ) {
     return this.handovers.createHandover(req.user.sub, dto);
   }
 
@@ -79,7 +85,10 @@ export class AssetJourneyCustodyController {
   @AssetJourneyMutation('asset.assignment.transition')
   @ApiOperation({ summary: 'Revoke, report lost, return or reassign an asset' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'APPLIED, PENDING or CONFLICT transition appended' })
+  @ApiResponse({
+    status: 201,
+    description: 'APPLIED, PENDING or CONFLICT transition appended',
+  })
   transition(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AssetJourneyTransitionDto,

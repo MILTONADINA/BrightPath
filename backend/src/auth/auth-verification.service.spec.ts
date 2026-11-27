@@ -208,7 +208,8 @@ describe('AuthVerificationService', () => {
       });
       const emailed = options.html.match(/\b(\d{6})\b/);
       expect(emailed).not.toBeNull();
-      const stored = prisma.verification_codes.create.mock.calls[0][0].data.code;
+      const stored =
+        prisma.verification_codes.create.mock.calls[0][0].data.code;
       expect(stored).toBe(hashOnboardingOtpCode(emailed![1]));
       expect(custody.take(CHALLENGE)).toBeNull();
     });

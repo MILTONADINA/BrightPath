@@ -1,11 +1,26 @@
 import { Prisma } from '@prisma/client';
 import { LmsAssignmentResultService } from './lms-assignment-result.service';
 import {
-  ATTEMPT, INTENT, ORG, OTHER_ORG, TEACHER, TENANT,
-  asPrisma, codeOf, journeyPrismaMock, withAssignment, withScopedAttempt, withStaffAssignment,
+  ATTEMPT,
+  INTENT,
+  ORG,
+  OTHER_ORG,
+  TEACHER,
+  TENANT,
+  asPrisma,
+  codeOf,
+  journeyPrismaMock,
+  withAssignment,
+  withScopedAttempt,
+  withStaffAssignment,
 } from './lms-assignment-journey.spec-helper';
 
-const dto = { intent_id: INTENT, score: '10', action: 'SAVE' as const, baseResultVersion: 0 };
+const dto = {
+  intent_id: INTENT,
+  score: '10',
+  action: 'SAVE' as const,
+  baseResultVersion: 0,
+};
 
 function setup() {
   const prisma = journeyPrismaMock();
@@ -18,16 +33,23 @@ function setup() {
 describe('FR-008 exact capability plus current staff assignment', () => {
   it('a stale or absent staff assignment denies with 404 (no existence leak)', async () => {
     const { prisma, service } = setup();
-    expect(await codeOf(service.record(TENANT, TEACHER, ATTEMPT, dto))).toBe('LMS.ASSIGNMENT.NOT_FOUND');
+    expect(await codeOf(service.record(TENANT, TEACHER, ATTEMPT, dto))).toBe(
+      'LMS.ASSIGNMENT.NOT_FOUND',
+    );
     const where = prisma.class_subjects.findFirst.mock.calls[0][0].where;
-    expect(where.OR).toEqual([{ effective_to: null }, { effective_to: { gte: expect.any(Date) } }]);
+    expect(where.OR).toEqual([
+      { effective_to: null },
+      { effective_to: { gte: expect.any(Date) } },
+    ]);
     expect(where.class_sections.is.classes.is.organization_id).toBe(ORG);
   });
 
   it('a revoked grant (no capability) denies with 403 even for an assigned teacher', async () => {
     const { prisma, service } = setup();
     withStaffAssignment(prisma);
-    expect(await codeOf(service.record(TENANT, TEACHER, ATTEMPT, dto))).toBe('LMS.ASSIGNMENT.CAPABILITY_REQUIRED');
+    expect(await codeOf(service.record(TENANT, TEACHER, ATTEMPT, dto))).toBe(
+      'LMS.ASSIGNMENT.CAPABILITY_REQUIRED',
+    );
     expect(prisma.assignment_results.create).not.toHaveBeenCalled();
   });
 
@@ -35,13 +57,19 @@ describe('FR-008 exact capability plus current staff assignment', () => {
     const { prisma, service } = setup();
     withStaffAssignment(prisma);
     withScopedAttempt(prisma, { org: OTHER_ORG });
-    expect(await codeOf(service.record(TENANT, TEACHER, ATTEMPT, dto))).toBe('LMS.ASSIGNMENT.NOT_FOUND');
-    expect(await codeOf(service.history(TENANT, TEACHER, ATTEMPT, {}))).toBe('LMS.ASSIGNMENT.NOT_FOUND');
+    expect(await codeOf(service.record(TENANT, TEACHER, ATTEMPT, dto))).toBe(
+      'LMS.ASSIGNMENT.NOT_FOUND',
+    );
+    expect(await codeOf(service.history(TENANT, TEACHER, ATTEMPT, {}))).toBe(
+      'LMS.ASSIGNMENT.NOT_FOUND',
+    );
   });
 
   it('a missing attempt answers 404', async () => {
     const { prisma, service } = setup();
     prisma.lms_assignment_attempts.findFirst.mockResolvedValue(null);
-    expect(await codeOf(service.record(TENANT, TEACHER, ATTEMPT, dto))).toBe('LMS.ASSIGNMENT.NOT_FOUND');
+    expect(await codeOf(service.record(TENANT, TEACHER, ATTEMPT, dto))).toBe(
+      'LMS.ASSIGNMENT.NOT_FOUND',
+    );
   });
 });

@@ -14,9 +14,14 @@ describe('activities houses school resolution', () => {
       tenantWide: false,
       organizationIds: ['org-1', 'org-2'],
     });
-    const prisma = { organizations: { findMany: jest.fn() }, academic_years: { findFirst: jest.fn() } };
+    const prisma = {
+      organizations: { findMany: jest.fn() },
+      academic_years: { findFirst: jest.fn() },
+    };
     const service = new ActivitiesHousesService(prisma as never);
-    await expect(service.findHouses('tenant-1', undefined, 'actor-1')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.findHouses('tenant-1', undefined, 'actor-1'),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.organizations.findMany).not.toHaveBeenCalled();
   });
 
@@ -27,13 +32,22 @@ describe('activities houses school resolution', () => {
     });
     const prisma = {
       organizations: { findMany: jest.fn() },
-      academic_years: { findFirst: jest.fn().mockResolvedValue({ id: 'year-1' }) },
+      academic_years: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'year-1' }),
+      },
       houses: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const service = new ActivitiesHousesService(prisma as never);
-    await expect(service.findHouses('tenant-1', undefined, 'actor-1')).resolves.toEqual([]);
+    await expect(
+      service.findHouses('tenant-1', undefined, 'actor-1'),
+    ).resolves.toEqual([]);
     expect(prisma.houses.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ organization_id: 'org-1', tenant_id: 'tenant-1' }) }),
+      expect.objectContaining({
+        where: expect.objectContaining({
+          organization_id: 'org-1',
+          tenant_id: 'tenant-1',
+        }),
+      }),
     );
   });
 });

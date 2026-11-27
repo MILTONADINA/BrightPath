@@ -13,7 +13,8 @@ export class EmploymentRelationshipsStaffHireAccessDto {
 
   @ApiProperty({
     enum: [false],
-    description: 'No proposal table exists yet; the requested role is not stored',
+    description:
+      'No proposal table exists yet; the requested role is not stored',
   })
   proposal_persisted!: false;
 

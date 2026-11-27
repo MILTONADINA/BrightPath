@@ -60,7 +60,8 @@ export async function reconcileAfterRestore(
       reconcileEffect({
         operationId: e.operationId,
         idempotencyKey: e.idempotencyKey,
-        localState: e.localState === 'COMMITTED' ? 'INDETERMINATE' : e.localState,
+        localState:
+          e.localState === 'COMMITTED' ? 'INDETERMINATE' : e.localState,
         providerRecords: records,
       }),
     ),

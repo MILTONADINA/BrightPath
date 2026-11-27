@@ -107,9 +107,12 @@ export class ConductMeasureReviewService {
       actorId,
       'protective_reviewer',
     );
-    const states = await loadReviewStates(this.prisma, tenantId, [org], [
-      measure.id,
-    ]);
+    const states = await loadReviewStates(
+      this.prisma,
+      tenantId,
+      [org],
+      [measure.id],
+    );
     assertReviewAdmissible(stateOf(measure, states), dto, now);
 
     try {
@@ -156,9 +159,12 @@ export class ConductMeasureReviewService {
         if (winner) return toView(winner, true);
       }
       // A concurrent 'end' makes the database guard refuse: answer 409, not 500.
-      const after = await loadReviewStates(this.prisma, tenantId, [org], [
-        measure.id,
-      ]);
+      const after = await loadReviewStates(
+        this.prisma,
+        tenantId,
+        [org],
+        [measure.id],
+      );
       assertReviewAdmissible(stateOf(measure, after), dto, now);
       throw error;
     }

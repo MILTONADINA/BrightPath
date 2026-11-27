@@ -39,10 +39,20 @@ describe('FR-014 recovery verification matrix', () => {
   });
 
   it('a row without a proof reference counts as a gap', () => {
-    const proof = { expected: 'e', signal: 's', containment: 'c', recovery: 'r', proof_ref: null };
-    const full = Object.fromEntries(RECOVERY_CASES.map((c) => [c, { ...proof, proof_ref: 'x' }]));
+    const proof = {
+      expected: 'e',
+      signal: 's',
+      containment: 'c',
+      recovery: 'r',
+      proof_ref: null,
+    };
+    const full = Object.fromEntries(
+      RECOVERY_CASES.map((c) => [c, { ...proof, proof_ref: 'x' }]),
+    );
     expect(journeyEnablable('J', { J: full })).toBe(true);
-    expect(journeyEnablable('J', { J: { ...full, DEVICE_LOSS: proof } })).toBe(false);
+    expect(journeyEnablable('J', { J: { ...full, DEVICE_LOSS: proof } })).toBe(
+      false,
+    );
   });
 
   it('every enabled journey (none today) would have a gap-free matrix', () => {

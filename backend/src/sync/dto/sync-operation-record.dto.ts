@@ -52,7 +52,8 @@ export class SyncOperationAuthorityTupleDto {
   @ApiProperty({
     minimum: 1,
     maximum: 2147483647,
-    description: 'Offline release profile version the intent was authored under',
+    description:
+      'Offline release profile version the intent was authored under',
   })
   @IsInt()
   @Min(1)

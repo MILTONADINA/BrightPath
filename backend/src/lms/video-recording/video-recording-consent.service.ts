@@ -53,7 +53,12 @@ export class VideoRecordingConsentService {
       id.actorId,
       RECORDING_CAPABILITY.authorize,
     );
-    const scope = await findLessonInScope(this.prisma, id.tenantId, lessonId, granted);
+    const scope = await findLessonInScope(
+      this.prisma,
+      id.tenantId,
+      lessonId,
+      granted,
+    );
     const replay = await this.prisma.lms_recording_authorizations.findFirst({
       where: { ...lessonRowWhere(scope), intent_id: dto.intent_id },
       select: { id: true },
@@ -96,7 +101,11 @@ export class VideoRecordingConsentService {
             emergency_stop_present: !!row.emergency_stop_ref,
           },
         });
-        return toRecordingStateView(scope, await latestRecording(tx, scope), row);
+        return toRecordingStateView(
+          scope,
+          await latestRecording(tx, scope),
+          row,
+        );
       });
     } catch (error) {
       rethrowRecordingConflict(error);
@@ -122,7 +131,12 @@ export class VideoRecordingConsentService {
       RECORDING_CAPABILITY.authorize,
       RECORDING_CAPABILITY.host,
     ]);
-    const scope = await findLessonInScope(this.prisma, id.tenantId, lessonId, visible);
+    const scope = await findLessonInScope(
+      this.prisma,
+      id.tenantId,
+      lessonId,
+      visible,
+    );
     if (!holder || !scopeCoversOrganization(holder, scope.organizationId)) {
       await requireCurrentHost(this.authority, id, scope);
     }
@@ -144,7 +158,10 @@ export class VideoRecordingConsentService {
           action: 'lms.recording.withdrawn',
           resourceType: 'lms_recording_authorization',
           resourceId: null,
-          changes: { intent_id: dto.intent_id, grants_withdrawn: withdrawn.count },
+          changes: {
+            intent_id: dto.intent_id,
+            grants_withdrawn: withdrawn.count,
+          },
         });
       }
       const recording = await emergencyStopActive(tx, scope, {

@@ -44,7 +44,9 @@ const intent = () =>
 
 type Row = Record<string, any>;
 
-function harness(grantTo: (req: CommCapabilityRequest) => boolean = () => true) {
+function harness(
+  grantTo: (req: CommCapabilityRequest) => boolean = () => true,
+) {
   const incidents: Row[] = [];
   const steps: Row[] = [];
   const audit: Row[] = [];
@@ -93,9 +95,7 @@ function harness(grantTo: (req: CommCapabilityRequest) => boolean = () => true) 
           steps.find((r) => match(r, args.where)) ?? null,
       ),
       findMany: jest.fn(async (args: { where: Row }) =>
-        steps
-          .filter((r) => match(r, args.where))
-          .sort((a, b) => a.seq - b.seq),
+        steps.filter((r) => match(r, args.where)).sort((a, b) => a.seq - b.seq),
       ),
       create: jest.fn(async (args: { data: Row }) => {
         const row = {
@@ -154,7 +154,10 @@ describe('FR-019 false-alert cancellation', () => {
     const h = harness();
     const inc = await h.service.initiate(TENANT, INITIATOR, initiateDto());
     const cancelled = await h.service.cancel(
-      TENANT, INITIATOR, inc.id, scoped({ reason: 'false alert: drill misfire' }) as never,
+      TENANT,
+      INITIATOR,
+      inc.id,
+      scoped({ reason: 'false alert: drill misfire' }) as never,
     );
     expect(cancelled.state).toBe('cancelled');
     await expect(
@@ -171,7 +174,12 @@ describe('FR-019 false-alert cancellation', () => {
     const h = harness();
     const inc = await confirmed(h);
     await h.service.escalate(TENANT, INITIATOR, inc.id, escalateDto() as never);
-    await h.service.cancel(TENANT, CONFIRMER, inc.id, scoped({ reason: 'false alert' }) as never);
+    await h.service.cancel(
+      TENANT,
+      CONFIRMER,
+      inc.id,
+      scoped({ reason: 'false alert' }) as never,
+    );
     await expect(
       h.service.escalate(TENANT, INITIATOR, inc.id, escalateDto() as never),
     ).rejects.toThrow(new ConflictException(EMERGENCY_CANCELLED));
@@ -185,16 +193,28 @@ describe('FR-019 false-alert cancellation', () => {
     const h = harness();
     const inc = await confirmed(h);
     await expect(
-      h.service.cancel(TENANT, INITIATOR, inc.id, scoped({ reason: '   ' }) as never),
+      h.service.cancel(
+        TENANT,
+        INITIATOR,
+        inc.id,
+        scoped({ reason: '   ' }) as never,
+      ),
     ).rejects.toThrow(EMERGENCY_REASON_REQUIRED);
     expect(kinds(h)).toEqual(['INITIATE', 'CONFIRM']);
   });
 
   it('a cancel needs its own capability; holding every other emergency capability is not enough', async () => {
-    const h = harness((req) => req.capability !== 'communication.emergency.cancel');
+    const h = harness(
+      (req) => req.capability !== 'communication.emergency.cancel',
+    );
     const inc = await confirmed(h);
     await expect(
-      h.service.cancel(TENANT, INITIATOR, inc.id, scoped({ reason: 'false alert' }) as never),
+      h.service.cancel(
+        TENANT,
+        INITIATOR,
+        inc.id,
+        scoped({ reason: 'false alert' }) as never,
+      ),
     ).rejects.toThrow(new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED));
     expect(kinds(h)).not.toContain('CANCEL');
   });
@@ -203,11 +223,27 @@ describe('FR-019 false-alert cancellation', () => {
     const h = harness();
     const inc = await confirmed(h);
     const dto = scoped({ reason: 'false alert' });
-    const first = await h.service.cancel(TENANT, INITIATOR, inc.id, dto as never);
-    const retried = await h.service.cancel(TENANT, INITIATOR, inc.id, { ...dto } as never);
-    expect(retried).toMatchObject({ id: first.id, seq: first.seq, kind: 'CANCEL' });
+    const first = await h.service.cancel(
+      TENANT,
+      INITIATOR,
+      inc.id,
+      dto as never,
+    );
+    const retried = await h.service.cancel(TENANT, INITIATOR, inc.id, {
+      ...dto,
+    } as never);
+    expect(retried).toMatchObject({
+      id: first.id,
+      seq: first.seq,
+      kind: 'CANCEL',
+    });
     await expect(
-      h.service.cancel(TENANT, INITIATOR, inc.id, scoped({ reason: 'again' }) as never),
+      h.service.cancel(
+        TENANT,
+        INITIATOR,
+        inc.id,
+        scoped({ reason: 'again' }) as never,
+      ),
     ).rejects.toThrow(new ConflictException(EMERGENCY_STEP_NOT_ALLOWED));
     expect(kinds(h).filter((k) => k === 'CANCEL')).toHaveLength(1);
   });
@@ -218,7 +254,10 @@ describe('FR-019 false-alert cancellation', () => {
     const dto = scoped({ reason: 'false alert' });
     await h.service.cancel(TENANT, INITIATOR, inc.id, dto as never);
     await expect(
-      h.service.cancel(TENANT, INITIATOR, inc.id, { ...dto, reason: 'other' } as never),
+      h.service.cancel(TENANT, INITIATOR, inc.id, {
+        ...dto,
+        reason: 'other',
+      } as never),
     ).rejects.toThrow(new ConflictException(EMERGENCY_INTENT_REUSED));
   });
 
@@ -227,8 +266,13 @@ describe('FR-019 false-alert cancellation', () => {
     const inc = await confirmed(h);
     await expect(
       h.service.cancel(
-        TENANT, INITIATOR, inc.id,
-        scoped({ organization_id: OTHER_SCHOOL, reason: 'false alert' }) as never,
+        TENANT,
+        INITIATOR,
+        inc.id,
+        scoped({
+          organization_id: OTHER_SCHOOL,
+          reason: 'false alert',
+        }) as never,
       ),
     ).rejects.toThrow(new NotFoundException(EMERGENCY_INCIDENT_UNAVAILABLE));
     expect(kinds(h)).not.toContain('CANCEL');
@@ -262,14 +306,13 @@ describe('FR-019 duplicate alert', () => {
     const dto = escalateDto();
     await h.service.escalate(TENANT, INITIATOR, inc.id, dto as never);
     await expect(
-      h.service.escalate(
-        TENANT, INITIATOR, inc.id,
-        { ...dto, recipient_ids: [RECIPIENT_A, RECIPIENT_B, CONFIRMER] } as never,
-      ),
+      h.service.escalate(TENANT, INITIATOR, inc.id, {
+        ...dto,
+        recipient_ids: [RECIPIENT_A, RECIPIENT_B, CONFIRMER],
+      } as never),
     ).rejects.toThrow(new ConflictException(EMERGENCY_INTENT_REUSED));
-    expect(h.steps.filter((s) => s.kind === 'ESCALATE')[0].recipient_ids).toEqual([
-      RECIPIENT_A,
-      RECIPIENT_B,
-    ]);
+    expect(
+      h.steps.filter((s) => s.kind === 'ESCALATE')[0].recipient_ids,
+    ).toEqual([RECIPIENT_A, RECIPIENT_B]);
   });
 });

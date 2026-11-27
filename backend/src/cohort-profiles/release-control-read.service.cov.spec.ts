@@ -8,14 +8,19 @@ jest.mock('./release-control-read.helper', () => ({
   listCohortMembers: jest.fn(async () => ({ items: [{ id: 'mem-1' }] })),
 }));
 jest.mock('./release-control-history.helper', () => ({
-  manifestTransitions: jest.fn(async () => new Map([['man-1', [{ id: 'tr-1' }]]])),
+  manifestTransitions: jest.fn(
+    async () => new Map([['man-1', [{ id: 'tr-1' }]]]),
+  ),
   recentVerificationFailures: jest.fn(async () => [{ id: 'fail-1' }]),
 }));
 jest.mock('./release-environment', () => ({
   releaseEnvironment: () => 'sandbox',
 }));
 
-import { listCohortMembers, listManifests } from './release-control-read.helper';
+import {
+  listCohortMembers,
+  listManifests,
+} from './release-control-read.helper';
 import { ReleaseControlReadService } from './release-control-read.service';
 
 describe('ReleaseControlReadService', () => {
@@ -24,7 +29,10 @@ describe('ReleaseControlReadService', () => {
   it('attaches transitions and verification failures to the manifest page', async () => {
     const page = await service.manifests({ limit: 10 } as never);
     expect(listManifests).toHaveBeenCalledWith({}, 'sandbox', { limit: 10 });
-    expect(page.items[0]).toMatchObject({ id: 'man-1', transitions: [{ id: 'tr-1' }] });
+    expect(page.items[0]).toMatchObject({
+      id: 'man-1',
+      transitions: [{ id: 'tr-1' }],
+    });
     expect(page.verification_failures).toEqual([{ id: 'fail-1' }]);
   });
 

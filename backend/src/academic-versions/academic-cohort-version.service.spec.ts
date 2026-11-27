@@ -34,22 +34,35 @@ const row = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 const valid = {
-  academic_calendar_versions: { findFirst: jest.fn().mockResolvedValue({ status: 'published' }) },
+  academic_calendar_versions: {
+    findFirst: jest.fn().mockResolvedValue({ status: 'published' }),
+  },
   grade_levels: { findFirst: jest.fn().mockResolvedValue({ id: 'g1' }) },
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const m = (p: unknown, model: string): any => (p as any)[model];
 const unique = () =>
-  new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 't' });
+  new Prisma.PrismaClientKnownRequestError('dup', {
+    code: 'P2002',
+    clientVersion: 't',
+  });
 
 describe('AcademicCohortVersionService.publish', () => {
   it('creates version 1 under a fresh cohort key, scoped to tenant and school, hiding intent fields', async () => {
     const create = jest.fn().mockResolvedValue(row());
     const prisma = prismaDouble({
       ...valid,
-      academic_cohort_versions: { findFirst: jest.fn().mockResolvedValue(null), create },
+      academic_cohort_versions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create,
+      },
     });
-    const out = await new AcademicCohortVersionService(prisma).publish(ACTOR, TENANT, SCHOOL_SCOPE, dto);
+    const out = await new AcademicCohortVersionService(prisma).publish(
+      ACTOR,
+      TENANT,
+      SCHOOL_SCOPE,
+      dto,
+    );
     const data = create.mock.calls[0][0].data;
     expect(data).toMatchObject({
       tenant_id: TENANT,
@@ -71,33 +84,61 @@ describe('AcademicCohortVersionService.publish', () => {
       grade_levels: { findFirst: jest.fn().mockResolvedValue(null) },
     });
     await expect(
-      new AcademicCohortVersionService(prisma).publish(ACTOR, TENANT, SCHOOL_SCOPE, dto),
+      new AcademicCohortVersionService(prisma).publish(
+        ACTOR,
+        TENANT,
+        SCHOOL_SCOPE,
+        dto,
+      ),
     ).rejects.toMatchObject({
-      response: expect.objectContaining({ code: 'ACADEMIC_COHORT_LEVEL_INVALID' }),
+      response: expect.objectContaining({
+        code: 'ACADEMIC_COHORT_LEVEL_INVALID',
+      }),
     });
     expect(m(prisma, 'grade_levels').findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: TENANT, organization_id: SCHOOL, code: 'F1', is_active: true },
+        where: {
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          code: 'F1',
+          is_active: true,
+        },
       }),
     );
   });
 
   it('replays a stored intent and refuses a reused key with a different effect', async () => {
     const same = prismaDouble({
-      academic_cohort_versions: { findFirst: jest.fn().mockResolvedValue(row()) },
+      academic_cohort_versions: {
+        findFirst: jest.fn().mockResolvedValue(row()),
+      },
     });
-    const out = await new AcademicCohortVersionService(same).publish(ACTOR, TENANT, SCHOOL_SCOPE, dto);
+    const out = await new AcademicCohortVersionService(same).publish(
+      ACTOR,
+      TENANT,
+      SCHOOL_SCOPE,
+      dto,
+    );
     expect(out.id).toBe('c1');
     expect(m(same, '$transaction')).not.toHaveBeenCalled();
     const other = prismaDouble({
       academic_cohort_versions: {
-        findFirst: jest.fn().mockResolvedValue(row({ intent_digest: 'different' })),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue(row({ intent_digest: 'different' })),
       },
     });
     await expect(
-      new AcademicCohortVersionService(other).publish(ACTOR, TENANT, SCHOOL_SCOPE, dto),
+      new AcademicCohortVersionService(other).publish(
+        ACTOR,
+        TENANT,
+        SCHOOL_SCOPE,
+        dto,
+      ),
     ).rejects.toMatchObject({
-      response: expect.objectContaining({ code: 'ACADEMIC_VERSION_INTENT_REUSED' }),
+      response: expect.objectContaining({
+        code: 'ACADEMIC_VERSION_INTENT_REUSED',
+      }),
     });
   });
 
@@ -105,11 +146,19 @@ describe('AcademicCohortVersionService.publish', () => {
     const prisma = prismaDouble({
       ...valid,
       academic_cohort_versions: {
-        findFirst: jest.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(row({ id: 'winner' })),
+        findFirst: jest
+          .fn()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce(row({ id: 'winner' })),
         create: jest.fn().mockRejectedValue(unique()),
       },
     });
-    const out = await new AcademicCohortVersionService(prisma).publish(ACTOR, TENANT, SCHOOL_SCOPE, dto);
+    const out = await new AcademicCohortVersionService(prisma).publish(
+      ACTOR,
+      TENANT,
+      SCHOOL_SCOPE,
+      dto,
+    );
     expect(out.id).toBe('winner');
   });
 
@@ -122,7 +171,12 @@ describe('AcademicCohortVersionService.publish', () => {
       },
     });
     await expect(
-      new AcademicCohortVersionService(prisma).publish(ACTOR, TENANT, SCHOOL_SCOPE, dto),
+      new AcademicCohortVersionService(prisma).publish(
+        ACTOR,
+        TENANT,
+        SCHOOL_SCOPE,
+        dto,
+      ),
     ).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'ACADEMIC_VERSION_STALE' }),
     });
@@ -139,7 +193,9 @@ describe('AcademicCohortVersionService.supersede', () => {
         .mockResolvedValueOnce({ id: 'c1', version_no: 1 }), // current published
       findMany: jest.fn().mockResolvedValue([{ id: 'c1' }]),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-      create: jest.fn().mockResolvedValue(row({ id: 'c2', version_no: 2, capacity: 45 })),
+      create: jest
+        .fn()
+        .mockResolvedValue(row({ id: 'c2', version_no: 2, capacity: 45 })),
     };
     return prismaDouble({
       ...valid,
@@ -151,14 +207,29 @@ describe('AcademicCohortVersionService.supersede', () => {
 
   it('appends the next version, marks the previous superseded and keeps the cohort key', async () => {
     const prisma = build();
-    const out = await new AcademicCohortVersionService(prisma).supersede(ACTOR, TENANT, SCHOOL_SCOPE, KEY, sup);
+    const out = await new AcademicCohortVersionService(prisma).supersede(
+      ACTOR,
+      TENANT,
+      SCHOOL_SCOPE,
+      KEY,
+      sup,
+    );
     const versions = m(prisma, 'academic_cohort_versions');
     expect(versions.updateMany).toHaveBeenCalledWith({
-      where: { id: 'c1', tenant_id: TENANT, organization_id: SCHOOL, status: 'published' },
+      where: {
+        id: 'c1',
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        status: 'published',
+      },
       data: { status: 'superseded' },
     });
     const data = versions.create.mock.calls[0][0].data;
-    expect(data).toMatchObject({ cohort_key: KEY, version_no: 2, capacity: 45 });
+    expect(data).toMatchObject({
+      cohort_key: KEY,
+      version_no: 2,
+      capacity: 45,
+    });
     expect(data).not.toHaveProperty('base_version_no');
     expect(out.version_no).toBe(2);
     expect(m(prisma, 'enrolment_memberships').count).toHaveBeenCalledWith({
@@ -179,7 +250,13 @@ describe('AcademicCohortVersionService.supersede', () => {
       },
     });
     await expect(
-      new AcademicCohortVersionService(prisma).supersede(ACTOR, TENANT, SCHOOL_SCOPE, KEY, sup),
+      new AcademicCohortVersionService(prisma).supersede(
+        ACTOR,
+        TENANT,
+        SCHOOL_SCOPE,
+        KEY,
+        sup,
+      ),
     ).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'ACADEMIC_VERSION_NOT_FOUND' }),
     });
@@ -188,10 +265,16 @@ describe('AcademicCohortVersionService.supersede', () => {
   it('is stale when the reviewed base version is no longer current', async () => {
     const prisma = build();
     await expect(
-      new AcademicCohortVersionService(prisma).supersede(ACTOR, TENANT, SCHOOL_SCOPE, KEY, {
-        ...sup,
-        base_version_no: 0,
-      }),
+      new AcademicCohortVersionService(prisma).supersede(
+        ACTOR,
+        TENANT,
+        SCHOOL_SCOPE,
+        KEY,
+        {
+          ...sup,
+          base_version_no: 0,
+        },
+      ),
     ).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'ACADEMIC_VERSION_STALE' }),
     });
@@ -199,28 +282,45 @@ describe('AcademicCohortVersionService.supersede', () => {
   });
 
   it('refuses a capacity below the learners already enrolled', async () => {
-    const prisma = build({ enrolment_memberships: { count: jest.fn().mockResolvedValue(50) } });
+    const prisma = build({
+      enrolment_memberships: { count: jest.fn().mockResolvedValue(50) },
+    });
     await expect(
-      new AcademicCohortVersionService(prisma).supersede(ACTOR, TENANT, SCHOOL_SCOPE, KEY, sup),
+      new AcademicCohortVersionService(prisma).supersede(
+        ACTOR,
+        TENANT,
+        SCHOOL_SCOPE,
+        KEY,
+        sup,
+      ),
     ).rejects.toMatchObject({
       response: expect.objectContaining({
         code: 'ACADEMIC_COHORT_CAPACITY_BELOW_MEMBERS',
         details: { capacity: 45, active_members: 50 },
       }),
     });
-    expect(m(prisma, 'academic_cohort_versions').updateMany).not.toHaveBeenCalled();
+    expect(
+      m(prisma, 'academic_cohort_versions').updateMany,
+    ).not.toHaveBeenCalled();
   });
 });
 
 describe('AcademicCohortVersionService reads', () => {
   it('lists published cohorts of the school with a cursor and next cursor', async () => {
-    const findMany = jest.fn().mockResolvedValue([row({ id: 'c1' }), row({ id: 'c2' })]);
+    const findMany = jest
+      .fn()
+      .mockResolvedValue([row({ id: 'c1' }), row({ id: 'c2' })]);
     const prisma = prismaDouble({ academic_cohort_versions: { findMany } });
-    const out = await new AcademicCohortVersionService(prisma).list(ACTOR, TENANT, SCHOOL_SCOPE, {
-      limit: 1,
-      cursor: 'c0',
-      calendar_version_id: PERIOD,
-    });
+    const out = await new AcademicCohortVersionService(prisma).list(
+      ACTOR,
+      TENANT,
+      SCHOOL_SCOPE,
+      {
+        limit: 1,
+        cursor: 'c0',
+        calendar_version_id: PERIOD,
+      },
+    );
     expect(out.meta).toEqual({ limit: 1, hasMore: true, nextCursor: 'c1' });
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -238,24 +338,39 @@ describe('AcademicCohortVersionService reads', () => {
 
   it('lists the last page without a next cursor', async () => {
     const prisma = prismaDouble({
-      academic_cohort_versions: { findMany: jest.fn().mockResolvedValue([row()]) },
+      academic_cohort_versions: {
+        findMany: jest.fn().mockResolvedValue([row()]),
+      },
     });
-    const out = await new AcademicCohortVersionService(prisma).list(ACTOR, TENANT, SCHOOL_SCOPE, {});
+    const out = await new AcademicCohortVersionService(prisma).list(
+      ACTOR,
+      TENANT,
+      SCHOOL_SCOPE,
+      {},
+    );
     expect(out.meta).toEqual({ limit: 50, hasMore: false, nextCursor: null });
   });
 
   it('returns the full history newest first, and not found for an unknown key', async () => {
-    const findMany = jest.fn().mockResolvedValue([row({ version_no: 2 }), row()]);
+    const findMany = jest
+      .fn()
+      .mockResolvedValue([row({ version_no: 2 }), row()]);
     const prisma = prismaDouble({ academic_cohort_versions: { findMany } });
     const svc = new AcademicCohortVersionService(prisma);
-    expect((await svc.history(ACTOR, TENANT, SCHOOL_SCOPE, KEY)).map((v) => v.version_no)).toEqual([2, 1]);
+    expect(
+      (await svc.history(ACTOR, TENANT, SCHOOL_SCOPE, KEY)).map(
+        (v) => v.version_no,
+      ),
+    ).toEqual([2, 1]);
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { tenant_id: TENANT, organization_id: SCHOOL, cohort_key: KEY },
       }),
     );
     findMany.mockResolvedValue([]);
-    await expect(svc.history(ACTOR, TENANT, SCHOOL_SCOPE, KEY)).rejects.toMatchObject({
+    await expect(
+      svc.history(ACTOR, TENANT, SCHOOL_SCOPE, KEY),
+    ).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'ACADEMIC_VERSION_NOT_FOUND' }),
     });
   });

@@ -107,7 +107,9 @@ describe('UniversityService', () => {
     // Default: the FOR UPDATE lock finds the row and the callback runs against
     // the same client, so the delegate-level assertions below are unchanged.
     // Default: the tenant-wide admin context resolves one operational leaf.
-    mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
+    mockPrismaService.organizations.findMany.mockResolvedValue([
+      { id: 'org-1' },
+    ]);
     mockPrismaService.$queryRaw.mockResolvedValue([{ id: ID }]);
     mockPrismaService.$transaction.mockImplementation(
       async (fn: (tx: unknown) => Promise<unknown>) => fn(mockPrismaService),
@@ -188,7 +190,9 @@ describe('UniversityService', () => {
     };
 
     it('should create a faculty successfully', async () => {
-      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org-1' },
+      ]);
       mockPrismaService.faculties.findFirst.mockResolvedValue(null); // no dup
       const created = {
         id: 'new-1',
@@ -227,7 +231,9 @@ describe('UniversityService', () => {
     });
 
     it('should throw ConflictException for duplicate code', async () => {
-      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org-1' },
+      ]);
       mockPrismaService.faculties.findFirst.mockResolvedValue({ id: 'dup' });
 
       await expect(service.createFaculty(CONTEXT, dto)).rejects.toThrow(
@@ -241,7 +247,9 @@ describe('UniversityService', () => {
         faculty_code: 'LAW',
         organization_id: 'org-1',
       };
-      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org-1' },
+      ]);
       mockPrismaService.faculties.findFirst.mockResolvedValue(null);
       mockPrismaService.faculties.create.mockResolvedValue({
         id: 'new-2',
@@ -265,7 +273,9 @@ describe('UniversityService', () => {
     // so a re-pointed dean can never leak a foreign tenant's staff/user PII via
     // the eager staff.users read-join.
     it('rejects a cross-tenant dean_id (404, no write)', async () => {
-      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org-1' },
+      ]);
       // dean_id resolves to no in-tenant staff row -> foreign / unknown id
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
@@ -291,7 +301,9 @@ describe('UniversityService', () => {
         faculty_code: 'LAW',
         organization_id: 'org-1',
       };
-      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org-1' },
+      ]);
       mockPrismaService.faculties.findFirst.mockResolvedValue(null);
       mockPrismaService.faculties.create.mockResolvedValue({
         id: 'new-3',
@@ -2081,13 +2093,20 @@ describe('BP-BLUEPRINT-0502-001', () => {
     // Correct tenant, another school: 404 at the leaf boundary.
     const prisma = t62.tertiaryPrisma();
     await expect(
-      requireTertiaryLeaf(prisma as never, schoolA, t62.SCHOOL_B, 'faculty.write'),
+      requireTertiaryLeaf(
+        prisma as never,
+        schoolA,
+        t62.SCHOOL_B,
+        'faculty.write',
+      ),
     ).rejects.toBeInstanceOf(NotFound62);
 
     // Correct tenant and school, another resource: the read carries tenant +
     // concrete leaf + resource predicates and the miss is a 404.
     const faculty = new FacultyService62(prisma as unknown as Prisma62);
-    await expect(faculty.getFacultyById(schoolA, t62.FACULTY)).rejects.toBeInstanceOf(NotFound62);
+    await expect(
+      faculty.getFacultyById(schoolA, t62.FACULTY),
+    ).rejects.toBeInstanceOf(NotFound62);
     expect(prisma.faculties.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
@@ -2109,7 +2128,10 @@ describe('BP-BLUEPRINT-0502-001', () => {
             : null,
         ),
     );
-    const versions = new FacultyVersions62(writes as unknown as Prisma62, t62.allowAllGrants());
+    const versions = new FacultyVersions62(
+      writes as unknown as Prisma62,
+      t62.allowAllGrants(),
+    );
     await expect(
       versions.createDraft(schoolA, t62.FACULTY, {
         intent_id: t62.intent(1),
@@ -2122,7 +2144,12 @@ describe('BP-BLUEPRINT-0502-001', () => {
 
     // A group-root scope is never an operational school.
     await expect(
-      requireTertiaryLeaf(prisma as never, t62.tertiaryContext([t62.GROUP_ROOT]), t62.GROUP_ROOT, 'faculty.read'),
+      requireTertiaryLeaf(
+        prisma as never,
+        t62.tertiaryContext([t62.GROUP_ROOT]),
+        t62.GROUP_ROOT,
+        'faculty.read',
+      ),
     ).rejects.toBeInstanceOf(NotFound62);
   });
 });
@@ -2153,15 +2180,36 @@ describe('UniversityService transcript requests', () => {
     const selections: Row[] = [];
     const db: Row = {
       user_roles: makeTable([
-        { user_id: REGISTRAR, tenant_id: TENANT, role: 'registrar', organization_id: SCHOOL },
-        { user_id: OUTSIDER, tenant_id: TENANT, role: 'registrar', organization_id: SIBLING },
+        {
+          user_id: REGISTRAR,
+          tenant_id: TENANT,
+          role: 'registrar',
+          organization_id: SCHOOL,
+        },
+        {
+          user_id: OUTSIDER,
+          tenant_id: TENANT,
+          role: 'registrar',
+          organization_id: SIBLING,
+        },
       ]),
       transcript_requests: makeTable([
-        { id: REQUEST, tenant_id: TENANT, organization_id: SCHOOL, student_id: STUDENT },
+        {
+          id: REQUEST,
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          student_id: STUDENT,
+        },
       ]),
-      students: makeTable([{ id: STUDENT, tenant_id: TENANT, organization_id: SCHOOL }]),
+      students: makeTable([
+        { id: STUDENT, tenant_id: TENANT, organization_id: SCHOOL },
+      ]),
       transcript_disclosure_grants: makeTable([], [], tick('recorded_at')),
-      transcript_request_selections: makeTable(selections, [], tick('selected_at')),
+      transcript_request_selections: makeTable(
+        selections,
+        [],
+        tick('selected_at'),
+      ),
       transcript_delivery_records: makeTable(deliveries),
     };
     db.$transaction = jest.fn(async (fn: (tx: Row) => unknown) => fn(db));
@@ -2174,10 +2222,24 @@ describe('UniversityService transcript requests', () => {
       delivery: new TranscriptDeliveryService(db as never, audit as never),
     };
   }
-  const grant = (purpose: string, recipient: string, status: 'granted' | 'withdrawn' = 'granted') =>
-    ({ intent_id: randomUUID(), purpose_code: purpose, recipient_id: recipient, status }) as never;
+  const grant = (
+    purpose: string,
+    recipient: string,
+    status: 'granted' | 'withdrawn' = 'granted',
+  ) =>
+    ({
+      intent_id: randomUUID(),
+      purpose_code: purpose,
+      recipient_id: recipient,
+      status,
+    }) as never;
   const select = (purpose: string, recipient: string) =>
-    ({ intent_id: randomUUID(), purpose_code: purpose, recipient_id: recipient, transcript_type: 'official' }) as never;
+    ({
+      intent_id: randomUUID(),
+      purpose_code: purpose,
+      recipient_id: recipient,
+      transcript_type: 'official',
+    }) as never;
   const deliver = (purpose: string, recipient: string) =>
     ({
       intent_id: randomUUID(),
@@ -2188,34 +2250,95 @@ describe('UniversityService transcript requests', () => {
 
   it('BP-BLUEPRINT-0587-AC-001 reauthorizes purpose and recipient and claims delivery only', async () => {
     const env = services();
-    await env.disclosures.recordGrant(TENANT, REGISTRAR, grant('transfer', 'univ-b'));
-    await env.disclosures.selectForRequest(REQUEST, TENANT, REGISTRAR, select('transfer', 'univ-b'));
-    const first = await env.delivery.recordDelivery(REQUEST, TENANT, REGISTRAR, deliver('transfer', 'univ-b'));
-    expect(first).toMatchObject({ claim: 'delivery_only', outcome_status: 'not_evidenced' });
+    await env.disclosures.recordGrant(
+      TENANT,
+      REGISTRAR,
+      grant('transfer', 'univ-b'),
+    );
+    await env.disclosures.selectForRequest(
+      REQUEST,
+      TENANT,
+      REGISTRAR,
+      select('transfer', 'univ-b'),
+    );
+    const first = await env.delivery.recordDelivery(
+      REQUEST,
+      TENANT,
+      REGISTRAR,
+      deliver('transfer', 'univ-b'),
+    );
+    expect(first).toMatchObject({
+      claim: 'delivery_only',
+      outcome_status: 'not_evidenced',
+    });
 
     // A change of purpose for the same recipient is a new disclosure: grant and select again.
     await expect(
-      env.delivery.recordDelivery(REQUEST, TENANT, REGISTRAR, deliver('scholarship', 'univ-b')),
-    ).rejects.toMatchObject({ response: { code: 'DISCLOSURE.RESELECTION_REQUIRED' } });
+      env.delivery.recordDelivery(
+        REQUEST,
+        TENANT,
+        REGISTRAR,
+        deliver('scholarship', 'univ-b'),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'DISCLOSURE.RESELECTION_REQUIRED' },
+    });
     await expect(
-      env.disclosures.selectForRequest(REQUEST, TENANT, REGISTRAR, select('scholarship', 'univ-b')),
-    ).rejects.toMatchObject({ response: { code: 'DISCLOSURE.NOT_AUTHORIZED' } });
-    await env.disclosures.recordGrant(TENANT, REGISTRAR, grant('scholarship', 'univ-b'));
-    await env.disclosures.selectForRequest(REQUEST, TENANT, REGISTRAR, select('scholarship', 'univ-b'));
+      env.disclosures.selectForRequest(
+        REQUEST,
+        TENANT,
+        REGISTRAR,
+        select('scholarship', 'univ-b'),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'DISCLOSURE.NOT_AUTHORIZED' },
+    });
+    await env.disclosures.recordGrant(
+      TENANT,
+      REGISTRAR,
+      grant('scholarship', 'univ-b'),
+    );
+    await env.disclosures.selectForRequest(
+      REQUEST,
+      TENANT,
+      REGISTRAR,
+      select('scholarship', 'univ-b'),
+    );
     await expect(
-      env.delivery.recordDelivery(REQUEST, TENANT, REGISTRAR, deliver('scholarship', 'univ-b')),
-    ).resolves.toMatchObject({ purpose_code: 'scholarship', claim: 'delivery_only' });
+      env.delivery.recordDelivery(
+        REQUEST,
+        TENANT,
+        REGISTRAR,
+        deliver('scholarship', 'univ-b'),
+      ),
+    ).resolves.toMatchObject({
+      purpose_code: 'scholarship',
+      claim: 'delivery_only',
+    });
 
     // A registrar of a sibling campus cannot select or deliver for this request.
     await expect(
-      env.disclosures.selectForRequest(REQUEST, TENANT, OUTSIDER, select('scholarship', 'univ-b')),
+      env.disclosures.selectForRequest(
+        REQUEST,
+        TENANT,
+        OUTSIDER,
+        select('scholarship', 'univ-b'),
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
-      env.delivery.recordDelivery(REQUEST, TENANT, OUTSIDER, deliver('scholarship', 'univ-b')),
+      env.delivery.recordDelivery(
+        REQUEST,
+        TENANT,
+        OUTSIDER,
+        deliver('scholarship', 'univ-b'),
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(env.deliveries).toHaveLength(2);
     for (const row of env.deliveries) {
-      expect(row).toMatchObject({ claim: 'delivery_only', outcome_status: 'not_evidenced' });
+      expect(row).toMatchObject({
+        claim: 'delivery_only',
+        outcome_status: 'not_evidenced',
+      });
     }
 
     // Delivery alone never claims acceptance; only authentic outcome evidence can.
@@ -2248,11 +2371,22 @@ describe('UniversityService transcript requests', () => {
       observed_at: '2026-11-13T08:00:00.000Z',
     });
     // A withdrawn grant refuses further delivery; the denial names no recipient.
-    await env.disclosures.recordGrant(TENANT, REGISTRAR, grant('scholarship', 'univ-b', 'withdrawn'));
+    await env.disclosures.recordGrant(
+      TENANT,
+      REGISTRAR,
+      grant('scholarship', 'univ-b', 'withdrawn'),
+    );
     const refused = await env.delivery
-      .recordDelivery(REQUEST, TENANT, REGISTRAR, deliver('scholarship', 'univ-b'))
+      .recordDelivery(
+        REQUEST,
+        TENANT,
+        REGISTRAR,
+        deliver('scholarship', 'univ-b'),
+      )
       .catch((error: unknown) => error);
     expect(refused).toBeInstanceOf(ForbiddenException);
-    expect(JSON.stringify((refused as ForbiddenException).getResponse())).not.toContain('univ-b');
+    expect(
+      JSON.stringify((refused as ForbiddenException).getResponse()),
+    ).not.toContain('univ-b');
   });
 });

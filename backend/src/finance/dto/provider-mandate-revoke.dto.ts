@@ -10,7 +10,8 @@ import { IsUUID } from 'class-validator';
 export class ProviderMandateRevokeDto {
   @ApiProperty({
     format: 'uuid',
-    description: 'Durable revocation intent id (idempotency identity of this revoke request)',
+    description:
+      'Durable revocation intent id (idempotency identity of this revoke request)',
   })
   @IsUUID()
   intent_id!: string;

@@ -38,8 +38,10 @@ export class AuditIntegrityCronController {
 
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(AUDIT_CHECKPOINT_SIGNER) private readonly signer: AuditCheckpointSigner,
-    @Inject(AUDIT_CHECKPOINT_MIRROR) private readonly mirror: AuditCheckpointMirror,
+    @Inject(AUDIT_CHECKPOINT_SIGNER)
+    private readonly signer: AuditCheckpointSigner,
+    @Inject(AUDIT_CHECKPOINT_MIRROR)
+    private readonly mirror: AuditCheckpointMirror,
     private readonly verify: AuditVerifyService,
     private readonly alerts: AuditIntegrityAlertService,
   ) {}

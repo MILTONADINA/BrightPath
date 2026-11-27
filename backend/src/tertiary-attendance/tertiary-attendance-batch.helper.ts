@@ -20,7 +20,8 @@ export interface CommittedBatch extends BatchRequest {
 }
 
 /** Same literal the shared IdempotencyInterceptor answers with. */
-export const IDEMPOTENCY_REUSE_CODE = 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST';
+export const IDEMPOTENCY_REUSE_CODE =
+  'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST';
 
 export type BatchOutcome =
   | { kind: 'create'; code: null }
@@ -44,7 +45,10 @@ export function batchPublicationOutcome(
       : { kind: 'idempotency_conflict', code: IDEMPOTENCY_REUSE_CODE };
   }
   if (request.timetableVersion !== currentTimetableVersion) {
-    return { kind: 'version_conflict', code: ErrorCode.TERTIARY_ATTENDANCE_VERSION_CONFLICT };
+    return {
+      kind: 'version_conflict',
+      code: ErrorCode.TERTIARY_ATTENDANCE_VERSION_CONFLICT,
+    };
   }
   return { kind: 'create', code: null };
 }
@@ -53,7 +57,9 @@ export interface PublicationVersion {
   batchId: string;
   version: number;
   status: 'published' | 'superseded';
-  deliveryByRecipient: Readonly<Record<string, 'pending' | 'delivered' | 'failed'>>;
+  deliveryByRecipient: Readonly<
+    Record<string, 'pending' | 'delivered' | 'failed'>
+  >;
 }
 
 /** Only the highest published version is visible. */
@@ -79,7 +85,9 @@ export function supersedePublication(
 ): PublicationVersion[] {
   if (!succeeded) return [...versions];
   return [
-    ...versions.map((v) => (v.status === 'published' ? { ...v, status: 'superseded' as const } : v)),
+    ...versions.map((v) =>
+      v.status === 'published' ? { ...v, status: 'superseded' as const } : v,
+    ),
     { ...next, status: 'published' },
   ];
 }

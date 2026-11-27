@@ -32,11 +32,11 @@ export type RedirectRefusal =
   | 'path_not_allowed';
 
 export type RedirectDecision =
-  | { allowed: true; url: string }
-  | { allowed: false; reason: RedirectRefusal };
+  { allowed: true; url: string } | { allowed: false; reason: RedirectRefusal };
 
 // eslint-disable-next-line no-control-regex
-const UNSAFE_CHARS = /[\u0000-\u0020\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
+const UNSAFE_CHARS =
+  /[\u0000-\u0020\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 
 function hasTraversal(rawPath: string): boolean {
   let decoded = rawPath;
@@ -46,11 +46,11 @@ function hasTraversal(rawPath: string): boolean {
   } catch {
     return true; // malformed escape: refuse
   }
-  return decoded
-    .split('/')
-    .some((segment) => segment === '..' || segment === '.') ||
+  return (
+    decoded.split('/').some((segment) => segment === '..' || segment === '.') ||
     decoded.includes('\\') ||
-    decoded.includes('//');
+    decoded.includes('//')
+  );
 }
 
 function pathAllowed(pathname: string, prefix: string): boolean {
@@ -68,23 +68,27 @@ export function matchRedirectTarget(
   if (typeof raw !== 'string' || raw.length === 0) {
     return { allowed: false, reason: 'empty' };
   }
-  if (UNSAFE_CHARS.test(raw)) return { allowed: false, reason: 'control_character' };
+  if (UNSAFE_CHARS.test(raw))
+    return { allowed: false, reason: 'control_character' };
   if (raw.includes('\\')) return { allowed: false, reason: 'backslash' };
-  if (raw.startsWith('//')) return { allowed: false, reason: 'protocol_relative' };
+  if (raw.startsWith('//'))
+    return { allowed: false, reason: 'protocol_relative' };
   let url: URL;
   try {
     url = new URL(raw);
   } catch {
     return { allowed: false, reason: 'not_absolute' };
   }
-  if (url.username || url.password) return { allowed: false, reason: 'userinfo' };
+  if (url.username || url.password)
+    return { allowed: false, reason: 'userinfo' };
   // The raw path (before WHATWG normalisation) must not traverse.
   const authorityStart = raw.indexOf('//');
   const pathStart =
     authorityStart < 0 ? -1 : raw.indexOf('/', authorityStart + 2);
   const rawPath =
     pathStart < 0 ? '/' : raw.slice(pathStart).split(/[?#]/)[0] || '/';
-  if (hasTraversal(rawPath)) return { allowed: false, reason: 'path_traversal' };
+  if (hasTraversal(rawPath))
+    return { allowed: false, reason: 'path_traversal' };
 
   const candidates = entries.filter(
     (e) => e.surface === surface && e.origin.toLowerCase() === url.origin,

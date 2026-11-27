@@ -18,41 +18,50 @@ const LEAK =
 export const SECRET_INVENTORY: readonly SecretInventoryEntry[] = Object.freeze([
   {
     name: 'ENCRYPTION_KEY',
-    purpose: 'HKDF root only (FR-005): each purpose derives its own key from it (field encryption, blind index, passkey digest, invitation token, invitation contact, onboarding OTP, grade-revival capability); no purpose uses the raw value outside the bounded legacy-digest window',
+    purpose:
+      'HKDF root only (FR-005): each purpose derives its own key from it (field encryption, blind index, passkey digest, invitation token, invitation contact, onboarding OTP, grade-revival capability); no purpose uses the raw value outside the bounded legacy-digest window',
     environment: 'production',
     owner: OWNER,
     consumers: ['backend'],
     store: 'VERCEL_ENV',
     custody_class: 'NON_REGENERABLE',
-    rotation_procedure: 'No rotation until the versioned-envelope backfill exists (O-10-4); then add version, backfill, retire',
-    revocation_procedure: 'Add a new envelope version, backfill in bounded batches, retire the old version after the retention horizon',
-    break_glass: 'Password manager entry plus sealed offline copy held by the owner',
+    rotation_procedure:
+      'No rotation until the versioned-envelope backfill exists (O-10-4); then add version, backfill, retire',
+    revocation_procedure:
+      'Add a new envelope version, backfill in bounded batches, retire the old version after the retention horizon',
+    break_glass:
+      'Password manager entry plus sealed offline copy held by the owner',
     compromise_recovery: `${LEAK}; re-encrypt every data class under a new version`,
     rotation_limit_days: null,
   },
   {
     name: 'BFF_SESSION_KEYS',
-    purpose: 'BFF session custody only (ADR-005): versioned handle and encryption keys, each distinct',
+    purpose:
+      'BFF session custody only (ADR-005): versioned handle and encryption keys, each distinct',
     environment: 'production',
     owner: OWNER,
     consumers: ['backend'],
     store: 'VERCEL_ENV',
     custody_class: 'REGENERABLE',
-    rotation_procedure: 'Overlap rotation every 90 days: add key, switch BFF_SESSION_ACTIVE_KEY_ID, keep old through the rollback horizon, retire',
-    revocation_procedure: 'Remove the key id after the rollback horizon; sessions under it must re-authenticate',
+    rotation_procedure:
+      'Overlap rotation every 90 days: add key, switch BFF_SESSION_ACTIVE_KEY_ID, keep old through the rollback horizon, retire',
+    revocation_procedure:
+      'Remove the key id after the rollback horizon; sessions under it must re-authenticate',
     break_glass: 'Regenerate and redeploy; all web sessions re-authenticate',
     compromise_recovery: LEAK,
     rotation_limit_days: 90,
   },
   {
     name: 'EVENT_FEED_CURSOR_SECRET',
-    purpose: 'Event-feed cursor key only (O-26-1); required, no fallback to provider JWT material',
+    purpose:
+      'Event-feed cursor key only (O-26-1); required, no fallback to provider JWT material',
     environment: 'production',
     owner: OWNER,
     consumers: ['backend'],
     store: 'VERCEL_ENV',
     custody_class: 'REGENERABLE',
-    rotation_procedure: 'Two-key overlap on the OPS-KEYS-001 cadence; rotation yields resync_required and an authoritative resync',
+    rotation_procedure:
+      'Two-key overlap on the OPS-KEYS-001 cadence; rotation yields resync_required and an authoritative resync',
     revocation_procedure: 'Replace the key; outstanding cursors resync',
     break_glass: 'Regenerate and redeploy; clients resync',
     compromise_recovery: LEAK,
@@ -66,8 +75,10 @@ export const SECRET_INVENTORY: readonly SecretInventoryEntry[] = Object.freeze([
     consumers: ['backend'],
     store: 'SUPABASE_SECRETS',
     custody_class: 'REGENERABLE',
-    rotation_procedure: 'Rotate in the Supabase project settings, update the Vercel environment, redeploy',
-    revocation_procedure: 'Roll the key in Supabase; the previous key stops working immediately',
+    rotation_procedure:
+      'Rotate in the Supabase project settings, update the Vercel environment, redeploy',
+    revocation_procedure:
+      'Roll the key in Supabase; the previous key stops working immediately',
     break_glass: 'Owner signs in to the Supabase dashboard and rolls the key',
     compromise_recovery: `${LEAK}; review service-role activity`,
     rotation_limit_days: null,
@@ -80,7 +91,8 @@ export const SECRET_INVENTORY: readonly SecretInventoryEntry[] = Object.freeze([
     consumers: ['backend'],
     store: 'VERCEL_ENV',
     custody_class: 'REGENERABLE',
-    rotation_procedure: 'Reset the database password in Supabase, update the Vercel environment, redeploy',
+    rotation_procedure:
+      'Reset the database password in Supabase, update the Vercel environment, redeploy',
     revocation_procedure: 'Reset the password; old connections drop',
     break_glass: 'Owner resets the password in the Supabase dashboard',
     compromise_recovery: LEAK,
@@ -88,15 +100,19 @@ export const SECRET_INVENTORY: readonly SecretInventoryEntry[] = Object.freeze([
   },
   {
     name: 'SUPABASE_JWT_SECRET',
-    purpose: 'Legacy HS256 token verification only during the dual-validation window (FR-009); never an application encryption or signing key root',
+    purpose:
+      'Legacy HS256 token verification only during the dual-validation window (FR-009); never an application encryption or signing key root',
     environment: 'production',
     owner: OWNER,
     consumers: ['backend'],
     store: 'SUPABASE_SECRETS',
     custody_class: 'REGENERABLE',
-    rotation_procedure: 'Retire by recorded decision before staging (O-80-2): set AUTH_JWKS_VALIDATION=enforce, then remove',
-    revocation_procedure: 'Remove from the environment once JWKS-only validation is enforced',
-    break_glass: 'Set AUTH_JWKS_VALIDATION=dual to restore legacy validation during the window',
+    rotation_procedure:
+      'Retire by recorded decision before staging (O-80-2): set AUTH_JWKS_VALIDATION=enforce, then remove',
+    revocation_procedure:
+      'Remove from the environment once JWKS-only validation is enforced',
+    break_glass:
+      'Set AUTH_JWKS_VALIDATION=dual to restore legacy validation during the window',
     compromise_recovery: `${LEAK}; move to provider signing keys immediately`,
     rotation_limit_days: null,
   },
@@ -117,7 +133,9 @@ export const ENCRYPTION_KEY_DERIVED_PURPOSES = Object.freeze([
 ]);
 
 /** Secrets that may never root an application encryption or signing key. */
-export const NEVER_APPLICATION_KEY_ROOT = Object.freeze(['SUPABASE_JWT_SECRET']);
+export const NEVER_APPLICATION_KEY_ROOT = Object.freeze([
+  'SUPABASE_JWT_SECRET',
+]);
 
 /** Secrets the validated configuration requires; each must be inventoried. */
 export const REQUIRED_SERVER_SECRETS = Object.freeze([

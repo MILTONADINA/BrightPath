@@ -50,7 +50,10 @@ const EMPTY: OutboxDrainResult = {
   providerConfigured: false,
 };
 
-type RowOutcome = Exclude<keyof OutboxDrainResult, 'claimed' | 'providerConfigured'>;
+type RowOutcome = Exclude<
+  keyof OutboxDrainResult,
+  'claimed' | 'providerConfigured'
+>;
 
 /**
  * features/feature-09 FR-013 + FR-023 (BP-COMMS-PROVIDER-CHANNEL-001). The dispatch

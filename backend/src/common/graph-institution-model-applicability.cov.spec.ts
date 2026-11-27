@@ -8,13 +8,23 @@ import {
 describe('institution model policy coverage gaps', () => {
   it('treats an unrecognised register cell as pending', () => {
     expect(parseApplicabilityCell('maybe later')).toEqual({ kind: 'pending' });
-    expect(parseApplicabilityCell('N/A')).toEqual({ kind: 'na', decisionReceiptRef: null });
-    expect(parseApplicabilityCell('N/A:rcpt-1')).toEqual({ kind: 'na', decisionReceiptRef: 'rcpt-1' });
+    expect(parseApplicabilityCell('N/A')).toEqual({
+      kind: 'na',
+      decisionReceiptRef: null,
+    });
+    expect(parseApplicabilityCell('N/A:rcpt-1')).toEqual({
+      kind: 'na',
+      decisionReceiptRef: 'rcpt-1',
+    });
   });
 
   it('blocks APPLIES cells without evidence and N/A cells without a decision receipt', () => {
     const [a, b, c] = GLOBAL_AC_CELLS;
-    const v = evaluateActivationApplicability({ [a]: 'APPLIES', [b]: 'N/A', [c]: 'N/A:rcpt-1' });
+    const v = evaluateActivationApplicability({
+      [a]: 'APPLIES',
+      [b]: 'N/A',
+      [c]: 'N/A:rcpt-1',
+    });
     expect(v.activatable).toBe(false);
     expect(v.blockers).toEqual(
       expect.arrayContaining([
@@ -38,6 +48,9 @@ describe('institution model policy coverage gaps', () => {
       channelEnabled: true,
       bodyFields: [],
     } as never);
-    expect(verdict).toEqual({ allowed: false, refusal: 'purpose_or_channel_disabled' });
+    expect(verdict).toEqual({
+      allowed: false,
+      refusal: 'purpose_or_channel_disabled',
+    });
   });
 });

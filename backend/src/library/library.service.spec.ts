@@ -958,7 +958,6 @@ describe('LibraryService', () => {
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
-
     it('returnBook with null due_date (L146 ?? arm)', async () => {
       try {
         (await service.returnBook?.('b1', 'u1', ACTOR_ID)) ?? true;

@@ -24,15 +24,21 @@ import {
   type OperationClass,
 } from '../common/release-operation-catalogue.helper';
 
-export const MANIFEST_INDEPENDENT_BOOT_RULES: ReadonlySet<BootRule> = new Set<BootRule>([
-  'PROBE_NO_TENANT_DATA',
-  'TCB_ONLY',
-  'OPERATOR_LOCAL_POLICY',
-  'RECONCILE_INITIATED_ONLY',
-]);
+export const MANIFEST_INDEPENDENT_BOOT_RULES: ReadonlySet<BootRule> =
+  new Set<BootRule>([
+    'PROBE_NO_TENANT_DATA',
+    'TCB_ONLY',
+    'OPERATOR_LOCAL_POLICY',
+    'RECONCILE_INITIATED_ONLY',
+  ]);
 
 export type CatalogueGateVerdict =
-  | { allow: true; catalogue_operation_id: string; operation_class: OperationClass; via: 'BOOT_RULE' | 'MANIFEST' }
+  | {
+      allow: true;
+      catalogue_operation_id: string;
+      operation_class: OperationClass;
+      via: 'BOOT_RULE' | 'MANIFEST';
+    }
   | {
       allow: false;
       code: 'RELEASE.OPERATION.DISABLED' | 'RELEASE.AUTHORITY.UNAVAILABLE';
@@ -48,16 +54,33 @@ export interface CatalogueGateInput {
   tenant_disabled?: ReadonlySet<string>;
 }
 
-export function decideCatalogueGate(input: CatalogueGateInput): CatalogueGateVerdict {
+export function decideCatalogueGate(
+  input: CatalogueGateInput,
+): CatalogueGateVerdict {
   if (input.binding === null) {
-    return { allow: false, code: 'RELEASE.OPERATION.DISABLED', reason: 'UNLISTED_BINDING', operation_class: 'UNMAPPED' };
+    return {
+      allow: false,
+      code: 'RELEASE.OPERATION.DISABLED',
+      reason: 'UNLISTED_BINDING',
+      operation_class: 'UNMAPPED',
+    };
   }
   const entry = input.index.get(input.binding);
   if (!entry) {
-    return { allow: false, code: 'RELEASE.OPERATION.DISABLED', reason: 'UNLISTED_BINDING', operation_class: 'UNMAPPED' };
+    return {
+      allow: false,
+      code: 'RELEASE.OPERATION.DISABLED',
+      reason: 'UNLISTED_BINDING',
+      operation_class: 'UNMAPPED',
+    };
   }
   if (servedByBootRule(entry)) {
-    return { allow: true, catalogue_operation_id: entry.catalogue_operation_id, operation_class: entry.operation_class, via: 'BOOT_RULE' };
+    return {
+      allow: true,
+      catalogue_operation_id: entry.catalogue_operation_id,
+      operation_class: entry.operation_class,
+      via: 'BOOT_RULE',
+    };
   }
   const decision = gateOperation({
     binding: input.binding,
@@ -66,9 +89,19 @@ export function decideCatalogueGate(input: CatalogueGateInput): CatalogueGateVer
     tenant_disabled: input.tenant_disabled,
   });
   if (decision.allow) {
-    return { allow: true, catalogue_operation_id: decision.catalogue_operation_id, operation_class: entry.operation_class, via: 'MANIFEST' };
+    return {
+      allow: true,
+      catalogue_operation_id: decision.catalogue_operation_id,
+      operation_class: entry.operation_class,
+      via: 'MANIFEST',
+    };
   }
-  return { allow: false, code: decision.code, reason: decision.reason, operation_class: entry.operation_class };
+  return {
+    allow: false,
+    code: decision.code,
+    reason: decision.reason,
+    operation_class: entry.operation_class,
+  };
 }
 
 function servedByBootRule(entry: CatalogueEntry): boolean {
@@ -86,10 +119,14 @@ function servedByBootRule(entry: CatalogueEntry): boolean {
  * listed twice is dropped from the index (so it is denied) and reported by the
  * startup/build checks as DUPLICATE_BINDING.
  */
-export function buildGateIndex(entries: readonly CatalogueEntry[]): Map<string, CatalogueEntry> {
+export function buildGateIndex(
+  entries: readonly CatalogueEntry[],
+): Map<string, CatalogueEntry> {
   const counts = new Map<string, number>();
-  for (const e of entries) counts.set(e.binding, (counts.get(e.binding) ?? 0) + 1);
+  for (const e of entries)
+    counts.set(e.binding, (counts.get(e.binding) ?? 0) + 1);
   const index = new Map<string, CatalogueEntry>();
-  for (const e of entries) if (counts.get(e.binding) === 1) index.set(e.binding, e);
+  for (const e of entries)
+    if (counts.get(e.binding) === 1) index.set(e.binding, e);
   return index;
 }

@@ -45,8 +45,9 @@ function makeLedger() {
   const db: any = {
     rows,
     consent_scope_grants: {
-      findFirst: jest.fn(async ({ where }: Row) =>
-        sorted().find((r) => matches(r, where)) ?? null,
+      findFirst: jest.fn(
+        async ({ where }: Row) =>
+          sorted().find((r) => matches(r, where)) ?? null,
       ),
       findFirstOrThrow: jest.fn(async ({ where }: Row) => {
         const row = sorted().find((r) => matches(r, where));
@@ -114,7 +115,8 @@ const REGISTRY: ConsentPurposeEntry[] = [
 ];
 
 const minor: ConsentAgeBasisResolver = {
-  resolve: () => Promise.resolve({ basis: 'MINOR', policyVersion: 'lb08-test' }),
+  resolve: () =>
+    Promise.resolve({ basis: 'MINOR', policyVersion: 'lb08-test' }),
 };
 
 const scopeOf = (userId: string): PrivacyActor => ({
@@ -229,7 +231,10 @@ describe('US-83.5 consent is specific, versioned, authorised and withdrawable', 
       expected_version: g.version,
     });
     await expect(
-      queue.recheck(jobScope, { ...queued, lawfulExceptionRef: 'claimed-hold' }),
+      queue.recheck(jobScope, {
+        ...queued,
+        lawfulExceptionRef: 'claimed-hold',
+      }),
     ).resolves.toEqual({ run: false, code: 'CONSENT.GRANT.WITHDRAWN' });
   });
 
@@ -237,10 +242,16 @@ describe('US-83.5 consent is specific, versioned, authorised and withdrawable', 
     const { grants, queue } = setup();
     await grants.grant(scopeOf('guardian-a'), grantDto('i-1'));
     await expect(
-      queue.recheck({ tenantId: 'tenant-b', organizationId: 'school-1' }, queued),
+      queue.recheck(
+        { tenantId: 'tenant-b', organizationId: 'school-1' },
+        queued,
+      ),
     ).resolves.toEqual({ run: false, code: 'CONSENT.GRANT.ABSENT' });
     await expect(
-      queue.recheck({ tenantId: 'tenant-a', organizationId: 'school-2' }, queued),
+      queue.recheck(
+        { tenantId: 'tenant-a', organizationId: 'school-2' },
+        queued,
+      ),
     ).resolves.toEqual({ run: false, code: 'CONSENT.GRANT.ABSENT' });
   });
 });

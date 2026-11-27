@@ -42,7 +42,9 @@ describe('US-32.2 public applicant intake is disabled in release 1', () => {
     ) as unknown[];
 
     expect(guards).toEqual([RecruitmentPublicIntakeDisabledGuard]);
-    expect(Reflect.getMetadata(IS_PUBLIC_KEY, RecruitmentPublicController)).toBe(true);
+    expect(
+      Reflect.getMetadata(IS_PUBLIC_KEY, RecruitmentPublicController),
+    ).toBe(true);
   });
 
   it('US-32.2 the handler itself refuses without any dependency to read from', () => {

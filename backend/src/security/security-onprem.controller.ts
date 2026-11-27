@@ -23,10 +23,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SecurityOnpremService } from './security-onprem.service';
 import { SecuritySettingsService } from './security-settings.service';
-import {
-  ListGatePassesDto,
-  ListIncidentsDto,
-} from './dto/security-onprem.dto';
+import { ListGatePassesDto, ListIncidentsDto } from './dto/security-onprem.dto';
 import { SecuritySettingsResponseDto } from './dto/security-settings-response.dto';
 import { securityOrganizationScope } from './security-tenantwide-authority.helper';
 import { requireTenantId } from '../common/require-tenant-id';

@@ -11,8 +11,14 @@ import type { PrismaService } from '../prisma/prisma.service';
 describe('FR-011 client telemetry is a distinct, unchained class', () => {
   it('stores POST /audit-logs entries as CLIENT_TELEMETRY', async () => {
     const create = jest.fn().mockResolvedValue({ id: 'a1' });
-    const service = new AuditService({ audit_logs: { create } } as unknown as PrismaService);
-    await service.record({ tenantId: 't-1', userId: 'u-1', action: 'void_invoice' });
+    const service = new AuditService({
+      audit_logs: { create },
+    } as unknown as PrismaService);
+    await service.record({
+      tenantId: 't-1',
+      userId: 'u-1',
+      action: 'void_invoice',
+    });
     expect(create.mock.calls[0][0].data).toMatchObject({
       fact_class: 'CLIENT_TELEMETRY',
       action: 'client.reported',
@@ -49,8 +55,14 @@ describe('FR-011 client telemetry is a distinct, unchained class', () => {
         findMany: jest.fn().mockResolvedValue([row]),
       },
     };
-    const page = await fetchSecurityAuditLogPage(prisma as unknown as PrismaService, 't-1', {});
-    expect(prisma.security_audit_events.findMany.mock.calls[0][0].select).toMatchObject({ assertion_class: true });
+    const page = await fetchSecurityAuditLogPage(
+      prisma as unknown as PrismaService,
+      't-1',
+      {},
+    );
+    expect(
+      prisma.security_audit_events.findMany.mock.calls[0][0].select,
+    ).toMatchObject({ assertion_class: true });
     expect(page.data[0]).toMatchObject({ assertion_class: 'CLIENT_ASSERTED' });
   });
 });

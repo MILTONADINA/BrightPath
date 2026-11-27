@@ -28,24 +28,48 @@ const PRE = {
 
 describe('FR-009 wire denial and reconciliation', () => {
   it('unknown country, currency and account each deny', () => {
-    expect(evaluateWirePrerequisites({ country_code: 'XX', currency: 'GBP', account_ref: 'A' }, null, NOW))
-      .toEqual(expect.arrayContaining(['UNKNOWN_COUNTRY', 'UNKNOWN_ACCOUNT']));
-    expect(evaluateWirePrerequisites({ country_code: 'GB', currency: 'ZZZ', account_ref: 'ACC-1' }, PRE, NOW))
-      .toContain('UNKNOWN_CURRENCY');
-    expect(evaluateWirePrerequisites({ country_code: 'GB', currency: 'GBP', account_ref: 'OTHER' }, PRE, NOW))
-      .toContain('UNKNOWN_ACCOUNT');
+    expect(
+      evaluateWirePrerequisites(
+        { country_code: 'XX', currency: 'GBP', account_ref: 'A' },
+        null,
+        NOW,
+      ),
+    ).toEqual(expect.arrayContaining(['UNKNOWN_COUNTRY', 'UNKNOWN_ACCOUNT']));
+    expect(
+      evaluateWirePrerequisites(
+        { country_code: 'GB', currency: 'ZZZ', account_ref: 'ACC-1' },
+        PRE,
+        NOW,
+      ),
+    ).toContain('UNKNOWN_CURRENCY');
+    expect(
+      evaluateWirePrerequisites(
+        { country_code: 'GB', currency: 'GBP', account_ref: 'OTHER' },
+        PRE,
+        NOW,
+      ),
+    ).toContain('UNKNOWN_ACCOUNT');
   });
 
   it('a stale input denies a new effect', () => {
     expect(
-      evaluateWirePrerequisites({ country_code: 'GB', currency: 'GBP', account_ref: 'ACC-1' }, PRE, NOW),
+      evaluateWirePrerequisites(
+        { country_code: 'GB', currency: 'GBP', account_ref: 'ACC-1' },
+        PRE,
+        NOW,
+      ),
     ).toContain('STALE_PREREQUISITE');
   });
 
   it('chapter or location consent is refused as wire authority', () => {
     expect(
       evaluateWirePrerequisites(
-        { country_code: 'GB', currency: 'GBP', account_ref: 'ACC-1', authority_basis: ['chapter:ch-1'] },
+        {
+          country_code: 'GB',
+          currency: 'GBP',
+          account_ref: 'ACC-1',
+          authority_basis: ['chapter:ch-1'],
+        },
         PRE,
         NOW,
       ),
@@ -75,7 +99,9 @@ describe('FR-009 wire denial and reconciliation', () => {
     };
     const prisma = {
       alumni_wire_attempts: { findFirst: jest.fn().mockResolvedValue(null) },
-      alumni_wire_prerequisites: { findFirst: jest.fn().mockResolvedValue(null) },
+      alumni_wire_prerequisites: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     };
     const service = new AlumniWiresService(prisma as never);
@@ -88,17 +114,26 @@ describe('FR-009 wire denial and reconciliation', () => {
         account_ref: 'ACC-1',
         amount_minor: '1000',
       }),
-    ).rejects.toMatchObject({ code: ErrorCode.ALUMNI_WIRE_PREREQUISITE_MISSING });
+    ).rejects.toMatchObject({
+      code: ErrorCode.ALUMNI_WIRE_PREREQUISITE_MISSING,
+    });
     expect(tx.alumni_wire_attempts.create.mock.calls[0][0].data).toMatchObject({
       tenant_id: 't-1',
       organization_id: 'o-1',
       state: 'DENIED',
     });
-    expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe('alumni.wire.denied');
+    expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe(
+      'alumni.wire.denied',
+    );
   });
 
   it('a replay of an INDETERMINATE prior attempt returns it for reconciliation, never a new effect', async () => {
-    const body = { country_code: 'GB', currency: 'GBP', account_ref: 'ACC-1', amount_minor: '1000' };
+    const body = {
+      country_code: 'GB',
+      currency: 'GBP',
+      account_ref: 'ACC-1',
+      amount_minor: '1000',
+    };
     const prisma = {
       alumni_wire_attempts: {
         findFirst: jest.fn().mockResolvedValue({
@@ -116,8 +151,16 @@ describe('FR-009 wire denial and reconciliation', () => {
       $transaction: jest.fn(),
     };
     const service = new AlumniWiresService(prisma as never);
-    const res = await service.initiate(CTX, { organization_id: 'o-1', intent_id: 'i-0', ...body });
-    expect(res).toMatchObject({ state: 'INDETERMINATE', reconciliation_open: true, reconciliation_ref: 'REC-1' });
+    const res = await service.initiate(CTX, {
+      organization_id: 'o-1',
+      intent_id: 'i-0',
+      ...body,
+    });
+    expect(res).toMatchObject({
+      state: 'INDETERMINATE',
+      reconciliation_open: true,
+      reconciliation_ref: 'REC-1',
+    });
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(prisma.alumni_wire_prerequisites.findFirst).not.toHaveBeenCalled();
   });

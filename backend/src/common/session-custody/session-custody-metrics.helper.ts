@@ -77,7 +77,11 @@ export function assertMetricLabels(labels: Record<string, string>): void {
   }
 }
 
-function emit(name: string, value: number, labels: Record<string, string> = {}) {
+function emit(
+  name: string,
+  value: number,
+  labels: Record<string, string> = {},
+) {
   assertMetricLabels(labels);
   sink?.(JSON.stringify({ metric: name, value, labels }));
 }
@@ -108,7 +112,9 @@ export function setLegacyColumnsPresent(
   }
 }
 
-export function observeCustodyReceipt(createdAt: Date | null | undefined): void {
+export function observeCustodyReceipt(
+  createdAt: Date | null | undefined,
+): void {
   if (!createdAt) return;
   if (!registry.newestReceiptAt || createdAt > registry.newestReceiptAt) {
     registry.newestReceiptAt = createdAt;
@@ -125,23 +131,40 @@ export interface SessionCustodyMetricSample {
 export function snapshotSessionCustodyMetrics(
   now: Date = new Date(),
 ): SessionCustodyMetricSample[] {
-  const out: SessionCustodyMetricSample[] = CUSTODY_VERDICT_LABELS.map((verdict) => ({
-    name: 'custody_claim_verdict_total' as const,
-    labels: { verdict },
-    value: registry.verdicts[verdict],
-  }));
+  const out: SessionCustodyMetricSample[] = CUSTODY_VERDICT_LABELS.map(
+    (verdict) => ({
+      name: 'custody_claim_verdict_total' as const,
+      labels: { verdict },
+      value: registry.verdicts[verdict],
+    }),
+  );
   if (registry.unbound !== null) {
-    out.push({ name: 'security_parameter_unbound_total', labels: {}, value: registry.unbound });
+    out.push({
+      name: 'security_parameter_unbound_total',
+      labels: {},
+      value: registry.unbound,
+    });
   }
   for (const column of LEGACY_GAUGE_COLUMNS) {
     const value = registry.legacy[column];
     if (value !== null) {
-      out.push({ name: 'legacy_credential_columns_present', labels: { column }, value });
+      out.push({
+        name: 'legacy_credential_columns_present',
+        labels: { column },
+        value,
+      });
     }
   }
   if (registry.newestReceiptAt) {
-    const age = Math.max(0, Math.floor((now.getTime() - registry.newestReceiptAt.getTime()) / 1000));
-    out.push({ name: 'custody_evidence_receipt_age_seconds', labels: {}, value: age });
+    const age = Math.max(
+      0,
+      Math.floor((now.getTime() - registry.newestReceiptAt.getTime()) / 1000),
+    );
+    out.push({
+      name: 'custody_evidence_receipt_age_seconds',
+      labels: {},
+      value: age,
+    });
   }
   return out;
 }

@@ -245,8 +245,7 @@ export function isWellFormedArtifact(
   if (typeof value !== 'object' || value === null) return false;
   const a = value as Record<string, unknown>;
   const range = a.supported_profile_schema_versions as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
   return (
     isNonEmptyString(a.artifact_digest) &&
     isNonEmptyString(a.catalogue_digest) &&
@@ -287,7 +286,9 @@ export function checkPairCompatibility(
   ) {
     return 'PROFILE_SCHEMA_INCOMPATIBLE';
   }
-  if (!isOperationSubset(profile.operations, artifact.catalogue_operation_ids)) {
+  if (
+    !isOperationSubset(profile.operations, artifact.catalogue_operation_ids)
+  ) {
     return 'PROFILE_OPERATIONS_OUTSIDE_CATALOGUE';
   }
   return null;

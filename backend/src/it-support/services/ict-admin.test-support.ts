@@ -2,8 +2,14 @@ import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import type { IctGrantRow, IctGrantSource } from '../../common/capabilities/ict-support.capabilities';
-import type { IctAdminCapability, IctAdminScope } from './ict-admin-capability.guard';
+import type {
+  IctGrantRow,
+  IctGrantSource,
+} from '../../common/capabilities/ict-support.capabilities';
+import type {
+  IctAdminCapability,
+  IctAdminScope,
+} from './ict-admin-capability.guard';
 
 /** Test support for the feature 20 service / integration-change specs. */
 export const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -32,7 +38,9 @@ export function httpContext(
   handlerName: string,
   request: Record<string, unknown>,
 ): ExecutionContext {
-  const handler = (controller.prototype as Record<string, unknown>)[handlerName];
+  const handler = (controller.prototype as Record<string, unknown>)[
+    handlerName
+  ];
   return {
     getHandler: () => handler,
     getClass: () => controller,
@@ -47,7 +55,10 @@ export function validationErrors(
   body: Record<string, unknown>,
 ): string[] {
   const instance = plainToInstance(dtoClass, body);
-  const errors = validateSync(instance, { whitelist: true, forbidNonWhitelisted: true });
+  const errors = validateSync(instance, {
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  });
   const flat: string[] = [];
   const walk = (list: typeof errors, prefix = '') => {
     for (const e of list) {

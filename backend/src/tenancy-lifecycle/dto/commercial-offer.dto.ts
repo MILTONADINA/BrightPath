@@ -28,64 +28,95 @@ export class TenancyLifecycleCreateOfferDto {
   @Matches(/^[a-z0-9][a-z0-9-]{1,62}$/)
   offer_key!: string;
 
-  @ApiProperty() @IsString() @Length(1, 100)
+  @ApiProperty()
+  @IsString()
+  @Length(1, 100)
   plan_code!: string;
 
-  @ApiProperty({ description: 'The single eligible tenant (no wildcard eligibility)' })
+  @ApiProperty({
+    description: 'The single eligible tenant (no wildcard eligibility)',
+  })
   @IsUUID()
   eligible_tenant_id!: string;
 
-  @ApiProperty({ example: 'KE' }) @Matches(/^[A-Z]{2}$/)
+  @ApiProperty({ example: 'KE' })
+  @Matches(/^[A-Z]{2}$/)
   country_code!: string;
 
-  @ApiProperty({ example: 'KES' }) @Matches(/^[A-Z]{3}$/)
+  @ApiProperty({ example: 'KES' })
+  @Matches(/^[A-Z]{3}$/)
   currency!: string;
 
-  @ApiProperty({ description: 'Exact decimal string; 0 only for an approved no-charge agreement' })
-  @IsNumberString() @Matches(DECIMAL_PATTERN)
+  @ApiProperty({
+    description:
+      'Exact decimal string; 0 only for an approved no-charge agreement',
+  })
+  @IsNumberString()
+  @Matches(DECIMAL_PATTERN)
   price_amount!: string;
 
-  @ApiProperty({ enum: OFFER_BILLING_PERIODS }) @IsIn(OFFER_BILLING_PERIODS)
+  @ApiProperty({ enum: OFFER_BILLING_PERIODS })
+  @IsIn(OFFER_BILLING_PERIODS)
   billing_period!: (typeof OFFER_BILLING_PERIODS)[number];
 
-  @ApiProperty() @IsString() @Length(1, 50)
+  @ApiProperty()
+  @IsString()
+  @Length(1, 50)
   tax_code!: string;
 
-  @ApiProperty({ description: 'Decimal rate string, e.g. 0.16' }) @Matches(RATE_PATTERN)
+  @ApiProperty({ description: 'Decimal rate string, e.g. 0.16' })
+  @Matches(RATE_PATTERN)
   tax_rate!: string;
 
   @ApiProperty({ description: 'Operation entitlements granted by these terms' })
   @IsObject()
   entitlements!: Record<string, unknown>;
 
-  @ApiPropertyOptional({ description: 'Approved trial length; absent means no trial' })
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(366)
+  @ApiPropertyOptional({
+    description: 'Approved trial length; absent means no trial',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(366)
   trial_days?: number;
 
   @ApiPropertyOptional({ enum: OFFER_TRIAL_CONVERSIONS })
-  @IsOptional() @IsIn(OFFER_TRIAL_CONVERSIONS)
+  @IsOptional()
+  @IsIn(OFFER_TRIAL_CONVERSIONS)
   trial_conversion?: (typeof OFFER_TRIAL_CONVERSIONS)[number];
 
-  @ApiProperty({ description: 'OWNER-COMMERCIAL-001 written-terms record the offer cites' })
-  @IsString() @Length(3, 200)
+  @ApiProperty({
+    description: 'OWNER-COMMERCIAL-001 written-terms record the offer cites',
+  })
+  @IsString()
+  @Length(3, 200)
   terms_ref!: string;
 
-  @ApiProperty({ format: 'date-time' }) @IsDateString({ strict: true })
+  @ApiProperty({ format: 'date-time' })
+  @IsDateString({ strict: true })
   valid_from!: string;
 
-  @ApiProperty({ format: 'date-time' }) @IsDateString({ strict: true })
+  @ApiProperty({ format: 'date-time' })
+  @IsDateString({ strict: true })
   valid_to!: string;
 
-  @ApiProperty() @Matches(INTENT_PATTERN)
+  @ApiProperty()
+  @Matches(INTENT_PATTERN)
   intent_id!: string;
 }
 
 /** Presenting an offer as terms: id, version and digest must all match. */
 export class TenancyLifecyclePresentOfferDto {
-  @ApiProperty({ format: 'uuid' }) @IsUUID()
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
   offer_id!: string;
 
-  @ApiProperty({ maximum: 2147483647 }) @Type(() => Number) @IsInt() @Min(1)
+  @ApiProperty({ maximum: 2147483647 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   @Max(2147483647)
   offer_version!: number;
 
@@ -93,28 +124,42 @@ export class TenancyLifecyclePresentOfferDto {
   @Matches(/^[a-f0-9]{64}$/)
   terms_digest!: string;
 
-  @ApiProperty() @Matches(INTENT_PATTERN)
+  @ApiProperty()
+  @Matches(INTENT_PATTERN)
   intent_id!: string;
 }
 
 /** BP-SAAS-ACTIVATE-001: activation from approved terms plus collection evidence. */
 export class TenancyLifecycleActivateDto extends TenancyLifecyclePresentOfferDto {
-  @ApiPropertyOptional({ description: 'Collection evidence reference for a charged offer' })
-  @IsOptional() @IsString() @Length(1, 200)
+  @ApiPropertyOptional({
+    description: 'Collection evidence reference for a charged offer',
+  })
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
   evidence_ref?: string;
 }
 
 export class TenancyLifecycleListOffersQueryDto {
   @ApiPropertyOptional({ default: 25, maximum: 100 })
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100)
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Keyset cursor (last id)' })
-  @IsOptional() @IsUUID()
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Keyset cursor (last id)',
+  })
+  @IsOptional()
+  @IsUUID()
   cursor?: string;
 }
 
 export class TenancyLifecycleApproveOfferDto {
-  @ApiProperty() @Matches(INTENT_PATTERN)
+  @ApiProperty()
+  @Matches(INTENT_PATTERN)
   intent_id!: string;
 }

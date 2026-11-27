@@ -14,10 +14,30 @@ const store = (surface: 'portal' | 'native', kind: string, holds = true) => ({
 
 describe('BPA-SESSION-CUSTODY FR-002 single credential authority', () => {
   it('FR-002: cookie plus Bearer is ambiguous; each alone is one channel', () => {
-    expect(classifyCredentialPresentation({ hasSessionCookie: true, hasAuthorizationHeader: true })).toBe('ambiguous');
-    expect(classifyCredentialPresentation({ hasSessionCookie: true, hasAuthorizationHeader: false })).toBe('bff_session');
-    expect(classifyCredentialPresentation({ hasSessionCookie: false, hasAuthorizationHeader: true })).toBe('bearer');
-    expect(classifyCredentialPresentation({ hasSessionCookie: false, hasAuthorizationHeader: false })).toBe('none');
+    expect(
+      classifyCredentialPresentation({
+        hasSessionCookie: true,
+        hasAuthorizationHeader: true,
+      }),
+    ).toBe('ambiguous');
+    expect(
+      classifyCredentialPresentation({
+        hasSessionCookie: true,
+        hasAuthorizationHeader: false,
+      }),
+    ).toBe('bff_session');
+    expect(
+      classifyCredentialPresentation({
+        hasSessionCookie: false,
+        hasAuthorizationHeader: true,
+      }),
+    ).toBe('bearer');
+    expect(
+      classifyCredentialPresentation({
+        hasSessionCookie: false,
+        hasAuthorizationHeader: false,
+      }),
+    ).toBe('none');
   });
 
   it('FR-002: one approved authority per surface passes', () => {
@@ -38,7 +58,12 @@ describe('BPA-SESSION-CUSTODY FR-002 single credential authority', () => {
       ]);
       expect(v.ok).toBe(false);
       expect(v.violations).toEqual([
-        { surface: 'native', kind, location: `loc/${kind}`, reason: 'forbidden_store' },
+        {
+          surface: 'native',
+          kind,
+          location: `loc/${kind}`,
+          reason: 'forbidden_store',
+        },
       ]);
     },
   );
@@ -61,14 +86,22 @@ describe('BPA-SESSION-CUSTODY FR-002 single credential authority', () => {
 });
 
 describe('BPA-SESSION-CUSTODY FR-003 credential channels and native release', () => {
-  const base = { profileId: 'FIRST_SCHOOL_PORTAL_V1', custodyAccepted: false, nativeReleaseEnabled: false };
+  const base = {
+    profileId: 'FIRST_SCHOOL_PORTAL_V1',
+    custodyAccepted: false,
+    nativeReleaseEnabled: false,
+  };
 
   it('FR-003: in FIRST_SCHOOL_PORTAL_V1 every operation names BFF_SESSION only', () => {
     const v = evaluateCredentialChannelPolicy({
       ...base,
       operations: [
         { operationId: 'a', channels: ['BFF_SESSION'], enabled: true },
-        { operationId: 'b', channels: ['BFF_SESSION', 'BEARER'], enabled: false },
+        {
+          operationId: 'b',
+          channels: ['BFF_SESSION', 'BEARER'],
+          enabled: false,
+        },
         { operationId: 'c', channels: [], enabled: false },
       ],
     });
@@ -79,9 +112,17 @@ describe('BPA-SESSION-CUSTODY FR-003 credential channels and native release', ()
   });
 
   it('FR-003: an enabled Bearer-class operation is refused until custody is accepted', () => {
-    const ops = [{ operationId: 'n', channels: ['NATIVE_BEARER'], enabled: true }];
-    const refused = evaluateCredentialChannelPolicy({ ...base, profileId: 'NATIVE_V1', operations: ops });
-    expect(refused.violations).toEqual([{ subject: 'n', reason: 'bearer_before_custody_accepted' }]);
+    const ops = [
+      { operationId: 'n', channels: ['NATIVE_BEARER'], enabled: true },
+    ];
+    const refused = evaluateCredentialChannelPolicy({
+      ...base,
+      profileId: 'NATIVE_V1',
+      operations: ops,
+    });
+    expect(refused.violations).toEqual([
+      { subject: 'n', reason: 'bearer_before_custody_accepted' },
+    ]);
     const accepted = evaluateCredentialChannelPolicy({
       ...base,
       profileId: 'NATIVE_V1',
@@ -97,10 +138,20 @@ describe('BPA-SESSION-CUSTODY FR-003 credential channels and native release', ()
       profileId: 'NATIVE_V1',
       nativeReleaseEnabled: true,
       operations: [{ operationId: 'n', channels: ['BEARER'], enabled: false }],
-      rows: [{ id: 'profile:NATIVE_V1', kind: 'profile', native: true, enabled: false }],
+      rows: [
+        {
+          id: 'profile:NATIVE_V1',
+          kind: 'profile',
+          native: true,
+          enabled: false,
+        },
+      ],
     });
     expect(v.violations).toEqual([
-      { subject: 'NATIVE_V1', reason: 'native_release_before_custody_accepted' },
+      {
+        subject: 'NATIVE_V1',
+        reason: 'native_release_before_custody_accepted',
+      },
     ]);
   });
 });

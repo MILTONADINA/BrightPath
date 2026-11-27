@@ -223,7 +223,10 @@ const V72_SIGNED_RECORDING =
 async function v72Serialize(subject: string, body: unknown): Promise<unknown> {
   const handler: CallHandler = { handle: () => of(body) };
   return lastValueFrom(
-    new LmsVideoContractInterceptor(subject).intercept({} as ExecutionContext, handler),
+    new LmsVideoContractInterceptor(subject).intercept(
+      {} as ExecutionContext,
+      handler,
+    ),
   );
 }
 
@@ -253,13 +256,22 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
       meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
     });
     const body = await controller.getMaterialsDetailed(
-      { tenantId: '11111111-1111-4111-8111-111111111111', user: { sub: '44444444-4444-4444-8444-444444444444' }, userRoles: ['teacher'] } as never,
+      {
+        tenantId: '11111111-1111-4111-8111-111111111111',
+        user: { sub: '44444444-4444-4444-8444-444444444444' },
+        userRoles: ['teacher'],
+      } as never,
       {},
     );
 
     // When the serializer contract validation runs, it rejects both ...
-    const courseError = v72Rejection(await v72Serialize('course_material', body).catch((e: unknown) => e));
-    const courseDetails = courseError.details as { subject: string; violations: { path: string; reason: string }[] };
+    const courseError = v72Rejection(
+      await v72Serialize('course_material', body).catch((e: unknown) => e),
+    );
+    const courseDetails = courseError.details as {
+      subject: string;
+      violations: { path: string; reason: string }[];
+    };
     expect(courseDetails.subject).toBe('course_material');
     expect(courseDetails.violations).toEqual(
       expect.arrayContaining([
@@ -268,7 +280,10 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
       ]),
     );
     // ... without ever echoing the secret.
-    const echoed = JSON.stringify({ message: courseError.message, details: courseError.details });
+    const echoed = JSON.stringify({
+      message: courseError.message,
+      details: courseError.details,
+    });
     expect(echoed).not.toContain(V72_JOIN_PASSWORD);
     expect(echoed).not.toContain('deadbeef');
 
@@ -288,9 +303,11 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
       thrown = error;
     }
     const timetableError = v72Rejection(thrown);
-    expect((timetableError.details as { violations: { path: string }[] }).violations.map((v) => v.path).sort()).toEqual(
-      ['$.notes', '$.recording_url'].sort(),
-    );
+    expect(
+      (timetableError.details as { violations: { path: string }[] }).violations
+        .map((v) => v.path)
+        .sort(),
+    ).toEqual(['$.notes', '$.recording_url'].sort());
 
     // In favour of opaque provider identities, which pass unchanged; a
     // reference key that holds a locator is itself rejected.
@@ -306,9 +323,11 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
       ],
     };
     await expect(v72Serialize('course_material', opaque)).resolves.toBe(opaque);
-    expect(findLmsVideoContractViolations({ video_lesson_ref: 'https://meet.example.test/j/1' })).toEqual([
-      { path: '$.video_lesson_ref', reason: 'not_opaque' },
-    ]);
+    expect(
+      findLmsVideoContractViolations({
+        video_lesson_ref: 'https://meet.example.test/j/1',
+      }),
+    ).toEqual([{ path: '$.video_lesson_ref', reason: 'not_opaque' }]);
 
     // Authorized users obtain an exact short-lived capability through NestJS,
     // never a stored secret: only the capability hash is persisted.
@@ -321,7 +340,9 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
         }),
       },
     };
-    (prisma as Record<string, unknown>).$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
+    (prisma as Record<string, unknown>).$transaction = jest.fn(
+      async (fn: (tx: unknown) => unknown) => fn(prisma),
+    );
     const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
     const issuedAt = new Date('2026-11-20T06:00:00.000Z');
     const handoffToken = 'sbx_hof_one-time-handoff-token';
@@ -338,6 +359,8 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
     });
     expect(created[0].capability_hash).toBe(hashCapability(handoffToken));
     expect(JSON.stringify(created)).not.toContain(handoffToken);
-    expect(JSON.stringify(audit.logAwait.mock.calls)).not.toContain(handoffToken);
+    expect(JSON.stringify(audit.logAwait.mock.calls)).not.toContain(
+      handoffToken,
+    );
   });
 });

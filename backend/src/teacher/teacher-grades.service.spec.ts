@@ -13,9 +13,12 @@ async function liveAssessmentLock(sql: {
   values?: unknown[];
 }): Promise<unknown[]> {
   return (sql?.sql ?? '').includes('FOR UPDATE')
-    ? (sql.values ?? [])
-        .slice(1)
-        .map((id) => ({ id, status: 'draft', max_marks: 100, max_marks_exact: '100' }))
+    ? (sql.values ?? []).slice(1).map((id) => ({
+        id,
+        status: 'draft',
+        max_marks: 100,
+        max_marks_exact: '100',
+      }))
     : [];
 }
 

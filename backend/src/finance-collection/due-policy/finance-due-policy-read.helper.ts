@@ -93,7 +93,10 @@ async function settlementState(
       tenant_id: tenantId,
       invoice_id: invoice.id,
       deleted_at: null,
-      OR: [{ organization_id: invoice.organization_id }, { organization_id: null }],
+      OR: [
+        { organization_id: invoice.organization_id },
+        { organization_id: null },
+      ],
     },
     select: { id: true, status: true },
     take: PAYMENT_READ_CEILING + 1,

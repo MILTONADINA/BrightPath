@@ -142,9 +142,9 @@ it('BP-BLUEPRINT-0756-001 BP-BLUEPRINT-0756-AC-001: Approval recipe is declared 
     { accountingSemantics: undefined },
     { enabled: true },
   ]) {
-    await expect(
-      asDeclaration({ ...recipe, ...bad }),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(asDeclaration({ ...recipe, ...bad })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   }
 
   const declarations = {
@@ -155,7 +155,9 @@ it('BP-BLUEPRINT-0756-001 BP-BLUEPRINT-0756-AC-001: Approval recipe is declared 
     ),
   };
   const db: Record<string, unknown> = {
-    profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }) },
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
+    },
     user_roles: {
       findMany: jest
         .fn()
@@ -172,7 +174,9 @@ it('BP-BLUEPRINT-0756-001 BP-BLUEPRINT-0756-AC-001: Approval recipe is declared 
   const req = { user: { sub: ACTOR } };
 
   // POST /assets/classes/ORDINARY_FURNITURE/approval-declarations
-  declarations.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+  declarations.findFirst
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce(null);
   await expect(
     controller.declareApproval(
       req,

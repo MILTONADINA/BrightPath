@@ -31,7 +31,11 @@ describe('payroll settlement is per employee and per instruction (FR-021)', () =
     runId = run.runId;
     await f.controller.calculate(f.req(PREPARER), runId);
     await f.controller.approve(f.req(APPROVER), runId);
-    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      INITIATE_BODY,
+    );
     const evidenceRef = 'bank-ack-fr21';
     await f.controller.acceptBatch(f.req(APPROVER), runId, {
       batchId: ACCEPT_BATCH,
@@ -50,14 +54,14 @@ describe('payroll settlement is per employee and per instruction (FR-021)', () =
   afterEach(() => f.restoreEnv());
 
   const stateOf = async (employeeId: string) =>
-    (await f.controller
-      .paymentSummary(f.req(APPROVER), runId))
-      .instructions.find((i) => i.employeeId === employeeId)?.state;
+    (
+      await f.controller.paymentSummary(f.req(APPROVER), runId)
+    ).instructions.find((i) => i.employeeId === employeeId)?.state;
 
   const amountOf = async (employeeId: string) => {
-    const found = (await f.controller
-      .paymentSummary(f.req(APPROVER), runId))
-      .instructions.find((i) => i.employeeId === employeeId);
+    const found = (
+      await f.controller.paymentSummary(f.req(APPROVER), runId)
+    ).instructions.find((i) => i.employeeId === employeeId);
     if (!found) throw new Error(`no instruction for ${employeeId}`);
     return found.amount;
   };
@@ -66,19 +70,19 @@ describe('payroll settlement is per employee and per instruction (FR-021)', () =
     const evidenceId = `pev-fr21-${id}`;
     const evidenceRef = `bank-settle-fr21-${id}`;
     await f.evidence.ingest(f.actor(APPROVER), runId, {
-        evidenceId,
-        instructionId,
-        kind: 'SETTLEMENT',
-        amount,
-        currency: 'ZAR',
+      evidenceId,
+      instructionId,
+      kind: 'SETTLEMENT',
+      amount,
+      currency: 'ZAR',
+      evidenceRef,
+      environment: 'SANDBOX',
+      signature: sandboxEvidenceSignature(SANDBOX_SIGNER, {
+        batchId: `SETTLEMENT|${evidenceId}|${instructionId}|${amount}|ZAR`,
         evidenceRef,
         environment: 'SANDBOX',
-        signature: sandboxEvidenceSignature(SANDBOX_SIGNER, {
-          batchId: `SETTLEMENT|${evidenceId}|${instructionId}|${amount}|ZAR`,
-          evidenceRef,
-          environment: 'SANDBOX',
-        }),
-      });
+      }),
+    });
     return evidenceId;
   }
 

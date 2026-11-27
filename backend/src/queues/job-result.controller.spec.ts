@@ -95,10 +95,54 @@ describe('JobResultController', () => {
     const retryAt = new Date('2026-11-10T12:05:00Z');
     const outbox = { event_type: 'attendance.marked' };
     prisma.webhook_deliveries.findMany.mockResolvedValue([
-      { id: 'd-1', outbox_id: 'evt-1', attempt: 1, status: 'DELIVERED', last_status_class: '2xx', indeterminate: false, latency_ms: 120, next_attempt_at: null, signing_key_id: 'key-2', webhook_outbox: outbox },
-      { id: 'd-2', outbox_id: 'evt-2', attempt: 2, status: 'PENDING', last_status_class: '5xx', indeterminate: false, latency_ms: 300, next_attempt_at: retryAt, signing_key_id: 'key-2', webhook_outbox: outbox },
-      { id: 'd-3', outbox_id: 'evt-3', attempt: 3, status: 'PENDING', last_status_class: 'timeout', indeterminate: true, latency_ms: 5000, next_attempt_at: retryAt, signing_key_id: 'key-2', webhook_outbox: outbox },
-      { id: 'd-4', outbox_id: 'evt-4', attempt: 1, status: 'FAILED', last_status_class: '3xx', indeterminate: false, latency_ms: 80, next_attempt_at: null, signing_key_id: 'key-2', webhook_outbox: outbox },
+      {
+        id: 'd-1',
+        outbox_id: 'evt-1',
+        attempt: 1,
+        status: 'DELIVERED',
+        last_status_class: '2xx',
+        indeterminate: false,
+        latency_ms: 120,
+        next_attempt_at: null,
+        signing_key_id: 'key-2',
+        webhook_outbox: outbox,
+      },
+      {
+        id: 'd-2',
+        outbox_id: 'evt-2',
+        attempt: 2,
+        status: 'PENDING',
+        last_status_class: '5xx',
+        indeterminate: false,
+        latency_ms: 300,
+        next_attempt_at: retryAt,
+        signing_key_id: 'key-2',
+        webhook_outbox: outbox,
+      },
+      {
+        id: 'd-3',
+        outbox_id: 'evt-3',
+        attempt: 3,
+        status: 'PENDING',
+        last_status_class: 'timeout',
+        indeterminate: true,
+        latency_ms: 5000,
+        next_attempt_at: retryAt,
+        signing_key_id: 'key-2',
+        webhook_outbox: outbox,
+      },
+      {
+        id: 'd-4',
+        outbox_id: 'evt-4',
+        attempt: 1,
+        status: 'FAILED',
+        last_status_class: '3xx',
+        indeterminate: false,
+        latency_ms: 80,
+        next_attempt_at: null,
+        signing_key_id: 'key-2',
+        webhook_outbox: outbox,
+      },
     ]);
     const historyController = new ProviderWebhookDeliveryController(
       new ProviderWebhookDeliveryService(prisma as never),
@@ -111,7 +155,9 @@ describe('JobResultController', () => {
     );
 
     // Tenant and school predicates on both the subscription and the history.
-    expect(prisma.webhook_subscriptions.findFirst.mock.calls[0][0].where).toEqual({
+    expect(
+      prisma.webhook_subscriptions.findFirst.mock.calls[0][0].where,
+    ).toEqual({
       id: SUB_ID,
       tenant_id: TENANT,
       organization_id: ORG,
@@ -126,13 +172,22 @@ describe('JobResultController', () => {
     expect(page.next_cursor).toBeNull();
 
     // Each row's status matches the published semantics for its class.
-    expect(page.data.map((r) => [r.delivery_id, r.event_id, r.status, r.status_class])).toEqual([
+    expect(
+      page.data.map((r) => [
+        r.delivery_id,
+        r.event_id,
+        r.status,
+        r.status_class,
+      ]),
+    ).toEqual([
       ['d-1', 'evt-1', 'DELIVERED', '2xx'],
       ['d-2', 'evt-2', 'PENDING', '5xx'],
       ['d-3', 'evt-3', 'PENDING', 'timeout'],
       ['d-4', 'evt-4', 'FAILED', '3xx'],
     ]);
-    expect(classifyAttempt({ kind: 'response', status: 200 })).toBe('DELIVERED');
+    expect(classifyAttempt({ kind: 'response', status: 200 })).toBe(
+      'DELIVERED',
+    );
     expect(classifyAttempt({ kind: 'response', status: 503 })).toBe('RETRY');
     expect(classifyAttempt({ kind: 'timeout' })).toBe('INDETERMINATE');
     expect(classifyAttempt({ kind: 'response', status: 302 })).toBe('STOP');
@@ -146,6 +201,8 @@ describe('JobResultController', () => {
     expect(page.data.every((r) => r.signing_key_id === 'key-2')).toBe(true);
     expect(WEBHOOK_SIGNATURE_CONTRACT.algorithm).toBe('HMAC-SHA256');
     const serialized = JSON.stringify(page);
-    expect(serialized).not.toMatch(/hooks\.example\.org|token=private|bpwhsec_|secret/);
+    expect(serialized).not.toMatch(
+      /hooks\.example\.org|token=private|bpwhsec_|secret/,
+    );
   });
 });

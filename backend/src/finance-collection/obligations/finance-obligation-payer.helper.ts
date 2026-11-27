@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 export type FinanceObligationPayerRefusal =
-  | 'duplicate_payer_linkage'
-  | 'no_payer_linkage';
+  'duplicate_payer_linkage' | 'no_payer_linkage';
 
 export interface FinanceObligationPayerDecision {
   payerRef: string | null;

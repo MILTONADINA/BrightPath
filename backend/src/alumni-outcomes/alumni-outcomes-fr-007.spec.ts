@@ -33,7 +33,10 @@ describe('FR-007 release claims need exact journey and provider evidence', () =>
       const d = evaluateReleaseClaim(claim, [], ['RESPONSIVE_PORTAL']);
       expect(d.supported).toBe(false);
       expect(d.reasons).toEqual(
-        expect.arrayContaining(['APPEARANCE_IS_NOT_EVIDENCE', 'NO_ADMITTED_JOURNEY']),
+        expect.arrayContaining([
+          'APPEARANCE_IS_NOT_EVIDENCE',
+          'NO_ADMITTED_JOURNEY',
+        ]),
       );
     }
   });
@@ -45,11 +48,17 @@ describe('FR-007 release claims need exact journey and provider evidence', () =>
     expect(evaluateReleaseClaim('NATIVE', [FULL]).reasons).toContain(
       'O_49_3_NO_NATIVE_OR_PWA_JOURNEY',
     );
-    expect(evaluateReleaseClaim('PWA', [{ ...FULL, surface: 'PWA' }]).supported).toBe(false);
+    expect(
+      evaluateReleaseClaim('PWA', [{ ...FULL, surface: 'PWA' }]).supported,
+    ).toBe(false);
   });
 
   it('provider claims stay refused while no provider exists (OWNER-PROVIDER-001)', () => {
-    for (const claim of ['MPESA_DONATION', 'SMS_REMINDER', 'WHATSAPP_LINK'] as const) {
+    for (const claim of [
+      'MPESA_DONATION',
+      'SMS_REMINDER',
+      'WHATSAPP_LINK',
+    ] as const) {
       expect(evaluateReleaseClaim(claim, [FULL]).reasons).toContain(
         'OWNER_PROVIDER_001_NO_PROVIDER',
       );
@@ -69,7 +78,9 @@ describe('FR-007 release claims need exact journey and provider evidence', () =>
   });
 
   it('an unadmitted journey record supports nothing', () => {
-    const d = evaluateReleaseClaim('MOBILE_READY', [{ ...FULL, admitted_in_profile: null }]);
+    const d = evaluateReleaseClaim('MOBILE_READY', [
+      { ...FULL, admitted_in_profile: null },
+    ]);
     expect(d).toMatchObject({ supported: false });
     expect(d.reasons).toContain('NO_ADMITTED_JOURNEY');
   });
@@ -82,7 +93,9 @@ describe('FR-007 release claims need exact journey and provider evidence', () =>
     };
     const service = new AlumniJourneysService(prisma as never);
     const res = await service.list(CTX, { organization_id: 'o-1' });
-    expect(prisma.alumni_journey_evidence.findMany.mock.calls[0][0]).toMatchObject({
+    expect(
+      prisma.alumni_journey_evidence.findMany.mock.calls[0][0],
+    ).toMatchObject({
       where: { tenant_id: 't-1', organization_id: 'o-1' },
       take: 26,
     });

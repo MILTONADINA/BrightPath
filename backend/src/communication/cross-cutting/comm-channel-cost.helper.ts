@@ -58,7 +58,9 @@ export function toExactMinorUnits(
  * an absent, malformed, inexact or zero-currency report: the cost is then unverified,
  * never guessed.
  */
-export function parseProviderCost(raw: string | undefined | null): ExactCost | null {
+export function parseProviderCost(
+  raw: string | undefined | null,
+): ExactCost | null {
   if (typeof raw !== 'string') return null;
   const parts = raw.trim().split(/\s+/);
   if (parts.length !== 2) return null;
@@ -89,7 +91,10 @@ export function totalsByCurrency(
       continue;
     }
     const current = totals.get(row.cost_currency) ?? new Prisma.Decimal(0);
-    totals.set(row.cost_currency, current.add(new Prisma.Decimal(row.cost_minor)));
+    totals.set(
+      row.cost_currency,
+      current.add(new Prisma.Decimal(row.cost_minor)),
+    );
   }
   return { totals, unverified };
 }

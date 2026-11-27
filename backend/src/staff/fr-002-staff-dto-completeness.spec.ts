@@ -21,7 +21,11 @@ const pipe = new ValidationPipe({
   forbidNonWhitelisted: true,
   transform: true,
 });
-const valid = { fullName: 'Jane Doe', email: 'jane@school.example', role: 'teacher' };
+const valid = {
+  fullName: 'Jane Doe',
+  email: 'jane@school.example',
+  role: 'teacher',
+};
 
 async function rejects(metatype: unknown, body: Record<string, unknown>) {
   await expect(
@@ -52,7 +56,9 @@ describe('FR-002 staff DTO completeness and list completeness', () => {
   });
 
   it('caps GET /staff at 100 and declares completeness', async () => {
-    const findMany = jest.fn().mockResolvedValue(new Array(100).fill({ id: 's' }));
+    const findMany = jest
+      .fn()
+      .mockResolvedValue(new Array(100).fill({ id: 's' }));
     const count = jest.fn().mockResolvedValue(250);
     const result = await findStaffDirectoryPage(
       { staff: { findMany, count } } as never,
@@ -133,9 +139,13 @@ describe('FR-002 staff DTO completeness and list completeness', () => {
   it('rolls the update back when the audit fact cannot be written', async () => {
     const tx = {
       staff: {
-        updateManyAndReturn: jest.fn().mockResolvedValue([{ id: 's-1', organization_id: 'o' }]),
+        updateManyAndReturn: jest
+          .fn()
+          .mockResolvedValue([{ id: 's-1', organization_id: 'o' }]),
       },
-      audit_logs: { create: jest.fn().mockRejectedValue(new Error('audit down')) },
+      audit_logs: {
+        create: jest.fn().mockRejectedValue(new Error('audit down')),
+      },
     };
     await expect(
       updateActiveStaffAtomically(

@@ -50,7 +50,10 @@ const NEUTRAL_MESSAGE: Partial<Record<ErrorCode, string>> = {
 };
 
 export function domainError(code: ErrorCode): DomainException {
-  return new DomainException(code, NEUTRAL_MESSAGE[code] ?? 'The operation was refused.');
+  return new DomainException(
+    code,
+    NEUTRAL_MESSAGE[code] ?? 'The operation was refused.',
+  );
 }
 
 /** Cross-scope and unknown records answer the same 404. */
@@ -106,14 +109,19 @@ export function requestDigest(value: unknown): string {
     }
     return v;
   };
-  return createHash('sha256').update(JSON.stringify(normalise(value))).digest('hex');
+  return createHash('sha256')
+    .update(JSON.stringify(normalise(value)))
+    .digest('hex');
 }
 
 /**
  * Idempotent intent: the same intent with the same request returns the
  * committed record; the same intent with a different request is refused.
  */
-export function replayOrConflict<T>(existing: T | null, sameRequest: (row: T) => boolean): T | null {
+export function replayOrConflict<T>(
+  existing: T | null,
+  sameRequest: (row: T) => boolean,
+): T | null {
   if (!existing) return null;
   if (!sameRequest(existing)) throw domainError(ErrorCode.ALUMNI_INTENT_REUSED);
   return existing;
@@ -139,8 +147,13 @@ export async function resolveStaffActor(
   if (!tenantId) throw domainError(ErrorCode.AUTH_TENANT_MISMATCH);
   const userId = principalId(req);
   const scope = req.organizationScope;
-  if (!scope || !scopeCoversOrganization(scope, organizationId)) throw notFound();
-  const capabilities = await grants.capabilitiesFor({ tenantId, organizationId, userId });
+  if (!scope || !scopeCoversOrganization(scope, organizationId))
+    throw notFound();
+  const capabilities = await grants.capabilitiesFor({
+    tenantId,
+    organizationId,
+    userId,
+  });
   return { tenantId, organizationId, userId, capabilities };
 }
 

@@ -15,7 +15,9 @@ export const SCHOOL = '22222222-2222-4222-8222-222222222222';
 export const OTHER_SCHOOL = '33333333-3333-4333-8333-333333333333';
 export const ACTOR = '44444444-4444-4444-8444-444444444444';
 
-export function scope(overrides: Partial<FileLifecycleScope> = {}): FileLifecycleScope {
+export function scope(
+  overrides: Partial<FileLifecycleScope> = {},
+): FileLifecycleScope {
   return {
     tenantId: TENANT,
     organizationId: SCHOOL,
@@ -88,7 +90,8 @@ function matches(row: Row, where: Row): boolean {
   return Object.entries(where).every(([key, cond]) => {
     const value = row[key];
     if (cond === null) return value === null || value === undefined;
-    if (cond instanceof Date) return value instanceof Date && value.getTime() === cond.getTime();
+    if (cond instanceof Date)
+      return value instanceof Date && value.getTime() === cond.getTime();
     if (typeof cond === 'object' && cond !== null) {
       const c = cond as Record<string, unknown>;
       if ('gt' in c) return value instanceof Date && value > (c.gt as Date);
@@ -156,11 +159,14 @@ export function fakePrisma(schools: string[] = [SCHOOL]) {
     audit_logs: new FakeTable(),
     organizations: {
       findFirst: async (args: { where: { tenant_id: string; id?: string } }) =>
-        args.where.tenant_id === TENANT && args.where.id && schools.includes(args.where.id)
+        args.where.tenant_id === TENANT &&
+        args.where.id &&
+        schools.includes(args.where.id)
           ? { id: args.where.id }
           : null,
     },
-    $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => fn(prisma),
+    $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> =>
+      fn(prisma),
   };
   return prisma;
 }

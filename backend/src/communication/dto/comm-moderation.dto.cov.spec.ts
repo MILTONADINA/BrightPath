@@ -12,7 +12,11 @@ describe('CommModerationRestoreDto', () => {
       reasons: 'because',
       remedies: [
         { kind: 'file_access', target_ref: UUID },
-        { kind: 'recipient_relationship', target_ref: UUID, purpose: 'guardian_messaging' },
+        {
+          kind: 'recipient_relationship',
+          target_ref: UUID,
+          purpose: 'guardian_messaging',
+        },
       ],
     });
     expect(dto.remedies[0]).toBeInstanceOf(Object);

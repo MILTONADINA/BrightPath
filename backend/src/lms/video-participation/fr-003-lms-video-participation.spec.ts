@@ -39,23 +39,35 @@ function rows(n: number) {
 }
 
 function build(evidence = rows(3)) {
-  const attendance = { create: jest.fn(), update: jest.fn(), upsert: jest.fn() };
+  const attendance = {
+    create: jest.fn(),
+    update: jest.fn(),
+    upsert: jest.fn(),
+  };
   const prisma = {
     lms_lessons: {
-      findFirst: jest.fn(async ({ where }: { where: Record<string, unknown> }) =>
-        where.id === LESSON && where.tenant_id === TENANT && where.organization_id === SCHOOL
-          ? { id: LESSON }
-          : null,
+      findFirst: jest.fn(
+        async ({ where }: { where: Record<string, unknown> }) =>
+          where.id === LESSON &&
+          where.tenant_id === TENANT &&
+          where.organization_id === SCHOOL
+            ? { id: LESSON }
+            : null,
       ),
     },
     lms_provider_sessions: { findMany: jest.fn(async () => [{ id: SESSION }]) },
     lms_participation_evidence: {
-      findMany: jest.fn(async ({ take }: { take: number }) => evidence.slice(0, take)),
+      findMany: jest.fn(async ({ take }: { take: number }) =>
+        evidence.slice(0, take),
+      ),
     },
     attendance_records: attendance,
   };
   const audit = { logAwait: jest.fn(async () => undefined) };
-  const service = new LmsVideoParticipationService(prisma as never, audit as never);
+  const service = new LmsVideoParticipationService(
+    prisma as never,
+    audit as never,
+  );
   return { service, prisma, audit, attendance };
 }
 
@@ -80,17 +92,29 @@ describe('LmsVideoParticipation FR-003', () => {
 
   it('FR-003: with no grant (OWNER-GRANT-001 undecided) a staff role is still refused', async () => {
     const prisma = {
-      user_roles: { findMany: jest.fn(async () => [{ role: 'admin', organization_id: SCHOOL }]) },
+      user_roles: {
+        findMany: jest.fn(async () => [
+          { role: 'admin', organization_id: SCHOOL },
+        ]),
+      },
     };
     const req = { user: { sub: ACTOR, tenant_id: TENANT }, query: {} };
     expect(
-      await status(admitLmsVideoCapability(prisma as never, req as never, LMS_VIDEO_PROVIDER_OPERATIONS.PARTICIPATION_READ)),
+      await status(
+        admitLmsVideoCapability(
+          prisma as never,
+          req as never,
+          LMS_VIDEO_PROVIDER_OPERATIONS.PARTICIPATION_READ,
+        ),
+      ),
     ).toBe(403);
   });
 
   it('FR-003: a lesson outside the admitted school answers 404 and reads no evidence', async () => {
     const t = build();
-    expect(await status(t.service.list(actor(OTHER_SCHOOL), LESSON, {}))).toBe(404);
+    expect(await status(t.service.list(actor(OTHER_SCHOOL), LESSON, {}))).toBe(
+      404,
+    );
     expect(t.prisma.lms_participation_evidence.findMany).not.toHaveBeenCalled();
   });
 
@@ -102,7 +126,12 @@ describe('LmsVideoParticipation FR-003', () => {
       expect.objectContaining({ where: { ...scope, lesson_id: LESSON } }),
     );
     expect(t.prisma.lms_participation_evidence.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ ...scope, session_id: { in: [SESSION] } }) }),
+      expect.objectContaining({
+        where: expect.objectContaining({
+          ...scope,
+          session_id: { in: [SESSION] },
+        }),
+      }),
     );
   });
 
@@ -110,17 +139,27 @@ describe('LmsVideoParticipation FR-003', () => {
     const t = build();
     const page = await t.service.list(actor(), LESSON, {});
     expect(Object.keys(page.items[0]).sort()).toEqual([
-      'correlation_state', 'event_kind', 'id', 'occurred_at', 'participant_user_id',
+      'correlation_state',
+      'event_kind',
+      'id',
+      'occurred_at',
+      'participant_user_id',
     ]);
-    expect(t.audit.logAwait).toHaveBeenCalledWith(expect.objectContaining({ action: 'READ', schoolId: SCHOOL }));
+    expect(t.audit.logAwait).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'READ', schoolId: SCHOOL }),
+    );
   });
 
   it('FR-003: keyset pages are capped at 100 and return a cursor only when more rows exist', async () => {
     const t = build(rows(150));
     const page = await t.service.list(actor(), LESSON, { limit: 500 });
     expect(page.items).toHaveLength(100);
-    expect(t.prisma.lms_participation_evidence.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 101 }));
-    expect(decodeParticipationCursor(page.next_cursor as string)?.id).toBe(page.items[99].id);
+    expect(t.prisma.lms_participation_evidence.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 101 }),
+    );
+    expect(decodeParticipationCursor(page.next_cursor as string)?.id).toBe(
+      page.items[99].id,
+    );
 
     const last = await build(rows(2)).service.list(actor(), LESSON, {});
     expect(last.next_cursor).toBeNull();
@@ -128,7 +167,9 @@ describe('LmsVideoParticipation FR-003', () => {
 
   it('FR-003: a tampered cursor is a 400, never a full scan', async () => {
     const t = build();
-    expect(await status(t.service.list(actor(), LESSON, { after: 'bm90LWpzb24' }))).toBe(400);
+    expect(
+      await status(t.service.list(actor(), LESSON, { after: 'bm90LWpzb24' })),
+    ).toBe(400);
   });
 });
 
@@ -137,6 +178,7 @@ describe('LmsVideoParticipation US-72.3', () => {
     const t = build();
     const page = await t.service.list(actor(), LESSON, {});
     expect(page.attendance_effect).toBe('none');
-    for (const fn of Object.values(t.attendance)) expect(fn).not.toHaveBeenCalled();
+    for (const fn of Object.values(t.attendance))
+      expect(fn).not.toHaveBeenCalled();
   });
 });

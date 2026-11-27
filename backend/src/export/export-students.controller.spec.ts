@@ -185,7 +185,9 @@ describe('ExportStudentsController', () => {
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/csv');
     expect(res.setHeader).toHaveBeenCalledWith(
       'Content-Disposition',
-      expect.stringMatching(/^attachment; filename="students-\d+\.csv"; filename\*=UTF-8''students-\d+\.csv$/),
+      expect.stringMatching(
+        /^attachment; filename="students-\d+\.csv"; filename\*=UTF-8''students-\d+\.csv$/,
+      ),
     );
     expect(res.send).toHaveBeenCalled();
   });
@@ -472,7 +474,9 @@ describe('ExportStudentsController', () => {
       user: { sub: 'u1', tenant_id: 'tenant-1' },
       organizationScope: { tenantWide: false, organizationIds: [] },
     } as any;
-    await expect(controller.exportStudents('csv', none, res)).rejects.toMatchObject({
+    await expect(
+      controller.exportStudents('csv', none, res),
+    ).rejects.toMatchObject({
       code: 'EXPORT.CAPABILITY.REQUIRED',
     });
     await expect(
@@ -532,7 +536,11 @@ describe('ExportStudentsController', () => {
 
   it('BP-BLUEPRINT-0588-AC-001 keeps old issued bytes verifiable after key rotation and source correction', async () => {
     const env = await issuanceFixture();
-    const original = await env.issueController.issue(REQUEST, issueDto(), env.as(HOLDER));
+    const original = await env.issueController.issue(
+      REQUEST,
+      issueDto(),
+      env.as(HOLDER),
+    );
     const originalBytes = Buffer.from(original.artifact_bytes);
 
     await env.keys.register(TRANSCRIPT_TENANT, PREPARER, {
@@ -548,7 +556,11 @@ describe('ExportStudentsController', () => {
       version_no: 2,
       content_address: CORRECTED_ADDRESS,
     });
-    const corrected = await env.issueController.issue(REQUEST, issueDto(), env.as(HOLDER));
+    const corrected = await env.issueController.issue(
+      REQUEST,
+      issueDto(),
+      env.as(HOLDER),
+    );
     expect(corrected.supersedes).toBe(original.id);
 
     // Retrieval of the ORIGINAL issuance returns its exact bytes, not the correction.
@@ -575,7 +587,11 @@ describe('ExportStudentsController', () => {
         document_base64: retrieved.toString('base64'),
         signature_base64: original.signature,
       }),
-    ).resolves.toMatchObject({ verified: true, key_version: 1, key_state: 'superseded' });
+    ).resolves.toMatchObject({
+      verified: true,
+      key_version: 1,
+      key_state: 'superseded',
+    });
 
     const record = await env.records.record(original.id, env.as(HOLDER));
     expect(record).toMatchObject({ superseded_by: corrected.id });

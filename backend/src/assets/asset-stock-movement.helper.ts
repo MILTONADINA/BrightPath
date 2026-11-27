@@ -84,8 +84,10 @@ async function appendInTransaction(
   const quantity = new Prisma.Decimal(dto.quantity);
   const bucket = dto.bucket ?? 'ON_HAND';
   if (quantity.isNegative()) {
-    await withNegativeAttemptSignal('asset.stock.movement.append', item.id, () =>
-      assertWithdrawalFits(tx, ctx.tenantId, item, bucket, quantity),
+    await withNegativeAttemptSignal(
+      'asset.stock.movement.append',
+      item.id,
+      () => assertWithdrawalFits(tx, ctx.tenantId, item, bucket, quantity),
     );
   }
   const movement = await tx.stock_movements.create({

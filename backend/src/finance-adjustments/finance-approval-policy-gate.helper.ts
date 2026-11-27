@@ -38,12 +38,19 @@ export async function currentApprovalPolicy(
 export async function assertWithinApprovalPolicy(
   db: Db,
   p: FinanceAdjustmentsPrincipal,
-  correction: { id: string; payer_ref: string; currency: string; amount_minor: bigint },
+  correction: {
+    id: string;
+    payer_ref: string;
+    currency: string;
+    amount_minor: bigint;
+  },
   now: Date = new Date(),
 ): Promise<void> {
   const policy = await currentApprovalPolicy(db, p, correction.currency, now);
   if (!policy) return;
-  const since = new Date(now.getTime() - policy.aggregation_window_days * DAY_MS);
+  const since = new Date(
+    now.getTime() - policy.aggregation_window_days * DAY_MS,
+  );
   const prior = await db.ledger_corrections.findMany({
     where: {
       ...leafWhere(p),
@@ -55,7 +62,10 @@ export async function assertWithinApprovalPolicy(
     select: { amount_minor: true },
     take: 1000,
   });
-  const aggregate = prior.reduce((acc, r) => acc + r.amount_minor, correction.amount_minor);
+  const aggregate = prior.reduce(
+    (acc, r) => acc + r.amount_minor,
+    correction.amount_minor,
+  );
   if (aggregate > policy.single_approver_limit_minor) {
     throw new DomainException(
       ErrorCode.FINANCE_APPROVAL_LIMIT_EXCEEDED,

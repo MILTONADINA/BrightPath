@@ -3,12 +3,15 @@ import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { RecordDownloadDto } from './record-download.dto';
 
-const check = (plain: object) => validate(plainToInstance(RecordDownloadDto, plain));
+const check = (plain: object) =>
+  validate(plainToInstance(RecordDownloadDto, plain));
 
 describe('RecordDownloadDto', () => {
   it('accepts an empty body and an object device_info', async () => {
     expect(await check({})).toEqual([]);
-    expect(await check({ device_info: { os: 'android', ram_mb: 2048 } })).toEqual([]);
+    expect(
+      await check({ device_info: { os: 'android', ram_mb: 2048 } }),
+    ).toEqual([]);
   });
 
   it('rejects a non-object device_info', async () => {

@@ -13,18 +13,27 @@ describe('draftRestoreVerdict coverage gaps', () => {
   });
 
   it('refuses an unencrypted draft', () => {
-    expect(draftFile.draftRestoreVerdict('P', draft({ encrypted: false }), part)).toEqual({
+    expect(
+      draftFile.draftRestoreVerdict('P', draft({ encrypted: false }), part),
+    ).toEqual({
       restore: false,
       reason: 'not_encrypted',
     });
   });
-  it.each(['principal_id', 'tenant_id', 'school_id'] as const)('refuses a draft from another %s', (k) => {
-    expect(draftFile.draftRestoreVerdict('P', draft(), { ...part, [k]: 'other' })).toEqual({
-      restore: false,
-      reason: 'other_partition',
-    });
-  });
+  it.each(['principal_id', 'tenant_id', 'school_id'] as const)(
+    'refuses a draft from another %s',
+    (k) => {
+      expect(
+        draftFile.draftRestoreVerdict('P', draft(), { ...part, [k]: 'other' }),
+      ).toEqual({
+        restore: false,
+        reason: 'other_partition',
+      });
+    },
+  );
   it('restores an encrypted draft from the same partition', () => {
-    expect(draftFile.draftRestoreVerdict('P', draft(), { ...part })).toEqual({ restore: true });
+    expect(draftFile.draftRestoreVerdict('P', draft(), { ...part })).toEqual({
+      restore: true,
+    });
   });
 });

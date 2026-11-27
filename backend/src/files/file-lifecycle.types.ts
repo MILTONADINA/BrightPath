@@ -22,7 +22,9 @@ export type FileLifecycleState = (typeof FILE_LIFECYCLE_STATES)[number];
  * ever leaves CONFLICT except cleanup: a conflict is resolved by re-upload
  * through a new reservation, never by making the staging version usable.
  */
-const TRANSITIONS: Readonly<Record<FileLifecycleState, readonly FileLifecycleState[]>> = {
+const TRANSITIONS: Readonly<
+  Record<FileLifecycleState, readonly FileLifecycleState[]>
+> = {
   RESERVED: ['QUARANTINED', 'EXPIRED'],
   QUARANTINED: ['SCAN_PENDING', 'CONFLICT', 'REJECTED', 'CLEANUP_PENDING'],
   SCAN_PENDING: ['USABLE', 'REJECTED', 'CONFLICT'],
@@ -35,7 +37,9 @@ const TRANSITIONS: Readonly<Record<FileLifecycleState, readonly FileLifecycleSta
   CONFLICT: ['CLEANUP_PENDING'],
 };
 
-export function isFileLifecycleState(value: unknown): value is FileLifecycleState {
+export function isFileLifecycleState(
+  value: unknown,
+): value is FileLifecycleState {
   return (
     typeof value === 'string' &&
     (FILE_LIFECYCLE_STATES as readonly string[]).includes(value)
@@ -49,7 +53,10 @@ export function canTransitionFile(
   return TRANSITIONS[from].includes(to);
 }
 
-export function assertFileTransition(from: string, to: FileLifecycleState): void {
+export function assertFileTransition(
+  from: string,
+  to: FileLifecycleState,
+): void {
   if (!isFileLifecycleState(from) || !canTransitionFile(from, to)) {
     throw new DomainException(
       ErrorCode.FILE_STATE_INVALID,

@@ -30,9 +30,15 @@ describe('currentRecipients', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('answers nobody without a query for an empty candidate list', async () => {
-    const out = await currentRecipients(prisma, { ...base, kind: 'direct' }, []);
+    const out = await currentRecipients(
+      prisma,
+      { ...base, kind: 'direct' },
+      [],
+    );
     expect(out.size).toBe(0);
-    expect(listAuthorizedRelationshipConversationRecipientIds).not.toHaveBeenCalled();
+    expect(
+      listAuthorizedRelationshipConversationRecipientIds,
+    ).not.toHaveBeenCalled();
   });
 
   it('delegates a class snapshot to the class audience with tenant and school', async () => {
@@ -51,10 +57,9 @@ describe('currentRecipients', () => {
   });
 
   it('keeps direct recipients related to the sender AND holding a role in the school', async () => {
-    (listAuthorizedRelationshipConversationRecipientIds as jest.Mock).mockResolvedValue([
-      'u1',
-      'u2',
-    ]);
+    (
+      listAuthorizedRelationshipConversationRecipientIds as jest.Mock
+    ).mockResolvedValue(['u1', 'u2']);
     userRoles.findMany.mockResolvedValue([{ user_id: 'u1' }]);
     const out = await currentRecipients(prisma, { ...base, kind: 'direct' }, [
       'u1',
@@ -62,12 +67,9 @@ describe('currentRecipients', () => {
       'u3',
     ]);
     expect([...out]).toEqual(['u1']);
-    expect(listAuthorizedRelationshipConversationRecipientIds).toHaveBeenCalledWith(
-      prisma,
-      't-1',
-      'sender',
-      ['u1', 'u2', 'u3'],
-    );
+    expect(
+      listAuthorizedRelationshipConversationRecipientIds,
+    ).toHaveBeenCalledWith(prisma, 't-1', 'sender', ['u1', 'u2', 'u3']);
     expect(userRoles.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
@@ -81,19 +83,27 @@ describe('currentRecipients', () => {
   });
 
   it('skips the role query when no direct recipient is related', async () => {
-    (listAuthorizedRelationshipConversationRecipientIds as jest.Mock).mockResolvedValue([]);
-    const out = await currentRecipients(prisma, { ...base, kind: 'direct' }, ['u1']);
+    (
+      listAuthorizedRelationshipConversationRecipientIds as jest.Mock
+    ).mockResolvedValue([]);
+    const out = await currentRecipients(prisma, { ...base, kind: 'direct' }, [
+      'u1',
+    ]);
     expect(out.size).toBe(0);
     expect(userRoles.findMany).not.toHaveBeenCalled();
   });
 
   it('answers nobody for a group (no group rules exist)', async () => {
-    const out = await currentRecipients(prisma, { ...base, kind: 'group' }, ['u1']);
+    const out = await currentRecipients(prisma, { ...base, kind: 'group' }, [
+      'u1',
+    ]);
     expect(out.size).toBe(0);
   });
 
   it('answers nobody for a class snapshot with no class', async () => {
-    const out = await currentRecipients(prisma, { ...base, kind: 'class' }, ['u1']);
+    const out = await currentRecipients(prisma, { ...base, kind: 'class' }, [
+      'u1',
+    ]);
     expect(out.size).toBe(0);
     expect(currentClassRecipientIds).not.toHaveBeenCalled();
   });
@@ -104,7 +114,9 @@ describe('senderStillAuthorized', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('refuses a kind with no send operation without resolving a scope', async () => {
-    expect(await senderStillAuthorized(prisma, { ...base, kind: 'bogus' })).toBe(false);
+    expect(
+      await senderStillAuthorized(prisma, { ...base, kind: 'bogus' }),
+    ).toBe(false);
     expect(resolveMessageSenderScope).not.toHaveBeenCalled();
   });
 
@@ -113,23 +125,36 @@ describe('senderStillAuthorized', () => {
       tenantWide: false,
       organizationIds: ['other'],
     });
-    expect(await senderStillAuthorized(prisma, { ...base, kind: 'direct' })).toBe(false);
+    expect(
+      await senderStillAuthorized(prisma, { ...base, kind: 'direct' }),
+    ).toBe(false);
   });
 
   it('keeps a direct sender who still holds the grant in the school', async () => {
     (resolveMessageSenderScope as jest.Mock).mockResolvedValue(covering);
-    expect(await senderStillAuthorized(prisma, { ...base, kind: 'direct' })).toBe(true);
-    expect(resolveMessageSenderScope).toHaveBeenCalledWith(prisma, 't-1', 'sender', expect.anything());
+    expect(
+      await senderStillAuthorized(prisma, { ...base, kind: 'direct' }),
+    ).toBe(true);
+    expect(resolveMessageSenderScope).toHaveBeenCalledWith(
+      prisma,
+      't-1',
+      'sender',
+      expect.anything(),
+    );
   });
 
   it('refuses a group sender even with scope', async () => {
     (resolveMessageSenderScope as jest.Mock).mockResolvedValue(covering);
-    expect(await senderStillAuthorized(prisma, { ...base, kind: 'group' })).toBe(false);
+    expect(
+      await senderStillAuthorized(prisma, { ...base, kind: 'group' }),
+    ).toBe(false);
   });
 
   it('refuses a class sender when the snapshot has no class', async () => {
     (resolveMessageSenderScope as jest.Mock).mockResolvedValue(covering);
-    expect(await senderStillAuthorized(prisma, { ...base, kind: 'class' })).toBe(false);
+    expect(
+      await senderStillAuthorized(prisma, { ...base, kind: 'class' }),
+    ).toBe(false);
     expect(isSenderAssignedToClass).not.toHaveBeenCalled();
   });
 

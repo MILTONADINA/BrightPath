@@ -104,7 +104,12 @@ describe('GradesAcademicReportsController', () => {
     programme_change: 'carry_forward',
     rounding: 'half_up_2dp',
   };
-  const band = (label: string, lower: string, upper: string, points: string) => ({
+  const band = (
+    label: string,
+    lower: string,
+    upper: string,
+    points: string,
+  ) => ({
     label,
     lower,
     upper,
@@ -135,7 +140,8 @@ describe('GradesAcademicReportsController', () => {
     created_at: null,
     courses: { credit_hours: 3 },
   });
-  const intent = (n: number) => `9b2f6c1e-3d4a-4b5c-8d6e-7f8091a2b3${String(n).padStart(2, '0')}`;
+  const intent = (n: number) =>
+    `9b2f6c1e-3d4a-4b5c-8d6e-7f8091a2b3${String(n).padStart(2, '0')}`;
 
   function route() {
     const projections: Row[] = [];
@@ -151,12 +157,16 @@ describe('GradesAcademicReportsController', () => {
           r.version_no === d.version_no,
       ]),
       gpa_rule_versions: {
-        findFirst: jest.fn().mockResolvedValue({ version_no: 1, treatments: RULE }),
-      },
-      grading_scale_versions: {
         findFirst: jest
           .fn()
-          .mockResolvedValue({ id: 'scale-1', version_no: 1, spec: SCALE_SPEC }),
+          .mockResolvedValue({ version_no: 1, treatments: RULE }),
+      },
+      grading_scale_versions: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'scale-1',
+          version_no: 1,
+          spec: SCALE_SPEC,
+        }),
       },
       student_course_enrollments: {
         findMany: jest.fn(async () => source),
@@ -191,20 +201,32 @@ describe('GradesAcademicReportsController', () => {
 
   it('BP-BLUEPRINT-0583-AC-001 reproduces the same content-addressed projection and supersedes atomically on correction', async () => {
     const env = route();
-    const v1 = await env.controller.publish(STUDENT, { intent_id: intent(1) }, env.req);
+    const v1 = await env.controller.publish(
+      STUDENT,
+      { intent_id: intent(1) },
+      env.req,
+    );
     expect(v1).toMatchObject({ version_no: 1, supersedes: null });
     expect(v1.content_address).toMatch(/^sha256:[0-9a-f]{64}$/);
     const v1Snapshot = JSON.stringify(v1);
 
     // The same frozen results, read in another order, reproduce version 1 with no write.
     env.correct([course('b', 'B'), course('a', 'A')]);
-    const replay = await env.controller.publish(STUDENT, { intent_id: intent(2) }, env.req);
+    const replay = await env.controller.publish(
+      STUDENT,
+      { intent_id: intent(2) },
+      env.req,
+    );
     expect(replay.id).toBe(v1.id);
     expect(env.projections).toHaveLength(1);
 
     // A source correction supersedes version 1 with a link; version 1 is retained.
     env.correct([course('a', 'A'), course('b', 'C')]);
-    const v2 = await env.controller.publish(STUDENT, { intent_id: intent(3) }, env.req);
+    const v2 = await env.controller.publish(
+      STUDENT,
+      { intent_id: intent(3) },
+      env.req,
+    );
     expect(v2).toMatchObject({ version_no: 2, supersedes: v1.id });
     expect(v2.content_address).not.toBe(v1.content_address);
     expect(Number(v2.gpa)).toBe(3);

@@ -108,8 +108,8 @@ describe('FR-006 layered budget key derived server-side', () => {
 describe('FR-007 no shared-NAT or victim lockout', () => {
   it('FR-007 an attacker naming a victim exhausts only its own (address, identifier) pair', async () => {
     const { attempt } = budgetGuardHarness();
-    const limit = ABUSE_BUDGET_CONFIG.operations['auth.login'].limits
-      .origin_target!;
+    const limit =
+      ABUSE_BUDGET_CONFIG.operations['auth.login'].limits.origin_target!;
     const attacker: string[] = [];
     for (let i = 0; i < limit * 5; i += 1) {
       attacker.push(
@@ -149,8 +149,8 @@ describe('FR-007 no shared-NAT or victim lockout', () => {
       });
     }
     const total = [...store.rows().values()].reduce((a, b) => a + b, 0);
-    const pairLimit = ABUSE_BUDGET_CONFIG.operations['auth.login'].limits
-      .origin_target!;
+    const pairLimit =
+      ABUSE_BUDGET_CONFIG.operations['auth.login'].limits.origin_target!;
     // Only the admitted attempts were charged: origin + pair, once each.
     expect(total).toBe(pairLimit * 2);
   });

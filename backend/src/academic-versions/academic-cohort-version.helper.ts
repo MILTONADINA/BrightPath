@@ -41,7 +41,10 @@ export interface CohortRow {
   intent_digest: string | null;
 }
 
-export type CohortView = Omit<CohortRow, 'published_at' | 'intent_id' | 'intent_digest'> & {
+export type CohortView = Omit<
+  CohortRow,
+  'published_at' | 'intent_id' | 'intent_digest'
+> & {
   published_at: string;
 };
 
@@ -106,7 +109,11 @@ export async function activeCohortMembers(
   cohortKey: string,
 ): Promise<number> {
   const versions = await db.academic_cohort_versions.findMany({
-    where: { tenant_id: tenantId, organization_id: organizationId, cohort_key: cohortKey },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      cohort_key: cohortKey,
+    },
     select: { id: true },
     take: 1000,
   });
@@ -146,7 +153,11 @@ export async function listCohorts(
   const data = (hasMore ? rows.slice(0, limit) : rows).map(toCohortView);
   return {
     data,
-    meta: { limit, hasMore, nextCursor: hasMore ? data[data.length - 1].id : null },
+    meta: {
+      limit,
+      hasMore,
+      nextCursor: hasMore ? data[data.length - 1].id : null,
+    },
   };
 }
 
@@ -158,7 +169,11 @@ export async function cohortHistory(
   cohortKey: string,
 ): Promise<CohortView[]> {
   const rows = await db.academic_cohort_versions.findMany({
-    where: { tenant_id: tenantId, organization_id: organizationId, cohort_key: cohortKey },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      cohort_key: cohortKey,
+    },
     select: COHORT_SELECT,
     orderBy: { version_no: 'desc' },
     take: ACADEMIC_VERSION_PAGE_MAX,

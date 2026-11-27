@@ -5,7 +5,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import MailIcon from "@mui/icons-material/Mail";
 import PhoneIcon from "@mui/icons-material/Phone";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/useToast";
@@ -39,7 +39,7 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
     setValue,
     formState: { errors },
   } = useForm<ActivationForm>({
-    resolver: zodResolver(activationSchema),
+    resolver: zodFormResolver(activationSchema),
     defaultValues: {
       otp: "",
     },

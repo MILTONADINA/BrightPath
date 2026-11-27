@@ -4,7 +4,7 @@ import BusinessIcon from "@mui/icons-material/Business";
 import CircularProgress from "@mui/material/CircularProgress";
 import InfoIcon from "@mui/icons-material/Info";
 import { useForm, useFieldArray } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import {
   getCurrentOnboardingUser,
@@ -67,7 +67,7 @@ export function GroupConfigurationStep({
     setValue,
     formState: { errors },
   } = useForm<GroupConfigForm>({
-    resolver: zodResolver(groupConfigSchema),
+    resolver: zodFormResolver(groupConfigSchema),
     defaultValues: {
       numberOfSchools: 1,
       currency: "",

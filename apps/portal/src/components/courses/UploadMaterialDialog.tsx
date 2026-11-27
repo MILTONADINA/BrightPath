@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
@@ -65,7 +65,7 @@ export function UploadMaterialDialog({
   const { checkQuota } = useQuotaCheck();
 
   const form = useForm<UploadMaterialFormData>({
-    resolver: zodResolver(formSchema),
+    resolver: zodFormResolver(formSchema),
     defaultValues: {
       title: "",
       description: "",

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import { FEE_CATEGORIES, BILLING_FREQUENCIES } from "@/lib/constants/finance";
 import {
@@ -82,7 +82,7 @@ export function EditFeeStructureDialog({
   const updateFeeStructure = useUpdateFeeStructure();
 
   const form = useForm<FeeStructureFormData>({
-    resolver: zodResolver(feeStructureSchema),
+    resolver: zodFormResolver(feeStructureSchema),
     defaultValues: {
       name: "",
       amount: "",

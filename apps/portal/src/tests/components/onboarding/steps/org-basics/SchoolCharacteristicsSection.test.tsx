@@ -4,8 +4,7 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { zodFormResolver } from '@/lib/forms/zodFormResolver';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -44,26 +43,14 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 import { SchoolCharacteristicsSection } from '@/components/onboarding/steps/org-basics/SchoolCharacteristicsSection';
-import type { OrgBasicsForm } from '@/components/onboarding/steps/org-basics/orgBasicsSchema';
+import { orgBasicsSchema, type OrgBasicsForm } from '@/components/onboarding/steps/org-basics/orgBasicsSchema';
 
-const minimalSchema = z.object({
-  orgName: z.string().default(''),
-  slug: z.string().default(''),
-  countryPresetId: z.string().default(''),
-  currency: z.string().default(''),
-  timezone: z.string().default(''),
-  locale: z.string().default(''),
-  curriculum: z.string().optional(),
-  boardingType: z.enum(['day', 'boarding', 'mixed']).optional(),
-  gender: z.enum(['co-ed', 'boys', 'girls']).optional(),
-  capacity: z.number().optional(),
-});
 
 const createQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 function TestWrapper() {
   const { register, setValue, watch, formState: { errors } } = useForm<OrgBasicsForm>({
-    resolver: zodResolver(minimalSchema as any),
+    resolver: zodFormResolver(orgBasicsSchema),
     defaultValues: {
       orgName: '',
       slug: '',

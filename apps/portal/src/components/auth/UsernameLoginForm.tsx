@@ -7,7 +7,7 @@ import { useState, useMemo } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import PersonIcon from "@mui/icons-material/Person";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,7 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
     handleSubmit,
     formState: { errors },
   } = useForm<UsernameLoginFormData>({
-    resolver: zodResolver(usernameLoginSchema),
+    resolver: zodFormResolver(usernameLoginSchema),
   });
 
   const onSubmit = async (data: UsernameLoginFormData) => {

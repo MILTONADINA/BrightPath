@@ -3,7 +3,7 @@ import AddIcon from "@mui/icons-material/Add";
 import { useQuery } from "@tanstack/react-query";
 import { fetchStudentsListBasic, fetchAcademicYears } from "@/lib/api/financial";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import {
   Dialog,
@@ -71,7 +71,7 @@ export default function CreateInvoiceDialog() {
   const { locale, isLoading: configLoading } = useTenantConfig();
 
   const form = useForm<InvoiceFormData>({
-    resolver: zodResolver(invoiceSchema),
+    resolver: zodFormResolver(invoiceSchema),
     defaultValues: {
       student_id: "",
       academic_year_id: "",

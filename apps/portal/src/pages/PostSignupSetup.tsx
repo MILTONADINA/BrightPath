@@ -4,7 +4,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import SchoolIcon from "@mui/icons-material/School";
 // import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -54,7 +54,7 @@ export default function PostSignupSetup() {
   const { mutateAsync: initializeTenant } = useInitializeTenant();
 
   const form = useForm<z.infer<typeof setupSchema>>({
-    resolver: zodResolver(setupSchema),
+    resolver: zodFormResolver(setupSchema),
     defaultValues: {
       schoolName: "",
       schoolType: "secondary",

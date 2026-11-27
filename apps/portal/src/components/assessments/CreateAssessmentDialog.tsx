@@ -4,7 +4,7 @@ import Box from "@mui/material/Box";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import { ASSESSMENT_STATUS } from "@/lib/constants/grades";
 import {
@@ -42,7 +42,7 @@ export default function CreateAssessmentDialog() {
   const queryClient = useQueryClient();
 
   const form = useForm<AssessmentFormData>({
-    resolver: zodResolver(assessmentSchema),
+    resolver: zodFormResolver(assessmentSchema),
     defaultValues: {
       name: "",
       assessment_type: "",

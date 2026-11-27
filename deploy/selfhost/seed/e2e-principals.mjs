@@ -588,8 +588,8 @@ async function elevate(session, purpose, password) {
 }
 
 
-// Local staging delivers invitations to the backend's capture file (INVITATION_CAPTURE_ENABLED in the
-// local overlay): tenant invitation mail uses the tenant email branch, which stays denied until a signed
+// Local staging delivers invitations to the backend's capture file (INVITATION_CAPTURE_ENABLED, set by
+// docker-compose.staging.yml): tenant invitation mail uses the tenant email branch, which stays denied until a signed
 // release profile and provider headroom exist (ADR-007). The token is read in-process, never printed.
 const CAPTURE_FILE = process.env.BP_INVITATION_CAPTURE_FILE ?? '/tmp/bp-invitations.jsonl';
 
@@ -619,7 +619,7 @@ async function invitationTokenFor(address, invitationId) {
     }
     await new Promise((r) => setTimeout(r, 250));
   }
-  return fail('no captured invitation for the step-up principal (is INVITATION_CAPTURE_ENABLED set in the local overlay?)');
+  return fail('no captured invitation for the step-up principal (is INVITATION_CAPTURE_ENABLED set, as docker-compose.staging.yml does?)');
 }
 
 /** The setup ceremony: creates the invited account and sets its password (no account existed at issue time). */
@@ -1067,7 +1067,7 @@ const absent = FIXTURE_KEYS.filter((key) => !fixtureKeys.includes(key));
 log(`list A fixture values written to e2e-fixtures.local.env: ${fixtureKeys.join(', ') || 'none'}${absent.length ? `; not available: ${absent.join(', ')}` : ''}`);
 // Refuse before any factor is enrolled if invitations would not be captured (no secret is ever stranded).
 const capture = spawnSync('docker', ['exec', backendContainer(), 'printenv', 'INVITATION_CAPTURE_ENABLED'], { encoding: 'utf8' });
-if ((capture.stdout ?? '').trim() !== 'true') fail('invitation capture is off: set INVITATION_CAPTURE_ENABLED in the local overlay, then reseed a fresh stack');
+if ((capture.stdout ?? '').trim() !== 'true') fail('invitation capture is off: bring the backend up with docker-compose.staging.yml (INVITATION_CAPTURE_ENABLED), then reseed a fresh stack');
 const operator = await signIn(operatorEmail, operatorPassword);
 const admin = await signIn(adminEmail, adminPassword);
 

@@ -4,8 +4,8 @@ on:
   schedule:
     # Daily at 2:00 AM UTC
     - cron: '0 2 * * *'
+  # Manual database backup trigger
   workflow_dispatch:
-    description: 'Manual database backup trigger'
 
 permissions:
   contents: read

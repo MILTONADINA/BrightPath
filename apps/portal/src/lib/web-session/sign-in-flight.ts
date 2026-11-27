@@ -26,8 +26,16 @@ export class SignInFlight {
     return tracked;
   }
 
-  /** The outcome a refresh shares while a sign-in is in flight, or null when none is. */
-  sharedRefresh(): Promise<BffRefreshOutcome> | null {
-    return this.#current?.then((result) => (result.ok ? "refreshed" : "reauth_required")) ?? null;
+  /**
+   * The outcome a refresh shares while a sign-in is in flight, or null when none is. Only a sign-in by the principal
+   * the session held (`holderId`) counts as refreshed: the transport replays the refused request on the new cookie,
+   * and a request of one person must never be replayed as another.
+   */
+  sharedRefresh(holderId: string | null): Promise<BffRefreshOutcome> | null {
+    return (
+      this.#current?.then((result) =>
+        result.ok && holderId !== null && result.principal.userId === holderId ? "refreshed" : "reauth_required",
+      ) ?? null
+    );
   }
 }

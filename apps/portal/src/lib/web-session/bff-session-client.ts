@@ -174,7 +174,7 @@ export class BffSessionClient {
   /** Single-flight rotation; during a sign-in (it replaces the handle) callers share its outcome, never a fence. */
   refresh(): Promise<BffRefreshOutcome> {
     if (this.#state.kind === "reauth_required") return Promise.resolve("reauth_required");
-    const shared = this.signIns.sharedRefresh();
+    const shared = this.signIns.sharedRefresh(this.#lastPrincipalId);
     if (shared) return shared;
     if (this.#refreshing) return this.#refreshing;
     const run = this.#refreshOnce().finally(() => {

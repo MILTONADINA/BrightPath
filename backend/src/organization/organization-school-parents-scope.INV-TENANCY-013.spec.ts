@@ -1,10 +1,12 @@
-import { ForbiddenException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
+import { renderRefusal } from '../common/testing/inv-tenancy-013-refusal.spec-helper';
 import { OrganizationDetailService } from './organization-detail.service';
 
 /**
  * INV-TENANCY-013 — GET /organization/schools/:schoolId/parents refuses a
  * school id the caller has no scope over the SAME way whether or not it
- * exists.
+ * exists: one 404 `School not found`, the module's not-found shape. A caller
+ * with no role for the route is refused 403 by RolesGuard before the service.
  *
  * Found by an authenticated read-only test on local staging: a school-A
  * teacher got 403 for sibling school B but 200 (empty array) for another
@@ -21,7 +23,7 @@ const SCHOOLS = [
   { id: 'school-x', tenant_id: 'tenant-x', organization_id: 'org-x' },
 ];
 const SCOPE_A = { tenantWide: false, organizationIds: ['org-a'] };
-const REFUSAL = 'Your role is not scoped to that school';
+const REFUSAL = 'School not found';
 
 function buildPrisma() {
   return {
@@ -59,7 +61,7 @@ function buildPrisma() {
 
 describe('INV-TENANCY-013 school parents by school id', () => {
   it.each(['school-b', 'school-x', 'school-missing'])(
-    'refuses a school-A teacher the parents of %s with one 403 and reads no guardian',
+    'refuses a school-A teacher the parents of %s with one 404 and reads no guardian',
     async (schoolId) => {
       const prisma = buildPrisma();
       const service = new OrganizationDetailService(prisma as never);
@@ -71,7 +73,7 @@ describe('INV-TENANCY-013 school parents by school id', () => {
         SCOPE_A,
       );
 
-      await expect(refusal).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(refusal).rejects.toBeInstanceOf(NotFoundException);
       await expect(refusal).rejects.toThrow(REFUSAL);
       expect(prisma.guardians.findMany).not.toHaveBeenCalled();
     },
@@ -155,5 +157,24 @@ describe('INV-TENANCY-013 school parents — verifier controls', () => {
         organizationIds: [],
       }),
     ).rejects.toThrow(REFUSAL);
+  });
+});
+
+describe('INV-TENANCY-013 school parents — refusal shape', () => {
+  it('answers sibling-school, other-tenant and missing school ids with byte-identical 404s', async () => {
+    const refusals = await Promise.all(
+      ['school-b', 'school-x', 'school-missing'].map((schoolId) =>
+        renderRefusal(
+          new OrganizationDetailService(
+            buildPrisma() as never,
+          ).getSchoolParents('teacher-a', schoolId, TENANT_A, SCOPE_A),
+        ),
+      ),
+    );
+
+    expect(refusals[0].status).toBe(404);
+    expect(refusals[0].raw).toContain(REFUSAL);
+    expect(refusals[1]).toEqual(refusals[0]);
+    expect(refusals[2]).toEqual(refusals[0]);
   });
 });

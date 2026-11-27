@@ -33,6 +33,7 @@ import {
 } from './dto';
 import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
 import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
+import { ApiStudentAttendanceStats } from './attendance-stats-api.helper';
 
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')
@@ -45,17 +46,7 @@ export class AttendanceStatsController {
   @Get('stats/student/:studentId')
   @Roles(...ATTENDANCE_STAFF_READ_ROLES, UserRole.STUDENT, UserRole.PARENT)
   @UseGuards(ParentChildGuard)
-  @ApiOperation({ summary: 'Get attendance statistics for a specific student' })
-  @ApiResponse({
-    status: 403,
-    description: 'Parent not linked to this student',
-  })
-  @ApiParam({ name: 'studentId', format: 'uuid' })
-  @ApiResponse({
-    status: 200,
-    description:
-      'Student attendance stats (present, absent, late counts and rates)',
-  })
+  @ApiStudentAttendanceStats()
   getStudentStats(
     @Req() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
@@ -74,6 +65,7 @@ export class AttendanceStatsController {
   @Roles(...ATTENDANCE_STAFF_READ_ROLES)
   @ApiOperation({ summary: 'Get attendance statistics for a class' })
   @ApiParam({ name: 'classId', format: 'uuid' })
+  @ApiResponse({ status: 404, description: 'Attendance class not found' })
   @ApiResponse({
     status: 200,
     description: 'Class attendance stats (per-student breakdown)',
@@ -116,6 +108,7 @@ export class AttendanceStatsController {
     status: 200,
     description: 'Teacher attendance stats across their classes',
   })
+  @ApiResponse({ status: 404, description: 'Attendance teacher not found' })
   getTeacherStats(
     @Req() req: RoleScopedRequest,
     @Param('teacherId', ParseUUIDPipe) teacherId: string,

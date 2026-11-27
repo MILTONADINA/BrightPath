@@ -2774,6 +2774,28 @@ routes refuse a sibling-school, other-tenant and missing id with one
 identical `403` (the refusal their modules already used for a sibling school),
 so the answer no longer tells an existing id from a missing one; moving them to
 the `404` this clause names is an open conformance item, not yet done.
+routes refuse a sibling-school, other-tenant and missing id with the `404` this
+clause names, in each module's not-found shape (`Attendance learner not found`,
+`Attendance class not found`, `Student not found`, `School not found`); each
+spec renders the three refusals through the real `HttpExceptionFilter` with the
+request held fixed (`backend/src/common/testing/inv-tenancy-013-refusal.spec-helper.ts`)
+and asserts they are byte-identical. A caller with no role row for the route
+(no attendance staff row, neither a learner record nor a staff row for
+submissions, no timetable role row, or a route role `RolesGuard` rejects) stays `403`:
+that is authorization, not scope. The same sweep moved the other attendance
+reads that answered `403` for an out-of-scope id:
+`GET /attendance/stats/teacher/:teacherId` (a missing, sibling-school or
+over-matched teacher id is one `404 Attendance teacher not found`; a teacher
+without a cross-teacher role stays `403`), proven by
+`backend/src/attendance/attendance-teacher-scope-two-staff-rows.spec.ts`, and
+the configured-session reads `GET /attendance/configured-sessions/:id`,
+`/:id/roster`, `/:id/commit` (a session of a cohort the caller may not read is
+the same `404 ATTENDANCE_SESSION_NOT_FOUND` as a missing session) and
+`GET /attendance/configured-sessions?cohort_id=` (a missing, sibling-school or
+unassigned cohort is one `404 Attendance class not found`), proven by
+`backend/src/attendance/attendance-configured-read-scope.INV-TENANCY-013.spec.ts`.
+No portal or Flutter caller of these reads branches on `403` versus `404`.
+Configured-attendance writes (open, commit, correct) keep their `403` refusals.
 
 students, enrolments, classes and school-profile reads. A school-owned read in
 another module is not covered until its spec is added to this list. The caller-keyed permission check

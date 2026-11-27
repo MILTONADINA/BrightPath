@@ -1,5 +1,8 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { renderRefusal } from '../common/testing/inv-tenancy-013-refusal.spec-helper';
 import {
+  ATTENDANCE_TEACHER_NOT_FOUND,
+  assertAttendanceTeacherScope,
   resolveAttendanceTeacherSchools,
   TEACHER_STAFF_MATCH_LIMIT,
 } from './attendance-teacher-scope.helper';
@@ -11,6 +14,10 @@ import {
  * @unique`, `profile_id String? @db.Uuid`, no unique on profile_id), so one
  * teacher id can match two staff rows at different schools. The school check
  * must cover every such row (fail closed), not whichever row findFirst returns.
+ *
+ * INV-TENANCY-013: every refusal of a resolved target (a row outside the
+ * caller's leadership schools, too many rows, no row) is the same 404, so the
+ * dashboard never tells an existing colleague from a missing id.
  */
 const TENANT = 'tenant-1';
 const SCHOOL_A = 'school-a';
@@ -85,7 +92,7 @@ describe('attendance teacher scope — two staff rows for one target (INV-TENANC
 
     await expect(
       resolveAttendanceTeacherSchools(prisma as never, TENANT, CALLER, TARGET),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(NotFoundException);
   });
 
   it('refuses when the first matching row is out of scope (B then A)', async () => {
@@ -93,7 +100,7 @@ describe('attendance teacher scope — two staff rows for one target (INV-TENANC
 
     await expect(
       resolveAttendanceTeacherSchools(prisma as never, TENANT, CALLER, TARGET),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(NotFoundException);
   });
 
   it('refuses (fail closed) when more staff rows match than can be checked', async () => {
@@ -107,7 +114,7 @@ describe('attendance teacher scope — two staff rows for one target (INV-TENANC
     const prisma = makePrisma(many);
     await expect(
       resolveAttendanceTeacherSchools(prisma as never, TENANT, CALLER, TARGET),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(NotFoundException);
     expect(prisma.staff.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ take: TEACHER_STAFF_MATCH_LIMIT + 1 }),
     );
@@ -119,5 +126,36 @@ describe('attendance teacher scope — two staff rows for one target (INV-TENANC
     await expect(
       resolveAttendanceTeacherSchools(prisma as never, TENANT, CALLER, TARGET),
     ).resolves.toEqual([SCHOOL_A]);
+  });
+
+  it('refuses a sibling-school, another tenant and a missing teacher id with byte-identical 404s', async () => {
+    const otherTenant: Row = {
+      ...rowB,
+      tenant_id: 'tenant-x',
+      organization_id: 'school-x',
+    };
+    const refusals = await Promise.all(
+      [[rowB], [otherTenant], []].map((rows) =>
+        renderRefusal(
+          resolveAttendanceTeacherSchools(
+            makePrisma(rows) as never,
+            TENANT,
+            CALLER,
+            TARGET,
+          ),
+        ),
+      ),
+    );
+
+    expect(refusals[0].status).toBe(404);
+    expect(refusals[0].raw).toContain(ATTENDANCE_TEACHER_NOT_FOUND);
+    expect(refusals[1]).toEqual(refusals[0]);
+    expect(refusals[2]).toEqual(refusals[0]);
+  });
+
+  it('keeps a teacher with no cross-teacher role on 403 (authorization, not scope)', () => {
+    expect(() =>
+      assertAttendanceTeacherScope(['teacher'], 'teacher-a', TARGET),
+    ).toThrow(ForbiddenException);
   });
 });

@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AttendanceStatsController } from './attendance-stats.controller';
 import { AttendanceStatsService } from './attendance-stats.service';
@@ -52,7 +52,7 @@ describe('attendance teacher dashboard — school scope and enrolment window', (
         tenantWide: false,
         organizationIds: ['school-a'],
       }),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(NotFoundException);
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
 

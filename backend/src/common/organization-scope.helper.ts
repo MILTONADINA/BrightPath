@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { expandRoleImplications, normalizeRole } from '../auth/app-roles';
 
@@ -215,19 +215,19 @@ function scopeRefusalMessage(subject: string): string {
 /**
  * INV-TENANCY-013: the check for a target resolved from a caller-supplied id.
  * A target that did not resolve inside the caller's tenant (missing, foreign
- * tenant, or without a school) gets the SAME refusal as a sibling school, so
- * the answer never tells an existing id apart from a missing one. A
- * tenant-wide scope does not admit an unresolved target.
+ * tenant, or without a school) and a target in a school the scope does not
+ * cover get the SAME 404 `notFoundMessage`, so the answer never tells an
+ * existing id apart from a missing one. A tenant-wide scope does not admit an
+ * unresolved target. Route authorization (no role row) stays a 403 upstream.
  */
 export function assertScopeCoversResolvedOrganization(
   scope: ActorOrganizationScope,
   organizationId: string | null | undefined,
-  subject = 'that school',
+  notFoundMessage: string,
 ): asserts organizationId is string {
-  if (!organizationId) {
-    throw new ForbiddenException(scopeRefusalMessage(subject));
+  if (!organizationId || !scopeCoversOrganization(scope, organizationId)) {
+    throw new NotFoundException(notFoundMessage);
   }
-  assertScopeCoversOrganization(scope, organizationId, subject);
 }
 
 /** Resolve + assert, for callers that hold no scope object yet. */

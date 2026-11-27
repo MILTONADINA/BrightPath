@@ -27,6 +27,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
+import { ApiStudentAttendanceRecords } from './attendance-student-records-api.decorator';
 import {
   UpdateAttendanceRecordDto,
   AttendanceRecordsQueryDto,
@@ -71,7 +72,7 @@ export class AttendanceController {
   @Get('student/:studentId/records')
   @Roles(...ATTENDANCE_WRITE_ROLES, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
-  @ApiOperation({ summary: "A student's attendance records over a date range" })
+  @ApiStudentAttendanceRecords()
   findStudentRecords(
     @Req() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,

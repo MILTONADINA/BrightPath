@@ -58,7 +58,11 @@ export class TimetableStudentService {
     organizationId: string,
   ): Promise<string | null> {
     const active = await this.prisma.timetables.findFirst({
-      where: { tenant_id: tenantId, organization_id: organizationId, is_active: true }, // prettier-ignore
+      where: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        is_active: true,
+      },
       select: { id: true },
     });
     return active?.id ?? null;
@@ -85,13 +89,13 @@ export class TimetableStudentService {
         TIMETABLE_STUDENT_READ_ROLES,
       ),
     ]);
-    // INV-TENANCY-013: a missing or foreign-tenant learner gets the same 403
+    // INV-TENANCY-013: a missing or foreign-tenant learner gets the same 404
     // as a sibling-school one, so the answer never reveals that an id exists.
     const organizationId = student?.organization_id;
     assertScopeCoversResolvedOrganization(
       scope,
       organizationId,
-      'this student school',
+      'Student not found',
     );
 
     const classSectionId = await this.currentClassSectionId(

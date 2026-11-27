@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { ErrorCode } from '../common/errors/error-codes';
 import { resolveAttendanceScope } from './attendance-organization-scope.helper';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import {
@@ -58,7 +59,7 @@ describe('configured session read edges', () => {
     (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue('other-org');
     await expect(
       readScopedSession(prisma as never, ACTOR, TENANT, { grants: [] }, 'session-1'),
-    ).rejects.toThrow('Attendance class is outside your scope');
+    ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_SESSION_NOT_FOUND });
   });
 
   it('uses the last returned learner as the next cursor when another page exists', async () => {

@@ -71,6 +71,7 @@ export class OrganizationDetailController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
+  @ApiResponse({ status: 404, description: 'School not found' })
   getSchoolParents(
     @CurrentUser() user: AuthUser,
     @Param('schoolId', ParseUUIDPipe) schoolId: string,

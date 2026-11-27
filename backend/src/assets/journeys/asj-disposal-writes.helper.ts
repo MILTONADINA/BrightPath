@@ -2,7 +2,11 @@ import { Prisma, type asset_disposals } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
-import { scopeWhere, writeJourneyAudit, type JourneyScope } from './asj-context.helper';
+import {
+  scopeWhere,
+  writeJourneyAudit,
+  type JourneyScope,
+} from './asj-context.helper';
 import type {
   AssetJourneyDisposalApprovalDto,
   AssetJourneyDisposalEvidenceDto,
@@ -38,7 +42,13 @@ export function writeDisposalRequest(
         request_digest: digest,
       },
     });
-    await writeJourneyAudit(tx, scope, 'asset.disposal.requested', 'asset_disposal', row.id);
+    await writeJourneyAudit(
+      tx,
+      scope,
+      'asset.disposal.requested',
+      'asset_disposal',
+      row.id,
+    );
     return row;
   });
 }
@@ -55,10 +65,23 @@ export function writeDisposalApproval(
 ) {
   return prisma.$transaction(async (tx) => {
     const moved = await tx.asset_disposals.updateMany({
-      where: { ...where, id: disposal.id, state: 'REVIEWED', version: disposal.version },
-      data: { state: nextState, version: { increment: 1 }, updated_at: new Date() },
+      where: {
+        ...where,
+        id: disposal.id,
+        state: 'REVIEWED',
+        version: disposal.version,
+      },
+      data: {
+        state: nextState,
+        version: { increment: 1 },
+        updated_at: new Date(),
+      },
     });
-    if (moved.count !== 1) throw new DomainException(ErrorCode.ASSET_INTENT_CONFLICT, 'Disposal changed.');
+    if (moved.count !== 1)
+      throw new DomainException(
+        ErrorCode.ASSET_INTENT_CONFLICT,
+        'Disposal changed.',
+      );
     const row = await tx.asset_disposal_approvals.create({
       data: {
         ...where,
@@ -69,9 +92,16 @@ export function writeDisposalApproval(
         intent_id: dto.intent_id,
       },
     });
-    await writeJourneyAudit(tx, scope, 'asset.disposal.approved', 'asset_disposal', disposal.id, {
-      decision: dto.decision,
-    });
+    await writeJourneyAudit(
+      tx,
+      scope,
+      'asset.disposal.approved',
+      'asset_disposal',
+      disposal.id,
+      {
+        decision: dto.decision,
+      },
+    );
     return row;
   });
 }
@@ -87,17 +117,32 @@ export function writeDisposalCompletion(
 ) {
   return prisma.$transaction(async (tx) => {
     const cas = await tx.assets.updateMany({
-      where: { ...where, id: disposal.asset_id, custody_version: disposal.base_custody_version },
-      data: { status: 'disposed', assigned_to: null, custody_version: { increment: 1 }, updated_at: new Date() },
+      where: {
+        ...where,
+        id: disposal.asset_id,
+        custody_version: disposal.base_custody_version,
+      },
+      data: {
+        status: 'disposed',
+        assigned_to: null,
+        custody_version: { increment: 1 },
+        updated_at: new Date(),
+      },
     });
-    if (cas.count !== 1) throw new DomainException(ErrorCode.ASSET_STALE_CUSTODY, 'Custody changed.');
+    if (cas.count !== 1)
+      throw new DomainException(
+        ErrorCode.ASSET_STALE_CUSTODY,
+        'Custody changed.',
+      );
     const evidence = await tx.asset_disposal_evidence.create({
       data: {
         ...where,
         disposal_id: disposal.id,
         evidence_kind: dto.evidenceKind,
         evidence_ref: dto.evidenceRef,
-        proceeds_amount: dto.proceedsAmount ? new Prisma.Decimal(dto.proceedsAmount) : null,
+        proceeds_amount: dto.proceedsAmount
+          ? new Prisma.Decimal(dto.proceedsAmount)
+          : null,
         proceeds_currency: dto.proceedsCurrency ?? null,
         accounting_ref: dto.accountingRef,
         recorded_by: actorId,
@@ -106,9 +151,19 @@ export function writeDisposalCompletion(
     });
     await tx.asset_disposals.updateMany({
       where: { ...where, id: disposal.id, state: 'APPROVED' },
-      data: { state: 'DISPOSED', version: { increment: 1 }, updated_at: new Date() },
+      data: {
+        state: 'DISPOSED',
+        version: { increment: 1 },
+        updated_at: new Date(),
+      },
     });
-    await writeJourneyAudit(tx, scope, 'asset.disposal.completed', 'asset_disposal', disposal.id);
+    await writeJourneyAudit(
+      tx,
+      scope,
+      'asset.disposal.completed',
+      'asset_disposal',
+      disposal.id,
+    );
     return evidence;
   });
 }

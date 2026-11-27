@@ -1,4 +1,11 @@
-import { Controller, Get, Injectable, Logger, SetMetadata, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Injectable,
+  Logger,
+  SetMetadata,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CronSecretGuard } from '../../common/guards/cron-secret.guard';
@@ -8,7 +15,10 @@ import {
   isAssetJourneyOperationAdmitted,
 } from './asj-admission.guard';
 import { AssetJourneyAdvisoriesService } from './asj-advisories.service';
-import { advisoryScopePage, evaluateAdvisoryScope } from './asj-advisories-scope.helper';
+import {
+  advisoryScopePage,
+  evaluateAdvisoryScope,
+} from './asj-advisories-scope.helper';
 
 /**
  * FR-009 threshold-evaluation job. Not yet in ASSET_JOURNEY_OPERATIONS (that
@@ -69,11 +79,13 @@ export class AssetJourneyAdvisoriesJob {
     while (scopes < ADVISORY_JOB_MAX_SCOPES) {
       const page = await this.scopePage(after);
       for (const scope of page) {
-        if (Date.now() - started > ADVISORY_JOB_BUDGET_MS) return this.finish(scopes, created, true);
+        if (Date.now() - started > ADVISORY_JOB_BUDGET_MS)
+          return this.finish(scopes, created, true);
         created += await this.evaluateScope(scope);
         scopes += 1;
       }
-      if (page.length < ADVISORY_JOB_SCOPE_PAGE) return this.finish(scopes, created, false);
+      if (page.length < ADVISORY_JOB_SCOPE_PAGE)
+        return this.finish(scopes, created, false);
       after = page[page.length - 1];
     }
     return this.finish(scopes, created, true);
@@ -88,9 +100,15 @@ export class AssetJourneyAdvisoriesJob {
     return advisoryScopePage(this.prisma, after);
   }
 
-  private finish(scopes: number, created: number, truncated: boolean): AdvisoryJobResult {
+  private finish(
+    scopes: number,
+    created: number,
+    truncated: boolean,
+  ): AdvisoryJobResult {
     // Counts only: no tenant, school or item identifiers in logs.
-    this.logger.log(`advisory job scopes=${scopes} created=${created} truncated=${truncated}`);
+    this.logger.log(
+      `advisory job scopes=${scopes} created=${created} truncated=${truncated}`,
+    );
     return { admitted: true, scopes, created, truncated };
   }
 }

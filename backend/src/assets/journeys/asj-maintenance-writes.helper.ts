@@ -2,8 +2,15 @@ import type { maintenance_work_orders } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
-import { scopeWhere, writeJourneyAudit, type JourneyScope } from './asj-context.helper';
-import { planOutOfService, versionsAfterAcceptance } from './asj-maintenance.helper';
+import {
+  scopeWhere,
+  writeJourneyAudit,
+  type JourneyScope,
+} from './asj-context.helper';
+import {
+  planOutOfService,
+  versionsAfterAcceptance,
+} from './asj-maintenance.helper';
 import type {
   AssetJourneyAcceptanceDto,
   AssetJourneyFaultDto,
@@ -42,12 +49,24 @@ export function writeFaultReport(
         ? plan.controlId
         : (
             await tx.maintenance_out_of_service.create({
-              data: { ...where, asset_id: dto.assetId, fault_id: fault.id, state: 'ACTIVE' },
+              data: {
+                ...where,
+                asset_id: dto.assetId,
+                fault_id: fault.id,
+                state: 'ACTIVE',
+              },
             })
           ).id;
-    await writeJourneyAudit(tx, scope, 'maintenance.fault.recorded', 'maintenance_fault', fault.id, {
-      out_of_service_id: controlId,
-    });
+    await writeJourneyAudit(
+      tx,
+      scope,
+      'maintenance.fault.recorded',
+      'maintenance_fault',
+      fault.id,
+      {
+        out_of_service_id: controlId,
+      },
+    );
     return { fault, outOfServiceId: controlId };
   });
 }
@@ -65,7 +84,11 @@ export function writeAcceptance(
 ) {
   return prisma.$transaction(async (tx) => {
     const cas = await tx.assets.updateMany({
-      where: { ...where, id: order.asset_id, custody_version: dto.baseCustodyVersion },
+      where: {
+        ...where,
+        id: order.asset_id,
+        custody_version: dto.baseCustodyVersion,
+      },
       data: {
         custody_version: next.custodyVersion,
         condition_version: next.conditionVersion,
@@ -73,7 +96,11 @@ export function writeAcceptance(
         updated_at: new Date(),
       },
     });
-    if (cas.count !== 1) throw new DomainException(ErrorCode.ASSET_STALE_CUSTODY, 'Custody changed.');
+    if (cas.count !== 1)
+      throw new DomainException(
+        ErrorCode.ASSET_STALE_CUSTODY,
+        'Custody changed.',
+      );
     const acceptance = await tx.maintenance_acceptances.create({
       data: {
         ...where,
@@ -95,12 +122,23 @@ export function writeAcceptance(
     // Faults are retained; only the out-of-service control is released.
     await tx.maintenance_out_of_service.updateMany({
       where: { ...where, asset_id: order.asset_id, state: 'ACTIVE' },
-      data: { state: 'RELEASED', released_by_acceptance_id: acceptance.id, released_at: new Date() },
+      data: {
+        state: 'RELEASED',
+        released_by_acceptance_id: acceptance.id,
+        released_at: new Date(),
+      },
     });
-    await writeJourneyAudit(tx, scope, 'maintenance.acceptance.recorded', 'maintenance_acceptance', acceptance.id, {
-      custody_version: next.custodyVersion,
-      condition_version: next.conditionVersion,
-    });
+    await writeJourneyAudit(
+      tx,
+      scope,
+      'maintenance.acceptance.recorded',
+      'maintenance_acceptance',
+      acceptance.id,
+      {
+        custody_version: next.custodyVersion,
+        condition_version: next.conditionVersion,
+      },
+    );
     return acceptance;
   });
 }

@@ -15,7 +15,11 @@ export async function evaluateAdvisoryScope(
   let cursor: string | null = null;
   let created = 0;
   for (let pass = 0; pass < ADVISORY_JOB_MAX_PASSES_PER_SCOPE; pass += 1) {
-    const out = await advisories.evaluateThresholds(scope.tenant_id, scope.organization_id, cursor);
+    const out = await advisories.evaluateThresholds(
+      scope.tenant_id,
+      scope.organization_id,
+      cursor,
+    );
     created += out.created;
     if (!out.nextCursor) break;
     cursor = out.nextCursor;

@@ -26,7 +26,12 @@ export async function reportCohort(
 ) {
   // Identity fields deny before any read (US-58.5); never stripped silently.
   assertReportFieldsAuthorized(query.fields);
-  const scope = await resolveJourneyScope(prisma, actorId, 'asset.report.view', query.organizationId);
+  const scope = await resolveJourneyScope(
+    prisma,
+    actorId,
+    'asset.report.view',
+    query.organizationId,
+  );
   const asOf = parseAsOf(query.asOf, new Date());
   const where = {
     ...scopeWhere(scope),

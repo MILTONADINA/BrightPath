@@ -45,16 +45,28 @@ export class AssetJourneyReportsController {
   @Get('reports/register')
   @AssetJourneyRead('asset.report.register')
   @ApiOperation({ summary: 'As-of asset register with completeness' })
-  @ApiResponse({ status: 200, description: 'Cohort, completeness and keyset page' })
-  @ApiResponse({ status: 403, description: 'ASSET.REPORT.IDENTITY_FIELD_DENIED: identity field without capability' })
+  @ApiResponse({
+    status: 200,
+    description: 'Cohort, completeness and keyset page',
+  })
+  @ApiResponse({
+    status: 403,
+    description:
+      'ASSET.REPORT.IDENTITY_FIELD_DENIED: identity field without capability',
+  })
   register(@Query() query: AssetJourneyReportQueryDto, @Request() req: Req) {
     return this.reports.register(req.user.sub, query);
   }
 
   @Get('reports/valuation')
   @AssetJourneyRead('asset.report.valuation')
-  @ApiOperation({ summary: 'Per-currency valuation; policy-missing rows explicit' })
-  @ApiResponse({ status: 200, description: 'Currency partitions, never summed across currencies' })
+  @ApiOperation({
+    summary: 'Per-currency valuation; policy-missing rows explicit',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Currency partitions, never summed across currencies',
+  })
   valuation(@Query() query: AssetJourneyReportQueryDto, @Request() req: Req) {
     return this.reports.valuation(req.user.sub, query);
   }
@@ -77,17 +89,35 @@ export class AssetJourneyReportsController {
 
   @Get('reports/custody')
   @AssetJourneyRead('asset.report.custody')
-  @ApiOperation({ summary: 'As-of custody/location/holder-reference cohort (minimum necessary)' })
-  @ApiResponse({ status: 200, type: AssetJourneyCustodyReportDto, description: 'Holder references only' })
-  @ApiResponse({ status: 403, description: 'ASSET.REPORT.IDENTITY_FIELD_DENIED: identity field without capability' })
+  @ApiOperation({
+    summary:
+      'As-of custody/location/holder-reference cohort (minimum necessary)',
+  })
+  @ApiResponse({
+    status: 200,
+    type: AssetJourneyCustodyReportDto,
+    description: 'Holder references only',
+  })
+  @ApiResponse({
+    status: 403,
+    description:
+      'ASSET.REPORT.IDENTITY_FIELD_DENIED: identity field without capability',
+  })
   custody(@Query() query: AssetJourneyReportQueryDto, @Request() req: Req) {
     return this.custodyReports.custody(req.user.sub, query);
   }
 
   @Get('reports/stock')
   @AssetJourneyRead('asset.report.stock')
-  @ApiOperation({ summary: 'Stock/lot/expiry/reservation/variance report (disabled: Feature 59 ledger absent)' })
-  @ApiResponse({ status: 422, description: 'ASSET.REPORT.DEPENDENCY_MISSING: names the Feature 59 dependency; no read' })
+  @ApiOperation({
+    summary:
+      'Stock/lot/expiry/reservation/variance report (disabled: Feature 59 ledger absent)',
+  })
+  @ApiResponse({
+    status: 422,
+    description:
+      'ASSET.REPORT.DEPENDENCY_MISSING: names the Feature 59 dependency; no read',
+  })
   stock(@Query() query: AssetJourneyReportQueryDto): never {
     return denyStockReportRoute(query);
   }
@@ -95,8 +125,15 @@ export class AssetJourneyReportsController {
   @Post('scan-intents')
   @AssetJourneyMutation('asset.scan.intents', SCAN_BATCH_LIMIT)
   @ApiOperation({ summary: 'Replay a batch of typed offline scan intents' })
-  @ApiResponse({ status: 201, description: 'Per-item APPLIED/DUPLICATE/CONFLICT/STALE_CUSTODY/UNSUPPORTED_VERSION' })
-  @ApiResponse({ status: 413, description: 'More than 100 items or 20 KB; no partial effect' })
+  @ApiResponse({
+    status: 201,
+    description:
+      'Per-item APPLIED/DUPLICATE/CONFLICT/STALE_CUSTODY/UNSUPPORTED_VERSION',
+  })
+  @ApiResponse({
+    status: 413,
+    description: 'More than 100 items or 20 KB; no partial effect',
+  })
   scan(@Body() dto: AssetJourneyScanBatchDto, @Request() req: Req) {
     return this.scans.ingest(req.user.sub, dto);
   }

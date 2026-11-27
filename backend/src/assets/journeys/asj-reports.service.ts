@@ -21,11 +21,18 @@ export class AssetJourneyReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async register(actorId: string, query: AssetJourneyReportQueryDto) {
-    const { scope, asOf, where } = await reportCohort(this.prisma, actorId, query);
+    const { scope, asOf, where } = await reportCohort(
+      this.prisma,
+      actorId,
+      query,
+    );
     const take = clampJourneyLimit(query.limit);
     const [rows, total] = await Promise.all([
       this.prisma.assets.findMany({
-        where: { ...where, ...(query.cursor ? { id: { gt: query.cursor } } : {}) },
+        where: {
+          ...where,
+          ...(query.cursor ? { id: { gt: query.cursor } } : {}),
+        },
         select: REGISTER_SELECT,
         orderBy: { id: 'asc' },
         take: take + 1,
@@ -33,26 +40,48 @@ export class AssetJourneyReportsService {
       this.prisma.assets.count({ where }),
     ]);
     const page = rows.slice(0, take);
-    const statuses = await asOfStatuses(this.prisma, scopeWhere(scope), page, asOf);
+    const statuses = await asOfStatuses(
+      this.prisma,
+      scopeWhere(scope),
+      page,
+      asOf,
+    );
     const data = page.map((row) => {
       const s = statuses.get(row.id);
-      return registerRow({ ...row, status: s?.status ?? row.status }, s?.outOfService ?? false);
+      return registerRow(
+        { ...row, status: s?.status ?? row.status },
+        s?.outOfService ?? false,
+      );
     });
     const hasMore = rows.length > take;
     return {
-      cohort: { organizationId: scope.organizationId, asOf: asOf.toISOString(), total },
+      cohort: {
+        organizationId: scope.organizationId,
+        asOf: asOf.toISOString(),
+        total,
+      },
       completeness: {
         rowsWithMissingFields: data.filter((r) => r.missing.length > 0).length,
         sourceVersion: 'assets.custody_version',
       },
       data,
-      meta: { limit: take, hasMore, nextCursor: hasMore ? (page.at(-1)?.id ?? null) : null },
+      meta: {
+        limit: take,
+        hasMore,
+        nextCursor: hasMore ? (page.at(-1)?.id ?? null) : null,
+      },
     };
   }
 
   async valuation(actorId: string, query: AssetJourneyReportQueryDto) {
-    const { scope, asOf, where } = await reportCohort(this.prisma, actorId, query);
-    const currencyWhere = query.currency ? { purchase_currency: query.currency } : {};
+    const { scope, asOf, where } = await reportCohort(
+      this.prisma,
+      actorId,
+      query,
+    );
+    const currencyWhere = query.currency
+      ? { purchase_currency: query.currency }
+      : {};
     const groups = await this.prisma.assets.groupBy({
       by: ['purchase_currency'],
       where: { ...where, ...currencyWhere },
@@ -63,7 +92,10 @@ export class AssetJourneyReportsService {
     });
     const { partitions, currencyMissingCount } = partitionByCurrency(groups);
     return {
-      cohort: { organizationId: scope.organizationId, asOf: asOf.toISOString() },
+      cohort: {
+        organizationId: scope.organizationId,
+        asOf: asOf.toISOString(),
+      },
       valuationStatus: VALUATION_POLICY_STATUS,
       basis: 'RECORDED_PURCHASE_COST',
       partitions,
@@ -74,22 +106,43 @@ export class AssetJourneyReportsService {
   /** Open faults and out-of-service controls (maintenance cohort). */
   async maintenance(actorId: string, query: AssetJourneyReportQueryDto) {
     assertReportFieldsAuthorized(query.fields);
-    const scope = await resolveJourneyScope(this.prisma, actorId, 'asset.report.view', query.organizationId);
+    const scope = await resolveJourneyScope(
+      this.prisma,
+      actorId,
+      'asset.report.view',
+      query.organizationId,
+    );
     const take = clampJourneyLimit(query.limit);
     const rows = await this.prisma.maintenance_out_of_service.findMany({
-      where: { ...scopeWhere(scope), state: 'ACTIVE', ...(query.cursor ? { id: { gt: query.cursor } } : {}) },
+      where: {
+        ...scopeWhere(scope),
+        state: 'ACTIVE',
+        ...(query.cursor ? { id: { gt: query.cursor } } : {}),
+      },
       orderBy: { id: 'asc' },
       take: take + 1,
     });
     const hasMore = rows.length > take;
     const data = rows.slice(0, take);
-    return { data, meta: { limit: take, hasMore, nextCursor: hasMore ? (data.at(-1)?.id ?? null) : null } };
+    return {
+      data,
+      meta: {
+        limit: take,
+        hasMore,
+        nextCursor: hasMore ? (data.at(-1)?.id ?? null) : null,
+      },
+    };
   }
 
   /** Missing-asset investigation cohort: applied LOST transitions. */
   async missing(actorId: string, query: AssetJourneyReportQueryDto) {
     assertReportFieldsAuthorized(query.fields);
-    const scope = await resolveJourneyScope(this.prisma, actorId, 'asset.report.view', query.organizationId);
+    const scope = await resolveJourneyScope(
+      this.prisma,
+      actorId,
+      'asset.report.view',
+      query.organizationId,
+    );
     const take = clampJourneyLimit(query.limit);
     const rows = await this.prisma.asset_assignment_transitions.findMany({
       where: {
@@ -98,12 +151,25 @@ export class AssetJourneyReportsService {
         outcome: 'APPLIED',
         ...(query.cursor ? { id: { gt: query.cursor } } : {}),
       },
-      select: { id: true, asset_id: true, from_holder_id: true, created_at: true, base_custody_version: true },
+      select: {
+        id: true,
+        asset_id: true,
+        from_holder_id: true,
+        created_at: true,
+        base_custody_version: true,
+      },
       orderBy: { id: 'asc' },
       take: take + 1,
     });
     const hasMore = rows.length > take;
     const data = rows.slice(0, take);
-    return { data, meta: { limit: take, hasMore, nextCursor: hasMore ? (data.at(-1)?.id ?? null) : null } };
+    return {
+      data,
+      meta: {
+        limit: take,
+        hasMore,
+        nextCursor: hasMore ? (data.at(-1)?.id ?? null) : null,
+      },
+    };
   }
 }

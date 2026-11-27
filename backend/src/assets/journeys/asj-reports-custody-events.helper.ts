@@ -22,7 +22,10 @@ export async function loadCustodyEvents(
   ]);
   const acks = handovers.length
     ? await prisma.asset_handover_acks.findMany({
-        where: { ...where, handover_id: { in: handovers.map((h) => h.handover_id) } },
+        where: {
+          ...where,
+          handover_id: { in: handovers.map((h) => h.handover_id) },
+        },
         select: { handover_id: true, acknowledged_at: true },
         take: handovers.length,
       })
@@ -35,7 +38,12 @@ export async function loadCustodyEvents(
   }));
   for (const h of handovers) {
     const at = ackAt.get(h.handover_id);
-    if (at) events.push({ asset_id: h.asset_id, at, holder: { type: 'user', id: h.recipient_id } });
+    if (at)
+      events.push({
+        asset_id: h.asset_id,
+        at,
+        holder: { type: 'user', id: h.recipient_id },
+      });
   }
   return events;
 }

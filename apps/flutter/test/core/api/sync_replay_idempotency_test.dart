@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:brightpath/core/api/auth_interceptor.dart';
+import 'package:brightpath/core/api/replay_policy_guard.dart';
 import 'package:brightpath/core/offline/sync_operation.dart';
 import 'package:brightpath/core/offline/sync_replay_scope.dart';
 import 'package:dio/dio.dart';
@@ -36,6 +37,37 @@ void main() {
 
     expect(await captureKey('queue-op-1'), 'queue-op-1');
     expect(await captureKey('queue-op-2'), 'queue-op-2');
+  });
+
+  test('ADR-012 F5: the sync replay binding records the capture generation',
+      () async {
+    final interceptor = AuthInterceptor(FakeSecureStorage(), Dio());
+    Future<SyncReplayBinding?> bindingFor(String captureGeneration) async {
+      final operation = SyncOperation(
+        id: 'queue-op-1',
+        type: SyncOperationType.create,
+        table: 'attendance_records',
+        entityId: 'attendance-1',
+        data: const {},
+        tenantId: 'tenant-1',
+        userId: 'teacher-1',
+        captureGeneration: captureGeneration,
+      );
+      final options = RequestOptions(path: '/sync/record/attendance_records');
+      final handler = _CapturingRequestHandler();
+      await runInSyncReplayScope(operation, () async {
+        interceptor.onRequest(options, handler);
+        await handler.options;
+      });
+      return options.extra[syncReplayBindingExtraKey] as SyncReplayBinding?;
+    }
+
+    expect((await bindingFor('gen-A'))?.sessionGeneration, 'gen-A');
+    expect((await bindingFor('gen-B'))?.sessionGeneration, 'gen-B');
+    // A legacy row without a capture generation can never match on replay.
+    final legacy = await bindingFor('');
+    expect(legacy?.sessionGeneration, '');
+    expect(legacy!.sameAs(legacy), isFalse);
   });
 }
 

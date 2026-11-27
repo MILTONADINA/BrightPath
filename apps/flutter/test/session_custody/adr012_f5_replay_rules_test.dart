@@ -8,9 +8,10 @@
 // replay only under an unchanged, fully known binding, and the real
 // AuthInterceptor never re-sends a non-AFTER_REFRESH effect after a refresh.
 //
-// NOT_PROVEN: the session-generation condition. SyncReplayBinding carries no
-// generation and AuthInterceptor._mayRefetch never reads the current one, so a
-// same-principal re-login cannot be told apart from the original session.
+// Session generation: SyncReplayBinding carries the capture generation and
+// AuthInterceptor._mayRefetch reads the current one from the custody entry, so
+// a sync-scope replay after a same-principal re-login (new generation) or with
+// no provable generation is refused.
 
 import 'package:brightpath/core/api/replay_policy_guard.dart';
 import 'package:brightpath/core/offline/intent/intent_record.dart';
@@ -53,6 +54,7 @@ const _sync = SyncReplayBinding(
   idempotencyKey: 'op-1',
   principal: 'teacher-a',
   tenant: 'tenant-1',
+  sessionGeneration: 'gen-A',
 );
 
 void main() {
@@ -101,18 +103,21 @@ void main() {
         idempotencyKey: 'op-1',
         principal: 'teacher-b',
         tenant: 'tenant-1',
+        sessionGeneration: 'gen-A',
       ),
       SyncReplayBinding(
         operationId: 'op-1',
         idempotencyKey: 'op-1',
         principal: 'teacher-a',
         tenant: 'tenant-2',
+        sessionGeneration: 'gen-A',
       ),
       SyncReplayBinding(
         operationId: 'op-1',
         idempotencyKey: 'other',
         principal: 'teacher-a',
         tenant: 'tenant-1',
+        sessionGeneration: 'gen-A',
       ),
     ]) {
       expect(
@@ -161,13 +166,52 @@ void main() {
   });
 
   test(
-    'NOT_PROVEN ADR-012 F5: SyncReplayBinding has no session-generation field '
-    'and AuthInterceptor._mayRefetch never reads the current generation, so a '
-    'sync-scope replay after a same-principal re-login cannot be refused',
+    'ADR-012 F5: SyncReplayBinding carries the session generation, so a '
+    'sync-scope replay after a same-principal re-login (new generation) or '
+    'with no provable generation is refused',
     () {
-      // The bindings before and after a same-principal re-login are
-      // indistinguishable today; ADR-012 section 5 requires this replay to be
-      // refused. This assertion fails until a generation reaches the binding.
+      // A same-principal re-login keeps principal, tenant and key but mints a
+      // new generation; ADR-012 section 5 requires this replay to be refused.
+      const afterRelogin = SyncReplayBinding(
+        operationId: 'op-1',
+        idempotencyKey: 'op-1',
+        principal: 'teacher-a',
+        tenant: 'tenant-1',
+        sessionGeneration: 'gen-B',
+      );
+      expect(
+        decideClientReplay(
+          trigger: ClientReplayTrigger.http401,
+          method: 'POST',
+          syncOriginal: _sync,
+          syncCurrent: afterRelogin,
+        ),
+        ReplayVerdict.reconcileBeforeRetry,
+      );
+      // A missing generation on either side never matches (fail closed).
+      const unproven = SyncReplayBinding(
+        operationId: 'op-1',
+        idempotencyKey: 'op-1',
+        principal: 'teacher-a',
+        tenant: 'tenant-1',
+        sessionGeneration: null,
+      );
+      for (final (original, current) in const [
+        (_sync, unproven),
+        (unproven, _sync),
+        (unproven, unproven),
+      ]) {
+        expect(
+          decideClientReplay(
+            trigger: ClientReplayTrigger.http401,
+            method: 'POST',
+            syncOriginal: original,
+            syncCurrent: current,
+          ),
+          ReplayVerdict.reconcileBeforeRetry,
+        );
+      }
+      // Positive control: a refresh keeps the generation, so it replays.
       expect(
         decideClientReplay(
           trigger: ClientReplayTrigger.http401,
@@ -175,11 +219,8 @@ void main() {
           syncOriginal: _sync,
           syncCurrent: _sync,
         ),
-        ReplayVerdict.reconcileBeforeRetry,
+        ReplayVerdict.replay,
       );
     },
-    skip: 'ADR-012 F5 generation condition is absent from lib/: '
-        'SyncReplayBinding (lib/core/api/replay_policy_guard.dart) has no '
-        'generation field',
   );
 }

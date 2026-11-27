@@ -185,25 +185,26 @@ void main() {
   });
 
   test(
-      'F5 NOT_PROVEN (interceptor owned by core slice; session generation: the authority exposes none (TM G11), '
-      'SyncReplayBinding has no generation field and AuthInterceptor '
-      '_mayRefetch passes no current ReplayBinding) — today a sync-scope '
-      'replay after a same-principal re-login is still approved', () {
-    // What IS true today: the sync replay binding compares operation id,
-    // idempotency key, principal and tenant only. A new session generation
-    // for the same principal and tenant is indistinguishable, so a 401
-    // re-fetch is approved. ADR-012 requires same-generation only.
+      'F5 NATIVE-NET-AC-002 generation change: a sync-scope replay after a '
+      'same-principal re-login (new session generation) is refused, while a '
+      'refresh that keeps the generation still replays', () {
+    // The sync replay binding compares operation id, idempotency key,
+    // principal, tenant and session generation. A re-login of the same
+    // principal and tenant mints a new generation, so a 401 re-fetch is
+    // refused (ADR-012 section 5: same-generation only).
     const beforeRelogin = SyncReplayBinding(
       operationId: 'op-1',
       idempotencyKey: 'op-1',
       principal: 'teacher-a',
       tenant: 'tenant-1',
+      sessionGeneration: 'g1',
     );
     const afterRelogin = SyncReplayBinding(
       operationId: 'op-1',
       idempotencyKey: 'op-1',
       principal: 'teacher-a',
       tenant: 'tenant-1',
+      sessionGeneration: 'g2',
     );
     expect(
       decideClientReplay(
@@ -212,10 +213,19 @@ void main() {
         syncOriginal: beforeRelogin,
         syncCurrent: afterRelogin,
       ),
+      ReplayVerdict.reconcileBeforeRetry,
+    );
+    expect(
+      decideClientReplay(
+        trigger: ClientReplayTrigger.http401,
+        method: 'POST',
+        syncOriginal: beforeRelogin,
+        syncCurrent: beforeRelogin,
+      ),
       ReplayVerdict.replay,
     );
-    // The generated-policy path is the only one that names a generation, and
-    // it always fails closed because no current binding is ever supplied.
+    // The generated-policy path still fails closed: no generated operation
+    // wrapper exists yet, so no current ReplayBinding is ever supplied.
     expect(
       decideClientReplay(
         trigger: ClientReplayTrigger.http401,

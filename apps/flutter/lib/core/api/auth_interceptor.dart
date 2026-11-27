@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../auth/native_session_authority.dart';
+import '../auth/refresh_only_session.dart';
 import '../auth/sync_session_fence.dart';
 import '../monitoring/sentry_service.dart';
 import 'auth_replay_scope_binding.dart';
@@ -115,9 +116,10 @@ class AuthInterceptor extends Interceptor {
     handler.next(err);
   }
 
-  /// FR-011 decision after a successful refresh. A generated policy cannot
-  /// bind yet: native session generation awaits its ADR, so current is null
-  /// and such a request fails closed.
+  /// FR-011 decision after a successful refresh. The sync binding's current
+  /// generation is read from the custody entry (ADR-012 F5): a refresh keeps
+  /// it, a re-login changes it, an unreadable entry yields none (fail closed).
+  /// A generated policy cannot bind yet (current is null): it fails closed.
   Future<bool> _mayRefetch(RequestOptions options) async {
     final sync = options.extra[syncReplayBindingExtraKey];
     final policy = options.extra[replayPolicyExtraKey];
@@ -134,6 +136,7 @@ class AuthInterceptor extends Interceptor {
                   idempotencyKey: options.headers['Idempotency-Key'] as String?,
                   principal: await _storage.read(key: syncUserIdKey),
                   tenant: await _storage.read(key: syncTenantIdKey),
+                  sessionGeneration: await persistedSessionGeneration(_storage),
                 )
               : null,
         ) ==

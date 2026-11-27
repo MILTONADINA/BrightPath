@@ -2214,6 +2214,11 @@ node scripts/check-migration-review.mjs --selftest && node scripts/check-migrati
 [ $? -ne 0 ] && fail=1
 node_test_floor 'migration review mutation proof' scripts/fixtures/migration-review/FR-007.migration-review.test.mjs 16
 [ $? -ne 0 ] && fail=1
+# The system-email budget migration on a real engine (in-process PGlite): the DENIED audit shape and
+# the one-statement budget charge read from the shipped store source. It needs the root PGlite
+# dependency, which the workflow-guard-tests job does not install, so it is registered here.
+node_test_floor 'system-email budgets on PGlite' scripts/system-email-budgets.pglite.test.mjs 5
+[ $? -ne 0 ] && fail=1
 node_test_floor 'history append-only mutation proof' scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 8
 [ $? -ne 0 ] && fail=1
 

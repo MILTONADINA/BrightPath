@@ -224,14 +224,14 @@ describe('FR-004', () => {
   });
 });
 
-describe('FR-005', () => {
+describe('FR-005 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment', () => {
   const SELF = { author: IMPLEMENTATION_AUTHOR_A };
   const REVOKED = { author_authority: 'REVOKED' as const };
 
   it.each([
     ['an implementation author', SELF],
     ['a revoked reviewer', REVOKED],
-  ])('adverse evidence written by %s is NOT_INDEPENDENT and leaves that category pending', (_who, override) => {
+  ])('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: adverse evidence written by %s is NOT_INDEPENDENT and leaves that category pending', (_who, override) => {
     const evidence = replaceItem('sibling_school', override);
     const anchor = evidence.find((e) => e.category === 'sibling_school')!.test_anchor;
     const verdict = runOne(fixtureRow(), evidence);
@@ -242,7 +242,7 @@ describe('FR-005', () => {
     expect(codesOf(verdict).sort()).toEqual(['MISSING_ADVERSE_CATEGORY', 'NOT_INDEPENDENT']);
   });
 
-  it('success-path evidence written by an implementation author leaves the success path pending', () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: success-path evidence written by an implementation author leaves the success path pending', () => {
     const evidence = replaceItem('success_path', SELF);
     const verdict = runOne(fixtureRow(), evidence);
 
@@ -250,7 +250,7 @@ describe('FR-005', () => {
     expect(codesOf(verdict).sort()).toEqual(['MISSING_SUCCESS_PATH', 'NOT_INDEPENDENT']);
   });
 
-  it('any member of implementation_authors, not only the first, makes evidence not independent', () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: any member of implementation_authors, not only the first, makes evidence not independent', () => {
     const second = 'commit-author:implementer-b';
     const row = fixtureRow({ implementation_authors: [IMPLEMENTATION_AUTHOR_A, second] });
     const verdict = runOne(row, replaceItem('manual_recovery', { author: second }));
@@ -259,7 +259,7 @@ describe('FR-005', () => {
     expect(subjectsOf(verdict, 'NOT_INDEPENDENT')).toHaveLength(1);
   });
 
-  it('an independent item for the same category clears it even beside a self-authored one', () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: an independent item for the same category clears it even beside a self-authored one', () => {
     const selfAuthored = fixtureEvidence('sibling_school', {
       ...SELF,
       test_anchor: 'JEST-CASE backend/src/departments/fixture.spec.ts::self sibling',
@@ -273,7 +273,7 @@ describe('FR-005', () => {
     ['missing', undefined],
     ['empty', []],
     ['holding an empty identity', ['']],
-  ])('implementation_authors %s throws the typed malformed-input error naming the row key', (_case, authors) => {
+  ])('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: implementation_authors %s throws the typed malformed-input error naming the row key', (_case, authors) => {
     const row = { ...fixtureRow(), implementation_authors: authors } as unknown as DepartmentAtomicRow;
     expectMalformed(
       () => assertDepartmentAcceptance([row], completeEvidence(), fixtureRegister()),
@@ -313,8 +313,8 @@ const jsonLines = (stdout: string): Array<Record<string, unknown>> =>
     .filter((l) => l.startsWith('{'))
     .map((l) => JSON.parse(l) as Record<string, unknown>);
 
-describe('FR-006', () => {
-  it('the frozen constant JSDoc in the helper cites INV-VERIFY-091', () => {
+describe('FR-006 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 clause ownership in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md and gate citation lie outside the backend-only canonical mount, and no CI gate runs the validator', () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 clause ownership in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md and gate citation lie outside the backend-only canonical mount, and no CI gate runs the validator: the frozen constant JSDoc in the helper cites INV-VERIFY-091', () => {
     const source = readRepo(HELPER_PATH);
     const decl = source.indexOf('export const DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES');
     expect(decl).toBeGreaterThan(0);
@@ -326,7 +326,7 @@ describe('FR-006', () => {
   });
 
 
-  it('the CI wrapper and its runner cite INV-VERIFY-091 and FR-006, and use no DB, network or environment', () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 clause ownership in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md and gate citation lie outside the backend-only canonical mount, and no CI gate runs the validator: the CI wrapper and its runner cite INV-VERIFY-091 and FR-006, and use no DB, network or environment', () => {
     for (const path of [WRAPPER_PATH, RUNNER_PATH]) {
       const source = readRepo(path);
       expect(source).toContain('INV-VERIFY-091');

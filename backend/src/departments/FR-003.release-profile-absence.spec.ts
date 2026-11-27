@@ -84,7 +84,7 @@ describe('FR-003 department operations absent from the release profile', () => {
     jest.clearAllMocks();
   });
 
-  it('FR-003: a release-restricted runtime registers no /departments route (router 404)', async () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-003 no test asserts that the OpenAPI document of a release-restricted runtime omits /api/v1/departments: FR-003: a release-restricted runtime registers no /departments route (router 404)', async () => {
     const controllers = controllersRegisteredUnder('production');
     expect(controllers).toEqual([]);
     const reached = jest.fn((stage: string) => Boolean(stage));
@@ -96,7 +96,7 @@ describe('FR-003 department operations absent from the release profile', () => {
     for (const fn of Object.values(service)) expect(fn).not.toHaveBeenCalled();
   });
 
-  it('FR-003: a compiled-in handler answers a byte-identical 404 RELEASE.OPERATION.DISABLED before auth, capability or any domain read', async () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-003 no test asserts that the OpenAPI document of a release-restricted runtime omits /api/v1/departments: FR-003: a compiled-in handler answers a byte-identical 404 RELEASE.OPERATION.DISABLED before auth, capability or any domain read', async () => {
     const reached = jest.fn((stage: string) => Boolean(stage));
     app = await appWith(
       [DepartmentsController],
@@ -118,7 +118,7 @@ describe('FR-003 department operations absent from the release profile', () => {
     for (const fn of Object.values(service)) expect(fn).not.toHaveBeenCalled();
   });
 
-  it('FR-003: development and test runtimes keep the routes behind auth and the capability guard', async () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-003 no test asserts that the OpenAPI document of a release-restricted runtime omits /api/v1/departments: FR-003: development and test runtimes keep the routes behind auth and the capability guard', async () => {
     // Isolated registries load their own class, so compare by name.
     for (const nodeEnv of ['test', 'development']) {
       const controllers = controllersRegisteredUnder(nodeEnv) as Array<{

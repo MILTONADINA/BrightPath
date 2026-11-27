@@ -33,6 +33,7 @@ import {
 } from './dto';
 import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
 import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
+import { ApiStudentAttendanceStats } from './attendance-stats-api.helper';
 
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')
@@ -45,15 +46,7 @@ export class AttendanceStatsController {
   @Get('stats/student/:studentId')
   @Roles(...ATTENDANCE_STAFF_READ_ROLES, UserRole.STUDENT, UserRole.PARENT)
   @UseGuards(ParentChildGuard)
-  @ApiOperation({ summary: 'Get attendance statistics for a specific student' })
-  @ApiResponse({ status: 403, description: 'Parent not linked to this student' }) // prettier-ignore
-  @ApiResponse({ status: 404, description: 'Attendance learner not found' })
-  @ApiParam({ name: 'studentId', format: 'uuid' })
-  @ApiResponse({
-    status: 200,
-    description:
-      'Student attendance stats (present, absent, late counts and rates)',
-  })
+  @ApiStudentAttendanceStats()
   getStudentStats(
     @Req() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,

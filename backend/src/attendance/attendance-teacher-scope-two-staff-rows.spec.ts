@@ -129,11 +129,20 @@ describe('attendance teacher scope — two staff rows for one target (INV-TENANC
   });
 
   it('refuses a sibling-school, another tenant and a missing teacher id with byte-identical 404s', async () => {
-    const otherTenant: Row = { ...rowB, tenant_id: 'tenant-x', organization_id: 'school-x' }; // prettier-ignore
+    const otherTenant: Row = {
+      ...rowB,
+      tenant_id: 'tenant-x',
+      organization_id: 'school-x',
+    };
     const refusals = await Promise.all(
       [[rowB], [otherTenant], []].map((rows) =>
         renderRefusal(
-          resolveAttendanceTeacherSchools(makePrisma(rows) as never, TENANT, CALLER, TARGET), // prettier-ignore
+          resolveAttendanceTeacherSchools(
+            makePrisma(rows) as never,
+            TENANT,
+            CALLER,
+            TARGET,
+          ),
         ),
       ),
     );

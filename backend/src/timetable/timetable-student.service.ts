@@ -58,7 +58,11 @@ export class TimetableStudentService {
     organizationId: string,
   ): Promise<string | null> {
     const active = await this.prisma.timetables.findFirst({
-      where: { tenant_id: tenantId, organization_id: organizationId, is_active: true }, // prettier-ignore
+      where: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        is_active: true,
+      },
       select: { id: true },
     });
     return active?.id ?? null;

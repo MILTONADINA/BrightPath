@@ -67,7 +67,13 @@ describe('INV-TENANCY-013 configured attendance reads', () => {
 
   it('answers a missing session and a session of every unreadable cohort with byte-identical 404s', async () => {
     const missing = await renderRefusal(
-      readScopedSession(prismaWith(null) as never, 'actor', TENANT, { grants: [] }, 'session-1'), // prettier-ignore
+      readScopedSession(
+        prismaWith(null) as never,
+        'actor',
+        TENANT,
+        { grants: [] },
+        'session-1',
+      ),
     );
     expect(missing.status).toBe(404);
     expect(missing.raw).toContain(ErrorCode.ATTENDANCE_SESSION_NOT_FOUND);
@@ -75,13 +81,25 @@ describe('INV-TENANCY-013 configured attendance reads', () => {
     for (const message of COHORT_REFUSALS) {
       cohortResolver.mockRejectedValueOnce(new ForbiddenException(message));
       const refusal = await renderRefusal(
-        readScopedSession(prismaWith(SESSION) as never, 'actor', TENANT, { grants: [] }, 'session-1'), // prettier-ignore
+        readScopedSession(
+          prismaWith(SESSION) as never,
+          'actor',
+          TENANT,
+          { grants: [] },
+          'session-1',
+        ),
       );
       expect(refusal).toEqual(missing);
     }
     cohortResolver.mockResolvedValueOnce('school-b');
     const mismatch = await renderRefusal(
-      readScopedSession(prismaWith(SESSION) as never, 'actor', TENANT, { grants: [] }, 'session-1'), // prettier-ignore
+      readScopedSession(
+        prismaWith(SESSION) as never,
+        'actor',
+        TENANT,
+        { grants: [] },
+        'session-1',
+      ),
     );
     expect(mismatch).toEqual(missing);
   });
@@ -93,7 +111,13 @@ describe('INV-TENANCY-013 configured attendance reads', () => {
       const prisma = prismaWith(SESSION);
       refusals.push(
         await renderRefusal(
-          listConfiguredSessions(prisma as never, 'actor', TENANT, { grants: [] }, { cohort_id: 'cohort-1' }), // prettier-ignore
+          listConfiguredSessions(
+            prisma as never,
+            'actor',
+            TENANT,
+            { grants: [] },
+            { cohort_id: 'cohort-1' },
+          ),
         ),
       );
       expect(prisma.attendance_sessions.findMany).not.toHaveBeenCalled();
@@ -108,10 +132,22 @@ describe('INV-TENANCY-013 configured attendance reads', () => {
   it('serves a readable session and cohort list (positive control) and passes non-scope errors through', async () => {
     cohortResolver.mockResolvedValue(ORG);
     await expect(
-      readScopedSession(prismaWith(SESSION) as never, 'actor', TENANT, { grants: [] }, 'session-1'), // prettier-ignore
+      readScopedSession(
+        prismaWith(SESSION) as never,
+        'actor',
+        TENANT,
+        { grants: [] },
+        'session-1',
+      ),
     ).resolves.toEqual(SESSION);
     const prisma = prismaWith(SESSION);
-    await listConfiguredSessions(prisma as never, 'actor', TENANT, { grants: [] }, { cohort_id: 'cohort-1' }); // prettier-ignore
+    await listConfiguredSessions(
+      prisma as never,
+      'actor',
+      TENANT,
+      { grants: [] },
+      { cohort_id: 'cohort-1' },
+    );
     expect(prisma.attendance_sessions.findMany.mock.calls[0][0].where).toEqual({
       tenant_id: TENANT,
       organization_id: ORG,
@@ -121,7 +157,13 @@ describe('INV-TENANCY-013 configured attendance reads', () => {
     const outage = new Error('database unavailable');
     cohortResolver.mockRejectedValueOnce(outage);
     await expect(
-      readScopedSession(prismaWith(SESSION) as never, 'actor', TENANT, { grants: [] }, 'session-1'), // prettier-ignore
+      readScopedSession(
+        prismaWith(SESSION) as never,
+        'actor',
+        TENANT,
+        { grants: [] },
+        'session-1',
+      ),
     ).rejects.toBe(outage);
   });
 });

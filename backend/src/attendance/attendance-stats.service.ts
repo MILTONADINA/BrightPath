@@ -66,7 +66,13 @@ export class AttendanceStatsService {
     // its schools (one 404 otherwise); ParentChildGuard decided a learner role.
     const organizationId = endUserOnly
       ? await studentOrganizationId(this.prisma, tenantId, studentId)
-      : await requireAttendanceStudentReadableOrganization(this.prisma, tenantId, userId, studentId, roles); // prettier-ignore
+      : await requireAttendanceStudentReadableOrganization(
+          this.prisma,
+          tenantId,
+          userId,
+          studentId,
+          roles,
+        );
     return labelledEntryProjection(this.prisma, {
       tenantId,
       organizationId,

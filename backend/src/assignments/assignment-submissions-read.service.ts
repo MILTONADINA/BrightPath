@@ -145,7 +145,13 @@ export class AssignmentSubmissionsReadService {
     const tenantId = await resolveSubmissionTenant(this.prisma, userId);
     if (!tenantId) return [];
     const { callerStudentId: callerStudent, where } =
-      await resolveStudentSubmissionsRead(this.prisma, tenantId, userId, roles, studentId); // prettier-ignore
+      await resolveStudentSubmissionsRead(
+        this.prisma,
+        tenantId,
+        userId,
+        roles,
+        studentId,
+      );
     const rows = await exhaustAssignmentCursorPages(
       (page) =>
         this.prisma.assignment_submissions.findMany({

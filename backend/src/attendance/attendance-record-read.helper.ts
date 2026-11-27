@@ -91,7 +91,13 @@ export async function findStudentAttendanceRecords(
   // INV-TENANCY-013: a staff caller's learner resolves only inside its
   // schools (one 404 otherwise); ParentChildGuard decided a learner role.
   if (!endUserOnly) {
-    await requireAttendanceStudentReadableOrganization(prisma, tenantId, userId, studentId, options.roles); // prettier-ignore
+    await requireAttendanceStudentReadableOrganization(
+      prisma,
+      tenantId,
+      userId,
+      studentId,
+      options.roles,
+    );
   }
   const records: Prisma.attendance_recordsWhereInput = endUserOnly
     ? { tenant_id: tenantId }

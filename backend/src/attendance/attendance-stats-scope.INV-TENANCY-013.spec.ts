@@ -350,8 +350,21 @@ describe('INV-TENANCY-013 attendance by-id reads — refusal shape', () => {
     const service = (prisma: ReturnType<typeof buildPrisma>) =>
       new AttendanceStatsService(prisma as never);
     const reads = [
-      (id: string) => service(buildPrisma(TEACHER_A)).getStudentStats('teacher-a', id, undefined, undefined, ['teacher']), // prettier-ignore
-      (id: string) => findStudentAttendanceRecords(buildPrisma(TEACHER_A) as never, 'teacher-a', id, { page: 1, limit: 25, roles: ['teacher'] }), // prettier-ignore
+      (id: string) =>
+        service(buildPrisma(TEACHER_A)).getStudentStats(
+          'teacher-a',
+          id,
+          undefined,
+          undefined,
+          ['teacher'],
+        ),
+      (id: string) =>
+        findStudentAttendanceRecords(
+          buildPrisma(TEACHER_A) as never,
+          'teacher-a',
+          id,
+          { page: 1, limit: 25, roles: ['teacher'] },
+        ),
     ];
     for (const read of reads) {
       const refusals = await Promise.all(
@@ -365,7 +378,12 @@ describe('INV-TENANCY-013 attendance by-id reads — refusal shape', () => {
     const classRefusals = await Promise.all(
       OUT_OF_SCOPE_CLASSES.map((id) =>
         renderRefusal(
-          service(buildPrisma(TEACHER_A)).getClassStats('teacher-a', id, undefined, ['teacher']), // prettier-ignore
+          service(buildPrisma(TEACHER_A)).getClassStats(
+            'teacher-a',
+            id,
+            undefined,
+            ['teacher'],
+          ),
         ),
       ),
     );
@@ -378,8 +396,16 @@ describe('INV-TENANCY-013 attendance by-id reads — refusal shape', () => {
   it('keeps a staff caller with no attendance role row on 403 (authorization, not scope)', async () => {
     const service = new AttendanceStatsService(buildPrisma([]) as never);
 
-    const learner = service.getStudentStats('teacher-a', 'learner-a', undefined, undefined, ['teacher']); // prettier-ignore
-    const klass = service.getClassStats('teacher-a', 'class-a', undefined, ['teacher']); // prettier-ignore
+    const learner = service.getStudentStats(
+      'teacher-a',
+      'learner-a',
+      undefined,
+      undefined,
+      ['teacher'],
+    );
+    const klass = service.getClassStats('teacher-a', 'class-a', undefined, [
+      'teacher',
+    ]);
 
     await expect(learner).rejects.toBeInstanceOf(ForbiddenException);
     await expect(klass).rejects.toBeInstanceOf(ForbiddenException);

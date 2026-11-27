@@ -32,10 +32,30 @@ interface StudentRow {
 }
 
 const STUDENTS: StudentRow[] = [
-  { id: 'learner-a', tenant_id: TENANT_A, organization_id: SCHOOL_A, profile_id: 'user-learner-a' }, // prettier-ignore
-  { id: 'learner-a2', tenant_id: TENANT_A, organization_id: SCHOOL_A, profile_id: 'user-learner-a2' }, // prettier-ignore
-  { id: 'learner-b', tenant_id: TENANT_A, organization_id: SCHOOL_B, profile_id: 'user-learner-b' }, // prettier-ignore
-  { id: 'learner-x', tenant_id: TENANT_X, organization_id: 'school-x', profile_id: 'user-learner-x' }, // prettier-ignore
+  {
+    id: 'learner-a',
+    tenant_id: TENANT_A,
+    organization_id: SCHOOL_A,
+    profile_id: 'user-learner-a',
+  },
+  {
+    id: 'learner-a2',
+    tenant_id: TENANT_A,
+    organization_id: SCHOOL_A,
+    profile_id: 'user-learner-a2',
+  },
+  {
+    id: 'learner-b',
+    tenant_id: TENANT_A,
+    organization_id: SCHOOL_B,
+    profile_id: 'user-learner-b',
+  },
+  {
+    id: 'learner-x',
+    tenant_id: TENANT_X,
+    organization_id: 'school-x',
+    profile_id: 'user-learner-x',
+  },
 ];
 
 const submission = (studentId: string, tenantId: string, classId: string) => ({

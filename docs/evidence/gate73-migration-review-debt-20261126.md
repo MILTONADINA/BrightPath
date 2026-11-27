@@ -1185,3 +1185,128 @@ This is a proposal only; this job did not change the baseline.
 - 20261110124000_attendance_corrections.sql
 - 20261110124001_class_subject_effective_to.sql
 - 20261110124002_attendance_enabled_status_guard.sql
+
+## Part 7: independent verifier findings and CTO decisions (2026-11-27)
+
+The verifier returned FIX_NEEDED after `decb22f4a4`. Each item was fixed in its own commit
+on this branch, every output line below comes from this session, and the scratch
+directory was outside the repository.
+
+| Item | Commit | Fix |
+| --- | --- | --- |
+| 1 Restore notes (gate [17] at 846/848) | `2e75fdc73e` | `check-restore-note-dependencies.mjs --write` regenerates each revert-first list from the chain; `add-migration-review-declarations.mjs` writes the comment lines |
+| 3a DDL in a function, procedure or DO body | `e441f0e5ae` | the body's statements are replayed as if they were top-level in the reviewed file; a dynamic body still triggers `DYNAMIC_DDL` |
+| 3b Re-opening a sealed table | `e441f0e5ae` | `RLS_WEAKENED` when a table that existed before the file gains a client GRANT or a new/wider permissive client policy, unless the file has a `-- exposure change:` declaration |
+| 2 Five guarded-history PostgreSQL specs ran in no gate | `11b34c551f` | `run-r124-finance-postgres-regression.sh` copies the whole-chain writer database (`createdb -T`) and runs the specs under `GUARDED_HISTORY_JEST_TEST_FLOOR`; `INV-TENANCY-030` cites them |
+| 4 Guards proven through production services | `f321e142b4` | `history-guard-refusal.helper` maps a `<table>.history_guard` 23514 refusal to the service's declared 409 |
+| 5a TRUNCATE | `083f869588` | `20261127020000_gate73_history_no_truncate_guards.sql`; `isAppendOnly` requires an enabled, raising BEFORE TRUNCATE trigger |
+| 5b `native_offline_intent_receipts` | `083f869588` | reclassified as guarded history (`20261127020100_...`); STATE pin 18 -> 17 |
+
+Part 4 services, in detail:
+
+- `GradeAppealService.resolve` -> `GRADE.REVIEW.DUPLICATE`
+- `GradePublicationService` publish and withdraw -> `GRADE.VERSION.INVALID_TRANSITION`
+- `persistVerifiedCallback` and `ProviderCallbackReconciliationService.reconcile` -> `PROVIDER.CALLBACK.RECEIPT_STALE`
+
+Floors:
+
+- `GUARDED_HISTORY_JEST_TEST_FLOOR`: 155 -> 163 -> 239.
+- FR-015 fixture floor: 18 -> 21.
+- No floor was lowered. The findings ceiling stays 0 and `entries` stays `[]`.
+
+### 5a scope
+
+The CTO decision named the 12 append-only tables of `20261127010000`. When the checker's rule
+was tightened, 44 more append-only history tables were found with the same hole:
+
+- 42 reviewed tables;
+- `audit_logs` and `attendance_session_marks`.
+
+They were closed in the same single migration (56 statement triggers on one function). The
+following command found no TRUNCATE of any of these tables in backend, supabase or scripts
+code, so no fixture had to change:
+
+    grep -rn "TRUNCATE" backend/src backend/test supabase scripts
+
+One test fact: a plain `TRUNCATE` of a table referenced by a foreign key fails with SQLSTATE
+0A000 before any trigger runs. The PostgreSQL proof therefore uses `TRUNCATE ... CASCADE`,
+which is the form that would actually erase the rows.
+
+### 5b answer from the specifications
+
+These sentences say the committed result does not change:
+
+- `features/feature-25-native-offline-journeys.md` FR-009: "MUST retain the same `intent_id`,
+  server-issued `effect_id` set and reconciliation identity".
+- Same file, BP-BLUEPRINT-0390-AC-001: "the idempotent replay returns the one existing result,
+  not a duplicate-conflict error". Its failure table reads: "Same result, not a conflict
+  error".
+- `features/feature-57-api-sync.md`: "one effect; the second returns the same result".
+
+The guard enforces:
+
+- identity, digest and reconciliation id are immutable;
+- `received -> committed | indeterminate | failed` and `indeterminate -> committed | failed`
+  only;
+- committed and failed receipts are final;
+- `effect_ids` only grows;
+- no DELETE (including a tenant cascade) and no TRUNCATE.
+
+Today the backend only creates and reads these rows.
+
+### Results
+
+    node scripts/check-migration-review.mjs --selftest
+    PASS: migration review selftest (every fixture yields exactly its named reasons; population is name and content)
+    node scripts/check-migration-review.mjs
+    PASS: migration review - 940 reviewed tables, 0 baselined findings, 43 named FR-015 history debt tables, 17 pinned STATE classifications, 1 pinned reviewed dynamic blocks
+    scripts/migration-review-baseline.json: ceiling 0 entries []
+    FR-007.migration-review.test.mjs: # tests 39 / # pass 39 / # fail 0
+    FR-015.history-append-only.test.mjs: # tests 21 / # pass 21 / # fail 0
+    bash scripts/run-migration-regression-gate.sh   (gate [17])
+    PASS: guarded-history PostgreSQL proof (239/239 tests, floor 239)
+    PASS: migration regressions (166 files, 900/900 portable/PGlite tests; real PostgreSQL separately floored)
+    EXIT 0
+    bash scripts/run-r124-finance-postgres-regression.sh --selftest
+    PASS: PostgreSQL regression runner selftest (23 mutation cases)
+    node scripts/check-migration-rls.mjs
+    PASS: migration RLS lint — 1451 public tables in 683 migrations, 121 control-plane exemptions, 0 baselined violations
+    node scripts/check-grant-before-rls.mjs
+    PASS: 683 migrations replayed; 1458 public tables, 1917 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)
+    node scripts/check-restore-note-dependencies.mjs --check
+    PASS: restore-note dependencies - 286 notes, 0 problems
+    run_proof scripts/shrink-only-ratchet.test.mjs: # tests 14 / # pass 14 / # fail 0
+    Part C (merge-base a2921599ae..HEAD, modified existing migration files):
+    NON_COMMENT_CHANGED_LINES=0
+    tsc -p tsconfig.build.json --noEmit: TSC_EXIT=0
+
+### Mutations
+
+Each mutation was caught, and the file was restored and confirmed with `cmp`.
+
+| Mutation | Result |
+| --- | --- |
+| Checker: body statements not replayed (3a); `widerExposure` emptied (3b) | selftest FAIL for each |
+| Checker: TRUNCATE dropped from `isAppendOnly` | selftest FAIL; FR-015 `# pass 19 # fail 2` |
+| Refusal mapping disabled (Part 4) | 3 failed, the raw 23514 errors surfaced |
+| Database: committed-final check disabled, and `grade_reviews_no_truncate` dropped | 6 failed, 70 passed; both restored, then 76/76 |
+
+### Open items / questions for the CTO
+
+1. Pre-existing, not caused by this line: `scripts/check-spec-traceability.mjs` fails on two
+   items, and it fails identically on `decb22f4a4`:
+   - `INV-STORAGE-010` cites a Markdown file;
+   - `scripts/gitleaks-database-uri-rule.test.mjs` is cited by no clause.
+
+   Gate [41]'s graph and Python batteries were not run here.
+2. Pre-existing: `scripts/r122-verification-wiring.test.mjs` test 16 fails with "166 !== 55",
+   and it fails identically on `decb22f4a4`. `origin/dev` fixes it in `6df3ffee02`, which
+   this branch (112 commits behind) does not contain.
+3. Decision needed: 5a closes TRUNCATE on 56 tables rather than only the 12 named ones, because
+   the tightened rule (which the decision required) flags the other 44.
+4. Decision needed: 5b's guard also refuses a tenant or organization cascade DELETE of
+   receipts, which matches feature 14's own history tables. A tenant purge path for these
+   receipts would need a declared retention rule.
+5. Load note: one gate [17] run failed with a Prisma "expired transaction" timeout (13221 ms
+   against 10000 ms) at load average 111. The re-run at lower load passed. Nothing was
+   changed between the two runs.

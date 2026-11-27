@@ -21,12 +21,18 @@ export async function enrolBiometricEvidence(
   dto: TertiaryAttendanceBiometricEnrolmentDto,
   key?: string,
 ): Promise<never> {
-  admission.assertAdmitted(EVIDENCE_OPS.biometric, { method: 'biometric', roles: actor.roles });
+  admission.assertAdmitted(EVIDENCE_OPS.biometric, {
+    method: 'biometric',
+    roles: actor.roles,
+  });
   requireEvidenceIdempotencyKey(key);
   void dto; // never logged or forwarded: the DTO has no template field and nothing is stored
   assertBiometricActivation();
   // Reached only after every prerequisite is approved; no template-custody adapter exists.
-  throw new DomainException(ErrorCode.TERTIARY_ATTENDANCE_DISABLED, 'Biometric enrolment has no approved custody adapter');
+  throw new DomainException(
+    ErrorCode.TERTIARY_ATTENDANCE_DISABLED,
+    'Biometric enrolment has no approved custody adapter',
+  );
 }
 
 /** FR-009: a match is separate evidence; it never commits attendance (TertiaryAttendanceEvidenceService). */
@@ -36,12 +42,18 @@ export async function matchBiometricEvidence(
   dto: TertiaryAttendanceBiometricMatchDto,
   key?: string,
 ): Promise<TertiaryAttendanceBiometricMatchViewDto> {
-  admission.assertAdmitted(EVIDENCE_OPS.biometric, { method: 'biometric', roles: actor.roles });
+  admission.assertAdmitted(EVIDENCE_OPS.biometric, {
+    method: 'biometric',
+    roles: actor.roles,
+  });
   requireEvidenceIdempotencyKey(key);
   assertBiometricActivation();
   // Fail closed: no enrolment, session or scope source is approved, so none is current.
   const outcome = evaluateBiometricMatch({
-    matched: dto.matched, enrolmentActive: false, sessionActive: false, scopeCurrent: false,
+    matched: dto.matched,
+    enrolmentActive: false,
+    sessionActive: false,
+    scopeCurrent: false,
     payload: { ...dto },
   });
   return {

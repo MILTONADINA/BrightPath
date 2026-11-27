@@ -12,8 +12,14 @@ import {
   type EvidenceActor,
   type TertiaryAttendanceEvidenceStore,
 } from './tertiary-attendance-evidence-flow.helper';
-import { nfcSignalAdmissible, revokeCard } from './tertiary-attendance-nfc.helper';
-import { qrResponseAdmissible, type QrLearnerContext } from './tertiary-attendance-qr.helper';
+import {
+  nfcSignalAdmissible,
+  revokeCard,
+} from './tertiary-attendance-nfc.helper';
+import {
+  qrResponseAdmissible,
+  type QrLearnerContext,
+} from './tertiary-attendance-qr.helper';
 import type { TertiaryAttendanceStore } from './tertiary-attendance-store.port';
 import type {
   TertiaryAttendanceQrResponseSubmitDto,
@@ -28,7 +34,11 @@ import type {
 
 /** No context means nobody is enrolled and nothing was used: the response is rejected, never admitted. */
 const EMPTY_QR_CONTEXT: QrLearnerContext = Object.freeze({
-  enrolledLearnerIds: [], usedNonces: [], answeredLearnerIds: [], correctedLearnerIds: [], riskFlag: true,
+  enrolledLearnerIds: [],
+  usedNonces: [],
+  answeredLearnerIds: [],
+  correctedLearnerIds: [],
+  riskFlag: true,
 });
 
 /** FR-011: a one-use response from the authenticated learner becomes reviewed evidence at most (TertiaryAttendanceEvidenceService). */
@@ -42,11 +52,17 @@ export async function submitQrResponseEvidence(
   dto: TertiaryAttendanceQrResponseSubmitDto,
   key?: string,
 ): Promise<TertiaryAttendanceQrResponseViewDto> {
-  admission.assertAdmitted(EVIDENCE_OPS.qrRespond, { method: 'qr', roles: actor.roles });
+  admission.assertAdmitted(EVIDENCE_OPS.qrRespond, {
+    method: 'qr',
+    roles: actor.roles,
+  });
   const idempotencyKey = requireEvidenceIdempotencyKey(key);
   const scope = evidenceScope(actor, dto.organization_id);
   const challenge = await store.qrChallenge(scope, dto.challenge_id);
-  const ctx = challenge ? ((await store.qrLearnerContext(scope, dto.challenge_id)) ?? EMPTY_QR_CONTEXT) : EMPTY_QR_CONTEXT;
+  const ctx = challenge
+    ? ((await store.qrLearnerContext(scope, dto.challenge_id)) ??
+      EMPTY_QR_CONTEXT)
+    : EMPTY_QR_CONTEXT;
   const verdict = qrResponseAdmissible(
     challenge,
     {
@@ -64,9 +80,12 @@ export async function submitQrResponseEvidence(
     ctx,
   );
   const stored = await evidence.appendQrResponse(
-    scope, sessionId, qrResponseWrite(dto, actor.actorId, idempotencyKey, verdict),
+    scope,
+    sessionId,
+    qrResponseWrite(dto, actor.actorId, idempotencyKey, verdict),
   );
-  if (verdict.outcome === 'rejected') logger.warn(`tertiary qr response rejected: reason=${verdict.reason}`);
+  if (verdict.outcome === 'rejected')
+    logger.warn(`tertiary qr response rejected: reason=${verdict.reason}`);
   return qrResponseView(stored, verdict);
 }
 
@@ -80,7 +99,10 @@ export async function submitNfcBatchEvidence(
   dto: TertiaryAttendanceNfcBatchSubmitDto,
   key?: string,
 ): Promise<TertiaryAttendanceNfcBatchViewDto> {
-  admission.assertAdmitted(EVIDENCE_OPS.nfcBatch, { method: 'nfc', roles: actor.roles });
+  admission.assertAdmitted(EVIDENCE_OPS.nfcBatch, {
+    method: 'nfc',
+    roles: actor.roles,
+  });
   const idempotencyKey = requireEvidenceIdempotencyKey(key);
   const scope = evidenceScope(actor, dto.organization_id);
   const ctx = await store.nfcContext(scope, dto.session_id);
@@ -88,12 +110,22 @@ export async function submitNfcBatchEvidence(
   const reader = await store.nfcReader(scope, dto.reader_id);
   const batch = toNfcBatch(scope, dto);
   const verdict = nfcSignalAdmissible(batch, reader, ctx);
-  const { batchId } = await evidence.appendNfcReconciliation(scope, dto.reader_id, {
-    intentId: dto.intent_id, idempotencyKey, submittedBy: actor.actorId, batch, verdict,
-  });
+  const { batchId } = await evidence.appendNfcReconciliation(
+    scope,
+    dto.reader_id,
+    {
+      intentId: dto.intent_id,
+      idempotencyKey,
+      submittedBy: actor.actorId,
+      batch,
+      verdict,
+    },
+  );
   if (verdict.code) {
     const held = verdict.signals.filter((s) => s.outcome !== 'review').length;
-    logger.warn(`tertiary nfc batch held: signals=${held}/${verdict.signals.length}`);
+    logger.warn(
+      `tertiary nfc batch held: signals=${held}/${verdict.signals.length}`,
+    );
   }
   return nfcBatchView(batchId, batch, verdict);
 }
@@ -107,14 +139,26 @@ export async function revokeNfcCardEvidence(
   dto: TertiaryAttendanceNfcCardRevocationDto,
   key?: string,
 ): Promise<TertiaryAttendanceNfcCardRevocationViewDto> {
-  admission.assertAdmitted(EVIDENCE_OPS.cardRevoke, { method: 'nfc', roles: actor.roles });
+  admission.assertAdmitted(EVIDENCE_OPS.cardRevoke, {
+    method: 'nfc',
+    roles: actor.roles,
+  });
   const idempotencyKey = requireEvidenceIdempotencyKey(key);
   const scope = evidenceScope(actor, dto.organization_id);
   const card = await evidence.nfcCard(scope, cardId);
   if (!card) throw evidenceNotFound();
   const saved = await evidence.revokeNfcCard(scope, cardId, {
-    intentId: dto.intent_id, idempotencyKey, reason: dto.reason, revokedBy: actor.actorId,
+    intentId: dto.intent_id,
+    idempotencyKey,
+    reason: dto.reason,
+    revokedBy: actor.actorId,
     card: revokeCard(card, dto.reason),
   });
-  return { card_id: cardId, revoked: true, shared: saved.shared, reason: dto.reason, evidence_retained: true };
+  return {
+    card_id: cardId,
+    revoked: true,
+    shared: saved.shared,
+    reason: dto.reason,
+    evidence_retained: true,
+  };
 }

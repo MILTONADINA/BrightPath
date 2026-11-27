@@ -13,7 +13,6 @@ const T = 't-1';
 const X = 'org-x';
 const HOUR = 3600 * 1000;
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 function fakePrisma(): any {
   const now = Date.now();
   const prisma: any = {

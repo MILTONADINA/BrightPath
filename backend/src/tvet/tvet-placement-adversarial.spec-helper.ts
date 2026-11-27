@@ -80,7 +80,6 @@ export const FOREIGN_SCOPE: ActorOrganizationScope = {
   organizationIds: [OTHER_ORG],
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
 
 export interface WorldState {

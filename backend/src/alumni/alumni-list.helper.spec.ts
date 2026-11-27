@@ -404,7 +404,6 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
       ),
       currentPurposeGrant: jest.fn().mockResolvedValue(null),
     };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return new AlumniDirectoryService(prisma as any, port);
   }
 

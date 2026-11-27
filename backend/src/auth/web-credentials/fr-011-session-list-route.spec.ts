@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { WebNativeCredentialsController } from '../web-native-credentials.controller';
 import { sessionListEnabled } from '../web-native-credentials.helper';
 import { ErrorCode } from '../../common/errors/error-codes';

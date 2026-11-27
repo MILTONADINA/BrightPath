@@ -69,7 +69,6 @@ export function makeTvetPrisma() {
     prisma[m] = model;
   }
   prisma.$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(prisma));
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return prisma as any;
 }
 

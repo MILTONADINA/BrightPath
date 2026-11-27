@@ -295,7 +295,6 @@ export function uuid(): string {
 
 /** Let (or refuse) the live-assignment check without the teacher tables. */
 export function allowAssignment(allowed = true): jest.SpyInstance {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const target =
     require('./grade-target.helper') as typeof import('./grade-target.helper');
   return jest

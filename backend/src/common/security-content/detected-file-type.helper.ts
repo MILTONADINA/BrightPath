@@ -131,7 +131,6 @@ const COMPATIBLE_LABELS: Readonly<Record<string, (label: string) => boolean>> =
 
 function isUtf8Text(b: Buffer): boolean {
   const sample = b.subarray(0, 4096);
-  // eslint-disable-next-line no-control-regex
   if (
     /[\u0000-\u0008\u000e-\u001a\u001c-\u001f]/.test(sample.toString('latin1'))
   )

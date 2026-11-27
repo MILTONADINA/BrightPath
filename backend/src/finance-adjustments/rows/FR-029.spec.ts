@@ -1,11 +1,17 @@
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { DECORATORS } from '@nestjs/swagger';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { FinanceRefundsController } from '../../finance/finance-refunds.controller';
 import { FinanceRefundsWorkflowController } from '../../finance/finance-refunds-workflow.controller';
 import { PaymentsGatewayController } from '../../finance/payments-gateway.controller';
+import { StripeRefundDto } from '../../finance/dto/payments-gateway.dto';
+import {
+  LegacyFullRefundRequestDto,
+  LegacyRefundRequestDto,
+} from '../../finance/dto/legacy-refund-request.dto';
 import {
   LEGACY_FINANCE_WRITERS,
   findLegacyFinanceWriter,
@@ -183,5 +189,61 @@ describe('FR-029 the seven refund writers have the specified disposition', () =>
     // notes, payment plans …), so the inventory no longer blocks the ledger;
     // admission is still decided by the signed profile and acceptance cells.
     expect(legacyFinanceWritersDisposed()).toBe(true);
+  });
+});
+
+// INV-CONTRACT-032: the delegated writers still answer 400 (invalid body or
+// idempotency key, malformed {id}), so the released 400 stays published; the
+// disabled delete keeps the released string type on its {id} parameter.
+describe('FR-029 refund writers keep the released error and parameter contract', () => {
+  it('each DELEGATED refund writer documents its 400 response', () => {
+    for (const row of REFUND_ROWS.filter(
+      (r) => r.disposition === 'DELEGATED',
+    )) {
+      const responses = Reflect.getMetadata(
+        DECORATORS.API_RESPONSE,
+        row.handler,
+      ) as Record<string, { description?: string }>;
+      expect(responses['400']?.description).toEqual(expect.any(String));
+    }
+  });
+
+  it('the disabled DELETE types its {id} path parameter as a string', () => {
+    const params = Reflect.getMetadata(
+      DECORATORS.API_PARAMETERS,
+      FinanceRefundsWorkflowController.prototype.deleteRefund,
+    ) as Array<{ name: string; in: string; type?: unknown }>;
+    const id = params.find((p) => p.name === 'id' && p.in === 'path');
+    expect(id?.type).toBe(String);
+  });
+
+  it('the disabled Stripe refund keeps the released header and body published', () => {
+    const handler = PaymentsGatewayController.prototype.stripeRefund;
+    const params = Reflect.getMetadata(
+      DECORATORS.API_PARAMETERS,
+      handler,
+    ) as Array<{
+      name: string;
+      in: string;
+      required?: boolean;
+      type?: unknown;
+    }>;
+    const header = params.find(
+      (p) => p.name === 'Idempotency-Key' && p.in === 'header',
+    );
+    expect(header?.required).toBe(false);
+    const body = params.find((p) => p.in === 'body');
+    expect(body?.type).toBe(StripeRefundDto);
+  });
+
+  it('both legacy refund DTOs publish payment_id without a format', () => {
+    for (const dto of [LegacyRefundRequestDto, LegacyFullRefundRequestDto]) {
+      const property = Reflect.getMetadata(
+        DECORATORS.API_MODEL_PROPERTIES,
+        dto.prototype,
+        'payment_id',
+      ) as { format?: string };
+      expect(property.format).toBeUndefined();
+    }
   });
 });

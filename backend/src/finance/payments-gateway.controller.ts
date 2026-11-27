@@ -12,12 +12,18 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiBody,
+  ApiHeader,
   ApiOkResponse,
   ApiResponse,
 } from '@nestjs/swagger';
 import { PaymentsGatewayService } from './payments-gateway.service';
 import { FinanceBankService } from './finance-bank.service';
-import { AirtelInitiateDto, BankInitiateDto } from './dto/payments-gateway.dto';
+import {
+  AirtelInitiateDto,
+  BankInitiateDto,
+  StripeRefundDto,
+} from './dto/payments-gateway.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -107,6 +113,14 @@ export class PaymentsGatewayController {
   @ApiOperation({
     summary: 'Refund a Stripe payment (disabled: no provider refund operation)',
   })
+  // Released clients still send this header and body; both stay published
+  // (INV-CONTRACT-032) but neither is read: the route performs no effect.
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: false,
+    description: 'Accepted for released clients; the disabled route reads none',
+  })
+  @ApiBody({ type: StripeRefundDto, required: false })
   @LegacyFinanceWriterRoute()
   stripeRefund(): never {
     throw disabledOperation();

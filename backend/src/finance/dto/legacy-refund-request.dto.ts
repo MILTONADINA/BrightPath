@@ -31,7 +31,9 @@ const REFUND_METHODS = [
 ] as const;
 
 export class LegacyRefundRequestDto {
-  @ApiProperty({ format: 'uuid', description: 'UUID of the legacy payment' })
+  // @IsUUID() is enforced as in the released CreateRefundDto/CreateFullRefundDto,
+  // which published no format; keep the released schema (INV-CONTRACT-032).
+  @ApiProperty({ description: 'UUID of the legacy payment' })
   @IsNotEmpty()
   @IsUUID()
   payment_id!: string;
@@ -99,7 +101,9 @@ export class LegacyRefundRequestDto {
 
 /** Full refund: the amount is server-computed headroom; no client amount. */
 export class LegacyFullRefundRequestDto {
-  @ApiProperty({ format: 'uuid', description: 'UUID of the legacy payment' })
+  // @IsUUID() is enforced as in the released CreateRefundDto/CreateFullRefundDto,
+  // which published no format; keep the released schema (INV-CONTRACT-032).
+  @ApiProperty({ description: 'UUID of the legacy payment' })
   @IsNotEmpty()
   @IsUUID()
   payment_id!: string;

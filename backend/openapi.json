@@ -35983,7 +35983,27 @@
     "/api/v1/payments/stripe/refund": {
       "post": {
         "operationId": "PaymentsGatewayController_stripeRefund",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Accepted for released clients; the disabled route reads none",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StripeRefundDto"
+              }
+            }
+          }
+        },
         "responses": {
           "401": {
             "description": "Unauthorized"
@@ -36789,6 +36809,9 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid refund body or idempotency key"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -36869,6 +36892,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid refund body or idempotency key"
           },
           "401": {
             "description": "Unauthorized"
@@ -37028,7 +37054,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "format": "uuid"
+              "type": "string"
             }
           }
         ],
@@ -37103,6 +37129,9 @@
               }
             }
           },
+          "400": {
+            "description": "The refund id is not a valid UUID"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -37173,6 +37202,9 @@
               }
             }
           },
+          "400": {
+            "description": "The refund id is not a valid UUID"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -37242,6 +37274,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "The refund id is not a valid UUID"
           },
           "401": {
             "description": "Unauthorized"
@@ -215419,6 +215454,27 @@
           "payment_method"
         ]
       },
+      "StripeRefundDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "description": "The payments row id to refund"
+          },
+          "payment_intent_id": {
+            "type": "string",
+            "description": "Stripe PaymentIntent id (pi_…)"
+          },
+          "amount": {
+            "type": "string",
+            "example": "5000.00",
+            "description": "Exact decimal major-unit refund amount"
+          }
+        },
+        "required": [
+          "transactionId"
+        ]
+      },
       "InvoicePdfDto": {
         "type": "object",
         "properties": {
@@ -215578,7 +215634,6 @@
         "properties": {
           "payment_id": {
             "type": "string",
-            "format": "uuid",
             "description": "UUID of the legacy payment"
           },
           "reason": {
@@ -215722,7 +215777,6 @@
         "properties": {
           "payment_id": {
             "type": "string",
-            "format": "uuid",
             "description": "UUID of the legacy payment"
           },
           "amount": {

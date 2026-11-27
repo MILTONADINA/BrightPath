@@ -54,13 +54,16 @@ export function transitionHarness(store: MemoryGrantStore) {
 export const revokedGrantIds: string[] = [];
 
 export function exitPrisma(store: MemoryGrantStore) {
-  const liveGrants = (where: { tenant_id: string; principal_id: string }) =>
+  const liveGrants = (
+    where: { tenant_id: string; principal_id: string },
+    at: Date = new Date(),
+  ) =>
     store.grants.filter(
       (g) =>
         g.tenant_id === where.tenant_id &&
         g.principal_id === where.principal_id &&
         g.status === 'ACTIVE' &&
-        (g.effective_to === null || g.effective_to > new Date()),
+        (g.effective_to === null || g.effective_to > at),
     );
 
   const items: Record<string, unknown>[] = [];
@@ -107,9 +110,29 @@ export function exitPrisma(store: MemoryGrantStore) {
       ),
     },
   };
+  // The database count of live, unrevoked grants (countUnrevokedLiveGrants):
+  // its parameters are tenant, principal, the boundary instant, tenant.
+  const $queryRaw = jest.fn(
+    (
+      _sql: TemplateStringsArray,
+      tenantId: string,
+      principalId: string,
+      at: Date,
+    ) =>
+      Promise.resolve([
+        {
+          remaining: BigInt(
+            liveGrants(
+              { tenant_id: tenantId, principal_id: principalId },
+              at,
+            ).filter((g) => !revokedGrantIds.includes(g.id)).length,
+          ),
+        },
+      ]),
+  );
   const $transaction = jest.fn(
     (fn: (tx: unknown) => Promise<unknown>): Promise<unknown> => fn(withTx),
   );
-  const withTx = Object.assign(prisma, { $transaction });
+  const withTx = Object.assign(prisma, { $transaction, $queryRaw });
   return withTx;
 }

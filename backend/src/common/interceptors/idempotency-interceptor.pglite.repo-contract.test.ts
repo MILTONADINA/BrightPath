@@ -251,14 +251,18 @@ describe('PREFLIGHT G4.3 shared IdempotencyInterceptor on PostgreSQL (PGlite)', 
     let effects = 0;
     let finish!: () => void;
     const gate = new Promise<void>((done) => (finish = done));
+    let entered!: () => void;
+    const effectStarted = new Promise<void>((done) => (entered = done));
     const slow = attempt(db, key, { amount: '10.00' }, async () => {
       effects += 1;
+      entered();
       await gate;
       return { settlement_id: 'S-1' };
     });
-    // Wait until the first instance's reservation is durable in PostgreSQL.
-    for (let i = 0; i < 100 && effects === 0; i += 1)
-      await new Promise((r) => setTimeout(r, 10));
+    // The effect runs only after the first instance's reservation is durable
+    // in PostgreSQL, so its start is the cause to wait for (the jest timeout
+    // bounds the wait).
+    await effectStarted;
     await expect(
       attempt(db, key, { amount: '10.00' }, async () => {
         effects += 1;

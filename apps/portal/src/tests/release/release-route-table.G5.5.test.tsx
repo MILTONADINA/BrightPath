@@ -18,7 +18,8 @@ const CONCRETE = (path: string) =>
   path
     .replace(":assignmentId", "forged-assignment")
     .replace(":quizId", "forged-quiz")
-    .replace(":materialId", "forged-material");
+    .replace(":materialId", "forged-material")
+    .replace(":id", "forged-id");
 
 async function assembleRoutes(mode: string): Promise<RouteObject[]> {
   vi.stubEnv("MODE", mode);

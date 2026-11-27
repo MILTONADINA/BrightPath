@@ -47,6 +47,11 @@ export class AttendanceStatsController {
   @Roles(...ATTENDANCE_STAFF_READ_ROLES, UserRole.STUDENT, UserRole.PARENT)
   @UseGuards(ParentChildGuard)
   @ApiStudentAttendanceStats()
+  @ApiResponse({
+    status: 200,
+    description:
+      'Student attendance stats (present, absent, late counts and rates)',
+  })
   getStudentStats(
     @Req() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,

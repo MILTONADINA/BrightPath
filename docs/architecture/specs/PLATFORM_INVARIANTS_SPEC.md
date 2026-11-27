@@ -7326,6 +7326,48 @@ replace it.
 
 **Enforced by:** gate `[29]`
 
+### INV-SEC-085 — An enforced CSP MUST NOT admit a source an attacker can publish to
+
+**Applies to:** every enforced `Content-Security-Policy` a web surface ships, at
+every rollout step, including a frozen or legacy policy kept during a
+report-only window; today the repository-root `vercel.json`, its Cloudflare
+Pages mirror `apps/portal/cloudflare/_headers`, and the reference directives in
+`apps/portal/src/lib/security/cspPolicy.ts`
+
+**Normative:** An enforced policy MUST NOT list, in `script-src`,
+`script-src-elem` or `default-src`, a host that serves arbitrary
+third-party-published files (a public package or repository CDN such as
+`cdn.jsdelivr.net`, `unpkg.com`, `cdnjs.cloudflare.com`, `esm.sh`,
+`cdn.skypack.dev`, `ga.jspm.io` or `raw.githubusercontent.com`). It MUST NOT
+list a wildcard host source (`*` or `*.domain`) in any directive through which a
+script can fetch code or send data (`default-src`, `script-src`,
+`script-src-elem`, `connect-src`, `frame-src`, `child-src`, `worker-src`,
+`form-action`); a provider host the surface genuinely calls is listed as its
+exact origin. A source the shipping surface does not use, proven by a search of
+its source and entry document, MUST be removed rather than kept "if needed". A
+"may only narrow" ceiling is narrowed with the policy, so a removed source
+cannot return without a reviewed change.
+
+**Falsified by:** an enforced policy naming a public package CDN in a script
+directive; a wildcard host in an active fetch directive (for example
+`connect-src https://*.supabase.co`, where anyone can create a project); or a
+ceiling that still admits a source the enforced policy already dropped.
+
+**Why:** CSP is the containment layer for an XSS foothold. `'self'` is worthless
+if the same directive admits a CDN that serves any npm package, and a wildcard
+platform domain gives the payload an attacker-owned endpoint to send stolen data
+to. Narrowing the enforced policy does not wait for the full target policy.
+Known residual exposure: `img-src https:` stays in the step-5 enforced policy
+because the portal renders server-supplied image URLs (library cover URLs,
+avatars, photos) whose hosts are not yet constrained; GET image beacons remain an
+exfiltration path until the target policy is enforced (INV-SEC-002 step 6).
+
+**Enforced by:** gate `[29]` (`auditAttackerHostableSources` in
+`scripts/check-portal-csp.mjs`), tested by
+`scripts/fr-010-portal-csp-single-layer.test.mjs` (`INV-SEC-085` cases) and
+`apps/portal/src/tests/lib/security/cspPolicy.test.ts`; header parity by
+`apps/portal/src/tests/deploy/pages-headers-parity.test.ts` (INV-SEC-048)
+
 ### INV-SEC-003 — A guard MUST have preservation tests
 
 **Applies to:** backend — every guard module under `backend/src/**/*.guard.ts`
@@ -7430,6 +7472,35 @@ so the same service credential in ordinary source/JSON/YAML was invisible.
 
 **Enforced by:** `.husky/pre-commit --selftest` and its staged scan in gate
 `[13]`.
+
+### INV-SEC-086 — A remote database credential MUST be detected by the secret scan, and per-developer configuration MUST NOT be tracked
+
+**Applies to:** repository changes, `.gitleaks.toml`, `.gitignore`
+
+**Normative:** The repository gitleaks configuration MUST flag a
+`postgres://` or `postgresql://` URI that carries a non-empty password for any
+host other than loopback, a docker-internal name (a single-label compose service
+or `*.docker.internal`) or an RFC 2606/6761 reserved example/test domain; an
+interpolation or redaction placeholder in the password position is not a
+credential. Per-developer local configuration (`.claude/settings.local.json`)
+MUST be ignored, not tracked, so local credentials cannot ride into a commit.
+
+**Falsified by:** a committed URI with a password for a provider pooler or
+direct database host passing the `Scan for secrets` job; the rule firing on
+`app:not-a-real-password@db.example.com`, `localhost` or `127.0.0.1`; `git
+ls-files .claude/settings.local.json` printing the path.
+
+**Why:** a tracked `.claude/settings.local.json` carried a remote database
+connection string with its password in commits from 2026-06-03 to 2026-06-23.
+The default gitleaks ruleset has no detector for that shape, so every gitleaks
+run passed it; trufflehog found it. Rotation is an owner launch-day action
+(`docs/ops/LAUNCH_PACKET.md`); history is not rewritten.
+
+**Enforced by:** `.github/workflows/gitleaks.yml` job `Scan for secrets` loads
+`.gitleaks.toml` rule `database-uri-with-password`, whose comment names its
+local positive/negative sample proof (mutation-proved: deleting the rule fails
+the positive samples, deleting its host allowlist fails the negative samples).
+`.gitignore` lists `.claude/settings.local.json`.
 
 ### INV-SEC-007 — Credential signature verification MUST be format-strict and total
 
@@ -9521,6 +9592,48 @@ scanner crash reported as a pass.
 discarded, reports green on exactly the images and workflows it never saw.
 
 **Enforced by:** gate `[81]` — `scripts/ci-local-gates.sh` runs the pinned Trivy and `scripts/check-container-iac-scan.mjs`, with the test floor on `scripts/feature-80-fr-012-container-iac-scan.test.mjs`; the `container-iac-scan` job in `.github/workflows/security.yml`.
+
+### INV-SEC-087 — A container MUST run unprivileged and publish only on loopback unless a recorded exception says why
+
+**Applies to:** every git-tracked Dockerfile/Containerfile and every tracked
+docker compose file (product, staging, monitoring and tooling images alike)
+
+**Normative:** The final stage of every tracked Dockerfile MUST set a `USER`
+that is not root (a named unprivileged image user or a numeric uid), and the
+image MUST hand that user only the directories the process actually writes
+(logs, upload fallbacks, a regenerated runtime-config file, temp/pid paths);
+everything else stays root-owned. An image that genuinely needs root for its job
+MUST say so in a comment in the Dockerfile naming the risk and the compensating
+control, and MUST carry a live, file-scoped `trivy:DS-0002:<path>` entry in
+`security/supply-chain-exceptions.json`. A compose service MUST NOT be
+privileged or mount a Docker socket in a product stack, and every published
+port MUST bind `127.0.0.1` unless it is the stack's declared public entry
+point. Services in the self-hosted stack MUST set
+`security_opt: [no-new-privileges:true]` unless the service records in the
+compose file why it does not.
+
+**Falsified by:** a tracked Dockerfile whose final stage has no `USER` or sets
+`USER root` without a recorded exception (Trivy DS-0002); a compose port written
+as `"3000:80"` (all interfaces) on a service that is not the public entry point;
+a `privileged: true` service or a `docker.sock` bind in a product compose file.
+
+**Why:** The container-hardening review (Trivy DS-0002 plus hadolint) found the
+portal nginx image, the development backend image and all four GE tooling images
+running as root, the root production compose publishing the app on every
+interface with floating `latest` image tags, and the local CI runner running as
+root with the VM's docker.sock mounted and no note beside the Dockerfile. A
+root process turns any remote-code bug into full control of the container's
+filesystem, and an all-interfaces port bypasses the reverse proxy.
+
+**Enforced by:** gate `[81]` — Trivy DS-0002 on the tracked Dockerfiles and the
+BP-IAC C001/C002 rules on the compose files, via
+`scripts/check-container-iac-scan.mjs`; `scripts/sec-ops-hardening.test.mjs`
+for loopback binding of the monitoring and data services in
+`docker-compose.yml`, `docker-compose.production.yml` and
+`monitoring/docker-compose.yaml` (that test still admits the production `app`
+service on all interfaces). The `app` binding, the loopback rule for
+`deploy/selfhost/` compose files and the `no-new-privileges` rule are not yet
+mechanically checked.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

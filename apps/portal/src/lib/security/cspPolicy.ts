@@ -37,7 +37,7 @@ export const PRODUCTION_CSP: CSPDirectives = {
   'default-src': ["'self'"],
   'script-src': [
     "'self'",
-    "https://cdn.jsdelivr.net", // For external libraries if needed
+    // INV-SEC-085: no public package CDN (it serves attacker-published scripts).
     "https://js.stripe.com", // Stripe payments
   ],
   'style-src': [
@@ -59,7 +59,9 @@ export const PRODUCTION_CSP: CSPDirectives = {
   'connect-src': [
     "'self'",
     "https://brightpath-backend-delta.vercel.app", // BrightPath NestJS backend API
-    "https://*.supabase.co", // Supabase Auth only; business data uses NestJS
+    // INV-SEC-085: the exact production project, never `*.supabase.co`; only
+    // backend-issued Storage upload capabilities are PUT here.
+    "https://goyccjlekcczyyjipcqx.supabase.co",
     "https://api.stripe.com", // Stripe API
   ],
   'frame-src': [

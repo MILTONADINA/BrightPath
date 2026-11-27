@@ -16,6 +16,12 @@ title naming one of those rows with its id now carries
 `NOT_PROVEN: <id> <label> <what is missing>`, and the four FR lines no longer
 carry the id. The sections below record what each test does and does not prove.
 
+Follow-up on the same branch: feature 12 FR-004 is now proven (the validator
+gained the separate-artifacts rule) and feature 13 FR-002 is now proven (its
+titled test covers all seven handlers). Feature 13 FR-003 and FR-004 stay
+NOT_PROVEN. Credited rows: feature 12 FR-002, FR-003, FR-004 and feature 13
+FR-002.
+
 ## Limits
 
 - `.claude/skills/row-proof/SKILL.md` is not in this checkout. Running
@@ -192,6 +198,65 @@ The row requires the category list and verdict rule to be owned by a normative `
 - Result with the mutation: `Tests:       1 failed, 4 skipped, 5 total`
 - Result after restore: `Tests:       4 skipped, 1 passed, 5 total`
 
+## Findings for the CTO (not acted on here)
+
+### F1. Feature 13 FR-003 versus the committed OpenAPI contract (product question)
+
+- Spec sentence (FR-003): "A department-family operation id that is absent from
+  the active release profile MUST be absent from the router, OpenAPI and
+  navigation (LB-06-F15) and MUST still be denied by the guard if it is
+  compiled in." Release Status row: "Not registered in a release-restricted
+  runtime (no route, no OpenAPI path); not claimed as enabled." Security
+  bullet: "a disabled operation is absent from the artifact (LB-06-F15)".
+- How `backend/openapi.json` is produced: `swagger:export` is
+  `npm run build && SWAGGER_EXPORT=true node dist/main`; it sets no `NODE_ENV`.
+  The `openapi-freshness` gate (`scripts/check-openapi-freshness.mjs`) runs the
+  same entry with `SWAGGER_EXPORT: 'true'` and `NODE_ENV: 'test'` and requires
+  the committed file to equal that output. In a `test` runtime
+  `departmentsControllerRegistered` returns true
+  (`isReleaseRestrictedRuntime` is false), so the committed contract is the
+  development/test contract and lists `/api/v1/departments`,
+  `/api/v1/departments/bulk`, `/api/v1/departments/{id}` and
+  `/api/v1/departments/{id}/stats`; `packages/dart-sdk/README.md` projects
+  `DepartmentsApi` from it.
+- The question: is `backend/openapi.json` (and its generated clients) the
+  published contract of the release-restricted runtime, in which case it must
+  omit these paths, or the development contract, in which case a separate
+  release-profile OpenAPI artifact is needed to satisfy FR-003? Not regenerated
+  or edited here.
+
+### F2. Department headship and delegations used as grade-verification authority
+
+- Decision O-13-3 (feature 13): "No HOD-specific authority: an HOD gets
+  department.read only through an explicit grant at leaf scope, never from the
+  hod_assignments row." FR-002: "`HOD` is an assignment fact, not an authority".
+- `backend/src/hod/hod-capabilities.helper.ts`: `findCallerHodDepartment`
+  selects departments `where: { tenant_id: tenantId, head_of_department_id: staffId, ... }`
+  and otherwise calls `findAuthorizedDepartmentIds(prisma, tenantId, userId, 'verify_grades', roleRows)`;
+  `resolveHodCapabilities` returns `{ verifyGrades: departmentIds.length > 0, departmentIds }`.
+  `findAuthorizedDepartmentIds` (`backend/src/hod/hod-headship.ts`) unions
+  departments where `head_of_department_id: staffId` with `department_delegations`
+  rows (`delegate_id: userId, permission_key: permissionKey`).
+- `backend/src/hod/hod-delegate-membership.helper.ts`:
+  `createScopedDepartmentDelegation` authorizes a delegation through
+  `findHeadedDepartment(...)` (headship) and requires `staff_departments`
+  membership of the delegate.
+- So department headship and `department_delegations` grant grade
+  verification. FR-002's proof covers `/departments` only and says nothing
+  about the HOD module.
+
+### F3. Any non-offline adverse category can be exempted by any receipt reference
+
+- `backend/src/common/graph-department-acceptance-policy-helper.ts` (in
+  `applicabilityReasons`): `citesProfile` is
+  `category !== 'offline_restart_or_conflict' || (...)`, then
+  `if (!cell.receipt_ref || !citesProfile)` reports the cell, else
+  `exempt.add(category)`. A `NOT_APPLICABLE` cell for any non-offline category
+  with any non-empty `receipt_ref` exempts it; nothing checks that the receipt
+  belongs to an approved receipt group (O-12-2: "Those in the approved receipt
+  groups RG-A1, RG-A2 and RG-C1..C6 (plus RG-C7 and RG-B1 for their branches),
+  each PENDING until its owner receipt exists"), and no test pins this.
+
 ## Spec text changes
 
 - Feature 12 FR-002, FR-003 and FR-004 lead with (`BP-BLUEPRINT-0171-001`); FR-004
@@ -207,7 +272,11 @@ The row requires the category list and verdict rule to be owned by a normative `
 
 ## Checks run
 
-- Changed backend specs: `Test Suites: 5 passed, 5 total`, `Tests:       88 passed, 88 total`.
-- eslint `--max-warnings=0` on the five backend specs: exit 0, after `eslint --fix` applied prettier formatting. The HEAD versions of these files already failed lint with 93 problems.
-- Portal eslint on the changed test: exit 0.
-- The changed specs type-check with jest types. The only remaining `tsc` errors came from the scratch config not loading the project's global `User` augmentation, in the unchanged `department-capability.guard.ts`.
+Final state of this branch (after the correction and the two new proofs):
+
+- `npx jest src/common/graph-department-acceptance src/departments/FR-002... FR-003... FR-004... src/departments/departments.service.spec.ts --maxWorkers=3`:
+  `Test Suites: 10 passed, 10 total`, `Tests:       174 passed, 174 total`.
+- Portal: `npx vitest run src/tests/routes/FR-003.departments-release-absent.test.tsx --maxWorkers=3`: `Tests  6 passed (6)`.
+- eslint `--max-warnings=0` on the changed backend files and the changed portal test: exit 0.
+- Scoped `tsc` (backend tsconfig, jest/node types) on the helper, the FR-004 spec and the FR-002 spec: exit 0.
+- `python3 -B features/check_specs.py . BPA-DEPARTMENT-ACCEPTANCE BPA-DEPARTMENT-POLICY`: `"problems": 0`. The full-catalogue run reports 19 problems, none naming either department feature.

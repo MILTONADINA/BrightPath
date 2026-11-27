@@ -234,7 +234,31 @@ describe('FR-003', () => {
 });
 
 describe('FR-004', () => {
-  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-004 separate artifacts are not enforced: the validator never compares test_anchor across items, so one artifact submitted as both an adverse item and the success path still makes the row EVIDENCED: success-path and adverse proofs are separate artifacts: a denial never satisfies the success path and a success-path proof never satisfies an adverse category', () => {
+  it('BP-BLUEPRINT-0171-001 FR-004: success-path and adverse proofs are separate artifacts: one test anchor serving both roles counts for neither, a denial never satisfies the success path and a success-path proof never satisfies an adverse category', () => {
+    // Separate artifacts: the success-path test anchor resubmitted as the
+    // wrong-tenant adverse proof counts for neither role, so the row is not
+    // EVIDENCED and names both gaps; distinct anchors are EVIDENCED.
+    const successAnchor = fixtureEvidence('success_path').test_anchor;
+    const reused = runOne(
+      fixtureRow(),
+      replaceItem('wrong_tenant', { test_anchor: successAnchor }),
+    );
+    expect(reused.verdict).not.toBe('EVIDENCED');
+    expect(reused.verdict).toBe('REJECTED');
+    expect(reused.reasons).toEqual([
+      { code: 'DENIAL_ONLY_EVIDENCE', subject: 'success path' },
+      { code: 'MISSING_SUCCESS_PATH', subject: 'success path' },
+      { code: 'MISSING_ADVERSE_CATEGORY', subject: label('wrong_tenant') },
+    ]);
+    const distinct = completeEvidence();
+    expect(new Set(distinct.map((e) => e.test_anchor)).size).toBe(
+      distinct.length,
+    );
+    expect(runOne(fixtureRow(), distinct)).toMatchObject({
+      verdict: 'EVIDENCED',
+      reasons: [],
+    });
+
     // A denial in the success-path slot: rejected as denial-only, while the
     // adverse proofs still count for their own categories.
     const denial = runOne(

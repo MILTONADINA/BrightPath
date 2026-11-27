@@ -40,7 +40,7 @@ carry the id. The sections below record what each test does and does not prove.
 |-----|--------|
 | FR-002 | PROVEN |
 | FR-003 | PROVEN |
-| FR-004 | NOT_PROVEN (separate artifacts not enforced) |
+| FR-004 | PROVEN (separate-artifacts rule implemented in this branch) |
 | FR-005 | NOT_PROVEN |
 | FR-006 | NOT_PROVEN |
 
@@ -68,22 +68,32 @@ carry the id. The sections below record what each test does and does not prove.
 - Result with the mutation: `Tests:       1 failed, 49 skipped, 50 total`
 - Result after restore: `Tests:       49 skipped, 1 passed, 50 total`
 
-### FR-004: NOT_PROVEN
+### FR-004: PROVEN (after the validator fix)
 
-- Missing: the row says the two proofs "MUST be separate artifacts". The
-  validator never compares `test_anchor` across items, so the same artifact can
-  be submitted as an ADVERSE item and as the SUCCESS_PATH item and the row comes
-  out EVIDENCED. No test covers a reused anchor.
-- Title: `NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-004 separate artifacts are not enforced: ...: success-path and adverse proofs are separate artifacts: a denial never satisfies the success path and a success-path proof never satisfies an adverse category`
-  (same file).
+- Was missing: the row says the two proofs "MUST be separate artifacts". The
+  validator never compared `test_anchor` across items, so the same artifact
+  could be submitted as an ADVERSE item and as the SUCCESS_PATH item and the row
+  came out EVIDENCED.
+- Fix: `withoutReusedAnchors` in
+  `backend/src/common/graph-department-acceptance-policy-helper.ts`. A test
+  anchor submitted for the same row both as a SUCCESS_PATH item and as an
+  ADVERSE item counts for neither role. Outcome chosen from the spec: the API
+  contract says "Incomplete evidence is never an exception: it is returned as a
+  verdict with reason codes", the malformed-input list does not name it, and the
+  reason-code enum is closed. So no new code and no throw: the row reports
+  `MISSING_SUCCESS_PATH` and `MISSING_ADVERSE_CATEGORY` for the category (and
+  `DENIAL_ONLY_EVIDENCE` when every remaining usable item is a denial).
+- Title: `BP-BLUEPRINT-0171-001 FR-004: success-path and adverse proofs are separate artifacts: one test anchor serving both roles counts for neither, a denial never satisfies the success path and a success-path proof never satisfies an adverse category`
+  (`backend/src/common/graph-department-acceptance-rows-fr003-006.spec.ts`).
 - What it asserts:
+  - The success-path anchor reused as the wrong-tenant adverse proof: not EVIDENCED (REJECTED), exact reasons `DENIAL_ONLY_EVIDENCE`, `MISSING_SUCCESS_PATH`, `MISSING_ADVERSE_CATEGORY wrong tenant`. Distinct anchors: EVIDENCED.
   - A DENIED success item gives REJECTED with `DENIAL_ONLY_EVIDENCE` and `MISSING_SUCCESS_PATH`.
   - ALLOWED adverse items do not prove the success path.
   - A success-path item does not clear `wrong tenant`.
   - A cross-tagged item is the typed malformed-input error that names its anchor.
-- Mutation (proves only the denial half): in `hasSuccess`, drop `&& e.asserted_outcome === 'ALLOWED'`.
-- Result with the mutation: `Tests:       1 failed, 49 skipped, 50 total`
-- Result after restore: `Tests:       49 skipped, 1 passed, 50 total`
+- Mutation: in `evidenceReasons`, replace `withoutReusedAnchors(items.filter(...))` with `items.filter(...)` (rule removed).
+  - With the mutation: `Expected: not "EVIDENCED"`, `Tests:       1 failed, 49 skipped, 50 total`
+  - After restore: `Tests:       49 skipped, 1 passed, 50 total`
 
 ### FR-005: NOT_PROVEN
 
@@ -183,8 +193,8 @@ The row requires the category list and verdict rule to be owned by a normative `
 
 ## Spec text changes
 
-- Feature 12 FR-002 and FR-003 lead with (`BP-BLUEPRINT-0171-001`). FR-004 does
-  not (correction above).
+- Feature 12 FR-002, FR-003 and FR-004 lead with (`BP-BLUEPRINT-0171-001`); FR-004
+  regained the id only after the separate-artifacts rule was implemented.
 - Feature 13 FR-002, FR-003 and FR-004 carry no id (correction above).
 - Feature 13 lines that contradicted DECIDED O-13-1 and O-13-3 now state the decided value:
   - the open-question table: the `/departments` CRUD question and the HOD question;

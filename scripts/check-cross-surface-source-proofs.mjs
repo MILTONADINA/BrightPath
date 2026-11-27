@@ -834,24 +834,158 @@ function dartDeclaredSymbols(productionSource) {
   return symbols;
 }
 
+// Comments become blanks and string literals become '' so neither can supply
+// a call, a brace or a `skip:` argument.
+function dartStripTrivia(text) {
+  return text.replace(
+    /\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g,
+    (match) => (match.startsWith("/") ? " " : "''"),
+  );
+}
+
+function dartMatching(text, open) {
+  const closers = { "(": ")", "{": "}", "[": "]" };
+  const stack = [];
+  for (let at = open; at < text.length; at++) {
+    const char = text[at];
+    if (closers[char]) stack.push(closers[char]);
+    else if (char === ")" || char === "}" || char === "]") {
+      if (stack.pop() !== char) return -1;
+      if (stack.length === 0) return at;
+    }
+  }
+  return -1;
+}
+
+// test/testWidgets/group calls with their callback body and skip state. A
+// skip argument other than `false` marks the call (and, for a group, every
+// call inside it) as not run.
+function dartTestCalls(text) {
+  const calls = [];
+  for (const match of text.matchAll(/(?<![\w$.])(test|testWidgets|group)\s*\(/g)) {
+    const open = match.index + match[0].length - 1;
+    const close = dartMatching(text, open);
+    if (close < 0) continue;
+    const args = text.slice(open + 1, close);
+    const brace = args.indexOf("{");
+    const arrow = args.indexOf("=>");
+    let body;
+    let tail;
+    if (brace >= 0 && (arrow < 0 || brace < arrow)) {
+      const end = dartMatching(args, brace);
+      if (end < 0) continue;
+      body = args.slice(brace + 1, end);
+      tail = args.slice(end + 1);
+    } else {
+      body = arrow >= 0 ? args.slice(arrow + 2) : "";
+      tail = args;
+    }
+    calls.push({
+      kind: match[1],
+      start: open,
+      end: close,
+      body,
+      skipped: /\bskip\s*:(?!\s*false\b)/.test(tail),
+    });
+  }
+  return calls;
+}
+
+// The part of a test body that can run: `if (false)` branches are removed and
+// everything after a top-level `return` is dropped.
+function dartLiveCode(body) {
+  let live = body;
+  for (let found = live.search(/\bif\s*\(\s*false\s*\)/); found >= 0; ) {
+    const after = live.indexOf(")", found) + 1;
+    const next = live.slice(after).search(/\S/) + after;
+    const end =
+      live[next] === "{" ? dartMatching(live, next) : live.indexOf(";", next);
+    live = live.slice(0, found) + live.slice(end < 0 ? live.length : end + 1);
+    found = live.search(/\bif\s*\(\s*false\s*\)/);
+  }
+  let depth = 0;
+  for (let at = 0; at < live.length; at++) {
+    const char = live[at];
+    if ("({[".includes(char)) depth++;
+    else if (")}]".includes(char)) depth--;
+    else if (
+      depth === 0 &&
+      /^return\b/.test(live.slice(at)) &&
+      !/[\w$.]/.test(live[at - 1] ?? "")
+    ) {
+      return live.slice(0, at);
+    }
+  }
+  return live;
+}
+
+// Symbols of the subject callable unprefixed through its own import: an
+// `as` prefix, a `show` list or a `hide` list narrow the set, and a name the
+// test declares itself shadows the import.
+function dartCallableSubjectSymbols(source, targetPath, productionSource) {
+  const declared = dartDeclaredSymbols(productionSource);
+  declared.delete("main");
+  const local = new Set([
+    ...localDartFunctions(source),
+    ...[...source.matchAll(/^(?:\w+\s+)*class\s+(\w+)/gm)].map((m) => m[1]),
+  ]);
+  const callable = new Set();
+  const statement =
+    /import\s+['"]package:brightpath\/([^'"]+)['"]([^;]*);/g;
+  for (const match of source.matchAll(statement)) {
+    if (moduleKey(resolve("apps/flutter/lib", match[1])) !== moduleKey(targetPath))
+      continue;
+    const clause = match[2];
+    if (/\bas\s+\w+/.test(clause)) continue;
+    const names = (keyword) => {
+      const list = new RegExp(`\\b${keyword}\\s+([\\w\\s,]+)`).exec(clause);
+      return list ? new Set(list[1].split(/[\s,]+/).filter(Boolean)) : null;
+    };
+    const show = names("show");
+    const hide = names("hide");
+    for (const symbol of declared) {
+      if (show && !show.has(symbol)) continue;
+      if (hide?.has(symbol)) continue;
+      if (!local.has(symbol)) callable.add(symbol);
+    }
+  }
+  return callable;
+}
+
 // INV-VERIFY-024 exact-subject rule: the read file is itself imported as a
-// production library and one of its own public declarations is called in
-// main(). Calls to symbols declared elsewhere, or an uncalled import, do not
-// count.
+// production library and one of its own public declarations is called, in
+// live code, inside a test that runs and asserts. Calls to symbols declared
+// elsewhere (prefixed, member or shadowed names), an uncalled import, calls in
+// comments or strings, in helpers, after `return`, under `if (false)` or in a
+// skipped test or group do not count.
 function dartExactSubjectInvoked(source, occurrence, imports, readProduction) {
   if (!occurrence.targetPath) return false;
   if (!imports.includes(moduleKey(occurrence.targetPath))) return false;
   const productionSource = readProduction(occurrence.targetPath);
   if (productionSource === null) return false;
-  const main = source.search(/\bvoid\s+main\s*\(/);
-  if (main < 0) return false;
-  const body = source
-    .slice(main)
-    .replace(/\/\/[^\n]*/g, "")
-    .replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, "''");
-  for (const symbol of dartDeclaredSymbols(productionSource)) {
-    if (new RegExp(`(?<![\\w$])${symbol}\\s*(?:<[^>()]*>)?\\s*\\(`).test(body)) {
-      return true;
+  const symbols = dartCallableSubjectSymbols(
+    source,
+    occurrence.targetPath,
+    productionSource,
+  );
+  if (symbols.size === 0) return false;
+  const calls = dartTestCalls(dartStripTrivia(source));
+  for (const call of calls) {
+    if (call.kind === "group" || call.skipped) continue;
+    const inSkippedGroup = calls.some(
+      (group) =>
+        group.kind === "group" &&
+        group.skipped &&
+        group.start < call.start &&
+        group.end > call.end,
+    );
+    if (inSkippedGroup) continue;
+    const live = dartLiveCode(call.body);
+    if (!/(?<![\w$.])expect(?:Later)?\s*\(/.test(live)) continue;
+    for (const symbol of symbols) {
+      if (new RegExp(`(?<![\\w$.])${symbol}\\s*(?:<[^>()]*>)?\\s*\\(`).test(live)) {
+        return true;
+      }
     }
   }
   return false;
@@ -1295,6 +1429,72 @@ function runSelftest() {
       dartProduction,
     );
     assert.equal(result.debt.length, 1);
+  });
+  const dartSubjectImport = "import 'package:brightpath/core/privacy.dart';";
+  const dartLayoutTest = (imports, before, inMain, after = "") =>
+    `import 'dart:io'; ${imports} import 'package:flutter_test/flutter_test.dart';
+     ${before}
+     void main(){ test('x',(){ final s=File('lib/core/privacy.dart').readAsStringSync(); expect(s, contains('o.on = false')); });
+     ${inMain} }
+     ${after}`;
+  const dartCall = "final o=Options(); applyPrivacy(o); expect(o.on, isFalse);";
+  const dartSlips = [
+    ["a prefixed same-name call from another library",
+      `${dartSubjectImport} import 'package:brightpath/core/other.dart' as other;`, "",
+      "test('b',(){ final o=Options(); other.applyPrivacy(o); expect(o.on, isFalse); });"],
+    ["a same-name member call", dartSubjectImport, "",
+      "test('b',(){ final f=Fake(); f.applyPrivacy(1); expect(f.n, 1); });"],
+    ["a test-local helper shadowing the subject", dartSubjectImport,
+      "void applyPrivacy(Object o) {}", `test('b',(){ ${dartCall} });`],
+    ["a call after return", dartSubjectImport, "",
+      `test('b',(){ return; ${dartCall} });`],
+    ["a call under if (false)", dartSubjectImport, "",
+      "test('b',(){ final o=Options(); if (false) { applyPrivacy(o); } expect(o, isNotNull); });"],
+    ["a call in an unused helper", dartSubjectImport, "", "",
+      "void unused(Options o) { applyPrivacy(o); expect(o.on, isFalse); }"],
+    ["a call in a skipped test", dartSubjectImport, "",
+      `test('b',(){ ${dartCall} }, skip: true);`],
+    ["a call in a skipped group", dartSubjectImport, "",
+      `group('g',(){ test('b',(){ ${dartCall} }); }, skip: 'later');`],
+    ["a call in a test with no assertion", dartSubjectImport, "",
+      "test('b',(){ applyPrivacy(Options()); });"],
+    ["a call in a block comment", dartSubjectImport, "",
+      `/* test('b',(){ ${dartCall} }); */`],
+    ["a call hidden by the import", "import 'package:brightpath/core/privacy.dart' hide applyPrivacy;", "",
+      `test('b',(){ ${dartCall} });`],
+  ];
+  for (const [label, imports, before, inMain, after] of dartSlips) {
+    check(`Dart exact-subject rule ignores ${label}`, () => {
+      const result = analyzeDartSource(
+        dartLayoutTest(imports, before, inMain, after),
+        fixturePath("flutter", "privacy_test.dart"),
+        dartProduction,
+      );
+      assert.equal(result.debt.length, 1);
+      assert.equal(result.companion.length, 0);
+    });
+  }
+  check("Dart exact-subject call in a separate running test counts", () => {
+    const result = analyzeDartSource(
+      dartLayoutTest(dartSubjectImport, "", `test('b',(){ ${dartCall} }, skip: false);`),
+      fixturePath("flutter", "privacy_test.dart"),
+      dartProduction,
+    );
+    assert.equal(result.debt.length, 0);
+    assert.equal(result.companion.length, 1);
+  });
+  check("Dart production main() is never an exact-subject call", () => {
+    const result = analyzeDartSource(
+      `import 'dart:io'; import 'package:brightpath/main.dart'; import 'package:flutter_test/flutter_test.dart';
+       void main(){ test('x',(){ final s=File('lib/main.dart').readAsStringSync(); expect(s, contains('runApp')); }); }`,
+      fixturePath("flutter", "main_test.dart"),
+      (path) =>
+        path === normalizedDartReadPath("lib/main.dart")
+          ? "void main() {\n  runApp(App());\n}\n"
+          : null,
+    );
+    assert.equal(result.debt.length, 1);
+    assert.equal(result.companion.length, 0);
   });
   check("raw source imports are detected", () => {
     const result = analyzeTypeScriptSource(

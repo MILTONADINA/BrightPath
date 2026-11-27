@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies Android native build wiring (Gradle settings, app build file and merged-manifest inputs) that no Dart test can execute.
 import 'dart:io';
 
 // These native configuration checks run on the Dart VM so CI can catch

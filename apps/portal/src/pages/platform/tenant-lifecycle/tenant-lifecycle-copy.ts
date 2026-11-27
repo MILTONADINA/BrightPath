@@ -140,7 +140,11 @@ export interface LifecycleFailure {
 
 export type FailureContext = 'provisioning' | 'lifecycle';
 
-const DENIED_CODES: readonly string[] = [CODES.FORBIDDEN, CODES.ROLE_INSUFFICIENT];
+const DENIED_CODES: readonly string[] = [
+  CODES.FORBIDDEN,
+  CODES.OPERATION_NOT_PERMITTED,
+  CODES.ROLE_INSUFFICIENT,
+];
 const SESSION_CODES: readonly string[] = [
   CODES.UNAUTHORIZED,
   CODES.TOKEN_EXPIRED,

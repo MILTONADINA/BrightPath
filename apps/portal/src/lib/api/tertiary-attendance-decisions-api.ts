@@ -242,6 +242,8 @@ const CODE_KINDS: Readonly<Record<string, TertiaryErrorKind>> = {
   'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND': 'denied',
   NOT_AUTHORISED: 'denied',
   FORBIDDEN: 'denied',
+  // RolesGuard role refusal (registered code, BP-ERROR-CONTRACT-001).
+  'OPERATION.NOT_PERMITTED': 'denied',
   NOT_FOUND: 'denied',
   UNAUTHORIZED: 'denied',
   'TERTIARY_ATTENDANCE.BASE.STALE': 'stale',

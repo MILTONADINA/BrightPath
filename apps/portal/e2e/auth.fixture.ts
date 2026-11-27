@@ -159,6 +159,11 @@ type AuthFixtures = {
    */
   adminSeparatePage: Page;
   relationshipAdminSeparatePage: Page;
+  /**
+   * The full-*.spec.ts staff journeys: seed.sh's role-holding school administrator (SYNTH_ADMIN_* in the local
+   * accounts file, never E2E_ADMIN_*; auth-principals.ts `seededAdmin`), signed in on the test's own page.
+   */
+  seededAdminPage: Page;
   /** P3 G-04/G-06: the synthetic guardian (one live GUARDIAN relationship), signed in as `parent`. */
   guardianPage: Page;
   /** P3 P-02: the synthetic payer (one live PAYER relationship, no guardian one), signed in as `parent`. */
@@ -287,6 +292,7 @@ export const test = base.extend<AuthFixtures & AuthOptions>({
   guardianPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'guardian', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   payerPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'payer', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   learnerPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'learner', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  seededAdminPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'seededAdmin', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   adminSeparatePage: [
     async ({ browser, baseURL, freshSignIn }, use) =>
       separateContextPage(browser, baseURL, freshSignIn, 'admin', use),

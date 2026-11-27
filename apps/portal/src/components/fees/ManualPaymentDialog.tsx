@@ -4,7 +4,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import UploadIcon from "@mui/icons-material/Upload";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,7 +46,7 @@ export function ManualPaymentDialog({
   const [verificationStatus, setVerificationStatus] = useState<'checking' | 'valid' | 'duplicate' | null>(null);
   const { locale, isLoading: configLoading } = useTenantConfig();
   const form = useForm<ManualPaymentForm>({
-    resolver: zodResolver(manualPaymentSchema),
+    resolver: zodFormResolver(manualPaymentSchema),
     defaultValues: {
       receipt_type: "bank_transfer",
       amount: normalizeExactMoney(outstandingAmount) ?? "",

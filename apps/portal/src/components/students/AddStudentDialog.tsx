@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import Box from '@mui/material/Box';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodFormResolver } from '@/lib/forms/zodFormResolver';
 import {
   Dialog,
   DialogContent,
@@ -76,7 +76,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
   const { locale, isLoading: isTenantConfigLoading } = useTenantConfig();
 
   const form = useForm<AddStudentFormValues>({
-    resolver: zodResolver(addStudentFormSchema),
+    resolver: zodFormResolver(addStudentFormSchema),
     defaultValues: studentDefaults(isTenantConfigLoading ? '' : tenantToday(locale.timezone)),
   });
 

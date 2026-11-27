@@ -238,7 +238,10 @@ export const EXTENDED_ROLES: Record<string, RoleCapabilities> = {
     actions: ['manage_club', 'schedule_activity'],
   },
   driver: {
-    routes: ['/dashboard', '/transport'],
+    // Feature 38 "Read scope": a driver reads only its assigned trip manifest. The bare '/transport' root
+    // owned the officer route, fleet and custody management screens (BP-TRANSPORT-ROUTE-001), so it is
+    // narrowed to the dashboard root; the backend still authorizes every call.
+    routes: ['/dashboard', '/transport/dashboard'],
     features: ['view_routes', 'view_schedule'],
     actions: ['view_route', 'report_issue'],
   },

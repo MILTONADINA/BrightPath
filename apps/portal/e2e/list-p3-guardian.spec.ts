@@ -41,16 +41,27 @@ import {
  * The BFF reads are made by a same-origin fetch inside the page, which carries the page's own `__Host-bp_session` cookie: no
  * credential is read, stored or replayed by the test.
  *
- * The file runs SERIAL because the revoke journey CONSUMES the guardian's one relationship: the "sees only their
- * live learner" proof must observe it first. A re-run needs the relationship again; `BP_SEED_RESUME=grants
- * node seed/e2e-principals.mjs` re-establishes it through POST /relationships (it skips a live row and rewrites
- * the fixtures), so the consumed value is never guessed.
+ * Order and independence. One worker runs the file in declaration order. The revoke journey CONSUMES the
+ * guardian's one LIVE relationship, so the two pre-revoke observations are declared before it; they are independent
+ * of each other and of the revoke, so they run in the default mode and a failure in one never hides the other. Only
+ * the revoke and the proofs that read its outcome form one SERIAL group: if the revoke fails, the post-revoke proofs
+ * are skipped instead of reporting a revoke that never happened. The payer, learner and invitation journeys share
+ * no state with the guardian and are outside that group.
+ *
+ * Re-runnable. A revoked relationship stays as HISTORY (state revoked) on the learner; `BP_SEED_RESUME=grants node
+ * seed/e2e-principals.mjs` re-establishes a new live one through POST /relationships before the next run (it skips a
+ * live row and rewrites the fixtures). The revoke therefore acts on the one LIVE guardian relationship, named by the
+ * server's own list, and asserts the history rows separately; it never assumes a pristine database.
  */
-test.describe.configure({ mode: 'serial' });
 const GUARDIAN_LEARNER = listAFixture('E2E_GUARDIAN_LEARNER_ID');
 const PAYER_LEARNER = listAFixture('E2E_PAYER_LEARNER_ID');
 const SIBLING_LEARNER = listAFixture('E2E_SIBLING_LEAF_LEARNER_ID');
 const CROSS_TENANT_LEARNER = listAFixture('E2E_CROSS_TENANT_LEARNER_ID');
+
+/** Relationship states that still open the purpose (RelationshipRow OPEN_STATES minus the paused `disputed`). */
+const LIVE_RELATIONSHIP_STATES = ['active', 'narrowed'];
+/** The state chip each live state shows on the staff screen (identity-copy.ts STATE_LABEL). */
+const STATE_CHIP: Readonly<Record<string, string>> = { active: 'Active', narrowed: 'Narrowed' };
 
 /** The page names a learner by the id the server sent, never by a name it invented (ParentLearnerPicker). */
 const shortId = (learnerId: string) => learnerId.slice(0, 8);
@@ -119,6 +130,31 @@ const disclosurePaths = (learnerId: string) => [
   `/attendance/student/${learnerId}/records`,
   `/parents/student/${learnerId}/class-info`,
 ];
+
+/** The guardian relationships of a learner, from the staff read the relationships screen issues (keyset, <= 100). */
+async function guardianRelationships(staff: Page, learnerId: string): Promise<Array<Record<string, unknown>>> {
+  const listed = await bffGetJson(staff, `/learners/${learnerId}/relationships?limit=100`);
+  expect(listed.status, 'staff read the learner relationships').toBe(200);
+  return itemsOf(listed.json).filter((row) => row.purpose === 'guardian');
+}
+
+/** Loads every page of the relationships panel ("Load more"), so a row past the first page is on the screen. */
+async function loadEveryRelationship(staff: Page): Promise<void> {
+  const more = staff.getByRole('button', { name: 'Load more', exact: true });
+  // The first page is on the screen before "Load more" can be judged absent.
+  await expect(staff.getByRole('listitem').filter({ has: staff.locator('[id^="identity-relationship-"]') }).first()).toBeVisible({
+    timeout: 15_000,
+  });
+  for (let page = 0; page < 20 && (await more.isVisible()); page += 1) {
+    await more.click();
+    // The next page has loaded once the button is gone (complete) or enabled again (more to load).
+    await expect.poll(async () => !(await more.isVisible()) || (await more.isEnabled()), { timeout: 15_000 }).toBe(true);
+  }
+}
+
+/** One relationship row of the staff screen, by the id the server sent (RelationshipRow: li labelled by its title). */
+const relationshipRow = (staff: Page, relationshipId: string) =>
+  staff.getByRole('listitem').filter({ has: staff.locator(`[id="identity-relationship-${relationshipId}"]`) });
 
 /** The learner ids of the caller's live set (GET /relationships/me/learners: server-derived, no parent id). */
 async function liveLearnerSet(page: Page): Promise<{ status: number; items: Array<Record<string, unknown>> }> {
@@ -224,116 +260,146 @@ declareListAJourney(
     }),
 );
 
-declareListAJourney(
-  'P3 G-04 revoked relationship',
-  ['guardian', 'admin'],
-  { E2E_GUARDIAN_LEARNER_ID: GUARDIAN_LEARNER },
-  () =>
-    test.describe('P3 guardian journeys: revoke', () => {
-      test('P3 G-04 revoke: the guardian loses the learner immediately after staff revoke the relationship', async ({
-        guardianPage,
-        relationshipAdminSeparatePage,
-      }) => {
-        // Before: the learner is really there (a 0-learner set would make the post-revoke assertion vacuous).
-        await guardianPage.goto(HOME, { waitUntil: 'domcontentloaded' });
-        await expectAuthenticatedView(guardianPage, HOME, /parent dashboard/i);
-        await expect(guardianPage.getByText(learnerHeading(GUARDIAN_LEARNER)).first()).toBeVisible({ timeout: 30_000 });
+/**
+ * The revoke and every proof that reads its outcome: ONE serial group, so a failed revoke skips the post-revoke
+ * proofs instead of failing them for a revoke that never happened. Nothing outside this group depends on it.
+ */
+test.describe('P3 guardian journeys: revoke and its outcome', () => {
+  test.describe.configure({ mode: 'serial' });
 
-        // The school administrator revokes the one relationship in the staff screen (FR-011, G-02).
-        const route = `/learners/${GUARDIAN_LEARNER}/relationships`;
-        await relationshipAdminSeparatePage.goto(route, { waitUntil: 'domcontentloaded' });
-        await expectAuthenticatedView(relationshipAdminSeparatePage, route, /learner relationships/i);
-        const row = relationshipAdminSeparatePage.getByRole('listitem').filter({ hasText: 'guardian information' });
-        await expect(row).toHaveCount(1);
-        // Accessible name is "Revoke: <purpose>, <person>"; the row's own buttons are scoped, never a page-wide one.
-        await row.getByRole('button', { name: /^Revoke:/ }).click();
-        const dialog = relationshipAdminSeparatePage.getByRole('dialog', { name: 'Revoke this relationship' });
-        await expect(dialog).toContainText('Their other access is unchanged');
-        await dialog.getByRole('button', { name: 'Revoke' }).click();
-        await expect(
-          relationshipAdminSeparatePage.getByText(
-            "This person can no longer see this learner's guardian information. Their other access is unchanged.",
-          ),
-        ).toBeVisible({ timeout: 15_000 });
+  declareListAJourney(
+    'P3 G-04 revoked relationship',
+    ['guardian', 'relationshipAdmin'],
+    { E2E_GUARDIAN_LEARNER_ID: GUARDIAN_LEARNER },
+    () =>
+      test.describe('P3 guardian journeys: revoke', () => {
+        test('P3 G-04 revoke: the guardian loses the learner immediately after staff revoke the relationship', async ({
+          guardianPage,
+          relationshipAdminSeparatePage,
+        }) => {
+          // Before: the learner is really there (a 0-learner set would make the post-revoke assertion vacuous).
+          await guardianPage.goto(HOME, { waitUntil: 'domcontentloaded' });
+          await expectAuthenticatedView(guardianPage, HOME, /parent dashboard/i);
+          await expect(guardianPage.getByText(learnerHeading(GUARDIAN_LEARNER)).first()).toBeVisible({ timeout: 30_000 });
 
-        // FR-012: the guardian's NEXT load re-reads the live set and no longer carries the learner.
-        await guardianPage.reload({ waitUntil: 'domcontentloaded' });
-        await expect(guardianPage.getByText(/^Learner [0-9a-f]{8}$/)).toHaveCount(0, { timeout: 30_000 });
-        await expect(guardianPage.getByText('No children linked to your account')).toBeVisible({ timeout: 30_000 });
+          // The school administrator revokes the one LIVE guardian relationship in the staff screen (FR-011, G-02).
+          // Earlier runs leave revoked rows as history, so the row is named by the server's own id, never by its purpose.
+          const route = `/learners/${GUARDIAN_LEARNER}/relationships`;
+          await relationshipAdminSeparatePage.goto(route, { waitUntil: 'domcontentloaded' });
+          await expectAuthenticatedView(relationshipAdminSeparatePage, route, /learner relationships/i);
+          const before = await guardianRelationships(relationshipAdminSeparatePage, GUARDIAN_LEARNER);
+          const live = before.filter((row) => LIVE_RELATIONSHIP_STATES.includes(String(row.state)));
+          expect(live, 'the learner has exactly one live guardian relationship to revoke (re-seed with BP_SEED_RESUME=grants)').toHaveLength(1);
+          const liveId = String(live[0].id);
+          const historyBefore = before.filter((row) => row.state === 'revoked').map((row) => String(row.id));
 
-        // And the learner-scoped read is now refused for the same session, not just hidden.
-        const revokedAttendance = await bffGet(guardianPage, `/attendance/stats/student/${GUARDIAN_LEARNER}`);
-        expect(revokedAttendance.status, 'a revoked relationship is refused on the next read').toBe(403);
-      });
-    }),
-);
+          await loadEveryRelationship(relationshipAdminSeparatePage);
+          const row = relationshipRow(relationshipAdminSeparatePage, liveId);
+          await expect(row).toHaveCount(1, { timeout: 15_000 });
+          await expect(row).toContainText('guardian information');
+          await expect(row.getByText(STATE_CHIP[String(live[0].state)], { exact: true })).toBeVisible();
+          // Accessible name is "Revoke: <purpose>, <person>"; the row's own buttons are scoped, never a page-wide one.
+          await row.getByRole('button', { name: /^Revoke:/ }).click();
+          const dialog = relationshipAdminSeparatePage.getByRole('dialog', { name: 'Revoke this relationship' });
+          await expect(dialog).toContainText('Their other access is unchanged');
+          await dialog.getByRole('button', { name: 'Revoke' }).click();
+          await expect(
+            relationshipAdminSeparatePage.getByText(
+              "This person can no longer see this learner's guardian information. Their other access is unchanged.",
+            ),
+          ).toBeVisible({ timeout: 15_000 });
 
-declareListAJourney(
-  'P3 G-05/G-09 legacy link after revoke',
-  ['guardian', 'relationshipAdmin'],
-  { E2E_GUARDIAN_LEARNER_ID: GUARDIAN_LEARNER },
-  () =>
-    test.describe('P3 guardian journeys: a legacy link never re-admits', () => {
-      test('P3 G-05 (PR #717, R6, R12): after the revoke the surviving legacy link never re-admits the learner on any disclosure path', async ({
-        guardianPage,
-        relationshipAdminSeparatePage,
-      }) => {
-        await guardianPage.goto(HOME, { waitUntil: 'domcontentloaded' });
-        await expectAuthenticatedView(guardianPage, HOME, /parent dashboard/i);
-        const { userId: guardianUserId } = await sessionOf(guardianPage);
+          // History, on the screen: the revoked row stays, marked Revoked, with no action left on it.
+          await expect(row.getByText('Revoked', { exact: true })).toBeVisible({ timeout: 15_000 });
+          await expect(row.getByRole('button', { name: /^(Revoke|Narrow|Dispute):/ })).toHaveCount(0);
+          // History, from the server: the same id is now revoked, every earlier history row is untouched and still
+          // revoked, and no live guardian relationship is left for the learner.
+          const after = await guardianRelationships(relationshipAdminSeparatePage, GUARDIAN_LEARNER);
+          expect(after.find((r) => r.id === liveId)?.state, 'the revoked relationship is kept as history').toBe('revoked');
+          for (const id of historyBefore) {
+            expect(after.find((r) => r.id === id)?.state, 'an earlier revoked relationship stays revoked history').toBe('revoked');
+          }
+          expect(after.filter((r) => LIVE_RELATIONSHIP_STATES.includes(String(r.state)))).toHaveLength(0);
 
-        // The revoke ended only the learner_relationships row: the legacy student_guardians link is still there.
-        await expectLegacyLink(relationshipAdminSeparatePage, GUARDIAN_LEARNER, guardianUserId);
+          // FR-012: the guardian's NEXT load re-reads the live set and no longer carries the learner.
+          await guardianPage.reload({ waitUntil: 'domcontentloaded' });
+          await expect(guardianPage.getByText(/^Learner [0-9a-f]{8}$/)).toHaveCount(0, { timeout: 30_000 });
+          await expect(guardianPage.getByText('No children linked to your account')).toBeVisible({ timeout: 30_000 });
 
-        // FR-012: the live set no longer names the learner, and neither does the screen built on it ...
-        const live = await liveLearnerSet(guardianPage);
-        expect(live.status).toBe(200);
-        expect(live.items.filter((item) => item.learner_id === GUARDIAN_LEARNER)).toHaveLength(0);
-        await expect(guardianPage.getByText(learnerHeading(GUARDIAN_LEARNER))).toHaveCount(0, { timeout: 30_000 });
-        await expect(guardianPage.getByText('No children linked to your account')).toBeVisible({ timeout: 30_000 });
-
-        // ... and each path the live relationship opened before now refuses the same session, legacy link or not
-        // (R6: "Revoked custody removes relevant access despite an old enrollment consent box").
-        for (const path of disclosurePaths(GUARDIAN_LEARNER)) {
-          const answer = await bffGetJson(guardianPage, path);
-          expect(answer.status, `${path} refuses the revoked guardian`).toBe(403);
-        }
-        // R12 also names grades and finance: with no live relationship left, both refuse the same session.
-        for (const path of [`/finance/students/${GUARDIAN_LEARNER}/summary`, `/grades/student/${GUARDIAN_LEARNER}/stats`]) {
-          const answer = await bffGetJson(guardianPage, path);
-          expect(answer.status, `${path} stays refused`).toBe(403);
-        }
-        // A reload re-reads the live set; nothing cached re-admits the learner (FR-012 "any offline replay").
-        await guardianPage.reload({ waitUntil: 'domcontentloaded' });
-        await expect(guardianPage.getByText('No children linked to your account')).toBeVisible({ timeout: 30_000 });
-        await expectLearnerScopedUrlRefused(guardianPage, GUARDIAN_LEARNER);
-      });
-
-      test('NOT_PROVEN: P3 G-09 (PR #717) the consent representative check after revoke - consent.scoped.* is granted to nobody (Q-09) and the age basis is UNKNOWN (Q-01), so the browser cannot reach that check; only the legacy consent reads are observed', async ({
-        guardianPage,
-      }) => {
-        test.info().annotations.push({
-          type: 'NOT_PROVEN',
-          description:
-            'G-09: consent-authority.helper.ts is reached only through /consents/scoped, whose grants are empty ' +
-            '(consent-scope.capabilities.ts) and whose age basis resolves UNKNOWN (consent-age-basis.ts), so any ' +
-            'refusal there is not attributable to the live relationship. Settled part asserted: R6 - no consent ' +
-            'read or screen of the guardian names the revoked learner.',
+          // And the learner-scoped read is now refused for the same session, not just hidden.
+          const revokedAttendance = await bffGet(guardianPage, `/attendance/stats/student/${GUARDIAN_LEARNER}`);
+          expect(revokedAttendance.status, 'a revoked relationship is refused on the next read').toBe(403);
         });
-        // The legacy consent reads (lib/api/parent/consent.ts issues the first for ParentalConsentPage), made from
-        // the guardian's own session on its home screen.
-        await guardianPage.goto(HOME, { waitUntil: 'domcontentloaded' });
-        await expectAuthenticatedView(guardianPage, HOME, /parent dashboard/i);
-        const { userId: guardianUserId } = await sessionOf(guardianPage);
-        for (const path of [`/parents/${guardianUserId}/consents`, `/parents/${guardianUserId}/consent-records`]) {
-          const answer = await bffGetJson(guardianPage, path);
-          test.info().annotations.push({ type: 'observed', description: `${path} answered ${answer.status}` });
-          expect(bodyNames(answer.json, GUARDIAN_LEARNER), `${path} names no revoked learner`).toBe(false);
-        }
-        await expect(guardianPage.getByText(shortId(GUARDIAN_LEARNER))).toHaveCount(0);
-      });
-    }),
-);
+      }),
+  );
+
+  declareListAJourney(
+    'P3 G-05/G-09 legacy link after revoke',
+    ['guardian', 'relationshipAdmin'],
+    { E2E_GUARDIAN_LEARNER_ID: GUARDIAN_LEARNER },
+    () =>
+      test.describe('P3 guardian journeys: a legacy link never re-admits', () => {
+        test('P3 G-05 (PR #717, R6, R12): after the revoke the surviving legacy link never re-admits the learner on any disclosure path', async ({
+          guardianPage,
+          relationshipAdminSeparatePage,
+        }) => {
+          await guardianPage.goto(HOME, { waitUntil: 'domcontentloaded' });
+          await expectAuthenticatedView(guardianPage, HOME, /parent dashboard/i);
+          const { userId: guardianUserId } = await sessionOf(guardianPage);
+
+          // The revoke ended only the learner_relationships row: the legacy student_guardians link is still there.
+          await expectLegacyLink(relationshipAdminSeparatePage, GUARDIAN_LEARNER, guardianUserId);
+
+          // FR-012: the live set no longer names the learner, and neither does the screen built on it ...
+          const live = await liveLearnerSet(guardianPage);
+          expect(live.status).toBe(200);
+          expect(live.items.filter((item) => item.learner_id === GUARDIAN_LEARNER)).toHaveLength(0);
+          await expect(guardianPage.getByText(learnerHeading(GUARDIAN_LEARNER))).toHaveCount(0, { timeout: 30_000 });
+          await expect(guardianPage.getByText('No children linked to your account')).toBeVisible({ timeout: 30_000 });
+
+          // ... and each path the live relationship opened before now refuses the same session, legacy link or not
+          // (R6: "Revoked custody removes relevant access despite an old enrollment consent box").
+          for (const path of disclosurePaths(GUARDIAN_LEARNER)) {
+            const answer = await bffGetJson(guardianPage, path);
+            expect(answer.status, `${path} refuses the revoked guardian`).toBe(403);
+          }
+          // R12 also names grades and finance: with no live relationship left, both refuse the same session.
+          for (const path of [`/finance/students/${GUARDIAN_LEARNER}/summary`, `/grades/student/${GUARDIAN_LEARNER}/stats`]) {
+            const answer = await bffGetJson(guardianPage, path);
+            expect(answer.status, `${path} stays refused`).toBe(403);
+          }
+          // A reload re-reads the live set; nothing cached re-admits the learner (FR-012 "any offline replay").
+          await guardianPage.reload({ waitUntil: 'domcontentloaded' });
+          await expect(guardianPage.getByText('No children linked to your account')).toBeVisible({ timeout: 30_000 });
+          await expectLearnerScopedUrlRefused(guardianPage, GUARDIAN_LEARNER);
+        });
+
+        test('NOT_PROVEN: P3 G-09 (PR #717) the consent representative check after revoke - consent.scoped.* is granted to nobody (Q-09) and the age basis is UNKNOWN (Q-01), so the browser cannot reach that check; only the legacy consent reads are observed', async ({
+          guardianPage,
+        }) => {
+          test.info().annotations.push({
+            type: 'NOT_PROVEN',
+            description:
+              'G-09: consent-authority.helper.ts is reached only through /consents/scoped, whose grants are empty ' +
+              '(consent-scope.capabilities.ts) and whose age basis resolves UNKNOWN (consent-age-basis.ts), so any ' +
+              'refusal there is not attributable to the live relationship. Settled part asserted: R6 - no consent ' +
+              'read or screen of the guardian names the revoked learner.',
+          });
+          // The legacy consent reads (lib/api/parent/consent.ts issues the first for ParentalConsentPage), made from
+          // the guardian's own session on its home screen.
+          await guardianPage.goto(HOME, { waitUntil: 'domcontentloaded' });
+          await expectAuthenticatedView(guardianPage, HOME, /parent dashboard/i);
+          const { userId: guardianUserId } = await sessionOf(guardianPage);
+          for (const path of [`/parents/${guardianUserId}/consents`, `/parents/${guardianUserId}/consent-records`]) {
+            const answer = await bffGetJson(guardianPage, path);
+            test.info().annotations.push({ type: 'observed', description: `${path} answered ${answer.status}` });
+            expect(bodyNames(answer.json, GUARDIAN_LEARNER), `${path} names no revoked learner`).toBe(false);
+          }
+          await expect(guardianPage.getByText(shortId(GUARDIAN_LEARNER))).toHaveCount(0);
+        });
+      }),
+  );
+});
 
 declareListAJourney(
   'P3 P-02 payer delegated obligations',
@@ -472,7 +538,6 @@ declareListAJourney(
  * (backend/src/identity/identity-FR-020-G-10-guardian-invitation.spec.ts:88), never a role ceiling.
  */
 const GUARDIAN_CEILING_REF = 'guardian-portal';
-const LIVE_RELATIONSHIP_STATES = ['active', 'narrowed'];
 
 declareListAJourney(
   'P3 G-10 guardian invitation',

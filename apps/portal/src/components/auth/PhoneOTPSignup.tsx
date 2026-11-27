@@ -4,7 +4,7 @@ import MailIcon from "@mui/icons-material/Mail";
 import PhoneIcon from "@mui/icons-material/Phone";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +34,7 @@ export function PhoneOTPSignup() {
   const navigate = useNavigate();
 
   const form = useForm<PhoneFormData>({
-    resolver: zodResolver(phoneSchema),
+    resolver: zodFormResolver(phoneSchema),
     defaultValues: {
       phone: "",
       email: "",

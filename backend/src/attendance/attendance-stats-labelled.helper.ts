@@ -73,16 +73,3 @@ export async function studentOrganizationId(
   });
   return row?.organization_id ?? null;
 }
-
-/** The school of a class in this tenant, or null (no policy can bind). */
-export async function classOrganizationId(
-  prisma: Pick<PrismaService, 'classes'>,
-  tenantId: string,
-  classId: string,
-): Promise<string | null> {
-  const row = await prisma.classes.findFirst({
-    where: { id: classId, tenant_id: tenantId },
-    select: { organization_id: true },
-  });
-  return row?.organization_id ?? null;
-}

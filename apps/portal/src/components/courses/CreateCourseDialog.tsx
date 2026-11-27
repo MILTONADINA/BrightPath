@@ -1,5 +1,5 @@
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
@@ -57,7 +57,7 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
   const canCreateCourse = hasRole("admin");
 
   const form = useForm<FormData>({
-    resolver: zodResolver(formSchema),
+    resolver: zodFormResolver(formSchema),
     defaultValues: {
       code: "",
       name: "",

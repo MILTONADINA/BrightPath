@@ -7,7 +7,7 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import Box from "@mui/material/Box";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -52,7 +52,7 @@ export function ShareResourceDialog({ open, onOpenChange }: ShareResourceDialogP
   const [uploading, setUploading] = useState(false);
 
   const form = useForm<FormData>({
-    resolver: zodResolver(schema),
+    resolver: zodFormResolver(schema),
     defaultValues: { title: "", resource_type: "course_material", description: "", tags: "", is_published: false },
   });
 

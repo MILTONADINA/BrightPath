@@ -4,7 +4,7 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodFormResolver } from '@/lib/forms/zodFormResolver';
 import { z } from 'zod';
 
 vi.mock('react-router-dom', async () => {
@@ -68,7 +68,7 @@ const createQC = () => new QueryClient({ defaultOptions: { queries: { retry: fal
 // Wrapper component that provides form context
 function TestWrapper({ testResult = null, isTesting = false, isSaving = false, onTest = vi.fn() }: any) {
   const { register, formState: { errors } } = useForm<EmailFormFields>({
-    resolver: zodResolver(emailFormSchema),
+    resolver: zodFormResolver(emailFormSchema),
     defaultValues: {
       smtpHost: '',
       smtpPort: '587',

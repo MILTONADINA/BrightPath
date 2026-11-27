@@ -37,6 +37,22 @@ export default tseslint.config(
       "no-console": ["error", { allow: ["warn", "error"] }],
       "jsx-a11y/control-has-associated-label": "error",
       "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }],
+      // The locked @hookform/resolvers 4.x zodResolver detects a validation
+      // failure only by Zod 3's `error.errors`; under the installed Zod 4 it
+      // rethrows the ZodError, handleSubmit rejects and no <FormMessage />
+      // renders. Use the Zod 4 adapter instead.
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@hookform/resolvers/zod",
+              message:
+                "zodResolver from @hookform/resolvers/zod does not recognise Zod 4 errors (forms show no validation messages). Use zodFormResolver from '@/lib/forms/zodFormResolver'.",
+            },
+          ],
+        },
+      ],
       // SECURITY (audit F-036): a VITE_-prefixed env var is compiled verbatim
       // into the public client bundle, so any *_KEY / *_SECRET / *_TOKEN read
       // from import.meta.env is an extractable, abusable provider credential.

@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
 import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
 import {
-  assertScopeCoversOrganization,
+  assertScopeCoversResolvedOrganization,
   resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
 import { TIMETABLE_STUDENT_READ_ROLES } from './timetable-policy.roles';
@@ -85,23 +85,25 @@ export class TimetableStudentService {
         TIMETABLE_STUDENT_READ_ROLES,
       ),
     ]);
-    if (!student) return [];
-    assertScopeCoversOrganization(
+    // INV-TENANCY-013: a missing or foreign-tenant learner gets the same 403
+    // as a sibling-school one, so the answer never reveals that an id exists.
+    const organizationId = student?.organization_id;
+    assertScopeCoversResolvedOrganization(
       scope,
-      student.organization_id,
+      organizationId,
       'this student school',
     );
 
     const classSectionId = await this.currentClassSectionId(
       tenantId,
       studentId,
-      student.organization_id,
+      organizationId,
     );
     if (!classSectionId) return [];
 
     const activeTimetableId = await this.activeTimetableId(
       tenantId,
-      student.organization_id,
+      organizationId,
     );
     if (!activeTimetableId) return [];
 

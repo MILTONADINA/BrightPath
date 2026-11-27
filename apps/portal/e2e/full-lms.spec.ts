@@ -24,6 +24,13 @@ import { LMS_ROUTES, expectRouteDeniedByDefault } from './full-lms';
  * Seed needs: the seeded teacher, student and school administrator principals (deploy/selfhost/seed);
  * a teacher with at least one class and course is needed only for the screens to list rows, never to
  * assert a heading. Opt-in and loopback-only exactly like every list A journey (list-a-gate.ts).
+ *
+ * Principal: the school administrator is `seededAdminPage`, seed.sh's role-holding administrator (SYNTH_ADMIN_*
+ * read from the gitignored local accounts file by auth.fixture.ts; auth-principals.ts `seededAdmin`). It is never
+ * E2E_ADMIN_*: the runner exports those as the invited step-up administrator, which holds a role GRANT but no
+ * user_roles row, so the portal's role-label route allowlist refuses it before the screen a journey proves, and a
+ * denial observed with it would prove nothing about the feature boundary.
+ * The teacher and learner journeys use `teacherPage` (seed.sh's teacher) and `studentPage` (E2E_STUDENT_*).
  */
 const MATERIALS_HEADING = /course materials/i;
 
@@ -111,21 +118,21 @@ declareListAJourney('P7 LMS teacher journeys', ['teacher'], {}, () =>
   })
 );
 
-declareListAJourney('P7 LMS administrator journeys', ['admin'], {}, () =>
+declareListAJourney('P7 LMS administrator journeys', ['seededAdmin'], {}, () =>
   test.describe('P7 LMS: administrator journeys', () => {
-    test.beforeEach(async ({ adminPage: page }) => {
+    test.beforeEach(async ({ seededAdminPage: page }) => {
       await skipToursLikeAUser(page);
     });
 
     test('SMOKE (screen opens; proves no requirement row): the video provider approval screen opens and claims no active provider', async ({
-      adminPage: page,
+      seededAdminPage: page,
     }) => {
       await page.goto(LMS_ROUTES.adminVideoProfile, { waitUntil: 'domcontentloaded' });
       await expectAuthenticatedView(page, LMS_ROUTES.adminVideoProfile, /video lessons: provider approval/i);
       await expect(page.getByText(/video is online-only/i)).toBeVisible();
     });
 
-    test('SMOKE (screen opens; proves no requirement row): the school administrator analytics screen opens', async ({ adminPage: page }) => {
+    test('SMOKE (screen opens; proves no requirement row): the school administrator analytics screen opens', async ({ seededAdminPage: page }) => {
       await page.goto(LMS_ROUTES.adminAnalytics, { waitUntil: 'domcontentloaded' });
       await expectAuthenticatedView(page, LMS_ROUTES.adminAnalytics, /advanced analytics/i);
     });

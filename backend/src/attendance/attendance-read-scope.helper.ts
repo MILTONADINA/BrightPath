@@ -7,7 +7,13 @@ import {
   roleRowsAuthorizingCapabilities,
 } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { ATTENDANCE_STAFF_READ_ROLES } from './attendance-access';
+
+export const ATTENDANCE_CLASS_OUT_OF_SCOPE =
+  'Attendance class is outside your scope';
+export const ATTENDANCE_LEARNER_OUT_OF_SCOPE =
+  'Attendance learner is outside your scope';
 
 const SCHOOL_READ_ROLES = new Set([
   'admin',
@@ -23,6 +29,8 @@ const SCHOOL_READ_ROLES = new Set([
 interface AttendanceReadBranch {
   /** The role row's school leaf; null for a tenant-wide role row. */
   organizationId: string | null;
+  /** True for a school-wide role row: no teaching link is required. */
+  schoolWide: boolean;
   classes: Prisma.classesWhereInput;
 }
 
@@ -63,11 +71,16 @@ async function attendanceReadBranches(
       : {};
     const organizationId = row.organization_id ?? null;
     if (SCHOOL_READ_ROLES.has(role)) {
-      branches.push({ organizationId, classes: organization });
+      branches.push({
+        organizationId,
+        schoolWide: true,
+        classes: organization,
+      });
       continue;
     }
     branches.push({
       organizationId,
+      schoolWide: false,
       classes: {
         ...organization,
         OR: [
@@ -156,6 +169,88 @@ export async function assertAttendanceClassReadable(
     },
     select: { id: true },
   });
-  if (!found)
-    throw new ForbiddenException('Attendance class is outside your scope');
+  if (!found) throw new ForbiddenException(ATTENDANCE_CLASS_OUT_OF_SCOPE);
+}
+
+/**
+ * INV-TENANCY-013 (FR-016): the school of a class the caller may read
+ * registers for, resolved by ONE predicate carrying tenant, the caller's
+ * school/teaching branches and the class id. A sibling-school, foreign-tenant
+ * or missing class gets the same 403, and no other school's policy is read.
+ */
+export async function requireAttendanceClassReadableOrganization(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  classId: string,
+  roles: readonly string[] = [],
+): Promise<string> {
+  const found = await prisma.classes.findFirst({
+    where: {
+      id: classId,
+      ...(await attendanceClassReadWhere(prisma, tenantId, userId, roles)),
+    },
+    select: { organization_id: true },
+  });
+  if (!found) throw new ForbiddenException(ATTENDANCE_CLASS_OUT_OF_SCOPE);
+  return found.organization_id;
+}
+
+/**
+ * INV-TENANCY-013 (FR-016): the school of a learner a staff caller may read
+ * attendance for. Each attendance role row contributes its own school; a
+ * teaching row additionally needs the learner enrolled in a class that row
+ * reads registers for. Tenant, branch and learner id are ONE predicate, so a
+ * sibling-school, foreign-tenant or missing learner gets the same 403 and no
+ * other school's policy is read.
+ */
+export async function requireAttendanceStudentReadableOrganization(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  studentId: string,
+  roles: readonly string[] = [],
+): Promise<string> {
+  const branches = await attendanceReadBranches(
+    prisma,
+    tenantId,
+    userId,
+    roles,
+  );
+  const found = branches.length
+    ? await prisma.students.findFirst({
+        where: {
+          id: studentId,
+          tenant_id: tenantId,
+          deleted_at: null,
+          OR: branches.map((branch) => studentBranchWhere(tenantId, branch)),
+        },
+        select: { organization_id: true },
+      })
+    : null;
+  if (!found) throw new ForbiddenException(ATTENDANCE_LEARNER_OUT_OF_SCOPE);
+  return found.organization_id;
+}
+
+function studentBranchWhere(
+  tenantId: string,
+  branch: AttendanceReadBranch,
+): Prisma.studentsWhereInput {
+  const school = branch.organizationId
+    ? { organization_id: branch.organizationId }
+    : {};
+  if (branch.schoolWide) return school;
+  return {
+    ...school,
+    student_enrollments: {
+      some: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        status: { in: ENROLLED_STATUSES },
+        class_sections: {
+          classes: { is: { tenant_id: tenantId, ...branch.classes } },
+        },
+      },
+    },
+  };
 }

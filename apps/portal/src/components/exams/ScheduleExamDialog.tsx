@@ -1,7 +1,7 @@
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import {
   Dialog,
@@ -91,7 +91,7 @@ export default function ScheduleExamDialog({
     : [];
 
   const form = useForm<ScheduleFormData>({
-    resolver: zodResolver(scheduleSchema),
+    resolver: zodFormResolver(scheduleSchema),
     defaultValues: {
       course_offering_id: "",
       exam_venue_id: NO_VENUE,

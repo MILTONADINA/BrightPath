@@ -21,6 +21,10 @@
 # published on http://127.0.0.1:8025 only, so a recorded copy of a recovery link can
 # be read; the SMTP port itself stays on the compose network.
 #
+# Local invitations: INVITATION_CAPTURE_ENABLED below writes invitation setup links to
+# /tmp/bp-invitations.jsonl in the backend container (tenant mail stays denied until a
+# signed release profile and provider headroom exist). Recovery links still reach Mailpit.
+#
 # Cloudflare Tunnel is excluded by profile (no token here).
 
 services:
@@ -80,6 +84,18 @@ services:
       SMTP_USER: ""
       SMTP_PASS: ""
       MAIL_FROM: "BrightPath <noreply@bp-staging.localhost>"
+      # Local invitation capture (P1 #2). An invitation is a TENANT message: its
+      # effect boundary has no provider headroom and no signed release profile
+      # yet (api-replay.module.ts), so it is never mailed here and, without this
+      # capture, issuing answers 409. The setup link is written to this file in
+      # the backend container instead; seed/e2e-principals.mjs and the portal
+      # list A / P3 journeys read it with `docker exec`. Recovery links are
+      # SYSTEM messages and still go to Mailpit only; capture never sees them.
+      # Development/test only: a release-restricted runtime refuses to boot with
+      # capture enabled (invitation-capture-delivery.adapter.ts). The file holds
+      # credentials and lives only inside the container.
+      INVITATION_CAPTURE_ENABLED: "true"
+      INVITATION_CAPTURE_FILE: /tmp/bp-invitations.jsonl
     volumes:
       - ./staging/certs/ca.pem:/run/bp-staging/ca.pem:ro
       # Bind the two public files one by one, never the root directory: the root also holds

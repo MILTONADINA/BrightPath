@@ -1,5 +1,5 @@
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodFormResolver } from '@/lib/forms/zodFormResolver';
 import { assetSchema, assetPriceText, type AssetFormData } from './assetSchema';
 import { toAssetPayload } from './assetPayload';
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,7 @@ export function AssetForm({ asset, onSuccess }: { asset?: Asset; onSuccess: () =
     const isPending = createAsset.isPending || updateAsset.isPending;
 
     const form = useForm<AssetFormData>({
-        resolver: zodResolver(assetSchema),
+        resolver: zodFormResolver(assetSchema),
         defaultValues: asset
             ? {
                 asset_name: asset.asset_name ?? '',

@@ -1,4 +1,16 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Query, Request, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -14,7 +26,11 @@ import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { LMS_QUIZ_STAFF_ROLES, requireLmsIdempotencyKey, type LmsQuizJourneyRequest } from './lms-quiz-journey.helper';
+import {
+  LMS_QUIZ_STAFF_ROLES,
+  requireLmsIdempotencyKey,
+  type LmsQuizJourneyRequest,
+} from './lms-quiz-journey.helper';
 import { LmsQuizJourneyPublishService } from './lms-quiz-journey-publish.service';
 import { LmsQuizJourneyReadService } from './lms-quiz-journey-read.service';
 import { LmsQuizJourneyStaffService } from './lms-quiz-journey-staff.service';
@@ -43,7 +59,10 @@ export class LmsQuizJourneyController {
   @Get('quizzes')
   @ApiOperation(doc.LIST_QUIZZES_OPERATION)
   @ApiOkResponse(doc.LIST_QUIZZES_OK)
-  listQuizzes(@Request() req: LmsQuizJourneyRequest, @Query() query: dtos.LmsQuizJourneyListQueryDto) {
+  listQuizzes(
+    @Request() req: LmsQuizJourneyRequest,
+    @Query() query: dtos.LmsQuizJourneyListQueryDto,
+  ) {
     return routes.listQuizzes(this.reads, req, query);
   }
 

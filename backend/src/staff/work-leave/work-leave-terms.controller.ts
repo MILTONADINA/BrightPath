@@ -111,7 +111,13 @@ export class WorkLeaveTermsController {
     @Body() body: WorkLeaveNoticeAcknowledgementDto,
     @Req() req: Request,
   ): Promise<WLRes.StaffWorkLeaveNoticeAcknowledgementResponseDto> {
-    return acknowledgeNotice(this.ctx.deps, actorOf(req), staffId, version, body);
+    return acknowledgeNotice(
+      this.ctx.deps,
+      actorOf(req),
+      staffId,
+      version,
+      body,
+    );
   }
 
   @Post('schedules')

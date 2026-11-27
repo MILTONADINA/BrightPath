@@ -28,7 +28,10 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { HrPrototypeContained } from '../hr-prototype-containment.guard';
-import { WorkLeaveDepsProvider, actorOf } from '../work-leave/work-leave-deps.provider';
+import {
+  WorkLeaveDepsProvider,
+  actorOf,
+} from '../work-leave/work-leave-deps.provider';
 import {
   cancelLeaveRequest,
   createLeaveRequest,
@@ -73,7 +76,10 @@ export class LeaveController {
   @ApiOperation(Docs.CREATE_REQUEST_OPERATION)
   @ApiCreatedResponse(Docs.CREATE_REQUEST_CREATED)
   @ApiConflictResponse(Docs.CREATE_REQUEST_CONFLICT)
-  createRequest(@Body() body: WorkLeaveCreateLeaveRequestDto, @Req() req: Request) {
+  createRequest(
+    @Body() body: WorkLeaveCreateLeaveRequestDto,
+    @Req() req: Request,
+  ) {
     return createLeaveRequest(this.ctx.deps, actorOf(req), body);
   }
 
@@ -117,7 +123,10 @@ export class LeaveController {
   @HrPrototypeContained('staff.leave.balance.read')
   @ApiOperation(Docs.GET_BALANCE_OPERATION)
   @ApiOkResponse(Docs.GET_BALANCE_OK)
-  getBalance(@Param('staffId', ParseUUIDPipe) staffId: string, @Req() req: Request) {
+  getBalance(
+    @Param('staffId', ParseUUIDPipe) staffId: string,
+    @Req() req: Request,
+  ) {
     return readLedgerBalance(this.ctx.deps, actorOf(req), staffId);
   }
 }

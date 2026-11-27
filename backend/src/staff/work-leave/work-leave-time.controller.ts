@@ -65,7 +65,10 @@ export class WorkLeaveTimeController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation(Docs.MANUAL_OPERATION)
   @ApiCreatedResponse(Docs.MANUAL_CREATED)
-  manual(@Body() body: WorkLeaveManualObservationDto, @Req() req: Request): Promise<WLRes.StaffWorkLeaveTimeObservationResponseDto> {
+  manual(
+    @Body() body: WorkLeaveManualObservationDto,
+    @Req() req: Request,
+  ): Promise<WLRes.StaffWorkLeaveTimeObservationResponseDto> {
     return recordManualObservation(this.ctx.deps, actorOf(req), body);
   }
 
@@ -91,22 +94,41 @@ export class WorkLeaveTimeController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation(Docs.LOCATION_OPERATION)
   @ApiCreatedResponse(Docs.LOCATION_CREATED)
-  location(@Body() body: WorkLeaveRestrictedObservationDto, @Req() req: Request): Promise<WLRes.StaffWorkLeaveTimeObservationResponseDto> {
-    return recordRestrictedObservation(this.ctx.deps, actorOf(req), 'LOCATION', body);
+  location(
+    @Body() body: WorkLeaveRestrictedObservationDto,
+    @Req() req: Request,
+  ): Promise<WLRes.StaffWorkLeaveTimeObservationResponseDto> {
+    return recordRestrictedObservation(
+      this.ctx.deps,
+      actorOf(req),
+      'LOCATION',
+      body,
+    );
   }
 
   @Post('time-observations/biometric')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation(Docs.BIOMETRIC_OPERATION)
   @ApiCreatedResponse(Docs.BIOMETRIC_CREATED)
-  biometric(@Body() body: WorkLeaveRestrictedObservationDto, @Req() req: Request): Promise<WLRes.StaffWorkLeaveTimeObservationResponseDto> {
-    return recordRestrictedObservation(this.ctx.deps, actorOf(req), 'BIOMETRIC', body);
+  biometric(
+    @Body() body: WorkLeaveRestrictedObservationDto,
+    @Req() req: Request,
+  ): Promise<WLRes.StaffWorkLeaveTimeObservationResponseDto> {
+    return recordRestrictedObservation(
+      this.ctx.deps,
+      actorOf(req),
+      'BIOMETRIC',
+      body,
+    );
   }
 
   @Get('time-observations/days')
   @ApiOperation(Docs.DAYS_OPERATION)
   @ApiOkResponse(Docs.DAYS_OK)
-  days(@Query() query: WorkLeaveDayQueryDto, @Req() req: Request): Promise<WLRes.StaffWorkLeaveDaysResponseDto> {
+  days(
+    @Query() query: WorkLeaveDayQueryDto,
+    @Req() req: Request,
+  ): Promise<WLRes.StaffWorkLeaveDaysResponseDto> {
     return readDays(this.ctx.deps, actorOf(req), query);
   }
 

@@ -1,8 +1,28 @@
-import { Body, Controller, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Request, UseGuards } from '@nestjs/common';
 import {
-  ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiCreatedResponse,
-  ApiForbiddenResponse, ApiHeader, ApiNotFoundResponse, ApiOkResponse, ApiOperation,
-  ApiParam, ApiTags,
+  Body,
+  Controller,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiHeader,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
 } from '@nestjs/swagger';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -10,9 +30,16 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import * as recordDtos from './dto/capture-record.dto';
 import * as remarkDtos from './dto/capture-remark.dto';
 import * as signalDtos from './dto/capture-signal.dto';
-import { TertiaryAttendanceAdmissionGuard, TertiaryAttendanceOperation } from './tertiary-attendance-admission.service';
+import {
+  TertiaryAttendanceAdmissionGuard,
+  TertiaryAttendanceOperation,
+} from './tertiary-attendance-admission.service';
 import { TertiaryAttendanceCaptureService } from './tertiary-attendance-capture.service';
-import { CAPTURE_OPERATIONS, TERTIARY_ATTENDANCE_CAPTURE_ROLES, captureActor } from './tertiary-attendance-capture-flow.helper';
+import {
+  CAPTURE_OPERATIONS,
+  TERTIARY_ATTENDANCE_CAPTURE_ROLES,
+  captureActor,
+} from './tertiary-attendance-capture-flow.helper';
 import * as doc from './tertiary-attendance-capture.controller.swagger';
 
 /**
@@ -45,7 +72,11 @@ export class TertiaryAttendanceCaptureController {
     @Headers('idempotency-key') key?: string,
     @Headers('x-idempotency-key') legacyKey?: string,
   ): Promise<signalDtos.TertiaryAttendanceCaptureSignalResultDto> {
-    return this.capture.submitSignal(captureActor(req, key, legacyKey), id, dto);
+    return this.capture.submitSignal(
+      captureActor(req, key, legacyKey),
+      id,
+      dto,
+    );
   }
 
   @Post('sessions/:id/records')
@@ -63,7 +94,11 @@ export class TertiaryAttendanceCaptureController {
     @Headers('idempotency-key') key?: string,
     @Headers('x-idempotency-key') legacyKey?: string,
   ): Promise<recordDtos.TertiaryAttendanceCaptureRecordResultDto> {
-    return this.capture.commitRecord(captureActor(req, key, legacyKey), id, dto);
+    return this.capture.commitRecord(
+      captureActor(req, key, legacyKey),
+      id,
+      dto,
+    );
   }
 
   @Post('records/:id/corrections')
@@ -81,7 +116,11 @@ export class TertiaryAttendanceCaptureController {
     @Headers('idempotency-key') key?: string,
     @Headers('x-idempotency-key') legacyKey?: string,
   ): Promise<recordDtos.TertiaryAttendanceCaptureRecordResultDto> {
-    return this.capture.correctRecord(captureActor(req, key, legacyKey), id, dto);
+    return this.capture.correctRecord(
+      captureActor(req, key, legacyKey),
+      id,
+      dto,
+    );
   }
 
   @Put('records/:id/remark')

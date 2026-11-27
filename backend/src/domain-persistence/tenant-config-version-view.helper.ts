@@ -26,7 +26,11 @@ export const VERSION_SELECT = {
 } as const;
 
 export function scoped(row: VersionRow) {
-  return { ...row, tenantId: row.tenant_id, organizationId: row.organization_id };
+  return {
+    ...row,
+    tenantId: row.tenant_id,
+    organizationId: row.organization_id,
+  };
 }
 
 export function versionConflict(): DomainException {
@@ -36,7 +40,9 @@ export function versionConflict(): DomainException {
   );
 }
 
-export function versionView(row: VersionRow): DomainPersistenceTenantConfigVersionView {
+export function versionView(
+  row: VersionRow,
+): DomainPersistenceTenantConfigVersionView {
   return {
     key: row.key,
     organization_id: row.organization_id,

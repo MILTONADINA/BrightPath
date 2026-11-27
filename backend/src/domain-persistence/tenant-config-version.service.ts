@@ -26,7 +26,12 @@ import {
   tenantConfigValueValid,
 } from './tenant-config-registry.helper';
 import { assertTenantAcceptsNewEffects } from './tenant-effect-gate.helper';
-import { scoped, VERSION_SELECT, versionConflict, versionView } from './tenant-config-version-view.helper';
+import {
+  scoped,
+  VERSION_SELECT,
+  versionConflict,
+  versionView,
+} from './tenant-config-version-view.helper';
 
 /**
  * BP-TENANT-CONFIG-VERSION-001 (feature 14): a tenant override is a separate,
@@ -69,9 +74,15 @@ export class TenantConfigVersionService {
     });
     if (prior) {
       // Another school's row under the same intent is never projected.
-      const principal = principalForVerifiedSchool(actor.tenantId, actor.scope, scope.organization_id);
+      const principal = principalForVerifiedSchool(
+        actor.tenantId,
+        actor.scope,
+        scope.organization_id,
+      );
       const op = 'settings.tenant-config.put.replay' as const;
-      const view = discloseOrCount(op, principal, scoped(prior), true, (r) => versionView(r));
+      const view = discloseOrCount(op, principal, scoped(prior), true, (r) =>
+        versionView(r),
+      );
       if (!view || prior.request_digest !== digest) throw intentReused();
       return view;
     }
@@ -80,7 +91,9 @@ export class TenantConfigVersionService {
     );
     try {
       return await this.prisma.$transaction(async (tx) => {
-        await assertTenantAcceptsNewEffects(tx, scope.tenant_id, { kind: 'session' });
+        await assertTenantAcceptsNewEffects(tx, scope.tenant_id, {
+          kind: 'session',
+        });
         const latest = await tx.tenant_config_versions.findFirst({
           where: { ...scope, key },
           orderBy: { version: 'desc' },
@@ -137,12 +150,20 @@ export class TenantConfigVersionService {
       orderBy: [{ effective_from: 'desc' }, { version: 'desc' }],
       select: VERSION_SELECT,
     });
-    const principal = { tenantId: scope.tenantId, organizationIds: [scope.organizationId] };
+    const principal = {
+      tenantId: scope.tenantId,
+      organizationIds: [scope.organizationId],
+    };
     const op = 'settings.tenant-config.effective' as const;
-    return discloseOrCount(op, principal, row && scoped(row), true, (r) => versionView(r));
+    return discloseOrCount(op, principal, row && scoped(row), true, (r) =>
+      versionView(r),
+    );
   }
 
-  private async resolveScope(actor: DomainPersistenceActor, organizationId: string) {
+  private async resolveScope(
+    actor: DomainPersistenceActor,
+    organizationId: string,
+  ) {
     if (!scopeCoversOrganization(actor.scope, organizationId)) {
       throw persistenceNotFound('School');
     }

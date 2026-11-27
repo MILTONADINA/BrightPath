@@ -28,7 +28,10 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { rolesForDomainPersistenceCapability as rolesFor } from '../common/capabilities/domain-persistence.capabilities';
 import { domainPersistenceOperator } from './domain-persistence-identity.helper';
-import { LIFECYCLE_THROTTLE, PROVISION_THROTTLE } from './domain-persistence-throttle';
+import {
+  LIFECYCLE_THROTTLE,
+  PROVISION_THROTTLE,
+} from './domain-persistence-throttle';
 import {
   DomainPersistenceProvisionIntentParamsDto,
   DomainPersistenceProvisionTenantDto,
@@ -47,7 +50,9 @@ import * as docs from './tenant-platform-lifecycle.swagger';
  * The subject-owner recovery read is not wired (open question: no subject
  * proof contract for status reads), so only operators reach it.
  */
-const PROVISIONING_OPERATOR = Object.freeze({ catalogueClasses: ['PROVISIONING'] as const });
+const PROVISIONING_OPERATOR = Object.freeze({
+  catalogueClasses: ['PROVISIONING'] as const,
+});
 
 /**
  * Feature 14 platform-operator control plane: tenant provisioning (status and
@@ -75,8 +80,14 @@ export class TenantPlatformLifecycleController {
   @ApiCreatedResponse(docs.PROVISION_CREATED)
   @ApiConflictResponse(docs.PROVISION_CONFLICT)
   @ApiUnprocessableEntityResponse(docs.PROVISION_UNPROCESSABLE)
-  provision(@Req() req: RoleScopedRequest, @Body() dto: DomainPersistenceProvisionTenantDto) {
-    return this.provisioning.provision(domainPersistenceOperator(req).actorId, dto);
+  provision(
+    @Req() req: RoleScopedRequest,
+    @Body() dto: DomainPersistenceProvisionTenantDto,
+  ) {
+    return this.provisioning.provision(
+      domainPersistenceOperator(req).actorId,
+      dto,
+    );
   }
 
   @Get('provision/:intentId')
@@ -101,7 +112,11 @@ export class TenantPlatformLifecycleController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: DomainPersistenceArchiveTenantDto,
   ) {
-    return this.lifecycle.archive(domainPersistenceOperator(req).actorId, id, dto);
+    return this.lifecycle.archive(
+      domainPersistenceOperator(req).actorId,
+      id,
+      dto,
+    );
   }
 
   @Post(':id/restore')
@@ -117,6 +132,10 @@ export class TenantPlatformLifecycleController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: DomainPersistenceRestoreTenantDto,
   ) {
-    return this.lifecycle.restore(domainPersistenceOperator(req).actorId, id, dto);
+    return this.lifecycle.restore(
+      domainPersistenceOperator(req).actorId,
+      id,
+      dto,
+    );
   }
 }

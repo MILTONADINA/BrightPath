@@ -48,10 +48,13 @@ export function DirectionProvider({ children }: { children: ReactNode }) {
     const load = (userId: string | null) => {
       if (userId === loadedFor) return;
       loadedFor = userId;
+      // A shared device: the next principal never sees the previous tenant's
+      // branding, and a late answer for an earlier principal is discarded.
+      setTenantBranding(undefined);
       if (userId === null) return;
       void fetchTenantConfigTable()
         .then((config: unknown) => {
-          if (!active || !config || typeof config !== "object") return;
+          if (!active || loadedFor !== userId || !config || typeof config !== "object") return;
           const stored = config as Record<string, unknown>;
           setTenantBranding({
             primaryColor: typeof stored.primary_color === "string" ? stored.primary_color : undefined,

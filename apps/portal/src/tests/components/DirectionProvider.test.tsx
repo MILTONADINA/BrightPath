@@ -102,4 +102,41 @@ describe('DirectionProvider tenant branding', () => {
     emit('SIGNED_IN', { userId: 'user-2' });
     expect(fetchTenantConfigTable).toHaveBeenCalledTimes(2);
   });
+  it('drops the previous tenant branding on sign-out so the next user on a shared device sees the neutral theme', async () => {
+    vi.mocked(fetchTenantConfigTable).mockResolvedValue({ primary_color: '#0066cc' } as never);
+    render(<DirectionProvider><div>child</div></DirectionProvider>);
+    await waitFor(() => {
+      expect(createAppTheme).toHaveBeenLastCalledWith('light', {
+        primaryColor: '#0066cc',
+        secondaryColor: undefined,
+      }, 'ltr');
+    });
+
+    emit('SIGNED_OUT', null);
+
+    expect(createAppTheme).toHaveBeenLastCalledWith('light', undefined, 'ltr');
+  });
+
+  it('never applies a late branding answer for a principal that has already changed', async () => {
+    let answerFirst: (value: unknown) => void = () => undefined;
+    vi.mocked(fetchTenantConfigTable)
+      .mockReturnValueOnce(new Promise((resolve) => { answerFirst = resolve; }) as never)
+      .mockResolvedValueOnce({ primary_color: '#22aa22' } as never);
+    render(<DirectionProvider><div>child</div></DirectionProvider>);
+
+    emit('SIGNED_OUT', null);
+    emit('SIGNED_IN', { userId: 'user-2' });
+    await waitFor(() => {
+      expect(createAppTheme).toHaveBeenLastCalledWith('light', {
+        primaryColor: '#22aa22',
+        secondaryColor: undefined,
+      }, 'ltr');
+    });
+    await act(async () => { answerFirst({ primary_color: '#0066cc' }); await Promise.resolve(); });
+
+    expect(createAppTheme).toHaveBeenLastCalledWith('light', {
+      primaryColor: '#22aa22',
+      secondaryColor: undefined,
+    }, 'ltr');
+  });
 });

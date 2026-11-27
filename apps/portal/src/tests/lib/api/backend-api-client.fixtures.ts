@@ -16,7 +16,8 @@ const webSession = vi.hoisted(() => ({
   status: vi.fn(async () => ({ userId: 'user-1' })),
   refresh: vi.fn(async () => ({ userId: 'user-1' })),
   logout: vi.fn(async () => undefined),
-  listener: undefined as ((event: string) => void) | undefined,
+  principal: null as { userId: string } | null,
+  listener: undefined as ((event: string, principal?: { userId: string } | null) => void) | undefined,
 }));
 
 // Mock supabase to avoid real network calls
@@ -35,10 +36,11 @@ vi.mock('@/contexts/auth-helpers', () => ({ flushClientSessionData }));
 
 vi.mock('@/lib/api/auth/web-session', () => ({
   currentCsrfToken: () => webSession.csrf,
+  currentWebSessionPrincipal: () => webSession.principal,
   webSessionStatus: (...args: Parameters<typeof webSession.status>) => webSession.status(...args),
   webSessionRefresh: (...args: Parameters<typeof webSession.refresh>) => webSession.refresh(...args),
   webSessionLogout: (...args: Parameters<typeof webSession.logout>) => webSession.logout(...args),
-  onWebSessionChange: (cb: (event: string) => void) => {
+  onWebSessionChange: (cb: (event: string, principal?: { userId: string } | null) => void) => {
     webSession.listener = cb;
     return () => undefined;
   },

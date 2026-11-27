@@ -8,7 +8,9 @@
 import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { getPublicRoutes } from '@/routes/public.routes';
-import { PUBLIC_EXACT_PATHS, PUBLIC_PREFIX_ROUTES, isPublicRoutePath } from '@/lib/auth/public-route-paths';
+import {
+  PUBLIC_EXACT_PATHS, PUBLIC_PREFIX_ROUTES, isCeremonyLinkPath, isPublicRoutePath,
+} from '@/lib/auth/public-route-paths';
 
 function PublicMarker({ children }: { children: ReactNode }) {
   return <>{children}</>;
@@ -61,5 +63,24 @@ describe('public route paths (terminal-401 exemption)', () => {
     expect(isPublicRoutePath('/reset-password/')).toBe(true);
     expect(isPublicRoutePath('/reset-password-admin')).toBe(false);
     expect(isPublicRoutePath('/authx')).toBe(false);
+  });
+  it('fails safe (not public) for lookalike, doubled, upper-case and encoded paths', () => {
+    for (const path of [
+      '/auth/mfa', '/auth/callback', '/acceptance', '//auth', '//reset-password', '/RESET-PASSWORD',
+      '/Auth', '/%61uth', '/reset-password%2F..%2Fadmin', '/reset-password/x', '/help/x',
+      '/accept-invitation-admin', '/verify-certificate', '/verify-certificate/',
+    ]) {
+      expect(isPublicRoutePath(path), path).toBe(false);
+    }
+  });
+
+  it('keeps the visitor only on single-use link routes, each of which is public', () => {
+    for (const path of ['/auth', '/auth/recovery', '/auth/setup', '/reset-password', '/accept', '/accept-invitation', '/accept-invitation/abc', '/reset-password/']) {
+      expect(isCeremonyLinkPath(path), path).toBe(true);
+      expect(isPublicRoutePath(path), path).toBe(true);
+    }
+    for (const path of ['/', '/help', '/privacy', '/terms', '/contact', '/security-info', '/forbidden', '/verify-certificate/abc', '/dashboard', '/auth/mfa']) {
+      expect(isCeremonyLinkPath(path), path).toBe(false);
+    }
   });
 });

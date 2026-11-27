@@ -43,6 +43,7 @@ describe('terminal 401 handling by route', () => {
     webSession.refresh.mockReset();
     webSession.logout.mockReset();
     webSession.logout.mockResolvedValue(undefined);
+    webSession.principal = null;
     // Re-arms the handler after an earlier case ran its one-shot cleanup.
     webSession.listener?.('SIGNED_IN');
   });
@@ -116,5 +117,83 @@ describe('terminal 401 handling by route', () => {
     expect(flushClientSessionData).toHaveBeenCalledOnce();
     expect(webSession.logout).toHaveBeenCalledOnce();
     expect(assign).toHaveBeenCalledWith('/auth');
+  });
+  // CTO review: a principal revoked while a public route is displayed is a
+  // revocation, not the anonymous answer (feature 42 FR-018; UX_SPEC
+  // "Unauthorized/revoked"). The refresh fence clears the live principal
+  // before the terminal 401 arrives, so the tab must remember it held one.
+  const revokeSignedInPrincipal = () => {
+    webSession.listener?.('SIGNED_IN', { userId: 'user-1' });
+    webSession.listener?.('SIGNED_OUT', null);
+    webSession.refresh.mockResolvedValue(null as never);
+  };
+
+  it.each(['/', '/help', '/privacy', '/forbidden'])(
+    'a signed-in principal revoked on public %s is purged, signed out and sent to /auth',
+    async (pathname) => {
+      at(pathname);
+      revokeSignedInPrincipal();
+
+      const rejection = await backendApi.get('/students', { adapter: unauthorizedAdapter() }).catch((e: unknown) => e);
+
+      expect((rejection as Unauthorized).response.status).toBe(401);
+      expect(flushClientSessionData).toHaveBeenCalledOnce();
+      expect(webSession.logout).toHaveBeenCalledOnce();
+      expect(assign).toHaveBeenCalledExactlyOnceWith('/auth');
+    },
+  );
+
+  it.each(['/reset-password', '/auth/setup', '/accept-invitation/abc'])(
+    'a signed-in principal revoked on link route %s is purged but keeps the unused link page',
+    async (pathname) => {
+      at(pathname);
+      revokeSignedInPrincipal();
+
+      await backendApi.get('/students', { adapter: unauthorizedAdapter() }).catch((e: unknown) => e);
+
+      expect(flushClientSessionData).toHaveBeenCalledOnce();
+      expect(webSession.logout).toHaveBeenCalledOnce();
+      expect(assign).not.toHaveBeenCalled();
+    },
+  );
+
+  it('a principal still present when the 401 survives its refresh on a public route is purged', async () => {
+    at('/help');
+    webSession.principal = { userId: 'user-1' };
+    webSession.refresh.mockResolvedValue({ userId: 'user-1' });
+
+    await backendApi.get('/students', { adapter: unauthorizedAdapter() }).catch((e: unknown) => e);
+
+    expect(flushClientSessionData).toHaveBeenCalledOnce();
+    expect(assign).toHaveBeenCalledWith('/auth');
+  });
+
+  it('after a purge kept the link page, a later protected-route 401 still leaves for /auth', async () => {
+    at('/reset-password');
+    revokeSignedInPrincipal();
+    await backendApi.get('/students', { adapter: unauthorizedAdapter() }).catch((e: unknown) => e);
+    expect(assign).not.toHaveBeenCalled();
+
+    at('/dashboard');
+    await backendApi.get('/students', { adapter: unauthorizedAdapter() }).catch((e: unknown) => e);
+
+    expect(flushClientSessionData).toHaveBeenCalledOnce();
+    expect(assign).toHaveBeenCalledExactlyOnceWith('/auth');
+  });
+
+  it('after a revoked principal is purged, an anonymous 401 on /reset-password is ignored again', async () => {
+    at('/help');
+    revokeSignedInPrincipal();
+    await backendApi.get('/students', { adapter: unauthorizedAdapter() }).catch((e: unknown) => e);
+    // A later sign-in elsewhere re-arms the handler without a principal on this tab.
+    webSession.listener?.('SIGNED_IN');
+    vi.clearAllMocks();
+
+    at('/reset-password');
+    await backendApi.get('/organization/config/detailed', { adapter: unauthorizedAdapter() }).catch((e: unknown) => e);
+
+    expect(flushClientSessionData).not.toHaveBeenCalled();
+    expect(webSession.logout).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
   });
 });

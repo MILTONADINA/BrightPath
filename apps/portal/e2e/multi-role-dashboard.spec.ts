@@ -37,7 +37,7 @@ test.describe('Multi-Role Dashboard Stability', () => {
     // A release build leaves /parent/* and /student/* out of
     // FIRST_SCHOOL_PORTAL_V1, and feature 13 says "Absent routes answer like
     // unknown routes (`404`)": the anonymous visitor gets the same not-found
-    // page as any unknown path, never a sign-in redirect that would confirm
+    // page that every unknown path gets, never a sign-in redirect that would confirm
     // the route exists. Where the route is mounted, the guard sends the
     // anonymous visitor to sign-in. Either way no role content is shown.
     const absentFromBuild = !portalRouteInBuild(route, E2E_BUILD_MODE);

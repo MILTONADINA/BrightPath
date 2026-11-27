@@ -80,10 +80,52 @@ export const FOREIGN_SCOPE: ActorOrganizationScope = {
   organizationIds: [OTHER_ORG],
 };
 
-type Row = Record<string, any>;
+type Row = Record<string, unknown>;
+
+/** The placement row with the relations the services read through it. */
+interface PlacementRow extends Row {
+  id: string;
+  tenant_id: string;
+  status: string;
+  placement_version: number;
+  students: { organization_id: string };
+  student_program_enrollments: Row;
+}
+
+interface DisputeRow extends Row {
+  resolutions: Row[];
+}
+
+interface SchemaRow extends Row {
+  components: Row[];
+}
+
+/** The Prisma where-filters the fake understands, nested relations included. */
+interface Where extends Row {
+  status?: string | { in: string[] };
+  students?: { organization_id?: unknown };
+  industry_attachments?: { students?: { organization_id?: unknown } };
+  resolutions?: { none?: unknown; some?: { outcome?: unknown } };
+  attachment_logbooks?: {
+    attachment_id?: unknown;
+    superseding_entries?: { none?: unknown };
+  };
+}
+
+/** The subset of Prisma delegate arguments the fake models. */
+interface Args {
+  where?: Where;
+  orderBy?: Row;
+  take?: number;
+  distinct?: string[];
+  data?: Row | Row[];
+}
+
+/** Sort columns in the placement tables are numbers, strings or dates. */
+const sortKey = (value: unknown) => value as number | string | Date;
 
 export interface WorldState {
-  placement: Row;
+  placement: PlacementRow;
   student: Row;
   enrollment: Row;
   requirement: Row | null;
@@ -94,9 +136,9 @@ export interface WorldState {
   conflicts: Row[];
   entries: Row[];
   attestations: Row[];
-  disputes: Row[];
+  disputes: DisputeRow[];
   assignments: Row[];
-  schemas: Row[];
+  schemas: SchemaRow[];
   components: Row[];
   outcomes: Row[];
   cases: Row[];
@@ -150,7 +192,7 @@ export function allCurrentEvidence(): Row[] {
  * second (institution) assessor on workplace_safety. Scales, pass rules and
  * roles are data; there is no 0-100 total anywhere in it.
  */
-export function accreditorSchema(id = SCHEMA_V2, version = 2): Row {
+export function accreditorSchema(id = SCHEMA_V2, version = 2): SchemaRow {
   const categorical = {
     scale_kind: 'categorical',
     scale_values: ['competent', 'not_yet_competent'],
@@ -345,13 +387,17 @@ function matches(row: Row, where: Row | undefined): boolean {
   return true;
 }
 
-function sortRows(rows: Row[], orderBy: Row | undefined): Row[] {
+function sortRows<T extends Row>(rows: T[], orderBy: Row | undefined): T[] {
   if (!orderBy || Array.isArray(orderBy)) return rows;
   const [key, dir] = Object.entries(orderBy)[0] ?? [];
   if (!key) return rows;
   const sign = dir === 'desc' ? -1 : 1;
   return [...rows].sort((a, b) =>
-    a[key] > b[key] ? sign : a[key] < b[key] ? -sign : 0,
+    sortKey(a[key]) > sortKey(b[key])
+      ? sign
+      : sortKey(a[key]) < sortKey(b[key])
+        ? -sign
+        : 0,
   );
 }
 
@@ -397,7 +443,7 @@ export function world(options: WorldOptions = {}) {
     return { ...row };
   };
   const findFirst = (list: () => Row[]) =>
-    jest.fn(async ({ where, orderBy }: Row = {}) => {
+    jest.fn(async ({ where, orderBy }: Args = {}) => {
       const hit = sortRows(
         list().filter((r) => matches(r, where)),
         orderBy,
@@ -417,7 +463,7 @@ export function world(options: WorldOptions = {}) {
     });
   };
   const findMany = (list: () => Row[]) =>
-    jest.fn(async ({ where, orderBy, take, distinct }: Row = {}) =>
+    jest.fn(async ({ where, orderBy, take, distinct }: Args = {}) =>
       distinctRows(
         sortRows(
           list().filter((r) => matches(r, where)),
@@ -430,13 +476,13 @@ export function world(options: WorldOptions = {}) {
     );
   const count = (list: () => Row[]) =>
     jest.fn(
-      async ({ where }: Row = {}) =>
+      async ({ where }: Args = {}) =>
         list().filter((r) => matches(r, where)).length,
     );
   const create = (model: string, list: () => Row[]) =>
-    jest.fn(async ({ data }: Row) => insert(model, list, data));
+    jest.fn(async ({ data }: { data: Row }) => insert(model, list, data));
   const updateMany = (list: () => Row[]) =>
-    jest.fn(async ({ where, data }: Row) => {
+    jest.fn(async ({ where, data }: { where?: Where; data: Row }) => {
       const hits = list().filter((r) => matches(r, where));
       hits.forEach((r) => applyData(r, data));
       return { count: hits.length };
@@ -450,7 +496,7 @@ export function world(options: WorldOptions = {}) {
     },
     attachment_logbooks: state.entries.map((e) => ({ ...e })),
   });
-  const placementMatches = (where: Row = {}) =>
+  const placementMatches = (where: Where = {}) =>
     where.id === state.placement.id &&
     where.tenant_id === state.placement.tenant_id &&
     orgAllowed(
@@ -467,14 +513,14 @@ export function world(options: WorldOptions = {}) {
       students: { organization_id: state.placement.students.organization_id },
     },
   });
-  const disputeMatches = (d: Row, where: Row = {}) => {
+  const disputeMatches = (d: DisputeRow, where: Where = {}) => {
     if (!matches(d, where)) return false;
     if (where.resolutions?.none && d.resolutions.length > 0) return false;
     if (where.resolutions?.some) {
       const outcome = where.resolutions.some.outcome;
       if (
         !d.resolutions.some(
-          (r: Row) => outcome === undefined || r.outcome === outcome,
+          (r) => outcome === undefined || r.outcome === outcome,
         )
       )
         return false;
@@ -503,24 +549,26 @@ export function world(options: WorldOptions = {}) {
   const prisma = {
     tenants: { findUnique: jest.fn(async () => null) },
     industry_attachments: {
-      findFirst: jest.fn(async ({ where }: Row = {}) =>
+      findFirst: jest.fn(async ({ where }: Args = {}) =>
         placementMatches(where) ? placementView() : null,
       ),
-      updateMany: jest.fn(async ({ where, data }: Row) => {
-        const p = state.placement;
-        const statusOk =
-          where.status === undefined ||
-          (typeof where.status === 'string'
-            ? where.status === p.status
-            : where.status.in.includes(p.status));
-        const versionOk =
-          where.placement_version === undefined ||
-          where.placement_version === p.placement_version;
-        if (!placementMatches(where) || !statusOk || !versionOk)
-          return { count: 0 };
-        applyData(p, data);
-        return { count: 1 };
-      }),
+      updateMany: jest.fn(
+        async ({ where, data }: { where: Where; data: Row }) => {
+          const p = state.placement;
+          const statusOk =
+            where.status === undefined ||
+            (typeof where.status === 'string'
+              ? where.status === p.status
+              : where.status.in.includes(p.status));
+          const versionOk =
+            where.placement_version === undefined ||
+            where.placement_version === p.placement_version;
+          if (!placementMatches(where) || !statusOk || !versionOk)
+            return { count: 0 };
+          applyData(p, data);
+          return { count: 1 };
+        },
+      ),
     },
     students: { findFirst: findFirst(() => [state.student]) },
     student_program_enrollments: {
@@ -547,14 +595,16 @@ export function world(options: WorldOptions = {}) {
       findMany: findMany(() => state.conflicts),
     },
     user_roles: {
-      findFirst: jest.fn(async ({ where }: Row = {}) =>
-        where.tenant_id === TENANT && state.staff.includes(where.user_id)
+      findFirst: jest.fn(async ({ where = {} }: Args = {}) =>
+        where.tenant_id === TENANT &&
+        typeof where.user_id === 'string' &&
+        state.staff.includes(where.user_id)
           ? { id: `role-${where.user_id}` }
           : null,
       ),
     },
     attachment_logbooks: {
-      findFirst: jest.fn(async ({ where }: Row = {}) => {
+      findFirst: jest.fn(async ({ where = {} }: Args = {}) => {
         const orgFilter = where.industry_attachments?.students?.organization_id;
         if (!orgAllowed(orgFilter, state.placement.students.organization_id))
           return null;
@@ -570,11 +620,11 @@ export function world(options: WorldOptions = {}) {
       create: create('placement_log_attestations', () => state.attestations),
     },
     placement_log_disputes: {
-      findFirst: jest.fn(async ({ where }: Row = {}) => {
+      findFirst: jest.fn(async ({ where }: Args = {}) => {
         const hit = state.disputes.find((d) => disputeMatches(d, where));
         return hit ? { ...hit } : null;
       }),
-      findMany: jest.fn(async ({ where, take }: Row = {}) =>
+      findMany: jest.fn(async ({ where, take }: Args = {}) =>
         state.disputes
           .filter((d) => disputeMatches(d, where))
           .slice(0, take ?? undefined)
@@ -591,7 +641,7 @@ export function world(options: WorldOptions = {}) {
       ),
     },
     placement_assessment_schemas: {
-      findFirst: jest.fn(async ({ where }: Row = {}) => {
+      findFirst: jest.fn(async ({ where }: Args = {}) => {
         const hit = sortRows(
           state.schemas.filter((s) => matches(s, where)),
           { schema_version: 'desc' },
@@ -602,8 +652,8 @@ export function world(options: WorldOptions = {}) {
     placement_assessment_components: {
       findMany: findMany(() => state.components),
       count: count(() => state.components),
-      createManyAndReturn: jest.fn(async ({ data }: Row) =>
-        (data as Row[]).map((d) =>
+      createManyAndReturn: jest.fn(async ({ data }: { data: Row[] }) =>
+        data.map((d) =>
           insert('placement_assessment_components', () => state.components, d),
         ),
       ),
@@ -744,12 +794,10 @@ export async function detailsOf(promise: Promise<unknown>): Promise<Row> {
 /** Every write that would complete the placement. */
 export function completionWrites(w: World): unknown[] {
   const writes: unknown[] = [];
-  for (const [args] of w.prisma.industry_attachments.updateMany.mock
-    .calls as Row[][]) {
+  for (const [args] of w.prisma.industry_attachments.updateMany.mock.calls) {
     if (args?.data?.status === 'completed') writes.push(args);
   }
-  for (const [args] of w.prisma.placement_outcomes.create.mock
-    .calls as Row[][]) {
+  for (const [args] of w.prisma.placement_outcomes.create.mock.calls) {
     if (args?.data?.outcome_kind === 'completed') writes.push(args);
   }
   return writes;
@@ -775,7 +823,7 @@ export function expectTenantAndSchoolScoped(w: World): void {
     for (const [method, fn] of Object.entries(
       methods as Record<string, jest.Mock>,
     )) {
-      for (const [args] of fn.mock.calls as Row[][]) {
+      for (const [args] of fn.mock.calls as Args[][]) {
         if (args?.where)
           expect({ model, method, tenant: args.where.tenant_id }).toEqual({
             model,
@@ -783,11 +831,11 @@ export function expectTenantAndSchoolScoped(w: World): void {
             tenant: TENANT,
           });
         const data = args?.data;
-        for (const d of (Array.isArray(data)
+        for (const d of Array.isArray(data)
           ? data
           : data && method !== 'updateMany'
             ? [data]
-            : []) as Row[]) {
+            : []) {
           expect({ model, tenant: d.tenant_id }).toEqual({
             model,
             tenant: TENANT,
@@ -802,10 +850,10 @@ export function expectTenantAndSchoolScoped(w: World): void {
     }
   }
   const schoolFilters = [
-    ...(w.prisma.industry_attachments.findFirst.mock.calls as Row[][]).map(
+    ...w.prisma.industry_attachments.findFirst.mock.calls.map(
       ([a]) => a?.where?.students,
     ),
-    ...(w.prisma.attachment_logbooks.findFirst.mock.calls as Row[][]).map(
+    ...w.prisma.attachment_logbooks.findFirst.mock.calls.map(
       ([a]) => a?.where?.industry_attachments?.students,
     ),
   ].filter((f) => f !== undefined);

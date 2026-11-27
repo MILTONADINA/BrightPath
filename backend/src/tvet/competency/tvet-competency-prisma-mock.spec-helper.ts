@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import type { PrismaService } from '../../prisma/prisma.service';
 import type { TvetCompetencyActor } from './tvet-competency-scope';
 
 /** Raw (jsonb-shaped) rule definition accepted by parseTvetCompetencyRule. */
@@ -60,8 +61,17 @@ const METHODS = [
   'update',
 ] as const;
 
+/** The double: a PrismaService whose every listed model method is a jest.fn. */
+export type TvetPrismaDouble = PrismaService &
+  Record<
+    (typeof MODELS)[number],
+    Record<(typeof METHODS)[number], jest.Mock>
+  > & {
+    $transaction: jest.Mock;
+  };
+
 /** Loose prisma double: every model method is a jest.fn; tx === prisma. */
-export function makeTvetPrisma() {
+export function makeTvetPrisma(): TvetPrismaDouble {
   const prisma: Record<string, unknown> = {};
   for (const m of MODELS) {
     const model: Record<string, jest.Mock> = {};
@@ -69,7 +79,7 @@ export function makeTvetPrisma() {
     prisma[m] = model;
   }
   prisma.$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(prisma));
-  return prisma as any;
+  return prisma as never;
 }
 
 export const SCHOOL = { tenantId: 't1', organizationId: 'org1' };

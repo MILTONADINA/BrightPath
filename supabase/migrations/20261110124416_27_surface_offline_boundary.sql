@@ -21,7 +21,7 @@
 -- End of review declarations.
 BEGIN;
 
---   surface_offline_boundary  CONTROL_PLANE  owner: release authority (feature 27); declared by scripts/migration-review-declarations.json
+--   surface_offline_boundary  PLATFORM_CATALOGUE  owner: release authority (feature 27); declared by scripts/migration-review-declarations.json
 CREATE TABLE IF NOT EXISTS public.surface_offline_boundary (
   id                     uuid           PRIMARY KEY DEFAULT gen_random_uuid(),
   profile_id             text           NOT NULL,

@@ -3111,17 +3111,17 @@
     },
     "exchange_connections": {
       "file": "20261110124404_74_provider_data_exchange.sql",
-      "class": "CONTROL_PLANE",
+      "class": "PLATFORM_CATALOGUE",
       "owner": "platform operations (feature 74)",
       "allowlistClass": "PLATFORM_CONTROL_PLANE",
-      "fact": "operator-reviewed connection catalogue, service_role only, no tenant route (file header and allowlist)"
+      "fact": "global connection catalogue (government exam/registry connections), read-only to tenants: POST /exchange/submissions (ADMIN, PRINCIPAL) reads it in backend/src/export/provider-data-exchange-submission.helper.ts; no tenant route writes it; service_role only"
     },
     "exchange_schema_versions": {
       "file": "20261110124404_74_provider_data_exchange.sql",
-      "class": "CONTROL_PLANE",
+      "class": "PLATFORM_CATALOGUE",
       "owner": "platform operations (feature 74)",
       "allowlistClass": "PLATFORM_CONTROL_PLANE",
-      "fact": "schema/version catalogue per connection, no tenant data, service_role only"
+      "fact": "global schema/version catalogue per connection, read-only to tenants: POST /exchange/submissions (ADMIN, PRINCIPAL) reads it in backend/src/export/provider-data-exchange-submission.helper.ts; no tenant route writes it; service_role only"
     },
     "institution_schema_variants": {
       "file": "20261110124451_24_locale_policy.sql",
@@ -3391,10 +3391,10 @@
     },
     "surface_offline_boundary": {
       "file": "20261110124416_27_surface_offline_boundary.sql",
-      "class": "CONTROL_PLANE",
+      "class": "PLATFORM_CATALOGUE",
       "owner": "release authority (feature 27)",
       "allowlistClass": "PLATFORM_CONTROL_PLANE",
-      "fact": "offline-boundary projection of the release profile, no tenant or school data"
+      "fact": "global offline-boundary projection of the release profile, no tenant or school data, read-only to tenants: GET /offline/boundaries/:surface reads it in backend/src/offline/offline-boundaries.helper.ts; no tenant route writes it; service_role only"
     },
     "ux_evidence_records": {
       "file": "20261110124440_40_ux_evidence_records.sql",

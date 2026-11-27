@@ -23,7 +23,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA extensions;
 
 -- FR-001: connection catalogue (control-plane). A row is a candidate until all
 -- evidence keys are present; the policy helper decides, never this table.
---   exchange_connections  CONTROL_PLANE  owner: platform operations (feature 74); declared by scripts/migration-review-declarations.json
+--   exchange_connections  PLATFORM_CATALOGUE  owner: platform operations (feature 74); declared by scripts/migration-review-declarations.json
 CREATE TABLE IF NOT EXISTS public.exchange_connections (
   connection   text PRIMARY KEY CHECK (connection ~ '^[a-z0-9][a-z0-9-]{1,62}$'),
   kind         text NOT NULL CHECK (kind IN ('government_exam', 'government_tax', 'accounting_gl', 'lms_lti_scorm', 'identity_registry')),
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS public.exchange_connections (
 );
 
 -- FR-002: schema/version/effective-date catalogue (control-plane).
---   exchange_schema_versions  CONTROL_PLANE  owner: platform operations (feature 74); declared by scripts/migration-review-declarations.json
+--   exchange_schema_versions  PLATFORM_CATALOGUE  owner: platform operations (feature 74); declared by scripts/migration-review-declarations.json
 CREATE TABLE IF NOT EXISTS public.exchange_schema_versions (
   id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   connection            text NOT NULL REFERENCES public.exchange_connections(connection) ON DELETE RESTRICT,

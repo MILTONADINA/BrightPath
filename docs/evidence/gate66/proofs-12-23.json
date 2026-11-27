@@ -1,0 +1,302 @@
+[
+  {
+    "ledger_reason_index": 12,
+    "finding_id": "auth-5",
+    "regression_test": "backend/src/auth/impersonation-end-atomic.spec.ts",
+    "pinned_hash_in_state": "22b1a65528bc14e4645fd38a22ecd8e54ba60a34fdefea407eb27f3e91f2d924",
+    "current_hash": "b256bf3e084434edd883ea3f4a43b62dee23250d010dd08198071e3557695d65",
+    "fix_commit": "47cce3e3a9 (PR #458, merge 00afedd155)",
+    "fix_location_today": "backend/src/auth/impersonation-lifecycle.helper.ts:76",
+    "test_changes_since_close": "fixture only (5ce04e116a feat(82)): fake session expires_at null -> now+30min for mandatory expiry; 0 expect() removed",
+    "expect_calls_at_close": 6,
+    "expect_calls_now": 6,
+    "mutation": {
+      "file": "backend/src/auth/impersonation-lifecycle.helper.ts",
+      "change": "run the end+audit callback on bare prisma instead of prisma.$transaction (no rollback)"
+    },
+    "fail_line": "Tests:       2 failed, 1 passed, 3 total",
+    "pass_lines": [
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Mutation run quoted from the in-session proof() call (same driver logic); two tests failed: \"does not commit the session end when the audit insert fails\" and \"lets the retry end the session and write exactly one audit row\". Ledger revert_proof cited 16 total; the spec file now has 3 tests (the pinned body)."
+  },
+  {
+    "ledger_reason_index": 13,
+    "finding_id": "auth-6",
+    "regression_test": "backend/src/auth/auth-verification-adjudication.spec.ts",
+    "pinned_hash_in_state": "7f889f9424729bd7a6f1fafd345132f3effb3f9fbb62ab9d8b1418d5a753d524",
+    "current_hash": "f9de16621877a34134b64ee50c49695160c6341d12134fab164c85ea063f810f",
+    "fix_commit": "5cf703a6be (PR #471, merge c1e26f6df6)",
+    "fix_location_today": "backend/src/auth/auth-verification.service.ts:145",
+    "test_changes_since_close": "fixture only (026ae75996 fix(email)): UUID challenge ids, sendEmail returns {success:true}, SystemEmailCodeCustody constructor arg; 0 expect() removed",
+    "expect_calls_at_close": 5,
+    "expect_calls_now": 5,
+    "mutation": {
+      "file": "backend/src/auth/auth-verification.service.ts",
+      "change": "skip spendVerificationAttempt for a verified record (allowed:true without spending the budget)"
+    },
+    "fail_line": "Tests:       1 failed, 2 passed, 3 total",
+    "pass_lines": [
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Pinned body matched commit 62339913fa (2026-11-09 re-pin), the fix itself landed in 5cf703a6be. Failing test(s): adjudication: email verification brute-force budget (INV-SEC-014) \u203a a verified challenge does not allow unlimited guessing of its code"
+  },
+  {
+    "ledger_reason_index": 14,
+    "finding_id": "auth-9",
+    "regression_test": "backend/src/common/runtime-environment.fail-closed.spec.ts",
+    "pinned_hash_in_state": "b73ca9ac86c46e561d36bf9ead7de1ef3733210279b76295f9a0d9bcfee4b539",
+    "current_hash": "f36dcfb64bcdcf86512b3a8f6d93d00eba658ba912724612e32abd85ffbce8b4",
+    "fix_commit": "b6def18b8b (PR #457, merge 46df95870b)",
+    "fix_location_today": "backend/src/auth/auth-verification-code-delivery.helper.ts:38",
+    "test_changes_since_close": "fixture only (38d184dc34, 026ae75996): mock adds verificationDeliveryDenied, UUID challengeId, email facade stub and SystemEmailCodeCustody; ECHO_CODE moved from the service into the delivery helper; 0 expect() removed",
+    "expect_calls_at_close": 9,
+    "expect_calls_now": 9,
+    "mutation": {
+      "file": "backend/src/auth/auth-verification-code-delivery.helper.ts",
+      "change": "ECHO_CODE = process.env.NODE_ENV !== 'production' (pre-fix predicate) instead of isExplicitDevelopmentOrTest()"
+    },
+    "fail_line": "Tests:       1 failed, 12 passed, 13 total",
+    "pass_lines": [
+      "Tests:       13 passed, 13 total",
+      "Tests:       13 passed, 13 total",
+      "Tests:       13 passed, 13 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Fix line moved from auth-verification.service.ts:59 to auth-verification-code-delivery.helper.ts:38. Failing test(s): an unset NODE_ENV fails closed (INV-SEC-057) \u203a does not echo the email verification code in the public response"
+  },
+  {
+    "ledger_reason_index": 15,
+    "finding_id": "auth-10",
+    "regression_test": "backend/src/auth/auth-verification-adjudication.spec.ts",
+    "pinned_hash_in_state": "7f889f9424729bd7a6f1fafd345132f3effb3f9fbb62ab9d8b1418d5a753d524",
+    "current_hash": "f9de16621877a34134b64ee50c49695160c6341d12134fab164c85ea063f810f",
+    "fix_commit": "5cf703a6be (PR #471, merge c1e26f6df6)",
+    "fix_location_today": "backend/src/auth/auth-verification-challenge.helper.ts:69",
+    "test_changes_since_close": "fixture only (026ae75996 fix(email)), same file as reason 13; 0 expect() removed",
+    "expect_calls_at_close": 5,
+    "expect_calls_now": 5,
+    "mutation": {
+      "file": "backend/src/auth/auth-verification-challenge.helper.ts",
+      "change": "allowed: perChallenge.allowed (drop the per-identifier budget)"
+    },
+    "fail_line": "Tests:       1 failed, 2 passed, 3 total",
+    "pass_lines": [
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Failing test(s): adjudication: email verification brute-force budget (INV-SEC-014) \u203a fresh challenges for one email share a single guess budget"
+  },
+  {
+    "ledger_reason_index": 16,
+    "finding_id": "auth-16",
+    "regression_test": "backend/src/auth/auth.controller.spec.ts",
+    "pinned_hash_in_state": "09febf1cec39ba1465f3fa65d9a8cea41c739fdf83548019f24db7897a40fee0",
+    "current_hash": "379ab32ff8b6e7606b42cdedb0955cb60a551c416a0d390da52534fc36c5fccb",
+    "fix_commit": "5cf703a6be (PR #471, merge c1e26f6df6)",
+    "fix_location_today": "backend/src/auth/auth-permission-target.helper.ts:35",
+    "test_changes_since_close": "later commits (55f782594c, 5ce04e116a, 73d268338d, 106869b49d, 977a2c2d3f) added tests and removed two impersonation null-expiry tests (feature 82 mandatory expiry); the adjudication describe block and the no-tenant checkPermission test are byte-identical to the pinned body",
+    "expect_calls_at_close": 162,
+    "expect_calls_now": 185,
+    "mutation": {
+      "file": "backend/src/auth/auth-permission-target.helper.ts",
+      "change": "if (!tenantId) return callerRoles; instead of throwing ForbiddenException"
+    },
+    "fail_line": "Tests:       2 failed, 126 passed, 128 total",
+    "pass_lines": [
+      "Tests:       128 passed, 128 total",
+      "Tests:       128 passed, 128 total",
+      "Tests:       128 passed, 128 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "The pinned hash matches merge commit e1937ad356 only (git log --follow skips merges). The tenantless guard moved from auth.controller.ts:84 into auth-permission-target.helper.ts. Expect count rose 162 -> 185; the 2 removed expect() calls asserted the retired null-expiry impersonation behaviour, not this finding. Failing test(s): AuthController \u203a checkPermission \u203a should not run a target lookup when admin caller has no tenant; adjudication: tenantless permission check answers for the requested user (contract) \u203a does not return the caller own roles as the answer for another user"
+  },
+  {
+    "ledger_reason_index": 17,
+    "finding_id": "auth-18",
+    "regression_test": "backend/src/auth/signup-intents-resume-email.spec.ts",
+    "pinned_hash_in_state": "5642c711e5d0fd4e834cea55a366e336ef2ec37972397eb8c61bc226062570cc",
+    "current_hash": "166e841206527d47afef3c010ade9343bc0ed71efa70c63c315831974e8d5c41",
+    "fix_commit": "54c38b4f1d (ledger: PR #477)",
+    "fix_location_today": "backend/src/communication/email/system-email/resolvers/signup-resume-link.template.ts:31",
+    "test_changes_since_close": "fixture only (15f4bebd98, 96504d1121): intent id/updated_at, updateMany mock, redirect-allowlist constructor stub; 0 expect() removed",
+    "expect_calls_at_close": 4,
+    "expect_calls_now": 4,
+    "mutation": {
+      "file": "backend/src/communication/email/system-email/resolvers/signup-resume-link.template.ts",
+      "change": "const name = fullName (drop escapeHtml)"
+    },
+    "fail_line": "Tests:       2 failed, 2 total",
+    "pass_lines": [
+      "Tests:       2 passed, 2 total",
+      "Tests:       2 passed, 2 total",
+      "Tests:       2 passed, 2 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "escapeHtml moved from signup-intents.service.ts into the shared signup-resume-link template. Failing test(s): SignupIntentsService.sendResume escapes full_name (INV-SEC-060) \u203a sends the stored full_name as text, not as markup; SignupIntentsService.sendResume escapes full_name (INV-SEC-060) \u203a leaves an ordinary name readable"
+  },
+  {
+    "ledger_reason_index": 18,
+    "finding_id": "auth-19",
+    "regression_test": "backend/src/auth/auth-verification-adjudication.spec.ts",
+    "pinned_hash_in_state": "7f889f9424729bd7a6f1fafd345132f3effb3f9fbb62ab9d8b1418d5a753d524",
+    "current_hash": "f9de16621877a34134b64ee50c49695160c6341d12134fab164c85ea063f810f",
+    "fix_commit": "5cf703a6be (PR #471, merge c1e26f6df6)",
+    "fix_location_today": "backend/src/auth/auth-verification.service.ts:99",
+    "test_changes_since_close": "fixture only (026ae75996 fix(email)), same file as reason 13; 0 expect() removed",
+    "expect_calls_at_close": 5,
+    "expect_calls_now": 5,
+    "mutation": {
+      "file": "backend/src/auth/auth-verification.service.ts",
+      "change": "const latest = recent (cooldown measured from the caller-supplied challenge, not the newest one)"
+    },
+    "fail_line": "Tests:       1 failed, 2 passed, 3 total",
+    "pass_lines": [
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Failing test(s): adjudication: email verification brute-force budget (INV-SEC-014) \u203a resend cannot be re-sent every call by reusing a stale challenge id"
+  },
+  {
+    "ledger_reason_index": 19,
+    "finding_id": "finance-4",
+    "regression_test": "backend/src/finance/finance-fee-reminder-trigger.service.spec.ts",
+    "pinned_hash_in_state": "4385eb8cb2d2058d8f29bb920b5f032498de0a996739fe44a9a8fb0fc89ac08d",
+    "current_hash": "7586cd37bfa9a42910c1cdc44e0107b71eabedd9580df7ba36b104e40566e933",
+    "fix_commit": "b7a34a5659 (ledger: PR #473)",
+    "fix_location_today": "backend/src/finance/finance-fee-reminder-trigger.service.ts:154",
+    "test_changes_since_close": "a38fc9d705 (FR-013) replaced the legacy NULL-active test, which held the only skipDuplicates assertion, and added a policy-gate test; no test sent two same-channel rules through one batch",
+    "expect_calls_at_close": 24,
+    "expect_calls_now": 31,
+    "mutation": {
+      "file": "backend/src/finance/finance-fee-reminder-trigger.service.ts",
+      "change": "remove the claimed-key dedupe filter line and skipDuplicates: true from createMany"
+    },
+    "fail_line": "Tests:       1 failed, 10 passed, 11 total",
+    "pass_lines": [
+      "Tests:       11 passed, 11 total",
+      "Tests:       11 passed, 11 total",
+      "Tests:       11 passed, 11 total"
+    ],
+    "test_commit": "7fb48aa213",
+    "verdict": "STRENGTHENED_THEN_OK",
+    "notes": "Before strengthening, the same mutation left the spec green: \"Tests:       10 passed, 10 total\". Added the test \"queues one row per claim key when two rules share a channel (INV-CONC-002)\". It fails with the dedupe line alone removed and with skipDuplicates alone removed (each \"Tests:       1 failed, 10 passed, 11 total\"). Failing test(s): FinanceFeeReminderTriggerService \u203a queues one row per claim key when two rules share a channel (INV-CONC-002)"
+  },
+  {
+    "ledger_reason_index": 20,
+    "finding_id": "finance-6",
+    "regression_test": "backend/src/finance/finance-platform-writes.service.spec.ts",
+    "pinned_hash_in_state": "87e3bbddf181abaf2de827a958a69bf53ad6848c2d20e0151989df73911c8d76",
+    "current_hash": "082b4df47eae487150fdd7a252ec6ba67d5ff7149987b38a977e2adffd8847e5",
+    "fix_commit": "b7a34a5659 (ledger: PR #473)",
+    "fix_location_today": "backend/src/finance/finance-platform-writes.service.ts:76",
+    "test_changes_since_close": "fixture only (55ad34db7b FR-009): currency: USD on two subscription invoice fixtures; 0 expect() removed",
+    "expect_calls_at_close": 66,
+    "expect_calls_now": 66,
+    "mutation": {
+      "file": "backend/src/finance/finance-platform-writes.service.ts",
+      "change": "move logSubscriptionPlanDeletion out of the transaction as fire-and-forget (void ... .catch)"
+    },
+    "fail_line": "Tests:       1 failed, 26 passed, 27 total",
+    "pass_lines": [
+      "Tests:       27 passed, 27 total",
+      "Tests:       27 passed, 27 total",
+      "Tests:       27 passed, 27 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Failing test(s): FinancePlatformWritesService \u203a fails the plan delete when its audit row cannot be written (INV-SEC-010)"
+  },
+  {
+    "ledger_reason_index": 21,
+    "finding_id": "finance-9",
+    "regression_test": "backend/src/finance/finance-fee-reminders.service.spec.ts",
+    "pinned_hash_in_state": "d7d5e815894d2a0d7d6ed25ab8c32688f1b1420b801e56e5a8a4ee0d4ca094f8",
+    "current_hash": "a8d1d2627576092c216da03455966123475d79bc98fbb8a5a523bda79acec89e",
+    "fix_commit": "79b138f569 (ledger: PR #492)",
+    "fix_location_today": "backend/src/finance/fee-reminder-logs-page.helper.ts:46",
+    "test_changes_since_close": "a38fc9d705 (FR-013): is_active predicate and default changed from NULL-is-enabled to explicit true; expected values changed in 3 places, 0 expect() removed; the listLogs limit-clamp test is unchanged",
+    "expect_calls_at_close": 51,
+    "expect_calls_now": 51,
+    "mutation": {
+      "file": "backend/src/finance/fee-reminder-logs-page.helper.ts",
+      "change": "take: limit (caller limit passthrough) instead of boundedCursorLimit(limit)"
+    },
+    "fail_line": "Tests:       1 failed, 20 passed, 21 total",
+    "pass_lines": [
+      "Tests:       21 passed, 21 total",
+      "Tests:       21 passed, 21 total",
+      "Tests:       21 passed, 21 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "The logs bound moved from finance-fee-reminders.service.ts:144 into fee-reminder-logs-page.helper.ts. The listLogs(U, r-1, 9999) test catches the mutation. The controller passthrough half of the finding is outside this spec. Failing test(s): FinanceFeeRemindersService \u203a listLogs filters by ruleId + clamps limit to one page"
+  },
+  {
+    "ledger_reason_index": 22,
+    "finding_id": "grades-2",
+    "regression_test": "backend/src/grades/grade-upsert-one.helper.spec.ts",
+    "pinned_hash_in_state": "6d1ce577d2294c622a005025e8c86f951e69022cc2d303634b247ac0fbbdd0d2",
+    "current_hash": "9660087a6c6737e1b2691f224914878284d77bdd5a757763b4dbd22a9c4731a1",
+    "fix_commit": "52121a6e6f (PR #466, merge 6cd18ab6c8)",
+    "fix_location_today": "backend/src/grades/grade-upsert-one.helper.ts:51",
+    "test_changes_since_close": "fixture only (e483b508ac): write-lock mock adds lockAssessmentsForGradeWrites; 0 expect() removed",
+    "expect_calls_at_close": 15,
+    "expect_calls_now": 15,
+    "mutation": {
+      "file": "backend/src/grades/grade-upsert-one.helper.ts",
+      "change": "delete the subject_id and term_id lines from the existing-grade findFirst lookup"
+    },
+    "fail_line": "Tests:       2 failed, 5 passed, 7 total",
+    "pass_lines": [
+      "Tests:       7 passed, 7 total",
+      "Tests:       7 passed, 7 total",
+      "Tests:       7 passed, 7 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Failing test(s): grade-upsert-one.helper.ts:26 existing lookup ignores subject and term \u203a does not change a subject-A grade when a subject-B write arrives for the same assessment; grade-upsert-one.helper.ts controls for INV-TENANCY-023 and INV-DATA-007 \u203a control: a write for the same student and assessment in another term creates a row, not an update"
+  },
+  {
+    "ledger_reason_index": 23,
+    "finding_id": "grades-6",
+    "regression_test": "backend/src/grades/grades-capped-lists.spec.ts",
+    "pinned_hash_in_state": "ffc08f485733c8aad9b49d5de8cd19fb5139274b5bdf9a885b00863ad4f60588",
+    "current_hash": "b2ddcff4dea7140c5ff8e0e492e0d9ceff5887915df90d8fb8f77702c3a870d5",
+    "fix_commit": "3e672f3845 (ledger: PR #487)",
+    "fix_location_today": "backend/src/grades/grades-enrollments.service.ts:78",
+    "test_changes_since_close": "fixture only (e483b508ac FR-002): grading_systems.findFirst mock; 0 expect() removed",
+    "expect_calls_at_close": 14,
+    "expect_calls_now": 14,
+    "mutation": {
+      "file": "backend/src/grades/grades-enrollments.service.ts",
+      "change": "remove ...cursorArgs from the enrollment findMany (cursor not applied)"
+    },
+    "fail_line": "Tests:       1 failed, 3 passed, 4 total",
+    "pass_lines": [
+      "Tests:       4 passed, 4 total",
+      "Tests:       4 passed, 4 total",
+      "Tests:       4 passed, 4 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Failing test(s): capped grades lists return a complete, signalled envelope \u203a enrollments: 1001 rows are reachable and total is exact"
+  }
+]

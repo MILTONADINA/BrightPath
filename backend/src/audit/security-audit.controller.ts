@@ -11,7 +11,6 @@ import {
   Query,
   Req,
   Res,
-  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -23,47 +22,29 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Readable } from 'stream';
 import type { Response } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  SECURITY_AUDIT_CAPABILITIES,
   SECURITY_AUDIT_CAPABILITY_SOURCE,
   type SecurityAuditCapabilitySource,
 } from '../common/capabilities/security-audit.capabilities';
 import { AuditExportService } from './audit-export.service';
 import { assertAuditExportScope } from './audit-export.helper';
-import {
-  resolveSecurityAuditActor,
-  type SecurityAuditRequest,
-} from './security-audit-actor.helper';
+import type { SecurityAuditRequest } from './security-audit-actor.helper';
 import {
   SecurityAuditCreateExportDto,
   SecurityAuditTenantQueryDto,
 } from './dto/security-audit.dto';
-import { attachmentDisposition } from '../common/security-content/context-encoders.helper';
+import { EXPORT_ROLES } from './security-audit-routes.helper';
+import * as routes from './security-audit-routes.helper';
+import * as docs from './security-audit.swagger';
 
-const EXPORT_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.OWNER,
-  UserRole.PLATFORM_ADMIN,
-] as const;
-
-/**
- * BP-AUDIT-EXPORT-001 evidence export (FR-001, FR-002, FR-005). Every route
- * needs the distinct `audit.export` capability (deny-by-default until
- * OWNER-GRANT-001) and, for support principals, an active exceptional grant;
- * a denial is identity-opaque. Disabled in FIRST_SCHOOL_PORTAL_V1. Online
- * only: responses are never cacheable.
- */
 @ApiTags('Audit')
 @ApiBearerAuth('supabase-jwt')
-@ApiResponse({ status: 403, description: 'AUDIT.EXPORT.NOT_AUTHORIZED (identity-opaque)' })
+@ApiResponse(docs.EXPORT_FORBIDDEN)
 @Controller('audit-logs/exports')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SecurityAuditController {
@@ -75,24 +56,18 @@ export class SecurityAuditController {
   ) {}
 
   private actor(req: SecurityAuditRequest, route: string, tenantId?: string, purpose?: string) {
-    return resolveSecurityAuditActor(this.prisma, this.capabilities, req, {
-      operation: 'EXPORT',
-      capability: SECURITY_AUDIT_CAPABILITIES.EXPORT,
-      requestedTenantId: tenantId,
-      route,
-      purpose,
-    });
+    return routes.securityAuditExportActor(this.prisma, this.capabilities, req, route, tenantId, purpose);
   }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @Roles(...EXPORT_ROLES)
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Create an audit evidence snapshot (captures the upper sequence)' })
-  @ApiResponse({ status: 201, description: 'Snapshot created or replayed for the same intent' })
-  @ApiResponse({ status: 404, description: 'AUDIT.EXPORT.NOT_FOUND: scope not held' })
-  @ApiResponse({ status: 409, description: 'AUDIT.INTENT.CONFLICT' })
-  @ApiResponse({ status: 503, description: 'AUDIT.CHECKPOINT.UNAVAILABLE' })
+  @ApiOperation(docs.CREATE_OP)
+  @ApiResponse(docs.CREATE_CREATED)
+  @ApiResponse(docs.CREATE_NOT_FOUND)
+  @ApiResponse(docs.CREATE_CONFLICT)
+  @ApiResponse(docs.CREATE_UNAVAILABLE)
   async create(@Body() dto: SecurityAuditCreateExportDto, @Req() req: SecurityAuditRequest) {
     const actor = await this.actor(req, 'POST /audit-logs/exports', dto.tenant_id, dto.purpose);
     assertAuditExportScope(actor, dto.organization_id ?? null);
@@ -102,10 +77,10 @@ export class SecurityAuditController {
   @Get(':id')
   @Roles(...EXPORT_ROLES)
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Snapshot status, completeness and manifest' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Snapshot (completeness PARTIAL is not an error)' })
-  @ApiResponse({ status: 404, description: 'AUDIT.EXPORT.NOT_FOUND' })
+  @ApiOperation(docs.GET_OP)
+  @ApiParam(docs.ID_PARAM)
+  @ApiResponse(docs.GET_OK)
+  @ApiResponse(docs.GET_NOT_FOUND)
   async get(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: SecurityAuditTenantQueryDto,
@@ -118,13 +93,13 @@ export class SecurityAuditController {
   @Get(':id/download')
   @Roles(...EXPORT_ROLES)
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Stream the redacted NDJSON artifact (receipt committed first)' })
-  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOperation(docs.DOWNLOAD_OP)
+  @ApiParam(docs.ID_PARAM)
   @ApiProduces('application/x-ndjson')
-  @ApiResponse({ status: 200, description: 'Manifest line, fact lines, end line' })
-  @ApiResponse({ status: 409, description: 'AUDIT.INTEGRITY.BREAK (sequence and class, no payload)' })
-  @ApiResponse({ status: 410, description: 'AUDIT.SNAPSHOT.EXPIRED' })
-  @ApiResponse({ status: 429, description: 'AUDIT.EXPORT.LIMIT_REACHED' })
+  @ApiResponse(docs.DOWNLOAD_OK)
+  @ApiResponse(docs.DOWNLOAD_BREAK)
+  @ApiResponse(docs.DOWNLOAD_EXPIRED)
+  @ApiResponse(docs.DOWNLOAD_LIMIT)
   async download(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: SecurityAuditTenantQueryDto,
@@ -132,11 +107,6 @@ export class SecurityAuditController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const actor = await this.actor(req, 'GET /audit-logs/exports/:id/download', query.tenant_id);
-    const artifact = await this.exports.openDownload(actor, id);
-    res.setHeader('Cache-Control', 'no-store');
-    return new StreamableFile(Readable.from(artifact.body), {
-      type: 'application/x-ndjson',
-      disposition: attachmentDisposition(artifact.filename),
-    });
+    return routes.streamAuditExportDownload(this.exports, actor, id, res);
   }
 }

@@ -4,7 +4,6 @@ import {
   AUDIT_GENESIS_HASH,
   auditChainScope,
   auditManifestIntact,
-  type AuditCheckpointRef,
   type AuditExportManifest,
   type AuditVerification,
 } from '../common/graph-security-audit-policy-helper';
@@ -14,15 +13,15 @@ import {
   type AuditCheckpointMirror,
   type AuditCheckpointSigner,
 } from './audit-checkpoint.port';
-import {
-  latestAuditCheckpoint,
-  readChainHead,
-  sealPendingAuditFacts,
-  writeAuditCheckpoint,
-} from './audit-chain.helper';
+import { readChainHead, sealPendingAuditFacts, writeAuditCheckpoint } from './audit-chain.helper';
 import { verifyAuditCohort } from './audit-export-stream.helper';
 import { AuditIntegrityAlertService } from './audit-integrity-alert.service';
 import { auditExportNotFound } from './audit-export.helper';
+import {
+  independentAuditCheckpoint,
+  nextScheduledWindow,
+  verifyChainCustody,
+} from './audit-verify-custody.helper';
 
 /** NFR: one verifier call covers at most 100,000 facts (60 s budget). */
 export const AUDIT_VERIFY_MAX_RANGE = 100_000;
@@ -45,21 +44,6 @@ export class AuditVerifyService {
   private verifySig = (payload: string, signature: string) =>
     this.signer.verify(payload, signature);
 
-  /** The mirrored copy of the latest checkpoint; a mismatch is a break. */
-  private async independentCheckpoint(
-    tenantId: string,
-  ): Promise<AuditCheckpointRef | null | 'MISMATCH'> {
-    const local = await latestAuditCheckpoint(this.prisma, tenantId);
-    if (!local) return null;
-    const held = await this.mirror.get(local.chain_scope, local.through_sequence);
-    if (!held) return 'MISMATCH';
-    const parsed = JSON.parse(held) as Omit<AuditCheckpointRef, 'id'>;
-    if (parsed.head_hash !== local.head_hash || parsed.signature !== local.signature) {
-      return 'MISMATCH';
-    }
-    return { ...parsed, id: local.id };
-  }
-
   async verifyLiveRange(
     tenantId: string,
     from: number,
@@ -68,7 +52,7 @@ export class AuditVerifyService {
   ): Promise<AuditVerification> {
     const head = await readChainHead(this.prisma, tenantId);
     const last = Math.min(through, head.lastSequence, from + AUDIT_VERIFY_MAX_RANGE - 1);
-    const checkpoint = await this.independentCheckpoint(tenantId);
+    const checkpoint = await independentAuditCheckpoint(this.prisma, this.mirror, tenantId);
     let result: AuditVerification;
     if (checkpoint === 'MISMATCH') {
       result = { status: 'BROKEN', break_class: 'CHECKPOINT_INVALID', sequence: null, index: null };
@@ -129,15 +113,7 @@ export class AuditVerifyService {
     const result = await verifyAuditCohort(this.prisma, manifest, scope, null, this.verifySig);
     await this.alerts.recordBreak(tenantId, 'ON_DEMAND', result, manifest);
     if (result.status === 'BROKEN') return result;
-    const head = await readChainHead(this.prisma, tenantId);
-    const cp = await this.independentCheckpoint(tenantId);
-    if (cp === 'MISMATCH') {
-      return { status: 'BROKEN', break_class: 'CHECKPOINT_INVALID', sequence: null, index: null } as const;
-    }
-    if (cp && cp.through_sequence > head.lastSequence) {
-      return { status: 'BROKEN', break_class: 'ROLLBACK', sequence: head.lastSequence + 1, index: null } as const;
-    }
-    return result;
+    return verifyChainCustody(this.prisma, this.mirror, tenantId, result);
   }
 
   /**
@@ -148,14 +124,7 @@ export class AuditVerifyService {
   async runScheduledPass(tenantId: string): Promise<AuditVerification> {
     await sealPendingAuditFacts(this.prisma, tenantId);
     await writeAuditCheckpoint(this.prisma, this.signer, this.mirror, tenantId).catch(() => null);
-    const lastRun = await this.prisma.audit_verification_runs.findFirst({
-      where: { chain_scope: auditChainScope(tenantId), tenant_id: tenantId, mode: 'SCHEDULED' },
-      orderBy: { created_at: 'desc' },
-      select: { through_sequence: true },
-    });
-    const head = await readChainHead(this.prisma, tenantId);
-    const next = lastRun ? Number(lastRun.through_sequence) + 1 : 1;
-    const from = next > head.lastSequence ? 1 : next;
+    const { from, head } = await nextScheduledWindow(this.prisma, tenantId);
     return this.verifyLiveRange(tenantId, from, head.lastSequence, 'SCHEDULED');
   }
 }

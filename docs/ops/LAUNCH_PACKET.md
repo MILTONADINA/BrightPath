@@ -82,6 +82,7 @@
 - **Row 11 needs the school's country, which row 21 supplies at onboarding.**
   Until then production holds synthetic data only
   (`OWNER_DECISIONS_2026-11-07.md:61`).
+- **Launch-day checks: database password rotation and "old keys are rejected".** On launch day, rotate the database password (a remote connection string was committed in `.claude/settings.local.json` history, 2026-06-03 to 2026-06-23; INV-SEC-086) and every provider key, then confirm that a connection or request with the old password or key is refused.
 - **Nothing in this packet is a production change.** It records owner actions;
   it provisions nothing and calls no external service.
 

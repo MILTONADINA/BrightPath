@@ -36,6 +36,15 @@ COPY --from=builder /app/node_modules/@prisma/client ./node_modules/@prisma/clie
 # Copy built application
 COPY --from=builder /app/dist ./dist
 
+# Application files stay root-owned (read-only to the runtime user). The process writes
+# only under two working-directory paths: logs/ (Winston file transports in production,
+# src/common/logger/winston.config.ts) and uploads/ (the report processor's local-storage
+# fallback, src/queues/processors/report.processor.ts). Only those are handed to `node`.
+RUN mkdir -p /app/logs /app/uploads && chown 1000:1000 /app/logs /app/uploads
+
+# INV-SEC-087: run as the image's unprivileged `node` user (uid/gid 1000), never root.
+USER 1000:1000
+
 # Expose port
 EXPOSE 3000
 

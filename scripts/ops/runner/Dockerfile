@@ -13,6 +13,15 @@
 #   node 22 (system)     hosted ubuntu ships a modern system Node; pnpm/action-setup runs
 #                        BEFORE setup-node and its @pnpm/exe installer crashes on Node 18
 #                        (ERR_INVALID_ARG_TYPE in setup.js), so the system Node must match.
+#
+# DOCUMENTED EXCEPTION to INV-SEC-087 (runs as root; trivy DS-0002). The base image's entrypoint
+# registers the runner as root, and scripts/ops/local-actions-runner.sh mounts the bp-ci VM's
+# docker.sock into it, which is root-equivalent inside that VM. Risk: a job can control every
+# container in the VM and read sibling slots' registration tokens. Compensating controls, recorded
+# in docs/ops/LOCAL_ACTIONS_RUNNER.md "Security model": only this private repository's trusted
+# branches reach the runner (forking disabled, fork-PR workflows off, checked by
+# branch-protection-check.yml); secret-bearing or privileged jobs never run here (INV-VERIFY-050);
+# containers are ephemeral; the dedicated colima VM has no host share. Behaviour is unchanged.
 FROM node:22.20.0-bookworm-slim@sha256:b21fe589dfbe5cc39365d0544b9be3f1f33f55f3c86c87a76ff65a02f8f5848e AS node
 
 FROM myoung34/github-runner@sha256:23e3a4a1da30de5b462ad0ae13d901288e803a688075c3b9b5bb79b7148c07fa

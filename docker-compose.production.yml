@@ -11,8 +11,9 @@ services:
       args:
         VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
         VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+    # INV-SEC-087: loopback only. A reverse proxy on the host is the public entry point.
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:80"
     environment:
       - NODE_ENV=production
     depends_on:
@@ -31,7 +32,7 @@ services:
   # Redis (for caching & sessions)
   # ============================================
   redis:
-    image: redis:7-alpine
+    image: redis:7.4.12-alpine
     ports:
       - "127.0.0.1:6379:6379"
     volumes:
@@ -51,7 +52,7 @@ services:
   # (SEC-F7/F17): none of them authenticates strongly enough to face the network.
   # ============================================
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.3.2
     ports:
       - "127.0.0.1:3001:3000"
     environment:
@@ -65,7 +66,7 @@ services:
     restart: unless-stopped
 
   loki:
-    image: grafana/loki:latest
+    image: grafana/loki:3.6.11
     ports:
       - "127.0.0.1:3100:3100"
     volumes:
@@ -77,7 +78,7 @@ services:
     restart: unless-stopped
 
   promtail:
-    image: grafana/promtail:latest
+    image: grafana/promtail:3.6.11
     volumes:
       - /var/log:/var/log:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
@@ -90,7 +91,7 @@ services:
       - loki
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.16.0
     ports:
       - "127.0.0.1:9090:9090"
     volumes:

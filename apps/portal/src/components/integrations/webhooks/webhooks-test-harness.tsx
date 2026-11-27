@@ -11,7 +11,7 @@ import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios
 export const ORG_ID = '11111111-1111-4111-8111-111111111111';
 export const SUB_ID = '22222222-2222-4222-8222-222222222222';
 export const KEY_ID = '33333333-3333-4333-8333-333333333333';
-export const SECRET = 'whsec_test_only_never_real_9f8e7d6c5b4a';
+export const SECRET = 'whsec_test_only_never_real_fixture';
 
 export function renderWithClient(ui: ReactElement): RenderResult & { client: QueryClient } {
   const client = new QueryClient({

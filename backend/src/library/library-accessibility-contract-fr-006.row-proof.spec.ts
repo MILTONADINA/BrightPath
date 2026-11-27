@@ -8,6 +8,15 @@ import {
   LibraryBorrowingResponseDto,
   LibraryFineResponseDto,
 } from './dto/library-money-response.dto';
+import {
+  LibraryAllocationReadDto,
+  LibraryCustodyTransitionDto,
+  LibraryDeskLoanDto,
+  LibraryFineAppealReadDto,
+  LibraryFineObligationReadDto,
+  LibraryLossRecordDto,
+  LibraryLossVersionDto,
+} from './dto/library-reads-response.dto';
 
 /**
  * features/feature-23 FR-006 (BP-GLOBAL-AC-008, and the BP-GLOBAL-AC-009 wording
@@ -126,5 +135,67 @@ describe('feature-23 library screen contract', () => {
       ).filter((error) => error.property === 'purchase_price');
     expect(await moneyErrors(12.5)).not.toHaveLength(0);
     expect(await moneyErrors('12.50')).toHaveLength(0);
+  });
+
+  it('BP-GLOBAL-AC-008 FR-006 the paged read contracts behind the desk, fines, appeals, loss and custody screens publish money as an exact string beside its own currency and every day or instant as an ISO date or date-time, with no pre-formatted display field', () => {
+    // Every exact-money field on a read page: a string with the exact decimal
+    // pattern, so no client parses it through a float or a host number format.
+    for (const [dto, field] of [
+      [LibraryFineObligationReadDto, 'amount'],
+      [LibraryFineObligationReadDto, 'remaining_headroom'],
+      [LibraryFineAppealReadDto, 'disputed_amount'],
+    ] as const) {
+      expect({ field, ...property(dto, field) }).toMatchObject({
+        field,
+        pattern: MONEY_DECIMAL,
+      });
+      expect({ field, type: property(dto, field)?.type }).toEqual({
+        field,
+        type: String,
+      });
+    }
+    // The amount travels with its own ISO 4217 code, never a symbol or default.
+    expect(property(LibraryFineObligationReadDto, 'currency')).toMatchObject({
+      minLength: 3,
+      maxLength: 3,
+    });
+    expect(property(LibraryFineAppealReadDto, 'currency')?.type).toBe(String);
+
+    // School-local calendar days are ISO dates; instants are ISO date-times.
+    // Neither is a host-ordered "dd/mm" or "mm/dd" label.
+    for (const [dto, field, format] of [
+      [LibraryFineAppealReadDto, 'filed_on', 'date'],
+      [LibraryFineAppealReadDto, 'decided_on', 'date'],
+      [LibraryFineAppealReadDto, 'appeal_window_ends_on', 'date'],
+      [LibraryDeskLoanDto, 'borrowed_date', 'date'],
+      [LibraryDeskLoanDto, 'due_date', 'date'],
+      [LibraryDeskLoanDto, 'returned_date', 'date'],
+      [LibraryDeskLoanDto, 'created_at', 'date-time'],
+      [LibraryAllocationReadDto, 'expiry_date', 'date-time'],
+      [LibraryCustodyTransitionDto, 'created_at', 'date-time'],
+      [LibraryLossVersionDto, 'created_at', 'date-time'],
+      [LibraryFineObligationReadDto, 'created_at', 'date-time'],
+    ] as const) {
+      expect({ field, format: property(dto, field)?.format }).toEqual({
+        field,
+        format,
+      });
+    }
+
+    for (const dto of [
+      LibraryFineObligationReadDto,
+      LibraryFineAppealReadDto,
+      LibraryDeskLoanDto,
+      LibraryAllocationReadDto,
+      LibraryCustodyTransitionDto,
+      LibraryLossVersionDto,
+      LibraryLossRecordDto,
+    ]) {
+      expect(
+        contractFields(dto).filter((name) =>
+          /^(formatted|display|localised|localized)_/.test(name),
+        ),
+      ).toEqual([]);
+    }
   });
 });

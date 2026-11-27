@@ -167,7 +167,7 @@ export async function runBootstrapCli(
 
 /* istanbul ignore next -- process entry; runBootstrapCli carries the logic */
 if (require.main === module) {
-  runBootstrapCli(process.argv.slice(2), {
+  void runBootstrapCli(process.argv.slice(2), {
     createClient: (databaseUrl) => {
       const pool = new Pool({ connectionString: databaseUrl, max: 1 });
       const prisma = new PrismaClient({

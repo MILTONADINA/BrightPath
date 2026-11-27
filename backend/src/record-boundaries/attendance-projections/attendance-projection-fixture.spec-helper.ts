@@ -37,7 +37,7 @@ export function projectionDb(opts: {
     opts.policies.forEach((p) => policy.mockResolvedValueOnce(p));
   else policy.mockResolvedValue(V1);
   const committed = opts.sessions.filter((s) => s.status !== null);
-  const prisma: Record<string, any> = {
+  const prisma = {
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Accra' }),
     },

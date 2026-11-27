@@ -110,6 +110,6 @@ export function custodyFakeDb(
 export function persisted(db: CustodyFakeDb): string {
   return JSON.stringify(
     { receipts: db.receipts, audits: db.audits },
-    (_k, v) => (typeof v === 'bigint' ? v.toString() : v),
+    (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v),
   );
 }

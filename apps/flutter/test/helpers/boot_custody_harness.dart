@@ -85,14 +85,12 @@ class OfflineApi extends ApiClient {
 
 /// Counts (and, per test, fakes) every refresh the notifier asks for.
 class CountingRefresh extends NativeSessionRefresh {
-  CountingRefresh(this.storage)
+  CountingRefresh(super.storage)
       : super(
-          storage,
           persistSessionKey: t2CustodyKey,
           authClient: () => null,
         );
 
-  final FlutterSecureStorage storage;
   int calls = 0;
 
   @override

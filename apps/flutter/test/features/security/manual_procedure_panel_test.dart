@@ -9,7 +9,7 @@ void main() {
     await tester.pumpWidget(_host(const SecurityManualProcedurePanel(
       connectivity: false,
       backendReachable: true,
-    )));
+    ),),);
     expect(find.text(SecurityManualProcedureCopy.manualProcedure), findsOneWidget);
     for (final widget in tester.widgetList<Text>(find.byType(Text))) {
       expect(containsSecurityCompletionClaim(widget.data ?? ''), isFalse);
@@ -22,7 +22,7 @@ void main() {
       connectivity: true,
       backendReachable: false,
       approvedProcedure: 'All clear - evacuation complete',
-    )));
+    ),),);
     expect(find.textContaining('All clear'), findsNothing);
   });
 
@@ -31,10 +31,10 @@ void main() {
     await tester.pumpWidget(_host(const SecurityManualProcedurePanel(
       connectivity: true,
       backendReachable: true,
-    )));
+    ),),);
     expect(find.text(SecurityManualProcedureCopy.manualProcedure), findsNothing);
     expect(find.text(SecurityManualProcedureCopy.notAnEmergencyControl),
-        findsOneWidget);
+        findsOneWidget,);
   });
 
   test('FR-008: the copy gate catches completion claims', () {

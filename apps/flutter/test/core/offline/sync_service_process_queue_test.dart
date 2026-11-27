@@ -18,7 +18,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
       expect(processed, 0);
@@ -32,7 +32,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -49,7 +49,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue();
 
@@ -67,7 +67,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue();
 
@@ -83,7 +83,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -99,7 +99,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue();
 
@@ -123,7 +123,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue();
 
@@ -147,7 +147,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue();
 
@@ -174,7 +174,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue();
 
@@ -190,7 +190,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       // Fire two concurrent calls
       final f1 = service.processQueue();
@@ -210,7 +210,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -229,7 +229,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -255,7 +255,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue(force: true);
 
@@ -271,7 +271,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
       expect(processed, 1);
@@ -287,7 +287,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
       expect(processed, 3);

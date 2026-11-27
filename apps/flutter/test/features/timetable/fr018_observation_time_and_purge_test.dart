@@ -33,15 +33,15 @@ final _en = lookupAppLocalizations(const Locale('en'));
 
 class _TeacherAuth extends AuthNotifier {
   @override
-  AuthState build() => AuthState(
+  AuthState build() => const AuthState(
         status: AuthStatus.authenticated,
-        roles: const ['teacher'],
+        roles: ['teacher'],
         tenantId: _tenant,
         tenantTimezone: 'Africa/Nairobi',
         user: User(
           id: 'u1',
-          appMetadata: const {},
-          userMetadata: const {},
+          appMetadata: {},
+          userMetadata: {},
           aud: 'authenticated',
           createdAt: '2026-01-01T00:00:00Z',
         ),
@@ -126,19 +126,6 @@ Widget _host(Widget child) => MaterialApp(
       home: Scaffold(body: child),
     );
 
-DioException _answer(int? status) => DioException(
-      requestOptions: RequestOptions(path: '/timetables'),
-      type: status == null
-          ? DioExceptionType.connectionError
-          : DioExceptionType.badResponse,
-      response: status == null
-          ? null
-          : Response<dynamic>(
-              requestOptions: RequestOptions(path: '/timetables'),
-              statusCode: status,
-            ),
-    );
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -170,7 +157,7 @@ void main() {
         () async {
       final db = _db();
       await cacheTimetableRows(db.timetableDao, _tenant, const [],
-          feedScope: _scope);
+          feedScope: _scope,);
 
       final feed = await readCachedTimetable(
         db.timetableDao,
@@ -179,7 +166,7 @@ void main() {
       );
       expect(feed.rows, isEmpty);
       expect(feed.cachedAt, isNotNull,
-          reason: '"synced and empty" is not "never synced"');
+          reason: '"synced and empty" is not "never synced"',);
     });
 
     testWidgets('FR-018 a cached feed renders "Offline — last synced <age>"',
@@ -188,7 +175,7 @@ void main() {
           DateTime.now().toUtc().subtract(const Duration(hours: 3, minutes: 5));
       await tester.pumpWidget(_host(buildTimetableOfflineStatus(
         TimetableFeed.cached(const [], cachedAt),
-      )));
+      ),),);
 
       expect(find.byType(TimetableOfflineBanner), findsOneWidget);
       expect(find.text(_en.offlineLastSynced(_en.hoursAgo(3))), findsOneWidget);
@@ -206,17 +193,17 @@ void main() {
       expect(formatTimetableCacheAge(now, now: now), 'just now');
       expect(
         formatTimetableCacheAge(now.subtract(const Duration(minutes: 9)),
-            now: now),
+            now: now,),
         '9m ago',
       );
       expect(
         formatTimetableCacheAge(now.subtract(const Duration(hours: 5)),
-            now: now),
+            now: now,),
         '5h ago',
       );
       expect(
         formatTimetableCacheAge(now.subtract(const Duration(days: 4)),
-            now: now),
+            now: now,),
         '4d ago',
       );
     });

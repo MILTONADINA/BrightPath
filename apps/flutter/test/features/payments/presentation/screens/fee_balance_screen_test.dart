@@ -148,7 +148,7 @@ void main() {
       await tester.pumpWidget(_buildWithData(
         [_makeInvoice()],
         boundary: NativeOfflineBoundary.firstSchoolPortalV1,
-      ));
+      ),);
       await tester.pumpAndSettle();
 
       expect(find.text('INV-001'), findsOneWidget);

@@ -180,7 +180,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: AttendanceSearchBar(
-                controller: TextEditingController(), onChanged: (_) {}),
+                controller: TextEditingController(), onChanged: (_) {},),
           ),
         ),
       );
@@ -192,7 +192,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: AttendanceSearchBar(
-                controller: TextEditingController(), onChanged: (_) {}),
+                controller: TextEditingController(), onChanged: (_) {},),
           ),
         ),
       );
@@ -204,7 +204,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: AttendanceSearchBar(
-                controller: TextEditingController(), onChanged: (_) {}),
+                controller: TextEditingController(), onChanged: (_) {},),
           ),
         ),
       );
@@ -216,7 +216,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: AttendanceSearchBar(
-                controller: TextEditingController(), onChanged: (_) {}),
+                controller: TextEditingController(), onChanged: (_) {},),
           ),
         ),
       );
@@ -230,7 +230,7 @@ void main() {
           home: Scaffold(
             body: AttendanceSearchBar(
                 controller: TextEditingController(),
-                onChanged: (v) => captured = v),
+                onChanged: (v) => captured = v,),
           ),
         ),
       );

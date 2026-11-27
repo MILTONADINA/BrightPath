@@ -72,7 +72,7 @@ void main() {
             await statesOf(resumed, [first.intentId, second.intentId]);
         expect(states.values, everyElement(IntentState.committed));
         expect(await resumed.rowCount(), 2,
-            reason: 'reconciled in place: no intent re-authored or dropped');
+            reason: 'reconciled in place: no intent re-authored or dropped',);
       },
     );
 
@@ -97,7 +97,7 @@ void main() {
 
         expect(resumed.transport.statusAsked, [intent.intentId]);
         expect(resumed.transport.sentBatches, isEmpty,
-            reason: 'a possibly-applied intent is never resent blindly');
+            reason: 'a possibly-applied intent is never resent blindly',);
         expect(
           (await statesOf(resumed, [intent.intentId]))[intent.intentId],
           IntentState.committed,

@@ -17,7 +17,7 @@ void main() {
     });
 
     test('FR-018: a changed token value is judged on that value', () {
-      final light = BrightPathStatusTokens.light;
+      const light = BrightPathStatusTokens.light;
       // A "brand mockup" pale amber on cream: changeable, but it fails.
       final mockup = light.copyWith(
         statuses: {
@@ -46,7 +46,7 @@ void main() {
     });
 
     test('FR-018: focus ring must meet 3:1 and 2 dp, translucency refused', () {
-      final light = BrightPathStatusTokens.light;
+      const light = BrightPathStatusTokens.light;
       expect(
         statusTokenDefects(light.copyWith(focusRing: const Color(0xFFE0E0E0))),
         contains('focus:non_text_contrast'),
@@ -62,7 +62,7 @@ void main() {
     });
 
     test('FR-018: status is never colour-only (distinct icons per status)', () {
-      final light = BrightPathStatusTokens.light;
+      const light = BrightPathStatusTokens.light;
       final sameIcon = light.copyWith(
         statuses: {
           ...light.statuses,

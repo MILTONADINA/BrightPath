@@ -206,7 +206,7 @@ void main() {
     final service = SyncService(
         enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
-        queue: queue);
+        queue: queue,);
 
     await tester.pumpWidget(
       ProviderScope(

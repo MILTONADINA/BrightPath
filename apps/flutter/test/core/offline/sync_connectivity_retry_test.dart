@@ -85,7 +85,7 @@ void main() {
       await SyncService(
               enabledLegacyOperations: kTestEnabledLegacyReplays,
               api: api,
-              queue: queue)
+              queue: queue,)
           .processQueue();
 
       expect(api.calls, 1, reason: 'a shared network outage ends this drain');
@@ -101,7 +101,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue();
       await service.processQueue();
@@ -128,7 +128,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       for (var i = 0; i < 5; i++) {
         await service.processQueue();
@@ -151,7 +151,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue();
       // retries incremented → now 1, still pending (< maxRetries)
@@ -168,7 +168,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       for (var i = 0; i < 5; i++) {
         await service.processQueue();
@@ -221,7 +221,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
       expect(await service.processQueue(), 0);
       expect(queue.failedCount, 1);
 

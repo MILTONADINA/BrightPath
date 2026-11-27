@@ -2,7 +2,6 @@
 // (BP-NATIVE-PROVIDER-CUSTODY-001). Not a test file itself.
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:brightpath/core/api/native_session_refresh.dart';
 import 'package:brightpath/core/auth/native_custody_activation.dart';

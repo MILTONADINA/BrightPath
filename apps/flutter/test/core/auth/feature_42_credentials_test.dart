@@ -82,7 +82,7 @@ const _api = 'https://api.example.test/api/v1';
 Future<FakeSecureStorage> _revoke(String message) async {
   final storage = FakeSecureStorage()
     ..seed(
-        nativeSessionPersistKey(), '{"access_token":"p","refresh_token":"r"}')
+        nativeSessionPersistKey(), '{"access_token":"p","refresh_token":"r"}',)
     ..seed(syncUserIdKey, 'teacher-1')
     ..seed(syncTenantIdKey, 'tenant-1');
   final dio = Dio(BaseOptions(baseUrl: _api))
@@ -95,7 +95,7 @@ Future<FakeSecureStorage> _revoke(String message) async {
     );
   dio.interceptors.add(_Refreshing(storage, dio));
   await expectLater(
-      dio.get<dynamic>('/students'), throwsA(isA<DioException>()));
+      dio.get<dynamic>('/students'), throwsA(isA<DioException>()),);
   return storage;
 }
 
@@ -129,7 +129,7 @@ void main() {
       final dio = Dio(BaseOptions(baseUrl: _api))..httpClientAdapter = capture;
       dio.interceptors.add(
         AuthInterceptor(storage, dio,
-            authority: foregroundAuthority(storage, sdk)),
+            authority: foregroundAuthority(storage, sdk),),
       );
       await dio.get<dynamic>('/me');
       await dio.get<dynamic>('https://idp.example.test/authorize');
@@ -138,7 +138,7 @@ void main() {
         'Bearer ${session.accessToken}',
       );
       expect(
-          capture.requests.last.headers.containsKey('Authorization'), isFalse);
+          capture.requests.last.headers.containsKey('Authorization'), isFalse,);
       final disabled = foregroundAuthority(
         storage,
         sdk,
@@ -176,7 +176,7 @@ void main() {
       ]) {
         final cleared = await _revoke(message);
         expect(cleared.rawRead(nativeSessionPersistKey()), isNull,
-            reason: message);
+            reason: message,);
         expect(cleared.rawRead(syncUserIdKey), isNull, reason: message);
         expect(cleared.rawRead(syncTenantIdKey), isNull, reason: message);
       }
@@ -193,20 +193,20 @@ void main() {
       final capture = _Capture(
         status: 503,
         body: {
-          'error': {'code': 'RELEASE.AUTHORITY.UNAVAILABLE'}
+          'error': {'code': 'RELEASE.AUTHORITY.UNAVAILABLE'},
         },
       );
       final dio = Dio(BaseOptions(baseUrl: _api))..httpClientAdapter = capture;
       dio.interceptors.add(
         AuthInterceptor(storage, dio,
-            authority: foregroundAuthority(storage, sdk)),
+            authority: foregroundAuthority(storage, sdk),),
       );
       await expectLater(
-          dio.get<dynamic>('/students'), throwsA(isA<DioException>()));
+          dio.get<dynamic>('/students'), throwsA(isA<DioException>()),);
       expect(capture.requests, hasLength(1));
       expect(storage.entries.containsKey(custodyKey), isTrue);
       expect(
-          outcomeFromCode('RELEASE.AUTHORITY.UNAVAILABLE'), UiOutcome.disabled);
+          outcomeFromCode('RELEASE.AUTHORITY.UNAVAILABLE'), UiOutcome.disabled,);
     },
   );
 
@@ -221,7 +221,7 @@ void main() {
       expect(d.releaseEligible, isFalse);
       expect(
         NativeCustodyActivation.evaluate(
-                profileValue: 'guess', debugBuild: false)
+                profileValue: 'guess', debugBuild: false,)
             .decision,
         NativeCustodyDecision.disabledUnapprovedProfile,
       );
@@ -241,9 +241,9 @@ void main() {
         type: DioExceptionType.connectionError,
       );
       expect(mayRestoreCachedIdentity(offline, liveAuthorityObserved: true),
-          isFalse);
+          isFalse,);
       expect(mayRestoreCachedIdentity(offline, liveAuthorityObserved: false),
-          isTrue);
+          isTrue,);
     },
   );
 
@@ -283,7 +283,7 @@ void main() {
       final dio = Dio(BaseOptions(baseUrl: _api))..httpClientAdapter = capture;
       dio.interceptors.add(
         AuthInterceptor(storage, dio,
-            authority: foregroundAuthority(storage, sdk)),
+            authority: foregroundAuthority(storage, sdk),),
       );
       await dio.post<dynamic>('/attendance', data: {'a': 1});
       final headers = capture.requests.single.headers.map(
@@ -304,20 +304,20 @@ void main() {
       final dio = Dio(BaseOptions(baseUrl: _api))..httpClientAdapter = capture;
       dio.interceptors.add(
         AuthInterceptor(storage, dio,
-            authority: foregroundAuthority(storage, sdk)),
+            authority: foregroundAuthority(storage, sdk),),
       );
       await dio.post<dynamic>('/roles/grant', data: {'x': 1});
       expect(session.accessToken, isNotEmpty);
       final names =
           capture.requests.single.headers.keys.map((k) => k.toLowerCase());
       expect(names.where((n) => n.contains('elevat') || n.contains('totp')),
-          isEmpty);
+          isEmpty,);
       final claim = RegExp(r'elevat(ed|ion)|stepUp', caseSensitive: false);
       for (final dir in ['lib/core/auth', 'lib/core/api']) {
         for (final e in Directory(dir).listSync(recursive: true)) {
           if (e is File && e.path.endsWith('.dart')) {
             expect(claim.hasMatch(e.readAsStringSync()), isFalse,
-                reason: e.path);
+                reason: e.path,);
           }
         }
       }
@@ -346,7 +346,7 @@ void main() {
       for (final secret in [session.accessToken, session.refreshToken!]) {
         expect(authority.toString(), isNot(contains(secret)));
         expect(
-            storage.entries[custodyKey], isNot(contains(session.accessToken)));
+            storage.entries[custodyKey], isNot(contains(session.accessToken)),);
       }
       expect(carriesReusableAccessToken(storage.entries[custodyKey]!), isFalse);
     },
@@ -373,7 +373,7 @@ void main() {
       );
       final before = storage.entries[custodyKey];
       await expectLater(
-          authority.refresh(), throwsA(isA<SessionRefreshUnavailable>()));
+          authority.refresh(), throwsA(isA<SessionRefreshUnavailable>()),);
       expect(failing.refreshCalls, 1);
       expect(endpoint.requests, isEmpty);
       expect(storage.entries[custodyKey], before);
@@ -394,7 +394,7 @@ void main() {
       expect(results.toSet(), hasLength(1));
       expect(sdk.issuedRefresh, hasLength(2)); // login + exactly one rotation
       expect(persistedRefreshToken(storage.entries[custodyKey]),
-          sdk.issuedRefresh.last);
+          sdk.issuedRefresh.last,);
     },
   );
 
@@ -408,11 +408,11 @@ void main() {
       for (final detail in [
         'User not found',
         'Account disabled',
-        'invalid login credentials'
+        'invalid login credentials',
       ]) {
         try {
           await runOpaquePrimaryAuthentication(
-              () async => throw StateError(detail));
+              () async => throw StateError(detail),);
         } catch (e) {
           seen.add(e.toString());
           expect(e, isA<PrimaryAuthenticationFailure>());
@@ -426,7 +426,7 @@ void main() {
     'BP-SESSION-REVOKE-001 FR-015 NOT_PROVEN: revocation is observed at the next protected boundary and clears credential, user and tenant fence',
     () async {
       final cleared = await _revoke(
-          'Account is locked due to too many failed login attempts.');
+          'Account is locked due to too many failed login attempts.',);
       expect(cleared.rawRead(nativeSessionPersistKey()), isNull);
       expect(cleared.rawRead(syncUserIdKey), isNull);
       expect(cleared.rawRead(syncTenantIdKey), isNull);
@@ -442,7 +442,7 @@ void main() {
         'This session has been signed out. Please sign in again.',
       ]) {
         expect((await _revoke(message)).rawRead(nativeSessionPersistKey()),
-            isNull);
+            isNull,);
       }
       expect(
         (await _revoke('Unable to verify account. Please try again later.'))
@@ -479,10 +479,10 @@ void main() {
       final container = ProviderContainer(overrides: [
         appDatabaseProvider.overrideWithValue(db),
         syncQueueProvider.overrideWithValue(queue),
-      ]);
+      ],);
       addTearDown(container.dispose);
       final wipe = Provider<Future<void> Function()>(
-          (ref) => () => wipeOfflineData(ref));
+          (ref) => () => wipeOfflineData(ref),);
       await container.read(wipe)();
       expect(await db.studentsDao.getAllForTenant('tenant-1'), isEmpty);
       expect(queue.pendingCount, 1);
@@ -519,7 +519,7 @@ void main() {
       expect(await next.accessTokenForTransport(), isNull);
       expect(endpoint.requests, isEmpty);
       expect(
-          storage.entries.values.join(), isNot(contains(session.accessToken)));
+          storage.entries.values.join(), isNot(contains(session.accessToken)),);
       expect(queue.pendingCount, 1);
     },
   );

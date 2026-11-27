@@ -30,7 +30,7 @@ class _SyncConflictScreenState extends ConsumerState<SyncConflictScreen> {
   bool _busy = false;
 
   Future<void> _resolve(
-      SyncConflictView view, SyncConflictAction action) async {
+      SyncConflictView view, SyncConflictAction action,) async {
     final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
           context: context,

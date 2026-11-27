@@ -13,7 +13,6 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_reset_disclosure.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/offline/sync_status_banner.dart';
-import 'package:brightpath/core/offline/sync_state.dart';
 
 import '../../helpers/fake_auth_notifier.dart';
 import '../../helpers/fake_secure_storage.dart';

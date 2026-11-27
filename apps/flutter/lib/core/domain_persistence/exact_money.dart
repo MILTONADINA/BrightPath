@@ -148,8 +148,9 @@ ExactMoney sumExactMoney(List<ExactMoney> items) {
 }
 
 void _requireSameCurrency(ExactMoney a, ExactMoney b) {
-  if (a.currency != b.currency)
+  if (a.currency != b.currency) {
     throw CurrencyMixRejected(a.currency, b.currency);
+  }
 }
 
 String _fromUnits(BigInt value, int scale) {

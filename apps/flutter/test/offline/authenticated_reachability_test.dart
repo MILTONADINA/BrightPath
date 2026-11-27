@@ -182,16 +182,16 @@ void main() {
 
     test('BP-BLUEPRINT-0017-AC-001 an incomplete envelope promises nothing '
         'after disconnect', () {
-      final b = NativeOfflineBoundary(
+      const b = NativeOfflineBoundary(
         profileId: 'TEST_NATIVE_PROFILE',
-        operations: const [
+        operations: [
           NativeAdmittedOperation(
             catalogueOperationId: _att,
             offline: true,
             effectfulProvider: false,
           ),
         ],
-        envelopes: const [
+        envelopes: [
           OfflineEnvelope(
             journeyId: 'attendance.mark',
             offlineOperations: [_att],

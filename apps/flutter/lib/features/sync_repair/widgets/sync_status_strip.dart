@@ -57,7 +57,7 @@ class SyncStatusStrip extends ConsumerWidget {
             child: Row(
               children: [
                 ExcludeSemantics(
-                    child: Icon(icon, size: 18, color: foreground)),
+                    child: Icon(icon, size: 18, color: foreground),),
                 const SizedBox(width: 8),
                 Expanded(
                   child: ExcludeSemantics(

@@ -25,16 +25,16 @@ const _valid = ReplayFacts(
   withinCompatibilityWindow: true,
 );
 
-final _boundary = NativeOfflineBoundary(
+const _boundary = NativeOfflineBoundary(
   profileId: 'TEST_NATIVE_PROFILE',
-  operations: const [
+  operations: [
     NativeAdmittedOperation(
       catalogueOperationId: _op,
       offline: true,
       effectfulProvider: false,
     ),
   ],
-  envelopes: const [
+  envelopes: [
     OfflineEnvelope(
       journeyId: 'attendance.mark',
       preloadAuthorityOperationId: 'att.roster.preload',

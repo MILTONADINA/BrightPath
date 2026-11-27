@@ -41,7 +41,7 @@ void main() {
       await SyncService(
               enabledLegacyOperations: kTestEnabledLegacyReplays,
               api: api,
-              queue: queue)
+              queue: queue,)
           .processQueue();
 
       final op = queue.all.single;
@@ -59,7 +59,7 @@ void main() {
       await SyncService(
               enabledLegacyOperations: kTestEnabledLegacyReplays,
               api: api,
-              queue: queue)
+              queue: queue,)
           .processQueue();
 
       final op = queue.all.single;
@@ -73,7 +73,7 @@ void main() {
       await SyncService(
               enabledLegacyOperations: kTestEnabledLegacyReplays,
               api: _TimeoutApiClient(),
-              queue: queue)
+              queue: queue,)
           .processQueue(force: true);
 
       final op = queue.all.single;
@@ -89,7 +89,7 @@ void main() {
         [makeOp(id: 'op-exhausted').copyWith(userId: 'user-1')],
       );
       await queue.markFailed('op-exhausted', 'server rejected',
-          permanent: true);
+          permanent: true,);
 
       final op = queue.all.single;
       expect(op.id, 'op-exhausted');
@@ -100,7 +100,7 @@ void main() {
         operations: queue.all,
         tenantId: 'tenant-1',
         userId: 'user-1',
-      )!) as Map<String, dynamic>;
+      )!,) as Map<String, dynamic>;
       expect(copy['unsyncedDataStatement'], kUnsyncedDataRpoStatement);
       final changes = copy['failedChanges'] as List<dynamic>;
       expect(

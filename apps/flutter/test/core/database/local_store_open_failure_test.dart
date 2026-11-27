@@ -57,7 +57,7 @@ void main() {
           custodian: _FixedKeyCustodian(_key),
           directoryResolver: () async => directory,
           backupExcluder: (_) async {},
-          connectionFactory: (f, k) => _failingConnection(f, k, failure),
+          executorFactory: (f, k) => _failingConnection(f, k, failure),
         );
         await database.close();
         return null;

@@ -54,7 +54,7 @@ class _FakeRepairApi implements SyncRepairApi {
 const _allow = SyncRepairPolicy(resetFailed: true);
 
 SyncRepairScope _scope(List<SyncOperation> ops) => buildSyncRepairScope(
-    operations: ops, tenantId: 'tenant-1', userId: 'user-a');
+    operations: ops, tenantId: 'tenant-1', userId: 'user-a',);
 
 void main() {
   final ops = [
@@ -71,7 +71,7 @@ void main() {
       expect(scope.unsyncedCount, 2);
       expect(scope.lockedForeignCount, 2);
       expect(scope.ownUnsynced.map((op) => op.id),
-          isNot(contains('foreign-user')));
+          isNot(contains('foreign-user')),);
     });
 
     test('recovery point is the oldest own unsynced intent', () {

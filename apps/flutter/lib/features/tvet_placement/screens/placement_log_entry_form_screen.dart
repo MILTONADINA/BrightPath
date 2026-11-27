@@ -82,8 +82,9 @@ class _FormState extends ConsumerState<PlacementLogEntryFormScreen> {
         ),
       );
     } on PlacementLogRefused catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => _message = placementLogRefusalMessage(e.code));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

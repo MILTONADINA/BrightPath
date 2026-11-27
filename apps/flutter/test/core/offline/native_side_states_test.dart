@@ -38,7 +38,7 @@ void main() {
           expect(title, findsOneWidget);
           expect((tester.widget(title) as Text).data, spec.title);
           expect(find.textContaining('not yet saved on the server'),
-              findsOneWidget);
+              findsOneWidget,);
           final button =
               find.byKey(ValueKey('side-state-action-${spec.action.name}'));
           expect(tester.getSize(button).height, greaterThanOrEqualTo(48));

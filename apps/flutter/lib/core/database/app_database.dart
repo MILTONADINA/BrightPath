@@ -121,7 +121,7 @@ class AppDatabase extends _$AppDatabase {
   static Future<AppDatabase> open({
     LocalStoreKeyCustodian? custodian,
     Future<Directory> Function()? directoryResolver,
-    QueryExecutor Function(File file, Uint8List key)? connectionFactory,
+    QueryExecutor Function(File file, Uint8List key)? executorFactory,
     Future<void> Function(File)? backupExcluder,
   }) async {
     requireEncryptedBuild();
@@ -143,7 +143,7 @@ class AppDatabase extends _$AppDatabase {
       databaseFileExists: await store.anyExists(),
     );
     final database =
-        AppDatabase((connectionFactory ?? _encryptedConnection)(file, key));
+        AppDatabase((executorFactory ?? _encryptedConnection)(file, key));
     try {
       await database
           .customSelect('SELECT count(*) AS c FROM sqlite_master')

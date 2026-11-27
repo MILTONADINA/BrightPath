@@ -34,6 +34,18 @@ export const PUBLIC_PREFIX_ROUTES: readonly { route: string; prefix: string }[] 
   { route: "/verify-certificate/:hash", prefix: "/verify-certificate/" },
 ]);
 
+/**
+ * Pre-principal ceremony routes mounted outside both layouts
+ * (`identityPublicRoutes` in src/routes/identity.routes.tsx). `/accept`
+ * forwards the invitee to `/identity/accept` (US-21.3 / feature 96 O-96-3),
+ * where the setup link is still unused: a 401 that an app-level read gives an
+ * anonymous invitee there is the anonymous answer, and the invitee is never
+ * navigated off the ceremony. Bound to the route table by the same test.
+ */
+export const PRE_PRINCIPAL_CEREMONY_PATHS: readonly string[] = Object.freeze([
+  "/identity/accept",
+]);
+
 function normalise(pathname: string): string {
   return pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
 }
@@ -41,6 +53,7 @@ function normalise(pathname: string): string {
 export function isPublicRoutePath(pathname: string): boolean {
   const path = normalise(pathname);
   if (PUBLIC_EXACT_PATHS.includes(path)) return true;
+  if (PRE_PRINCIPAL_CEREMONY_PATHS.includes(path)) return true;
   return PUBLIC_PREFIX_ROUTES.some(({ prefix }) => path.startsWith(prefix) && path.length > prefix.length);
 }
 
@@ -62,5 +75,6 @@ const CEREMONY_PREFIX = "/accept-invitation/";
 export function isCeremonyLinkPath(pathname: string): boolean {
   const path = normalise(pathname);
   if (CEREMONY_EXACT_PATHS.includes(path)) return true;
+  if (PRE_PRINCIPAL_CEREMONY_PATHS.includes(path)) return true;
   return path.startsWith(CEREMONY_PREFIX) && path.length > CEREMONY_PREFIX.length;
 }

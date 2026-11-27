@@ -54,8 +54,28 @@ describe('terminal 401 for a visitor who never signed in (public invitation cere
     expect(assign).not.toHaveBeenCalled();
   });
 
-  it('still sends a principal who was signed in in this page to /auth when the session is revoked', async () => {
-    webSession.listener?.('SIGNED_IN');
+  it('does not purge or sign out the anonymous invitee either (nothing to revoke)', async () => {
+    const { terminalError, promise } = terminalRead('/organization/config/detailed');
+    await expect(promise).rejects.toBe(terminalError);
+    expect(flushClientSessionData).not.toHaveBeenCalled();
+    expect(webSession.logout).not.toHaveBeenCalled();
+  });
+
+  it('purges a principal whose session is revoked on the ceremony, without navigating off the unused link', async () => {
+    webSession.listener?.('SIGNED_IN', { userId: 'principal-1' });
+    const { terminalError, promise } = terminalRead('/students');
+    await expect(promise).rejects.toBe(terminalError);
+    expect(flushClientSessionData).toHaveBeenCalled();
+    expect(webSession.logout).toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('still sends a principal who is revoked on a signed-in page to /auth', async () => {
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { pathname: '/dashboard', assign },
+    });
+    webSession.listener?.('SIGNED_IN', { userId: 'principal-1' });
     const { terminalError, promise } = terminalRead('/students');
     await expect(promise).rejects.toBe(terminalError);
     expect(flushClientSessionData).toHaveBeenCalled();

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies the ceremony screens and BFF ceremonies client keep no import wiring to provider Auth, passkey or OAuth libraries.
 /**
  * Feature 42 US-42.1 (AC BP-BLUEPRINT-0112-AC-001) and FR-010: the portal MFA
  * enrolment, challenge and replacement run only through the NestJS ceremony
@@ -130,6 +131,8 @@ describe("US-42.1 MFA ceremonies stay inside NestJS", () => {
       expect(source).not.toMatch(/supabase/i);
       expect(source).not.toMatch(/signInWith|verifyOtp|navigator\.credentials|localStorage|sessionStorage/);
       expect(source).not.toMatch(/Authorization/);
+      // No passkey or OAuth client library is imported either (title: no passkey or OAuth path).
+      expect(source).not.toMatch(/import[^;]*['"](?:@simplewebauthn\/[^'"]+|firebase(?:\/[^'"]+)?|@react-oauth\/[^'"]+)['"]/);
     }
   });
 });

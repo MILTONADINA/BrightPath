@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { SIGNED_DOWNLOAD_TTL_SECONDS } from './files-download.helper';
 import { join } from 'path';
+import { FilesStorageService } from './files-storage.service';
 import {
   READ_CAPABILITY_RESIDUAL_LIFETIME_SECONDS,
   RESUMABLE_TRANSFER_AVAILABLE,
@@ -96,6 +97,38 @@ describe('FR-010 the guarded read mints URLs with the stated lifetime', () => {
     expect(SIGNED_DOWNLOAD_TTL_SECONDS).toBe(3600);
     expect(src).toMatch(
       /\.createSignedUrl\(\s*[^,]+,\s*SIGNED_DOWNLOAD_TTL_SECONDS\s*[,)]/,
+    );
+  });
+
+  it('behaviour: getSignedDownloadUrl asks the store for exactly the residual lifetime and no link on refusal', async () => {
+    const createSignedUrl = jest
+      .fn()
+      .mockResolvedValueOnce({
+        data: { signedUrl: 'https://signed.example/a' },
+        error: null,
+      })
+      .mockResolvedValueOnce({ data: null, error: { message: 'denied' } });
+    const from = jest.fn().mockReturnValue({ createSignedUrl });
+    const supabase = { getClient: () => ({ storage: { from } }) };
+    const storage = new FilesStorageService(supabase as never, {} as never);
+    await expect(
+      storage.getSignedDownloadUrl(
+        'tenant/a.pdf',
+        'a.pdf',
+        'document',
+        'quarantine',
+      ),
+    ).resolves.toBe('https://signed.example/a');
+    expect(from).toHaveBeenCalledWith('quarantine');
+    expect(createSignedUrl.mock.calls[0][0]).toBe('tenant/a.pdf');
+    expect(createSignedUrl.mock.calls[0][1]).toBe(
+      READ_CAPABILITY_RESIDUAL_LIFETIME_SECONDS,
+    );
+    await expect(
+      storage.getSignedDownloadUrl('tenant/b.pdf'),
+    ).resolves.toBeUndefined();
+    expect(createSignedUrl.mock.calls[1][1]).toBe(
+      READ_CAPABILITY_RESIDUAL_LIFETIME_SECONDS,
     );
   });
 });

@@ -100,9 +100,16 @@ test('all backend build entry points and the local mirror invoke the verifier', 
     new URL('./ci-local-gates.sh', import.meta.url),
     'utf8',
   );
+  // The full backend program exhausts a 4 GB old space (gate [6] exit 134),
+  // and backend-deploy.yml exports NODE_OPTIONS=--max-old-space-size=4096 to
+  // this step. Node honours the LAST --max-old-space-size, so the build
+  // appends its own heap after any inherited NODE_OPTIONS. 6656 MB is the
+  // measured peak used heap (5319 MB, max RSS 6.3 GB; see
+  // docs/evidence/gate-6-15-memory-20261126.md) plus 25%, inside the 8 GB
+  // GitHub-hosted runner and Vercel build machine.
   assert.equal(
     backendPackage.scripts.build,
-    'nest build && node scripts/verify-build-artifact.js',
+    'NODE_OPTIONS="${NODE_OPTIONS:-} --max-old-space-size=6656" nest build && node scripts/verify-build-artifact.js',
   );
   assert.match(backendPackage.scripts['swagger:export'], /^npm run build && /);
   assert.match(gates, /BACKEND_BUILD_OUT=\$\( cd backend && npm run build/);

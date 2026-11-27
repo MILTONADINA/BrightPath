@@ -83,10 +83,19 @@ describe('OpenAPI request-body contracts', () => {
     });
   });
 
-  it.each([
-    ['/documents', '#/components/schemas/CreateDocumentDto'],
-    ['/storage/upload', '#/components/schemas/UploadBodyDto'],
-  ])(
+  it('publishes no request body for the always-refused legacy /storage/upload', async () => {
+    // INV-SEC-008: the disabled handler reads no body, so publishing one would
+    // advertise a contract nothing validates.
+    const spec = await document();
+    const operation = spec.paths['/storage/upload']?.post;
+
+    expect(operation?.deprecated).toBe(true);
+    expect(operation?.requestBody).toBeUndefined();
+    expect(operation?.responses['403']).toBeDefined();
+    expect(spec.components?.schemas?.UploadBodyDto).toBeDefined();
+  });
+
+  it.each([['/documents', '#/components/schemas/CreateDocumentDto']])(
     'publishes metadata plus a required binary file for %s',
     async (path, ref) => {
       const spec = await document();

@@ -285,7 +285,6 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
       # INV-VERIFY-095: every *_ENV constant the backend declares reaches the container.
       # Value-less: taken from .env when set, otherwise left UNSET (never ''). The boot
@@ -298,6 +297,12 @@ services:
       BP_FLAG_IDENTITY_RELATIONSHIPS:
       AUTH_HOOK_SECRET:
       PURPOSE_KEY_LEGACY_DIGEST_UNTIL:
+      # Email transport selection (email-resend-transport.helper.ts): only EMAIL_TRANSPORT=resend
+      # selects Resend, a release-restricted runtime refuses it, and a missing key is non-delivery.
+      EMAIL_TRANSPORT:
+      RESEND_API_KEY:
+      # System identity email kill switch (system-email-config.helper.ts): unset denies every send.
+      SYSTEM_EMAIL_ENABLED:
       RELEASE_ARTIFACT_MANIFEST_PATH:
       RELEASE_ARTIFACT_MANIFEST_DIGEST:
       # Local staging only: deliver the one email operation to a local SMTP catcher.

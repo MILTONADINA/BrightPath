@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every backend production source and asserts none reads or writes the support_elevations table.
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {

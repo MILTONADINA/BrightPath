@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every locale-policy production file and asserts none defines an offline pack, sync table or offline operation.
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import type { Prisma } from '@prisma/client';
@@ -9,7 +10,12 @@ import {
   SCHOOL,
   TENANT,
 } from './locale-policy-fixtures.spec-helper';
-import { LOCALE_POLICY_OPERATIONS } from './locale-policy-operations.catalogue';
+import {
+  LOCALE_POLICY_OPERATIONS,
+  localePolicyOperation,
+  operationAdmitted,
+  type LocalePolicyOperationId,
+} from './locale-policy-operations.catalogue';
 
 /**
  * FR-006 (BP-GLOBAL-AC-005): online-only until a release profile names an
@@ -55,6 +61,23 @@ describe('FR-006 online-only feature', () => {
       expect(readFileSync(join(dir, file), 'utf8')).not.toMatch(
         /offline_pack|OfflinePack|syncTable|offline_operations/,
       );
+    }
+  });
+
+  it('[BP-GLOBAL-AC-005 FR-006] the catalogue lookup admits no operation and resolves no offline operation id', () => {
+    for (const op of LOCALE_POLICY_OPERATIONS) {
+      expect({ id: op.id, admitted: operationAdmitted(op.id) }).toEqual({
+        id: op.id,
+        admitted: false,
+      });
+      expect(Object.keys(localePolicyOperation(op.id)).sort()).toEqual(
+        ['admitted', 'capability', 'id', 'idempotency', 'requirement'].sort(),
+      );
+    }
+    for (const id of ['offline_operations', 'locale_policy.offline_sync']) {
+      expect(() =>
+        localePolicyOperation(id as LocalePolicyOperationId),
+      ).toThrow('Unknown locale-policy operation');
     }
   });
 

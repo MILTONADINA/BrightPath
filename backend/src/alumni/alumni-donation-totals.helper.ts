@@ -53,6 +53,15 @@ export const DONATION_TOTALS_MAX_RECORDS = 5000;
 
 const logger = new Logger('AlumniDonationTotals');
 
+/** Raised before a page past DONATION_TOTALS_MAX_RECORDS enters the totals. */
+class DonationTotalsCeilingReached extends Error {
+  constructor() {
+    super(
+      `donation totals exceed the ${DONATION_TOTALS_MAX_RECORDS}-record ceiling`,
+    );
+  }
+}
+
 export interface CurrencyTotal {
   currency: string;
   /** Exact decimal string, at least two decimals. */
@@ -207,52 +216,61 @@ export async function ledgerDonationTotals(
   let complete = true;
   let after: string | undefined;
 
-  for (;;) {
-    const rows: FinanceRow[] =
-      await prisma.alumni_contribution_families.findMany({
-        where: { ...financeWhere, ...(after ? { id: { gt: after } } : {}) },
-        select: {
-          id: true,
-          finance_settlement_id: true,
-          restricted_allocation_id: true,
-          mandate_id: true,
-          correction_id: true,
-        },
-        orderBy: { id: 'asc' },
-        take: PAGE_SIZE,
-      });
-    if (rows.length === 0) break;
-    if (scanned + rows.length > DONATION_TOTALS_MAX_RECORDS) {
-      complete = false;
-      break;
-    }
-    scanned += rows.length;
-    const verdicts = await Promise.all(
-      rows.map((row) => evaluate(ports, query.tenantId, row)),
-    );
-    for (const verdict of verdicts) {
-      if (verdict.kind === 'unreconciled') unreconciledCount += 1;
-      else if (verdict.kind === 'ledger_corrected') ledgerCorrectedCount += 1;
-      else {
-        provedCount += 1;
-        const bucket = totals.get(verdict.currency) ?? {
-          amount: new Prisma.Decimal(0),
-          count: 0,
-        };
-        totals.set(verdict.currency, {
-          amount: bucket.amount.plus(verdict.amount),
-          count: bucket.count + 1,
+  try {
+    for (;;) {
+      const rows: FinanceRow[] =
+        await prisma.alumni_contribution_families.findMany({
+          where: { ...financeWhere, ...(after ? { id: { gt: after } } : {}) },
+          select: {
+            id: true,
+            finance_settlement_id: true,
+            restricted_allocation_id: true,
+            mandate_id: true,
+            correction_id: true,
+          },
+          orderBy: { id: 'asc' },
+          take: PAGE_SIZE,
         });
+      if (rows.length === 0) break;
+      if (scanned + rows.length > DONATION_TOTALS_MAX_RECORDS) {
+        throw new DonationTotalsCeilingReached();
       }
+      scanned += rows.length;
+      const verdicts = await Promise.all(
+        rows.map((row) => evaluate(ports, query.tenantId, row)),
+      );
+      for (const verdict of verdicts) {
+        if (verdict.kind === 'unreconciled') unreconciledCount += 1;
+        else if (verdict.kind === 'ledger_corrected') ledgerCorrectedCount += 1;
+        else {
+          provedCount += 1;
+          const bucket = totals.get(verdict.currency) ?? {
+            amount: new Prisma.Decimal(0),
+            count: 0,
+          };
+          totals.set(verdict.currency, {
+            amount: bucket.amount.plus(verdict.amount),
+            count: bucket.count + 1,
+          });
+        }
+      }
+      if (rows.length < PAGE_SIZE) break;
+      after = rows[rows.length - 1].id;
     }
-    if (rows.length < PAGE_SIZE) break;
-    after = rows[rows.length - 1].id;
+  } catch (error) {
+    // INV-TRUTH-006: crossing the ceiling is an error, never a truncated
+    // total. The documented contract reports it as `complete: false` with no
+    // amounts, and the partial per-currency sums are discarded here.
+    if (!(error instanceof DonationTotalsCeilingReached)) throw error;
+    complete = false;
+    totals.clear();
   }
 
-  const legacyUnverifiedCount =
-    await prisma.alumni_contribution_families.count({
+  const legacyUnverifiedCount = await prisma.alumni_contribution_families.count(
+    {
       where: legacyWhere(query),
-    });
+    },
+  );
 
   const unprovedCount =
     unreconciledCount + ledgerCorrectedCount + legacyUnverifiedCount;

@@ -140,9 +140,9 @@ export async function elevateRoleGrant(page: Page, principal: AuthPrincipal, csr
 
 const SELFHOST = resolve(dirname(fileURLToPath(import.meta.url)), '../../../deploy/selfhost');
 /** The local staging invitation capture (INVITATION_CAPTURE_ENABLED overlay), as seed/e2e-principals.mjs reads it. */
-const CAPTURE_FILE = process.env.BP_INVITATION_CAPTURE_FILE ?? '/tmp/bp-invitations.jsonl';
+const CAPTURE_FILE = process.env.BP_INVITATION_CAPTURE_FILE || '/tmp/bp-invitations.jsonl';
 /** The seeded, non-secret staging values file the other journey helpers read (full-school-ops-b-gate.ts, list-a-gate.ts). */
-const FIXTURES_PATH = process.env.BP_E2E_FIXTURES ?? resolve(SELFHOST, 'e2e-fixtures.local.env');
+const FIXTURES_PATH = process.env.BP_E2E_FIXTURES || resolve(SELFHOST, 'e2e-fixtures.local.env');
 
 /**
  * The compose project of the staging stack: COMPOSE_PROJECT_NAME from the process environment wins, then the value

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies the portal replay policy mirrors the backend-published session-replay contract module, which the portal cannot import.
 /**
  * FR-019 (BP-SESSION-REPLAY-001 / AC BP-SESSION-REPLAY-CAPTURE-AC-001):
  * portal session replay is default off, loads no SDK, makes no request, and

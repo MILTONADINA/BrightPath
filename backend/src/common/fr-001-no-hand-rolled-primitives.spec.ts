@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Walks every backend production source and asserts none hand-rolls a cryptographic primitive outside the allowlist.
 /**
  * Feature 80 FR-001: cryptography comes from maintained libraries with
  * reviewed modes; no hand-rolled primitive. Static scan of every non-spec

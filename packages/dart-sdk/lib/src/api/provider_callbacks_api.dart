@@ -21,11 +21,10 @@ class ProviderCallbacksApi {
   const ProviderCallbacksApi(this._dio, this._serializers);
 
   /// Receive a provider callback (provider-authenticated, raw body)
-  /// Verifies the provider signature over the raw bytes, records a durable receipt and only then acknowledges. Disabled unless the operation is admitted.
+  /// Consumes the raw request bytes (application/json as sent by the provider; never parsed or validated before the signature check). Verifies the provider signature over those raw bytes, records a durable receipt and only then acknowledges. Disabled unless the operation is admitted.
   ///
   /// Parameters:
   /// * [providerOperation]
-  /// * [body]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -38,7 +37,6 @@ class ProviderCallbacksApi {
   Future<Response<ProviderCallbackControllerReceive200Response>>
   providerCallbackControllerReceive({
     required String providerOperation,
-    required MultipartFile body,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -61,26 +59,11 @@ class ProviderCallbacksApi {
       method: r'POST',
       headers: <String, dynamic>{...?headers},
       extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
-      contentType: 'application/json',
       validateStatus: validateStatus,
     );
 
-    dynamic _bodyData;
-
-    try {
-      _bodyData = body.finalize();
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
     final _response = await _dio.request<Object>(
       _path,
-      data: _bodyData,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,

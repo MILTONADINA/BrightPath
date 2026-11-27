@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every non-test backend source and asserts none carries a default grading table, scale, fee or threshold.
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
 

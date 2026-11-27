@@ -29,22 +29,18 @@ import type { Page } from '@playwright/test';
  * GET /finance/ledger-reports/settlements (as_of, after, limit <= 100);
  * ReportProjectionView GET /reports/:projection (limit, cursor).
  *
- * One journey stays NOT_PROVEN, for a reason on the backend side:
- *   BP-REPORT-VIEW-001 GET /reports/:projection passes
- *                      grantedTenantIsolationCapabilities(), which returns []
- *                      for every caller (common/capabilities/
- *                      tenant-isolation.capabilities.ts), and the projection
- *                      registry (reports/report-projection.registry.ts) has no
- *                      registerReportProjection() caller, so every projection
- *                      answers the neutral 404. The test records that answer.
+ * The administrator's BP-REPORT-VIEW-001 journey is declared in
+ * list-a-report-view.ts by list-a-attendance.spec.ts, not here: one spec file
+ * is one worker and one administrator sign-in, and the administrator's sign-in
+ * budget (FR-002/FR-006, 5 per identifier per 900 s) allows at most three list
+ * A spec files that sign it in (harness.check.ts). This file signs in only the
+ * finance principals.
  */
 const RUN = Date.now().toString(36).toUpperCase();
 const FEE_NAME = `E2E ${RUN} lab levy`;
 const CURRENCY = 'KES';
 const FIRST_AMOUNT = '1500.00';
 const SECOND_AMOUNT = '1750.50';
-/** A well-formed projection name (^[a-z][a-z0-9-]{1,63}$), so the request reaches the backend. */
-const PROJECTION = 'attendance-daily';
 
 /**
  * Fixed ids of the synthetic seed (deploy/selfhost/seed/synthetic-seed.sql,
@@ -164,22 +160,6 @@ declareListAJourney('fee items and finance report view', ['finance', 'financeApp
       await expect(approver.getByRole('alert').filter({ hasText: 'Totals are complete' })).toBeVisible();
       await expect(valueOf(approver, 'Settlements in this report')).toHaveText(reportCount);
       await expect(valueOf(approver, 'Cohort fingerprint')).toHaveText(reportFingerprint);
-    });
-  }),
-);
-
-declareListAJourney('school report projection view', ['admin'], {}, () =>
-  test.describe('list A school report journey', () => {
-    test('NOT_PROVEN: BP-REPORT-VIEW-001 (GET /reports/:projection grants no report.view.* capability and registers no projection, so every projection answers 404): the school administrator reaches the projection view and receives the neutral not-available answer', async ({
-      adminPage: page,
-    }) => {
-      const path = `/principal/reports/projections/${PROJECTION}`;
-      await openScreen(page, path, new RegExp(`^Report: ${PROJECTION}$`));
-      await expect(page.getByTestId('state-denied')).toHaveText('This information is not available to you.', {
-        timeout: 15_000,
-      });
-      // The neutral denial reveals nothing: no cohort, totals or version.
-      await expect(page.getByText(/^Version /)).toHaveCount(0);
     });
   }),
 );

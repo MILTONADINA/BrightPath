@@ -19,6 +19,32 @@ import {
   useDocumentUploadFlow,
 } from '@/pages/admin/document-upload-status';
 import type { UploadDocumentInput } from '@/lib/api/documents';
+import DocumentManager from '@/pages/admin/DocumentManager';
+
+const managerState = vi.hoisted(() => ({ online: true }));
+vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => managerState.online }));
+vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
+  useDocuments: () => ({
+    data: {
+      items: [
+        {
+          id: 'doc-1',
+          title: 'Report card scan',
+          document_type: 'image/png',
+          file_size: 2048,
+          file_url: 'https://files.example/doc-1.png',
+          created_at: '2026-11-12T08:00:00Z',
+        },
+      ],
+      pageInfo: { page: 1, limit: 25, total: 1, hasMore: false },
+    },
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  useDeleteDocument: () => ({ mutate: vi.fn(), isPending: false }),
+  useUploadDocument: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
 
 function apiError(status: number, code?: string, details?: Record<string, unknown>) {
   return {
@@ -153,5 +179,24 @@ describe('FR-004 DocumentManager never previews a file inline', () => {
     expect(source).toContain('useOnlineStatus');
     expect(source).toContain('!isOnline');
     expect(source).not.toMatch(/response\??\.status\s*===/);
+  });
+});
+
+describe('FR-004 behaviour: the rendered DocumentManager previews nothing inline and gates upload on connectivity', () => {
+  it('lists an image document as text only, with no img, iframe, embed or object element', () => {
+    managerState.online = true;
+    const { container } = render(<DocumentManager />);
+    expect(screen.getByText('Report card scan')).toBeInTheDocument();
+    expect(container.querySelectorAll('img, iframe, embed, object')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: /upload document/i })).toBeEnabled();
+  });
+
+  it('disables upload while offline and says why', () => {
+    managerState.online = false;
+    render(<DocumentManager />);
+    const button = screen.getByRole('button', { name: /upload document/i });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('title', OFFLINE_UPLOAD_MESSAGE);
+    managerState.online = true;
   });
 });

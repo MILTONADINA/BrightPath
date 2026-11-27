@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every communication, notification and messages source and asserts none records non-response as a risk label.
 import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import { minimumWakeData } from '../common/custody/push-wake-hint.helper';
 import { ConfigService } from '@nestjs/config';

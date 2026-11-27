@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies AppModule APP_GUARD registration order and conditional wiring, which no module can invoke without booting the whole graph.
 import {
   Controller,
   Get,

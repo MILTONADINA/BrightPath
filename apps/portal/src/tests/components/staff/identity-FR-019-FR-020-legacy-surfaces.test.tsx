@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies the legacy invitation surfaces keep no import wiring to the legacy invitation client or setup hooks module.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'fs';
@@ -80,6 +81,8 @@ describe('FR-019 / FR-020 static: no legacy invitation client on these surfaces'
   it.each(files)('%s', (file) => {
     const text = readFileSync(path.join(src, file), 'utf8');
     expect(text).not.toMatch(/@\/lib\/api\/invitations/);
+    // The legacy setup hooks module is not imported at all, under any hook name.
+    expect(text).not.toMatch(/import[^;]*['"]@\/hooks\/useSetup['"]/);
     expect(text).not.toMatch(/useAcceptInvitation|useInvitation\b|signUpInvitedUser/);
     expect(text).not.toMatch(/onboarding\/invitation/);
     expect(text).not.toMatch(/className\s*=/);

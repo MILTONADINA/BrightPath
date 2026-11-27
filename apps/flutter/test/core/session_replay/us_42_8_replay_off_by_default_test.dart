@@ -5,8 +5,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:brightpath/core/monitoring/sentry_privacy.dart';
 import 'package:brightpath/core/session_replay/session_replay.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
 final String _backendPolicy = File(
   '../../backend/src/session-replay/session-replay.policy.ts',
@@ -86,6 +88,17 @@ void main() {
       expect(privacy, contains('options.attachScreenshot = false'));
       expect(privacy, contains('replay.sessionSampleRate = 0.0'));
       expect(privacy, contains('replay.onErrorSampleRate = 0.0'));
+    });
+
+    test('behaviour: applying the privacy options turns SDK replay and screenshots off', () {
+      final options = SentryFlutterOptions()
+        ..attachScreenshot = true
+        ..replay.sessionSampleRate = 1.0
+        ..replay.onErrorSampleRate = 1.0;
+      applySentryPrivacyOptions(options);
+      expect(options.attachScreenshot, isFalse);
+      expect(options.replay.sessionSampleRate, 0.0);
+      expect(options.replay.onErrorSampleRate, 0.0);
     });
 
     test('default configuration captures nothing and leaks no canary', () {

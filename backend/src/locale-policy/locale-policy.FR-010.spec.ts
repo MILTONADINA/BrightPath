@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every locale-policy production file and asserts none hard-codes a review deadline.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {

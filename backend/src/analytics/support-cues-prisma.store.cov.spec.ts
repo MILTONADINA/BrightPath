@@ -26,8 +26,14 @@ function p2002() {
 
 describe('SupportCuesPrismaStore', () => {
   it('inserts a cue and maps a unique intent to INTENT_ALREADY_RECORDED', async () => {
-    const create = jest.fn().mockResolvedValueOnce({}).mockRejectedValueOnce(p2002()).mockRejectedValueOnce(new Error('db down'));
-    const store = new SupportCuesPrismaStore({ support_cues: { create } } as never);
+    const create = jest
+      .fn()
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(p2002())
+      .mockRejectedValueOnce(new Error('db down'));
+    const store = new SupportCuesPrismaStore({
+      support_cues: { create },
+    } as never);
     const row = {
       id: 'cue-1',
       studentId: 'stu-1',
@@ -50,13 +56,20 @@ describe('SupportCuesPrismaStore', () => {
         source_value_id: null,
       }),
     });
-    await expect(store.insertCue(scope, row)).rejects.toThrow('INTENT_ALREADY_RECORDED');
+    await expect(store.insertCue(scope, row)).rejects.toThrow(
+      'INTENT_ALREADY_RECORDED',
+    );
     await expect(store.insertCue(scope, row)).rejects.toThrow('db down');
   });
 
   it('maps cue rows and returns null when the leaf misses', async () => {
-    const findFirst = jest.fn().mockResolvedValueOnce(cueRow).mockResolvedValueOnce(null);
-    const store = new SupportCuesPrismaStore({ support_cues: { findFirst } } as never);
+    const findFirst = jest
+      .fn()
+      .mockResolvedValueOnce(cueRow)
+      .mockResolvedValueOnce(null);
+    const store = new SupportCuesPrismaStore({
+      support_cues: { findFirst },
+    } as never);
     const mapped = await store.findCue(scope, 'cue-1');
     expect(mapped).toMatchObject({
       sources: ['attendance'],
@@ -81,9 +94,15 @@ describe('SupportCuesPrismaStore', () => {
       studentId: 'stu-1',
       completeness: { present: ['a'], missing: [], stale: ['b'] },
     });
-    await expect(store.findIndicatorValue(scope, 'missing')).resolves.toBeNull();
+    await expect(
+      store.findIndicatorValue(scope, 'missing'),
+    ).resolves.toBeNull();
     expect(findFirst).toHaveBeenCalledWith({
-      where: { id: 'missing', tenant_id: 'tenant-1', organization_id: 'school-1' },
+      where: {
+        id: 'missing',
+        tenant_id: 'tenant-1',
+        organization_id: 'school-1',
+      },
       select: { student_id: true, completeness: true },
     });
   });
@@ -91,30 +110,44 @@ describe('SupportCuesPrismaStore', () => {
   it('pages the open queue with and without a cursor and counts open cues', async () => {
     const findMany = jest.fn().mockResolvedValue([cueRow]);
     const count = jest.fn().mockResolvedValue(3);
-    const store = new SupportCuesPrismaStore({ support_cues: { findMany, count } } as never);
+    const store = new SupportCuesPrismaStore({
+      support_cues: { findMany, count },
+    } as never);
     const page = await store.findReviewQueue(scope, 'cue-0', 10);
     expect(page[0].id).toBe('cue-1');
-    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ id: { gt: 'cue-0' }, state: { in: ['SUGGESTED', 'UNDER_REVIEW'] } }),
-    }));
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: { gt: 'cue-0' },
+          state: { in: ['SUGGESTED', 'UNDER_REVIEW'] },
+        }),
+      }),
+    );
     await store.findReviewQueue(scope, null, 5);
     expect(findMany.mock.calls[1][0].where.id).toBeUndefined();
     await expect(store.countOpen(scope)).resolves.toBe(3);
   });
 
   it('maps a review by intent and misses it', async () => {
-    const findFirst = jest.fn().mockResolvedValueOnce({
-      cue_id: 'cue-1',
-      reviewer_id: 'rev-1',
-      intent_id: 'idem-test-1',
-      outcome: 'CONFIRM',
-      note: 'noted',
-      request_digest: 'digest',
-      to_state: 'CONFIRMED_BY_HUMAN',
-      created_at: new Date('2026-03-01T00:00:00Z'),
-    }).mockResolvedValueOnce(null);
-    const store = new SupportCuesPrismaStore({ support_cue_reviews: { findFirst } } as never);
-    await expect(store.findReviewByIntent(scope, 'idem-test-1')).resolves.toMatchObject({
+    const findFirst = jest
+      .fn()
+      .mockResolvedValueOnce({
+        cue_id: 'cue-1',
+        reviewer_id: 'rev-1',
+        intent_id: 'idem-test-1',
+        outcome: 'CONFIRM',
+        note: 'noted',
+        request_digest: 'digest',
+        to_state: 'CONFIRMED_BY_HUMAN',
+        created_at: new Date('2026-03-01T00:00:00Z'),
+      })
+      .mockResolvedValueOnce(null);
+    const store = new SupportCuesPrismaStore({
+      support_cue_reviews: { findFirst },
+    } as never);
+    await expect(
+      store.findReviewByIntent(scope, 'idem-test-1'),
+    ).resolves.toMatchObject({
       cueId: 'cue-1',
       outcome: 'CONFIRM',
     });
@@ -130,7 +163,8 @@ describe('SupportCuesPrismaStore', () => {
       requestDigest: 'digest',
       reviewedAt,
     };
-    const updateMany = jest.fn()
+    const updateMany = jest
+      .fn()
       .mockResolvedValueOnce({ count: 0 })
       .mockResolvedValueOnce({ count: 1 })
       .mockResolvedValueOnce({ count: 1 })
@@ -142,40 +176,113 @@ describe('SupportCuesPrismaStore', () => {
       support_cue_reviews: { create: reviewsCreate },
       audit_logs: { create: auditCreate },
     };
-    const $transaction = jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx));
+    const $transaction = jest.fn(async (fn: (t: typeof tx) => unknown) =>
+      fn(tx),
+    );
     const store = new SupportCuesPrismaStore({ $transaction } as never);
 
-    await expect(store.applyTransition(scope, 'cue-1', 'SUGGESTED', 'UNDER_REVIEW', 'rev-1', review)).resolves.toBe(false);
+    await expect(
+      store.applyTransition(
+        scope,
+        'cue-1',
+        'SUGGESTED',
+        'UNDER_REVIEW',
+        'rev-1',
+        review,
+      ),
+    ).resolves.toBe(false);
     expect(reviewsCreate).not.toHaveBeenCalled();
 
-    await expect(store.applyTransition(scope, 'cue-1', 'SUGGESTED', 'CONFIRMED_BY_HUMAN', 'rev-1', review)).resolves.toBe(true);
+    await expect(
+      store.applyTransition(
+        scope,
+        'cue-1',
+        'SUGGESTED',
+        'CONFIRMED_BY_HUMAN',
+        'rev-1',
+        review,
+      ),
+    ).resolves.toBe(true);
     expect(reviewsCreate).toHaveBeenCalledWith({
-      data: expect.objectContaining({ intent_id: 'idem-test-1', from_state: 'SUGGESTED' }),
+      data: expect.objectContaining({
+        intent_id: 'idem-test-1',
+        from_state: 'SUGGESTED',
+      }),
     });
     expect(auditCreate).toHaveBeenCalledWith({
       data: expect.objectContaining({
-        changes: expect.objectContaining({ outcome: 'CONFIRM', intent_id: 'idem-test-1' }),
+        changes: expect.objectContaining({
+          outcome: 'CONFIRM',
+          intent_id: 'idem-test-1',
+        }),
       }),
     });
 
-    await store.applyTransition(scope, 'cue-1', 'SUGGESTED', 'UNDER_REVIEW', 'rev-1');
+    await store.applyTransition(
+      scope,
+      'cue-1',
+      'SUGGESTED',
+      'UNDER_REVIEW',
+      'rev-1',
+    );
     expect(auditCreate).toHaveBeenLastCalledWith({
-      data: expect.objectContaining({ changes: { from: 'SUGGESTED', to: 'UNDER_REVIEW' } }),
+      data: expect.objectContaining({
+        changes: { from: 'SUGGESTED', to: 'UNDER_REVIEW' },
+      }),
     });
-    expect(updateMany).toHaveBeenLastCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ reviewed_at: expect.any(Date) }),
-    }));
+    expect(updateMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ reviewed_at: expect.any(Date) }),
+      }),
+    );
 
-    await store.applyTransition(scope, 'cue-1', 'SUGGESTED', 'UNDER_REVIEW', null);
-    expect(updateMany).toHaveBeenLastCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ reviewed_by: null, reviewed_at: undefined }),
-    }));
+    await store.applyTransition(
+      scope,
+      'cue-1',
+      'SUGGESTED',
+      'UNDER_REVIEW',
+      null,
+    );
+    expect(updateMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          reviewed_by: null,
+          reviewed_at: undefined,
+        }),
+      }),
+    );
 
     $transaction.mockRejectedValueOnce(p2002());
-    await expect(store.applyTransition(scope, 'cue-1', 'SUGGESTED', 'UNDER_REVIEW', 'rev-1', review)).rejects.toThrow('INTENT_ALREADY_RECORDED');
+    await expect(
+      store.applyTransition(
+        scope,
+        'cue-1',
+        'SUGGESTED',
+        'UNDER_REVIEW',
+        'rev-1',
+        review,
+      ),
+    ).rejects.toThrow('INTENT_ALREADY_RECORDED');
     $transaction.mockRejectedValueOnce(p2002());
-    await expect(store.applyTransition(scope, 'cue-1', 'SUGGESTED', 'UNDER_REVIEW', 'rev-1')).rejects.toThrow(Prisma.PrismaClientKnownRequestError);
+    await expect(
+      store.applyTransition(
+        scope,
+        'cue-1',
+        'SUGGESTED',
+        'UNDER_REVIEW',
+        'rev-1',
+      ),
+    ).rejects.toThrow(Prisma.PrismaClientKnownRequestError);
     $transaction.mockRejectedValueOnce(new Error('db down'));
-    await expect(store.applyTransition(scope, 'cue-1', 'SUGGESTED', 'UNDER_REVIEW', 'rev-1', review)).rejects.toThrow('db down');
+    await expect(
+      store.applyTransition(
+        scope,
+        'cue-1',
+        'SUGGESTED',
+        'UNDER_REVIEW',
+        'rev-1',
+        review,
+      ),
+    ).rejects.toThrow('db down');
   });
 });

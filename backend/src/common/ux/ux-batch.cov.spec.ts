@@ -40,8 +40,20 @@ describe('ux accessibility audit coverage gaps', () => {
     const defects = auditScreen(
       run({
         controls: [
-          { id: 'c1', width: 48, height: 48, accessible_name: 'ok', hover_only: true },
-          { id: 'c2', width: 48, height: 48, accessible_name: 'ok', gesture_only: true },
+          {
+            id: 'c1',
+            width: 48,
+            height: 48,
+            accessible_name: 'ok',
+            hover_only: true,
+          },
+          {
+            id: 'c2',
+            width: 48,
+            height: 48,
+            accessible_name: 'ok',
+            gesture_only: true,
+          },
         ],
         dialogs: [
           { id: 'd1', opener_id: 'o', focused_after_close: 'x' },
@@ -69,23 +81,43 @@ describe('ux accessibility audit coverage gaps', () => {
     expect(none.missing_cells).toHaveLength(6);
     const runs = [360, 768, 1280].flatMap((width) =>
       [1, 2].map((text_scale) =>
-        run({ width, text_scale, controls: [{ id: 'c', width: 48, height: 48, accessible_name: 'n' }] }),
+        run({
+          width,
+          text_scale,
+          controls: [{ id: 'c', width: 48, height: 48, accessible_name: 'n' }],
+        }),
       ),
     );
-    expect(journeyAccessibilityVerdict(runs)).toEqual({ blocked: false, defects: [], missing_cells: [] });
+    expect(journeyAccessibilityVerdict(runs)).toEqual({
+      blocked: false,
+      defects: [],
+      missing_cells: [],
+    });
   });
 
   it('reports web and native separately', () => {
     const bad = [{ id: 'c', width: 48, height: 48 }];
-    const r = reportBySurface([run({ controls: bad }), run({ surface: 'native', controls: [] })]);
+    const r = reportBySurface([
+      run({ controls: bad }),
+      run({ surface: 'native', controls: [] }),
+    ]);
     expect(r.web).toHaveLength(1);
     expect(r.native).toEqual([]);
   });
 
   it('keeps focus only on a rendered row', () => {
-    expect(focusAfterVirtualization(null, ['a'])).toEqual({ focus: null, preserved: true });
-    expect(focusAfterVirtualization('a', ['a'])).toEqual({ focus: 'a', preserved: true });
-    expect(focusAfterVirtualization('b', ['a'])).toEqual({ focus: null, preserved: false });
+    expect(focusAfterVirtualization(null, ['a'])).toEqual({
+      focus: null,
+      preserved: true,
+    });
+    expect(focusAfterVirtualization('a', ['a'])).toEqual({
+      focus: 'a',
+      preserved: true,
+    });
+    expect(focusAfterVirtualization('b', ['a'])).toEqual({
+      focus: null,
+      preserved: false,
+    });
   });
 
   it('never shows pending work as saved', () => {
@@ -112,9 +144,24 @@ describe('ux theme contract coverage gaps', () => {
   });
   it('reports pairs below the text or non-text contrast minimum', () => {
     const f = contrastFailures([
-      { token: 'ok', foreground: '#000000', background: '#ffffff', kind: 'text' },
-      { token: 'weak-text', foreground: '#777777', background: '#888888', kind: 'text' },
-      { token: 'weak-icon', foreground: '#777777', background: '#888888', kind: 'non_text' },
+      {
+        token: 'ok',
+        foreground: '#000000',
+        background: '#ffffff',
+        kind: 'text',
+      },
+      {
+        token: 'weak-text',
+        foreground: '#777777',
+        background: '#888888',
+        kind: 'text',
+      },
+      {
+        token: 'weak-icon',
+        foreground: '#777777',
+        background: '#888888',
+        kind: 'non_text',
+      },
     ]);
     expect(f.map((x) => [x.token, x.required])).toEqual([
       ['weak-text', 4.5],
@@ -122,11 +169,13 @@ describe('ux theme contract coverage gaps', () => {
     ]);
   });
   it('finds colour keys and colour-shaped values in payloads within the walk bound', () => {
-    expect(findColourValues({ status: 'ok', status_color: 'x', nested: [{ bg: 1 }, '#fff'] })).toEqual([
-      'status_color',
-      'nested[0].bg',
-      'nested[1]',
-    ]);
+    expect(
+      findColourValues({
+        status: 'ok',
+        status_color: 'x',
+        nested: [{ bg: 1 }, '#fff'],
+      }),
+    ).toEqual(['status_color', 'nested[0].bg', 'nested[1]']);
     let deep: unknown = '#fff';
     for (let i = 0; i < 12; i++) deep = { a: deep };
     expect(findColourValues(deep)).toEqual([]);
@@ -135,28 +184,58 @@ describe('ux theme contract coverage gaps', () => {
 
 describe('ux plain content coverage gaps', () => {
   it('validates person names', () => {
-    expect(validatePersonName(5 as never)).toEqual({ ok: false, reason: 'not_text' });
+    expect(validatePersonName(5 as never)).toEqual({
+      ok: false,
+      reason: 'not_text',
+    });
     expect(validatePersonName('   ')).toEqual({ ok: false, reason: 'empty' });
-    expect(validatePersonName('a\u0007b')).toEqual({ ok: false, reason: 'control_character' });
+    expect(validatePersonName('a\u0007b')).toEqual({
+      ok: false,
+      reason: 'control_character',
+    });
     expect(validatePersonName('Wanjiru')).toEqual({ ok: true });
   });
   it('validates name parts', () => {
-    expect(validateNameParts({ given_name: ' ', family_name: null })).toEqual({ ok: false, reason: 'empty' });
-    expect(validateNameParts({ given_name: 'a\u0001' })).toEqual({ ok: false, reason: 'control_character' });
+    expect(validateNameParts({ given_name: ' ', family_name: null })).toEqual({
+      ok: false,
+      reason: 'empty',
+    });
+    expect(validateNameParts({ given_name: 'a\u0001' })).toEqual({
+      ok: false,
+      reason: 'control_character',
+    });
     expect(validateNameParts({ family_name: 'Okoro' })).toEqual({ ok: true });
   });
   it('validates address lines', () => {
     expect(validateAddressLines([])).toEqual({ ok: false, reason: 'empty' });
-    expect(validateAddressLines(Array(7).fill('x'))).toEqual({ ok: false, reason: 'too_many_lines' });
-    expect(validateAddressLines([' '])).toEqual({ ok: false, reason: 'empty_line' });
-    expect(validateAddressLines(['x'.repeat(121)])).toEqual({ ok: false, reason: 'line_too_long' });
-    expect(validateAddressLines(['a\u0000'])).toEqual({ ok: false, reason: 'control_character' });
+    expect(validateAddressLines(Array(7).fill('x'))).toEqual({
+      ok: false,
+      reason: 'too_many_lines',
+    });
+    expect(validateAddressLines([' '])).toEqual({
+      ok: false,
+      reason: 'empty_line',
+    });
+    expect(validateAddressLines(['x'.repeat(121)])).toEqual({
+      ok: false,
+      reason: 'line_too_long',
+    });
+    expect(validateAddressLines(['a\u0000'])).toEqual({
+      ok: false,
+      reason: 'control_character',
+    });
     expect(validateAddressLines(['12 Moi Ave'])).toEqual({ ok: true });
   });
   it('validates family labels', () => {
     expect(validateFamilyLabel('')).toEqual({ ok: false, reason: 'empty' });
-    expect(validateFamilyLabel('x'.repeat(41))).toEqual({ ok: false, reason: 'too_long' });
-    expect(validateFamilyLabel('a\u0000')).toEqual({ ok: false, reason: 'control_character' });
+    expect(validateFamilyLabel('x'.repeat(41))).toEqual({
+      ok: false,
+      reason: 'too_long',
+    });
+    expect(validateFamilyLabel('a\u0000')).toEqual({
+      ok: false,
+      reason: 'control_character',
+    });
     expect(validateFamilyLabel('Aunt')).toEqual({ ok: true });
   });
   it('refuses emergency templates that invent safety facts or blame the reader', () => {
@@ -164,32 +243,53 @@ describe('ux plain content coverage gaps', () => {
       ok: false,
       reason: 'unsupported_safety_fact',
     });
-    expect(emergencyTemplateVerdict('Pickup at {place}', [])).toEqual({ ok: false, reason: 'unknown_fact:place' });
-    expect(emergencyTemplateVerdict('You forgot the form', [])).toEqual({ ok: false, reason: 'blame' });
-    expect(emergencyTemplateVerdict('Pickup at {place}', ['place'])).toEqual({ ok: true });
+    expect(emergencyTemplateVerdict('Pickup at {place}', [])).toEqual({
+      ok: false,
+      reason: 'unknown_fact:place',
+    });
+    expect(emergencyTemplateVerdict('You forgot the form', [])).toEqual({
+      ok: false,
+      reason: 'blame',
+    });
+    expect(emergencyTemplateVerdict('Pickup at {place}', ['place'])).toEqual({
+      ok: true,
+    });
   });
 });
 
 describe('ux error recovery coverage gaps', () => {
   it('skips entries without a field name and bounds the output to 100', () => {
-    expect(toUxFieldErrors([{ constraints: { isString: 'x' } }, { field: '' }])).toEqual([]);
-    const many = Array.from({ length: 150 }, (_, i) => ({ field: `f${i}`, constraints: { isString: 'x' } }));
+    expect(
+      toUxFieldErrors([{ constraints: { isString: 'x' } }, { field: '' }]),
+    ).toEqual([]);
+    const many = Array.from({ length: 150 }, (_, i) => ({
+      field: `f${i}`,
+      constraints: { isString: 'x' },
+    }));
     expect(toUxFieldErrors(many)).toHaveLength(100);
   });
   it('drops non-object entries and submitted values from the legacy field list', () => {
-    expect(withoutSubmittedValues(['plain', 42, null, { property: 'p', value: 'secret', target: {}, constraints: { a: 'm' } }])).toEqual([
-      'plain',
-      { field: 'p', constraints: { a: 'm' } },
-    ]);
+    expect(
+      withoutSubmittedValues([
+        'plain',
+        42,
+        null,
+        { property: 'p', value: 'secret', target: {}, constraints: { a: 'm' } },
+      ]),
+    ).toEqual(['plain', { field: 'p', constraints: { a: 'm' } }]);
     expect(withoutSubmittedValues('nope')).toEqual([]);
   });
   it('neutralises auth statuses even for codes outside the existence-revealing set', () => {
-    expect(neutralizePreAuthError('SOMETHING_ELSE', 403)).toMatchObject({ code: 'BAD_REQUEST' });
+    expect(neutralizePreAuthError('SOMETHING_ELSE', 403)).toMatchObject({
+      code: 'BAD_REQUEST',
+    });
     expect(neutralizePreAuthError('SOMETHING_ELSE', 429)).toBeNull();
   });
   it('rejects non-string paths and trims trailing slashes', () => {
     expect(isPreAuthCeremonyPath(5 as never)).toBe(false);
-    expect(isPreAuthCeremonyPath('/api/v1/auth/web-session/login///')).toBe(true);
+    expect(isPreAuthCeremonyPath('/api/v1/auth/web-session/login///')).toBe(
+      true,
+    );
     expect(isPreAuthCeremonyPath('/api/v1/auth/other')).toBe(false);
   });
 });

@@ -26,7 +26,10 @@ export class AlumniOutcomesRegulatorSubmissionDto {
   @Matches(/^[A-Z0-9_-]{2,50}$/)
   regulator!: string;
 
-  @ApiProperty({ maxLength: 50, description: 'Regulator the dataset was formatted for' })
+  @ApiProperty({
+    maxLength: 50,
+    description: 'Regulator the dataset was formatted for',
+  })
   @Matches(/^[A-Z0-9_-]{2,50}$/)
   schema_regulator!: string;
 
@@ -35,7 +38,10 @@ export class AlumniOutcomesRegulatorSubmissionDto {
   @Length(1, 50)
   schema_version!: string;
 
-  @ApiProperty({ maxLength: 200, description: 'Exact submission authority reference' })
+  @ApiProperty({
+    maxLength: 200,
+    description: 'Exact submission authority reference',
+  })
   @IsString()
   @Length(1, 200)
   authority_ref!: string;
@@ -53,7 +59,8 @@ export class AlumniOutcomesRegulatorSubmissionDto {
   dataset_fields!: string[];
 
   @ApiPropertyOptional({
-    description: 'Category mapping; mapping NONRESPONSE to any outcome is rejected',
+    description:
+      'Category mapping; mapping NONRESPONSE to any outcome is rejected',
     type: 'object',
     additionalProperties: { type: 'string' },
   })
@@ -82,12 +89,18 @@ export class AlumniOutcomesRegulatorCorrectionDto {
   @IsIn(ALUMNI_OUTCOMES_CORRECTION_REASONS)
   reason_code!: (typeof ALUMNI_OUTCOMES_CORRECTION_REASONS)[number];
 
-  @ApiProperty({ maxLength: 200, description: 'Authentic correction receipt reference' })
+  @ApiProperty({
+    maxLength: 200,
+    description: 'Authentic correction receipt reference',
+  })
   @IsString()
   @Length(1, 200)
   receipt_ref!: string;
 
-  @ApiProperty({ description: 'sha256 of the corrected dataset', pattern: '^[a-f0-9]{64}$' })
+  @ApiProperty({
+    description: 'sha256 of the corrected dataset',
+    pattern: '^[a-f0-9]{64}$',
+  })
   @Matches(/^[a-f0-9]{64}$/)
   correction_digest!: string;
 }

@@ -77,12 +77,10 @@ export class LegacyCredentialInventoryService {
         nonNullCount: isPresent ? await this.count(column) : null,
         privileges: privileges
           .filter((p) => p.column_name === column)
-          .map(
-            (p): ColumnPrivilegeFact => ({
-              grantee: p.grantee,
-              privilege: p.privilege_type,
-            }),
-          ),
+          .map((p): ColumnPrivilegeFact => ({
+            grantee: p.grantee,
+            privilege: p.privilege_type,
+          })),
       });
     }
     const { receipt, digest } = buildLegacyInventoryReceipt({
@@ -113,7 +111,9 @@ export class LegacyCredentialInventoryService {
           ),
           table_rls_enabled: receipt.table_rls_enabled,
           threat_assessment: receipt.threat.assessment,
-          client_reachable_columns: [...receipt.threat.client_reachable_columns],
+          client_reachable_columns: [
+            ...receipt.threat.client_reachable_columns,
+          ],
           client_roles_checked: [...CLIENT_ROLES],
           rls_bypass_roles: [...receipt.threat.rls_bypass_roles],
         },

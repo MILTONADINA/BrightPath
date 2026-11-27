@@ -16,6 +16,10 @@ import {
     RoleGrantTenancyLifecycleGrants,
     RoleGrantCohortProfilesGrants,
   ],
-  exports: [RoleGrantResolver, RoleGrantTenancyLifecycleGrants, RoleGrantCohortProfilesGrants],
+  exports: [
+    RoleGrantResolver,
+    RoleGrantTenancyLifecycleGrants,
+    RoleGrantCohortProfilesGrants,
+  ],
 })
 export class RoleGrantsModule {}

@@ -13,18 +13,10 @@ import type { AlumniOutcomesContext } from './alumni-outcomes-scope.helper';
  * a chapter setting.
  */
 export type AlumniOutcomeField =
-  | 'EMPLOYMENT'
-  | 'INDUSTRY'
-  | 'SALARY'
-  | 'LOCATION_COUNTRY'
-  | 'LOCATION_REGION';
+  'EMPLOYMENT' | 'INDUSTRY' | 'SALARY' | 'LOCATION_COUNTRY' | 'LOCATION_REGION';
 
 export type AlumniOutcomePurpose =
-  | 'RESEARCH'
-  | 'REGULATORY'
-  | 'MARKETING'
-  | 'ADMINISTRATIVE'
-  | 'CHAPTER';
+  'RESEARCH' | 'REGULATORY' | 'MARKETING' | 'ADMINISTRATIVE' | 'CHAPTER';
 
 export interface AlumniOutcomeGrantReader {
   /** Alumni ids (subset of `alumniIds`) holding a live grant for field+purpose. */
@@ -36,7 +28,9 @@ export interface AlumniOutcomeGrantReader {
   ): Promise<Set<string>>;
 }
 
-export const ALUMNI_OUTCOME_GRANT_READER = Symbol('ALUMNI_OUTCOME_GRANT_READER');
+export const ALUMNI_OUTCOME_GRANT_READER = Symbol(
+  'ALUMNI_OUTCOME_GRANT_READER',
+);
 
 @Injectable()
 export class NoAlumniOutcomeGrantsReader implements AlumniOutcomeGrantReader {

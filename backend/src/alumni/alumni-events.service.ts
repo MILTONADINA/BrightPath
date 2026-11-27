@@ -168,7 +168,6 @@ export class AlumniEventsService {
     );
   }
 
-
   async getAlumniStats(
     tenantId: string,
     scope: ActorOrganizationScope | undefined,

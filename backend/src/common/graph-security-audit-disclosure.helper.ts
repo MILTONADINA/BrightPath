@@ -47,7 +47,9 @@ export type AuditDisclosureDecision =
 
 const DENY: AuditDisclosureDecision = { allowed: false };
 
-export function isSupportPrincipal(principal: AuditDisclosurePrincipal): boolean {
+export function isSupportPrincipal(
+  principal: AuditDisclosurePrincipal,
+): boolean {
   return (
     principal.impersonating ||
     principal.roles.some((r) => AUDIT_SUPPORT_PRINCIPAL_ROLES.includes(r))
@@ -86,11 +88,17 @@ export function decideAuditDisclosure(input: {
   const { principal, operation, targetTenantId, now } = input;
   if (!targetTenantId) return DENY;
   if (isSupportPrincipal(principal)) {
-    if (!isUsableExceptionalGrant(input.grant, principal, targetTenantId, now)) {
+    if (
+      !isUsableExceptionalGrant(input.grant, principal, targetTenantId, now)
+    ) {
       return DENY;
     }
     if (operation !== 'READ' && !input.capabilityHeld) return DENY;
-    return { allowed: true, basis: 'EXCEPTIONAL_GRANT', grantId: input.grant.id };
+    return {
+      allowed: true,
+      basis: 'EXCEPTIONAL_GRANT',
+      grantId: input.grant.id,
+    };
   }
   if (principal.tenantId !== targetTenantId) return DENY;
   if (operation === 'READ') {

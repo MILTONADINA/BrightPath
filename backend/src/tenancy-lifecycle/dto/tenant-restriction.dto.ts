@@ -1,11 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsDateString,
-  IsIn,
-  IsString,
-  Length,
-  Matches,
-} from 'class-validator';
+import { IsDateString, IsIn, IsString, Length, Matches } from 'class-validator';
 
 export const TENANT_RESTRICTION_KINDS = ['restrict', 'suspend'] as const;
 export type TenantRestrictionKind = (typeof TENANT_RESTRICTION_KINDS)[number];

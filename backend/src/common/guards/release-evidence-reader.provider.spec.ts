@@ -44,7 +44,10 @@ describe('FR-005 FR-014 US-40.4 release evidence reader (fail-closed snapshot of
     const reader = new ReleaseEvidenceReaderProvider(prisma);
     await reader.refresh();
     expect(findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ distinct: ['journey_id'], take: RELEASE_EVIDENCE_MAX_JOURNEYS }),
+      expect.objectContaining({
+        distinct: ['journey_id'],
+        take: RELEASE_EVIDENCE_MAX_JOURNEYS,
+      }),
     );
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -60,11 +63,20 @@ describe('FR-005 FR-014 US-40.4 release evidence reader (fail-closed snapshot of
     const reader = new ReleaseEvidenceReaderProvider(prisma);
     await reader.refresh();
     const snap = reader.snapshot('journey-x', 'vercel:production');
-    const verdict = journeyReleaseVerdict('journey-x', snap, 'vercel:production');
+    const verdict = journeyReleaseVerdict(
+      'journey-x',
+      snap,
+      'vercel:production',
+    );
     expect(verdict.implementation_authorized).toBe(true);
     expect(verdict.release_accepted).toBe(false);
     expect(verdict.missing).toEqual(
-      expect.arrayContaining(['facet:locale', 'facet:state', 'facet:accessibility', 'facet:recovery']),
+      expect.arrayContaining([
+        'facet:locale',
+        'facet:state',
+        'facet:accessibility',
+        'facet:recovery',
+      ]),
     );
   });
 
@@ -79,18 +91,32 @@ describe('FR-005 FR-014 US-40.4 release evidence reader (fail-closed snapshot of
     await reader.refresh();
     const snap = reader.snapshot('journey-x', 'vercel:production');
     expect(snap?.records.every((r) => r.environment === null)).toBe(true);
-    const verdict = journeyReleaseVerdict('journey-x', snap, 'vercel:production');
+    const verdict = journeyReleaseVerdict(
+      'journey-x',
+      snap,
+      'vercel:production',
+    );
     expect(verdict.release_accepted).toBe(false);
     expect(verdict.missing).toEqual(
-      expect.arrayContaining(['deployed_synthetic', 'observation_window', 'rollback_rehearsal', 'outcome_signals']),
+      expect.arrayContaining([
+        'deployed_synthetic',
+        'observation_window',
+        'rollback_rehearsal',
+        'outcome_signals',
+      ]),
     );
   });
 
   it('drops rows of unknown kind or result', async () => {
-    const { prisma } = makePrisma([row('SOMETHING_ELSE'), row('WIREFLOW_REVIEW', { result: 'MAYBE' })]);
+    const { prisma } = makePrisma([
+      row('SOMETHING_ELSE'),
+      row('WIREFLOW_REVIEW', { result: 'MAYBE' }),
+    ]);
     const reader = new ReleaseEvidenceReaderProvider(prisma);
     await reader.refresh();
-    expect(reader.snapshot('journey-x', 'node:production')?.records).toEqual([]);
+    expect(reader.snapshot('journey-x', 'node:production')?.records).toEqual(
+      [],
+    );
   });
 
   it('returns null for an unknown journey', async () => {
@@ -117,7 +143,9 @@ describe('FR-005 FR-014 US-40.4 release evidence reader (fail-closed snapshot of
     const t0 = 1_800_000_000_000;
     jest.spyOn(Date, 'now').mockReturnValue(t0);
     await reader.refresh();
-    jest.spyOn(Date, 'now').mockReturnValue(t0 + RELEASE_EVIDENCE_MAX_AGE_MS + 1);
+    jest
+      .spyOn(Date, 'now')
+      .mockReturnValue(t0 + RELEASE_EVIDENCE_MAX_AGE_MS + 1);
     expect(reader.snapshot('journey-x', 'node:production')).toBeNull();
   });
 

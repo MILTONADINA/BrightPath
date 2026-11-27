@@ -125,7 +125,9 @@ export class AlumniDirectoryPageDto {
   @ApiProperty({ type: [AlumniDirectoryEntryDto] })
   data!: AlumniDirectoryEntryDto[];
 
-  @ApiProperty({ description: 'False whenever the disclosure policy suppresses the result' })
+  @ApiProperty({
+    description: 'False whenever the disclosure policy suppresses the result',
+  })
   disclosed!: boolean;
 
   @ApiPropertyOptional({ nullable: true, type: String })

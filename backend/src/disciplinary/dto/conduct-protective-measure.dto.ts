@@ -64,7 +64,12 @@ export class CreateProtectiveMeasureDto {
 
 /** GET incidents/:id/protective-measures query: a page of at most 100. */
 export class ConductProtectiveMeasureListQueryDto {
-  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 100, default: 50 })
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    maximum: 100,
+    default: 50,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

@@ -1,5 +1,11 @@
 import { Controller, Get, HttpCode, Post, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiNotFoundResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiNotFoundResponse,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { DomainException, ErrorCode } from '../common/errors';
@@ -20,7 +26,11 @@ export class TertiaryRegistrationAccommodationController {
   @ApiOperation({
     summary: 'Record a registration accommodation (disabled; FR-004)',
   })
-  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: accommodation records are not admitted (feature 88 FR-004)' })
+  @ApiResponse({
+    status: 404,
+    description:
+      'RELEASE.OPERATION.DISABLED: accommodation records are not admitted (feature 88 FR-004)',
+  })
   record(): never {
     throw this.disabled();
   }
@@ -29,7 +39,11 @@ export class TertiaryRegistrationAccommodationController {
   @ApiOperation({
     summary: 'List registration accommodations (disabled; FR-004)',
   })
-  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: accommodation records are not admitted (feature 88 FR-004)' })
+  @ApiResponse({
+    status: 404,
+    description:
+      'RELEASE.OPERATION.DISABLED: accommodation records are not admitted (feature 88 FR-004)',
+  })
   list(): never {
     throw this.disabled();
   }

@@ -310,8 +310,7 @@ describe('SettingsController', () => {
     });
   });
 
-  describe('M-Pesa settings', () => {
-  });
+  describe('M-Pesa settings', () => {});
 
   describe('WhatsApp settings', () => {
     it('findWhatsappSettings should call service', () => {

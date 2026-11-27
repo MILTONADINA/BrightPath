@@ -25,6 +25,12 @@ export const LegacyFinanceWriterRoute = (liveSuccessStatus?: 200 | 201) =>
     // 2xx stays published (rule 9; INV-CONTRACT-032). DISABLED writers pass
     // no status: they only ever answer the 404 above.
     ...(liveSuccessStatus
-      ? [ApiResponse({ status: liveSuccessStatus, description: 'Recorded by the LIVE legacy writer (FR-028 inventory)' })]
+      ? [
+          ApiResponse({
+            status: liveSuccessStatus,
+            description:
+              'Recorded by the LIVE legacy writer (FR-028 inventory)',
+          }),
+        ]
       : []),
   );

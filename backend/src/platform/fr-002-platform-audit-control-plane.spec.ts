@@ -14,18 +14,29 @@ describe('FR-002 platform audit search covers control-plane facts only', () => {
   });
 
   it('FR-002: a school-content entity_type matches nothing', () => {
-    for (const entity of ['students', 'grades', 'medical_records', 'invoices']) {
-      expect(buildAuditLogWhere({ entity_type: entity }).resource_type).toEqual({ in: [] });
+    for (const entity of [
+      'students',
+      'grades',
+      'medical_records',
+      'invoices',
+    ]) {
+      expect(buildAuditLogWhere({ entity_type: entity }).resource_type).toEqual(
+        { in: [] },
+      );
     }
   });
 
   it('FR-002: a control-plane entity_type narrows to itself', () => {
-    expect(buildAuditLogWhere({ entity_type: 'Tenant' }).resource_type).toEqual({ in: ['Tenant'] });
+    expect(buildAuditLogWhere({ entity_type: 'Tenant' }).resource_type).toEqual(
+      { in: ['Tenant'] },
+    );
   });
 
   it('FR-002: free-text search cannot escape the allowlist', () => {
     const where = buildAuditLogWhere({ search: 'student' });
-    expect(where.resource_type).toEqual({ in: [...CONTROL_PLANE_AUDIT_RESOURCE_TYPES] });
+    expect(where.resource_type).toEqual({
+      in: [...CONTROL_PLANE_AUDIT_RESOURCE_TYPES],
+    });
     expect(where.OR).toBeDefined();
   });
 });

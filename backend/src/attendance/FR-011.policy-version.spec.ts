@@ -42,7 +42,10 @@ const draftPlain = (configuration: Record<string, unknown>) => ({
 });
 
 const validateDraft = (configuration: Record<string, unknown>) =>
-  validate(plainToInstance(CreatePolicyDraftDto, draftPlain(configuration)), STRICT);
+  validate(
+    plainToInstance(CreatePolicyDraftDto, draftPlain(configuration)),
+    STRICT,
+  );
 
 const policyRow = (overrides: Record<string, unknown> = {}) => ({
   id: VERSION,
@@ -225,7 +228,9 @@ describe('FR-011 attendance policy is one published version', () => {
     expect(() =>
       assertMarksEnabled(configuration, [{ status: 'EXCUSED' }]),
     ).toThrow(
-      expect.objectContaining({ code: ErrorCode.ATTENDANCE_STATUS_NOT_ENABLED }),
+      expect.objectContaining({
+        code: ErrorCode.ATTENDANCE_STATUS_NOT_ENABLED,
+      }),
     );
     expect(() =>
       assertMarksEnabled(configuration, [{ status: 'PRESENT' }]),
@@ -297,13 +302,19 @@ describe('FR-011 attendance policy is one published version', () => {
       .mockResolvedValueOnce({ version_no: 3 })
       .mockResolvedValueOnce(winner);
     prisma.attendance_policy_versions.create.mockRejectedValueOnce(
-      new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' }),
+      new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
     );
     const view = await service.createDraft(
       ACTOR,
       TENANT,
       TENANT_WIDE,
-      plainToInstance(CreatePolicyDraftDto, draftPlain({ sessions: [{ id: 'morning' }], statuses: ['PRESENT'] })),
+      plainToInstance(
+        CreatePolicyDraftDto,
+        draftPlain({ sessions: [{ id: 'morning' }], statuses: ['PRESENT'] }),
+      ),
     );
     expect(view.version_no).toBe(4);
   });
@@ -314,38 +325,55 @@ describe('FR-011 attendance policy is one published version', () => {
       .mockResolvedValueOnce({ version_no: 3 })
       .mockResolvedValueOnce(null);
     prisma.attendance_policy_versions.create.mockRejectedValueOnce(
-      new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' }),
+      new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
     );
     await expect(
       service.createDraft(
         ACTOR,
         TENANT,
         TENANT_WIDE,
-        plainToInstance(CreatePolicyDraftDto, draftPlain({ sessions: [{ id: 'morning' }], statuses: ['PRESENT'] })),
+        plainToInstance(
+          CreatePolicyDraftDto,
+          draftPlain({ sessions: [{ id: 'morning' }], statuses: ['PRESENT'] }),
+        ),
       ),
-    ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_POLICY_VERSION_CONFLICT });
+    ).rejects.toMatchObject({
+      code: ErrorCode.ATTENDANCE_POLICY_VERSION_CONFLICT,
+    });
   });
 
   it('rethrows a draft failure that is not a unique violation', async () => {
     prisma.attendance_policy_versions.findFirst
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ version_no: 1 });
-    prisma.attendance_policy_versions.create.mockRejectedValueOnce(new Error('db down'));
+    prisma.attendance_policy_versions.create.mockRejectedValueOnce(
+      new Error('db down'),
+    );
     await expect(
       service.createDraft(
         ACTOR,
         TENANT,
         TENANT_WIDE,
-        plainToInstance(CreatePolicyDraftDto, draftPlain({ sessions: [{ id: 'morning' }], statuses: ['PRESENT'] })),
+        plainToInstance(
+          CreatePolicyDraftDto,
+          draftPlain({ sessions: [{ id: 'morning' }], statuses: ['PRESENT'] }),
+        ),
       ),
     ).rejects.toThrow('db down');
   });
 
   it('refuses publish when the version disappears inside the transaction', async () => {
-    prisma.attendance_policy_versions.findFirst.mockResolvedValueOnce(policyRow());
+    prisma.attendance_policy_versions.findFirst.mockResolvedValueOnce(
+      policyRow(),
+    );
     prisma.$executeRaw.mockResolvedValueOnce(1);
     await expect(
-      service.publish(ACTOR, TENANT, TENANT_WIDE, VERSION, { intent_id: PUBLISH_INTENT }),
+      service.publish(ACTOR, TENANT, TENANT_WIDE, VERSION, {
+        intent_id: PUBLISH_INTENT,
+      }),
     ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_POLICY_NOT_FOUND });
   });
 });

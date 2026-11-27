@@ -54,7 +54,10 @@ const PORTAL_V1: HeaderPolicy = {
 const API: HeaderPolicy = { ...PORTAL_V1, surface: 'api', requireCsp: false };
 
 /** The root vercel.json catch-all security headers, with the given CSP enforced. */
-function portalHeaders(csp: string, extra: Record<string, string> = {}): Record<string, string> {
+function portalHeaders(
+  csp: string,
+  extra: Record<string, string> = {},
+): Record<string, string> {
   return {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
@@ -74,53 +77,100 @@ function observe(
   headers: Record<string, string>,
   sensitive = false,
 ): ObservedResponse {
-  const status = kind === 'client_error' ? 404 : kind === 'server_error' ? 500 : 200;
+  const status =
+    kind === 'client_error' ? 404 : kind === 'server_error' ? 500 : 200;
   return { url: 'https://portal.example/x', status, kind, sensitive, headers };
 }
 
 function reasons(r: ObservedResponse, p: HeaderPolicy): string[] {
   const d = evaluateResponseHeaders(r, p);
-  return d.outcome === 'pass' ? [] : d.violations.map((v) => `${v.directive ?? v.header}:${v.reason}`);
+  return d.outcome === 'pass'
+    ? []
+    : d.violations.map((v) => `${v.directive ?? v.header}:${v.reason}`);
 }
 
 describe('US-79.3 verified restrictive response headers on the real topology', () => {
   it('a conforming portal deployment (the step-6 target enforced) passes with one effective CSP', () => {
-    expect(reasons(observe('success', portalHeaders(TARGET)), PORTAL_V1)).toEqual([]);
     expect(
-      reasons(observe('static_asset', portalHeaders(TARGET, { 'Cache-Control': 'public, max-age=31536000, immutable' })), PORTAL_V1),
+      reasons(observe('success', portalHeaders(TARGET)), PORTAL_V1),
+    ).toEqual([]);
+    expect(
+      reasons(
+        observe(
+          'static_asset',
+          portalHeaders(TARGET, {
+            'Cache-Control': 'public, max-age=31536000, immutable',
+          }),
+        ),
+        PORTAL_V1,
+      ),
     ).toEqual([]);
   });
 
   it('the enforced legacy policy still fails evidence, so step 6 stays a release blocker', () => {
     const r = reasons(observe('success', portalHeaders(LEGACY)), PORTAL_V1);
-    expect(r).toEqual(expect.arrayContaining(['connect-src:wildcard_source', 'img-src:broad_wildcard', 'style-src:unsafe_inline']));
+    expect(r).toEqual(
+      expect.arrayContaining([
+        'connect-src:wildcard_source',
+        'img-src:broad_wildcard',
+        'style-src:unsafe_inline',
+      ]),
+    );
     expect(r).toContain('connect-src:unapproved_origin'); // Stripe, Paystack, Resend, Meta ...
   });
 
   it('a broad unused provider origin added to the target fails', () => {
-    for (const origin of ['https://js.stripe.com', 'https://api.resend.com', 'https://*.supabase.co']) {
-      const widened = TARGET.replace("connect-src 'self'", `connect-src 'self' ${origin}`);
-      expect(reasons(observe('success', portalHeaders(widened)), PORTAL_V1)).not.toEqual([]);
+    for (const origin of [
+      'https://js.stripe.com',
+      'https://api.resend.com',
+      'https://*.supabase.co',
+    ]) {
+      const widened = TARGET.replace(
+        "connect-src 'self'",
+        `connect-src 'self' ${origin}`,
+      );
+      expect(
+        reasons(observe('success', portalHeaders(widened)), PORTAL_V1),
+      ).not.toEqual([]);
     }
   });
 
   it('a second effective CSP fails', () => {
     const r = observe('success', portalHeaders(TARGET));
-    const doubled = { ...r, headers: { ...r.headers, 'Content-Security-Policy': [TARGET, TARGET] } };
-    expect(reasons(doubled as ObservedResponse, PORTAL_V1)).toContain('content-security-policy:multiple_policies');
+    const doubled = {
+      ...r,
+      headers: { ...r.headers, 'Content-Security-Policy': [TARGET, TARGET] },
+    };
+    expect(reasons(doubled as ObservedResponse, PORTAL_V1)).toContain(
+      'content-security-policy:multiple_policies',
+    );
   });
 
   it('an empty header value and HSTS preload before LB-29 fail', () => {
-    expect(reasons(observe('success', portalHeaders(TARGET, { 'Referrer-Policy': '' })), PORTAL_V1)).toContain(
-      'referrer-policy:empty_value',
-    );
     expect(
-      reasons(observe('success', portalHeaders(TARGET, { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload' })), PORTAL_V1),
+      reasons(
+        observe('success', portalHeaders(TARGET, { 'Referrer-Policy': '' })),
+        PORTAL_V1,
+      ),
+    ).toContain('referrer-policy:empty_value');
+    expect(
+      reasons(
+        observe(
+          'success',
+          portalHeaders(TARGET, {
+            'Strict-Transport-Security':
+              'max-age=31536000; includeSubDomains; preload',
+          }),
+        ),
+        PORTAL_V1,
+      ),
     ).toContain('strict-transport-security:preload_before_domain_approval');
   });
 
   it('an authenticated API response keeps no-store through the interceptor; dropping it fails evidence', async () => {
-    const headers: Record<string, string> = { 'cache-control': 'public, max-age=600' };
+    const headers: Record<string, string> = {
+      'cache-control': 'public, max-age=600',
+    };
     const response = {
       statusCode: 200,
       headersSent: false,
@@ -135,7 +185,9 @@ describe('US-79.3 verified restrictive response headers on the real topology', (
         getResponse: () => response,
       }),
     } as any;
-    await new ResponseInterceptor().intercept(ctx, { handle: () => of({ ok: true }) }).toPromise();
+    await new ResponseInterceptor()
+      .intercept(ctx, { handle: () => of({ ok: true }) })
+      .toPromise();
     expect(headers['cache-control']).toBe(SENSITIVE_NO_STORE_CACHE_CONTROL);
 
     const apiHeaders = {
@@ -147,10 +199,23 @@ describe('US-79.3 verified restrictive response headers on the real topology', (
     };
     expect(reasons(observe('success', apiHeaders, true), API)).toEqual([]);
     expect(
-      reasons(observe('success', { ...apiHeaders, 'Cache-Control': 'public, max-age=600' }, true), API),
+      reasons(
+        observe(
+          'success',
+          { ...apiHeaders, 'Cache-Control': 'public, max-age=600' },
+          true,
+        ),
+        API,
+      ),
     ).toContain('cache-control:missing_no_store');
     expect(
-      reasons(observe('server_error', { ...apiHeaders, 'Cache-Control': 'public, max-age=600' }), API),
+      reasons(
+        observe('server_error', {
+          ...apiHeaders,
+          'Cache-Control': 'public, max-age=600',
+        }),
+        API,
+      ),
     ).toContain('cache-control:missing_no_store');
   });
 });

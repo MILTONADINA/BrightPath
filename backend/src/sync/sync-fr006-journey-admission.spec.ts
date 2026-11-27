@@ -125,7 +125,10 @@ describe('FR-006 every offline operation carries its own journey descriptor', ()
     (field, patch) => {
       const journeys: Journeys = {
         ...SYNC_OPERATION_JOURNEYS,
-        'grades.upsert': { ...SYNC_OPERATION_JOURNEYS['grades.upsert'], ...patch },
+        'grades.upsert': {
+          ...SYNC_OPERATION_JOURNEYS['grades.upsert'],
+          ...patch,
+        },
       };
       expect(() =>
         assertSyncOperationJourneyAdmitted('grades.upsert', journeys),

@@ -18,7 +18,10 @@ import {
 import { verifyRequestBearer } from './supabase-token-verification.helper';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
 import { isSessionRevoked } from './session-tracking.helper';
-import { loadSessionElevation, type SessionElevation } from './mfa-session-proof.helper';
+import {
+  loadSessionElevation,
+  type SessionElevation,
+} from './mfa-session-proof.helper';
 import { isTenantRowInactive } from './tenant-active.guard';
 import { unverifiable } from '../common/guards/subscription-tenant-resolver';
 
@@ -116,7 +119,9 @@ export interface SnapshotPrincipal {
 }
 
 export class SnapshotUnavailableError extends Error {
-  constructor(readonly reason: 'read_failed' | 'subject_mismatch' | 'incomplete') {
+  constructor(
+    readonly reason: 'read_failed' | 'subject_mismatch' | 'incomplete',
+  ) {
     super(`authorization snapshot unavailable: ${reason}`);
   }
 }
@@ -134,7 +139,12 @@ type SnapshotPrisma = Pick<
 >;
 
 type PrincipalRequest = {
-  user?: { sub?: string; userId?: string; sessionId?: string | null; iat?: number };
+  user?: {
+    sub?: string;
+    userId?: string;
+    sessionId?: string | null;
+    iat?: number;
+  };
   headers?: Record<string, unknown>;
 };
 
@@ -162,7 +172,10 @@ function deepFreeze<T>(value: T): T {
  * with only a token) on the principal object as a non-enumerable, non-JSON
  * property, so the request that later adopts this principal reuses it.
  */
-export function carrySnapshot(principal: object, snapshot: RequestAuthorizationSnapshot): void {
+export function carrySnapshot(
+  principal: object,
+  snapshot: RequestAuthorizationSnapshot,
+): void {
   Object.defineProperty(principal, CARRIED, {
     value: snapshot,
     enumerable: false,
@@ -175,7 +188,9 @@ export function carrySnapshot(principal: object, snapshot: RequestAuthorizationS
  * The snapshot carried on a principal (BFF token-only validation), for the
  * browser-safe session projection (assurance / mfaRequired). Read-only.
  */
-export function carriedSnapshotOf(principal: unknown): RequestAuthorizationSnapshot | undefined {
+export function carriedSnapshotOf(
+  principal: unknown,
+): RequestAuthorizationSnapshot | undefined {
   return carried(principal);
 }
 
@@ -202,11 +217,22 @@ export async function buildRequestAuthorizationSnapshot(
       },
     });
     const tenantId = profile?.tenant_id ?? null;
-    const [tenantRow, roles, settings, elevation, sessionRevoked, grantRequiresMfa] = await Promise.all([
+    const [
+      tenantRow,
+      roles,
+      settings,
+      elevation,
+      sessionRevoked,
+      grantRequiresMfa,
+    ] = await Promise.all([
       tenantId
         ? prisma.tenants.findUnique({
             where: { id: tenantId },
-            select: { status: true, is_active: true, subscription_status: true },
+            select: {
+              status: true,
+              is_active: true,
+              subscription_status: true,
+            },
           })
         : Promise.resolve(null),
       prisma.user_roles.findMany({
@@ -249,7 +275,8 @@ export async function buildRequestAuthorizationSnapshot(
     // SCALE-1 (INV-SCALE-001): `user` and `revoked` derive from the SAME
     // public_users row, so this build reads it once. The memo lives only in
     // this build call (one request); nothing survives to the next request.
-    let subjectRow: Promise<Parameters<typeof snapshotUserFromRow>[0]> | undefined;
+    let subjectRow:
+      Promise<Parameters<typeof snapshotUserFromRow>[0]> | undefined;
     const readSubjectRow = () =>
       (subjectRow ??= prisma.public_users.findFirst({
         where: { id: subjectId },
@@ -257,14 +284,20 @@ export async function buildRequestAuthorizationSnapshot(
       }) as never);
     const sources: AuthorizationSources = {
       user: async (id) =>
-        id === subjectId ? snapshotUserFromRow(await readSubjectRow()) : service.user(id),
+        id === subjectId
+          ? snapshotUserFromRow(await readSubjectRow())
+          : service.user(id),
       // One tenants read serves both core and guard state; a public_users
       // tenant that differs from the profile tenant resolves to no tenant.
       tenant: (id) =>
-        Promise.resolve(id === tenantId && tenantRow ? tenantStateFromRow(tenantRow) : null),
+        Promise.resolve(
+          id === tenantId && tenantRow ? tenantStateFromRow(tenantRow) : null,
+        ),
       grants: () => service.grants(),
       revoked: async (id) =>
-        id === subjectId ? snapshotRevokedFromRow(await readSubjectRow()) : service.revoked(id),
+        id === subjectId
+          ? snapshotRevokedFromRow(await readSubjectRow())
+          : service.revoked(id),
     };
     const assurance: Assurance = sessionProven ? 'aal2' : 'aal1';
     const core = await buildAuthorizationSnapshot(sources, {
@@ -282,7 +315,9 @@ export async function buildRequestAuthorizationSnapshot(
         tenantId,
         organizationId: profile?.organization_id ?? null,
         mustChangePassword: profile?.must_change_password === true,
-        updatedAtMs: profile?.updated_at ? new Date(profile.updated_at).getTime() : null,
+        updatedAtMs: profile?.updated_at
+          ? new Date(profile.updated_at).getTime()
+          : null,
       },
       principalTenantId: tenantId,
       tenantState: tenantId
@@ -296,7 +331,9 @@ export async function buildRequestAuthorizationSnapshot(
       roleRows,
       mfa: {
         requireMfa: settings?.require_mfa === true,
-        factor: sessionProven ? elevationFactor(elevation as SessionElevation) : null,
+        factor: sessionProven
+          ? elevationFactor(elevation as SessionElevation)
+          : null,
         sessionProven,
         grantRequiresMfa,
       },
@@ -331,7 +368,9 @@ async function resolveLeafSchool(
 ): Promise<string | null> {
   if (!tenantId) return null;
   const named = [
-    ...new Set(roleRows.map((r) => r.organization_id).filter((id): id is string => !!id)),
+    ...new Set(
+      roleRows.map((r) => r.organization_id).filter((id): id is string => !!id),
+    ),
   ];
   if (named.length !== 1) return null;
   const candidate = named[0];
@@ -391,7 +430,8 @@ export async function requestAuthorizationSnapshot(
   request: object,
   principal?: SnapshotPrincipal,
 ): Promise<RequestAuthorizationSnapshot | null> {
-  const subject = principal ?? (await resolveSnapshotPrincipal(request as PrincipalRequest));
+  const subject =
+    principal ?? (await resolveSnapshotPrincipal(request as PrincipalRequest));
   if (!subject) return null;
   const existing = readSnapshot(request);
   if (existing) return checked(existing, subject.subjectId);
@@ -413,8 +453,10 @@ function checked(
   snapshot: AuthorizationSnapshot,
   subjectId: string,
 ): RequestAuthorizationSnapshot {
-  if (!isRequestSnapshot(snapshot)) throw new SnapshotUnavailableError('incomplete');
-  if (snapshot.subjectId !== subjectId) throw new SnapshotUnavailableError('subject_mismatch');
+  if (!isRequestSnapshot(snapshot))
+    throw new SnapshotUnavailableError('incomplete');
+  if (snapshot.subjectId !== subjectId)
+    throw new SnapshotUnavailableError('subject_mismatch');
   return snapshot;
 }
 
@@ -430,15 +472,19 @@ export function adoptCarriedSnapshot(request: {
   if (existing) return isRequestSnapshot(existing) ? existing : undefined;
   const snapshot = carried(request.user);
   const user = request.user as { sub?: string; userId?: string } | undefined;
-  if (!snapshot || snapshot.subjectId !== (user?.sub ?? user?.userId)) return undefined;
+  if (!snapshot || snapshot.subjectId !== (user?.sub ?? user?.userId))
+    return undefined;
   attachSnapshot(request, snapshot);
   return snapshot;
 }
 
 /** The snapshot a later guard must find; missing or partial fails closed. */
-export function requireRequestSnapshot(request: object): RequestAuthorizationSnapshot {
+export function requireRequestSnapshot(
+  request: object,
+): RequestAuthorizationSnapshot {
   const snapshot = readSnapshot(request);
-  if (!isRequestSnapshot(snapshot)) throw new SnapshotUnavailableError('incomplete');
+  if (!isRequestSnapshot(snapshot))
+    throw new SnapshotUnavailableError('incomplete');
   return snapshot;
 }
 
@@ -451,7 +497,10 @@ export function principalLivenessFailure(
   snapshot: RequestAuthorizationSnapshot,
 ): 'disabled' | 'session_revoked' | 'tenant_inactive' | null {
   const status = snapshot.profile.status;
-  if (typeof status === 'string' && DISABLED_PROFILE_STATUSES.includes(status)) {
+  if (
+    typeof status === 'string' &&
+    DISABLED_PROFILE_STATUSES.includes(status)
+  ) {
     return 'disabled';
   }
   if (snapshot.tenantState?.inactive) return 'tenant_inactive';

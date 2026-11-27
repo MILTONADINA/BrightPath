@@ -10,10 +10,11 @@ import { IsIn, IsString, Matches, MaxLength } from 'class-validator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 import { Public } from '../auth/public.decorator';
+import { ceremonyOperationDisabledError } from './ceremony-catalogue';
 import {
-  ceremonyOperationDisabledError,
-} from './ceremony-catalogue';
-import { CeremonyOperation, CeremonyReleaseGuard } from './ceremony-release.guard';
+  CeremonyOperation,
+  CeremonyReleaseGuard,
+} from './ceremony-release.guard';
 
 export class AuthCeremoniesOAuthStartDto {
   @ApiProperty({ enum: ['oidc'] })
@@ -57,7 +58,10 @@ export class OAuthCeremonyController {
   @Post('start')
   @HttpCode(200)
   @ApiOperation({ summary: 'Start an OAuth ceremony (disabled)' })
-  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: always refused; no success body' })
+  @ApiResponse({
+    status: 404,
+    description: 'RELEASE.OPERATION.DISABLED: always refused; no success body',
+  })
   start(@Body() _body: AuthCeremoniesOAuthStartDto): never {
     throw ceremonyOperationDisabledError('BP-IDENTITY-OAUTH-001');
   }
@@ -65,7 +69,10 @@ export class OAuthCeremonyController {
   @Post('callback')
   @HttpCode(200)
   @ApiOperation({ summary: 'Complete an OAuth ceremony (disabled)' })
-  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: always refused; no success body' })
+  @ApiResponse({
+    status: 404,
+    description: 'RELEASE.OPERATION.DISABLED: always refused; no success body',
+  })
   callback(@Body() _body: AuthCeremoniesOAuthCallbackDto): never {
     throw ceremonyOperationDisabledError('BP-IDENTITY-OAUTH-001');
   }

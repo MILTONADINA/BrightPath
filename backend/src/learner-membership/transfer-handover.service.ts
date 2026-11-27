@@ -10,7 +10,10 @@ import {
   transferRecipientUnconfirmed,
   transferStageNotAllowed,
 } from './learner-membership-errors.helper';
-import { InjectApprovedHandoverFields, handoverResolverFor } from './transfer-handover-fields';
+import {
+  InjectApprovedHandoverFields,
+  handoverResolverFor,
+} from './transfer-handover-fields';
 import {
   SandboxTransferCounterpart,
   TRANSFER_COUNTERPART,
@@ -41,20 +44,36 @@ export class TransferHandoverService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly sagas: TransferSagaService,
-    @InjectApprovedHandoverFields() private readonly approved: ReadonlySet<string>,
-    @Optional() @Inject(TRANSFER_COUNTERPART) counterpart?: TransferCounterpartPort,
+    @InjectApprovedHandoverFields()
+    private readonly approved: ReadonlySet<string>,
+    @Optional()
+    @Inject(TRANSFER_COUNTERPART)
+    counterpart?: TransferCounterpartPort,
   ) {
     this.counterpart = counterpart ?? new SandboxTransferCounterpart();
   }
 
-  async issue(tenantId: string, actorId: string, sagaId: string, dto: LearnerMembershipTransferExportDto) {
+  async issue(
+    tenantId: string,
+    actorId: string,
+    sagaId: string,
+    dto: LearnerMembershipTransferExportDto,
+  ) {
     const scope = await this.sagas.sagaScope(tenantId, actorId, sagaId);
-    if (scope.capability !== 'transfer.out.issue') throw provenNoEffect(transferStageNotAllowed());
+    if (scope.capability !== 'transfer.out.issue')
+      throw provenNoEffect(transferStageNotAllowed());
     const expiresAt = new Date(dto.expires_at);
-    if (dto.irreversible_download_acknowledged !== true || !(expiresAt.getTime() > Date.now())) {
+    if (
+      dto.irreversible_download_acknowledged !== true ||
+      !(expiresAt.getTime() > Date.now())
+    ) {
       throw provenNoEffect(transferRecipientUnconfirmed());
     }
-    if (dto.fields.some((field) => !this.approved.has(field) || !handoverResolverFor(field))) {
+    if (
+      dto.fields.some(
+        (field) => !this.approved.has(field) || !handoverResolverFor(field),
+      )
+    ) {
       throw provenNoEffect(transferPacketFieldNotApproved());
     }
     const fields = [...dto.fields].sort();
@@ -65,7 +84,10 @@ export class TransferHandoverService {
       basis_ref: dto.basis_ref,
       expires_at: expiresAt.toISOString(),
     });
-    let issued: { packetId: string; values: Record<string, string | null> } | null = null;
+    let issued: {
+      packetId: string;
+      values: Record<string, string | null>;
+    } | null = null;
     const saga = await advanceTransferSaga(this.prisma, scope, {
       sagaId,
       stage: 'export',
@@ -74,14 +96,15 @@ export class TransferHandoverService {
       intentId: dto.intent_id,
       digest,
       effect: async (tx, current) => {
-        if (current.direction !== 'out' || !current.learner_id) throw transferStageNotAllowed();
+        if (current.direction !== 'out' || !current.learner_id)
+          throw transferStageNotAllowed();
         const values: Record<string, string | null> = {};
         for (const field of fields) {
-          values[field] = await (handoverResolverFor(field) as NonNullable<ReturnType<typeof handoverResolverFor>>)(
-            tx,
-            scope,
-            current.learner_id,
-          );
+          values[field] = await (
+            handoverResolverFor(field) as NonNullable<
+              ReturnType<typeof handoverResolverFor>
+            >
+          )(tx, scope, current.learner_id);
         }
         const packet = await tx.handover_packets.create({
           data: {
@@ -98,15 +121,25 @@ export class TransferHandoverService {
           },
           select: { id: true },
         });
-        await writeLearnerMembershipAudit(tx, scope, 'transfer.handover.issued', 'HandoverPacket', packet.id, {
-          saga_id: current.id,
-          field_count: fields.length,
-          intent_id: dto.intent_id,
-        });
+        await writeLearnerMembershipAudit(
+          tx,
+          scope,
+          'transfer.handover.issued',
+          'HandoverPacket',
+          packet.id,
+          {
+            saga_id: current.id,
+            field_count: fields.length,
+            intent_id: dto.intent_id,
+          },
+        );
         issued = { packetId: packet.id, values };
       },
     });
-    const first = issued as { packetId: string; values: Record<string, string | null> } | null;
+    const first = issued as {
+      packetId: string;
+      values: Record<string, string | null>;
+    } | null;
     // After commit only: a delivery failure can never roll back or duplicate
     // the issued packet, and the sandbox adapter makes no external call.
     const delivery = first
@@ -124,7 +157,11 @@ export class TransferHandoverService {
       : null;
     return {
       ...sagaView(saga),
-      packet: { fields, values: first?.values ?? null, expires_at: expiresAt.toISOString() },
+      packet: {
+        fields,
+        values: first?.values ?? null,
+        expires_at: expiresAt.toISOString(),
+      },
       delivery,
       irreversible_download_warning: IRREVERSIBLE_DOWNLOAD_WARNING,
     };

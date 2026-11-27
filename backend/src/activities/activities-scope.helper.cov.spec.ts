@@ -1,5 +1,8 @@
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
-import { activityOrganizationWhere, sessionOrganizationWhere } from './activities-scope.helper';
+import {
+  activityOrganizationWhere,
+  sessionOrganizationWhere,
+} from './activities-scope.helper';
 
 jest.mock('../common/organization-scope.helper', () => ({
   resolveActorCapabilityOrganizationScope: jest.fn(),
@@ -13,8 +16,12 @@ describe('activities organization scope', () => {
       tenantWide: true,
       organizationIds: [],
     });
-    await expect(activityOrganizationWhere({} as never, 'tenant-1', 'actor-1', roles)).resolves.toEqual({});
-    await expect(sessionOrganizationWhere({} as never, 'tenant-1', 'actor-1', roles)).resolves.toEqual({});
+    await expect(
+      activityOrganizationWhere({} as never, 'tenant-1', 'actor-1', roles),
+    ).resolves.toEqual({});
+    await expect(
+      sessionOrganizationWhere({} as never, 'tenant-1', 'actor-1', roles),
+    ).resolves.toEqual({});
   });
 
   it('scopes sessions through the parent activity schools', async () => {
@@ -22,12 +29,21 @@ describe('activities organization scope', () => {
       tenantWide: false,
       organizationIds: ['org-1'],
     });
-    await expect(activityOrganizationWhere({} as never, 'tenant-1', 'actor-1', roles)).resolves.toEqual({
+    await expect(
+      activityOrganizationWhere({} as never, 'tenant-1', 'actor-1', roles),
+    ).resolves.toEqual({
       organization_id: { in: ['org-1'] },
     });
-    await expect(sessionOrganizationWhere({} as never, 'tenant-1', 'actor-1', roles)).resolves.toEqual({
+    await expect(
+      sessionOrganizationWhere({} as never, 'tenant-1', 'actor-1', roles),
+    ).resolves.toEqual({
       extra_curricular_activities: { organization_id: { in: ['org-1'] } },
     });
-    expect(resolveActorCapabilityOrganizationScope).toHaveBeenCalledWith({}, 'tenant-1', 'actor-1', roles);
+    expect(resolveActorCapabilityOrganizationScope).toHaveBeenCalledWith(
+      {},
+      'tenant-1',
+      'actor-1',
+      roles,
+    );
   });
 });

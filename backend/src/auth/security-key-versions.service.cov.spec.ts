@@ -16,25 +16,39 @@ const row = (id: string) => ({
   rotated_at: null,
   retire_after: null,
 });
-const req = { user: { sub: 'op', tenant_id: 't1' } } as unknown as AuthenticatedRequest;
+const req = {
+  user: { sub: 'op', tenant_id: 't1' },
+} as unknown as AuthenticatedRequest;
 
 describe('SecurityKeyVersionsService.list pagination', () => {
   it('filters by purpose and cursor, pages by limit and returns a next cursor', async () => {
-    const findMany = jest.fn().mockResolvedValue([row('a'), row('b'), row('c')]);
-    const svc = new SecurityKeyVersionsService({ encryption_key_versions: { findMany } } as never);
-    const page = await svc.list(req, { limit: 2, purpose: 'BFF_SESSION_CUSTODY', cursor: 'a0' } as never);
+    const findMany = jest
+      .fn()
+      .mockResolvedValue([row('a'), row('b'), row('c')]);
+    const svc = new SecurityKeyVersionsService({
+      encryption_key_versions: { findMany },
+    } as never);
+    const page = await svc.list(req, {
+      limit: 2,
+      purpose: 'BFF_SESSION_CUSTODY',
+      cursor: 'a0',
+    } as never);
     expect(findMany.mock.calls[0][0]).toMatchObject({
       where: { purpose: 'BFF_SESSION_CUSTODY', id: { gt: 'a0' } },
       orderBy: { id: 'asc' },
       take: 3,
     });
-    expect(page.items.map((i) => (i as { key_id?: string }).key_id ?? i)).toHaveLength(2);
+    expect(
+      page.items.map((i) => (i as { key_id?: string }).key_id ?? i),
+    ).toHaveLength(2);
     expect(page.next_cursor).toBe('b');
   });
 
   it('returns no next cursor on the last page and applies no filters when none are given', async () => {
     const findMany = jest.fn().mockResolvedValue([row('a')]);
-    const svc = new SecurityKeyVersionsService({ encryption_key_versions: { findMany } } as never);
+    const svc = new SecurityKeyVersionsService({
+      encryption_key_versions: { findMany },
+    } as never);
     const page = await svc.list(req, {} as never);
     expect(findMany.mock.calls[0][0].where).toEqual({});
     expect(findMany.mock.calls[0][0].take).toBe(26);

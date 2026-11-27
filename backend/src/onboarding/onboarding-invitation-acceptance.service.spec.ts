@@ -123,7 +123,13 @@ describe('OnboardingInvitationAcceptanceService', () => {
         school_name: null,
         masked_email: 't***@test.com',
       });
-      for (const leaked of ['username', 'display_name', 'email', 'status', 'expires_at'])
+      for (const leaked of [
+        'username',
+        'display_name',
+        'email',
+        'status',
+        'expires_at',
+      ])
         expect(result).not.toHaveProperty(leaked);
       expect(result).not.toHaveProperty('id');
       expect(result).not.toHaveProperty('tenant_id');
@@ -170,8 +176,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
         service.acceptInvitation(user, { invitationToken: 'tok' }),
       ).resolves.toEqual({
         success: false,
-        error:
-          INVITATION_INVALID_MESSAGE,
+        error: INVITATION_INVALID_MESSAGE,
       });
       expect(mockPrisma.user_invitations_v2.updateMany).not.toHaveBeenCalled();
       expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();

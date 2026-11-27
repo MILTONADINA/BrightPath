@@ -36,7 +36,8 @@ export const DEPARTMENT_ACCEPTANCE_MODES = Object.freeze([
   'report-only',
   'blocking',
 ] as const);
-export type DepartmentAcceptanceMode = (typeof DEPARTMENT_ACCEPTANCE_MODES)[number];
+export type DepartmentAcceptanceMode =
+  (typeof DEPARTMENT_ACCEPTANCE_MODES)[number];
 
 /** Exit code for malformed input, distinct from a blocking verdict (1). */
 export const DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE = 2;
@@ -71,16 +72,23 @@ function malformed(rowKey: string, problem: string): never {
   );
 }
 
-function flagValue(argv: readonly string[], i: number, name: string): [string, number] {
+function flagValue(
+  argv: readonly string[],
+  i: number,
+  name: string,
+): [string, number] {
   const arg = argv[i];
   if (arg.startsWith(`${name}=`)) return [arg.slice(name.length + 1), i];
   const next = argv[i + 1];
-  if (next === undefined || next.startsWith('--')) malformed('arguments', `${name} needs a value`);
+  if (next === undefined || next.startsWith('--'))
+    malformed('arguments', `${name} needs a value`);
   return [next, i + 1];
 }
 
 /** Parse `--rows <path> --evidence <path> --mode=<mode> --page=<n>`. */
-export function parseDepartmentAcceptanceArgs(argv: readonly string[]): DepartmentAcceptanceArgs {
+export function parseDepartmentAcceptanceArgs(
+  argv: readonly string[],
+): DepartmentAcceptanceArgs {
   let rows: string | null = null;
   let evidence: string | null = null;
   let mode: DepartmentAcceptanceMode = 'report-only';
@@ -101,7 +109,8 @@ export function parseDepartmentAcceptanceArgs(argv: readonly string[]): Departme
       }
       mode = value as DepartmentAcceptanceMode;
     } else {
-      if (!/^[1-9]\d*$/.test(value)) malformed('arguments', '--page must be a positive integer');
+      if (!/^[1-9]\d*$/.test(value))
+        malformed('arguments', '--page must be a positive integer');
       page = Number(value);
     }
   }
@@ -149,20 +158,31 @@ export function runDepartmentAcceptanceReport(
   try {
     const register = parseDepartmentAcceptanceRegister(input.registerCsv);
     const rows = parseJsonArray<DepartmentAtomicRow>(input.rowsJson, 'rows');
-    const evidence = parseJsonArray<EvidenceItem>(input.evidenceJson, 'evidence');
+    const evidence = parseJsonArray<EvidenceItem>(
+      input.evidenceJson,
+      'evidence',
+    );
     const verdicts = assertDepartmentAcceptance(rows, evidence, register);
     const summary = summariseDepartmentAcceptance(verdicts);
     const stdout = [
       renderDepartmentAcceptanceReport(verdicts, input.page ?? 1),
       '',
       ...verdicts.map(rowLogLine),
-      JSON.stringify({ event: 'department_acceptance.summary', mode: input.mode, ...summary }),
+      JSON.stringify({
+        event: 'department_acceptance.summary',
+        mode: input.mode,
+        ...summary,
+      }),
     ].join('\n');
-    const exitCode = input.mode === 'blocking' ? departmentAcceptanceExitCode(verdicts) : 0;
+    const exitCode =
+      input.mode === 'blocking' ? departmentAcceptanceExitCode(verdicts) : 0;
     return { stdout, exitCode };
   } catch (err) {
     if (!isMalformed(err)) throw err;
-    return { stdout: typedErrorLine(err), exitCode: DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE };
+    return {
+      stdout: typedErrorLine(err),
+      exitCode: DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE,
+    };
   }
 }
 
@@ -186,7 +206,10 @@ export function runDepartmentAcceptanceCli(
       }
     };
     return runDepartmentAcceptanceReport({
-      registerCsv: read(DEPARTMENT_ACCEPTANCE_REGISTER_PATH, 'register') as string,
+      registerCsv: read(
+        DEPARTMENT_ACCEPTANCE_REGISTER_PATH,
+        'register',
+      ) as string,
       rowsJson: read(args.rows, 'rows'),
       evidenceJson: read(args.evidence, 'evidence'),
       mode: args.mode,
@@ -194,6 +217,9 @@ export function runDepartmentAcceptanceCli(
     });
   } catch (err) {
     if (!isMalformed(err)) throw err;
-    return { stdout: typedErrorLine(err), exitCode: DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE };
+    return {
+      stdout: typedErrorLine(err),
+      exitCode: DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE,
+    };
   }
 }

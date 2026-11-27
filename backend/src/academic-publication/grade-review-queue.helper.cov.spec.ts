@@ -28,11 +28,18 @@ describe('loadReviewsByLearner', () => {
       ['learner-1'],
     );
     expect(grouped.get('learner-1')).toEqual([
-      expect.objectContaining({ id: 'rev-1', note: 'checked', decided_at: decided.toISOString() }),
+      expect.objectContaining({
+        id: 'rev-1',
+        note: 'checked',
+        decided_at: decided.toISOString(),
+      }),
     ]);
     expect(db.grade_reviews.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: 'tenant-1', organization_id: 'org-1' }),
+        where: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+        }),
         orderBy: { decided_at: 'desc' },
       }),
     );

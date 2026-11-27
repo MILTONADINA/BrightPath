@@ -70,7 +70,9 @@ function operation(
 }
 
 /** A stateful intent store: a recorded refusal is visible to every replay. */
-function harness(roleRows: RoleRow[] = [{ role: 'admin', organization_id: null }]) {
+function harness(
+  roleRows: RoleRow[] = [{ role: 'admin', organization_id: null }],
+) {
   const intents: Row[] = [];
   const audits: Row[] = [];
   const matches = (row: Row, where: Row) =>
@@ -260,11 +262,7 @@ describe('FR-013 replay of a changed-authority intent', () => {
   it('stays CHANGED_AUTHORITY on replay even without the tuple or after authority is restored', async () => {
     const h = harness([{ role: 'teacher', organization_id: SCHOOL }]);
     await expectChangedAuthority(
-      h.service.submit(
-        operation(tuple({ roles: ['admin'] })),
-        USER,
-        TENANT,
-      ),
+      h.service.submit(operation(tuple({ roles: ['admin'] })), USER, TENANT),
     );
     // Authority restored and the tuple dropped: the intent is still terminal.
     h.prisma.user_roles.findMany.mockResolvedValue([
@@ -290,9 +288,9 @@ describe('FR-013 replay of a changed-authority intent', () => {
       ...operation(undefined),
       idempotency_key: 'intent-attendance-9999',
     } as SyncOperationRecordDto;
-    await expect(h.service.submit(altered, USER, TENANT)).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      h.service.submit(altered, USER, TENANT),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(h.intents).toHaveLength(1);
   });
 

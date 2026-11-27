@@ -43,7 +43,8 @@ export function normalizeIpv4Literal(host: string): string | null | 'invalid' {
   const nums: number[] = [];
   for (const part of parts) {
     let value: number;
-    if (/^0x[0-9a-f]*$/i.test(part)) value = part.length === 2 ? 0 : parseInt(part.slice(2), 16);
+    if (/^0x[0-9a-f]*$/i.test(part))
+      value = part.length === 2 ? 0 : parseInt(part.slice(2), 16);
     else if (/^0[0-7]+$/.test(part)) value = parseInt(part.slice(1), 8);
     else if (/^(0|[1-9][0-9]*)$/.test(part)) value = Number(part);
     else return null;
@@ -55,7 +56,8 @@ export function normalizeIpv4Literal(host: string): string | null | 'invalid' {
   const lastMax = 256 ** (4 - nums.length);
   if (last >= lastMax) return 'invalid';
   const bytes = [...nums];
-  for (let i = 3 - nums.length; i >= 0; i--) bytes.push(Math.floor(last / 256 ** i) % 256);
+  for (let i = 3 - nums.length; i >= 0; i--)
+    bytes.push(Math.floor(last / 256 ** i) % 256);
   return bytes.join('.');
 }
 
@@ -86,7 +88,9 @@ export function isNonPublicAddress(address: string): boolean {
 /** Parse and statically vet a destination URL (HTTPS only, no credentials). */
 export function vetDestinationUrl(
   rawUrl: string,
-): { ok: true; url: URL; literal: string | null } | { ok: false; reason: WebhookDenialReason } {
+):
+  | { ok: true; url: URL; literal: string | null }
+  | { ok: false; reason: WebhookDenialReason } {
   let url: URL;
   try {
     url = new URL(rawUrl);
@@ -99,7 +103,8 @@ export function vetDestinationUrl(
   const v4 = normalizeIpv4Literal(host);
   if (v4 === 'invalid') return { ok: false, reason: 'malformed' };
   const literal = v4 ?? (isIP(host) ? host : null);
-  if (literal && isNonPublicAddress(literal)) return { ok: false, reason: 'non_public_address' };
+  if (literal && isNonPublicAddress(literal))
+    return { ok: false, reason: 'non_public_address' };
   return { ok: true, url, literal };
 }
 
@@ -118,14 +123,27 @@ export function vetResolvedAddresses(
   if (!parsed.ok) return { allow: false, reason: parsed.reason };
   const hostname = parsed.url.hostname;
   if (parsed.literal) {
-    return { allow: true, hostname, vettedAddress: parsed.literal, family: isIP(parsed.literal) === 6 ? 6 : 4 };
+    return {
+      allow: true,
+      hostname,
+      vettedAddress: parsed.literal,
+      family: isIP(parsed.literal) === 6 ? 6 : 4,
+    };
   }
   if (answers.length === 0) return { allow: false, reason: 'unresolved' };
   if (answers.some((a) => isNonPublicAddress(a.address))) {
-    return { allow: false, reason: previouslyVettedPublic ? 'rebinding' : 'non_public_address' };
+    return {
+      allow: false,
+      reason: previouslyVettedPublic ? 'rebinding' : 'non_public_address',
+    };
   }
   const first = answers[0].address;
-  return { allow: true, hostname, vettedAddress: first, family: isIP(first) === 6 ? 6 : 4 };
+  return {
+    allow: true,
+    hostname,
+    vettedAddress: first,
+    family: isIP(first) === 6 ? 6 : 4,
+  };
 }
 
 /** A 3xx answer is never followed; it is a failure recorded by class only. */
@@ -190,7 +208,8 @@ export function minimizePayload(
   allowedFields: readonly string[],
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const field of allowedFields) if (field in data) out[field] = data[field];
+  for (const field of allowedFields)
+    if (field in data) out[field] = data[field];
   return out;
 }
 
@@ -202,7 +221,12 @@ function secretBytes(secret: string): Buffer {
 }
 
 /** `v1,<base64>` over `id.timestamp.body` with one key. */
-export function signWebhook(secret: string, eventId: string, timestamp: number, body: string): string {
+export function signWebhook(
+  secret: string,
+  eventId: string,
+  timestamp: number,
+  body: string,
+): string {
   const mac = createHmac('sha256', secretBytes(secret))
     .update(`${eventId}.${timestamp}.${body}`)
     .digest('base64');
@@ -225,7 +249,9 @@ export function buildSignedHeaders(
     'content-type': 'application/json',
     [h.id]: eventId,
     [h.timestamp]: String(timestamp),
-    [h.signature]: secrets.map((s) => signWebhook(s, eventId, timestamp, body)).join(' '),
+    [h.signature]: secrets
+      .map((s) => signWebhook(s, eventId, timestamp, body))
+      .join(' '),
   };
 }
 
@@ -241,7 +267,11 @@ export function verifyWebhookSignature(
   const ts = Number(headers[h.timestamp]);
   const sigs = headers[h.signature];
   if (!id || !sigs || !Number.isInteger(ts)) return false;
-  if (Math.abs(nowSeconds - ts) > WEBHOOK_SIGNATURE_CONTRACT.timestampToleranceSeconds) return false;
+  if (
+    Math.abs(nowSeconds - ts) >
+    WEBHOOK_SIGNATURE_CONTRACT.timestampToleranceSeconds
+  )
+    return false;
   const expected = Buffer.from(signWebhook(secret, id, ts, body));
   return sigs.split(' ').some((candidate) => {
     const got = Buffer.from(candidate);
@@ -258,10 +288,7 @@ export type WebhookAttemptResult =
   | { kind: 'denied'; reason: WebhookDenialReason };
 
 export type WebhookAttemptClass =
-  | 'DELIVERED'
-  | 'RETRY'
-  | 'INDETERMINATE'
-  | 'STOP';
+  'DELIVERED' | 'RETRY' | 'INDETERMINATE' | 'STOP';
 
 /**
  * Published retry semantics (NFR): 2xx delivered; 3xx is never followed and
@@ -269,7 +296,9 @@ export type WebhookAttemptClass =
  * retry; a timeout is INDETERMINATE (the receiver may have acted) and retries
  * under the same identity; a vetting denial stops this attempt.
  */
-export function classifyAttempt(result: WebhookAttemptResult): WebhookAttemptClass {
+export function classifyAttempt(
+  result: WebhookAttemptResult,
+): WebhookAttemptClass {
   if (result.kind === 'timeout') return 'INDETERMINATE';
   if (result.kind === 'connection_error') return 'RETRY';
   if (result.kind === 'denied') return 'STOP';
@@ -298,7 +327,11 @@ export const WEBHOOK_RETRY_POLICY = {
  * Next attempt time with exponential backoff and full jitter, capped at 24 h;
  * null once the bounded attempts are spent (terminal FAILED).
  */
-export function nextAttemptAt(attempt: number, now: Date, random: () => number = Math.random): Date | null {
+export function nextAttemptAt(
+  attempt: number,
+  now: Date,
+  random: () => number = Math.random,
+): Date | null {
   if (attempt >= WEBHOOK_RETRY_POLICY.maxAttempts) return null;
   const ceiling = Math.min(
     WEBHOOK_RETRY_POLICY.maxDelayMs,
@@ -316,7 +349,11 @@ export interface WebhookLeaseState {
 }
 
 export function isLeaseExpired(state: WebhookLeaseState, now: Date): boolean {
-  return state.leaseOwner !== null && state.leaseExpiresAt !== null && state.leaseExpiresAt.getTime() <= now.getTime();
+  return (
+    state.leaseOwner !== null &&
+    state.leaseExpiresAt !== null &&
+    state.leaseExpiresAt.getTime() <= now.getTime()
+  );
 }
 
 /**
@@ -344,8 +381,10 @@ export function attemptPrecondition(input: {
   featureAdmitted: boolean;
 }): { proceed: true } | { proceed: false; reason: WebhookDenialReason } {
   if (!input.featureAdmitted) return { proceed: false, reason: 'not_admitted' };
-  if (input.subscriptionStatus === 'REVOKED') return { proceed: false, reason: 'revoked' };
-  if (input.subscriptionStatus !== 'ACTIVE') return { proceed: false, reason: 'disabled' };
+  if (input.subscriptionStatus === 'REVOKED')
+    return { proceed: false, reason: 'revoked' };
+  if (input.subscriptionStatus !== 'ACTIVE')
+    return { proceed: false, reason: 'disabled' };
   return { proceed: true };
 }
 
@@ -368,10 +407,14 @@ export const TENANT_WEBHOOK_AUTH_HEADERS: readonly string[] = [
  */
 export function inboundCallbackSeparation(
   headers: Record<string, string | string[] | undefined>,
-): { accept: false; reason: 'tenant_webhook_signature_presented' } | { accept: true } {
+):
+  | { accept: false; reason: 'tenant_webhook_signature_presented' }
+  | { accept: true } {
   const lower = Object.keys(headers).map((k) => k.toLowerCase());
   const presented = TENANT_WEBHOOK_AUTH_HEADERS.some((h) => lower.includes(h));
-  return presented ? { accept: false, reason: 'tenant_webhook_signature_presented' } : { accept: true };
+  return presented
+    ? { accept: false, reason: 'tenant_webhook_signature_presented' }
+    : { accept: true };
 }
 
 /** A provider secret must never be shaped like (or equal to) a tenant secret. */

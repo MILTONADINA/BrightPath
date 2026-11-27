@@ -15,7 +15,9 @@ import {
 
 describe('prefect tenant helper', () => {
   it('404s when the prefect is outside the tenant and passes when it is not', async () => {
-    const prisma = { prefect_board: { findFirst: jest.fn().mockResolvedValue(null) } };
+    const prisma = {
+      prefect_board: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
     await expect(
       assertPrefectInTenant(prisma as never, 'tenant-1', 'pref-1'),
     ).rejects.toBeInstanceOf(NotFoundException);

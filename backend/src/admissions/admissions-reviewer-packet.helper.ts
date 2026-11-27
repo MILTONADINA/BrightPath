@@ -79,48 +79,56 @@ export async function buildReviewerPacket(
     organization_id: organizationId,
     application_id: application.id,
   };
-  const [requests, items, verifications, corrections, signals] = await Promise.all([
-    prisma.admission_evidence_requests.findMany({
-      where: scope,
-      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      take: ADMISSIONS_PACKET_LIST_LIMIT,
-      select: { id: true, purpose: true, delivery_state: true, created_at: true },
-    }),
-    prisma.admission_evidence_items.findMany({
-      where: scope,
-      orderBy: [{ item_version: 'desc' }, { id: 'desc' }],
-      take: ADMISSIONS_PACKET_LIST_LIMIT,
-      select: {
-        id: true,
-        evidence_request_id: true,
-        purpose: true,
-        item_version: true,
-        receipt_state: true,
-      },
-    }),
-    prisma.admission_evidence_verifications.findMany({
-      where: scope,
-      orderBy: [{ verification_version: 'desc' }, { id: 'desc' }],
-      take: ADMISSIONS_PACKET_LIST_LIMIT,
-      select: {
-        evidence_item_id: true,
-        verification_state: true,
-        verification_version: true,
-      },
-    }),
-    prisma.admission_corrections.findMany({
-      where: scope,
-      orderBy: [{ correction_version: 'desc' }],
-      take: ADMISSIONS_PACKET_LIST_LIMIT,
-      select: {
-        correction_version: true,
-        base_version: true,
-        correction_kind: true,
-        created_at: true,
-      },
-    }),
-    loadApplicationSignals(prisma, tenantId, organizationId, [application.id]),
-  ]);
+  const [requests, items, verifications, corrections, signals] =
+    await Promise.all([
+      prisma.admission_evidence_requests.findMany({
+        where: scope,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: ADMISSIONS_PACKET_LIST_LIMIT,
+        select: {
+          id: true,
+          purpose: true,
+          delivery_state: true,
+          created_at: true,
+        },
+      }),
+      prisma.admission_evidence_items.findMany({
+        where: scope,
+        orderBy: [{ item_version: 'desc' }, { id: 'desc' }],
+        take: ADMISSIONS_PACKET_LIST_LIMIT,
+        select: {
+          id: true,
+          evidence_request_id: true,
+          purpose: true,
+          item_version: true,
+          receipt_state: true,
+        },
+      }),
+      prisma.admission_evidence_verifications.findMany({
+        where: scope,
+        orderBy: [{ verification_version: 'desc' }, { id: 'desc' }],
+        take: ADMISSIONS_PACKET_LIST_LIMIT,
+        select: {
+          evidence_item_id: true,
+          verification_state: true,
+          verification_version: true,
+        },
+      }),
+      prisma.admission_corrections.findMany({
+        where: scope,
+        orderBy: [{ correction_version: 'desc' }],
+        take: ADMISSIONS_PACKET_LIST_LIMIT,
+        select: {
+          correction_version: true,
+          base_version: true,
+          correction_kind: true,
+          created_at: true,
+        },
+      }),
+      loadApplicationSignals(prisma, tenantId, organizationId, [
+        application.id,
+      ]),
+    ]);
   const s = signals.get(application.id);
   const fields = ADMISSIONS_REVIEWER_PACKET_FIELDS;
   const latestVerification = new Map<string, string>();

@@ -35,10 +35,17 @@ function makeDb() {
       findFirstOrThrow: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       create: jest.fn((args: { data: Record<string, unknown> }) =>
-        Promise.resolve({ ...args.data, withdrawn_at: null, superseded_by: null, version: 1 }),
+        Promise.resolve({
+          ...args.data,
+          withdrawn_at: null,
+          superseded_by: null,
+          version: 1,
+        }),
       ),
     },
-    student_guardians: { findFirst: jest.fn().mockResolvedValue({ id: 'link' }) },
+    student_guardians: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'link' }),
+    },
     students: {
       findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
     },
@@ -49,9 +56,14 @@ function makeDb() {
   return db;
 }
 
-const resolver = (basis: 'ADULT' | 'MINOR' | 'UNKNOWN'): ConsentAgeBasisResolver => ({
+const resolver = (
+  basis: 'ADULT' | 'MINOR' | 'UNKNOWN',
+): ConsentAgeBasisResolver => ({
   resolve: () =>
-    Promise.resolve({ basis, policyVersion: basis === 'UNKNOWN' ? null : 'lb08-test' }),
+    Promise.resolve({
+      basis,
+      policyVersion: basis === 'UNKNOWN' ? null : 'lb08-test',
+    }),
 });
 
 const representativeGrant = {
@@ -69,7 +81,9 @@ describe('FR-007 scoped consent grant and check', () => {
   it('FR-007 answers RELEASE.OPERATION.DISABLED for an unregistered purpose before any read', async () => {
     const db = makeDb();
     const service = new ConsentScopeService(db, [], resolver('MINOR'));
-    await expect(service.grant(actor, representativeGrant)).rejects.toMatchObject({
+    await expect(
+      service.grant(actor, representativeGrant),
+    ).rejects.toMatchObject({
       code: ErrorCode.RELEASE_OPERATION_DISABLED,
     });
     await expect(
@@ -90,7 +104,9 @@ describe('FR-007 scoped consent grant and check', () => {
       REGISTRY,
       new UnapprovedJurisdictionAgeBasisResolver(),
     );
-    await expect(service.grant(actor, representativeGrant)).rejects.toMatchObject({
+    await expect(
+      service.grant(actor, representativeGrant),
+    ).rejects.toMatchObject({
       code: ErrorCode.CONSENT_GRANT_REFUSED,
       details: { code: 'CONSENT.AGE_BASIS.UNKNOWN' },
     });
@@ -119,23 +135,39 @@ describe('FR-007 scoped consent grant and check', () => {
     const db = makeDb();
     db.student_guardians.findFirst.mockResolvedValue(null);
     const service = new ConsentScopeService(db, REGISTRY, resolver('MINOR'));
-    await expect(service.grant(actor, representativeGrant)).rejects.toMatchObject({
+    await expect(
+      service.grant(actor, representativeGrant),
+    ).rejects.toMatchObject({
       details: { code: 'CONSENT.AUTHORITY.INVALID' },
     });
-    expect(db.student_guardians.findFirst.mock.calls[0][0].where).toMatchObject({
-      tenant_id: 'tenant-a',
-      student_id: 'student-1',
-      guardians: { tenant_id: 'tenant-a', user_id: 'guardian-user' },
-    });
+    expect(db.student_guardians.findFirst.mock.calls[0][0].where).toMatchObject(
+      {
+        tenant_id: 'tenant-a',
+        student_id: 'student-1',
+        guardians: { tenant_id: 'tenant-a', user_id: 'guardian-user' },
+      },
+    );
   });
 
   it('FR-007 refuses fields outside the registered purpose and a stale notice', async () => {
-    const service = new ConsentScopeService(makeDb(), REGISTRY, resolver('MINOR'));
+    const service = new ConsentScopeService(
+      makeDb(),
+      REGISTRY,
+      resolver('MINOR'),
+    );
     await expect(
-      service.grant(actor, { ...representativeGrant, fields: ['grades', 'health'] }),
-    ).rejects.toMatchObject({ details: { code: 'CONSENT.FIELD.OUT_OF_SCOPE' } });
+      service.grant(actor, {
+        ...representativeGrant,
+        fields: ['grades', 'health'],
+      }),
+    ).rejects.toMatchObject({
+      details: { code: 'CONSENT.FIELD.OUT_OF_SCOPE' },
+    });
     await expect(
-      service.grant(actor, { ...representativeGrant, notice_version: 'notice-1' }),
+      service.grant(actor, {
+        ...representativeGrant,
+        notice_version: 'notice-1',
+      }),
     ).rejects.toMatchObject({ details: { code: 'CONSENT.NOTICE.STALE' } });
   });
 
@@ -157,14 +189,19 @@ describe('FR-007 scoped consent grant and check', () => {
       tenant_id: 'tenant-a',
       organization_id: { in: ['school-1'] },
     });
-    expect(db.consent_scope_grants.updateMany.mock.calls[0][0].where).toMatchObject({
+    expect(
+      db.consent_scope_grants.updateMany.mock.calls[0][0].where,
+    ).toMatchObject({
       tenant_id: 'tenant-a',
       organization_id: 'school-1',
       withdrawn_at: null,
     });
     expect(db.audit_logs.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ action: 'consent.granted', tenant_id: 'tenant-a' }),
+        data: expect.objectContaining({
+          action: 'consent.granted',
+          tenant_id: 'tenant-a',
+        }),
       }),
     );
     expect(view).not.toHaveProperty('grantor_ref');
@@ -197,8 +234,13 @@ describe('FR-007 scoped consent grant and check', () => {
       subject_kind: 'STUDENT' as const,
       subject_ref: 'student-1',
     };
-    await expect(service.check(actor, dto)).resolves.toEqual({ valid: true, code: null });
-    expect(db.consent_scope_grants.findFirst.mock.calls[0][0].where).toMatchObject({
+    await expect(service.check(actor, dto)).resolves.toEqual({
+      valid: true,
+      code: null,
+    });
+    expect(
+      db.consent_scope_grants.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({
       tenant_id: 'tenant-a',
       organization_id: { in: ['school-1'] },
       subject_kind: 'STUDENT',

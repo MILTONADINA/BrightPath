@@ -39,7 +39,11 @@ export class PolicyTemplatesQueryDto {
   category?: string;
 }
 
-const RISK_ALERT_CUE_STATES = ['SUGGESTED', 'UNDER_REVIEW', 'DISMISSED'] as const;
+const RISK_ALERT_CUE_STATES = [
+  'SUGGESTED',
+  'UNDER_REVIEW',
+  'DISMISSED',
+] as const;
 
 /**
  * Query for the risk-alert list, keyset paged. FR-007: alerts are

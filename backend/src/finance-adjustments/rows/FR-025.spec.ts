@@ -33,17 +33,32 @@ const dto = {
 };
 
 describe('FR-025 each debt action needs its own basis, notice, hardship, dispute and cost policy', () => {
-  it.each(['basis_ref', 'notice_ref', 'hardship_ref', 'dispute_ref', 'cost_ref'])('requires %s', async (field) => {
+  it.each([
+    'basis_ref',
+    'notice_ref',
+    'hardship_ref',
+    'dispute_ref',
+    'cost_ref',
+  ])('requires %s', async (field) => {
     const body: Record<string, unknown> = { ...dto };
     delete body[field];
-    const errs = await validate(plainToInstance(FinanceAdjustmentsPrepareCollectionPolicyDto, body));
+    const errs = await validate(
+      plainToInstance(FinanceAdjustmentsPrepareCollectionPolicyDto, body),
+    );
     expect(errs.map((e) => e.property)).toContain(field);
   });
 
   it('a prepared policy is a draft that never acts and creates no risk score', async () => {
     const prisma = prismaMock();
-    prisma.finance_collection_policies.create.mockResolvedValue({ id: 'p', action_kind: 'reminder', version: 1, request_digest: 'x' });
-    const res = await new FinancePoliciesService(prisma as never).prepareCollection(principal(), dto);
+    prisma.finance_collection_policies.create.mockResolvedValue({
+      id: 'p',
+      action_kind: 'reminder',
+      version: 1,
+      request_digest: 'x',
+    });
+    const res = await new FinancePoliciesService(
+      prisma as never,
+    ).prepareCollection(principal(), dto);
     expect(res.state).toBe('draft');
     expect(collectionActionPermitted({ approved: false, ...dto })).toBe(false);
   });
@@ -75,7 +90,9 @@ function recordingPrisma() {
   return { prisma: new Proxy({}, handler), calls };
 }
 
-async function expectDisabled(run: () => Promise<unknown> | unknown): Promise<void> {
+async function expectDisabled(
+  run: () => Promise<unknown> | unknown,
+): Promise<void> {
   let caught: unknown;
   try {
     await run();
@@ -83,7 +100,9 @@ async function expectDisabled(run: () => Promise<unknown> | unknown): Promise<vo
     caught = e;
   }
   expect(caught).toBeInstanceOf(DomainException);
-  expect((caught as DomainException).code).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
+  expect((caught as DomainException).code).toBe(
+    ErrorCode.RELEASE_OPERATION_DISABLED,
+  );
 }
 
 describe('FR-025 legacy fee reminders need an approved reminder policy before any dispatch', () => {
@@ -101,14 +120,20 @@ describe('FR-025 legacy fee reminders need an approved reminder policy before an
     expect(legacyFeeReminderPolicyEvidence()).toBeNull();
     expect(feeReminderDispatchPermitted()).toBe(false);
     expect(feeReminderDispatchPermitted(null)).toBe(false);
-    expect(feeReminderDispatchPermitted({ ...complete, approved: false })).toBe(false);
+    expect(feeReminderDispatchPermitted({ ...complete, approved: false })).toBe(
+      false,
+    );
     // No activation operation exists, so even a complete approved policy is refused.
-    expect(feeReminderDispatchPermitted(complete)).toBe(collectionActionPermitted(complete));
+    expect(feeReminderDispatchPermitted(complete)).toBe(
+      collectionActionPermitted(complete),
+    );
     expect(feeReminderDispatchPermitted(complete)).toBe(false);
   });
 
   it('answers the registered disabled-operation response without an approved policy', async () => {
-    await expectDisabled(() => assertFeeReminderDispatchPermitted('legacy:test'));
+    await expectDisabled(() =>
+      assertFeeReminderDispatchPermitted('legacy:test'),
+    );
   });
 
   it('bulk trigger is refused before any tenant, rule or invoice read and logs nothing', async () => {
@@ -122,8 +147,13 @@ describe('FR-025 legacy fee reminders need an approved reminder policy before an
   it('single-invoice send-reminder is refused before any read or provider call', async () => {
     const { prisma, calls } = recordingPrisma();
     const supabase = { getClient: jest.fn() };
-    const svc = new FinanceInvoiceActionsService(prisma as never, supabase as never);
-    await expectDisabled(() => svc.sendReminder('user-1', 'invoice-1', {} as never));
+    const svc = new FinanceInvoiceActionsService(
+      prisma as never,
+      supabase as never,
+    );
+    await expectDisabled(() =>
+      svc.sendReminder('user-1', 'invoice-1', {} as never),
+    );
     expect(calls).toEqual([]);
     expect(supabase.getClient).not.toHaveBeenCalled();
   });
@@ -137,23 +167,43 @@ describe('FR-025 legacy fee reminders need an approved reminder policy before an
 
   it('the rule-list generation fingerprint maps NULL to disabled, like the page', async () => {
     const queryRaw = jest.fn().mockResolvedValue([{ generation: 'g' }]);
-    await feeReminderRuleListGeneration({ $queryRaw: queryRaw } as never, 'tenant-1');
-    const sql = queryRaw.mock.calls[0][0] as { strings?: string[]; sql?: string };
+    await feeReminderRuleListGeneration(
+      { $queryRaw: queryRaw } as never,
+      'tenant-1',
+    );
+    const sql = queryRaw.mock.calls[0][0] as {
+      strings?: string[];
+      sql?: string;
+    };
     const text = sql.sql ?? (sql.strings ?? []).join('?');
     expect(text).toContain('COALESCE(r.is_active, FALSE)');
     expect(text).not.toContain('COALESCE(r.is_active, TRUE)');
   });
 
   it('a new rule is disabled unless the creator explicitly enables it', async () => {
-    const create = jest.fn().mockImplementation(({ data }) =>
-      Promise.resolve({ id: 'r', created_at: null, days_before_due: null, days_after_due: null, ...data }),
-    );
+    const create = jest
+      .fn()
+      .mockImplementation(({ data }) =>
+        Promise.resolve({
+          id: 'r',
+          created_at: null,
+          days_before_due: null,
+          days_after_due: null,
+          ...data,
+        }),
+      );
     const prisma = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      },
       fee_reminder_rules: { create },
     };
     const svc = new FinanceFeeRemindersService(prisma as never);
-    const res = await svc.createRule('user-1', { name: 'n', trigger_type: 'on_due', days_offset: 0 } as never);
+    const res = await svc.createRule('user-1', {
+      name: 'n',
+      trigger_type: 'on_due',
+      days_offset: 0,
+    } as never);
     expect(create.mock.calls[0][0].data.is_active).toBe(false);
     expect(res.is_enabled).toBe(false);
   });

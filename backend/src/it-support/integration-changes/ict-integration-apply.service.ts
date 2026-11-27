@@ -59,7 +59,10 @@ export class IctIntegrationApplyService {
     });
     if (!located) throw ictNotFound();
     const organizationId = located.organization_id;
-    const where = { ...ictChangeScopeWhere(scope, changeId), organization_id: organizationId };
+    const where = {
+      ...ictChangeScopeWhere(scope, changeId),
+      organization_id: organizationId,
+    };
     return runIctIntent(
       this.prisma,
       {
@@ -71,7 +74,10 @@ export class IctIntegrationApplyService {
         digest: ictSemanticDigest({ ...dto, change_id: changeId }),
       },
       async (tx) => {
-        const change = await tx.ict_integration_changes.findFirst({ where, select: ICT_CHANGE_SELECT });
+        const change = await tx.ict_integration_changes.findFirst({
+          where,
+          select: ICT_CHANGE_SELECT,
+        });
         if (!change) throw ictNotFound();
         const service = await tx.ict_service_records.findFirst({
           where: {
@@ -104,7 +110,12 @@ export class IctIntegrationApplyService {
             resourceType: 'ict_integration_change',
             resourceId: change.id,
             schoolId: organizationId,
-            changes: ictChangeAuditChanges('apply', 'applied', change.version + 1, change.service_id),
+            changes: ictChangeAuditChanges(
+              'apply',
+              'applied',
+              change.version + 1,
+              change.service_id,
+            ),
           },
           { tx },
         );
@@ -117,7 +128,9 @@ export class IctIntegrationApplyService {
           configurationRef: change.configuration_ref,
         });
         if (outcome.outcome !== 'APPLIED') {
-          this.logger.warn('ict_integration_apply_refused_total{reason=PROVIDER_EFFECT_DISABLED}');
+          this.logger.warn(
+            'ict_integration_apply_refused_total{reason=PROVIDER_EFFECT_DISABLED}',
+          );
           throw new DomainException(
             ErrorCode.ICT_INTEGRATION_EFFECT_DISABLED,
             'No provider configuration can be applied through the product.',

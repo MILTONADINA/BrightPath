@@ -59,26 +59,56 @@ function setup(opts: {
   lockedState?: string;
   grants?: FilesUseGrantSource;
   resolvers?: FileRecordResolver[];
-  existingLink?: { record_type: string; record_id: string; purpose: string } | null;
+  existingLink?: {
+    record_type: string;
+    record_id: string;
+    purpose: string;
+  } | null;
   prior?: Record<string, unknown> | null;
 }) {
   const tx = {
-    $queryRaw: jest.fn().mockResolvedValue([
-      { state: opts.lockedState ?? 'USABLE', checksum: 'a'.repeat(64), server_path: 'x', legal_hold: false },
-    ]),
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([
+        {
+          state: opts.lockedState ?? 'USABLE',
+          checksum: 'a'.repeat(64),
+          server_path: 'x',
+          legal_hold: false,
+        },
+      ]),
     file_attachments: {
       findFirst: jest.fn().mockResolvedValue(opts.existingLink ?? null),
-      create: jest.fn().mockImplementation(({ data }) =>
-        Promise.resolve({ id: 'att-1', revoked_at: null, created_at: new Date(0), ...data }),
-      ),
+      create: jest
+        .fn()
+        .mockImplementation(({ data }) =>
+          Promise.resolve({
+            id: 'att-1',
+            revoked_at: null,
+            created_at: new Date(0),
+            ...data,
+          }),
+        ),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {
-    user_roles: { findMany: jest.fn().mockResolvedValue([{ role: 'admin', organization_id: ORG }]) },
-    file_objects: { findFirst: jest.fn().mockResolvedValue(opts.found === undefined ? object() : opts.found) },
-    file_attachments: { findFirst: jest.fn().mockResolvedValue(opts.prior ?? null) },
-    $transaction: jest.fn().mockImplementation((fn: (t: typeof tx) => unknown) => fn(tx)),
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: ORG }]),
+    },
+    file_objects: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(opts.found === undefined ? object() : opts.found),
+    },
+    file_attachments: {
+      findFirst: jest.fn().mockResolvedValue(opts.prior ?? null),
+    },
+    $transaction: jest
+      .fn()
+      .mockImplementation((fn: (t: typeof tx) => unknown) => fn(tx)),
   };
   const service = new FilesAttachService(
     prisma as never,
@@ -104,7 +134,11 @@ describe('FR-006 attach a usable file to an authorized record', () => {
       code: ErrorCode.FILE_NOT_FOUND,
     });
     const where = prisma.file_objects.findFirst.mock.calls[0][0].where;
-    expect(where).toMatchObject({ id: OBJECT, tenant_id: TENANT, created_by: USER });
+    expect(where).toMatchObject({
+      id: OBJECT,
+      tenant_id: TENANT,
+      created_by: USER,
+    });
     expect(where.organization_id).toEqual({ in: [ORG] });
   });
 
@@ -158,12 +192,28 @@ describe('FR-006 attach a usable file to an authorized record', () => {
   });
 
   it('refuses a duplicate link and a link to a second record', async () => {
-    const dup = setup({ existingLink: { record_type: 'admission_application', record_id: RECORD, purpose: 'identity_document' } });
-    await expect(dup.service.attach(OBJECT, dto, caller)).rejects.toMatchObject({
-      code: ErrorCode.FILE_ATTACH_DUPLICATE,
+    const dup = setup({
+      existingLink: {
+        record_type: 'admission_application',
+        record_id: RECORD,
+        purpose: 'identity_document',
+      },
     });
-    const other = setup({ existingLink: { record_type: 'admission_application', record_id: OBJECT, purpose: 'identity_document' } });
-    await expect(other.service.attach(OBJECT, dto, caller)).rejects.toMatchObject({
+    await expect(dup.service.attach(OBJECT, dto, caller)).rejects.toMatchObject(
+      {
+        code: ErrorCode.FILE_ATTACH_DUPLICATE,
+      },
+    );
+    const other = setup({
+      existingLink: {
+        record_type: 'admission_application',
+        record_id: OBJECT,
+        purpose: 'identity_document',
+      },
+    });
+    await expect(
+      other.service.attach(OBJECT, dto, caller),
+    ).rejects.toMatchObject({
       code: ErrorCode.FILE_ATTACH_ALREADY_LINKED,
     });
   });
@@ -186,7 +236,15 @@ describe('FR-006 attach a usable file to an authorized record', () => {
   });
 
   it('replays an identical intent without a second write', async () => {
-    const prior = { id: 'att-1', object_id: OBJECT, record_type: 'admission_application', record_id: RECORD, purpose: 'identity_document', revoked_at: null, created_at: new Date(0) };
+    const prior = {
+      id: 'att-1',
+      object_id: OBJECT,
+      record_type: 'admission_application',
+      record_id: RECORD,
+      purpose: 'identity_document',
+      revoked_at: null,
+      created_at: new Date(0),
+    };
     const { service, prisma } = setup({ prior });
     const res = await service.attach(OBJECT, dto, caller);
     expect(res).toMatchObject({ id: 'att-1', replayed: true });
@@ -196,14 +254,23 @@ describe('FR-006 attach a usable file to an authorized record', () => {
   it('rejects a public URL or caller bucket path as record or purpose identity (0062-R02)', async () => {
     for (const body of [
       { ...dto, record_ref: { type: 'https://evil.example/x', id: RECORD } },
-      { ...dto, record_ref: { type: 'admission_application', id: 'uploads/tenant/a.pdf' } },
+      {
+        ...dto,
+        record_ref: {
+          type: 'admission_application',
+          id: 'uploads/tenant/a.pdf',
+        },
+      },
       { ...dto, purpose: 'uploads/tenant/a.pdf' },
       { ...dto, url: 'https://public.example/a.pdf' },
     ]) {
-      const errors = await validate(plainToInstance(DurableProcessAttachFileDto, body), {
-        whitelist: true,
-        forbidNonWhitelisted: true,
-      });
+      const errors = await validate(
+        plainToInstance(DurableProcessAttachFileDto, body),
+        {
+          whitelist: true,
+          forbidNonWhitelisted: true,
+        },
+      );
       expect(errors.length).toBeGreaterThan(0);
     }
   });
@@ -211,7 +278,10 @@ describe('FR-006 attach a usable file to an authorized record', () => {
 
 describe('concurrent identical attach intents', () => {
   const unique = () =>
-    new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'x' });
+    new Prisma.PrismaClientKnownRequestError('unique', {
+      code: 'P2002',
+      clientVersion: 'x',
+    });
   const racedRow = {
     id: 'att-raced',
     object_id: OBJECT,
@@ -225,9 +295,16 @@ describe('concurrent identical attach intents', () => {
   it('replays the winner when the unique index rejects the loser', async () => {
     const { service, prisma, tx } = setup({});
     tx.file_attachments.create.mockRejectedValue(unique());
-    prisma.file_attachments.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(racedRow);
-    await expect(service.attach(OBJECT, dto, caller)).resolves.toMatchObject({ id: 'att-raced', replayed: true });
-    expect(prisma.file_attachments.findFirst.mock.calls[1][0].where).toMatchObject({
+    prisma.file_attachments.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(racedRow);
+    await expect(service.attach(OBJECT, dto, caller)).resolves.toMatchObject({
+      id: 'att-raced',
+      replayed: true,
+    });
+    expect(
+      prisma.file_attachments.findFirst.mock.calls[1][0].where,
+    ).toMatchObject({
       tenant_id: TENANT,
       organization_id: ORG,
       created_by: USER,

@@ -420,7 +420,9 @@ it('BP-BLUEPRINT-0501-001 BP-BLUEPRINT-0501-AC-001: A group-root admin without a
     },
     guardians: { findMany: jest.fn().mockResolvedValue([]) },
   };
-  const detail = new OrganizationDetailService(prisma as unknown as PrismaService);
+  const detail = new OrganizationDetailService(
+    prisma as unknown as PrismaService,
+  );
 
   await expect(
     detail.getSchoolParents(ADMIN, 'school-a', F62A.TENANT, {
@@ -451,7 +453,9 @@ it('BP-BLUEPRINT-0501-001 BP-BLUEPRINT-0501-AC-001: A group-root admin without a
     },
   });
 
-  const restore = f62OverrideAuthority({ [F62OPS.NETWORK_REPORT_READ]: ['org_admin'] });
+  const restore = f62OverrideAuthority({
+    [F62OPS.NETWORK_REPORT_READ]: ['org_admin'],
+  });
   try {
     const authority = F62A.createAuthorityPrisma();
     F62A.grantRole(authority, ADMIN, F62A.GROUP_ROOT, 'org_admin');
@@ -466,9 +470,9 @@ it('BP-BLUEPRINT-0501-001 BP-BLUEPRINT-0501-AC-001: A group-root admin without a
 
     F62A.grantRole(authority, ADMIN, F62A.LEAF_A, 'org_admin');
     const one = await reports.report(actor, {});
-    expect(one.data.map((row: { organization_id: string }) => row.organization_id)).toEqual([
-      F62A.LEAF_A,
-    ]);
+    expect(
+      one.data.map((row: { organization_id: string }) => row.organization_id),
+    ).toEqual([F62A.LEAF_A]);
     const where = authority.invoices.groupBy.mock.calls[0][0].where;
     expect(where).toEqual({
       tenant_id: F62A.TENANT,

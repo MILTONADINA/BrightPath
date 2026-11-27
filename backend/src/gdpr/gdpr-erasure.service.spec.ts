@@ -140,7 +140,13 @@ describe('GdprErasureService', () => {
     prisma.profiles.findFirst.mockResolvedValue(null);
 
     await expect(
-      service.requestDataErasure('outsider-user', null, tenantId, undefined, APPROVED_CASE_ID),
+      service.requestDataErasure(
+        'outsider-user',
+        null,
+        tenantId,
+        undefined,
+        APPROVED_CASE_ID,
+      ),
     ).rejects.toThrow('User not found in this tenant');
 
     // The membership check runs inside the same transaction as the writes so
@@ -153,7 +159,13 @@ describe('GdprErasureService', () => {
   });
 
   it('anonymizes the students row itself (child + guardian PII) inside the erasure transaction', async () => {
-    const result = await service.requestDataErasure('u1', 'GDPR', tenantId, undefined, APPROVED_CASE_ID);
+    const result = await service.requestDataErasure(
+      'u1',
+      'GDPR',
+      tenantId,
+      undefined,
+      APPROVED_CASE_ID,
+    );
 
     expect(prisma.students.updateMany).toHaveBeenCalledTimes(1);
     const call = prisma.students.updateMany.mock.calls[0][0];
@@ -200,7 +212,13 @@ describe('GdprErasureService', () => {
   });
 
   it("writes current_status='withdrawn' — 'erased' violates the live chk_students_status CHECK", async () => {
-    await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+    await service.requestDataErasure(
+      'u1',
+      null,
+      tenantId,
+      undefined,
+      APPROVED_CASE_ID,
+    );
 
     const permitted = [
       'active',
@@ -221,7 +239,13 @@ describe('GdprErasureService', () => {
     prisma.students.findMany.mockResolvedValue([{ id: 's1' }, { id: 's2' }]);
     prisma.students.updateMany.mockResolvedValue({ count: 1 });
 
-    await service.requestDataErasure('u1', 'GDPR', tenantId, undefined, APPROVED_CASE_ID);
+    await service.requestDataErasure(
+      'u1',
+      'GDPR',
+      tenantId,
+      undefined,
+      APPROVED_CASE_ID,
+    );
 
     expect(prisma.security_audit_events.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -237,7 +261,13 @@ describe('GdprErasureService', () => {
   it('skips the students write when the subject has no student rows (e.g. staff profile)', async () => {
     prisma.students.findMany.mockResolvedValue([]);
 
-    const result = await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+    const result = await service.requestDataErasure(
+      'u1',
+      null,
+      tenantId,
+      undefined,
+      APPROVED_CASE_ID,
+    );
 
     expect(prisma.students.updateMany).not.toHaveBeenCalled();
     expect(result.counts.studentsAnonymized).toBe(0);
@@ -247,7 +277,13 @@ describe('GdprErasureService', () => {
     prisma.students.updateMany.mockRejectedValue(new Error('db write failed'));
 
     await expect(
-      service.requestDataErasure('u1', 'GDPR', tenantId, undefined, APPROVED_CASE_ID),
+      service.requestDataErasure(
+        'u1',
+        'GDPR',
+        tenantId,
+        undefined,
+        APPROVED_CASE_ID,
+      ),
     ).rejects.toThrow('db write failed');
 
     expect(prisma.security_audit_events.create).not.toHaveBeenCalled();
@@ -376,7 +412,13 @@ describe('GdprErasureService', () => {
       .mockResolvedValueOnce(0) // other tenants' processing rows (uncounted)
       .mockResolvedValueOnce(0); // other tenants' consent history (uncounted)
 
-    const result = await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+    const result = await service.requestDataErasure(
+      'u1',
+      null,
+      tenantId,
+      undefined,
+      APPROVED_CASE_ID,
+    );
 
     // Six raw statements: auth.sessions, the boarding-HOUSE vacate, and the
     // consent revocation twice — the counted tenant pass and, because this
@@ -417,7 +459,13 @@ describe('GdprErasureService', () => {
       },
     );
 
-    const result = await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+    const result = await service.requestDataErasure(
+      'u1',
+      null,
+      tenantId,
+      undefined,
+      APPROVED_CASE_ID,
+    );
 
     expect(prisma.tenant_settings.findMany).toHaveBeenCalledTimes(2);
     expect(prisma.tenant_settings.findMany.mock.calls[1][0]).toEqual(
@@ -443,7 +491,13 @@ describe('GdprErasureService', () => {
       Promise.resolve(take ? studentRows.slice(0, take) : studentRows),
     );
 
-    const result = await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+    const result = await service.requestDataErasure(
+      'u1',
+      null,
+      tenantId,
+      undefined,
+      APPROVED_CASE_ID,
+    );
 
     expect(prisma.students.findMany.mock.calls[0][0]).not.toHaveProperty(
       'take',
@@ -464,7 +518,13 @@ describe('GdprErasureService', () => {
   // very systems the erasure claimed to remove them from.
   describe('REGRESSION: releases active memberships', () => {
     it('vacates the boarding bed on the tenant-local calendar day', async () => {
-      const result = await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+      const result = await service.requestDataErasure(
+        'u1',
+        null,
+        tenantId,
+        undefined,
+        APPROVED_CASE_ID,
+      );
 
       expect(prisma.bed_allocations.updateMany).toHaveBeenCalledWith({
         where: {
@@ -481,7 +541,13 @@ describe('GdprErasureService', () => {
     });
 
     it('deactivates the transport assignment', async () => {
-      const result = await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+      const result = await service.requestDataErasure(
+        'u1',
+        null,
+        tenantId,
+        undefined,
+        APPROVED_CASE_ID,
+      );
 
       expect(prisma.transport_assignments.updateMany).toHaveBeenCalledWith({
         where: {
@@ -495,7 +561,13 @@ describe('GdprErasureService', () => {
     });
 
     it('scopes both releases by tenant — Prisma bypasses RLS', async () => {
-      await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+      await service.requestDataErasure(
+        'u1',
+        null,
+        tenantId,
+        undefined,
+        APPROVED_CASE_ID,
+      );
       for (const call of [
         prisma.bed_allocations.updateMany.mock.calls[0][0],
         prisma.transport_assignments.updateMany.mock.calls[0][0],
@@ -506,7 +578,13 @@ describe('GdprErasureService', () => {
 
     it('touches neither table when the subject has no student rows', async () => {
       prisma.students.findMany.mockResolvedValue([]);
-      await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+      await service.requestDataErasure(
+        'u1',
+        null,
+        tenantId,
+        undefined,
+        APPROVED_CASE_ID,
+      );
       // The release is per-student now, so with no students the writes are not
       // issued at all — strictly better than the previous no-op `in: []`,
       // which was still noise in the audit trail of a staff-only profile.
@@ -526,7 +604,13 @@ describe('GdprErasureService', () => {
      * remove them from.
      */
     it('REGRESSION: also releases clubs, house assignments and the boarding house', async () => {
-      await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+      await service.requestDataErasure(
+        'u1',
+        null,
+        tenantId,
+        undefined,
+        APPROVED_CASE_ID,
+      );
 
       expect(prisma.club_memberships.updateMany).toHaveBeenCalledWith({
         where: {
@@ -555,7 +639,13 @@ describe('GdprErasureService', () => {
         new Error('deadlock'),
       );
       await expect(
-        service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID),
+        service.requestDataErasure(
+          'u1',
+          null,
+          tenantId,
+          undefined,
+          APPROVED_CASE_ID,
+        ),
       ).rejects.toThrow('deadlock');
       // The completion audit event must not be written for a partial erasure.
       expect(prisma.security_audit_events.create).not.toHaveBeenCalledWith(

@@ -29,7 +29,8 @@ export const SERVICE_GRANTING_STATUSES: readonly string[] = [
   'trialing',
 ];
 
-export const REACTIVATION_ROUTE = 'POST /platform/subscriptions/:id/reactivation';
+export const REACTIVATION_ROUTE =
+  'POST /platform/subscriptions/:id/reactivation';
 export const PAST_DUE_CLEAR_ROUTE =
   'POST /platform/subscriptions/:id/past-due/clear';
 

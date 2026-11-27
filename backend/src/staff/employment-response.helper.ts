@@ -13,8 +13,15 @@ import {
   EmploymentResponseWaiverDto,
 } from './dto/employment-decision.dto';
 
-type Matter = { finding_id: string | null; redundancy_proposal_id: string | null };
-type StaffScope = { tenant_id: string; organization_id: string; staff_id: string };
+type Matter = {
+  finding_id: string | null;
+  redundancy_proposal_id: string | null;
+};
+type StaffScope = {
+  tenant_id: string;
+  organization_id: string;
+  staff_id: string;
+};
 
 function matterOf(dto: {
   finding_id?: string;
@@ -74,7 +81,12 @@ export async function submitResponseInTransaction(
   actorUserId: string,
 ) {
   const subject = await tx.staff.findFirst({
-    where: { id: staffId, tenant_id: tenantId, user_id: actorUserId, deleted_at: null },
+    where: {
+      id: staffId,
+      tenant_id: tenantId,
+      user_id: actorUserId,
+      deleted_at: null,
+    },
     select: { id: true, organization_id: true },
   });
   if (!subject) employmentRecordNotFound('Employment case');
@@ -86,7 +98,11 @@ export async function submitResponseInTransaction(
   const matter = matterOf(dto);
 
   const replay = await tx.employment_responses.findFirst({
-    where: { tenant_id: tenantId, organization_id: scope.organization_id, intent_id: dto.intent_id },
+    where: {
+      tenant_id: tenantId,
+      organization_id: scope.organization_id,
+      intent_id: dto.intent_id,
+    },
   });
   if (replay) {
     const same =
@@ -138,7 +154,11 @@ export async function recordWaiverInTransaction(
   const matter = matterOf(dto);
 
   const replay = await tx.employment_response_waivers.findFirst({
-    where: { tenant_id: tenantId, organization_id: scope.organization_id, intent_id: dto.intent_id },
+    where: {
+      tenant_id: tenantId,
+      organization_id: scope.organization_id,
+      intent_id: dto.intent_id,
+    },
   });
   if (replay) {
     const same =

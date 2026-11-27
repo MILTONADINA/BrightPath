@@ -6,7 +6,10 @@ import { ApiProperty } from '@nestjs/swagger';
  * carries a seal or issuance reference (see grades-transcript-unofficial-label.helper.ts).
  */
 export class Feature90UnofficialTranscriptOmissionsDto {
-  @ApiProperty({ enum: [false], description: 'Omitted results are not enumerated' })
+  @ApiProperty({
+    enum: [false],
+    description: 'Omitted results are not enumerated',
+  })
   enumerated!: false;
 
   @ApiProperty({ description: 'Statement of what the projection omits' })
@@ -22,14 +25,25 @@ export class Feature90UnofficialTranscriptLabelsDto {
 
   @ApiProperty({
     format: 'date-time',
-    description: 'Exact instant the source set was read; later results are not shown',
+    description:
+      'Exact instant the source set was read; later results are not shown',
   })
   as_of!: string;
 
-  @ApiProperty({ type: String, nullable: true, enum: [null], description: 'Always null: no issuance' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    enum: [null],
+    description: 'Always null: no issuance',
+  })
   issuance_reference!: null;
 
-  @ApiProperty({ type: String, nullable: true, enum: [null], description: 'Always null: no seal' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    enum: [null],
+    description: 'Always null: no seal',
+  })
   seal!: null;
 
   @ApiProperty({ enum: ['verified_or_released_results_only'] })
@@ -38,7 +52,10 @@ export class Feature90UnofficialTranscriptLabelsDto {
   @ApiProperty({ type: Feature90UnofficialTranscriptOmissionsDto })
   omissions!: Feature90UnofficialTranscriptOmissionsDto;
 
-  @ApiProperty({ enum: ['signed_issuance'], description: 'Where an official transcript comes from' })
+  @ApiProperty({
+    enum: ['signed_issuance'],
+    description: 'Where an official transcript comes from',
+  })
   official_route!: 'signed_issuance';
 }
 
@@ -52,7 +69,11 @@ export class Feature90UnofficialTranscriptResponseDto {
   @ApiProperty({ type: [Object], description: 'Per-term grade history' })
   history!: Array<Record<string, unknown>>;
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Weighted cumulative average percentage' })
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Weighted cumulative average percentage',
+  })
   cumulativeAverage!: number | null;
 
   @ApiProperty({ type: Feature90UnofficialTranscriptLabelsDto })

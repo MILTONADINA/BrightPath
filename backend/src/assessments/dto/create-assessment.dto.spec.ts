@@ -131,5 +131,6 @@ describe('CreateAssessmentDto', () => {
  * and asserts every sentence of its Gherkin scenario.
  */
 describe('BPB-LMS-QUIZ-MODEL D3 server primitives', () => {
-  it('BP-BLUEPRINT-0644-AC-001: Use a matching question with multiple-choice options and fractional totals that exceed the maximum', () => ac0644(serviceDriver));
+  it('BP-BLUEPRINT-0644-AC-001: Use a matching question with multiple-choice options and fractional totals that exceed the maximum', () =>
+    ac0644(serviceDriver));
 });

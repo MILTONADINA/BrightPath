@@ -90,7 +90,10 @@ export function promotionAncestryDefect(
 
 /** Independent source of promotion facts (Git host API receipts, not the signer). */
 export interface ReleaseAncestryFactSource {
-  facts(commitSha: string, ciRunRef: string): Promise<ReleaseCommitFacts | null>;
+  facts(
+    commitSha: string,
+    ciRunRef: string,
+  ): Promise<ReleaseCommitFacts | null>;
 }
 
 /** Default: no verified source is configured, so no fact exists (fail closed). */

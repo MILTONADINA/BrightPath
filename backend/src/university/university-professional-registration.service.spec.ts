@@ -57,11 +57,28 @@ const caseRow = (overrides: Record<string, unknown> = {}) => ({
 });
 
 const items = [
-  { id: 'i1', item_key: 'qualification', item_label: 'Qualification', requires_verified: true, sort_order: 0 },
-  { id: 'i2', item_key: 'placement', item_label: 'Placement', requires_verified: true, sort_order: 1 },
+  {
+    id: 'i1',
+    item_key: 'qualification',
+    item_label: 'Qualification',
+    requires_verified: true,
+    sort_order: 0,
+  },
+  {
+    id: 'i2',
+    item_key: 'placement',
+    item_label: 'Placement',
+    requires_verified: true,
+    sort_order: 1,
+  },
 ];
 const checklist = { checklistVersionRef: 'checklist-v4', items: [] };
-const binding = (id: string, item: string, state: string, supersedes: string | null = null) => ({
+const binding = (
+  id: string,
+  item: string,
+  state: string,
+  supersedes: string | null = null,
+) => ({
   id,
   checklist_item_id: item,
   verification_state: state,
@@ -80,7 +97,10 @@ describe('BP-PROFESSIONAL-REGISTRATION-PREPARE-001', () => {
       new NoRegistrationPreparationAuthority(),
     );
     const ctx = tertiaryContext([SCHOOL_A]);
-    await expectCode(service.readiness(ctx, intent(5001)), 'RELEASE.OPERATION.DISABLED');
+    await expectCode(
+      service.readiness(ctx, intent(5001)),
+      'RELEASE.OPERATION.DISABLED',
+    );
     await expectCode(
       service.bindEvidence(ctx, intent(5001), {
         intent_id: intent(2),
@@ -91,7 +111,9 @@ describe('BP-PROFESSIONAL-REGISTRATION-PREPARE-001', () => {
       'RELEASE.OPERATION.DISABLED',
     );
     expect(prisma.organizations.findMany).not.toHaveBeenCalled();
-    expect(prisma.registration_preparation_cases.findFirst).not.toHaveBeenCalled();
+    expect(
+      prisma.registration_preparation_cases.findFirst,
+    ).not.toHaveBeenCalled();
     expect(prisma.registration_evidence_bindings.create).not.toHaveBeenCalled();
     expect(() => assertRegistrationPreparationEnabled(true)).not.toThrow();
 
@@ -114,7 +136,9 @@ describe('BP-PROFESSIONAL-REGISTRATION-PREPARE-001', () => {
       route_ref: 'route-1',
     });
     expect(
-      Object.keys(ready).filter((k) => /licen|eligib|registered|registration_status|submission_id/i.test(k)),
+      Object.keys(ready).filter((k) =>
+        /licen|eligib|registered|registration_status|submission_id/i.test(k),
+      ),
     ).toEqual([]);
 
     // Pending, expired, disputed or unverified evidence never satisfies a
@@ -135,30 +159,78 @@ describe('BP-PROFESSIONAL-REGISTRATION-PREPARE-001', () => {
     // even when a verifier answers 'verified'.
     const verifier = {
       ...new NoRegistrationPreparationAuthority(),
-      verify: jest.fn().mockResolvedValue({ state: 'verified', sourceRef: 's', verifiedAt: NOW, expiresAt: null }),
+      verify: jest
+        .fn()
+        .mockResolvedValue({
+          state: 'verified',
+          sourceRef: 's',
+          verifiedAt: NOW,
+          expiresAt: null,
+        }),
     };
     for (const source of ['uploaded_document', 'placement_dates']) {
-      expect((await deriveVerification(verifier as never, scope, LEARNER, source, 'ref', NOW)).state).toBe('unverified');
+      expect(
+        (
+          await deriveVerification(
+            verifier as never,
+            scope,
+            LEARNER,
+            source,
+            'ref',
+            NOW,
+          )
+        ).state,
+      ).toBe('unverified');
     }
     expect(verifier.verify).not.toHaveBeenCalled();
 
     // A changed checklist or a corrected case marks readiness stale; a
     // correction supersedes the prior binding, which then no longer counts.
-    const bindings = [binding('b1', 'i1', 'verified'), binding('b2', 'i2', 'verified')];
+    const bindings = [
+      binding('b1', 'i1', 'verified'),
+      binding('b2', 'i2', 'verified'),
+    ];
     expect(
-      readinessProjection(caseRow(), items, bindings, { checklistVersionRef: 'checklist-v5', items: [] }, NOW),
-    ).toMatchObject({ stale: true, stale_reason: 'checklist_changed', preparation_ready: false });
+      readinessProjection(
+        caseRow(),
+        items,
+        bindings,
+        { checklistVersionRef: 'checklist-v5', items: [] },
+        NOW,
+      ),
+    ).toMatchObject({
+      stale: true,
+      stale_reason: 'checklist_changed',
+      preparation_ready: false,
+    });
     expect(
-      readinessProjection(caseRow({ state: 'stale', stale_reason: 'evidence_corrected' }), items, bindings, checklist, NOW),
-    ).toMatchObject({ stale: true, stale_reason: 'evidence_corrected', preparation_ready: false });
+      readinessProjection(
+        caseRow({ state: 'stale', stale_reason: 'evidence_corrected' }),
+        items,
+        bindings,
+        checklist,
+        NOW,
+      ),
+    ).toMatchObject({
+      stale: true,
+      stale_reason: 'evidence_corrected',
+      preparation_ready: false,
+    });
     const corrected = readinessProjection(
       caseRow(),
       items,
-      [binding('b3', 'i1', 'disputed', 'b1'), binding('b1', 'i1', 'verified'), binding('b2', 'i2', 'verified')],
+      [
+        binding('b3', 'i1', 'disputed', 'b1'),
+        binding('b1', 'i1', 'verified'),
+        binding('b2', 'i2', 'verified'),
+      ],
       checklist,
       NOW,
     );
-    expect(corrected.items[0]).toMatchObject({ binding_id: 'b3', satisfied: false });
+    expect(corrected.items[0]).toMatchObject({
+      binding_id: 'b3',
+      satisfied: false,
+    });
     expect(corrected.preparation_ready).toBe(false);
   });
 });

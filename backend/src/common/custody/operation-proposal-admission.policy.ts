@@ -139,7 +139,8 @@ export function decideOperationProposal(
   if (!OPERATION_DOMAINS.includes(proposal.domain as OperationDomain)) {
     defects.push({ defect: 'UNKNOWN_DOMAIN' });
   }
-  if (!actorsComplete(proposal.actors)) defects.push({ defect: 'ACTORS_MISSING' });
+  if (!actorsComplete(proposal.actors))
+    defects.push({ defect: 'ACTORS_MISSING' });
 
   const p = proposal.privacyPartition;
   if (
@@ -150,7 +151,9 @@ export function decideOperationProposal(
     p.audience.length === 0
   ) {
     defects.push({ defect: 'PRIVACY_PARTITION_MISSING' });
-  } else if (!resolveMatrixEntry(ctx.matrixEntries, p.jurisdiction, p.dataClass, ctx.at)) {
+  } else if (
+    !resolveMatrixEntry(ctx.matrixEntries, p.jurisdiction, p.dataClass, ctx.at)
+  ) {
     defects.push({ defect: 'PRIVACY_PARTITION_NO_MATRIX_ENTRY' });
   }
 
@@ -174,7 +177,10 @@ export function decideOperationProposal(
       (d) => d.dependencyId === effect.dependencyId && d.kind === effect.kind,
     );
     if (!dep || dep.accepted !== true) {
-      defects.push({ defect: 'SIBLING_EFFECT_DEPENDENCY_MISSING', detail: effect.kind });
+      defects.push({
+        defect: 'SIBLING_EFFECT_DEPENDENCY_MISSING',
+        detail: effect.kind,
+      });
     }
   }
 

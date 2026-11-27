@@ -26,4 +26,3 @@ export function newCeremonyToken(): string {
 export function normalizeMailbox(email: string): string {
   return email.normalize('NFKC').trim().toLowerCase();
 }
-

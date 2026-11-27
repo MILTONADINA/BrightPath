@@ -18,15 +18,25 @@ import {
  * which is the authoritative schema; this DTO only bounds the envelope.
  */
 export class ReleaseControlAdmitManifestDto {
-  @ApiProperty({ format: 'uuid', description: 'Stable intent id (ZERO_OR_ONE).' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Stable intent id (ZERO_OR_ONE).',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Tenant the manifest must bind to (wrong-tenant check).' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Tenant the manifest must bind to (wrong-tenant check).',
+  })
   @IsUUID()
   target_tenant_id!: string;
 
-  @ApiProperty({ type: 'object', additionalProperties: true, description: 'Signed release/profile manifest.' })
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Signed release/profile manifest.',
+  })
   @IsObject()
   manifest!: Record<string, unknown>;
 }
@@ -42,7 +52,11 @@ export class ReleaseControlActivateDto {
   @Matches(/^[A-Za-z0-9._:-]+$/)
   manifest_id!: string;
 
-  @ApiProperty({ maximum: Number.MAX_SAFE_INTEGER, minimum: 0, description: 'Generation the caller saw (compare-and-swap).' })
+  @ApiProperty({
+    maximum: Number.MAX_SAFE_INTEGER,
+    minimum: 0,
+    description: 'Generation the caller saw (compare-and-swap).',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(0)
@@ -72,7 +86,10 @@ export class ReleaseControlReceiptQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Keyset cursor (receipt id).' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Keyset cursor (receipt id).',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;
@@ -81,21 +98,30 @@ export class ReleaseControlReceiptQueryDto {
 export class ReleaseControlReceiptDto {
   @ApiProperty({ format: 'uuid' }) receipt_id!: string;
   @ApiProperty({ format: 'uuid' }) intent_id!: string;
-  @ApiProperty({ enum: ['ADMIT', 'ACTIVATE', 'ROLLBACK', 'EMERGENCY_DISABLE'] }) action!: string;
-  @ApiProperty({ enum: ['ADMITTED', 'REFUSED', 'ACTIVATED', 'DENIED', 'DISABLED'] }) result!: string;
+  @ApiProperty({ enum: ['ADMIT', 'ACTIVATE', 'ROLLBACK', 'EMERGENCY_DISABLE'] })
+  action!: string;
+  @ApiProperty({
+    enum: ['ADMITTED', 'REFUSED', 'ACTIVATED', 'DENIED', 'DISABLED'],
+  })
+  result!: string;
   @ApiProperty({ type: [String] }) reasons!: string[];
-  @ApiPropertyOptional({ type: String, nullable: true }) manifest_id?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) manifest_id?:
+    string | null;
   @ApiPropertyOptional({ nullable: true }) generation?: number | null;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
 }
 
 export class ReleaseControlReceiptPageDto {
-  @ApiProperty({ type: [ReleaseControlReceiptDto] }) items!: ReleaseControlReceiptDto[];
-  @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' }) next_cursor!: string | null;
+  @ApiProperty({ type: [ReleaseControlReceiptDto] })
+  items!: ReleaseControlReceiptDto[];
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' })
+  next_cursor!: string | null;
 }
 
 export class ReleaseControlDisableResultDto extends ReleaseControlReceiptDto {
-  @ApiProperty({ description: 'False when only the pre-admitted local policy applied.' })
+  @ApiProperty({
+    description: 'False when only the pre-admitted local policy applied.',
+  })
   durable!: boolean;
 }
 

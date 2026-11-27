@@ -88,7 +88,8 @@ export class LmsOfflinePrintReceiptDto {
   @ApiProperty() print_policy_ref!: string;
   @ApiProperty() includes_private_data!: boolean;
   @ApiProperty({ enum: ['accessible_text'] }) format!: 'accessible_text';
-  @ApiPropertyOptional({ type: String, nullable: true }) text_alternative_ref!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) text_alternative_ref!:
+    string | null;
 }
 
 export class LmsOfflineClaimDto {

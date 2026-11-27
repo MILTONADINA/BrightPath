@@ -111,10 +111,16 @@ function makeWorld(seed: { families?: Row[] } = {}) {
   };
   prisma.$transaction = jest.fn(async (cb: (tx: Row) => unknown) => cb(prisma));
   const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
-  return { tables, prisma, audit, auditService: audit as unknown as AuditService };
+  return {
+    tables,
+    prisma,
+    audit,
+    auditService: audit as unknown as AuditService,
+  };
 }
 
-const relationship = (status: 'current' | 'stale' | 'withdrawn' = 'current') =>
+const relationship =
+  (status: 'current' | 'stale' | 'withdrawn' = 'current') =>
   async () => ({ alumnus_id: ALUMNUS, status });
 
 const offerPorts = (
@@ -147,15 +153,23 @@ afterEach(() => jest.restoreAllMocks());
 describe('graph-alumni-contribution-model acceptance', () => {
   it('BP-BLUEPRINT-0695-AC-001 A service or in-kind offer is not settlement or custody', async () => {
     const world = makeWorld();
-    const deps = { prisma: world.prisma as never, audit: world.auditService, ports: offerPorts() };
+    const deps = {
+      prisma: world.prisma as never,
+      audit: world.auditService,
+      ports: offerPorts(),
+    };
 
-    const service = await offerContribution(deps, offerCtx, offerBody({
-      family: 'engagement',
-      in_kind_aggregate_id: undefined,
-      engagement_aggregate_id: SERVICE_AGG,
-      intent_id: 'intent-service',
-      description: 'Guest lecture',
-    }));
+    const service = await offerContribution(
+      deps,
+      offerCtx,
+      offerBody({
+        family: 'engagement',
+        in_kind_aggregate_id: undefined,
+        engagement_aggregate_id: SERVICE_AGG,
+        intent_id: 'intent-service',
+        description: 'Guest lecture',
+      }),
+    );
     const goods = await offerContribution(deps, offerCtx, offerBody());
 
     for (const result of [service, goods]) {
@@ -170,26 +184,38 @@ describe('graph-alumni-contribution-model acceptance', () => {
     }
     // Both records carry a family discriminator and no monetary field.
     const families = world.tables.alumni_contribution_families;
-    expect(families.map((row) => row.family).sort()).toEqual(['engagement', 'in_kind']);
+    expect(families.map((row) => row.family).sort()).toEqual([
+      'engagement',
+      'in_kind',
+    ]);
     for (const row of families) {
       expect(row.state).toBe('OFFERED');
       expect(row).not.toHaveProperty('amount');
       expect(row.finance_settlement_id).toBeUndefined();
     }
     // Only offer instants exist: no acceptance, receipt or completion.
-    expect(world.tables.alumni_contribution_instants.map((row) => row.kind)).toEqual([
-      'offer',
-      'offer',
-    ]);
+    expect(
+      world.tables.alumni_contribution_instants.map((row) => row.kind),
+    ).toEqual(['offer', 'offer']);
     // No shared "completed"/"received" status exists to be set for either.
     expect(rules.DECLARED_LIFECYCLE_STATES).not.toContain('COMPLETED');
     expect(rules.DECLARED_LIFECYCLE_STATES).not.toContain('RECEIVED');
-    expect(() => rules.lifecycleStateFor('engagement', 'CUSTODY_CONFIRMED')).toThrow();
-    expect(() => rules.lifecycleStateFor('in_kind', 'COMPLETED_EVIDENCED')).toThrow();
-    expect(rules.canTransition('engagement', 'OFFERED', 'COMPLETED_EVIDENCED')).toBe(false);
-    expect(rules.canTransition('in_kind', 'OFFERED', 'CUSTODY_CONFIRMED')).toBe(false);
+    expect(() =>
+      rules.lifecycleStateFor('engagement', 'CUSTODY_CONFIRMED'),
+    ).toThrow();
+    expect(() =>
+      rules.lifecycleStateFor('in_kind', 'COMPLETED_EVIDENCED'),
+    ).toThrow();
+    expect(
+      rules.canTransition('engagement', 'OFFERED', 'COMPLETED_EVIDENCED'),
+    ).toBe(false);
+    expect(rules.canTransition('in_kind', 'OFFERED', 'CUSTODY_CONFIRMED')).toBe(
+      false,
+    );
     // A report of received money is unchanged: neither row is RECEIVED_SETTLED.
-    expect(families.filter((row) => row.state === 'RECEIVED_SETTLED')).toHaveLength(0);
+    expect(
+      families.filter((row) => row.state === 'RECEIVED_SETTLED'),
+    ).toHaveLength(0);
 
     // Mutation: an offer projection that claims settlement is detected.
     jest.spyOn(rules, 'projectOffer').mockReturnValue({
@@ -212,7 +238,11 @@ describe('graph-alumni-contribution-model acceptance', () => {
     const ambiguous = makeWorld();
     const attempt = () =>
       offerContribution(
-        { prisma: ambiguous.prisma as never, audit: ambiguous.auditService, ports: offerPorts() },
+        {
+          prisma: ambiguous.prisma as never,
+          audit: ambiguous.auditService,
+          ports: offerPorts(),
+        },
         offerCtx,
         offerBody({
           family: 'engagement',
@@ -221,7 +251,9 @@ describe('graph-alumni-contribution-model acceptance', () => {
           finance_settlement_id: SETTLEMENT,
         }),
       );
-    await expect(attempt()).rejects.toBeInstanceOf(UnprocessableEntityException);
+    await expect(attempt()).rejects.toBeInstanceOf(
+      UnprocessableEntityException,
+    );
     await expect(attempt()).rejects.toMatchObject({
       response: { code: 'contribution_family_invalid' },
     });
@@ -231,7 +263,11 @@ describe('graph-alumni-contribution-model acceptance', () => {
     const stale = makeWorld();
     await expect(
       offerContribution(
-        { prisma: stale.prisma as never, audit: stale.auditService, ports: offerPorts('withdrawn') },
+        {
+          prisma: stale.prisma as never,
+          audit: stale.auditService,
+          ports: offerPorts('withdrawn'),
+        },
         offerCtx,
         offerBody(),
       ),
@@ -255,7 +291,11 @@ describe('graph-alumni-contribution-model acceptance', () => {
       .mockReturnValue({ ok: true, family: 'engagement' });
     const mutant = makeWorld();
     await offerContribution(
-      { prisma: mutant.prisma as never, audit: mutant.auditService, ports: offerPorts() },
+      {
+        prisma: mutant.prisma as never,
+        audit: mutant.auditService,
+        ports: offerPorts(),
+      },
       offerCtx,
       offerBody({
         family: 'engagement',
@@ -276,10 +316,15 @@ describe('graph-alumni-contribution-model acceptance', () => {
       intent_id: 'intent-link',
       amount: '5000.00',
     });
-    const errors = await validate(typed, { whitelist: true, forbidNonWhitelisted: true });
+    const errors = await validate(typed, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
     expect(errors.map((error) => error.property)).toContain('amount');
 
-    const ports = (settlement: rules.FinanceSettlementFacts | null): FinanceLinkPorts => ({
+    const ports = (
+      settlement: rules.FinanceSettlementFacts | null,
+    ): FinanceLinkPorts => ({
       relationshipFacts: relationship(),
       schoolCalendar: async () => CALENDAR,
       financeSettlement: async () => settlement,
@@ -302,7 +347,11 @@ describe('graph-alumni-contribution-model acceptance', () => {
       const world = makeWorld();
       await expect(
         linkFinanceContribution(
-          { prisma: world.prisma as never, audit: world.auditService, ports: ports(settlement) },
+          {
+            prisma: world.prisma as never,
+            audit: world.auditService,
+            ports: ports(settlement),
+          },
           ctx,
           body,
         ),
@@ -333,7 +382,11 @@ describe('graph-alumni-contribution-model acceptance', () => {
     const mutant = makeWorld();
     await expect(
       linkFinanceContribution(
-        { prisma: mutant.prisma as never, audit: mutant.auditService, ports: ports(null) },
+        {
+          prisma: mutant.prisma as never,
+          audit: mutant.auditService,
+          ports: ports(null),
+        },
         ctx,
         body,
       ),
@@ -345,9 +398,24 @@ describe('graph-alumni-contribution-model acceptance', () => {
 
   it('BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time', async () => {
     const stored = [
-      { kind: 'offer', local_value: '2026-03-01T10:00:00', timezone_calendar_version: CALENDAR.timezone_calendar_version, source: 'offer_operation' },
-      { kind: 'acceptance', local_value: '2026-04-10T09:15:00', timezone_calendar_version: CALENDAR.timezone_calendar_version, source: 'acceptance_operation' },
-      { kind: 'allocation', local_value: '2026-04-12T14:00:00', timezone_calendar_version: CALENDAR.timezone_calendar_version, source: 'finance_allocation' },
+      {
+        kind: 'offer',
+        local_value: '2026-03-01T10:00:00',
+        timezone_calendar_version: CALENDAR.timezone_calendar_version,
+        source: 'offer_operation',
+      },
+      {
+        kind: 'acceptance',
+        local_value: '2026-04-10T09:15:00',
+        timezone_calendar_version: CALENDAR.timezone_calendar_version,
+        source: 'acceptance_operation',
+      },
+      {
+        kind: 'allocation',
+        local_value: '2026-04-12T14:00:00',
+        timezone_calendar_version: CALENDAR.timezone_calendar_version,
+        source: 'finance_allocation',
+      },
     ];
     const projection = projectStoredInstants(stored);
     expect(projection.offer_at).toEqual({
@@ -356,12 +424,16 @@ describe('graph-alumni-contribution-model acceptance', () => {
       source: 'offer_operation',
     });
     expect(projection.acceptance_at?.local).toBe('2026-04-10T09:15:00');
-    expect(projection.acceptance_at?.local).not.toBe(projection.offer_at?.local);
+    expect(projection.acceptance_at?.local).not.toBe(
+      projection.offer_at?.local,
+    );
     expect(projection.allocation_at?.local).toBe('2026-04-12T14:00:00');
     expect(projection.service_completed_at).toBeNull();
     expect(projection.receipt_at).toBeNull();
     // Changing the row created_at changes none of them.
-    expect(rules.projectInstants({ created_at: '2026-09-30T00:00:00' })).toEqual({
+    expect(
+      rules.projectInstants({ created_at: '2026-09-30T00:00:00' }),
+    ).toEqual({
       offer_at: null,
       receipt_at: null,
       acceptance_at: null,
@@ -371,7 +443,16 @@ describe('graph-alumni-contribution-model acceptance', () => {
 
     // The real acceptance writes its OWN acceptance instant, never the offer's.
     const world = makeWorld({
-      families: [{ id: 'family-1', tenant_id: TENANT, family: 'in_kind', state: 'OFFERED', alumni_id: ALUMNUS, leaf_organization_id: ORG }],
+      families: [
+        {
+          id: 'family-1',
+          tenant_id: TENANT,
+          family: 'in_kind',
+          state: 'OFFERED',
+          alumni_id: ALUMNUS,
+          leaf_organization_id: ORG,
+        },
+      ],
     });
     world.tables.alumni_contribution_instants.push({
       tenant_id: TENANT,
@@ -380,15 +461,28 @@ describe('graph-alumni-contribution-model acceptance', () => {
       local_value: '2026-03-01T10:00:00',
     });
     await acceptInKindOffer(
-      { prisma: world.prisma as never, audit: world.auditService, ports: acceptPorts({ id: POLICY_VERSION }) },
+      {
+        prisma: world.prisma as never,
+        audit: world.auditService,
+        ports: acceptPorts({ id: POLICY_VERSION }),
+      },
       { tenantId: TENANT, actorUserId: ACTOR, scope: SCOPE },
       'family-1',
-      { intent_id: 'intent-accept', relationship_version_id: VERSION } as AcceptContributionDto,
+      {
+        intent_id: 'intent-accept',
+        relationship_version_id: VERSION,
+      } as AcceptContributionDto,
     );
-    const acceptance = world.tables.alumni_contribution_instants.find((row) => row.kind === 'acceptance');
+    const acceptance = world.tables.alumni_contribution_instants.find(
+      (row) => row.kind === 'acceptance',
+    );
     expect(acceptance?.source).toBe('acceptance_operation');
     expect(acceptance?.local_value).not.toBe('2026-03-01T10:00:00');
-    expect(world.tables.alumni_contribution_instants.some((row) => row.kind === 'service_completion')).toBe(false);
+    expect(
+      world.tables.alumni_contribution_instants.some(
+        (row) => row.kind === 'service_completion',
+      ),
+    ).toBe(false);
   });
 
   it('BP-BLUEPRINT-0699-AC-001 Tax treatment needs an approved valuation and tax authority', async () => {
@@ -396,7 +490,11 @@ describe('graph-alumni-contribution-model acceptance', () => {
     const flagged = makeWorld();
     await expect(
       offerContribution(
-        { prisma: flagged.prisma as never, audit: flagged.auditService, ports: offerPorts() },
+        {
+          prisma: flagged.prisma as never,
+          audit: flagged.auditService,
+          ports: offerPorts(),
+        },
         offerCtx,
         offerBody({ tax_deductible: true }),
       ),
@@ -406,22 +504,53 @@ describe('graph-alumni-contribution-model acceptance', () => {
       expect.arrayContaining(['tax_deductible', 'tax_receipt_issued']),
     );
 
-    const offered = { id: 'family-1', tenant_id: TENANT, family: 'in_kind', state: 'OFFERED', alumni_id: ALUMNUS, leaf_organization_id: ORG };
+    const offered = {
+      id: 'family-1',
+      tenant_id: TENANT,
+      family: 'in_kind',
+      state: 'OFFERED',
+      alumni_id: ALUMNUS,
+      leaf_organization_id: ORG,
+    };
     const ctx = { tenantId: TENANT, actorUserId: ACTOR, scope: SCOPE };
-    const body = { intent_id: 'intent-accept', relationship_version_id: VERSION, expected_version: 0 } as AcceptContributionDto;
+    const body = {
+      intent_id: 'intent-accept',
+      relationship_version_id: VERSION,
+      expected_version: 0,
+    } as AcceptContributionDto;
 
     // No approved valuation policy: refused, the offer stays OFFERED.
     const noPolicy = makeWorld({ families: [{ ...offered }] });
     await expect(
-      acceptInKindOffer({ prisma: noPolicy.prisma as never, audit: noPolicy.auditService, ports: acceptPorts(null) }, ctx, 'family-1', body),
-    ).rejects.toMatchObject({ response: { code: 'valuation_policy_required' } });
-    expect(noPolicy.tables.alumni_contribution_families[0].state).toBe('OFFERED');
+      acceptInKindOffer(
+        {
+          prisma: noPolicy.prisma as never,
+          audit: noPolicy.auditService,
+          ports: acceptPorts(null),
+        },
+        ctx,
+        'family-1',
+        body,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'valuation_policy_required' },
+    });
+    expect(noPolicy.tables.alumni_contribution_families[0].state).toBe(
+      'OFFERED',
+    );
 
     // Conflict-checked: the offering alumnus cannot accept their own offer.
     const selfAccept = makeWorld({ families: [{ ...offered }] });
     await expect(
       acceptInKindOffer(
-        { prisma: selfAccept.prisma as never, audit: selfAccept.auditService, ports: { ...acceptPorts({ id: POLICY_VERSION }), actorIsOfferingAlumnus: async () => true } },
+        {
+          prisma: selfAccept.prisma as never,
+          audit: selfAccept.auditService,
+          ports: {
+            ...acceptPorts({ id: POLICY_VERSION }),
+            actorIsOfferingAlumnus: async () => true,
+          },
+        },
         ctx,
         'family-1',
         body,
@@ -432,27 +561,44 @@ describe('graph-alumni-contribution-model acceptance', () => {
     // Approved policy: one versioned acceptance citing it; no tax treatment.
     const approved = makeWorld({ families: [{ ...offered }] });
     const accepted = await acceptInKindOffer(
-      { prisma: approved.prisma as never, audit: approved.auditService, ports: acceptPorts({ id: POLICY_VERSION }) },
+      {
+        prisma: approved.prisma as never,
+        audit: approved.auditService,
+        ports: acceptPorts({ id: POLICY_VERSION }),
+      },
       ctx,
       'family-1',
       body,
     );
-    expect(accepted).toMatchObject({ state: 'ACCEPTED', acceptance_version: 1, custody_outcome: 'pending' });
+    expect(accepted).toMatchObject({
+      state: 'ACCEPTED',
+      acceptance_version: 1,
+      custody_outcome: 'pending',
+    });
     expect(approved.tables.in_kind_acceptance_versions).toHaveLength(1);
     expect(approved.tables.in_kind_acceptance_versions[0]).toMatchObject({
       valuation_policy_version_id: POLICY_VERSION,
       version_no: 1,
     });
-    expect(approved.tables.in_kind_acceptance_versions[0]).not.toHaveProperty('tax_deductible');
-    expect(rules.taxTreatmentFor({ tax_deductible: true, estimated_value: '90000' })).toBe('not_determined');
+    expect(approved.tables.in_kind_acceptance_versions[0]).not.toHaveProperty(
+      'tax_deductible',
+    );
+    expect(
+      rules.taxTreatmentFor({ tax_deductible: true, estimated_value: '90000' }),
+    ).toBe('not_determined');
 
     // Completion requires its own evidence reference.
     const noEvidence = plainToInstance(CompleteInKindDto, {
       intent_id: 'intent-complete',
       custody_outcome: 'received',
     });
-    const errors = await validate(noEvidence, { whitelist: true, forbidNonWhitelisted: true });
-    expect(errors.map((error) => error.property)).toContain('evidence_reference');
+    const errors = await validate(noEvidence, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors.map((error) => error.property)).toContain(
+      'evidence_reference',
+    );
 
     // Mutation: a policy check that accepts without a policy is detected.
     jest
@@ -460,8 +606,19 @@ describe('graph-alumni-contribution-model acceptance', () => {
       .mockReturnValue({ ok: true, policy_version_id: 'estimate' });
     const mutant = makeWorld({ families: [{ ...offered }] });
     await expect(
-      acceptInKindOffer({ prisma: mutant.prisma as never, audit: mutant.auditService, ports: acceptPorts(null) }, ctx, 'family-1', body),
-    ).rejects.toMatchObject({ response: { code: 'valuation_policy_required' } });
+      acceptInKindOffer(
+        {
+          prisma: mutant.prisma as never,
+          audit: mutant.auditService,
+          ports: acceptPorts(null),
+        },
+        ctx,
+        'family-1',
+        body,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'valuation_policy_required' },
+    });
     // Defence in depth: with the rule mutated, the helper's own `!policy`
     // guard still refuses, so a single broken check cannot admit an estimate.
     expect(mutant.tables.in_kind_acceptance_versions).toHaveLength(0);

@@ -26,11 +26,16 @@ jest.mock('./file-lifecycle-policy', () => ({
   FILE_OPERATIONS_ENABLED: true,
   FILE_TENANT_BYTE_QUOTA: BigInt(1_000_000_000),
 }));
-jest.mock('../../common/capabilities/durable-process-files-intake.capabilities', () => ({
-  ...jest.requireActual('../../common/capabilities/durable-process-files-intake.capabilities'),
-  isDurableProcessFilesIntakeGranted: (_op: string, roles: string[]) =>
-    roles.includes('teacher'),
-}));
+jest.mock(
+  '../../common/capabilities/durable-process-files-intake.capabilities',
+  () => ({
+    ...jest.requireActual(
+      '../../common/capabilities/durable-process-files-intake.capabilities',
+    ),
+    isDurableProcessFilesIntakeGranted: (_op: string, roles: string[]) =>
+      roles.includes('teacher'),
+  }),
+);
 
 const CHECKSUM = 'a'.repeat(64);
 const dto = (over: Partial<DurableProcessReserveFileDto> = {}) =>
@@ -102,20 +107,48 @@ describe('FR-011 reserve one bounded object transfer', () => {
   });
 
   it.each([
-    ['wrong purpose', { purpose: 'exports' }, ErrorCode.FILE_PURPOSE_NOT_ALLOWED],
-    ['oversize', { purpose: 'avatar', expected_bytes: 6 * 1024 * 1024 }, ErrorCode.FILE_SIZE_EXCEEDED],
-    ['wrong type', { content_type: 'image/svg+xml' }, ErrorCode.FILE_TYPE_NOT_ALLOWED],
-    ['caller path in purpose', { purpose: `${TENANT}/../x` }, ErrorCode.FILE_PATH_REJECTED],
-    ['public URL in scope', { scope_ref: 'https://evil.test/a' }, ErrorCode.FILE_PATH_REJECTED],
-  ])('refuses %s before any upload authority is issued', async (_l, over, code) => {
-    await expect(service.reserve(dto(over), callerFor())).rejects.toMatchObject({ code });
-    expect(store.issued).toHaveLength(0);
-    expect(db.objects).toHaveLength(0);
-  });
+    [
+      'wrong purpose',
+      { purpose: 'exports' },
+      ErrorCode.FILE_PURPOSE_NOT_ALLOWED,
+    ],
+    [
+      'oversize',
+      { purpose: 'avatar', expected_bytes: 6 * 1024 * 1024 },
+      ErrorCode.FILE_SIZE_EXCEEDED,
+    ],
+    [
+      'wrong type',
+      { content_type: 'image/svg+xml' },
+      ErrorCode.FILE_TYPE_NOT_ALLOWED,
+    ],
+    [
+      'caller path in purpose',
+      { purpose: `${TENANT}/../x` },
+      ErrorCode.FILE_PATH_REJECTED,
+    ],
+    [
+      'public URL in scope',
+      { scope_ref: 'https://evil.test/a' },
+      ErrorCode.FILE_PATH_REJECTED,
+    ],
+  ])(
+    'refuses %s before any upload authority is issued',
+    async (_l, over, code) => {
+      await expect(
+        service.reserve(dto(over), callerFor()),
+      ).rejects.toMatchObject({ code });
+      expect(store.issued).toHaveLength(0);
+      expect(db.objects).toHaveLength(0);
+    },
+  );
 
   it('refuses a school the caller holds no authority in (wrong scope)', async () => {
     await expect(
-      service.reserve(dto({ scope_ref: SCHOOL_B }), callerFor(STAFF, [SCHOOL_A, SCHOOL_B])),
+      service.reserve(
+        dto({ scope_ref: SCHOOL_B }),
+        callerFor(STAFF, [SCHOOL_A, SCHOOL_B]),
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
     await expect(
       service.reserve(dto({ scope_ref: SCHOOL_B }), callerFor()),
@@ -132,15 +165,28 @@ describe('FR-011 reserve one bounded object transfer', () => {
       );
     }
     await expect(
-      service.reserve(dto({ intent_id: '99999999-6666-4666-8666-666666666666' }), callerFor()),
+      service.reserve(
+        dto({ intent_id: '99999999-6666-4666-8666-666666666666' }),
+        callerFor(),
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.FILE_QUOTA_EXCEEDED });
     expect(db.objects).toHaveLength(50);
   });
 
   it('rejects a caller-chosen path, bucket or capability property at the DTO edge', async () => {
-    for (const extra of [{ path: 'a/b.pdf' }, { bucket: 'uploads' }, { url: 'https://x' }]) {
-      const instance = plainToInstance(DurableProcessReserveFileDto, { ...dto(), ...extra });
-      const errors = await validate(instance, { whitelist: true, forbidNonWhitelisted: true });
+    for (const extra of [
+      { path: 'a/b.pdf' },
+      { bucket: 'uploads' },
+      { url: 'https://x' },
+    ]) {
+      const instance = plainToInstance(DurableProcessReserveFileDto, {
+        ...dto(),
+        ...extra,
+      });
+      const errors = await validate(instance, {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      });
       expect(errors.length).toBeGreaterThan(0);
     }
   });

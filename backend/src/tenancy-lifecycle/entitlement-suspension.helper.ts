@@ -20,7 +20,10 @@ export async function readTenantSubscription(
     select: { id: true, status: true },
   });
   if (!row) {
-    throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Subscription not found');
+    throw new DomainException(
+      ErrorCode.RESOURCE_NOT_FOUND,
+      'Subscription not found',
+    );
   }
   return row;
 }
@@ -64,22 +67,34 @@ export async function readSuspension(
   suspensionId: string,
 ): Promise<EntitlementSuspensionRow> {
   const row = await tx.entitlement_suspensions.findFirst({
-    where: { id: suspensionId, tenant_id: tenantId, subscription_id: subscriptionId },
+    where: {
+      id: suspensionId,
+      tenant_id: tenantId,
+      subscription_id: subscriptionId,
+    },
   });
   if (!row) {
-    throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Suspension not found');
+    throw new DomainException(
+      ErrorCode.RESOURCE_NOT_FOUND,
+      'Suspension not found',
+    );
   }
   return row;
 }
 
 /** Whether a suspension window covers `at` (scheduled ones change nothing yet). */
 export function suspensionCovers(
-  row: Pick<EntitlementSuspensionRow, 'state' | 'effective_at' | 'lift_effective_at'>,
+  row: Pick<
+    EntitlementSuspensionRow,
+    'state' | 'effective_at' | 'lift_effective_at'
+  >,
   at: Date,
 ): boolean {
   if (row.state === 'cancelled') return false;
   if (row.effective_at.getTime() > at.getTime()) return false;
-  return !row.lift_effective_at || at.getTime() < row.lift_effective_at.getTime();
+  return (
+    !row.lift_effective_at || at.getTime() < row.lift_effective_at.getTime()
+  );
 }
 
 /** Append-only transition fact plus the audit row, in the caller's transaction. */
@@ -113,7 +128,10 @@ export async function recordSuspensionTransition(
   await writeLifecycleAudit(tx, {
     tenantId: t.tenantId,
     actorUserId: t.actorUserId,
-    action: t.transition === 'suspend' ? 'ENTITLEMENT_SUSPEND' : 'ENTITLEMENT_SUSPEND_LIFT',
+    action:
+      t.transition === 'suspend'
+        ? 'ENTITLEMENT_SUSPEND'
+        : 'ENTITLEMENT_SUSPEND_LIFT',
     resourceType: 'entitlement_suspension',
     resourceId: t.suspensionId,
     changes: { effective_at: t.effectiveAt.toISOString() },

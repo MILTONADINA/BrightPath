@@ -102,7 +102,9 @@ export class EvidenceSnapshotResponseDto {
   @ApiProperty({ format: 'uuid' })
   sender_id!: string;
 
-  @ApiProperty({ description: 'The message content as held when the hold was placed' })
+  @ApiProperty({
+    description: 'The message content as held when the hold was placed',
+  })
   content!: string;
 
   @ApiProperty({ description: 'SHA-256 hex digest of the held content' })
@@ -113,7 +115,9 @@ export class EvidenceSnapshotResponseDto {
 }
 
 export class EvidenceExpiryRunResultDto {
-  @ApiProperty({ description: 'Holds past hold_until recorded as expired by this run' })
+  @ApiProperty({
+    description: 'Holds past hold_until recorded as expired by this run',
+  })
   expired!: number;
 
   @ApiProperty({ description: 'Due holds another run had already recorded' })

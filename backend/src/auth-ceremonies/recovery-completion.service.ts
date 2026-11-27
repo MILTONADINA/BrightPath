@@ -58,7 +58,8 @@ export class RecoveryCompletionService {
     private readonly prisma: PrismaService,
     private readonly budgets: AuthAbuseBudgetService,
     private readonly store: AuthCeremonyStore,
-    @Inject(CEREMONY_CONFIG) private readonly configResult: CeremonyConfigResult,
+    @Inject(CEREMONY_CONFIG)
+    private readonly configResult: CeremonyConfigResult,
     @Inject(IDENTITY_PROVIDER_ADAPTER)
     private readonly provider: IdentityProviderAdapter,
   ) {}
@@ -69,12 +70,26 @@ export class RecoveryCompletionService {
     ctx: CeremonyRequestContext,
   ): Promise<typeof LINK_COMPLETED> {
     const config = requireCeremonyConfig(this.configResult);
-    const tokenHash = keyedHash(config.hashKey, `ceremony:${purpose}`, input.token);
+    const tokenHash = keyedHash(
+      config.hashKey,
+      `ceremony:${purpose}`,
+      input.token,
+    );
     // FR-013: verifications per artifact per window, plus the coarse source ceiling.
     const w = config.verificationWindowSeconds;
     const allowed = await this.budgets.charge(config, [
-      { scope: `${purpose}:verify-token`, subject: tokenHash, limit: config.verificationLimit, windowSeconds: w },
-      { scope: `${purpose}:verify-source`, subject: ctx.source, limit: config.sourceLimit, windowSeconds: w },
+      {
+        scope: `${purpose}:verify-token`,
+        subject: tokenHash,
+        limit: config.verificationLimit,
+        windowSeconds: w,
+      },
+      {
+        scope: `${purpose}:verify-source`,
+        subject: ctx.source,
+        limit: config.sourceLimit,
+        windowSeconds: w,
+      },
     ]);
     if (!allowed) throw ceremonyBudgetExhausted();
 
@@ -120,7 +135,11 @@ export class RecoveryCompletionService {
     );
     if (outcome.kind === 'rejected') {
       await this.store.release(row.id, input.intent_id);
-      await this.store.event({ ceremonyId: row.id, subjectUserId: row.subject_user_id, kind: 'link.policy_rejected' });
+      await this.store.event({
+        ceremonyId: row.id,
+        subjectUserId: row.subject_user_id,
+        kind: 'link.policy_rejected',
+      });
       throw new DomainException(
         ErrorCode.AUTH_CEREMONY_REFUSED,
         'The new password does not meet the password policy.',
@@ -131,20 +150,30 @@ export class RecoveryCompletionService {
       throw ceremonyUnavailable();
     }
     await this.prisma.$transaction(async (tx) => {
-      if (!(await this.store.settle(row.id, input.intent_id, 'completed', tx))) {
+      if (
+        !(await this.store.settle(row.id, input.intent_id, 'completed', tx))
+      ) {
         throw ceremonyRefused();
       }
       await tx.$queryRaw(
         Prisma.sql`SELECT public.bff_revoke_all(${row.subject_user_id}::uuid) AS epoch`,
       );
       await this.store.event(
-        { ceremonyId: row.id, subjectUserId: row.subject_user_id, kind: 'link.completed' },
+        {
+          ceremonyId: row.id,
+          subjectUserId: row.subject_user_id,
+          kind: 'link.completed',
+        },
         tx,
       );
     });
     const revoked = await this.provider.revokeAllSessions(row.subject_user_id);
     if (revoked.kind !== 'ok') {
-      await this.store.event({ ceremonyId: row.id, subjectUserId: row.subject_user_id, kind: 'link.provider_revocation_pending' });
+      await this.store.event({
+        ceremonyId: row.id,
+        subjectUserId: row.subject_user_id,
+        kind: 'link.provider_revocation_pending',
+      });
     }
     return LINK_COMPLETED;
   }

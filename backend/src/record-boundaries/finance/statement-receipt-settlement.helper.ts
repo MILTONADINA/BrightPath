@@ -76,7 +76,9 @@ const PAYMENT_SELECT = {
   students: { select: { organization_id: true } },
 } as const;
 
-type SettlementPayment = Prisma.paymentsGetPayload<{ select: typeof PAYMENT_SELECT }>;
+type SettlementPayment = Prisma.paymentsGetPayload<{
+  select: typeof PAYMENT_SELECT;
+}>;
 
 export interface LockedSettlement {
   paymentId: string;
@@ -124,7 +126,10 @@ export async function lockAuthenticatedSettlement(
     deleted_at: null,
     ...paymentOrganizationWhere(scope, tenantId),
   };
-  const visible = await tx.payments.findFirst({ where, select: PAYMENT_SELECT });
+  const visible = await tx.payments.findFirst({
+    where,
+    select: PAYMENT_SELECT,
+  });
   const organizationId = visible?.students?.organization_id ?? null;
   if (!visible || !organizationId || !scopeNamesLeaf(scope, organizationId)) {
     throw recordNotFound();
@@ -135,7 +140,10 @@ export async function lockAuthenticatedSettlement(
     context: 'Statement receipt settlement',
     actorScope: scope,
   });
-  const payment = await tx.payments.findFirst({ where, select: PAYMENT_SELECT });
+  const payment = await tx.payments.findFirst({
+    where,
+    select: PAYMENT_SELECT,
+  });
   if (!payment || payment.students?.organization_id !== organizationId) {
     throw recordNotFound();
   }

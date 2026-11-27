@@ -62,9 +62,7 @@ export interface VerifiedObject {
 }
 
 export type VerificationFailure =
-  | 'OBJECT_MISSING'
-  | 'SIZE_MISMATCH'
-  | 'SIGNATURE_MISMATCH';
+  'OBJECT_MISSING' | 'SIZE_MISMATCH' | 'SIGNATURE_MISMATCH';
 
 /**
  * FR-004: verify the exact provider object against the reservation: received
@@ -73,7 +71,9 @@ export type VerificationFailure =
 export function verifyStagedObject(
   object: { version: string; bytes: Buffer } | null,
   expected: ExpectedObject,
-): { ok: true; verified: VerifiedObject } | { ok: false; reason: VerificationFailure } {
+):
+  | { ok: true; verified: VerifiedObject }
+  | { ok: false; reason: VerificationFailure } {
   if (!object) return { ok: false, reason: 'OBJECT_MISSING' };
   if (BigInt(object.bytes.length) !== BigInt(expected.sizeBytes)) {
     return { ok: false, reason: 'SIZE_MISMATCH' };

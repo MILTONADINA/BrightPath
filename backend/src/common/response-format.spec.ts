@@ -492,8 +492,18 @@ class UxSemanticsStubController {
       chart: {
         title: 'Attendance this week',
         series: [
-          { label: 'Present', value: 41, status: 'PRESENT', statusColor: 'rgb(46 125 50)' },
-          { label: 'Absent', value: 6, status: 'ABSENT', status_hex: '#C62828' },
+          {
+            label: 'Present',
+            value: 41,
+            status: 'PRESENT',
+            statusColor: 'rgb(46 125 50)',
+          },
+          {
+            label: 'Absent',
+            value: 6,
+            status: 'ABSENT',
+            status_hex: '#C62828',
+          },
           { label: 'Late', value: 3, status: 'orange' },
         ],
       },

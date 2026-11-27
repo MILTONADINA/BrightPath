@@ -45,7 +45,10 @@ export class AssetJourneyDisposalController {
   @ApiOperation({ summary: 'Request a reviewed disposal' })
   @ApiResponse({ status: 201, description: 'Disposal candidate recorded' })
   @ApiResponse({ status: 422, description: 'ASSET.DISPOSAL.REVIEW_MISSING' })
-  request(@Body() dto: AssetJourneyDisposalRequestDto, @Request() req: AuthedRequest) {
+  request(
+    @Body() dto: AssetJourneyDisposalRequestDto,
+    @Request() req: AuthedRequest,
+  ) {
     return this.disposals.request(req.user.sub, dto);
   }
 
@@ -65,7 +68,9 @@ export class AssetJourneyDisposalController {
 
   @Post(':id/evidence')
   @AssetJourneyMutation('asset.disposal.complete')
-  @ApiOperation({ summary: 'Record evidence and accounting reference; asset becomes disposed' })
+  @ApiOperation({
+    summary: 'Record evidence and accounting reference; asset becomes disposed',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Disposal completed' })
   complete(
@@ -81,7 +86,10 @@ export class AssetJourneyDisposalController {
   @ApiOperation({ summary: 'Reverse a disposal while custody is recoverable' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Reversal appended' })
-  @ApiResponse({ status: 422, description: 'ASSET.DISPOSAL.PRECONDITION_FAILED' })
+  @ApiResponse({
+    status: 422,
+    description: 'ASSET.DISPOSAL.PRECONDITION_FAILED',
+  })
   reverse(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AssetJourneyDisposalReversalDto,
@@ -92,7 +100,9 @@ export class AssetJourneyDisposalController {
 
   @Post(':id/corrections')
   @AssetJourneyMutation('asset.disposal.correct')
-  @ApiOperation({ summary: 'Append a forward correction of classification or value' })
+  @ApiOperation({
+    summary: 'Append a forward correction of classification or value',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Correction appended' })
   correct(

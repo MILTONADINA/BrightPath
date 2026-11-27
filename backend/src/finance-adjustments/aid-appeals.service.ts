@@ -8,7 +8,11 @@ import {
   FinanceAdjustmentsAidAppealDto,
   FinanceAdjustmentsAidRecordResponseDto,
 } from './dto/finance-adjustments-aid.dto';
-import { commitOnce, semanticDigest, writeFinanceAdjustmentsAudit } from './finance-adjustments-intent.helper';
+import {
+  commitOnce,
+  semanticDigest,
+  writeFinanceAdjustmentsAudit,
+} from './finance-adjustments-intent.helper';
 import { leafWhere, notInScope } from './finance-adjustments-scope.helper';
 import { assertReviewerNotConflicted } from './aid-reviewer-conflict.helper';
 
@@ -31,7 +35,10 @@ export class AidAppealsService {
     now: Date = new Date(),
   ): Promise<FinanceAdjustmentsAidRecordResponseDto> {
     const digest = semanticDigest(p, dto);
-    const find = () => this.prisma.aid_appeals.findFirst({ where: { ...leafWhere(p), intent_id: dto.intent_id } });
+    const find = () =>
+      this.prisma.aid_appeals.findFirst({
+        where: { ...leafWhere(p), intent_id: dto.intent_id },
+      });
     const { fact, replayed } = await commitOnce(
       digest,
       find,
@@ -39,15 +46,26 @@ export class AidAppealsService {
         this.prisma.$transaction(async (tx) => {
           const decision = await tx.aid_decisions.findFirst({
             where: { id: dto.decision_id, ...leafWhere(p) },
-            include: { application: true, policy: { select: { appeal_window_days: true } } },
+            include: {
+              application: true,
+              policy: { select: { appeal_window_days: true } },
+            },
           });
           if (!decision) throw notInScope();
           if (decision.application.submitted_by !== p.actorId) {
-            throw new DomainException(ErrorCode.FINANCE_SAME_ACTOR, 'Only the applicant may appeal this decision');
+            throw new DomainException(
+              ErrorCode.FINANCE_SAME_ACTOR,
+              'Only the applicant may appeal this decision',
+            );
           }
-          const closes = decision.created_at.getTime() + decision.policy.appeal_window_days * DAY_MS;
+          const closes =
+            decision.created_at.getTime() +
+            decision.policy.appeal_window_days * DAY_MS;
           if (now.getTime() > closes) {
-            throw new DomainException(ErrorCode.FINANCE_STATE_INVALID, 'The appeal window has closed');
+            throw new DomainException(
+              ErrorCode.FINANCE_STATE_INVALID,
+              'The appeal window has closed',
+            );
           }
           const row = await tx.aid_appeals.create({
             data: {
@@ -60,7 +78,14 @@ export class AidAppealsService {
               request_digest: digest,
             },
           });
-          await writeFinanceAdjustmentsAudit(tx, p, 'aid.appeal.submitted', 'aid_appeal', row.id, dto.intent_id);
+          await writeFinanceAdjustmentsAudit(
+            tx,
+            p,
+            'aid.appeal.submitted',
+            'aid_appeal',
+            row.id,
+            dto.intent_id,
+          );
           return row;
         }),
       ErrorCode.FINANCE_STATE_INVALID,
@@ -75,7 +100,9 @@ export class AidAppealsService {
   ): Promise<FinanceAdjustmentsAidRecordResponseDto> {
     const digest = semanticDigest(p, dto, id);
     const find = () =>
-      this.prisma.aid_appeal_decisions.findFirst({ where: { ...leafWhere(p), intent_id: dto.intent_id } });
+      this.prisma.aid_appeal_decisions.findFirst({
+        where: { ...leafWhere(p), intent_id: dto.intent_id },
+      });
     const { fact, replayed } = await commitOnce(
       digest,
       find,
@@ -83,11 +110,17 @@ export class AidAppealsService {
         this.prisma.$transaction(async (tx) => {
           const appeal = await tx.aid_appeals.findFirst({
             where: { id, ...leafWhere(p) },
-            include: { decision: { include: { application: true } }, outcome: true },
+            include: {
+              decision: { include: { application: true } },
+              outcome: true,
+            },
           });
           if (!appeal) throw notInScope();
           if (appeal.outcome) {
-            throw new DomainException(ErrorCode.FINANCE_STATE_INVALID, 'Appeal already decided');
+            throw new DomainException(
+              ErrorCode.FINANCE_STATE_INVALID,
+              'Appeal already decided',
+            );
           }
           assertReviewerNotConflicted(p.actorId, appeal.decision.application, [
             appeal.decision.decided_by,
@@ -104,11 +137,23 @@ export class AidAppealsService {
               request_digest: digest,
             },
           });
-          await writeFinanceAdjustmentsAudit(tx, p, 'aid.appeal.decided', 'aid_appeal', appeal.id, dto.intent_id);
+          await writeFinanceAdjustmentsAudit(
+            tx,
+            p,
+            'aid.appeal.decided',
+            'aid_appeal',
+            appeal.id,
+            dto.intent_id,
+          );
           return row;
         }),
       ErrorCode.FINANCE_STATE_INVALID,
     );
-    return { id: fact.appeal_id, record: 'appeal', state: fact.outcome, replayed };
+    return {
+      id: fact.appeal_id,
+      record: 'appeal',
+      state: fact.outcome,
+      replayed,
+    };
   }
 }

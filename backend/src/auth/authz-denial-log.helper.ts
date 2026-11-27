@@ -20,7 +20,8 @@ const REQUEST_ID = /^[A-Za-z0-9._-]{1,128}$/;
 export function denialRouteTemplate(req: DenialRequestShape): string {
   const path = typeof req.route?.path === 'string' ? req.route.path : null;
   if (!path) return 'unknown';
-  const method = typeof req.method === 'string' ? req.method.toUpperCase() : 'UNKNOWN';
+  const method =
+    typeof req.method === 'string' ? req.method.toUpperCase() : 'UNKNOWN';
   return `${method} ${req.baseUrl ?? ''}${path}`;
 }
 

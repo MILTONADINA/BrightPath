@@ -10,7 +10,10 @@ import {
 } from '../common/organization-scope.helper';
 import { resolveInviterRoles } from './invitation-role-ceiling';
 import { INVITATION_REVOKE_AUTHORIZING_ROLES } from './inviter-authorizing-roles';
-import { assertMayRevokeInvitation, notRevocable } from './invitation-revoke.policy';
+import {
+  assertMayRevokeInvitation,
+  notRevocable,
+} from './invitation-revoke.policy';
 
 /** Invitation version = updated_at in epoch milliseconds (CAS token, FR-008). */
 export function invitationVersion(updatedAt: Date): string {
@@ -46,7 +49,11 @@ export async function loadRevocableInvitation(
   actor: RevokeActor,
   invitationId: string,
 ): Promise<RevocableInvitation> {
-  const rows = await resolveActorRoleRows(prisma, actor.tenantId, actor.actorId);
+  const rows = await resolveActorRoleRows(
+    prisma,
+    actor.tenantId,
+    actor.actorId,
+  );
   const invitation = await prisma.user_invitations_v2.findFirst({
     where: {
       id: invitationId,

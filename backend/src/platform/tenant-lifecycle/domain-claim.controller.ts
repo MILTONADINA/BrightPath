@@ -1,5 +1,13 @@
 import { requestGrantPrincipalId } from '../../common/request-identity';
-import { Body, Controller, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -38,9 +46,12 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'LIFECYCLE.OPERATION.NOT_GRANTED' })
 @ApiNotFoundResponse({
-  description: 'TENANT.NOT_FOUND, TENANT.CLAIM.NOT_FOUND or RELEASE.OPERATION.DISABLED',
+  description:
+    'TENANT.NOT_FOUND, TENANT.CLAIM.NOT_FOUND or RELEASE.OPERATION.DISABLED',
 })
-@ApiConflictResponse({ description: 'DOMAIN_PROOF_INVALID or LIFECYCLE.INTENT.CONFLICT' })
+@ApiConflictResponse({
+  description: 'DOMAIN_PROOF_INVALID or LIFECYCLE.INTENT.CONFLICT',
+})
 @Controller('platform/tenants/:tenantId/domain-claims')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.OWNER)
@@ -58,7 +69,10 @@ export class DomainClaimController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Open a domain claim and issue its provider challenge (TENANT_DOMAIN_REQUEST)' })
+  @ApiOperation({
+    summary:
+      'Open a domain claim and issue its provider challenge (TENANT_DOMAIN_REQUEST)',
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleDomainClaimResponseDto })
   async request(
@@ -71,7 +85,10 @@ export class DomainClaimController {
   }
 
   @Post(':claimId/verify')
-  @ApiOperation({ summary: 'Verify against the exact provider challenge (TENANT_DOMAIN_VERIFY)' })
+  @ApiOperation({
+    summary:
+      'Verify against the exact provider challenge (TENANT_DOMAIN_VERIFY)',
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'claimId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleDomainClaimResponseDto })
@@ -86,7 +103,9 @@ export class DomainClaimController {
   }
 
   @Post(':claimId/rotate')
-  @ApiOperation({ summary: 'Rotate the outstanding challenge (TENANT_DOMAIN_ROTATE)' })
+  @ApiOperation({
+    summary: 'Rotate the outstanding challenge (TENANT_DOMAIN_ROTATE)',
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'claimId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleDomainClaimResponseDto })
@@ -101,7 +120,9 @@ export class DomainClaimController {
   }
 
   @Post(':claimId/remove')
-  @ApiOperation({ summary: 'Remove a claim; also the domain-loss path (TENANT_DOMAIN_REMOVE)' })
+  @ApiOperation({
+    summary: 'Remove a claim; also the domain-loss path (TENANT_DOMAIN_REMOVE)',
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'claimId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleDomainClaimResponseDto })

@@ -17,7 +17,11 @@ export class PayrollIdempotencyKeyGuard implements CanActivate {
       request.headers['idempotency-key'] ??
       request.headers['x-idempotency-key'];
     const key = Array.isArray(raw) ? raw[0] : raw;
-    if (typeof key !== 'string' || key.trim().length === 0 || key.length > 255) {
+    if (
+      typeof key !== 'string' ||
+      key.trim().length === 0 ||
+      key.length > 255
+    ) {
       throw payrollIdempotencyKeyRequired();
     }
     return true;

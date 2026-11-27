@@ -54,7 +54,8 @@ export const attemptDigests = (ceremony: ProviderCeremony) => ({
     ceremonyDigest(`attempt:${ceremony}:verifier`, value),
   redirect: (value: string) =>
     ceremonyDigest(`attempt:${ceremony}:redirect`, value),
-  flight: (value: string) => ceremonyDigest(`attempt:${ceremony}:flight`, value),
+  flight: (value: string) =>
+    ceremonyDigest(`attempt:${ceremony}:flight`, value),
 });
 
 /** Exact, constant-time comparison of every bound value. Order is fixed. */
@@ -75,9 +76,13 @@ export function decideProviderCallback(
   const digest = attemptDigests(attempt.ceremony);
   if (!digestsEqual(attempt.stateDigest, digest.state(presented.state)))
     return deny('STATE_SUBSTITUTED');
-  if (!digestsEqual(attempt.verifierDigest, digest.verifier(presented.verifier)))
+  if (
+    !digestsEqual(attempt.verifierDigest, digest.verifier(presented.verifier))
+  )
     return deny('VERIFIER_SUBSTITUTED');
-  if (!digestsEqual(attempt.redirectDigest, digest.redirect(presented.redirect)))
+  if (
+    !digestsEqual(attempt.redirectDigest, digest.redirect(presented.redirect))
+  )
     return deny('REDIRECT_SUBSTITUTED');
   if (attempt.origin !== presented.origin) return deny('ORIGIN_MISMATCH');
   if (!digestsEqual(attempt.flightDigest, digest.flight(presented.flightKey)))

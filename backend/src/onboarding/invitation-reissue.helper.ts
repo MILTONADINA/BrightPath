@@ -2,7 +2,11 @@ import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { isCustomInvitationRoleSupported } from './custom-invitation-role.policy';
 import type { Feature96InvitationReissueDto } from './dto/invitation-reissue.dto';
-import { invitationVersion, type RevocableInvitation, type RevokeActor } from './invitation-revoke.helper';
+import {
+  invitationVersion,
+  type RevocableInvitation,
+  type RevokeActor,
+} from './invitation-revoke.helper';
 import { notRevocable } from './invitation-revoke.policy';
 import {
   InvitationAcceptanceGuardError,

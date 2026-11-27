@@ -202,7 +202,10 @@ export async function auditTertiary(
 export function tertiaryPage<T extends { id: string }>(
   probed: T[],
   limit: number,
-): { data: T[]; meta: { limit: number; hasMore: boolean; nextCursor: string | null } } {
+): {
+  data: T[];
+  meta: { limit: number; hasMore: boolean; nextCursor: string | null };
+} {
   const hasMore = probed.length > limit;
   const data = hasMore ? probed.slice(0, limit) : probed;
   return {

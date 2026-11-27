@@ -10,15 +10,14 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 export type JourneyExternalChannel = 'EMAIL' | 'SMS' | 'PUSH';
 export type JourneyDeliveryState =
-  | 'PENDING'
-  | 'PROVIDER_ACCEPTED'
-  | 'DELIVERED'
-  | 'FAILED'
-  | 'INDETERMINATE';
+  'PENDING' | 'PROVIDER_ACCEPTED' | 'DELIVERED' | 'FAILED' | 'INDETERMINATE';
 
-export const LMS_JOURNEY_ENABLED_EXTERNAL_CHANNELS: readonly JourneyExternalChannel[] = [];
+export const LMS_JOURNEY_ENABLED_EXTERNAL_CHANNELS: readonly JourneyExternalChannel[] =
+  [];
 
-export const LMS_JOURNEY_NOTIFICATION_ADAPTER = Symbol('LMS_JOURNEY_NOTIFICATION_ADAPTER');
+export const LMS_JOURNEY_NOTIFICATION_ADAPTER = Symbol(
+  'LMS_JOURNEY_NOTIFICATION_ADAPTER',
+);
 
 export interface LmsJourneyNotificationRequest {
   idempotencyKey: string;
@@ -30,7 +29,10 @@ export interface LmsJourneyNotificationRequest {
 export interface LmsJourneyNotificationAdapter {
   send(
     request: LmsJourneyNotificationRequest,
-  ): Promise<{ outcome: 'ACCEPTED' | 'DELIVERED' | 'FAILED'; providerRef?: string }>;
+  ): Promise<{
+    outcome: 'ACCEPTED' | 'DELIVERED' | 'FAILED';
+    providerRef?: string;
+  }>;
 }
 
 /** Durable effect key per (publication version, recipient, channel). */
@@ -86,7 +88,10 @@ export async function enqueueExternalDeliveries(
       idempotency_key: deliveryEffectKey(ref.publicationId, recipient, channel),
     })),
   );
-  const result = await prisma.assignment_deliveries.createMany({ data, skipDuplicates: true });
+  const result = await prisma.assignment_deliveries.createMany({
+    data,
+    skipDuplicates: true,
+  });
   return result.count;
 }
 
@@ -98,7 +103,12 @@ export async function dispatchExternalDelivery(
   prisma: PrismaService,
   adapter: LmsJourneyNotificationAdapter,
   ref: PublicationRef,
-  row: { id: string; recipient_principal_id: string; channel: JourneyExternalChannel; idempotency_key: string },
+  row: {
+    id: string;
+    recipient_principal_id: string;
+    channel: JourneyExternalChannel;
+    idempotency_key: string;
+  },
 ): Promise<JourneyDeliveryState> {
   let state: JourneyDeliveryState;
   let providerRef: string | null = null;
@@ -122,7 +132,11 @@ export async function dispatchExternalDelivery(
       publication_id: ref.publicationId,
       state: { in: ['PENDING', 'INDETERMINATE'] },
     },
-    data: { state, ...(providerRef ? { provider_ref: providerRef } : {}), updated_at: new Date() },
+    data: {
+      state,
+      ...(providerRef ? { provider_ref: providerRef } : {}),
+      updated_at: new Date(),
+    },
   });
   return state;
 }

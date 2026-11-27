@@ -65,20 +65,34 @@ export class AlumniEventOpsInvitationDispatchResponseDto {
   @ApiProperty({ minimum: 1 })
   event_version!: number;
 
-  @ApiProperty({ description: 'Invitations still waiting for a later dispatch', minimum: 0 })
+  @ApiProperty({
+    description: 'Invitations still waiting for a later dispatch',
+    minimum: 0,
+  })
   queued!: number;
 
-  @ApiProperty({ description: 'Invitations the delivery adapter accepted', minimum: 0 })
+  @ApiProperty({
+    description: 'Invitations the delivery adapter accepted',
+    minimum: 0,
+  })
   dispatched!: number;
 
-  @ApiProperty({ description: 'Invitations denied at dispatch (consent or audience no longer current)', minimum: 0 })
+  @ApiProperty({
+    description:
+      'Invitations denied at dispatch (consent or audience no longer current)',
+    minimum: 0,
+  })
   denied!: number;
 
-  @ApiProperty({ description: 'Invitations whose delivery failed (never inferred sent)', minimum: 0 })
+  @ApiProperty({
+    description: 'Invitations whose delivery failed (never inferred sent)',
+    minimum: 0,
+  })
   failed!: number;
 
   @ApiProperty({
-    description: 'Registered refusal code of the denied invitations; null when none is denied',
+    description:
+      'Registered refusal code of the denied invitations; null when none is denied',
     type: String,
     nullable: true,
     enum: [ErrorCode.ALUMNI_CONSENT_MISSING],
@@ -159,12 +173,18 @@ async function intentAlreadyReserved(
   digest: string,
 ): Promise<boolean> {
   const prior = await deps.prisma.idempotency_keys.findFirst({
-    where: { key: intentKey(actor, intentId), tenant_id: actor.tenantId, method: INTENT_METHOD, path: INTENT_PATH },
+    where: {
+      key: intentKey(actor, intentId),
+      tenant_id: actor.tenantId,
+      method: INTENT_METHOD,
+      path: INTENT_PATH,
+    },
     select: { response: true },
   });
   if (!prior) return false;
   const stored = (prior.response ?? {}) as { requestDigest?: unknown };
-  if (stored.requestDigest !== digest) throw domainError(ErrorCode.ALUMNI_INTENT_REUSED);
+  if (stored.requestDigest !== digest)
+    throw domainError(ErrorCode.ALUMNI_INTENT_REUSED);
   return true;
 }
 
@@ -185,7 +205,10 @@ async function reserveIntent(
         key: intentKey(actor, intentId),
         method: INTENT_METHOD,
         path: INTENT_PATH,
-        response: { __alumniEventInvitationDispatch: true, requestDigest: digest },
+        response: {
+          __alumniEventInvitationDispatch: true,
+          requestDigest: digest,
+        },
         tenant_id: actor.tenantId,
         expires_at: INTENT_NEVER_EXPIRES,
       },
@@ -199,9 +222,18 @@ async function reserveIntent(
 }
 
 /** Proven no effect (the adapter refused before sending): the intent may be retried. */
-async function releaseIntent(deps: AlumniOecDeps, actor: AlumniOecActor, intentId: string) {
+async function releaseIntent(
+  deps: AlumniOecDeps,
+  actor: AlumniOecActor,
+  intentId: string,
+) {
   await deps.prisma.idempotency_keys.deleteMany({
-    where: { key: intentKey(actor, intentId), tenant_id: actor.tenantId, method: INTENT_METHOD, path: INTENT_PATH },
+    where: {
+      key: intentKey(actor, intentId),
+      tenant_id: actor.tenantId,
+      method: INTENT_METHOD,
+      path: INTENT_PATH,
+    },
   });
 }
 
@@ -214,7 +246,10 @@ async function settle(
   actor: AlumniOecActor,
   publicationId: string,
   invitationId: string,
-  next: { state: Exclude<InvitationState, 'QUEUED'>; consentReceiptId: string | null },
+  next: {
+    state: Exclude<InvitationState, 'QUEUED'>;
+    consentReceiptId: string | null;
+  },
   now: Date,
 ): Promise<boolean> {
   return deps.prisma.$transaction(async (tx) => {
@@ -226,7 +261,12 @@ async function settle(
         id: invitationId,
         state: 'QUEUED',
       },
-      data: { state: next.state, consent_receipt_id: next.consentReceiptId, decided_at: now, updated_at: now },
+      data: {
+        state: next.state,
+        consent_receipt_id: next.consentReceiptId,
+        decided_at: now,
+        updated_at: now,
+      },
     });
     if (moved.count !== 1) return false;
     const denied = next.state === 'DENIED';
@@ -235,12 +275,18 @@ async function settle(
         tenantId: actor.tenantId,
         userId: actor.userId,
         action: 'UPDATE',
-        resourceType: denied ? 'alumni.invitation.denied' : 'alumni.event.invitation.dispatched',
+        resourceType: denied
+          ? 'alumni.invitation.denied'
+          : 'alumni.event.invitation.dispatched',
         resourceId: invitationId,
         schoolId: actor.organizationId,
         // Code, signal and state only: never the recipient's identifier.
         changes: denied
-          ? { code: ErrorCode.ALUMNI_CONSENT_MISSING, signal: 'alumni_invitation_denied', publication_id: publicationId }
+          ? {
+              code: ErrorCode.ALUMNI_CONSENT_MISSING,
+              signal: 'alumni_invitation_denied',
+              publication_id: publicationId,
+            }
           : { delivery_state: next.state, publication_id: publicationId },
       },
       { tx },
@@ -263,12 +309,24 @@ export async function dispatchEventInvitations(
   const operation = 'event.invitations.dispatch';
   // Stale or missing authority is refused before any domain read.
   if (!hasCapability(actor.capabilities, 'alumni.event.publish')) {
-    await refuse(deps, actor, operation, { code: ErrorCode.ALUMNI_CAPABILITY_MISSING });
+    await refuse(deps, actor, operation, {
+      code: ErrorCode.ALUMNI_CAPABILITY_MISSING,
+    });
   }
-  const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+  const scope = {
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+  };
   const publication = await deps.prisma.alumni_event_publications.findFirst({
     where: { ...scope, id: body.publication_id, event_id: eventId },
-    select: { id: true, event_id: true, event_version: true, event_version_id: true, audience_rule_version_id: true, state: true },
+    select: {
+      id: true,
+      event_id: true,
+      event_version: true,
+      event_version_id: true,
+      audience_rule_version_id: true,
+      state: true,
+    },
   });
   if (!publication) throw notFound();
 
@@ -284,24 +342,44 @@ export async function dispatchEventInvitations(
 
   // The publication must still be the current, admitted version of the event.
   if (publication.state !== 'PUBLISHED') {
-    await refuse(deps, actor, operation, { code: ErrorCode.ALUMNI_VERSION_STALE });
+    await refuse(deps, actor, operation, {
+      code: ErrorCode.ALUMNI_VERSION_STALE,
+    });
   }
-  const version = await ports.eventVersion(actor.tenantId, actor.organizationId, eventId, publication.event_version);
+  const version = await ports.eventVersion(
+    actor.tenantId,
+    actor.organizationId,
+    eventId,
+    publication.event_version,
+  );
   if (
     !version ||
     version.id !== publication.event_version_id ||
     version.version !== publication.event_version ||
     version.audienceRuleVersionId !== publication.audience_rule_version_id
   ) {
-    await refuse(deps, actor, operation, { code: ErrorCode.ALUMNI_VERSION_STALE });
+    await refuse(deps, actor, operation, {
+      code: ErrorCode.ALUMNI_VERSION_STALE,
+    });
   }
-  if (version!.providerSessionRef && !ports.providerAdmitted(version!.providerSessionRef)) {
-    await refuse(deps, actor, operation, { code: ErrorCode.ALUMNI_PROVIDER_UNADMITTED });
+  if (
+    version!.providerSessionRef &&
+    !ports.providerAdmitted(version!.providerSessionRef)
+  ) {
+    await refuse(deps, actor, operation, {
+      code: ErrorCode.ALUMNI_PROVIDER_UNADMITTED,
+    });
   }
   // Recipients are re-derived on the server; no client list or filter exists.
-  const derived = await ports.deriveAudience(actor.tenantId, actor.organizationId, publication.audience_rule_version_id);
+  const derived = await ports.deriveAudience(
+    actor.tenantId,
+    actor.organizationId,
+    publication.audience_rule_version_id,
+  );
   if (derived === null) {
-    await refuse(deps, actor, operation, { code: ErrorCode.ALUMNI_EVENT_PUBLICATION_INVALID });
+    await refuse(deps, actor, operation, {
+      code: ErrorCode.ALUMNI_EVENT_PUBLICATION_INVALID,
+    });
   }
   const audience = new Set(derived!);
 
@@ -319,13 +397,27 @@ export async function dispatchEventInvitations(
   let effects = 0;
   for (const invitation of batch) {
     // Consent is read now, per recipient; a queue-time answer is never reused.
-    const consent = await ports.communicationConsent(actor.tenantId, actor.organizationId, invitation.recipient_profile_id);
+    const consent = await ports.communicationConsent(
+      actor.tenantId,
+      actor.organizationId,
+      invitation.recipient_profile_id,
+    );
     const verdict = invitationDispatchVerdict({
       recipientInDerivedAudience: audience.has(invitation.recipient_profile_id),
       communicationConsentCurrent: consent !== null,
     });
     if (!verdict.ok) {
-      if (await settle(deps, actor, publication.id, invitation.id, { state: 'DENIED', consentReceiptId: null }, now)) effects += 1;
+      if (
+        await settle(
+          deps,
+          actor,
+          publication.id,
+          invitation.id,
+          { state: 'DENIED', consentReceiptId: null },
+          now,
+        )
+      )
+        effects += 1;
       continue;
     }
     let outcome: 'SENT' | 'FAILED';
@@ -341,10 +433,22 @@ export async function dispatchEventInvitations(
       // The adapter refused before sending. Denials already settled stay; the
       // intent is released only when this call changed nothing at all.
       if (effects === 0) await releaseIntent(deps, actor, body.intent_id);
-      return refuse(deps, actor, operation, { code: ErrorCode.ALUMNI_PROVIDER_UNADMITTED });
+      return refuse(deps, actor, operation, {
+        code: ErrorCode.ALUMNI_PROVIDER_UNADMITTED,
+      });
     }
     const state = outcome === 'SENT' ? 'DISPATCHED' : 'FAILED';
-    if (await settle(deps, actor, publication.id, invitation.id, { state, consentReceiptId: consent!.receiptId }, now)) effects += 1;
+    if (
+      await settle(
+        deps,
+        actor,
+        publication.id,
+        invitation.id,
+        { state, consentReceiptId: consent!.receiptId },
+        now,
+      )
+    )
+      effects += 1;
   }
   return projection(deps, actor, publication);
 }

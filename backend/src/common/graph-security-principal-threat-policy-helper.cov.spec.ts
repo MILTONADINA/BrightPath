@@ -14,7 +14,10 @@ describe('support elevation window', () => {
         { operatorId: 'op-1', reason: 'drill', startedAt: at, expiresAt: at },
         new Date('2026-01-01T00:01:00Z'),
       ),
-    ).toMatchObject({ valid: false, denial: 'SUPPORT_ELEVATION_EXPIRY_MISSING' });
+    ).toMatchObject({
+      valid: false,
+      denial: 'SUPPORT_ELEVATION_EXPIRY_MISSING',
+    });
   });
 });
 
@@ -55,7 +58,12 @@ describe('incomplete journey inventory lifecycle', () => {
     });
     expect(verdict.state).toBe('INVENTORIED');
     expect(verdict.missing).toEqual(
-      expect.arrayContaining(['assets', 'actors', 'journey_evidence', 'accepted_decision']),
+      expect.arrayContaining([
+        'assets',
+        'actors',
+        'journey_evidence',
+        'accepted_decision',
+      ]),
     );
     expect(verdict.capabilityCreated).toBe(false);
   });
@@ -69,7 +77,9 @@ describe('snapshot grant coverage', () => {
     tenantId: 'tenant-1',
     organizationId: 'school-1',
   };
-  const snapshotWith = (grants: Parameters<typeof createAuthorizationSnapshot>[0]['grants']) => ({
+  const snapshotWith = (
+    grants: Parameters<typeof createAuthorizationSnapshot>[0]['grants'],
+  ) => ({
     ...createAuthorizationSnapshot({
       principalId: 'user-1',
       tenantId: 'tenant-1',
@@ -82,7 +92,9 @@ describe('snapshot grant coverage', () => {
 
   it('allows a tenant-scoped grant for the exact capability and tenant', () => {
     const verdict = authorityFromSnapshot(
-      snapshotWith([{ capability: 'cap.read', tenantId: 'tenant-1', scope: 'TENANT' }]),
+      snapshotWith([
+        { capability: 'cap.read', tenantId: 'tenant-1', scope: 'TENANT' },
+      ]),
       operation,
       NOW,
     );
@@ -91,10 +103,21 @@ describe('snapshot grant coverage', () => {
 
   it('ignores a revoked grant and a grant for another capability', () => {
     for (const grant of [
-      { capability: 'cap.read', tenantId: 'tenant-1', scope: 'TENANT' as const, revoked: true },
-      { capability: 'cap.write', tenantId: 'tenant-1', scope: 'TENANT' as const },
+      {
+        capability: 'cap.read',
+        tenantId: 'tenant-1',
+        scope: 'TENANT' as const,
+        revoked: true,
+      },
+      {
+        capability: 'cap.write',
+        tenantId: 'tenant-1',
+        scope: 'TENANT' as const,
+      },
     ]) {
-      expect(authorityFromSnapshot(snapshotWith([grant]), operation, NOW)).toMatchObject({
+      expect(
+        authorityFromSnapshot(snapshotWith([grant]), operation, NOW),
+      ).toMatchObject({
         allowed: false,
         denial: 'NO_LIVE_GRANT',
       });

@@ -47,7 +47,9 @@ export const RecordBoundaryTransferGate = (
   options: { write: boolean },
 ) =>
   applyDecorators(
-    ...(options.write ? [SetMetadata(TRANSFER_PROFILE_OPERATION_KEY, operation)] : []),
+    ...(options.write
+      ? [SetMetadata(TRANSFER_PROFILE_OPERATION_KEY, operation)]
+      : []),
     UseGuards(RolesGuard, TransferInternalProfileGuard),
     Roles(...recordBoundaryRoles(operation)),
   );

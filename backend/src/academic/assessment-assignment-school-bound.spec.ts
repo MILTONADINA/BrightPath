@@ -126,7 +126,9 @@ const classes: Row[] = [
 function makeTx() {
   const creates = {
     definition: jest.fn(async ({ data }: { data: Row }) => ({ ...data })),
-    actors: jest.fn(async ({ data }: { data: Row[] }) => ({ count: data.length })),
+    actors: jest.fn(async ({ data }: { data: Row[] }) => ({
+      count: data.length,
+    })),
     version: jest.fn(async ({ data }: { data: Row }) => ({
       id: `version-${String(data.version)}`,
       version: data.version,
@@ -279,11 +281,20 @@ describe('FR-004 assignment lookup is bound to the definition school', () => {
       TENANT,
       'key-a-00001',
     );
-    expect(created).toMatchObject({ version: 1, responsible_actor_ids: [ACTOR] });
+    expect(created).toMatchObject({
+      version: 1,
+      responsible_actor_ids: [ACTOR],
+    });
     expect(creates.version).toHaveBeenCalledTimes(1);
     // FR-002: the actor row is bound to the definition school leaf.
     expect(creates.actors).toHaveBeenCalledWith({
-      data: [expect.objectContaining({ actor_id: ACTOR, organization_id: ORG_A, tenant_id: TENANT })],
+      data: [
+        expect.objectContaining({
+          actor_id: ACTOR,
+          organization_id: ORG_A,
+          tenant_id: TENANT,
+        }),
+      ],
     });
   });
 });

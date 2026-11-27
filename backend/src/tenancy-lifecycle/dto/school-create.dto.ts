@@ -23,7 +23,8 @@ export const TENANCY_LIFECYCLE_SCHOOL_TYPES = [
   'tertiary',
   'k12',
 ] as const;
-export type TenancyLifecycleSchoolType = (typeof TENANCY_LIFECYCLE_SCHOOL_TYPES)[number];
+export type TenancyLifecycleSchoolType =
+  (typeof TENANCY_LIFECYCLE_SCHOOL_TYPES)[number];
 
 /**
  * BP-SCHOOL-CREATE-001 (feature 36 FR-014): create one leaf organization and
@@ -32,7 +33,10 @@ export type TenancyLifecycleSchoolType = (typeof TENANCY_LIFECYCLE_SCHOOL_TYPES)
  * rejected by the global whitelist pipe.
  */
 export class TenancyLifecycleCreateSchoolDto {
-  @ApiProperty({ format: 'uuid', description: 'Group root organization id (same tenant)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Group root organization id (same tenant)',
+  })
   @IsUUID()
   group_root_id!: string;
 
@@ -64,7 +68,10 @@ export class TenancyLifecycleCreateSchoolDto {
  * of the same intent returns the same creation and the same pair.
  */
 export class TenancyLifecycleSchoolCreateResponseDto {
-  @ApiProperty({ format: 'uuid', description: 'Server effect id of the creation' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Server effect id of the creation',
+  })
   id!: string;
 
   @ApiProperty({ format: 'uuid' })

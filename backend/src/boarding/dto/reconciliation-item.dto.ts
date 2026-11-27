@@ -47,7 +47,8 @@ export class BoardingReconciliationItemsQueryDto {
   limit?: number;
 
   @ApiPropertyOptional({
-    description: 'Opaque keyset cursor from the previous page (meta.nextCursor)',
+    description:
+      'Opaque keyset cursor from the previous page (meta.nextCursor)',
     maxLength: 512,
   })
   @IsOptional()
@@ -127,7 +128,10 @@ export class BoardingReconciliationLatestResolutionDto {
 }
 
 export class BoardingReconciliationItemDto {
-  @ApiProperty({ format: 'uuid', description: 'Use with POST .../{id}/resolve' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Use with POST .../{id}/resolve',
+  })
   id!: string;
 
   @ApiProperty({ enum: Object.values(BOARDING_RECONCILIATION_KIND) })
@@ -174,7 +178,10 @@ export class BoardingReconciliationItemDto {
   @ApiProperty({ type: [BoardingReconciliationObservationDto] })
   observations!: BoardingReconciliationObservationDto[];
 
-  @ApiProperty({ enum: [...BOARDING_RECONCILIATION_RESOLUTIONS], isArray: true })
+  @ApiProperty({
+    enum: [...BOARDING_RECONCILIATION_RESOLUTIONS],
+    isArray: true,
+  })
   resolution_options!: string[];
 
   @ApiProperty({

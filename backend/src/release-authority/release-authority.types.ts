@@ -122,7 +122,10 @@ export interface RequirementEvidenceBinding {
 }
 
 export interface ProfileCompatibility {
-  versions: Record<'portal' | 'pwa' | 'native' | 'api' | 'sdk' | 'database' | 'manifest', string[]>;
+  versions: Record<
+    'portal' | 'pwa' | 'native' | 'api' | 'sdk' | 'database' | 'manifest',
+    string[]
+  >;
   effective_from: string;
   effective_to: string;
   coexistence_evidence_digest: string;
@@ -142,7 +145,9 @@ export interface ProfileAdmissionContract {
   policy_limits: Readonly<Record<string, number>>;
   bindings: readonly RequirementEvidenceBinding[];
   compatibility: ProfileCompatibility;
-  evidence: Readonly<Record<string, { effective_from: string; effective_to: string }>>;
+  evidence: Readonly<
+    Record<string, { effective_from: string; effective_to: string }>
+  >;
 }
 
 export interface ProfileManifestBody {

@@ -83,10 +83,18 @@ export const defaultScopeContract = (
 });
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v) && !(v instanceof Date);
+  return (
+    typeof v === 'object' &&
+    v !== null &&
+    !Array.isArray(v) &&
+    !(v instanceof Date)
+  );
 }
 
-type Found = { kind: 'ABSENT' } | { kind: 'EQUALS'; value: unknown } | { kind: 'NON_EQUALITY' };
+type Found =
+  | { kind: 'ABSENT' }
+  | { kind: 'EQUALS'; value: unknown }
+  | { kind: 'NON_EQUALITY' };
 
 /** Read one field's equality value from a filter value. */
 function equalityOf(filter: unknown): Found {
@@ -97,7 +105,8 @@ function equalityOf(filter: unknown): Found {
     const keys = Object.keys(filter).filter((k) => filter[k] !== undefined);
     if (keys.length === 1 && keys[0] === 'equals') {
       const v = filter.equals;
-      if (typeof v === 'string' || typeof v === 'number') return { kind: 'EQUALS', value: v };
+      if (typeof v === 'string' || typeof v === 'number')
+        return { kind: 'EQUALS', value: v };
     }
   }
   return { kind: 'NON_EQUALITY' };
@@ -107,9 +116,15 @@ function equalityOf(filter: unknown): Found {
  * Collect every conjunctive equality for `field` in `where`: the top level
  * and nested top-level AND groups. OR / NOT branches are never descended.
  */
-function conjunctiveEqualities(where: Record<string, unknown>, field: string): Found[] {
+function conjunctiveEqualities(
+  where: Record<string, unknown>,
+  field: string,
+): Found[] {
   const out: Found[] = [];
-  if (Object.prototype.hasOwnProperty.call(where, field) && where[field] !== undefined) {
+  if (
+    Object.prototype.hasOwnProperty.call(where, field) &&
+    where[field] !== undefined
+  ) {
     out.push(equalityOf(where[field]));
   }
   const and = where.AND;
@@ -131,7 +146,8 @@ function checkWherePredicate(
   const found = conjunctiveEqualities(where, field);
   if (found.length === 0) return { dimension, reason: 'PREDICATE_MISSING' };
   for (const f of found) {
-    if (f.kind === 'NON_EQUALITY') return { dimension, reason: 'PREDICATE_NOT_EQUALITY' };
+    if (f.kind === 'NON_EQUALITY')
+      return { dimension, reason: 'PREDICATE_NOT_EQUALITY' };
     if (f.kind === 'EQUALS' && f.value !== expected) {
       return { dimension, reason: 'PREDICATE_MISMATCH' };
     }
@@ -142,14 +158,24 @@ function checkWherePredicate(
 function applicableDimensions(
   contract: ScopeContract,
 ): { dimension: ScopeDimension; field: string; key: keyof ExpectedScope }[] {
-  const dims: { dimension: ScopeDimension; field: string; key: keyof ExpectedScope }[] = [
-    { dimension: 'TENANT', field: contract.tenantField, key: 'tenantId' },
-  ];
+  const dims: {
+    dimension: ScopeDimension;
+    field: string;
+    key: keyof ExpectedScope;
+  }[] = [{ dimension: 'TENANT', field: contract.tenantField, key: 'tenantId' }];
   if (contract.schoolField) {
-    dims.push({ dimension: 'SCHOOL', field: contract.schoolField, key: 'schoolId' });
+    dims.push({
+      dimension: 'SCHOOL',
+      field: contract.schoolField,
+      key: 'schoolId',
+    });
   }
   if (contract.resourceField) {
-    dims.push({ dimension: 'RESOURCE', field: contract.resourceField, key: 'resourceId' });
+    dims.push({
+      dimension: 'RESOURCE',
+      field: contract.resourceField,
+      key: 'resourceId',
+    });
   }
   return dims;
 }
@@ -174,24 +200,38 @@ export function scopePredicateDefects(
   for (const d of applicableDimensions(contract)) {
     const value = expected[d.key];
     if (typeof value !== 'string' || value.trim() === '') {
-      defects.push({ dimension: d.dimension, reason: 'EXPECTED_SCOPE_MISSING' });
+      defects.push({
+        dimension: d.dimension,
+        reason: 'EXPECTED_SCOPE_MISSING',
+      });
       continue;
     }
     if (isCreate) {
       // A create carries its scope in data; it must equal the derived value.
-      const f = isPlainObject(op.data) && op.data[d.field] !== undefined
-        ? equalityOf(op.data[d.field])
-        : ({ kind: 'ABSENT' } as Found);
-      if (f.kind === 'ABSENT') defects.push({ dimension: d.dimension, reason: 'PREDICATE_MISSING' });
+      const f =
+        isPlainObject(op.data) && op.data[d.field] !== undefined
+          ? equalityOf(op.data[d.field])
+          : ({ kind: 'ABSENT' } as Found);
+      if (f.kind === 'ABSENT')
+        defects.push({ dimension: d.dimension, reason: 'PREDICATE_MISSING' });
       else if (f.kind !== 'EQUALS' || f.value !== value) {
         defects.push({ dimension: d.dimension, reason: 'PREDICATE_MISMATCH' });
       }
       continue;
     }
-    const w = checkWherePredicate(op.where as Record<string, unknown>, d.dimension, d.field, value);
+    const w = checkWherePredicate(
+      op.where as Record<string, unknown>,
+      d.dimension,
+      d.field,
+      value,
+    );
     if (w) defects.push(w);
     // An update may never move a row to another scope.
-    if (op.kind === 'WRITE' && isPlainObject(op.data) && op.data[d.field] !== undefined) {
+    if (
+      op.kind === 'WRITE' &&
+      isPlainObject(op.data) &&
+      op.data[d.field] !== undefined
+    ) {
       const f = equalityOf(op.data[d.field]);
       if (f.kind !== 'EQUALS' || f.value !== value) {
         defects.push({ dimension: d.dimension, reason: 'SCOPE_REASSIGNED' });

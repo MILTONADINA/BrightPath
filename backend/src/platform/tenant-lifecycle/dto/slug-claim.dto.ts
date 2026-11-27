@@ -18,7 +18,8 @@ export type TenantSlugClaimState = (typeof TENANT_SLUG_CLAIM_STATES)[number];
 export class TenancyLifecycleReserveSlugDto {
   @ApiProperty({
     pattern: TENANT_SLUG_PATTERN.source,
-    description: 'Lower-case DNS label (3-63 chars). Not normalised: send it exact.',
+    description:
+      'Lower-case DNS label (3-63 chars). Not normalised: send it exact.',
   })
   @Matches(TENANT_SLUG_PATTERN)
   slug!: string;

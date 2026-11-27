@@ -112,9 +112,7 @@ describe('FR-007 stale roster submissions never overwrite a commit', () => {
     prisma.$transaction.mockImplementation(
       async (fn: (client: typeof tx) => unknown) => fn(tx),
     );
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
     prisma.attendance_sessions.findFirst.mockResolvedValue(sessionRow());
     prisma.attendance_commits.findFirst.mockResolvedValue(null);
     prisma.attendance_policy_versions.findFirst.mockResolvedValue({
@@ -144,7 +142,13 @@ describe('FR-007 stale roster submissions never overwrite a commit', () => {
   });
 
   it("refuses teacher B's submission after teacher A committed, leaving A's commit untouched", async () => {
-    await service.commit(TEACHER_A, TENANT, [], SESSION, dtoFor(INTENT_A, MARKS_A));
+    await service.commit(
+      TEACHER_A,
+      TENANT,
+      [],
+      SESSION,
+      dtoFor(INTENT_A, MARKS_A),
+    );
     jest.clearAllMocks();
     prisma.$transaction.mockImplementation(
       async (fn: (client: typeof tx) => unknown) => fn(tx),
@@ -192,7 +196,13 @@ describe('FR-007 stale roster submissions never overwrite a commit', () => {
   });
 
   it('commits ABSENT marks without creating any guardian message', async () => {
-    await service.commit(TEACHER_A, TENANT, [], SESSION, dtoFor(INTENT_A, MARKS_A));
+    await service.commit(
+      TEACHER_A,
+      TENANT,
+      [],
+      SESSION,
+      dtoFor(INTENT_A, MARKS_A),
+    );
 
     for (const sink of Object.values(guardianSinks)) {
       expect(sink.create).not.toHaveBeenCalled();

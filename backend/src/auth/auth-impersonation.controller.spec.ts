@@ -9,7 +9,10 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { validateSync } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { RequireIdempotencyKeyGuard } from './security-principal-threat.helper';
-import { ImpersonationLogsQueryDto, StartImpersonationDto } from './dto/auth.dto';
+import {
+  ImpersonationLogsQueryDto,
+  StartImpersonationDto,
+} from './dto/auth.dto';
 import { EndImpersonationDto } from './dto/impersonation-end.dto';
 
 describe('AuthImpersonationController', () => {
@@ -227,8 +230,12 @@ describe('FR-011 support elevation mutations are idempotent and bounded', () => 
         }),
       );
     }
-    expect(guard.canActivate(ctx({ 'idempotency-key': 'start-7f3a9c21' }))).toBe(true);
-    expect(guard.canActivate(ctx({ 'x-idempotency-key': 'end-7f3a9c21' }))).toBe(true);
+    expect(
+      guard.canActivate(ctx({ 'idempotency-key': 'start-7f3a9c21' })),
+    ).toBe(true);
+    expect(
+      guard.canActivate(ctx({ 'x-idempotency-key': 'end-7f3a9c21' })),
+    ).toBe(true);
   });
 
   it('caps the impersonation logs page at 100', () => {

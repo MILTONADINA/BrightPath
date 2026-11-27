@@ -80,7 +80,10 @@ describe('graph-alumni-contribution-model D3 contract', () => {
       alumni: {
         findFirst: jest
           .fn()
-          .mockResolvedValue({ id: ALUMNUS, students: { organization_id: ORG } }),
+          .mockResolvedValue({
+            id: ALUMNUS,
+            students: { organization_id: ORG },
+          }),
       },
       alumni_contribution_families: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -164,7 +167,9 @@ describe('graph-alumni-contribution-model D3 contract', () => {
     ).rejects.toMatchObject({
       response: { code: 'contribution_currency_incompatible' },
     });
-    expect(otherCurrency.tx.alumni_contribution_families.create).not.toHaveBeenCalled();
+    expect(
+      otherCurrency.tx.alumni_contribution_families.create,
+    ).not.toHaveBeenCalled();
 
     // 4. A restricted allocation that does not resolve to the same ledger.
     const unresolvedAllocation = world({
@@ -210,7 +215,8 @@ describe('graph-alumni-contribution-model D3 contract', () => {
       family: 'finance',
       state: 'RECEIVED_SETTLED',
     });
-    const row = proved.tx.alumni_contribution_families.create.mock.calls[0][0].data;
+    const row =
+      proved.tx.alumni_contribution_families.create.mock.calls[0][0].data;
     expect(row).toMatchObject({ finance_settlement_id: SETTLEMENT });
     expect(row).not.toHaveProperty('amount');
 

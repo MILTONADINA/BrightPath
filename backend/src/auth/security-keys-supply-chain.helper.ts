@@ -10,7 +10,10 @@ import {
   type SecurityKeysCapability,
 } from '../common/capabilities/security-keys-supply-chain.capabilities';
 import type { AuthenticatedRequest } from './authenticated-request.interface';
-import type { KeyPurpose, KeyState } from '../common/graph-security-keys-supply-chain-policy-helper';
+import type {
+  KeyPurpose,
+  KeyState,
+} from '../common/graph-security-keys-supply-chain-policy-helper';
 import type { Surface } from '../common/deployment-artifact-identity.helper';
 import type {
   SecurityKeysKeyVersionDto,
@@ -32,12 +35,17 @@ export interface OperatorPrincipal {
   sessionId: string;
 }
 
-export function operatorPrincipal(req: AuthenticatedRequest): OperatorPrincipal {
+export function operatorPrincipal(
+  req: AuthenticatedRequest,
+): OperatorPrincipal {
   const userId = req.user?.sub;
   const tenantId = req.user?.tenant_id;
   const sessionId = req.user?.sessionId;
   if (!userId || !tenantId)
-    throw new DomainException(ErrorCode.SECURITY_CAPABILITY_DENIED, 'Not permitted');
+    throw new DomainException(
+      ErrorCode.SECURITY_CAPABILITY_DENIED,
+      'Not permitted',
+    );
   return { userId, tenantId, sessionId: sessionId ?? '' };
 }
 
@@ -47,7 +55,10 @@ export function requireCapability(
   capability: SecurityKeysCapability,
 ): void {
   if (!holdsSecurityKeysCapability(principal.userId, capability))
-    throw new DomainException(ErrorCode.SECURITY_CAPABILITY_DENIED, 'Not permitted');
+    throw new DomainException(
+      ErrorCode.SECURITY_CAPABILITY_DENIED,
+      'Not permitted',
+    );
 }
 
 export function requireFreshStepUp(
@@ -55,10 +66,16 @@ export function requireFreshStepUp(
   now: Date,
 ): void {
   if (!authenticatedAt)
-    throw new DomainException(ErrorCode.SECURITY_STEP_UP_REQUIRED, 'Step-up required');
+    throw new DomainException(
+      ErrorCode.SECURITY_STEP_UP_REQUIRED,
+      'Step-up required',
+    );
   const age = now.getTime() - authenticatedAt.getTime();
   if (age < 0 || age > KEY_STEP_UP_WINDOW_MS)
-    throw new DomainException(ErrorCode.SECURITY_STEP_UP_REQUIRED, 'Step-up required');
+    throw new DomainException(
+      ErrorCode.SECURITY_STEP_UP_REQUIRED,
+      'Step-up required',
+    );
 }
 
 export function requireIdempotencyKey(key: string | undefined): string {
@@ -84,7 +101,10 @@ export interface KeyVersionRow {
   retire_after: Date | null;
 }
 
-export function toKeyVersionDto(row: KeyVersionRow, now: Date): SecurityKeysKeyVersionDto {
+export function toKeyVersionDto(
+  row: KeyVersionRow,
+  now: Date,
+): SecurityKeysKeyVersionDto {
   return {
     purpose: row.purpose as KeyPurpose,
     key_id: row.key_id,
@@ -130,7 +150,12 @@ export interface EvidenceRow {
 }
 
 /** Kinds that must all be present and passing for a complete evidence set. */
-export const REQUIRED_EVIDENCE_KINDS = ['SCAN', 'PROVENANCE', 'SBOM', 'DEPLOYMENT'] as const;
+export const REQUIRED_EVIDENCE_KINDS = [
+  'SCAN',
+  'PROVENANCE',
+  'SBOM',
+  'DEPLOYMENT',
+] as const;
 
 /**
  * Summarise the newest artifact's evidence. The verified digest is reported
@@ -142,13 +167,20 @@ export function summariseEvidence(
   rows: readonly EvidenceRow[],
 ): SecurityKeysReleaseEvidenceDto {
   if (rows.length === 0)
-    throw new DomainException(ErrorCode.SECURITY_EVIDENCE_MISSING, 'No evidence recorded for this artifact');
+    throw new DomainException(
+      ErrorCode.SECURITY_EVIDENCE_MISSING,
+      'No evidence recorded for this artifact',
+    );
   const newest = rows[0];
-  const forArtifact = rows.filter((r) => r.artifact_digest === newest.artifact_digest);
+  const forArtifact = rows.filter(
+    (r) => r.artifact_digest === newest.artifact_digest,
+  );
   const latest = new Map<string, EvidenceRow>();
   for (const r of forArtifact) if (!latest.has(r.kind)) latest.set(r.kind, r);
   const complete = REQUIRED_EVIDENCE_KINDS.every(
-    (k) => latest.get(k)?.result === 'PASS' && (latest.get(k)?.population_count ?? 0) > 0,
+    (k) =>
+      latest.get(k)?.result === 'PASS' &&
+      (latest.get(k)?.population_count ?? 0) > 0,
   );
   const deployed = latest.get('DEPLOYMENT');
   return {

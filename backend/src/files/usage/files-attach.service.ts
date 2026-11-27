@@ -161,7 +161,9 @@ export class FilesAttachService {
       existing.record_id === dto.record_ref.id &&
       existing.purpose === dto.purpose;
     throw new DomainException(
-      same ? ErrorCode.FILE_ATTACH_DUPLICATE : ErrorCode.FILE_ATTACH_ALREADY_LINKED,
+      same
+        ? ErrorCode.FILE_ATTACH_DUPLICATE
+        : ErrorCode.FILE_ATTACH_ALREADY_LINKED,
       same
         ? 'This file is already linked to that record for that purpose'
         : 'This file is already linked to another record',

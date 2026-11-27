@@ -34,7 +34,8 @@ export type StorageLifecycleState = UxStorageState;
 /** The first-cohort release profile (features/README.md). */
 export const FIRST_SCHOOL_PORTAL_V1 = 'FIRST_SCHOOL_PORTAL_V1';
 
-export type StorageScanVerdict = 'PENDING' | 'CLEAN' | 'INFECTED' | 'UNSCANNABLE';
+export type StorageScanVerdict =
+  'PENDING' | 'CLEAN' | 'INFECTED' | 'UNSCANNABLE';
 
 export interface StorageObjectLifecycleFacts {
   /** Transfer progress as observed by the server. */
@@ -94,7 +95,8 @@ export function deriveStorageLifecycleState(f: StorageObjectLifecycleFacts): {
     f.scan !== null || f.use_authorization !== null || f.attached_at !== null;
 
   const quarantined = instant(f.quarantined_at);
-  if (quarantined === null) return { state: 'UPLOADING', inconsistent: later() };
+  if (quarantined === null)
+    return { state: 'UPLOADING', inconsistent: later() };
 
   const scanned = instant(f.scan?.scanned_at);
   const scanProven =
@@ -116,7 +118,9 @@ export function deriveStorageLifecycleState(f: StorageObjectLifecycleFacts): {
 
   const authorized = instant(f.use_authorization?.authorized_at);
   const authProven =
-    !!f.use_authorization?.operation_id && authorized !== null && authorized >= (scanned as number);
+    !!f.use_authorization?.operation_id &&
+    authorized !== null &&
+    authorized >= (scanned as number);
   if (!authProven) {
     return {
       state: 'SCANNED',
@@ -132,12 +136,17 @@ export function deriveStorageLifecycleState(f: StorageObjectLifecycleFacts): {
 }
 
 /** The server-supplied report a client renders; it never claims more. */
-export function reportStorageObject(f: StorageObjectLifecycleFacts): StorageLifecycleReport {
+export function reportStorageObject(
+  f: StorageObjectLifecycleFacts,
+): StorageLifecycleReport {
   const { state, inconsistent } = deriveStorageLifecycleState(f);
   const expected = f.transfer.bytes_expected;
   const received = f.transfer.bytes_received;
   const progress =
-    state === 'UPLOADING' && typeof expected === 'number' && expected > 0 && received >= 0
+    state === 'UPLOADING' &&
+    typeof expected === 'number' &&
+    expected > 0 &&
+    received >= 0
       ? Math.min(100, Math.floor((received / expected) * 100))
       : null;
   return {
@@ -156,7 +165,9 @@ export function advanceStorageLifecycle(
   to: StorageLifecycleState,
 ): StorageLifecycleState {
   if (!canTransition(from, to)) {
-    throw new TypeError(`Illegal storage lifecycle transition ${from} -> ${to}`);
+    throw new TypeError(
+      `Illegal storage lifecycle transition ${from} -> ${to}`,
+    );
   }
   return to;
 }

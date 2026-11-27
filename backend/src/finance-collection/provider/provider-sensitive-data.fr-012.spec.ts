@@ -38,7 +38,10 @@ describe('FR-012 no card data or credentials; per-kind admission', () => {
       cvv: '123',
       api_key: 'x',
     });
-    const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
     const props = errors.map((e) => e.property).sort();
     expect(props).toEqual(['api_key', 'card_number', 'cvv']);
   });
@@ -51,7 +54,10 @@ describe('FR-012 no card data or credentials; per-kind admission', () => {
       merchant_account_ref: 'other',
       callback_url: 'https://attacker.invalid',
     });
-    const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
     expect(errors.map((e) => e.property).sort()).toEqual([
       'amount',
       'callback_url',
@@ -64,14 +70,18 @@ describe('FR-012 no card data or credentials; per-kind admission', () => {
     expect(containsCardNumber(`pay ${CARD} now`)).toBe(true);
     expect(containsCardNumber('4111 1111 1111 1111')).toBe(true);
     expect(containsCardNumber('4111111111111112')).toBe(false);
-    expect(containsCardNumber('11111111-1111-4111-8111-111111111111')).toBe(false);
+    expect(containsCardNumber('11111111-1111-4111-8111-111111111111')).toBe(
+      false,
+    );
   });
 
   it('refuses nested card or credential content before any provider path', () => {
     expect(holdsCardOrCredential({ a: { b: [{ pan: '1' }] } })).toBe(true);
     expect(holdsCardOrCredential({ note: CARD })).toBe(true);
     expect(holdsCardOrCredential(intentDto())).toBe(false);
-    expect(() => refuseCardOrCredential({ secret: 'x' })).toThrow(DomainException);
+    expect(() => refuseCardOrCredential({ secret: 'x' })).toThrow(
+      DomainException,
+    );
   });
 
   it('service-level refusal: a smuggled card value never reaches the adapter or a store', async () => {
@@ -93,8 +103,16 @@ describe('FR-012 no card data or credentials; per-kind admission', () => {
 
   it('stores only the digest of callback bytes, never the payload', async () => {
     const h = harness();
-    const res = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000011', intentDto());
-    const { raw, headers } = signedCallback(successEvent(res.effect_id, { note: CARD }));
+    const res = await h.intents.initiate(
+      TENANT,
+      h.scope,
+      ACTOR,
+      'key-00000011',
+      intentDto(),
+    );
+    const { raw, headers } = signedCallback(
+      successEvent(res.effect_id, { note: CARD }),
+    );
     await h.callbacks.receive(OPERATION, raw, headers);
     const stored = JSON.stringify([
       h.db.provider_evidence.rows,
@@ -103,14 +121,19 @@ describe('FR-012 no card data or credentials; per-kind admission', () => {
       h.db.provider_intents.rows,
     ]);
     expect(stored).not.toContain(CARD);
-    expect(h.db.provider_evidence.rows[0].canonical_digest).toMatch(/^[0-9a-f]{64}$/);
+    expect(h.db.provider_evidence.rows[0].canonical_digest).toMatch(
+      /^[0-9a-f]{64}$/,
+    );
   });
 
   it.each(['payout', 'recurring_mandate', 'refund'] as const)(
     'an inbound-collection admission never admits %s',
     (kind) => {
       expect(findAdmission([admission()], OPERATION, kind)).toBeUndefined();
-      expect(findAdmission([admission()], OPERATION, 'inbound_collection')?.merchant_account_ref).toBe(ACCOUNT);
+      expect(
+        findAdmission([admission()], OPERATION, 'inbound_collection')
+          ?.merchant_account_ref,
+      ).toBe(ACCOUNT);
     },
   );
 });

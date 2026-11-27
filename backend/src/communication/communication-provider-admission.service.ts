@@ -39,7 +39,9 @@ export interface MessagingProviderAdmissionRequest extends ProviderAdapterIdenti
  */
 @Injectable()
 export class CommunicationProviderAdmissionService {
-  private readonly logger = new Logger(CommunicationProviderAdmissionService.name);
+  private readonly logger = new Logger(
+    CommunicationProviderAdmissionService.name,
+  );
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -50,7 +52,9 @@ export class CommunicationProviderAdmissionService {
     const { tenantId, organizationId } = request;
     if (!tenantId) {
       // No tenant: no decision can exist and audit_logs needs a tenant.
-      this.logger.warn(`messaging admission denied: ${request.channel} without tenant scope`);
+      this.logger.warn(
+        `messaging admission denied: ${request.channel} without tenant scope`,
+      );
       return deniedOutcome('scope_mismatch');
     }
     if (!organizationId) {

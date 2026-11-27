@@ -137,13 +137,17 @@ export class ReleaseAdmissionGuard implements CanActivate {
   ): Omit<ReleaseEvidenceDecision, 'serve'> {
     const environment = releaseRuntimeEnvironment(process.env);
     const evidence =
-      snapshot === undefined ? this.readSnapshot(journeyId, environment) : snapshot;
+      snapshot === undefined
+        ? this.readSnapshot(journeyId, environment)
+        : snapshot;
     return journeyReleaseVerdict(journeyId, evidence, environment);
   }
 
   private decide(journeyId: string | undefined): ReleaseEvidenceDecision {
     const environment = releaseRuntimeEnvironment(process.env);
-    const snapshot = journeyId ? this.readSnapshot(journeyId, environment) : null;
+    const snapshot = journeyId
+      ? this.readSnapshot(journeyId, environment)
+      : null;
     return releaseEvidenceDecision(journeyId, snapshot, environment);
   }
 

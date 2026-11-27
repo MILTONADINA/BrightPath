@@ -15,7 +15,11 @@ const SCHOOL_A = '00000000-0000-4000-8000-00000000000a';
 const SCHOOL_B = '00000000-0000-4000-8000-00000000000b';
 const NOW = new Date('2026-11-12T08:00:00Z');
 
-function grant(partition: string, organizationId = SCHOOL_A, expiresAt: Date | null = null) {
+function grant(
+  partition: string,
+  organizationId = SCHOOL_A,
+  expiresAt: Date | null = null,
+) {
   return {
     partition,
     principal_id: PRINCIPAL,
@@ -69,9 +73,9 @@ function build(opts: {
 describe('FR-008 conduct case list', () => {
   it('refuses a caller with no discipline role row (403) before any read', async () => {
     const { prisma, service } = build({ roles: [] });
-    await expect(service.listCases(TENANT, PRINCIPAL, {}, NOW)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      service.listCases(TENANT, PRINCIPAL, {}, NOW),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.behavior_incidents.findMany).not.toHaveBeenCalled();
   });
 
@@ -104,7 +108,9 @@ describe('FR-008 conduct case list', () => {
       tenant_id: TENANT,
       organization_id: { in: [SCHOOL_A] },
     });
-    expect(prisma.conduct_purpose_grants.findMany.mock.calls[0][0].where).toEqual({
+    expect(
+      prisma.conduct_purpose_grants.findMany.mock.calls[0][0].where,
+    ).toEqual({
       tenant_id: TENANT,
       principal_id: PRINCIPAL,
     });
@@ -134,14 +140,16 @@ describe('FR-008 conduct case list', () => {
       incident('00000000-0000-4000-8000-0000000000c2', 2),
       incident('00000000-0000-4000-8000-0000000000c3', 1),
     ];
-    const { prisma, service } = build({ grants: [grant('allegation')], incidents: rows });
+    const { prisma, service } = build({
+      grants: [grant('allegation')],
+      incidents: rows,
+    });
     const page = await service.listCases(TENANT, PRINCIPAL, { limit: 2 }, NOW);
     expect(page.items).toHaveLength(2);
     expect(page.next_cursor).toEqual(expect.any(String));
-    expect(prisma.behavior_incidents.findMany.mock.calls[0][0].orderBy).toEqual([
-      { created_at: 'desc' },
-      { id: 'desc' },
-    ]);
+    expect(prisma.behavior_incidents.findMany.mock.calls[0][0].orderBy).toEqual(
+      [{ created_at: 'desc' }, { id: 'desc' }],
+    );
   });
 
   it('matches the portal ConductCaseSummary wire shape', async () => {

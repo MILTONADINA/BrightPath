@@ -1,5 +1,22 @@
-import { Body, Controller, Param, ParseUUIDPipe, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
@@ -14,7 +31,10 @@ import {
   LmsQuizReorderDto,
   LmsQuizUpdateDto,
 } from './dto/lms-quiz-model.dto';
-import { LmsQuizPolicyVersionViewDto, LmsQuizReorderResultDto } from './dto/lms-quiz-model-response.dto';
+import {
+  LmsQuizPolicyVersionViewDto,
+  LmsQuizReorderResultDto,
+} from './dto/lms-quiz-model-response.dto';
 
 /** Provisional authoring limit (spec: 60/min per principal, LB-34 recalibrates). */
 const AUTHORING_LIMIT = { long: { limit: 60, ttl: 60000 } };
@@ -40,7 +60,10 @@ export class LmsQuizModelController {
   @Post()
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({ summary: 'Create a draft quiz on exactly one anchor' })
-  @ApiResponse({ status: 201, description: 'Draft quiz created; no attempt is allocated' })
+  @ApiResponse({
+    status: 201,
+    description: 'Draft quiz created; no attempt is allocated',
+  })
   @ApiResponse({ status: 400, description: 'QUIZ_ANCHOR_INVALID' })
   create(@Body() dto: LmsQuizCreateDto, @Req() req: RoleScopedRequest) {
     return this.authoring.create(req.user.sub, dto);
@@ -50,9 +73,16 @@ export class LmsQuizModelController {
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({ summary: 'Edit a draft quiz (compare-and-set)' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 409, description: 'QUIZ_NOT_DRAFT or concurrent edit' })
+  @ApiResponse({
+    status: 409,
+    description: 'QUIZ_NOT_DRAFT or concurrent edit',
+  })
   @ApiResponse({ status: 200, description: 'OK' })
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: LmsQuizUpdateDto, @Req() req: RoleScopedRequest) {
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: LmsQuizUpdateDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     return this.authoring.update(req.user.sub, id, dto);
   }
 
@@ -60,8 +90,15 @@ export class LmsQuizModelController {
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({ summary: 'Bind an immutable policy version' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 409, description: 'LMS.ACCOMMODATION_POLICY.NOT_CONFIGURED: this school has no accommodation partition (LB-07 open)' })
-  @ApiResponse({ status: 404, description: 'accommodation_policy_ref is not a partition of this school' })
+  @ApiResponse({
+    status: 409,
+    description:
+      'LMS.ACCOMMODATION_POLICY.NOT_CONFIGURED: this school has no accommodation partition (LB-07 open)',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'accommodation_policy_ref is not a partition of this school',
+  })
   @ApiOkResponse({ type: LmsQuizPolicyVersionViewDto })
   bindPolicy(
     @Param('id', ParseUUIDPipe) id: string,
@@ -75,7 +112,10 @@ export class LmsQuizModelController {
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({ summary: 'Add a typed question with exact points' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 422, description: 'QUESTION_SCHEMA_INVALID or QUESTION_POINTS_MISMATCH' })
+  @ApiResponse({
+    status: 422,
+    description: 'QUESTION_SCHEMA_INVALID or QUESTION_POINTS_MISMATCH',
+  })
   @ApiResponse({ status: 201, description: 'Created' })
   addQuestion(
     @Param('id', ParseUUIDPipe) id: string,
@@ -87,7 +127,9 @@ export class LmsQuizModelController {
 
   @Put(':id/questions/order')
   @Throttle(AUTHORING_LIMIT)
-  @ApiOperation({ summary: 'Reorder questions; after publication this creates a new version' })
+  @ApiOperation({
+    summary: 'Reorder questions; after publication this creates a new version',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: LmsQuizReorderResultDto })
   reorder(

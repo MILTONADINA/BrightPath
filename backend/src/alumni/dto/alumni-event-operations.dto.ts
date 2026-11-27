@@ -27,7 +27,9 @@ import {
 const INTENT_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
 
 export class AlumniEventOpsIntentDto {
-  @ApiProperty({ description: 'Logical mutation id (replay returns the committed fact)' })
+  @ApiProperty({
+    description: 'Logical mutation id (replay returns the committed fact)',
+  })
   @IsString()
   @Matches(INTENT_PATTERN)
   intent_id!: string;
@@ -44,7 +46,11 @@ export class AlumniEventOpsEventParamDto {
 }
 
 export class AlumniEventOpsVersionParamDto extends AlumniEventOpsEventParamDto {
-  @ApiProperty({ maximum: 2147483647, description: 'Exact event version to publish', minimum: 1 })
+  @ApiProperty({
+    maximum: 2147483647,
+    description: 'Exact event version to publish',
+    minimum: 1,
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -59,29 +65,47 @@ export class AlumniEventOpsChildParamDto extends AlumniEventOpsEventParamDto {
 }
 
 export class AlumniEventOpsDispatchDto extends AlumniEventOpsIntentDto {
-  @ApiProperty({ description: 'Publication whose queued invitations are dispatched', format: 'uuid' })
+  @ApiProperty({
+    description: 'Publication whose queued invitations are dispatched',
+    format: 'uuid',
+  })
   @IsUUID()
   publication_id!: string;
 }
 
 export class AlumniEventOpsCheckInDto extends AlumniEventOpsIntentDto {
-  @ApiProperty({ maximum: 2147483647, description: 'Event version the operator is working', minimum: 1 })
+  @ApiProperty({
+    maximum: 2147483647,
+    description: 'Event version the operator is working',
+    minimum: 1,
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
   event_version!: number;
 
-  @ApiProperty({ description: 'Registration (participant) checked in', format: 'uuid' })
+  @ApiProperty({
+    description: 'Registration (participant) checked in',
+    format: 'uuid',
+  })
   @IsUUID()
   participant_id!: string;
 
-  @ApiProperty({ description: 'When the participant was observed (UTC)', type: String, format: 'date-time' })
+  @ApiProperty({
+    description: 'When the participant was observed (UTC)',
+    type: String,
+    format: 'date-time',
+  })
   @IsDateString({ strict: true })
   occurred_at!: string;
 }
 
 export class AlumniEventOpsCheckInCorrectionDto extends AlumniEventOpsIntentDto {
-  @ApiProperty({ description: 'Corrected observation instant (UTC)', type: String, format: 'date-time' })
+  @ApiProperty({
+    description: 'Corrected observation instant (UTC)',
+    type: String,
+    format: 'date-time',
+  })
   @IsDateString({ strict: true })
   occurred_at!: string;
 
@@ -103,7 +127,10 @@ export class AlumniEventOpsAttendanceDto extends AlumniEventOpsIntentDto {
   @IsUUID()
   participant_id!: string;
 
-  @ApiProperty({ description: 'Check-in evidence the decision rests on', format: 'uuid' })
+  @ApiProperty({
+    description: 'Check-in evidence the decision rests on',
+    format: 'uuid',
+  })
   @IsUUID()
   check_in_id!: string;
 
@@ -117,7 +144,11 @@ export class AlumniEventOpsAttendanceDto extends AlumniEventOpsIntentDto {
   @MaxLength(500)
   reason!: string;
 
-  @ApiProperty({ maximum: 2147483647, description: 'Current decision version for compare-and-set (0 when none)', minimum: 0 })
+  @ApiProperty({
+    maximum: 2147483647,
+    description: 'Current decision version for compare-and-set (0 when none)',
+    minimum: 0,
+  })
   @IsInt()
   @Min(0)
   @Max(2147483647)
@@ -125,13 +156,21 @@ export class AlumniEventOpsAttendanceDto extends AlumniEventOpsIntentDto {
 }
 
 export class AlumniEventOpsMediaDraftDto extends AlumniEventOpsIntentDto {
-  @ApiProperty({ description: 'Reference to the media object (file grants are a separate contract)', maxLength: 256 })
+  @ApiProperty({
+    description:
+      'Reference to the media object (file grants are a separate contract)',
+    maxLength: 256,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(256)
   object_ref!: string;
 
-  @ApiProperty({ description: 'Approved media fields to disclose', isArray: true, type: String })
+  @ApiProperty({
+    description: 'Approved media fields to disclose',
+    isArray: true,
+    type: String,
+  })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(20)
@@ -143,7 +182,12 @@ export class AlumniEventOpsMediaDraftDto extends AlumniEventOpsIntentDto {
   @Matches(/^[A-Z_]{3,64}$/)
   audience!: string;
 
-  @ApiProperty({ description: 'Identifiable participants (registrations)', isArray: true, type: String, format: 'uuid' })
+  @ApiProperty({
+    description: 'Identifiable participants (registrations)',
+    isArray: true,
+    type: String,
+    format: 'uuid',
+  })
   @IsArray()
   @ArrayMaxSize(100)
   @ArrayUnique()
@@ -158,7 +202,10 @@ export class AlumniEventOpsMediaPublishDto extends AlumniEventOpsIntentDto {
   @Max(2147483647)
   version!: number;
 
-  @ApiProperty({ description: 'Audience the publisher confirms (must equal the draft)', maxLength: 64 })
+  @ApiProperty({
+    description: 'Audience the publisher confirms (must equal the draft)',
+    maxLength: 64,
+  })
   @Matches(/^[A-Z_]{3,64}$/)
   audience!: string;
 }
@@ -174,11 +221,17 @@ export class AlumniEventOpsFeedbackAnswerDto {
 }
 
 export class AlumniEventOpsFeedbackDto extends AlumniEventOpsIntentDto {
-  @ApiProperty({ description: 'Participant (registration) submitting', format: 'uuid' })
+  @ApiProperty({
+    description: 'Participant (registration) submitting',
+    format: 'uuid',
+  })
   @IsUUID()
   participant_id!: string;
 
-  @ApiProperty({ type: [AlumniEventOpsFeedbackAnswerDto], description: 'Structured answers only (free text is disabled)' })
+  @ApiProperty({
+    type: [AlumniEventOpsFeedbackAnswerDto],
+    description: 'Structured answers only (free text is disabled)',
+  })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(50)
@@ -188,17 +241,26 @@ export class AlumniEventOpsFeedbackDto extends AlumniEventOpsIntentDto {
 }
 
 export class AlumniEventOpsThanksDto extends AlumniEventOpsIntentDto {
-  @ApiProperty({ description: 'Participant (registration) to thank', format: 'uuid' })
+  @ApiProperty({
+    description: 'Participant (registration) to thank',
+    format: 'uuid',
+  })
   @IsUUID()
   recipient_participant_id!: string;
 
-  @ApiProperty({ description: 'Approved minimum-content template reference', maxLength: 128 })
+  @ApiProperty({
+    description: 'Approved minimum-content template reference',
+    maxLength: 128,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(128)
   content_ref!: string;
 
-  @ApiPropertyOptional({ description: 'Channel code; must be an approved channel', maxLength: 32 })
+  @ApiPropertyOptional({
+    description: 'Channel code; must be an approved channel',
+    maxLength: 32,
+  })
   @IsOptional()
   @Matches(/^[A-Z_]{2,32}$/)
   channel?: string;

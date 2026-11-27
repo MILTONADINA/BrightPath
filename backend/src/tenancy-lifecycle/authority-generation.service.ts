@@ -44,9 +44,15 @@ export class AuthorityGenerationService {
    * overload without `tx`: a bump committed apart from the revocation could be
    * lost while the revocation stands (or the reverse).
    */
-  async bump(tx: Prisma.TransactionClient, input: AuthorityBumpInput): Promise<bigint> {
+  async bump(
+    tx: Prisma.TransactionClient,
+    input: AuthorityBumpInput,
+  ): Promise<bigint> {
     if (!AUTHORITY_REVOCATION_REASONS.includes(input.reason)) {
-      throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'Unknown revocation reason');
+      throw new DomainException(
+        ErrorCode.VALIDATION_FIELD_INVALID,
+        'Unknown revocation reason',
+      );
     }
     const tenantWide = TENANT_WIDE_REASONS.has(input.reason);
     if (tenantWide && input.principalId !== null) {
@@ -68,7 +74,10 @@ export class AuthorityGenerationService {
   }
 
   /** Committed snapshot; a read failure fails closed (503), never "generation 0". */
-  async readCommitted(tenantId: string, principalId: string): Promise<AuthoritySnapshot> {
+  async readCommitted(
+    tenantId: string,
+    principalId: string,
+  ): Promise<AuthoritySnapshot> {
     try {
       const rows = await readGenerationRows(this.prisma, tenantId, principalId);
       return snapshotFromRows(tenantId, principalId, rows);
@@ -100,12 +109,16 @@ export class AuthorityGenerationService {
       // Tenantless principals (platform operators) have no tenant generation
       // row; they are refused here and use their own catalogued boundary.
       countAuthorityMetric('revocation_denied_total', 'no_tenant');
-      throw new DomainException(ErrorCode.AUTHORITY_GENERATION_STALE, 'Authority is not current');
+      throw new DomainException(
+        ErrorCode.AUTHORITY_GENERATION_STALE,
+        'Authority is not current',
+      );
     }
     if (scope.tenantId !== tenantId) {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
     }
-    if (scope.kind === 'leaf') await this.assertLeafInTenant(tenantId, scope.organizationId);
+    if (scope.kind === 'leaf')
+      await this.assertLeafInTenant(tenantId, scope.organizationId);
     // US-36.1 (BP-BLUEPRINT-0091-R03-AC-001): a restricted or suspended tenant
     // still authenticates so its retained paths stay reachable (FR-023), but
     // the effect-time authority check admits no NEW effect for it.
@@ -113,7 +126,9 @@ export class AuthorityGenerationService {
     if (access && access.lifecycle !== 'active') {
       countAuthorityMetric('revocation_denied_total', 'tenant_lifecycle');
       throw new DomainException(
-        access.lifecycle === 'suspended' ? ErrorCode.TENANT_SUSPENDED : ErrorCode.TENANT_RESTRICTED,
+        access.lifecycle === 'suspended'
+          ? ErrorCode.TENANT_SUSPENDED
+          : ErrorCode.TENANT_RESTRICTED,
         'New work is not available while the school is restricted or suspended',
       );
     }
@@ -128,7 +143,10 @@ export class AuthorityGenerationService {
     return committed;
   }
 
-  private async assertLeafInTenant(tenantId: string, organizationId: string): Promise<void> {
+  private async assertLeafInTenant(
+    tenantId: string,
+    organizationId: string,
+  ): Promise<void> {
     if (typeof organizationId !== 'string' || organizationId.length === 0) {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
     }
@@ -136,6 +154,7 @@ export class AuthorityGenerationService {
       where: { id: organizationId, tenant_id: tenantId },
       select: { id: true },
     });
-    if (!leaf) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
+    if (!leaf)
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
   }
 }

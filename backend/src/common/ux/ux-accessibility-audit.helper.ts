@@ -10,7 +10,10 @@
  */
 
 export type UxSurface = 'web' | 'native';
-export const UX_MIN_TARGET: Readonly<Record<UxSurface, number>> = { web: 48, native: 48 };
+export const UX_MIN_TARGET: Readonly<Record<UxSurface, number>> = {
+  web: 48,
+  native: 48,
+};
 /** WCAG 2.2 SC 2.5.8 floor, allowed only as a recorded per-control exception. */
 export const UX_WEB_EXCEPTION_FLOOR = 24;
 
@@ -77,30 +80,78 @@ export interface UxDefect {
 function targetDefect(c: UxControl, surface: UxSurface): boolean {
   const min = Math.min(c.width, c.height);
   if (min >= UX_MIN_TARGET[surface]) return false;
-  return !(surface === 'web' && c.target_exception_id && min >= UX_WEB_EXCEPTION_FLOOR);
+  return !(
+    surface === 'web' &&
+    c.target_exception_id &&
+    min >= UX_WEB_EXCEPTION_FLOOR
+  );
 }
 
 export function auditScreen(run: UxScreenRun): UxDefect[] {
-  const base = { screen_id: run.screen_id, surface: run.surface, width: run.width, text_scale: run.text_scale };
+  const base = {
+    screen_id: run.screen_id,
+    surface: run.surface,
+    width: run.width,
+    text_scale: run.text_scale,
+  };
   const out: UxDefect[] = [];
   for (const c of run.controls) {
     if (!c.accessible_name || c.accessible_name.trim() === '') {
-      out.push({ ...base, target: c.id, defect: 'missing_accessible_name', severity: 'critical' });
+      out.push({
+        ...base,
+        target: c.id,
+        defect: 'missing_accessible_name',
+        severity: 'critical',
+      });
     }
-    if (c.gesture_only) out.push({ ...base, target: c.id, defect: 'gesture_only_action', severity: 'critical' });
-    if (c.hover_only) out.push({ ...base, target: c.id, defect: 'hover_only_action', severity: 'critical' });
-    if (targetDefect(c, run.surface)) out.push({ ...base, target: c.id, defect: 'undersized_target', severity: 'serious' });
+    if (c.gesture_only)
+      out.push({
+        ...base,
+        target: c.id,
+        defect: 'gesture_only_action',
+        severity: 'critical',
+      });
+    if (c.hover_only)
+      out.push({
+        ...base,
+        target: c.id,
+        defect: 'hover_only_action',
+        severity: 'critical',
+      });
+    if (targetDefect(c, run.surface))
+      out.push({
+        ...base,
+        target: c.id,
+        defect: 'undersized_target',
+        severity: 'serious',
+      });
   }
   for (const d of run.dialogs ?? []) {
     if (d.focused_after_close !== d.opener_id) {
-      out.push({ ...base, target: d.id, defect: 'focus_not_returned', severity: 'critical' });
+      out.push({
+        ...base,
+        target: d.id,
+        defect: 'focus_not_returned',
+        severity: 'critical',
+      });
     }
   }
   for (const ch of run.charts ?? []) {
-    if (!ch.has_text_equivalent) out.push({ ...base, target: ch.id, defect: 'chart_only_meaning', severity: 'critical' });
+    if (!ch.has_text_equivalent)
+      out.push({
+        ...base,
+        target: ch.id,
+        defect: 'chart_only_meaning',
+        severity: 'critical',
+      });
   }
   if ((run.hidden_horizontal_loss_px ?? 0) > 0) {
-    out.push({ ...base, target: run.screen_id, defect: 'hidden_horizontal_loss', severity: 'critical' });
+    out.push({
+      ...base,
+      target: run.screen_id,
+      defect: 'hidden_horizontal_loss',
+      severity: 'critical',
+    });
   }
   return out;
 }
@@ -116,17 +167,29 @@ export interface UxJourneyVerdict {
  * A journey is blocked by any critical or serious defect (SC-002: zero
  * critical and zero serious) or by a missing approved width/text-scale cell.
  */
-export function journeyAccessibilityVerdict(runs: readonly UxScreenRun[]): UxJourneyVerdict {
+export function journeyAccessibilityVerdict(
+  runs: readonly UxScreenRun[],
+): UxJourneyVerdict {
   const defects = runs.flatMap(auditScreen);
-  const seen = new Set(runs.filter((r) => r.surface === 'web').map((r) => `${r.width}@${r.text_scale}`));
+  const seen = new Set(
+    runs
+      .filter((r) => r.surface === 'web')
+      .map((r) => `${r.width}@${r.text_scale}`),
+  );
   const missing_cells = UX_APPROVED_WIDTHS.flatMap((w) =>
     UX_APPROVED_TEXT_SCALES.map((s) => `${w}@${s}`),
   ).filter((cell) => !seen.has(cell));
-  return { blocked: defects.length > 0 || missing_cells.length > 0, defects, missing_cells };
+  return {
+    blocked: defects.length > 0 || missing_cells.length > 0,
+    defects,
+    missing_cells,
+  };
 }
 
 /** FR-002: web and native reported separately; never one merged verdict. */
-export function reportBySurface(runs: readonly UxScreenRun[]): Record<UxSurface, UxDefect[]> {
+export function reportBySurface(
+  runs: readonly UxScreenRun[],
+): Record<UxSurface, UxDefect[]> {
   return {
     web: runs.filter((r) => r.surface === 'web').flatMap(auditScreen),
     native: runs.filter((r) => r.surface === 'native').flatMap(auditScreen),
@@ -145,7 +208,8 @@ export function focusAfterVirtualization(
   return { focus: preserved ? focusedRowId : null, preserved };
 }
 
-export type UxMutationPhase = 'idle' | 'pending' | 'confirmed' | 'failed' | 'unknown';
+export type UxMutationPhase =
+  'idle' | 'pending' | 'confirmed' | 'failed' | 'unknown';
 
 /** Optimistic pending work is never presented as authoritative success. */
 export function mutationStatusKey(phase: UxMutationPhase): string {
@@ -174,11 +238,15 @@ export function cachePartitionKey(ctx: UxViewContext): string {
 }
 
 /** Any principal/tenant/school change clears caches before first paint. */
-export function mustClearBeforePaint(prev: UxViewContext | null, next: UxViewContext): boolean {
+export function mustClearBeforePaint(
+  prev: UxViewContext | null,
+  next: UxViewContext,
+): boolean {
   return prev === null || cachePartitionKey(prev) !== cachePartitionKey(next);
 }
 
 /** FR-017: the PWA journey subset per profile (none in the first profile). */
-export const UX_PWA_JOURNEYS: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  FIRST_SCHOOL_PORTAL_V1: Object.freeze([]),
-});
+export const UX_PWA_JOURNEYS: Readonly<Record<string, readonly string[]>> =
+  Object.freeze({
+    FIRST_SCHOOL_PORTAL_V1: Object.freeze([]),
+  });

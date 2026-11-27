@@ -11,7 +11,9 @@ import {
   EMP1_USER,
 } from './payroll-test-fixture';
 
-async function refusalOf(fn: () => unknown): Promise<{ status: number; code?: string }> {
+async function refusalOf(
+  fn: () => unknown,
+): Promise<{ status: number; code?: string }> {
   try {
     await fn();
   } catch (err) {
@@ -38,7 +40,9 @@ describe('FR-025: payroll stays disabled until an approved employer profile enab
     });
 
     expect(
-      await refusalOf(() => f.controller.createRun(f.req(PREPARER), createRunDto())),
+      await refusalOf(() =>
+        f.controller.createRun(f.req(PREPARER), createRunDto()),
+      ),
     ).toEqual(DISABLED);
   });
 
@@ -49,7 +53,9 @@ describe('FR-025: payroll stays disabled until an approved employer profile enab
     });
 
     expect(
-      await refusalOf(() => f.controller.createRun(f.req(PREPARER), createRunDto())),
+      await refusalOf(() =>
+        f.controller.createRun(f.req(PREPARER), createRunDto()),
+      ),
     ).toEqual(DISABLED);
   });
 
@@ -69,10 +75,17 @@ describe('FR-025: payroll stays disabled until an approved employer profile enab
 
   it('FR-025: switching the profile off stops every payroll route, while restricted recovery of an initiated payment stays reachable', async () => {
     f = await createPayrollFixture();
-    const { runId } = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    const { runId } = await f.controller.createRun(
+      f.req(PREPARER),
+      createRunDto(),
+    );
     await f.controller.calculate(f.req(PREPARER), runId);
     await f.controller.approve(f.req(APPROVER), runId);
-    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      INITIATE_BODY,
+    );
     const before = await f.controller.paymentSummary(f.req(APPROVER), runId);
 
     process.env.PAYROLL_ENABLED = 'false';

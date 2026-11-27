@@ -56,7 +56,9 @@ export function LifecycleBoundary(
     throw new Error(`Invalid lifecycle operation id: ${operationId}`);
   }
   if (retained !== undefined && !isRetainedPath(retained)) {
-    throw new Error(`Unknown retained lifecycle path class: ${String(retained)}`);
+    throw new Error(
+      `Unknown retained lifecycle path class: ${String(retained)}`,
+    );
   }
   const meta: LifecycleBoundaryMetadata = { operationId, retained };
   return SetMetadata(LIFECYCLE_BOUNDARY_KEY, meta);
@@ -106,25 +108,39 @@ export class LifecycleBoundaryGuard implements CanActivate {
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    if (typeof context.getType === 'function' && context.getType() !== 'http') return true;
+    if (typeof context.getType === 'function' && context.getType() !== 'http')
+      return true;
     const targets = [context.getHandler(), context.getClass()];
-    if (this.reflector.getAllAndOverride<unknown>(IS_PUBLIC_KEY, targets) === true) return true;
-    if (this.reflector.getAllAndOverride<unknown>(RELEASE_AUTHORITY_PROBE_KEY, targets) === true) {
+    if (
+      this.reflector.getAllAndOverride<unknown>(IS_PUBLIC_KEY, targets) === true
+    )
+      return true;
+    if (
+      this.reflector.getAllAndOverride<unknown>(
+        RELEASE_AUTHORITY_PROBE_KEY,
+        targets,
+      ) === true
+    ) {
       return true;
     }
-    const meta = this.reflector.getAllAndOverride<LifecycleBoundaryMetadata | undefined>(
-      LIFECYCLE_BOUNDARY_KEY,
-      targets,
-    );
+    const meta = this.reflector.getAllAndOverride<
+      LifecycleBoundaryMetadata | undefined
+    >(LIFECYCLE_BOUNDARY_KEY, targets);
 
-    const request = context.switchToHttp().getRequest<BoundaryPrincipalRequest>();
+    const request = context
+      .switchToHttp()
+      .getRequest<BoundaryPrincipalRequest>();
     const principal = await resolveBoundaryPrincipal(this.prisma, request);
     if (!principal) return true;
     const tenantId = principal.tenantId;
     if (!tenantId) {
       // A marked dependent operation with no resolvable tenant cannot be
       // evaluated: fail closed. Unmarked tenantless routes are platform routes.
-      if (meta) throw new DomainException(ErrorCode.TENANT_NOT_FOUND, 'Tenant not found');
+      if (meta)
+        throw new DomainException(
+          ErrorCode.TENANT_NOT_FOUND,
+          'Tenant not found',
+        );
       return true;
     }
 
@@ -147,18 +163,33 @@ export class LifecycleBoundaryGuard implements CanActivate {
         now,
       );
       if (admitted) {
-        await auditBoundaryDecision(this.prisma, tenantId, principal.userId, operationId, verdict);
+        await auditBoundaryDecision(
+          this.prisma,
+          tenantId,
+          principal.userId,
+          operationId,
+          verdict,
+        );
         return true;
       }
     }
 
-    const code = verdict.verdict === 'deny' ? verdict.code : codeFor(verdict.boundary, principal.lifecycle);
-    await auditBoundaryDecision(this.prisma, tenantId, principal.userId, operationId, {
-      verdict: 'deny',
-      boundary: verdict.boundary,
-      boundaryId: verdict.boundaryId,
-      code,
-    });
+    const code =
+      verdict.verdict === 'deny'
+        ? verdict.code
+        : codeFor(verdict.boundary, principal.lifecycle);
+    await auditBoundaryDecision(
+      this.prisma,
+      tenantId,
+      principal.userId,
+      operationId,
+      {
+        verdict: 'deny',
+        boundary: verdict.boundary,
+        boundaryId: verdict.boundaryId,
+        code,
+      },
+    );
     throw new DomainException(code, BOUNDARY_MESSAGES[verdict.boundary], {
       boundary: verdict.boundary,
     });
@@ -171,5 +202,7 @@ function codeFor(
 ): ErrorCode {
   if (boundary === 'restriction') return ErrorCode.TENANT_RESTRICTED;
   if (boundary === 'cancellation') return ErrorCode.TENANT_SERVICE_CANCELLED;
-  return lifecycle === 'suspended' ? ErrorCode.TENANT_SUSPENDED : ErrorCode.ENTITLEMENT_OPERATION_SUSPENDED;
+  return lifecycle === 'suspended'
+    ? ErrorCode.TENANT_SUSPENDED
+    : ErrorCode.ENTITLEMENT_OPERATION_SUSPENDED;
 }

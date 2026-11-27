@@ -37,13 +37,18 @@ export class CommercialOfferService {
   constructor(private readonly prisma: PrismaService) {}
 
   async createDraft(actorUserId: string, dto: TenancyLifecycleCreateOfferDto) {
-    if (new Date(dto.valid_to).getTime() <= new Date(dto.valid_from).getTime()) {
+    if (
+      new Date(dto.valid_to).getTime() <= new Date(dto.valid_from).getTime()
+    ) {
       throw new DomainException(
         ErrorCode.VALIDATION_FIELD_INVALID,
         'valid_to must be after valid_from',
       );
     }
-    if ((dto.trial_days === undefined) !== (dto.trial_conversion === undefined)) {
+    if (
+      (dto.trial_days === undefined) !==
+      (dto.trial_conversion === undefined)
+    ) {
       throw new DomainException(
         ErrorCode.VALIDATION_FIELD_INVALID,
         'trial_days and trial_conversion are approved together or not at all',
@@ -95,7 +100,10 @@ export class CommercialOfferService {
       where: { id: offerId },
     });
     if (!offer) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Offer not found');
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Offer not found',
+      );
     }
     if (offer.state === 'approved' && offer.approved_by === actorUserId) {
       return offer; // replay of the same approval
@@ -117,7 +125,9 @@ export class CommercialOfferService {
         { state: offer.state },
       );
     }
-    return this.prisma.commercial_offers.findUniqueOrThrow({ where: { id: offerId } });
+    return this.prisma.commercial_offers.findUniqueOrThrow({
+      where: { id: offerId },
+    });
   }
 
   async listForOperator(query: TenancyLifecycleListOffersQueryDto) {
@@ -135,7 +145,10 @@ export class CommercialOfferService {
   }
 
   /** FR-009: tenant view; absence of a live, addressed offer is "unavailable". */
-  async offersForTenant(tenantId: string, now = new Date()): Promise<TenantOfferView> {
+  async offersForTenant(
+    tenantId: string,
+    now = new Date(),
+  ): Promise<TenantOfferView> {
     const tenant = await this.prisma.tenants.findUnique({
       where: { id: tenantId },
       select: { country_code: true, currency: true },
@@ -156,12 +169,17 @@ export class CommercialOfferService {
       take: 100,
     });
     const latestPerKey = candidates.filter(
-      (o, i) => isOfferLive(o, now) && (i === 0 || candidates[i - 1].offer_key !== o.offer_key),
+      (o, i) =>
+        isOfferLive(o, now) &&
+        (i === 0 || candidates[i - 1].offer_key !== o.offer_key),
     );
     if (latestPerKey.length === 0) return { status: 'unavailable' };
     return {
       status: 'available',
-      offers: latestPerKey.map((offer) => ({ offer, terms_digest: offerTermsDigest(offer) })),
+      offers: latestPerKey.map((offer) => ({
+        offer,
+        terms_digest: offerTermsDigest(offer),
+      })),
     };
   }
 }

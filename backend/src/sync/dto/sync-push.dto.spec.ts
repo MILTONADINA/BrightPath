@@ -1,6 +1,4 @@
-import {
-  filterException as f25Filter,
-} from '../../common/filters/error-envelope.fixture';
+import { filterException as f25Filter } from '../../common/filters/error-envelope.fixture';
 import * as f25Policy from '../../common/graph-native-offline-journeys-policy-helper';
 import { BadRequestException as BadRequestExceptionF25 } from '@nestjs/common';
 import { validate } from 'class-validator';
@@ -32,7 +30,12 @@ describe('feature 25 native offline journeys anchors', () => {
     const r = f25Filter(
       new BadRequestExceptionF25({
         message: 'Validation failed',
-        errors: [{ field: 'table', constraints: { isIn: 'table must be allowlisted' } }],
+        errors: [
+          {
+            field: 'table',
+            constraints: { isIn: 'table must be allowlisted' },
+          },
+        ],
       }),
     );
     expect(r.status).toBe(400);

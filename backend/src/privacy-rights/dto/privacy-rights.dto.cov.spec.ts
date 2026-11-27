@@ -1,7 +1,10 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { PrivacyApplyRestrictionDto, PrivacyListRestrictionsQueryDto } from './privacy-restriction.dto';
+import {
+  PrivacyApplyRestrictionDto,
+  PrivacyListRestrictionsQueryDto,
+} from './privacy-restriction.dto';
 import { PrivacyListRightsCasesQueryDto } from './privacy-rights-case.dto';
 import { PrivacyDecideRightsCaseDto } from './privacy-rights-decision.dto';
 import { PrivacyPrepareRightsExportDto } from './privacy-rights-export.dto';
@@ -17,7 +20,9 @@ describe('privacy rights DTO transforms', () => {
     });
     expect(query.limit).toBe(5);
     expect(query.active_only).toBe(true);
-    const off = plainToInstance(PrivacyListRestrictionsQueryDto, { active_only: 'false' });
+    const off = plainToInstance(PrivacyListRestrictionsQueryDto, {
+      active_only: 'false',
+    });
     expect(off.active_only).toBe(false);
     const apply = plainToInstance(PrivacyApplyRestrictionDto, {
       intent_id: UUID,
@@ -31,7 +36,9 @@ describe('privacy rights DTO transforms', () => {
   });
 
   it('coerces case, decision, export and fulfilment nested objects', () => {
-    const cases = plainToInstance(PrivacyListRightsCasesQueryDto, { limit: '8' });
+    const cases = plainToInstance(PrivacyListRightsCasesQueryDto, {
+      limit: '8',
+    });
     expect(cases.limit).toBe(8);
     const decision = plainToInstance(PrivacyDecideRightsCaseDto, {
       expected_version: 1,
@@ -43,7 +50,9 @@ describe('privacy rights DTO transforms', () => {
     const exp = plainToInstance(PrivacyPrepareRightsExportDto, {
       intent_id: UUID,
       appeal_path: 'write to the school',
-      withholdings: [{ source: 'profile', field: 'name', basis_ref: 'basis-1' }],
+      withholdings: [
+        { source: 'profile', field: 'name', basis_ref: 'basis-1' },
+      ],
     });
     expect(exp.withholdings?.[0].field).toBe('name');
     const correction = plainToInstance(PrivacyAppendCorrectionDto, {

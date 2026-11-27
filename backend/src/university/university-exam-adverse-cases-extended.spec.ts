@@ -62,7 +62,9 @@ describe('FR-022 US-87.13 adverse cases', () => {
         }),
       },
       university_exam_venues: {
-        findFirst: jest.fn().mockResolvedValue({ capacity: 2, is_active: true }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ capacity: 2, is_active: true }),
       },
       university_exam_registrations: {
         findFirst: jest
@@ -71,7 +73,9 @@ describe('FR-022 US-87.13 adverse cases', () => {
       },
       university_exam_seat_reservations: {
         findFirst: jest.fn(({ where }: { where: Row }) =>
-          Promise.resolve(seats.find((s) => s.intent_id === where.intent_id) ?? null),
+          Promise.resolve(
+            seats.find((s) => s.intent_id === where.intent_id) ?? null,
+          ),
         ),
         findMany: jest.fn(() => Promise.resolve([...seats])),
         count: jest.fn(() => Promise.resolve(seats.length)),
@@ -150,7 +154,9 @@ describe('FR-022 US-87.13 adverse cases', () => {
       tenants: { findFirst: jest.fn().mockResolvedValue({ timezone: TZ }) },
       university_exam_venue_evidence: {
         updateMany: jest.fn(({ where }: { where: Row }) => {
-          const row = evidence.find((e) => e.id === where.id && !e.withdrawn_at);
+          const row = evidence.find(
+            (e) => e.id === where.id && !e.withdrawn_at,
+          );
           if (row) row.withdrawn_at = new Date();
           return Promise.resolve({ count: row ? 1 : 0 });
         }),
@@ -178,7 +184,9 @@ describe('FR-022 US-87.13 adverse cases', () => {
         findMany: jest.fn().mockResolvedValue([slot]),
         updateMany: jest.fn(),
       },
-      university_exam_invigilators: { findMany: jest.fn().mockResolvedValue([]) },
+      university_exam_invigilators: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       university_exam_schedule_versions: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn(),
@@ -191,17 +199,26 @@ describe('FR-022 US-87.13 adverse cases', () => {
       'ev-1',
     );
     await expect(
-      new UniversityExamScheduleVersionService(db(prisma)).publishVersion(context, {
-        slot_ids: [SLOT],
-        intent_id: intent(4),
-      }),
-    ).rejects.toThrow('Exam venue lacks current evidence for: safety_inspection');
+      new UniversityExamScheduleVersionService(db(prisma)).publishVersion(
+        context,
+        {
+          slot_ids: [SLOT],
+          intent_id: intent(4),
+        },
+      ),
+    ).rejects.toThrow(
+      'Exam venue lacks current evidence for: safety_inspection',
+    );
     // Prior state kept: the slot was not marked published, no version written,
     // and the withdrawn evidence row is kept (withdrawn, never deleted).
     expect(prisma.university_exam_timetable.updateMany).not.toHaveBeenCalled();
-    expect(prisma.university_exam_schedule_versions.create).not.toHaveBeenCalled();
+    expect(
+      prisma.university_exam_schedule_versions.create,
+    ).not.toHaveBeenCalled();
     expect(prisma.university_exam_venue_evidence.delete).not.toHaveBeenCalled();
-    expect(prisma.university_exam_venue_evidence.deleteMany).not.toHaveBeenCalled();
+    expect(
+      prisma.university_exam_venue_evidence.deleteMany,
+    ).not.toHaveBeenCalled();
     expect(evidence).toHaveLength(4);
     expect(evidence[1].withdrawn_at).toBeInstanceOf(Date);
   });
@@ -234,7 +251,10 @@ describe('FR-022 US-87.13 adverse cases', () => {
       university_exam_invigilator_policies: {
         findFirst: jest
           .fn()
-          .mockResolvedValue({ policy_version: 2, acknowledgment_required: true }),
+          .mockResolvedValue({
+            policy_version: 2,
+            acknowledgment_required: true,
+          }),
       },
       university_exam_invigilator_acknowledgments: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -242,7 +262,10 @@ describe('FR-022 US-87.13 adverse cases', () => {
       $transaction: jest.fn(),
     };
     const lifecycle = new UniversityExamInvigilatorLifecycleService(db(prisma));
-    const service = new UniversityExamInvigilatorReplaceService(db(prisma), lifecycle);
+    const service = new UniversityExamInvigilatorReplaceService(
+      db(prisma),
+      lifecycle,
+    );
     const body = {
       expected_version: 3,
       replacement_staff_id: 'staff-2',
@@ -256,14 +279,20 @@ describe('FR-022 US-87.13 adverse cases', () => {
     await expect(service.replace(context, 'inv-1', body)).rejects.toThrow(
       'Replacement invigilator has no acknowledgment under the policy; replacement refused',
     );
-    prisma.university_exam_invigilator_policies.findFirst.mockResolvedValue(null);
+    prisma.university_exam_invigilator_policies.findFirst.mockResolvedValue(
+      null,
+    );
     await expect(service.replace(context, 'inv-1', body)).rejects.toThrow(
       'Invigilator acknowledgment policy is not configured',
     );
     expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(prisma.university_exam_invigilators.updateMany).not.toHaveBeenCalled();
+    expect(
+      prisma.university_exam_invigilators.updateMany,
+    ).not.toHaveBeenCalled();
     expect(prisma.university_exam_invigilators.create).not.toHaveBeenCalled();
-    expect(prisma.university_exam_invigilator_transitions.create).not.toHaveBeenCalled();
+    expect(
+      prisma.university_exam_invigilator_transitions.create,
+    ).not.toHaveBeenCalled();
     expect(row.lifecycle_status).toBe('confirmed');
   });
 
@@ -291,8 +320,16 @@ describe('FR-022 US-87.13 adverse cases', () => {
     };
     prisma.$transaction = jest.fn((fn: (t: unknown) => unknown) => fn(prisma));
     const service = new UniversityExamAttemptsService(db(prisma));
-    const deferred = { attempt_kind: 'deferred' as const, reason: 'Illness', intent_id: intent(6) };
-    const supplementary = { ...deferred, attempt_kind: 'supplementary' as const, intent_id: intent(7) };
+    const deferred = {
+      attempt_kind: 'deferred' as const,
+      reason: 'Illness',
+      intent_id: intent(6),
+    };
+    const supplementary = {
+      ...deferred,
+      attempt_kind: 'supplementary' as const,
+      intent_id: intent(7),
+    };
 
     const original = await service.recordAttempt(context, REG, deferred);
     await service.recordAttempt(context, REG, deferred);
@@ -315,7 +352,8 @@ describe('FR-022 US-87.13 adverse cases', () => {
       university_exam_registrations: {
         findFirst: jest.fn().mockResolvedValue({ ...registration }),
         updateMany: jest.fn(({ where, data }: { where: Row; data: Row }) => {
-          if (registration.status !== where.status) return Promise.resolve({ count: 0 });
+          if (registration.status !== where.status)
+            return Promise.resolve({ count: 0 });
           registration.status = data.status;
           return Promise.resolve({ count: 1 });
         }),
@@ -377,16 +415,22 @@ describe('FR-022 US-87.13 adverse cases', () => {
       .catch((e: unknown) => e);
     expect(refusal).toBeInstanceOf(DomainException);
     expect((refusal as DomainException).code).toBe(ErrorCode.STATE_CONFLICT);
-    expect(results.university_exam_result_decisions.create).not.toHaveBeenCalled();
+    expect(
+      results.university_exam_result_decisions.create,
+    ).not.toHaveBeenCalled();
   });
 
   it('script custody interruption: the handover gap is recorded attributably and never reconstructed', async () => {
     const gaps: Row[] = [];
     const prisma = {
-      university_exam_timetable: { findFirst: jest.fn().mockResolvedValue({ id: SLOT }) },
+      university_exam_timetable: {
+        findFirst: jest.fn().mockResolvedValue({ id: SLOT }),
+      },
       university_exam_custody_gaps: {
         findFirst: jest.fn(({ where }: { where: Row }) =>
-          Promise.resolve(gaps.find((g) => g.intent_id === where.intent_id) ?? null),
+          Promise.resolve(
+            gaps.find((g) => g.intent_id === where.intent_id) ?? null,
+          ),
         ),
         create: jest.fn(({ data }: { data: Row }) => {
           gaps.push({ ...data });
@@ -425,14 +469,22 @@ describe('FR-022 US-87.13 adverse cases', () => {
 
   it('result supersession: a correction inserts a new version and the prior version stays immutable', async () => {
     const versions: Row[] = [
-      { id: 'version-1', registration_id: REG, result_version: 1, mark_id: 'mark-1' },
+      {
+        id: 'version-1',
+        registration_id: REG,
+        result_version: 1,
+        mark_id: 'mark-1',
+      },
     ];
     const prior = { ...versions[0] };
     const prisma: Row = {
       university_exam_result_versions: {
         findFirst: jest.fn(({ where }: { where: Row }) => {
           if (where.intent_id) return Promise.resolve(null);
-          if (where.id) return Promise.resolve(versions.find((v) => v.id === where.id) ?? null);
+          if (where.id)
+            return Promise.resolve(
+              versions.find((v) => v.id === where.id) ?? null,
+            );
           return Promise.resolve({ result_version: versions.length });
         }),
         create: jest.fn(({ data }: { data: Row }) => {
@@ -444,7 +496,9 @@ describe('FR-022 US-87.13 adverse cases', () => {
         updateMany: jest.fn(),
       },
       university_exam_mark_entries: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'mark-2', registration_id: REG }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'mark-2', registration_id: REG }),
       },
       university_exam_grading_policies: {
         findFirst: jest.fn().mockResolvedValue({
@@ -455,39 +509,49 @@ describe('FR-022 US-87.13 adverse cases', () => {
         }),
       },
       university_exam_result_approvals: {
-        findMany: jest.fn().mockResolvedValue([{ approval_kind: 'moderation' }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ approval_kind: 'moderation' }]),
       },
       security_audit_log: { create: jest.fn() },
     };
     prisma.$transaction = jest.fn((fn: (t: unknown) => unknown) => fn(prisma));
-    const corrected = (await new UniversityExamResultsPublishService(db(prisma)).correct(
-      context,
-      'version-1',
-      {
-        intent_id: intent(13),
-        mark_id: 'mark-2',
-        correction_reason: 'Remark after appeal',
-        transcript_source_ref: 'transcript-line-4',
-        gpa_source_ref: 'gpa-run-9',
-      },
-    )) as Row;
+    const corrected = (await new UniversityExamResultsPublishService(
+      db(prisma),
+    ).correct(context, 'version-1', {
+      intent_id: intent(13),
+      mark_id: 'mark-2',
+      correction_reason: 'Remark after appeal',
+      transcript_source_ref: 'transcript-line-4',
+      gpa_source_ref: 'gpa-run-9',
+    })) as Row;
     expect(corrected).toMatchObject({
       result_version: 2,
       supersedes_id: 'version-1',
       transcript_source_ref: 'transcript-line-4',
     });
     expect(versions[0]).toEqual(prior);
-    expect(prisma.university_exam_result_versions.update).not.toHaveBeenCalled();
-    expect(prisma.university_exam_result_versions.updateMany).not.toHaveBeenCalled();
+    expect(
+      prisma.university_exam_result_versions.update,
+    ).not.toHaveBeenCalled();
+    expect(
+      prisma.university_exam_result_versions.updateMany,
+    ).not.toHaveBeenCalled();
     expect(prisma.security_audit_log.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ event_type: 'university.exam_result.corrected' }),
+        data: expect.objectContaining({
+          event_type: 'university.exam_result.corrected',
+        }),
       }),
     );
   });
 
   it('acceptance proof: a slip or admission number is never acceptance proof', async () => {
-    const registration: Row = { id: REG, status: 'cancelled', student_id: STUDENT };
+    const registration: Row = {
+      id: REG,
+      status: 'cancelled',
+      student_id: STUDENT,
+    };
     const prisma: Row = {
       tenants: { findFirst: jest.fn().mockResolvedValue({ timezone: TZ }) },
       university_exam_registrations: {
@@ -496,23 +560,29 @@ describe('FR-022 US-87.13 adverse cases', () => {
         updateMany: jest.fn(),
       },
       university_exam_slips: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'slip-1', registration_id: REG }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'slip-1', registration_id: REG }),
         create: jest.fn(),
       },
     };
     const service = new UniversityExamSlipsService(db(prisma));
     // A previously issued slip replays as a record only; it does not revive a
     // cancelled registration or change any status.
-    await expect(service.issueSlip(context, REG, { intent_id: intent(14) })).resolves.toEqual({
+    await expect(
+      service.issueSlip(context, REG, { intent_id: intent(14) }),
+    ).resolves.toEqual({
       id: 'slip-1',
       registration_id: REG,
     });
     prisma.university_exam_slips.findFirst.mockResolvedValue(null);
-    await expect(service.issueSlip(context, REG, { intent_id: intent(15) })).rejects.toThrow(
-      'A slip needs an approved registration',
-    );
+    await expect(
+      service.issueSlip(context, REG, { intent_id: intent(15) }),
+    ).rejects.toThrow('A slip needs an approved registration');
     expect(prisma.university_exam_registrations.update).not.toHaveBeenCalled();
-    expect(prisma.university_exam_registrations.updateMany).not.toHaveBeenCalled();
+    expect(
+      prisma.university_exam_registrations.updateMany,
+    ).not.toHaveBeenCalled();
     expect(registration.status).toBe('cancelled');
 
     // In the adverse-suite gate a card, admission number or rendered transcript

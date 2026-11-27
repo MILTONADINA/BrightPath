@@ -11,6 +11,8 @@ describe('job operation policy gaps', () => {
 
   it('treats a non-error as determinate', () => {
     expect(isIndeterminateError('timeout')).toBe(false);
-    expect(isIndeterminateError(new Error('timeout talking to upstream'))).toBe(true);
+    expect(isIndeterminateError(new Error('timeout talking to upstream'))).toBe(
+      true,
+    );
   });
 });

@@ -19,7 +19,10 @@ import {
   type AlumniJcActor,
   type AlumniJcDeps,
 } from './alumni-jobs-community.ports';
-import { checkJobDestination, recordDestinationValidation } from './alumni-job-destination.helper';
+import {
+  checkJobDestination,
+  recordDestinationValidation,
+} from './alumni-job-destination.helper';
 
 /**
  * FR-001 / FR-002 / FR-003 posting lifecycle: draft by a verified poster with
@@ -29,7 +32,10 @@ import { checkJobDestination, recordDestinationValidation } from './alumni-job-d
  */
 
 /** FR-002 / FR-004 / US-47.1 server-side guards; the whitelist pipe refuses first. */
-export function assertNoForbiddenPostingKeys(tenantId: string, body: unknown): void {
+export function assertNoForbiddenPostingKeys(
+  tenantId: string,
+  body: unknown,
+): void {
   if (findForbiddenKeys(body, FORBIDDEN_APPLICATION_KEYS).length > 0) {
     throw new DomainException(
       ErrorCode.ALUMNI_APPLICATION_UNSUPPORTED,
@@ -62,29 +68,55 @@ export async function createJobPosting(
   const org = body.organization_id;
   await requireCapability(deps, actor, org, 'alumni.job.post');
   if (!(await deps.ports.posterVerified(actor.tenantId, actor.userId, org))) {
-    throw new DomainException(ErrorCode.ALUMNI_JOB_POSTER_UNVERIFIED, 'Poster is not verified');
+    throw new DomainException(
+      ErrorCode.ALUMNI_JOB_POSTER_UNVERIFIED,
+      'Poster is not verified',
+    );
   }
   const expiresAt = new Date(body.expires_at);
   if (!(expiresAt.getTime() > now.getTime())) {
-    throw new DomainException(ErrorCode.ALUMNI_JOB_EXPIRY_INVALID, 'Expiry must be in the future');
+    throw new DomainException(
+      ErrorCode.ALUMNI_JOB_EXPIRY_INVALID,
+      'Expiry must be in the future',
+    );
   }
-  if (body.audience_graduation_years.length + body.audience_programme_ids.length === 0) {
-    throw new DomainException(ErrorCode.VALIDATION_FIELD_REQUIRED, 'An audience is required');
+  if (
+    body.audience_graduation_years.length +
+      body.audience_programme_ids.length ===
+    0
+  ) {
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_REQUIRED,
+      'An audience is required',
+    );
   }
   const digest = alumniIntentDigest('alumni.job.post', actor, null, body);
   const prior = replayOrRefuse(
     await deps.prisma.alumni_job_postings.findFirst({
-      where: { tenant_id: actor.tenantId, organization_id: org, intent_id: body.intent_id },
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: org,
+        intent_id: body.intent_id,
+      },
     }),
     digest,
   );
   if (prior) return projectPostingForStaff(prior);
 
-  const verdict = await checkJobDestination(deps.ports, actor.tenantId, org, body.destination_url);
+  const verdict = await checkJobDestination(
+    deps.ports,
+    actor.tenantId,
+    org,
+    body.destination_url,
+  );
   if (!verdict.ok) {
-    throw new DomainException(ErrorCode.ALUMNI_JOB_DESTINATION_INVALID, 'Destination refused', {
-      reason: verdict.reason,
-    });
+    throw new DomainException(
+      ErrorCode.ALUMNI_JOB_DESTINATION_INVALID,
+      'Destination refused',
+      {
+        reason: verdict.reason,
+      },
+    );
   }
   const posting = await deps.prisma.$transaction(async (tx) => {
     const validation = await recordDestinationValidation(
@@ -140,12 +172,29 @@ export async function moderateJobPosting(
   const posting = await deps.prisma.alumni_job_postings.findFirst({
     where: { id: postingId, tenant_id: actor.tenantId },
   });
-  if (!posting) throw new DomainException(ErrorCode.ALUMNI_JOB_NOT_FOUND, 'Posting not found');
-  await requireCapability(deps, actor, posting.organization_id, 'alumni.job.moderate');
+  if (!posting)
+    throw new DomainException(
+      ErrorCode.ALUMNI_JOB_NOT_FOUND,
+      'Posting not found',
+    );
+  await requireCapability(
+    deps,
+    actor,
+    posting.organization_id,
+    'alumni.job.moderate',
+  );
   if (!canModerate(posting.poster_user_id, actor.userId)) {
-    throw new DomainException(ErrorCode.ALUMNI_JOB_SELF_MODERATION, 'A poster cannot moderate their own posting');
+    throw new DomainException(
+      ErrorCode.ALUMNI_JOB_SELF_MODERATION,
+      'A poster cannot moderate their own posting',
+    );
   }
-  const digest = alumniIntentDigest('alumni.job.moderate', actor, postingId, body);
+  const digest = alumniIntentDigest(
+    'alumni.job.moderate',
+    actor,
+    postingId,
+    body,
+  );
   const prior = replayOrRefuse(
     await deps.prisma.alumni_job_moderation_decisions.findFirst({
       where: {
@@ -156,7 +205,12 @@ export async function moderateJobPosting(
     }),
     digest,
   );
-  if (prior) return { posting_id: postingId, decision: prior.decision, version: prior.posting_version + 1 };
+  if (prior)
+    return {
+      posting_id: postingId,
+      decision: prior.decision,
+      version: prior.posting_version + 1,
+    };
 
   let destinationResult = posting.destination_result;
   if (body.decision === 'APPROVED') {
@@ -168,9 +222,13 @@ export async function moderateJobPosting(
     );
     destinationResult = verdict.ok ? 'VALID' : 'DENIED';
     if (!verdict.ok) {
-      throw new DomainException(ErrorCode.ALUMNI_JOB_DESTINATION_INVALID, 'Destination refused', {
-        reason: verdict.reason,
-      });
+      throw new DomainException(
+        ErrorCode.ALUMNI_JOB_DESTINATION_INVALID,
+        'Destination refused',
+        {
+          reason: verdict.reason,
+        },
+      );
     }
   }
   return deps.prisma.$transaction(async (tx) => {
@@ -189,7 +247,10 @@ export async function moderateJobPosting(
       },
     });
     if (updated.count !== 1) {
-      throw new DomainException(ErrorCode.ALUMNI_JOB_VERSION_CONFLICT, 'Posting changed since it was read');
+      throw new DomainException(
+        ErrorCode.ALUMNI_JOB_VERSION_CONFLICT,
+        'Posting changed since it was read',
+      );
     }
     await tx.alumni_job_moderation_decisions.create({
       data: {
@@ -214,7 +275,11 @@ export async function moderateJobPosting(
       },
       { tx },
     );
-    return { posting_id: postingId, decision: body.decision, version: body.expected_version + 1 };
+    return {
+      posting_id: postingId,
+      decision: body.decision,
+      version: body.expected_version + 1,
+    };
   });
 }
 

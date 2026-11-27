@@ -180,7 +180,9 @@ it('BP-BLUEPRINT-0501-001 BP-BLUEPRINT-0501-AC-001: A group-root admin without a
     detail.getSchoolParents(user, SCHOOL_ID, scoped([F62A.LEAF_A])),
   ).resolves.toEqual([]);
 
-  const restore = f62OverrideAuthority({ [F62OPS.NETWORK_REPORT_READ]: ['org_admin'] });
+  const restore = f62OverrideAuthority({
+    [F62OPS.NETWORK_REPORT_READ]: ['org_admin'],
+  });
   try {
     const authority = F62A.createAuthorityPrisma();
     F62A.grantRole(authority, ADMIN, F62A.GROUP_ROOT, 'org_admin');

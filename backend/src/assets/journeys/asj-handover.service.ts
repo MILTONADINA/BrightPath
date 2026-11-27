@@ -18,7 +18,10 @@ import {
   isUniqueViolation,
   staleCustody,
 } from './asj-handover.helper';
-import { applyAcknowledgement, expireHandover } from './asj-handover-ack.helper';
+import {
+  applyAcknowledgement,
+  expireHandover,
+} from './asj-handover-ack.helper';
 import type {
   AssetJourneyAcknowledgementDto,
   AssetJourneyHandoverDto,
@@ -30,7 +33,11 @@ import type {
 export class AssetJourneyHandoverService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async reserve(actorId: string, assetId: string, dto: AssetJourneyReservationDto) {
+  async reserve(
+    actorId: string,
+    assetId: string,
+    dto: AssetJourneyReservationDto,
+  ) {
     const scope = await resolveJourneyScope(
       this.prisma,
       actorId,
@@ -47,7 +54,8 @@ export class AssetJourneyHandoverService {
       where: { ...where, id: assetId },
       select: { custody_version: true, status: true },
     });
-    if (!asset) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
+    if (!asset)
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
     const outOfService = await this.prisma.maintenance_out_of_service.count({
       where: { ...where, asset_id: assetId, state: 'ACTIVE' },
     });
@@ -66,7 +74,13 @@ export class AssetJourneyHandoverService {
             request_digest: digest,
           },
         });
-        await writeJourneyAudit(tx, scope, 'asset.reservation.created', 'asset', assetId);
+        await writeJourneyAudit(
+          tx,
+          scope,
+          'asset.reservation.created',
+          'asset',
+          assetId,
+        );
         return row;
       });
     } catch (error) {
@@ -91,10 +105,16 @@ export class AssetJourneyHandoverService {
     const reservation = await this.prisma.asset_reservations.findFirst({
       where: { ...where, id: dto.reservationId },
     });
-    if (!reservation) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
+    if (!reservation)
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
     return this.prisma.$transaction(async (tx) => {
       const moved = await tx.asset_reservations.updateMany({
-        where: { ...where, id: reservation.id, state: 'RESERVED', state_version: reservation.state_version },
+        where: {
+          ...where,
+          id: reservation.id,
+          state: 'RESERVED',
+          state_version: reservation.state_version,
+        },
         data: {
           state: 'HANDED_OVER',
           approved_by: actorId,
@@ -103,7 +123,10 @@ export class AssetJourneyHandoverService {
         },
       });
       if (moved.count !== 1) {
-        throw new DomainException(ErrorCode.ASSET_HANDOVER_CONFLICT, 'Reservation is not open.');
+        throw new DomainException(
+          ErrorCode.ASSET_HANDOVER_CONFLICT,
+          'Reservation is not open.',
+        );
       }
       const row = await tx.asset_handovers.create({
         data: {
@@ -118,7 +141,13 @@ export class AssetJourneyHandoverService {
           request_digest: intentDigest({ ...dto }),
         },
       });
-      await writeJourneyAudit(tx, scope, 'asset.handover.created', 'asset_handover', row.id);
+      await writeJourneyAudit(
+        tx,
+        scope,
+        'asset.handover.created',
+        'asset_handover',
+        row.id,
+      );
       return row;
     });
   }
@@ -134,7 +163,8 @@ export class AssetJourneyHandoverService {
     const handover = await this.prisma.asset_handovers.findFirst({
       where: { ...where, handover_id: handoverId },
     });
-    if (!handover) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
+    if (!handover)
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
     const decision = decideAcknowledgement(handover, actorId, new Date());
     if (decision.kind === 'REPLAY') {
       return this.prisma.asset_handover_acks.findFirst({
@@ -152,12 +182,16 @@ export class AssetJourneyHandoverService {
   }
 
   /** The recipient needs no stage capability: only tenant and leaf membership. */
-  private async recipientScope(actorId: string, organizationId: string): Promise<JourneyScope> {
+  private async recipientScope(
+    actorId: string,
+    organizationId: string,
+  ): Promise<JourneyScope> {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: actorId },
       select: { tenant_id: true },
     });
-    if (!profile?.tenant_id) throw new ForbiddenException('The caller has no tenant');
+    if (!profile?.tenant_id)
+      throw new ForbiddenException('The caller has no tenant');
     return { tenantId: profile.tenant_id, organizationId, actorId };
   }
 }

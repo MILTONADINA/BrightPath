@@ -46,12 +46,16 @@ export function decideMfaPolicy(
   proofMode: MfaProofMode | undefined,
   targetUserIdParam: string | undefined,
 ): 'allow' | 'deny' {
-  const proven = !!snapshot.mfa.factor?.verifiedAtMs && snapshot.mfa.sessionProven;
+  const proven =
+    !!snapshot.mfa.factor?.verifiedAtMs && snapshot.mfa.sessionProven;
   // targetUserIdParam is kept for the decorator contract; with no bootstrap
   // bypass left, every proof mode needs the caller's own elevation.
   void targetUserIdParam;
   if (proofMode) return proven ? 'allow' : 'deny';
-  if (principalRequiresMfa(snapshot.roleRows) || snapshot.mfa.grantRequiresMfa === true) {
+  if (
+    principalRequiresMfa(snapshot.roleRows) ||
+    snapshot.mfa.grantRequiresMfa === true
+  ) {
     return proven ? 'allow' : 'deny';
   }
   if (!snapshot.principalTenantId || !snapshot.mfa.requireMfa) return 'allow';
@@ -132,9 +136,9 @@ export class MfaPolicyGuard implements CanActivate {
     ]);
     if (isPublic) return true;
 
-    const request = context.switchToHttp().getRequest<
-      Request & { params?: { userId?: string } }
-    >();
+    const request = context
+      .switchToHttp()
+      .getRequest<Request & { params?: { userId?: string } }>();
 
     // FR-014: every input below (tenant, require_mfa, the actor's verified
     // factor and the current session's proof) comes from the request's ONE
@@ -149,7 +153,9 @@ export class MfaPolicyGuard implements CanActivate {
       // Fail CLOSED. A settings/factor lookup can fail while an unrelated API
       // dependency still works; allowing the request turns that partial outage
       // into a concrete mandatory-MFA bypass for password-only bearer tokens.
-      this.logger.error(`MFA policy check could not be evaluated: ${error.reason}`);
+      this.logger.error(
+        `MFA policy check could not be evaluated: ${error.reason}`,
+      );
       throw new ServiceUnavailableException({
         statusCode: 503,
         error: 'Service Unavailable',
@@ -161,7 +167,11 @@ export class MfaPolicyGuard implements CanActivate {
     // Answering 403 MFA_REQUIRED here would leak that the tenant enforces MFA.
     if (!snapshot) return true;
     const userId = snapshot.subjectId;
-    const verdict = decideMfaPolicy(snapshot, proofMode, request.params?.userId);
+    const verdict = decideMfaPolicy(
+      snapshot,
+      proofMode,
+      request.params?.userId,
+    );
     if (verdict === 'allow') return true;
 
     this.logger.warn(

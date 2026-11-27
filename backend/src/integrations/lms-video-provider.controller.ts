@@ -35,7 +35,8 @@ import { LmsVideoProviderProfileService } from './lms-video-provider-profile.ser
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({
-  description: 'LMS.VIDEO.CAPABILITY_NOT_GRANTED (deny-by-default; no existence leak)',
+  description:
+    'LMS.VIDEO.CAPABILITY_NOT_GRANTED (deny-by-default; no existence leak)',
   type: LmsVideoProviderErrorDto,
 })
 @Controller('integrations/video')
@@ -50,11 +51,13 @@ export class LmsVideoProviderController {
       'Video operation approval status: each operation with present and missing evidence (read-only)',
   })
   @ApiOkResponse({
-    description: 'One entry per operation; disabled unless the signed release profile lists it',
+    description:
+      'One entry per operation; disabled unless the signed release profile lists it',
     type: LmsVideoProviderProfileResponseDto,
   })
   @ApiBadRequestResponse({
-    description: 'VALIDATION.FIELD_INVALID or VALIDATION.FIELD_REQUIRED (organization_id)',
+    description:
+      'VALIDATION.FIELD_INVALID or VALIDATION.FIELD_REQUIRED (organization_id)',
     type: LmsVideoProviderErrorDto,
   })
   async profile(

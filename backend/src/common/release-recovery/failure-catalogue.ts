@@ -72,7 +72,9 @@ const DENIED = 'Affected operations denied';
 function record(
   fields: Omit<
     ReleaseFailureRecord,
-    'receipt_immutable' | 'enables_new_operations' | 'treats_unavailability_as_healthy'
+    | 'receipt_immutable'
+    | 'enables_new_operations'
+    | 'treats_unavailability_as_healthy'
   >,
 ): ReleaseFailureRecord {
   return Object.freeze({
@@ -91,7 +93,8 @@ export const RELEASE_FAILURE_CATALOGUE: Readonly<
     detection_signal: 'bad rollout signal for the exact manifest/scope',
     metric: PROFILE_INVALID_OR_EXPIRED_TOTAL,
     authority: 'EMERGENCY_SUSPENSION_AUTHORITY',
-    bounded_containment: 'ENABLED -> SUSPENDED for the exact manifest/scope only',
+    bounded_containment:
+      'ENABLED -> SUSPENDED for the exact manifest/scope only',
     reconciliation: 'in-flight effects resolved by existing intent/effect id',
     recovery_decision: 'ROLL_FORWARD_OR_BACK_PER_REHEARSED_PLAN',
     user_communication: PAUSED,
@@ -103,8 +106,10 @@ export const RELEASE_FAILURE_CATALOGUE: Readonly<
     detection_signal: 'operator-declared incident on named operations',
     metric: null,
     authority: 'EMERGENCY_SUSPENSION_AUTHORITY',
-    bounded_containment: 'remove named operations only; never add; review-by instant',
-    reconciliation: 'least-privilege reconciliation of already-admitted effects',
+    bounded_containment:
+      'remove named operations only; never add; review-by instant',
+    reconciliation:
+      'least-privilege reconciliation of already-admitted effects',
     recovery_decision: 'RESTORE_ADMITTED_SUCCESSOR_PAIR',
     user_communication: DENIED,
     operator_communication: 'incident notice with review-by instant',
@@ -115,11 +120,13 @@ export const RELEASE_FAILURE_CATALOGUE: Readonly<
     detection_signal: 'verifier refusal or key-registry compromise signal',
     metric: PROFILE_INVALID_OR_EXPIRED_TOTAL,
     authority: 'COMPROMISE_RECOVERY_ROOT_AUTHORITY',
-    bounded_containment: 'emergency suspension; affected new admissions prevented',
+    bounded_containment:
+      'emergency suspension; affected new admissions prevented',
     reconciliation: 'least-privilege reconciliation; evidence preserved',
     recovery_decision: 'RESTORE_ADMITTED_SUCCESSOR_PAIR',
     user_communication: PAUSED,
-    operator_communication: 'compromise incident; known-good trust root retained',
+    operator_communication:
+      'compromise incident; known-good trust root retained',
     receipt_kind: 'COMPROMISE_RECOVERY_RECEIPT',
   }),
   CORRUPT_CATALOGUE: record({
@@ -148,7 +155,8 @@ export const RELEASE_FAILURE_CATALOGUE: Readonly<
   }),
   MIGRATION_FAILURE: record({
     failure: 'MIGRATION_FAILURE',
-    detection_signal: 'deployment signal: migration step failed or incompatible',
+    detection_signal:
+      'deployment signal: migration step failed or incompatible',
     metric: null,
     authority: 'ORDINARY_PROMOTION_AUTHORITY',
     bounded_containment: 'operations depending on the migration denied',

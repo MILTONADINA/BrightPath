@@ -17,13 +17,19 @@ describe('Feature 96 FR-008 (BP-INVITATION-REVOKE-001): revoke and accept ordere
     expect(text).toContain("status = 'pending'");
     expect(text).toContain('expires_at > now()');
     expect(text).toContain('invitation_token =');
-    expect(text).toContain('floor(extract(epoch FROM updated_at) * 1000)::bigint =');
-    expect(sql.values).toEqual(expect.arrayContaining([INVITATION, TENANT, BASE_VERSION]));
+    expect(text).toContain(
+      'floor(extract(epoch FROM updated_at) * 1000)::bigint =',
+    );
+    expect(sql.values).toEqual(
+      expect.arrayContaining([INVITATION, TENANT, BASE_VERSION]),
+    );
   });
 
   it('when the CAS loses (accept won first) revoke fails generically and records no revocation', async () => {
     const { service, tx } = revokePrisma({ casWins: false });
-    await expect(service.revoke(actor, INVITATION, revokeBody)).rejects.toMatchObject({
+    await expect(
+      service.revoke(actor, INVITATION, revokeBody),
+    ).rejects.toMatchObject({
       code: 'INVITATION.NOT_REVOCABLE',
     });
     expect(tx.invitation_revocations.create).not.toHaveBeenCalled();
@@ -32,17 +38,27 @@ describe('Feature 96 FR-008 (BP-INVITATION-REVOKE-001): revoke and accept ordere
 
   it('accept claims only a still-pending row, so a revoked invitation can never be claimed', async () => {
     const tx = {
-      user_invitations_v2: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      user_invitations_v2: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
       organizations: { findFirst: jest.fn() },
     };
     await expect(
       claimInvitation(
         tx as never,
-        { id: INVITATION, tenant_id: TENANT, organization_id: null, role: 'principal', email: 'a@b.c' },
+        {
+          id: INVITATION,
+          tenant_id: TENANT,
+          organization_id: null,
+          role: 'principal',
+          email: 'a@b.c',
+        },
         'digest',
         new Date(),
       ),
     ).rejects.toThrow();
-    expect(tx.user_invitations_v2.updateMany.mock.calls[0][0].where.status).toBe('pending');
+    expect(
+      tx.user_invitations_v2.updateMany.mock.calls[0][0].where.status,
+    ).toBe('pending');
   });
 });

@@ -14,11 +14,17 @@ import {
 
 /** Publish a new class/cohort in exactly one published academic period (FR-005). */
 export class RecordBoundaryCohortPublishDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a replay returns the same version' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a replay returns the same version',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Published calendar version (the academic period)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Published calendar version (the academic period)',
+  })
   @IsUUID()
   calendar_version_id!: string;
 
@@ -44,7 +50,11 @@ export class RecordBoundaryCohortPublishDto {
 
 /** Supersede the current version of one cohort identity (FR-005). */
 export class RecordBoundaryCohortSupersedeDto extends RecordBoundaryCohortPublishDto {
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version number the editor reviewed' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Version number the editor reviewed',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -65,7 +75,10 @@ export class RecordBoundaryCohortListQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Cursor: id of the last item of the previous page' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Cursor: id of the last item of the previous page',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;

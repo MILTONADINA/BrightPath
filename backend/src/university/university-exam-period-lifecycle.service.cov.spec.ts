@@ -16,14 +16,25 @@ describe('UniversityExamPeriodLifecycleService.publish race', () => {
     const prisma = {
       university_exam_periods: {
         findFirst: jest.fn().mockResolvedValue(period),
-        updateMany: jest.fn().mockRejectedValue(
-          new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' }),
-        ),
+        updateMany: jest
+          .fn()
+          .mockRejectedValue(
+            new Prisma.PrismaClientKnownRequestError('dup', {
+              code: 'P2002',
+              clientVersion: 'test',
+            }),
+          ),
       },
     };
     const service = new UniversityExamPeriodLifecycleService(prisma as never);
     await expect(
-      service.publish({ tenantId: 'tenant-1', organizationScope: { tenantWide: true, organizationIds: [] } } as never, 'period-1'),
+      service.publish(
+        {
+          tenantId: 'tenant-1',
+          organizationScope: { tenantWide: true, organizationIds: [] },
+        } as never,
+        'period-1',
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 });

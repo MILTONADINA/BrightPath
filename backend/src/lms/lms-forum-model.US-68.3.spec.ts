@@ -10,7 +10,10 @@ import {
   replyRow,
   teacher,
 } from './lms-forum-model-fixtures.spec-helper';
-import { applyEndorsement, refuseSafeguardingReveal } from './lms-forum-endorse.helper';
+import {
+  applyEndorsement,
+  refuseSafeguardingReveal,
+} from './lms-forum-endorse.helper';
 
 const codeOf = (e: unknown) => (e as DomainException).code;
 
@@ -18,14 +21,24 @@ describe('US-68.3 a teacher title never endorses or reveals safeguarding', () =>
   it('a teacher without the endorse capability is denied with no state change', async () => {
     const prisma = prismaMock();
     prisma.lms_replies.findFirst.mockResolvedValue(replyRow());
-    prisma.lms_topics.findFirst.mockResolvedValue({ forum_id: 'f', moderation_state: 'visible' });
+    prisma.lms_topics.findFirst.mockResolvedValue({
+      forum_id: 'f',
+      moderation_state: 'visible',
+    });
     prisma.$queryRaw.mockResolvedValue([forumRow()]);
-    const err = await applyEndorsement(prisma as any, NO_GRANTS, teacher, 'endorse', REPLY, {
-      reply_version: 1,
-      base_version: 1,
-      reason: 'good answer',
-      intent_id: 'intent-5001',
-    }).catch((e) => e);
+    const err = await applyEndorsement(
+      prisma as any,
+      NO_GRANTS,
+      teacher,
+      'endorse',
+      REPLY,
+      {
+        reply_version: 1,
+        base_version: 1,
+        reason: 'good answer',
+        intent_id: 'intent-5001',
+      },
+    ).catch((e) => e);
     expect(codeOf(err)).toBe(ErrorCode.CAPABILITY_REQUIRED);
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(prisma.lms_replies.updateMany).not.toHaveBeenCalled();

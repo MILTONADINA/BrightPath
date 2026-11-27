@@ -33,9 +33,7 @@ describe('US-01.3 approved-only bulk attendance', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prisma = configuredPrismaMock();
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
   });
 
   it('a bulk present request while disabled marks nobody and messages nobody', async () => {

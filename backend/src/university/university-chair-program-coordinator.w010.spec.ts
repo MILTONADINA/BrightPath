@@ -47,24 +47,54 @@ describe('BP-TERTIARY-UNIT-APPOINT-001', () => {
   const UNIT_V = t62.intent(6001);
   const ASSIGNMENT = t62.intent(6002);
   const reader = (valid: boolean): AssignmentReader62 => ({
-    currentAssignment: jest.fn().mockResolvedValue(
-      valid ? { id: ASSIGNMENT, effectiveFrom: new Date('2026-01-01'), effectiveTo: null } : null,
-    ),
+    currentAssignment: jest
+      .fn()
+      .mockResolvedValue(
+        valid
+          ? {
+              id: ASSIGNMENT,
+              effectiveFrom: new Date('2026-01-01'),
+              effectiveTo: null,
+            }
+          : null,
+      ),
   });
   const policy = {
-    evaluate: jest.fn().mockResolvedValue({ qualified: true, conflictFree: true, policyRef: 'office-policy-v2' }),
+    evaluate: jest
+      .fn()
+      .mockResolvedValue({
+        qualified: true,
+        conflictFree: true,
+        policyRef: 'office-policy-v2',
+      }),
   };
 
   it('BP-TERTIARY-UNIT-APPOINT-AC-001: An appointment is a fact that grants nothing and is rechecked', async () => {
     const prisma = t62.tertiaryPrisma();
     prisma.faculty_versions.findFirst
-      .mockResolvedValueOnce({ stable_id: t62.FACULTY, publication_state: 'published' })
+      .mockResolvedValueOnce({
+        stable_id: t62.FACULTY,
+        publication_state: 'published',
+      })
       .mockResolvedValueOnce({ id: UNIT_V });
     prisma.staff.findFirst.mockResolvedValue({ id: t62.STAFF });
-    prisma.academic_office_appointments.create.mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-      Promise.resolve({ id: t62.intent(6100), created_at: new Date(), ended_at: null, ended_by: null, end_reason: null, ...data }),
+    prisma.academic_office_appointments.create.mockImplementation(
+      ({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({
+          id: t62.intent(6100),
+          created_at: new Date(),
+          ended_at: null,
+          ended_by: null,
+          end_reason: null,
+          ...data,
+        }),
     );
-    const service = new Appointments62(prisma as unknown as Prisma62, t62.allowAllGrants(), policy as never, reader(true));
+    const service = new Appointments62(
+      prisma as unknown as Prisma62,
+      t62.allowAllGrants(),
+      policy as never,
+      reader(true),
+    );
 
     // A fact bound to the exact published unit and staff-to-leaf assignment.
     const view = await service.record(ctx, {
@@ -86,11 +116,19 @@ describe('BP-TERTIARY-UNIT-APPOINT-001', () => {
       }),
     });
     // ...that creates or changes no grant.
-    const data = prisma.academic_office_appointments.create.mock.calls[0][0].data;
-    expect(Object.keys(data).filter((k) => /grant|role|permission|capabilit/i.test(k))).toEqual([]);
+    const data =
+      prisma.academic_office_appointments.create.mock.calls[0][0].data;
+    expect(
+      Object.keys(data).filter((k) =>
+        /grant|role|permission|capabilit/i.test(k),
+      ),
+    ).toEqual([]);
     expect(view.authority_effect).toBe('none');
     expect(prisma.audit_logs.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ action: 'appointment.recorded', changes: expect.objectContaining({ grants_changed: 0 }) }),
+      data: expect.objectContaining({
+        action: 'appointment.recorded',
+        changes: expect.objectContaining({ grants_changed: 0 }),
+      }),
     });
 
     // Rechecked at the protected boundary: no current fact, or a lost
@@ -103,16 +141,32 @@ describe('BP-TERTIARY-UNIT-APPOINT-001', () => {
       unitStableId: t62.FACULTY,
     };
     const recheck = t62.tertiaryPrisma();
-    await t62.expectCode(assertCurrentOffice62(recheck as never, reader(true), office), 'TERTIARY.OFFICE.NOT_HELD');
+    await t62.expectCode(
+      assertCurrentOffice62(recheck as never, reader(true), office),
+      'TERTIARY.OFFICE.NOT_HELD',
+    );
     recheck.academic_office_appointments.findFirst
-      .mockResolvedValueOnce({ id: t62.intent(6200), staff_assignment_id: ASSIGNMENT })
+      .mockResolvedValueOnce({
+        id: t62.intent(6200),
+        staff_assignment_id: ASSIGNMENT,
+      })
       .mockResolvedValueOnce(null);
-    await expect(assertCurrentOffice62(recheck as never, reader(true), office)).resolves.toBe(t62.intent(6200));
+    await expect(
+      assertCurrentOffice62(recheck as never, reader(true), office),
+    ).resolves.toBe(t62.intent(6200));
     recheck.academic_office_appointments.findFirst
-      .mockResolvedValueOnce({ id: t62.intent(6200), staff_assignment_id: ASSIGNMENT })
+      .mockResolvedValueOnce({
+        id: t62.intent(6200),
+        staff_assignment_id: ASSIGNMENT,
+      })
       .mockResolvedValueOnce(null);
-    await t62.expectCode(assertCurrentOffice62(recheck as never, reader(false), office), 'TERTIARY.OFFICE.NOT_HELD');
-    expect(recheck.academic_office_appointments.findFirst.mock.calls[0][0].where).toMatchObject({
+    await t62.expectCode(
+      assertCurrentOffice62(recheck as never, reader(false), office),
+      'TERTIARY.OFFICE.NOT_HELD',
+    );
+    expect(
+      recheck.academic_office_appointments.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({
       tenant_id: t62.TENANT,
       organization_id: t62.SCHOOL_A,
       ended_at: null,

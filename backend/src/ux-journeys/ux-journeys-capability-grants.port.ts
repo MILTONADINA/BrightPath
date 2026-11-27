@@ -21,9 +21,7 @@ export interface UxJourneysCapabilityGrantPort {
 
 /** Default source: nothing is granted until an owner-approved source replaces it. */
 @Injectable()
-export class DenyAllUxJourneysCapabilityGrants
-  implements UxJourneysCapabilityGrantPort
-{
+export class DenyAllUxJourneysCapabilityGrants implements UxJourneysCapabilityGrantPort {
   grantedOrganizationId(): Promise<string | null> {
     return Promise.resolve(null);
   }

@@ -39,8 +39,9 @@ export interface CurrentAuthorityOptions {
 }
 
 /** Mark a handler or controller as a protected boundary that also verifies its scope. */
-export const RequireCurrentAuthority = (options: CurrentAuthorityOptions = {}) =>
-  SetMetadata(CURRENT_AUTHORITY_KEY, options);
+export const RequireCurrentAuthority = (
+  options: CurrentAuthorityOptions = {},
+) => SetMetadata(CURRENT_AUTHORITY_KEY, options);
 
 /** Request fields this guard reads and writes (server-attached only). */
 export interface AuthorityAwareRequest extends AuthenticatedRequest {
@@ -90,21 +91,30 @@ export class AuthorityGenerationGuard implements CanActivate {
   ) {
     this.fence = new AuthorityInstanceFence(async (tenantId) => {
       if (!cache?.isAvailable()) return;
-      for (const key of TENANT_GENERATION_CACHE_KEYS(tenantId)) await cache.del(key);
+      for (const key of TENANT_GENERATION_CACHE_KEYS(tenantId))
+        await cache.del(key);
     });
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    if (typeof context.getType === 'function' && context.getType() !== 'http') return true;
+    if (typeof context.getType === 'function' && context.getType() !== 'http')
+      return true;
     const targets = [context.getHandler(), context.getClass()];
-    if (this.reflector.getAllAndOverride<unknown>(IS_PUBLIC_KEY, targets) === true) return true;
-    if (this.reflector.getAllAndOverride<unknown>(RELEASE_AUTHORITY_PROBE_KEY, targets) === true) {
+    if (
+      this.reflector.getAllAndOverride<unknown>(IS_PUBLIC_KEY, targets) === true
+    )
+      return true;
+    if (
+      this.reflector.getAllAndOverride<unknown>(
+        RELEASE_AUTHORITY_PROBE_KEY,
+        targets,
+      ) === true
+    ) {
       return true;
     }
-    const options = this.reflector.getAllAndOverride<CurrentAuthorityOptions | undefined>(
-      CURRENT_AUTHORITY_KEY,
-      targets,
-    );
+    const options = this.reflector.getAllAndOverride<
+      CurrentAuthorityOptions | undefined
+    >(CURRENT_AUTHORITY_KEY, targets);
 
     const request = context.switchToHttp().getRequest<AuthorityAwareRequest>();
     const principal = await this.principalOf(request);
@@ -130,7 +140,10 @@ export class AuthorityGenerationGuard implements CanActivate {
       : await this.readUnmarked(tenantId, userId, hint);
 
     if ((await this.fence.observe(committed)) === 'advanced') {
-      countAuthorityMetric('revocation_denied_total', 'instance_generation_advanced');
+      countAuthorityMetric(
+        'revocation_denied_total',
+        'instance_generation_advanced',
+      );
       throw stale('Authority changed since your last request. Please retry.');
     }
     request.authoritySnapshot = committed;
@@ -154,13 +167,16 @@ export class AuthorityGenerationGuard implements CanActivate {
     request: AuthorityAwareRequest,
   ): Promise<{ userId: string; tenantId: string | null } | null> {
     const attached = request.user?.sub ?? request.user?.userId;
-    if (attached) return { userId: attached, tenantId: request.user?.tenant_id ?? null };
+    if (attached)
+      return { userId: attached, tenantId: request.user?.tenant_id ?? null };
     if (!this.prisma) return null;
     const resolved = await resolveBoundaryPrincipal(
       this.prisma,
       request as unknown as BoundaryPrincipalRequest,
     );
-    return resolved ? { userId: resolved.userId, tenantId: resolved.tenantId } : null;
+    return resolved
+      ? { userId: resolved.userId, tenantId: resolved.tenantId }
+      : null;
   }
 }
 

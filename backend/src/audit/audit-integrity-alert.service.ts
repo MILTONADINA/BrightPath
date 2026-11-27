@@ -64,7 +64,8 @@ export class AuditIntegrityAlertService {
         through_sequence: BigInt(range.through),
         result: result.status,
         break_class: isBroken ? result.break_class : null,
-        break_sequence: isBroken && result.sequence !== null ? BigInt(result.sequence) : null,
+        break_sequence:
+          isBroken && result.sequence !== null ? BigInt(result.sequence) : null,
         alerted_at: isBroken ? now : null,
       },
       select: { id: true },

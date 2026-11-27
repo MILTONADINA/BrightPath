@@ -270,7 +270,11 @@ export class AcademicYearTermDto {
 }
 
 export class CreateAcademicYearCalendarDto {
-  @ApiProperty({ description: 'Academic year name', example: '2026-2027', maxLength: 100 })
+  @ApiProperty({
+    description: 'Academic year name',
+    example: '2026-2027',
+    maxLength: 100,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)

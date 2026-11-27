@@ -82,7 +82,9 @@ class RecordingGrants implements CommCapabilityGrantSource {
 
 describe('FR-024 legacy CommSendPermissionGuard routes require an explicit capability', () => {
   it('declares the broadcast capability in the communication capability list', () => {
-    expect(COMMUNICATION_CAPABILITIES).toContain('communication.broadcast.send');
+    expect(COMMUNICATION_CAPABILITIES).toContain(
+      'communication.broadcast.send',
+    );
     expect(COMMUNICATION_CAPABILITIES).toContain('communication.message.send');
     expect(COMM_SEND_KIND_CAPABILITY).toEqual({
       send: 'communication.message.send',
@@ -105,7 +107,9 @@ describe('FR-024 legacy CommSendPermissionGuard routes require an explicit capab
       new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED),
     );
     // The matrix is never consulted before the capability decides.
-    expect(prisma.communication_role_permissions.findMany).not.toHaveBeenCalled();
+    expect(
+      prisma.communication_role_permissions.findMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('refuses even when the matrix row grants can_send/can_broadcast', async () => {
@@ -254,9 +258,8 @@ describe('FR-024 legacy CommSendPermissionGuard routes require an explicit capab
     ['HodModule', HodModule],
     ['CommunicationModule', CommunicationModule],
   ])('%s binds the deny-all grant source for the guard', (_name, mod) => {
-    const providers = (Reflect.getMetadata('providers', mod) ?? []) as Array<
-      unknown
-    >;
+    const providers = (Reflect.getMetadata('providers', mod) ??
+      []) as Array<unknown>;
     const binding = providers.find(
       (p) =>
         typeof p === 'object' &&

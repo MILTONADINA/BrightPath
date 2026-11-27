@@ -21,12 +21,17 @@ export class BackupRestoreNotUndoneItemDto {
 
   @ApiPropertyOptional({
     type: [String],
-    description: 'Table names, only for TABLES_OUTSIDE_RESTORE_ALLOWLIST; never row data',
+    description:
+      'Table names, only for TABLES_OUTSIDE_RESTORE_ALLOWLIST; never row data',
   })
   tables?: string[];
 
   @ApiProperty({
-    enum: ['RECONCILE_BY_ORIGINAL_IDENTITY', 'MANUAL_REVIEW', 'NONE_RETAINED_BY_DESIGN'],
+    enum: [
+      'RECONCILE_BY_ORIGINAL_IDENTITY',
+      'MANUAL_REVIEW',
+      'NONE_RETAINED_BY_DESIGN',
+    ],
   })
   remedy!: string;
 }
@@ -37,7 +42,8 @@ export class BackupRestoreEffectBucketDto {
 
   @ApiProperty({
     type: [String],
-    description: 'Original idempotency identities of the effects in this bucket',
+    description:
+      'Original idempotency identities of the effects in this bucket',
   })
   keys!: string[];
 }
@@ -47,7 +53,8 @@ export class BackupRestoreReconciliationDto {
     type: String,
     format: 'date-time',
     nullable: true,
-    description: 'Snapshot instant (the backup exportedAt); null when unparseable',
+    description:
+      'Snapshot instant (the backup exportedAt); null when unparseable',
   })
   snapshotAt!: string | null;
 
@@ -69,22 +76,35 @@ export class BackupRestoreReconciliationDto {
   })
   incompleteReasons!: string[];
 
-  @ApiProperty({ minimum: 0, description: 'Keyed effects committed after the snapshot instant' })
+  @ApiProperty({
+    minimum: 0,
+    description: 'Keyed effects committed after the snapshot instant',
+  })
   committedAfterSnapshot!: number;
 
-  @ApiProperty({ minimum: 0, description: 'Of those, declared internal-only and rewound by the restore' })
+  @ApiProperty({
+    minimum: 0,
+    description: 'Of those, declared internal-only and rewound by the restore',
+  })
   internalOnly!: number;
 
-  @ApiProperty({ type: BackupRestoreEffectBucketDto, description: 'Matched at the provider by the original identity' })
+  @ApiProperty({
+    type: BackupRestoreEffectBucketDto,
+    description: 'Matched at the provider by the original identity',
+  })
   reconciled!: BackupRestoreEffectBucketDto;
 
   @ApiProperty({
     type: BackupRestoreEffectBucketDto,
-    description: 'Provider outcome unknown; awaiting the provider or manual repair, never re-sent',
+    description:
+      'Provider outcome unknown; awaiting the provider or manual repair, never re-sent',
   })
   indeterminate!: BackupRestoreEffectBucketDto;
 
-  @ApiProperty({ enum: [0], description: 'Always 0: reconciliation never re-issues an effect' })
+  @ApiProperty({
+    enum: [0],
+    description: 'Always 0: reconciliation never re-issues an effect',
+  })
   reissued!: 0;
 }
 

@@ -35,7 +35,11 @@ import type { TransitionStore } from './tenant-lifecycle.helper';
  */
 
 /** Methods that never change state; an archived tenant may still read (audit and recovery included). */
-const SAFE_HTTP_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
+const SAFE_HTTP_METHODS: ReadonlySet<string> = new Set([
+  'GET',
+  'HEAD',
+  'OPTIONS',
+]);
 
 /**
  * A job opts into the reconcile allowance only through a server-defined job
@@ -98,7 +102,12 @@ export async function admitTenantLocalClient(
   tenantId: string,
   now: Date = new Date(),
 ): Promise<void> {
-  await assertTenantAcceptsNewEffects(db, tenantId, { kind: 'local_client' }, now);
+  await assertTenantAcceptsNewEffects(
+    db,
+    tenantId,
+    { kind: 'local_client' },
+    now,
+  );
 }
 
 async function admitJobLike(
@@ -111,7 +120,12 @@ async function admitJobLike(
   // question: whether platform jobs acting on an archived tenant's data must
   // name that tenant; until then they carry tenant_id when tenant-scoped.
   if (!job.tenant_id) return;
-  await assertTenantAcceptsNewEffects(db, job.tenant_id, jobEffectRequest(kind, job), now);
+  await assertTenantAcceptsNewEffects(
+    db,
+    job.tenant_id,
+    jobEffectRequest(kind, job),
+    now,
+  );
 }
 
 /** Exported for the wiring spec: how a job is mapped onto a gate request. */
@@ -119,7 +133,10 @@ export function jobEffectRequest(
   kind: Extract<TenantEffectKind, 'job' | 'provider'>,
   job: ArchiveGatedJob,
 ): TenantEffectRequest {
-  if (typeof job.name !== 'string' || !job.name.startsWith(RECONCILE_JOB_NAME_PREFIX)) {
+  if (
+    typeof job.name !== 'string' ||
+    !job.name.startsWith(RECONCILE_JOB_NAME_PREFIX)
+  ) {
     return { kind };
   }
   const payload = job.payload;

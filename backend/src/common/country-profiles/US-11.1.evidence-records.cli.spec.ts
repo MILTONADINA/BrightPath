@@ -60,14 +60,20 @@ const asFile = (relName: string, body: unknown): EvidenceFile => ({
   bytes: Buffer.from(JSON.stringify(body)),
 });
 
-function withTempRepo(files: Record<string, unknown>): { root: string; dir: string } {
+function withTempRepo(files: Record<string, unknown>): {
+  root: string;
+  dir: string;
+} {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bp-country-evidence-'));
   const dir = path.join(root, ...EVIDENCE_DIR_RELATIVE.split('/'));
   fs.mkdirSync(dir, { recursive: true });
   for (const [name, body] of Object.entries(files)) {
     const target = path.join(dir, name);
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, typeof body === 'string' ? body : JSON.stringify(body));
+    fs.writeFileSync(
+      target,
+      typeof body === 'string' ? body : JSON.stringify(body),
+    );
   }
   return { root, dir };
 }
@@ -98,11 +104,18 @@ describe('US-11.1 keep country and journey assumptions falsifiable', () => {
     const vendorBlog = research({
       id: 'vendor-blog',
       claim_scope: { scope: 'CONTINENTAL' },
-      record: { source_kind: 'VENDOR_BLOG', approver: 'x', dated_at: '2026-09-30' },
+      record: {
+        source_kind: 'VENDOR_BLOG',
+        approver: 'x',
+        dated_at: '2026-09-30',
+      },
     });
     const { root } = temp({
       'research/vendor-blog.json': vendorBlog,
-      'proposals/enabled.json': { ...proposal([], 'ENABLED'), status: 'ENABLED' },
+      'proposals/enabled.json': {
+        ...proposal([], 'ENABLED'),
+        status: 'ENABLED',
+      },
     });
     const { code, err, out } = run(root);
     expect(code).toBe(1);
@@ -120,13 +133,18 @@ describe('US-11.1 keep country and journey assumptions falsifiable', () => {
     ]) {
       expect(failing).toContain(rule);
     }
-    expect(out[out.length - 1]).toMatch(/^country-evidence: 2 record\(s\), \d+ failing rule\(s\)$/);
+    expect(out[out.length - 1]).toMatch(
+      /^country-evidence: 2 record\(s\), \d+ failing rule\(s\)$/,
+    );
   });
 
   it('accepts a proposal only when it cites an evidential, valid, digest-matched research record', () => {
     const researchFile = asFile('research/fixture-research.json', research());
     const ref = `${researchFile.relPath}@sha256:${sha256Hex(researchFile.bytes)}`;
-    const ok = checkEvidenceFiles([researchFile, asFile('proposals/p.json', proposal([ref]))]);
+    const ok = checkEvidenceFiles([
+      researchFile,
+      asFile('proposals/p.json', proposal([ref])),
+    ]);
     expect(ok.failures).toEqual([]);
 
     const wrongDigest = `${researchFile.relPath}@sha256:${'0'.repeat(64)}`;
@@ -148,21 +166,40 @@ describe('US-11.1 keep country and journey assumptions falsifiable', () => {
   it('refuses a proposal that cites a non-evidential example', () => {
     const example = asFile(
       'research/example.json',
-      research({ id: 'example', evidential: false, status: 'PROPOSAL', non_evidential_notice: 'not evidence' }),
+      research({
+        id: 'example',
+        evidential: false,
+        status: 'PROPOSAL',
+        non_evidential_notice: 'not evidence',
+      }),
     );
     const ref = `${example.relPath}@sha256:${sha256Hex(example.bytes)}`;
-    const rules = checkEvidenceFiles([example, asFile('proposals/p.json', proposal([ref]))])
-      .failures.map((f) => f.rule);
-    expect(rules).toContain('TARGET_PROFILE_PROPOSAL.REF_TARGET_NOT_EVIDENTIAL');
+    const rules = checkEvidenceFiles([
+      example,
+      asFile('proposals/p.json', proposal([ref])),
+    ]).failures.map((f) => f.rule);
+    expect(rules).toContain(
+      'TARGET_PROFILE_PROPOSAL.REF_TARGET_NOT_EVIDENTIAL',
+    );
   });
 
   it('fails malformed envelopes, duplicate ids and unparseable files', () => {
     const rules = checkEvidenceFiles([
       asFile('a.json', research()),
       asFile('b.json', research()),
-      { relPath: `${EVIDENCE_DIR_RELATIVE}/c.json`, bytes: Buffer.from('{not json') },
-      asFile('d.json', { ...research({ id: 'd' }), schema: 'other', kind: 'PERSONA' }),
-      asFile('e.json', research({ id: 'e', evidential: false, status: 'EVIDENCED' })),
+      {
+        relPath: `${EVIDENCE_DIR_RELATIVE}/c.json`,
+        bytes: Buffer.from('{not json'),
+      },
+      asFile('d.json', {
+        ...research({ id: 'd' }),
+        schema: 'other',
+        kind: 'PERSONA',
+      }),
+      asFile(
+        'e.json',
+        research({ id: 'e', evidential: false, status: 'EVIDENCED' }),
+      ),
     ]).failures.map((f) => f.rule);
     expect(rules).toEqual(
       expect.arrayContaining([
@@ -178,7 +215,10 @@ describe('US-11.1 keep country and journey assumptions falsifiable', () => {
 
   it('refuses symbolic links instead of following them', () => {
     const { root, dir } = temp({ 'research/r.json': research() });
-    fs.symlinkSync(path.join(dir, 'research/r.json'), path.join(dir, 'link.json'));
+    fs.symlinkSync(
+      path.join(dir, 'research/r.json'),
+      path.join(dir, 'link.json'),
+    );
     const { code, err } = run(root);
     expect(code).toBe(1);
     expect(err.join('\n')).toContain('ENVELOPE.SYMLINK_REFUSED');

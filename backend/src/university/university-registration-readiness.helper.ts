@@ -36,14 +36,23 @@ export async function requirePreparer(
   scope: TertiaryLeafScope,
   learnerStudentId: string,
 ) {
-  let preparer: Awaited<ReturnType<RegistrationPreparationAuthority['preparerKind']>> = null;
+  let preparer: Awaited<
+    ReturnType<RegistrationPreparationAuthority['preparerKind']>
+  > = null;
   try {
-    preparer = await authority.preparerKind(scope.tenantId, scope.organizationId, scope.actorId, learnerStudentId);
+    preparer = await authority.preparerKind(
+      scope.tenantId,
+      scope.organizationId,
+      scope.actorId,
+      learnerStudentId,
+    );
   } catch {
     preparer = null;
   }
   if (!preparer)
-    throw new ForbiddenException('Only the learner or a current delegated advisor may prepare this case');
+    throw new ForbiddenException(
+      'Only the learner or a current delegated advisor may prepare this case',
+    );
   return preparer;
 }
 
@@ -55,7 +64,11 @@ export async function requireChecklist(
 ): Promise<RegulatorChecklist> {
   let checklist: RegulatorChecklist | null = null;
   try {
-    checklist = await authority.checklist(regulatorRef, jurisdictionCode, routeRef);
+    checklist = await authority.checklist(
+      regulatorRef,
+      jurisdictionCode,
+      routeRef,
+    );
   } catch {
     checklist = null;
   }
@@ -79,11 +92,21 @@ export async function deriveVerification(
   evidenceRef: string,
   now: Date,
 ): Promise<EvidenceVerification> {
-  const unverified: EvidenceVerification = { state: 'unverified', sourceRef: null, verifiedAt: null, expiresAt: null };
+  const unverified: EvidenceVerification = {
+    state: 'unverified',
+    sourceRef: null,
+    verifiedAt: null,
+    expiresAt: null,
+  };
   if (source !== 'institution_record') return unverified;
   let verification = unverified;
   try {
-    verification = await authority.verify(scope.tenantId, scope.organizationId, learnerStudentId, evidenceRef);
+    verification = await authority.verify(
+      scope.tenantId,
+      scope.organizationId,
+      learnerStudentId,
+      evidenceRef,
+    );
   } catch {
     return unverified;
   }
@@ -95,14 +118,30 @@ export async function deriveVerification(
   return verification;
 }
 
-type ItemRow = { id: string; item_key: string; item_label: string; requires_verified: boolean; sort_order: number };
-type BindingRow = { id: string; checklist_item_id: string; verification_state: string; expires_at: Date | null; supersedes_id: string | null };
+type ItemRow = {
+  id: string;
+  item_key: string;
+  item_label: string;
+  requires_verified: boolean;
+  sort_order: number;
+};
+type BindingRow = {
+  id: string;
+  checklist_item_id: string;
+  verification_state: string;
+  expires_at: Date | null;
+  supersedes_id: string | null;
+};
 type CaseRow = registration_preparation_cases;
 
-function itemState(binding: BindingRow | undefined, now: Date): EvidenceVerificationState | 'missing' {
+function itemState(
+  binding: BindingRow | undefined,
+  now: Date,
+): EvidenceVerificationState | 'missing' {
   if (!binding) return 'missing';
   const state = binding.verification_state as EvidenceVerificationState;
-  if (state === 'verified' && binding.expires_at && binding.expires_at <= now) return 'expired';
+  if (state === 'verified' && binding.expires_at && binding.expires_at <= now)
+    return 'expired';
   return state;
 }
 
@@ -114,7 +153,9 @@ export function readinessProjection(
   currentChecklist: RegulatorChecklist | null,
   now: Date,
 ) {
-  const superseded = new Set(bindings.map((b) => b.supersedes_id).filter(Boolean));
+  const superseded = new Set(
+    bindings.map((b) => b.supersedes_id).filter(Boolean),
+  );
   const current = new Map<string, BindingRow>();
   for (const binding of bindings)
     if (!superseded.has(binding.id) && !current.has(binding.checklist_item_id))
@@ -127,9 +168,18 @@ export function readinessProjection(
       const satisfied = item.requires_verified
         ? state === 'verified'
         : state !== 'missing' && state !== 'disputed' && state !== 'expired';
-      return { checklist_item_id: item.id, item_key: item.item_key, label: item.item_label, state, requires_verified: item.requires_verified, satisfied, binding_id: binding?.id ?? null };
+      return {
+        checklist_item_id: item.id,
+        item_key: item.item_key,
+        label: item.item_label,
+        state,
+        requires_verified: item.requires_verified,
+        satisfied,
+        binding_id: binding?.id ?? null,
+      };
     });
-  const checklistChanged = currentChecklist?.checklistVersionRef !== caseRow.checklist_version_ref;
+  const checklistChanged =
+    currentChecklist?.checklistVersionRef !== caseRow.checklist_version_ref;
   const stale = caseRow.state === 'stale' || checklistChanged;
   return {
     label: PREPARATION_ONLY_LABEL,
@@ -139,9 +189,11 @@ export function readinessProjection(
     jurisdiction_code: caseRow.jurisdiction_code,
     route_ref: caseRow.route_ref,
     checklist_version_ref: caseRow.checklist_version_ref,
-    current_checklist_version_ref: currentChecklist?.checklistVersionRef ?? null,
+    current_checklist_version_ref:
+      currentChecklist?.checklistVersionRef ?? null,
     stale,
-    stale_reason: caseRow.stale_reason ?? (checklistChanged ? 'checklist_changed' : null),
+    stale_reason:
+      caseRow.stale_reason ?? (checklistChanged ? 'checklist_changed' : null),
     preparation_ready: !stale && projected.every((item) => item.satisfied),
     submitted_to_regulator: false as const,
     items: projected,

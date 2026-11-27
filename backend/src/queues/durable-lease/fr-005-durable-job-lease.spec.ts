@@ -18,17 +18,34 @@ import {
 } from './durable-lease.helper';
 
 const T0 = new Date('2026-11-12T08:00:00Z');
-const at = (ms: number) => ({ ...DEFAULT_LEASE_DEPS, now: () => new Date(T0.getTime() + ms) });
+const at = (ms: number) => ({
+  ...DEFAULT_LEASE_DEPS,
+  now: () => new Date(T0.getTime() + ms),
+});
 
 function setup(extra: Record<string, unknown> = {}) {
   const f = buildAdversePersistenceFixture();
   const store = createDurableProcessStore(f);
   store.tables.job_queue.rows.push({
-    id: 'job-1', queue: 'sms', name: 'send-sms', payload: {}, status: 'pending', attempts: 0, max_attempts: 3,
-    run_after: T0, locked_at: null, lease_token: null, lease_expires_at: null, claimed_by: null, effect_id: null,
-    tenant_id: f.tenantB.tenantId, organization_id: f.tenantB.s2.organizationId, ...extra,
+    id: 'job-1',
+    queue: 'sms',
+    name: 'send-sms',
+    payload: {},
+    status: 'pending',
+    attempts: 0,
+    max_attempts: 3,
+    run_after: T0,
+    locked_at: null,
+    lease_token: null,
+    lease_expires_at: null,
+    claimed_by: null,
+    effect_id: null,
+    tenant_id: f.tenantB.tenantId,
+    organization_id: f.tenantB.s2.organizationId,
+    ...extra,
   });
-  const claim = (worker: string, ms: number) => claimExpiredGeneration(store.db as never, 'sms', worker, 60_000, at(ms));
+  const claim = (worker: string, ms: number) =>
+    claimExpiredGeneration(store.db as never, 'sms', worker, 60_000, at(ms));
   return { f, store, claim, job: () => store.tables.job_queue.rows[0] };
 }
 
@@ -43,9 +60,17 @@ describe('FR-005 durable job lease', () => {
     const { claim, job } = setup();
     const g1 = await claim('w1', 0);
     const g2 = await claim('w2', 61_000);
-    expect(g2).toMatchObject({ recovered: true, effectId: g1!.effectId, attempts: 2 });
+    expect(g2).toMatchObject({
+      recovered: true,
+      effectId: g1!.effectId,
+      attempts: 2,
+    });
     expect(g2!.leaseToken).not.toBe(g1!.leaseToken);
-    expect(job()).toMatchObject({ claimed_by: 'w2', lease_token: g2!.leaseToken, effect_id: g1!.effectId });
+    expect(job()).toMatchObject({
+      claimed_by: 'w2',
+      lease_token: g2!.leaseToken,
+      effect_id: g1!.effectId,
+    });
   });
 
   it('of two racing claimers exactly one wins the generation', async () => {
@@ -64,7 +89,9 @@ describe('FR-005 durable job lease', () => {
       () => blockLease(store.db as never, stale, 'x'),
       () => extendLease(store.db as never, stale, 60_000, at(62_000)),
     ]) {
-      await expect(op()).rejects.toMatchObject({ code: ErrorCode.JOB_LEASE_STALE });
+      await expect(op()).rejects.toMatchObject({
+        code: ErrorCode.JOB_LEASE_STALE,
+      });
     }
     expect(job()).toMatchObject({ status: 'processing', claimed_by: 'w2' });
   });
@@ -74,13 +101,21 @@ describe('FR-005 durable job lease', () => {
     const lease = (await claim('w1', 0))!;
     await completeLease(store.db as never, lease, 'completed');
     expect(job().status).toBe('completed');
-    await expect(completeLease(store.db as never, lease, 'completed')).rejects.toMatchObject({ code: ErrorCode.JOB_LEASE_STALE });
+    await expect(
+      completeLease(store.db as never, lease, 'completed'),
+    ).rejects.toMatchObject({ code: ErrorCode.JOB_LEASE_STALE });
   });
 
   it('a released job is reclaimed later under a new token but keeps its effect_id', async () => {
     const { claim, store } = setup();
     const g1 = (await claim('w1', 0))!;
-    await releaseLease(store.db as never, g1, 5_000, 'effect_indeterminate', at(1_000));
+    await releaseLease(
+      store.db as never,
+      g1,
+      5_000,
+      'effect_indeterminate',
+      at(1_000),
+    );
     expect(await claim('w2', 2_000)).toBeNull();
     const g2 = await claim('w2', 6_001);
     expect(g2!.effectId).toBe(g1.effectId);
@@ -90,29 +125,68 @@ describe('FR-005 durable job lease', () => {
     it('passes for an active tenant and school with an authorized actor', async () => {
       const { claim, store } = setup();
       const lease = (await claim('w1', 0))!;
-      expect(await revalidateLeaseAuthority(store.db as never, lease, async () => true)).toBe('OK');
+      expect(
+        await revalidateLeaseAuthority(
+          store.db as never,
+          lease,
+          async () => true,
+        ),
+      ).toBe('OK');
     });
 
     it('denies by default when no actor check is supplied', async () => {
       const { claim, store } = setup();
       const lease = (await claim('w1', 0))!;
-      expect(await revalidateLeaseAuthority(store.db as never, lease)).toBe('ACTOR_UNAUTHORIZED');
+      expect(await revalidateLeaseAuthority(store.db as never, lease)).toBe(
+        'ACTOR_UNAUTHORIZED',
+      );
     });
 
     it('denies a suspended tenant, a deactivated school and a school of another tenant', async () => {
       const { f, claim, store } = setup();
       const lease = (await claim('w1', 0))!;
-      store.tables.organizations.rows.find((o) => o.id === f.tenantB.s2.organizationId)!.is_active = false;
-      expect(await revalidateLeaseAuthority(store.db as never, lease, async () => true)).toBe('SCHOOL_INACTIVE');
-      expect(await revalidateLeaseAuthority(store.db as never, { ...lease, organizationId: f.tenantA.s1.organizationId }, async () => true)).toBe('SCHOOL_INACTIVE');
-      store.tables.tenants.rows.find((t) => t.id === f.tenantB.tenantId)!.is_active = false;
-      expect(await revalidateLeaseAuthority(store.db as never, lease, async () => true)).toBe('TENANT_INACTIVE');
+      store.tables.organizations.rows.find(
+        (o) => o.id === f.tenantB.s2.organizationId,
+      )!.is_active = false;
+      expect(
+        await revalidateLeaseAuthority(
+          store.db as never,
+          lease,
+          async () => true,
+        ),
+      ).toBe('SCHOOL_INACTIVE');
+      expect(
+        await revalidateLeaseAuthority(
+          store.db as never,
+          { ...lease, organizationId: f.tenantA.s1.organizationId },
+          async () => true,
+        ),
+      ).toBe('SCHOOL_INACTIVE');
+      store.tables.tenants.rows.find(
+        (t) => t.id === f.tenantB.tenantId,
+      )!.is_active = false;
+      expect(
+        await revalidateLeaseAuthority(
+          store.db as never,
+          lease,
+          async () => true,
+        ),
+      ).toBe('TENANT_INACTIVE');
     });
 
     it('denies a tenant-less job (no catalogued global queue yet)', async () => {
-      const { claim, store } = setup({ tenant_id: null, organization_id: null });
+      const { claim, store } = setup({
+        tenant_id: null,
+        organization_id: null,
+      });
       const lease = (await claim('w1', 0))!;
-      expect(await revalidateLeaseAuthority(store.db as never, lease, async () => true)).toBe('TENANT_SCOPE_MISSING');
+      expect(
+        await revalidateLeaseAuthority(
+          store.db as never,
+          lease,
+          async () => true,
+        ),
+      ).toBe('TENANT_SCOPE_MISSING');
     });
   });
 });

@@ -89,23 +89,32 @@ export class LmsVideoWebhookController {
   @ApiHeader({
     name: SANDBOX_SIGNATURE_HEADER,
     required: true,
-    description: 'Sandbox adapter signature: v1=<hex HMAC-SHA256 of "<timestamp>.<raw body>">.',
+    description:
+      'Sandbox adapter signature: v1=<hex HMAC-SHA256 of "<timestamp>.<raw body>">.',
   })
   @ApiHeader({
     name: SANDBOX_TIMESTAMP_HEADER,
     required: true,
-    description: 'Signed Unix timestamp (seconds); outside the tolerance window is rejected.',
+    description:
+      'Signed Unix timestamp (seconds); outside the tolerance window is rejected.',
   })
   @ApiConsumes('application/json')
   @ApiExtraModels(LmsVideoWebhookEventDto)
-  @ApiOkResponse({ type: LmsVideoWebhookAckDto, description: 'Accepted, replay (no new effect) or held.' })
+  @ApiOkResponse({
+    type: LmsVideoWebhookAckDto,
+    description: 'Accepted, replay (no new effect) or held.',
+  })
   @ApiUnauthorizedResponse({
     type: LmsVideoWebhookRejectedDto,
     description:
       'Identical body for unknown/disabled account, bad signature, stale timestamp, invalid payload or wrong correlation.',
   })
-  @ApiPayloadTooLargeResponse({ description: 'Body exceeds the callback size cap.' })
-  @ApiTooManyRequestsResponse({ description: 'Per-IP or per-account callback rate limit.' })
+  @ApiPayloadTooLargeResponse({
+    description: 'Body exceeds the callback size cap.',
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'Per-IP or per-account callback rate limit.',
+  })
   receive(
     @Param('accountRef') accountRef: string,
     @Req() req: RawWebhookRequest,

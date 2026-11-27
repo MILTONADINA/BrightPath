@@ -23,7 +23,10 @@ import { FINANCE_DUE_CONSEQUENCES } from './finance-due-policy-evaluator';
  * safeguarding restrictions are not part of the vocabulary.
  */
 export class FinanceDuePolicyRecordDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (ZERO_OR_ONE)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (ZERO_OR_ONE)',
+  })
   @IsUUID()
   intent_id!: string;
 

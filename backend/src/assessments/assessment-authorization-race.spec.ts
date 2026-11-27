@@ -101,48 +101,103 @@ describe('assessment authorization snapshot races', () => {
  * and asserts every sentence of its Gherkin scenario.
  */
 describe('BPB-LMS-QUIZ-MODEL D3 server primitives', () => {
-  it('BP-BLUEPRINT-0649-AC-001: Race attempt creation using a caller-selected attempt number', () => ac0649(serviceDriver));
+  it('BP-BLUEPRINT-0649-AC-001: Race attempt creation using a caller-selected attempt number', () =>
+    ac0649(serviceDriver));
 });
 // BPB-LMS-QUIZ-JOURNEY D3 anchor (features/feature-70-lms-quiz-journey.md, Test Coverage Map):
 // the timed-attempt server primitives, exercised directly as services against a stateful world.
 describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    jest.useFakeTimers({
+      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+    });
     jest.setSystemTime(T0);
   });
   afterEach(() => jest.useRealTimers());
 
   it('BP-BLUEPRINT-0658-AC-001: Roll the device clock backward and disconnect during a timed quiz', async () => {
     const world = timedQuizWorld();
-    const attempts = new LmsQuizJourneyAttemptService(world.prisma, world.p.accommodations, world.p.grants);
-    const answers = new LmsQuizJourneyAnswerService(world.prisma, world.p.answers);
+    const attempts = new LmsQuizJourneyAttemptService(
+      world.prisma,
+      world.p.accommodations,
+      world.p.grants,
+    );
+    const answers = new LmsQuizJourneyAnswerService(
+      world.prisma,
+      world.p.answers,
+    );
     const staff = new LmsQuizJourneyStaffService(world.prisma, world.p.grants);
     const api: LmsAttemptJourneyApi = {
       start: (userId, version, intentId) =>
-        attempts.start(userId, QUIZ, { organization_id: SCHOOL, intent_id: intentId, version }, SCOPE, TENANT),
-      save: (userId, attemptId, questionId, sequence, response, clientElapsedMs) =>
+        attempts.start(
+          userId,
+          QUIZ,
+          { organization_id: SCHOOL, intent_id: intentId, version },
+          SCOPE,
+          TENANT,
+        ),
+      save: (
+        userId,
+        attemptId,
+        questionId,
+        sequence,
+        response,
+        clientElapsedMs,
+      ) =>
         answers.save(
-          userId, attemptId, questionId,
-          { organization_id: SCHOOL, sequence, response, ...(clientElapsedMs === undefined ? {} : { client_elapsed_ms: clientElapsedMs }) },
-          SCOPE, TENANT,
+          userId,
+          attemptId,
+          questionId,
+          {
+            organization_id: SCHOOL,
+            sequence,
+            response,
+            ...(clientElapsedMs === undefined
+              ? {}
+              : { client_elapsed_ms: clientElapsedMs }),
+          },
+          SCOPE,
+          TENANT,
         ),
       submit: (userId, attemptId, intentId, clientReportedAt) =>
         answers.submit(
-          userId, attemptId,
-          { organization_id: SCHOOL, intent_id: intentId, ...(clientReportedAt ? { client_reported_at: clientReportedAt } : {}) },
-          SCOPE, TENANT,
+          userId,
+          attemptId,
+          {
+            organization_id: SCHOOL,
+            intent_id: intentId,
+            ...(clientReportedAt
+              ? { client_reported_at: clientReportedAt }
+              : {}),
+          },
+          SCOPE,
+          TENANT,
         ),
-      get: (userId, attemptId) => attempts.get(userId, attemptId, SCHOOL, SCOPE, TENANT),
+      get: (userId, attemptId) =>
+        attempts.get(userId, attemptId, SCHOOL, SCOPE, TENANT),
       reconcile: (staffId, attemptId, intentId) =>
-        staff.reconcile(staffId, attemptId, { organization_id: SCHOOL, intent_id: intentId }, SCOPE, TENANT),
+        staff.reconcile(
+          staffId,
+          attemptId,
+          { organization_id: SCHOOL, intent_id: intentId },
+          SCOPE,
+          TENANT,
+        ),
     };
     await runClockBackDisconnectScenario(world, api);
     // Server primitives: every attempt read and write carried the tenant and school predicates.
     for (const call of world.tx.lms_attempt_timing.findFirst.mock.calls) {
-      expect(call[0].where).toMatchObject({ tenant_id: TENANT, organization_id: SCHOOL });
+      expect(call[0].where).toMatchObject({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+      });
     }
     for (const call of world.tx.lms_attempt_timing.updateMany.mock.calls) {
-      expect(call[0].where).toMatchObject({ tenant_id: TENANT, organization_id: SCHOOL, row_version: expect.any(Number) });
+      expect(call[0].where).toMatchObject({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        row_version: expect.any(Number),
+      });
     }
   });
 });

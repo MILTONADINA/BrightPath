@@ -40,7 +40,9 @@ export interface RawAuditFactRow {
   created_at: Date | string;
 }
 
-export function minimizeIpAddress(ip: string | null | undefined): string | null {
+export function minimizeIpAddress(
+  ip: string | null | undefined,
+): string | null {
   if (!ip) return null;
   const bare = ip.startsWith('::ffff:') ? ip.slice(7) : ip;
   const family = isIP(bare);
@@ -61,15 +63,18 @@ function expandIpv6(ip: string): string[] {
   const tailParts = tail ? tail.split(':') : [];
   const missing = 8 - headParts.length - tailParts.length;
   const middle = ip.includes('::') ? Array(Math.max(missing, 0)).fill('0') : [];
-  return [...headParts, ...middle, ...tailParts].map(
-    (p) => (p || '0').toLowerCase().replace(/^0+(?=.)/, ''),
+  return [...headParts, ...middle, ...tailParts].map((p) =>
+    (p || '0').toLowerCase().replace(/^0+(?=.)/, ''),
   );
 }
 
-export function classifyUserAgent(ua: string | null | undefined): string | null {
+export function classifyUserAgent(
+  ua: string | null | undefined,
+): string | null {
   if (!ua) return null;
   const v = ua.toLowerCase();
-  if (/bot|crawler|spider|curl|wget|python-requests|postman/.test(v)) return 'AUTOMATED';
+  if (/bot|crawler|spider|curl|wget|python-requests|postman/.test(v))
+    return 'AUTOMATED';
   if (/dart|okhttp|cfnetwork/.test(v)) return 'NATIVE_APP';
   if (/android|iphone|ipad|mobile/.test(v)) return 'MOBILE_BROWSER';
   if (/mozilla|chrome|safari|firefox|edge/.test(v)) return 'DESKTOP_BROWSER';
@@ -118,7 +123,11 @@ export function auditFactHashInput(
  * payload (FR-003, FR-006).
  */
 export function redactAuditFactForExport(
-  row: RawAuditFactRow & { sequence: number; prev_hash: string; event_hash: string },
+  row: RawAuditFactRow & {
+    sequence: number;
+    prev_hash: string;
+    event_hash: string;
+  },
 ): ChainedAuditFact {
   return {
     ...auditFactHashInput(row, row.sequence),

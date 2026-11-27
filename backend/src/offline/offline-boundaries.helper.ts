@@ -43,7 +43,10 @@ export function admittedBoundaryKeys(
   return keys;
 }
 
-function rowAdmitted(row: OfflineBoundariesJourneyDto, keys: Set<string>): boolean {
+function rowAdmitted(
+  row: OfflineBoundariesJourneyDto,
+  keys: Set<string>,
+): boolean {
   return (
     keys.has(`${row.journey_id}|*|${row.custody_class}`) ||
     keys.has(`${row.journey_id}|*|*`) ||
@@ -68,7 +71,10 @@ export function assertOfflineOperationAdmitted(
 export function assertPwaInstallAdmitted(
   profile: OfflineBoundaryProfile = FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY,
 ): void {
-  assertOfflineOperationAdmitted(pwaRegistrationAllowed(profile), 'offline.pwa.install.record');
+  assertOfflineOperationAdmitted(
+    pwaRegistrationAllowed(profile),
+    'offline.pwa.install.record',
+  );
 }
 
 /** Preload serves only admitted-journey resources; with none admitted it is disabled. */
@@ -76,14 +82,13 @@ export function assertPreloadAdmitted(
   profile: OfflineBoundaryProfile = FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY,
 ): void {
   const admitted =
-    pwaRegistrationAllowed(profile) || nativeOfflineOperationIds(profile).length > 0;
+    pwaRegistrationAllowed(profile) ||
+    nativeOfflineOperationIds(profile).length > 0;
   assertOfflineOperationAdmitted(admitted, 'offline.preload.read');
 }
 
 export type OfflinePackOperation =
-  | 'offline.packs.list'
-  | 'offline.packs.create'
-  | 'offline.packs.download';
+  'offline.packs.list' | 'offline.packs.create' | 'offline.packs.download';
 
 /**
  * FR-010 / API Requirements: offline content packs (list, create, download)
@@ -97,7 +102,8 @@ export function assertOfflinePacksAdmitted(
   profile: OfflineBoundaryProfile = FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY,
 ): void {
   const admitted =
-    pwaRegistrationAllowed(profile) || nativeOfflineOperationIds(profile).length > 0;
+    pwaRegistrationAllowed(profile) ||
+    nativeOfflineOperationIds(profile).length > 0;
   assertOfflineOperationAdmitted(admitted, operation);
 }
 
@@ -117,7 +123,9 @@ export class OfflineBoundariesHelper {
   ): Promise<OfflineBoundariesManifestDto> {
     const keys = admittedBoundaryKeys(surface, profile);
     const journeys =
-      keys.size === 0 ? [] : await this.projection(surface, now, profile.profileId);
+      keys.size === 0
+        ? []
+        : await this.projection(surface, now, profile.profileId);
     const admitted = journeys.filter((row) => rowAdmitted(row, keys));
     const marketingAssets =
       surface === 'marketing' ? profile.marketingAssetManifest.length : 0;

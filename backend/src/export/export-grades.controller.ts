@@ -74,7 +74,9 @@ export class ExportGradesController {
   @ApiQuery({ name: 'studentId', required: false, format: 'uuid' })
   @ApiQuery({ name: 'termId', required: false, format: 'uuid' })
   @ApiProduces('text/csv', 'application/pdf')
-  @ApiOkResponse({ description: 'File of allowlisted grade columns from one school' })
+  @ApiOkResponse({
+    description: 'File of allowlisted grade columns from one school',
+  })
   async exportGrades(
     @Param('format') format: 'csv' | 'excel' | 'pdf',
     @Query('studentId') studentId: string,

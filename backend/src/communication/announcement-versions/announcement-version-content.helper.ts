@@ -73,7 +73,11 @@ export async function deriveAnnouncementAudience(
     );
   }
   const owned = await prisma.classes.findFirst({
-    where: { id: classId, tenant_id: tenantId, organization_id: organizationId },
+    where: {
+      id: classId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
     select: { id: true },
   });
   if (!owned) {

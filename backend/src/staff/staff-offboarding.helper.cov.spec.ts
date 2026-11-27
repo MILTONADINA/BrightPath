@@ -41,7 +41,9 @@ function scheduled(effectiveAt: Date) {
   };
 }
 
-function makePrisma(transition: Record<string, unknown> | null = scheduled(PAST)) {
+function makePrisma(
+  transition: Record<string, unknown> | null = scheduled(PAST),
+) {
   const tx: any = {
     hr_exit_transitions: {
       findFirst: jest.fn().mockResolvedValue(transition),
@@ -49,13 +51,19 @@ function makePrisma(transition: Record<string, unknown> | null = scheduled(PAST)
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     hr_employments: {
-      findFirst: jest.fn().mockResolvedValue({ id: 'emp-1', staff_id: 'staff-1' }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: 'emp-1', staff_id: 'staff-1' }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     staff: {
       findFirst: jest
         .fn()
-        .mockResolvedValue({ id: 'staff-1', user_id: 'user-1', organization_id: ORG }),
+        .mockResolvedValue({
+          id: 'staff-1',
+          user_id: 'user-1',
+          organization_id: ORG,
+        }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     classes: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
@@ -65,7 +73,9 @@ function makePrisma(transition: Record<string, unknown> | null = scheduled(PAST)
       count: jest.fn().mockResolvedValue(1),
     },
     profiles: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-    subject_assignments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    subject_assignments: {
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $queryRaw: jest.fn().mockResolvedValue([{ generation: BigInt(1) }]),
   };
@@ -81,20 +91,36 @@ describe('staff-offboarding.helper coverage', () => {
   let errorSpy: jest.SpyInstance;
   beforeEach(() => {
     jest.clearAllMocks();
-    errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    errorSpy = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
   });
   afterEach(() => errorSpy.mockRestore());
 
   describe('scheduleStaffExit', () => {
-    const request = { intentId: 'idem-test-1', effectiveAt: PAST.toISOString(), reason: 'Resigned' };
-    const input = { tenantId: TENANT, actorUserId: 'admin-1', staffId: 'staff-1', scope, request, now: NOW };
+    const request = {
+      intentId: 'idem-test-1',
+      effectiveAt: PAST.toISOString(),
+      reason: 'Resigned',
+    };
+    const input = {
+      tenantId: TENANT,
+      actorUserId: 'admin-1',
+      staffId: 'staff-1',
+      scope,
+      request,
+      now: NOW,
+    };
 
     it('refuses an unknown staff row as not found', async () => {
       const prisma = makePrisma();
       prisma.staff.findFirst.mockResolvedValueOnce(null);
       const exitService = { schedule: jest.fn() };
       await expect(
-        scheduleStaffExit({ prisma, supabase: makeSupabase() as never, exitService } as never, input),
+        scheduleStaffExit(
+          { prisma, supabase: makeSupabase() as never, exitService } as never,
+          input,
+        ),
       ).rejects.toThrow('Employment record not found');
       expect(exitService.schedule).not.toHaveBeenCalled();
     });
@@ -105,17 +131,25 @@ describe('staff-offboarding.helper coverage', () => {
         .mockResolvedValueOnce(null) // no prior intent
         .mockResolvedValue(scheduled(PAST)); // fence reload
       const supabase = makeSupabase();
-      const exitService = { schedule: jest.fn().mockResolvedValue(scheduled(PAST)) };
+      const exitService = {
+        schedule: jest.fn().mockResolvedValue(scheduled(PAST)),
+      };
 
       const result = await scheduleStaffExit(
         { prisma, supabase, exitService } as never,
         input,
       );
 
-      expect(result).toMatchObject({ state: 'effected', fenced: true, staff_id: 'staff-1' });
+      expect(result).toMatchObject({
+        state: 'effected',
+        fenced: true,
+        staff_id: 'staff-1',
+      });
       expect(result.effective_at).toBe(PAST.toISOString());
       expect(prisma.hr_exit_transitions.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ state: 'effected' }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({ state: 'effected' }),
+        }),
       );
     });
 
@@ -125,9 +159,13 @@ describe('staff-offboarding.helper coverage', () => {
         employment_id: 'emp-9',
         organization_id: ORG,
       });
-      prisma.hr_employments.findFirst.mockResolvedValueOnce({ staff_id: 'staff-1' });
+      prisma.hr_employments.findFirst.mockResolvedValueOnce({
+        staff_id: 'staff-1',
+      });
       const future = new Date('2026-12-01T00:00:00.000Z');
-      const exitService = { schedule: jest.fn().mockResolvedValue(scheduled(future)) };
+      const exitService = {
+        schedule: jest.fn().mockResolvedValue(scheduled(future)),
+      };
 
       const result = await scheduleStaffExit(
         { prisma, supabase: makeSupabase(), exitService } as never,
@@ -144,11 +182,16 @@ describe('staff-offboarding.helper coverage', () => {
         employment_id: 'emp-9',
         organization_id: ORG,
       });
-      prisma.hr_employments.findFirst.mockResolvedValueOnce({ staff_id: 'staff-other' });
+      prisma.hr_employments.findFirst.mockResolvedValueOnce({
+        staff_id: 'staff-other',
+      });
       const exitService = { schedule: jest.fn() };
 
       await expect(
-        scheduleStaffExit({ prisma, supabase: makeSupabase(), exitService } as never, input),
+        scheduleStaffExit(
+          { prisma, supabase: makeSupabase(), exitService } as never,
+          input,
+        ),
       ).rejects.toMatchObject({
         response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
       });
@@ -162,7 +205,10 @@ describe('staff-offboarding.helper coverage', () => {
       const exitService = { schedule: jest.fn() };
 
       await expect(
-        scheduleStaffExit({ prisma, supabase: makeSupabase(), exitService } as never, input),
+        scheduleStaffExit(
+          { prisma, supabase: makeSupabase(), exitService } as never,
+          input,
+        ),
       ).rejects.toMatchObject({
         response: expect.objectContaining({
           code: StaffBoundaryErrorCode.EXIT_EMPLOYMENT_REQUIRED,
@@ -176,13 +222,25 @@ describe('staff-offboarding.helper coverage', () => {
     it('refuses a missing transition, employment or staff row', async () => {
       const noTransition = makePrisma(null);
       await expect(
-        fenceStaffExit(noTransition, makeSupabase() as never, TENANT, 'exit-1', NOW),
+        fenceStaffExit(
+          noTransition,
+          makeSupabase() as never,
+          TENANT,
+          'exit-1',
+          NOW,
+        ),
       ).rejects.toThrow('Employment record not found');
 
       const noEmployment = makePrisma();
       noEmployment.hr_employments.findFirst.mockResolvedValue(null);
       await expect(
-        fenceStaffExit(noEmployment, makeSupabase() as never, TENANT, 'exit-1', NOW),
+        fenceStaffExit(
+          noEmployment,
+          makeSupabase() as never,
+          TENANT,
+          'exit-1',
+          NOW,
+        ),
       ).rejects.toThrow('Employment record not found');
 
       const noStaff = makePrisma();
@@ -198,9 +256,19 @@ describe('staff-offboarding.helper coverage', () => {
       prisma.user_roles.count.mockResolvedValue(0);
       const supabase = makeSupabase();
 
-      const outcome = await fenceStaffExit(prisma, supabase as never, TENANT, 'exit-1', NOW);
+      const outcome = await fenceStaffExit(
+        prisma,
+        supabase as never,
+        TENANT,
+        'exit-1',
+        NOW,
+      );
 
-      expect(outcome).toEqual({ transitionId: 'exit-1', state: 'effected', grantsFenced: 2 });
+      expect(outcome).toEqual({
+        transitionId: 'exit-1',
+        state: 'effected',
+        grantsFenced: 2,
+      });
       expect(prisma.profiles.updateMany).toHaveBeenCalledWith({
         where: { id: 'user-1' },
         data: { status: 'archived', archived_at: NOW, updated_at: NOW },
@@ -210,9 +278,12 @@ describe('staff-offboarding.helper coverage', () => {
         'user-1',
         expect.not.objectContaining({ tenantId: expect.anything() }),
       );
-      expect(supabase.auth.admin.updateUserById).toHaveBeenCalledWith('user-1', {
-        ban_duration: '876000h',
-      });
+      expect(supabase.auth.admin.updateUserById).toHaveBeenCalledWith(
+        'user-1',
+        {
+          ban_duration: '876000h',
+        },
+      );
     });
 
     it('logs but does not throw when the auth ban resolves with an error', async () => {
@@ -220,22 +291,40 @@ describe('staff-offboarding.helper coverage', () => {
       prisma.user_roles.count.mockResolvedValue(0);
       const supabase = makeSupabase({ error: { message: 'down' } });
 
-      const outcome = await fenceStaffExit(prisma, supabase as never, TENANT, 'exit-1', NOW);
+      const outcome = await fenceStaffExit(
+        prisma,
+        supabase as never,
+        TENANT,
+        'exit-1',
+        NOW,
+      );
 
       expect(outcome.state).toBe('effected');
-      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('auth ban failed for user user-1'));
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('auth ban failed for user user-1'),
+      );
     });
 
     it('logs but does not throw when the auth ban call rejects', async () => {
       const prisma = makePrisma();
       prisma.user_roles.count.mockResolvedValue(0);
       const supabase = makeSupabase();
-      supabase.auth.admin.updateUserById.mockRejectedValue(new Error('network'));
+      supabase.auth.admin.updateUserById.mockRejectedValue(
+        new Error('network'),
+      );
 
-      const outcome = await fenceStaffExit(prisma, supabase as never, TENANT, 'exit-1', NOW);
+      const outcome = await fenceStaffExit(
+        prisma,
+        supabase as never,
+        TENANT,
+        'exit-1',
+        NOW,
+      );
 
       expect(outcome.state).toBe('effected');
-      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('staff staff-1'));
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('staff staff-1'),
+      );
     });
 
     it('refuses with a conflict when the transition moved concurrently', async () => {
@@ -256,7 +345,13 @@ describe('staff-offboarding.helper coverage', () => {
       });
       prisma.$transaction.mockRejectedValueOnce(p2034).mockImplementation(real);
 
-      const outcome = await fenceStaffExit(prisma, makeSupabase() as never, TENANT, 'exit-1', NOW);
+      const outcome = await fenceStaffExit(
+        prisma,
+        makeSupabase() as never,
+        TENANT,
+        'exit-1',
+        NOW,
+      );
 
       expect(prisma.$transaction).toHaveBeenCalledTimes(2);
       expect(outcome.state).toBe('effected');
@@ -298,21 +393,43 @@ describe('staff-offboarding.helper coverage', () => {
         .mockResolvedValueOnce(null)
         .mockRejectedValueOnce('plain-string');
 
-      const result = await processDueStaffExits(prisma, makeSupabase() as never, NOW, 1000);
+      const result = await processDueStaffExits(
+        prisma,
+        makeSupabase() as never,
+        NOW,
+        1000,
+      );
 
       expect(result).toEqual({ fenced: 1, refused: 2 });
       expect(prisma.hr_exit_transitions.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 100, where: { state: 'scheduled', effective_at: { lte: NOW } } }),
+        expect.objectContaining({
+          take: 100,
+          where: { state: 'scheduled', effective_at: { lte: NOW } },
+        }),
       );
-      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('exit-2: DomainException'));
-      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('exit-3: UnknownError'));
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('exit-2: DomainException'),
+      );
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('exit-3: UnknownError'),
+      );
     });
 
     it('does not count a transition that was not yet due', async () => {
       const prisma = makePrisma();
-      prisma.hr_exit_transitions.findMany.mockResolvedValue([{ id: 'exit-1', tenant_id: TENANT }]);
-      prisma.hr_exit_transitions.findFirst.mockResolvedValue({ ...scheduled(PAST), state: 'cancelled' });
-      const result = await processDueStaffExits(prisma, makeSupabase() as never, NOW, 0);
+      prisma.hr_exit_transitions.findMany.mockResolvedValue([
+        { id: 'exit-1', tenant_id: TENANT },
+      ]);
+      prisma.hr_exit_transitions.findFirst.mockResolvedValue({
+        ...scheduled(PAST),
+        state: 'cancelled',
+      });
+      const result = await processDueStaffExits(
+        prisma,
+        makeSupabase() as never,
+        NOW,
+        0,
+      );
       expect(result).toEqual({ fenced: 0, refused: 0 });
       expect(prisma.hr_exit_transitions.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ take: 1 }),
@@ -340,22 +457,29 @@ describe('staff-offboarding.helper coverage', () => {
       expect(args).toEqual([
         TENANT,
         'admin-1',
-        { intentId: 'idem-test-1', effectiveAt: PAST.toISOString(), reason: 'Resigned' },
+        {
+          intentId: 'idem-test-1',
+          effectiveAt: PAST.toISOString(),
+          reason: 'Resigned',
+        },
         orgScope,
       ]);
     });
 
     it('staffExitArguments falls back to the no-scope default and rejects a missing tenant', () => {
       const [, , , fallback] = staffExitArguments(
-        { user: { tenant_id: TENANT, sub: 'admin-1' }, staffMutationIntent: 'idem-test-1' } as never,
+        {
+          user: { tenant_id: TENANT, sub: 'admin-1' },
+          staffMutationIntent: 'idem-test-1',
+        } as never,
         { effective_at: PAST.toISOString(), reason: 'x' },
       );
       expect(fallback.tenantWide).toBe(false);
       expect(() =>
-        staffExitArguments(
-          { staffMutationIntent: 'idem-test-1' } as never,
-          { effective_at: PAST.toISOString(), reason: 'x' },
-        ),
+        staffExitArguments({ staffMutationIntent: 'idem-test-1' } as never, {
+          effective_at: PAST.toISOString(),
+          reason: 'x',
+        }),
       ).toThrow(ForbiddenException);
     });
   });

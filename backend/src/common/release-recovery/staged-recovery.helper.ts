@@ -71,13 +71,19 @@ export interface StagedRecoveryOptions {
 }
 
 function refuse(refusal: StagedRecoveryRefusal): StagedRecoveryPlan {
-  return Object.freeze({ accepted: false as const, refusal, activates: false as const });
+  return Object.freeze({
+    accepted: false as const,
+    refusal,
+    activates: false as const,
+  });
 }
 
 function isWellFormedPair(value: unknown): value is ReleaseArtifactProfilePair {
   if (typeof value !== 'object' || value === null) return false;
   const pair = value as Record<string, unknown>;
-  return isWellFormedArtifact(pair.artifact) && isWellFormedEnvelope(pair.profile);
+  return (
+    isWellFormedArtifact(pair.artifact) && isWellFormedEnvelope(pair.profile)
+  );
 }
 
 export function planStagedRecovery(

@@ -29,7 +29,9 @@ function setup(existing: Record<string, unknown> | null) {
   return { prisma, platform, service, controller };
 }
 
-function routeRefusal(controller: PlatformSubscriptionsController): DomainException {
+function routeRefusal(
+  controller: PlatformSubscriptionsController,
+): DomainException {
   try {
     controller.upsertTenantSubscription('t-1');
   } catch (error) {
@@ -47,7 +49,14 @@ function routeRefusal(controller: PlatformSubscriptionsController): DomainExcept
  * the legacy route refuses before reading anything, for every prior status.
  */
 describe('FR-013 / FR-014 platform upsert cannot bypass reactivation', () => {
-  it.each(['cancelled', 'canceled', 'suspended', 'expired', 'CANCELLED', 'past_due'])(
+  it.each([
+    'cancelled',
+    'canceled',
+    'suspended',
+    'expired',
+    'CANCELLED',
+    'past_due',
+  ])(
     'FR-013 a %s subscription cannot be moved to active through the legacy upsert; nothing is read or written',
     (from) => {
       const f = setup({ tenant_id: 't-1', status: from });
@@ -81,7 +90,9 @@ describe('FR-013 / FR-014 platform upsert cannot bypass reactivation', () => {
   });
 
   it('FR-013 moving a restricted row to another restricted status is not blocked here', () => {
-    expect(() => assertNoUpsertReactivation('suspended', 'cancelled')).not.toThrow();
+    expect(() =>
+      assertNoUpsertReactivation('suspended', 'cancelled'),
+    ).not.toThrow();
     expect(() => assertNoUpsertReactivation(null, 'active')).not.toThrow();
   });
 });

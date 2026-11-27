@@ -34,16 +34,22 @@ describe('SCALE-4 job retry full jitter (INV-SCALE-003)', () => {
     const now = new Date('2026-11-18T00:00:00Z');
     const r = seeded(42);
     const durable = new Set(
-      Array.from({ length: 100 }, () => nextAttemptAt(JOB_OPERATION_POLICIES.email, 3, now, r).getTime()),
+      Array.from({ length: 100 }, () =>
+        nextAttemptAt(JOB_OPERATION_POLICIES.email, 3, now, r).getTime(),
+      ),
     );
     expect(durable.size).toBeGreaterThan(90);
     jest.spyOn(Date, 'now').mockReturnValue(now.getTime());
     const legacy = new Set(
-      Array.from({ length: 100 }, () => nextRunAfter(QUEUE_NAMES.SMS, 1, r).getTime()),
+      Array.from({ length: 100 }, () =>
+        nextRunAfter(QUEUE_NAMES.SMS, 1, r).getTime(),
+      ),
     );
     jest.restoreAllMocks();
     expect(legacy.size).toBeGreaterThan(90);
-    const email = new Set(Array.from({ length: 100 }, () => emailBackoffDelayMs(4, r)));
+    const email = new Set(
+      Array.from({ length: 100 }, () => emailBackoffDelayMs(4, r)),
+    );
     expect(email.size).toBeGreaterThan(90);
   });
 });

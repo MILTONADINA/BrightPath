@@ -173,7 +173,10 @@ export async function consumeAccommodations(
         status: 'approved',
         consumed_aggregate_id: null,
       },
-      data: { consumed_aggregate_id: input.aggregateId, consumed_at: input.now },
+      data: {
+        consumed_aggregate_id: input.aggregateId,
+        consumed_at: input.now,
+      },
     });
     if (update.count !== 1) {
       throw new ConflictException({

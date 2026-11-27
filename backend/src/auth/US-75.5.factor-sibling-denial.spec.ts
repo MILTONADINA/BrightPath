@@ -25,7 +25,11 @@ const ADDRESS = 'canary.parent@example.test';
 
 type Row = Record<string, unknown>;
 
-const identity = { provider: 'fixture-idp', accountRef: 'acct-1', environment: 'SANDBOX' as const };
+const identity = {
+  provider: 'fixture-idp',
+  accountRef: 'acct-1',
+  environment: 'SANDBOX' as const,
+};
 
 function decisionRow(operation: string): Row {
   return {
@@ -57,7 +61,9 @@ function fakePrisma(decisions: Row[]) {
     },
     provider_operation_decisions: {
       findMany: jest.fn(async ({ where }: { where: Row }) =>
-        decisions.filter((d) => Object.entries(where).every(([k, v]) => d[k] === v)),
+        decisions.filter((d) =>
+          Object.entries(where).every(([k, v]) => d[k] === v),
+        ),
       ),
     },
     audit_logs: {
@@ -88,7 +94,9 @@ describe('US-75.5 provider factor admission never admits a sibling factor', () =
   it('US-75.5 an sms_otp decision admits sms_otp and leaves email_otp and passkey for the same provider denied', async () => {
     const { prisma, audit } = fakePrisma([decisionRow('sms_otp')]);
     const service = new AuthFactorAdmissionService(prisma);
-    const factors = Object.keys(PROVIDER_BACKED_FACTORS) as ProviderBackedFactor[];
+    const factors = Object.keys(
+      PROVIDER_BACKED_FACTORS,
+    ) as ProviderBackedFactor[];
     for (const factor of factors) {
       const outcome = await service.admitFactorEffect(request(factor), NOW);
       expect(outcome.admitted).toBe(factor === 'sms_otp');
@@ -97,30 +105,42 @@ describe('US-75.5 provider factor admission never admits a sibling factor', () =
       'IDENTITY:email_otp',
       'IDENTITY:passkey',
     ]);
-    expect(audit.every((a) => a.action === 'operation.admission.denied')).toBe(true);
+    expect(audit.every((a) => a.action === 'operation.admission.denied')).toBe(
+      true,
+    );
   });
 
   it('US-75.5 an email_otp decision does not admit sms_otp', async () => {
     const { prisma } = fakePrisma([decisionRow('email_otp')]);
     const service = new AuthFactorAdmissionService(prisma);
-    expect((await service.admitFactorEffect(request('email_otp'), NOW)).admitted).toBe(true);
-    expect((await service.admitFactorEffect(request('sms_otp'), NOW)).admitted).toBe(false);
+    expect(
+      (await service.admitFactorEffect(request('email_otp'), NOW)).admitted,
+    ).toBe(true);
+    expect(
+      (await service.admitFactorEffect(request('sms_otp'), NOW)).admitted,
+    ).toBe(false);
   });
 
   it('US-75.5 a messaging SMS decision never admits the sms_otp identity factor', async () => {
-    const { prisma } = fakePrisma([{ ...decisionRow('SMS'), family: 'MESSAGING' }]);
-    const outcome = await new AuthFactorAdmissionService(prisma).admitFactorEffect(
-      request('sms_otp'),
-      NOW,
-    );
-    expect(outcome).toMatchObject({ admitted: false, reason: 'operation_not_admitted' });
+    const { prisma } = fakePrisma([
+      { ...decisionRow('SMS'), family: 'MESSAGING' },
+    ]);
+    const outcome = await new AuthFactorAdmissionService(
+      prisma,
+    ).admitFactorEffect(request('sms_otp'), NOW);
+    expect(outcome).toMatchObject({
+      admitted: false,
+      reason: 'operation_not_admitted',
+    });
   });
 
   it('US-75.5 password and session are not provider-backed factors and an unknown factor is denied', async () => {
     expect(isProviderBackedFactor('password')).toBe(false);
     expect(isProviderBackedFactor('session')).toBe(false);
     const { prisma } = fakePrisma([decisionRow('sms_otp')]);
-    const outcome = await new AuthFactorAdmissionService(prisma).admitFactorEffect(
+    const outcome = await new AuthFactorAdmissionService(
+      prisma,
+    ).admitFactorEffect(
       { ...request('sms_otp'), factor: 'password' as ProviderBackedFactor },
       NOW,
     );
@@ -129,11 +149,21 @@ describe('US-75.5 provider factor admission never admits a sibling factor', () =
 
   it('US-75.5 a pre-tenant factor request is denied without an audit row or exception', async () => {
     const { prisma, audit } = fakePrisma([decisionRow('email_otp')]);
-    const outcome = await new AuthFactorAdmissionService(prisma).admitFactorEffect(
-      { ...request('email_otp'), tenantId: null, organizationId: null, actorId: null },
+    const outcome = await new AuthFactorAdmissionService(
+      prisma,
+    ).admitFactorEffect(
+      {
+        ...request('email_otp'),
+        tenantId: null,
+        organizationId: null,
+        actorId: null,
+      },
       NOW,
     );
-    expect(outcome).toMatchObject({ admitted: false, reason: 'scope_mismatch' });
+    expect(outcome).toMatchObject({
+      admitted: false,
+      reason: 'scope_mismatch',
+    });
     expect(audit).toHaveLength(0);
   });
 });
@@ -177,7 +207,10 @@ describe('US-75.5 email code delivery is admitted at its provider effect point',
     } finally {
       process.env.NODE_ENV = nodeEnv;
     }
-    expect(result).toMatchObject({ success: false, error: 'factor_not_admitted' });
+    expect(result).toMatchObject({
+      success: false,
+      error: 'factor_not_admitted',
+    });
     expect(result.challengeId).toBeUndefined();
     expect(email.sendEmail).not.toHaveBeenCalled();
     expect(raw.verification_codes.create).not.toHaveBeenCalled();

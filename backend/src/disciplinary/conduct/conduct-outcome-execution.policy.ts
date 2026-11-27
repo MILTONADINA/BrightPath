@@ -57,7 +57,9 @@ function assertOutcomeApproval(
       'The approver cannot be the executor of the same outcome',
     );
   }
-  if (SUPPORT_OUTCOME_TYPES.includes(outcome.outcomeType.trim().toLowerCase())) {
+  if (
+    SUPPORT_OUTCOME_TYPES.includes(outcome.outcomeType.trim().toLowerCase())
+  ) {
     throw new ConductGateError(
       'OUTCOME_NOT_PERMITTED',
       'Counseling is support with its own authority, never a sanction',

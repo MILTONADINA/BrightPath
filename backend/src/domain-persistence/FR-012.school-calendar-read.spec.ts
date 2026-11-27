@@ -76,10 +76,18 @@ describe('FR-012 BP-TENANT-CONFIG-VERSION-AC-001 school calendar read path', () 
 
     it('a historical date keeps the version effective then', async () => {
       const { reader, prisma } = makeReader([
-        { tenant_id: TENANT, organization_id: SCHOOL, version: 1, effective_from: new Date('2026-01-05T00:00:00.000Z') },
+        {
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          version: 1,
+          effective_from: new Date('2026-01-05T00:00:00.000Z'),
+        },
       ]);
       await expect(
-        reader.effectiveOn(actor, { organization_id: SCHOOL, on: '2026-03-10' }),
+        reader.effectiveOn(actor, {
+          organization_id: SCHOOL,
+          on: '2026-03-10',
+        }),
       ).resolves.toEqual({
         organization_id: SCHOOL,
         on: '2026-03-10',
@@ -101,10 +109,18 @@ describe('FR-012 BP-TENANT-CONFIG-VERSION-AC-001 school calendar read path', () 
 
     it('ignores rows of another tenant or school even if returned', async () => {
       const { reader } = makeReader([
-        { tenant_id: 'other', organization_id: SCHOOL, version: 9, effective_from: '2026-01-01' },
+        {
+          tenant_id: 'other',
+          organization_id: SCHOOL,
+          version: 9,
+          effective_from: '2026-01-01',
+        },
       ]);
       await expect(
-        reader.effectiveOn(actor, { organization_id: SCHOOL, on: '2026-03-10' }),
+        reader.effectiveOn(actor, {
+          organization_id: SCHOOL,
+          on: '2026-03-10',
+        }),
       ).resolves.toMatchObject({ version: null, effective_from: null });
     });
 
@@ -112,7 +128,10 @@ describe('FR-012 BP-TENANT-CONFIG-VERSION-AC-001 school calendar read path', () 
       const { reader, prisma } = makeReader();
       expect(
         await codeOf(
-          reader.effectiveOn(actor, { organization_id: FOREIGN_SCHOOL, on: '2026-03-10' }),
+          reader.effectiveOn(actor, {
+            organization_id: FOREIGN_SCHOOL,
+            on: '2026-03-10',
+          }),
         ),
       ).toBe(ErrorCode.PERSISTENCE_RESOURCE_NOT_FOUND);
       expect(prisma.tenant_config_versions.findMany).not.toHaveBeenCalled();
@@ -122,6 +141,8 @@ describe('FR-012 BP-TENANT-CONFIG-VERSION-AC-001 school calendar read path', () 
   it('parses only real civil days', () => {
     expect(parseCivilDay('2026-02-29')).toBeNull();
     expect(parseCivilDay('2026-03-10T00:00:00Z')).toBeNull();
-    expect(parseCivilDay('2028-02-29')?.toISOString()).toBe('2028-02-29T00:00:00.000Z');
+    expect(parseCivilDay('2028-02-29')?.toISOString()).toBe(
+      '2028-02-29T00:00:00.000Z',
+    );
   });
 });

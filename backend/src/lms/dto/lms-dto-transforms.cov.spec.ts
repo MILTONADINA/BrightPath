@@ -16,16 +16,41 @@ import * as videoParticipation from '../video-participation/lms-video-participat
 import { LmsDiscussionForumCreateDto } from './create-forum.dto';
 
 const modules = [
-  discussionUnlocking, forumTopic, materialTransition, unlockingRead, offlineContent,
-  materialsDetailed, forumLifecycle, discussionRead, assignmentModel, videoLessons, videoParticipation,
+  discussionUnlocking,
+  forumTopic,
+  materialTransition,
+  unlockingRead,
+  offlineContent,
+  materialsDetailed,
+  forumLifecycle,
+  discussionRead,
+  assignmentModel,
+  videoLessons,
+  videoParticipation,
 ] as Record<string, unknown>[];
 
-type Meta = { target: unknown; propertyName: string; typeFunction?: () => unknown; transformFn?: (p: unknown) => unknown };
-const typeMetas = (): Map<unknown, Map<string, Meta>> => (store as unknown as { _typeMetadatas: Map<unknown, Map<string, Meta>> })._typeMetadatas;
-const transformMetas = (): Map<unknown, Map<string, Meta[]>> => (store as unknown as { _transformMetadatas: Map<unknown, Map<string, Meta[]>> })._transformMetadatas;
+type Meta = {
+  target: unknown;
+  propertyName: string;
+  typeFunction?: () => unknown;
+  transformFn?: (p: unknown) => unknown;
+};
+const typeMetas = (): Map<unknown, Map<string, Meta>> =>
+  (store as unknown as { _typeMetadatas: Map<unknown, Map<string, Meta>> })
+    ._typeMetadatas;
+const transformMetas = (): Map<unknown, Map<string, Meta[]>> =>
+  (
+    store as unknown as {
+      _transformMetadatas: Map<unknown, Map<string, Meta[]>>;
+    }
+  )._transformMetadatas;
 
 describe('LMS DTO lazy type and transform declarations', () => {
-  const classes = new Set(modules.flatMap((m) => Object.values(m)).filter((v) => typeof v === 'function'));
+  const classes = new Set(
+    modules
+      .flatMap((m) => Object.values(m))
+      .filter((v) => typeof v === 'function'),
+  );
 
   it('every @Type resolves to Number or a DTO class of an LMS module', () => {
     let seen = 0;
@@ -48,14 +73,24 @@ describe('LMS DTO lazy type and transform declarations', () => {
       for (const [prop, metas] of props) {
         for (const m of metas) {
           const numeric = m.transformFn!({ value: '7', key: prop, obj: {} });
-          const csv = m.transformFn!({ value: 'h264,,vp9', key: prop, obj: {} });
-          if (numeric === 7) expect(m.transformFn!({ value: '0', key: prop, obj: {} })).toBe(0);
+          const csv = m.transformFn!({
+            value: 'h264,,vp9',
+            key: prop,
+            obj: {},
+          });
+          if (numeric === 7)
+            expect(m.transformFn!({ value: '0', key: prop, obj: {} })).toBe(0);
           else expect(csv).toEqual(['h264', 'vp9']);
         }
       }
     }
-    const q = plainToInstance(offlineContent.LmsOfflineRepresentationsQueryDto, { decoders: 'h264,vp9' }) as unknown as Record<string, unknown>;
-    expect(Object.values(q).some((v) => Array.isArray(v) && v.join() === 'h264,vp9')).toBe(true);
+    const q = plainToInstance(
+      offlineContent.LmsOfflineRepresentationsQueryDto,
+      { decoders: 'h264,vp9' },
+    ) as unknown as Record<string, unknown>;
+    expect(
+      Object.values(q).some((v) => Array.isArray(v) && v.join() === 'h264,vp9'),
+    ).toBe(true);
   });
 
   it('nested @Type instantiates LmsUnlockingEdgeDto elements', () => {
@@ -70,32 +105,65 @@ describe('LMS DTO lazy type and transform declarations', () => {
 
 describe('LmsDiscussionForumCreateDto', () => {
   const uuid = '11111111-1111-4111-8111-111111111111';
-  const check = async (o: object) => (await validate(plainToInstance(LmsDiscussionForumCreateDto, o))).map((e) => e.property);
+  const check = async (o: object) =>
+    (await validate(plainToInstance(LmsDiscussionForumCreateDto, o))).map(
+      (e) => e.property,
+    );
 
   it('accepts a minimal valid body and optional uuids', async () => {
     expect(await check({ title: 'T', class_id: uuid })).toEqual([]);
-    expect(await check({ title: 'T', class_id: uuid, description: 'd', course_id: uuid, subject_id: uuid })).toEqual([]);
+    expect(
+      await check({
+        title: 'T',
+        class_id: uuid,
+        description: 'd',
+        course_id: uuid,
+        subject_id: uuid,
+      }),
+    ).toEqual([]);
   });
 
   it('requires class_id as uuid and bounds title and description', async () => {
     expect(await check({ title: 'T' })).toContain('class_id');
     expect(await check({ title: 'T', class_id: 'nope' })).toContain('class_id');
-    expect(await check({ title: 'x'.repeat(501), class_id: uuid })).toContain('title');
-    expect(await check({ title: 'T', class_id: uuid, description: 'x'.repeat(5001) })).toContain('description');
-    expect(await check({ title: 'T', class_id: uuid, course_id: 'bad' })).toContain('course_id');
-    expect(await check({ title: 'T', class_id: uuid, subject_id: 'bad' })).toContain('subject_id');
+    expect(await check({ title: 'x'.repeat(501), class_id: uuid })).toContain(
+      'title',
+    );
+    expect(
+      await check({
+        title: 'T',
+        class_id: uuid,
+        description: 'x'.repeat(5001),
+      }),
+    ).toContain('description');
+    expect(
+      await check({ title: 'T', class_id: uuid, course_id: 'bad' }),
+    ).toContain('course_id');
+    expect(
+      await check({ title: 'T', class_id: uuid, subject_id: 'bad' }),
+    ).toContain('subject_id');
   });
 });
 
 describe('forum topic JSON byte bound', () => {
   it('reports the bound in the message and rejects oversize bodies', async () => {
     const dto = plainToInstance(forumTopic.LmsForumTopicCreateDto, {
-      title: 'T', intent_id: 'abcdefgh', body: { t: 'x'.repeat(70 * 1024) },
+      title: 'T',
+      intent_id: 'abcdefgh',
+      body: { t: 'x'.repeat(70 * 1024) },
     });
     const errs = await validate(dto);
-    const msg = Object.values(errs.find((e) => e.property === 'body')?.constraints ?? {}).join();
+    const msg = Object.values(
+      errs.find((e) => e.property === 'body')?.constraints ?? {},
+    ).join();
     expect(msg).toContain('document must serialize to at most 65536 bytes');
-    const ok = await validate(plainToInstance(forumTopic.LmsForumTopicCreateDto, { title: 'T', intent_id: 'abcdefgh', body: { t: 'x' } }));
+    const ok = await validate(
+      plainToInstance(forumTopic.LmsForumTopicCreateDto, {
+        title: 'T',
+        intent_id: 'abcdefgh',
+        body: { t: 'x' },
+      }),
+    );
     expect(ok).toEqual([]);
   });
 });

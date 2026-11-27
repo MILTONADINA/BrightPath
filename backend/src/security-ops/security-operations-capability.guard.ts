@@ -21,7 +21,10 @@ export const SECURITY_CAPABILITY_GRANTS = 'SECURITY_CAPABILITY_GRANTS';
  * one is listed, holding any one of them suffices. A role label never does.
  */
 export const RequireSecurityCapability = (
-  ...capabilities: [SecurityOperationsCapability, ...SecurityOperationsCapability[]]
+  ...capabilities: [
+    SecurityOperationsCapability,
+    ...SecurityOperationsCapability[],
+  ]
 ) => SetMetadata(SECURITY_CAPABILITY_KEY, capabilities);
 
 /**

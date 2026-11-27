@@ -29,7 +29,10 @@ import {
   objectByteLength,
   proxyEnvelope,
 } from './files-read.helper';
-import { FILES_READ_STORAGE, FileReadStorage } from './files-read-storage.adapter';
+import {
+  FILES_READ_STORAGE,
+  FileReadStorage,
+} from './files-read-storage.adapter';
 import {
   DurableProcessReadEnvelopeDto,
   DurableProcessReadFileQueryDto,
@@ -79,11 +82,15 @@ export class FilesReadService {
     caller: FilesUseCaller,
   ): Promise<DurableProcessReadEnvelopeDto> {
     const object = await this.authorizedObject(objectId, query, caller);
-    if (this.modePolicy(object.purpose) === 'PROXY') return proxyEnvelope(object);
+    if (this.modePolicy(object.purpose) === 'PROXY')
+      return proxyEnvelope(object);
 
     // Each issue is fresh and short-lived; a lost response is recovered by
     // asking again, and the lost capability simply expires.
-    const url = await this.storage.sign(object.server_path, CAPABILITY_TTL_SECONDS);
+    const url = await this.storage.sign(
+      object.server_path,
+      CAPABILITY_TTL_SECONDS,
+    );
     if (!url) throw this.providerUnavailable();
     const expiresAt = new Date(Date.now() + CAPABILITY_TTL_SECONDS * 1000);
     return capabilityEnvelope(object, url, expiresAt);
@@ -110,9 +117,15 @@ export class FilesReadService {
 
     let bytes: Buffer;
     try {
-      bytes = await this.storage.readRange(object.server_path, start, endInclusive);
+      bytes = await this.storage.readRange(
+        object.server_path,
+        start,
+        endInclusive,
+      );
     } catch (e) {
-      this.logger.warn(`Proxied chunk read failed for object ${object.id}: ${String(e)}`);
+      this.logger.warn(
+        `Proxied chunk read failed for object ${object.id}: ${String(e)}`,
+      );
       throw this.providerUnavailable();
     }
 

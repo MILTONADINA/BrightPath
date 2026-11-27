@@ -267,11 +267,20 @@ describe('LIFECYCLE_TRANSITIONS wired through acceptance (graph-alumni-contribut
 
 describe('UNCONFIGURED_ACCEPTANCE_PORTS', () => {
   it('has no policy, relationship, calendar or conflict answer', async () => {
-    const { UNCONFIGURED_ACCEPTANCE_PORTS } = await import('./alumni-contribution-acceptance.helper');
-    await expect(UNCONFIGURED_ACCEPTANCE_PORTS.approvedValuationPolicy('t', 'o')).resolves.toBeNull();
-    await expect(UNCONFIGURED_ACCEPTANCE_PORTS.actorIsOfferingAlumnus('t', 'a', 'u')).resolves.toBeNull();
-    await expect(UNCONFIGURED_ACCEPTANCE_PORTS.schoolCalendar('t', 'o')).resolves.toBeNull();
-    await expect(UNCONFIGURED_ACCEPTANCE_PORTS.relationshipFacts('t', 'r')).resolves.toBeNull();
+    const { UNCONFIGURED_ACCEPTANCE_PORTS } =
+      await import('./alumni-contribution-acceptance.helper');
+    await expect(
+      UNCONFIGURED_ACCEPTANCE_PORTS.approvedValuationPolicy('t', 'o'),
+    ).resolves.toBeNull();
+    await expect(
+      UNCONFIGURED_ACCEPTANCE_PORTS.actorIsOfferingAlumnus('t', 'a', 'u'),
+    ).resolves.toBeNull();
+    await expect(
+      UNCONFIGURED_ACCEPTANCE_PORTS.schoolCalendar('t', 'o'),
+    ).resolves.toBeNull();
+    await expect(
+      UNCONFIGURED_ACCEPTANCE_PORTS.relationshipFacts('t', 'r'),
+    ).resolves.toBeNull();
   });
 });
 
@@ -284,7 +293,9 @@ describe('in-kind acceptance replay, actor and calendar guards', () => {
       contribution_family_id: 'other-family',
       custody_outcome: 'pending',
     });
-    await expect(acceptInKindOffer(deps, ctx, FAMILY, body)).rejects.toMatchObject({
+    await expect(
+      acceptInKindOffer(deps, ctx, FAMILY, body),
+    ).rejects.toMatchObject({
       response: { code: 'intent_replay_mismatch' },
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -292,7 +303,10 @@ describe('in-kind acceptance replay, actor and calendar guards', () => {
 
   it('refuses without an authenticated acceptor before the conflict-of-interest check', async () => {
     const actorIsOfferingAlumnus = jest.fn().mockResolvedValue(false);
-    const { deps, prisma } = makeDeps({ ...readyPorts, actorIsOfferingAlumnus });
+    const { deps, prisma } = makeDeps({
+      ...readyPorts,
+      actorIsOfferingAlumnus,
+    });
     await expect(
       acceptInKindOffer(deps, { ...ctx, actorUserId: null }, FAMILY, body),
     ).rejects.toThrow('An authenticated acceptor is required');
@@ -301,11 +315,18 @@ describe('in-kind acceptance replay, actor and calendar guards', () => {
   });
 
   it('refuses when the school calendar is not configured and audits only the code', async () => {
-    const { deps, prisma, audit } = makeDeps({ ...readyPorts, schoolCalendar: async () => null });
-    await expect(acceptInKindOffer(deps, ctx, FAMILY, body)).rejects.toMatchObject({
+    const { deps, prisma, audit } = makeDeps({
+      ...readyPorts,
+      schoolCalendar: async () => null,
+    });
+    await expect(
+      acceptInKindOffer(deps, ctx, FAMILY, body),
+    ).rejects.toMatchObject({
       response: { code: 'school_calendar_unconfigured' },
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(JSON.stringify(audit.logAwait.mock.calls)).toContain('school_calendar_unconfigured');
+    expect(JSON.stringify(audit.logAwait.mock.calls)).toContain(
+      'school_calendar_unconfigured',
+    );
   });
 });

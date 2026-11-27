@@ -18,7 +18,9 @@ export class DurableProcessConfirmFileDto {
     description: 'Lower-case hex SHA-256 of the transferred bytes',
     pattern: '^[a-f0-9]{64}$',
   })
-  @Matches(/^[a-f0-9]{64}$/, { message: 'checksum must be a SHA-256 hex digest' })
+  @Matches(/^[a-f0-9]{64}$/, {
+    message: 'checksum must be a SHA-256 hex digest',
+  })
   checksum!: string;
 
   @ApiProperty({

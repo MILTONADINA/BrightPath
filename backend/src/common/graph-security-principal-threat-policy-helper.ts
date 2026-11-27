@@ -37,11 +37,7 @@ export const SECURITY_PRINCIPAL_THREAT_REQUIREMENTS = [
  * The document status is read only so the verdict can prove it was ignored.
  */
 export type SecurityLifecycleState =
-  | 'UNINVENTORIED'
-  | 'INVENTORIED'
-  | 'REVIEWED'
-  | 'EVIDENCED'
-  | 'ENABLED';
+  'UNINVENTORIED' | 'INVENTORIED' | 'REVIEWED' | 'EVIDENCED' | 'ENABLED';
 
 export interface RequirementSecurityRecord {
   requirementId: string;
@@ -151,7 +147,8 @@ const SENSITIVE_ASSETS: readonly InventoryAssetClass[] = [
   'FINANCE_RECORD',
 ];
 
-export type DeviceContext = 'SHARED_DEVICE' | 'PERSONAL_DEVICE' | 'STAFF_DESKTOP';
+export type DeviceContext =
+  'SHARED_DEVICE' | 'PERSONAL_DEVICE' | 'STAFF_DESKTOP';
 
 export interface InventorySubject {
   kind: string;
@@ -304,7 +301,8 @@ export const TRUST_BOUNDARIES: readonly TrustBoundary[] = Object.freeze([
     enforcingCheck:
       'BFF session/CSRF or bearer verification, RolesGuard, explicit tenant/school/resource predicate',
     denialContract: '401 UNAUTHENTICATED | 403 FORBIDDEN | 404 opaque',
-    testAnchor: 'backend/src/auth/roles-guard-cross-tenant-resource-target.spec.ts',
+    testAnchor:
+      'backend/src/auth/roles-guard-cross-tenant-resource-target.spec.ts',
   },
   {
     name: 'NESTJS_TO_DATA_PLANE',
@@ -518,7 +516,11 @@ export function authorityFromSnapshot(
     return deny('NOT_ENTITLED');
   }
   if (operation.requiresElevation) {
-    const elevation = elevationValid(snapshot.elevation, now, snapshot.sessionId);
+    const elevation = elevationValid(
+      snapshot.elevation,
+      now,
+      snapshot.sessionId,
+    );
     if (!elevation.valid) return deny('REAUTH_REQUIRED');
   }
   return { allowed: true, ignoredSignals };

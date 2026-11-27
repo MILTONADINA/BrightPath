@@ -46,8 +46,9 @@ describe('faculty delete / department creation serialization', () => {
       // Feature 62 FR-015: the caller's operational leaves are resolved
       // first; only the TENANT under test owns one.
       organizations: {
-        findMany: jest.fn(async ({ where }: { where: { tenant_id: string } }) =>
-          where.tenant_id === TENANT ? [{ id: 'leaf-1' }] : [],
+        findMany: jest.fn(
+          async ({ where }: { where: { tenant_id: string } }) =>
+            where.tenant_id === TENANT ? [{ id: 'leaf-1' }] : [],
         ),
       },
       faculties: {

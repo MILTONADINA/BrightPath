@@ -22,7 +22,11 @@ function sources(grants: string[]): AuthorizationSources {
   };
 }
 
-const need = { capability: 'identity.link', tenantId: TENANT, leafSchoolId: SCHOOL };
+const need = {
+  capability: 'identity.link',
+  tenantId: TENANT,
+  leafSchoolId: SCHOOL,
+};
 
 describe('FR-001 authority separation', () => {
   it('denies a valid provider subject with no live capability', async () => {
@@ -31,7 +35,10 @@ describe('FR-001 authority separation', () => {
       assurance: 'aal2',
       leafSchoolId: SCHOOL,
     });
-    expect(decideOperation(s, need)).toEqual({ allowed: false, reason: 'NO_CAPABILITY' });
+    expect(decideOperation(s, need)).toEqual({
+      allowed: false,
+      reason: 'NO_CAPABILITY',
+    });
   });
 
   it('ignores a role label carried by the token', async () => {
@@ -40,16 +47,26 @@ describe('FR-001 authority separation', () => {
       assurance: 'aal2',
       leafSchoolId: SCHOOL,
     });
-    const tokenWithRole = { ...s, role: 'platform_admin', roles: ['owner', 'admin'] };
-    expect(decideOperation(tokenWithRole, need)).toEqual({ allowed: false, reason: 'NO_CAPABILITY' });
+    const tokenWithRole = {
+      ...s,
+      role: 'platform_admin',
+      roles: ['owner', 'admin'],
+    };
+    expect(decideOperation(tokenWithRole, need)).toEqual({
+      allowed: false,
+      reason: 'NO_CAPABILITY',
+    });
   });
 
   it('does not let a parent or neighbouring capability enable the operation', async () => {
-    const s = await buildAuthorizationSnapshot(sources(['identity', 'identity.*', 'identity.unlink']), {
-      subjectId: SUBJECT,
-      assurance: 'aal2',
-      leafSchoolId: SCHOOL,
-    });
+    const s = await buildAuthorizationSnapshot(
+      sources(['identity', 'identity.*', 'identity.unlink']),
+      {
+        subjectId: SUBJECT,
+        assurance: 'aal2',
+        leafSchoolId: SCHOOL,
+      },
+    );
     expect(decideOperation(s, need).allowed).toBe(false);
   });
 
@@ -60,8 +77,12 @@ describe('FR-001 authority separation', () => {
       leafSchoolId: SCHOOL,
     });
     expect(decideOperation(s, need)).toEqual({ allowed: true });
-    expect(decideOperation(s, { ...need, leafSchoolId: null }).allowed).toBe(false);
-    expect(decideOperation(s, { ...need, tenantId: SCHOOL }).allowed).toBe(false);
+    expect(decideOperation(s, { ...need, leafSchoolId: null }).allowed).toBe(
+      false,
+    );
+    expect(decideOperation(s, { ...need, tenantId: SCHOOL }).allowed).toBe(
+      false,
+    );
   });
 
   it('denies without a principal (no live user row)', async () => {
@@ -69,6 +90,9 @@ describe('FR-001 authority separation', () => {
       { ...sources(['identity.link']), user: async () => null },
       { subjectId: SUBJECT, assurance: 'aal2', leafSchoolId: SCHOOL },
     );
-    expect(decideOperation(s, need)).toEqual({ allowed: false, reason: 'NO_PRINCIPAL' });
+    expect(decideOperation(s, need)).toEqual({
+      allowed: false,
+      reason: 'NO_PRINCIPAL',
+    });
   });
 });

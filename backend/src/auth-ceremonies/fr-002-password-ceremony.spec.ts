@@ -39,7 +39,9 @@ import { validate } from 'class-validator';
 // diagnostics; no truncation or invented composition rule.
 
 const httpCtx = (req: Record<string, unknown>) =>
-  ({ switchToHttp: () => ({ getRequest: () => req }) }) as unknown as ExecutionContext;
+  ({
+    switchToHttp: () => ({ getRequest: () => req }),
+  }) as unknown as ExecutionContext;
 
 describe('FR-002 password ceremony', () => {
   describe('configuration (O-05-3: values are configuration, never code defaults)', () => {
@@ -48,17 +50,25 @@ describe('FR-002 password ceremony', () => {
       expect(r.ok).toBe(true);
     });
 
-    it.each(PASSWORD_LOGIN_BUDGET_VARIABLES)('missing %s denies every sign-in', async (name) => {
-      const env = { ...PASSWORD_BUDGET_ENV };
-      delete env[name];
-      const h = passwordLoginHarness(env);
-      const r = await outcome(h.signIn('staff@school.example', 'correct horse', '10.0.0.1'));
-      expect(r.status).toBe(429);
-      expect(h.provider.calls).toHaveLength(0);
-    });
+    it.each(PASSWORD_LOGIN_BUDGET_VARIABLES)(
+      'missing %s denies every sign-in',
+      async (name) => {
+        const env = { ...PASSWORD_BUDGET_ENV };
+        delete env[name];
+        const h = passwordLoginHarness(env);
+        const r = await outcome(
+          h.signIn('staff@school.example', 'correct horse', '10.0.0.1'),
+        );
+        expect(r.status).toBe(429);
+        expect(h.provider.calls).toHaveLength(0);
+      },
+    );
 
     it('has no numeric fallback in source', () => {
-      const src = readFileSync(join(__dirname, 'password-login-budget.helper.ts'), 'utf8');
+      const src = readFileSync(
+        join(__dirname, 'password-login-budget.helper.ts'),
+        'utf8',
+      );
       expect(src).not.toMatch(/\?\?\s*\d|\|\|\s*\d/);
     });
   });
@@ -74,13 +84,21 @@ describe('FR-002 password ceremony', () => {
       const r = await outcome(h.signIn(email, password, '10.0.0.1'));
       expect(r).toEqual({
         status: 401,
-        body: { message: 'Authentication failed', error: 'Unauthorized', statusCode: 401 },
+        body: {
+          message: 'Authentication failed',
+          error: 'Unauthorized',
+          statusCode: 401,
+        },
       });
     });
 
     it('success issues a session with no provider token in the result', async () => {
       const h = passwordLoginHarness();
-      const r = (await h.signIn('staff@school.example', 'correct horse', '10.0.0.1')) as Record<string, unknown>;
+      const r = (await h.signIn(
+        'staff@school.example',
+        'correct horse',
+        '10.0.0.1',
+      )) as Record<string, unknown>;
       expect(r.handle).toBe('opaque-handle');
       expect(JSON.stringify(r.principal)).not.toContain('access:');
     });
@@ -96,7 +114,10 @@ describe('FR-002 password ceremony', () => {
         },
       };
       const cfg = loadPasswordLoginBudgetConfig(PASSWORD_BUDGET_ENV);
-      await new PasswordLoginBudget(budgets as never, cfg).admit('a@b.example', '10.0.0.1');
+      await new PasswordLoginBudget(budgets as never, cfg).admit(
+        'a@b.example',
+        '10.0.0.1',
+      );
       expect(seenScopes).toEqual([
         'password-login:identifier',
         'password-login:source',
@@ -115,13 +136,23 @@ describe('FR-002 password ceremony', () => {
     it('a store failure is degraded (generic 429 + alert), never open', async () => {
       const h = passwordLoginHarness();
       h.budgetTable.fail();
-      const log = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
-      const r = await outcome(h.signIn('staff@school.example', 'correct horse', '10.0.0.1'));
+      const log = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => undefined);
+      const r = await outcome(
+        h.signIn('staff@school.example', 'correct horse', '10.0.0.1'),
+      );
       expect(r.status).toBe(429);
-      expect((r.body as { code: string }).code).toBe(ErrorCode.AUTH_CEREMONY_BUDGET_EXHAUSTED);
+      expect((r.body as { code: string }).code).toBe(
+        ErrorCode.AUTH_CEREMONY_BUDGET_EXHAUSTED,
+      );
       expect(h.provider.calls).toHaveLength(0);
-      expect(log).toHaveBeenCalledWith(expect.stringContaining('budget_degraded'));
-      expect(JSON.stringify(log.mock.calls)).not.toContain('staff@school.example');
+      expect(log).toHaveBeenCalledWith(
+        expect.stringContaining('budget_degraded'),
+      );
+      expect(JSON.stringify(log.mock.calls)).not.toContain(
+        'staff@school.example',
+      );
       log.mockRestore();
     });
 
@@ -137,20 +168,33 @@ describe('FR-002 password ceremony', () => {
           throw new Error('password read by guard');
         },
       });
-      await expect(guard.canActivate(httpCtx({ body, ip: '10.0.0.1' }))).resolves.toBe(true);
+      await expect(
+        guard.canActivate(httpCtx({ body, ip: '10.0.0.1' })),
+      ).resolves.toBe(true);
       expect(t.seen).toHaveLength(3);
     });
 
     it('is wired onto the BFF login route', () => {
-      const guards = Reflect.getMetadata(GUARDS_METADATA, BffWebSessionController.prototype.login);
+      const guards = Reflect.getMetadata(
+        GUARDS_METADATA,
+        BffWebSessionController.prototype.login,
+      );
       expect(guards).toContain(PasswordLoginBudgetGuard);
     });
   });
 
   describe('no password material (BP-BLUEPRINT-0042-R01, -0143-R01, -0144-R01, -0148-R02)', () => {
     it('the DTO has no Transform/trim and keeps paste, Unicode and long input intact', async () => {
-      for (const password of [' padded paste\t', SECRET_CANARY, 'é'.repeat(500), 'a'.repeat(1024)]) {
-        const dto = plainToInstance(BffLoginDto, { email: 'staff@school.example', password });
+      for (const password of [
+        ' padded paste\t',
+        SECRET_CANARY,
+        'é'.repeat(500),
+        'a'.repeat(1024),
+      ]) {
+        const dto = plainToInstance(BffLoginDto, {
+          email: 'staff@school.example',
+          password,
+        });
         expect(await validate(dto)).toHaveLength(0);
         expect(dto.password).toBe(password);
       }
@@ -167,20 +211,34 @@ describe('FR-002 password ceremony', () => {
       const db = {
         // Prisma.Sql objects, or a tagged-template call (the retired users
         // columns are counted by the feature 34 inventory, FR-009).
-        $queryRaw: jest.fn(async (sql: { sql?: string; strings?: string[] } | readonly string[]) => {
-          const text = Array.isArray(sql)
-            ? sql.join('?')
-            : ((sql as { sql?: string }).sql ?? ((sql as { strings?: string[] }).strings ?? []).join('?'));
-          if (text.includes('information_schema')) {
-            return QUARANTINED_CREDENTIAL_COLUMNS.map((c) => ({ table_name: c.table, column_name: c.column }));
-          }
-          expect(text).toMatch(/SELECT count\(\*\)::int AS n/);
-          return [{ n: 2 }];
-        }),
+        $queryRaw: jest.fn(
+          async (
+            sql: { sql?: string; strings?: string[] } | readonly string[],
+          ) => {
+            const text = Array.isArray(sql)
+              ? sql.join('?')
+              : ((sql as { sql?: string }).sql ??
+                ((sql as { strings?: string[] }).strings ?? []).join('?'));
+            if (text.includes('information_schema')) {
+              return QUARANTINED_CREDENTIAL_COLUMNS.map((c) => ({
+                table_name: c.table,
+                column_name: c.column,
+              }));
+            }
+            expect(text).toMatch(/SELECT count\(\*\)::int AS n/);
+            return [{ n: 2 }];
+          },
+        ),
       };
       const inv = await inventoryCredentialMaterial(db as never);
       expect(inv).toHaveLength(QUARANTINED_CREDENTIAL_COLUMNS.length);
-      for (const e of inv) expect(Object.keys(e).sort()).toEqual(['column', 'populatedRows', 'present', 'table']);
+      for (const e of inv)
+        expect(Object.keys(e).sort()).toEqual([
+          'column',
+          'populatedRows',
+          'present',
+          'table',
+        ]);
     });
 
     it('legacy BrightPath TOTP/backup-code write routes are denied, reads pass', () => {
@@ -191,9 +249,9 @@ describe('FR-002 password ceremony', () => {
           g.canActivate(httpCtx({ method }));
           throw new Error('not denied');
         } catch (e) {
-          expect((e as { getResponse: () => { code: string } }).getResponse().code).toBe(
-            ErrorCode.RELEASE_OPERATION_DISABLED,
-          );
+          expect(
+            (e as { getResponse: () => { code: string } }).getResponse().code,
+          ).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
         }
       }
     });
@@ -201,7 +259,10 @@ describe('FR-002 password ceremony', () => {
 
   describe('provider hook absent from release 1 (O-05-3 / J-C10)', () => {
     it('lists CeremonyReleaseGuard first and binds no admitted row', () => {
-      const guards = Reflect.getMetadata(GUARDS_METADATA, AuthHookController) as unknown[];
+      const guards = Reflect.getMetadata(
+        GUARDS_METADATA,
+        AuthHookController,
+      ) as unknown[];
       expect(guards[0]).toBe(CeremonyReleaseGuard);
       const guard = new CeremonyReleaseGuard(new Reflector());
       const ctx = {

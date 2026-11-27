@@ -52,7 +52,11 @@ export async function applyAcknowledgement(
     if (cas.count !== 1) return { conflict: true as const };
     await tx.asset_reservations.updateMany({
       where: { ...where, id: reservation.id },
-      data: { state: 'ACKNOWLEDGED', state_version: { increment: 1 }, updated_at: new Date() },
+      data: {
+        state: 'ACKNOWLEDGED',
+        state_version: { increment: 1 },
+        updated_at: new Date(),
+      },
     });
     await tx.asset_handovers.updateMany({
       where: { ...where, id: handover.id, state: 'AWAITING_ACK' },
@@ -67,9 +71,16 @@ export async function applyAcknowledgement(
         intent_id: intentId,
       },
     });
-    await writeJourneyAudit(tx, scope, 'asset.handover.acknowledged', 'asset_handover', handover.id, {
-      custody_version: nextVersion,
-    });
+    await writeJourneyAudit(
+      tx,
+      scope,
+      'asset.handover.acknowledged',
+      'asset_handover',
+      handover.id,
+      {
+        custody_version: nextVersion,
+      },
+    );
     return { conflict: false as const, ack };
   });
   if (outcome.conflict) {
@@ -78,7 +89,13 @@ export async function applyAcknowledgement(
         where: { ...where, id: handover.id, state: 'AWAITING_ACK' },
         data: { state: 'CONFLICT', updated_at: new Date() },
       });
-      await writeJourneyAudit(tx, scope, 'asset.handover.conflict', 'asset_handover', handover.id);
+      await writeJourneyAudit(
+        tx,
+        scope,
+        'asset.handover.conflict',
+        'asset_handover',
+        handover.id,
+      );
     });
     throw new DomainException(
       ErrorCode.ASSET_STALE_CUSTODY,
@@ -102,8 +119,18 @@ export async function expireHandover(
     });
     await tx.asset_reservations.updateMany({
       where: { ...where, id: handover.reservation_id, state: 'HANDED_OVER' },
-      data: { state: 'EXPIRED', state_version: { increment: 1 }, updated_at: new Date() },
+      data: {
+        state: 'EXPIRED',
+        state_version: { increment: 1 },
+        updated_at: new Date(),
+      },
     });
-    await writeJourneyAudit(tx, scope, 'asset.handover.expired', 'asset_handover', handover.id);
+    await writeJourneyAudit(
+      tx,
+      scope,
+      'asset.handover.expired',
+      'asset_handover',
+      handover.id,
+    );
   });
 }

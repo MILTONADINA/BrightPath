@@ -1,5 +1,9 @@
 import { serviceDriver } from './lms-quiz-acceptance.spec-helper';
-import { ac0642, ac0643, ac0648 } from './lms-quiz-acceptance-scenarios.spec-helper';
+import {
+  ac0642,
+  ac0643,
+  ac0648,
+} from './lms-quiz-acceptance-scenarios.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { AssessmentsService } from './assessments.service';
@@ -1546,16 +1550,20 @@ describe('AssessmentsService', () => {
  * and asserts every sentence of its Gherkin scenario.
  */
 describe('BPB-LMS-QUIZ-MODEL D3 server primitives', () => {
-  it('BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject', () => ac0642(serviceDriver));
-  it('BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz', () => ac0643(serviceDriver));
-  it('BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline', () => ac0648(serviceDriver));
+  it('BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject', () =>
+    ac0642(serviceDriver));
+  it('BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz', () =>
+    ac0643(serviceDriver));
+  it('BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline', () =>
+    ac0648(serviceDriver));
 });
 // ---------------------------------------------------------------------------------------------
 // BPB-LMS-QUIZ-JOURNEY D3 anchor (features/feature-70-lms-quiz-journey.md, Test Coverage Map).
 // ---------------------------------------------------------------------------------------------
 
 describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
-  const day = () => new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+  const day = () =>
+    new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
   const publishDto = (overrides: Record<string, unknown> = {}) => ({
     organization_id: quiz.SCHOOL,
     intent_id: quiz.INTENT,
@@ -1576,10 +1584,20 @@ describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
       { id: 'enr-1', student_id: 'learner-1' },
       { id: 'enr-2', student_id: 'learner-2' },
     ]);
-    tx.lms_quiz_publications.create.mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-      Promise.resolve({ ...quiz.publicationRow(), ...data, id: 'pub-1', created_at: new Date() }),
+    tx.lms_quiz_publications.create.mockImplementation(
+      ({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({
+          ...quiz.publicationRow(),
+          ...data,
+          id: 'pub-1',
+          created_at: new Date(),
+        }),
     );
-    return { tx, p, service: new LmsQuizJourneyPublishService(prisma, p.drafts, p.grants) };
+    return {
+      tx,
+      p,
+      service: new LmsQuizJourneyPublishService(prisma, p.drafts, p.grants),
+    };
   }
 
   async function refused(promise: Promise<unknown>): Promise<string[]> {
@@ -1587,12 +1605,18 @@ describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
     expect(error).toBeInstanceOf(DomainException);
     expect(error.code).toBe(ErrorCode.LMS_QUIZ_NOT_PUBLISHABLE);
     expect(error.getStatus()).toBe(422);
-    return (error.details?.reasons as { class: string; detail: string; ref?: string }[]).map(
-      (r) => `${r.class}:${r.detail}${r.ref ? `:${r.ref}` : ''}`,
-    );
+    return (
+      error.details?.reasons as {
+        class: string;
+        detail: string;
+        ref?: string;
+      }[]
+    ).map((r) => `${r.class}:${r.detail}${r.ref ? `:${r.ref}` : ''}`);
   }
 
-  function assertNothingAllocated(tx: ReturnType<typeof quiz.mockPrisma>['tx']): void {
+  function assertNothingAllocated(
+    tx: ReturnType<typeof quiz.mockPrisma>['tx'],
+  ): void {
     expect(tx.lms_quiz_publications.create).not.toHaveBeenCalled();
     expect(tx.lms_quiz_cohort_members.createMany).not.toHaveBeenCalled();
     expect(tx.lms_attempt_authorizations.create).not.toHaveBeenCalled();
@@ -1608,7 +1632,15 @@ describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
     draft.questions[3].hasAccessibleAlternative = false;
     draft.policies[0].approved = false;
     const first = publisher(draft);
-    const reasons = await refused(first.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT));
+    const reasons = await refused(
+      first.service.publish(
+        quiz.TEACHER,
+        quiz.QUIZ,
+        publishDto(),
+        quiz.SCOPE,
+        quiz.TENANT,
+      ),
+    );
     expect(reasons).toEqual(
       expect.arrayContaining([
         `accessibility:MISSING_ACCESSIBLE_ALTERNATIVE:${quiz.Q4}`,
@@ -1621,19 +1653,40 @@ describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
     // And a stale creator assignment refuses publication.
     const stale = publisher();
     stale.tx.class_subjects.findFirst.mockResolvedValue(null);
-    expect(await refused(stale.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toContain(
-      'authority:ASSIGNMENT_STALE',
-    );
+    expect(
+      await refused(
+        stale.service.publish(
+          quiz.TEACHER,
+          quiz.QUIZ,
+          publishDto(),
+          quiz.SCOPE,
+          quiz.TENANT,
+        ),
+      ),
+    ).toContain('authority:ASSIGNMENT_STALE');
     assertNothingAllocated(stale.tx);
 
     // And a stale attempt, scoring, accommodation or integrity rule refuses publication.
-    for (const kind of ['attempt', 'scoring', 'accommodation', 'integrity'] as const) {
+    for (const kind of [
+      'attempt',
+      'scoring',
+      'accommodation',
+      'integrity',
+    ] as const) {
       const rules = quiz.approvedDraft();
       rules.policies.find((policy) => policy.kind === kind)!.current = false;
       const run = publisher(rules);
-      expect(await refused(run.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toContain(
-        `policy:POLICY_STALE:${kind}`,
-      );
+      expect(
+        await refused(
+          run.service.publish(
+            quiz.TEACHER,
+            quiz.QUIZ,
+            publishDto(),
+            quiz.SCOPE,
+            quiz.TENANT,
+          ),
+        ),
+      ).toContain(`policy:POLICY_STALE:${kind}`);
       assertNothingAllocated(run.tx);
     }
 
@@ -1642,8 +1695,15 @@ describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
     expect(
       await refused(
         ambiguous.service.publish(
-          quiz.TEACHER, quiz.QUIZ, publishDto({ window_opens_local: '2026-03-08T02:30', window_closes_local: '2026-03-08T09:00', timezone: 'America/New_York' }),
-          quiz.SCOPE, quiz.TENANT,
+          quiz.TEACHER,
+          quiz.QUIZ,
+          publishDto({
+            window_opens_local: '2026-03-08T02:30',
+            window_closes_local: '2026-03-08T09:00',
+            timezone: 'America/New_York',
+          }),
+          quiz.SCOPE,
+          quiz.TENANT,
         ),
       ),
     ).toContain('window:WINDOW_AMBIGUOUS');
@@ -1652,46 +1712,98 @@ describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
     // And an unauthorized cohort (no current enrolment the server can derive) refuses publication.
     const cohort = publisher();
     cohort.tx.student_enrollments.findMany.mockResolvedValue([]);
-    expect(await refused(cohort.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toContain(
-      'cohort:COHORT_EMPTY',
-    );
+    expect(
+      await refused(
+        cohort.service.publish(
+          quiz.TEACHER,
+          quiz.QUIZ,
+          publishDto(),
+          quiz.SCOPE,
+          quiz.TENANT,
+        ),
+      ),
+    ).toContain('cohort:COHORT_EMPTY');
     assertNothingAllocated(cohort.tx);
 
     // Continued: given every question accessible, every policy approved and current and an explicit
     // local window, when I publish and repeat after a lost response, then one immutable version is
     // published to the server-derived cohort and the replay returns the same version.
     const ok = publisher();
-    const published = await ok.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT);
-    expect(published).toMatchObject({ quiz_id: quiz.QUIZ, version_no: 1, cohort_size: 2, question_count: 4 });
+    const published = await ok.service.publish(
+      quiz.TEACHER,
+      quiz.QUIZ,
+      publishDto(),
+      quiz.SCOPE,
+      quiz.TENANT,
+    );
+    expect(published).toMatchObject({
+      quiz_id: quiz.QUIZ,
+      version_no: 1,
+      cohort_size: 2,
+      question_count: 4,
+    });
     expect(ok.tx.student_enrollments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: quiz.TENANT, class_section_id: quiz.SECTION }),
+        where: expect.objectContaining({
+          tenant_id: quiz.TENANT,
+          class_section_id: quiz.SECTION,
+        }),
       }),
     );
     expect(ok.tx.lms_quiz_cohort_members.createMany).toHaveBeenCalledWith({
       data: [
-        expect.objectContaining({ learner_id: 'learner-1', organization_id: quiz.SCHOOL }),
-        expect.objectContaining({ learner_id: 'learner-2', organization_id: quiz.SCHOOL }),
+        expect.objectContaining({
+          learner_id: 'learner-1',
+          organization_id: quiz.SCHOOL,
+        }),
+        expect.objectContaining({
+          learner_id: 'learner-2',
+          organization_id: quiz.SCHOOL,
+        }),
       ],
     });
     // The replay reads back the STORED row (same id and created_at), not a
     // freshly-built fixture whose clock differs by a millisecond.
-    const stored = (await ok.tx.lms_quiz_publications.create.mock.results[0].value) as Record<string, unknown>;
+    const stored = (await ok.tx.lms_quiz_publications.create.mock.results[0]
+      .value) as Record<string, unknown>;
     ok.tx.lms_quiz_publications.findFirst.mockResolvedValueOnce(stored);
-    const replay = await ok.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT);
+    const replay = await ok.service.publish(
+      quiz.TEACHER,
+      quiz.QUIZ,
+      publishDto(),
+      quiz.SCOPE,
+      quiz.TENANT,
+    );
     expect(replay).toEqual(published);
     expect(ok.tx.lms_quiz_publications.create).toHaveBeenCalledTimes(1);
     expect(ok.tx.lms_attempt_timing.create).not.toHaveBeenCalled();
 
     // And no unapproved assessment mode (proctoring or offline delivery) is enabled by publication.
     for (const mode of ['proctoring', 'offline']) {
-      const modes = publisher(quiz.approvedDraft({ requestedModes: ['online', mode] }));
-      expect(await refused(modes.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toEqual([
-        `mode:MODE_NOT_APPROVED:${mode}`,
-      ]);
+      const modes = publisher(
+        quiz.approvedDraft({ requestedModes: ['online', mode] }),
+      );
+      expect(
+        await refused(
+          modes.service.publish(
+            quiz.TEACHER,
+            quiz.QUIZ,
+            publishDto(),
+            quiz.SCOPE,
+            quiz.TENANT,
+          ),
+        ),
+      ).toEqual([`mode:MODE_NOT_APPROVED:${mode}`]);
       assertNothingAllocated(modes.tx);
     }
     const keys = quiz.allKeys(published);
-    for (const field of ['mode', 'modes', 'proctoring', 'offline', 'correct_answer']) expect(keys).not.toContain(field);
+    for (const field of [
+      'mode',
+      'modes',
+      'proctoring',
+      'offline',
+      'correct_answer',
+    ])
+      expect(keys).not.toContain(field);
   });
 });

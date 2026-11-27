@@ -47,11 +47,16 @@ export function isCronOperationAdmitted(
   operation: string | undefined,
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): boolean {
-  if (!operation || !(CRON_OPERATIONS as readonly string[]).includes(operation)) {
+  if (
+    !operation ||
+    !(CRON_OPERATIONS as readonly string[]).includes(operation)
+  ) {
     return false;
   }
   if (!isReleaseRestrictedRuntime(env)) return true;
-  return (RESTRICTED_PROFILE_CRON_OPERATIONS as readonly string[]).includes(operation);
+  return (RESTRICTED_PROFILE_CRON_OPERATIONS as readonly string[]).includes(
+    operation,
+  );
 }
 
 @Injectable()
@@ -66,7 +71,9 @@ export class CronOperationAdmissionGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
     if (isCronOperationAdmitted(operation)) return true;
-    this.logger.warn(`Cron operation denied by profile: ${operation ?? 'undeclared'}`);
+    this.logger.warn(
+      `Cron operation denied by profile: ${operation ?? 'undeclared'}`,
+    );
     throw new DomainException(
       ErrorCode.RELEASE_OPERATION_DISABLED,
       'This operation is not enabled in the active release profile.',

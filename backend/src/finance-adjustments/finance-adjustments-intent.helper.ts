@@ -90,7 +90,10 @@ export async function commitOnce<T extends { request_digest: string }>(
       assertReplayMatches(winner, digest);
       return { fact: winner, replayed: true };
     }
-    throw new DomainException(conflictCode, 'A conflicting fact already exists');
+    throw new DomainException(
+      conflictCode,
+      'A conflicting fact already exists',
+    );
   }
 }
 

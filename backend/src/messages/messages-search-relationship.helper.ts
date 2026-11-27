@@ -17,7 +17,8 @@ export async function currentlyAllowedSearchRows(
   const counterparts = new Set<string>();
   for (const row of rows) {
     if (row.sender_id !== userId) counterparts.add(row.sender_id);
-    else row.message_recipients.forEach((r) => counterparts.add(r.recipient_id));
+    else
+      row.message_recipients.forEach((r) => counterparts.add(r.recipient_id));
   }
   const revoked = await revokedRelationshipCounterparts(
     prisma,
@@ -35,7 +36,8 @@ export async function currentlyAllowedSearchRows(
     const recipients = row.message_recipients.filter(
       (r) => !revoked.has(r.recipient_id),
     );
-    if (recipients.length || row.message_recipients.length === 0) allowed.push({ ...row, message_recipients: recipients });
+    if (recipients.length || row.message_recipients.length === 0)
+      allowed.push({ ...row, message_recipients: recipients });
   }
   return allowed;
 }

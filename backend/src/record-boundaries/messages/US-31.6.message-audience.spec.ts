@@ -37,7 +37,9 @@ const inboxRow = (id: string, snapshotId: string) => ({
 
 function prismaWith(rows: unknown[]) {
   return {
-    user_roles: { findMany: jest.fn().mockResolvedValue([{ organization_id: 'o' }]) },
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([{ organization_id: 'o' }]),
+    },
     $queryRaw: jest.fn().mockResolvedValue([]),
     message_recipient_operations: {
       findMany: jest.fn().mockResolvedValue(rows),
@@ -51,19 +53,21 @@ describe('US-31.6 message audience', () => {
   afterEach(() => jest.resetAllMocks());
 
   it('a former recipient sees no content and no hidden-item count', async () => {
-    const prisma = prismaWith([inboxRow('op1', 's-current'), inboxRow('op2', 's-revoked')]);
+    const prisma = prismaWith([
+      inboxRow('op1', 's-current'),
+      inboxRow('op2', 's-revoked'),
+    ]);
     (currentRecipients as jest.Mock).mockImplementation(
       async (_p: unknown, snapshot: { id: string }) =>
         new Set(snapshot.id === 's-current' ? ['parent'] : []),
     );
-    const page = await new RecordBoundariesMessageReadService(prisma as never).inbox(
-      'parent',
-      't',
-      {},
-    );
+    const page = await new RecordBoundariesMessageReadService(
+      prisma as never,
+    ).inbox('parent', 't', {});
     expect(page.items.map((i) => i.message_id)).toEqual(['s-current']);
     expect(Object.keys(page).sort()).toEqual(['items', 'next_cursor']);
-    const where = prisma.message_recipient_operations.findMany.mock.calls[0][0].where;
+    const where =
+      prisma.message_recipient_operations.findMany.mock.calls[0][0].where;
     expect(where).toMatchObject({
       tenant_id: 't',
       organization_id: { in: ['o'] },
@@ -74,27 +78,47 @@ describe('US-31.6 message audience', () => {
 
   it('caps a page at 100 rows', async () => {
     const prisma = prismaWith([]);
-    await new RecordBoundariesMessageReadService(prisma as never).inbox('parent', 't', {
-      limit: 500,
-    });
-    expect(prisma.message_recipient_operations.findMany.mock.calls[0][0].take).toBe(101);
+    await new RecordBoundariesMessageReadService(prisma as never).inbox(
+      'parent',
+      't',
+      {
+        limit: 500,
+      },
+    );
+    expect(
+      prisma.message_recipient_operations.findMany.mock.calls[0][0].take,
+    ).toBe(101);
   });
 
   it('refuses an authenticated read once the relationship is revoked', async () => {
     const prisma = prismaWith([inboxRow('op2', 's-revoked')]);
     (currentRecipients as jest.Mock).mockResolvedValue(new Set());
     await expect(
-      new RecordBoundariesMessageReadService(prisma as never).markRead('parent', 't', 'op2'),
+      new RecordBoundariesMessageReadService(prisma as never).markRead(
+        'parent',
+        't',
+        'op2',
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.RECORD_BOUNDARY_NOT_FOUND });
-    expect(prisma.message_recipient_operations.updateMany).not.toHaveBeenCalled();
+    expect(
+      prisma.message_recipient_operations.updateMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('records a read only on the read fields, never on delivery', async () => {
     const prisma = prismaWith([inboxRow('op1', 's-current')]);
     (currentRecipients as jest.Mock).mockResolvedValue(new Set(['parent']));
-    await new RecordBoundariesMessageReadService(prisma as never).markRead('parent', 't', 'op1');
-    const update = prisma.message_recipient_operations.updateMany.mock.calls[0][0];
-    expect(update.where).toMatchObject({ read_state: 'unread', dispatch_state: 'dispatched' });
+    await new RecordBoundariesMessageReadService(prisma as never).markRead(
+      'parent',
+      't',
+      'op1',
+    );
+    const update =
+      prisma.message_recipient_operations.updateMany.mock.calls[0][0];
+    expect(update.where).toMatchObject({
+      read_state: 'unread',
+      dispatch_state: 'dispatched',
+    });
     expect(Object.keys(update.data).sort()).toEqual(['read_at', 'read_state']);
   });
 });

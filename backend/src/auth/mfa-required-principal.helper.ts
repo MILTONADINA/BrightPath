@@ -55,5 +55,7 @@ export function principalRequiresMfa(
   roleRows: readonly Pick<SnapshotRoleRow, 'role'>[] | null | undefined,
 ): boolean {
   if (!Array.isArray(roleRows)) return false;
-  return roleRows.some((row) => MFA_REQUIRED_PRINCIPAL_ROLES.has(normalise(row?.role)));
+  return roleRows.some((row) =>
+    MFA_REQUIRED_PRINCIPAL_ROLES.has(normalise(row?.role)),
+  );
 }

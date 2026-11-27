@@ -44,11 +44,7 @@ export class ChildConsentPolicyController {
   }
 
   @Get()
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.ORG_ADMIN,
-  )
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.ORG_ADMIN)
   @ApiOperation({ summary: "Get the tenant's child-consent policy" })
   @ApiResponse({ status: 200, description: 'Policy returned' })
   async getPolicy(

@@ -418,7 +418,10 @@ it('BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one sc
       'institution_model.tier.university',
     ]),
   );
-  const institutions = new F62InstitutionsController(s.institutions, s.taxonomy);
+  const institutions = new F62InstitutionsController(
+    s.institutions,
+    s.taxonomy,
+  );
   const req = { user: { sub: F62.USER, tenant_id: F62.TENANT } } as never;
 
   const created = await institutions.create(
@@ -439,8 +442,13 @@ it('BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one sc
       }),
       'f62-0496-d4-university',
     ),
-  ).rejects.toMatchObject({ status: 422, code: 'INSTITUTION.LEAF_TYPE.INVALID' });
-  expect(s.tables.organizations.filter((o) => o.type !== 'group')).toHaveLength(1);
+  ).rejects.toMatchObject({
+    status: 422,
+    code: 'INSTITUTION.LEAF_TYPE.INVALID',
+  });
+  expect(s.tables.organizations.filter((o) => o.type !== 'group')).toHaveLength(
+    1,
+  );
   expect(s.tables.schools).toHaveLength(1);
 
   const valid = await f62Validate(
@@ -468,7 +476,9 @@ it('BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one sc
     },
     $executeRaw: jest.fn().mockResolvedValue(1),
   };
-  const metrics = { getSchoolBasic: jest.fn().mockResolvedValue({ id: leafId }) };
+  const metrics = {
+    getSchoolBasic: jest.fn().mockResolvedValue({ id: leafId }),
+  };
   const schools = new OrganizationSchoolController(
     new OrganizationSchoolWriteService(
       prisma as unknown as PrismaService,
@@ -480,12 +490,22 @@ it('BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one sc
     ({ organizationScope: { tenantWide: false, organizationIds } }) as never;
 
   await expect(
-    schools.updateSchool(user, leafId, { name: 'Renamed' } as never, scoped([F62.GROUP_ROOT])),
+    schools.updateSchool(
+      user,
+      leafId,
+      { name: 'Renamed' } as never,
+      scoped([F62.GROUP_ROOT]),
+    ),
   ).rejects.toBeInstanceOf(ForbiddenException);
   expect(prisma.organizations.update).not.toHaveBeenCalled();
 
   await expect(
-    schools.updateSchool(user, leafId, { name: 'Renamed' } as never, scoped([leafId])),
+    schools.updateSchool(
+      user,
+      leafId,
+      { name: 'Renamed' } as never,
+      scoped([leafId]),
+    ),
   ).resolves.toEqual({ id: leafId });
   expect(prisma.organizations.update).toHaveBeenCalledWith({
     where: { id: leafId, tenant_id: F62.TENANT },

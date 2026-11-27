@@ -38,7 +38,8 @@ export class TenantIsolationReportQueryDto {
   limit?: number = 25;
 
   @ApiPropertyOptional({
-    description: 'Opaque cursor from meta.nextCursor (bound to caller, scope and version)',
+    description:
+      'Opaque cursor from meta.nextCursor (bound to caller, scope and version)',
   })
   @IsOptional()
   @IsString()
@@ -48,7 +49,16 @@ export class TenantIsolationReportQueryDto {
 
 export class TenantIsolationReportConsistencyDto {
   @ApiProperty({
-    enum: ['EMPTY', 'LIVE', 'SNAPSHOT', 'CAPPED', 'SOURCE_CHANGED', 'SCOPE_CHANGED', 'TIMED_OUT', 'ESTIMATE'],
+    enum: [
+      'EMPTY',
+      'LIVE',
+      'SNAPSHOT',
+      'CAPPED',
+      'SOURCE_CHANGED',
+      'SCOPE_CHANGED',
+      'TIMED_OUT',
+      'ESTIMATE',
+    ],
   })
   label!: string;
   @ApiProperty({ type: [String] }) labels!: string[];

@@ -23,15 +23,26 @@ export class UpdateStudentDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  @HasSinglePartName({ mode: 'update', given: 'first_name', family: 'last_name' })
+  @HasSinglePartName({
+    mode: 'update',
+    given: 'first_name',
+    family: 'last_name',
+  })
   first_name?: string;
 
   // FR-016: '' clears the family name (single-part name).
-  @ApiPropertyOptional({ description: 'Last name (may be empty)', maxLength: 100 })
+  @ApiPropertyOptional({
+    description: 'Last name (may be empty)',
+    maxLength: 100,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  @HasSinglePartName({ mode: 'update', given: 'first_name', family: 'last_name' })
+  @HasSinglePartName({
+    mode: 'update',
+    given: 'first_name',
+    family: 'last_name',
+  })
   last_name?: string;
 
   @ApiPropertyOptional({ description: 'Date of birth (ISO string)' })

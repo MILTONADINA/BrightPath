@@ -44,16 +44,27 @@ import {
 /** Bound on a correction chain walk (a chain longer than this is refused). */
 export const CHECK_IN_CHAIN_LIMIT = 50;
 
-const SERIALIZABLE = { isolationLevel: Prisma.TransactionIsolationLevel.Serializable };
+const SERIALIZABLE = {
+  isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+};
 
 export class AlumniEventOpsDisclosurePermissionsDto {
-  @ApiProperty({ enum: [false], description: 'Participation never grants media publication' })
+  @ApiProperty({
+    enum: [false],
+    description: 'Participation never grants media publication',
+  })
   media!: false;
 
-  @ApiProperty({ enum: [false], description: 'Participation never grants feedback collection' })
+  @ApiProperty({
+    enum: [false],
+    description: 'Participation never grants feedback collection',
+  })
   feedback!: false;
 
-  @ApiProperty({ enum: [false], description: 'Participation never grants messaging' })
+  @ApiProperty({
+    enum: [false],
+    description: 'Participation never grants messaging',
+  })
   messaging!: false;
 }
 
@@ -71,10 +82,18 @@ export class AlumniEventOpsCheckInResponseDto {
   @ApiProperty({ type: String, format: 'date-time' })
   occurred_at!: string;
 
-  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'Evidence item this one corrects' })
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'Evidence item this one corrects',
+  })
   corrects_id!: string | null;
 
-  @ApiProperty({ minimum: 0, description: 'Dependent attendance decisions now requiring reassessment' })
+  @ApiProperty({
+    minimum: 0,
+    description: 'Dependent attendance decisions now requiring reassessment',
+  })
   reassessment_required!: number;
 
   @ApiProperty({ type: AlumniEventOpsDisclosurePermissionsDto })
@@ -97,11 +116,16 @@ const scopeOf = (actor: AlumniOecActor) => ({
   organization_id: actor.organizationId,
 });
 
-const sameInstant = (row: Date, iso: string) => row.getTime() === new Date(iso).getTime();
+const sameInstant = (row: Date, iso: string) =>
+  row.getTime() === new Date(iso).getTime();
 
-const isUniqueViolation = (error: unknown) => (error as { code?: string })?.code === 'P2002';
+const isUniqueViolation = (error: unknown) =>
+  (error as { code?: string })?.code === 'P2002';
 
-export function checkInProjection(row: CheckInRow, reassessmentRequired = 0): AlumniEventOpsCheckInResponseDto {
+export function checkInProjection(
+  row: CheckInRow,
+  reassessmentRequired = 0,
+): AlumniEventOpsCheckInResponseDto {
   return {
     id: row.id,
     event_id: row.event_id,
@@ -121,7 +145,9 @@ export async function requireCapability(
   capability: AlumniOecCapability,
 ): Promise<void> {
   if (!hasCapability(actor.capabilities, capability)) {
-    await refuse(deps, actor, operation, { code: ErrorCode.ALUMNI_CAPABILITY_MISSING });
+    await refuse(deps, actor, operation, {
+      code: ErrorCode.ALUMNI_CAPABILITY_MISSING,
+    });
   }
 }
 
@@ -141,11 +167,20 @@ export async function participantRegistered(
       id: participantId,
       event_id: eventId,
       tenant_id: actor.tenantId,
-      OR: [{ attendance_status: null }, { attendance_status: { not: 'cancelled' } }],
+      OR: [
+        { attendance_status: null },
+        { attendance_status: { not: 'cancelled' } },
+      ],
       alumni_events: {
         is: {
           tenant_id: actor.tenantId,
-          users: { is: { staff: { is: { organization_id: actor.organizationId, deleted_at: null } } } },
+          users: {
+            is: {
+              staff: {
+                is: { organization_id: actor.organizationId, deleted_at: null },
+              },
+            },
+          },
         },
       },
     },
@@ -168,10 +203,11 @@ export async function correctionChain(
       throw domainError(ErrorCode.ALUMNI_VERSION_STALE);
     }
     ids.push(cursor);
-    const row: { corrects_id: string | null } | null = await client.alumni_event_ops_check_ins.findFirst({
-      where: { ...scopeOf(actor), event_id: eventId, id: cursor },
-      select: { corrects_id: true },
-    });
+    const row: { corrects_id: string | null } | null =
+      await client.alumni_event_ops_check_ins.findFirst({
+        where: { ...scopeOf(actor), event_id: eventId, id: cursor },
+        select: { corrects_id: true },
+      });
     cursor = row?.corrects_id ?? null;
   }
   return ids;
@@ -191,8 +227,14 @@ export async function isSuperseded(
   return !!successor;
 }
 
-async function priorByIntent(deps: AlumniOecDeps, actor: AlumniOecActor, intentId: string) {
-  return deps.prisma.alumni_event_ops_check_ins.findFirst({ where: { ...scopeOf(actor), intent_id: intentId } });
+async function priorByIntent(
+  deps: AlumniOecDeps,
+  actor: AlumniOecActor,
+  intentId: string,
+) {
+  return deps.prisma.alumni_event_ops_check_ins.findFirst({
+    where: { ...scopeOf(actor), intent_id: intentId },
+  });
 }
 
 export async function recordCheckIn(
@@ -200,9 +242,19 @@ export async function recordCheckIn(
   ports: AlumniEventOpsPorts,
   actor: AlumniOecActor,
   eventId: string,
-  body: { intent_id: string; event_version: number; participant_id: string; occurred_at: string },
+  body: {
+    intent_id: string;
+    event_version: number;
+    participant_id: string;
+    occurred_at: string;
+  },
 ): Promise<AlumniEventOpsCheckInResponseDto> {
-  await requireCapability(deps, actor, 'event.check_in', 'alumni.event.operate');
+  await requireCapability(
+    deps,
+    actor,
+    'event.check_in',
+    'alumni.event.operate',
+  );
   const matches = (row: CheckInRow) =>
     row.event_id === eventId &&
     row.participant_id === body.participant_id &&
@@ -210,23 +262,47 @@ export async function recordCheckIn(
     row.actor_or_device === actor.userId &&
     row.corrects_id === null &&
     sameInstant(row.occurred_at, body.occurred_at);
-  const replay = replayOrConflict(await priorByIntent(deps, actor, body.intent_id), matches);
+  const replay = replayOrConflict(
+    await priorByIntent(deps, actor, body.intent_id),
+    matches,
+  );
   if (replay) return checkInProjection(replay);
 
-  const version = await ports.eventVersion(actor.tenantId, actor.organizationId, eventId, body.event_version);
-  await enforce(deps, actor, 'event.check_in', checkInVerdict({
-    operatorCapabilities: actor.capabilities,
-    eventMatches: !!version,
-    versionMatches: version?.version === body.event_version,
-    participantRegistered: await participantRegistered(deps, actor, eventId, body.participant_id),
-  }));
+  const version = await ports.eventVersion(
+    actor.tenantId,
+    actor.organizationId,
+    eventId,
+    body.event_version,
+  );
+  await enforce(
+    deps,
+    actor,
+    'event.check_in',
+    checkInVerdict({
+      operatorCapabilities: actor.capabilities,
+      eventMatches: !!version,
+      versionMatches: version?.version === body.event_version,
+      participantRegistered: await participantRegistered(
+        deps,
+        actor,
+        eventId,
+        body.participant_id,
+      ),
+    }),
+  );
 
   try {
     return await deps.prisma.$transaction(async (tx) => {
       // One original evidence item per participant and event version; any
       // later change goes through the append-only correction route.
       const existing = await tx.alumni_event_ops_check_ins.findFirst({
-        where: { ...scopeOf(actor), event_id: eventId, event_version: body.event_version, participant_id: body.participant_id, corrects_id: null },
+        where: {
+          ...scopeOf(actor),
+          event_id: eventId,
+          event_version: body.event_version,
+          participant_id: body.participant_id,
+          corrects_id: null,
+        },
         select: { id: true },
       });
       if (existing) throw domainError(ErrorCode.ALUMNI_VERSION_STALE);
@@ -242,7 +318,15 @@ export async function recordCheckIn(
         },
       });
       await deps.audit.logAwait(
-        { tenantId: actor.tenantId, userId: actor.userId, action: 'CREATE', resourceType: 'alumni.event.check_in.recorded', resourceId: row.id, schoolId: actor.organizationId, changes: { event_id: eventId, event_version: body.event_version } },
+        {
+          tenantId: actor.tenantId,
+          userId: actor.userId,
+          action: 'CREATE',
+          resourceType: 'alumni.event.check_in.recorded',
+          resourceId: row.id,
+          schoolId: actor.organizationId,
+          changes: { event_id: eventId, event_version: body.event_version },
+        },
         { tx },
       );
       return checkInProjection(row);
@@ -250,7 +334,10 @@ export async function recordCheckIn(
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
     // A concurrent request with the same intent won: answer its item or refuse.
-    const winner = replayOrConflict(await priorByIntent(deps, actor, body.intent_id), matches);
+    const winner = replayOrConflict(
+      await priorByIntent(deps, actor, body.intent_id),
+      matches,
+    );
     if (!winner) throw domainError(ErrorCode.ALUMNI_VERSION_STALE);
     return checkInProjection(winner);
   }
@@ -263,25 +350,37 @@ export async function correctCheckIn(
   childId: string,
   body: { intent_id: string; occurred_at: string; reason: string },
 ): Promise<AlumniEventOpsCheckInResponseDto> {
-  await requireCapability(deps, actor, 'event.check_in.correct', 'alumni.event.operate');
+  await requireCapability(
+    deps,
+    actor,
+    'event.check_in.correct',
+    'alumni.event.operate',
+  );
   const matches = (row: CheckInRow) =>
     row.event_id === eventId &&
     row.corrects_id === childId &&
     row.actor_or_device === actor.userId &&
     row.correction_reason === body.reason &&
     sameInstant(row.occurred_at, body.occurred_at);
-  const replay = replayOrConflict(await priorByIntent(deps, actor, body.intent_id), matches);
+  const replay = replayOrConflict(
+    await priorByIntent(deps, actor, body.intent_id),
+    matches,
+  );
   if (replay) return checkInProjection(replay);
 
   const original = await deps.prisma.alumni_event_ops_check_ins.findFirst({
     where: { ...scopeOf(actor), event_id: eventId, id: childId },
   });
-  if (!original) await refuse(deps, actor, 'event.check_in.correct', { code: ErrorCode.RESOURCE_NOT_FOUND });
+  if (!original)
+    await refuse(deps, actor, 'event.check_in.correct', {
+      code: ErrorCode.RESOURCE_NOT_FOUND,
+    });
   const source = original as CheckInRow;
 
   try {
     return await deps.prisma.$transaction(async (tx) => {
-      if (await isSuperseded(tx, actor, eventId, childId)) throw domainError(ErrorCode.ALUMNI_VERSION_STALE);
+      if (await isSuperseded(tx, actor, eventId, childId))
+        throw domainError(ErrorCode.ALUMNI_VERSION_STALE);
       const chain = await correctionChain(tx, actor, eventId, childId);
       const row = await tx.alumni_event_ops_check_ins.create({
         data: {
@@ -298,18 +397,38 @@ export async function correctCheckIn(
       });
       // Decisions resting on any superseded item in the chain now require
       // reassessment from the new head (the attendance route enforces it).
-      const reassessmentRequired = await tx.alumni_event_ops_attendance_decisions.count({
-        where: { ...scopeOf(actor), event_id: eventId, participant_id: source.participant_id, check_in_id: { in: chain } },
-      });
+      const reassessmentRequired =
+        await tx.alumni_event_ops_attendance_decisions.count({
+          where: {
+            ...scopeOf(actor),
+            event_id: eventId,
+            participant_id: source.participant_id,
+            check_in_id: { in: chain },
+          },
+        });
       await deps.audit.logAwait(
-        { tenantId: actor.tenantId, userId: actor.userId, action: 'CREATE', resourceType: 'alumni.event.check_in.corrected', resourceId: row.id, schoolId: actor.organizationId, changes: { corrects_id: childId, reassessment_required: reassessmentRequired } },
+        {
+          tenantId: actor.tenantId,
+          userId: actor.userId,
+          action: 'CREATE',
+          resourceType: 'alumni.event.check_in.corrected',
+          resourceId: row.id,
+          schoolId: actor.organizationId,
+          changes: {
+            corrects_id: childId,
+            reassessment_required: reassessmentRequired,
+          },
+        },
         { tx },
       );
       return checkInProjection(row, reassessmentRequired);
     }, SERIALIZABLE);
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
-    const winner = replayOrConflict(await priorByIntent(deps, actor, body.intent_id), matches);
+    const winner = replayOrConflict(
+      await priorByIntent(deps, actor, body.intent_id),
+      matches,
+    );
     if (!winner) throw domainError(ErrorCode.ALUMNI_VERSION_STALE);
     return checkInProjection(winner);
   }

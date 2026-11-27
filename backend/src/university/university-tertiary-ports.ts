@@ -23,7 +23,8 @@ export const REGISTRATION_PREPARATION_AUTHORITY = Symbol(
   'REGISTRATION_PREPARATION_AUTHORITY',
 );
 
-export const TERTIARY_CAPABILITY_NOT_GRANTED = 'TERTIARY_CAPABILITY_NOT_GRANTED';
+export const TERTIARY_CAPABILITY_NOT_GRANTED =
+  'TERTIARY_CAPABILITY_NOT_GRANTED';
 
 export interface TertiaryCapabilityRequest {
   tenantId: string;
@@ -36,9 +37,7 @@ export interface TertiaryCapabilityGrantSource {
   isGranted(request: TertiaryCapabilityRequest): Promise<boolean>;
 }
 
-export class DenyAllTertiaryCapabilityGrants
-  implements TertiaryCapabilityGrantSource
-{
+export class DenyAllTertiaryCapabilityGrants implements TertiaryCapabilityGrantSource {
   isGranted(): Promise<boolean> {
     return Promise.resolve(false);
   }
@@ -59,7 +58,10 @@ export async function requireTertiaryCapability(
   }
   if (granted !== true) {
     logger.warn(
-      JSON.stringify({ event: 'capability_denied', capability: request.capability }),
+      JSON.stringify({
+        event: 'capability_denied',
+        capability: request.capability,
+      }),
     );
     throw new ForbiddenException(TERTIARY_CAPABILITY_NOT_GRANTED);
   }
@@ -86,10 +88,7 @@ export class NoAcademicStructureRules implements AcademicStructureRuleSource {
 }
 
 export type AcademicOfficeCode =
-  | 'DEAN'
-  | 'ASSOCIATE_DEAN'
-  | 'DEPARTMENT_CHAIR'
-  | 'DEPUTY_DEPARTMENT_CHAIR';
+  'DEAN' | 'ASSOCIATE_DEAN' | 'DEPARTMENT_CHAIR' | 'DEPUTY_DEPARTMENT_CHAIR';
 
 export interface AcademicOfficePolicyRequest {
   tenantId: string;
@@ -132,11 +131,7 @@ export interface RegulatorChecklist {
 }
 
 export type EvidenceVerificationState =
-  | 'verified'
-  | 'pending'
-  | 'expired'
-  | 'disputed'
-  | 'unverified';
+  'verified' | 'pending' | 'expired' | 'disputed' | 'unverified';
 
 export interface EvidenceVerification {
   state: EvidenceVerificationState;
@@ -158,7 +153,10 @@ export interface RegistrationPreparationAuthority {
     organizationId: string,
     actorId: string,
     learnerStudentId: string,
-  ): Promise<{ kind: 'learner' | 'delegated_advisor'; delegationRef: string | null } | null>;
+  ): Promise<{
+    kind: 'learner' | 'delegated_advisor';
+    delegationRef: string | null;
+  } | null>;
   /** Current verification of an institution-held evidence record. */
   verify(
     tenantId: string,
@@ -168,9 +166,7 @@ export interface RegistrationPreparationAuthority {
   ): Promise<EvidenceVerification>;
 }
 
-export class NoRegistrationPreparationAuthority
-  implements RegistrationPreparationAuthority
-{
+export class NoRegistrationPreparationAuthority implements RegistrationPreparationAuthority {
   checklist(): Promise<RegulatorChecklist | null> {
     return Promise.resolve(null);
   }

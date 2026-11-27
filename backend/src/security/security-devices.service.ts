@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  Optional,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ClientClaimsService } from './client-claims.service';
 import {
@@ -32,9 +37,13 @@ export class SecurityDevicesService {
 
   /** Register (or refresh) a trusted device for the user. */
   async register(userId: string, body: unknown, tenantId?: string | null) {
-    const { fields: dto, claims } = splitDeviceClaims(body, REGISTER_DEVICE_FIELDS);
+    const { fields: dto, claims } = splitDeviceClaims(
+      body,
+      REGISTER_DEVICE_FIELDS,
+    );
     const fingerprint = dto.device_fingerprint ?? '';
-    if (!fingerprint) throw new BadRequestException('device_fingerprint is required');
+    if (!fingerprint)
+      throw new BadRequestException('device_fingerprint is required');
     const now = new Date();
     // Upsert on the (user_id, device_fingerprint) unique key: re-trusting an
     // existing device refreshes its metadata + last_used_at rather than

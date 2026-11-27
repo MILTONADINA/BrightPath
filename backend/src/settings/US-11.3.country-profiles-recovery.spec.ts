@@ -30,7 +30,9 @@ import {
 const NOW = Date.UTC(2026, 10, 12, 12);
 const RECONCILE_OP = 'finance.payment.reconcile_initiated';
 
-const artifact = (over: Partial<ReleaseArtifactDescriptor> = {}): ReleaseArtifactDescriptor => ({
+const artifact = (
+  over: Partial<ReleaseArtifactDescriptor> = {},
+): ReleaseArtifactDescriptor => ({
   artifact_digest: 'artifact-b',
   catalogue_digest: 'catalogue-b',
   catalogue_operation_ids: [OPS.SELECT, OPS.CATALOGUE_PUBLISH],
@@ -38,7 +40,9 @@ const artifact = (over: Partial<ReleaseArtifactDescriptor> = {}): ReleaseArtifac
   ...over,
 });
 
-const envelope = (over: Partial<ReleaseProfileEnvelope> = {}): ReleaseProfileEnvelope => ({
+const envelope = (
+  over: Partial<ReleaseProfileEnvelope> = {},
+): ReleaseProfileEnvelope => ({
   profile_id: 'profile-b',
   sequence: 7,
   profile_schema_version: 2,
@@ -53,27 +57,42 @@ const envelope = (over: Partial<ReleaseProfileEnvelope> = {}): ReleaseProfileEnv
 });
 
 /** A staged recovery target is STAGED: ENABLED -> ENABLED is not a legal transition. */
-const staged = (over: Partial<ReleaseProfileEnvelope> = {}) => envelope({ state: 'STAGED', ...over });
+const staged = (over: Partial<ReleaseProfileEnvelope> = {}) =>
+  envelope({ state: 'STAGED', ...over });
 
-const validVerifier: ProfileSignatureVerifier = () => ({ valid: true, verifier_ref: 'test-verifier' });
-const invalidVerifier: ProfileSignatureVerifier = () => ({ valid: false, reason: 'SIGNATURE_INVALID' });
+const validVerifier: ProfileSignatureVerifier = () => ({
+  valid: true,
+  verifier_ref: 'test-verifier',
+});
+const invalidVerifier: ProfileSignatureVerifier = () => ({
+  valid: false,
+  reason: 'SIGNATURE_INVALID',
+});
 
-const snapshot = (over: Partial<ActiveReleaseProfileSnapshot> = {}) => () =>
-  ({
-    envelope: envelope(),
-    artifact: artifact(),
-    controlPlane: { status: 'REACHABLE', anti_rollback_high_water_mark: 7 },
-    verifier: validVerifier,
-    ...over,
-  }) as ActiveReleaseProfileSnapshot;
+const snapshot =
+  (over: Partial<ActiveReleaseProfileSnapshot> = {}) =>
+  () =>
+    ({
+      envelope: envelope(),
+      artifact: artifact(),
+      controlPlane: { status: 'REACHABLE', anti_rollback_high_water_mark: 7 },
+      verifier: validVerifier,
+      ...over,
+    }) as ActiveReleaseProfileSnapshot;
 
 const executableCount = (source: () => ActiveReleaseProfileSnapshot) =>
-  Object.values(OPS).filter((op) => evaluateCountryProfileRelease(op, NOW, source).executable).length;
+  Object.values(OPS).filter(
+    (op) => evaluateCountryProfileRelease(op, NOW, source).executable,
+  ).length;
 
 describe('US-11.3 recover a country profile activation safely', () => {
   it('control: a verified, current, compatible profile admits exactly its listed operation', () => {
-    expect(evaluateCountryProfileRelease(OPS.SELECT, NOW, snapshot()).executable).toBe(true);
-    expect(evaluateCountryProfileRelease(OPS.CATALOGUE_PUBLISH, NOW, snapshot())).toMatchObject({
+    expect(
+      evaluateCountryProfileRelease(OPS.SELECT, NOW, snapshot()).executable,
+    ).toBe(true);
+    expect(
+      evaluateCountryProfileRelease(OPS.CATALOGUE_PUBLISH, NOW, snapshot()),
+    ).toMatchObject({
       executable: false,
       refusal: 'OPERATION_NOT_IN_PROFILE',
     });
@@ -82,8 +101,18 @@ describe('US-11.3 recover a country profile activation safely', () => {
   describe('BP-BLUEPRINT-0336-R03-AC-001: missing, expired, invalidly signed and rolled-back profiles', () => {
     it.each([
       ['missing', snapshot({ envelope: null }), 'PROFILE_MISSING'],
-      ['expired', snapshot({ envelope: envelope({ expires_at: '2026-11-10T00:00:00Z' }) }), 'PROFILE_EXPIRED'],
-      ['invalidly signed', snapshot({ verifier: invalidVerifier }), 'SIGNATURE_INVALID'],
+      [
+        'expired',
+        snapshot({
+          envelope: envelope({ expires_at: '2026-11-10T00:00:00Z' }),
+        }),
+        'PROFILE_EXPIRED',
+      ],
+      [
+        'invalidly signed',
+        snapshot({ verifier: invalidVerifier }),
+        'SIGNATURE_INVALID',
+      ],
       [
         'rolled back to an older sequence',
         snapshot({ envelope: envelope({ sequence: 5 }) }),
@@ -91,18 +120,27 @@ describe('US-11.3 recover a country profile activation safely', () => {
       ],
       [
         'rolled back to an incompatible artifact',
-        snapshot({ artifact: artifact({ supported_profile_schema_versions: { min: 3, max: 3 } }) }),
+        snapshot({
+          artifact: artifact({
+            supported_profile_schema_versions: { min: 3, max: 3 },
+          }),
+        }),
         'PROFILE_SCHEMA_INCOMPATIBLE',
       ],
-    ])('a %s profile exposes zero executable operations', (_label, source, refusal) => {
-      expect(executableCount(source)).toBe(0);
-      expect(evaluateCountryProfileRelease(OPS.SELECT, NOW, source)).toMatchObject({
-        executable: false,
-        refusal,
-        user_state: 'SERVICE_PAUSED',
-        activates: false,
-      });
-    });
+    ])(
+      'a %s profile exposes zero executable operations',
+      (_label, source, refusal) => {
+        expect(executableCount(source)).toBe(0);
+        expect(
+          evaluateCountryProfileRelease(OPS.SELECT, NOW, source),
+        ).toMatchObject({
+          executable: false,
+          refusal,
+          user_state: 'SERVICE_PAUSED',
+          activates: false,
+        });
+      },
+    );
 
     it('a rollback refusal is counted on the rollback metric', () => {
       const verdict = evaluateCountryProfileRelease(
@@ -113,7 +151,19 @@ describe('US-11.3 recover a country profile activation safely', () => {
       expect(verdict.metric).toBe('profile_rollback_refused_total');
     });
 
-    const knownGood = { artifact: artifact({ artifact_digest: 'artifact-a', catalogue_digest: 'catalogue-a' }), profile: envelope({ profile_id: 'profile-a', sequence: 6, artifact_digest: 'artifact-a', catalogue_digest: 'catalogue-a', operations: [OPS.SELECT, OPS.CATALOGUE_PUBLISH] }) };
+    const knownGood = {
+      artifact: artifact({
+        artifact_digest: 'artifact-a',
+        catalogue_digest: 'catalogue-a',
+      }),
+      profile: envelope({
+        profile_id: 'profile-a',
+        sequence: 6,
+        artifact_digest: 'artifact-a',
+        catalogue_digest: 'catalogue-a',
+        operations: [OPS.SELECT, OPS.CATALOGUE_PUBLISH],
+      }),
+    };
 
     it('a staged recovery restores only the compatible artifact/profile pair', () => {
       const plan = decideCountryProfileStagedRecovery(
@@ -132,29 +182,69 @@ describe('US-11.3 recover a country profile activation safely', () => {
     });
 
     it.each([
-      ['an artifact/profile digest mismatch', { artifact: artifact({ artifact_digest: 'artifact-c' }), profile: staged() }, 'INCOMPATIBLE_PAIR:ARTIFACT_DIGEST_MISMATCH'],
-      ['an incompatible schema', { artifact: artifact({ supported_profile_schema_versions: { min: 3, max: 3 } }), profile: staged() }, 'INCOMPATIBLE_PAIR:PROFILE_SCHEMA_INCOMPATIBLE'],
-      ['a sequence downgrade', { artifact: artifact(), profile: staged({ sequence: 4 }) }, 'ROLLBACK_REFUSED'],
-      ['a revoked target', { artifact: artifact(), profile: staged({ state: 'REVOKED' }) }, 'TARGET_TERMINAL_STATE'],
-    ])('a staged recovery to %s is refused with the registered response', (_label, target, refusal) => {
-      expect(decideCountryProfileStagedRecovery(target, knownGood, { verifier: validVerifier })).toMatchObject({
-        accepted: false,
-        refusal,
-      });
-      let thrown: unknown;
-      try {
-        assertCountryProfileStagedRecovery(target, knownGood, { verifier: validVerifier });
-      } catch (error) {
-        thrown = error;
-      }
-      expect(thrown).toBeInstanceOf(DomainException);
-      expect((thrown as DomainException).code).toBe('RELEASE.OPERATION.DISABLED');
-    });
+      [
+        'an artifact/profile digest mismatch',
+        {
+          artifact: artifact({ artifact_digest: 'artifact-c' }),
+          profile: staged(),
+        },
+        'INCOMPATIBLE_PAIR:ARTIFACT_DIGEST_MISMATCH',
+      ],
+      [
+        'an incompatible schema',
+        {
+          artifact: artifact({
+            supported_profile_schema_versions: { min: 3, max: 3 },
+          }),
+          profile: staged(),
+        },
+        'INCOMPATIBLE_PAIR:PROFILE_SCHEMA_INCOMPATIBLE',
+      ],
+      [
+        'a sequence downgrade',
+        { artifact: artifact(), profile: staged({ sequence: 4 }) },
+        'ROLLBACK_REFUSED',
+      ],
+      [
+        'a revoked target',
+        { artifact: artifact(), profile: staged({ state: 'REVOKED' }) },
+        'TARGET_TERMINAL_STATE',
+      ],
+    ])(
+      'a staged recovery to %s is refused with the registered response',
+      (_label, target, refusal) => {
+        expect(
+          decideCountryProfileStagedRecovery(target, knownGood, {
+            verifier: validVerifier,
+          }),
+        ).toMatchObject({
+          accepted: false,
+          refusal,
+        });
+        let thrown: unknown;
+        try {
+          assertCountryProfileStagedRecovery(target, knownGood, {
+            verifier: validVerifier,
+          });
+        } catch (error) {
+          thrown = error;
+        }
+        expect(thrown).toBeInstanceOf(DomainException);
+        expect((thrown as DomainException).code).toBe(
+          'RELEASE.OPERATION.DISABLED',
+        );
+      },
+    );
 
     it('a staged recovery without a configured verifier is an authority outage, never a restore', () => {
       expect(() =>
-        assertCountryProfileStagedRecovery({ artifact: artifact(), profile: staged() }, knownGood),
-      ).toThrow(expect.objectContaining({ code: 'RELEASE.AUTHORITY.UNAVAILABLE' }));
+        assertCountryProfileStagedRecovery(
+          { artifact: artifact(), profile: staged() },
+          knownGood,
+        ),
+      ).toThrow(
+        expect.objectContaining({ code: 'RELEASE.AUTHORITY.UNAVAILABLE' }),
+      );
     });
   });
 
@@ -186,15 +276,28 @@ describe('US-11.3 recover a country profile activation safely', () => {
     it('the revoked profile itself exposes no operation', () => {
       const source = snapshot({ envelope: envelope({ state: 'REVOKED' }) });
       expect(executableCount(source)).toBe(0);
-      expect(countryProfileAuthorityCondition('REVOKED', { status: 'REACHABLE', anti_rollback_high_water_mark: 7 }, true)).toBe('PROFILE_REVOKED');
+      expect(
+        countryProfileAuthorityCondition(
+          'REVOKED',
+          { status: 'REACHABLE', anti_rollback_high_water_mark: 7 },
+          true,
+        ),
+      ).toBe('PROFILE_REVOKED');
     });
 
     it.each(['PROFILE_REVOKED', 'PROFILE_SUSPENDED'] as const)(
       'while %s, a new business effect is denied',
       (condition) => {
-        const request = { kind: 'NEW_BUSINESS_EFFECT' as const, operation_id: 'finance.payment.initiate' };
-        expect(admitsInitiatedPaymentReconciliation(request, fenced(condition))).toBe(false);
-        expect(() => assertInitiatedPaymentReconciliation(request, fenced(condition))).toThrow(
+        const request = {
+          kind: 'NEW_BUSINESS_EFFECT' as const,
+          operation_id: 'finance.payment.initiate',
+        };
+        expect(
+          admitsInitiatedPaymentReconciliation(request, fenced(condition)),
+        ).toBe(false);
+        expect(() =>
+          assertInitiatedPaymentReconciliation(request, fenced(condition)),
+        ).toThrow(
           expect.objectContaining({ code: 'RELEASE.OPERATION.DISABLED' }),
         );
       },
@@ -203,8 +306,12 @@ describe('US-11.3 recover a country profile activation safely', () => {
     it.each(['PROFILE_REVOKED', 'PROFILE_SUSPENDED'] as const)(
       'while %s, the narrow reconciliation of the existing initiated payment is admitted',
       (condition) => {
-        expect(admitsInitiatedPaymentReconciliation(reconcile, fenced(condition))).toBe(true);
-        expect(assertInitiatedPaymentReconciliation(reconcile, fenced(condition))).toMatchObject({
+        expect(
+          admitsInitiatedPaymentReconciliation(reconcile, fenced(condition)),
+        ).toBe(true);
+        expect(
+          assertInitiatedPaymentReconciliation(reconcile, fenced(condition)),
+        ).toMatchObject({
           payment_id: 'pay-1',
           creates_new_effect: false,
           new_effect_id: null,
@@ -214,7 +321,10 @@ describe('US-11.3 recover a country profile activation safely', () => {
 
     it('a reconciliation for another school or a payment admitted after the fence is denied', () => {
       expect(
-        admitsInitiatedPaymentReconciliation({ ...reconcile, school_id: 'school-2' }, fenced('PROFILE_REVOKED')),
+        admitsInitiatedPaymentReconciliation(
+          { ...reconcile, school_id: 'school-2' },
+          fenced('PROFILE_REVOKED'),
+        ),
       ).toBe(false);
       expect(
         admitsInitiatedPaymentReconciliation(reconcile, {
@@ -235,26 +345,46 @@ describe('US-11.3 recover a country profile activation safely', () => {
   });
 
   describe('control-plane outage is never healthy', () => {
-    it.each(['UNREACHABLE', 'UNKNOWN'] as const)('a %s control plane denies every operation as 503', (status) => {
-      const source = snapshot({ controlPlane: { status, anti_rollback_high_water_mark: 7 } });
-      expect(executableCount(source)).toBe(0);
-      const verdict = evaluateCountryProfileRelease(OPS.SELECT, NOW, source);
-      expect(verdict.authority_unavailable).toBe(true);
-      expect(countryProfileAuthorityCondition('ENABLED', { status, anti_rollback_high_water_mark: 7 }, true)).toBe(
-        'CONTROL_PLANE_UNAVAILABLE',
-      );
-      expect(countryProfileAuthorityCondition('ENABLED', null, true)).toBe('CONTROL_PLANE_UNAVAILABLE');
-    });
+    it.each(['UNREACHABLE', 'UNKNOWN'] as const)(
+      'a %s control plane denies every operation as 503',
+      (status) => {
+        const source = snapshot({
+          controlPlane: { status, anti_rollback_high_water_mark: 7 },
+        });
+        expect(executableCount(source)).toBe(0);
+        const verdict = evaluateCountryProfileRelease(OPS.SELECT, NOW, source);
+        expect(verdict.authority_unavailable).toBe(true);
+        expect(
+          countryProfileAuthorityCondition(
+            'ENABLED',
+            { status, anti_rollback_high_water_mark: 7 },
+            true,
+          ),
+        ).toBe('CONTROL_PLANE_UNAVAILABLE');
+        expect(countryProfileAuthorityCondition('ENABLED', null, true)).toBe(
+          'CONTROL_PLANE_UNAVAILABLE',
+        );
+      },
+    );
 
     it('a lost activation response that cannot be read back is indeterminate and 503', () => {
       const source = snapshot({
         pendingTransition: {
-          request: { intent_id: 'i-1', profile_id: 'profile-b', prior_state: 'STAGED', requested_state: 'ENABLED' },
+          request: {
+            intent_id: 'i-1',
+            profile_id: 'profile-b',
+            prior_state: 'STAGED',
+            requested_state: 'ENABLED',
+          },
           observation: null,
         },
       });
       const verdict = evaluateCountryProfileRelease(OPS.SELECT, NOW, source);
-      expect(verdict).toMatchObject({ executable: false, refusal: 'ACTIVATION_RESPONSE_INDETERMINATE', authority_unavailable: true });
+      expect(verdict).toMatchObject({
+        executable: false,
+        refusal: 'ACTIVATION_RESPONSE_INDETERMINATE',
+        authority_unavailable: true,
+      });
     });
   });
 
@@ -262,7 +392,12 @@ describe('US-11.3 recover a country profile activation safely', () => {
     const verdict = evaluateCountryProfileRelease(
       OPS.SELECT,
       NOW,
-      snapshot({ controlPlane: { status: 'UNKNOWN', anti_rollback_high_water_mark: null } }),
+      snapshot({
+        controlPlane: {
+          status: 'UNKNOWN',
+          anti_rollback_high_water_mark: null,
+        },
+      }),
     );
     expect(verdict.executable).toBe(false);
     const exception = countryProfileReleaseException(verdict);

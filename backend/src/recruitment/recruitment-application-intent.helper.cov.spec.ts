@@ -29,21 +29,37 @@ const p2002 = Object.assign(new Error('unique'), { code: 'P2002' });
 
 describe('runApplicationIntent race', () => {
   it('rethrows a non-unique failure', async () => {
-    const prisma = { $transaction: jest.fn().mockRejectedValue(new Error('db down')) };
-    await expect(runApplicationIntent(prisma as never, { logAwait: jest.fn() } as never, actor, intent, jest.fn())).rejects.toThrow(
-      'db down',
-    );
+    const prisma = {
+      $transaction: jest.fn().mockRejectedValue(new Error('db down')),
+    };
+    await expect(
+      runApplicationIntent(
+        prisma as never,
+        { logAwait: jest.fn() } as never,
+        actor,
+        intent,
+        jest.fn(),
+      ),
+    ).rejects.toThrow('db down');
   });
 
   it('refuses when the winning application intent is missing', async () => {
     const prisma = {
       $transaction: jest.fn().mockRejectedValue(p2002),
-      recruitment_application_intents: { findFirst: jest.fn().mockResolvedValue(null) },
+      recruitment_application_intents: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
     };
-    const error = await runApplicationIntent(prisma as never, { logAwait: jest.fn() } as never, actor, intent, jest.fn()).catch(
-      (e: unknown) => e,
+    const error = await runApplicationIntent(
+      prisma as never,
+      { logAwait: jest.fn() } as never,
+      actor,
+      intent,
+      jest.fn(),
+    ).catch((e: unknown) => e);
+    expect((error as DomainException).code).toBe(
+      ErrorCode.RECRUITMENT_INTENT_CONFLICT,
     );
-    expect((error as DomainException).code).toBe(ErrorCode.RECRUITMENT_INTENT_CONFLICT);
   });
 
   it('projects the application the winning intent wrote', async () => {
@@ -58,7 +74,13 @@ describe('runApplicationIntent race', () => {
       },
       recruitment_applications: { findFirst: jest.fn().mockResolvedValue(row) },
     };
-    const out = await runApplicationIntent(prisma as never, { logAwait: jest.fn() } as never, actor, intent, jest.fn());
+    const out = await runApplicationIntent(
+      prisma as never,
+      { logAwait: jest.fn() } as never,
+      actor,
+      intent,
+      jest.fn(),
+    );
     expect(out.id).toBe('app-1');
     expect(out.status).toBe('withdrawn');
     expect(out.withdrawn_at).toBe('2026-11-02T00:00:00.000Z');

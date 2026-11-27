@@ -27,7 +27,11 @@ describe('PlatformTenantsService create/update', () => {
       delete: jest.Mock;
       update: jest.Mock;
     };
-    tenant_subscription: { findUnique: jest.Mock; update: jest.Mock; create: jest.Mock };
+    tenant_subscription: {
+      findUnique: jest.Mock;
+      update: jest.Mock;
+      create: jest.Mock;
+    };
     $transaction: jest.Mock;
   };
 
@@ -48,10 +52,16 @@ describe('PlatformTenantsService create/update', () => {
       },
       $transaction: jest.fn(),
     };
-    prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn(prisma));
+    prisma.$transaction.mockImplementation(
+      async (fn: (tx: unknown) => unknown) => fn(prisma),
+    );
     slugClaims = {
-      reserveInTx: jest.fn().mockResolvedValue({ id: 'claim-1', state: 'reserved' }),
-      transitionInTx: jest.fn().mockResolvedValue({ id: 'claim-1', state: 'confirmed' }),
+      reserveInTx: jest
+        .fn()
+        .mockResolvedValue({ id: 'claim-1', state: 'reserved' }),
+      transitionInTx: jest
+        .fn()
+        .mockResolvedValue({ id: 'claim-1', state: 'confirmed' }),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -83,16 +93,29 @@ describe('PlatformTenantsService create/update', () => {
     expect(res.id).toBe('t-1');
     // FR-024: the exact slug is reserved and confirmed in the same transaction.
     expect(slugClaims.reserveInTx).toHaveBeenCalledWith(
-      prisma, 't-1', ACTOR, expect.objectContaining({ slug: 'bright-academy' }), expect.any(Date),
+      prisma,
+      't-1',
+      ACTOR,
+      expect.objectContaining({ slug: 'bright-academy' }),
+      expect.any(Date),
     );
     expect(slugClaims.transitionInTx).toHaveBeenCalledWith(
-      prisma, 'confirm', 't-1', 'claim-1', ACTOR, expect.objectContaining({ intent_id: expect.any(String) }), expect.any(Date),
+      prisma,
+      'confirm',
+      't-1',
+      'claim-1',
+      ACTOR,
+      expect.objectContaining({ intent_id: expect.any(String) }),
+      expect.any(Date),
     );
   });
 
   it('answers a taken slug with the uniform 409 slug conflict and never suffixes it', async () => {
     prisma.tenants.create.mockRejectedValue(
-      new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'test' }),
+      new Prisma.PrismaClientKnownRequestError('unique', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
     );
 
     const error = await service
@@ -119,7 +142,9 @@ describe('PlatformTenantsService create/update', () => {
     async (status) => {
       await expect(
         service.updateTenant('t-1', { status } as unknown as { name?: string }),
-      ).rejects.toMatchObject({ code: ErrorCode.PLATFORM_LEGACY_OPERATION_RETIRED });
+      ).rejects.toMatchObject({
+        code: ErrorCode.PLATFORM_LEGACY_OPERATION_RETIRED,
+      });
       expect(prisma.tenants.update).not.toHaveBeenCalled();
     },
   );

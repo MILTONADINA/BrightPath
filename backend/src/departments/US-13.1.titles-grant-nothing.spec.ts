@@ -93,7 +93,10 @@ describe('US-13.1 department labels and titles never grant an operation', () => 
     const grantsFor = jest.fn(async () => []);
     const grants: DepartmentCapabilityGrantSource = { grantsFor };
     const guard = new DepartmentCapabilityGuard(new Reflector(), grants);
-    const proto = DepartmentsController.prototype as unknown as Record<string, object>;
+    const proto = DepartmentsController.prototype as unknown as Record<
+      string,
+      object
+    >;
     for (const [handler, id] of [
       ['findOne', DEPT_Y],
       ['update', DEPT_Y],
@@ -102,8 +105,12 @@ describe('US-13.1 department labels and titles never grant an operation', () => 
     ] as const) {
       const req: Record<string, unknown> = { user: HOD_OF_X, params: { id } };
       await expect(
-        guard.canActivate(contextFor(proto[handler], DepartmentsController, req)),
-      ).rejects.toMatchObject({ code: ErrorCode.DEPARTMENT_CAPABILITY_REQUIRED });
+        guard.canActivate(
+          contextFor(proto[handler], DepartmentsController, req),
+        ),
+      ).rejects.toMatchObject({
+        code: ErrorCode.DEPARTMENT_CAPABILITY_REQUIRED,
+      });
       expect(req).not.toHaveProperty('departmentScope');
     }
     // Only the grant source was consulted, by tenant and subject.
@@ -117,10 +124,12 @@ describe('US-13.1 department labels and titles never grant an operation', () => 
       ).toBeGreaterThan(0);
       for (const entry of DEPARTMENT_FAMILY_CATALOGUE_INPUT) {
         const denied = denialOf(() =>
-          assertFamilyInvocationAdmitted('sdk', entry.catalogueOperationId, [], [
-            name,
-            `Head of ${name}`,
-          ]),
+          assertFamilyInvocationAdmitted(
+            'sdk',
+            entry.catalogueOperationId,
+            [],
+            [name, `Head of ${name}`],
+          ),
         );
         expect(denied.code).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
       }

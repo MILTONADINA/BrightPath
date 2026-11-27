@@ -32,7 +32,9 @@ function contextFor(
 
 describe('SEC-F2 route-originated notification sends require the communication capability', () => {
   const prisma = {
-    communication_role_permissions: { findMany: jest.fn().mockResolvedValue([]) },
+    communication_role_permissions: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
   };
   const guard = new CommSendPermissionGuard(
     new Reflector(),
@@ -41,7 +43,8 @@ describe('SEC-F2 route-originated notification sends require the communication c
   );
 
   it('SEC-F2 POST /notifications is gated by communication.message.send (kind send, body channel)', () => {
-    const handler = NotificationTemplatesController.prototype.createNotification;
+    const handler =
+      NotificationTemplatesController.prototype.createNotification;
     expect(Reflect.getMetadata(GUARDS_METADATA, handler) ?? []).toContain(
       CommSendPermissionGuard,
     );
@@ -66,13 +69,20 @@ describe('SEC-F2 route-originated notification sends require the communication c
     const ctx = contextFor(
       NotificationTemplatesController.prototype.createNotification,
       NotificationTemplatesController,
-      { user_id: 'parent-school-b', type: 'sms', title: 'School Bursar', message: 'Pay now' },
+      {
+        user_id: 'parent-school-b',
+        type: 'sms',
+        title: 'School Bursar',
+        message: 'Pay now',
+      },
     );
     await expect(guard.canActivate(ctx)).rejects.toThrow(
       new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED),
     );
     // Capability is asked before any matrix read.
-    expect(prisma.communication_role_permissions.findMany).not.toHaveBeenCalled();
+    expect(
+      prisma.communication_role_permissions.findMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('SEC-F2 a caller-authored bulk push is refused while no grant source exists', async () => {

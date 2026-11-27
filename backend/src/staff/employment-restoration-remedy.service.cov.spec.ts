@@ -23,17 +23,30 @@ function build() {
     employment_restorations: {
       findFirst: jest
         .fn()
-        .mockResolvedValue({ id: 'res-1', appeal_id: 'ap-1', staff_id: 'staff-1', organization_id: ORG }),
+        .mockResolvedValue({
+          id: 'res-1',
+          appeal_id: 'ap-1',
+          staff_id: 'staff-1',
+          organization_id: ORG,
+        }),
     },
-    employment_appeals: { findFirst: jest.fn().mockResolvedValue({ decided_by: 'decider-1' }) },
+    employment_appeals: {
+      findFirst: jest.fn().mockResolvedValue({ decided_by: 'decider-1' }),
+    },
     employment_restoration_remedies: {
       findFirst: jest.fn().mockResolvedValue(remedy),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
-  const prisma: any = { $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)) };
-  return { service: new EmploymentRestorationRemedyService(prisma), tx, prisma };
+  const prisma: any = {
+    $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
+  };
+  return {
+    service: new EmploymentRestorationRemedyService(prisma),
+    tx,
+    prisma,
+  };
 }
 
 const run = (service: EmploymentRestorationRemedyService, actor = 'actor-1') =>
@@ -47,7 +60,9 @@ describe('EmploymentRestorationRemedyService coverage', () => {
 
   it('reconciles a pending remedy once and audits the kind only', async () => {
     const { service, tx } = build();
-    tx.employment_restoration_remedies.findFirst.mockResolvedValueOnce(remedy).mockResolvedValueOnce(null);
+    tx.employment_restoration_remedies.findFirst
+      .mockResolvedValueOnce(remedy)
+      .mockResolvedValueOnce(null);
     const out: any = await run(service);
     expect(out).toMatchObject({
       status: 'reconciled',
@@ -65,20 +80,32 @@ describe('EmploymentRestorationRemedyService coverage', () => {
   it('refuses an unknown restoration, appeal or remedy with a uniform not-found', async () => {
     const a = build();
     a.tx.employment_restorations.findFirst.mockResolvedValue(null);
-    await expect(run(a.service)).rejects.toThrow('Restoration remedy not found');
+    await expect(run(a.service)).rejects.toThrow(
+      'Restoration remedy not found',
+    );
     const b = build();
     b.tx.employment_appeals.findFirst.mockResolvedValue(null);
-    await expect(run(b.service)).rejects.toThrow('Restoration remedy not found');
+    await expect(run(b.service)).rejects.toThrow(
+      'Restoration remedy not found',
+    );
     const c = build();
     c.tx.employment_restoration_remedies.findFirst.mockResolvedValue(null);
-    await expect(run(c.service)).rejects.toThrow('Restoration remedy not found');
-    expect(c.tx.employment_restoration_remedies.updateMany).not.toHaveBeenCalled();
+    await expect(run(c.service)).rejects.toThrow(
+      'Restoration remedy not found',
+    );
+    expect(
+      c.tx.employment_restoration_remedies.updateMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('refuses the deciding actor of the appealed decision', async () => {
     const { service, tx } = build();
-    await expect(run(service, 'decider-1')).rejects.toMatchObject({ status: 403 });
-    expect(tx.employment_restoration_remedies.updateMany).not.toHaveBeenCalled();
+    await expect(run(service, 'decider-1')).rejects.toMatchObject({
+      status: 403,
+    });
+    expect(
+      tx.employment_restoration_remedies.updateMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('replays an already reconciled remedy for the same intent', async () => {
@@ -90,8 +117,13 @@ describe('EmploymentRestorationRemedyService coverage', () => {
       kind: 'access',
     });
     const out: any = await run(service);
-    expect(out).toMatchObject({ status: 'reconciled', requires_separate_grant: true });
-    expect(tx.employment_restoration_remedies.updateMany).not.toHaveBeenCalled();
+    expect(out).toMatchObject({
+      status: 'reconciled',
+      requires_separate_grant: true,
+    });
+    expect(
+      tx.employment_restoration_remedies.updateMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('distinguishes an intent used for another remedy from an already reconciled remedy', async () => {
@@ -100,7 +132,10 @@ describe('EmploymentRestorationRemedyService coverage', () => {
       .mockResolvedValueOnce(remedy)
       .mockResolvedValueOnce({ id: 'rem-2' });
     await expect(run(reused.service)).rejects.toMatchObject({
-      response: { code: ErrorCode.EMPLOYMENT_INTENT_CONFLICT, message: 'This intent id was already used for a different remedy' },
+      response: {
+        code: ErrorCode.EMPLOYMENT_INTENT_CONFLICT,
+        message: 'This intent id was already used for a different remedy',
+      },
     });
     const done = build();
     done.tx.employment_restoration_remedies.findFirst
@@ -113,8 +148,12 @@ describe('EmploymentRestorationRemedyService coverage', () => {
 
   it('refuses when the remedy was reconciled concurrently', async () => {
     const { service, tx } = build();
-    tx.employment_restoration_remedies.findFirst.mockResolvedValueOnce(remedy).mockResolvedValueOnce(null);
-    tx.employment_restoration_remedies.updateMany.mockResolvedValue({ count: 0 });
+    tx.employment_restoration_remedies.findFirst
+      .mockResolvedValueOnce(remedy)
+      .mockResolvedValueOnce(null);
+    tx.employment_restoration_remedies.updateMany.mockResolvedValue({
+      count: 0,
+    });
     await expect(run(service)).rejects.toMatchObject({
       response: { message: 'This remedy was reconciled concurrently' },
     });
@@ -124,7 +163,10 @@ describe('EmploymentRestorationRemedyService coverage', () => {
   it('maps a unique-constraint race to a conflict and rethrows other errors', async () => {
     const { service, prisma } = build();
     prisma.$transaction.mockRejectedValueOnce(
-      new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' }),
+      new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
     );
     await expect(run(service)).rejects.toMatchObject({
       response: { message: 'This reconciliation intent was already recorded' },

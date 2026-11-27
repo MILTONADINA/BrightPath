@@ -107,7 +107,11 @@ export class NativeOfflineJourneysHelper {
   /** Caller holds a role in this tenant at this leaf school (or tenant-wide). */
   async assertSchoolScope(scope: NativeOfflineScope): Promise<void> {
     const [school, role] = await Promise.all([
-      operationalSchoolExists(this.prisma, scope.tenantId, scope.organizationId),
+      operationalSchoolExists(
+        this.prisma,
+        scope.tenantId,
+        scope.organizationId,
+      ),
       this.prisma.user_roles.findFirst({
         where: {
           user_id: scope.userId,

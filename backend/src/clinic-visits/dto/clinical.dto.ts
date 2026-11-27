@@ -46,7 +46,10 @@ export class ClinicalCreateEncounterDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'The exact learner (student) id' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'The exact learner (student) id',
+  })
   @IsUUID()
   learner_id!: string;
 
@@ -86,7 +89,8 @@ export class ClinicalCreateEncounterDto {
 
   @ApiPropertyOptional({
     maxLength: 2000,
-    description: 'Clinician-entered diagnosis. The platform never supplies one.',
+    description:
+      'Clinician-entered diagnosis. The platform never supplies one.',
   })
   @IsOptional()
   @IsString()
@@ -95,7 +99,8 @@ export class ClinicalCreateEncounterDto {
 
   @ApiPropertyOptional({
     maxLength: 2000,
-    description: 'Clinician-entered treatment. The platform never supplies one.',
+    description:
+      'Clinician-entered treatment. The platform never supplies one.',
   })
   @IsOptional()
   @IsString()
@@ -307,7 +312,10 @@ export class ClinicalMedicationOrderListItemDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Identity shared by every version' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Identity shared by every version',
+  })
   order_group_id!: string;
 
   @ApiProperty({ minimum: 1 })

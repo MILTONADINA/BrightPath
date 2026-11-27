@@ -33,12 +33,43 @@ const accept = (over: Record<string, string> = {}) => ({
 describe('OWNER-GRANT-001 invitation grant template', () => {
   it('the inviter ceiling follows the grantor rules', async () => {
     const { ports } = setup();
-    const base = { tenantId: TENANT_A, inviterId: ADMIN, organizationId: SCHOOL_A };
-    expect(await ports.withinInviterCeiling({ ...base, capabilityCeilingRef: 'ceiling:teacher' })).toBe(true);
-    expect(await ports.withinInviterCeiling({ ...base, capabilityCeilingRef: 'ceiling:school_administrator' })).toBe(false);
-    expect(await ports.withinInviterCeiling({ ...base, capabilityCeilingRef: 'ceiling:librarian' })).toBe(false);
-    expect(await ports.withinInviterCeiling({ ...base, organizationId: SCHOOL_A2, capabilityCeilingRef: 'ceiling:teacher' })).toBe(false);
-    expect(await ports.withinInviterCeiling({ ...base, inviterId: ADMIN_2, capabilityCeilingRef: 'ceiling:teacher' })).toBe(false);
+    const base = {
+      tenantId: TENANT_A,
+      inviterId: ADMIN,
+      organizationId: SCHOOL_A,
+    };
+    expect(
+      await ports.withinInviterCeiling({
+        ...base,
+        capabilityCeilingRef: 'ceiling:teacher',
+      }),
+    ).toBe(true);
+    expect(
+      await ports.withinInviterCeiling({
+        ...base,
+        capabilityCeilingRef: 'ceiling:school_administrator',
+      }),
+    ).toBe(false);
+    expect(
+      await ports.withinInviterCeiling({
+        ...base,
+        capabilityCeilingRef: 'ceiling:librarian',
+      }),
+    ).toBe(false);
+    expect(
+      await ports.withinInviterCeiling({
+        ...base,
+        organizationId: SCHOOL_A2,
+        capabilityCeilingRef: 'ceiling:teacher',
+      }),
+    ).toBe(false);
+    expect(
+      await ports.withinInviterCeiling({
+        ...base,
+        inviterId: ADMIN_2,
+        capabilityCeilingRef: 'ceiling:teacher',
+      }),
+    ).toBe(false);
   });
 
   it('acceptance writes exactly the invited role grant through the grant store', async () => {
@@ -53,33 +84,59 @@ describe('OWNER-GRANT-001 invitation grant template', () => {
       organization_id: SCHOOL_A,
       intent_id: INVITATION,
     });
-    expect(db.audit_logs.rows.at(-1)).toMatchObject({ action: 'access.role_grant.issued_on_invitation' });
+    expect(db.audit_logs.rows.at(-1)).toMatchObject({
+      action: 'access.role_grant.issued_on_invitation',
+    });
   });
 
   it.each([
     ['an unknown role', accept({ capabilityCeilingRef: 'ceiling:librarian' })],
-    ['a school administrator from a school administrator', accept({ capabilityCeilingRef: 'ceiling:school_administrator' })],
+    [
+      'a school administrator from a school administrator',
+      accept({ capabilityCeilingRef: 'ceiling:school_administrator' }),
+    ],
     ['an inviter who lost authority', accept({ inviterId: ADMIN_2 })],
-    ['the inviter accepting their own invitation', accept({ subjectId: ADMIN })],
-  ])('acceptance of %s writes no grant (the caller rolls back)', async (_label, args) => {
-    const { db, ports } = setup();
-    const before = db.access_grants.rows.length;
-    expect(await ports.grantOnAcceptance(db as never, args)).toBeNull();
-    expect(db.access_grants.rows.length).toBe(before);
-  });
+    [
+      'the inviter accepting their own invitation',
+      accept({ subjectId: ADMIN }),
+    ],
+  ])(
+    'acceptance of %s writes no grant (the caller rolls back)',
+    async (_label, args) => {
+      const { db, ports } = setup();
+      const before = db.access_grants.rows.length;
+      expect(await ports.grantOnAcceptance(db as never, args)).toBeNull();
+      expect(db.access_grants.rows.length).toBe(before);
+    },
+  );
 
   it('a duty conflict on acceptance writes no grant', async () => {
     const { db, ports } = setup();
-    seedGrant(db, { principal_id: STAFF, role: 'finance_approver', granted_by: ADMIN });
+    seedGrant(db, {
+      principal_id: STAFF,
+      role: 'finance_approver',
+      granted_by: ADMIN,
+    });
     const before = db.access_grants.rows.length;
-    expect(await ports.grantOnAcceptance(db as never, accept({ capabilityCeilingRef: 'ceiling:finance_preparer' }))).toBeNull();
+    expect(
+      await ports.grantOnAcceptance(
+        db as never,
+        accept({ capabilityCeilingRef: 'ceiling:finance_preparer' }),
+      ),
+    ).toBeNull();
     expect(db.access_grants.rows.length).toBe(before);
   });
 
   it('delivery stays unconfigured', async () => {
     const { ports } = setup();
     expect(
-      await ports.deliver({ tenantId: TENANT_A, invitationId: INVITATION, contactEmail: 'x@example.org', token: 't', expiresAt: NOW }),
+      await ports.deliver({
+        tenantId: TENANT_A,
+        invitationId: INVITATION,
+        contactEmail: 'x@example.org',
+        token: 't',
+        expiresAt: NOW,
+      }),
     ).toBe('failed');
   });
 });

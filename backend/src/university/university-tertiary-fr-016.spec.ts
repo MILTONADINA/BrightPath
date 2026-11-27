@@ -28,18 +28,33 @@ const body = (overrides = {}) => ({
 
 function setup() {
   const prisma = tertiaryPrisma();
-  prisma.faculties.findFirst.mockResolvedValue({ id: FACULTY, organization_id: SCHOOL_A });
+  prisma.faculties.findFirst.mockResolvedValue({
+    id: FACULTY,
+    organization_id: SCHOOL_A,
+  });
   prisma.faculty_versions.create.mockImplementation(({ data }) =>
-    Promise.resolve(facultyVersionRow({ ...data, id: intent(9100 + data.version_no) })),
+    Promise.resolve(
+      facultyVersionRow({ ...data, id: intent(9100 + data.version_no) }),
+    ),
   );
-  const service = new UniversityFacultyVersionsService(prisma as unknown as PrismaService, allowAllGrants());
+  const service = new UniversityFacultyVersionsService(
+    prisma as unknown as PrismaService,
+    allowAllGrants(),
+  );
   return { prisma, service };
 }
 
 const digestFor = (content: Record<string, unknown>) =>
-  tertiaryIntentDigest('faculty_version.create', {
-    tenantId: TENANT, organizationId: SCHOOL_A, actorId: ACTOR, operation: 'faculty_version.create',
-  }, content);
+  tertiaryIntentDigest(
+    'faculty_version.create',
+    {
+      tenantId: TENANT,
+      organizationId: SCHOOL_A,
+      actorId: ACTOR,
+      operation: 'faculty_version.create',
+    },
+    content,
+  );
 
 describe('FR-016 faculty versions are immutable, ordered, idempotent and grant nothing', () => {
   it('creates version 1 with a stable identity inside the faculty leaf, and an audit row in the same transaction', async () => {
@@ -47,14 +62,26 @@ describe('FR-016 faculty versions are immutable, ordered, idempotent and grant n
     const view = await service.createDraft(ctx, FACULTY, body());
     expect(prisma.faculty_versions.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
-        tenant_id: TENANT, organization_id: SCHOOL_A, stable_id: FACULTY,
-        version_no: 1, supersedes_id: null, faculty_code: 'SCI',
+        tenant_id: TENANT,
+        organization_id: SCHOOL_A,
+        stable_id: FACULTY,
+        version_no: 1,
+        supersedes_id: null,
+        faculty_code: 'SCI',
       }),
     });
     expect(prisma.audit_logs.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ action: 'faculty.version.created', school_id: SCHOOL_A }),
+      data: expect.objectContaining({
+        action: 'faculty.version.created',
+        school_id: SCHOOL_A,
+      }),
     });
-    expect(view).toMatchObject({ stable_id: FACULTY, version_no: 1, publication_state: 'draft', authority_effect: 'none' });
+    expect(view).toMatchObject({
+      stable_id: FACULTY,
+      version_no: 1,
+      publication_state: 'draft',
+      authority_effect: 'none',
+    });
   });
 
   it('a linked superseding draft names its exact base and gets the next ordered version', async () => {
@@ -62,9 +89,20 @@ describe('FR-016 faculty versions are immutable, ordered, idempotent and grant n
     prisma.faculty_versions.findFirst
       .mockResolvedValueOnce(null) // intent replay
       .mockResolvedValueOnce({ id: intent(9101), version_no: 1 }); // head
-    await service.createDraft(ctx, FACULTY, body({ intent_id: intent(2), base_version_id: intent(9101), faculty_name: 'Faculty of Sciences' }));
+    await service.createDraft(
+      ctx,
+      FACULTY,
+      body({
+        intent_id: intent(2),
+        base_version_id: intent(9101),
+        faculty_name: 'Faculty of Sciences',
+      }),
+    );
     expect(prisma.faculty_versions.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ version_no: 2, supersedes_id: intent(9101) }),
+      data: expect.objectContaining({
+        version_no: 2,
+        supersedes_id: intent(9101),
+      }),
     });
   });
 
@@ -73,24 +111,50 @@ describe('FR-016 faculty versions are immutable, ordered, idempotent and grant n
     prisma.faculty_versions.findFirst
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ id: intent(9102), version_no: 2 });
-    await expectCode(service.createDraft(ctx, FACULTY, body({ base_version_id: intent(9101) })), 'TERTIARY.VERSION.CONFLICT');
+    await expectCode(
+      service.createDraft(
+        ctx,
+        FACULTY,
+        body({ base_version_id: intent(9101) }),
+      ),
+      'TERTIARY.VERSION.CONFLICT',
+    );
     expect(prisma.faculty_versions.create).not.toHaveBeenCalled();
   });
 
   it('a concurrent supersession that loses the unique race answers 409', async () => {
     const { prisma, service } = setup();
     prisma.faculty_versions.create.mockRejectedValue(
-      new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'test' }),
+      new Prisma.PrismaClientKnownRequestError('unique', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
     );
-    await expectCode(service.createDraft(ctx, FACULTY, body()), 'TERTIARY.VERSION.CONFLICT');
+    await expectCode(
+      service.createDraft(ctx, FACULTY, body()),
+      'TERTIARY.VERSION.CONFLICT',
+    );
   });
 
   it('retry after response loss returns the same draft; the same intent with another body is refused', async () => {
     const { prisma, service } = setup();
-    const content = { stable_id: FACULTY, base_version_id: null, faculty_name: 'Faculty of Science', faculty_code: 'SCI', description: null };
-    prisma.faculty_versions.findFirst.mockResolvedValue(facultyVersionRow({ intent_digest: digestFor(content) }));
-    await expect(service.createDraft(ctx, FACULTY, body())).resolves.toMatchObject({ id: intent(9001) });
-    await expectCode(service.createDraft(ctx, FACULTY, body({ faculty_name: 'Other' })), 'TERTIARY.INTENT.CONFLICT');
+    const content = {
+      stable_id: FACULTY,
+      base_version_id: null,
+      faculty_name: 'Faculty of Science',
+      faculty_code: 'SCI',
+      description: null,
+    };
+    prisma.faculty_versions.findFirst.mockResolvedValue(
+      facultyVersionRow({ intent_digest: digestFor(content) }),
+    );
+    await expect(
+      service.createDraft(ctx, FACULTY, body()),
+    ).resolves.toMatchObject({ id: intent(9001) });
+    await expectCode(
+      service.createDraft(ctx, FACULTY, body({ faculty_name: 'Other' })),
+      'TERTIARY.INTENT.CONFLICT',
+    );
     expect(prisma.faculty_versions.create).not.toHaveBeenCalled();
   });
 
@@ -108,27 +172,55 @@ describe('FR-016 faculty versions are immutable, ordered, idempotent and grant n
     prisma.faculty_versions.findFirst
       .mockResolvedValueOnce(facultyVersionRow({ id: intent(9101) }))
       .mockResolvedValueOnce({ id: intent(9102) });
-    await expectCode(service.publish(ctx, FACULTY, intent(9101), { intent_id: intent(3) }), 'TERTIARY.VERSION.CONFLICT');
+    await expectCode(
+      service.publish(ctx, FACULTY, intent(9101), { intent_id: intent(3) }),
+      'TERTIARY.VERSION.CONFLICT',
+    );
 
     prisma.faculty_versions.findFirst
       .mockResolvedValueOnce(facultyVersionRow({ id: intent(9102) }))
       .mockResolvedValueOnce({ id: intent(9102) });
     prisma.faculty_versions.findFirstOrThrow.mockResolvedValue(
-      facultyVersionRow({ id: intent(9102), publication_state: 'published', published_at: new Date(), published_by: ACTOR }),
+      facultyVersionRow({
+        id: intent(9102),
+        publication_state: 'published',
+        published_at: new Date(),
+        published_by: ACTOR,
+      }),
     );
-    await expect(service.publish(ctx, FACULTY, intent(9102), { intent_id: intent(4) })).resolves.toMatchObject({ publication_state: 'published' });
+    await expect(
+      service.publish(ctx, FACULTY, intent(9102), { intent_id: intent(4) }),
+    ).resolves.toMatchObject({ publication_state: 'published' });
     expect(prisma.faculty_versions.updateMany).toHaveBeenCalledWith({
-      where: expect.objectContaining({ id: intent(9102), tenant_id: TENANT, organization_id: SCHOOL_A, publication_state: 'draft' }),
-      data: expect.objectContaining({ publication_state: 'published', published_by: ACTOR }),
+      where: expect.objectContaining({
+        id: intent(9102),
+        tenant_id: TENANT,
+        organization_id: SCHOOL_A,
+        publication_state: 'draft',
+      }),
+      data: expect.objectContaining({
+        publication_state: 'published',
+        published_by: ACTOR,
+      }),
     });
   });
 
   it('without a capability grant (the default source) every operation is denied', async () => {
     const prisma = tertiaryPrisma();
-    prisma.faculties.findFirst.mockResolvedValue({ id: FACULTY, organization_id: SCHOOL_A });
-    const service = new UniversityFacultyVersionsService(prisma as unknown as PrismaService, new DenyAllTertiaryCapabilityGrants());
-    await expect(service.createDraft(ctx, FACULTY, body())).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(service.history(ctx, FACULTY, {})).rejects.toBeInstanceOf(ForbiddenException);
+    prisma.faculties.findFirst.mockResolvedValue({
+      id: FACULTY,
+      organization_id: SCHOOL_A,
+    });
+    const service = new UniversityFacultyVersionsService(
+      prisma as unknown as PrismaService,
+      new DenyAllTertiaryCapabilityGrants(),
+    );
+    await expect(
+      service.createDraft(ctx, FACULTY, body()),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.history(ctx, FACULTY, {})).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(prisma.faculty_versions.create).not.toHaveBeenCalled();
   });
 
@@ -136,7 +228,12 @@ describe('FR-016 faculty versions are immutable, ordered, idempotent and grant n
     const { prisma, service } = setup();
     await service.history(ctx, FACULTY, { limit: 500, cursor: '7' });
     expect(prisma.faculty_versions.findMany).toHaveBeenCalledWith({
-      where: { tenant_id: TENANT, organization_id: SCHOOL_A, stable_id: FACULTY, version_no: { lt: 7 } },
+      where: {
+        tenant_id: TENANT,
+        organization_id: SCHOOL_A,
+        stable_id: FACULTY,
+        version_no: { lt: 7 },
+      },
       orderBy: { version_no: 'desc' },
       take: 101,
     });

@@ -274,8 +274,9 @@ const DEPARTMENT_EXEMPLAR_ROW: DepartmentAtomicRow = {
  * The register cells of BP-BLUEPRINT-0171-001 as committed in
  * docs/product/PRODUCT_REQUIREMENT_REGISTER.csv: 013 APPLIES, 001..012 PENDING.
  */
-const DEPARTMENT_EXEMPLAR_REGISTER: readonly ApplicabilityRow[] =
-  Array.from({ length: 13 }, (_, i) => {
+const DEPARTMENT_EXEMPLAR_REGISTER: readonly ApplicabilityRow[] = Array.from(
+  { length: 13 },
+  (_, i) => {
     const criterion = `BP_GLOBAL_AC_${String(i + 1).padStart(3, '0')}`;
     return {
       requirement_id: DEPARTMENT_EXEMPLAR_REQUIREMENT,
@@ -283,14 +284,19 @@ const DEPARTMENT_EXEMPLAR_REGISTER: readonly ApplicabilityRow[] =
       decision: criterion === 'BP_GLOBAL_AC_013' ? 'APPLIES' : 'PENDING',
       receipt_ref: null,
     } as const;
-  });
+  },
+);
 
 /** Same row with every global cell decided, to isolate evidence verdicts. */
 const DEPARTMENT_DECIDED_REGISTER: readonly ApplicabilityRow[] =
-  DEPARTMENT_EXEMPLAR_REGISTER.map((c) => ({ ...c, decision: 'APPLIES' as const }));
+  DEPARTMENT_EXEMPLAR_REGISTER.map((c) => ({
+    ...c,
+    decision: 'APPLIES' as const,
+  }));
 
 interface DepartmentManifestEntry {
-  readonly file: 'departments.service.spec.ts' | 'departments.controller.spec.ts';
+  readonly file:
+    'departments.service.spec.ts' | 'departments.controller.spec.ts';
   readonly title: string;
   readonly category: DepartmentAdverseCategory | 'success_path';
   readonly asserted_outcome: 'ALLOWED' | 'DENIED';
@@ -312,19 +318,22 @@ const DEPARTMENT_SERVICE_LEGACY_MANIFEST: readonly DepartmentManifestEntry[] = [
   },
   {
     file: 'departments.service.spec.ts',
-    title: 'R15-02: rejects a cross-tenant head_of_department_id and does not write',
+    title:
+      'R15-02: rejects a cross-tenant head_of_department_id and does not write',
     category: 'wrong_resource_or_relationship',
     asserted_outcome: 'DENIED',
   },
   {
     file: 'departments.service.spec.ts',
-    title: 'PII clamp: staff projection is a narrow select with no financial/identity columns',
+    title:
+      'PII clamp: staff projection is a narrow select with no financial/identity columns',
     category: 'sensitive_field_disclosure',
     asserted_outcome: 'ALLOWED',
   },
   {
     file: 'departments.service.spec.ts',
-    title: 'blocks the delete with 409 when an active staff membership exists (R11-07)',
+    title:
+      'blocks the delete with 409 when an active staff membership exists (R11-07)',
     category: 'retention_or_deletion',
     asserted_outcome: 'DENIED',
   },
@@ -340,7 +349,8 @@ const DEPARTMENT_CONTROLLER_MANIFEST: readonly DepartmentManifestEntry[] = [
   },
   {
     file: 'departments.controller.spec.ts',
-    title: 'role-title confusion: a head-of-department title cannot create or delete',
+    title:
+      'role-title confusion: a head-of-department title cannot create or delete',
     category: 'role_title_confusion',
     asserted_outcome: 'DENIED',
   },
@@ -363,11 +373,14 @@ function manifestEvidence(
     const digest = `title:${entry.file}::${entry.title}`;
     return {
       category: entry.category,
-      success_or_adverse: entry.category === 'success_path' ? 'SUCCESS_PATH' : 'ADVERSE',
+      success_or_adverse:
+        entry.category === 'success_path' ? 'SUCCESS_PATH' : 'ADVERSE',
       asserted_outcome: entry.asserted_outcome,
       test_anchor: `JEST-CASE backend/src/departments/${entry.file}::${entry.title}`,
       reviewed_digest: digest,
-      current_digest: specSource(entry.file).includes(entry.title) ? digest : null,
+      current_digest: specSource(entry.file).includes(entry.title)
+        ? digest
+        : null,
       author,
       author_authority: 'ACTIVE',
       catalogue_operation_ids: [DEPARTMENT_EXEMPLAR_OPERATION],
@@ -415,7 +428,10 @@ describe('department acceptance joined journey', () => {
     };
     const mod = await Test.createTestingModule({
       controllers: [DepartmentsController],
-      providers: [DepartmentsService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        DepartmentsService,
+        { provide: PrismaService, useValue: prisma },
+      ],
     })
       .overrideGuard(DepartmentReleaseProfileGuard)
       .useValue({ canActivate: () => true })
@@ -438,7 +454,11 @@ describe('department acceptance joined journey', () => {
   }
 
   it('wrong tenant and unknown id answer the same 404 body', async () => {
-    const row = { id: DEPT, tenant_id: 'tenant-a', organization_id: 'school-a' };
+    const row = {
+      id: DEPT,
+      tenant_id: 'tenant-a',
+      organization_id: 'school-a',
+    };
     const owned = await controllerOver([row]);
     const empty = await controllerOver([]);
 
@@ -460,7 +480,12 @@ describe('department acceptance joined journey', () => {
         DepartmentsController.prototype[method],
       );
 
-    for (const method of ['create', 'createBulk', 'update', 'remove'] as const) {
+    for (const method of [
+      'create',
+      'createBulk',
+      'update',
+      'remove',
+    ] as const) {
       expect(capabilityOf(method)).toBe('department.manage');
       expect(
         Reflect.getMetadata(ROLES_KEY, DepartmentsController.prototype[method]),
@@ -468,7 +493,9 @@ describe('department acceptance joined journey', () => {
     }
     expect(capabilityOf('findAll')).toBe('department.read');
     expect(capabilityOf('findOne')).toBe('department.read');
-    expect(Reflect.getMetadata(ROLES_KEY, DepartmentsController)).toBeUndefined();
+    expect(
+      Reflect.getMetadata(ROLES_KEY, DepartmentsController),
+    ).toBeUndefined();
   });
 
   it('BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit', () => {
@@ -476,7 +503,9 @@ describe('department acceptance joined journey', () => {
       ...DEPARTMENT_SERVICE_LEGACY_MANIFEST,
       ...DEPARTMENT_CONTROLLER_MANIFEST,
     ]);
-    expect(joined.every((e) => e.current_digest === e.reviewed_digest)).toBe(true);
+    expect(joined.every((e) => e.current_digest === e.reviewed_digest)).toBe(
+      true,
+    );
 
     const [verdict] = assertDepartmentAcceptance(
       [DEPARTMENT_EXEMPLAR_ROW],
@@ -495,9 +524,10 @@ describe('department acceptance joined journey', () => {
 
     // A manifest of only 403/404 tests is DENIAL_ONLY_EVIDENCE, never EVIDENCED.
     const denialOnly = manifestEvidence(
-      [...DEPARTMENT_SERVICE_LEGACY_MANIFEST, ...DEPARTMENT_CONTROLLER_MANIFEST].filter(
-        (e) => e.asserted_outcome === 'DENIED',
-      ),
+      [
+        ...DEPARTMENT_SERVICE_LEGACY_MANIFEST,
+        ...DEPARTMENT_CONTROLLER_MANIFEST,
+      ].filter((e) => e.asserted_outcome === 'DENIED'),
     );
     const [denied] = assertDepartmentAcceptance(
       [DEPARTMENT_EXEMPLAR_ROW],
@@ -663,7 +693,11 @@ describe('department policy joined journey', () => {
   });
 
   it('US-13.1: an HOD label, hod_assignments row, membership or delegation for a real department grants no route', async () => {
-    const service = { findOne: jest.fn(), update: jest.fn(), remove: jest.fn() };
+    const service = {
+      findOne: jest.fn(),
+      update: jest.fn(),
+      remove: jest.fn(),
+    };
     const guard = new DepartmentCapabilityGuard(new Reflector(), {
       grantsFor: async () => [],
     });

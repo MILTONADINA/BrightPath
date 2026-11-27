@@ -22,11 +22,19 @@ describe('FR-010 / US-86.9 capture-method harm is measured before activation', (
   beforeEach(() => {
     prisma = prismaMock();
     service = new TertiaryActivationEvidenceService(asPrisma(prisma));
-    grant(prisma, 'tertiary.attendance.capture_method.evidence.record', 'tertiary.attendance.boundary_case.record');
+    grant(
+      prisma,
+      'tertiary.attendance.capture_method.evidence.record',
+      'tertiary.attendance.boundary_case.record',
+    );
   });
 
   it('FR-010 no measured evidence keeps the method unavailable and names every missing kind', async () => {
-    const view = await service.methodActivation(actor(), 'biometric.fingerprint', now);
+    const view = await service.methodActivation(
+      actor(),
+      'biometric.fingerprint',
+      now,
+    );
     expect(view).toEqual({
       method: 'biometric.fingerprint',
       activatable: false,
@@ -46,23 +54,39 @@ describe('FR-010 / US-86.9 capture-method harm is measured before activation', (
         }),
     );
     const view = await service.methodActivation(actor(), 'biometric.face', now);
-    expect(view).toMatchObject({ activatable: false, missing: [], stale: ['coercion'] });
-    expect(prisma.capture_method_activation_evidence.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ measured: true, method: 'biometric.face' }) }),
+    expect(view).toMatchObject({
+      activatable: false,
+      missing: [],
+      stale: ['coercion'],
+    });
+    expect(
+      prisma.capture_method_activation_evidence.findFirst,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          measured: true,
+          method: 'biometric.face',
+        }),
+      }),
     );
   });
 
   it('US-86.9 evidence whose expiry precedes measurement is refused', async () => {
     await expect(
-      service.recordMethodEvidence(actor(), 'biometric.face', {
-        intent_id: INTENT,
-        evidence_kind: 'coercion',
-        measured: true,
-        measurement: {},
-        evidence_ref: 'study-1',
-        measured_at: '2026-11-10T00:00:00Z',
-        expires_at: '2026-11-09T00:00:00Z',
-      }, now),
+      service.recordMethodEvidence(
+        actor(),
+        'biometric.face',
+        {
+          intent_id: INTENT,
+          evidence_kind: 'coercion',
+          measured: true,
+          measurement: {},
+          evidence_ref: 'study-1',
+          measured_at: '2026-11-10T00:00:00Z',
+          expires_at: '2026-11-09T00:00:00Z',
+        },
+        now,
+      ),
     ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
   });
 });
@@ -78,7 +102,9 @@ describe('FR-011 / US-86.10 boundary cases are verified before activation', () =
   });
 
   it('FR-011 no records means incomplete with every named case missing', async () => {
-    await expect(service.boundaryCompleteness(actor(), 'eligibility.decide', now)).resolves.toEqual({
+    await expect(
+      service.boundaryCompleteness(actor(), 'eligibility.decide', now),
+    ).resolves.toEqual({
       operation: 'eligibility.decide',
       complete: false,
       missing: [...TERTIARY_BOUNDARY_CASES],
@@ -98,7 +124,9 @@ describe('FR-011 / US-86.10 boundary cases are verified before activation', () =
           evidence_ref: 'run-1',
         }),
     );
-    await expect(service.boundaryCompleteness(actor(), 'eligibility.decide', now)).resolves.toMatchObject({
+    await expect(
+      service.boundaryCompleteness(actor(), 'eligibility.decide', now),
+    ).resolves.toMatchObject({
       complete: false,
       missing: ['device_loss'],
     });
@@ -107,17 +135,23 @@ describe('FR-011 / US-86.10 boundary cases are verified before activation', () =
   it('US-86.10 recording without the capability grant is refused', async () => {
     grant(prisma);
     await expect(
-      service.recordBoundaryCase(actor(), {
-        intent_id: INTENT,
-        operation: 'eligibility.decide',
-        case_name: 'wrong_tenant',
-        passed: true,
-        expected_result: 'x',
-        safe_signal: 'x',
-        containment: 'x',
-        recovery: 'x',
-        evidence_ref: 'x',
-      }, now),
-    ).rejects.toMatchObject({ code: 'TERTIARY_ATTENDANCE.CAPABILITY.REQUIRED' });
+      service.recordBoundaryCase(
+        actor(),
+        {
+          intent_id: INTENT,
+          operation: 'eligibility.decide',
+          case_name: 'wrong_tenant',
+          passed: true,
+          expected_result: 'x',
+          safe_signal: 'x',
+          containment: 'x',
+          recovery: 'x',
+          evidence_ref: 'x',
+        },
+        now,
+      ),
+    ).rejects.toMatchObject({
+      code: 'TERTIARY_ATTENDANCE.CAPABILITY.REQUIRED',
+    });
   });
 });

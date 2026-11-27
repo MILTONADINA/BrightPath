@@ -1,7 +1,15 @@
 const poolEnd = jest.fn().mockResolvedValue(undefined);
-const poolCtor = jest.fn().mockImplementation((opts: unknown) => ({ opts, end: poolEnd, query: jest.fn() }));
+const poolCtor = jest
+  .fn()
+  .mockImplementation((opts: unknown) => ({
+    opts,
+    end: poolEnd,
+    query: jest.fn(),
+  }));
 const disconnect = jest.fn().mockResolvedValue(undefined);
-const prismaCtor = jest.fn().mockImplementation(() => ({ $disconnect: disconnect }));
+const prismaCtor = jest
+  .fn()
+  .mockImplementation(() => ({ $disconnect: disconnect }));
 const adapterCtor = jest.fn();
 
 jest.mock('pg', () => ({ Pool: poolCtor }));
@@ -30,11 +38,19 @@ describe('event feed two-instance fixture helpers', () => {
 
   it('requires an explicit dedicated local database', () => {
     delete process.env[EVENT_FEED_DB_ENV];
-    expect(() => ownedEventFeedDatabaseUrl()).toThrow(`${EVENT_FEED_DB_ENV} is required`);
-    process.env[EVENT_FEED_DB_ENV] = 'postgresql://u:p@db.example.com:5432/brightpath_event_feed_x';
-    expect(() => ownedEventFeedDatabaseUrl()).toThrow('dedicated local database');
-    process.env[EVENT_FEED_DB_ENV] = 'postgresql://u:p@localhost:5432/production';
-    expect(() => ownedEventFeedDatabaseUrl()).toThrow('dedicated local database');
+    expect(() => ownedEventFeedDatabaseUrl()).toThrow(
+      `${EVENT_FEED_DB_ENV} is required`,
+    );
+    process.env[EVENT_FEED_DB_ENV] =
+      'postgresql://u:p@db.example.com:5432/brightpath_event_feed_x';
+    expect(() => ownedEventFeedDatabaseUrl()).toThrow(
+      'dedicated local database',
+    );
+    process.env[EVENT_FEED_DB_ENV] =
+      'postgresql://u:p@localhost:5432/production';
+    expect(() => ownedEventFeedDatabaseUrl()).toThrow(
+      'dedicated local database',
+    );
     process.env[EVENT_FEED_DB_ENV] = OWNED;
     expect(ownedEventFeedDatabaseUrl()).toBe(OWNED);
   });
@@ -57,16 +73,24 @@ describe('event feed two-instance fixture helpers', () => {
     const pool = { query } as never;
     const f = await seedTwoTenantFixture(pool);
     const sqlOf = () => query.mock.calls.map((c) => String(c[0]));
-    expect(sqlOf().filter((s) => s.includes('INSERT INTO public.tenants'))).toHaveLength(2);
-    expect(sqlOf().filter((s) => s.includes('INSERT INTO public.organizations'))).toHaveLength(3);
-    const roles = query.mock.calls.filter((c) => String(c[0]).includes('INSERT INTO public.user_roles'));
+    expect(
+      sqlOf().filter((s) => s.includes('INSERT INTO public.tenants')),
+    ).toHaveLength(2);
+    expect(
+      sqlOf().filter((s) => s.includes('INSERT INTO public.organizations')),
+    ).toHaveLength(3);
+    const roles = query.mock.calls.filter((c) =>
+      String(c[0]).includes('INSERT INTO public.user_roles'),
+    );
     expect(roles.map((c) => c[1])).toEqual([
       [f.authorized, f.tenantA, f.schoolA1, 'teacher'],
       [f.revoked, f.tenantA, f.schoolA1, 'teacher'],
       [f.forbidden, f.tenantA, f.schoolA2, 'teacher'],
       [f.crossTenant, f.tenantB, f.schoolB1, 'teacher'],
     ]);
-    const parts = query.mock.calls.filter((c) => String(c[0]).includes('conversation_participants'));
+    const parts = query.mock.calls.filter((c) =>
+      String(c[0]).includes('conversation_participants'),
+    );
     expect(parts.map((c) => c[1][2])).toEqual([f.authorized, f.revoked]);
 
     query.mockClear();
@@ -75,14 +99,21 @@ describe('event feed two-instance fixture helpers', () => {
 
     query.mockClear();
     await publishConversationEvent(pool, f, f.authorized, { n: 1 });
-    expect(query.mock.calls[0][1].slice(0, 4)).toEqual([f.tenantA, f.schoolA1, f.authorized, f.conversationA1]);
+    expect(query.mock.calls[0][1].slice(0, 4)).toEqual([
+      f.tenantA,
+      f.schoolA1,
+      f.authorized,
+      f.conversationA1,
+    ]);
     expect(query.mock.calls[0][1][5]).toBe('{"n":1}');
 
     query.mockClear();
     await cleanupFixture(pool, f);
     expect(sqlOf().every((s) => s.startsWith('DELETE'))).toBe(true);
     expect(query.mock.calls[0][1]).toEqual([[f.tenantA, f.tenantB]]);
-    expect(query.mock.calls.at(-1)![1]).toEqual([[f.authorized, f.forbidden, f.revoked, f.crossTenant]]);
+    expect(query.mock.calls.at(-1)![1]).toEqual([
+      [f.authorized, f.forbidden, f.revoked, f.crossTenant],
+    ]);
   });
 
   it('registers behavioural cases only when the database env is present', () => {

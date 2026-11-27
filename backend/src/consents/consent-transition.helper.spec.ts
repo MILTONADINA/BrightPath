@@ -270,9 +270,11 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
             const [a, b, c] = q.values as string[];
             if (sql.includes('pg_advisory_xact_lock')) return 0;
             writes.push(sql);
-            if (sql.includes('UPDATE')) return active.delete(`${a}|${b}|${c}`) ? 1 : 0;
+            if (sql.includes('UPDATE'))
+              return active.delete(`${a}|${b}|${c}`) ? 1 : 0;
             // INSERT values are (user, tenant, type)
-            if (sql.includes('granted, granted_at')) active.add(`${b}|${a}|${c}`);
+            if (sql.includes('granted, granted_at'))
+              active.add(`${b}|${a}|${c}`);
             else markers.add(`${b}|${a}|${c}`);
             return 1;
           }),
@@ -280,7 +282,8 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
             const sql = textOf(q);
             const [a, b, c] = q.values as string[];
             const key = `${a}|${b}|${c}`;
-            if (sql.includes('granted = true')) return active.has(key) ? [{ id: 'x' }] : [];
+            if (sql.includes('granted = true'))
+              return active.has(key) ? [{ id: 'x' }] : [];
             return markers.has(key) ? [{ id: 'm' }] : [];
           }),
         };
@@ -292,9 +295,24 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
 
   it('BP-BLUEPRINT-0715-AC-001 Withdrawal applies to every boundary', async () => {
     const l = scopedLedger();
-    await grantTenantConsent(l.prisma, 'tenant-A', 'alum-1', 'alumni_directory');
-    await grantTenantConsent(l.prisma, 'tenant-B', 'alum-1', 'alumni_directory');
-    await revokeTenantConsent(l.prisma, 'tenant-A', 'alum-1', 'alumni_directory');
+    await grantTenantConsent(
+      l.prisma,
+      'tenant-A',
+      'alum-1',
+      'alumni_directory',
+    );
+    await grantTenantConsent(
+      l.prisma,
+      'tenant-B',
+      'alum-1',
+      'alumni_directory',
+    );
+    await revokeTenantConsent(
+      l.prisma,
+      'tenant-A',
+      'alum-1',
+      'alumni_directory',
+    );
     // the withdrawal closes the active row in its own tenant only ...
     expect(l.active.has('tenant-A|alum-1|alumni_directory')).toBe(false);
     expect(l.active.has('tenant-B|alum-1|alumni_directory')).toBe(true);
@@ -303,7 +321,12 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
     expect(update).toContain('user_id =');
     expect(update).toContain('revoked_at IS NULL');
     // ... and a never-granted withdrawal still leaves an enforceable opt-out.
-    await revokeTenantConsent(l.prisma, 'tenant-A', 'alum-2', 'alumni_directory');
+    await revokeTenantConsent(
+      l.prisma,
+      'tenant-A',
+      'alum-2',
+      'alumni_directory',
+    );
     expect(l.markers.has('tenant-A|alum-2|alumni_directory')).toBe(true);
 
     // Boundaries outside the directory reads re-evaluate current state:
@@ -311,26 +334,65 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
     // before the withdrawal is unusable (only the bounded cache may remain).
     const PAST = new Date('2026-01-01T00:00:00Z');
     let grants: FieldGrant[] = [
-      { field: 'EMPLOYER', audience: 'STAFF', purpose: 'DIRECTORY', windowStart: PAST, windowEnd: null, revokedAt: null },
+      {
+        field: 'EMPLOYER',
+        audience: 'STAFF',
+        purpose: 'DIRECTORY',
+        windowStart: PAST,
+        windowEnd: null,
+        revokedAt: null,
+      },
     ];
     const port: AlumniFieldGrantPort = {
-      discoveryRecords: jest.fn(async (_t: string, _o: string, ids: readonly string[]) =>
-        new Map(ids.map((id) => [id, { alumniId: id, grants, discoverySuspended: false }])),
+      discoveryRecords: jest.fn(
+        async (_t: string, _o: string, ids: readonly string[]) =>
+          new Map(
+            ids.map((id) => [
+              id,
+              { alumniId: id, grants, discoverySuspended: false },
+            ]),
+          ),
       ),
       currentPurposeGrant: jest.fn().mockResolvedValue(null),
     };
     const svc = new AlumniWithdrawalBoundaryService(port);
-    const scope = { tenantId: 'tenant-A', organizationId: 'school-1', actorId: 'staff-1' };
-    const queued = { alumniId: 'alum-1', field: 'EMPLOYER' as const, purpose: 'DIRECTORY' as const, relationshipActive: true, producedAt: new Date() };
+    const scope = {
+      tenantId: 'tenant-A',
+      organizationId: 'school-1',
+      actorId: 'staff-1',
+    };
+    const queued = {
+      alumniId: 'alum-1',
+      field: 'EMPLOYER' as const,
+      purpose: 'DIRECTORY' as const,
+      relationshipActive: true,
+      producedAt: new Date(),
+    };
     await expect(svc.dequeueAllowed(scope, queued)).resolves.toBe(true);
     const restrictedAt = new Date();
-    grants = grants.map((g) => ({ ...g, revokedAt: new Date(restrictedAt.getTime() - 1) }));
+    grants = grants.map((g) => ({
+      ...g,
+      revokedAt: new Date(restrictedAt.getTime() - 1),
+    }));
     await expect(svc.dequeueAllowed(scope, queued)).resolves.toBe(false);
-    await expect(svc.cacheUsable(scope, { ...queued, producedAt: new Date(restrictedAt.getTime() - 1000) }, restrictedAt)).resolves.toBe(false);
+    await expect(
+      svc.cacheUsable(
+        scope,
+        { ...queued, producedAt: new Date(restrictedAt.getTime() - 1000) },
+        restrictedAt,
+      ),
+    ).resolves.toBe(false);
     // a removed relationship denies even with a live grant.
     grants = grants.map((g) => ({ ...g, revokedAt: null }));
-    await expect(svc.dequeueAllowed(scope, { ...queued, relationshipActive: false })).resolves.toBe(false);
+    await expect(
+      svc.dequeueAllowed(scope, { ...queued, relationshipActive: false }),
+    ).resolves.toBe(false);
     // grants were re-read with tenant + school scope on every call.
-    expect(port.discoveryRecords).toHaveBeenCalledWith('tenant-A', 'school-1', ['alum-1'], expect.any(Date));
+    expect(port.discoveryRecords).toHaveBeenCalledWith(
+      'tenant-A',
+      'school-1',
+      ['alum-1'],
+      expect.any(Date),
+    );
   });
 });

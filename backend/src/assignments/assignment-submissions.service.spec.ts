@@ -26,10 +26,13 @@ import { recordLegacyGrade } from './journey/legacy/lms-assignment-legacy-result
 import { recordResultDeliveryEvent } from './journey/lms-assignment-result.helper';
 
 jest.mock('../common/capabilities/lms-assignment-journey.capabilities', () => {
-  const actual = jest.requireActual('../common/capabilities/lms-assignment-journey.capabilities');
+  const actual = jest.requireActual(
+    '../common/capabilities/lms-assignment-journey.capabilities',
+  );
   return {
     ...actual,
-    journeyCapabilitiesForRoles: () => new Set(Object.values(actual.LMS_JOURNEY_CAPABILITY)),
+    journeyCapabilitiesForRoles: () =>
+      new Set(Object.values(actual.LMS_JOURNEY_CAPABILITY)),
   };
 });
 
@@ -134,7 +137,11 @@ describe('AssignmentSubmissionsService', () => {
         STUDENT_USER,
       );
       expect(prisma.students.findFirst).toHaveBeenCalledWith({
-        where: { profile_id: STUDENT_USER, tenant_id: TENANT, deleted_at: null },
+        where: {
+          profile_id: STUDENT_USER,
+          tenant_id: TENANT,
+          deleted_at: null,
+        },
         select: { id: true },
       });
       const data = prisma.assignment_submissions.create.mock.calls[0][0].data;
@@ -159,7 +166,12 @@ describe('AssignmentSubmissionsService', () => {
         anchor_kind: 'legacy',
       });
       await expect(
-        service.create(ASG_ID, TENANT, { text_content: 'answer' }, STUDENT_USER),
+        service.create(
+          ASG_ID,
+          TENANT,
+          { text_content: 'answer' },
+          STUDENT_USER,
+        ),
       ).resolves.toBeDefined();
       const data = prisma.assignment_submissions.create.mock.calls[0][0].data;
       expect(data).toMatchObject({ status: 'late' });
@@ -431,22 +443,38 @@ describe('AssignmentSubmissionsService', () => {
       const out = await service.grade(
         SUB_ID,
         TENANT,
-        { intent_id: INTENT_ID, score: 15.5, feedback: 'good', base_result_version: 1 },
+        {
+          intent_id: INTENT_ID,
+          score: 15.5,
+          feedback: 'good',
+          base_result_version: 1,
+        },
         'teacher-1',
       );
-      expect(results.record).toHaveBeenCalledWith(TENANT, 'teacher-1', 'att-1', {
-        intent_id: INTENT_ID,
-        score: '15.50',
-        feedback: 'good',
-        action: 'SAVE',
-        baseResultVersion: 1,
+      expect(results.record).toHaveBeenCalledWith(
+        TENANT,
+        'teacher-1',
+        'att-1',
+        {
+          intent_id: INTENT_ID,
+          score: '15.50',
+          feedback: 'good',
+          action: 'SAVE',
+          baseResultVersion: 1,
+        },
+      );
+      expect(out.body).toMatchObject({
+        resultVersion: 2,
+        submissionId: SUB_ID,
       });
-      expect(out.body).toMatchObject({ resultVersion: 2, submissionId: SUB_ID });
       // The legacy columns mirror the new latest version (dual-write only).
       expect(prisma.assignment_submissions.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ id: SUB_ID, tenant_id: TENANT }),
-          data: expect.objectContaining({ status: 'graded', graded_by: 'teacher-1' }),
+          data: expect.objectContaining({
+            status: 'graded',
+            graded_by: 'teacher-1',
+          }),
         }),
       );
     });
@@ -455,16 +483,29 @@ describe('AssignmentSubmissionsService', () => {
       await service.grade(
         SUB_ID,
         TENANT,
-        { intent_id: INTENT_ID, score: 10, return_to_student: true, base_result_version: 0 },
+        {
+          intent_id: INTENT_ID,
+          score: 10,
+          return_to_student: true,
+          base_result_version: 0,
+        },
         'teacher-1',
       );
-      expect(results.record.mock.calls[0][3]).toMatchObject({ action: 'RETURN', baseResultVersion: 0 });
+      expect(results.record.mock.calls[0][3]).toMatchObject({
+        action: 'RETURN',
+        baseResultVersion: 0,
+      });
     });
 
     it('404s a submission outside the tenant without calling the result service', async () => {
       prisma.assignment_submissions.findFirst.mockResolvedValue(null);
       await expect(
-        service.grade(SUB_ID, TENANT, { intent_id: INTENT_ID, score: 1, base_result_version: 0 }, 'u1'),
+        service.grade(
+          SUB_ID,
+          TENANT,
+          { intent_id: INTENT_ID, score: 1, base_result_version: 0 },
+          'u1',
+        ),
       ).rejects.toMatchObject({ status: 404 });
       expect(results.record).not.toHaveBeenCalled();
     });
@@ -474,7 +515,12 @@ describe('AssignmentSubmissionsService', () => {
         replayed: true,
         body: { resultId: 'res-1', resultVersion: 1, state: 'DRAFT' },
       });
-      await service.grade(SUB_ID, TENANT, { intent_id: INTENT_ID, score: 10, base_result_version: 0 }, 't');
+      await service.grade(
+        SUB_ID,
+        TENANT,
+        { intent_id: INTENT_ID, score: 10, base_result_version: 0 },
+        't',
+      );
       expect(prisma.assignment_submissions.updateMany).not.toHaveBeenCalled();
     });
   });
@@ -648,7 +694,12 @@ describe('AssignmentSubmissionsService', () => {
 
     it('carries the base score forward into a new RETURN version', async () => {
       (prisma as unknown as Record<string, unknown>).assignment_results = {
-        findFirst: jest.fn().mockResolvedValue({ score: new Prisma.Decimal('12'), feedback: 'old' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({
+            score: new Prisma.Decimal('12'),
+            feedback: 'old',
+          }),
       };
       results.record.mockResolvedValue({
         replayed: false,
@@ -674,7 +725,12 @@ describe('AssignmentSubmissionsService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       };
       await expect(
-        service.returnToStudent(SUB_ID, TENANT, { intent_id: INTENT_ID, base_result_version: 3 }, 't'),
+        service.returnToStudent(
+          SUB_ID,
+          TENANT,
+          { intent_id: INTENT_ID, base_result_version: 3 },
+          't',
+        ),
       ).rejects.toMatchObject({ status: 409 });
       expect(results.record).not.toHaveBeenCalled();
     });
@@ -733,13 +789,21 @@ describe('AssignmentSubmissionsService', () => {
  */
 describe('BP-BLUEPRINT-0655-001', () => {
   it('BP-BLUEPRINT-0655-AC-001: Result delivery, learner read and corrections stay separate', async () => {
-    const prisma = journeyPrismaMock() as ReturnType<typeof journeyPrismaMock> & {
+    const prisma = journeyPrismaMock() as ReturnType<
+      typeof journeyPrismaMock
+    > & {
       assignment_submissions: Record<string, jest.Mock>;
     };
     withAssignment(prisma);
     withStaffAssignment(prisma);
     prisma.assignment_submissions = {
-      findFirst: jest.fn().mockResolvedValue({ id: 'sub-1', assignment_id: ASSIGNMENT, student_id: STUDENT }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({
+          id: 'sub-1',
+          assignment_id: ASSIGNMENT,
+          student_id: STUDENT,
+        }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     };
     // DC-1: a feature 65 attempt bound to policy version 1 (maximum 20).
@@ -753,19 +817,30 @@ describe('BP-BLUEPRINT-0655-001', () => {
         feedback: 'corrected',
         created_at: new Date('2026-11-04T08:00:00Z'),
       });
-    prisma.assignment_results.create.mockResolvedValue({ id: 'result-2', result_version: 2, state: 'DRAFT' });
+    prisma.assignment_results.create.mockResolvedValue({
+      id: 'result-2',
+      result_version: 2,
+      state: 'DRAFT',
+    });
 
     const results = new LmsAssignmentResultService(asPrisma(prisma));
     const out = await recordLegacyGrade(asPrisma(prisma), results, {
       tenantId: JOURNEY_TENANT,
       actorId: TEACHER,
       submissionId: 'sub-1',
-      dto: { intent_id: INTENT, score: 18, feedback: 'corrected', base_result_version: 1 },
+      dto: {
+        intent_id: INTENT,
+        score: 18,
+        feedback: 'corrected',
+        base_result_version: 1,
+      },
     });
 
     // Correction = new version 2 superseding version 1; version 1 is never updated.
     expect(out.body).toMatchObject({ resultVersion: 2, submissionId: 'sub-1' });
-    expect(prisma.assignment_results.create.mock.calls[0][0].data).toMatchObject({
+    expect(
+      prisma.assignment_results.create.mock.calls[0][0].data,
+    ).toMatchObject({
       result_version: 2,
       supersedes_id: RESULT,
       score: new Prisma.Decimal('18.00'),
@@ -779,8 +854,14 @@ describe('BP-BLUEPRINT-0655-001', () => {
       'DELIVERED',
     );
     const delivery = prisma.assignment_results.updateMany.mock.calls[0][0];
-    expect(Object.keys(delivery.data).sort()).toEqual(['delivery_state', 'delivery_updated_at']);
-    expect(delivery.where).toMatchObject({ tenant_id: JOURNEY_TENANT, organization_id: ORG });
+    expect(Object.keys(delivery.data).sort()).toEqual([
+      'delivery_state',
+      'delivery_updated_at',
+    ]);
+    expect(delivery.where).toMatchObject({
+      tenant_id: JOURNEY_TENANT,
+      organization_id: ORG,
+    });
     expect(prisma.assignment_result_reads.createMany).not.toHaveBeenCalled();
   });
 });

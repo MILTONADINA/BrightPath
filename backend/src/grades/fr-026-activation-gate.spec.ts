@@ -59,7 +59,9 @@ describe('FR-026 transcript activation gate', () => {
       expect.arrayContaining(RACE_CODES),
     );
     expect(
-      body.blocking.every((c) => c.status === 'not_evidenced' || c.status === 'failed'),
+      body.blocking.every(
+        (c) => c.status === 'not_evidenced' || c.status === 'failed',
+      ),
     ).toBe(true);
   });
 

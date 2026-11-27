@@ -40,7 +40,12 @@ export interface InventoryFinding {
 }
 
 function decoratorsOf(node: ts.Node): ts.Decorator[] {
-  return (ts.canHaveDecorators(node) ? ts.getDecorators(node) : undefined)?.slice() ?? [];
+  return (
+    (ts.canHaveDecorators(node)
+      ? ts.getDecorators(node)
+      : undefined
+    )?.slice() ?? []
+  );
 }
 
 function decoratorName(d: ts.Decorator): string {
@@ -51,7 +56,11 @@ function decoratorName(d: ts.Decorator): string {
 
 function decoratorArg(d: ts.Decorator): string {
   const e = d.expression;
-  if (ts.isCallExpression(e) && e.arguments[0] && ts.isStringLiteralLike(e.arguments[0])) {
+  if (
+    ts.isCallExpression(e) &&
+    e.arguments[0] &&
+    ts.isStringLiteralLike(e.arguments[0])
+  ) {
     return e.arguments[0].text;
   }
   return '';
@@ -70,28 +79,40 @@ export function isRawBindingType(typeText: string | null): boolean {
     t.startsWith('Record<') ||
     t.startsWith('{') ||
     t.startsWith('Partial<') ||
-    t.endsWith('[]') && /^(any|unknown|object)\[\]$/.test(t)
+    (t.endsWith('[]') && /^(any|unknown|object)\[\]$/.test(t))
   );
 }
 
 function parse(file: string): ts.SourceFile {
-  return ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+  return ts.createSourceFile(
+    file,
+    fs.readFileSync(file, 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+  );
 }
 
 /** Inventory every HTTP handler declared in the given controller files. */
-export function inventoryControllers(files: readonly string[], root: string): RouteInventoryEntry[] {
+export function inventoryControllers(
+  files: readonly string[],
+  root: string,
+): RouteInventoryEntry[] {
   const out: RouteInventoryEntry[] = [];
   for (const file of files) {
     const sf = parse(file);
     const rel = path.relative(root, file);
     sf.forEachChild((node) => {
       if (!ts.isClassDeclaration(node) || !node.name) return;
-      const ctrl = decoratorsOf(node).find((d) => decoratorName(d) === 'Controller');
+      const ctrl = decoratorsOf(node).find(
+        (d) => decoratorName(d) === 'Controller',
+      );
       if (!ctrl) return;
       const base = decoratorArg(ctrl);
       for (const member of node.members) {
         if (!ts.isMethodDeclaration(member)) continue;
-        const http = decoratorsOf(member).find((d) => HTTP_DECORATORS.has(decoratorName(d)));
+        const http = decoratorsOf(member).find((d) =>
+          HTTP_DECORATORS.has(decoratorName(d)),
+        );
         if (!http) continue;
         const method = decoratorName(http).toUpperCase();
         const routePath = `/api/v1/${[base, decoratorArg(http)].filter(Boolean).join('/')}`;
@@ -106,7 +127,8 @@ export function inventoryControllers(files: readonly string[], root: string): Ro
             if (name === 'Query' && whole) queryType = typeText;
           }
         }
-        const hasBody = method !== 'GET' && method !== 'DELETE' || bodyType !== null;
+        const hasBody =
+          (method !== 'GET' && method !== 'DELETE') || bodyType !== null;
         out.push({
           file: rel,
           controller: node.name.text,
@@ -124,33 +146,54 @@ export function inventoryControllers(files: readonly string[], root: string): Ro
 }
 
 /** FR-001 findings: handlers that bind a raw (non-class) body or query. */
-export function routeBindingFindings(entries: readonly RouteInventoryEntry[]): InventoryFinding[] {
+export function routeBindingFindings(
+  entries: readonly RouteInventoryEntry[],
+): InventoryFinding[] {
   const findings: InventoryFinding[] = [];
   for (const e of entries) {
     const symbol = `${e.controller}.${e.handler}`;
     if (isRawBindingType(e.bodyType)) {
-      findings.push({ rule: 'raw_body_type', fingerprint: `raw_body_type|${e.file}|${symbol}` });
+      findings.push({
+        rule: 'raw_body_type',
+        fingerprint: `raw_body_type|${e.file}|${symbol}`,
+      });
     }
     if (isRawBindingType(e.queryType)) {
-      findings.push({ rule: 'raw_query_type', fingerprint: `raw_query_type|${e.file}|${symbol}` });
+      findings.push({
+        rule: 'raw_query_type',
+        fingerprint: `raw_query_type|${e.file}|${symbol}`,
+      });
     }
   }
   return findings;
 }
 
-const VALIDATOR_DECORATOR = /^(Is[A-Z]|Max|Min|Length|Matches|Array|ValidateNested|Equals|Contains)/;
+const VALIDATOR_DECORATOR =
+  /^(Is[A-Z]|Max|Min|Length|Matches|Array|ValidateNested|Equals|Contains)/;
 
-const PAGE_SIZE_NAMES = new Set(['limit', 'pageSize', 'page_size', 'perPage', 'per_page', 'take']);
+const PAGE_SIZE_NAMES = new Set([
+  'limit',
+  'pageSize',
+  'page_size',
+  'perPage',
+  'per_page',
+  'take',
+]);
 
 function maxArg(decs: ts.Decorator[], name: string): number | null {
   const d = decs.find((x) => decoratorName(x) === name);
   if (!d || !ts.isCallExpression(d.expression)) return null;
   const a = d.expression.arguments[0];
-  return a && ts.isNumericLiteral(a) ? Number(a.text) : Number.POSITIVE_INFINITY;
+  return a && ts.isNumericLiteral(a)
+    ? Number(a.text)
+    : Number.POSITIVE_INFINITY;
 }
 
 /** FR-014 / FR-015 findings over DTO class properties. */
-export function dtoBoundFindings(files: readonly string[], root: string): InventoryFinding[] {
+export function dtoBoundFindings(
+  files: readonly string[],
+  root: string,
+): InventoryFinding[] {
   const findings: InventoryFinding[] = [];
   for (const file of files) {
     const sf = parse(file);
@@ -168,16 +211,40 @@ export function dtoBoundFindings(files: readonly string[], root: string): Invent
         const type = m.type.getText().replace(/\s+/g, '');
         const add = (rule: InventoryFinding['rule']) =>
           findings.push({ rule, fingerprint: `${rule}|${rel}|${symbol}` });
-        const closedString = ['IsUUID', 'IsEnum', 'IsIn', 'IsDateString', 'IsISO8601', 'Length', 'Matches', 'IsBooleanString', 'IsNumberString'].some((n) => names.has(n));
-        if (/^string(\|null|\|undefined)*$/.test(type) && names.has('IsString') && !names.has('MaxLength') && !closedString) {
+        const closedString = [
+          'IsUUID',
+          'IsEnum',
+          'IsIn',
+          'IsDateString',
+          'IsISO8601',
+          'Length',
+          'Matches',
+          'IsBooleanString',
+          'IsNumberString',
+        ].some((n) => names.has(n));
+        if (
+          /^string(\|null|\|undefined)*$/.test(type) &&
+          names.has('IsString') &&
+          !names.has('MaxLength') &&
+          !closedString
+        ) {
           add('string_without_max_length');
         }
-        if ((type.endsWith('[]') || type.startsWith('Array<')) && !names.has('ArrayMaxSize')) {
+        if (
+          (type.endsWith('[]') || type.startsWith('Array<')) &&
+          !names.has('ArrayMaxSize')
+        ) {
           add('array_without_max_size');
         }
-        if (names.has('Type') && !names.has('ValidateNested') && !/^(Number|Date|Boolean|String)/.test(type)) {
-          const typeDec = decs.find((d) => decoratorName(d) === 'Type')?.getText() ?? '';
-          if (!/=>\s*(Number|Date|Boolean|String)\b/.test(typeDec)) add('nested_without_validate_nested');
+        if (
+          names.has('Type') &&
+          !names.has('ValidateNested') &&
+          !/^(Number|Date|Boolean|String)/.test(type)
+        ) {
+          const typeDec =
+            decs.find((d) => decoratorName(d) === 'Type')?.getText() ?? '';
+          if (!/=>\s*(Number|Date|Boolean|String)\b/.test(typeDec))
+            add('nested_without_validate_nested');
         }
         if (PAGE_SIZE_NAMES.has(m.name.getText())) {
           const max = maxArg(decs, 'Max');
@@ -195,7 +262,8 @@ export function listSourceFiles(dir: string, suffix: RegExp): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) out.push(...listSourceFiles(full, suffix));
-    else if (suffix.test(entry.name) && !entry.name.endsWith('.spec.ts')) out.push(full);
+    else if (suffix.test(entry.name) && !entry.name.endsWith('.spec.ts'))
+      out.push(full);
   }
   return out.sort();
 }

@@ -1,4 +1,7 @@
-import { enqueueInTransaction, UnknownJobOperationError } from './job-outbox.helper';
+import {
+  enqueueInTransaction,
+  UnknownJobOperationError,
+} from './job-outbox.helper';
 import { PgQueueService } from './pg-queue.service';
 import { NotificationDeliveryService } from '../notifications/notification-delivery.service';
 import { PlatformBulkService } from '../platform/platform-bulk.service';
@@ -24,30 +27,38 @@ const admitAll = {
  * inside the callback discards every buffered write (Postgres rollback).
  */
 function transactionalDb() {
-  const committed = { notifications: [] as unknown[], job_queue: [] as unknown[] };
+  const committed = {
+    notifications: [] as unknown[],
+    job_queue: [] as unknown[],
+  };
   let seq = 0;
-  const $transaction = jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
-    const staged = { notifications: [] as unknown[], job_queue: [] as unknown[] };
-    const tx = {
-      notifications: {
-        create: jest.fn(async ({ data }: { data: unknown }) => {
-          staged.notifications.push(data);
-          return { id: `n${++seq}`, created_at: new Date(0) };
-        }),
-      },
-      job_queue: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn(async ({ data }: { data: unknown }) => {
-          staged.job_queue.push(data);
-          return { id: `j${++seq}` };
-        }),
-      },
-    };
-    const out = await fn(tx);
-    committed.notifications.push(...staged.notifications);
-    committed.job_queue.push(...staged.job_queue);
-    return out;
-  });
+  const $transaction = jest.fn(
+    async (fn: (tx: unknown) => Promise<unknown>) => {
+      const staged = {
+        notifications: [] as unknown[],
+        job_queue: [] as unknown[],
+      };
+      const tx = {
+        notifications: {
+          create: jest.fn(async ({ data }: { data: unknown }) => {
+            staged.notifications.push(data);
+            return { id: `n${++seq}`, created_at: new Date(0) };
+          }),
+        },
+        job_queue: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest.fn(async ({ data }: { data: unknown }) => {
+            staged.job_queue.push(data);
+            return { id: `j${++seq}` };
+          }),
+        },
+      };
+      const out = await fn(tx);
+      committed.notifications.push(...staged.notifications);
+      committed.job_queue.push(...staged.job_queue);
+      return out;
+    },
+  );
   return { committed, $transaction };
 }
 
@@ -76,7 +87,12 @@ describe('FR-001 transactional outbox', () => {
     ).resolves.toEqual({ id: 'new-job', created: true });
     expect(t.job_queue.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ tenant_id: 't1', organization_id: 'o1', dedupe_key: 'invite:i1', max_attempts: 3 }),
+        data: expect.objectContaining({
+          tenant_id: 't1',
+          organization_id: 'o1',
+          dedupe_key: 'invite:i1',
+          max_attempts: 3,
+        }),
       }),
     );
   });
@@ -84,7 +100,13 @@ describe('FR-001 transactional outbox', () => {
   it('FR-001 a retried transition with the same dedupe key yields exactly one job', async () => {
     const t = tx({ id: 'existing' });
     await expect(
-      enqueueInTransaction(t as never, { queue: 'email', name: 'x', payload: {}, tenantId: 't1', dedupeKey: 'k' }),
+      enqueueInTransaction(t as never, {
+        queue: 'email',
+        name: 'x',
+        payload: {},
+        tenantId: 't1',
+        dedupeKey: 'k',
+      }),
     ).resolves.toEqual({ id: 'existing', created: false });
     expect(t.job_queue.create).not.toHaveBeenCalled();
   });
@@ -92,7 +114,12 @@ describe('FR-001 transactional outbox', () => {
   it('FR-001 a crash inside the transaction rolls back the transition and its job together', async () => {
     const t = tx();
     const transition = async () => {
-      await enqueueInTransaction(t as never, { queue: 'email', name: 'x', payload: {}, tenantId: 't1' });
+      await enqueueInTransaction(t as never, {
+        queue: 'email',
+        name: 'x',
+        payload: {},
+        tenantId: 't1',
+      });
       throw new Error('crash before commit');
     };
     // The caller's $transaction rejects; Postgres discards both writes.
@@ -101,10 +128,21 @@ describe('FR-001 transactional outbox', () => {
 
   it('FR-001 refuses an uncatalogued operation or a school without its tenant', async () => {
     await expect(
-      enqueueInTransaction(tx() as never, { queue: 'nope', name: 'x', payload: {}, tenantId: 't1' }),
+      enqueueInTransaction(tx() as never, {
+        queue: 'nope',
+        name: 'x',
+        payload: {},
+        tenantId: 't1',
+      }),
     ).rejects.toBeInstanceOf(UnknownJobOperationError);
     await expect(
-      enqueueInTransaction(tx() as never, { queue: 'email', name: 'x', payload: {}, tenantId: null, organizationId: 'o1' }),
+      enqueueInTransaction(tx() as never, {
+        queue: 'email',
+        name: 'x',
+        payload: {},
+        tenantId: null,
+        organizationId: 'o1',
+      }),
     ).rejects.toBeInstanceOf(UnknownJobOperationError);
   });
 
@@ -117,7 +155,12 @@ describe('FR-001 transactional outbox', () => {
     const t = tx();
     await expect(
       svc.processImport(
-        { fileUrl: 'f', entityType: 'students', tenantId: '11111111-1111-4111-8111-111111111111', userId: 'u' },
+        {
+          fileUrl: 'f',
+          entityType: 'students',
+          tenantId: '11111111-1111-4111-8111-111111111111',
+          userId: 'u',
+        },
         t as never,
       ),
     ).resolves.toEqual({ id: 'new-job' });
@@ -130,14 +173,22 @@ describe('FR-001 transactional outbox', () => {
     const db = transactionalDb();
     const prisma = {
       $transaction: db.$transaction,
-      notification_preferences: { findFirst: jest.fn().mockResolvedValue(null) },
-      notification_channel_opt_outs: { findMany: jest.fn().mockResolvedValue([]) },
-      profiles: { findFirst: jest.fn().mockResolvedValue({ email: 'a@b.c', phone: null }) },
+      notification_preferences: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      notification_channel_opt_outs: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      profiles: {
+        findFirst: jest.fn().mockResolvedValue({ email: 'a@b.c', phone: null }),
+      },
       notifications: { update: jest.fn() },
     };
     const queue = {
       // The notification row is already staged; the job insert then crashes.
-      sendEmail: jest.fn().mockRejectedValue(new Error('crash before job insert commits')),
+      sendEmail: jest
+        .fn()
+        .mockRejectedValue(new Error('crash before job insert commits')),
       sendSMS: jest.fn(),
     } as unknown as QueueService;
     const svc = new NotificationDeliveryService(
@@ -148,7 +199,14 @@ describe('FR-001 transactional outbox', () => {
     );
     await expect(
       svc.sendNotification(
-        { userId: 'u1', tenantId: 't1', title: 'T', message: 'M', type: 'info', channels: ['email'] } as never,
+        {
+          userId: 'u1',
+          tenantId: 't1',
+          title: 'T',
+          message: 'M',
+          type: 'info',
+          channels: ['email'],
+        } as never,
         null,
         new Set() as never,
       ),
@@ -162,7 +220,9 @@ describe('FR-001 transactional outbox', () => {
     const db = transactionalDb();
     const prisma = {
       $transaction: db.$transaction,
-      profiles: { findFirst: jest.fn().mockResolvedValue({ email: 'a@b.c', phone: null }) },
+      profiles: {
+        findFirst: jest.fn().mockResolvedValue({ email: 'a@b.c', phone: null }),
+      },
       notifications: { update: jest.fn() },
     };
     const queue = new PgQueueService(
@@ -176,7 +236,14 @@ describe('FR-001 transactional outbox', () => {
       admitAll,
     );
     await svc.sendNotification(
-      { userId: 'u1', tenantId: 't1', title: 'T', message: 'M', type: 'info', channels: ['email'] } as never,
+      {
+        userId: 'u1',
+        tenantId: 't1',
+        title: 'T',
+        message: 'M',
+        type: 'info',
+        channels: ['email'],
+      } as never,
       null,
       new Set() as never,
     );
@@ -194,7 +261,11 @@ describe('FR-001 transactional outbox', () => {
           .mockResolvedValueOnce([{ id: 'r1', tenant_id: 't1', user_id: 'u1' }])
           .mockResolvedValue([]),
       },
-      profiles: { findMany: jest.fn().mockResolvedValue([{ id: 'u1', email: 'a@b.c', full_name: null }]) },
+      profiles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'u1', email: 'a@b.c', full_name: null }]),
+      },
       job_queue: { create: jest.fn() },
     };
     const svc = new PlatformBulkService(prisma as unknown as PrismaService);

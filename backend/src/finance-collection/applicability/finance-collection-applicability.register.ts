@@ -17,12 +17,10 @@ import {
 export type ApplicabilityValue = 'APPLIES' | 'PENDING';
 
 export type FinanceCollectionRecordKind =
-  | 'ATOMIC_REQUIREMENT'
-  | 'CONTROL_PREREQUISITE';
+  'ATOMIC_REQUIREMENT' | 'CONTROL_PREREQUISITE';
 
 export type FinanceCollectionProfile =
-  | 'PILOT_TEMPLATE_UNAPPROVED'
-  | 'FULL_SCOPE_PROPOSAL_UNAPPROVED';
+  'PILOT_TEMPLATE_UNAPPROVED' | 'FULL_SCOPE_PROPOSAL_UNAPPROVED';
 
 export interface FinanceCollectionApplicabilityRow {
   readonly recordKind: FinanceCollectionRecordKind;

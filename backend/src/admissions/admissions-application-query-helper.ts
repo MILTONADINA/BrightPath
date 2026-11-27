@@ -54,7 +54,10 @@ export interface AdmissionsApplicationSignals {
 }
 
 export function clampLimit(limit: number | undefined): number {
-  return Math.min(limit ?? ADMISSIONS_READ_DEFAULT_LIMIT, ADMISSIONS_READ_MAX_LIMIT);
+  return Math.min(
+    limit ?? ADMISSIONS_READ_DEFAULT_LIMIT,
+    ADMISSIONS_READ_MAX_LIMIT,
+  );
 }
 
 /** 400 for a cursor that is not an id of this scope (LIVE_KEYSET). */
@@ -106,30 +109,76 @@ export async function loadApplicationSignals(
   const [reviews, corrections, evidence, offers, reservations, responses] =
     await Promise.all([
       prisma.admission_reviews.findMany({
-        where, orderBy: newest, distinct: ['application_id'], take,
-        select: { id: true, application_id: true, review_state: true, source_versions: true, created_at: true },
+        where,
+        orderBy: newest,
+        distinct: ['application_id'],
+        take,
+        select: {
+          id: true,
+          application_id: true,
+          review_state: true,
+          source_versions: true,
+          created_at: true,
+        },
       }),
       prisma.admission_corrections.findMany({
-        where, distinct: ['application_id'], take,
+        where,
+        distinct: ['application_id'],
+        take,
         orderBy: [{ application_id: 'asc' }, { correction_version: 'desc' }],
-        select: { application_id: true, correction_version: true, created_at: true },
+        select: {
+          application_id: true,
+          correction_version: true,
+          created_at: true,
+        },
       }),
       prisma.admission_evidence_requests.findMany({
-        where, orderBy: newest, distinct: ['application_id'], take,
+        where,
+        orderBy: newest,
+        distinct: ['application_id'],
+        take,
         select: { application_id: true, created_at: true },
       }),
       prisma.admission_offers.findMany({
-        where, distinct: ['application_id'], take,
+        where,
+        distinct: ['application_id'],
+        take,
         orderBy: [{ application_id: 'asc' }, { offer_version: 'desc' }],
-        select: { id: true, application_id: true, offer_state: true, offer_version: true },
+        select: {
+          id: true,
+          application_id: true,
+          offer_state: true,
+          offer_version: true,
+        },
       }),
       prisma.admission_capacity_reservations.findMany({
-        where, orderBy: newest, distinct: ['application_id'], take,
-        select: { id: true, application_id: true, offer_id: true, state: true, expires_at: true, released_at: true },
+        where,
+        orderBy: newest,
+        distinct: ['application_id'],
+        take,
+        select: {
+          id: true,
+          application_id: true,
+          offer_id: true,
+          state: true,
+          expires_at: true,
+          released_at: true,
+        },
       }),
       prisma.admission_offer_responses.findMany({
-        where, orderBy: newest, distinct: ['application_id'], take,
-        select: { id: true, application_id: true, offer_id: true, offer_version: true, response: true, capacity_outcome: true, created_at: true },
+        where,
+        orderBy: newest,
+        distinct: ['application_id'],
+        take,
+        select: {
+          id: true,
+          application_id: true,
+          offer_id: true,
+          offer_version: true,
+          response: true,
+          capacity_outcome: true,
+          created_at: true,
+        },
       }),
     ]);
   const maps = {
@@ -185,7 +234,9 @@ export function evidenceChangedSinceReview(
         : correction.created_at.getTime() > reviewedAt;
     if (newer) return true;
   }
-  return !!signals.evidence && signals.evidence.created_at.getTime() > reviewedAt;
+  return (
+    !!signals.evidence && signals.evidence.created_at.getTime() > reviewedAt
+  );
 }
 
 function numericKey(value: Prisma.JsonValue, key: string): number | null {

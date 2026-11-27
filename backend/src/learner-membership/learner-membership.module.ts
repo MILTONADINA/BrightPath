@@ -28,7 +28,10 @@ import {
 } from './transfer-handover-fields';
 import { TransferHandoverService } from './transfer-handover.service';
 import { TransferInService } from './transfer-in.service';
-import { SandboxTransferCounterpart, TRANSFER_COUNTERPART } from './transfer-saga.helper';
+import {
+  SandboxTransferCounterpart,
+  TRANSFER_COUNTERPART,
+} from './transfer-saga.helper';
 import { TransferSagaService } from './transfer-saga.service';
 import { TransfersController } from './transfers.controller';
 
@@ -42,7 +45,11 @@ import { TransfersController } from './transfers.controller';
  */
 @Module({
   imports: [PrismaModule],
-  controllers: [ProgressionDecisionsController, ProgressionBatchesController, TransfersController],
+  controllers: [
+    ProgressionDecisionsController,
+    ProgressionBatchesController,
+    TransfersController,
+  ],
   providers: [
     LearnerMembershipOperationGuard,
     LearnerMembershipScopeService,
@@ -56,10 +63,19 @@ import { TransfersController } from './transfers.controller';
     TransferHandoverService,
     {
       provide: LEARNER_MEMBERSHIP_ENABLED_OPERATIONS,
-      useFactory: () => admittedLearnerMembershipOperations(ENABLED_LEARNER_MEMBERSHIP_OPERATIONS),
+      useFactory: () =>
+        admittedLearnerMembershipOperations(
+          ENABLED_LEARNER_MEMBERSHIP_OPERATIONS,
+        ),
     },
-    { provide: LEARNER_MEMBERSHIP_CAPABILITY_GRANTS, useClass: DenyAllLearnerMembershipCapabilityGrants },
-    { provide: LEARNER_MEMBERSHIP_HANDOVER_FIELDS, useValue: APPROVED_HANDOVER_FIELDS },
+    {
+      provide: LEARNER_MEMBERSHIP_CAPABILITY_GRANTS,
+      useClass: DenyAllLearnerMembershipCapabilityGrants,
+    },
+    {
+      provide: LEARNER_MEMBERSHIP_HANDOVER_FIELDS,
+      useValue: APPROVED_HANDOVER_FIELDS,
+    },
     // Sandbox only: no live counterpart adapter is specified (open question).
     { provide: TRANSFER_COUNTERPART, useClass: SandboxTransferCounterpart },
     { provide: APP_GUARD, useClass: LegacyMembershipTransitionGuard },

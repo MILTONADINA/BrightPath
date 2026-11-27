@@ -39,25 +39,34 @@ export class LearnerMembershipBatchItemResultDto {
   @ApiProperty({ format: 'uuid' })
   decision_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Stable per-item intent, reused on every resume' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Stable per-item intent, reused on every resume',
+  })
   item_intent_id!: string;
 
   @ApiProperty({
     format: 'uuid',
     nullable: true,
     type: String,
-    description: 'Server effect id (the membership the item produced); null until the item succeeded or was skipped as already applied',
+    description:
+      'Server effect id (the membership the item produced); null until the item succeeded or was skipped as already applied',
   })
   effect_id!: string | null;
 
   @ApiProperty({
     enum: LEARNER_MEMBERSHIP_BATCH_ITEM_OUTCOMES,
     nullable: true,
-    description: 'null: not yet applied (the batch was interrupted before this item)',
+    description:
+      'null: not yet applied (the batch was interrupted before this item)',
   })
   outcome!: LearnerMembershipBatchItemOutcome | null;
 
-  @ApiProperty({ type: String, enum: LEARNER_MEMBERSHIP_BATCH_REASON_CLASSES, nullable: true })
+  @ApiProperty({
+    type: String,
+    enum: LEARNER_MEMBERSHIP_BATCH_REASON_CLASSES,
+    nullable: true,
+  })
   outcome_reason!: string | null;
 }
 
@@ -68,10 +77,16 @@ export class LearnerMembershipBatchCountsDto {
   @ApiProperty({ minimum: 0 })
   failed!: number;
 
-  @ApiProperty({ minimum: 0, description: 'Already applied through an earlier batch; no second effect' })
+  @ApiProperty({
+    minimum: 0,
+    description: 'Already applied through an earlier batch; no second effect',
+  })
   skipped!: number;
 
-  @ApiProperty({ minimum: 0, description: 'Items without an outcome; a resume re-runs exactly these' })
+  @ApiProperty({
+    minimum: 0,
+    description: 'Items without an outcome; a resume re-runs exactly these',
+  })
   not_applied!: number;
 }
 
@@ -90,7 +105,8 @@ export class LearnerMembershipBatchResultDto {
 
   @ApiProperty({
     enum: [0],
-    description: 'Always 0: a new-period invoice is a separate finance command, never a batch side effect',
+    description:
+      'Always 0: a new-period invoice is a separate finance command, never a batch side effect',
   })
   invoices_created!: 0;
 }
@@ -116,27 +132,46 @@ export class LearnerMembershipBatchPageDto {
   @ApiProperty({ format: 'uuid', nullable: true, type: String })
   next_cursor!: string | null;
 
-  @ApiProperty({ description: 'True when this page is the last one (BP-PAGE-COMPLETENESS-001)' })
+  @ApiProperty({
+    description:
+      'True when this page is the last one (BP-PAGE-COMPLETENESS-001)',
+  })
   complete!: boolean;
 }
 
 /** What a re-entry revalidated before it created the new membership (FR-016). */
 export class LearnerMembershipReentryRevalidationDto {
-  @ApiProperty({ enum: ['verified'], description: 'Live learner of this school leaf' })
+  @ApiProperty({
+    enum: ['verified'],
+    description: 'Live learner of this school leaf',
+  })
   identity!: 'verified';
 
-  @ApiProperty({ enum: ['verified'], description: 'Prior membership, policy and cohort all belong to the caller leaf' })
+  @ApiProperty({
+    enum: ['verified'],
+    description:
+      'Prior membership, policy and cohort all belong to the caller leaf',
+  })
   school!: 'verified';
 
-  @ApiProperty({ enum: ['verified'], description: 'Target cohort is a published cohort version of a current period' })
+  @ApiProperty({
+    enum: ['verified'],
+    description:
+      'Target cohort is a published cohort version of a current period',
+  })
   period!: 'verified';
 
-  @ApiProperty({ enum: ['verified'], description: 'Counted from authoritative active memberships under a cohort lock' })
+  @ApiProperty({
+    enum: ['verified'],
+    description:
+      'Counted from authoritative active memberships under a cohort lock',
+  })
   capacity!: 'verified';
 
   @ApiProperty({
     enum: ['not_inherited'],
-    description: 'No guardian, payer, pickup or consent grant is copied; relationships are re-established through feature 21',
+    description:
+      'No guardian, payer, pickup or consent grant is copied; relationships are re-established through feature 21',
   })
   relationships!: 'not_inherited';
 }
@@ -148,7 +183,10 @@ export class LearnerMembershipReentryResultDto {
   @ApiProperty({ format: 'uuid' })
   learner_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Referenced, never reopened or edited' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Referenced, never reopened or edited',
+  })
   prior_membership_id!: string;
 
   @ApiProperty({ format: 'uuid', description: 'The new membership' })

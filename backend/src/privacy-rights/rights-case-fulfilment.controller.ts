@@ -25,7 +25,6 @@ import {
   PrivacyWorkItemParamsDto,
 } from './dto/privacy-rights-fulfilment.dto';
 
-
 /** Feature 83 US-83.9 / US-83.11: work items, corrections and closure. */
 @ApiTags('privacy')
 @Controller('privacy/rights-cases')

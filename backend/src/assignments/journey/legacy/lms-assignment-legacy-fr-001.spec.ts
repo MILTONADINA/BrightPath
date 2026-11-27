@@ -2,8 +2,19 @@ import { AssignmentsService } from '../../assignments.service';
 import { AssignmentsAdminController } from '../../assignments-admin.controller';
 import { LmsJourneyAdmissionGuard } from '../lms-assignment-journey-admission.guard';
 import { LMS_JOURNEY_OPERATION } from '../lms-assignment-journey.operations';
-import { ASSIGNMENT, TEACHER, TENANT, asPrisma, codeOf, journeyPrismaMock } from '../lms-assignment-journey.spec-helper';
-import { admissionCode, routeGuards, routeOperation } from './lms-assignment-legacy.spec-helper';
+import {
+  ASSIGNMENT,
+  TEACHER,
+  TENANT,
+  asPrisma,
+  codeOf,
+  journeyPrismaMock,
+} from '../lms-assignment-journey.spec-helper';
+import {
+  admissionCode,
+  routeGuards,
+  routeOperation,
+} from './lms-assignment-legacy.spec-helper';
 
 /**
  * FR-001 (legacy cutover): publishing creates one immutable version with a server-derived
@@ -16,7 +27,9 @@ describe('FR-001 legacy publish no longer flips is_published without a version',
     const lms = prisma.lms_assignments as unknown as Record<string, jest.Mock>;
     lms.update = jest.fn();
     const service = new AssignmentsService(asPrisma(prisma), {} as never);
-    expect(await codeOf(service.publish(ASSIGNMENT, TENANT, TEACHER))).toBe('LMS.ASSIGNMENT.LEGACY_PATH_DENIED');
+    expect(await codeOf(service.publish(ASSIGNMENT, TENANT, TEACHER))).toBe(
+      'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
+    );
     expect(lms.update).not.toHaveBeenCalled();
     expect(prisma.lms_assignments.updateMany).not.toHaveBeenCalled();
     expect(prisma.assignment_versions.create).not.toHaveBeenCalled();
@@ -27,7 +40,9 @@ describe('FR-001 legacy publish no longer flips is_published without a version',
     const handler = AssignmentsAdminController.prototype.publish;
     expect(routeGuards(handler)).toContain(LmsJourneyAdmissionGuard);
     expect(routeOperation(handler)).toBe(LMS_JOURNEY_OPERATION.PUBLISH);
-    expect(await admissionCode(AssignmentsAdminController, handler)).toBe('RELEASE.OPERATION.DISABLED');
+    expect(await admissionCode(AssignmentsAdminController, handler)).toBe(
+      'RELEASE.OPERATION.DISABLED',
+    );
     // (id, req) only: the client can supply neither recipients nor an audience list.
     expect(handler.length).toBe(2);
   });

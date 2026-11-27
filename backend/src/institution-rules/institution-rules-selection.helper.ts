@@ -1,4 +1,7 @@
-import type { Db, InstitutionRulesContext } from './institution-rules-scope.helper';
+import type {
+  Db,
+  InstitutionRulesContext,
+} from './institution-rules-scope.helper';
 import {
   authorityRequired,
   SelectedCertificationRule,
@@ -33,7 +36,8 @@ export async function selectedVocabulary(
     },
     select: { id: true, competencies: true, result_terms: true },
   });
-  if (!row) authorityRequired('The selected vocabulary version is not available');
+  if (!row)
+    authorityRequired('The selected vocabulary version is not available');
   return {
     id: row.id,
     competencies: storedCompetencies(row.competencies),
@@ -57,7 +61,10 @@ export async function selectedRegulatorVersionId(
     },
     select: { id: true },
   });
-  if (!row) authorityRequired('The selected regulator authority version is not available');
+  if (!row)
+    authorityRequired(
+      'The selected regulator authority version is not available',
+    );
   return row.id;
 }
 
@@ -83,7 +90,10 @@ export async function selectedCertificationInputs(
       organization_id: ctx.organizationId,
     },
   });
-  if (!row) authorityRequired('The selected certification rule version is not available');
+  if (!row)
+    authorityRequired(
+      'The selected certification rule version is not available',
+    );
   const vocabulary = await selectedVocabulary(
     db,
     ctx,

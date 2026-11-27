@@ -90,12 +90,7 @@ describe('BPA-TENANT-ISOLATION D2', () => {
       class: 'UNCLASSIFIED',
     });
     // A cursor minted for one principal never opens another principal's page.
-    const page = toBoundPage(
-      [{ id: 'e1' }, { id: 'e2' }],
-      1,
-      live,
-      LATER,
-    );
+    const page = toBoundPage([{ id: 'e1' }, { id: 'e2' }], 1, live, LATER);
     expect(() =>
       decodeBoundCursor(
         page.meta.nextCursor ?? undefined,
@@ -155,10 +150,20 @@ describe('BPA-TENANT-ISOLATION D2', () => {
     const view = reportViewCapability('attendance_summary');
     // No grant list means no capability, whatever role the caller carries.
     expect(tenantIsolationCapabilityGranted(view, [])).toBe(false);
-    expect(tenantIsolationCapabilityGranted(view, ['platform_admin', 'admin', '*'])).toBe(false);
-    expect(tenantIsolationCapabilityGranted('report.view.*', ['report.view.*'])).toBe(false);
-    expect(tenantIsolationCapabilityGranted(view, ['report.view.*'])).toBe(false);
-    expect(tenantIsolationCapabilityGranted('unknown.capability', ['unknown.capability'])).toBe(false);
+    expect(
+      tenantIsolationCapabilityGranted(view, ['platform_admin', 'admin', '*']),
+    ).toBe(false);
+    expect(
+      tenantIsolationCapabilityGranted('report.view.*', ['report.view.*']),
+    ).toBe(false);
+    expect(tenantIsolationCapabilityGranted(view, ['report.view.*'])).toBe(
+      false,
+    );
+    expect(
+      tenantIsolationCapabilityGranted('unknown.capability', [
+        'unknown.capability',
+      ]),
+    ).toBe(false);
     expect(tenantIsolationCapabilityGranted(view, [view])).toBe(true);
   });
 
@@ -226,7 +231,9 @@ describe('BPA-TENANT-ISOLATION D2', () => {
     ]) {
       expect(labelReport(runFacts(over)).complete_exact_cohort).toBe(false);
     }
-    expect(labelReport(runFacts({ rowCount: 0, consistency: 'LIVE_KEYSET' })).labels).toContain('EMPTY');
+    expect(
+      labelReport(runFacts({ rowCount: 0, consistency: 'LIVE_KEYSET' })).labels,
+    ).toContain('EMPTY');
   });
 
   it('BP-BLUEPRINT-0088-R01-AC-001: tenant-wide report principal gets only the minimum approved aggregate', () => {

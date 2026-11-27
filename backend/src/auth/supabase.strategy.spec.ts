@@ -41,7 +41,11 @@ describe('SupabaseStrategy', () => {
     public_users: {
       findFirst: jest
         .fn()
-        .mockResolvedValue({ status: 'active', deleted_at: null, tenant_id: 'tenant-1' }),
+        .mockResolvedValue({
+          status: 'active',
+          deleted_at: null,
+          tenant_id: 'tenant-1',
+        }),
     },
     user_sessions: {
       findMany: jest.fn().mockResolvedValue([]),
@@ -644,10 +648,16 @@ describe('SupabaseStrategy', () => {
     let published = [jwk(before, 'key-2026-a')];
     const fetchMock = jest
       .spyOn(globalThis, 'fetch')
-      .mockImplementation(async () => new Response(JSON.stringify({ keys: published })));
+      .mockImplementation(
+        async () => new Response(JSON.stringify({ keys: published })),
+      );
     let clock = Date.UTC(2026, 10, 12, 9, 0, 0);
     const nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => clock);
-    const sign = (key: unknown, kid: string | undefined, algorithm: 'ES256' | 'HS256') =>
+    const sign = (
+      key: unknown,
+      kid: string | undefined,
+      algorithm: 'ES256' | 'HS256',
+    ) =>
       jwt.sign(
         { sub: 'user-0428', role: 'authenticated', session_id: 'sess-0428' },
         key as string,
@@ -664,7 +674,9 @@ describe('SupabaseStrategy', () => {
       expect(jwksValidationMode()).toBe('enforce');
       // Enforce mode holds no shared secret, even when one is configured.
       expect(admittedLegacyHs256Secret(INVENTED_SECRET)).toBeUndefined();
-      const enforced = new SupabaseStrategy(mockPrisma as unknown as PrismaService);
+      const enforced = new SupabaseStrategy(
+        mockPrisma as unknown as PrismaService,
+      );
 
       // An HS256 token minted with the invented secret is refused, and the
       // refusal never echoes the secret.
@@ -679,7 +691,9 @@ describe('SupabaseStrategy', () => {
       // A token signed by the provider's current signing key validates
       // through the published JWKS.
       await expect(
-        enforced.validateProviderAccessToken(sign(before.privateKey, 'key-2026-a', 'ES256')),
+        enforced.validateProviderAccessToken(
+          sign(before.privateKey, 'key-2026-a', 'ES256'),
+        ),
       ).resolves.toMatchObject({ sub: 'user-0428', tenant_id: 'tenant-1' });
       expect(fetchMock).toHaveBeenCalledWith(
         `${issuer}/.well-known/jwks.json`,
@@ -690,13 +704,17 @@ describe('SupabaseStrategy', () => {
       published = [jwk(after, 'key-2026-b')];
       clock += JWKS_REFRESH_INTERVAL_MS + 1_000;
       await expect(
-        enforced.validateProviderAccessToken(sign(after.privateKey, 'key-2026-b', 'ES256')),
+        enforced.validateProviderAccessToken(
+          sign(after.privateKey, 'key-2026-b', 'ES256'),
+        ),
       ).resolves.toMatchObject({ sub: 'user-0428' });
       expect(fetchMock).toHaveBeenCalledTimes(2);
 
       // The withdrawn key no longer validates once the provider retired it.
       await expect(
-        enforced.validateProviderAccessToken(sign(before.privateKey, 'key-2026-a', 'ES256')),
+        enforced.validateProviderAccessToken(
+          sign(before.privateKey, 'key-2026-a', 'ES256'),
+        ),
       ).rejects.toThrow();
     } finally {
       fetchMock.mockRestore();

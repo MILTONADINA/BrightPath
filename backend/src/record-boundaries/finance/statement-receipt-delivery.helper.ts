@@ -97,7 +97,9 @@ export async function deliverReceipt(
   receiptId: string,
   dto: RecordBoundaryReceiptDeliverDto,
 ): Promise<RecordBoundaryReceiptDeliveryResponseDto> {
-  const digest = recordIntentDigest(OPS.STATEMENT_RECEIPT_DELIVER, dto, { receiptId });
+  const digest = recordIntentDigest(OPS.STATEMENT_RECEIPT_DELIVER, dto, {
+    receiptId,
+  });
   const prior = await tx.statement_receipt_deliveries.findFirst({
     where: { tenant_id: tenantId, intent_id: dto.intent_id },
     select: DELIVERY_SELECT,
@@ -115,7 +117,10 @@ export async function deliverReceipt(
     );
   }
   const authority = await recipientHasCurrentAuthority(
-    tx, tenantId, receipt.student_id, dto.recipient_guardian_id,
+    tx,
+    tenantId,
+    receipt.student_id,
+    dto.recipient_guardian_id,
   );
   if (!authority.authorized) {
     throw new DomainException(
@@ -185,8 +190,12 @@ export async function retrieveDeliveredReceipt(
   });
   if (!receipt) throw recordNotFound();
   const authority = await recipientHasCurrentAuthority(
-    tx, tenantId, receipt.student_id, delivery.recipient_guardian_id,
+    tx,
+    tenantId,
+    receipt.student_id,
+    delivery.recipient_guardian_id,
   );
-  if (!authority.authorized || authority.userId !== actorId) throw recordNotFound();
+  if (!authority.authorized || authority.userId !== actorId)
+    throw recordNotFound();
   return receiptView(tx, receipt);
 }

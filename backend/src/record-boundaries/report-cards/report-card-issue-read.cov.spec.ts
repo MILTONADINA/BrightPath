@@ -23,13 +23,24 @@ const mk = () => {
     report_card_issues: { findFirst: jest.fn(), findMany: jest.fn() },
     report_card_issue_deliveries: { findMany: jest.fn() },
   };
-  return { prisma, svc: new RecordBoundariesReportCardIssueReadService(prisma as never) };
+  return {
+    prisma,
+    svc: new RecordBoundariesReportCardIssueReadService(prisma as never),
+  };
 };
-const del = (issue_id: string, n: number) => ({ issue_id, channel: 'email', state: 's', failure_code: null, recorded_at: new Date(n) });
+const del = (issue_id: string, n: number) => ({
+  issue_id,
+  channel: 'email',
+  state: 's',
+  failure_code: null,
+  recorded_at: new Date(n),
+});
 
 beforeEach(() => {
   jest.resetAllMocks();
-  (view.toReportCardIssueView as jest.Mock).mockImplementation((row, next, deliveries) => ({ id: row.id, next, deliveries }));
+  (view.toReportCardIssueView as jest.Mock).mockImplementation(
+    (row, next, deliveries) => ({ id: row.id, next, deliveries }),
+  );
 });
 
 describe('get', () => {
@@ -37,32 +48,55 @@ describe('get', () => {
     const { prisma, svc } = mk();
     prisma.report_card_issues.findFirst.mockResolvedValue(null);
     await expect(svc.get(T, callerScope, 'i1')).rejects.toThrow();
-    prisma.report_card_issues.findFirst.mockResolvedValue({ id: 'i1', organization_id: 'other' });
+    prisma.report_card_issues.findFirst.mockResolvedValue({
+      id: 'i1',
+      organization_id: 'other',
+    });
     await expect(svc.get(T, callerScope, 'i1')).rejects.toThrow();
-    expect(prisma.report_card_issues.findFirst.mock.calls[0][0].where).toEqual({ id: 'i1', tenant_id: T });
+    expect(prisma.report_card_issues.findFirst.mock.calls[0][0].where).toEqual({
+      id: 'i1',
+      tenant_id: T,
+    });
   });
 
   it('returns the issue with successor and capped deliveries', async () => {
     const { prisma, svc } = mk();
-    prisma.report_card_issues.findFirst.mockResolvedValue({ id: 'i1', organization_id: O });
+    prisma.report_card_issues.findFirst.mockResolvedValue({
+      id: 'i1',
+      organization_id: O,
+    });
     (write.successorOf as jest.Mock).mockResolvedValue('i2');
     prisma.report_card_issue_deliveries.findMany.mockResolvedValue(
-      Array.from({ length: view.REPORT_CARD_DELIVERY_MAX + 2 }, (_, n) => del('i1', n)),
+      Array.from({ length: view.REPORT_CARD_DELIVERY_MAX + 2 }, (_, n) =>
+        del('i1', n),
+      ),
     );
-    const res = (await svc.get(T, callerScope, 'i1')) as unknown as { next: string; deliveries: unknown[] };
+    const res = (await svc.get(T, callerScope, 'i1')) as unknown as {
+      next: string;
+      deliveries: unknown[];
+    };
     expect(res.next).toBe('i2');
     expect(res.deliveries).toHaveLength(view.REPORT_CARD_DELIVERY_MAX);
-    expect(prisma.report_card_issue_deliveries.findMany.mock.calls[0][0].where).toEqual({
-      tenant_id: T, organization_id: O, issue_id: { in: ['i1'] },
+    expect(
+      prisma.report_card_issue_deliveries.findMany.mock.calls[0][0].where,
+    ).toEqual({
+      tenant_id: T,
+      organization_id: O,
+      issue_id: { in: ['i1'] },
     });
   });
 
   it('falls back to no deliveries', async () => {
     const { prisma, svc } = mk();
-    prisma.report_card_issues.findFirst.mockResolvedValue({ id: 'i1', organization_id: O });
+    prisma.report_card_issues.findFirst.mockResolvedValue({
+      id: 'i1',
+      organization_id: O,
+    });
     (write.successorOf as jest.Mock).mockResolvedValue(null);
     prisma.report_card_issue_deliveries.findMany.mockResolvedValue([]);
-    const res = (await svc.get(T, callerScope, 'i1')) as unknown as { deliveries: unknown[] };
+    const res = (await svc.get(T, callerScope, 'i1')) as unknown as {
+      deliveries: unknown[];
+    };
     expect(res.deliveries).toEqual([]);
   });
 });
@@ -76,13 +110,26 @@ describe('list', () => {
     prisma.report_card_issues.findMany
       .mockResolvedValueOnce([{ id: 'a' }, { id: 'b' }])
       .mockResolvedValueOnce([{ id: 'c', supersedes_id: 'a' }]);
-    prisma.report_card_issue_deliveries.findMany.mockResolvedValue([del('a', 1)]);
-    const res = await svc.list(T, callerScope, { student_id: 's', term_id: 'tm', cursor: 'c0', limit: 1 } as never);
+    prisma.report_card_issue_deliveries.findMany.mockResolvedValue([
+      del('a', 1),
+    ]);
+    const res = await svc.list(T, callerScope, {
+      student_id: 's',
+      term_id: 'tm',
+      cursor: 'c0',
+      limit: 1,
+    } as never);
     expect(res.next_cursor).toBe('a');
     expect(res.items).toHaveLength(1);
     expect(res.items[0]).toMatchObject({ id: 'a', next: 'c', document: null });
     expect(prisma.report_card_issues.findMany.mock.calls[0][0]).toMatchObject({
-      where: { tenant_id: T, organization_id: O, student_id: 's', term_id: 'tm', id: { gt: 'c0' } },
+      where: {
+        tenant_id: T,
+        organization_id: O,
+        student_id: 's',
+        term_id: 'tm',
+        id: { gt: 'c0' },
+      },
       take: 2,
     });
   });
@@ -100,7 +147,9 @@ describe('list', () => {
   it('shows items with no successor or deliveries', async () => {
     const { prisma, svc } = mk();
     (run.resolveLearnerScope as jest.Mock).mockResolvedValue(scope);
-    prisma.report_card_issues.findMany.mockResolvedValueOnce([{ id: 'a' }]).mockResolvedValueOnce([]);
+    prisma.report_card_issues.findMany
+      .mockResolvedValueOnce([{ id: 'a' }])
+      .mockResolvedValueOnce([]);
     prisma.report_card_issue_deliveries.findMany.mockResolvedValue([]);
     const res = await svc.list(T, callerScope, { student_id: 's' } as never);
     expect(res.items[0]).toMatchObject({ next: null, deliveries: [] });

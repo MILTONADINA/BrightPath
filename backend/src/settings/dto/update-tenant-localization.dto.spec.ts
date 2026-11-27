@@ -96,7 +96,9 @@ describe('country profiles server primitives', () => {
       date_format: 'DD/MM/YYYY',
       language: 'fr',
     };
-    const dto = plainToInstance(UpdateTenantLocalizationDto, { settings: values });
+    const dto = plainToInstance(UpdateTenantLocalizationDto, {
+      settings: values,
+    });
     await expect(validate(dto)).resolves.toHaveLength(0);
     expect(dto.settings).toEqual(values);
   });
@@ -116,7 +118,9 @@ describe('country profiles server primitives', () => {
       const errors = await settingsErrors(settings);
       expect(errors).toHaveLength(1);
       const message = errors[0].constraints?.noNationalContactPattern ?? '';
-      expect(message).toMatch(/^settings cannot hold phone, address or name rules/);
+      expect(message).toMatch(
+        /^settings cannot hold phone, address or name rules/,
+      );
       expect(message).not.toMatch(/you|invalid user|wrong/i);
     }
 
@@ -129,7 +133,9 @@ describe('country profiles server primitives', () => {
       campus_address: 'Behind the Grand Mosque, Quartier Hamdallaye, Bamako',
       family_labels: ['Guardian', 'Grandmother', 'Aunt', 'Sponsor'],
     };
-    const dto = plainToInstance(UpdateTenantLocalizationDto, { settings: values });
+    const dto = plainToInstance(UpdateTenantLocalizationDto, {
+      settings: values,
+    });
     await expect(validate(dto)).resolves.toHaveLength(0);
     expect(dto.settings).toEqual(values);
   });

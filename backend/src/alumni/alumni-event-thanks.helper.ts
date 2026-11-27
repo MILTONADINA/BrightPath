@@ -58,9 +58,10 @@ export interface AlumniEventThanksContentPorts {
   ): Promise<boolean>;
 }
 
-export const UNCONFIGURED_THANKS_CONTENT_PORTS: AlumniEventThanksContentPorts = {
-  approvedThanksContent: async () => false,
-};
+export const UNCONFIGURED_THANKS_CONTENT_PORTS: AlumniEventThanksContentPorts =
+  {
+    approvedThanksContent: async () => false,
+  };
 
 export interface AlumniEventThanksPorts {
   events: AlumniEventOpsPorts;
@@ -84,7 +85,10 @@ export class AlumniEventThanksComposeResponseDto {
   @ApiProperty({ description: 'Approved channel of the thank-you purpose' })
   channel!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Purpose approval the content was composed under' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Purpose approval the content was composed under',
+  })
   purpose_approval_id!: string;
 
   @ApiProperty({ type: String, format: 'date-time' })
@@ -99,12 +103,16 @@ export class AlumniEventThanksDispatchResponseDto {
   @ApiProperty({ format: 'uuid' })
   dispatch_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Stable delivery identity reused by every retry' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Stable delivery identity reused by every retry',
+  })
   delivery_identity!: string;
 
   @ApiProperty({
     enum: ['PENDING', 'SENT', 'FAILED'],
-    description: 'SENT only after the delivery adapter answered SENT; PENDING is reconciled by a retry',
+    description:
+      'SENT only after the delivery adapter answered SENT; PENDING is reconciled by a retry',
   })
   delivery_state!: DeliveryState;
 }
@@ -133,7 +141,8 @@ interface DispatchRow {
 const COMPOSE = 'event.thanks.compose';
 const DISPATCH = 'event.thanks.dispatch';
 
-const isUniqueViolation = (error: unknown) => (error as { code?: string }).code === 'P2002';
+const isUniqueViolation = (error: unknown) =>
+  (error as { code?: string }).code === 'P2002';
 const isProviderUnadmitted = (error: unknown) =>
   (error as { code?: string }).code === ErrorCode.ALUMNI_PROVIDER_UNADMITTED;
 
@@ -142,7 +151,9 @@ const scopeOf = (actor: AlumniOecActor) => ({
   organization_id: actor.organizationId,
 });
 
-const composeProjection = (row: ThanksRow): AlumniEventThanksComposeResponseDto => ({
+const composeProjection = (
+  row: ThanksRow,
+): AlumniEventThanksComposeResponseDto => ({
   id: row.id,
   event_id: row.event_id,
   content_ref: row.content_ref,
@@ -151,7 +162,9 @@ const composeProjection = (row: ThanksRow): AlumniEventThanksComposeResponseDto 
   created_at: row.created_at,
 });
 
-const dispatchProjection = (row: DispatchRow): AlumniEventThanksDispatchResponseDto => ({
+const dispatchProjection = (
+  row: DispatchRow,
+): AlumniEventThanksDispatchResponseDto => ({
   thanks_id: row.thanks_id,
   dispatch_id: row.id,
   delivery_identity: row.delivery_identity,
@@ -159,7 +172,11 @@ const dispatchProjection = (row: DispatchRow): AlumniEventThanksDispatchResponse
 });
 
 /** The event's current publication in this leaf school (highest published version). */
-async function currentPublication(deps: AlumniOecDeps, actor: AlumniOecActor, eventId: string) {
+async function currentPublication(
+  deps: AlumniOecDeps,
+  actor: AlumniOecActor,
+  eventId: string,
+) {
   return deps.prisma.alumni_event_publications.findFirst({
     where: { ...scopeOf(actor), event_id: eventId, state: 'PUBLISHED' },
     orderBy: [{ event_version: 'desc' }],
@@ -204,7 +221,12 @@ async function replayCompose(
   deps: AlumniOecDeps,
   actor: AlumniOecActor,
   eventId: string,
-  body: { intent_id: string; recipient_participant_id: string; content_ref: string; channel?: string },
+  body: {
+    intent_id: string;
+    recipient_participant_id: string;
+    content_ref: string;
+    channel?: string;
+  },
 ): Promise<ThanksRow | null> {
   const existing = (await deps.prisma.alumni_event_thanks.findFirst({
     where: { ...scopeOf(actor), intent_id: body.intent_id },
@@ -226,20 +248,37 @@ export async function composeEventThanks(
   ports: AlumniEventThanksPorts,
   actor: AlumniOecActor,
   eventId: string,
-  body: { intent_id: string; recipient_participant_id: string; content_ref: string; channel?: string },
+  body: {
+    intent_id: string;
+    recipient_participant_id: string;
+    content_ref: string;
+    channel?: string;
+  },
 ): Promise<AlumniEventThanksComposeResponseDto> {
   // Missing or stale authority is refused before any domain read.
   if (!hasCapability(actor.capabilities, 'alumni.event.thanks.author')) {
-    await refuse(deps, actor, COMPOSE, { code: ErrorCode.ALUMNI_CAPABILITY_MISSING });
+    await refuse(deps, actor, COMPOSE, {
+      code: ErrorCode.ALUMNI_CAPABILITY_MISSING,
+    });
   }
   const replay = await replayCompose(deps, actor, eventId, body);
   if (replay) return composeProjection(replay);
 
   if (!(await currentPublication(deps, actor, eventId))) throw notFound();
 
-  const purpose = await ports.events.thanksPurposeApproval(actor.tenantId, actor.organizationId, eventId);
-  if (!purpose || (body.channel !== undefined && body.channel !== purpose.channel)) {
-    await refuse(deps, actor, COMPOSE, { code: ErrorCode.ALUMNI_CONSENT_MISSING, signal: 'purpose_grant_missing' });
+  const purpose = await ports.events.thanksPurposeApproval(
+    actor.tenantId,
+    actor.organizationId,
+    eventId,
+  );
+  if (
+    !purpose ||
+    (body.channel !== undefined && body.channel !== purpose.channel)
+  ) {
+    await refuse(deps, actor, COMPOSE, {
+      code: ErrorCode.ALUMNI_CONSENT_MISSING,
+      signal: 'purpose_grant_missing',
+    });
   }
   const contentApproved = await ports.content.approvedThanksContent(
     actor.tenantId,
@@ -249,12 +288,24 @@ export async function composeEventThanks(
     body.content_ref,
   );
   if (!contentApproved) {
-    await refuse(deps, actor, COMPOSE, { code: ErrorCode.ALUMNI_FIELD_NOT_PERMITTED });
+    await refuse(deps, actor, COMPOSE, {
+      code: ErrorCode.ALUMNI_FIELD_NOT_PERMITTED,
+    });
   }
 
-  const recipient = await derivedRecipient(deps, ports, actor, eventId, body.recipient_participant_id);
+  const recipient = await derivedRecipient(
+    deps,
+    ports,
+    actor,
+    eventId,
+    body.recipient_participant_id,
+  );
   const consent = recipient
-    ? await ports.events.communicationConsent(actor.tenantId, actor.organizationId, recipient)
+    ? await ports.events.communicationConsent(
+        actor.tenantId,
+        actor.organizationId,
+        recipient,
+      )
     : null;
   await enforce(
     deps,
@@ -290,7 +341,11 @@ export async function composeEventThanks(
           resourceId: created.id,
           schoolId: actor.organizationId,
           // References only: never the recipient's identifier.
-          changes: { event_id: eventId, purpose_approval_id: purpose!.id, content_ref: body.content_ref },
+          changes: {
+            event_id: eventId,
+            purpose_approval_id: purpose!.id,
+            content_ref: body.content_ref,
+          },
         },
         { tx },
       );
@@ -315,7 +370,11 @@ const DISPATCH_SELECT = {
   intent_id: true,
 } as const;
 
-async function findDispatch(deps: AlumniOecDeps, actor: AlumniOecActor, thanksId: string) {
+async function findDispatch(
+  deps: AlumniOecDeps,
+  actor: AlumniOecActor,
+  thanksId: string,
+) {
   return (await deps.prisma.alumni_event_thanks_dispatches.findFirst({
     where: { ...scopeOf(actor), thanks_id: thanksId },
     select: DISPATCH_SELECT,
@@ -334,12 +393,27 @@ async function freshDispatchChecks(
     organizationId: actor.organizationId,
     userId: thanks.author_id,
   });
-  const purpose = await ports.events.thanksPurposeApproval(actor.tenantId, actor.organizationId, thanks.event_id);
+  const purpose = await ports.events.thanksPurposeApproval(
+    actor.tenantId,
+    actor.organizationId,
+    thanks.event_id,
+  );
   // A changed channel is a changed purpose contract.
-  const currentPurposeApprovalId = purpose && purpose.channel === thanks.channel ? purpose.id : null;
-  const recipient = await derivedRecipient(deps, ports, actor, thanks.event_id, thanks.recipient_profile_id);
+  const currentPurposeApprovalId =
+    purpose && purpose.channel === thanks.channel ? purpose.id : null;
+  const recipient = await derivedRecipient(
+    deps,
+    ports,
+    actor,
+    thanks.event_id,
+    thanks.recipient_profile_id,
+  );
   const consent = recipient
-    ? await ports.events.communicationConsent(actor.tenantId, actor.organizationId, recipient)
+    ? await ports.events.communicationConsent(
+        actor.tenantId,
+        actor.organizationId,
+        recipient,
+      )
     : null;
   await enforce(
     deps,
@@ -349,7 +423,10 @@ async function freshDispatchChecks(
       dispatcherCapabilities: actor.capabilities,
       dispatcherId: actor.userId,
       authorId: thanks.author_id,
-      authorStillAuthorized: hasCapability(authorCaps, 'alumni.event.thanks.author'),
+      authorStillAuthorized: hasCapability(
+        authorCaps,
+        'alumni.event.thanks.author',
+      ),
       composedRecipientId: thanks.recipient_profile_id,
       derivedRecipientId: recipient,
       composedPurposeApprovalId: thanks.purpose_approval_id,
@@ -364,7 +441,10 @@ async function freshDispatchChecks(
     thanks.purpose_approval_id,
     thanks.content_ref,
   );
-  if (!contentApproved) await refuse(deps, actor, DISPATCH, { code: ErrorCode.ALUMNI_VERSION_STALE });
+  if (!contentApproved)
+    await refuse(deps, actor, DISPATCH, {
+      code: ErrorCode.ALUMNI_VERSION_STALE,
+    });
 }
 
 /** Reserve the one dispatch row (delivery identity) for this thank-you. */
@@ -377,7 +457,12 @@ async function reserveDispatch(
   try {
     return await deps.prisma.$transaction(async (tx) => {
       const created = (await tx.alumni_event_thanks_dispatches.create({
-        data: { ...scopeOf(actor), thanks_id: thanks.id, dispatcher_id: actor.userId, intent_id: intentId },
+        data: {
+          ...scopeOf(actor),
+          thanks_id: thanks.id,
+          dispatcher_id: actor.userId,
+          intent_id: intentId,
+        },
         select: DISPATCH_SELECT,
       })) as DispatchRow;
       await deps.audit.logAwait(
@@ -388,7 +473,10 @@ async function reserveDispatch(
           resourceType: 'alumni.event.thanks.dispatch.reserved',
           resourceId: created.id,
           schoolId: actor.organizationId,
-          changes: { thanks_id: thanks.id, delivery_identity: created.delivery_identity },
+          changes: {
+            thanks_id: thanks.id,
+            delivery_identity: created.delivery_identity,
+          },
         },
         { tx },
       );
@@ -400,7 +488,9 @@ async function reserveDispatch(
     const winner = await findDispatch(deps, actor, thanks.id);
     if (!winner) throw domainError(ErrorCode.ALUMNI_INTENT_REUSED);
     if (winner.dispatcher_id !== actor.userId) {
-      return refuse(deps, actor, DISPATCH, { code: ErrorCode.ALUMNI_VERSION_STALE });
+      return refuse(deps, actor, DISPATCH, {
+        code: ErrorCode.ALUMNI_VERSION_STALE,
+      });
     }
     return winner;
   }
@@ -433,7 +523,11 @@ async function settleDispatch(
         resourceType: 'alumni.event.thanks.dispatched',
         resourceId: dispatch.id,
         schoolId: actor.organizationId,
-        changes: { thanks_id: dispatch.thanks_id, delivery_identity: dispatch.delivery_identity, delivery_state: state },
+        changes: {
+          thanks_id: dispatch.thanks_id,
+          delivery_identity: dispatch.delivery_identity,
+          delivery_state: state,
+        },
       },
       { tx },
     );
@@ -454,7 +548,9 @@ export async function dispatchEventThanks(
   now: Date = new Date(),
 ): Promise<AlumniEventThanksDispatchResponseDto> {
   if (!hasCapability(actor.capabilities, 'alumni.event.thanks.dispatch')) {
-    await refuse(deps, actor, DISPATCH, { code: ErrorCode.ALUMNI_CAPABILITY_MISSING });
+    await refuse(deps, actor, DISPATCH, {
+      code: ErrorCode.ALUMNI_CAPABILITY_MISSING,
+    });
   }
   const thanks = (await deps.prisma.alumni_event_thanks.findFirst({
     where: { ...scopeOf(actor), id: thanksId, event_id: eventId },
@@ -467,14 +563,20 @@ export async function dispatchEventThanks(
     where: { ...scopeOf(actor), intent_id: body.intent_id },
     select: DISPATCH_SELECT,
   })) as DispatchRow | null;
-  if (byIntent && (byIntent.thanks_id !== thanks.id || byIntent.dispatcher_id !== actor.userId)) {
+  if (
+    byIntent &&
+    (byIntent.thanks_id !== thanks.id ||
+      byIntent.dispatcher_id !== actor.userId)
+  ) {
     throw domainError(ErrorCode.ALUMNI_INTENT_REUSED);
   }
 
   let dispatch = await findDispatch(deps, actor, thanks.id);
   if (dispatch && dispatch.dispatcher_id !== actor.userId) {
     // The dispatcher changed before effect: the substitute's dispatch is stale.
-    await refuse(deps, actor, DISPATCH, { code: ErrorCode.ALUMNI_VERSION_STALE });
+    await refuse(deps, actor, DISPATCH, {
+      code: ErrorCode.ALUMNI_VERSION_STALE,
+    });
   }
   // One thank-you is sent once; a replay or late retry answers the committed fact.
   if (dispatch?.delivery_state === 'SENT') return dispatchProjection(dispatch);
@@ -495,10 +597,14 @@ export async function dispatchEventThanks(
   } catch (error) {
     // Refused before sending: the row stays PENDING (no effect, never inferred).
     if (isProviderUnadmitted(error)) {
-      return refuse(deps, actor, DISPATCH, { code: ErrorCode.ALUMNI_PROVIDER_UNADMITTED });
+      return refuse(deps, actor, DISPATCH, {
+        code: ErrorCode.ALUMNI_PROVIDER_UNADMITTED,
+      });
     }
     // Indeterminate: stays PENDING; a retry reconciles the same delivery identity.
     throw error;
   }
-  return dispatchProjection(await settleDispatch(deps, actor, dispatch, outcome, now));
+  return dispatchProjection(
+    await settleDispatch(deps, actor, dispatch, outcome, now),
+  );
 }

@@ -112,9 +112,11 @@ describe('FR-004 department facts are never a path to a family effect', () => {
     // guard, stats); no row of them is ever read as an authority input.
     for (const [model, method] of touched) {
       if (
-        ['staff_departments', 'hod_assignments', 'department_delegations'].includes(
-          model,
-        )
+        [
+          'staff_departments',
+          'hod_assignments',
+          'department_delegations',
+        ].includes(model)
       ) {
         expect(method).toBe('count');
       }
@@ -128,9 +130,12 @@ describe('FR-004 department facts are never a path to a family effect', () => {
         String(
           Reflect.getMetadata(
             'path',
-            (DepartmentsController.prototype as unknown as Record<string, object>)[
-              name
-            ],
+            (
+              DepartmentsController.prototype as unknown as Record<
+                string,
+                object
+              >
+            )[name],
           ) ?? '',
         ),
       );
@@ -173,7 +178,9 @@ describe('FR-004 department facts are never a path to a family effect', () => {
 
   it('FR-004: an expired or revoked department_delegations row is ignored as authority', () => {
     const now = new Date('2026-11-12T00:00:00Z');
-    expect(familyAuthorityFromDelegation({ is_active: false }, now)).toEqual([]);
+    expect(familyAuthorityFromDelegation({ is_active: false }, now)).toEqual(
+      [],
+    );
     expect(
       familyAuthorityFromDelegation(
         { is_active: true, end_date: new Date('2026-10-01T00:00:00Z') },

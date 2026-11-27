@@ -77,7 +77,10 @@ export function snapshotFromRows(
   for (const row of rows) {
     if (row.subject_kind === 'tenant' && row.subject_id === tenantId) {
       tenantGeneration = BigInt(row.generation);
-    } else if (row.subject_kind === 'principal' && row.subject_id === principalId) {
+    } else if (
+      row.subject_kind === 'principal' &&
+      row.subject_id === principalId
+    ) {
       principalGeneration = BigInt(row.generation);
     }
   }
@@ -207,7 +210,11 @@ export function countAuthorityMetric(
   reasonClass?: string,
 ): void {
   metricLogger.log(
-    JSON.stringify({ metric, value: 1, ...(reasonClass ? { reason_class: reasonClass } : {}) }),
+    JSON.stringify({
+      metric,
+      value: 1,
+      ...(reasonClass ? { reason_class: reasonClass } : {}),
+    }),
   );
 }
 
@@ -234,19 +241,27 @@ export class AuthorityInstanceFence {
   private readonly tenantSeen = new Map<string, bigint>();
 
   constructor(
-    private readonly onTenantAdvance: (tenantId: string) => Promise<void> | void = () => undefined,
+    private readonly onTenantAdvance: (
+      tenantId: string,
+    ) => Promise<void> | void = () => undefined,
     private readonly capacity = 10_000,
   ) {}
 
   /** True when the committed snapshot is the one this instance last admitted against. */
-  async observe(committed: AuthoritySnapshot): Promise<'current' | 'first_seen' | 'advanced'> {
+  async observe(
+    committed: AuthoritySnapshot,
+  ): Promise<'current' | 'first_seen' | 'advanced'> {
     const key = `${committed.tenantId}:${committed.principalId}`;
     const stamp = encodeGenerationStamp(committed);
     const previous = this.seen.get(key);
     const tenantPrevious = this.tenantSeen.get(committed.tenantId);
     if (tenantPrevious !== committed.tenantGeneration) {
       await this.dropTenantCaches(committed.tenantId);
-      this.remember(this.tenantSeen, committed.tenantId, committed.tenantGeneration);
+      this.remember(
+        this.tenantSeen,
+        committed.tenantId,
+        committed.tenantGeneration,
+      );
     }
     this.remember(this.seen, key, stamp);
     if (previous === undefined) return 'first_seen';

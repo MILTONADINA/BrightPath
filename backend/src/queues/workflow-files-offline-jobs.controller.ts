@@ -54,9 +54,14 @@ export class WorkflowFilesOfflineJobsController {
 
   @Get()
   @Throttle({ medium: { ttl: 10_000, limit: 30 } })
-  @ApiOperation({ summary: 'List schedule policies (latest version + last run)' })
+  @ApiOperation({
+    summary: 'List schedule policies (latest version + last run)',
+  })
   @ApiResponse({ status: 200, type: WorkflowJobsSchedulePageDto })
-  @ApiResponse({ status: 403, description: 'Platform operator capability required' })
+  @ApiResponse({
+    status: 403,
+    description: 'Platform operator capability required',
+  })
   list(
     @Query() query: WorkflowJobsScheduleListQueryDto,
     @Request() req: RoleScopedRequest,
@@ -72,7 +77,9 @@ export class WorkflowFilesOfflineJobsController {
   @Post(':id/versions')
   @HttpCode(201)
   @Throttle({ short: { ttl: 1_000, limit: 5 } })
-  @ApiOperation({ summary: 'Create a new schedule policy version (append-only)' })
+  @ApiOperation({
+    summary: 'Create a new schedule policy version (append-only)',
+  })
   @ApiParam({ name: 'id', description: 'Schedule policy key' })
   @ApiResponse({ status: 201, type: WorkflowJobsSchedulePolicyResponseDto })
   @ApiResponse({ status: 409, description: 'SCHEDULE.POLICY.STALE_VERSION' })
@@ -93,7 +100,9 @@ export class WorkflowFilesOfflineJobsController {
   @Post(':id/disable')
   @HttpCode(200)
   @Throttle({ short: { ttl: 1_000, limit: 5 } })
-  @ApiOperation({ summary: 'Disable a schedule (new version; in-flight work drains)' })
+  @ApiOperation({
+    summary: 'Disable a schedule (new version; in-flight work drains)',
+  })
   @ApiParam({ name: 'id', description: 'Schedule policy key' })
   @ApiResponse({ status: 200, type: WorkflowJobsSchedulePolicyResponseDto })
   @ApiResponse({ status: 404, description: 'Schedule policy not found' })

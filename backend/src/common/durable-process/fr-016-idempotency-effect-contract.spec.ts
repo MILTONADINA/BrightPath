@@ -57,24 +57,34 @@ const EFFECTFUL = new Set<RequestMethod>([
   RequestMethod.DELETE,
 ]);
 
-function handlers(ctor: Ctor): Array<{ name: string; fn: object; method: RequestMethod }> {
+function handlers(
+  ctor: Ctor,
+): Array<{ name: string; fn: object; method: RequestMethod }> {
   return Object.getOwnPropertyNames(ctor.prototype)
     .filter((name) => name !== 'constructor')
     .map((name) => ({ name, fn: ctor.prototype[name] as object }))
-    .filter(({ fn }) => typeof fn === 'function' && Reflect.hasMetadata(METHOD_METADATA, fn))
-    .map((h) => ({ ...h, method: Reflect.getMetadata(METHOD_METADATA, h.fn) as RequestMethod }));
+    .filter(
+      ({ fn }) =>
+        typeof fn === 'function' && Reflect.hasMetadata(METHOD_METADATA, fn),
+    )
+    .map((h) => ({
+      ...h,
+      method: Reflect.getMetadata(METHOD_METADATA, h.fn) as RequestMethod,
+    }));
 }
 
 function bodyDto(ctor: Ctor, name: string): Function | undefined {
-  const args = (Reflect.getMetadata(ROUTE_ARGS_METADATA, ctor, name) ?? {}) as Record<
-    string,
-    { index: number }
-  >;
+  const args = (Reflect.getMetadata(ROUTE_ARGS_METADATA, ctor, name) ??
+    {}) as Record<string, { index: number }>;
   const entry = Object.entries(args).find(([key]) =>
     key.startsWith(`${RouteParamtypes.BODY}:`),
   );
   if (!entry) return undefined;
-  const types = Reflect.getMetadata('design:paramtypes', ctor.prototype, name) as Function[];
+  const types = Reflect.getMetadata(
+    'design:paramtypes',
+    ctor.prototype,
+    name,
+  ) as Function[];
   return types[entry[1].index];
 }
 
@@ -98,7 +108,10 @@ const mutations = [
       .filter((h) => EFFECTFUL.has(h.method))
       .map((h) => ({ ctor, ...h })),
   ),
-  ...SURVIVING_FILE_INTAKE.map((h) => ({ ctor: ApiFileIssuanceController as unknown as Ctor, ...h })),
+  ...SURVIVING_FILE_INTAKE.map((h) => ({
+    ctor: ApiFileIssuanceController as unknown as Ctor,
+    ...h,
+  })),
 ];
 
 describe('FR-016 durable idempotency/effect contract', () => {
@@ -110,10 +123,10 @@ describe('FR-016 durable idempotency/effect contract', () => {
     '%s declares the contract, its guard and a validated intent_id',
     (_label, m) => {
       const contract = Reflect.getMetadata(DURABLE_MUTATION_KEY, m.fn) as
-        | DurableMutationContract
-        | undefined;
+        DurableMutationContract | undefined;
       expect(contract).toBeDefined();
-      const guards = (Reflect.getMetadata(GUARDS_METADATA, m.fn) ?? []) as unknown[];
+      const guards = (Reflect.getMetadata(GUARDS_METADATA, m.fn) ??
+        []) as unknown[];
       expect(guards).toContain(DurableMutationContractGuard);
 
       const skipped = Reflect.getMetadata(SKIP_IDEMPOTENCY_KEY, m.fn) === true;
@@ -125,13 +138,20 @@ describe('FR-016 durable idempotency/effect contract', () => {
       expect(dto).toBeDefined();
       expect(validatedProperties(dto!).has('intent_id')).toBe(true);
 
-      expect(DURABLE_PROCESS_EXTERNAL_EFFECTS[contract!.catalogueOperationId]).toBeDefined();
+      expect(
+        DURABLE_PROCESS_EXTERNAL_EFFECTS[contract!.catalogueOperationId],
+      ).toBeDefined();
     },
   );
 
   it('keeps the shared interceptor registered globally (one store, no second interceptor)', () => {
-    const appModule = fs.readFileSync(path.join(__dirname, '..', '..', 'app.module.ts'), 'utf8');
-    expect(appModule).toMatch(/provide:\s*APP_INTERCEPTOR,\s*useClass:\s*IdempotencyInterceptor/);
+    const appModule = fs.readFileSync(
+      path.join(__dirname, '..', '..', 'app.module.ts'),
+      'utf8',
+    );
+    expect(appModule).toMatch(
+      /provide:\s*APP_INTERCEPTOR,\s*useClass:\s*IdempotencyInterceptor/,
+    );
     for (const m of mutations) {
       expect(Reflect.getMetadata('__interceptors__', m.fn) ?? []).not.toContain(
         IdempotencyInterceptor,
@@ -160,7 +180,8 @@ describe('FR-016 durable idempotency/effect contract', () => {
       Object.values(DURABLE_PROCESS_EXTERNAL_EFFECTS).length,
     ).toBeGreaterThan(0);
     for (const effect of Object.values(DURABLE_PROCESS_EXTERNAL_EFFECTS)) {
-      if (effect.kind === 'NONE') expect(effect.reason.length).toBeGreaterThan(10);
+      if (effect.kind === 'NONE')
+        expect(effect.reason.length).toBeGreaterThan(10);
       else expect(effect.operation).toMatch(/\S/);
     }
   });
@@ -168,7 +189,11 @@ describe('FR-016 durable idempotency/effect contract', () => {
 
 describe('FR-016 DurableMutationContractGuard', () => {
   const guard = new DurableMutationContractGuard(new Reflector());
-  const ctx = (handler: object, headers: Record<string, string>, body: unknown) =>
+  const ctx = (
+    handler: object,
+    headers: Record<string, string>,
+    body: unknown,
+  ) =>
     ({
       getHandler: () => handler,
       getClass: () => AnnouncementVersionsController,
@@ -190,27 +215,35 @@ describe('FR-016 DurableMutationContractGuard', () => {
   }
 
   it('refuses a mutation without a UUID intent_id', () => {
-    expect(codeOf(() => guard.canActivate(ctx(publish, { 'idempotency-key': 'k' }, {})))).toBe(
-      ErrorCode.IDEMPOTENCY_INTENT_REQUIRED,
-    );
     expect(
       codeOf(() =>
-        guard.canActivate(ctx(publish, { 'idempotency-key': 'k' }, { intent_id: 'nope' })),
+        guard.canActivate(ctx(publish, { 'idempotency-key': 'k' }, {})),
+      ),
+    ).toBe(ErrorCode.IDEMPOTENCY_INTENT_REQUIRED);
+    expect(
+      codeOf(() =>
+        guard.canActivate(
+          ctx(publish, { 'idempotency-key': 'k' }, { intent_id: 'nope' }),
+        ),
       ),
     ).toBe(ErrorCode.IDEMPOTENCY_INTENT_REQUIRED);
   });
 
   it('refuses an INTERCEPTOR mutation without an Idempotency-Key', () => {
-    expect(codeOf(() => guard.canActivate(ctx(publish, {}, { intent_id: INTENT })))).toBe(
-      ErrorCode.IDEMPOTENCY_KEY_REQUIRED,
-    );
+    expect(
+      codeOf(() => guard.canActivate(ctx(publish, {}, { intent_id: INTENT }))),
+    ).toBe(ErrorCode.IDEMPOTENCY_KEY_REQUIRED);
   });
 
   it('accepts the legacy X-Idempotency-Key and an INTENT_ONLY route without a key', () => {
     expect(
-      guard.canActivate(ctx(publish, { 'x-idempotency-key': 'k' }, { intent_id: INTENT })),
+      guard.canActivate(
+        ctx(publish, { 'x-idempotency-key': 'k' }, { intent_id: INTENT }),
+      ),
     ).toBe(true);
-    expect(guard.canActivate(ctx(reserve, {}, { intent_id: INTENT }))).toBe(true);
+    expect(guard.canActivate(ctx(reserve, {}, { intent_id: INTENT }))).toBe(
+      true,
+    );
   });
 });
 
@@ -222,16 +255,21 @@ describe('FR-016 replay through the shared interceptor', () => {
     idempotency_keys: {
       create: jest.fn(({ data }: { data: Row & { key: string } }) => {
         if (store.has(data.key)) return Promise.reject(P2002);
-        store.set(data.key, { response: data.response, expires_at: data.expires_at });
+        store.set(data.key, {
+          response: data.response,
+          expires_at: data.expires_at,
+        });
         return Promise.resolve({});
       }),
       findFirst: jest.fn(({ where }: { where: { key: string } }) =>
         Promise.resolve(store.get(where.key) ?? null),
       ),
-      update: jest.fn(({ where, data }: { where: { key: string }; data: Row }) => {
-        store.set(where.key, { ...store.get(where.key)!, ...data });
-        return Promise.resolve({});
-      }),
+      update: jest.fn(
+        ({ where, data }: { where: { key: string }; data: Row }) => {
+          store.set(where.key, { ...store.get(where.key)!, ...data });
+          return Promise.resolve({});
+        },
+      ),
       updateMany: jest.fn(() => Promise.resolve({ count: 0 })),
       deleteMany: jest.fn(() => Promise.resolve({ count: 0 })),
     },
@@ -261,12 +299,19 @@ describe('FR-016 replay through the shared interceptor', () => {
   it('replays the stored response for the same body and refuses a different body', async () => {
     const handle = jest.fn(() => of({ id: 'version-1' }));
     const next: CallHandler = { handle };
-    const body = { intent_id: '7f1c2a8e-4b3d-4c5e-8f6a-1b2c3d4e5f60', title: 'A' };
+    const body = {
+      intent_id: '7f1c2a8e-4b3d-4c5e-8f6a-1b2c3d4e5f60',
+      title: 'A',
+    };
 
-    await expect(lastValueFrom(interceptor.intercept(ctx(body), next))).resolves.toEqual({
+    await expect(
+      lastValueFrom(interceptor.intercept(ctx(body), next)),
+    ).resolves.toEqual({
       id: 'version-1',
     });
-    await expect(lastValueFrom(interceptor.intercept(ctx(body), next))).resolves.toEqual({
+    await expect(
+      lastValueFrom(interceptor.intercept(ctx(body), next)),
+    ).resolves.toEqual({
       id: 'version-1',
     });
     expect(handle).toHaveBeenCalledTimes(1);
@@ -283,12 +328,18 @@ describe('FR-016 replay through the shared interceptor', () => {
     const next: CallHandler = { handle: () => of({ id: 'v' }) };
     const body = { intent_id: '7f1c2a8e-4b3d-4c5e-8f6a-1b2c3d4e5f60' };
     const fingerprint = () =>
-      ([...store.values()][0].response as { requestFingerprint: string }).requestFingerprint;
+      ([...store.values()][0].response as { requestFingerprint: string })
+        .requestFingerprint;
 
     await lastValueFrom(interceptor.intercept(ctx(body), next));
     const declared = fingerprint();
     store.clear();
-    await lastValueFrom(interceptor.intercept(ctx(body, function undeclared() {}), next));
+    await lastValueFrom(
+      interceptor.intercept(
+        ctx(body, function undeclared() {}),
+        next,
+      ),
+    );
     // The same key and body on a handler without the declaration digests
     // differently: the operation id is part of the binding.
     expect(fingerprint()).not.toBe(declared);

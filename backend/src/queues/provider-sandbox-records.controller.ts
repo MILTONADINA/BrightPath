@@ -34,8 +34,15 @@ export class ProviderSandboxRecordsController {
   @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
   @RequireWebhookCapability('webhook.history.read')
   @ApiOperation({ summary: 'Recorded sandbox case results (<= 100 per page)' })
-  @ApiResponse({ status: 200, description: 'Expected and observed outcome per case' })
+  @ApiResponse({
+    status: 200,
+    description: 'Expected and observed outcome per case',
+  })
   list(@Query() query: ProviderSandboxRecordsQueryDto, @Req() req: Request) {
-    return this.recorder.list(requireTenantId(req.user?.tenant_id), query.limit ?? 25, query.cursor);
+    return this.recorder.list(
+      requireTenantId(req.user?.tenant_id),
+      query.limit ?? 25,
+      query.cursor,
+    );
   }
 }

@@ -6,7 +6,10 @@ import {
   parseRoundCompletionRule,
   projectRoundObservation,
 } from '../common/graph-security-operations-policy-helper';
-import { securityRecordNotFound, type SecurityActor } from './security-operations.helper';
+import {
+  securityRecordNotFound,
+  type SecurityActor,
+} from './security-operations.helper';
 
 /**
  * Round assignment and observation helpers (FR-010..FR-012). The officer is

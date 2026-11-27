@@ -40,7 +40,10 @@ export class PurposeElevationGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (context.getType() !== 'http') return true;
-    const purpose = elevationPurposeFor(context.getClass()?.name, context.getHandler()?.name);
+    const purpose = elevationPurposeFor(
+      context.getClass()?.name,
+      context.getHandler()?.name,
+    );
     if (purpose === null) return true;
     const request = context.switchToHttp().getRequest<Request>();
     if (deriveCredentialChannel(request) !== 'BFF_SESSION') return true;

@@ -16,7 +16,10 @@ function harness(env: Record<string, string | undefined> = DEV) {
   db.profiles.rows.push({ id: OPERATOR, tenant_id: null });
   const out: string[] = [];
   const err: string[] = [];
-  const createClient = jest.fn(() => ({ client: db as never, close: jest.fn(async () => undefined) }));
+  const createClient = jest.fn(() => ({
+    client: db as never,
+    close: jest.fn(async () => undefined),
+  }));
   const run = (argv: string[]) =>
     runBootstrapCli(argv, {
       createClient,
@@ -27,7 +30,13 @@ function harness(env: Record<string, string | undefined> = DEV) {
   return { db, out, err, createClient, run };
 }
 
-const ARGS = ['--principal', OPERATOR, '--reason', 'first BrightPath operator', '--i-understand-local-only'];
+const ARGS = [
+  '--principal',
+  OPERATOR,
+  '--reason',
+  'first BrightPath operator',
+  '--i-understand-local-only',
+];
 
 describe('BP-GRANT-BOOTSTRAP-001 first platform operator (local CLI only)', () => {
   it('writes exactly one PLATFORM operator grant and its control-plane audit fact', async () => {
@@ -49,7 +58,12 @@ describe('BP-GRANT-BOOTSTRAP-001 first platform operator (local CLI only)', () =
       resource_id: h.db.access_grants.rows[0].id,
       outcome_code: 'BOOTSTRAPPED',
     });
-    expect(await new RoleGrantResolver(h.db as never).holdsOnPlatform(OPERATOR, 'BP-GRANT-ISSUE-001')).toBe(true);
+    expect(
+      await new RoleGrantResolver(h.db as never).holdsOnPlatform(
+        OPERATOR,
+        'BP-GRANT-ISSUE-001',
+      ),
+    ).toBe(true);
   });
 
   it('BP-GRANT-BOOTSTRAP-002: refuses once any live platform operator exists; nothing is written', async () => {
@@ -72,33 +86,53 @@ describe('BP-GRANT-BOOTSTRAP-001 first platform operator (local CLI only)', () =
     ['production', { NODE_ENV: 'production' }],
     ['absent NODE_ENV', {}],
     ['Vercel', { NODE_ENV: 'development', VERCEL: '1' }],
-  ])('BP-GRANT-BOOTSTRAP-003: refuses in a %s runtime before any database client exists', async (_l, env) => {
-    const h = harness(env);
-    expect(await h.run(ARGS)).toBe(1);
-    expect(h.createClient).not.toHaveBeenCalled();
-    expect(h.db.access_grants.rows).toHaveLength(0);
-  });
+  ])(
+    'BP-GRANT-BOOTSTRAP-003: refuses in a %s runtime before any database client exists',
+    async (_l, env) => {
+      const h = harness(env);
+      expect(await h.run(ARGS)).toBe(1);
+      expect(h.createClient).not.toHaveBeenCalled();
+      expect(h.db.access_grants.rows).toHaveLength(0);
+    },
+  );
 
   it('BP-GRANT-BOOTSTRAP-004: an unknown or nil principal is refused; usage errors exit 2', async () => {
     const h = harness();
     const local = '--i-understand-local-only';
-    expect(await h.run(['--principal', '4a000000-0000-4000-8000-00000000004a', '--reason', 'x', local])).toBe(1);
-    expect(await h.run(['--principal', BOOTSTRAP_GRANTOR, '--reason', 'x', local])).toBe(1);
+    expect(
+      await h.run([
+        '--principal',
+        '4a000000-0000-4000-8000-00000000004a',
+        '--reason',
+        'x',
+        local,
+      ]),
+    ).toBe(1);
+    expect(
+      await h.run(['--principal', BOOTSTRAP_GRANTOR, '--reason', 'x', local]),
+    ).toBe(1);
     expect(await h.run(['--principal', OPERATOR])).toBe(2);
     expect(h.db.access_grants.rows).toHaveLength(0);
   });
 
   it('BP-GRANT-BOOTSTRAP-005: no HTTP route issues a platform operator grant', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { readFileSync, readdirSync } = require('node:fs') as typeof import('node:fs');
+    const { readFileSync, readdirSync } =
+      require('node:fs') as typeof import('node:fs');
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { join } = require('node:path') as typeof import('node:path');
     const walk = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-        e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith('.controller.ts') ? [join(dir, e.name)] : [],
+        e.isDirectory()
+          ? walk(join(dir, e.name))
+          : e.name.endsWith('.controller.ts')
+            ? [join(dir, e.name)]
+            : [],
       );
     const callers = walk(join(__dirname, '..')).filter((f) =>
-      /bootstrapFirstPlatformOperator|platform-operator-bootstrap/.test(readFileSync(f, 'utf8')),
+      /bootstrapFirstPlatformOperator|platform-operator-bootstrap/.test(
+        readFileSync(f, 'utf8'),
+      ),
     );
     expect(callers).toEqual([]);
   });

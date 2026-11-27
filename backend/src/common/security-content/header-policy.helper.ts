@@ -52,8 +52,7 @@ export interface HeaderViolation {
 }
 
 export type SecurityHeadersDecision =
-  | { outcome: 'pass' }
-  | { outcome: 'fail'; violations: HeaderViolation[] };
+  { outcome: 'pass' } | { outcome: 'fail'; violations: HeaderViolation[] };
 
 /** Headers whose empty value is always a defect (FR-012). */
 const SECURITY_HEADERS = [
@@ -117,22 +116,23 @@ const KEYWORDS = new Set([
   "'report-sample'",
 ]);
 
-function lower(
-  headers: ObservedResponse['headers'],
-): Map<string, string[]> {
+function lower(headers: ObservedResponse['headers']): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const [k, v] of Object.entries(headers)) {
     if (v === undefined) continue;
-    const values = Array.isArray(v) ? [...(v as readonly string[])] : [v as string];
+    const values = Array.isArray(v)
+      ? [...(v as readonly string[])]
+      : [v as string];
     out.set(k.toLowerCase(), [...(out.get(k.toLowerCase()) ?? []), ...values]);
   }
   return out;
 }
 
 /** Parse one CSP value into directives; duplicates are a malformed policy. */
-export function parseCsp(
-  value: string,
-): { directives: Map<string, string[]>; duplicates: string[] } {
+export function parseCsp(value: string): {
+  directives: Map<string, string[]>;
+  duplicates: string[];
+} {
   const directives = new Map<string, string[]>();
   const duplicates: string[] = [];
   for (const raw of value.split(';')) {
@@ -185,7 +185,10 @@ function evaluateCsp(
   ]);
   for (const [name, sources] of directives) {
     if (!KNOWN_CSP_DIRECTIVES.has(name)) continue;
-    if ((name === 'report-uri' || name === 'report-to') && !policy.allowViolationReporting) {
+    if (
+      (name === 'report-uri' || name === 'report-to') &&
+      !policy.allowViolationReporting
+    ) {
       v.push({ header: h, directive: name, reason: 'reporting_not_permitted' });
       continue;
     }
@@ -195,10 +198,18 @@ function evaluateCsp(
     }
   }
   const scripts = directives.get('script-src') ?? directives.get('default-src');
-  if (!scripts) v.push({ header: h, directive: 'script-src', reason: 'missing' });
+  if (!scripts)
+    v.push({ header: h, directive: 'script-src', reason: 'missing' });
   const ancestors = directives.get('frame-ancestors');
-  if (!ancestors || !(ancestors.length === 1 && ["'none'", "'self'"].includes(ancestors[0]))) {
-    v.push({ header: h, directive: 'frame-ancestors', reason: 'not_restricted' });
+  if (
+    !ancestors ||
+    !(ancestors.length === 1 && ["'none'", "'self'"].includes(ancestors[0]))
+  ) {
+    v.push({
+      header: h,
+      directive: 'frame-ancestors',
+      reason: 'not_restricted',
+    });
   }
   const object = directives.get('object-src') ?? directives.get('default-src');
   if (!object || object.join(' ') !== "'none'") {
@@ -218,11 +229,14 @@ function sourceViolation(
   if (directive === 'report-uri' || directive === 'report-to') return null;
   if (KEYWORDS.has(source) || isNonceOrHash(source)) return null;
   if (source === "'unsafe-inline'") {
-    if (directive === 'style-src' && policy.styleUnsafeInlineReceipt) return null;
+    if (directive === 'style-src' && policy.styleUnsafeInlineReceipt)
+      return null;
     return 'unsafe_inline';
   }
-  if (source === "'unsafe-eval'" || source === "'wasm-unsafe-eval'") return 'unsafe_eval';
-  if (source === '*' || source === 'http:' || source === 'https:') return 'broad_wildcard';
+  if (source === "'unsafe-eval'" || source === "'wasm-unsafe-eval'")
+    return 'unsafe_eval';
+  if (source === '*' || source === 'http:' || source === 'https:')
+    return 'broad_wildcard';
   if (source.includes('*')) return 'wildcard_source';
   if (source === 'data:' || source === 'blob:') {
     const passive = ['img-src', 'font-src', 'media-src', 'worker-src'];
@@ -239,7 +253,11 @@ function sourceViolation(
     : 'unapproved_origin';
 }
 
-function evaluateHsts(values: string[], policy: HeaderPolicy, v: HeaderViolation[]): void {
+function evaluateHsts(
+  values: string[],
+  policy: HeaderPolicy,
+  v: HeaderViolation[],
+): void {
   const h = 'strict-transport-security';
   if (values.length === 0) {
     v.push({ header: h, reason: 'missing' });
@@ -247,18 +265,24 @@ function evaluateHsts(values: string[], policy: HeaderPolicy, v: HeaderViolation
   }
   const value = values.join(',').toLowerCase();
   const maxAge = /max-age=(\d+)/.exec(value);
-  if (!maxAge || Number(maxAge[1]) <= 0) v.push({ header: h, reason: 'malformed' });
+  if (!maxAge || Number(maxAge[1]) <= 0)
+    v.push({ header: h, reason: 'malformed' });
   if (/\bpreload\b/.test(value) && !policy.hstsPreloadApproved) {
     v.push({ header: h, reason: 'preload_before_domain_approval' });
   }
 }
 
-function evaluateCache(values: string[], r: ObservedResponse, v: HeaderViolation[]): void {
+function evaluateCache(
+  values: string[],
+  r: ObservedResponse,
+  v: HeaderViolation[],
+): void {
   const h = 'cache-control';
   const value = values.join(',').toLowerCase();
   const isError = r.kind === 'client_error' || r.kind === 'server_error';
   if (r.sensitive || isError) {
-    if (!/\bno-store\b/.test(value)) v.push({ header: h, reason: 'missing_no_store' });
+    if (!/\bno-store\b/.test(value))
+      v.push({ header: h, reason: 'missing_no_store' });
   } else if (r.kind === 'service_worker') {
     if (!/\bno-(store|cache)\b/.test(value)) {
       v.push({ header: h, reason: 'service_worker_cacheable' });
@@ -280,7 +304,8 @@ export function evaluateResponseHeaders(
   for (const name of SECURITY_HEADERS) {
     for (const value of get(name)) {
       if (value.trim() === '') v.push({ header: name, reason: 'empty_value' });
-      else if (CONTROL_CHARS.test(value)) v.push({ header: name, reason: 'malformed_value' });
+      else if (CONTROL_CHARS.test(value))
+        v.push({ header: name, reason: 'malformed_value' });
     }
   }
   // A value carrying control characters is never evaluated as if it were valid.
@@ -293,12 +318,15 @@ export function evaluateResponseHeaders(
   }
   evaluateCsp(nonEmpty('content-security-policy'), policy, v);
   evaluateHsts(nonEmpty('strict-transport-security'), policy, v);
-  if (nonEmpty('x-content-type-options').join(',').toLowerCase() !== 'nosniff') {
+  if (
+    nonEmpty('x-content-type-options').join(',').toLowerCase() !== 'nosniff'
+  ) {
     v.push({ header: 'x-content-type-options', reason: 'missing_nosniff' });
   }
   const xfo = nonEmpty('x-frame-options').join(',').toUpperCase();
-  const cspFrames = parseCsp(nonEmpty('content-security-policy').join(';'))
-    .directives.get('frame-ancestors');
+  const cspFrames = parseCsp(
+    nonEmpty('content-security-policy').join(';'),
+  ).directives.get('frame-ancestors');
   if (xfo !== '' && !['DENY', 'SAMEORIGIN'].includes(xfo)) {
     // e.g. `ALLOW-FROM x` or a duplicated value: malformed even if CSP covers framing.
     v.push({ header: 'x-frame-options', reason: 'malformed_value' });
@@ -313,7 +341,9 @@ export function evaluateResponseHeaders(
     v.push({ header: 'permissions-policy', reason: 'missing' });
   }
   evaluateCache(nonEmpty('cache-control'), response, v);
-  return v.length === 0 ? { outcome: 'pass' } : { outcome: 'fail', violations: v };
+  return v.length === 0
+    ? { outcome: 'pass' }
+    : { outcome: 'fail', violations: v };
 }
 
 /** Per-request nonces differ by design; drift compares their presence only. */
@@ -355,7 +385,10 @@ export function compareEnvironmentHeaderSets(
   b: ObservedResponse,
   justificationReceipt?: string,
 ): SecurityHeadersDecision {
-  if (justificationReceipt !== undefined && justificationReceipt.trim() !== '') {
+  if (
+    justificationReceipt !== undefined &&
+    justificationReceipt.trim() !== ''
+  ) {
     return { outcome: 'pass' };
   }
   const la = lower(a.headers);
@@ -371,5 +404,7 @@ export function compareEnvironmentHeaderSets(
     const y = (lb.get(name) ?? []).join('\n');
     if (x !== y) v.push({ header: name, reason: 'environment_drift' });
   }
-  return v.length === 0 ? { outcome: 'pass' } : { outcome: 'fail', violations: v };
+  return v.length === 0
+    ? { outcome: 'pass' }
+    : { outcome: 'fail', violations: v };
 }

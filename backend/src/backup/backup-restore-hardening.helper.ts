@@ -42,7 +42,10 @@ export interface RestoreNotUndoneItem {
   description: string;
   /** Tables named only for the allowlist class; never row data. */
   tables?: string[];
-  remedy: 'RECONCILE_BY_ORIGINAL_IDENTITY' | 'MANUAL_REVIEW' | 'NONE_RETAINED_BY_DESIGN';
+  remedy:
+    | 'RECONCILE_BY_ORIGINAL_IDENTITY'
+    | 'MANUAL_REVIEW'
+    | 'NONE_RETAINED_BY_DESIGN';
 }
 
 /**

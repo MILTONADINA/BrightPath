@@ -10,7 +10,11 @@ import 'reflect-metadata';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { plainToInstance } from 'class-transformer';
-import { getMetadataStorage, validate, type ValidationError } from 'class-validator';
+import {
+  getMetadataStorage,
+  validate,
+  type ValidationError,
+} from 'class-validator';
 import type { ValidationMetadata } from 'class-validator/types/metadata/ValidationMetadata';
 import {
   findFinanceOperationContract,
@@ -37,7 +41,12 @@ import {
 const STRICT = { whitelist: true, forbidNonWhitelisted: true } as const;
 
 function metadataOf(cls: Function): ValidationMetadata[] {
-  return getMetadataStorage().getTargetValidationMetadatas(cls, '', true, false);
+  return getMetadataStorage().getTargetValidationMetadatas(
+    cls,
+    '',
+    true,
+    false,
+  );
 }
 
 function byProperty(cls: Function): Map<string, ValidationMetadata[]> {
@@ -51,29 +60,51 @@ function byProperty(cls: Function): Map<string, ValidationMetadata[]> {
 }
 
 const names = (ms: ValidationMetadata[]) => ms.map((m) => m.name ?? m.type);
-const find = (ms: ValidationMetadata[], name: string) => ms.find((m) => m.name === name);
+const find = (ms: ValidationMetadata[], name: string) =>
+  ms.find((m) => m.name === name);
 
-function flatten(errors: ValidationError[], prefix = ''): Array<{ property: string; constraints: string[] }> {
+function flatten(
+  errors: ValidationError[],
+  prefix = '',
+): Array<{ property: string; constraints: string[] }> {
   return errors.flatMap((e) => [
-    { property: `${prefix}${e.property}`, constraints: Object.keys(e.constraints ?? {}) },
+    {
+      property: `${prefix}${e.property}`,
+      constraints: Object.keys(e.constraints ?? {}),
+    },
     ...flatten(e.children ?? [], `${prefix}${e.property}.`),
   ]);
 }
 
-async function constraintsFor(cls: Function, plain: Record<string, unknown>, property: string) {
-  const errors = flatten(await validate(plainToInstance(cls as new () => object, plain), STRICT));
-  return errors.filter((e) => e.property === property).flatMap((e) => e.constraints);
+async function constraintsFor(
+  cls: Function,
+  plain: Record<string, unknown>,
+  property: string,
+) {
+  const errors = flatten(
+    await validate(plainToInstance(cls as new () => object, plain), STRICT),
+  );
+  return errors
+    .filter((e) => e.property === property)
+    .flatMap((e) => e.constraints);
 }
 
-const requestDtos = financeDtoClasses().filter((d) => metadataOf(d.cls).length > 0);
+const requestDtos = financeDtoClasses().filter(
+  (d) => metadataOf(d.cls).length > 0,
+);
 const routes = financeRoutes();
 
 describe('FR-002 the global pipe refuses unknown and invalid input before any handler', () => {
   it('runs ValidationPipe with whitelist, forbidNonWhitelisted and transform', () => {
     // Feature 53 FR-002/FR-007: the global pipe is BrightPathValidationPipe,
     // a ValidationPipe built from the shared strict options.
-    const setup = readFileSync(path.resolve(FINANCE_COLLECTION_ROOT, '../app-setup.ts'), 'utf8');
-    expect(setup).toMatch(/app\.useGlobalPipes\(new BrightPathValidationPipe\(\)\)/);
+    const setup = readFileSync(
+      path.resolve(FINANCE_COLLECTION_ROOT, '../app-setup.ts'),
+      'utf8',
+    );
+    expect(setup).toMatch(
+      /app\.useGlobalPipes\(new BrightPathValidationPipe\(\)\)/,
+    );
     expect(new BrightPathValidationPipe()).toBeInstanceOf(ValidationPipe);
     expect(BRIGHTPATH_VALIDATION_PIPE_OPTIONS).toMatchObject({
       whitelist: true,
@@ -89,14 +120,18 @@ describe('FR-002 every feature-19 request DTO', () => {
   });
 
   it('is prefixed with the feature name', () => {
-    const unprefixed = requestDtos.map((d) => d.name).filter((n) => !/^Finance/.test(n));
+    const unprefixed = requestDtos
+      .map((d) => d.name)
+      .filter((n) => !/^Finance/.test(n));
     expect(unprefixed).toEqual([]);
   });
 
   it.each(requestDtos.map((d) => [d.name, d.cls] as const))(
     '%s refuses a non-whitelisted property',
     async (_name, cls) => {
-      expect(await constraintsFor(cls, { __forged__: 'x' }, '__forged__')).toContain('whitelistValidation');
+      expect(
+        await constraintsFor(cls, { __forged__: 'x' }, '__forged__'),
+      ).toContain('whitelistValidation');
     },
   );
 
@@ -106,22 +141,36 @@ describe('FR-002 every feature-19 request DTO', () => {
       const problems: string[] = [];
       for (const [prop, ms] of byProperty(cls)) {
         const n = names(ms);
-        const typed = n.some((x) => !['conditionalValidation', 'isDefined', 'isOptional', 'isNotEmpty'].includes(x));
+        const typed = n.some(
+          (x) =>
+            ![
+              'conditionalValidation',
+              'isDefined',
+              'isOptional',
+              'isNotEmpty',
+            ].includes(x),
+        );
         if (!typed) problems.push(`${prop}: no type constraint`);
         const stringLike = n.includes('isString') || n.includes('matches');
         if (stringLike) {
           const bounded =
             n.some((x) => FINANCE_BOUNDED_STRING_VALIDATORS.includes(x)) ||
-            ms.some((m) => m.name === 'matches' && isBoundedPattern(m.constraints?.[0]));
+            ms.some(
+              (m) =>
+                m.name === 'matches' && isBoundedPattern(m.constraints?.[0]),
+            );
           if (!bounded) problems.push(`${prop}: unbounded string`);
         }
-        if (n.includes('isArray') && !n.includes('arrayMaxSize')) problems.push(`${prop}: unbounded array`);
+        if (n.includes('isArray') && !n.includes('arrayMaxSize'))
+          problems.push(`${prop}: unbounded array`);
         if (prop === 'limit') {
           const max = find(ms, 'max')?.constraints?.[0];
           const min = find(ms, 'min')?.constraints?.[0];
           if (!n.includes('isInt')) problems.push('limit: not an integer');
-          if (typeof max !== 'number' || max > FINANCE_PAGE_LIMIT_MAX) problems.push('limit: max above 100');
-          if (typeof min !== 'number' || min < 1) problems.push('limit: min below 1');
+          if (typeof max !== 'number' || max > FINANCE_PAGE_LIMIT_MAX)
+            problems.push('limit: max above 100');
+          if (typeof min !== 'number' || min < 1)
+            problems.push('limit: min below 1');
         }
       }
       expect(problems).toEqual([]);
@@ -139,7 +188,9 @@ describe('FR-002 every feature-19 request DTO', () => {
         expect(Array.isArray(allowed) && allowed.length > 0).toBe(true);
         const bad = 'not-a-member-of-the-closed-vocabulary';
         const value = isIn.each ? [bad] : bad;
-        expect(await constraintsFor(cls, { [prop]: value }, prop)).toContain('isIn');
+        expect(await constraintsFor(cls, { [prop]: value }, prop)).toContain(
+          'isIn',
+        );
       }
     },
   );
@@ -152,8 +203,12 @@ describe('FR-002 every feature-19 request DTO', () => {
         const maxLength = find(ms, 'maxLength');
         if (!maxLength) continue;
         const max = maxLength.constraints?.[0] as number;
-        const value = maxLength.each ? ['a'.repeat(max + 1)] : 'a'.repeat(max + 1);
-        expect(await constraintsFor(cls, { [prop]: value }, prop)).toContain('maxLength');
+        const value = maxLength.each
+          ? ['a'.repeat(max + 1)]
+          : 'a'.repeat(max + 1);
+        expect(await constraintsFor(cls, { [prop]: value }, prop)).toContain(
+          'maxLength',
+        );
       }
     },
   );
@@ -162,7 +217,13 @@ describe('FR-002 every feature-19 request DTO', () => {
     '%s refuses a page size above 100 and below 1',
     async (_name, cls) => {
       if (!byProperty(cls).has('limit')) return;
-      expect(await constraintsFor(cls, { limit: FINANCE_PAGE_LIMIT_MAX + 1 }, 'limit')).toContain('max');
+      expect(
+        await constraintsFor(
+          cls,
+          { limit: FINANCE_PAGE_LIMIT_MAX + 1 },
+          'limit',
+        ),
+      ).toContain('max');
       expect(await constraintsFor(cls, { limit: 0 }, 'limit')).toContain('min');
     },
   );
@@ -173,7 +234,12 @@ describe('FR-002 every feature-19 request DTO', () => {
       for (const [prop, ms] of byProperty(cls)) {
         if (prop !== 'amount' || !find(ms, 'matches')) continue;
         for (const bad of [10.5, '10.5', '10.505', '-1.00', '1e3', '00.10']) {
-          expect({ name, bad, errors: (await constraintsFor(cls, { amount: bad }, 'amount')).length > 0 }).toEqual({
+          expect({
+            name,
+            bad,
+            errors:
+              (await constraintsFor(cls, { amount: bad }, 'amount')).length > 0,
+          }).toEqual({
             name,
             bad,
             errors: true,
@@ -190,7 +256,8 @@ describe('FR-002 every feature-19 route', () => {
       .filter((r) => isFinanceMutationMethod(r.method))
       .filter((r) => {
         const contract = findFinanceOperationContract(r.method, r.path);
-        if (contract?.binding.intent === 'PROVIDER_EVENT_ID') return !r.paramType;
+        if (contract?.binding.intent === 'PROVIDER_EVENT_ID')
+          return !r.paramType;
         return !r.bodyType || metadataOf(r.bodyType).length === 0;
       })
       .map((r) => `${r.file}#${r.handlerName}`);
@@ -199,7 +266,11 @@ describe('FR-002 every feature-19 route', () => {
 
   it('validates every @Query() with a DTO class', () => {
     const missing = routes
-      .filter((r) => r.hasQueryArg && (!r.queryType || metadataOf(r.queryType).length === 0))
+      .filter(
+        (r) =>
+          r.hasQueryArg &&
+          (!r.queryType || metadataOf(r.queryType).length === 0),
+      )
       .map((r) => `${r.file}#${r.handlerName}`);
     expect(missing).toEqual([]);
   });
@@ -221,7 +292,8 @@ describe('FR-002 every feature-19 route', () => {
       }
       const limit = byProperty(r.queryType).get('limit');
       const max = limit ? find(limit, 'max')?.constraints?.[0] : undefined;
-      if (typeof max !== 'number' || max > FINANCE_PAGE_LIMIT_MAX) problems.push(`${r.path}: limit not capped at 100`);
+      if (typeof max !== 'number' || max > FINANCE_PAGE_LIMIT_MAX)
+        problems.push(`${r.path}: limit not capped at 100`);
     }
     expect(problems).toEqual([]);
   });

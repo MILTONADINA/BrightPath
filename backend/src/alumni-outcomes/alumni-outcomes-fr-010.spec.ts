@@ -31,24 +31,28 @@ const INPUT = {
 describe('FR-010 versioned per-regulator schemas', () => {
   it('no regulator schema is approved yet (NITA is only a candidate)', () => {
     expect(APPROVED_REGULATOR_SCHEMAS).toEqual([]);
-    expect(regulatorRejections({ ...INPUT, regulator: 'NITA', schema_regulator: 'NITA' })).toEqual([
-      'SCHEMA_NOT_APPROVED',
-    ]);
+    expect(
+      regulatorRejections({
+        ...INPUT,
+        regulator: 'NITA',
+        schema_regulator: 'NITA',
+      }),
+    ).toEqual(['SCHEMA_NOT_APPROVED']);
   });
 
   it('a NITA-shaped dataset sent to another regulator is rejected', () => {
-    expect(regulatorRejections({ ...INPUT, schema_regulator: 'NITA' }, [SCHEMA])).toContain(
-      'SCHEMA_REGULATOR_MISMATCH',
-    );
+    expect(
+      regulatorRejections({ ...INPUT, schema_regulator: 'NITA' }, [SCHEMA]),
+    ).toContain('SCHEMA_REGULATOR_MISMATCH');
   });
 
   it('a non-current version, wrong authority or extra field is rejected', () => {
-    expect(regulatorRejections(INPUT, [{ ...SCHEMA, current: false }])).toEqual([
-      'SCHEMA_VERSION_NOT_CURRENT',
-    ]);
-    expect(regulatorRejections({ ...INPUT, authority_ref: 'X' }, [SCHEMA])).toEqual([
-      'AUTHORITY_MISMATCH',
-    ]);
+    expect(regulatorRejections(INPUT, [{ ...SCHEMA, current: false }])).toEqual(
+      ['SCHEMA_VERSION_NOT_CURRENT'],
+    );
+    expect(
+      regulatorRejections({ ...INPUT, authority_ref: 'X' }, [SCHEMA]),
+    ).toEqual(['AUTHORITY_MISMATCH']);
     expect(
       regulatorRejections({ ...INPUT, dataset_fields: ['salary'] }, [SCHEMA]),
     ).toEqual(['FIELDS_OUTSIDE_MINIMUM_DATASET']);
@@ -57,14 +61,23 @@ describe('FR-010 versioned per-regulator schemas', () => {
 
   it('the service refuses before any write while no schema is approved', async () => {
     const prisma = {
-      alumni_regulator_submissions: { findFirst: jest.fn().mockResolvedValue(null) },
+      alumni_regulator_submissions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       alumni_outcome_cohorts: { findFirst: jest.fn() },
       $transaction: jest.fn(),
     };
     const service = new AlumniRegulatorSubmissionsService(prisma as never);
     await expect(
-      service.submit(CTX, { organization_id: 'o-1', intent_id: 'i-1', cohort_id: 'c-1', ...INPUT }),
-    ).rejects.toMatchObject({ code: ErrorCode.ALUMNI_REGULATOR_SCHEMA_MISMATCH });
+      service.submit(CTX, {
+        organization_id: 'o-1',
+        intent_id: 'i-1',
+        cohort_id: 'c-1',
+        ...INPUT,
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.ALUMNI_REGULATOR_SCHEMA_MISMATCH,
+    });
     expect(prisma.alumni_outcome_cohorts.findFirst).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -72,14 +85,27 @@ describe('FR-010 versioned per-regulator schemas', () => {
   it('a correction appends a retained receipt and never edits the submission', async () => {
     const tx = {
       alumni_regulator_correction_receipts: {
-        create: jest.fn().mockResolvedValue({ id: 'r-1', submission_id: 's-1', receipt_ref: 'RCPT' }),
+        create: jest
+          .fn()
+          .mockResolvedValue({
+            id: 'r-1',
+            submission_id: 's-1',
+            receipt_ref: 'RCPT',
+          }),
       },
-      alumni_regulator_submissions: { update: jest.fn(), updateMany: jest.fn() },
+      alumni_regulator_submissions: {
+        update: jest.fn(),
+        updateMany: jest.fn(),
+      },
       audit_logs: { create: jest.fn() },
     };
     const prisma = {
-      alumni_regulator_correction_receipts: { findFirst: jest.fn().mockResolvedValue(null) },
-      alumni_regulator_submissions: { findFirst: jest.fn().mockResolvedValue({ id: 's-1' }) },
+      alumni_regulator_correction_receipts: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      alumni_regulator_submissions: {
+        findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
+      },
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     };
     const service = new AlumniRegulatorSubmissionsService(prisma as never);
@@ -90,9 +116,15 @@ describe('FR-010 versioned per-regulator schemas', () => {
       receipt_ref: 'RCPT',
       correction_digest: 'a'.repeat(64),
     });
-    expect(res).toEqual({ id: 'r-1', submission_id: 's-1', receipt_ref: 'RCPT' });
+    expect(res).toEqual({
+      id: 'r-1',
+      submission_id: 's-1',
+      receipt_ref: 'RCPT',
+    });
     expect(tx.alumni_regulator_submissions.update).not.toHaveBeenCalled();
     expect(tx.alumni_regulator_submissions.updateMany).not.toHaveBeenCalled();
-    expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe('alumni.regulator.corrected');
+    expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe(
+      'alumni.regulator.corrected',
+    );
   });
 });

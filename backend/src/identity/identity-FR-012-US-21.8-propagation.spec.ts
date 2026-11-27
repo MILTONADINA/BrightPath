@@ -46,11 +46,7 @@ interface Rel {
   effective_to: Date | null;
 }
 
-function rel(
-  learner: string,
-  purpose: string,
-  over: Partial<Rel> = {},
-): Rel {
+function rel(learner: string, purpose: string, over: Partial<Rel> = {}): Rel {
   return {
     id: `${learner}:${purpose}`,
     tenant_id: T,
@@ -146,7 +142,8 @@ const BOTH_PURPOSES = [
 describe('FR-012 / US-21.8 relationship propagation', () => {
   const saved = process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV];
   afterEach(() => {
-    if (saved === undefined) delete process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV];
+    if (saved === undefined)
+      delete process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV];
     else process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV] = saved;
   });
 
@@ -199,16 +196,19 @@ describe('FR-012 / US-21.8 relationship propagation', () => {
       ['other school', { organization_id: OTHER_ORG }],
       ['other tenant', { tenant_id: '00000000-0000-4000-8000-0000000000b2' }],
       ['other party', { party_id: '99999999-9999-4999-8999-999999999999' }],
-    ])('a %s guardian relationship for A is denied at the next request', async (_label, over) => {
-      const h = harness([
-        rel(LEARNER_A, 'guardian', over as Partial<Rel>),
-        rel(LEARNER_B, 'guardian'),
-      ]);
-      const out = await h.children();
-      expect(out.children).toEqual([LEARNER_B]);
-      expect(out.linked).toEqual([LEARNER_B]);
-      expect(out.active).toEqual([LEARNER_B]);
-    });
+    ])(
+      'a %s guardian relationship for A is denied at the next request',
+      async (_label, over) => {
+        const h = harness([
+          rel(LEARNER_A, 'guardian', over as Partial<Rel>),
+          rel(LEARNER_B, 'guardian'),
+        ]);
+        const out = await h.children();
+        expect(out.children).toEqual([LEARNER_B]);
+        expect(out.linked).toEqual([LEARNER_B]);
+        expect(out.active).toEqual([LEARNER_B]);
+      },
+    );
 
     it('a narrowed relationship inside its interval stays live', async () => {
       const h = harness([
@@ -227,14 +227,19 @@ describe('FR-012 / US-21.8 relationship propagation', () => {
 
     it('no relationship rows at all: every path is empty (deny by default)', async () => {
       const h = harness([]);
-      expect(await h.children()).toEqual({ children: [], linked: [], active: [] });
+      expect(await h.children()).toEqual({
+        children: [],
+        linked: [],
+        active: [],
+      });
       expect(await h.payments()).toEqual([]);
     });
 
     it('queries carry tenant AND school predicates', async () => {
       const h = harness(BOTH_PURPOSES);
       await h.children();
-      const where = h.prisma.learner_relationships.findMany.mock.calls[0][0].where;
+      const where =
+        h.prisma.learner_relationships.findMany.mock.calls[0][0].where;
       expect(where.tenant_id).toBe(T);
       expect(where.organization_id).toEqual({ in: [ORG] });
       expect(where.purpose).toBe('guardian');
@@ -245,7 +250,8 @@ describe('FR-012 / US-21.8 relationship propagation', () => {
     it.each([undefined, '', 'true', '1', 'ON', 'yes'])(
       'value %p leaves the legacy path unchanged and never reads learner_relationships',
       async (value) => {
-        if (value === undefined) delete process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV];
+        if (value === undefined)
+          delete process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV];
         else process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV] = value;
         expect(identityRelationshipsEnabled()).toBe(false);
         const h = harness([rel(LEARNER_A, 'guardian', { state: 'revoked' })]);
@@ -263,8 +269,14 @@ describe('FR-012 / US-21.8 relationship propagation', () => {
     );
 
     it('only the server environment is an input to the flag', () => {
-      expect(identityRelationshipsEnabled({ [IDENTITY_RELATIONSHIPS_FLAG_ENV]: 'on' })).toBe(true);
-      expect(identityRelationshipsEnabled({ 'x-identity-relationships': 'on' })).toBe(false);
+      expect(
+        identityRelationshipsEnabled({
+          [IDENTITY_RELATIONSHIPS_FLAG_ENV]: 'on',
+        }),
+      ).toBe(true);
+      expect(
+        identityRelationshipsEnabled({ 'x-identity-relationships': 'on' }),
+      ).toBe(false);
       expect(identityRelationshipsEnabled({})).toBe(false);
     });
   });
@@ -334,7 +346,8 @@ describe('FR-012 / US-21.8 relationship propagation', () => {
       });
       expect(cmp.legacy_only).toEqual([LEARNER_A]);
       expect(cmp.live_only).toEqual([]);
-      const legacyWhere = h.prisma.student_guardians.findMany.mock.calls[0][0].where;
+      const legacyWhere =
+        h.prisma.student_guardians.findMany.mock.calls[0][0].where;
       expect(legacyWhere.tenant_id).toBe(T);
       expect(legacyWhere.students.organization_id).toEqual({ in: [ORG] });
     });

@@ -8,7 +8,12 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -49,21 +54,39 @@ export class AuditVerifyController {
 
   @Post()
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.OWNER,
+    UserRole.PLATFORM_ADMIN,
+  )
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Verify an export manifest or a live chain range' })
   @ApiResponse({
     status: 200,
-    description: '{ status: VERIFIED } or { status: BROKEN, sequence, break_class }',
+    description:
+      '{ status: VERIFIED } or { status: BROKEN, sequence, break_class }',
   })
-  @ApiResponse({ status: 403, description: 'AUDIT.EXPORT.NOT_AUTHORIZED (identity-opaque)' })
-  async verify(@Body() dto: SecurityAuditVerifyDto, @Req() req: SecurityAuditRequest) {
-    const actor = await resolveSecurityAuditActor(this.prisma, this.capabilities, req, {
-      operation: 'VERIFY',
-      capability: SECURITY_AUDIT_CAPABILITIES.VERIFY,
-      requestedTenantId: dto.tenant_id,
-      route: 'POST /audit-logs/verify',
-    });
+  @ApiResponse({
+    status: 403,
+    description: 'AUDIT.EXPORT.NOT_AUTHORIZED (identity-opaque)',
+  })
+  async verify(
+    @Body() dto: SecurityAuditVerifyDto,
+    @Req() req: SecurityAuditRequest,
+  ) {
+    const actor = await resolveSecurityAuditActor(
+      this.prisma,
+      this.capabilities,
+      req,
+      {
+        operation: 'VERIFY',
+        capability: SECURITY_AUDIT_CAPABILITIES.VERIFY,
+        requestedTenantId: dto.tenant_id,
+        route: 'POST /audit-logs/verify',
+      },
+    );
     await writeAuditDisclosureReceipt(this.prisma, {
       tenantId: actor.tenantId,
       actorId: actor.userId,

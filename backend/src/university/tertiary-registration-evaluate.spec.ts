@@ -229,17 +229,24 @@ describe('FR-004 / US-88.3 evaluate from the live snapshot: each predicate mutat
   });
 
   it.each([
-    ['membership', (h: Harness) => (first(h, 'students').current_status = 'suspended')],
+    [
+      'membership',
+      (h: Harness) => (first(h, 'students').current_status = 'suspended'),
+    ],
     [
       'window',
       (h: Harness) =>
         (first(h, 'tertiary_academic_period_versions').registration_end =
           new Date('2020-02-01')),
     ],
-    ['prerequisite', (h: Harness) => (h.tables.tertiary_achievement_evidence.length = 0)],
+    [
+      'prerequisite',
+      (h: Harness) => (h.tables.tertiary_achievement_evidence.length = 0),
+    ],
     [
       'corequisite',
-      (h: Harness) => (h.tables.tertiary_course_versions[1].corequisites = ['CHM101']),
+      (h: Harness) =>
+        (h.tables.tertiary_course_versions[1].corequisites = ['CHM101']),
     ],
     [
       'load',
@@ -256,7 +263,10 @@ describe('FR-004 / US-88.3 evaluate from the live snapshot: each predicate mutat
           '2026-11-10T09:00:00Z',
         )),
     ],
-    ['authority', (h: Harness) => (first(h, 'students').organization_id = OTHER_SCHOOL)],
+    [
+      'authority',
+      (h: Harness) => (first(h, 'students').organization_id = OTHER_SCHOOL),
+    ],
     [
       'repeat',
       (h: Harness) =>
@@ -298,8 +308,14 @@ describe('FR-004 stale or unauthorised accommodation refuses only the claimed of
     ['expired (stale)', { expires_at: new Date('2020-01-01T00:00:00Z') }],
     ['consumed (stale)', { consumed_aggregate_id: 'aggregate-9' }],
     ['revoked (stale)', { status: 'revoked' }],
-    ['pending (stale)', { status: 'pending', approved_by: null, approved_at: null }],
-    ['approved by another authority (unauthorised)', { authority: 'class_teacher' }],
+    [
+      'pending (stale)',
+      { status: 'pending', approved_by: null, approved_at: null },
+    ],
+    [
+      'approved by another authority (unauthorised)',
+      { authority: 'class_teacher' },
+    ],
     ['bound to another offering', { offering_id: OFF_B }],
     ['bound to another learner', { student_id: OTHER_LEARNER }],
     ['bound to another school', { organization_id: OTHER_SCHOOL }],
@@ -319,7 +335,9 @@ describe('FR-004 stale or unauthorised accommodation refuses only the claimed of
   it('FR-004 a policy that names no accommodation authority refuses every claim (unauthorised)', async () => {
     const h = await setup();
     first(h, 'tertiary_registration_policies').accommodation_authority = null;
-    const a = (await h.evaluate()).offerings.find((o) => o.offering_id === OFF_A);
+    const a = (await h.evaluate()).offerings.find(
+      (o) => o.offering_id === OFF_A,
+    );
     expect(a?.failing).toEqual(['accommodation']);
   });
 
@@ -330,7 +348,9 @@ describe('FR-004 stale or unauthorised accommodation refuses only the claimed of
       version: 2,
       effective_from: new Date('2021-01-01'),
     });
-    const a = (await h.evaluate()).offerings.find((o) => o.offering_id === OFF_A);
+    const a = (await h.evaluate()).offerings.find(
+      (o) => o.offering_id === OFF_A,
+    );
     expect(a?.failing).toEqual(['accommodation']);
   });
 
@@ -342,11 +362,13 @@ describe('FR-004 stale or unauthorised accommodation refuses only the claimed of
         { offering_id: OFF_A, accommodation_id: ACC },
       ],
     });
-    expect(doubled.offerings.find((o) => o.offering_id === OFF_A)?.failing).toEqual([
-      'accommodation',
-    ]);
+    expect(
+      doubled.offerings.find((o) => o.offering_id === OFF_A)?.failing,
+    ).toEqual(['accommodation']);
     first(h, 'tertiary_registration_accommodations').status = 'revoked';
-    expect((await h.evaluate({ accommodations: undefined })).eligible).toBe(true);
+    expect((await h.evaluate({ accommodations: undefined })).eligible).toBe(
+      true,
+    );
   });
 
   it('FR-004 a claim naming an offering that is not requested is a coded refusal', async () => {
@@ -415,7 +437,10 @@ describe('FR-003 effective window and explicit scope on evaluate', () => {
   it('FR-003 reads a learner from another tenant as not found', async () => {
     const h = await setup();
     await expect(
-      h.evaluate({}, universityTestRequest('tenant-2', 'registrar-1', 'registrar')),
+      h.evaluate(
+        {},
+        universityTestRequest('tenant-2', 'registrar-1', 'registrar'),
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 

@@ -125,7 +125,9 @@ it('BP-BLUEPRINT-0495-001 BP-BLUEPRINT-0495-AC-001: Changing institution type en
     'tvet.competency.job.run',
     'institution_model.discovery.list',
   ]) {
-    await expect(controller.operationAccess(req, leaf, op)).resolves.toMatchObject({
+    await expect(
+      controller.operationAccess(req, leaf, op),
+    ).resolves.toMatchObject({
       operation: op,
       allowed: false,
     });

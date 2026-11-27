@@ -40,7 +40,9 @@ export class FakeDomainProof implements DomainProofPort {
   async observe(
     subject: DomainClaimSubject & { challengeRef: string },
   ): Promise<DomainProofObservation> {
-    const record = this.issued.find((c) => c.challenge_ref === subject.challengeRef);
+    const record = this.issued.find(
+      (c) => c.challenge_ref === subject.challengeRef,
+    );
     const base: DomainProofObservation = {
       status: record ? 'proven' : 'absent',
       challenge_ref: subject.challengeRef,
@@ -56,7 +58,9 @@ export class FakeDomainProof implements DomainProofPort {
     return { ...base, ...(override ?? {}) };
   }
 
-  async withdraw(subject: DomainClaimSubject & { challengeRef: string | null }): Promise<void> {
+  async withdraw(
+    subject: DomainClaimSubject & { challengeRef: string | null },
+  ): Promise<void> {
     this.withdrawn.push(subject.claimId);
   }
 }

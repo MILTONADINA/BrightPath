@@ -1,4 +1,8 @@
-import { processClaimedJob, emptySummary, ISSUANCE_STUCK_THRESHOLD_SECONDS } from './cohort-export-worker.helper';
+import {
+  processClaimedJob,
+  emptySummary,
+  ISSUANCE_STUCK_THRESHOLD_SECONDS,
+} from './cohort-export-worker.helper';
 import { issueVerifiedDocument } from './cohort-export-official-issue.helper';
 
 jest.mock('./cohort-export-official-issue.helper', () => ({
@@ -18,10 +22,19 @@ function run(job: object, runnerState: string, issued: object) {
   };
   const summary = emptySummary();
   const claimed = {
-    id: 'e1', tenant_id: 't1', organization_id: 'o1', requester_id: 'u1', purpose: 'p',
-    state: 'REQUESTED', official_document: true, state_changed_at: now, ...job,
+    id: 'e1',
+    tenant_id: 't1',
+    organization_id: 'o1',
+    requester_id: 'u1',
+    purpose: 'p',
+    state: 'REQUESTED',
+    official_document: true,
+    state_changed_at: now,
+    ...job,
   };
-  return processClaimedJob(deps as never, claimed as never, now, summary).then(() => ({ summary, deps }));
+  return processClaimedJob(deps as never, claimed as never, now, summary).then(
+    () => ({ summary, deps }),
+  );
 }
 
 describe('processClaimedJob official issuance outcomes', () => {
@@ -39,15 +52,26 @@ describe('processClaimedJob official issuance outcomes', () => {
   });
 
   it('flags a document stuck in VERIFIED past the threshold and tallies it as verified', async () => {
-    const old = new Date(now.getTime() - (ISSUANCE_STUCK_THRESHOLD_SECONDS + 10) * 1000);
-    const { summary, deps } = await run({ state: 'VERIFIED', state_changed_at: old }, 'VERIFIED', { state: 'VERIFIED', refusal: 'NO_KEY' });
+    const old = new Date(
+      now.getTime() - (ISSUANCE_STUCK_THRESHOLD_SECONDS + 10) * 1000,
+    );
+    const { summary, deps } = await run(
+      { state: 'VERIFIED', state_changed_at: old },
+      'VERIFIED',
+      { state: 'VERIFIED', refusal: 'NO_KEY' },
+    );
     expect(summary).toMatchObject({ issuance_stuck: 1, verified: 1 });
     expect(deps.runner.runOnce).not.toHaveBeenCalled();
-    expect(deps.logger.warn).toHaveBeenCalledWith(expect.stringContaining('NO_KEY'));
+    expect(deps.logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('NO_KEY'),
+    );
   });
 
   it('does not flag a freshly verified document', async () => {
-    const { summary, deps } = await run({}, 'VERIFIED', { state: 'VERIFIED', refusal: 'NO_KEY' });
+    const { summary, deps } = await run({}, 'VERIFIED', {
+      state: 'VERIFIED',
+      refusal: 'NO_KEY',
+    });
     expect(summary.issuance_stuck).toBe(0);
     expect(deps.logger.warn).not.toHaveBeenCalled();
     expect(summary.verified).toBe(1);

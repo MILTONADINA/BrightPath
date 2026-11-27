@@ -1,4 +1,10 @@
-import { CanActivate, ExecutionContext, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { Request } from 'express';
 import { inboundCallbackSeparation } from '../common/graph-provider-webhook-delivery-policy-helper';
 
@@ -19,12 +25,36 @@ import { inboundCallbackSeparation } from '../common/graph-provider-webhook-deli
  * route-scan) with the provider secret variables its verifier may read.
  */
 export const INBOUND_PROVIDER_CALLBACK_ENDPOINTS = [
-  { name: 'mpesa-webhook', kind: 'edge-function', providerSecrets: [] as string[] },
-  { name: 'mtn-webhook', kind: 'edge-function', providerSecrets: ['MTN_API_KEY', 'MTN_API_USER', 'MTN_SUBSCRIPTION_KEY'] },
-  { name: 'airtel-webhook', kind: 'edge-function', providerSecrets: ['AIRTEL_WEBHOOK_SECRET'] },
-  { name: 'stripe-webhook', kind: 'edge-function', providerSecrets: ['STRIPE_WEBHOOK_SECRET', 'STRIPE_SECRET_KEY'] },
-  { name: 'whatsapp-webhook', kind: 'edge-function', providerSecrets: ['WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN'] },
-  { name: 'POST /internal/mobile-money/settle', kind: 'nestjs', providerSecrets: [] as string[] },
+  {
+    name: 'mpesa-webhook',
+    kind: 'edge-function',
+    providerSecrets: [] as string[],
+  },
+  {
+    name: 'mtn-webhook',
+    kind: 'edge-function',
+    providerSecrets: ['MTN_API_KEY', 'MTN_API_USER', 'MTN_SUBSCRIPTION_KEY'],
+  },
+  {
+    name: 'airtel-webhook',
+    kind: 'edge-function',
+    providerSecrets: ['AIRTEL_WEBHOOK_SECRET'],
+  },
+  {
+    name: 'stripe-webhook',
+    kind: 'edge-function',
+    providerSecrets: ['STRIPE_WEBHOOK_SECRET', 'STRIPE_SECRET_KEY'],
+  },
+  {
+    name: 'whatsapp-webhook',
+    kind: 'edge-function',
+    providerSecrets: ['WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN'],
+  },
+  {
+    name: 'POST /internal/mobile-money/settle',
+    kind: 'nestjs',
+    providerSecrets: [] as string[],
+  },
 ] as const;
 
 /**
@@ -35,13 +65,18 @@ export const INBOUND_PROVIDER_CALLBACK_ENDPOINTS = [
  */
 @Injectable()
 export class InboundProviderCallbackSeparationGuard implements CanActivate {
-  private readonly logger = new Logger(InboundProviderCallbackSeparationGuard.name);
+  private readonly logger = new Logger(
+    InboundProviderCallbackSeparationGuard.name,
+  );
 
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<Request>();
     const decision = inboundCallbackSeparation(req.headers ?? {});
     if (decision.accept) return true;
     this.logger.warn(`inbound callback refused reason=${decision.reason}`);
-    throw new UnauthorizedException({ statusCode: 401, message: 'Unauthorized' });
+    throw new UnauthorizedException({
+      statusCode: 401,
+      message: 'Unauthorized',
+    });
   }
 }

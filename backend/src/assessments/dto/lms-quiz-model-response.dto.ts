@@ -47,7 +47,8 @@ export class LmsQuizVersionViewDto {
   @ApiProperty({ format: 'uuid' }) quiz_id!: string;
   @ApiProperty() version_no!: number;
   @ApiProperty({
-    description: 'Stored question order: { question_id, question_version } entries',
+    description:
+      'Stored question order: { question_id, question_version } entries',
     type: 'array',
     items: { type: 'object', additionalProperties: true },
   })

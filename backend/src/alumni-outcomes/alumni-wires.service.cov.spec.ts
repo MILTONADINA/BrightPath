@@ -3,7 +3,11 @@ import { DomainException } from '../common/errors/domain.exception';
 import { AlumniWiresService } from './alumni-wires.service';
 import { requestDigest } from './alumni-outcomes-intent.helper';
 
-const ctx = { tenantId: 'tenant-1', organizationId: 'school-1', actorId: 'actor-1' };
+const ctx = {
+  tenantId: 'tenant-1',
+  organizationId: 'school-1',
+  actorId: 'actor-1',
+};
 const request = {
   country_code: 'not-a-code',
   currency: 'USD',
@@ -26,7 +30,8 @@ function row(state: string) {
 
 describe('AlumniWiresService edges', () => {
   it('records a denial, replays it, and reconciles a non-denied attempt', async () => {
-    const findFirst = jest.fn()
+    const findFirst = jest
+      .fn()
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(row('DENIED'))
       .mockResolvedValueOnce(row('INDETERMINATE'));
@@ -34,16 +39,26 @@ describe('AlumniWiresService edges', () => {
     const prisma = {
       alumni_wire_attempts: { findFirst },
       alumni_wire_prerequisites: { findFirst: jest.fn() },
-      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn({
-        alumni_wire_attempts: { create },
-        audit_logs: { create: jest.fn() },
-      })),
+      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) =>
+        fn({
+          alumni_wire_attempts: { create },
+          audit_logs: { create: jest.fn() },
+        }),
+      ),
     };
     const service = new AlumniWiresService(prisma as never);
-    const dto = { ...request, intent_id: 'idem-test-1', organization_id: 'school-1' } as never;
-    await expect(service.initiate(ctx, dto)).rejects.toBeInstanceOf(DomainException);
+    const dto = {
+      ...request,
+      intent_id: 'idem-test-1',
+      organization_id: 'school-1',
+    } as never;
+    await expect(service.initiate(ctx, dto)).rejects.toBeInstanceOf(
+      DomainException,
+    );
     expect(prisma.alumni_wire_prerequisites.findFirst).not.toHaveBeenCalled();
-    await expect(service.initiate(ctx, dto)).rejects.toBeInstanceOf(DomainException);
+    await expect(service.initiate(ctx, dto)).rejects.toBeInstanceOf(
+      DomainException,
+    );
     await expect(service.reconcile(ctx, 'idem-test-1')).resolves.toMatchObject({
       state: 'INDETERMINATE',
       amount_minor: '100',
@@ -55,41 +70,81 @@ describe('AlumniWiresService edges', () => {
     const findFirst = jest.fn().mockResolvedValue(null);
     const prisma = {
       alumni_wire_attempts: { findFirst },
-      alumni_wire_prerequisites: { findFirst: jest.fn().mockResolvedValue(null) },
-      $transaction: jest.fn()
+      alumni_wire_prerequisites: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      $transaction: jest
+        .fn()
         .mockRejectedValueOnce(new Error('db down'))
-        .mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' })),
+        .mockRejectedValueOnce(
+          new Prisma.PrismaClientKnownRequestError('dup', {
+            code: 'P2002',
+            clientVersion: 'test',
+          }),
+        ),
     };
     const service = new AlumniWiresService(prisma as never);
     const dto = {
-      country_code: 'KE', currency: 'KES', amount_minor: '100',
-      intent_id: 'idem-test-1', organization_id: 'school-1',
+      country_code: 'KE',
+      currency: 'KES',
+      amount_minor: '100',
+      intent_id: 'idem-test-1',
+      organization_id: 'school-1',
     } as never;
     await expect(service.initiate(ctx, dto)).rejects.toThrow('db down');
-    await expect(service.initiate(ctx, dto)).rejects.toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
+    await expect(service.initiate(ctx, dto)).rejects.toBeInstanceOf(
+      Prisma.PrismaClientKnownRequestError,
+    );
     expect(prisma.alumni_wire_prerequisites.findFirst).toHaveBeenCalledWith({
-      where: expect.objectContaining({ tenant_id: 'tenant-1', organization_id: 'school-1', country_code: 'KE' }),
+      where: expect.objectContaining({
+        tenant_id: 'tenant-1',
+        organization_id: 'school-1',
+        country_code: 'KE',
+      }),
       orderBy: { verified_at: 'desc' },
     });
-    await expect(service.reconcile(ctx, 'missing')).rejects.toBeInstanceOf(DomainException);
+    await expect(service.reconcile(ctx, 'missing')).rejects.toBeInstanceOf(
+      DomainException,
+    );
   });
 
   it('returns the raced row when the unique insert loses', async () => {
     const raced = {
       ...row('INDETERMINATE'),
-      request_digest: requestDigest({ country_code: 'KE', currency: 'USD', amount_minor: '100' }),
+      request_digest: requestDigest({
+        country_code: 'KE',
+        currency: 'USD',
+        amount_minor: '100',
+      }),
     };
-    const findFirst = jest.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(raced);
+    const findFirst = jest
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(raced);
     const prisma = {
       alumni_wire_attempts: { findFirst },
-      alumni_wire_prerequisites: { findFirst: jest.fn().mockResolvedValue(null) },
-      $transaction: jest.fn().mockRejectedValue(new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' })),
+      alumni_wire_prerequisites: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      $transaction: jest
+        .fn()
+        .mockRejectedValue(
+          new Prisma.PrismaClientKnownRequestError('dup', {
+            code: 'P2002',
+            clientVersion: 'test',
+          }),
+        ),
     };
     const service = new AlumniWiresService(prisma as never);
     const dto = {
-      country_code: 'KE', currency: 'USD', amount_minor: '100',
-      intent_id: 'idem-test-1', organization_id: 'school-1',
+      country_code: 'KE',
+      currency: 'USD',
+      amount_minor: '100',
+      intent_id: 'idem-test-1',
+      organization_id: 'school-1',
     } as never;
-    await expect(service.initiate(ctx, dto)).resolves.toMatchObject({ state: 'INDETERMINATE' });
+    await expect(service.initiate(ctx, dto)).resolves.toMatchObject({
+      state: 'INDETERMINATE',
+    });
   });
 });

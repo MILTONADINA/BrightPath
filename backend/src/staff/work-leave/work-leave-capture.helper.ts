@@ -63,13 +63,27 @@ async function admit(
   staffId: string,
 ): Promise<Admitted> {
   const scope = await requireGrant(deps, actor, CHANNEL_CAPABILITY[channel]);
-  const staff = await findStaffInScope(deps.prisma, actor.tenantId, staffId, scope);
+  const staff = await findStaffInScope(
+    deps.prisma,
+    actor.tenantId,
+    staffId,
+    scope,
+  );
   const setting = await deps.prisma.capture_capabilities.findFirst({
-    where: { tenant_id: actor.tenantId, organization_id: staff.organization_id, channel },
+    where: {
+      tenant_id: actor.tenantId,
+      organization_id: staff.organization_id,
+      channel,
+    },
   });
   if (!setting || !captureAdmission(channel, setting).ok) {
     // Signal `unresolved time capture or unauthorized monitoring`.
-    return refuse(deps, actor, `time.capture.${channel.toLowerCase()}`, ErrorCode.WORK_LEAVE_CAPTURE_NOT_ADMITTED);
+    return refuse(
+      deps,
+      actor,
+      `time.capture.${channel.toLowerCase()}`,
+      ErrorCode.WORK_LEAVE_CAPTURE_NOT_ADMITTED,
+    );
   }
   return { staff, capabilityId: setting.id };
 }
@@ -80,7 +94,11 @@ async function persistTrusted(
   channel: ObservationSource,
   admitted: Admitted,
   body: { intent_id: string; direction: string; work_date: string },
-  extra: { ref: string | null; nonce: string | null; deviceTime: string | null },
+  extra: {
+    ref: string | null;
+    nonce: string | null;
+    deviceTime: string | null;
+  },
   digest: string,
 ) {
   const now = new Date();
@@ -99,7 +117,9 @@ async function persistTrusted(
           uncertainty_seconds: 0,
           state: 'ACCEPTED',
           device_or_card_ref: extra.ref,
-          device_skew_ms: extra.deviceTime ? now.getTime() - new Date(extra.deviceTime).getTime() : null,
+          device_skew_ms: extra.deviceTime
+            ? now.getTime() - new Date(extra.deviceTime).getTime()
+            : null,
           capture_nonce: extra.nonce,
           capture_capability_id: admitted.capabilityId,
           entered_by: actor.actorUserId,
@@ -108,14 +128,22 @@ async function persistTrusted(
         },
       });
       await deps.audit.logAwait(
-        { tenantId: actor.tenantId, userId: actor.actorUserId, action: 'CREATE', resourceType: 'time.observation.recorded', resourceId: row.id, schoolId: admitted.staff.organization_id },
+        {
+          tenantId: actor.tenantId,
+          userId: actor.actorUserId,
+          action: 'CREATE',
+          resourceType: 'time.observation.recorded',
+          resourceId: row.id,
+          schoolId: admitted.staff.organization_id,
+        },
         { tx },
       );
       return projectObservation(row);
     });
   } catch (error) {
     // The nonce/read id was consumed concurrently: a replay, never a second event.
-    if (isUniqueViolation(error)) return untrusted(deps, actor, channel, 'UNTRUSTED_REPLAY');
+    if (isUniqueViolation(error))
+      return untrusted(deps, actor, channel, 'UNTRUSTED_REPLAY');
     throw error;
   }
 }
@@ -126,10 +154,20 @@ function untrusted(
   channel: ObservationSource,
   trust: CaptureTrust,
 ): Promise<never> {
-  return refuse(deps, actor, `time.capture.${channel.toLowerCase()}.${trust.toLowerCase()}`, ErrorCode.WORK_LEAVE_CAPTURE_UNTRUSTED);
+  return refuse(
+    deps,
+    actor,
+    `time.capture.${channel.toLowerCase()}.${trust.toLowerCase()}`,
+    ErrorCode.WORK_LEAVE_CAPTURE_UNTRUSTED,
+  );
 }
 
-async function replayed(deps: WorkLeaveFullDeps, actor: WorkLeaveActor, intentId: string, digest: string) {
+async function replayed(
+  deps: WorkLeaveFullDeps,
+  actor: WorkLeaveActor,
+  intentId: string,
+  digest: string,
+) {
   const prior = await deps.prisma.time_observations.findFirst({
     where: { tenant_id: actor.tenantId, intent_id: intentId },
   });
@@ -138,7 +176,12 @@ async function replayed(deps: WorkLeaveFullDeps, actor: WorkLeaveActor, intentId
   return projectObservation(prior);
 }
 
-async function nonceUsed(deps: WorkLeaveFullDeps, tenantId: string, source: ObservationSource, nonce: string) {
+async function nonceUsed(
+  deps: WorkLeaveFullDeps,
+  tenantId: string,
+  source: ObservationSource,
+  nonce: string,
+) {
   const hit = await deps.prisma.time_observations.findFirst({
     where: { tenant_id: tenantId, source, capture_nonce: nonce },
     select: { id: true },
@@ -146,36 +189,78 @@ async function nonceUsed(deps: WorkLeaveFullDeps, tenantId: string, source: Obse
   return !!hit;
 }
 
-export async function recordQrObservation(deps: WorkLeaveFullDeps, actor: WorkLeaveActor, body: WorkLeaveQrObservationDto) {
+export async function recordQrObservation(
+  deps: WorkLeaveFullDeps,
+  actor: WorkLeaveActor,
+  body: WorkLeaveQrObservationDto,
+) {
   const admitted = await admit(deps, actor, 'QR', body.staff_id);
   const digest = requestDigest(body);
   const prior = await replayed(deps, actor, body.intent_id, digest);
   if (prior) return prior;
-  const binding = await deps.ports.qr.binding(actor.tenantId, admitted.staff.organization_id, body.device_id);
+  const binding = await deps.ports.qr.binding(
+    actor.tenantId,
+    admitted.staff.organization_id,
+    body.device_id,
+  );
   const trust = verifyQrCapture({
-    nonceAlreadyUsed: await nonceUsed(deps, actor.tenantId, 'QR', body.qr_nonce),
+    nonceAlreadyUsed: await nonceUsed(
+      deps,
+      actor.tenantId,
+      'QR',
+      body.qr_nonce,
+    ),
     boundDeviceId: binding?.boundDeviceId ?? null,
     presentedDeviceId: body.device_id,
     boundStaffId: binding?.boundStaffId ?? null,
     claimedStaffId: admitted.staff.id,
   });
   if (trust !== 'TRUSTED') return untrusted(deps, actor, 'QR', trust);
-  return persistTrusted(deps, actor, 'QR', admitted, body, { ref: body.device_id, nonce: body.qr_nonce, deviceTime: body.device_time }, digest);
+  return persistTrusted(
+    deps,
+    actor,
+    'QR',
+    admitted,
+    body,
+    { ref: body.device_id, nonce: body.qr_nonce, deviceTime: body.device_time },
+    digest,
+  );
 }
 
-export async function recordCardObservation(deps: WorkLeaveFullDeps, actor: WorkLeaveActor, body: WorkLeaveCardObservationDto) {
+export async function recordCardObservation(
+  deps: WorkLeaveFullDeps,
+  actor: WorkLeaveActor,
+  body: WorkLeaveCardObservationDto,
+) {
   const admitted = await admit(deps, actor, 'CARD', body.staff_id);
   const digest = requestDigest(body);
   const prior = await replayed(deps, actor, body.intent_id, digest);
   if (prior) return prior;
-  const holder = await deps.ports.card.currentHolder(actor.tenantId, admitted.staff.organization_id, body.card_ref);
+  const holder = await deps.ports.card.currentHolder(
+    actor.tenantId,
+    admitted.staff.organization_id,
+    body.card_ref,
+  );
   const trust = verifyCardCapture({
-    readAlreadyUsed: await nonceUsed(deps, actor.tenantId, 'CARD', body.read_id),
+    readAlreadyUsed: await nonceUsed(
+      deps,
+      actor.tenantId,
+      'CARD',
+      body.read_id,
+    ),
     currentHolderStaffId: holder,
     claimedStaffId: admitted.staff.id,
   });
   if (trust !== 'TRUSTED') return untrusted(deps, actor, 'CARD', trust);
-  return persistTrusted(deps, actor, 'CARD', admitted, body, { ref: body.card_ref, nonce: body.read_id, deviceTime: body.device_time }, digest);
+  return persistTrusted(
+    deps,
+    actor,
+    'CARD',
+    admitted,
+    body,
+    { ref: body.card_ref, nonce: body.read_id, deviceTime: body.device_time },
+    digest,
+  );
 }
 
 /** FR-008 / FR-009: refused as not admitted unless both approval ids exist. */
@@ -189,11 +274,23 @@ export async function recordRestrictedObservation(
   const digest = requestDigest({ channel, ...body });
   const prior = await replayed(deps, actor, body.intent_id, digest);
   if (prior) return prior;
-  return persistTrusted(deps, actor, channel, admitted, body, { ref: null, nonce: null, deviceTime: null }, digest);
+  return persistTrusted(
+    deps,
+    actor,
+    channel,
+    admitted,
+    body,
+    { ref: null, nonce: null, deviceTime: null },
+    digest,
+  );
 }
 
 /** Effective channel settings for one leaf school; absent row = off. */
-export async function readCaptureCapabilities(deps: WorkLeaveFullDeps, actor: WorkLeaveActor, organizationId: string) {
+export async function readCaptureCapabilities(
+  deps: WorkLeaveFullDeps,
+  actor: WorkLeaveActor,
+  organizationId: string,
+) {
   const scope = await requireGrant(deps, actor, CAP.CAPTURE_READ);
   assertRecordInScope(scope, organizationId);
   const rows = await deps.prisma.capture_capabilities.findMany({
@@ -204,7 +301,10 @@ export async function readCaptureCapabilities(deps: WorkLeaveFullDeps, actor: Wo
     organization_id: organizationId,
     channels: OBSERVATION_SOURCES.map((channel) => {
       const row = rows.find((r) => r.channel === channel);
-      const enabled = channel === 'MANUAL' ? true : !!row && captureAdmission(channel, row).ok;
+      const enabled =
+        channel === 'MANUAL'
+          ? true
+          : !!row && captureAdmission(channel, row).ok;
       return {
         channel,
         enabled,

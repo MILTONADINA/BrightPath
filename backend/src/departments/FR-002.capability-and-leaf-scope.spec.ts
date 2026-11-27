@@ -105,7 +105,10 @@ function recordingPrisma() {
     if (method === 'createMany' || method === 'deleteMany') return { count: 1 };
     if (model === 'departments' && method === 'findFirst')
       return rowMatches(args?.where) ? row : null;
-    return { id: model === 'departments' ? DEPT : `${model}-1`, organization_id: LEAF_1 };
+    return {
+      id: model === 'departments' ? DEPT : `${model}-1`,
+      organization_id: LEAF_1,
+    };
   };
   const model = (name: string) =>
     new Proxy(
@@ -156,7 +159,9 @@ function assertEveryCallScoped(calls: Call[], scope: DepartmentLeafScope) {
   for (const { model, method, args } of calls) {
     if (model === '$queryRaw') {
       // The FOR UPDATE lock carries the tenant as a bound value.
-      expect(args.values).toEqual(expect.arrayContaining([DEPT, scope.tenantId]));
+      expect(args.values).toEqual(
+        expect.arrayContaining([DEPT, scope.tenantId]),
+      );
       continue;
     }
     if (model === 'departments') {
@@ -188,10 +193,12 @@ function assertEveryCallScoped(calls: Call[], scope: DepartmentLeafScope) {
 
 describe('FR-002 department routes authorize by capability plus tenant and leaf', () => {
   it('FR-002: DepartmentsController carries no class-level or method-level @Roles metadata', () => {
-    expect(Reflect.getMetadata(ROLES_KEY, DepartmentsController)).toBeUndefined();
-    const names = Object.getOwnPropertyNames(DepartmentsController.prototype).filter(
-      (n) => n !== 'constructor',
-    );
+    expect(
+      Reflect.getMetadata(ROLES_KEY, DepartmentsController),
+    ).toBeUndefined();
+    const names = Object.getOwnPropertyNames(
+      DepartmentsController.prototype,
+    ).filter((n) => n !== 'constructor');
     expect(names.sort()).toEqual(Object.keys(HANDLERS).sort());
     for (const name of names) {
       expect(Reflect.getMetadata(ROLES_KEY, proto[name])).toBeUndefined();
@@ -208,11 +215,9 @@ describe('FR-002 department routes authorize by capability plus tenant and leaf'
       );
       expect(Reflect.getMetadata(GUARDS_METADATA, proto[name])).toBeUndefined();
     }
-    expect(Reflect.getMetadata(GUARDS_METADATA, DepartmentsController)).toEqual([
-      DepartmentReleaseProfileGuard,
-      SupabaseGuard,
-      DepartmentCapabilityGuard,
-    ]);
+    expect(Reflect.getMetadata(GUARDS_METADATA, DepartmentsController)).toEqual(
+      [DepartmentReleaseProfileGuard, SupabaseGuard, DepartmentCapabilityGuard],
+    );
   });
 
   it('FR-002: an HOD, PRINCIPAL or ADMIN label with no capability grant is refused (deny-by-default, OWNER-GRANT-001)', async () => {
@@ -269,7 +274,9 @@ describe('FR-002 department routes authorize by capability plus tenant and leaf'
       const req: Record<string, unknown> = { user: labelledPrincipal('ADMIN') };
       await expect(
         guard.canActivate(contextFor(proto.update, req)),
-      ).rejects.toMatchObject({ code: ErrorCode.DEPARTMENT_CAPABILITY_REQUIRED });
+      ).rejects.toMatchObject({
+        code: ErrorCode.DEPARTMENT_CAPABILITY_REQUIRED,
+      });
       expect(req).not.toHaveProperty('departmentScope');
     }
   });
@@ -281,10 +288,12 @@ describe('FR-002 department routes authorize by capability plus tenant and leaf'
         { capability: 'department.manage', organization_id: LEAF_2 },
       ],
     });
-    const req = { user: labelledPrincipal('PRINCIPAL') } as unknown as DepartmentScopedRequest;
-    await expect(guard.canActivate(contextFor(proto.findOne, req))).resolves.toBe(
-      true,
-    );
+    const req = {
+      user: labelledPrincipal('PRINCIPAL'),
+    } as unknown as DepartmentScopedRequest;
+    await expect(
+      guard.canActivate(contextFor(proto.findOne, req)),
+    ).resolves.toBe(true);
     const otherLeaf = req.departmentScope!;
     expect(otherLeaf).toEqual({
       tenantId: TENANT,
@@ -359,7 +368,9 @@ describe('FR-002 department routes authorize by capability plus tenant and leaf'
     const findOne = calls.find(
       (c) => c.model === 'departments' && c.args?.include?.staff_departments,
     );
-    expect(findOne?.args.include.staff_departments.where.tenant_id).toBe(TENANT);
+    expect(findOne?.args.include.staff_departments.where.tenant_id).toBe(
+      TENANT,
+    );
   });
 
   it('FR-002: getStats calls assertDepartmentInScope before any count, and a department in another school is not found', async () => {
@@ -381,10 +392,13 @@ describe('FR-002 department routes authorize by capability plus tenant and leaf'
 
     const other = recordingPrisma();
     const otherService = new DepartmentsService(other.client as never);
-    const otherSchool: DepartmentLeafScope = { ...SCOPE, organizationIds: [LEAF_2] };
-    await expect(otherService.getStats(DEPT, otherSchool)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    const otherSchool: DepartmentLeafScope = {
+      ...SCOPE,
+      organizationIds: [LEAF_2],
+    };
+    await expect(
+      otherService.getStats(DEPT, otherSchool),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(other.calls.filter((c) => c.method === 'count')).toEqual([]);
   });
 });

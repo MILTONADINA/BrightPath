@@ -63,7 +63,9 @@ export class TertiaryProgressionReadController {
       'Standing, probation and discontinuation decisions with rule version, evidence summary, support interval and appeal window',
   })
   @ApiOkResponse({ type: TertiaryProgressionDecisionPageView })
-  @ApiNotFoundResponse({ description: 'TERTIARY.RESOURCE.NOT_FOUND (school outside scope)' })
+  @ApiNotFoundResponse({
+    description: 'TERTIARY.RESOURCE.NOT_FOUND (school outside scope)',
+  })
   decisions(
     @Req() req: RoleScopedRequest,
     @Query() query: TertiaryProgressionDecisionListQueryDto,
@@ -88,10 +90,13 @@ export class TertiaryProgressionReadController {
   )
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
-    summary: 'Deferral and reinstatement records: minimal ordinary state only, never the reason',
+    summary:
+      'Deferral and reinstatement records: minimal ordinary state only, never the reason',
   })
   @ApiOkResponse({ type: TertiaryDeferralPageView })
-  @ApiNotFoundResponse({ description: 'TERTIARY.RESOURCE.NOT_FOUND (school outside scope)' })
+  @ApiNotFoundResponse({
+    description: 'TERTIARY.RESOURCE.NOT_FOUND (school outside scope)',
+  })
   deferrals(
     @Req() req: RoleScopedRequest,
     @Query() query: TertiaryDeferralListQueryDto,

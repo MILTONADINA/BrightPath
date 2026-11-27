@@ -58,7 +58,11 @@ export class LegacyMembershipTransitionGuard implements CanActivate {
     if (context.getType() !== 'http') return true;
     const request = context
       .switchToHttp()
-      .getRequest<{ method?: string; route?: { path?: string }; body?: unknown }>();
+      .getRequest<{
+        method?: string;
+        route?: { path?: string };
+        body?: unknown;
+      }>();
     if (!legacyRouteFor(request?.method ?? '', request?.route?.path ?? '')) {
       return true;
     }
@@ -66,4 +70,7 @@ export class LegacyMembershipTransitionGuard implements CanActivate {
   }
 }
 
-export { LEGACY_PROGRESSION_ROUTES as LEGACY_MEMBERSHIP_ROUTES, LEGACY_TRANSITION_STATUS_VALUES };
+export {
+  LEGACY_PROGRESSION_ROUTES as LEGACY_MEMBERSHIP_ROUTES,
+  LEGACY_TRANSITION_STATUS_VALUES,
+};

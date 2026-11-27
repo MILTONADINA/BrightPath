@@ -125,7 +125,9 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
       user_roles: {
         findMany: jest
           .fn()
-          .mockResolvedValue(rows.map((r) => ({ ...r, tenant_id: 'tenant-1' }))),
+          .mockResolvedValue(
+            rows.map((r) => ({ ...r, tenant_id: 'tenant-1' })),
+          ),
         findFirst: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
       },
       organizations: {
@@ -173,9 +175,9 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
       { role: 'admin', organization_id: SCHOOL_A },
     ]);
     const firstRequest = cachedRequest();
-    await expect(before.guard.canActivate(contextFor(firstRequest))).resolves.toBe(
-      true,
-    );
+    await expect(
+      before.guard.canActivate(contextFor(firstRequest)),
+    ).resolves.toBe(true);
     const firstSnapshot = firstRequest.authorizationSnapshot!;
     expect(Object.isFrozen(firstSnapshot.authority)).toBe(true);
     expect(firstSnapshot.authority.grants).toEqual([

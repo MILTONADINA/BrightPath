@@ -135,7 +135,10 @@ export async function assertSubscriptionPaymentWithinBalance(
   },
 ): Promise<string> {
   // FR-009: the invoice's own unit, or a 422 refusal — never USD by default.
-  const currency = requireExplicitCurrency(args.currency, 'subscription invoice');
+  const currency = requireExplicitCurrency(
+    args.currency,
+    'subscription invoice',
+  );
   const groups = await tx.subscription_payments.groupBy({
     by: ['currency'],
     where: {

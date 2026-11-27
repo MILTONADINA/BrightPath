@@ -44,7 +44,9 @@ export function decodeParticipationCursor(
 ): ParticipationCursor | null {
   if (!after) return null;
   try {
-    const parsed = JSON.parse(Buffer.from(after, 'base64url').toString('utf8')) as {
+    const parsed = JSON.parse(
+      Buffer.from(after, 'base64url').toString('utf8'),
+    ) as {
       v?: unknown;
       o?: unknown;
       i?: unknown;

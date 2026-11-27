@@ -119,7 +119,12 @@ describe('GradesAcademicStandingController', () => {
     programme_change: 'carry_forward',
     rounding: 'half_up_2dp',
   };
-  const band = (label: string, lower: string, upper: string, points: string) => ({
+  const band = (
+    label: string,
+    lower: string,
+    upper: string,
+    points: string,
+  ) => ({
     label,
     lower,
     upper,
@@ -169,14 +174,24 @@ describe('GradesAcademicStandingController', () => {
       grading_scale_versions: {
         findFirst: jest
           .fn()
-          .mockResolvedValue({ id: 'scale-1', version_no: 1, spec: SCALE_SPEC }),
+          .mockResolvedValue({
+            id: 'scale-1',
+            version_no: 1,
+            spec: SCALE_SPEC,
+          }),
       },
       student_course_enrollments: {
         findMany: jest
           .fn()
           .mockResolvedValue([
-            course('r1', 'F', 3, { course_id: 'MATH', enrollment_date: '2025-01-01' }),
-            course('r2', 'A', 3, { course_id: 'MATH', enrollment_date: '2025-09-01' }),
+            course('r1', 'F', 3, {
+              course_id: 'MATH',
+              enrollment_date: '2025-01-01',
+            }),
+            course('r2', 'A', 3, {
+              course_id: 'MATH',
+              enrollment_date: '2025-09-01',
+            }),
             course('w1', 'B', 3, { status: 'withdrawn' }),
           ]),
       },
@@ -217,7 +232,9 @@ describe('GradesAcademicStandingController', () => {
     expect(Number(published.gpa)).toBe(4);
     expect(Number(published.total_credits)).toBe(3);
     // Only published course results are read, tenant- and student-scoped.
-    expect(named.prisma.student_course_enrollments.findMany).toHaveBeenCalledWith(
+    expect(
+      named.prisma.student_course_enrollments.findMany,
+    ).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           tenant_id: TENANT,

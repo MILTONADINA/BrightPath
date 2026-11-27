@@ -62,11 +62,13 @@ export class SchoolArchiveController {
   @ApiHeader({
     name: 'Idempotency-Key',
     required: true,
-    description: 'Bound to the body intent_id by the shared IdempotencyInterceptor',
+    description:
+      'Bound to the body intent_id by the shared IdempotencyInterceptor',
   })
   @ApiCreatedResponse({
     type: TenancyLifecycleSchoolArchiveResponseDto,
-    description: 'Archive recorded (a replay of the same intent returns the same archive)',
+    description:
+      'Archive recorded (a replay of the same intent returns the same archive)',
   })
   @ApiConflictResponse({
     description:

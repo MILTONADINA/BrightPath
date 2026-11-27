@@ -40,7 +40,11 @@ export { LoginAttemptHookDto } from './dto/auth-hook.dto';
  */
 @ApiExcludeController()
 @Controller('internal/auth-hooks')
-@UseGuards(CeremonyReleaseGuard, AuthHookSecretGuard, AuthHookCallbackContractGuard)
+@UseGuards(
+  CeremonyReleaseGuard,
+  AuthHookSecretGuard,
+  AuthHookCallbackContractGuard,
+)
 export class AuthHookController {
   constructor(private readonly security: SecurityService) {}
 

@@ -82,8 +82,9 @@ function build(seed: { outbox?: Row[]; offers?: Row[]; decisions?: Row[] }) {
     ),
     admission_decisions: {
       findFirst: async (args: { where?: Row }) =>
-        tables.admission_decisions.find((row) => matchesWhere(row, args.where)) ??
-        null,
+        tables.admission_decisions.find((row) =>
+          matchesWhere(row, args.where),
+        ) ?? null,
       updateMany: jest.fn(async (args: { where?: Row; data: Row }) => {
         const targets = tables.admission_decisions.filter((row) =>
           matchesWhere(row, args.where),
@@ -98,7 +99,9 @@ function build(seed: { outbox?: Row[]; offers?: Row[]; decisions?: Row[] }) {
           matchesWhere(row, args.where),
         );
         if (args.orderBy?.offer_version === 'desc') {
-          found.sort((a, b) => Number(b.offer_version) - Number(a.offer_version));
+          found.sort(
+            (a, b) => Number(b.offer_version) - Number(a.offer_version),
+          );
         }
         return found[0] ?? null;
       },
@@ -159,7 +162,8 @@ describe('FR-021 admissions notice relay over admission_outbox', () => {
     const binding = providers.find(
       (entry) => entry.provide === ADMISSIONS_NOTIFICATION_CHANNELS,
     );
-    const bound = binding?.useFactory?.() as AdmissionsNotificationChannelAdapter[];
+    const bound =
+      binding?.useFactory?.() as AdmissionsNotificationChannelAdapter[];
     expect(bound).toHaveLength(1);
     expect(bound[0]).toBeInstanceOf(DisabledAdmissionsNotificationChannel);
 
@@ -289,8 +293,17 @@ describe('FR-021 admissions notice relay over admission_outbox', () => {
   it('sweeps only undelivered notice facts under the attempt ceiling, bounded to 100', async () => {
     const double = build({
       outbox: [
-        outboxRow({ id: 'exhausted', delivery_state: 'FAILED', attempts: MAX_ATTEMPTS }),
-        outboxRow({ id: 'delivered', delivery_state: 'DELIVERED', attempts: 1, delivered_at: NOW }),
+        outboxRow({
+          id: 'exhausted',
+          delivery_state: 'FAILED',
+          attempts: MAX_ATTEMPTS,
+        }),
+        outboxRow({
+          id: 'delivered',
+          delivery_state: 'DELIVERED',
+          attempts: 1,
+          delivered_at: NOW,
+        }),
         outboxRow({
           id: 'review-fact',
           event_type: 'ADMISSION_REVIEW_RECORDED',
@@ -353,7 +366,9 @@ describe('FR-021 admissions notice relay over admission_outbox', () => {
     const channel = scripted('SANDBOX', [DELIVERED]);
     await relay(double, [channel]).sweep(NOW);
 
-    const [[delivery]] = channel.deliver.mock.calls as [[AdmissionsNoticeDelivery]];
+    const [[delivery]] = channel.deliver.mock.calls as [
+      [AdmissionsNoticeDelivery],
+    ];
     expect(delivery.notice).toMatchObject({
       kind: 'OFFER',
       decision_id: DECISION,
@@ -438,7 +453,9 @@ describe('FR-021 admissions notice relay over admission_outbox', () => {
       updateMany: jest.Mock;
     };
     decisions.updateMany.mockRejectedValueOnce(new Error('db unavailable'));
-    const service = relay(double, [scripted('SANDBOX', [DELIVERED, DELIVERED])]);
+    const service = relay(double, [
+      scripted('SANDBOX', [DELIVERED, DELIVERED]),
+    ]);
 
     await expect(service.sweep(NOW)).rejects.toThrow('db unavailable');
     expect(double.tables.admission_notice_delivery_attempts).toEqual([]);
@@ -460,7 +477,14 @@ describe('FR-021 admissions notice relay over admission_outbox', () => {
     await relay(double, [scripted('SANDBOX', [DELIVERED])]).sweep(NOW);
     const logged = JSON.stringify(log.mock.calls);
     expect(logged).toContain('examined=1');
-    for (const secret of [TENANT, SCHOOL, DECISION, APPLICATION, 'outbox-decision', 'criterion']) {
+    for (const secret of [
+      TENANT,
+      SCHOOL,
+      DECISION,
+      APPLICATION,
+      'outbox-decision',
+      'criterion',
+    ]) {
       expect(logged).not.toContain(secret);
     }
   });

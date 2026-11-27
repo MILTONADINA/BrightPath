@@ -19,12 +19,22 @@ export class TertiaryRequestExceptionDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intent_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() learner_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() exam_ref!: string;
-  @ApiProperty({ minimum: 1, maximum: 2147483647 }) @IsInt() @Min(1) @Max(2147483647) exam_version!: number;
-  @ApiProperty({ format: 'uuid', description: 'Approved ELIGIBILITY rule version the exception binds' })
+  @ApiProperty({ minimum: 1, maximum: 2147483647 })
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  exam_version!: number;
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Approved ELIGIBILITY rule version the exception binds',
+  })
   @IsUUID()
   rule_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Approved EXCEPTION policy version' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Approved EXCEPTION policy version',
+  })
   @IsUUID()
   exception_policy_id!: string;
 
@@ -42,11 +52,17 @@ export class TertiaryRequestExceptionDto {
   @MaxLength(500, { each: true })
   evidence_refs!: string[];
 
-  @ApiProperty({ format: 'date-time', description: 'Required; an exception never lasts indefinitely' })
+  @ApiProperty({
+    format: 'date-time',
+    description: 'Required; an exception never lasts indefinitely',
+  })
   @IsDateString()
   expires_at!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Exception this one supersedes (lineage)' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Exception this one supersedes (lineage)',
+  })
   @IsOptional()
   @IsUUID()
   supersedes_id?: string;
@@ -76,10 +92,13 @@ export class TertiaryExceptionViewDto {
   @ApiProperty({ format: 'uuid' }) rule_id!: string;
   @ApiProperty({ enum: ['REQUESTED', 'APPROVED', 'REJECTED'] }) state!: string;
   @ApiProperty({ format: 'uuid' }) requested_by!: string;
-  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) approved_by!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) approved_by!:
+    string | null;
   @ApiProperty({ format: 'date-time' }) expires_at!: string;
-  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) decided_at!: string | null;
-  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) supersedes_id!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' })
+  decided_at!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' })
+  supersedes_id!: string | null;
 }
 
 export const TERTIARY_APPEAL_TARGETS = [
@@ -99,7 +118,11 @@ export class TertiaryFileAppealDto {
 
   @ApiProperty({ format: 'uuid' }) @IsUUID() target_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version of the target the appeal is against' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Version of the target the appeal is against',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -121,7 +144,11 @@ export class TertiaryDecideAppealDto {
   @IsIn(TERTIARY_APPEAL_OUTCOMES as unknown as string[])
   outcome!: (typeof TERTIARY_APPEAL_OUTCOMES)[number];
 
-  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'Current outcome version of the appeal (0 when none)' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 0,
+    description: 'Current outcome version of the appeal (0 when none)',
+  })
   @IsInt()
   @Min(0)
   @Max(2147483647)
@@ -141,6 +168,7 @@ export class TertiaryAppealViewDto {
   @ApiProperty({ format: 'uuid' }) learner_id!: string;
   @ApiProperty({ enum: ['OPEN', 'DECIDED'] }) status!: string;
   @ApiProperty() base_version!: number;
-  @ApiProperty({ type: String, nullable: true, enum: TERTIARY_APPEAL_OUTCOMES }) outcome!: string | null;
+  @ApiProperty({ type: String, nullable: true, enum: TERTIARY_APPEAL_OUTCOMES })
+  outcome!: string | null;
   @ApiProperty() outcome_version!: number;
 }

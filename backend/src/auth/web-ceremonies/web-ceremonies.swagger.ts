@@ -21,7 +21,10 @@ const DESCRIPTIONS: Record<WebCeremonyErrorStatus, string> = {
   503: 'Ceremony storage or provider adapter unavailable (AUTH.CEREMONY.UNAVAILABLE).',
 };
 
-const DECORATORS: Record<WebCeremonyErrorStatus, (description: string) => MethodDecorator & ClassDecorator> = {
+const DECORATORS: Record<
+  WebCeremonyErrorStatus,
+  (description: string) => MethodDecorator & ClassDecorator
+> = {
   400: (description) => ApiBadRequestResponse({ description }),
   401: (description) => ApiUnauthorizedResponse({ description }),
   403: (description) => ApiForbiddenResponse({ description }),

@@ -148,7 +148,9 @@ export class SyncPullCursorService {
         p.school === expected.school &&
         p.dataset === expected.dataset &&
         p.schemaVersion === expected.schemaVersion;
-      return bound && p.body && typeof p.body === 'object' ? (p.body as T) : null;
+      return bound && p.body && typeof p.body === 'object'
+        ? (p.body as T)
+        : null;
     } catch {
       return null;
     }

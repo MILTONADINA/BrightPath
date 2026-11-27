@@ -28,7 +28,10 @@ const FIELD_NAME = /^[a-z_]{1,40}$/;
  * carries no document, PDF or value: the server renders from published sources.
  */
 export class RecordBoundariesIssueReportCardDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a replay returns the same issue' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a replay returns the same issue',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -36,11 +39,17 @@ export class RecordBoundariesIssueReportCardDto {
   @IsUUID()
   student_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'terms.id of the reporting period' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'terms.id of the reporting period',
+  })
   @IsUUID()
   term_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Cohort (class section) the grades were published for' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Cohort (class section) the grades were published for',
+  })
   @IsUUID()
   class_section_id!: string;
 
@@ -55,7 +64,8 @@ export class RecordBoundariesIssueReportCardDto {
   @ApiPropertyOptional({
     type: [String],
     maxItems: 20,
-    description: 'Optional approved fields; rank, position and GPA fields are refused',
+    description:
+      'Optional approved fields; rank, position and GPA fields are refused',
   })
   @IsOptional()
   @IsArray()
@@ -68,11 +78,18 @@ export class RecordBoundariesIssueReportCardDto {
 
 /** Reissue a current report card by correction (FR-032). */
 export class RecordBoundariesReissueReportCardDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a replay returns the same reissue' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a replay returns the same reissue',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minLength: 1, maxLength: 500, description: 'Why the report card is reissued' })
+  @ApiProperty({
+    minLength: 1,
+    maxLength: 500,
+    description: 'Why the report card is reissued',
+  })
   @IsString()
   @MinLength(1)
   @MaxLength(500)
@@ -111,7 +128,10 @@ export class RecordBoundariesReportCardIssuesQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Last id of the previous page' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Last id of the previous page',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;
@@ -129,17 +149,31 @@ export class RecordBoundariesReportCardIssueDto {
   @ApiProperty({ format: 'uuid' }) student_id!: string;
   @ApiProperty({ format: 'uuid' }) term_id!: string;
   @ApiProperty({ format: 'uuid' }) class_section_id!: string;
-  @ApiProperty({ description: 'sha256 content address of the issued document' }) content_digest!: string;
-  @ApiProperty({ type: [String], description: 'sha256 of each exact published grade version' }) source_digests!: string[];
+  @ApiProperty({ description: 'sha256 content address of the issued document' })
+  content_digest!: string;
+  @ApiProperty({
+    type: [String],
+    description: 'sha256 of each exact published grade version',
+  })
+  source_digests!: string[];
   @ApiProperty() policy_digest!: string;
   @ApiProperty() template_id!: string;
   @ApiProperty() template_hash!: string;
   @ApiProperty() locale!: string;
   @ApiProperty({ type: [String] }) fields!: string[];
-  @ApiProperty({ enum: ['PUBLISHED'], description: 'Publication state; independent of delivery' }) publication_state!: string;
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) supersedes_id!: string | null;
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) superseded_by_id!: string | null;
-  @ApiProperty({ description: 'True only for the current issue of its lineage' }) is_current!: boolean;
+  @ApiProperty({
+    enum: ['PUBLISHED'],
+    description: 'Publication state; independent of delivery',
+  })
+  publication_state!: string;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  supersedes_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  superseded_by_id!: string | null;
+  @ApiProperty({
+    description: 'True only for the current issue of its lineage',
+  })
+  is_current!: boolean;
   @ApiProperty({ type: String, nullable: true }) reason!: string | null;
   @ApiProperty({ format: 'date-time' }) issued_at!: string;
   @ApiProperty({
@@ -149,11 +183,16 @@ export class RecordBoundariesReportCardIssueDto {
     description: 'Rendered document; present only for the current issue',
   })
   document!: Record<string, unknown> | null;
-  @ApiProperty({ type: [RecordBoundariesReportCardDeliveryDto], description: 'Per-channel delivery state, separate from publication' })
+  @ApiProperty({
+    type: [RecordBoundariesReportCardDeliveryDto],
+    description: 'Per-channel delivery state, separate from publication',
+  })
   deliveries!: RecordBoundariesReportCardDeliveryDto[];
 }
 
 export class RecordBoundariesReportCardIssuePageDto {
-  @ApiProperty({ type: [RecordBoundariesReportCardIssueDto] }) items!: RecordBoundariesReportCardIssueDto[];
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) next_cursor!: string | null;
+  @ApiProperty({ type: [RecordBoundariesReportCardIssueDto] })
+  items!: RecordBoundariesReportCardIssueDto[];
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) next_cursor!:
+    string | null;
 }

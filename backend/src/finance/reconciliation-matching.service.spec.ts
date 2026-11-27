@@ -869,7 +869,11 @@ describe('ReconciliationMatchingService', () => {
     it.each(['cancelled', 'void', 'refunded', 'CANCELLED'])(
       'refuses to reconcile a %s (written-off) invoice — no resurrection of the write-off',
       async (status) => {
-        prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 1000 });
+        prisma.payments.findFirst.mockResolvedValue({
+          id: 'p1',
+          currency: 'KES',
+          amount: 1000,
+        });
         prisma.invoices.findFirst.mockResolvedValue({
           id: 'i1',
           currency: 'KES',
@@ -891,7 +895,11 @@ describe('ReconciliationMatchingService', () => {
       // commits before the atomic increment, so the terminal-filtered increment
       // matches 0 rows. The status recompute MUST be skipped — running it on a
       // 0-row increment would recompute 'pending' and resurrect the write-off.
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 500 });
+      prisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        currency: 'KES',
+        amount: 500,
+      });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
         currency: 'KES',
@@ -913,10 +921,19 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('marks invoice as paid when totals match within tolerance (status from post-increment re-read)', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 100 });
+      prisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        currency: 'KES',
+        amount: 100,
+      });
       prisma.invoices.findFirst
         // initial lookup (pre-increment)
-        .mockResolvedValueOnce({ id: 'i1', currency: 'KES', amount_paid: 0, total_amount: 100 })
+        .mockResolvedValueOnce({
+          id: 'i1',
+          currency: 'KES',
+          amount_paid: 0,
+          total_amount: 100,
+        })
         // setInvoiceStatusFromCurrentPaid re-read (POST-increment: 0+100=100)
         .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
       await service.applyPaymentToInvoice('p1', 'i1', 100, 't1');
@@ -952,10 +969,19 @@ describe('ReconciliationMatchingService', () => {
       // 60 applied by a concurrent payment between our initial read and our
       // increment. The OLD code derived status from the stale read (40 of 100 →
       // partial). The fix re-reads after the atomic increment (60+40=100 → paid).
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p2', currency: 'KES', amount: 40 });
+      prisma.payments.findFirst.mockResolvedValue({
+        id: 'p2',
+        currency: 'KES',
+        amount: 40,
+      });
       prisma.invoices.findFirst
         // initial lookup still shows the pre-race balance (40 of 100 open: 60 paid)
-        .mockResolvedValueOnce({ id: 'i2', currency: 'KES', amount_paid: 60, total_amount: 100 })
+        .mockResolvedValueOnce({
+          id: 'i2',
+          currency: 'KES',
+          amount_paid: 60,
+          total_amount: 100,
+        })
         // post-increment re-read sees the TRUE serialized total: 60+40=100
         .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
       await service.applyPaymentToInvoice('p2', 'i2', 40, 't1');
@@ -972,7 +998,11 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('is idempotent: skips the invoice credit when the payment was already applied', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 100 });
+      prisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        currency: 'KES',
+        amount: 100,
+      });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
         currency: 'KES',
@@ -986,9 +1016,18 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('marks invoice as partial when totals do not match', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 50 });
+      prisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        currency: 'KES',
+        amount: 50,
+      });
       prisma.invoices.findFirst
-        .mockResolvedValueOnce({ id: 'i1', currency: 'KES', amount_paid: 0, total_amount: 200 })
+        .mockResolvedValueOnce({
+          id: 'i1',
+          currency: 'KES',
+          amount_paid: 0,
+          total_amount: 200,
+        })
         .mockResolvedValueOnce({ amount_paid: 50, total_amount: 200 });
       await service.applyPaymentToInvoice('p1', 'i1', 50, 't1');
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
@@ -1006,7 +1045,11 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('treats null amount_paid as 0', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 100 });
+      prisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        currency: 'KES',
+        amount: 100,
+      });
       prisma.invoices.findFirst
         .mockResolvedValueOnce({
           id: 'i1',
@@ -1031,7 +1074,11 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('rejects a client amount larger than the payment (no over-credit)', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 100 });
+      prisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        currency: 'KES',
+        amount: 100,
+      });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
         currency: 'KES',
@@ -1046,7 +1093,11 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('rejects an amount larger than the invoice open balance', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 100 });
+      prisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        currency: 'KES',
+        amount: 100,
+      });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
         currency: 'KES',
@@ -1061,7 +1112,11 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('rejects a non-positive amount', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 100 });
+      prisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        currency: 'KES',
+        amount: 100,
+      });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
         currency: 'KES',

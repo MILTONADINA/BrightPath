@@ -39,8 +39,7 @@ export const LMS_VIDEO_OPAQUE_REF_KEYS: readonly string[] = [
 ];
 
 export type LmsVideoContractViolation =
-  | ContractViolation
-  | { readonly path: string; readonly reason: 'not_opaque' };
+  ContractViolation | { readonly path: string; readonly reason: 'not_opaque' };
 
 const MAX_REPORTED_PATHS = 20;
 
@@ -57,7 +56,9 @@ function opaqueRefViolations(
     );
   }
   const out: LmsVideoContractViolation[] = [];
-  for (const [key, value] of Object.entries(record as Record<string, unknown>)) {
+  for (const [key, value] of Object.entries(
+    record as Record<string, unknown>,
+  )) {
     const childPath = `${path}.${key}`;
     if (
       LMS_VIDEO_OPAQUE_REF_KEYS.includes(key.toLowerCase()) &&
@@ -104,7 +105,10 @@ export function assertLmsVideoContract(record: unknown, subject: string): void {
       subject,
       violations: violations
         .slice(0, MAX_REPORTED_PATHS)
-        .map((violation) => ({ path: violation.path, reason: violation.reason })),
+        .map((violation) => ({
+          path: violation.path,
+          reason: violation.reason,
+        })),
       truncated: violations.length > MAX_REPORTED_PATHS,
     },
   );
@@ -133,14 +137,19 @@ export class LmsVideoContractInterceptor implements NestInterceptor {
 
   constructor(private readonly subject = 'lms_record') {}
 
-  intercept(_context: ExecutionContext, next: CallHandler): Observable<unknown> {
+  intercept(
+    _context: ExecutionContext,
+    next: CallHandler,
+  ): Observable<unknown> {
     return next.handle().pipe(
       map((body: unknown) => {
         try {
           assertLmsVideoContract(body, this.subject);
         } catch (error) {
           // Paths only; never the value.
-          this.logger.error(`lms-video contract violation in ${this.subject} serializer`);
+          this.logger.error(
+            `lms-video contract violation in ${this.subject} serializer`,
+          );
           throw error;
         }
         return body;

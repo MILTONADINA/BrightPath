@@ -48,21 +48,25 @@ const KNOWN_DIRECT_READS: Readonly<Record<string, string>> = Object.freeze({
 });
 
 /** Mirrors the test-only exclusions of backend/tsconfig.build.json. */
-const TEST_ONLY_FILE = /(spec\.ts|\.spec-helper\.ts|fixtures?\.ts|\.spec-harness\.ts|\.fake\.ts|\.d\.ts)$/;
+const TEST_ONLY_FILE =
+  /(spec\.ts|\.spec-helper\.ts|fixtures?\.ts|\.spec-harness\.ts|\.fake\.ts|\.d\.ts)$/;
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) {
       if (name !== 'testing') walk(full, out);
-    } else if (name.endsWith('.ts') && !TEST_ONLY_FILE.test(name)) out.push(full);
+    } else if (name.endsWith('.ts') && !TEST_ONLY_FILE.test(name))
+      out.push(full);
   }
   return out;
 }
 
 function directReads(text: string, secret: string): boolean {
   const dotted = new RegExp(`process\\.env\\.${secret}\\b`);
-  const indexed = new RegExp(`process\\.env\\[\\s*['"\`]${secret}['"\`]\\s*\\]`);
+  const indexed = new RegExp(
+    `process\\.env\\[\\s*['"\`]${secret}['"\`]\\s*\\]`,
+  );
   const destructured = new RegExp(
     `\\{[^}]*\\b${secret}\\b[^}]*\\}\\s*=\\s*process\\.env\\b`,
   );
@@ -77,7 +81,8 @@ function findDirectReads(): string[] {
     if (EXEMPT(rel)) continue;
     const text = readFileSync(file, 'utf8');
     for (const secret of secrets)
-      if (directReads(text, secret)) found.push(`${rel.split(sep).join('/')}::${secret}`);
+      if (directReads(text, secret))
+        found.push(`${rel.split(sep).join('/')}::${secret}`);
   }
   return found.sort();
 }
@@ -93,19 +98,29 @@ describe('FR-020 no direct process.env reads of inventoried secrets', () => {
 
   it('EncryptionService and the identity invitation helper use validated-secrets', () => {
     expect(found).not.toContain('common/encryption.service.ts::ENCRYPTION_KEY');
-    expect(found).not.toContain('identity/identity-invitation-token.helper.ts::ENCRYPTION_KEY');
+    expect(found).not.toContain(
+      'identity/identity-invitation-token.helper.ts::ENCRYPTION_KEY',
+    );
     for (const rel of [
       'common/encryption.service.ts',
       'alumni/alumni-contact-points.helper.ts',
       'identity/identity-contact-change-crypto.helper.ts',
     ])
-      expect(readFileSync(join(SRC, rel), 'utf8')).toContain("validatedSecret('ENCRYPTION_KEY')");
+      expect(readFileSync(join(SRC, rel), 'utf8')).toContain(
+        "validatedSecret('ENCRYPTION_KEY')",
+      );
     // The invitation helper derives its keys through the purpose-key helper
     // (feature 21 FR-005), whose only root read is the validated ENCRYPTION_KEY.
-    const invitation = readFileSync(join(SRC, 'identity/identity-invitation-token.helper.ts'), 'utf8');
+    const invitation = readFileSync(
+      join(SRC, 'identity/identity-invitation-token.helper.ts'),
+      'utf8',
+    );
     expect(invitation).toContain("from '../common/purpose-keys.helper'");
     expect(invitation).not.toMatch(/process\.env/);
-    const purposeKeys = readFileSync(join(SRC, 'common/purpose-keys.helper.ts'), 'utf8');
+    const purposeKeys = readFileSync(
+      join(SRC, 'common/purpose-keys.helper.ts'),
+      'utf8',
+    );
     expect(purposeKeys).toContain("PURPOSE_KEY_ROOT_SECRET = 'ENCRYPTION_KEY'");
     expect(purposeKeys).toContain('validatedSecret(PURPOSE_KEY_ROOT_SECRET)');
   });
@@ -125,18 +140,24 @@ describe('FR-020 no direct process.env reads of inventoried secrets', () => {
     it('derives the purpose key from ENCRYPTION_KEY and follows a root change', () => {
       process.env.ENCRYPTION_KEY = 'fr020-root-one';
       const first = purposeKey('INVITATION_CONTACT');
-      expect(first.equals(derivePurposeKey('fr020-root-one', 'INVITATION_CONTACT'))).toBe(true);
+      expect(
+        first.equals(derivePurposeKey('fr020-root-one', 'INVITATION_CONTACT')),
+      ).toBe(true);
       const firstDigest = digestInvitationContact('Parent@Example.org');
       expect(digestInvitationContact(' parent@example.org ')).toBe(firstDigest);
       process.env.ENCRYPTION_KEY = 'fr020-root-two';
       expect(purposeKey('INVITATION_CONTACT').equals(first)).toBe(false);
-      expect(digestInvitationContact('Parent@Example.org')).not.toBe(firstDigest);
+      expect(digestInvitationContact('Parent@Example.org')).not.toBe(
+        firstDigest,
+      );
     });
 
     it('fails closed without ENCRYPTION_KEY even when the provider JWT secret is present', () => {
       delete process.env.ENCRYPTION_KEY;
       process.env.SUPABASE_JWT_SECRET = 'fr020-provider-material';
-      expect(() => purposeKey('INVITATION_CONTACT')).toThrow(PurposeKeyUnavailableError);
+      expect(() => purposeKey('INVITATION_CONTACT')).toThrow(
+        PurposeKeyUnavailableError,
+      );
       expect(() => digestInvitationContact('parent@example.org')).toThrow(
         'Invitation contact key is unavailable',
       );
@@ -152,10 +173,18 @@ describe('FR-020 no direct process.env reads of inventoried secrets', () => {
   });
 
   it('detects the read shapes it claims to detect', () => {
-    expect(directReads('const k = process.env.ENCRYPTION_KEY;', 'ENCRYPTION_KEY')).toBe(true);
-    expect(directReads("process.env['ENCRYPTION_KEY']", 'ENCRYPTION_KEY')).toBe(true);
-    expect(directReads('const { ENCRYPTION_KEY } = process.env;', 'ENCRYPTION_KEY')).toBe(true);
-    expect(directReads("validatedSecret('ENCRYPTION_KEY')", 'ENCRYPTION_KEY')).toBe(false);
+    expect(
+      directReads('const k = process.env.ENCRYPTION_KEY;', 'ENCRYPTION_KEY'),
+    ).toBe(true);
+    expect(directReads("process.env['ENCRYPTION_KEY']", 'ENCRYPTION_KEY')).toBe(
+      true,
+    );
+    expect(
+      directReads('const { ENCRYPTION_KEY } = process.env;', 'ENCRYPTION_KEY'),
+    ).toBe(true);
+    expect(
+      directReads("validatedSecret('ENCRYPTION_KEY')", 'ENCRYPTION_KEY'),
+    ).toBe(false);
   });
 
   it('skips only the test-only files the build excludes', () => {
@@ -168,7 +197,11 @@ describe('FR-020 no direct process.env reads of inventoried secrets', () => {
       'a.fake.ts',
     ])
       expect(TEST_ONLY_FILE.test(name)).toBe(true);
-    for (const name of ['alumni-contact-points.helper.ts', 'encryption.service.ts', 'fixture-loader.service.ts'])
+    for (const name of [
+      'alumni-contact-points.helper.ts',
+      'encryption.service.ts',
+      'fixture-loader.service.ts',
+    ])
       expect(TEST_ONLY_FILE.test(name)).toBe(false);
   });
 });

@@ -3,7 +3,10 @@ import type { ActorOrganizationScope } from '../../common/organization-scope.hel
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import type { PrismaService } from '../../prisma/prisma.service';
-import { exactMoney, semanticDigest } from '../finance-collection-intent.helper';
+import {
+  exactMoney,
+  semanticDigest,
+} from '../finance-collection-intent.helper';
 import type {
   FinanceLedgerAllocateDto,
   FinanceLedgerAllocationListQueryDto,
@@ -43,7 +46,10 @@ export function parseAllocationLines(
       );
     }
     seen.add(line.obligation_id);
-    return { obligationId: line.obligation_id, amount: exactMoney(line.amount) };
+    return {
+      obligationId: line.obligation_id,
+      amount: exactMoney(line.amount),
+    };
   });
   return lines.sort((a, b) => a.obligationId.localeCompare(b.obligationId));
 }

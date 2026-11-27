@@ -91,8 +91,7 @@ describe('FR-001 auth and common routes declare an explicit response schema', ()
     'FR-001 %s documents a success or no-content response',
     (_id, handler) => {
       const responses = Reflect.getMetadata(API_RESPONSE_METADATA, handler) as
-        | Record<string, unknown>
-        | undefined;
+        Record<string, unknown> | undefined;
       expect(responses && Object.keys(responses).length).toBeTruthy();
     },
   );
@@ -103,8 +102,7 @@ describe('FR-001 auth and common routes declare an explicit response schema', ()
     ),
   )('FR-001 %s binds a response DTO that declares keys', (_id, handler) => {
     const dto = Reflect.getMetadata(RESPONSE_DTO_KEY, handler) as
-      | Type<unknown>
-      | undefined;
+      Type<unknown> | undefined;
     expect(dto).toBeDefined();
     expect(declaredResponseKeys(dto as Type<unknown>).length).toBeGreaterThan(
       0,

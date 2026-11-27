@@ -55,9 +55,11 @@ export function buildAuditExportManifest(
 ): AuditExportManifest {
   const unsigned: Omit<AuditExportManifest, 'digest' | 'signature'> = {
     ...input,
-    first_prev_hash: input.first_prev_hash ?? (input.fact_count ? null : AUDIT_GENESIS_HASH),
+    first_prev_hash:
+      input.first_prev_hash ?? (input.fact_count ? null : AUDIT_GENESIS_HASH),
     algorithm: AUDIT_CHAIN_ALGORITHM,
-    completeness: input.fact_count < input.declared_total ? 'PARTIAL' : 'COMPLETE',
+    completeness:
+      input.fact_count < input.declared_total ? 'PARTIAL' : 'COMPLETE',
     client_telemetry: 'EXCLUDED',
   };
   const digest = auditManifestDigest(unsigned);
@@ -70,5 +72,7 @@ export function auditManifestIntact(
   verifySignature: (digest: string, signature: string) => boolean,
 ): boolean {
   const { digest, signature, ...body } = manifest;
-  return auditManifestDigest(body) === digest && verifySignature(digest, signature);
+  return (
+    auditManifestDigest(body) === digest && verifySignature(digest, signature)
+  );
 }

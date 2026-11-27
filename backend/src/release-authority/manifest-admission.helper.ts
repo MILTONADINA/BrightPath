@@ -289,9 +289,22 @@ export function admitProfileManifest(
   if (!isStringArray(b.abort_signals)) f.push('ABORT_SIGNALS_INVALID');
   // Admission must not turn a signed self-declaration into reviewed evidence.
   if (f.length === 0)
-    f.push(...profileEvidenceFindings(b, ctx.profile_contract, ctx.catalogue_digest, ctx.now));
+    f.push(
+      ...profileEvidenceFindings(
+        b,
+        ctx.profile_contract,
+        ctx.catalogue_digest,
+        ctx.now,
+      ),
+    );
   if (f.length === 0)
-    f.push(...catalogueDependencyFindings(b, ctx.profile_contract, ctx.catalogue_ids));
+    f.push(
+      ...catalogueDependencyFindings(
+        b,
+        ctx.profile_contract,
+        ctx.catalogue_ids,
+      ),
+    );
   if (f.length === 0) f.push(...profilePolicyFindings(b, ctx.profile_contract));
   return finish(
     'PROFILE',

@@ -77,7 +77,8 @@ describe('FR-009 explicit currency — no compiled-in default', () => {
           const code = readFileSync(path, 'utf8')
             .replace(/\/\*[\s\S]*?\*\//g, '')
             .replace(/\/\/.*$/gm, '');
-          if (/\b(PLATFORM_)?DEFAULT_CURRENCY\b/.test(code)) offenders.push(path);
+          if (/\b(PLATFORM_)?DEFAULT_CURRENCY\b/.test(code))
+            offenders.push(path);
         }
       }
     };
@@ -206,10 +207,7 @@ describe('FR-009 explicit currency — no compiled-in default', () => {
     });
 
     it('an unresolved bucket stays separate and blanks the scalar totals', () => {
-      const fold = foldLedgerGroups([
-        group('KES', 100, 0),
-        group(null, 50, 0),
-      ]);
+      const fold = foldLedgerGroups([group('KES', 100, 0), group(null, 50, 0)]);
       expect(fold.currency).toBeNull();
       expect(fold.mixedCurrency).toBe(true);
       expect(fold.totalExpected).toBeNull();

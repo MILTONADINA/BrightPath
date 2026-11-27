@@ -22,7 +22,10 @@ export class AssetJourneyCommitmentDto extends AssetJourneyIntentDto {
   @Length(1, 100)
   lineRef!: string;
 
-  @ApiProperty({ maxLength: 100, description: 'Original purchase order reference' })
+  @ApiProperty({
+    maxLength: 100,
+    description: 'Original purchase order reference',
+  })
   @IsString()
   @Length(1, 100)
   orderRef!: string;

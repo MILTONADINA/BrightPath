@@ -55,7 +55,11 @@ describe('authenticated returns are recorded as new exact facts (FR-019)', () =>
     runId = run.runId;
     await f.controller.calculate(f.req(PREPARER), runId);
     await f.controller.approve(f.req(APPROVER), runId);
-    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      INITIATE_BODY,
+    );
     await f.controller.acceptBatch(f.req(APPROVER), runId, acceptance());
   });
 
@@ -111,18 +115,21 @@ describe('authenticated returns are recorded as new exact facts (FR-019)', () =>
   it('FR-019: unsigned, wrong-environment and unknown-instruction returns are refused without a fact', async () => {
     const emp2 = `${runId}:emp-2`;
 
-    await expect(f.returns.recordReturn(f.req(APPROVER), runId, {
+    await expect(
+      f.returns.recordReturn(f.req(APPROVER), runId, {
         ...ret('ret-2', emp2),
         signature: 'deadbeef',
       }),
     ).rejects.toThrow(UnprocessableEntityException);
-    await expect(f.returns.recordReturn(
+    await expect(
+      f.returns.recordReturn(
         f.req(APPROVER),
         runId,
         ret('ret-3', emp2, 'LIVE'),
       ),
     ).rejects.toThrow(UnprocessableEntityException);
-    await expect(f.returns.recordReturn(
+    await expect(
+      f.returns.recordReturn(
         f.req(APPROVER),
         runId,
         ret('ret-4', `${runId}:emp-404`),

@@ -28,7 +28,11 @@ export async function recordAuditSearchRead(
   prisma: PrismaService,
   scope: AuditSearchScope,
   principalId: string,
-  fact: { queryDigest: string; consistency: PageConsistency; resultCount: number },
+  fact: {
+    queryDigest: string;
+    consistency: PageConsistency;
+    resultCount: number;
+  },
 ): Promise<void> {
   const changes = {
     scope_class: scope.operator ? 'PLATFORM_CONTROL_PLANE' : 'SCHOOL',

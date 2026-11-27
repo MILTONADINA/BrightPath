@@ -70,8 +70,12 @@ export const PRINCIPAL_CAPABILITY_OPERATIONS = {
   }),
   /** Reads the exit checklist (per-work-item states); a read, so no step-up. */
   'access.exit.read': op('access.exit.read', { mfa: 'NONE' }),
-  'access.tenant_grant.issue': op('access.tenant_grant.issue', { scope: 'TENANT' }),
-  'access.tenant_grant.revoke': op('access.tenant_grant.revoke', { scope: 'TENANT' }),
+  'access.tenant_grant.issue': op('access.tenant_grant.issue', {
+    scope: 'TENANT',
+  }),
+  'access.tenant_grant.revoke': op('access.tenant_grant.revoke', {
+    scope: 'TENANT',
+  }),
 } as const satisfies Record<string, PrincipalOperationMetadata>;
 
 export type PrincipalCapabilityOperation =

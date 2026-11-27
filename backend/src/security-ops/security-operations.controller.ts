@@ -55,8 +55,14 @@ export class SecurityOperationsController {
       'Register a purpose-limited visitor entry (records the staff procedure; grants no access)',
   })
   @ApiResponse({ status: 201, description: 'Entry recorded or replayed' })
-  @ApiResponse({ status: 409, description: 'Procedure unconfigured or intent reused' })
-  @ApiResponse({ status: 422, description: 'Identity does not match the procedure' })
+  @ApiResponse({
+    status: 409,
+    description: 'Procedure unconfigured or intent reused',
+  })
+  @ApiResponse({
+    status: 422,
+    description: 'Identity does not match the procedure',
+  })
   async register(
     @Body() dto: SecurityOpsVisitorEntryCreateDto,
     @Request() req: ExpressRequest,
@@ -68,7 +74,10 @@ export class SecurityOperationsController {
   @HttpCode(200)
   @RequireSecurityCapability('security.visitor.record')
   @ApiOperation({ summary: 'Record a visitor departure (idempotent)' })
-  @ApiResponse({ status: 200, description: 'Departure recorded or already recorded' })
+  @ApiResponse({
+    status: 200,
+    description: 'Departure recorded or already recorded',
+  })
   @ApiResponse({ status: 404, description: 'Not found in your school' })
   async exit(
     @Param('id', ParseUUIDPipe) id: string,

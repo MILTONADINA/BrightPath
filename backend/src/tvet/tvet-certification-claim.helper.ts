@@ -9,10 +9,7 @@
  */
 
 export type UnitCertificationStatus =
-  | 'not_assessed'
-  | 'uncertified'
-  | 'competent'
-  | 'not_yet_competent';
+  'not_assessed' | 'uncertified' | 'competent' | 'not_yet_competent';
 
 export interface BoundCertificationColumns {
   certification_rule_version_id?: string | null;
@@ -52,9 +49,12 @@ export function unitCertificationClaim(
     certification_rule_version_id: ruleId,
     outcome: outcome as 'awarded' | 'not_awarded' | 'evidence_missing',
     result_term:
-      outcome === 'evidence_missing' ? null : (latest.certification_result_term ?? null),
+      outcome === 'evidence_missing'
+        ? null
+        : (latest.certification_result_term ?? null),
   };
   if (outcome === 'awarded') return { status: 'competent', certification };
-  if (outcome === 'not_awarded') return { status: 'not_yet_competent', certification };
+  if (outcome === 'not_awarded')
+    return { status: 'not_yet_competent', certification };
   return { status: 'uncertified', certification };
 }

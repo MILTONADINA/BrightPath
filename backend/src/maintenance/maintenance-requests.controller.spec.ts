@@ -179,14 +179,12 @@ it('BP-BLUEPRINT-0752-001 BP-BLUEPRINT-0752-AC-001: Maintenance completes only w
       ),
     },
     maintenance_requests: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          status: 'in_progress',
-          work_order_version: 3,
-          organization_id: 'school-1',
-          asset_id: null,
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        status: 'in_progress',
+        work_order_version: 3,
+        organization_id: 'school-1',
+        asset_id: null,
+      }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     audit_logs: { create: jest.fn() },
@@ -215,7 +213,10 @@ it('BP-BLUEPRINT-0752-001 BP-BLUEPRINT-0752-AC-001: Maintenance completes only w
   } as unknown as AuthenticatedRequest;
 
   // A rejected inspection is a valid body but no acceptance: 422, no write.
-  const rejected = await asCompletion({ ...evidence, inspectionAccepted: false });
+  const rejected = await asCompletion({
+    ...evidence,
+    inspectionAccepted: false,
+  });
   await expect(
     controller.complete(asInspector, REQUEST, rejected),
   ).rejects.toMatchObject({
@@ -230,7 +231,9 @@ it('BP-BLUEPRINT-0752-001 BP-BLUEPRINT-0752-AC-001: Maintenance completes only w
     { type: 'body', metatype: UpdateMaintenanceRequestDto },
   )) as UpdateMaintenanceRequestDto;
   await expect(
-    Promise.resolve().then(() => controller.update(asInspector, REQUEST, patch)),
+    Promise.resolve().then(() =>
+      controller.update(asInspector, REQUEST, patch),
+    ),
   ).rejects.toMatchObject({
     status: 422,
     response: { code: 'MAINTENANCE.ACCEPTANCE.MISSING' },

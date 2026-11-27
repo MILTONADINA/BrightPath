@@ -31,11 +31,34 @@ interface TopicTransitionRule {
 }
 
 /** pin/unpin and lock/unlock: distinct capabilities, never a title. */
-export const TOPIC_TRANSITION_RULES: Record<TopicTransition, TopicTransitionRule> = {
-  pin: { capability: LMS_FORUM_CAPABILITY.TOPIC_PIN, field: 'pin_state', from: 'unpinned', to: 'pinned' },
-  unpin: { capability: LMS_FORUM_CAPABILITY.TOPIC_PIN, field: 'pin_state', from: 'pinned', to: 'unpinned' },
-  lock: { capability: LMS_FORUM_CAPABILITY.TOPIC_LOCK, field: 'lock_state', from: 'open', to: 'locked' },
-  unlock: { capability: LMS_FORUM_CAPABILITY.TOPIC_LOCK, field: 'lock_state', from: 'locked', to: 'open' },
+export const TOPIC_TRANSITION_RULES: Record<
+  TopicTransition,
+  TopicTransitionRule
+> = {
+  pin: {
+    capability: LMS_FORUM_CAPABILITY.TOPIC_PIN,
+    field: 'pin_state',
+    from: 'unpinned',
+    to: 'pinned',
+  },
+  unpin: {
+    capability: LMS_FORUM_CAPABILITY.TOPIC_PIN,
+    field: 'pin_state',
+    from: 'pinned',
+    to: 'unpinned',
+  },
+  lock: {
+    capability: LMS_FORUM_CAPABILITY.TOPIC_LOCK,
+    field: 'lock_state',
+    from: 'open',
+    to: 'locked',
+  },
+  unlock: {
+    capability: LMS_FORUM_CAPABILITY.TOPIC_LOCK,
+    field: 'lock_state',
+    from: 'locked',
+    to: 'open',
+  },
 };
 
 /**
@@ -52,10 +75,19 @@ export async function applyTopicTransition(
   dto: LmsForumContributionTransitionDto,
 ) {
   const topic = await prisma.lms_topics.findFirst({
-    where: { id: topicId, tenant_id: actor.tenantId, organization_id: schoolWhere(actor) },
+    where: {
+      id: topicId,
+      tenant_id: actor.tenantId,
+      organization_id: schoolWhere(actor),
+    },
   });
-  if (!topic || !isContributionVisible(topic.moderation_state)) return topicNotFound();
-  const { organizationId, roles } = await loadActiveForum(prisma, actor, topic.forum_id);
+  if (!topic || !isContributionVisible(topic.moderation_state))
+    return topicNotFound();
+  const { organizationId, roles } = await loadActiveForum(
+    prisma,
+    actor,
+    topic.forum_id,
+  );
   const rule = TOPIC_TRANSITION_RULES[transition];
   requireCapability(grants, rule.capability, roles);
   const digest = forumEffectDigest({
@@ -65,7 +97,12 @@ export async function applyTopicTransition(
     reason: dto.reason,
   });
   const prior = await prisma.lms_contribution_transitions.findFirst({
-    where: { tenant_id: actor.tenantId, organization_id: organizationId, topic_id: topicId, intent_id: dto.intent_id },
+    where: {
+      tenant_id: actor.tenantId,
+      organization_id: organizationId,
+      topic_id: topicId,
+      intent_id: dto.intent_id,
+    },
     select: { effect_digest: true },
   });
   if (prior) {
@@ -82,8 +119,17 @@ export async function applyTopicTransition(
   const scope = { tenant_id: actor.tenantId, organization_id: organizationId };
   const updated = await prisma.$transaction(async (tx) => {
     const res = await tx.lms_topics.updateMany({
-      where: { ...scope, id: topicId, state_version: dto.base_version, [rule.field]: rule.from },
-      data: { [rule.field]: rule.to, state_version: { increment: 1 }, updated_at: new Date() },
+      where: {
+        ...scope,
+        id: topicId,
+        state_version: dto.base_version,
+        [rule.field]: rule.from,
+      },
+      data: {
+        [rule.field]: rule.to,
+        state_version: { increment: 1 },
+        updated_at: new Date(),
+      },
     });
     if (res.count !== 1) return null;
     await tx.lms_contribution_transitions.create({

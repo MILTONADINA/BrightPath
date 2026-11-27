@@ -152,8 +152,18 @@ function decisionRow(over: Record<string, unknown> = {}) {
     status: 'SANDBOX_VERIFIED',
     evidence_digest: 'sha256:x',
     evidence: [
-      { kind: 'account_contract', digest: 'd1', environment: 'sandbox', valid_to: LATER },
-      { kind: 'callback_contract', digest: 'd2', environment: 'sandbox', valid_to: LATER },
+      {
+        kind: 'account_contract',
+        digest: 'd1',
+        environment: 'sandbox',
+        valid_to: LATER,
+      },
+      {
+        kind: 'callback_contract',
+        digest: 'd2',
+        environment: 'sandbox',
+        valid_to: LATER,
+      },
     ],
     required_evidence: ['account_contract', 'callback_contract'],
     admitted_purposes: [] as string[],
@@ -443,9 +453,9 @@ describe('provider custody acceptance', () => {
     await expect(
       h.lifecycle.attach('tenant-1', confirmed.id, 'student', 'stu-1'),
     ).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_USABLE });
-    await expect(h.files.getFile(confirmed.id, 'tenant-1')).rejects.toMatchObject(
-      { code: ErrorCode.FILE_NOT_USABLE },
-    );
+    await expect(
+      h.files.getFile(confirmed.id, 'tenant-1'),
+    ).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_USABLE });
 
     // Control: unmodified bytes promote to an immutable copy that is served
     // with an explicit residual lifetime.
@@ -548,7 +558,9 @@ describe('provider custody acceptance', () => {
       dispatchId: 'disp-1',
       relay: {
         functions: {
-          invoke: jest.fn().mockResolvedValue({ data: null, error: { message: 'x' } }),
+          invoke: jest
+            .fn()
+            .mockResolvedValue({ data: null, error: { message: 'x' } }),
         },
       } as any,
     });
@@ -559,7 +571,12 @@ describe('provider custody acceptance', () => {
     const rows = [
       decisionRow({
         evidence: [
-          { kind: 'account_contract', digest: 'd1', environment: 'sandbox', valid_to: LATER },
+          {
+            kind: 'account_contract',
+            digest: 'd1',
+            environment: 'sandbox',
+            valid_to: LATER,
+          },
         ],
       }),
       decisionRow({
@@ -569,7 +586,12 @@ describe('provider custody acceptance', () => {
         currency: null,
         required_evidence: ['account_contract'],
         evidence: [
-          { kind: 'account_contract', digest: 'd3', environment: 'sandbox', valid_to: LATER },
+          {
+            kind: 'account_contract',
+            digest: 'd3',
+            environment: 'sandbox',
+            valid_to: LATER,
+          },
         ],
       }),
     ];
@@ -618,21 +640,31 @@ describe('provider custody acceptance', () => {
     const { service } = decisionsHarness([
       decisionRow({
         evidence: [
-          { kind: 'account_contract', digest: 'd1', environment: 'sandbox', valid_to: LATER },
-          { kind: 'callback_contract', digest: 'd2', environment: 'sandbox', valid_to: PAST },
+          {
+            kind: 'account_contract',
+            digest: 'd1',
+            environment: 'sandbox',
+            valid_to: LATER,
+          },
+          {
+            kind: 'callback_contract',
+            digest: 'd2',
+            environment: 'sandbox',
+            valid_to: PAST,
+          },
         ],
       }),
-      decisionRow({ id: 'dec-card', provider: 'card_gateway', account_ref: 'acct-1' }),
+      decisionRow({
+        id: 'dec-card',
+        provider: 'card_gateway',
+        account_ref: 'acct-1',
+      }),
     ]);
     await expect(
       service.evaluate('t1', mpesaReq(), NOW),
     ).resolves.toMatchObject({ kind: 'deny', reason: 'evidence_expired' });
     await expect(
-      service.evaluate(
-        't1',
-        mpesaReq({ product_version: 'daraja-v2' }),
-        NOW,
-      ),
+      service.evaluate('t1', mpesaReq({ product_version: 'daraja-v2' }), NOW),
     ).resolves.toMatchObject({ kind: 'deny' });
     await expect(
       service.evaluate(
@@ -652,8 +684,18 @@ describe('provider custody acceptance', () => {
         currency: null,
         required_evidence: ['pricing', 'purpose_approval'],
         evidence: [
-          { kind: 'pricing', digest: 'p', environment: 'sandbox', valid_to: PAST },
-          { kind: 'purpose_approval', digest: 'a', environment: 'sandbox', valid_to: LATER },
+          {
+            kind: 'pricing',
+            digest: 'p',
+            environment: 'sandbox',
+            valid_to: PAST,
+          },
+          {
+            kind: 'purpose_approval',
+            digest: 'a',
+            environment: 'sandbox',
+            valid_to: LATER,
+          },
         ],
         admitted_purposes: ['fee_reminder'],
       }),
@@ -664,7 +706,12 @@ describe('provider custody acceptance', () => {
         currency: null,
         required_evidence: ['account_contract'],
         evidence: [
-          { kind: 'account_contract', digest: 'e', environment: 'sandbox', valid_to: LATER },
+          {
+            kind: 'account_contract',
+            digest: 'e',
+            environment: 'sandbox',
+            valid_to: LATER,
+          },
         ],
       }),
     ]);
@@ -695,14 +742,17 @@ describe('provider custody acceptance', () => {
 
   it('BP-BLUEPRINT-0343-R01-AC-001 M-Pesa sandbox success cannot enable MTN MoMo or another currency', async () => {
     const { service } = decisionsHarness([decisionRow()]);
-    await expect(service.evaluate('t1', mpesaReq(), NOW)).resolves.toMatchObject(
-      { kind: 'allow' },
-    );
+    await expect(
+      service.evaluate('t1', mpesaReq(), NOW),
+    ).resolves.toMatchObject({ kind: 'allow' });
     for (const [over, reason] of [
       [{ provider: 'mtn_momo' }, 'no_decision'],
       [{ currency: 'UGX' }, 'currency_mismatch'],
       [{ account_ref: 'wrong-merchant' }, 'account_mismatch'],
-      [{ catalogue_operation_id: 'finance.refund.mobile_money' }, 'no_decision'],
+      [
+        { catalogue_operation_id: 'finance.refund.mobile_money' },
+        'no_decision',
+      ],
       [{ environment: 'live' }, 'environment_mismatch'],
     ] as Array<[Partial<ProviderOperationRequest>, string]>) {
       await expect(
@@ -713,7 +763,11 @@ describe('provider custody acceptance', () => {
 
   it('BP-BLUEPRINT-0441-AC-001 A provider named without a current contract stays a candidate', async () => {
     const { service } = decisionsHarness([
-      decisionRow({ id: 'dec-cand', provider: 'airtel_money', status: 'CANDIDATE' }),
+      decisionRow({
+        id: 'dec-cand',
+        provider: 'airtel_money',
+        status: 'CANDIDATE',
+      }),
     ]);
     expect(await service.status('t1', 'zoom', NOW)).toBe('CANDIDATE');
     expect(await service.advertised('t1', 'zoom', NOW)).toEqual([]);
@@ -756,16 +810,32 @@ describe('provider custody acceptance', () => {
       environment: 'live',
       status: 'LIVE_APPROVED',
       evidence: [
-        { kind: 'account_contract', digest: 'd1', environment: 'live', valid_to: LATER },
-        { kind: 'callback_contract', digest: 'd2', environment: 'live', valid_to: LATER },
+        {
+          kind: 'account_contract',
+          digest: 'd1',
+          environment: 'live',
+          valid_to: LATER,
+        },
+        {
+          kind: 'callback_contract',
+          digest: 'd2',
+          environment: 'live',
+          valid_to: LATER,
+        },
       ],
     });
     const sandbox = decisionsHarness([decisionRow()]);
-    expect(await sandbox.service.status('t1', 'mpesa', NOW)).not.toBe('ENABLED');
+    expect(await sandbox.service.status('t1', 'mpesa', NOW)).not.toBe(
+      'ENABLED',
+    );
     const noDecision = decisionsHarness([]);
-    expect(await noDecision.service.status('t1', 'mpesa', NOW)).toBe('CANDIDATE');
+    expect(await noDecision.service.status('t1', 'mpesa', NOW)).toBe(
+      'CANDIDATE',
+    );
     const liveOnly = decisionsHarness([live]);
-    expect(await liveOnly.service.status('t1', 'mpesa', NOW)).not.toBe('ENABLED');
+    expect(await liveOnly.service.status('t1', 'mpesa', NOW)).not.toBe(
+      'ENABLED',
+    );
     await expect(
       liveOnly.service.evaluate('t1', mpesaReq({ environment: 'live' }), NOW),
     ).resolves.toMatchObject({
@@ -809,9 +879,7 @@ describe('FR-011 / FR-012 / US-73.4 retained Edge Functions fail closed', () => 
   };
 
   it('FR-011 an unadmitted send-invitation-email is never invoked and the attempt fails (retained for retry)', async () => {
-    jest
-      .spyOn(edgeRegistry, 'edgeInvocationAdmitted')
-      .mockReturnValue(false);
+    jest.spyOn(edgeRegistry, 'edgeInvocationAdmitted').mockReturnValue(false);
     const generateLink = jest.fn();
     const invoke = jest.fn();
     const client: any = {
@@ -879,9 +947,10 @@ describe('FR-011 / FR-012 / US-73.4 retained Edge Functions fail closed', () => 
       );
       for (const site of reg.backend_call_sites) {
         const src = readFileSync(join(BACKEND_ROOT, site), 'utf8');
-        expect({ site, guarded: src.includes('edgeInvocationAdmitted(') }).toEqual(
-          { site, guarded: true },
-        );
+        expect({
+          site,
+          guarded: src.includes('edgeInvocationAdmitted('),
+        }).toEqual({ site, guarded: true });
       }
     }
   });

@@ -64,9 +64,15 @@ function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([key, cond]) => {
     const value = row[key];
     if (cond !== null && typeof cond === 'object' && !(cond instanceof Date)) {
-      const c = cond as { lt?: number | string; gt?: number | string; in?: unknown[] };
-      if (c.lt !== undefined && !((value as number | string) < c.lt)) return false;
-      if (c.gt !== undefined && !((value as number | string) > c.gt)) return false;
+      const c = cond as {
+        lt?: number | string;
+        gt?: number | string;
+        in?: unknown[];
+      };
+      if (c.lt !== undefined && !((value as number | string) < c.lt))
+        return false;
+      if (c.gt !== undefined && !((value as number | string) > c.gt))
+        return false;
       if (c.in !== undefined && !c.in.includes(value)) return false;
       return true;
     }
@@ -92,11 +98,16 @@ export function buildRules() {
   let id = 0;
 
   const delegate = (model: string) => ({
-    findFirst: async (args: { where?: Row; orderBy?: { version_no?: 'desc' } }) => {
+    findFirst: async (args: {
+      where?: Row;
+      orderBy?: { version_no?: 'desc' };
+    }) => {
       calls.push({ model, op: 'findFirst', where: args.where ?? {} });
       const rows = tables[model].filter((r) => matches(r, args.where));
       if (args.orderBy?.version_no === 'desc') {
-        rows.sort((a, b) => (b.version_no as number) - (a.version_no as number));
+        rows.sort(
+          (a, b) => (b.version_no as number) - (a.version_no as number),
+        );
       }
       return rows[0] ?? null;
     },
@@ -104,7 +115,9 @@ export function buildRules() {
       calls.push({ model, op: 'findMany', where: args.where ?? {} });
       const rows = tables[model].filter((r) => matches(r, args.where));
       if (args.orderBy?.version_no === 'desc') {
-        rows.sort((a, b) => (b.version_no as number) - (a.version_no as number));
+        rows.sort(
+          (a, b) => (b.version_no as number) - (a.version_no as number),
+        );
       } else if (args.orderBy?.id === 'asc') {
         rows.sort((a, b) => String(a.id).localeCompare(String(b.id)));
       }
@@ -112,7 +125,9 @@ export function buildRules() {
     },
     create: async (args: { data: Row }) => {
       for (const key of UNIQUE_KEYS[model] ?? []) {
-        if (tables[model].some((r) => key.every((k) => r[k] === args.data[k]))) {
+        if (
+          tables[model].some((r) => key.every((k) => r[k] === args.data[k]))
+        ) {
           throw new Prisma.PrismaClientKnownRequestError('Unique constraint', {
             code: 'P2002',
             clientVersion: 'spec',
@@ -130,7 +145,9 @@ export function buildRules() {
   });
 
   const leafProgrammes = new Set([`${TENANT}|${SCHOOL}|${TVET_PROGRAMME}`]);
-  const universityProgrammes = new Set([`${TENANT}|${SCHOOL}|${UNIVERSITY_PROGRAMME}`]);
+  const universityProgrammes = new Set([
+    `${TENANT}|${SCHOOL}|${UNIVERSITY_PROGRAMME}`,
+  ]);
 
   const client: Row = {
     accreditor_vocabulary_versions: delegate('accreditor_vocabulary_versions'),

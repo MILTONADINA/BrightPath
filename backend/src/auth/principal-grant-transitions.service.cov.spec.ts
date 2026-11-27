@@ -76,17 +76,41 @@ beforeEach(() => {
 describe('PrincipalGrantTransitionsService uncovered branches', () => {
   it('hides a grant the actor may not manage and a grant above their ceiling', async () => {
     const missing = harness(null);
-    await expect(missing.svc.authorizeOnGrant(missing.store as never, actor as never, 'grant-1', 'revoke', new Date())).rejects.toMatchObject({
+    await expect(
+      missing.svc.authorizeOnGrant(
+        missing.store as never,
+        actor as never,
+        'grant-1',
+        'revoke',
+        new Date(),
+      ),
+    ).rejects.toMatchObject({
       code: ErrorCode.ACCESS_GRANT_NOT_FOUND,
     });
 
     authority.mockResolvedValue({ allowed: false, reason: 'scope' });
     const denied = harness();
-    await expect(denied.svc.authorizeOnGrant(denied.store as never, actor as never, 'grant-1', 'revoke', new Date())).rejects.toBeInstanceOf(DomainException);
+    await expect(
+      denied.svc.authorizeOnGrant(
+        denied.store as never,
+        actor as never,
+        'grant-1',
+        'revoke',
+        new Date(),
+      ),
+    ).rejects.toBeInstanceOf(DomainException);
 
     authority.mockResolvedValue({ allowed: true });
     const ceiling = harness(grant({ operations: ['op.secret'] }));
-    await expect(ceiling.svc.authorizeOnGrant(ceiling.store as never, actor as never, 'grant-1', 'revoke', new Date())).rejects.toMatchObject({
+    await expect(
+      ceiling.svc.authorizeOnGrant(
+        ceiling.store as never,
+        actor as never,
+        'grant-1',
+        'revoke',
+        new Date(),
+      ),
+    ).rejects.toMatchObject({
       code: ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
     });
   });
@@ -94,14 +118,19 @@ describe('PrincipalGrantTransitionsService uncovered branches', () => {
   it('replays a revoke without applying a second transition', async () => {
     replay.mockResolvedValue({ id: 'replayed' });
     const { svc } = harness();
-    await expect(svc.revoke(actor as never, 'grant-1', dto as never)).resolves.toEqual({ id: 'replayed' });
+    await expect(
+      svc.revoke(actor as never, 'grant-1', dto as never),
+    ).resolves.toEqual({ id: 'replayed' });
     expect(revokeApply).not.toHaveBeenCalled();
   });
 
   it('revokes with a null reason and a null effective date', async () => {
     const { svc } = harness();
     await expect(
-      svc.revoke(actor as never, 'grant-1', { intent_id: 'idem-test-1', expected_version: 1 } as never),
+      svc.revoke(actor as never, 'grant-1', {
+        intent_id: 'idem-test-1',
+        expected_version: 1,
+      } as never),
     ).resolves.toEqual({ id: 'revoked' });
     expect(revokeApply.mock.calls[0][1]).toMatchObject({ reason: null });
     expect(revokeApply.mock.calls[0][2]).toBeNull();
@@ -110,32 +139,49 @@ describe('PrincipalGrantTransitionsService uncovered branches', () => {
   it('refuses reinstatement while impersonating, of self, or with a stale stamp', async () => {
     const { svc } = harness();
     await expect(
-      svc.reinstate({ ...actor, impersonated: true } as never, 'grant-1', { ...dto, grantor_authority_stamp: 'stamp-1' } as never),
+      svc.reinstate({ ...actor, impersonated: true } as never, 'grant-1', {
+        ...dto,
+        grantor_authority_stamp: 'stamp-1',
+      } as never),
     ).rejects.toMatchObject({ code: ErrorCode.ACCESS_GRANT_SELF_ESCALATION });
 
     const self = harness(grant({ principal_id: actor.principalId }));
     await expect(
-      self.svc.reinstate(actor as never, 'grant-1', { ...dto, grantor_authority_stamp: 'stamp-1' } as never),
+      self.svc.reinstate(actor as never, 'grant-1', {
+        ...dto,
+        grantor_authority_stamp: 'stamp-1',
+      } as never),
     ).rejects.toMatchObject({ code: ErrorCode.ACCESS_GRANT_SELF_ESCALATION });
 
     const stale = harness();
     await expect(
-      stale.svc.reinstate(actor as never, 'grant-1', { ...dto, grantor_authority_stamp: 'other' } as never),
+      stale.svc.reinstate(actor as never, 'grant-1', {
+        ...dto,
+        grantor_authority_stamp: 'other',
+      } as never),
     ).rejects.toMatchObject({ code: ErrorCode.ACCESS_GRANT_STALE_GRANTOR });
   });
 
   it('reinstates and narrows, including an omitted effective end', async () => {
     const { svc } = harness();
     await expect(
-      svc.reinstate(actor as never, 'grant-1', { ...dto, grantor_authority_stamp: 'stamp-1', effective_to: null } as never),
+      svc.reinstate(actor as never, 'grant-1', {
+        ...dto,
+        grantor_authority_stamp: 'stamp-1',
+        effective_to: null,
+      } as never),
     ).resolves.toEqual({ id: 'reinstated' });
     expect(reinstateApply.mock.calls[0][2]).toBeNull();
 
     replay.mockResolvedValueOnce({ id: 'narrow-replay' });
-    await expect(svc.narrow(actor as never, 'grant-1', dto as never)).resolves.toEqual({ id: 'narrow-replay' });
+    await expect(
+      svc.narrow(actor as never, 'grant-1', dto as never),
+    ).resolves.toEqual({ id: 'narrow-replay' });
 
     const self = harness(grant({ principal_id: actor.principalId }));
-    await expect(self.svc.narrow(actor as never, 'grant-1', dto as never)).rejects.toMatchObject({
+    await expect(
+      self.svc.narrow(actor as never, 'grant-1', dto as never),
+    ).rejects.toMatchObject({
       code: ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
     });
 

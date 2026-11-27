@@ -47,16 +47,34 @@ import {
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles()
 export class OrganizationStaffAssignmentsController {
-  constructor(private readonly assignments: OrganizationStaffAssignmentsService) {}
+  constructor(
+    private readonly assignments: OrganizationStaffAssignmentsService,
+  ) {}
 
   @Post()
-  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'Same value as intent_id.' })
-  @ApiOperation({ summary: 'Create one effective-dated staff-to-leaf assignment for one exact operation' })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: 'Same value as intent_id.',
+  })
+  @ApiOperation({
+    summary:
+      'Create one effective-dated staff-to-leaf assignment for one exact operation',
+  })
   @ApiCreatedResponse({ type: InstitutionModelStaffAssignmentDto })
-  @ApiBadRequestResponse({ description: 'Validation failed or effective_from is not before effective_to' })
-  @ApiForbiddenResponse({ description: 'The caller holds no exact-leaf grant for this operation' })
-  @ApiNotFoundResponse({ description: 'Leaf or staff member not found in tenant' })
-  @ApiConflictResponse({ description: 'Overlapping assignment, concurrent change or reused intent' })
+  @ApiBadRequestResponse({
+    description:
+      'Validation failed or effective_from is not before effective_to',
+  })
+  @ApiForbiddenResponse({
+    description: 'The caller holds no exact-leaf grant for this operation',
+  })
+  @ApiNotFoundResponse({
+    description: 'Leaf or staff member not found in tenant',
+  })
+  @ApiConflictResponse({
+    description: 'Overlapping assignment, concurrent change or reused intent',
+  })
   create(
     @Req() req: AuthenticatedRequest,
     @Body() dto: InstitutionModelStaffAssignmentCreateDto,
@@ -65,7 +83,9 @@ export class OrganizationStaffAssignmentsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List assignments of one authorized leaf (keyset, limit <= 100)' })
+  @ApiOperation({
+    summary: 'List assignments of one authorized leaf (keyset, limit <= 100)',
+  })
   @ApiOkResponse({ type: InstitutionModelStaffAssignmentPageDto })
   @ApiForbiddenResponse({ description: 'No exact-leaf read grant' })
   list(
@@ -77,8 +97,15 @@ export class OrganizationStaffAssignmentsController {
 
   @Post(':id/revocation')
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'Same value as intent_id.' })
-  @ApiOperation({ summary: 'Revoke an assignment; it stops permitting its operation at the next request' })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: 'Same value as intent_id.',
+  })
+  @ApiOperation({
+    summary:
+      'Revoke an assignment; it stops permitting its operation at the next request',
+  })
   @ApiCreatedResponse({ type: InstitutionModelStaffAssignmentDto })
   @ApiForbiddenResponse({ description: 'No exact-leaf revoke grant' })
   @ApiNotFoundResponse({ description: 'Assignment not found in that leaf' })

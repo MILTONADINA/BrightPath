@@ -30,7 +30,9 @@ export async function assignExactClassTeacher(
       tenant_id: tenantId,
       user_id: dto.teacherId,
       deleted_at: null,
-      ...(scope.tenantWide ? {} : { organization_id: { in: [...scope.organizationIds] } }),
+      ...(scope.tenantWide
+        ? {}
+        : { organization_id: { in: [...scope.organizationIds] } }),
     },
     select: { id: true },
   });

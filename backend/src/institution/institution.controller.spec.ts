@@ -2986,7 +2986,10 @@ it('BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, 
       'institution_model.tier.university',
     ]),
   );
-  const institutions = new F62InstitutionsController(s.institutions, s.taxonomy);
+  const institutions = new F62InstitutionsController(
+    s.institutions,
+    s.taxonomy,
+  );
   const policy = new F62PolicyController(s.policy);
   const req = { user: { sub: F62.USER, tenant_id: F62.TENANT } } as never;
 
@@ -3009,7 +3012,12 @@ it('BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, 
     )
   ).organization_id;
 
-  const v1 = await policy.publish(req, university, F62.completePolicy(), 'f62-0497-d4-p1');
+  const v1 = await policy.publish(
+    req,
+    university,
+    F62.completePolicy(),
+    'f62-0497-d4-p1',
+  );
   expect(v1).toMatchObject({ version_no: 1 });
   await policy.publish(
     req,
@@ -3019,7 +3027,9 @@ it('BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, 
     'f62-0497-d4-p2',
   );
   const history = await policy.history(req, school, { limit: 100 } as never);
-  expect(history.items.map((i: { version_no: number }) => i.version_no)).toEqual([1]);
+  expect(
+    history.items.map((i: { version_no: number }) => i.version_no),
+  ).toEqual([1]);
 
   // The publish DTO carries no institution type: a client cannot key policy to one.
   const withType = await f62Validate(
@@ -3037,30 +3047,51 @@ it('BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, 
     s.policy.resolveForSubject(
       F62.actor,
       university,
-      { dateOfBirth: new Date('2009-09-01T00:00:00Z'), relationship: enrolled, guardianGrant: { active: true } },
+      {
+        dateOfBirth: new Date('2009-09-01T00:00:00Z'),
+        relationship: enrolled,
+        guardianGrant: { active: true },
+      },
       at,
     ),
-  ).resolves.toMatchObject({ resolved: true, is_minor: true, guardian_access: 'allowed' });
+  ).resolves.toMatchObject({
+    resolved: true,
+    is_minor: true,
+    guardian_access: 'allowed',
+  });
   await expect(
     s.policy.resolveForSubject(
       F62.actor,
       school,
-      { dateOfBirth: new Date('2006-01-01T00:00:00Z'), relationship: enrolled, guardianGrant: null },
+      {
+        dateOfBirth: new Date('2006-01-01T00:00:00Z'),
+        relationship: enrolled,
+        guardianGrant: null,
+      },
       at,
     ),
-  ).resolves.toMatchObject({ resolved: true, is_minor: false, guardian_access: 'denied' });
+  ).resolves.toMatchObject({
+    resolved: true,
+    is_minor: false,
+    guardian_access: 'denied',
+  });
 
   // A publish without an Idempotency-Key writes no version.
   expect(() =>
     policy.publish(
       req,
       school,
-      F62.completePolicy({ intent_id: '8b000000-0000-4000-8000-000000000003', base_version_no: 1 }),
+      F62.completePolicy({
+        intent_id: '8b000000-0000-4000-8000-000000000003',
+        base_version_no: 1,
+      }),
       undefined,
       undefined,
     ),
   ).toThrow();
   expect(
-    s.tables.institution_policy_versions.filter((r) => r.organization_id === school),
+    s.tables.institution_policy_versions.filter(
+      (r) => r.organization_id === school,
+    ),
   ).toHaveLength(1);
 });

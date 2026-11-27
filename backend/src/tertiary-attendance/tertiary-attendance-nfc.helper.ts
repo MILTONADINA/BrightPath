@@ -68,27 +68,48 @@ export interface NfcBatchVerdict {
   signals: NfcSignalVerdict[];
 }
 
-const v = (sequence: number, outcome: NfcSignalOutcome, reason: string | null): NfcSignalVerdict => ({
-  sequence, outcome, reason, commitsMark: false, evidenceRetained: true,
+const v = (
+  sequence: number,
+  outcome: NfcSignalOutcome,
+  reason: string | null,
+): NfcSignalVerdict => ({
+  sequence,
+  outcome,
+  reason,
+  commitsMark: false,
+  evidenceRetained: true,
 });
 
-function batchLevelReason(batch: NfcBatch, reader: NfcReader | null | undefined): string | null {
-  if (!reader || reader.readerId !== batch.readerId || !reader.registered) return 'reader_unregistered';
-  if (reader.tenantId !== batch.tenantId || reader.schoolId !== batch.schoolId) return 'scope_mismatch';
+function batchLevelReason(
+  batch: NfcBatch,
+  reader: NfcReader | null | undefined,
+): string | null {
+  if (!reader || reader.readerId !== batch.readerId || !reader.registered)
+    return 'reader_unregistered';
+  if (reader.tenantId !== batch.tenantId || reader.schoolId !== batch.schoolId)
+    return 'scope_mismatch';
   if (reader.revoked) return 'reader_revoked';
   if (!reader.attested) return 'attestation_removed';
   if (batch.tamperEvident) return 'tamper_evidence';
   return null;
 }
 
-function signalReason(s: NfcSignal, batch: NfcBatch, ctx: NfcContext, seen: Set<number>, used: Set<string>): string | null {
+function signalReason(
+  s: NfcSignal,
+  batch: NfcBatch,
+  ctx: NfcContext,
+  seen: Set<number>,
+  used: Set<string>,
+): string | null {
   if (seen.has(s.sequence)) return 'sequence_repeated';
   if (s.sessionId !== batch.sessionId) return 'session_mismatch';
   const card = ctx.cards[s.cardUid];
-  if (!card || card.principalId !== s.claimedPrincipalId) return 'card_linkage_forged';
+  if (!card || card.principalId !== s.claimedPrincipalId)
+    return 'card_linkage_forged';
   if (card.revoked) return 'card_revoked';
   if (card.shared) return 'card_shared';
-  if (!ctx.enrolledPrincipalIds.includes(card.principalId)) return 'not_enrolled';
+  if (!ctx.enrolledPrincipalIds.includes(card.principalId))
+    return 'not_enrolled';
   if (used.has(s.challengeId)) return 'challenge_reused';
   return null;
 }
@@ -100,8 +121,14 @@ export function nfcSignalAdmissible(
 ): NfcBatchVerdict {
   const batchReason = batchLevelReason(batch, reader);
   if (batchReason) {
-    const outcome: NfcSignalOutcome = batchReason === 'reader_unregistered' || batchReason === 'scope_mismatch' ? 'rejected' : 'quarantined';
-    return { code: ErrorCode.TERTIARY_ATTENDANCE_NFC_REJECTED, signals: batch.signals.map((s) => v(s.sequence, outcome, batchReason)) };
+    const outcome: NfcSignalOutcome =
+      batchReason === 'reader_unregistered' || batchReason === 'scope_mismatch'
+        ? 'rejected'
+        : 'quarantined';
+    return {
+      code: ErrorCode.TERTIARY_ATTENDANCE_NFC_REJECTED,
+      signals: batch.signals.map((s) => v(s.sequence, outcome, batchReason)),
+    };
   }
   // Reconcile by device sequence, never arrival order.
   const ordered = [...batch.signals].sort((a, b) => a.sequence - b.sequence);
@@ -124,14 +151,29 @@ export function nfcSignalAdmissible(
     if (s.sequence !== expected) gap = true;
     expected = s.sequence + 1;
     if (reason) {
-      out.push(v(s.sequence, reason === 'card_linkage_forged' ? 'rejected' : 'quarantined', reason));
+      out.push(
+        v(
+          s.sequence,
+          reason === 'card_linkage_forged' ? 'rejected' : 'quarantined',
+          reason,
+        ),
+      );
       continue;
     }
     used.add(s.challengeId);
-    out.push(v(s.sequence, gap ? 'quarantined' : 'review', gap ? 'sequence_gap' : null));
+    out.push(
+      v(
+        s.sequence,
+        gap ? 'quarantined' : 'review',
+        gap ? 'sequence_gap' : null,
+      ),
+    );
   }
   const clean = out.every((o) => o.outcome === 'review');
-  return { code: clean ? null : ErrorCode.TERTIARY_ATTENDANCE_NFC_REJECTED, signals: out };
+  return {
+    code: clean ? null : ErrorCode.TERTIARY_ATTENDANCE_NFC_REJECTED,
+    signals: out,
+  };
 }
 
 /** Immediate revoke path for a lost or shared card; prior evidence is retained. */

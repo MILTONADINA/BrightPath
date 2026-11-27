@@ -8,7 +8,10 @@ import {
   admitProviderOperation,
 } from '../common/graph-provider-money-messages-identity-policy-helper';
 import { denialException } from './provider-money-messages-identity.helper';
-import { auditOperation, loadExactDecisions } from './provider-operation-store.helper';
+import {
+  auditOperation,
+  loadExactDecisions,
+} from './provider-operation-store.helper';
 
 /**
  * Feature 75 FR-005 / FR-006 / US-75.3: the pre-existing mobile-money prompt
@@ -91,18 +94,26 @@ export function promptContextFromSources(
 ): LegacyPromptContext {
   const config = sources.config ?? {};
   const accountRef =
-    provider === 'mpesa' ? text(config.business_shortcode) : text(config.account_ref);
+    provider === 'mpesa'
+      ? text(config.business_shortcode)
+      : text(config.account_ref);
   const sandbox =
-    provider === 'mpesa' ? config.is_sandbox !== false : (sources.testMode ?? true);
+    provider === 'mpesa'
+      ? config.is_sandbox !== false
+      : (sources.testMode ?? true);
   const invoiceCurrency = code(sources.invoice?.currency ?? null, ISO_CURRENCY);
   const configCurrency = code(config.currency, ISO_CURRENCY);
   const currency =
-    configCurrency !== null && configCurrency !== invoiceCurrency ? null : invoiceCurrency;
+    configCurrency !== null && configCurrency !== invoiceCurrency
+      ? null
+      : invoiceCurrency;
   return {
     organizationId: sources.invoice?.organization_id ?? null,
     accountRef: sources.config ? accountRef : null,
     environment: sandbox ? 'SANDBOX' : 'LIVE',
-    country: code(config.country, ISO_COUNTRY) ?? code(sources.tenantCountry, ISO_COUNTRY),
+    country:
+      code(config.country, ISO_COUNTRY) ??
+      code(sources.tenantCountry, ISO_COUNTRY),
     currency,
   };
 }
@@ -136,7 +147,10 @@ export function decideLegacyPrompt(
 
 /** Minimal settings surface the resolver needs (decrypted, server-only). */
 export interface PromptGatewayConfigReader {
-  getForTenant(tenantId: string, gateway: string): Promise<Record<string, unknown> | null>;
+  getForTenant(
+    tenantId: string,
+    gateway: string,
+  ): Promise<Record<string, unknown> | null>;
 }
 
 /**
@@ -161,7 +175,12 @@ export async function resolveInvoicePromptContext(
       ? { organization_id: { in: [...args.scope.organizationIds] } }
       : {};
   const invoice = await prisma.invoices.findFirst({
-    where: { id: args.invoiceId, tenant_id: args.tenantId, deleted_at: null, ...schoolScope },
+    where: {
+      id: args.invoiceId,
+      tenant_id: args.tenantId,
+      deleted_at: null,
+      ...schoolScope,
+    },
     select: { organization_id: true, currency: true },
   });
   if (!invoice) return UNRESOLVED_PROMPT_CONTEXT;
@@ -210,8 +229,20 @@ export async function admitLegacyPrompt(
   const decisions =
     organizationId === null
       ? []
-      : await loadExactDecisions(prisma, args.tenantId, organizationId, 'MONEY', 'PROMPT');
-  const verdict = decideLegacyPrompt(args.tenantId, args.provider, args.context, decisions, now);
+      : await loadExactDecisions(
+          prisma,
+          args.tenantId,
+          organizationId,
+          'MONEY',
+          'PROMPT',
+        );
+  const verdict = decideLegacyPrompt(
+    args.tenantId,
+    args.provider,
+    args.context,
+    decisions,
+    now,
+  );
   if (verdict.outcome === 'allow') return verdict.decisionId;
   await auditOperation(prisma, {
     tenantId: args.tenantId,

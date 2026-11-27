@@ -108,9 +108,8 @@ function referralHarness(accessed: Set<string>) {
     logAwait: jest.fn().mockResolvedValue(undefined),
   };
   const capability = {
-    has: jest.fn(
-      (_t: string, _s: string, _a: string, id: string) =>
-        Promise.resolve(id === 'counseling.referral.create'),
+    has: jest.fn((_t: string, _s: string, _a: string, id: string) =>
+      Promise.resolve(id === 'counseling.referral.create'),
     ),
   };
   return new CounselingReferralsService(

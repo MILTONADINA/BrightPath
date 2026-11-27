@@ -91,5 +91,9 @@ export function contactChangeRequestDigest(
     old_channel_lost: boolean;
   },
 ): string {
-  return relationshipRequestDigest('contact.change.start', principalId, content);
+  return relationshipRequestDigest(
+    'contact.change.start',
+    principalId,
+    content,
+  );
 }

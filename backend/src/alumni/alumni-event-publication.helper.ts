@@ -59,10 +59,16 @@ export class AlumniEventOpsPublicationResponseDto {
   @ApiProperty({ enum: ['PUBLISHED', 'SUPERSEDED'] })
   state!: string;
 
-  @ApiProperty({ description: 'Server-derived recipients queued for invitation', minimum: 0 })
+  @ApiProperty({
+    description: 'Server-derived recipients queued for invitation',
+    minimum: 0,
+  })
   audience_size!: number;
 
-  @ApiProperty({ description: 'Registration capacity from the approved event version', minimum: 1 })
+  @ApiProperty({
+    description: 'Registration capacity from the approved event version',
+    minimum: 1,
+  })
   capacity!: number;
 
   @ApiProperty({ type: String, format: 'date-time' })
@@ -103,7 +109,9 @@ const PUBLICATION_SELECT = {
   created_at: true,
 } as const;
 
-export function publicationProjection(row: PublicationRow): AlumniEventOpsPublicationResponseDto {
+export function publicationProjection(
+  row: PublicationRow,
+): AlumniEventOpsPublicationResponseDto {
   return {
     publication_id: row.id,
     event_id: row.event_id,
@@ -159,9 +167,14 @@ export async function publishEventVersion(
   const operation = 'event.publish';
   // Stale or missing authority is refused before any domain read.
   if (!hasCapability(actor.capabilities, 'alumni.event.publish')) {
-    await refuse(deps, actor, operation, { code: ErrorCode.ALUMNI_CAPABILITY_MISSING });
+    await refuse(deps, actor, operation, {
+      code: ErrorCode.ALUMNI_CAPABILITY_MISSING,
+    });
   }
-  const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+  const scope = {
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+  };
   const digest = publicationDigest({
     organization_id: actor.organizationId,
     event_id: eventId,
@@ -172,11 +185,19 @@ export async function publishEventVersion(
   if (replayed) return replayed;
 
   // The exact version and its approved facts come only from the event model.
-  const version = await ports.eventVersion(actor.tenantId, actor.organizationId, eventId, requestedVersion);
-  const derived =
-    version?.audienceRuleVersionId
-      ? await ports.deriveAudience(actor.tenantId, actor.organizationId, version.audienceRuleVersionId)
-      : null;
+  const version = await ports.eventVersion(
+    actor.tenantId,
+    actor.organizationId,
+    eventId,
+    requestedVersion,
+  );
+  const derived = version?.audienceRuleVersionId
+    ? await ports.deriveAudience(
+        actor.tenantId,
+        actor.organizationId,
+        version.audienceRuleVersionId,
+      )
+    : null;
   const recipients = derived === null ? null : [...new Set(derived)];
   await enforce(
     deps,
@@ -187,19 +208,30 @@ export async function publishEventVersion(
       version,
       requestedVersion,
       derivedAudienceSize: recipients === null ? null : recipients.length,
-      providerAdmitted: version?.providerSessionRef ? ports.providerAdmitted(version.providerSessionRef) : true,
+      providerAdmitted: version?.providerSessionRef
+        ? ports.providerAdmitted(version.providerSessionRef)
+        : true,
     }),
   );
   if (!version!.id || recipients!.length > MAX_DERIVED_AUDIENCE) {
-    await refuse(deps, actor, operation, { code: ErrorCode.ALUMNI_EVENT_PUBLICATION_INVALID });
+    await refuse(deps, actor, operation, {
+      code: ErrorCode.ALUMNI_EVENT_PUBLICATION_INVALID,
+    });
   }
 
   // A version already published, or older than a published one, is stale.
   const newer = await deps.prisma.alumni_event_publications.findFirst({
-    where: { ...scope, event_id: eventId, event_version: { gte: requestedVersion } },
+    where: {
+      ...scope,
+      event_id: eventId,
+      event_version: { gte: requestedVersion },
+    },
     select: { id: true },
   });
-  if (newer) await refuse(deps, actor, operation, { code: ErrorCode.ALUMNI_VERSION_STALE });
+  if (newer)
+    await refuse(deps, actor, operation, {
+      code: ErrorCode.ALUMNI_VERSION_STALE,
+    });
 
   try {
     const row = await deps.prisma.$transaction(
@@ -225,10 +257,20 @@ export async function publishEventVersion(
         // A published version is superseded, never deleted; its queued
         // invitations stay QUEUED and its dispatch is refused as stale.
         const superseded = await tx.alumni_event_publications.updateMany({
-          where: { ...scope, event_id: eventId, state: 'PUBLISHED', event_version: { lt: requestedVersion } },
+          where: {
+            ...scope,
+            event_id: eventId,
+            state: 'PUBLISHED',
+            event_version: { lt: requestedVersion },
+          },
           data: { state: 'SUPERSEDED' },
         });
-        const queued = await queueEventInvitations(tx, scope, created.id, recipients!);
+        const queued = await queueEventInvitations(
+          tx,
+          scope,
+          created.id,
+          recipients!,
+        );
         await deps.audit.logAwait(
           {
             tenantId: actor.tenantId,
@@ -258,7 +300,9 @@ export async function publishEventVersion(
     // A concurrent duplicate: replay our own intent, or the version was taken.
     const raced = await replay(deps, actor, body.intent_id, digest);
     if (raced) return raced;
-    return refuse(deps, actor, operation, { code: ErrorCode.ALUMNI_VERSION_STALE });
+    return refuse(deps, actor, operation, {
+      code: ErrorCode.ALUMNI_VERSION_STALE,
+    });
   }
 }
 

@@ -15,9 +15,14 @@ describe('LocalePolicySubjectController methods', () => {
   const controller = new LocalePolicySubjectController(subjects as never);
 
   it('forwards create, supersede and archive with the session actor', async () => {
-    await expect(controller.create(req, dto as never, 'idem-test-1')).resolves.toEqual({ id: 's1' });
+    await expect(
+      controller.create(req, dto as never, 'idem-test-1'),
+    ).resolves.toEqual({ id: 's1' });
     expect(subjects.create).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: 'tenant-test-1', actorId: 'actor-test-1' }),
+      expect.objectContaining({
+        tenantId: 'tenant-test-1',
+        actorId: 'actor-test-1',
+      }),
       dto,
     );
     await controller.supersede(req, 's1', school as never, dto as never);
@@ -27,7 +32,13 @@ describe('LocalePolicySubjectController methods', () => {
       'org-test-1',
       dto,
     );
-    await controller.archive(req, 's1', school as never, dto as never, undefined);
+    await controller.archive(
+      req,
+      's1',
+      school as never,
+      dto as never,
+      undefined,
+    );
     expect(subjects.archive).toHaveBeenCalledWith(
       expect.objectContaining({ actorId: 'actor-test-1' }),
       's1',
@@ -37,8 +48,15 @@ describe('LocalePolicySubjectController methods', () => {
   });
 
   it('lists with history and reads one version in the school', async () => {
-    const query = { organization_id: 'org-test-1', limit: 10, after: 'cursor-1', include_history: true };
-    await expect(controller.list(req, query as never)).resolves.toEqual({ items: [] });
+    const query = {
+      organization_id: 'org-test-1',
+      limit: 10,
+      after: 'cursor-1',
+      include_history: true,
+    };
+    await expect(controller.list(req, query as never)).resolves.toEqual({
+      items: [],
+    });
     expect(subjects.list).toHaveBeenCalledWith(
       expect.objectContaining({ tenantId: 'tenant-test-1' }),
       'org-test-1',
@@ -46,7 +64,13 @@ describe('LocalePolicySubjectController methods', () => {
       'cursor-1',
       true,
     );
-    await expect(controller.get(req, 's1', school as never)).resolves.toEqual({ id: 's1' });
-    expect(subjects.get).toHaveBeenCalledWith(expect.objectContaining({ actorId: 'actor-test-1' }), 's1', 'org-test-1');
+    await expect(controller.get(req, 's1', school as never)).resolves.toEqual({
+      id: 's1',
+    });
+    expect(subjects.get).toHaveBeenCalledWith(
+      expect.objectContaining({ actorId: 'actor-test-1' }),
+      's1',
+      'org-test-1',
+    );
   });
 });

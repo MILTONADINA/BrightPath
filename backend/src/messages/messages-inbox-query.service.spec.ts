@@ -27,7 +27,10 @@ describe('MessagesInboxQueryService', () => {
         count: jest.fn(),
         findMany: jest.fn().mockResolvedValue([]),
       },
-      messages: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn() },
+      messages: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn(),
+      },
       // FR-028 search re-check: no relationship-bound roles by default.
       user_roles: { findMany: jest.fn().mockResolvedValue([]) },
       // FR-001 hidden counterparts: no active block in either direction.

@@ -26,12 +26,20 @@ import { resolve } from 'node:path';
  * Prisma 7 trims the runtime DMMF to name/kind/type, so optionality, list and
  * relation keys are read from the committed schema text (the generator input).
  */
-const SCHEMA_TEXT = readFileSync(resolve(__dirname, '../../prisma/schema.prisma'), 'utf8');
+const SCHEMA_TEXT = readFileSync(
+  resolve(__dirname, '../../prisma/schema.prisma'),
+  'utf8',
+);
 
 function schemaModelLines(name: string): string[] {
-  const match = SCHEMA_TEXT.match(new RegExp(`^model ${name} \\{([\\s\\S]*?)^\\}`, 'm'));
+  const match = SCHEMA_TEXT.match(
+    new RegExp(`^model ${name} \\{([\\s\\S]*?)^\\}`, 'm'),
+  );
   if (!match) throw new Error(`unknown schema model ${name}`);
-  return match[1].split('\n').map((line) => line.trim()).filter(Boolean);
+  return match[1]
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
 
 function bracketed(text: string, key: string): string[] | undefined {
@@ -39,7 +47,10 @@ function bracketed(text: string, key: string): string[] | undefined {
   return found ? found[1].split(',').map((part) => part.trim()) : undefined;
 }
 
-function schemaField(modelName: string, predicate: (name: string, type: string) => boolean) {
+function schemaField(
+  modelName: string,
+  predicate: (name: string, type: string) => boolean,
+) {
   for (const line of schemaModelLines(modelName)) {
     const [name, rawType] = line.split(/\s+/);
     if (!rawType || name.startsWith('@@')) continue;
@@ -57,7 +68,6 @@ function schemaField(modelName: string, predicate: (name: string, type: string) 
   }
   return undefined;
 }
-
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -143,7 +153,12 @@ describe('FR-002: responsible actors of a definition version', () => {
   it('FR-002: every actor with a live assignment in the same tenant and leaf is accepted, sorted', async () => {
     const client = tx([A1, A2]);
     await expect(
-      assertResponsibleActorsLive(client as never, TENANT, SCHOOL, target([A2, A1])),
+      assertResponsibleActorsLive(
+        client as never,
+        TENANT,
+        SCHOOL,
+        target([A2, A1]),
+      ),
     ).resolves.toEqual([A1, A2]);
     const [args] = client.class_subjects.findMany.mock.calls[0];
     expect(args.where.tenant_id).toBe(TENANT);
@@ -181,7 +196,12 @@ describe('FR-002: responsible actors of a definition version', () => {
 
   it('FR-002: an unknown period, an empty list or duplicates refuse before any assignment read', async () => {
     await expect(
-      assertResponsibleActorsLive(tx([A1], false) as never, TENANT, SCHOOL, target([A1])),
+      assertResponsibleActorsLive(
+        tx([A1], false) as never,
+        TENANT,
+        SCHOOL,
+        target([A1]),
+      ),
     ).rejects.toMatchObject({ refusal: 'RESPONSIBLE_ACTOR_INVALID' });
     const empty = tx([A1]);
     await expect(
@@ -190,7 +210,12 @@ describe('FR-002: responsible actors of a definition version', () => {
     expect(empty.class_subjects.findMany).not.toHaveBeenCalled();
     const dup = tx([A1]);
     await expect(
-      assertResponsibleActorsLive(dup as never, TENANT, SCHOOL, target([A1, A1])),
+      assertResponsibleActorsLive(
+        dup as never,
+        TENANT,
+        SCHOOL,
+        target([A1, A1]),
+      ),
     ).rejects.toMatchObject({ refusal: 'RESPONSIBLE_ACTOR_INVALID' });
   });
 
@@ -262,11 +287,22 @@ describe('FR-002: responsible actors of a definition version', () => {
       'organization_id',
       'tenant_id',
     ]);
-    expect(relation?.relationToFields).toEqual(['id', 'organization_id', 'tenant_id']);
+    expect(relation?.relationToFields).toEqual([
+      'id',
+      'organization_id',
+      'tenant_id',
+    ]);
     for (const scope of ['tenant_id', 'organization_id']) {
-      expect(schemaField('assessment_definition_version_actors', (name) => name === scope)?.isRequired).toBe(true);
+      expect(
+        schemaField(
+          'assessment_definition_version_actors',
+          (name) => name === scope,
+        )?.isRequired,
+      ).toBe(true);
     }
-    expect(schemaModelLines('assessment_definition_version_actors')).toContainEqual(
+    expect(
+      schemaModelLines('assessment_definition_version_actors'),
+    ).toContainEqual(
       expect.stringMatching(/^@@unique\(\[definition_version_id, actor_id\]/),
     );
   });

@@ -37,7 +37,11 @@ import {
   InstitutionModelRevocationDto,
 } from './dto/organization-authority.dto';
 
-const IDEMPOTENCY = { name: 'Idempotency-Key', required: true, description: 'Same value as intent_id.' };
+const IDEMPOTENCY = {
+  name: 'Idempotency-Key',
+  required: true,
+  description: 'Same value as intent_id.',
+};
 
 /**
  * FR-013 / FR-014 merchant bindings: maker proposes, a different principal
@@ -54,11 +58,16 @@ export class OrganizationMerchantBindingsController {
 
   @Post()
   @ApiHeader(IDEMPOTENCY)
-  @ApiOperation({ summary: 'Propose a merchant binding for one exact leaf and admitted provider operation (maker)' })
+  @ApiOperation({
+    summary:
+      'Propose a merchant binding for one exact leaf and admitted provider operation (maker)',
+  })
   @ApiCreatedResponse({ type: InstitutionModelMerchantBindingDto })
   @ApiForbiddenResponse({ description: 'No exact-leaf propose grant' })
   @ApiConflictResponse({ description: 'Intent reused for a different request' })
-  @ApiUnprocessableEntityResponse({ description: 'MERCHANT.PROVIDER_OPERATION.NOT_ADMITTED' })
+  @ApiUnprocessableEntityResponse({
+    description: 'MERCHANT.PROVIDER_OPERATION.NOT_ADMITTED',
+  })
   propose(
     @Req() req: AuthenticatedRequest,
     @Body() dto: InstitutionModelMerchantBindingProposeDto,
@@ -67,7 +76,10 @@ export class OrganizationMerchantBindingsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List bindings of explicitly authorized leaves only (keyset, limit <= 100; references masked)' })
+  @ApiOperation({
+    summary:
+      'List bindings of explicitly authorized leaves only (keyset, limit <= 100; references masked)',
+  })
   @ApiOkResponse({ type: InstitutionModelMerchantBindingPageDto })
   list(
     @Req() req: AuthenticatedRequest,
@@ -79,11 +91,18 @@ export class OrganizationMerchantBindingsController {
   @Post(':id/approval')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiHeader(IDEMPOTENCY)
-  @ApiOperation({ summary: 'Approve the exact reviewed binding (approver must differ from the maker)' })
+  @ApiOperation({
+    summary:
+      'Approve the exact reviewed binding (approver must differ from the maker)',
+  })
   @ApiCreatedResponse({ type: InstitutionModelMerchantBindingDto })
-  @ApiForbiddenResponse({ description: 'No approve grant, or MERCHANT.BINDING.SELF_APPROVAL' })
+  @ApiForbiddenResponse({
+    description: 'No approve grant, or MERCHANT.BINDING.SELF_APPROVAL',
+  })
   @ApiNotFoundResponse({ description: 'Binding not found in that leaf' })
-  @ApiConflictResponse({ description: 'Substituted, no longer proposed, or concurrent change' })
+  @ApiConflictResponse({
+    description: 'Substituted, no longer proposed, or concurrent change',
+  })
   @ApiUnprocessableEntityResponse({ description: 'MERCHANT.OWNER.UNVERIFIED' })
   approve(
     @Req() req: AuthenticatedRequest,
@@ -96,7 +115,10 @@ export class OrganizationMerchantBindingsController {
   @Post(':id/revocation')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiHeader(IDEMPOTENCY)
-  @ApiOperation({ summary: 'Revoke a proposed or active binding; new initiations deny, in-flight effects keep their identity' })
+  @ApiOperation({
+    summary:
+      'Revoke a proposed or active binding; new initiations deny, in-flight effects keep their identity',
+  })
   @ApiCreatedResponse({ type: InstitutionModelMerchantBindingDto })
   @ApiForbiddenResponse({ description: 'No exact-leaf revoke grant' })
   @ApiNotFoundResponse({ description: 'Binding not found in that leaf' })

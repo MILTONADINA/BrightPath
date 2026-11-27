@@ -117,7 +117,8 @@ export async function priorWorkOrderEvent(
     select: { work_order_id: true, request_digest: true },
   });
   if (!prior) return false;
-  if (prior.work_order_id !== workOrderId) assertSameIntent('other-order', digest);
+  if (prior.work_order_id !== workOrderId)
+    assertSameIntent('other-order', digest);
   assertSameIntent(prior.request_digest, digest);
   return true;
 }

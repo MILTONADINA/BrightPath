@@ -72,7 +72,8 @@ export function assertSameIntent(storedDigest: string, digest: string): void {
 
 export function isUniqueViolation(error: unknown): boolean {
   return (
-    error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
   );
 }
 
@@ -91,9 +92,14 @@ export function journeyPageSize(limit?: number): number {
 }
 
 /** Header value of the durable idempotency contract, or a key derived from the intent. */
-export function journeyIdempotencyKey(header: string | undefined, intentId: string): string {
+export function journeyIdempotencyKey(
+  header: string | undefined,
+  intentId: string,
+): string {
   const value = (header ?? '').trim();
-  return value.length >= 8 && value.length <= 128 ? value : `intent:${intentId}`;
+  return value.length >= 8 && value.length <= 128
+    ? value
+    : `intent:${intentId}`;
 }
 
 /** Assignment plus its school leaf, inside the tenant. Classless assignments are not in scope. */
@@ -116,7 +122,12 @@ export async function resolveJourneyAssignment(
       classes: { select: { tenant_id: true, organization_id: true } },
     },
   });
-  if (!row || !row.class_id || !row.classes || row.classes.tenant_id !== tenantId) {
+  if (
+    !row ||
+    !row.class_id ||
+    !row.classes ||
+    row.classes.tenant_id !== tenantId
+  ) {
     throw journeyNotFound();
   }
   return {
@@ -134,7 +145,9 @@ export async function resolveJourneyAssignment(
 }
 
 function startOfUtcDay(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  );
 }
 
 /** Current (not ended) teaching assignment of the caller on the assignment's class/subject. */
@@ -149,12 +162,20 @@ export async function hasCurrentStaffAssignment(
       tenant_id: scope.tenantId,
       teacher_id: userId,
       ...(scope.subjectId ? { subject_id: scope.subjectId } : {}),
-      OR: [{ effective_to: null }, { effective_to: { gte: startOfUtcDay(now) } }],
+      OR: [
+        { effective_to: null },
+        { effective_to: { gte: startOfUtcDay(now) } },
+      ],
       class_sections: {
         is: {
           tenant_id: scope.tenantId,
           class_id: scope.classId,
-          classes: { is: { tenant_id: scope.tenantId, organization_id: scope.organizationId } },
+          classes: {
+            is: {
+              tenant_id: scope.tenantId,
+              organization_id: scope.organizationId,
+            },
+          },
         },
       },
     },
@@ -173,7 +194,8 @@ export async function assertJourneyStaffAuthority(
   userId: string,
   capability: LmsJourneyCapability,
 ): Promise<void> {
-  if (!(await hasCurrentStaffAssignment(prisma, scope, userId))) throw journeyNotFound();
+  if (!(await hasCurrentStaffAssignment(prisma, scope, userId)))
+    throw journeyNotFound();
   const rows = await resolveActorRoleRows(prisma, scope.tenantId, userId);
   const roles = rolesEffectiveInOrganization(rows, scope.organizationId)
     .map((role) => normalizeRole(role))
@@ -188,7 +210,10 @@ export async function assertJourneyStaffAuthority(
 
 /** Enrolment predicate on the assignment's class inside tenant and leaf. */
 export function enrolledInClassWhere(
-  scope: Pick<JourneyAssignmentScope, 'tenantId' | 'organizationId' | 'classId'>,
+  scope: Pick<
+    JourneyAssignmentScope,
+    'tenantId' | 'organizationId' | 'classId'
+  >,
 ): Prisma.studentsWhereInput {
   return {
     tenant_id: scope.tenantId,
@@ -199,7 +224,9 @@ export function enrolledInClassWhere(
         tenant_id: scope.tenantId,
         deleted_at: null,
         status: { in: ENROLLED_STATUSES },
-        class_sections: { is: { tenant_id: scope.tenantId, class_id: scope.classId } },
+        class_sections: {
+          is: { tenant_id: scope.tenantId, class_id: scope.classId },
+        },
       },
     },
   };
@@ -222,7 +249,9 @@ export async function resolveJourneyLearner(
 /** Bounded roster read; exceeding the bound fails closed instead of truncating. */
 export function requireBoundedAudience<T>(rows: T[]): T[] {
   if (rows.length > JOURNEY_AUDIENCE_MAX) {
-    throw new ServiceUnavailableException('Audience exceeds the safe publication bound');
+    throw new ServiceUnavailableException(
+      'Audience exceeds the safe publication bound',
+    );
   }
   return rows;
 }

@@ -27,7 +27,8 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { SUPPORT_ELEVATION_MAX_MINUTES } from '../common/graph-security-principal-threat-policy-helper';
 
 /** Env var that may LOWER (never raise) the 60-minute support ceiling. */
-export const SUPPORT_ELEVATION_MAX_MINUTES_ENV = 'SUPPORT_ELEVATION_MAX_MINUTES';
+export const SUPPORT_ELEVATION_MAX_MINUTES_ENV =
+  'SUPPORT_ELEVATION_MAX_MINUTES';
 
 /**
  * FR-011 configurable maximum. O-05-2 fixes the ceiling at 60 minutes, so a
@@ -113,13 +114,15 @@ export function reauthRequiredException(): DomainException {
 // ------------------------------------------- FR-011 idempotent support mutations
 
 /** Bounded Idempotency-Key value accepted on support-elevation mutations. */
-export const SUPPORT_ELEVATION_IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,255}$/;
+export const SUPPORT_ELEVATION_IDEMPOTENCY_KEY_PATTERN =
+  /^[A-Za-z0-9_.:-]{8,255}$/;
 
 /** The single Idempotency-Key value on the request, or null. */
 export function requestIdempotencyKey(
   req: Pick<Request, 'headers'>,
 ): string | null {
-  const raw = req.headers?.['idempotency-key'] ?? req.headers?.['x-idempotency-key'];
+  const raw =
+    req.headers?.['idempotency-key'] ?? req.headers?.['x-idempotency-key'];
   const value = Array.isArray(raw) ? (raw.length === 1 ? raw[0] : null) : raw;
   return typeof value === 'string' &&
     SUPPORT_ELEVATION_IDEMPOTENCY_KEY_PATTERN.test(value)

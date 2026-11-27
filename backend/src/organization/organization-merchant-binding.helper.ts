@@ -50,7 +50,9 @@ export interface MerchantIdentity {
   binding_digest: string;
 }
 
-export function merchantBindingDigest(identity: Omit<MerchantIdentity, 'binding_digest'>): string {
+export function merchantBindingDigest(
+  identity: Omit<MerchantIdentity, 'binding_digest'>,
+): string {
   return createHash('sha256')
     .update(
       JSON.stringify([
@@ -110,7 +112,10 @@ export interface PaymentInitiationRequest {
   merchantAccountRef: string;
 }
 
-type InitiationDb = Pick<Prisma.TransactionClient, 'organizations' | 'merchant_bindings'>;
+type InitiationDb = Pick<
+  Prisma.TransactionClient,
+  'organizations' | 'merchant_bindings'
+>;
 
 /**
  * FR-014 payment-initiation check, for the payment feature to call before any
@@ -126,25 +131,46 @@ export async function assertPaymentInitiationBinding(
   at: Date = new Date(),
 ): Promise<MerchantIdentity> {
   const deny = (reason: string): never => {
-    logAuthorityDenial('merchant.payment-initiation', reason, request.organizationId);
-    throw authorityError('INITIATION_DENIED', 'Payment initiation is not bound to a verified merchant for this school');
+    logAuthorityDenial(
+      'merchant.payment-initiation',
+      reason,
+      request.organizationId,
+    );
+    throw authorityError(
+      'INITIATION_DENIED',
+      'Payment initiation is not bound to a verified merchant for this school',
+    );
   };
   const leaf = await db.organizations.findFirst({
-    where: { id: request.organizationId, tenant_id: request.tenantId, type: { not: 'group' } },
+    where: {
+      id: request.organizationId,
+      tenant_id: request.tenantId,
+      type: { not: 'group' },
+    },
     select: { id: true },
   });
   if (!leaf) return deny('not_a_leaf');
   const row = await db.merchant_bindings.findFirst({
-    where: { id: request.bindingId, tenant_id: request.tenantId, organization_id: request.organizationId },
+    where: {
+      id: request.bindingId,
+      tenant_id: request.tenantId,
+      organization_id: request.organizationId,
+    },
     select: MERCHANT_BINDING_SELECT,
   });
   if (!row) return deny('binding_not_in_leaf');
-  if (row.state !== 'active' || row.revoked_at) return deny('binding_not_active');
-  if (!row.effective_from || row.effective_from > at) return deny('binding_not_effective');
-  if (row.effective_to && row.effective_to <= at) return deny('binding_expired');
-  if (row.provider_operation_id !== request.providerOperationId) return deny('operation_mismatch');
-  if (row.environment !== request.environment) return deny('environment_mismatch');
-  if (row.merchant_account_ref !== request.merchantAccountRef) return deny('account_mismatch');
+  if (row.state !== 'active' || row.revoked_at)
+    return deny('binding_not_active');
+  if (!row.effective_from || row.effective_from > at)
+    return deny('binding_not_effective');
+  if (row.effective_to && row.effective_to <= at)
+    return deny('binding_expired');
+  if (row.provider_operation_id !== request.providerOperationId)
+    return deny('operation_mismatch');
+  if (row.environment !== request.environment)
+    return deny('environment_mismatch');
+  if (row.merchant_account_ref !== request.merchantAccountRef)
+    return deny('account_mismatch');
   if (!bindingIntact(row)) return deny('digest_mismatch');
   return identityOf(row);
 }
@@ -154,6 +180,8 @@ export async function assertPaymentInitiationBinding(
  * identity it was initiated under, even after the binding is revoked or
  * superseded. It is never re-resolved against the current binding.
  */
-export function reconciliationMerchantIdentity(stored: MerchantIdentity): Readonly<MerchantIdentity> {
+export function reconciliationMerchantIdentity(
+  stored: MerchantIdentity,
+): Readonly<MerchantIdentity> {
   return Object.freeze({ ...stored });
 }

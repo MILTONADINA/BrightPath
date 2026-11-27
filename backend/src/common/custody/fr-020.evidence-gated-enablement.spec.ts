@@ -5,7 +5,11 @@ import {
 } from './evidence-gate.policy';
 
 const now = new Date('2026-11-10T00:00:00Z');
-const req: EvidenceRequirement = { requirementId: 'sms-dpa', kind: 'LEGAL', subject: 'acct-1' };
+const req: EvidenceRequirement = {
+  requirementId: 'sms-dpa',
+  kind: 'LEGAL',
+  subject: 'acct-1',
+};
 const good: EvidenceRecord = {
   requirementId: 'sms-dpa',
   kind: 'LEGAL',
@@ -28,7 +32,11 @@ describe('FR-020 evidence-gated capability enablement', () => {
   it.each<[string, EvidenceRecord[], string]>([
     ['missing', [], 'MISSING'],
     ['expired', [{ ...good, validUntil: now }], 'EXPIRED'],
-    ['not yet valid', [{ ...good, validFrom: new Date('2027-01-01') }], 'NOT_YET_VALID'],
+    [
+      'not yet valid',
+      [{ ...good, validFrom: new Date('2027-01-01') }],
+      'NOT_YET_VALID',
+    ],
     ['sandbox-only', [{ ...good, environment: 'SANDBOX' }], 'SANDBOX_ONLY'],
     ['unverified', [{ ...good, verified: false }], 'UNVERIFIED'],
     ['unhealthy', [{ ...good, healthy: false }], 'UNHEALTHY'],

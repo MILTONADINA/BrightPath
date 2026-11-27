@@ -24,19 +24,22 @@ export function handoffPrisma(seed: SupportHandoffRow[] = []) {
         );
       }
       if (v && typeof v === 'object' && 'gt' in (v as object)) {
-        return String((row as unknown as Record<string, unknown>)[k]) >
-          String((v as { gt: unknown }).gt);
+        return (
+          String((row as unknown as Record<string, unknown>)[k]) >
+          String((v as { gt: unknown }).gt)
+        );
       }
       return (row as unknown as Record<string, unknown>)[k] === v;
     });
   const tables = {
     organizations: {
-      findFirst: jest.fn(({ where }: { where: { id: string; tenant_id: string } }) =>
-        Promise.resolve(
-          [ORG_A, ORG_A2].includes(where.id) && where.tenant_id === TENANT_A
-            ? { id: where.id }
-            : null,
-        ),
+      findFirst: jest.fn(
+        ({ where }: { where: { id: string; tenant_id: string } }) =>
+          Promise.resolve(
+            [ORG_A, ORG_A2].includes(where.id) && where.tenant_id === TENANT_A
+              ? { id: where.id }
+              : null,
+          ),
       ),
     },
     support_handoffs: {
@@ -63,7 +66,13 @@ export function handoffPrisma(seed: SupportHandoffRow[] = []) {
         return Promise.resolve(row);
       }),
       updateMany: jest.fn(
-        ({ where, data }: { where: Record<string, unknown>; data: Record<string, unknown> }) => {
+        ({
+          where,
+          data,
+        }: {
+          where: Record<string, unknown>;
+          data: Record<string, unknown>;
+        }) => {
           const hit = rows.filter((r) => matches(r, where));
           hit.forEach((r) => {
             r.state = data.state as string;

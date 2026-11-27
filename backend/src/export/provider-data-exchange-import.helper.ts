@@ -19,7 +19,11 @@ import {
 } from '../common/graph-provider-data-exchange-policy-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProviderDataExchangeImportDto } from './dto/provider-data-exchange-import.dto';
-import { canonicalJson, sha256Hex, toMappingFact } from './provider-data-exchange.helper';
+import {
+  canonicalJson,
+  sha256Hex,
+  toMappingFact,
+} from './provider-data-exchange.helper';
 
 /** Import connections admitted for authoritative results. O-74-3: none in release 1. */
 export const PROVIDER_DATA_EXCHANGE_IMPORT_CONNECTIONS: readonly string[] = [];
@@ -143,7 +147,10 @@ export async function evaluateImport(
           externalId: record.external_id,
           mappings: mappings.filter((m) => covers(m, day)),
         });
-    if (verdict === null || (!verdict.allowed && verdict.code === ErrorCode.AMBIGUOUS_IDENTITY)) {
+    if (
+      verdict === null ||
+      (!verdict.allowed && verdict.code === ErrorCode.AMBIGUOUS_IDENTITY)
+    ) {
       ambiguous += 1;
       corrections.push({
         index,

@@ -41,16 +41,28 @@ export async function authorizeAuthorForAnchor(
   organizationId: string,
   anchor: LmsQuizAnchorRef,
 ): Promise<AuthorizedAuthor> {
-  const granted = await requireQuizCapability(deps.grants, tenantId, userId, 'lms.quiz.author');
+  const granted = await requireQuizCapability(
+    deps.grants,
+    tenantId,
+    userId,
+    'lms.quiz.author',
+  );
   if (granted !== organizationId) {
-    throw new DomainException(ErrorCode.QUIZ_ANCHOR_INVALID, 'Quiz anchor is invalid', {
-      reason: 'ANCHOR_NOT_IN_SCOPE',
-    });
+    throw new DomainException(
+      ErrorCode.QUIZ_ANCHOR_INVALID,
+      'Quiz anchor is invalid',
+      {
+        reason: 'ANCHOR_NOT_IN_SCOPE',
+      },
+    );
   }
   const scope: QuizScope = { tenantId, organizationId, userId };
   const version = await currentCreatorVersion(deps, scope, anchor);
   if (version === null) {
-    throw new DomainException(ErrorCode.QUIZ_AUTHORITY_DENIED, 'Not authorized for this quiz operation');
+    throw new DomainException(
+      ErrorCode.QUIZ_AUTHORITY_DENIED,
+      'Not authorized for this quiz operation',
+    );
   }
   return { scope, creatorAssignmentVersion: version };
 }
@@ -61,14 +73,19 @@ export async function currentCreatorVersion(
   scope: QuizScope,
   anchor: LmsQuizAnchorRef,
 ): Promise<number | null> {
-  if (!(await hasCurrentTeachingAssignment(deps.prisma, scope, anchor))) return null;
+  if (!(await hasCurrentTeachingAssignment(deps.prisma, scope, anchor)))
+    return null;
   const version = await deps.versions.creatorAssignmentVersion(
     scope.tenantId,
     scope.organizationId,
     scope.userId,
     anchor,
   );
-  return typeof version === 'number' && Number.isInteger(version) && version >= 1 ? version : null;
+  return typeof version === 'number' &&
+    Number.isInteger(version) &&
+    version >= 1
+    ? version
+    : null;
 }
 
 /** Authorize an author against an existing quiz in the granted school. */
@@ -78,12 +95,20 @@ export async function authorizeAuthorForQuiz(
   quizId: string,
 ): Promise<AuthorizedAuthor & { quiz: ScopedQuiz }> {
   const tenantId = await resolveQuizTenant(deps.prisma, userId);
-  const organizationId = await requireQuizCapability(deps.grants, tenantId, userId, 'lms.quiz.author');
+  const organizationId = await requireQuizCapability(
+    deps.grants,
+    tenantId,
+    userId,
+    'lms.quiz.author',
+  );
   const scope: QuizScope = { tenantId, organizationId, userId };
   const quiz = await loadScopedQuiz(deps.prisma, scope, quizId);
   const version = await currentCreatorVersion(deps, scope, quizAnchor(quiz));
   if (version === null) {
-    throw new DomainException(ErrorCode.QUIZ_AUTHORITY_DENIED, 'Not authorized for this quiz operation');
+    throw new DomainException(
+      ErrorCode.QUIZ_AUTHORITY_DENIED,
+      'Not authorized for this quiz operation',
+    );
   }
   return { scope, creatorAssignmentVersion: version, quiz };
 }

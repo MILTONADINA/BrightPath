@@ -12,7 +12,10 @@ import {
   type LeaseTerminalStatus,
 } from './durable-lease.types';
 
-export type LeaseDb = Pick<PrismaService, 'job_queue' | 'tenants' | 'organizations'>;
+export type LeaseDb = Pick<
+  PrismaService,
+  'job_queue' | 'tenants' | 'organizations'
+>;
 
 /**
  * Seams a mutation-proof case may replace (FR-004). The default `casWhere`
@@ -61,9 +64,17 @@ export async function claimExpiredGeneration(
     where: { queue, ...claimableWhere(now) },
     orderBy: [{ run_after: 'asc' }, { id: 'asc' }],
     select: {
-      id: true, queue: true, name: true, payload: true, status: true,
-      lease_token: true, effect_id: true, tenant_id: true,
-      organization_id: true, attempts: true, max_attempts: true,
+      id: true,
+      queue: true,
+      name: true,
+      payload: true,
+      status: true,
+      lease_token: true,
+      effect_id: true,
+      tenant_id: true,
+      organization_id: true,
+      attempts: true,
+      max_attempts: true,
     },
   });
   if (!candidate) return null;
@@ -90,7 +101,13 @@ export async function claimExpiredGeneration(
   if (won.count !== 1) return null; // another instance claimed this generation
   const recovered = candidate.status === 'processing';
   if (recovered) {
-    logger.warn(JSON.stringify({ metric: 'job_generation_claim_total', queue, recovered }));
+    logger.warn(
+      JSON.stringify({
+        metric: 'job_generation_claim_total',
+        queue,
+        recovered,
+      }),
+    );
   }
   return {
     id: candidate.id,
@@ -139,7 +156,10 @@ export async function revalidateLeaseAuthority(
 
 function stale(lease: ClaimedLease): DomainException {
   logger.warn(
-    JSON.stringify({ metric: 'job_stale_completion_rejected_total', queue: lease.queue }),
+    JSON.stringify({
+      metric: 'job_stale_completion_rejected_total',
+      queue: lease.queue,
+    }),
   );
   return new DomainException(
     ErrorCode.JOB_LEASE_STALE,
@@ -155,7 +175,10 @@ async function casUpdate(
   deps: LeaseDeps,
 ): Promise<void> {
   const res = await db.job_queue.updateMany({
-    where: { ...deps.casWhere(lease.id, lease.leaseToken), status: 'processing' },
+    where: {
+      ...deps.casWhere(lease.id, lease.leaseToken),
+      status: 'processing',
+    },
     data: { ...data, updated_at: deps.now() },
   });
   if (res.count !== 1) throw stale(lease);
@@ -169,9 +192,17 @@ export function completeLease(
   lastError: string | null = null,
   deps: LeaseDeps = DEFAULT_LEASE_DEPS,
 ): Promise<void> {
-  return casUpdate(db, lease, {
-    status, last_error: lastError, lease_expires_at: null, locked_at: null,
-  }, deps);
+  return casUpdate(
+    db,
+    lease,
+    {
+      status,
+      last_error: lastError,
+      lease_expires_at: null,
+      locked_at: null,
+    },
+    deps,
+  );
 }
 
 /** Hand the job back for a later generation (same effect_id is kept). */
@@ -183,10 +214,18 @@ export function releaseLease(
   deps: LeaseDeps = DEFAULT_LEASE_DEPS,
 ): Promise<void> {
   const runAfter = new Date(deps.now().getTime() + Math.max(delayMs, 0));
-  return casUpdate(db, lease, {
-    status: 'pending', run_after: runAfter, last_error: lastError,
-    lease_expires_at: null, locked_at: null,
-  }, deps);
+  return casUpdate(
+    db,
+    lease,
+    {
+      status: 'pending',
+      run_after: runAfter,
+      last_error: lastError,
+      lease_expires_at: null,
+      locked_at: null,
+    },
+    deps,
+  );
 }
 
 /** Park the job: authority revoked or effect needs operator reconciliation. */
@@ -196,9 +235,17 @@ export function blockLease(
   reason: string,
   deps: LeaseDeps = DEFAULT_LEASE_DEPS,
 ): Promise<void> {
-  return casUpdate(db, lease, {
-    status: 'blocked', last_error: reason, lease_expires_at: null, locked_at: null,
-  }, deps);
+  return casUpdate(
+    db,
+    lease,
+    {
+      status: 'blocked',
+      last_error: reason,
+      lease_expires_at: null,
+      locked_at: null,
+    },
+    deps,
+  );
 }
 
 /** Extend a live lease; fails (stale) once another generation has claimed it. */
@@ -209,7 +256,9 @@ export async function extendLease(
   deps: LeaseDeps = DEFAULT_LEASE_DEPS,
 ): Promise<ClaimedLease> {
   const now = deps.now();
-  const leaseExpiresAt = new Date(now.getTime() + Math.min(leaseMs, MAX_LEASE_MS));
+  const leaseExpiresAt = new Date(
+    now.getTime() + Math.min(leaseMs, MAX_LEASE_MS),
+  );
   const res = await db.job_queue.updateMany({
     where: {
       ...deps.casWhere(lease.id, lease.leaseToken),

@@ -99,7 +99,8 @@ export class LocalePolicyErasureWorkItemDto {
     enum: ['pending', 'completed', 'failed', 'lawfully_excepted'],
   })
   state!: string;
-  @ApiPropertyOptional({ type: String, nullable: true }) exception_ground!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) exception_ground!:
+    string | null;
   @ApiPropertyOptional({
     type: String,
     nullable: true,
@@ -123,7 +124,8 @@ export class LocalePolicyRightsCaseDto {
     description: 'Reference into the approved legal matrix',
   })
   deadline_policy_ref!: string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) matrix_version!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) matrix_version!:
+    string | null;
   @ApiProperty() request_count!: number;
   @ApiProperty({ type: [LocalePolicyErasureWorkItemDto], maxItems: 100 })
   work_items!: LocalePolicyErasureWorkItemDto[];

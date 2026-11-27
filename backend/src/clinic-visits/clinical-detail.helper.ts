@@ -162,7 +162,10 @@ async function readEncounterVersions(
   tenantId: string,
   organizationId: string,
   visitId: string,
-): Promise<{ versions: ClinicalDetailEncounterVersionDto[]; truncated: boolean }> {
+): Promise<{
+  versions: ClinicalDetailEncounterVersionDto[];
+  truncated: boolean;
+}> {
   const rows = await tx.clinic_visit_versions.findMany({
     where: {
       tenant_id: tenantId,
@@ -243,7 +246,12 @@ export async function readClinicalEncounterDetail(
     if (!row) throw clinicalNotFound();
     const clinical = projection === ClinicalProjection.CLINICAL;
     const items = clinical
-      ? await readEncounterItems(tx, ctx.tenantId, learner.organizationId, row.id)
+      ? await readEncounterItems(
+          tx,
+          ctx.tenantId,
+          learner.organizationId,
+          row.id,
+        )
       : {};
     const history = clinical
       ? await readEncounterVersions(

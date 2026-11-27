@@ -40,11 +40,15 @@ describe('institution model authority remaining refusals', () => {
   });
 
   it('refuses an approver without the exact-leaf grant and a missing binding', () => {
-    expect(evaluateMerchantBindingApproval(approval({ approverGranted: false }))).toEqual({
+    expect(
+      evaluateMerchantBindingApproval(approval({ approverGranted: false })),
+    ).toEqual({
       allowed: false,
       refusal: 'approver_not_granted',
     });
-    expect(evaluateMerchantBindingApproval(approval({ binding: null }))).toEqual({
+    expect(
+      evaluateMerchantBindingApproval(approval({ binding: null })),
+    ).toEqual({
       allowed: false,
       refusal: 'binding_not_found',
     });
@@ -86,13 +90,27 @@ describe('institution model authority remaining refusals', () => {
 
   it('refuses a binding that is not yet effective or already expired', () => {
     expect(
-      evaluatePaymentInitiation(initiation({}, new Date('2025-12-31T23:59:59Z'))),
-    ).toMatchObject({ allowed: false, refusal: 'binding_not_effective', identity: null });
+      evaluatePaymentInitiation(
+        initiation({}, new Date('2025-12-31T23:59:59Z')),
+      ),
+    ).toMatchObject({
+      allowed: false,
+      refusal: 'binding_not_effective',
+      identity: null,
+    });
     expect(
-      evaluatePaymentInitiation(initiation({}, new Date('2026-06-01T00:00:00Z'))),
-    ).toMatchObject({ allowed: false, refusal: 'binding_expired', identity: null });
+      evaluatePaymentInitiation(
+        initiation({}, new Date('2026-06-01T00:00:00Z')),
+      ),
+    ).toMatchObject({
+      allowed: false,
+      refusal: 'binding_expired',
+      identity: null,
+    });
     expect(
-      evaluatePaymentInitiation(initiation({}, new Date('2026-03-01T00:00:00Z'))),
+      evaluatePaymentInitiation(
+        initiation({}, new Date('2026-03-01T00:00:00Z')),
+      ),
     ).toMatchObject({ allowed: true, refusal: null });
   });
 });

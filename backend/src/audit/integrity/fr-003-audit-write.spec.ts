@@ -6,17 +6,27 @@
  * identity with restricted reconciliation, never a fabricated rollback.
  */
 import { buildAdversePersistenceFixture } from '../../common/fixtures/adverse-persistence/two-tenant-fixture';
-import { createDurableProcessStore, injectFault } from '../../common/fixtures/adverse-persistence/durable-process-store';
+import {
+  createDurableProcessStore,
+  injectFault,
+} from '../../common/fixtures/adverse-persistence/durable-process-store';
 import { ErrorCode } from '../../common/errors';
 import { runAuditedTransaction } from './audit-fact-writer.helper';
-import { runExternalEffectOnce, reconcilePreAttempt, type ExternalEffectRequest } from './audit-preattempt.helper';
+import {
+  runExternalEffectOnce,
+  reconcilePreAttempt,
+  type ExternalEffectRequest,
+} from './audit-preattempt.helper';
 import { AuditService } from '../audit.service';
 import type { AuditFactInput } from './audit-fact.types';
 
 function setup() {
   const f = buildAdversePersistenceFixture();
   const store = createDurableProcessStore(f);
-  const scope = { tenantId: f.tenantA.tenantId, organizationId: f.tenantA.s1.organizationId };
+  const scope = {
+    tenantId: f.tenantA.tenantId,
+    organizationId: f.tenantA.s1.organizationId,
+  };
   const fact: AuditFactInput = {
     ...scope,
     factClass: 'MUTATION',
@@ -31,9 +41,20 @@ function setup() {
   const mutate = () =>
     runAuditedTransaction(store.db as never, async (tx) => {
       const t = tx as unknown as typeof store.db;
-      await t.business_records.create({ data: { id: 'g1', tenant_id: scope.tenantId, value: '12.50' } });
-      await t.outbox.create({ data: { tenant_id: scope.tenantId, topic: 'grade.recorded' } });
-      await t.idempotency_keys.create({ data: { tenant_id: scope.tenantId, caller: 'u', operation: 'grades.record', key: 'k1' } });
+      await t.business_records.create({
+        data: { id: 'g1', tenant_id: scope.tenantId, value: '12.50' },
+      });
+      await t.outbox.create({
+        data: { tenant_id: scope.tenantId, topic: 'grade.recorded' },
+      });
+      await t.idempotency_keys.create({
+        data: {
+          tenant_id: scope.tenantId,
+          caller: 'u',
+          operation: 'grades.record',
+          key: 'k1',
+        },
+      });
       return { result: 'ok', facts: [fact] };
     });
   const counts = () => ({
@@ -51,13 +72,20 @@ describe('FR-003 transactional audit write', () => {
   it('commits business, outbox, idempotency and the audit fact together', async () => {
     const { mutate, counts } = setup();
     await expect(mutate()).resolves.toBe('ok');
-    expect(counts()).toEqual({ business: 1, outbox: 1, idempotency: 1, facts: 1 });
+    expect(counts()).toEqual({
+      business: 1,
+      outbox: 1,
+      idempotency: 1,
+      facts: 1,
+    });
   });
 
   it('an injected audit-insert failure rolls the whole transaction back', async () => {
     const { store, mutate, counts } = setup();
     injectFault(store, 'audit_facts', 'create');
-    await expect(mutate()).rejects.toMatchObject({ code: ErrorCode.AUDIT_WRITE_FAILED });
+    await expect(mutate()).rejects.toMatchObject({
+      code: ErrorCode.AUDIT_WRITE_FAILED,
+    });
     expect(counts()).toEqual(EMPTY);
   });
 
@@ -75,7 +103,9 @@ describe('FR-003 transactional audit write', () => {
     const { store, counts } = setup();
     await expect(
       runAuditedTransaction(store.db as never, async (tx) => {
-        await (tx as unknown as typeof store.db).business_records.create({ data: { id: 'x' } });
+        await (tx as unknown as typeof store.db).business_records.create({
+          data: { id: 'x' },
+        });
         return { result: 1, facts: [] };
       }),
     ).rejects.toMatchObject({ code: ErrorCode.AUDIT_WRITE_FAILED });
@@ -87,51 +117,106 @@ describe('FR-003 transactional audit write', () => {
     const service = new AuditService(store.db as never);
     injectFault(store, 'audit_facts', 'create');
     await expect(
-      service.logAwait({ tenantId: scope.tenantId, userId: null, action: 'UPDATE', resourceType: 'grade' }, { fact }),
+      service.logAwait(
+        {
+          tenantId: scope.tenantId,
+          userId: null,
+          action: 'UPDATE',
+          resourceType: 'grade',
+        },
+        { fact },
+      ),
     ).rejects.toThrow();
     expect(store.tables.audit_logs.rows).toHaveLength(0);
   });
 });
 
 describe('FR-003 durable pre-attempt for external effects', () => {
-  function effect(scope: { tenantId: string; organizationId: string }): ExternalEffectRequest {
-    return { ...scope, effectId: '7d3c1f2e-0000-4000-8000-000000000001', intentId: 'intent-sms-1', operation: 'sms.send', principalType: 'SERVICE', principalId: 'worker' };
+  function effect(scope: {
+    tenantId: string;
+    organizationId: string;
+  }): ExternalEffectRequest {
+    return {
+      ...scope,
+      effectId: '7d3c1f2e-0000-4000-8000-000000000001',
+      intentId: 'intent-sms-1',
+      operation: 'sms.send',
+      principalType: 'SERVICE',
+      principalId: 'worker',
+    };
   }
 
   it('commits the pre-attempt and its fact BEFORE the effect is initiated', async () => {
     const { store, scope } = setup();
     const dispatch = jest.fn(async () => {
-      expect(store.tables.audit_preattempts.rows).toEqual([expect.objectContaining({ state: 'PENDING' })]);
-      expect(store.tables.audit_facts.rows.map((r) => r.fact_class)).toEqual(['EFFECT_PREATTEMPT']);
+      expect(store.tables.audit_preattempts.rows).toEqual([
+        expect.objectContaining({ state: 'PENDING' }),
+      ]);
+      expect(store.tables.audit_facts.rows.map((r) => r.fact_class)).toEqual([
+        'EFFECT_PREATTEMPT',
+      ]);
       return { kind: 'SUCCEEDED' as const, providerRef: 'prov-1' };
     });
-    const res = await runExternalEffectOnce(store.db as never, effect(scope), dispatch, jest.fn());
+    const res = await runExternalEffectOnce(
+      store.db as never,
+      effect(scope),
+      dispatch,
+      jest.fn(),
+    );
     expect(res).toMatchObject({ state: 'SUCCEEDED', initiated: true });
-    expect(store.tables.audit_facts.rows.map((r) => r.fact_class)).toEqual(['EFFECT_PREATTEMPT', 'EFFECT_OUTCOME']);
+    expect(store.tables.audit_facts.rows.map((r) => r.fact_class)).toEqual([
+      'EFFECT_PREATTEMPT',
+      'EFFECT_OUTCOME',
+    ]);
   });
 
   it('never initiates the effect when the pre-attempt cannot be recorded', async () => {
     const { store, scope } = setup();
     injectFault(store, 'audit_facts', 'create');
     const dispatch = jest.fn();
-    await expect(runExternalEffectOnce(store.db as never, effect(scope), dispatch, jest.fn())).rejects.toThrow();
+    await expect(
+      runExternalEffectOnce(
+        store.db as never,
+        effect(scope),
+        dispatch,
+        jest.fn(),
+      ),
+    ).rejects.toThrow();
     expect(dispatch).not.toHaveBeenCalled();
     expect(store.tables.audit_preattempts.rows).toHaveLength(0);
   });
 
   it('response loss keeps the identity INDETERMINATE and reconciles without re-dispatch or rollback', async () => {
     const { store, scope } = setup();
-    const dispatch = jest.fn().mockRejectedValueOnce(new Error('socket hang up'));
-    const lost = await runExternalEffectOnce(store.db as never, effect(scope), dispatch, jest.fn());
+    const dispatch = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('socket hang up'));
+    const lost = await runExternalEffectOnce(
+      store.db as never,
+      effect(scope),
+      dispatch,
+      jest.fn(),
+    );
     expect(lost.state).toBe('INDETERMINATE');
     const unknown = jest.fn().mockResolvedValue({ status: 'UNKNOWN' });
-    const again = await runExternalEffectOnce(store.db as never, effect(scope), dispatch, unknown);
+    const again = await runExternalEffectOnce(
+      store.db as never,
+      effect(scope),
+      dispatch,
+      unknown,
+    );
     expect(again.state).toBe('INDETERMINATE');
     expect(dispatch).toHaveBeenCalledTimes(1);
-    const confirmed = await reconcilePreAttempt(store.db as never, effect(scope), async () => ({ status: 'SUCCEEDED', providerRef: 'prov-9' }));
+    const confirmed = await reconcilePreAttempt(
+      store.db as never,
+      effect(scope),
+      async () => ({ status: 'SUCCEEDED', providerRef: 'prov-9' }),
+    );
     expect(confirmed.state).toBe('SUCCEEDED');
     expect(store.tables.audit_preattempts.rows).toHaveLength(1);
-    expect(store.tables.audit_preattempts.rows.map((r) => r.state)).not.toContain('ROLLED_BACK');
+    expect(
+      store.tables.audit_preattempts.rows.map((r) => r.state),
+    ).not.toContain('ROLLED_BACK');
   });
 
   it('an effect whose outcome fact fails to commit is reported INDETERMINATE, not success', async () => {
@@ -140,15 +225,27 @@ describe('FR-003 durable pre-attempt for external effects', () => {
       injectFault(store, 'audit_facts', 'create');
       return { kind: 'SUCCEEDED' as const };
     });
-    const res = await runExternalEffectOnce(store.db as never, effect(scope), dispatch, jest.fn());
+    const res = await runExternalEffectOnce(
+      store.db as never,
+      effect(scope),
+      dispatch,
+      jest.fn(),
+    );
     expect(res.state).toBe('INDETERMINATE');
     expect(store.tables.audit_preattempts.rows[0].state).toBe('PENDING');
   });
 
   it('an effect identity bound to another intent is refused', async () => {
     const { store, scope } = setup();
-    await runExternalEffectOnce(store.db as never, effect(scope), async () => ({ kind: 'SUCCEEDED' }), jest.fn());
+    await runExternalEffectOnce(
+      store.db as never,
+      effect(scope),
+      async () => ({ kind: 'SUCCEEDED' }),
+      jest.fn(),
+    );
     const other = { ...effect(scope), intentId: 'intent-other' };
-    await expect(runExternalEffectOnce(store.db as never, other, jest.fn(), jest.fn())).rejects.toMatchObject({ code: ErrorCode.AUDIT_EFFECT_IDENTITY_CONFLICT });
+    await expect(
+      runExternalEffectOnce(store.db as never, other, jest.fn(), jest.fn()),
+    ).rejects.toMatchObject({ code: ErrorCode.AUDIT_EFFECT_IDENTITY_CONFLICT });
   });
 });

@@ -3,7 +3,10 @@ import { join, resolve } from 'path';
 import { containsCardNumber } from './provider-card-canary.helper';
 
 describe('FR-011 portal payment-operations screens render no card or PAN input', () => {
-  const portalDir = resolve(__dirname, '../../../apps/portal/src/pages/finance/payment-operations');
+  const portalDir = resolve(
+    __dirname,
+    '../../../apps/portal/src/pages/finance/payment-operations',
+  );
 
   const sources = (dir: string): string[] =>
     readdirSync(dir).flatMap((name) => {
@@ -31,7 +34,8 @@ describe('FR-011 portal payment-operations screens render no card or PAN input',
       for (const pattern of CARD_FIELD) {
         if (pattern.test(text)) findings.push(`${file}: ${pattern}`);
       }
-      if (containsCardNumber(text)) findings.push(`${file}: card-number literal`);
+      if (containsCardNumber(text))
+        findings.push(`${file}: card-number literal`);
     }
     expect(findings).toEqual([]);
   });

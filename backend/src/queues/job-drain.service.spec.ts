@@ -70,7 +70,9 @@ describe('JobDrainService', () => {
 
   const mockPrisma = {
     // FR-011 archive gate: no lifecycle transition => tenant not archived.
-    tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
+    tenant_lifecycle_transitions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     // FR-009: no versioned `job-drain` policy row => pre-feature drain behaviour.
     job_schedule_policies: { findFirst: jest.fn().mockResolvedValue(null) },
     // FR-004 gate recheck: the tenant exists and its entitlement is open.
@@ -135,7 +137,12 @@ describe('JobDrainService', () => {
   it('returns zeros and skips work when nothing is pending', async () => {
     queryRaw.mockResolvedValue([]);
     const result = await service.drain();
-    expect(result).toEqual({ processed: 0, failed: 0, remaining: 0, blocked: 0 });
+    expect(result).toEqual({
+      processed: 0,
+      failed: 0,
+      remaining: 0,
+      blocked: 0,
+    });
     expect(executeRaw).not.toHaveBeenCalled();
     expect(email.process).not.toHaveBeenCalled();
   });
@@ -203,7 +210,12 @@ describe('JobDrainService', () => {
         payload: { ...payload, result: delivery },
       }),
     });
-    expect(result).toEqual({ processed: 1, failed: 0, remaining: 0, blocked: 0 });
+    expect(result).toEqual({
+      processed: 1,
+      failed: 0,
+      remaining: 0,
+      blocked: 0,
+    });
   });
 
   it('preserves a genuinely empty report job as a completed zero-result manifest', async () => {
@@ -261,7 +273,12 @@ describe('JobDrainService', () => {
         payload: { ...payload, result: processorResult },
       }),
     });
-    expect(result).toEqual({ processed: 1, failed: 0, remaining: 0, blocked: 0 });
+    expect(result).toEqual({
+      processed: 1,
+      failed: 0,
+      remaining: 0,
+      blocked: 0,
+    });
   });
 
   it('does not complete a bulk report job when URL signing rejects', async () => {
@@ -291,7 +308,12 @@ describe('JobDrainService', () => {
         last_error: 'report-card signing failed R101',
       }),
     });
-    expect(result).toEqual({ processed: 0, failed: 0, remaining: 0, blocked: 0 });
+    expect(result).toEqual({
+      processed: 0,
+      failed: 0,
+      remaining: 0,
+      blocked: 0,
+    });
   });
 
   it('routes each queue to its processor', async () => {
@@ -416,7 +438,9 @@ describe('JobDrainService', () => {
   });
 
   it('SCALE-4-dead-letter: a job that exhausts max_attempts enters the dead-letter state', async () => {
-    queryRaw.mockResolvedValue([row({ queue: 'report', attempts: 2, max_attempts: 3 })]);
+    queryRaw.mockResolvedValue([
+      row({ queue: 'report', attempts: 2, max_attempts: 3 }),
+    ]);
     report.process.mockRejectedValue(new Error('boom'));
 
     await service.drain();
@@ -433,11 +457,15 @@ describe('JobDrainService', () => {
   });
 
   it('SCALE-4-dead-letter: a permanent failure with no retry policy is failed, not dead-lettered', async () => {
-    queryRaw.mockResolvedValue([row({ queue: 'mystery', attempts: 0, max_attempts: 1 })]);
+    queryRaw.mockResolvedValue([
+      row({ queue: 'mystery', attempts: 0, max_attempts: 1 }),
+    ]);
 
     await service.drain();
 
-    const data = update.mock.calls.find((c) => c[0].data.status === 'failed')![0].data;
+    const data = update.mock.calls.find(
+      (c) => c[0].data.status === 'failed',
+    )![0].data;
     expect(data.dead_lettered_at).toBeUndefined();
     expect(data.dead_letter_reason).toBeUndefined();
   });
@@ -501,7 +529,12 @@ describe('JobDrainService', () => {
     expect(
       update.mock.calls.some((call) => call[0].data.status === 'pending'),
     ).toBe(false);
-    expect(result).toEqual({ processed: 0, failed: 1, remaining: 0, blocked: 0 });
+    expect(result).toEqual({
+      processed: 0,
+      failed: 1,
+      remaining: 0,
+      blocked: 0,
+    });
   });
 
   it('reports remaining pending count from the table', async () => {
@@ -525,7 +558,12 @@ describe('JobDrainService', () => {
       const result = await service.drain();
 
       expect(reclaimOrphaned).toHaveBeenCalledTimes(1);
-      expect(result).toEqual({ processed: 0, failed: 0, remaining: 0, blocked: 0 });
+      expect(result).toEqual({
+        processed: 0,
+        failed: 0,
+        remaining: 0,
+        blocked: 0,
+      });
     });
 
     it('runs the reaper even on a normal drain with no orphans', async () => {
@@ -546,32 +584,57 @@ describe('JobDrainService', () => {
 describe('JobDrainService', () => {
   it('BP-BLUEPRINT-0485-AC-001 gives one durable CAS lease owner per operation and recovers expired claims without a process-local queue', async () => {
     const leased = {
-      id: 'j95', queue: 'report', name: 'generate-bulk-reports', payload: { classId: 'c1' },
-      attempts: 0, max_attempts: 3, tenant_id: 't1', organization_id: null, actor_user_id: null,
-      effect_id: 'e1', schedule_run_id: null, lease_token: 'L1', lease_expires_at: new Date(Date.now() + 60_000),
+      id: 'j95',
+      queue: 'report',
+      name: 'generate-bulk-reports',
+      payload: { classId: 'c1' },
+      attempts: 0,
+      max_attempts: 3,
+      tenant_id: 't1',
+      organization_id: null,
+      actor_user_id: null,
+      effect_id: 'e1',
+      schedule_run_id: null,
+      lease_token: 'L1',
+      lease_expires_at: new Date(Date.now() + 60_000),
     };
     const txUpdate = jest.fn();
     const tx = {
       // claim: select due ids, then lease them; complete: CAS check finds NO live lease.
-      $queryRaw: jest.fn()
+      $queryRaw: jest
+        .fn()
         .mockResolvedValueOnce([{ id: 'j95', tenant_id: 't1' }])
         .mockResolvedValueOnce([leased])
         .mockResolvedValue([]),
       job_queue: { update: txUpdate },
     };
     const prisma95 = {
-      $transaction: jest.fn(async (fn: (t: unknown) => Promise<unknown>) => fn(tx)),
+      $transaction: jest.fn(async (fn: (t: unknown) => Promise<unknown>) =>
+        fn(tx),
+      ),
       $queryRaw: jest.fn().mockResolvedValue([]),
-      job_queue: { count: jest.fn().mockResolvedValue(0), findFirst: jest.fn().mockResolvedValue(null) },
+      job_queue: {
+        count: jest.fn().mockResolvedValue(0),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       job_schedule_policies: { findFirst: jest.fn().mockResolvedValue(null) },
       tenants: { findFirst: jest.fn().mockResolvedValue({ id: 't1' }) },
-      tenant_subscription: { findUnique: jest.fn().mockResolvedValue({ status: 'active', current_period_end: null }) },
+      tenant_subscription: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ status: 'active', current_period_end: null }),
+      },
     };
     const reaper95 = { reclaimOrphaned: jest.fn().mockResolvedValue(1) };
     const report95 = { process: jest.fn().mockResolvedValue({}) };
     const svc = new JobDrainService(
-      prisma95 as never, reaper95 as never, {} as never, {} as never,
-      report95 as never, {} as never, { captureException: jest.fn() } as never,
+      prisma95 as never,
+      reaper95 as never,
+      {} as never,
+      {} as never,
+      report95 as never,
+      {} as never,
+      { captureException: jest.fn() } as never,
     );
     await svc.drain(10);
     // Expired claims are recovered first, by the database, not by this instance.

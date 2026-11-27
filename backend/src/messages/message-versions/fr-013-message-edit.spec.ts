@@ -33,8 +33,12 @@ function makeMessagePrisma(participants: string[] = [SENDER, OTHER]) {
     message,
     versions,
     conversation_messages: {
-      findFirst: jest.fn().mockImplementation(() => Promise.resolve({ ...message })),
-      findFirstOrThrow: jest.fn().mockImplementation(() => Promise.resolve({ ...message, users: {} })),
+      findFirst: jest
+        .fn()
+        .mockImplementation(() => Promise.resolve({ ...message })),
+      findFirstOrThrow: jest
+        .fn()
+        .mockImplementation(() => Promise.resolve({ ...message, users: {} })),
       update: jest.fn().mockImplementation(({ data }) => {
         Object.assign(message, data);
         return Promise.resolve({ ...message, users: {} });
@@ -44,12 +48,22 @@ function makeMessagePrisma(participants: string[] = [SENDER, OTHER]) {
     conversation_participants: {
       findMany: jest
         .fn()
-        .mockImplementation(() => Promise.resolve(participants.map((user_id) => ({ user_id })))),
+        .mockImplementation(() =>
+          Promise.resolve(participants.map((user_id) => ({ user_id }))),
+        ),
       findFirst: jest.fn().mockResolvedValue({ id: 'p1' }),
     },
-    conversations: { findFirst: jest.fn().mockResolvedValue({ is_archived: false }) },
-    profiles: { findFirst: jest.fn().mockResolvedValue({ organization_id: ORG }) },
-    user_roles: { findMany: jest.fn().mockResolvedValue([{ role: 'teacher', organization_id: ORG }]) },
+    conversations: {
+      findFirst: jest.fn().mockResolvedValue({ is_archived: false }),
+    },
+    profiles: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: ORG }),
+    },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'teacher', organization_id: ORG }]),
+    },
     evidence_holds: { findFirst: jest.fn().mockResolvedValue(null) },
     message_versions: {
       findFirst: jest.fn().mockImplementation(({ where }) => {
@@ -60,7 +74,12 @@ function makeMessagePrisma(participants: string[] = [SENDER, OTHER]) {
       }),
       findMany: jest.fn().mockResolvedValue([]),
       create: jest.fn().mockImplementation(({ data }) => {
-        const row = { id: `mv-${versions.length + 1}`, created_at: new Date(), evidence_held: false, ...data };
+        const row = {
+          id: `mv-${versions.length + 1}`,
+          created_at: new Date(),
+          evidence_held: false,
+          ...data,
+        };
         versions.push(row);
         return Promise.resolve(row);
       }),
@@ -68,7 +87,9 @@ function makeMessagePrisma(participants: string[] = [SENDER, OTHER]) {
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(),
   };
-  prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
+  prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
+    fn(prisma),
+  );
   return prisma;
 }
 
@@ -99,7 +120,11 @@ describe('FR-013 message edit', () => {
   it('appends version 2 and preserves the original as version 1 with its attachments', async () => {
     const prisma = makeMessagePrisma();
     const result = await appendMessageEdit(prisma as never, edit());
-    expect(result.version).toMatchObject({ version_no: 2, kind: 'EDIT', content: 'Edited text' });
+    expect(result.version).toMatchObject({
+      version_no: 2,
+      kind: 'EDIT',
+      content: 'Edited text',
+    });
     expect(prisma.versions[0]).toMatchObject({
       version_no: 1,
       kind: 'ORIGINAL',
@@ -114,13 +139,19 @@ describe('FR-013 message edit', () => {
       }),
     );
     expect(prisma.audit_logs.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ action: 'message.edit', school_id: ORG, tenant_id: TENANT }),
+      data: expect.objectContaining({
+        action: 'message.edit',
+        school_id: ORG,
+        tenant_id: TENANT,
+      }),
     });
   });
 
   it('rejects an unauthorized sender without writing', async () => {
     const prisma = makeMessagePrisma();
-    await expect(appendMessageEdit(prisma as never, edit({ actorId: OTHER }))).rejects.toMatchObject({
+    await expect(
+      appendMessageEdit(prisma as never, edit({ actorId: OTHER })),
+    ).rejects.toMatchObject({
       code: ErrorCode.OPERATION_NOT_PERMITTED,
     });
     expect(prisma.versions).toHaveLength(0);
@@ -132,7 +163,11 @@ describe('FR-013 message edit', () => {
     await expect(
       appendMessageEdit(
         prisma as never,
-        edit({ body: 'Second', baseVersion: 1, intentId: '00000000-0000-4000-8000-000000000d02' }),
+        edit({
+          body: 'Second',
+          baseVersion: 1,
+          intentId: '00000000-0000-4000-8000-000000000d02',
+        }),
       ),
     ).rejects.toMatchObject({ code: ErrorCode.MESSAGE_VERSION_STALE_BASE });
     expect(prisma.versions).toHaveLength(2);
@@ -153,7 +188,10 @@ describe('FR-013 message edit', () => {
     expect(replay.replayed).toBe(true);
     expect(prisma.versions).toHaveLength(2);
     await expect(
-      appendMessageEdit(prisma as never, edit({ body: 'Other', baseVersion: 2 })),
+      appendMessageEdit(
+        prisma as never,
+        edit({ body: 'Other', baseVersion: 2 }),
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.MESSAGE_INTENT_CONFLICT });
   });
 
@@ -165,7 +203,11 @@ describe('FR-013 message edit', () => {
     );
     const second = await appendMessageEdit(
       prisma as never,
-      edit({ body: 'Third', baseVersion: 2, intentId: '00000000-0000-4000-8000-000000000d03' }),
+      edit({
+        body: 'Third',
+        baseVersion: 2,
+        intentId: '00000000-0000-4000-8000-000000000d03',
+      }),
     );
     expect(second.version.audience_user_ids).toEqual([SENDER, OTHER].sort());
     expect(narrowedAudience([SENDER, OTHER], [SENDER])).toEqual([SENDER]);
@@ -173,7 +215,9 @@ describe('FR-013 message edit', () => {
 
   it('a sender who left the conversation cannot edit (current audience policy)', async () => {
     const prisma = makeMessagePrisma([OTHER]);
-    await expect(appendMessageEdit(prisma as never, edit())).rejects.toMatchObject({
+    await expect(
+      appendMessageEdit(prisma as never, edit()),
+    ).rejects.toMatchObject({
       code: ErrorCode.MESSAGE_EDIT_POLICY_DENIED,
     });
   });
@@ -181,12 +225,16 @@ describe('FR-013 message edit', () => {
   it('an archived conversation or an unresolved school refuses edits', async () => {
     const archived = makeMessagePrisma();
     archived.conversations.findFirst.mockResolvedValue({ is_archived: true });
-    await expect(appendMessageEdit(archived as never, edit())).rejects.toMatchObject({
+    await expect(
+      appendMessageEdit(archived as never, edit()),
+    ).rejects.toMatchObject({
       code: ErrorCode.MESSAGE_EDIT_POLICY_DENIED,
     });
     const noSchool = makeMessagePrisma();
     noSchool.profiles.findFirst.mockResolvedValue({ organization_id: null });
-    await expect(appendMessageEdit(noSchool as never, edit())).rejects.toMatchObject({
+    await expect(
+      appendMessageEdit(noSchool as never, edit()),
+    ).rejects.toMatchObject({
       code: ErrorCode.MESSAGE_EDIT_POLICY_DENIED,
     });
   });

@@ -122,7 +122,12 @@ export class FinanceGatewayPaymentsService {
     // Feature 73 FR-016/FR-018: exact decision before a NEW provider effect.
     await admitCollect(this.providerGate, t, 'mpesa', ctx.currency, cfg);
     // FR-014: bind to the school leaf's single verified merchant before any effect.
-    const merchant = await bindMerchant(this.prisma, { tenantId: t, organizationId: ctx.organizationId, gateway: 'mpesa', config: cfg });
+    const merchant = await bindMerchant(this.prisma, {
+      tenantId: t,
+      organizationId: ctx.organizationId,
+      gateway: 'mpesa',
+      config: cfg,
+    });
     const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,

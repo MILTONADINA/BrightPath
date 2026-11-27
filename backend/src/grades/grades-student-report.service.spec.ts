@@ -274,7 +274,9 @@ describe('GradesStudentReportService minimization', () => {
       },
     };
     const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
-    const grades = { generateTranscript: jest.fn().mockResolvedValue(sourceRecord) };
+    const grades = {
+      generateTranscript: jest.fn().mockResolvedValue(sourceRecord),
+    };
     const service = new TranscriptDocumentService(
       grades as never,
       new TranscriptIssuerSchemaService(prisma as never, audit as never),
@@ -284,7 +286,11 @@ describe('GradesStudentReportService minimization', () => {
     return { service, sourceRecord, audit, grades };
   }
   const request = (requested_fields: string[]) =>
-    ({ student_id: STUDENT, issuer_id: ISSUER, requested_fields }) as MinimizedTranscriptDto;
+    ({
+      student_id: STUDENT,
+      issuer_id: ISSUER,
+      requested_fields,
+    }) as MinimizedTranscriptDto;
 
   it('BP-BLUEPRINT-0584-AC-001 minimizes the transcript to the approved issuer schema fields', async () => {
     const env = documents({
@@ -311,7 +317,10 @@ describe('GradesStudentReportService minimization', () => {
       'learner_name',
       'student_number',
     ]);
-    expect(result.document).toEqual({ learner_name: 'Ada Obi', student_number: 'ADM-1' });
+    expect(result.document).toEqual({
+      learner_name: 'Ada Obi',
+      student_number: 'ADM-1',
+    });
     expect(result.omitted_fields).toEqual([
       'date_of_birth',
       'health_note',
@@ -337,7 +346,11 @@ describe('GradesStudentReportService minimization', () => {
     // No approved schema: refused before any grade read.
     const none = documents(null);
     await expect(
-      none.service.issueMinimizedDocument(TENANT, CALLER, request(['learner_name'])),
+      none.service.issueMinimizedDocument(
+        TENANT,
+        CALLER,
+        request(['learner_name']),
+      ),
     ).rejects.toMatchObject({
       response: { code: 'TRANSCRIPT.AUTHORITY.NOT_CONFIGURED' },
     });
@@ -352,8 +365,14 @@ describe('GradesStudentReportService minimization', () => {
       allowed_fields: ['learner_name', 'national_id'],
     });
     await expect(
-      widened.service.issueMinimizedDocument(TENANT, CALLER, request(['national_id'])),
-    ).rejects.toMatchObject({ response: { code: 'TRANSCRIPT.SCHEMA.INVALID' } });
+      widened.service.issueMinimizedDocument(
+        TENANT,
+        CALLER,
+        request(['national_id']),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'TRANSCRIPT.SCHEMA.INVALID' },
+    });
     expect(widened.grades.generateTranscript).not.toHaveBeenCalled();
   });
 });
@@ -380,25 +399,51 @@ describe('GradesStudentReportService recognition field', () => {
     let seq = 0;
     const db: Row = {
       user_roles: makeTable([
-        { user_id: REGISTRAR, tenant_id: TENANT, role: 'registrar', organization_id: SCHOOL },
+        {
+          user_id: REGISTRAR,
+          tenant_id: TENANT,
+          role: 'registrar',
+          organization_id: SCHOOL,
+        },
       ]),
       transcript_requests: makeTable([
-        { id: REQUEST, tenant_id: TENANT, organization_id: SCHOOL, student_id: STUDENT },
+        {
+          id: REQUEST,
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          student_id: STUDENT,
+        },
       ]),
       transcript_award_decisions: makeTable(
-        awards.map((a) => ({ tenant_id: TENANT, student_id: STUDENT, recorded_seq: ++seq, ...a })),
+        awards.map((a) => ({
+          tenant_id: TENANT,
+          student_id: STUDENT,
+          recorded_seq: ++seq,
+          ...a,
+        })),
       ),
       transcript_disclosure_policies: makeTable(
         policy
-          ? [{ tenant_id: TENANT, issuer_id: ISSUER, schema_version: 1, ...policy }]
+          ? [
+              {
+                tenant_id: TENANT,
+                issuer_id: ISSUER,
+                schema_version: 1,
+                ...policy,
+              },
+            ]
           : [],
       ),
     };
     const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
-    const service = new TranscriptRecognitionReadService(db as never, audit as never);
+    const service = new TranscriptRecognitionReadService(
+      db as never,
+      audit as never,
+    );
     return {
       audit,
-      read: () => service.recognitionFieldsForRequest(REQUEST, TENANT, ISSUER, REGISTRAR),
+      read: () =>
+        service.recognitionFieldsForRequest(REQUEST, TENANT, ISSUER, REGISTRAR),
     };
   }
   const honours = (status: string, consent: string) => ({
@@ -408,17 +453,44 @@ describe('GradesStudentReportService recognition field', () => {
   });
 
   it('BP-BLUEPRINT-0591-AC-001 omits recognition fields from the transcript unless award and issuer disclosure both permit', async () => {
-    const cases: Array<[Row[], { disclosed_recognition_fields: string[] } | null, string[], string | null]> = [
+    const cases: Array<
+      [
+        Row[],
+        { disclosed_recognition_fields: string[] } | null,
+        string[],
+        string | null,
+      ]
+    > = [
       // Held award, but the issuer policy does not disclose it.
-      [[honours('approved', 'granted')], { disclosed_recognition_fields: [] }, [], 'disclosure_not_authorized'],
+      [
+        [honours('approved', 'granted')],
+        { disclosed_recognition_fields: [] },
+        [],
+        'disclosure_not_authorized',
+      ],
       // Held award, no issuer policy at all.
       [[honours('approved', 'granted')], null, [], 'policy_not_configured'],
       // Policy discloses it, but the award is only pending.
-      [[honours('pending', 'granted')], { disclosed_recognition_fields: ['HONOURS'] }, [], 'no_approved_award'],
+      [
+        [honours('pending', 'granted')],
+        { disclosed_recognition_fields: ['HONOURS'] },
+        [],
+        'no_approved_award',
+      ],
       // Policy discloses it, award approved, consent never recorded.
-      [[honours('approved', 'not_recorded')], { disclosed_recognition_fields: ['HONOURS'] }, [], 'consent_not_granted'],
+      [
+        [honours('approved', 'not_recorded')],
+        { disclosed_recognition_fields: ['HONOURS'] },
+        [],
+        'consent_not_granted',
+      ],
       // Award and issuer disclosure both permit.
-      [[honours('approved', 'granted')], { disclosed_recognition_fields: ['HONOURS'] }, ['HONOURS'], null],
+      [
+        [honours('approved', 'granted')],
+        { disclosed_recognition_fields: ['HONOURS'] },
+        ['HONOURS'],
+        null,
+      ],
     ];
     for (const [awards, policy, published, reason] of cases) {
       const env = recognitionEnv(awards, policy);
@@ -454,7 +526,11 @@ describe('GradesStudentReportService recognition field', () => {
     const documents = new TranscriptDocumentService(
       {
         generateTranscript: jest.fn().mockResolvedValue({
-          student: { first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM-1' },
+          student: {
+            first_name: 'Ada',
+            last_name: 'Obi',
+            admission_number: 'ADM-1',
+          },
           generatedAt: new Date('2026-11-10T09:00:00.000Z'),
           history: [],
         }),

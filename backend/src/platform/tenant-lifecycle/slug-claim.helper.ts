@@ -15,7 +15,10 @@ import type {
 export const SLUG_RESERVATION_TTL_MS = 15 * 60 * 1000;
 
 /** Live states hold the namespace (partial unique index in the migration). */
-export const LIVE_SLUG_STATES: readonly TenantSlugClaimState[] = ['reserved', 'confirmed'];
+export const LIVE_SLUG_STATES: readonly TenantSlugClaimState[] = [
+  'reserved',
+  'confirmed',
+];
 
 export interface TenantSlugClaimRow {
   id: string;
@@ -34,7 +37,10 @@ export interface TenantSlugClaimRow {
  * about whether, or by whom, the slug is held.
  */
 export function slugConflict(): DomainException {
-  return new DomainException(ErrorCode.SLUG_CONFLICT, 'This slug is not available');
+  return new DomainException(
+    ErrorCode.SLUG_CONFLICT,
+    'This slug is not available',
+  );
 }
 
 /** Transaction-scoped advisory lock on a stable key (second lock in a tx). */

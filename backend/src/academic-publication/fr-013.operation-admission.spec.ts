@@ -84,7 +84,13 @@ describe('FR-013 operation admission', () => {
     ];
     // GRANT-REV-F8: the granted organization is an active leaf school.
     db.tables.organizations = [
-      { id: SCHOOL, tenant_id: TENANT, type: 'school', is_active: true, archived_at: null },
+      {
+        id: SCHOOL,
+        tenant_id: TENANT,
+        type: 'school',
+        is_active: true,
+        archived_at: null,
+      },
     ];
     // OWNER-GRANT-001: the grant is a CURRENT teacher role grant in the store.
     db.tables.access_grants = [

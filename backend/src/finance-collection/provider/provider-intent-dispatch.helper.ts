@@ -71,7 +71,11 @@ export async function releaseUndispatched(
         state: 'reserved',
         dispatched_at: null,
       },
-      data: { state: 'failed', version: { increment: 1 }, updated_at: new Date() },
+      data: {
+        state: 'failed',
+        version: { increment: 1 },
+        updated_at: new Date(),
+      },
     });
     if (released.count !== 1) return;
     await writeProviderAudit(tx, {
@@ -94,7 +98,10 @@ export async function callAdapterOnce(
 ): Promise<Outcome> {
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<Outcome>((resolve) => {
-    timer = setTimeout(() => resolve({ kind: 'unknown' }), PROVIDER_CALL_TIMEOUT_MS);
+    timer = setTimeout(
+      () => resolve({ kind: 'unknown' }),
+      PROVIDER_CALL_TIMEOUT_MS,
+    );
   });
   try {
     const call = adapter
@@ -131,7 +138,10 @@ export async function recordDispatchOutcome(
   if (outcome.kind === 'accepted') {
     await prisma.provider_intents.updateMany({
       where: { ...scope, provider_reference: null, state: { not: 'failed' } },
-      data: { provider_reference: outcome.provider_reference, updated_at: new Date() },
+      data: {
+        provider_reference: outcome.provider_reference,
+        updated_at: new Date(),
+      },
     });
     return;
   }
@@ -150,13 +160,20 @@ export async function recordDispatchOutcome(
     if (success > 0) {
       await tx.provider_intents.updateMany({
         where: { ...scope, state: 'indeterminate' },
-        data: { evidence_conflict: 'contradictory_evidence', updated_at: new Date() },
+        data: {
+          evidence_conflict: 'contradictory_evidence',
+          updated_at: new Date(),
+        },
       });
       return;
     }
     const failed = await tx.provider_intents.updateMany({
       where: { ...scope, state: 'indeterminate', evidence_conflict: null },
-      data: { state: 'failed', version: { increment: 1 }, updated_at: new Date() },
+      data: {
+        state: 'failed',
+        version: { increment: 1 },
+        updated_at: new Date(),
+      },
     });
     if (failed.count !== 1) return;
     await writeProviderAudit(tx, {

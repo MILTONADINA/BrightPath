@@ -38,7 +38,10 @@ export class AssetJourneyMaintenanceController {
   @AssetJourneyMutation('maintenance.fault.report')
   @ApiOperation({ summary: 'Report a fault; the asset goes out of service' })
   @ApiResponse({ status: 201, description: 'Fault recorded (idempotent)' })
-  reportFault(@Body() dto: AssetJourneyFaultDto, @Request() req: AuthedRequest) {
+  reportFault(
+    @Body() dto: AssetJourneyFaultDto,
+    @Request() req: AuthedRequest,
+  ) {
     return this.maintenance.reportFault(req.user.sub, dto);
   }
 
@@ -53,11 +56,19 @@ export class AssetJourneyMaintenanceController {
 
   @Post('work-orders/:id/acceptance')
   @AssetJourneyMutation('maintenance.acceptance.record')
-  @ApiOperation({ summary: 'Independent acceptance; returns the asset to service' })
+  @ApiOperation({
+    summary: 'Independent acceptance; returns the asset to service',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Acceptance recorded' })
-  @ApiResponse({ status: 403, description: 'Performer cannot be the inspector' })
-  @ApiResponse({ status: 422, description: 'ASSET.MAINTENANCE.ACCEPTANCE_MISSING' })
+  @ApiResponse({
+    status: 403,
+    description: 'Performer cannot be the inspector',
+  })
+  @ApiResponse({
+    status: 422,
+    description: 'ASSET.MAINTENANCE.ACCEPTANCE_MISSING',
+  })
   accept(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AssetJourneyAcceptanceDto,

@@ -34,8 +34,14 @@ import {
     LmsQuizJourneyStaffService,
     { provide: LMS_QUIZ_DRAFT_SOURCE, useClass: UnboundLmsQuizDraftSource },
     { provide: LMS_ANSWER_STORE, useClass: UnboundLmsAnswerStore },
-    { provide: LMS_ACCOMMODATION_SOURCE, useClass: UnboundLmsAccommodationSource },
-    { provide: LMS_QUIZ_CAPABILITY_GRANTS, useClass: DenyAllLmsQuizCapabilityGrants },
+    {
+      provide: LMS_ACCOMMODATION_SOURCE,
+      useClass: UnboundLmsAccommodationSource,
+    },
+    {
+      provide: LMS_QUIZ_CAPABILITY_GRANTS,
+      useClass: DenyAllLmsQuizCapabilityGrants,
+    },
   ],
 })
 export class LmsQuizJourneyModule {}

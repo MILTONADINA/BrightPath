@@ -94,7 +94,9 @@ export function grantKey(principalId: string, shape: GrantShape): string {
 
 /** Changes whenever any live grant of the grantor at this scope changes (stale-grantor fence). */
 export function authorityStamp(grants: readonly GrantRecord[]): string {
-  return sha256(sorted(grants.map((g) => `${g.id}:${g.version}:${g.status}`)).join('|'));
+  return sha256(
+    sorted(grants.map((g) => `${g.id}:${g.version}:${g.status}`)).join('|'),
+  );
 }
 
 export function refuse(code: ErrorCode, message: string): never {
@@ -159,9 +161,15 @@ export function deriveDelegableSet(
 }
 
 /** True when one delegable source fully contains the requested operation grant. */
-function sourceContains(source: DelegableOperation, shape: GrantShape): boolean {
-  if (source.mfaCondition === 'REQUIRED' && shape.mfa_condition !== 'REQUIRED') return false;
-  if (!source.forbiddenPurposes.every((p) => shape.forbidden_purposes.includes(p))) {
+function sourceContains(
+  source: DelegableOperation,
+  shape: GrantShape,
+): boolean {
+  if (source.mfaCondition === 'REQUIRED' && shape.mfa_condition !== 'REQUIRED')
+    return false;
+  if (
+    !source.forbiddenPurposes.every((p) => shape.forbidden_purposes.includes(p))
+  ) {
     return false;
   }
   if (source.purposes.length > 0) {
@@ -170,23 +178,38 @@ function sourceContains(source: DelegableOperation, shape: GrantShape): boolean 
   }
   if (source.effectiveTo) {
     if (!shape.effective_to) return false;
-    if (shape.effective_to.getTime() > source.effectiveTo.getTime()) return false;
+    if (shape.effective_to.getTime() > source.effectiveTo.getTime())
+      return false;
   }
   return true;
 }
 
 /** Refuses anything wider than the derived ceiling (FR-009, FR-010). */
-export function assertWithinCeiling(delegable: DelegableSet, shape: GrantShape): void {
+export function assertWithinCeiling(
+  delegable: DelegableSet,
+  shape: GrantShape,
+): void {
   if (!delegable.canIssue) {
-    refuse(ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED, 'No grant-issue authority at this scope');
+    refuse(
+      ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
+      'No grant-issue authority at this scope',
+    );
   }
   if (shape.effective_to && shape.effective_to <= shape.effective_from) {
-    refuse(ErrorCode.VALIDATION_FIELD_INVALID, 'effective_to must be after effective_from');
+    refuse(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'effective_to must be after effective_from',
+    );
   }
   for (const operationId of shape.operations) {
-    const sources = delegable.operations.filter((o) => o.operationId === operationId);
+    const sources = delegable.operations.filter(
+      (o) => o.operationId === operationId,
+    );
     if (!sources.some((s) => sourceContains(s, shape))) {
-      refuse(ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED, 'Requested access exceeds your delegation authority');
+      refuse(
+        ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
+        'Requested access exceeds your delegation authority',
+      );
     }
   }
 }
@@ -199,15 +222,21 @@ export function assertNoDutyConflict(
 ): void {
   const all = new Set([...liveOperations, ...requested]);
   for (const c of conflicts) {
-    const touchesRequest = requested.includes(c.operation_a) || requested.includes(c.operation_b);
+    const touchesRequest =
+      requested.includes(c.operation_a) || requested.includes(c.operation_b);
     if (touchesRequest && all.has(c.operation_a) && all.has(c.operation_b)) {
-      refuse(ErrorCode.ACCESS_GRANT_DUTY_CONFLICT, 'This combination of duties is not allowed');
+      refuse(
+        ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
+        'This combination of duties is not allowed',
+      );
     }
   }
 }
 
 /** Every requested operation must exist in the catalogue (unknown ids are never stored). */
-export function assertCataloguedOperations(operations: readonly string[]): void {
+export function assertCataloguedOperations(
+  operations: readonly string[],
+): void {
   for (const id of operations) {
     if (!isCompleteMetadata(PRINCIPAL_OPERATION_METADATA[id])) {
       refuse(ErrorCode.ACCESS_OPERATION_UNKNOWN, 'Unknown operation');

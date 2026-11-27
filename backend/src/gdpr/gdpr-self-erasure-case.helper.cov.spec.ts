@@ -34,12 +34,16 @@ describe('openSelfErasureCase filing and convergence', () => {
       students: {
         findMany: jest
           .fn()
-          .mockResolvedValue((opts.learnerSchools ?? []).map((o) => ({ organization_id: o }))),
+          .mockResolvedValue(
+            (opts.learnerSchools ?? []).map((o) => ({ organization_id: o })),
+          ),
       },
       user_roles: {
         findMany: jest
           .fn()
-          .mockResolvedValue((opts.roleSchools ?? []).map((o) => ({ organization_id: o }))),
+          .mockResolvedValue(
+            (opts.roleSchools ?? []).map((o) => ({ organization_id: o })),
+          ),
       },
       rights_cases: {
         findFirst: jest.fn().mockResolvedValue(opts.winner ?? null),
@@ -60,8 +64,16 @@ describe('openSelfErasureCase filing and convergence', () => {
 
   it('files under the single school a non-learner holds a role in', async () => {
     const { prisma, tx } = build({ roleSchools: ['org-1', null] });
-    const result = await openSelfErasureCase(prisma as never, USER, TENANT, '  please  ');
-    expect(result).toMatchObject({ status: 'pending_review', caseRef: 'case-new' });
+    const result = await openSelfErasureCase(
+      prisma as never,
+      USER,
+      TENANT,
+      '  please  ',
+    );
+    expect(result).toMatchObject({
+      status: 'pending_review',
+      caseRef: 'case-new',
+    });
     expect(prisma.user_roles.findMany).toHaveBeenCalledTimes(1);
     expect(tx.rights_cases.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -81,35 +93,47 @@ describe('openSelfErasureCase filing and convergence', () => {
     await openSelfErasureCase(prisma as never, USER, TENANT);
     expect(tx.rights_cases.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ organization_id: null, intake_reason: null }),
+        data: expect.objectContaining({
+          organization_id: null,
+          intake_reason: null,
+        }),
       }),
     );
   });
 
   it('re-joins an open case without creating another', async () => {
     const { prisma, tx } = build({ existing: { id: 'case-open' } });
-    await expect(openSelfErasureCase(prisma as never, USER, TENANT)).resolves.toMatchObject({
+    await expect(
+      openSelfErasureCase(prisma as never, USER, TENANT),
+    ).resolves.toMatchObject({
       caseRef: 'case-open',
     });
     expect(tx.rights_cases.create).not.toHaveBeenCalled();
   });
 
   it('converges on the case a concurrent request opened first', async () => {
-    const { prisma } = build({ txError: unique(), winner: { id: 'case-winner' } });
-    await expect(openSelfErasureCase(prisma as never, USER, TENANT)).resolves.toMatchObject({
+    const { prisma } = build({
+      txError: unique(),
+      winner: { id: 'case-winner' },
+    });
+    await expect(
+      openSelfErasureCase(prisma as never, USER, TENANT),
+    ).resolves.toMatchObject({
       caseRef: 'case-winner',
     });
   });
 
   it('reports a conflict when the winning case cannot be found', async () => {
     const { prisma } = build({ txError: unique(), winner: null });
-    await expect(openSelfErasureCase(prisma as never, USER, TENANT)).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      openSelfErasureCase(prisma as never, USER, TENANT),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('rethrows an error that is not a unique violation', async () => {
     const { prisma } = build({ txError: new Error('db down') });
-    await expect(openSelfErasureCase(prisma as never, USER, TENANT)).rejects.toThrow('db down');
+    await expect(
+      openSelfErasureCase(prisma as never, USER, TENANT),
+    ).rejects.toThrow('db down');
   });
 });

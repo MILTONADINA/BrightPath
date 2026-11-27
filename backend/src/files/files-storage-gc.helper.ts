@@ -155,10 +155,7 @@ export interface StorageRemoveListClient {
  *                     listing could not be read): never reported as purged.
  */
 export type ExactRemoveOutcome =
-  | 'removed'
-  | 'already-absent'
-  | 'failed'
-  | 'indeterminate';
+  'removed' | 'already-absent' | 'failed' | 'indeterminate';
 
 function splitStoragePath(path: string): { folder: string; name: string } {
   const slash = path.lastIndexOf('/');

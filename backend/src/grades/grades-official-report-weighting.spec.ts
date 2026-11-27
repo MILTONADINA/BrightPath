@@ -391,7 +391,10 @@ describe('official report weighting', () => {
     { letter: 'B', points: 3 },
     { letter: 'C', points: 2 },
   ];
-  const RULE = { attempted_vs_earned: 'earned_credits', repeats: 'latest_attempt' };
+  const RULE = {
+    attempted_vs_earned: 'earned_credits',
+    repeats: 'latest_attempt',
+  };
   const row = (id: string, grade: string, credits: number): GpaSourceRow => ({
     id,
     grade,
@@ -412,8 +415,9 @@ describe('official report weighting', () => {
     const events: string[] = [];
     const tx = {
       gpa_projections: {
-        findFirst: jest.fn(async () =>
-          [...rows].sort((a, b) => b.version_no - a.version_no)[0] ?? null,
+        findFirst: jest.fn(
+          async () =>
+            [...rows].sort((a, b) => b.version_no - a.version_no)[0] ?? null,
         ),
         create: jest.fn(async ({ data }: any) => {
           events.push('create');

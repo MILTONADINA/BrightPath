@@ -24,7 +24,8 @@ import {
  * that names any of them is refused before the handler runs, with no partial
  * effect.
  */
-export const LEGACY_PATCH_FORBIDDEN_FIELDS_KEY = 'asset_legacy_patch_forbidden_fields';
+export const LEGACY_PATCH_FORBIDDEN_FIELDS_KEY =
+  'asset_legacy_patch_forbidden_fields';
 
 /**
  * PATCH /assets/:id. `organization_id` moves an asset to another school leaf,
@@ -68,7 +69,8 @@ export function forbiddenFieldsIn(
   forbidden: readonly string[],
 ): string[] {
   if (body === null || body === undefined) return [];
-  if (typeof body !== 'object' || Array.isArray(body)) return ['<non-object body>'];
+  if (typeof body !== 'object' || Array.isArray(body))
+    return ['<non-object body>'];
   const blocked = new Set(forbidden.map(normalizeFieldName));
   return Object.keys(body as Record<string, unknown>).filter((key) =>
     blocked.has(normalizeFieldName(key)),
@@ -132,7 +134,8 @@ export const ASSET_LEGACY_STORES_OPERATIONS = [
   'legacy.stores.item.quantity',
 ] as const;
 
-export type AssetLegacyStoresOperation = (typeof ASSET_LEGACY_STORES_OPERATIONS)[number];
+export type AssetLegacyStoresOperation =
+  (typeof ASSET_LEGACY_STORES_OPERATIONS)[number];
 
 /** Disabled legacy stores writer: admission guard plus operation id. */
 export function LegacyStoresWriter(operation: AssetLegacyStoresOperation) {
@@ -141,7 +144,8 @@ export function LegacyStoresWriter(operation: AssetLegacyStoresOperation) {
     SetMetadata(ASSET_JOURNEY_OPERATION_KEY, operation),
     ApiResponse({
       status: 404,
-      description: 'RELEASE.OPERATION.DISABLED: not admitted by the active release profile',
+      description:
+        'RELEASE.OPERATION.DISABLED: not admitted by the active release profile',
     }),
   );
 }

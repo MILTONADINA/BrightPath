@@ -195,7 +195,10 @@ describe('SyncConflictReadService', () => {
 
 describe('feature 25 native offline journeys anchors', () => {
   it('primitive: BP-BLUEPRINT-0314-R02-AC-001: A 409, 401, timeout or exhausted retry budget cannot delete an unresolved intent', () => {
-    for (const code of [F25ErrorCode.SYNC_CONFLICT, F25ErrorCode.AUTH_SESSION_EXPIRED]) {
+    for (const code of [
+      F25ErrorCode.SYNC_CONFLICT,
+      F25ErrorCode.AUTH_SESSION_EXPIRED,
+    ]) {
       const failure = f25Classify(f25Filter(new F25DomainException(code, 'x')));
       const t = f25Policy.intentTransitionAfterFailure(failure, 1, 8);
       expect(t.delete_intent).toBe(false);

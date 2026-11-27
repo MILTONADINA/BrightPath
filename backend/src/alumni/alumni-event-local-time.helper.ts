@@ -22,8 +22,7 @@ export type LocalTimeRefusal =
   | 'timezone_rule_version_unknown';
 
 export type LocalInstantResult =
-  | { ok: true; utc: Date }
-  | { ok: false; code: LocalTimeRefusal };
+  { ok: true; utc: Date } | { ok: false; code: LocalTimeRefusal };
 
 export type LocalIntervalResult =
   | {

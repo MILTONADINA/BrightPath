@@ -48,8 +48,7 @@ export type ElevationDenialReason =
   | 'EXPIRED';
 
 export type ElevationDecision =
-  | { allowed: true }
-  | { allowed: false; reason: ElevationDenialReason };
+  { allowed: true } | { allowed: false; reason: ElevationDenialReason };
 
 /**
  * Pure decision. Even a complete, approved, unexpired elevation is denied

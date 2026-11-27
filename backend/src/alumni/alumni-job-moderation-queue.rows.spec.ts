@@ -1,6 +1,10 @@
 import 'reflect-metadata';
 import { RequestMethod } from '@nestjs/common';
-import { METHOD_METADATA, MODULE_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import {
+  METHOD_METADATA,
+  MODULE_METADATA,
+  PATH_METADATA,
+} from '@nestjs/common/constants';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { ErrorCode } from '../common/errors';
@@ -52,18 +56,41 @@ function posting(overrides: Record<string, unknown> = {}) {
 
 function setup(ports: Partial<AlumniJobsCommunityPorts> = {}) {
   const prisma = {
-    alumni_job_postings: { findMany: jest.fn().mockResolvedValue([posting()]), findFirst: jest.fn().mockResolvedValue({ id: POSTING }) },
-    alumni_job_destination_validations: {
-      findMany: jest.fn().mockResolvedValue([
-        { id: VALIDATION, host: 'jobs.example.org', scheme: 'https', reason: null, validated_at: new Date('2026-11-01T00:00:00Z') },
-      ]),
+    alumni_job_postings: {
+      findMany: jest.fn().mockResolvedValue([posting()]),
+      findFirst: jest.fn().mockResolvedValue({ id: POSTING }),
     },
-    alumni_job_moderation_decisions: { findMany: jest.fn().mockResolvedValue([]) },
+    alumni_job_destination_validations: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          {
+            id: VALIDATION,
+            host: 'jobs.example.org',
+            scheme: 'https',
+            reason: null,
+            validated_at: new Date('2026-11-01T00:00:00Z'),
+          },
+        ]),
+    },
+    alumni_job_moderation_decisions: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     alumni_job_reports: {
-      groupBy: jest.fn().mockResolvedValue([{ posting_id: POSTING, _count: { _all: 2 } }]),
-      findMany: jest.fn().mockResolvedValue([
-        { id: 'r1', posting_id: POSTING, reporter_user_id: REPORTER, reason: 'Looks like phishing', created_at: new Date('2026-11-05T00:00:00Z') },
-      ]),
+      groupBy: jest
+        .fn()
+        .mockResolvedValue([{ posting_id: POSTING, _count: { _all: 2 } }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          {
+            id: 'r1',
+            posting_id: POSTING,
+            reporter_user_id: REPORTER,
+            reason: 'Looks like phishing',
+            created_at: new Date('2026-11-05T00:00:00Z'),
+          },
+        ]),
     },
   };
   const allPorts: AlumniJobsCommunityPorts = {
@@ -72,24 +99,31 @@ function setup(ports: Partial<AlumniJobsCommunityPorts> = {}) {
     hasCapability: async () => true,
     ...ports,
   };
-  const deps = { prisma, audit: { logAwait: jest.fn() }, ports: allPorts } as unknown as AlumniJcDeps;
+  const deps = {
+    prisma,
+    audit: { logAwait: jest.fn() },
+    ports: allPorts,
+  } as unknown as AlumniJcDeps;
   return { prisma, deps };
 }
 
 const actor = { tenantId: T, userId: MOD };
-const allWheres = (prisma: ReturnType<typeof setup>['prisma']) => [
-  ...prisma.alumni_job_postings.findMany.mock.calls,
-  ...prisma.alumni_job_postings.findFirst.mock.calls,
-  ...prisma.alumni_job_destination_validations.findMany.mock.calls,
-  ...prisma.alumni_job_moderation_decisions.findMany.mock.calls,
-  ...prisma.alumni_job_reports.groupBy.mock.calls,
-  ...prisma.alumni_job_reports.findMany.mock.calls,
-].map((c) => (c[0] as { where: Record<string, unknown> }).where);
+const allWheres = (prisma: ReturnType<typeof setup>['prisma']) =>
+  [
+    ...prisma.alumni_job_postings.findMany.mock.calls,
+    ...prisma.alumni_job_postings.findFirst.mock.calls,
+    ...prisma.alumni_job_destination_validations.findMany.mock.calls,
+    ...prisma.alumni_job_moderation_decisions.findMany.mock.calls,
+    ...prisma.alumni_job_reports.groupBy.mock.calls,
+    ...prisma.alumni_job_reports.findMany.mock.calls,
+  ].map((c) => (c[0] as { where: Record<string, unknown> }).where);
 
 describe('FR-001 moderation queue', () => {
   it('FR-001 moderation queue: no flag answers RELEASE_OPERATION_DISABLED before any read', async () => {
     const { prisma, deps } = setup({ flagEnabled: async () => false });
-    await expect(listModerationQueue(deps, actor, { organization_id: ORG })).rejects.toMatchObject({
+    await expect(
+      listModerationQueue(deps, actor, { organization_id: ORG }),
+    ).rejects.toMatchObject({
       code: ErrorCode.RELEASE_OPERATION_DISABLED,
     });
     expect(prisma.alumni_job_postings.findMany).not.toHaveBeenCalled();
@@ -98,16 +132,27 @@ describe('FR-001 moderation queue', () => {
   it('FR-001 moderation queue: unconfigured grants deny alumni.job.moderate before any read', async () => {
     const hasCapability = jest.fn(async () => false);
     const { prisma, deps } = setup({ hasCapability });
-    await expect(listModerationQueue(deps, actor, { organization_id: ORG })).rejects.toMatchObject({
+    await expect(
+      listModerationQueue(deps, actor, { organization_id: ORG }),
+    ).rejects.toMatchObject({
       code: ErrorCode.ALUMNI_CAPABILITY_DENIED,
     });
-    expect(hasCapability).toHaveBeenCalledWith(T, MOD, ORG, 'alumni.job.moderate');
+    expect(hasCapability).toHaveBeenCalledWith(
+      T,
+      MOD,
+      ORG,
+      'alumni.job.moderate',
+    );
     expect(prisma.alumni_job_postings.findMany).not.toHaveBeenCalled();
   });
 
   it('FR-001 moderation queue: the default unconfigured ports deny', async () => {
-    const { deps } = setup({ flagEnabled: UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS.flagEnabled });
-    await expect(listModerationQueue(deps, actor, { organization_id: ORG })).rejects.toMatchObject({
+    const { deps } = setup({
+      flagEnabled: UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS.flagEnabled,
+    });
+    await expect(
+      listModerationQueue(deps, actor, { organization_id: ORG }),
+    ).rejects.toMatchObject({
       code: ErrorCode.RELEASE_OPERATION_DISABLED,
     });
   });
@@ -118,58 +163,97 @@ describe('FR-001 moderation queue', () => {
     for (const where of allWheres(prisma)) {
       expect(where).toMatchObject({ tenant_id: T, organization_id: ORG });
     }
-    expect(prisma.alumni_job_postings.findMany.mock.calls[0][0].where.moderation_state).toBe('PENDING');
+    expect(
+      prisma.alumni_job_postings.findMany.mock.calls[0][0].where
+        .moderation_state,
+    ).toBe('PENDING');
   });
 
   it('FR-001 moderation queue: the page is capped at 100 and the DTO refuses 101', async () => {
     const { prisma, deps } = setup();
-    await listModerationQueue(deps, actor, { organization_id: ORG, limit: 1000 });
-    expect(prisma.alumni_job_postings.findMany.mock.calls[0][0].take).toBe(ALUMNI_JOB_QUEUE_MAX_LIMIT + 1);
-    const dto = plainToInstance(AlumniJobModerationQueueQueryDto, { organization_id: ORG, limit: '101' });
+    await listModerationQueue(deps, actor, {
+      organization_id: ORG,
+      limit: 1000,
+    });
+    expect(prisma.alumni_job_postings.findMany.mock.calls[0][0].take).toBe(
+      ALUMNI_JOB_QUEUE_MAX_LIMIT + 1,
+    );
+    const dto = plainToInstance(AlumniJobModerationQueueQueryDto, {
+      organization_id: ORG,
+      limit: '101',
+    });
     expect((await validate(dto)).length).toBeGreaterThan(0);
   });
 
   it('FR-001 moderation queue: items show verification, destination, audience, decision and reports, never CV or poster id', async () => {
     const { prisma, deps } = setup();
     prisma.alumni_job_moderation_decisions.findMany.mockResolvedValue([
-      { posting_id: POSTING, decision: 'REJECTED', reason: 'Unclear employer', posting_version: 2, created_at: new Date('2026-11-02T00:00:00Z') },
+      {
+        posting_id: POSTING,
+        decision: 'REJECTED',
+        reason: 'Unclear employer',
+        posting_version: 2,
+        created_at: new Date('2026-11-02T00:00:00Z'),
+      },
     ]);
-    const page = await listModerationQueue(deps, actor, { organization_id: ORG });
+    const page = await listModerationQueue(deps, actor, {
+      organization_id: ORG,
+    });
     const item = page.items[0];
     expect(item).toMatchObject({
       poster_verified: true,
       is_own_posting: false,
-      destination: { result: 'VALID', host: 'jobs.example.org', scheme: 'https' },
+      destination: {
+        result: 'VALID',
+        host: 'jobs.example.org',
+        scheme: 'https',
+      },
       audience: { graduation_years: [2018], programme_count: 2 },
       version: 3,
       latest_decision: { decision: 'REJECTED', reason: 'Unclear employer' },
       report_count: 2,
     });
     const keys = JSON.stringify(item);
-    for (const forbidden of ['cv', 'application_status', 'poster_user_id', 'destination_url']) {
+    for (const forbidden of [
+      'cv',
+      'application_status',
+      'poster_user_id',
+      'destination_url',
+    ]) {
       expect(keys).not.toContain(`"${forbidden}"`);
     }
   });
 
   it('FR-001 moderation queue: the static path registers before the :id controller', () => {
-    const controllers = Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, AlumniModule) as unknown[];
+    const controllers = Reflect.getMetadata(
+      MODULE_METADATA.CONTROLLERS,
+      AlumniModule,
+    ) as unknown[];
     expect(controllers.indexOf(AlumniJobModerationController)).toBeLessThan(
       controllers.indexOf(AlumniJobsCommunityController),
     );
     const handler = AlumniJobModerationController.prototype.queue;
-    expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe('moderation-queue');
-    expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(RequestMethod.GET);
+    expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(
+      'moderation-queue',
+    );
+    expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
+      RequestMethod.GET,
+    );
   });
 });
 
 describe('US-47.1 moderation queue', () => {
   it('US-47.1 moderation queue: reports need the flag and alumni.job.moderate', async () => {
     const off = setup({ flagEnabled: async () => false });
-    await expect(listPostingReports(off.deps, actor, POSTING, { organization_id: ORG })).rejects.toMatchObject({
+    await expect(
+      listPostingReports(off.deps, actor, POSTING, { organization_id: ORG }),
+    ).rejects.toMatchObject({
       code: ErrorCode.RELEASE_OPERATION_DISABLED,
     });
     const denied = setup({ hasCapability: async () => false });
-    await expect(listPostingReports(denied.deps, actor, POSTING, { organization_id: ORG })).rejects.toMatchObject({
+    await expect(
+      listPostingReports(denied.deps, actor, POSTING, { organization_id: ORG }),
+    ).rejects.toMatchObject({
       code: ErrorCode.ALUMNI_CAPABILITY_DENIED,
     });
     expect(denied.prisma.alumni_job_postings.findFirst).not.toHaveBeenCalled();
@@ -179,9 +263,13 @@ describe('US-47.1 moderation queue', () => {
     const { prisma, deps } = setup();
     prisma.alumni_job_postings.findFirst.mockResolvedValue(null);
     await expect(
-      listPostingReports(deps, { tenantId: T2, userId: MOD }, POSTING, { organization_id: OTHER_ORG }),
+      listPostingReports(deps, { tenantId: T2, userId: MOD }, POSTING, {
+        organization_id: OTHER_ORG,
+      }),
     ).rejects.toMatchObject({ code: ErrorCode.ALUMNI_JOB_NOT_FOUND });
-    expect(prisma.alumni_job_postings.findFirst.mock.calls[0][0].where).toMatchObject({
+    expect(
+      prisma.alumni_job_postings.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({
       id: POSTING,
       tenant_id: T2,
       organization_id: OTHER_ORG,
@@ -191,26 +279,37 @@ describe('US-47.1 moderation queue', () => {
 
   it('US-47.1 moderation queue: reports predicate tenant and leaf, cap the page and minimise the reporter', async () => {
     const { prisma, deps } = setup();
-    const page = await listPostingReports(deps, actor, POSTING, { organization_id: ORG, limit: 500 });
+    const page = await listPostingReports(deps, actor, POSTING, {
+      organization_id: ORG,
+      limit: 500,
+    });
     for (const where of allWheres(prisma)) {
       expect(where).toMatchObject({ tenant_id: T, organization_id: ORG });
     }
-    expect(prisma.alumni_job_reports.findMany.mock.calls[0][0].take).toBe(ALUMNI_JOB_QUEUE_MAX_LIMIT + 1);
+    expect(prisma.alumni_job_reports.findMany.mock.calls[0][0].take).toBe(
+      ALUMNI_JOB_QUEUE_MAX_LIMIT + 1,
+    );
     expect(page.items[0].reporter_ref).toBe(reporterRef(POSTING, REPORTER));
     expect(JSON.stringify(page)).not.toContain(REPORTER);
   });
 
   it('US-47.1 moderation queue: a moderator sees their own posting flagged so self-moderation is not offered', async () => {
     const { prisma, deps } = setup();
-    prisma.alumni_job_postings.findMany.mockResolvedValue([posting({ poster_user_id: MOD })]);
-    const page = await listModerationQueue(deps, actor, { organization_id: ORG });
+    prisma.alumni_job_postings.findMany.mockResolvedValue([
+      posting({ poster_user_id: MOD }),
+    ]);
+    const page = await listModerationQueue(deps, actor, {
+      organization_id: ORG,
+    });
     expect(page.items[0].is_own_posting).toBe(true);
   });
 
   it('US-47.1 moderation queue: an empty page skips the joined reads', async () => {
     const { prisma, deps } = setup();
     prisma.alumni_job_postings.findMany.mockResolvedValue([]);
-    await expect(listModerationQueue(deps, actor, { organization_id: ORG })).resolves.toEqual({
+    await expect(
+      listModerationQueue(deps, actor, { organization_id: ORG }),
+    ).resolves.toEqual({
       items: [],
       next_cursor: null,
     });

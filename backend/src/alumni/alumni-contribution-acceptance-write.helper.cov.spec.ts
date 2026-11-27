@@ -1,9 +1,18 @@
 import { ConflictException } from '@nestjs/common';
-import { acceptedView, writeInKindAcceptance } from './alumni-contribution-acceptance-write.helper';
+import {
+  acceptedView,
+  writeInKindAcceptance,
+} from './alumni-contribution-acceptance-write.helper';
 
 describe('acceptedView', () => {
   it('projects an accepted in-kind offer without a money amount', () => {
-    expect(acceptedView('fam-1', { id: 'acc-1', version_no: 2, custody_outcome: 'held' })).toMatchObject({
+    expect(
+      acceptedView('fam-1', {
+        id: 'acc-1',
+        version_no: 2,
+        custody_outcome: 'held',
+      }),
+    ).toMatchObject({
       id: 'fam-1',
       acceptance_id: 'acc-1',
       acceptance_version: 2,
@@ -35,24 +44,50 @@ describe('writeInKindAcceptance conflicts', () => {
 
   it('refuses a stale expected version and a family that is no longer offered', async () => {
     const stale = {
-      in_kind_acceptance_versions: { findFirst: jest.fn().mockResolvedValue({ version_no: 4 }) },
+      in_kind_acceptance_versions: {
+        findFirst: jest.fn().mockResolvedValue({ version_no: 4 }),
+      },
       alumni_contribution_families: { updateMany: jest.fn() },
     };
-    await expect(writeInKindAcceptance(deps(stale) as never, input, new Date('2026-01-01T00:00:00Z'))).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      writeInKindAcceptance(
+        deps(stale) as never,
+        input,
+        new Date('2026-01-01T00:00:00Z'),
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
     const moved = {
-      in_kind_acceptance_versions: { findFirst: jest.fn().mockResolvedValue(null) },
-      alumni_contribution_families: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      in_kind_acceptance_versions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      alumni_contribution_families: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
     };
-    await expect(writeInKindAcceptance(deps(moved) as never, { ...input, expectedVersion: undefined }, new Date('2026-01-01T00:00:00Z'))).rejects.toMatchObject({
+    await expect(
+      writeInKindAcceptance(
+        deps(moved) as never,
+        { ...input, expectedVersion: undefined },
+        new Date('2026-01-01T00:00:00Z'),
+      ),
+    ).rejects.toMatchObject({
       response: { code: 'contribution_state_conflict' },
     });
   });
 
   it('maps a unique race to a version conflict', async () => {
     const tx = {
-      in_kind_acceptance_versions: { findFirst: jest.fn().mockRejectedValue({ code: 'P2002' }) },
+      in_kind_acceptance_versions: {
+        findFirst: jest.fn().mockRejectedValue({ code: 'P2002' }),
+      },
     };
-    await expect(writeInKindAcceptance(deps(tx) as never, input, new Date('2026-01-01T00:00:00Z'))).rejects.toMatchObject({
+    await expect(
+      writeInKindAcceptance(
+        deps(tx) as never,
+        input,
+        new Date('2026-01-01T00:00:00Z'),
+      ),
+    ).rejects.toMatchObject({
       response: { code: 'contribution_version_conflict' },
     });
   });

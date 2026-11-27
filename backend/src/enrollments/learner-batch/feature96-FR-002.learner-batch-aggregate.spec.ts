@@ -6,9 +6,7 @@ const key = { tenantId: TENANT, organizationId: SCHOOL, batchId: BATCH };
 function prismaWith(batch: Record<string, number> | null) {
   const tx = {
     learner_batches: {
-      findFirst: jest.fn().mockResolvedValue(
-        batch && { id: BATCH, ...batch },
-      ),
+      findFirst: jest.fn().mockResolvedValue(batch && { id: BATCH, ...batch }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
@@ -28,9 +26,15 @@ describe('Feature 96 FR-002 (BP-BLUEPRINT-0472-001): batch aggregate is never co
   };
 
   it('reports committed only when committed_count equals total_items', async () => {
-    const { prisma, tx } = prismaWith({ ...counts, total_items: 3, committed_count: 3 });
+    const { prisma, tx } = prismaWith({
+      ...counts,
+      total_items: 3,
+      committed_count: 3,
+    });
     await finalizeLearnerBatch(prisma as never, key, 'lease', ACTOR);
-    expect(tx.learner_batches.updateMany.mock.calls[0][0].data.state).toBe('committed');
+    expect(tx.learner_batches.updateMany.mock.calls[0][0].data.state).toBe(
+      'committed',
+    );
   });
 
   it('reports completed_with_failures when any item is not committed, keeping committed items', async () => {
@@ -52,7 +56,9 @@ describe('Feature 96 FR-002 (BP-BLUEPRINT-0472-001): batch aggregate is never co
   it('does not finalize while items are still pending (state stays processing)', async () => {
     const { prisma, tx } = prismaWith(null);
     await finalizeLearnerBatch(prisma as never, key, 'lease', ACTOR);
-    expect(tx.learner_batches.findFirst.mock.calls[0][0].where.pending_count).toBe(0);
+    expect(
+      tx.learner_batches.findFirst.mock.calls[0][0].where.pending_count,
+    ).toBe(0);
     expect(tx.learner_batches.updateMany).not.toHaveBeenCalled();
   });
 });

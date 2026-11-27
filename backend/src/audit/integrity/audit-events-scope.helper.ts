@@ -48,7 +48,12 @@ export function resolveAuditEventsScope(
   query: DurableProcessAuditEventsQueryDto,
 ): AuditEventsScope {
   if (caller.operator) {
-    if (!holdsDurableProcessAuditCapability(CAP.EVENTS_SEARCH_OPERATOR, caller.roleRows)) {
+    if (
+      !holdsDurableProcessAuditCapability(
+        CAP.EVENTS_SEARCH_OPERATOR,
+        caller.roleRows,
+      )
+    ) {
       throw deny('Operator audit search is not granted');
     }
     if (!query.tenant_id) {
@@ -159,7 +164,9 @@ export const AUDIT_EVENTS_SELECT = {
 
 export type AuditEventsRow = Omit<AuditFactRow, 'prev_hash' | 'hash'>;
 
-export function toAuditFactDto(row: AuditEventsRow): DurableProcessAuditFactDto {
+export function toAuditFactDto(
+  row: AuditEventsRow,
+): DurableProcessAuditFactDto {
   return {
     ...row,
     sequence: row.sequence.toString(),

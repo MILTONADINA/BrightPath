@@ -70,17 +70,29 @@ export function adminGrant(overrides: Partial<GrantRecord> = {}): GrantRecord {
 }
 
 export function actor(overrides: Partial<PrincipalActor> = {}): PrincipalActor {
-  return { tenantId: T1, principalId: ADMIN, impersonated: false, mfaVerified: true, ...overrides };
+  return {
+    tenantId: T1,
+    principalId: ADMIN,
+    impersonated: false,
+    mfaVerified: true,
+    ...overrides,
+  };
 }
 
 export function uniqueViolation() {
-  return new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'test' });
+  return new Prisma.PrismaClientKnownRequestError('unique', {
+    code: 'P2002',
+    clientVersion: 'test',
+  });
 }
 
 export class MemoryGrantStore implements GrantStore {
   grants: GrantRecord[] = [];
   events: GrantEventRecord[] = [];
-  conflicts: (DutyConflictRecord & { tenant_id: string; organization_id: string | null })[] = [];
+  conflicts: (DutyConflictRecord & {
+    tenant_id: string;
+    organization_id: string | null;
+  })[] = [];
   orgs: { id: string; tenant_id: string }[] = [
     { id: SCHOOL_A, tenant_id: T1 },
     { id: SCHOOL_B, tenant_id: T1 },
@@ -94,7 +106,12 @@ export class MemoryGrantStore implements GrantStore {
     return fn(this);
   }
 
-  findLiveGrants(input: { tenantId: string; principalId: string; organizationId: string | null; at: Date }) {
+  findLiveGrants(input: {
+    tenantId: string;
+    principalId: string;
+    organizationId: string | null;
+    at: Date;
+  }) {
     const at = input.at.getTime();
     return Promise.resolve(
       this.grants.filter(
@@ -105,24 +122,43 @@ export class MemoryGrantStore implements GrantStore {
           g.effective_from.getTime() <= at &&
           (g.effective_to === null || g.effective_to.getTime() > at) &&
           ((g.scope_kind === 'TENANT' && g.organization_id === null) ||
-            (g.scope_kind === 'SCHOOL' && input.organizationId !== null && g.organization_id === input.organizationId)),
+            (g.scope_kind === 'SCHOOL' &&
+              input.organizationId !== null &&
+              g.organization_id === input.organizationId)),
       ),
     );
   }
 
   findGrant(tenantId: string, grantId: string) {
-    return Promise.resolve(this.grants.find((g) => g.id === grantId && g.tenant_id === tenantId) ?? null);
+    return Promise.resolve(
+      this.grants.find((g) => g.id === grantId && g.tenant_id === tenantId) ??
+        null,
+    );
   }
 
   findGrantByIntent(tenantId: string, intentId: string) {
-    return Promise.resolve(this.grants.find((g) => g.tenant_id === tenantId && g.intent_id === intentId) ?? null);
+    return Promise.resolve(
+      this.grants.find(
+        (g) => g.tenant_id === tenantId && g.intent_id === intentId,
+      ) ?? null,
+    );
   }
 
   findEventByIntent(tenantId: string, intentId: string) {
-    return Promise.resolve(this.events.find((e) => e.tenant_id === tenantId && e.intent_id === intentId) ?? null);
+    return Promise.resolve(
+      this.events.find(
+        (e) => e.tenant_id === tenantId && e.intent_id === intentId,
+      ) ?? null,
+    );
   }
 
-  listGrants(input: { tenantId: string; organizationId: string; principalId?: string; cursor?: string; take: number }) {
+  listGrants(input: {
+    tenantId: string;
+    organizationId: string;
+    principalId?: string;
+    cursor?: string;
+    take: number;
+  }) {
     return Promise.resolve(
       this.grants
         .filter(
@@ -138,13 +174,19 @@ export class MemoryGrantStore implements GrantStore {
   }
 
   organizationInTenant(tenantId: string, organizationId: string) {
-    return Promise.resolve(this.orgs.some((o) => o.id === organizationId && o.tenant_id === tenantId));
+    return Promise.resolve(
+      this.orgs.some(
+        (o) => o.id === organizationId && o.tenant_id === tenantId,
+      ),
+    );
   }
 
   dutyConflicts(tenantId: string, organizationId: string | null) {
     return Promise.resolve(
       this.conflicts.filter(
-        (c) => c.tenant_id === tenantId && (c.organization_id === null || c.organization_id === organizationId),
+        (c) =>
+          c.tenant_id === tenantId &&
+          (c.organization_id === null || c.organization_id === organizationId),
       ),
     );
   }
@@ -159,7 +201,11 @@ export class MemoryGrantStore implements GrantStore {
         g.grant_key === input.grant_key,
     );
     if (duplicate) return Promise.reject(uniqueViolation());
-    const row: GrantRecord = { ...input, id: randomUUID(), created_at: new Date() };
+    const row: GrantRecord = {
+      ...input,
+      id: randomUUID(),
+      created_at: new Date(),
+    };
     this.grants.push(row);
     return Promise.resolve(row);
   }
@@ -184,7 +230,12 @@ export class MemoryGrantStore implements GrantStore {
   }
 
   appendEvent(event: GrantEventRecord) {
-    if (this.events.some((e) => e.tenant_id === event.tenant_id && e.intent_id === event.intent_id)) {
+    if (
+      this.events.some(
+        (e) =>
+          e.tenant_id === event.tenant_id && e.intent_id === event.intent_id,
+      )
+    ) {
       return Promise.reject(uniqueViolation());
     }
     this.events.push(event);
@@ -193,7 +244,11 @@ export class MemoryGrantStore implements GrantStore {
 }
 
 /** Live grants of one principal at `at` for quick assertions. */
-export function liveFor(store: MemoryGrantStore, principalId: string, at = NOW) {
+export function liveFor(
+  store: MemoryGrantStore,
+  principalId: string,
+  at = NOW,
+) {
   return store.grants.filter(
     (g) =>
       g.principal_id === principalId &&
@@ -210,17 +265,37 @@ export function deliveryPrisma() {
     rows,
     access_grant_deliveries: {
       create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
-        const row = { id: randomUUID(), failure_code: null, attempted_at: null, created_at: new Date(), ...data };
+        const row = {
+          id: randomUUID(),
+          failure_code: null,
+          attempted_at: null,
+          created_at: new Date(),
+          ...data,
+        };
         rows.push(row);
         return Promise.resolve(row);
       }),
-      updateMany: jest.fn(({ where, data }: { where: Record<string, unknown>; data: Record<string, unknown> }) => {
-        const hits = rows.filter((r) => Object.entries(where).every(([k, v]) => r[k] === v));
-        hits.forEach((r) => Object.assign(r, data));
-        return Promise.resolve({ count: hits.length });
-      }),
+      updateMany: jest.fn(
+        ({
+          where,
+          data,
+        }: {
+          where: Record<string, unknown>;
+          data: Record<string, unknown>;
+        }) => {
+          const hits = rows.filter((r) =>
+            Object.entries(where).every(([k, v]) => r[k] === v),
+          );
+          hits.forEach((r) => Object.assign(r, data));
+          return Promise.resolve({ count: hits.length });
+        },
+      ),
       findMany: jest.fn(({ where }: { where: Record<string, unknown> }) =>
-        Promise.resolve(rows.filter((r) => Object.entries(where).every(([k, v]) => r[k] === v))),
+        Promise.resolve(
+          rows.filter((r) =>
+            Object.entries(where).every(([k, v]) => r[k] === v),
+          ),
+        ),
       ),
     },
   };

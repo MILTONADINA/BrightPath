@@ -45,7 +45,10 @@ async function admitModerator(
 
 /** Per-posting pseudonym: lets a moderator spot repeat reports without identity. */
 export function reporterRef(postingId: string, reporterUserId: string): string {
-  return createHash('sha256').update(`${postingId}:${reporterUserId}`, 'utf8').digest('hex').slice(0, 12);
+  return createHash('sha256')
+    .update(`${postingId}:${reporterUserId}`, 'utf8')
+    .digest('hex')
+    .slice(0, 12);
 }
 
 const QUEUE_SELECT = {
@@ -75,7 +78,10 @@ export async function listModerationQueue(
   const limit = queuePageLimit(query.limit);
   const state = query.state ?? 'PENDING';
   if (!ALUMNI_JOB_QUEUE_STATES.includes(state)) {
-    throw new DomainException(ErrorCode.VALIDATION_FIELD_REQUIRED, 'Unsupported queue state');
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_REQUIRED,
+      'Unsupported queue state',
+    );
   }
   const scope = { tenant_id: actor.tenantId, organization_id: org };
   const rows = await deps.prisma.alumni_job_postings.findMany({
@@ -91,13 +97,28 @@ export async function listModerationQueue(
 
   const [validations, decisions, reportCounts] = await Promise.all([
     deps.prisma.alumni_job_destination_validations.findMany({
-      where: { ...scope, id: { in: page.map((r) => r.destination_validation_id) } },
-      select: { id: true, host: true, scheme: true, reason: true, validated_at: true },
+      where: {
+        ...scope,
+        id: { in: page.map((r) => r.destination_validation_id) },
+      },
+      select: {
+        id: true,
+        host: true,
+        scheme: true,
+        reason: true,
+        validated_at: true,
+      },
       take: ids.length,
     }),
     deps.prisma.alumni_job_moderation_decisions.findMany({
       where: { ...scope, posting_id: { in: ids } },
-      select: { posting_id: true, decision: true, reason: true, posting_version: true, created_at: true },
+      select: {
+        posting_id: true,
+        decision: true,
+        reason: true,
+        posting_version: true,
+        created_at: true,
+      },
       orderBy: [{ posting_id: 'asc' }, { created_at: 'desc' }],
       distinct: ['posting_id'],
       take: ids.length,
@@ -110,7 +131,9 @@ export async function listModerationQueue(
   ]);
   const validationById = new Map(validations.map((v) => [v.id, v]));
   const decisionByPosting = new Map(decisions.map((d) => [d.posting_id, d]));
-  const reportsByPosting = new Map(reportCounts.map((c) => [c.posting_id, c._count._all]));
+  const reportsByPosting = new Map(
+    reportCounts.map((c) => [c.posting_id, c._count._all]),
+  );
 
   const items: AlumniJobQueueItemDto[] = page.map((row) => {
     const v = validationById.get(row.destination_validation_id);
@@ -148,7 +171,10 @@ export async function listModerationQueue(
       report_count: reportsByPosting.get(row.id) ?? 0,
     };
   });
-  return { items, next_cursor: rows.length > limit ? page[page.length - 1].id : null };
+  return {
+    items,
+    next_cursor: rows.length > limit ? page[page.length - 1].id : null,
+  };
 }
 
 export async function listPostingReports(
@@ -165,11 +191,21 @@ export async function listPostingReports(
     select: { id: true },
   });
   // Another tenant's or leaf's posting is indistinguishable from a missing one.
-  if (!posting) throw new DomainException(ErrorCode.ALUMNI_JOB_NOT_FOUND, 'Posting not found');
+  if (!posting)
+    throw new DomainException(
+      ErrorCode.ALUMNI_JOB_NOT_FOUND,
+      'Posting not found',
+    );
   const limit = queuePageLimit(query.limit);
   const rows = await deps.prisma.alumni_job_reports.findMany({
     where: { ...scope, posting_id: posting.id },
-    select: { id: true, posting_id: true, reporter_user_id: true, reason: true, created_at: true },
+    select: {
+      id: true,
+      posting_id: true,
+      reporter_user_id: true,
+      reason: true,
+      created_at: true,
+    },
     orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     take: limit + 1,
     ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),

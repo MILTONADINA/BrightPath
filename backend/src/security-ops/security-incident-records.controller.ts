@@ -46,10 +46,16 @@ export class SecurityIncidentRecordsController {
   ) {}
 
   @Get(':id')
-  @RequireSecurityCapability('security.incident.record', 'security.incident.review')
+  @RequireSecurityCapability(
+    'security.incident.record',
+    'security.incident.review',
+  )
   @ApiOperation({ summary: 'Incident evidence for a current incident actor' })
   @ApiResponse({ status: 200, description: 'Evidence versions (audited read)' })
-  @ApiResponse({ status: 404, description: 'Not found, not an actor, or access ended' })
+  @ApiResponse({
+    status: 404,
+    description: 'Not found, not an actor, or access ended',
+  })
   async read(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: ExpressRequest,
@@ -58,12 +64,19 @@ export class SecurityIncidentRecordsController {
   }
 
   @Post(':id/evidence-versions')
-  @RequireSecurityCapability('security.incident.record', 'security.incident.review')
+  @RequireSecurityCapability(
+    'security.incident.record',
+    'security.incident.review',
+  )
   @ApiOperation({
-    summary: 'Append an evidence version (a correction never erases the original)',
+    summary:
+      'Append an evidence version (a correction never erases the original)',
   })
   @ApiResponse({ status: 201, description: 'Version appended or replayed' })
-  @ApiResponse({ status: 404, description: 'Not found, not an actor, or access ended' })
+  @ApiResponse({
+    status: 404,
+    description: 'Not found, not an actor, or access ended',
+  })
   async append(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SecurityOpsIncidentEvidenceDto,
@@ -80,7 +93,10 @@ export class SecurityIncidentRecordsController {
   @RequireSecurityCapability('security.incident.review')
   @ApiOperation({ summary: 'Add or end an incident actor in the same school' })
   @ApiResponse({ status: 201, description: 'Actor window changed or replayed' })
-  @ApiResponse({ status: 404, description: 'Incident or principal not in your school' })
+  @ApiResponse({
+    status: 404,
+    description: 'Incident or principal not in your school',
+  })
   async changeActor(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SecurityOpsIncidentActorDto,

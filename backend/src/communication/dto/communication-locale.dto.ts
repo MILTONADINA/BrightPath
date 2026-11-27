@@ -13,7 +13,10 @@ const LANGUAGE_CODE_PATTERN = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
 
 /** Body for POST /communication/locales/templates: a reviewed template text. */
 export class CreateLocaleTemplateDto {
-  @ApiProperty({ format: 'uuid', description: 'Idempotency intent id (FR-026)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Idempotency intent id (FR-026)',
+  })
   @IsUUID()
   intent_id!: string;
 

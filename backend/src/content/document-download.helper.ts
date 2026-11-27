@@ -132,7 +132,9 @@ const SERVABLE_LIFECYCLE = new Set<string | null>([null, 'scanned_usable']);
  * FILE_NOT_USABLE (409) for a quarantined, rejected, reserved or unknown
  * lifecycle state: deny by default; only the servable set passes.
  */
-export function assertDownloadUsable(lifecycleState: string | null | undefined): void {
+export function assertDownloadUsable(
+  lifecycleState: string | null | undefined,
+): void {
   const state = lifecycleState ?? null;
   if (SERVABLE_LIFECYCLE.has(state)) return;
   const rejected = state === 'rejected';

@@ -53,12 +53,19 @@ export class ReleaseActivationController {
   @Post(':profileId/transitions')
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Transition one manifest version of a release profile' })
+  @ApiOperation({
+    summary: 'Transition one manifest version of a release profile',
+  })
   @ApiParam({ name: 'profileId', example: 'FIRST_SCHOOL_PORTAL_V1' })
   @DurableMutation('release.activation.transition')
   @ApiOkResponse({ type: DurableProcessActivationTransitionResponseDto })
-  @ApiConflictResponse({ description: 'Forbidden edge, concurrent writer, rollback or intent conflict' })
-  @ApiUnprocessableEntityResponse({ description: 'Not RELEASE-READY or revalidation missing' })
+  @ApiConflictResponse({
+    description:
+      'Forbidden edge, concurrent writer, rollback or intent conflict',
+  })
+  @ApiUnprocessableEntityResponse({
+    description: 'Not RELEASE-READY or revalidation missing',
+  })
   transition(
     @Param('profileId', ReleaseProfileIdPipe) profileId: string,
     @Body() dto: DurableProcessActivationTransitionDto,

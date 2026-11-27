@@ -430,7 +430,9 @@ describe('FinanceStudentsService', () => {
     // invoice.amount_paid to 6000 but left the payment row status 'completed'.
     // The OLD code summed 'completed' payments (10000) and reported 0 owed; the
     // ledger groups (amount_paid 6000) correctly report 4000 still owed.
-    prisma.invoices.findMany.mockResolvedValueOnce([{ total_amount: 10000, currency: 'KES' }]);
+    prisma.invoices.findMany.mockResolvedValueOnce([
+      { total_amount: 10000, currency: 'KES' },
+    ]);
     prisma.invoices.groupBy.mockResolvedValueOnce([
       { currency: 'KES', _sum: { total_amount: 10000, amount_paid: 6000 } },
     ]);
@@ -448,7 +450,9 @@ describe('FinanceStudentsService', () => {
   });
 
   it('getStatement treats null aggregates as zero invoiced/paid', async () => {
-    prisma.invoices.findMany.mockResolvedValueOnce([{ total_amount: 8000, currency: 'KES' }]);
+    prisma.invoices.findMany.mockResolvedValueOnce([
+      { total_amount: 8000, currency: 'KES' },
+    ]);
     prisma.invoices.groupBy.mockResolvedValueOnce([
       { currency: 'KES', _sum: { total_amount: 8000, amount_paid: null } },
     ]);

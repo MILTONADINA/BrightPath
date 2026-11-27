@@ -131,7 +131,8 @@ export function decideEmergencyAction(
     return refuse('REVIEW_BY_NOT_IN_FUTURE');
   }
   const maxWindow = policy.max_review_window_ms;
-  const policyApproved = Number.isFinite(maxWindow) && (maxWindow as number) > 0;
+  const policyApproved =
+    Number.isFinite(maxWindow) && (maxWindow as number) > 0;
   if (policyApproved && reviewBy - nowMs > (maxWindow as number)) {
     return refuse('REVIEW_BY_EXCEEDS_POLICY_WINDOW');
   }

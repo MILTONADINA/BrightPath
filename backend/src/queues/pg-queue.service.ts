@@ -10,7 +10,10 @@ import {
   type QueueStatus,
   type QueueTransactionClient,
 } from './pg-queue-enqueue.helper';
-import { QueuedIntentAuthorityGate, toUuidOrNull } from './queued-intent-authority.helper';
+import {
+  QueuedIntentAuthorityGate,
+  toUuidOrNull,
+} from './queued-intent-authority.helper';
 
 export type { JobHandle, QueueStatus, QueueTransactionClient };
 
@@ -48,7 +51,14 @@ export class PgQueueService {
     // Payload carries { template, context } -> route to the 'send-template-email'
     // handler, which renders the template. The legacy 'send-email' handler casts
     // to a raw-html shape and DROPS template/context, producing a blank email.
-    return this.enqueue(QUEUE_NAMES.EMAIL, 'send-template-email', data, 3, data.tenantId, tx);
+    return this.enqueue(
+      QUEUE_NAMES.EMAIL,
+      'send-template-email',
+      data,
+      3,
+      data.tenantId,
+      tx,
+    );
   }
 
   // ==================== Report Queue ====================
@@ -58,15 +68,34 @@ export class PgQueueService {
     tx?: QueueTransactionClient,
   ): Promise<JobHandle> {
     this.logger.log(`Adding report card job for student: ${data.studentId}`);
-    return this.enqueue(QUEUE_NAMES.REPORT, 'generate-report-card', data, 2, data.tenantId, tx);
+    return this.enqueue(
+      QUEUE_NAMES.REPORT,
+      'generate-report-card',
+      data,
+      2,
+      data.tenantId,
+      tx,
+    );
   }
 
   async generateBulkReportCards(
-    data: { classId: string; termId: string; tenantId: string; userId?: string },
+    data: {
+      classId: string;
+      termId: string;
+      tenantId: string;
+      userId?: string;
+    },
     tx?: QueueTransactionClient,
   ): Promise<JobHandle> {
     this.logger.log(`Adding bulk report job for class: ${data.classId}`);
-    return this.enqueue(QUEUE_NAMES.REPORT, 'generate-bulk-reports', data, 2, data.tenantId, tx);
+    return this.enqueue(
+      QUEUE_NAMES.REPORT,
+      'generate-bulk-reports',
+      data,
+      2,
+      data.tenantId,
+      tx,
+    );
   }
 
   // ==================== SMS Queue ====================
@@ -83,7 +112,14 @@ export class PgQueueService {
     this.logger.log(
       `Adding SMS job to ${Array.isArray(data.to) ? data.to.length : 1} recipient(s)`,
     );
-    return this.enqueue(QUEUE_NAMES.SMS, 'send-sms', data, 3, data.tenantId, tx);
+    return this.enqueue(
+      QUEUE_NAMES.SMS,
+      'send-sms',
+      data,
+      3,
+      data.tenantId,
+      tx,
+    );
   }
 
   async sendBulkSMS(
@@ -94,8 +130,17 @@ export class PgQueueService {
     },
     tx?: QueueTransactionClient,
   ): Promise<JobHandle> {
-    this.logger.log(`Adding bulk SMS job for ${data.recipients.length} recipients`);
-    return this.enqueue(QUEUE_NAMES.SMS, 'send-bulk-sms', data, 2, data.tenantId, tx);
+    this.logger.log(
+      `Adding bulk SMS job for ${data.recipients.length} recipients`,
+    );
+    return this.enqueue(
+      QUEUE_NAMES.SMS,
+      'send-bulk-sms',
+      data,
+      2,
+      data.tenantId,
+      tx,
+    );
   }
 
   async processImport(
@@ -109,7 +154,14 @@ export class PgQueueService {
   ): Promise<JobHandle> {
     this.logger.log(`Adding import job for ${data.entityType}`);
     // Imports are not retried (max_attempts = 1), mirroring the old BullMQ config.
-    return this.enqueue(QUEUE_NAMES.IMPORT, 'process-import', data, 1, data.tenantId, tx);
+    return this.enqueue(
+      QUEUE_NAMES.IMPORT,
+      'process-import',
+      data,
+      1,
+      data.tenantId,
+      tx,
+    );
   }
 
   // ==================== Queue Monitoring ====================
@@ -135,7 +187,14 @@ export class PgQueueService {
   ): Promise<JobHandle> {
     // FR-003 (feature 36): stamp principal-bearing payloads with the committed
     // authority generation; FR-001: insert inside the caller's tx when given.
-    const stamped = await this.intentAuthority.stampPayload(payload, toUuidOrNull(tenantId));
-    return enqueueJob(this.prisma, { queue, name, payload: stamped, maxAttempts, tenantId }, tx);
+    const stamped = await this.intentAuthority.stampPayload(
+      payload,
+      toUuidOrNull(tenantId),
+    );
+    return enqueueJob(
+      this.prisma,
+      { queue, name, payload: stamped, maxAttempts, tenantId },
+      tx,
+    );
   }
 }

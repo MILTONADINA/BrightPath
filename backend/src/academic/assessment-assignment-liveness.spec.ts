@@ -194,7 +194,9 @@ const versionOne: Row = {
 function makeTx() {
   const creates = {
     definition: jest.fn(async ({ data }: { data: Row }) => ({ ...data })),
-    actors: jest.fn(async ({ data }: { data: Row[] }) => ({ count: data.length })),
+    actors: jest.fn(async ({ data }: { data: Row[] }) => ({
+      count: data.length,
+    })),
     version: jest.fn(async ({ data }: { data: Row }) => ({
       id: `version-${String(data.version)}`,
       version: data.version,
@@ -344,10 +346,19 @@ describe('PR #562 finding 2: assignment liveness is checked against the section 
       TENANT,
       'live-active-define',
     );
-    expect(created).toMatchObject({ version: 1, responsible_actor_ids: [ACTOR] });
+    expect(created).toMatchObject({
+      version: 1,
+      responsible_actor_ids: [ACTOR],
+    });
     expect(creates.version).toHaveBeenCalledTimes(1);
     expect(creates.actors).toHaveBeenCalledWith({
-      data: [expect.objectContaining({ actor_id: ACTOR, tenant_id: TENANT, organization_id: ORG })],
+      data: [
+        expect.objectContaining({
+          actor_id: ACTOR,
+          tenant_id: TENANT,
+          organization_id: ORG,
+        }),
+      ],
     });
   });
 

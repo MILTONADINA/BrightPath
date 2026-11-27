@@ -23,33 +23,67 @@ function overTheWire(body: Record<string, unknown>): Record<string, unknown> {
 }
 
 describe('FR-004 BP-BLUEPRINT-0032-AC-001 Decimal round trip', () => {
-  const boundaries = ['0', '0.01', '0.1', '0.99', '1.00', '1.10', '99999999.99', '100000000'];
+  const boundaries = [
+    '0',
+    '0.01',
+    '0.1',
+    '0.99',
+    '1.00',
+    '1.10',
+    '99999999.99',
+    '100000000',
+  ];
 
-  it.each(boundaries)('%s survives DTO -> JSON string -> Decimal unchanged', (amount) => {
-    const dto = plainToInstance(Fr004MoneyDto, overTheWire({ amount, currency: 'KES' }));
-    expect(validateSync(dto)).toEqual([]);
-    expect(typeof dto.amount).toBe('string');
-    expect(dto.amount).toBe(amount);
-    const money = parseExactMoney(dto);
-    expect(money).toEqual({ amount, currency: 'KES' });
-    // Database side: Prisma.Decimal keeps the value exactly.
-    expect(new Prisma.Decimal(money.amount).equals(new Prisma.Decimal(amount))).toBe(true);
-    // Response side: a Decimal serialises back to a JSON string, not a number.
-    const scale = (money.amount.split('.')[1] ?? '').length; // @db.Decimal(_, scale)
-    const response = overTheWire({ amount: new Prisma.Decimal(amount).toFixed(scale) });
-    expect(response.amount).toBe(amount);
-  });
+  it.each(boundaries)(
+    '%s survives DTO -> JSON string -> Decimal unchanged',
+    (amount) => {
+      const dto = plainToInstance(
+        Fr004MoneyDto,
+        overTheWire({ amount, currency: 'KES' }),
+      );
+      expect(validateSync(dto)).toEqual([]);
+      expect(typeof dto.amount).toBe('string');
+      expect(dto.amount).toBe(amount);
+      const money = parseExactMoney(dto);
+      expect(money).toEqual({ amount, currency: 'KES' });
+      // Database side: Prisma.Decimal keeps the value exactly.
+      expect(
+        new Prisma.Decimal(money.amount).equals(new Prisma.Decimal(amount)),
+      ).toBe(true);
+      // Response side: a Decimal serialises back to a JSON string, not a number.
+      const scale = (money.amount.split('.')[1] ?? '').length; // @db.Decimal(_, scale)
+      const response = overTheWire({
+        amount: new Prisma.Decimal(amount).toFixed(scale),
+      });
+      expect(response.amount).toBe(amount);
+    },
+  );
 
   it('rejects a JSON number, exponent, or excess scale at the DTO boundary', () => {
-    for (const amount of [0.1, 10, '1e3', '0.001', '01.00', '-1.00', '100000000.01']) {
-      const dto = plainToInstance(Fr004MoneyDto, overTheWire({ amount, currency: 'KES' }));
+    for (const amount of [
+      0.1,
+      10,
+      '1e3',
+      '0.001',
+      '01.00',
+      '-1.00',
+      '100000000.01',
+    ]) {
+      const dto = plainToInstance(
+        Fr004MoneyDto,
+        overTheWire({ amount, currency: 'KES' }),
+      );
       expect(validateSync(dto).map((e) => e.property)).toContain('amount');
     }
   });
 
   it('refuses a float before it can be parsed as money', () => {
-    expect(() => parseExactMoney({ amount: 0.1, currency: 'KES' })).toThrow('amount must be a decimal string');
-    expect(() => parseExactMoney({ amount: '1.00', currency: 'kes' })).toThrow('ISO 4217');
+    expect(() => parseExactMoney({ amount: 0.1, currency: 'KES' })).toThrow(
+      'amount must be a decimal string',
+    );
+    expect(() => parseExactMoney({ amount: '1.00', currency: 'kes' })).toThrow(
+      'ISO 4217',
+    );
   });
 
   it('sums fractional boundaries exactly without floating point', () => {
@@ -78,6 +112,8 @@ describe('FR-004 BP-BLUEPRINT-0032-AC-001 Decimal round trip', () => {
   });
 
   it('a country default cannot reinterpret the stored currency', () => {
-    expect(displayCurrency({ amount: '50.00', currency: 'GHS' }, 'NGN')).toBe('GHS');
+    expect(displayCurrency({ amount: '50.00', currency: 'GHS' }, 'NGN')).toBe(
+      'GHS',
+    );
   });
 });

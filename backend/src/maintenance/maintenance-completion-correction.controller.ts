@@ -32,7 +32,9 @@ import { MaintenanceCompletionCorrectionService } from './maintenance-completion
 @Controller('maintenance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class MaintenanceCompletionCorrectionController {
-  constructor(private readonly service: MaintenanceCompletionCorrectionService) {}
+  constructor(
+    private readonly service: MaintenanceCompletionCorrectionService,
+  ) {}
 
   @Post('work-orders/:id/completion-corrections')
   @Roles(

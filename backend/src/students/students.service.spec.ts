@@ -18,9 +18,11 @@ import { ConflictException } from '@nestjs/common';
 /** Feature 36 FR-002: the creation sink reserves and commits a student seat in its transaction. */
 function seatReservation() {
   const commit = jest.fn().mockResolvedValue(undefined);
-  return { hold: jest.fn().mockResolvedValue({ reservationId: 'seat-1', commit }), commit };
+  return {
+    hold: jest.fn().mockResolvedValue({ reservationId: 'seat-1', commit }),
+    commit,
+  };
 }
-
 
 jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
   assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),

@@ -52,7 +52,9 @@ export class AlumniJcConsentChangeDto {
   @ApiProperty({ type: AlumniJcPurposeConsentDto })
   consent!: AlumniJcPurposeConsentDto;
 
-  @ApiProperty({ description: 'Queued dispatches the send-time re-check will drop' })
+  @ApiProperty({
+    description: 'Queued dispatches the send-time re-check will drop',
+  })
   queued_affected!: number;
 
   @ApiProperty()
@@ -244,7 +246,8 @@ export class AlumniJcHandoffDto {
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'Single-use token; null on a replay (the raw token is never stored)',
+    description:
+      'Single-use token; null on a replay (the raw token is never stored)',
   })
   token!: string | null;
 

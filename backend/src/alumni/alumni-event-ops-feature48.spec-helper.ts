@@ -4,7 +4,10 @@ import { recordAttendanceDecision } from './alumni-event-attendance.helper';
 import { recordCheckIn } from './alumni-event-checkin.helper';
 import { AlumniEventCheckInController } from './alumni-event-checkin.controller';
 import type { AlumniEventOpsPorts } from './alumni-event-ops.ports';
-import { publishEventVersion, rejectClientAudienceQuery } from './alumni-event-publication.helper';
+import {
+  publishEventVersion,
+  rejectClientAudienceQuery,
+} from './alumni-event-publication.helper';
 import { AlumniEventPublicationController } from './alumni-event-publication.controller';
 import { resolveStaffActor } from './alumni-onboarding-events-contribution.helper';
 
@@ -23,20 +26,47 @@ export function feature48EventOps(
   ports: AlumniEventOpsPorts,
 ) {
   const deps = { prisma, audit } as never;
-  const checkInController = new AlumniEventCheckInController(prisma as never, audit as never, grants, ports);
-  const publicationController = new AlumniEventPublicationController(prisma as never, audit as never, grants, ports);
+  const checkInController = new AlumniEventCheckInController(
+    prisma as never,
+    audit as never,
+    grants,
+    ports,
+  );
+  const publicationController = new AlumniEventPublicationController(
+    prisma as never,
+    audit as never,
+    grants,
+    ports,
+  );
   return {
     async checkIn(params: { id: string }, body: never, req: RoleScopedRequest) {
-      const actor = await resolveStaffActor(req, (body as { organization_id: string }).organization_id, grants);
+      const actor = await resolveStaffActor(
+        req,
+        (body as { organization_id: string }).organization_id,
+        grants,
+      );
       return recordCheckIn(deps, ports, actor, params.id, body);
     },
     async decide(params: { id: string }, body: never, req: RoleScopedRequest) {
-      const actor = await resolveStaffActor(req, (body as { organization_id: string }).organization_id, grants);
+      const actor = await resolveStaffActor(
+        req,
+        (body as { organization_id: string }).organization_id,
+        grants,
+      );
       return recordAttendanceDecision(deps, ports, actor, params.id, body);
     },
-    async publish(params: { id: string; v: number }, body: never, query: Record<string, unknown>, req: RoleScopedRequest) {
+    async publish(
+      params: { id: string; v: number },
+      body: never,
+      query: Record<string, unknown>,
+      req: RoleScopedRequest,
+    ) {
       rejectClientAudienceQuery(query);
-      const actor = await resolveStaffActor(req, (body as { organization_id: string }).organization_id, grants);
+      const actor = await resolveStaffActor(
+        req,
+        (body as { organization_id: string }).organization_id,
+        grants,
+      );
       return publishEventVersion(deps, ports, actor, params.id, params.v, body);
     },
     correct: checkInController.correct.bind(checkInController),

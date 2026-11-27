@@ -53,13 +53,19 @@ describe('US-36.4 school topology under leaf scope', () => {
     const service = { move: jest.fn() };
     const controller = new SchoolMoveController(denyAll(), service as any);
     await expect(
-      controller.move(LEAF_1, {
-        destination_parent_id: ROOT_B,
-        expected_parent_id: ROOT_A,
-        reason: 'Regrouping',
-        intent_id: 'm-1',
-      }, request()),
-    ).rejects.toMatchObject({ code: ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED });
+      controller.move(
+        LEAF_1,
+        {
+          destination_parent_id: ROOT_B,
+          expected_parent_id: ROOT_A,
+          reason: 'Regrouping',
+          intent_id: 'm-1',
+        },
+        request(),
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED,
+    });
     expect(service.move).not.toHaveBeenCalled();
   });
 
@@ -67,40 +73,78 @@ describe('US-36.4 school topology under leaf scope', () => {
     const service = { transfer: jest.fn() };
     const controller = new StaffTransferController(denyAll(), service as any);
     await expect(
-      controller.transfer({
-        staff_id: LEAF_1,
-        source_organization_id: LEAF_1,
-        destination_organization_id: LEAF_2,
-        reason: 'Rebalance',
-        intent_id: 't-1',
-      }, request()),
-    ).rejects.toMatchObject({ code: ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED });
+      controller.transfer(
+        {
+          staff_id: LEAF_1,
+          source_organization_id: LEAF_1,
+          destination_organization_id: LEAF_2,
+          reason: 'Rebalance',
+          intent_id: 't-1',
+        },
+        request(),
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED,
+    });
     expect(service.transfer).not.toHaveBeenCalled();
   });
 
   it('a one-sided authorization never moves a school', () => {
     const sourceOnly = { tenantWide: false, organizationIds: [LEAF_1, ROOT_A] };
-    expect(() => assertSourceAndDestinationAuthority(sourceOnly, LEAF_1, ROOT_A, ROOT_B)).toThrow(ForbiddenException);
-    const both = { tenantWide: false, organizationIds: [LEAF_1, ROOT_A, ROOT_B] };
-    expect(() => assertSourceAndDestinationAuthority(both, LEAF_1, ROOT_A, ROOT_B)).not.toThrow();
+    expect(() =>
+      assertSourceAndDestinationAuthority(sourceOnly, LEAF_1, ROOT_A, ROOT_B),
+    ).toThrow(ForbiddenException);
+    const both = {
+      tenantWide: false,
+      organizationIds: [LEAF_1, ROOT_A, ROOT_B],
+    };
+    expect(() =>
+      assertSourceAndDestinationAuthority(both, LEAF_1, ROOT_A, ROOT_B),
+    ).not.toThrow();
   });
 
   it('a one-sided authorization never transfers staff', () => {
-    expect(() => assertBothSchoolScopes({ tenantWide: false, organizationIds: [LEAF_1] }, LEAF_1, LEAF_2)).toThrow(ForbiddenException);
-    expect(() => assertBothSchoolScopes({ tenantWide: false, organizationIds: [LEAF_2] }, LEAF_1, LEAF_2)).toThrow(ForbiddenException);
-    expect(() => assertBothSchoolScopes({ tenantWide: false, organizationIds: [LEAF_1, LEAF_2] }, LEAF_1, LEAF_2)).not.toThrow();
+    expect(() =>
+      assertBothSchoolScopes(
+        { tenantWide: false, organizationIds: [LEAF_1] },
+        LEAF_1,
+        LEAF_2,
+      ),
+    ).toThrow(ForbiddenException);
+    expect(() =>
+      assertBothSchoolScopes(
+        { tenantWide: false, organizationIds: [LEAF_2] },
+        LEAF_1,
+        LEAF_2,
+      ),
+    ).toThrow(ForbiddenException);
+    expect(() =>
+      assertBothSchoolScopes(
+        { tenantWide: false, organizationIds: [LEAF_1, LEAF_2] },
+        LEAF_1,
+        LEAF_2,
+      ),
+    ).not.toThrow();
   });
 
   it('no deeper nesting by implication: a leaf cannot become a parent', () => {
     const leaf = { id: LEAF_1, type: 'school', parent_organization_id: ROOT_A };
-    const sibling = { id: LEAF_2, type: 'school', parent_organization_id: ROOT_A };
+    const sibling = {
+      id: LEAF_2,
+      type: 'school',
+      parent_organization_id: ROOT_A,
+    };
     expect(codeOf(() => assertMovableTopology(leaf, sibling, ROOT_A))).toBe(
       ErrorCode.SCHOOL_MOVE_TOPOLOGY_INVALID,
     );
   });
 
   it('a standalone root (root is the leaf) is not movable', () => {
-    const standalone = { id: LEAF_1, type: 'school', parent_organization_id: null };
+    const standalone = {
+      id: LEAF_1,
+      type: 'school',
+      parent_organization_id: null,
+    };
     const root = { id: ROOT_B, type: 'group', parent_organization_id: null };
     expect(codeOf(() => assertMovableTopology(standalone, root, ROOT_A))).toBe(
       ErrorCode.SCHOOL_MOVE_TOPOLOGY_INVALID,

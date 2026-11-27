@@ -29,7 +29,9 @@ import {
  * the address is content-addressed by the verified digest, so a retry after a
  * lost response lands on the same object (no second copy).
  */
-export function promotedAddress(row: Pick<LifecycleFileRow, 'tenant_id' | 'id' | 'verified_digest'>): string {
+export function promotedAddress(
+  row: Pick<LifecycleFileRow, 'tenant_id' | 'id' | 'verified_digest'>,
+): string {
   return `${row.tenant_id}/${row.id}/${row.verified_digest}`;
 }
 
@@ -46,11 +48,15 @@ export class FilePromotionService {
     @Inject(FILE_OBJECT_STORE) private readonly store: FileObjectStorePort,
   ) {}
 
-  async promote(scope: FileLifecycleScope, fileId: string): Promise<FileLifecycleView> {
+  async promote(
+    scope: FileLifecycleScope,
+    fileId: string,
+  ): Promise<FileLifecycleView> {
     await assertFileLifecycleAuthority(this.prisma, scope, 'file.promote');
     const row = await findScopedFile(this.prisma, scope, fileId);
     if (
-      (row.lifecycle_state === 'SCAN_PENDING' || row.lifecycle_state === 'USABLE') &&
+      (row.lifecycle_state === 'SCAN_PENDING' ||
+        row.lifecycle_state === 'USABLE') &&
       hasPromotedIntegrity(row)
     ) {
       return toFileLifecycleView(row);
@@ -71,14 +77,29 @@ export class FilePromotionService {
 
     const staged = await this.store.readObject(STAGING_BUCKET, row.path);
     if (!staged || sha256Hex(staged.bytes) !== row.verified_digest) {
-      return quarantineWithConflict(this.prisma, scope, row, 'STAGING_CHANGED_BEFORE_PROMOTION');
+      return quarantineWithConflict(
+        this.prisma,
+        scope,
+        row,
+        'STAGING_CHANGED_BEFORE_PROMOTION',
+      );
     }
 
     const address = promotedAddress(row);
-    await this.store.writeOnce(PROMOTED_BUCKET, address, staged.bytes, row.mime_type);
+    await this.store.writeOnce(
+      PROMOTED_BUCKET,
+      address,
+      staged.bytes,
+      row.mime_type,
+    );
     const promoted = await this.store.readObject(PROMOTED_BUCKET, address);
     if (!promoted || sha256Hex(promoted.bytes) !== row.verified_digest) {
-      return quarantineWithConflict(this.prisma, scope, row, 'PROMOTED_DIGEST_MISMATCH');
+      return quarantineWithConflict(
+        this.prisma,
+        scope,
+        row,
+        'PROMOTED_DIGEST_MISMATCH',
+      );
     }
 
     const moved = await compareAndSetFileState(

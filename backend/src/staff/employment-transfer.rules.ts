@@ -34,19 +34,25 @@ export interface TransferGateFacts {
 }
 
 /** Every unmet gate, in the closed order above. Never short-circuits. */
-export function missingTransferGates(facts: TransferGateFacts): EmploymentTransferGate[] {
+export function missingTransferGates(
+  facts: TransferGateFacts,
+): EmploymentTransferGate[] {
   const missing: EmploymentTransferGate[] = [];
   if (!facts.sourceAuthorityCurrent) missing.push('source_authority_current');
-  if (!facts.destinationAuthorityCurrent) missing.push('destination_authority_current');
+  if (!facts.destinationAuthorityCurrent)
+    missing.push('destination_authority_current');
   if (!facts.consentVerified && !facts.legalRequirementRecorded) {
     missing.push('consent_or_legal_requirement');
   }
   if (!facts.sourcePolicyId) missing.push('source_transfer_policy_published');
-  if (!facts.destinationPolicyId) missing.push('destination_transfer_policy_published');
+  if (!facts.destinationPolicyId)
+    missing.push('destination_transfer_policy_published');
   return missing;
 }
 
-export function assertTransferGatesSatisfied(missing: readonly EmploymentTransferGate[]): void {
+export function assertTransferGatesSatisfied(
+  missing: readonly EmploymentTransferGate[],
+): void {
   if (missing.length > 0) {
     throw new DomainException(
       ErrorCode.EMPLOYMENT_TRANSFER_GATES_MISSING,
@@ -57,7 +63,10 @@ export function assertTransferGatesSatisfied(missing: readonly EmploymentTransfe
 }
 
 /** A transfer names a different destination school (400 otherwise). */
-export function assertDistinctSchools(sourceId: string, destinationId: string): void {
+export function assertDistinctSchools(
+  sourceId: string,
+  destinationId: string,
+): void {
   if (sourceId === destinationId) {
     throw new DomainException(
       ErrorCode.VALIDATION_FIELD_INVALID,
@@ -67,6 +76,9 @@ export function assertDistinctSchools(sourceId: string, destinationId: string): 
 }
 
 /** Consent counts only when its reference is present and it was verified. */
-export function consentVerified(dto: { consent_ref?: string; consent_verified?: boolean }): boolean {
+export function consentVerified(dto: {
+  consent_ref?: string;
+  consent_verified?: boolean;
+}): boolean {
   return Boolean(dto.consent_ref) && dto.consent_verified === true;
 }

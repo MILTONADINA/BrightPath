@@ -75,7 +75,8 @@ export class LmsContentController {
   })
   @ApiOkResponse({ type: LmsContentPolicyViewDto })
   @ApiConflictResponse({
-    description: 'LMS.CONTENT_POLICY.NOT_CONFIGURED: the school has signed none',
+    description:
+      'LMS.CONTENT_POLICY.NOT_CONFIGURED: the school has signed none',
   })
   currentPolicy(
     @Req() req: RoleScopedRequest,

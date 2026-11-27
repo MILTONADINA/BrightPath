@@ -4,7 +4,10 @@
  * industries use their own grant; no unsupported complete-population claim.
  */
 import { ErrorCode } from '../common/errors/error-codes';
-import { buildEmploymentReport, FrozenCohort } from './alumni-employment-report.helper';
+import {
+  buildEmploymentReport,
+  FrozenCohort,
+} from './alumni-employment-report.helper';
 import { suppressPartition } from './alumni-outcome-suppression.helper';
 
 const COHORT: FrozenCohort = {
@@ -20,8 +23,15 @@ const COHORT: FrozenCohort = {
 
 describe('FR-004 salary and identifying aggregates', () => {
   it('salary is NOT_MEASURED: no approved salary collection exists', () => {
-    const r = buildEmploymentReport(COHORT, { employmentGranted: 60, employed: 60, industries: [] }, {});
-    expect(r.salary).toEqual({ state: 'NOT_MEASURED', reason: 'NO_APPROVED_SALARY_COLLECTION' });
+    const r = buildEmploymentReport(
+      COHORT,
+      { employmentGranted: 60, employed: 60, industries: [] },
+      {},
+    );
+    expect(r.salary).toEqual({
+      state: 'NOT_MEASURED',
+      reason: 'NO_APPROVED_SALARY_COLLECTION',
+    });
   });
 
   it('a cell under 10 is withheld and a complementary cell is withheld too', () => {
@@ -38,8 +48,12 @@ describe('FR-004 salary and identifying aggregates', () => {
   });
 
   it('a definition can raise but never lower the threshold', () => {
-    expect(suppressPartition([{ key: 'A', count: 9 }], 3)[0].suppressed).toBe(true);
-    expect(suppressPartition([{ key: 'A', count: 12 }], 15)[0].suppressed).toBe(true);
+    expect(suppressPartition([{ key: 'A', count: 9 }], 3)[0].suppressed).toBe(
+      true,
+    );
+    expect(suppressPartition([{ key: 'A', count: 12 }], 15)[0].suppressed).toBe(
+      true,
+    );
   });
 
   it('industries come only from the industry grant and are suppressed per cell', () => {
@@ -69,7 +83,11 @@ describe('FR-004 salary and identifying aggregates', () => {
         { employmentGranted: 50, employed: 50, industries: [] },
         { claimCompletePopulation: true },
       ),
-    ).toThrow(expect.objectContaining({ code: ErrorCode.ALUMNI_OUTCOME_DENOMINATOR_REJECTED }));
+    ).toThrow(
+      expect.objectContaining({
+        code: ErrorCode.ALUMNI_OUTCOME_DENOMINATOR_REJECTED,
+      }),
+    );
   });
 
   it('a cohort below the minimum is withheld whole (no denominator, no cells)', () => {
@@ -78,6 +96,10 @@ describe('FR-004 salary and identifying aggregates', () => {
       { employmentGranted: 9, employed: 9, industries: [] },
       {},
     );
-    expect(r).toMatchObject({ coverage: 'SUPPRESSED', denominator: null, categories: [] });
+    expect(r).toMatchObject({
+      coverage: 'SUPPRESSED',
+      denominator: null,
+      categories: [],
+    });
   });
 });

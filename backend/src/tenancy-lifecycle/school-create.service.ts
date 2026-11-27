@@ -65,7 +65,9 @@ export class SchoolCreateService {
         async (tx) => {
           const stored = replayOrRefuse(
             await tx.school_creations.findUnique({
-              where: { tenant_id_intent_id: { tenant_id: tenantId, intent_id } },
+              where: {
+                tenant_id_intent_id: { tenant_id: tenantId, intent_id },
+              },
             }),
             digest,
           );
@@ -80,7 +82,11 @@ export class SchoolCreateService {
             }
             return projectCreation(stored);
           }
-          const root = await loadGroupRootForCreate(tx, tenantId, dto.group_root_id);
+          const root = await loadGroupRootForCreate(
+            tx,
+            tenantId,
+            dto.group_root_id,
+          );
           assertGroupOwnerAuthority(actorScope, root.id);
           const pair = await insertLeafProfilePair(tx, {
             tenantId,

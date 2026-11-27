@@ -56,7 +56,9 @@ export class LmsVideoParticipationController {
   @ApiOkResponse({ type: LmsVideoParticipationPageDto })
   @ApiBadRequestResponse({ description: 'Invalid query or cursor.' })
   @ApiForbiddenResponse({ description: 'LMS.VIDEO.CAPABILITY_NOT_GRANTED.' })
-  @ApiNotFoundResponse({ description: 'Unknown lesson or a lesson in another tenant or school.' })
+  @ApiNotFoundResponse({
+    description: 'Unknown lesson or a lesson in another tenant or school.',
+  })
   list(
     @Param('id', ParseUUIDPipe) lessonId: string,
     @Query() query: LmsVideoParticipationQueryDto,

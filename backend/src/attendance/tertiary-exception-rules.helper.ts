@@ -69,7 +69,8 @@ export function assertExceptionRequestWithinPolicy(
     throw invalid('The exception policy requires more evidence');
   }
   const expiresAt = new Date(dto.expires_at).getTime();
-  if (expiresAt <= now.getTime()) throw invalid('expires_at must be in the future');
+  if (expiresAt <= now.getTime())
+    throw invalid('expires_at must be in the future');
   if (expiresAt > now.getTime() + policy.maxValidityDays * DAY_MS) {
     throw invalid('expires_at exceeds the exception policy validity');
   }
@@ -94,7 +95,9 @@ export function exceptionRefusal(refusal: ExceptionRefusal): DomainException {
         'The exception expired before it was decided',
       );
     case 'wrong_scope':
-      return tertiaryStateConflict('The exception does not cover this learner, exam and rule version');
+      return tertiaryStateConflict(
+        'The exception does not cover this learner, exam and rule version',
+      );
     default:
       return new DomainException(
         ErrorCode.VALIDATION_FIELD_INVALID,

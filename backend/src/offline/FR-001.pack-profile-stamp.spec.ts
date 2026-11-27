@@ -58,12 +58,17 @@ function input(
 
 function prisma(schools: { organization_id: string; type: string }[]) {
   return {
-    tenants: { findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }) },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }),
+    },
     user_roles: {
       findMany: jest
         .fn()
         .mockResolvedValue(
-          schools.map((s) => ({ role: 'teacher', organization_id: s.organization_id })),
+          schools.map((s) => ({
+            role: 'teacher',
+            organization_id: s.organization_id,
+          })),
         ),
     },
     schools: { findMany: jest.fn().mockResolvedValue(schools) },
@@ -80,7 +85,11 @@ async function codeOf(promise: Promise<unknown>): Promise<string | null> {
 describe('FR-001 offline pack profile stamp', () => {
   it('admits the exact tuple and stamps the issued manifest with the profile in force', async () => {
     const db = prisma([{ organization_id: 'org-1', type: 'primary_day' }]);
-    const policy = new OfflineRecoveryIssuancePolicy(db as never, input(), () => NOW);
+    const policy = new OfflineRecoveryIssuancePolicy(
+      db as never,
+      input(),
+      () => NOW,
+    );
     const ctx = await policy.admit('t1', 'u1', 'offline.pack.create');
     expect(ctx.stamp).toEqual({ profile_id: PROFILE, profile_generation: 3 });
     expect(ctx.organizationIds).toEqual(['org-1']);
@@ -103,10 +112,14 @@ describe('FR-001 offline pack profile stamp', () => {
 
   it('refuses an operation outside the recorded operation set', async () => {
     const db = prisma([{ organization_id: 'org-1', type: 'primary_day' }]);
-    const policy = new OfflineRecoveryIssuancePolicy(db as never, input(), () => NOW);
-    await expect(codeOf(policy.admit('t1', 'u1', 'offline.preload'))).resolves.toBe(
-      OFFLINE_RECOVERY_UNAVAILABLE.code,
+    const policy = new OfflineRecoveryIssuancePolicy(
+      db as never,
+      input(),
+      () => NOW,
     );
+    await expect(
+      codeOf(policy.admit('t1', 'u1', 'offline.preload')),
+    ).resolves.toBe(OFFLINE_RECOVERY_UNAVAILABLE.code);
     // No tuple for the operation: refused without any read.
     expect(db.tenants.findUnique).not.toHaveBeenCalled();
   });
@@ -116,10 +129,14 @@ describe('FR-001 offline pack profile stamp', () => {
       { organization_id: 'org-1', type: 'primary_day' },
       { organization_id: 'org-2', type: 'university' },
     ]);
-    const policy = new OfflineRecoveryIssuancePolicy(db as never, input(), () => NOW);
-    await expect(codeOf(policy.admit('t1', 'u1', 'offline.pack.create'))).resolves.toBe(
-      OFFLINE_RECOVERY_UNAVAILABLE.code,
+    const policy = new OfflineRecoveryIssuancePolicy(
+      db as never,
+      input(),
+      () => NOW,
     );
+    await expect(
+      codeOf(policy.admit('t1', 'u1', 'offline.pack.create')),
+    ).resolves.toBe(OFFLINE_RECOVERY_UNAVAILABLE.code);
   });
 
   it('admits nothing under a non-activating input, whatever tuples it lists', async () => {
@@ -129,16 +146,22 @@ describe('FR-001 offline pack profile stamp', () => {
       input({ activating: false }),
       () => NOW,
     );
-    await expect(codeOf(policy.admit('t1', 'u1', 'offline.pack.create'))).resolves.toBe(
-      OFFLINE_RECOVERY_UNAVAILABLE.code,
-    );
+    await expect(
+      codeOf(policy.admit('t1', 'u1', 'offline.pack.create')),
+    ).resolves.toBe(OFFLINE_RECOVERY_UNAVAILABLE.code);
   });
 
   it('treats a stale generation, another profile or a missing stamp as not current', async () => {
     const db = prisma([{ organization_id: 'org-1', type: 'primary_day' }]);
-    const policy = new OfflineRecoveryIssuancePolicy(db as never, input(), () => NOW);
+    const policy = new OfflineRecoveryIssuancePolicy(
+      db as never,
+      input(),
+      () => NOW,
+    );
     const ctx = await policy.admit('t1', 'u1', 'offline.pack.download');
-    expect(policy.isCurrent({ profile_id: PROFILE, profile_generation: 3 }, ctx)).toBe(true);
+    expect(
+      policy.isCurrent({ profile_id: PROFILE, profile_generation: 3 }, ctx),
+    ).toBe(true);
     for (const row of [
       { profile_id: PROFILE, profile_generation: 2 },
       { profile_id: 'OTHER', profile_generation: 3 },
@@ -153,7 +176,12 @@ describe('FR-001 offline pack profile stamp', () => {
   });
 
   it('issues a pack only for one admitted leaf school, never tenant-wide', async () => {
-    const one = { operation: 'offline.pack.create' as const, stamp: { profile_id: PROFILE, profile_generation: 3 }, keys: [], organizationIds: ['org-1'] };
+    const one = {
+      operation: 'offline.pack.create' as const,
+      stamp: { profile_id: PROFILE, profile_generation: 3 },
+      keys: [],
+      organizationIds: ['org-1'],
+    };
     const two = { ...one, organizationIds: ['org-1', 'org-2'] };
     expect(resolveOfflinePackOrganization(one, undefined)).toBe('org-1');
     expect(resolveOfflinePackOrganization(two, 'org-2')).toBe('org-2');

@@ -91,7 +91,10 @@ export function restoreGrants(
   );
   const dropped = backup.length - restored.length;
   if (dropped > 0) {
-    recordAlumniOutcomesSignal('alumni_restore_discrepancy_total', 'revoked_grant');
+    recordAlumniOutcomesSignal(
+      'alumni_restore_discrepancy_total',
+      'revoked_grant',
+    );
   }
   return restored;
 }
@@ -146,8 +149,16 @@ export function resolveModerationAppeal(
 ): AppealResolution {
   void hold;
   if (!reviewerAuthorized) {
-    recordAlumniOutcomesSignal('alumni_moderation_discrepancy_total', 'unauthorized_appeal');
-    return { visible: false, history_retained: true, revalidation_required: false, appeal_open: true };
+    recordAlumniOutcomesSignal(
+      'alumni_moderation_discrepancy_total',
+      'unauthorized_appeal',
+    );
+    return {
+      visible: false,
+      history_retained: true,
+      revalidation_required: false,
+      appeal_open: true,
+    };
   }
   return {
     visible: false,

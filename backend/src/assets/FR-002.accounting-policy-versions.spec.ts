@@ -90,7 +90,12 @@ describe('FR-002 accounting-policy versions are immutable and leaf-scoped', () =
 
   it('publishes version 1 with its audit row in the same transaction and never updates', async () => {
     const { prisma, db } = publishWorld();
-    const out = await publishAccountingPolicyVersion(prisma, leaf, ADMIN, dto());
+    const out = await publishAccountingPolicyVersion(
+      prisma,
+      leaf,
+      ADMIN,
+      dto(),
+    );
     expect(out.replayed).toBe(false);
     expect(out.version).toMatchObject({
       version_no: 1,
@@ -101,7 +106,9 @@ describe('FR-002 accounting-policy versions are immutable and leaf-scoped', () =
       effective_from: '2026-01-01',
       effective_to: null,
     });
-    expect(db.accounting_policy_versions.create.mock.calls[0][0].data).toMatchObject({
+    expect(
+      db.accounting_policy_versions.create.mock.calls[0][0].data,
+    ).toMatchObject({
       tenant_id: TENANT,
       organization_id: SCHOOL,
       intent_digest: accountingPolicyDigest(dto()),
@@ -115,10 +122,20 @@ describe('FR-002 accounting-policy versions are immutable and leaf-scoped', () =
   it('replays the same intent and refuses a changed body (409)', async () => {
     const { prisma, db } = publishWorld();
     await publishAccountingPolicyVersion(prisma, leaf, ADMIN, dto());
-    const again = await publishAccountingPolicyVersion(prisma, leaf, ADMIN, dto());
+    const again = await publishAccountingPolicyVersion(
+      prisma,
+      leaf,
+      ADMIN,
+      dto(),
+    );
     expect(again.replayed).toBe(true);
     await expect(
-      publishAccountingPolicyVersion(prisma, leaf, ADMIN, dto({ rate: '0.250000' })),
+      publishAccountingPolicyVersion(
+        prisma,
+        leaf,
+        ADMIN,
+        dto({ rate: '0.250000' }),
+      ),
     ).rejects.toMatchObject({
       response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
     });
@@ -207,7 +224,8 @@ describe('FR-002 valuation resolves class policy then accounting version on asOf
       status: 'POLICY_MISSING',
       reason: 'ACCOUNTING_VERSION_NOT_IN_FORCE',
     });
-    const where = db.accounting_policy_versions.findFirst.mock.calls[0][0].where;
+    const where =
+      db.accounting_policy_versions.findFirst.mock.calls[0][0].where;
     expect(where).toMatchObject({
       id: ACCOUNTING,
       tenant_id: TENANT,

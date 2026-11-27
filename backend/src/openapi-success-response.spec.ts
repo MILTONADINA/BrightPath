@@ -118,15 +118,22 @@ describe('committed openapi.json success responses', () => {
    */
   const declaredRefusalOnly = (op: string): boolean => {
     const [method, path] = op.split(' ');
-    const operation = document.paths[path]?.[method as (typeof METHODS)[number]] as
-      | { responses?: Record<string, { description?: string }>; deprecated?: boolean; summary?: string }
+    const operation = document.paths[path]?.[
+      method as (typeof METHODS)[number]
+    ] as
+      | {
+          responses?: Record<string, { description?: string }>;
+          deprecated?: boolean;
+          summary?: string;
+        }
       | undefined;
     const responses = operation?.responses ?? {};
     const notFound = responses['404']?.description ?? '';
     // A retired legacy route (deprecated + "Retired:" summary) always refuses
     // with its declared 4xx; publishing a 2xx for it would be a false contract.
     const retired =
-      operation?.deprecated === true && /^Retired:/.test(operation.summary ?? '');
+      operation?.deprecated === true &&
+      /^Retired:/.test(operation.summary ?? '');
     return (
       '410' in responses ||
       /^(RELEASE\.OPERATION\.DISABLED|Disabled operation)/.test(notFound) ||
@@ -164,10 +171,15 @@ describe('committed openapi.json success responses', () => {
 
   it('documents the paused contact route as 503 CONTACT_FORM_PAUSED with no 2xx', () => {
     const contact = document.paths['/api/v1/contact'].post;
-    const responses = (contact?.responses ?? {}) as Record<string, { description?: string }>;
+    const responses = (contact?.responses ?? {}) as Record<
+      string,
+      { description?: string }
+    >;
     expect(Object.keys(responses)).toContain('503');
     expect(responses['503'].description).toContain('CONTACT_FORM_PAUSED');
-    expect(without2xx).toEqual(expect.arrayContaining(['post /api/v1/contact']));
+    expect(without2xx).toEqual(
+      expect.arrayContaining(['post /api/v1/contact']),
+    );
   });
 
   it('documents the reachable 404 but no write-only 409 on GET grade detail', () => {

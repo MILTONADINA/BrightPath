@@ -23,7 +23,10 @@ export function assertExcuseDecisionWithinRule(
   minimumEvidence: string | null,
 ): void {
   if (dto.outcome !== 'APPROVED') return;
-  if (!dto.denominator_effect || !rule.denominatorEffects.includes(dto.denominator_effect)) {
+  if (
+    !dto.denominator_effect ||
+    !rule.denominatorEffects.includes(dto.denominator_effect)
+  ) {
     throw new DomainException(
       ErrorCode.VALIDATION_FIELD_INVALID,
       'An approval needs a denominator effect from the approved excuse policy',
@@ -43,10 +46,19 @@ export class ExcuseReads {
 
   /** The operational outcome through the lecturer visibility rule: no evidence fields. */
   async outcome(actor: TertiaryActor, id: string) {
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+    };
     const excuse = await this.prisma.attendance_excuses.findFirst({
       where: { ...scope, id },
-      select: { id: true, session_id: true, learner_id: true, outcome: true, denominator_effect: true },
+      select: {
+        id: true,
+        session_id: true,
+        learner_id: true,
+        outcome: true,
+        denominator_effect: true,
+      },
     });
     if (!excuse) throw tertiaryNotFound();
     const head = await this.prisma.attendance_excuse_decisions.findFirst({
@@ -71,13 +83,18 @@ export class ExcuseReads {
 
   async evidenceItems(actor: TertiaryActor, id: string) {
     const rows = await this.prisma.attendance_excuse_evidence.findMany({
-      where: { tenant_id: actor.tenantId, organization_id: actor.organizationId, excuse_id: id },
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: actor.organizationId,
+        excuse_id: id,
+      },
       select: { evidence_ref: true, scan_state: true },
       orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
       take: EVIDENCE_PAGE,
     });
     return rows.map((r) => ({
-      scanState: (r.scan_state === 'CLEAN' ? 'CLEAN' : 'QUARANTINED') as 'CLEAN' | 'QUARANTINED',
+      scanState: (r.scan_state === 'CLEAN' ? 'CLEAN' : 'QUARANTINED') as
+        'CLEAN' | 'QUARANTINED',
       reference: r.evidence_ref,
     }));
   }

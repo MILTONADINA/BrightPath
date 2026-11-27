@@ -52,7 +52,8 @@ function evidenceWorld(minEvidenceItems: number | null = 2): World {
   });
   const model = w.prisma.placement_log_evidence as unknown as Row;
   model.count = jest.fn(
-    async ({ where }: Row = {}) => w.state.logEvidence.filter((r) => evidenceMatches(r, where)).length,
+    async ({ where }: Row = {}) =>
+      w.state.logEvidence.filter((r) => evidenceMatches(r, where)).length,
   );
   return w;
 }
@@ -117,7 +118,11 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
     const s = services(w);
 
     // A timestamped photo is stored quarantined and attributed; it verifies nothing.
-    const stored = await s.logEvidence.attachEvidence(ENTRY, learnerCtx(), photo);
+    const stored = await s.logEvidence.attachEvidence(
+      ENTRY,
+      learnerCtx(),
+      photo,
+    );
     expect(stored).toMatchObject({
       tenant_id: TENANT,
       logbook_id: ENTRY,
@@ -127,31 +132,53 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
       attached_by: LEARNER,
     });
     expect(w.state.attestations).toEqual([]);
-    expect(await s.supervision.claimState(ENTRY, staffCtx(SUPERVISOR))).toMatchObject({
+    expect(
+      await s.supervision.claimState(ENTRY, staffCtx(SUPERVISOR)),
+    ).toMatchObject({
       claim_state: 'claimed',
       supervisor_attested: false,
       supervisor_attestation_pending: true,
     });
 
     // Attestation binds the exact version; any other version is refused.
-    expect(await codeOf(s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(2, 'intent-wrong-version')))).toBe(
-      ErrorCode.PLACEMENT_ENTRY_VERSION_STALE,
-    );
+    expect(
+      await codeOf(
+        s.learnerAttest.attest(
+          ENTRY,
+          learnerCtx(),
+          attestInput(2, 'intent-wrong-version'),
+        ),
+      ),
+    ).toBe(ErrorCode.PLACEMENT_ENTRY_VERSION_STALE);
     expect(w.state.attestations).toEqual([]);
 
     // Employer outage: recorded as a case; waiting changes no claim state.
-    await s.cases.open(PLACEMENT, TENANT, COORDINATOR, caseInput('employer_outage', 3), SCOPE);
+    await s.cases.open(
+      PLACEMENT,
+      TENANT,
+      COORDINATOR,
+      caseInput('employer_outage', 3),
+      SCOPE,
+    );
     elapseFarPastPlannedEnd();
-    expect(await s.supervision.claimState(ENTRY, staffCtx(SUPERVISOR))).toMatchObject({
+    expect(
+      await s.supervision.claimState(ENTRY, staffCtx(SUPERVISOR)),
+    ).toMatchObject({
       claim_state: 'claimed',
       supervisor_attestation_pending: true,
     });
     jest.useRealTimers();
 
     // The quarantined photo proves nothing: below the plan minimum, nothing is written.
-    expect(await codeOf(s.supervision.attestAsSupervisor(ENTRY, staffCtx(SUPERVISOR), attestInput(1, 'intent-photo-only')))).toBe(
-      ErrorCode.PLACEMENT_EVIDENCE_MISSING,
-    );
+    expect(
+      await codeOf(
+        s.supervision.attestAsSupervisor(
+          ENTRY,
+          staffCtx(SUPERVISOR),
+          attestInput(1, 'intent-photo-only'),
+        ),
+      ),
+    ).toBe(ErrorCode.PLACEMENT_EVIDENCE_MISSING);
     expect(w.state.attestations).toEqual([]);
 
     // Two released, purpose-bound items on this exact version meet the minimum.
@@ -159,28 +186,60 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
     seedEvidence(w, { purpose: 'timestamped_photo' });
 
     // The supervisor of record attests the exact version before being replaced.
-    const old = await s.supervision.attestAsSupervisor(ENTRY, staffCtx(SUPERVISOR), attestInput(1, 'intent-old-sup'));
+    const old = await s.supervision.attestAsSupervisor(
+      ENTRY,
+      staffCtx(SUPERVISOR),
+      attestInput(1, 'intent-old-sup'),
+    );
     expect(old).toMatchObject({
       entry_version: 1,
       signer_id: SUPERVISOR,
       kind: 'supervisor',
-      signer_authority_snapshot: expect.objectContaining({ assignment_id: ASSIGN_OLD }),
+      signer_authority_snapshot: expect.objectContaining({
+        assignment_id: ASSIGN_OLD,
+      }),
     });
     expect(old.content_digest).toMatch(/^[0-9a-f]{64}$/);
 
     // Replacement: the old authority loses the sign action, prior attribution stays.
-    const replacement = await s.supervision.assignSupervisor(PLACEMENT, TENANT, COORDINATOR, replaceSupervisor, SCOPE);
-    expect(replacement).toMatchObject({ staff_user_id: NEW_SUPERVISOR, replaces_id: ASSIGN_OLD });
+    const replacement = await s.supervision.assignSupervisor(
+      PLACEMENT,
+      TENANT,
+      COORDINATOR,
+      replaceSupervisor,
+      SCOPE,
+    );
+    expect(replacement).toMatchObject({
+      staff_user_id: NEW_SUPERVISOR,
+      replaces_id: ASSIGN_OLD,
+    });
     expect(
-      await codeOf(s.supervision.attestAsSupervisor(ENTRY, staffCtx(SUPERVISOR), attestInput(1, 'intent-old-again'))),
+      await codeOf(
+        s.supervision.attestAsSupervisor(
+          ENTRY,
+          staffCtx(SUPERVISOR),
+          attestInput(1, 'intent-old-again'),
+        ),
+      ),
     ).toBe(ErrorCode.PLACEMENT_SUPERVISOR_NOT_CURRENT);
     expect(denials.lines()).toContain(
       `placement authority denied operation=placement.attest.supervisor code=${ErrorCode.PLACEMENT_SUPERVISOR_NOT_CURRENT}`,
     );
 
-    const current = await s.supervision.attestAsSupervisor(ENTRY, staffCtx(NEW_SUPERVISOR), attestInput(1, 'intent-new-sup'));
-    expect(current.signer_authority_snapshot).toMatchObject({ assignment_id: replacement.id });
-    expect(w.state.attestations.map((a) => [a.signer_id, a.signer_authority_snapshot.assignment_id])).toEqual([
+    const current = await s.supervision.attestAsSupervisor(
+      ENTRY,
+      staffCtx(NEW_SUPERVISOR),
+      attestInput(1, 'intent-new-sup'),
+    );
+    expect(current.signer_authority_snapshot).toMatchObject({
+      assignment_id: replacement.id,
+    });
+    expect(
+      w.state.attestations.map((a) => [
+        a.signer_id,
+        a.signer_authority_snapshot.assignment_id,
+      ]),
+    ).toEqual([
       [SUPERVISOR, ASSIGN_OLD],
       [NEW_SUPERVISOR, replacement.id],
     ]);
@@ -197,10 +256,12 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
       reason: 'Hours do not match the site register',
     });
     elapseFarPastPlannedEnd();
-    expect(await s.supervision.claimState(ENTRY, staffCtx(SUPERVISOR))).toMatchObject({ claim_state: 'disputed' });
-    expect(await codeOf(s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1)))).toBe(
-      ErrorCode.PLACEMENT_ENTRY_DISPUTED,
-    );
+    expect(
+      await s.supervision.claimState(ENTRY, staffCtx(SUPERVISOR)),
+    ).toMatchObject({ claim_state: 'disputed' });
+    expect(
+      await codeOf(s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1))),
+    ).toBe(ErrorCode.PLACEMENT_ENTRY_DISPUTED);
     expect(w.state.attestations).toEqual([]);
     expect(w.state.disputes[0].resolutions).toEqual([]);
     expectNoCompletion(w);
@@ -209,16 +270,34 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
   it('a terminated or suspended site stops every new attestation and names the human recovery route', async () => {
     const w = world();
     const s = services(w);
-    await s.cases.open(PLACEMENT, TENANT, COORDINATOR, caseInput('unsafe_placement', 3), SCOPE);
+    await s.cases.open(
+      PLACEMENT,
+      TENANT,
+      COORDINATOR,
+      caseInput('unsafe_placement', 3),
+      SCOPE,
+    );
     expect(w.state.placement.status).toBe('suspended');
 
     for (const attempt of [
-      () => s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1, 'intent-learner')),
-      () => s.supervision.attestAsSupervisor(ENTRY, staffCtx(SUPERVISOR), attestInput(1, 'intent-sup')),
+      () =>
+        s.learnerAttest.attest(
+          ENTRY,
+          learnerCtx(),
+          attestInput(1, 'intent-learner'),
+        ),
+      () =>
+        s.supervision.attestAsSupervisor(
+          ENTRY,
+          staffCtx(SUPERVISOR),
+          attestInput(1, 'intent-sup'),
+        ),
     ]) {
       await expect(attempt()).rejects.toMatchObject({
         code: ErrorCode.PLACEMENT_SITE_SUSPENDED,
-        response: { details: { recovery: 'emergency_or_transfer_by_human_authority' } },
+        response: {
+          details: { recovery: 'emergency_or_transfer_by_human_authority' },
+        },
       });
     }
     expect(w.state.attestations).toEqual([]);
@@ -230,9 +309,21 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
     seedEvidence(w);
     seedEvidence(w);
     const s = services(w);
-    const first = await s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1, 'intent-a'));
-    const second = await s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1, 'intent-b'));
-    const replay = await s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1, 'intent-a'));
+    const first = await s.learnerAttest.attest(
+      ENTRY,
+      learnerCtx(),
+      attestInput(1, 'intent-a'),
+    );
+    const second = await s.learnerAttest.attest(
+      ENTRY,
+      learnerCtx(),
+      attestInput(1, 'intent-b'),
+    );
+    const replay = await s.learnerAttest.attest(
+      ENTRY,
+      learnerCtx(),
+      attestInput(1, 'intent-a'),
+    );
     expect(second.id).toBe(first.id);
     expect(replay.id).toBe(first.id);
     expect(w.state.attestations).toHaveLength(1);
@@ -241,12 +332,28 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
   it('only the learner of the placement attests as learner, and a foreign school sees no entry', async () => {
     const w = world();
     const s = services(w);
-    expect(await codeOf(s.learnerAttest.attest(ENTRY, staffCtx(SUPERVISOR), attestInput(1)))).toBe('ForbiddenException');
     expect(
-      await codeOf(s.learnerAttest.attest(ENTRY, learnerCtx({ userId: 'another-learner' }), attestInput(1))),
+      await codeOf(
+        s.learnerAttest.attest(ENTRY, staffCtx(SUPERVISOR), attestInput(1)),
+      ),
     ).toBe('ForbiddenException');
     expect(
-      await codeOf(s.learnerAttest.attest(ENTRY, learnerCtx({ organizationScope: FOREIGN_SCOPE }), attestInput(1))),
+      await codeOf(
+        s.learnerAttest.attest(
+          ENTRY,
+          learnerCtx({ userId: 'another-learner' }),
+          attestInput(1),
+        ),
+      ),
+    ).toBe('ForbiddenException');
+    expect(
+      await codeOf(
+        s.learnerAttest.attest(
+          ENTRY,
+          learnerCtx({ organizationScope: FOREIGN_SCOPE }),
+          attestInput(1),
+        ),
+      ),
     ).toBe('NotFoundException');
     expect(w.state.attestations).toEqual([]);
   });
@@ -259,7 +366,11 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
     const s = services(w);
     await s.logEvidence.attachEvidence(ENTRY, learnerCtx(), photo);
     await expect(
-      s.supervision.attestAsSupervisor(ENTRY, staffCtx(SUPERVISOR), attestInput(1)),
+      s.supervision.attestAsSupervisor(
+        ENTRY,
+        staffCtx(SUPERVISOR),
+        attestInput(1),
+      ),
     ).rejects.toMatchObject({
       code: ErrorCode.PLACEMENT_EVIDENCE_MISSING,
       response: { details: { required: 2, counted: 0 } },
@@ -278,9 +389,9 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
     const w = evidenceWorld(1);
     const s = services(w);
     await s.logEvidence.attachEvidence(ENTRY, learnerCtx(), photo);
-    expect(await codeOf(s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1)))).toBe(
-      ErrorCode.PLACEMENT_EVIDENCE_MISSING,
-    );
+    expect(
+      await codeOf(s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1))),
+    ).toBe(ErrorCode.PLACEMENT_EVIDENCE_MISSING);
     expect(denials.lines()).toContain(
       `placement authority denied operation=placement.attest.learner code=${ErrorCode.PLACEMENT_EVIDENCE_MISSING}`,
     );
@@ -297,11 +408,18 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
     seedEvidence(w);
     const s = services(w);
     expect(
-      await detailsOf(s.supervision.attestAsSupervisor(ENTRY, staffCtx(SUPERVISOR), attestInput(1))),
+      await detailsOf(
+        s.supervision.attestAsSupervisor(
+          ENTRY,
+          staffCtx(SUPERVISOR),
+          attestInput(1),
+        ),
+      ),
     ).toEqual({ required: 2, counted: 1 });
     expect(w.state.attestations).toEqual([]);
 
-    const countWhere = (w.prisma.placement_log_evidence as unknown as Row).count.mock.calls[0][0].where;
+    const countWhere = (w.prisma.placement_log_evidence as unknown as Row).count
+      .mock.calls[0][0].where;
     expect(countWhere).toEqual({
       tenant_id: TENANT,
       organization_id: ORG,
@@ -312,8 +430,16 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
     });
 
     seedEvidence(w, { purpose: 'timestamped_photo' });
-    const row = await s.supervision.attestAsSupervisor(ENTRY, staffCtx(SUPERVISOR), attestInput(1));
-    expect(row).toMatchObject({ kind: 'supervisor', entry_version: 1, signer_id: SUPERVISOR });
+    const row = await s.supervision.attestAsSupervisor(
+      ENTRY,
+      staffCtx(SUPERVISOR),
+      attestInput(1),
+    );
+    expect(row).toMatchObject({
+      kind: 'supervisor',
+      entry_version: 1,
+      signer_id: SUPERVISOR,
+    });
     expect(w.state.attestations).toHaveLength(1);
   });
 
@@ -322,16 +448,26 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
     w.state.obligations[0].min_evidence_items = 5;
     seedEvidence(w);
     const s = services(w);
-    const row = await s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1));
+    const row = await s.learnerAttest.attest(
+      ENTRY,
+      learnerCtx(),
+      attestInput(1),
+    );
     expect(row).toMatchObject({ kind: 'learner', entry_version: 1 });
   });
 
   it('a plan minimum of zero permits attestation without evidence', async () => {
     const w = evidenceWorld(0);
     const s = services(w);
-    const row = await s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1));
+    const row = await s.learnerAttest.attest(
+      ENTRY,
+      learnerCtx(),
+      attestInput(1),
+    );
     expect(row).toMatchObject({ kind: 'learner', entry_version: 1 });
-    expect((w.prisma.placement_log_evidence as unknown as Row).count).not.toHaveBeenCalled();
+    expect(
+      (w.prisma.placement_log_evidence as unknown as Row).count,
+    ).not.toHaveBeenCalled();
   });
 
   it('no recorded start, or a start without a minimum, denies attestation by default', async () => {
@@ -340,15 +476,27 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
     seedEvidence(unstarted);
     seedEvidence(unstarted);
     expect(
-      await codeOf(services(unstarted).supervision.attestAsSupervisor(ENTRY, staffCtx(SUPERVISOR), attestInput(1))),
+      await codeOf(
+        services(unstarted).supervision.attestAsSupervisor(
+          ENTRY,
+          staffCtx(SUPERVISOR),
+          attestInput(1),
+        ),
+      ),
     ).toBe(ErrorCode.PLACEMENT_PLAN_UNCONFIGURED);
     expect(unstarted.state.attestations).toEqual([]);
 
     const unset = evidenceWorld(null);
     seedEvidence(unset);
-    expect(await codeOf(services(unset).learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1)))).toBe(
-      ErrorCode.PLACEMENT_PLAN_UNCONFIGURED,
-    );
+    expect(
+      await codeOf(
+        services(unset).learnerAttest.attest(
+          ENTRY,
+          learnerCtx(),
+          attestInput(1),
+        ),
+      ),
+    ).toBe(ErrorCode.PLACEMENT_PLAN_UNCONFIGURED);
     expect(unset.state.attestations).toEqual([]);
     expect(denials.lines()).toContain(
       `placement authority denied operation=placement.attest.learner code=${ErrorCode.PLACEMENT_PLAN_UNCONFIGURED}`,
@@ -359,9 +507,17 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
     const w = evidenceWorld(1);
     seedEvidence(w);
     const s = services(w);
-    const first = await s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1, 'intent-replay'));
+    const first = await s.learnerAttest.attest(
+      ENTRY,
+      learnerCtx(),
+      attestInput(1, 'intent-replay'),
+    );
     w.state.logEvidence = [];
-    const replay = await s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1, 'intent-replay'));
+    const replay = await s.learnerAttest.attest(
+      ENTRY,
+      learnerCtx(),
+      attestInput(1, 'intent-replay'),
+    );
     expect(replay.id).toBe(first.id);
     expect(w.state.attestations).toHaveLength(1);
   });

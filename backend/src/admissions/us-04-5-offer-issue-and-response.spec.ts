@@ -480,7 +480,12 @@ describe('BPA-ADMISSIONS US-04.5 offer issue and response', () => {
       new AdmissionsSchoolScope(grantsInSchool()),
     );
 
-    const first = await offers.issueOffer(TENANT, DECISION, issueDto(), REGISTRAR);
+    const first = await offers.issueOffer(
+      TENANT,
+      DECISION,
+      issueDto(),
+      REGISTRAR,
+    );
     expect(db.rows('admission_applications')[0].state).toBe('OFFERED');
     const second = await offers.issueOffer(
       TENANT,
@@ -593,9 +598,7 @@ describe('BPA-ADMISSIONS US-04.5 offer issue and response', () => {
   });
 
   it('BP-BLUEPRINT-0198-R01-AC-001: Offer response: Offer responses and capacity release reconcile to one outcome', async () => {
-    const { db, responses, withdrawals } = build(
-      seed(),
-    );
+    const { db, responses, withdrawals } = build(seed());
     const accepted = await responses.respond(
       TENANT,
       OFFER,
@@ -605,7 +608,13 @@ describe('BPA-ADMISSIONS US-04.5 offer issue and response', () => {
     );
     // The acknowledgement is lost; a withdrawal and the expiry sweep race in.
     await expect(
-      withdrawals.withdraw(TENANT, APPLICATION, withdrawDto(), REPRESENTATIVE, NOW),
+      withdrawals.withdraw(
+        TENANT,
+        APPLICATION,
+        withdrawDto(),
+        REPRESENTATIVE,
+        NOW,
+      ),
     ).rejects.toMatchObject({
       code: ErrorCode.ADMISSIONS_WITHDRAWAL_ACCEPTED_ENROLMENT,
     });
@@ -659,9 +668,9 @@ describe('BPA-ADMISSIONS US-04.5 offer issue and response', () => {
     expect(withdrawal.db.rows('admission_applications')[0].state).toBe(
       'OFFERED',
     );
-    expect(
-      withdrawal.db.rows('admission_capacity_reservations')[0].state,
-    ).toBe('RESERVED');
+    expect(withdrawal.db.rows('admission_capacity_reservations')[0].state).toBe(
+      'RESERVED',
+    );
     expect(withdrawal.db.rows('admission_withdrawals')).toHaveLength(0);
     expect(withdrawal.db.rows('admission_outbox')).toHaveLength(0);
   });

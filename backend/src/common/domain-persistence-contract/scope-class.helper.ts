@@ -46,8 +46,10 @@ export const SYSTEM_IDENTITY_EMAIL_STORE_CONTRACTS: readonly ReviewedClosedCatal
   SYSTEM_IDENTITY_EMAIL_TABLES.map((table) => ({
     table,
     scopeClass: 'SYSTEM_IDENTITY_EMAIL',
-    contract: 'docs/architecture/proposals/EMAIL-SYSTEM-EFFECT.md#durable-intent-effect-and-audit',
-    reviewedBy: 'CTO — explicit slice A store-only authorization in worker assignment',
+    contract:
+      'docs/architecture/proposals/EMAIL-SYSTEM-EFFECT.md#durable-intent-effect-and-audit',
+    reviewedBy:
+      'CTO — explicit slice A store-only authorization in worker assignment',
     reviewedOn: '2026-11-22',
   }));
 
@@ -68,7 +70,11 @@ export type ScopeReason =
 export const TENANT_COLUMN = 'tenant_id';
 export const LEAF_ORGANIZATION_COLUMN = 'organization_id';
 
-function finding(table: string, reason: ScopeReason, detail: string): ContractFinding {
+function finding(
+  table: string,
+  reason: ScopeReason,
+  detail: string,
+): ContractFinding {
   return { rule: 'FR-014', subject: table, reason, detail };
 }
 
@@ -102,8 +108,12 @@ export function reviewModelScope(
   const findings: ContractFinding[] = [];
   const closed = CLOSED_CATALOGUE_CLASSES.includes(verdict.scopeClass);
   if (closed) {
-    const contract = [...reviewed, ...SYSTEM_IDENTITY_EMAIL_STORE_CONTRACTS].find(
-      (entry) => entry.table === model.table && entry.scopeClass === verdict.scopeClass,
+    const contract = [
+      ...reviewed,
+      ...SYSTEM_IDENTITY_EMAIL_STORE_CONTRACTS,
+    ].find(
+      (entry) =>
+        entry.table === model.table && entry.scopeClass === verdict.scopeClass,
     );
     if (!contract) {
       findings.push(
@@ -119,17 +129,29 @@ export function reviewModelScope(
 
   if (tenant?.optional) {
     findings.push(
-      finding(model.table, 'NULLABLE_TENANT_ID', 'tenant_id is nullable on a tenant-scoped table'),
+      finding(
+        model.table,
+        'NULLABLE_TENANT_ID',
+        'tenant_id is nullable on a tenant-scoped table',
+      ),
     );
   }
   if (declared === 'SCHOOL' && !leaf) {
     findings.push(
-      finding(model.table, 'SCHOOL_SCOPE_WITHOUT_LEAF_ORGANIZATION', 'declared SCHOOL without organization_id'),
+      finding(
+        model.table,
+        'SCHOOL_SCOPE_WITHOUT_LEAF_ORGANIZATION',
+        'declared SCHOOL without organization_id',
+      ),
     );
   }
   if (declared === 'RESOURCE' && !leaf) {
     findings.push(
-      finding(model.table, 'RESOURCE_SCOPE_WITHOUT_LEAF_ORGANIZATION', 'declared RESOURCE without organization_id'),
+      finding(
+        model.table,
+        'RESOURCE_SCOPE_WITHOUT_LEAF_ORGANIZATION',
+        'declared RESOURCE without organization_id',
+      ),
     );
   }
   if (leaf?.optional) {
@@ -149,8 +171,14 @@ export function reviewSchemaScopes(
   declarations: ReadonlyMap<string, ScopeClassDeclaration>,
   reviewed: readonly ReviewedClosedCatalogueContract[] = REVIEWED_CLOSED_CATALOGUE_CONTRACTS,
 ): ContractFinding[] {
-  return models
-    // A model without @@schema is treated as public (fail closed).
-    .filter((model) => SCOPE_CHECKED_SCHEMAS.includes(model.schema ?? 'public'))
-    .flatMap((model) => reviewModelScope(model, declarations.get(model.table), reviewed));
+  return (
+    models
+      // A model without @@schema is treated as public (fail closed).
+      .filter((model) =>
+        SCOPE_CHECKED_SCHEMAS.includes(model.schema ?? 'public'),
+      )
+      .flatMap((model) =>
+        reviewModelScope(model, declarations.get(model.table), reviewed),
+      )
+  );
 }

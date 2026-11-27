@@ -1318,7 +1318,9 @@ describe('applyPaymentUpdate (R6-20)', () => {
     await expect(
       applyPaymentUpdate(failed as never, T, 'p-1', { status: 'failed' }),
     ).resolves.toEqual({ id: 'p-1', updated: true });
-    expect(incrementCalls(failed.invoices.updateMany).length).toBeGreaterThan(0);
+    expect(incrementCalls(failed.invoices.updateMany).length).toBeGreaterThan(
+      0,
+    );
 
     const restored = makeTx({
       existing: {
@@ -1360,8 +1362,12 @@ describe('applyPaymentUpdate (R6-20)', () => {
       },
     };
     jest.spyOn(installment, 'lockLinkedInstallment').mockResolvedValue(linked);
-    jest.spyOn(installment, 'reverseLinkedInstallment').mockResolvedValue(undefined);
-    jest.spyOn(plans, 'lockAndAssertPaymentPlanRelations').mockResolvedValue(linked.plan);
+    jest
+      .spyOn(installment, 'reverseLinkedInstallment')
+      .mockResolvedValue(undefined);
+    jest
+      .spyOn(plans, 'lockAndAssertPaymentPlanRelations')
+      .mockResolvedValue(linked.plan);
     const tx = makeTx({
       existing: {
         amount: '10.00',
@@ -1408,8 +1414,12 @@ describe('applyPaymentUpdate (R6-20)', () => {
       },
     };
     jest.spyOn(installment, 'lockLinkedInstallment').mockResolvedValue(linked);
-    jest.spyOn(installment, 'restoreLinkedInstallment').mockResolvedValue(undefined);
-    jest.spyOn(plans, 'lockAndAssertPaymentPlanRelations').mockResolvedValue(linked.plan);
+    jest
+      .spyOn(installment, 'restoreLinkedInstallment')
+      .mockResolvedValue(undefined);
+    jest
+      .spyOn(plans, 'lockAndAssertPaymentPlanRelations')
+      .mockResolvedValue(linked.plan);
     const tx = makeTx({
       existing: {
         amount: '10.00',

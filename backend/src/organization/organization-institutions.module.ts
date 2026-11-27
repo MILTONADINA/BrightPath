@@ -31,7 +31,10 @@ import { OrganizationInstitutionPolicyService } from './organization-institution
     OrganizationInstitutionsService,
     OrganizationInstitutionsTaxonomyService,
     OrganizationInstitutionPolicyService,
-    { provide: INSTITUTION_SETUP_GRANTS, useValue: DEFAULT_INSTITUTION_SETUP_GRANTS },
+    {
+      provide: INSTITUTION_SETUP_GRANTS,
+      useValue: DEFAULT_INSTITUTION_SETUP_GRANTS,
+    },
     {
       provide: INSTITUTION_ACTIVATION_SOURCE,
       useValue: DEFAULT_INSTITUTION_ACTIVATION_SOURCE,

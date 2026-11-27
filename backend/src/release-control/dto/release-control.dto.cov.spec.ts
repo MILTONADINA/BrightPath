@@ -1,7 +1,10 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { defaultMetadataStorage } from 'class-transformer/cjs/storage';
-import { ReleaseControlActivateDto, ReleaseControlReceiptQueryDto } from './release-control.dto';
+import {
+  ReleaseControlActivateDto,
+  ReleaseControlReceiptQueryDto,
+} from './release-control.dto';
 
 describe('release control dto thunks', () => {
   it('coerces generation and page limit', () => {
@@ -11,19 +14,28 @@ describe('release control dto thunks', () => {
       expected_prior_generation: '2',
     });
     expect(activate.expected_prior_generation).toBe(2);
-    const page = plainToInstance(ReleaseControlReceiptQueryDto, { limit: '10' });
+    const page = plainToInstance(ReleaseControlReceiptQueryDto, {
+      limit: '10',
+    });
     expect(page.limit).toBe(10);
     expect(
-      defaultMetadataStorage.findTypeMetadata(ReleaseControlActivateDto, 'expected_prior_generation')?.typeFunction({
-        object: activate,
-        property: 'expected_prior_generation',
-      }),
+      defaultMetadataStorage
+        .findTypeMetadata(
+          ReleaseControlActivateDto,
+          'expected_prior_generation',
+        )
+        ?.typeFunction({
+          object: activate,
+          property: 'expected_prior_generation',
+        }),
     ).toBe(Number);
     expect(
-      defaultMetadataStorage.findTypeMetadata(ReleaseControlReceiptQueryDto, 'limit')?.typeFunction({
-        object: page,
-        property: 'limit',
-      }),
+      defaultMetadataStorage
+        .findTypeMetadata(ReleaseControlReceiptQueryDto, 'limit')
+        ?.typeFunction({
+          object: page,
+          property: 'limit',
+        }),
     ).toBe(Number);
   });
 });

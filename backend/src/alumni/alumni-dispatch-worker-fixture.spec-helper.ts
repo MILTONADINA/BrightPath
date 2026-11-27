@@ -28,7 +28,9 @@ function model() {
     groupBy: jest.fn().mockResolvedValue([]),
     findFirst: jest.fn().mockResolvedValue(null),
     findMany: jest.fn().mockResolvedValue([]),
-    createMany: jest.fn(async ({ data }: { data: unknown[] }) => ({ count: data.length })),
+    createMany: jest.fn(async ({ data }: { data: unknown[] }) => ({
+      count: data.length,
+    })),
     updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     count: jest.fn().mockResolvedValue(0),
   };
@@ -69,17 +71,27 @@ export function activeConsent(overrides: Record<string, unknown> = {}) {
  * One queued scope whose rows are read twice (principal derivation, then the
  * batch) and then the queue is empty, so a run performs exactly one batch.
  */
-export function setup(rows: unknown[], portOverrides: Partial<AlumniJobsCommunityPorts> = {}) {
-  const models = {} as Record<(typeof MODELS)[number], ReturnType<typeof model>>;
+export function setup(
+  rows: unknown[],
+  portOverrides: Partial<AlumniJobsCommunityPorts> = {},
+) {
+  const models = {} as Record<
+    (typeof MODELS)[number],
+    ReturnType<typeof model>
+  >;
   for (const m of MODELS) models[m] = model();
   models.alumni_newsletter_dispatches.groupBy.mockResolvedValue(
-    rows.length ? [{ tenant_id: T, organization_id: ORG, _min: { enqueued_at: NOW } }] : [],
+    rows.length
+      ? [{ tenant_id: T, organization_id: ORG, _min: { enqueued_at: NOW } }]
+      : [],
   );
   models.alumni_newsletter_dispatches.findMany
     .mockResolvedValueOnce(rows)
     .mockResolvedValueOnce(rows)
     .mockResolvedValue([]);
-  models.alumni_newsletters.findMany.mockResolvedValue([{ id: NEWSLETTER, approved_by_user_id: APPROVER }]);
+  models.alumni_newsletters.findMany.mockResolvedValue([
+    { id: NEWSLETTER, approved_by_user_id: APPROVER },
+  ]);
   models.alumni_newsletters.findFirst.mockResolvedValue({ status: 'APPROVED' });
   models.alumni_purpose_consents.findFirst.mockResolvedValue(activeConsent());
   // Never-quiet policy (start == end) in the school zone.
@@ -90,7 +102,9 @@ export function setup(rows: unknown[], portOverrides: Partial<AlumniJobsCommunit
   });
   const prisma = {
     ...models,
-    $transaction: jest.fn(async (cb: (tx: unknown) => unknown): Promise<unknown> => cb(models)),
+    $transaction: jest.fn(
+      async (cb: (tx: unknown) => unknown): Promise<unknown> => cb(models),
+    ),
   };
   const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
   const deliver = jest.fn(async () => 'SENT' as const);
@@ -102,15 +116,23 @@ export function setup(rows: unknown[], portOverrides: Partial<AlumniJobsCommunit
     deliver,
     ...portOverrides,
   };
-  const worker = new AlumniDispatchWorker(prisma as never, audit as never, ports);
+  const worker = new AlumniDispatchWorker(
+    prisma as never,
+    audit as never,
+    ports,
+  );
   const run = () => worker.run({}, () => NOW);
   return { prisma, models, audit, deliver, providerApproved, worker, run };
 }
 
 /** Every scoped dispatch/lease query must carry both tenant and leaf predicates. */
 export function expectScoped(mockFn: jest.Mock): void {
-  for (const [arg] of mockFn.mock.calls as Array<[{ where?: Record<string, unknown> }]>) {
+  for (const [arg] of mockFn.mock.calls as Array<
+    [{ where?: Record<string, unknown> }]
+  >) {
     expect(arg?.where).toBeDefined();
-    expect(arg.where).toEqual(expect.objectContaining({ tenant_id: T, organization_id: ORG }));
+    expect(arg.where).toEqual(
+      expect.objectContaining({ tenant_id: T, organization_id: ORG }),
+    );
   }
 }

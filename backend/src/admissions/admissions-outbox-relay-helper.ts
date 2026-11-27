@@ -129,7 +129,9 @@ export async function composeNoticeFor(
 export async function recordAttemptInTx(
   tx: Pick<
     Prisma.TransactionClient,
-    'admission_notice_delivery_attempts' | 'admission_outbox' | 'admission_decisions'
+    | 'admission_notice_delivery_attempts'
+    | 'admission_outbox'
+    | 'admission_decisions'
   >,
   row: RelayRow,
   attemptNo: number,
@@ -166,9 +168,16 @@ export async function recordAttemptInTx(
       delivered_at: overall === 'DELIVERED' ? now : null,
     },
   });
-  if (row.aggregate_type === 'AdmissionDecision' && overall !== 'INDETERMINATE') {
+  if (
+    row.aggregate_type === 'AdmissionDecision' &&
+    overall !== 'INDETERMINATE'
+  ) {
     await tx.admission_decisions.updateMany({
-      where: { ...scope, id: row.aggregate_id, notice_state: { not: 'DELIVERED' } },
+      where: {
+        ...scope,
+        id: row.aggregate_id,
+        notice_state: { not: 'DELIVERED' },
+      },
       data: { notice_state: overall },
     });
   }

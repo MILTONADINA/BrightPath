@@ -3,6 +3,8 @@ import { ProviderDataExchangeListQueryDto } from './provider-data-exchange-list.
 
 describe('ProviderDataExchangeListQueryDto', () => {
   it('coerces limit', () => {
-    expect(plainToInstance(ProviderDataExchangeListQueryDto, { limit: '15' }).limit).toBe(15);
+    expect(
+      plainToInstance(ProviderDataExchangeListQueryDto, { limit: '15' }).limit,
+    ).toBe(15);
   });
 });

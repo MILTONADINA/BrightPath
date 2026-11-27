@@ -42,10 +42,14 @@ function makeDeps() {
     alumni: { findFirst: jest.fn(async () => ({ student_id: 'stu-1' })) },
     alumni_identity_bindings: {
       // The offering alumnus is bound to principal "alumnus-principal".
-      findFirst: jest.fn(async ({ where }) => (where.principal_id === 'alumnus-principal' ? { id: 'b-1' } : null)),
+      findFirst: jest.fn(async ({ where }) =>
+        where.principal_id === 'alumnus-principal' ? { id: 'b-1' } : null,
+      ),
     },
     alumni_service_acceptances: {
-      findFirst: jest.fn(async ({ where }) => (where.intent_id ? null : acceptances[0] ?? null)),
+      findFirst: jest.fn(async ({ where }) =>
+        where.intent_id ? null : (acceptances[0] ?? null),
+      ),
       create: jest.fn(async ({ data }) => {
         const row = { id: 'acc-1', ...data };
         acceptances.push(row);
@@ -53,7 +57,9 @@ function makeDeps() {
       }),
     },
     alumni_service_schedules: {
-      findFirst: jest.fn(async ({ where }) => (where.intent_id ? null : schedules[0] ?? null)),
+      findFirst: jest.fn(async ({ where }) =>
+        where.intent_id ? null : (schedules[0] ?? null),
+      ),
       create: jest.fn(async ({ data }) => {
         const row = { id: 'sch-1', ...data };
         schedules.push(row);
@@ -74,40 +80,102 @@ describe('feature 48 non-financial contribution lifecycle', () => {
   it('FR-007 US-48.4 a conflicted or unauthorized actor cannot accept; a missed session stays incomplete', async () => {
     const { family, deps } = makeDeps();
     expect(
-      await codeOf(acceptServiceOffer(deps, actor('alumnus-principal', 'alumni.contribution.accept'), 'fam-1', { intent_id: 'intent-a1' })),
+      await codeOf(
+        acceptServiceOffer(
+          deps,
+          actor('alumnus-principal', 'alumni.contribution.accept'),
+          'fam-1',
+          { intent_id: 'intent-a1' },
+        ),
+      ),
     ).toBe(ErrorCode.ALUMNI_CONTRIBUTION_ACTOR_CONFLICTED);
     expect(
-      await codeOf(acceptServiceOffer(deps, actor('reviewer', 'alumni.contribution.schedule'), 'fam-1', { intent_id: 'intent-a2' })),
+      await codeOf(
+        acceptServiceOffer(
+          deps,
+          actor('reviewer', 'alumni.contribution.schedule'),
+          'fam-1',
+          { intent_id: 'intent-a2' },
+        ),
+      ),
     ).toBe(ErrorCode.ALUMNI_CAPABILITY_MISSING);
 
     await expect(
-      acceptServiceOffer(deps, actor('reviewer', 'alumni.contribution.accept'), 'fam-1', { intent_id: 'intent-a3' }),
+      acceptServiceOffer(
+        deps,
+        actor('reviewer', 'alumni.contribution.accept'),
+        'fam-1',
+        { intent_id: 'intent-a3' },
+      ),
     ).resolves.toEqual({ id: 'acc-1', state: 'ACCEPTED' });
     expect(family.state).toBe('OFFERED');
 
     await expect(
-      scheduleServiceOffer(deps, actor('scheduler', 'alumni.contribution.schedule'), 'fam-1', { intent_id: 'intent-s1', scheduled_at: SCHEDULED_AT.toISOString() }),
+      scheduleServiceOffer(
+        deps,
+        actor('scheduler', 'alumni.contribution.schedule'),
+        'fam-1',
+        { intent_id: 'intent-s1', scheduled_at: SCHEDULED_AT.toISOString() },
+      ),
     ).resolves.toEqual({ id: 'sch-1', state: 'SCHEDULED' });
 
     const missed = await completeServiceOffer(
       deps,
       actor('verifier', 'alumni.contribution.verify'),
       'fam-1',
-      { intent_id: 'intent-c1', evidence_ref: 'attendance-sheet-7', outcome: 'MISSED' },
+      {
+        intent_id: 'intent-c1',
+        evidence_ref: 'attendance-sheet-7',
+        outcome: 'MISSED',
+      },
       new Date(SCHEDULED_AT.getTime() + 3_600_000),
     );
-    expect(missed).toEqual({ id: 'ev-1', state: 'SCHEDULED', indeterminate_age_seconds: 3600 });
+    expect(missed).toEqual({
+      id: 'ev-1',
+      state: 'SCHEDULED',
+      indeterminate_age_seconds: 3600,
+    });
     expect(family.state).toBe('SCHEDULED');
   });
 
   it('FR-007 only independently evidenced performance completes, and never by the offering alumnus', async () => {
     const { family, deps } = makeDeps();
-    await acceptServiceOffer(deps, actor('reviewer', 'alumni.contribution.accept'), 'fam-1', { intent_id: 'intent-a4' });
-    await scheduleServiceOffer(deps, actor('scheduler', 'alumni.contribution.schedule'), 'fam-1', { intent_id: 'intent-s2', scheduled_at: SCHEDULED_AT.toISOString() });
+    await acceptServiceOffer(
+      deps,
+      actor('reviewer', 'alumni.contribution.accept'),
+      'fam-1',
+      { intent_id: 'intent-a4' },
+    );
+    await scheduleServiceOffer(
+      deps,
+      actor('scheduler', 'alumni.contribution.schedule'),
+      'fam-1',
+      { intent_id: 'intent-s2', scheduled_at: SCHEDULED_AT.toISOString() },
+    );
     expect(
-      await codeOf(completeServiceOffer(deps, actor('alumnus-principal', 'alumni.contribution.verify'), 'fam-1', { intent_id: 'intent-c2', evidence_ref: 'self', outcome: 'PERFORMED' })),
+      await codeOf(
+        completeServiceOffer(
+          deps,
+          actor('alumnus-principal', 'alumni.contribution.verify'),
+          'fam-1',
+          {
+            intent_id: 'intent-c2',
+            evidence_ref: 'self',
+            outcome: 'PERFORMED',
+          },
+        ),
+      ),
     ).toBe(ErrorCode.ALUMNI_CONTRIBUTION_ACTOR_CONFLICTED);
-    const done = await completeServiceOffer(deps, actor('verifier', 'alumni.contribution.verify'), 'fam-1', { intent_id: 'intent-c3', evidence_ref: 'mentor-log-3', outcome: 'PERFORMED' });
+    const done = await completeServiceOffer(
+      deps,
+      actor('verifier', 'alumni.contribution.verify'),
+      'fam-1',
+      {
+        intent_id: 'intent-c3',
+        evidence_ref: 'mentor-log-3',
+        outcome: 'PERFORMED',
+      },
+    );
     expect(done.state).toBe('COMPLETED_EVIDENCED');
     expect(family.state).toBe('COMPLETED_EVIDENCED');
   });
@@ -115,7 +183,14 @@ describe('feature 48 non-financial contribution lifecycle', () => {
   it('FR-007 scheduling without an acceptance is refused', async () => {
     const { deps } = makeDeps();
     expect(
-      await codeOf(scheduleServiceOffer(deps, actor('scheduler', 'alumni.contribution.schedule'), 'fam-1', { intent_id: 'intent-s3', scheduled_at: SCHEDULED_AT.toISOString() })),
+      await codeOf(
+        scheduleServiceOffer(
+          deps,
+          actor('scheduler', 'alumni.contribution.schedule'),
+          'fam-1',
+          { intent_id: 'intent-s3', scheduled_at: SCHEDULED_AT.toISOString() },
+        ),
+      ),
     ).toBe(ErrorCode.ALUMNI_VERSION_STALE);
   });
 });
@@ -125,35 +200,120 @@ describe('feature 48 intent replay', () => {
 
   it('replays the same accept/schedule/complete intent without writing, and refuses a reused one', async () => {
     const { prisma, deps } = makeDeps();
-    prisma.alumni_service_acceptances.findFirst.mockImplementation(async () => ({ id: 'acc-9', contribution_family_id: 'fam-1', accepted_by: 'reviewer' }));
+    prisma.alumni_service_acceptances.findFirst.mockImplementation(
+      async () => ({
+        id: 'acc-9',
+        contribution_family_id: 'fam-1',
+        accepted_by: 'reviewer',
+      }),
+    );
     const acc = actor('reviewer', 'alumni.contribution.accept');
-    await expect(acceptServiceOffer(deps, acc, 'fam-1', { intent_id: 'i' })).resolves.toEqual({ id: 'acc-9', state: 'ACCEPTED' });
-    expect(await codeOf(acceptServiceOffer(deps, acc, 'fam-2', { intent_id: 'i' }))).toBe(ErrorCode.ALUMNI_INTENT_REUSED);
+    await expect(
+      acceptServiceOffer(deps, acc, 'fam-1', { intent_id: 'i' }),
+    ).resolves.toEqual({ id: 'acc-9', state: 'ACCEPTED' });
+    expect(
+      await codeOf(acceptServiceOffer(deps, acc, 'fam-2', { intent_id: 'i' })),
+    ).toBe(ErrorCode.ALUMNI_INTENT_REUSED);
     expect(prisma.alumni_service_acceptances.create).not.toHaveBeenCalled();
 
-    prisma.alumni_service_schedules.findFirst.mockImplementation(async () => ({ id: 'sch-9', contribution_family_id: 'fam-1', scheduled_at: SCHEDULED_AT }));
+    prisma.alumni_service_schedules.findFirst.mockImplementation(async () => ({
+      id: 'sch-9',
+      contribution_family_id: 'fam-1',
+      scheduled_at: SCHEDULED_AT,
+    }));
     const sch = actor('scheduler', 'alumni.contribution.schedule');
-    await expect(scheduleServiceOffer(deps, sch, 'fam-1', { intent_id: 'j', scheduled_at: scheduledAt })).resolves.toEqual({ id: 'sch-9', state: 'SCHEDULED' });
-    expect(await codeOf(scheduleServiceOffer(deps, sch, 'fam-1', { intent_id: 'j', scheduled_at: '2027-01-01T00:00:00Z' }))).toBe(ErrorCode.ALUMNI_INTENT_REUSED);
+    await expect(
+      scheduleServiceOffer(deps, sch, 'fam-1', {
+        intent_id: 'j',
+        scheduled_at: scheduledAt,
+      }),
+    ).resolves.toEqual({ id: 'sch-9', state: 'SCHEDULED' });
+    expect(
+      await codeOf(
+        scheduleServiceOffer(deps, sch, 'fam-1', {
+          intent_id: 'j',
+          scheduled_at: '2027-01-01T00:00:00Z',
+        }),
+      ),
+    ).toBe(ErrorCode.ALUMNI_INTENT_REUSED);
     expect(prisma.alumni_service_schedules.create).not.toHaveBeenCalled();
 
     const ver = actor('verifier', 'alumni.contribution.verify');
-    prisma.alumni_service_completion_evidence.findFirst.mockImplementation(async () => ({ id: 'ev-9', contribution_family_id: 'fam-1', evidence_ref: 'e', outcome: 'PERFORMED' }) as never);
-    await expect(completeServiceOffer(deps, ver, 'fam-1', { intent_id: 'k', evidence_ref: 'e', outcome: 'PERFORMED' }))
-      .resolves.toEqual({ id: 'ev-9', state: 'COMPLETED_EVIDENCED', indeterminate_age_seconds: null });
-    prisma.alumni_service_completion_evidence.findFirst.mockImplementation(async () => ({ id: 'ev-8', contribution_family_id: 'fam-1', evidence_ref: 'e', outcome: 'MISSED' }) as never);
-    await expect(completeServiceOffer(deps, ver, 'fam-1', { intent_id: 'k', evidence_ref: 'e', outcome: 'MISSED' }))
-      .resolves.toEqual({ id: 'ev-8', state: 'SCHEDULED', indeterminate_age_seconds: null });
-    expect(await codeOf(completeServiceOffer(deps, ver, 'fam-1', { intent_id: 'k', evidence_ref: 'other', outcome: 'MISSED' }))).toBe(ErrorCode.ALUMNI_INTENT_REUSED);
-    expect(prisma.alumni_service_completion_evidence.create).not.toHaveBeenCalled();
+    prisma.alumni_service_completion_evidence.findFirst.mockImplementation(
+      async () =>
+        ({
+          id: 'ev-9',
+          contribution_family_id: 'fam-1',
+          evidence_ref: 'e',
+          outcome: 'PERFORMED',
+        }) as never,
+    );
+    await expect(
+      completeServiceOffer(deps, ver, 'fam-1', {
+        intent_id: 'k',
+        evidence_ref: 'e',
+        outcome: 'PERFORMED',
+      }),
+    ).resolves.toEqual({
+      id: 'ev-9',
+      state: 'COMPLETED_EVIDENCED',
+      indeterminate_age_seconds: null,
+    });
+    prisma.alumni_service_completion_evidence.findFirst.mockImplementation(
+      async () =>
+        ({
+          id: 'ev-8',
+          contribution_family_id: 'fam-1',
+          evidence_ref: 'e',
+          outcome: 'MISSED',
+        }) as never,
+    );
+    await expect(
+      completeServiceOffer(deps, ver, 'fam-1', {
+        intent_id: 'k',
+        evidence_ref: 'e',
+        outcome: 'MISSED',
+      }),
+    ).resolves.toEqual({
+      id: 'ev-8',
+      state: 'SCHEDULED',
+      indeterminate_age_seconds: null,
+    });
+    expect(
+      await codeOf(
+        completeServiceOffer(deps, ver, 'fam-1', {
+          intent_id: 'k',
+          evidence_ref: 'other',
+          outcome: 'MISSED',
+        }),
+      ),
+    ).toBe(ErrorCode.ALUMNI_INTENT_REUSED);
+    expect(
+      prisma.alumni_service_completion_evidence.create,
+    ).not.toHaveBeenCalled();
   });
 
   it('refuses scheduling when the family moved concurrently', async () => {
     const { prisma, deps } = makeDeps();
-    await acceptServiceOffer(deps, actor('reviewer', 'alumni.contribution.accept'), 'fam-1', { intent_id: 'a' });
-    prisma.alumni_contribution_families.updateMany.mockResolvedValueOnce({ count: 0 });
-    expect(await codeOf(scheduleServiceOffer(deps, actor('s', 'alumni.contribution.schedule'), 'fam-1', { intent_id: 'b', scheduled_at: scheduledAt })))
-      .toBe(ErrorCode.ALUMNI_VERSION_STALE);
+    await acceptServiceOffer(
+      deps,
+      actor('reviewer', 'alumni.contribution.accept'),
+      'fam-1',
+      { intent_id: 'a' },
+    );
+    prisma.alumni_contribution_families.updateMany.mockResolvedValueOnce({
+      count: 0,
+    });
+    expect(
+      await codeOf(
+        scheduleServiceOffer(
+          deps,
+          actor('s', 'alumni.contribution.schedule'),
+          'fam-1',
+          { intent_id: 'b', scheduled_at: scheduledAt },
+        ),
+      ),
+    ).toBe(ErrorCode.ALUMNI_VERSION_STALE);
     expect(prisma.alumni_service_schedules.create).not.toHaveBeenCalled();
   });
 });
@@ -161,10 +321,28 @@ describe('feature 48 intent replay', () => {
 describe('feature 48 engagement scope and CAS edges', () => {
   it('an engagement family outside the actor scope is not found', async () => {
     const { prisma, deps } = makeDeps();
-    prisma.alumni_contribution_families.findFirst.mockResolvedValue(null as never);
-    expect(await codeOf(acceptServiceOffer(deps, actor('reviewer', 'alumni.contribution.accept'), 'fam-x', { intent_id: 'n1' }))).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+    prisma.alumni_contribution_families.findFirst.mockResolvedValue(
+      null as never,
+    );
+    expect(
+      await codeOf(
+        acceptServiceOffer(
+          deps,
+          actor('reviewer', 'alumni.contribution.accept'),
+          'fam-x',
+          { intent_id: 'n1' },
+        ),
+      ),
+    ).toBe(ErrorCode.RESOURCE_NOT_FOUND);
     expect(prisma.alumni_contribution_families.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tenant_id: T, leaf_organization_id: ORG, id: 'fam-x', family: 'engagement' }) }),
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: T,
+          leaf_organization_id: ORG,
+          id: 'fam-x',
+          family: 'engagement',
+        }),
+      }),
     );
   });
 
@@ -172,18 +350,42 @@ describe('feature 48 engagement scope and CAS edges', () => {
     const { prisma, deps } = makeDeps();
     prisma.alumni.findFirst.mockResolvedValue(null as never);
     await expect(
-      acceptServiceOffer(deps, actor('alumnus-principal', 'alumni.contribution.accept'), 'fam-1', { intent_id: 'n2' }),
+      acceptServiceOffer(
+        deps,
+        actor('alumnus-principal', 'alumni.contribution.accept'),
+        'fam-1',
+        { intent_id: 'n2' },
+      ),
     ).resolves.toEqual({ id: 'acc-1', state: 'ACCEPTED' });
     expect(prisma.alumni_identity_bindings.findFirst).not.toHaveBeenCalled();
   });
 
   it('a lost state CAS while completing a performed session is a stale-version refusal', async () => {
     const { prisma, deps } = makeDeps();
-    await acceptServiceOffer(deps, actor('reviewer', 'alumni.contribution.accept'), 'fam-1', { intent_id: 'c-a' });
-    await scheduleServiceOffer(deps, actor('scheduler', 'alumni.contribution.schedule'), 'fam-1', { intent_id: 'c-s', scheduled_at: SCHEDULED_AT.toISOString() });
-    prisma.alumni_contribution_families.updateMany.mockResolvedValueOnce({ count: 0 } as never);
+    await acceptServiceOffer(
+      deps,
+      actor('reviewer', 'alumni.contribution.accept'),
+      'fam-1',
+      { intent_id: 'c-a' },
+    );
+    await scheduleServiceOffer(
+      deps,
+      actor('scheduler', 'alumni.contribution.schedule'),
+      'fam-1',
+      { intent_id: 'c-s', scheduled_at: SCHEDULED_AT.toISOString() },
+    );
+    prisma.alumni_contribution_families.updateMany.mockResolvedValueOnce({
+      count: 0,
+    } as never);
     expect(
-      await codeOf(completeServiceOffer(deps, actor('verifier', 'alumni.contribution.verify'), 'fam-1', { intent_id: 'c-c', evidence_ref: 'log', outcome: 'PERFORMED' })),
+      await codeOf(
+        completeServiceOffer(
+          deps,
+          actor('verifier', 'alumni.contribution.verify'),
+          'fam-1',
+          { intent_id: 'c-c', evidence_ref: 'log', outcome: 'PERFORMED' },
+        ),
+      ),
     ).toBe(ErrorCode.ALUMNI_VERSION_STALE);
   });
 });

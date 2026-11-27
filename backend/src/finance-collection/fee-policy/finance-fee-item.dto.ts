@@ -65,7 +65,10 @@ export class FinanceFeeItemTermsDto {
 
 /** Create the first version of one fee item under an exact scope. */
 export class FinanceFeeItemCreateDto extends FinanceFeeItemTermsDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (ZERO_OR_ONE)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (ZERO_OR_ONE)',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -101,11 +104,18 @@ export class FinanceFeeItemCreateDto extends FinanceFeeItemTermsDto {
 
 /** Supersede the current version: compare-and-set on `expected_version`. */
 export class FinanceFeeItemSupersedeDto extends FinanceFeeItemTermsDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (ZERO_OR_ONE)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (ZERO_OR_ONE)',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the caller last read' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Version the caller last read',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -152,7 +162,10 @@ export class FinanceFeeItemListQueryDto {
   @IsIn(FINANCE_FEE_ITEM_STATUSES)
   status?: FinanceFeeItemStatus;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Opaque cursor (last id)' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Opaque cursor (last id)',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;

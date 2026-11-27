@@ -35,23 +35,37 @@ function hearing(id: string, day: number) {
   };
 }
 
-function build(grants: unknown[], caseRow: unknown = undefined, hearings: unknown[] = []) {
+function build(
+  grants: unknown[],
+  caseRow: unknown = undefined,
+  hearings: unknown[] = [],
+) {
   const prisma = {
     user_roles: {
-      findMany: jest.fn().mockResolvedValue([{ role: UserRole.ADMIN, organization_id: SCHOOL }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: UserRole.ADMIN, organization_id: SCHOOL }]),
     },
     conduct_purpose_grants: { findMany: jest.fn().mockResolvedValue(grants) },
     behavior_incidents: {
-      findFirst: jest.fn().mockResolvedValue(
-        caseRow === undefined
-          ? { id: CASE_ID, witnesses: 'Intake witness note', students: { organization_id: SCHOOL } }
-          : caseRow,
-      ),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(
+          caseRow === undefined
+            ? {
+                id: CASE_ID,
+                witnesses: 'Intake witness note',
+                students: { organization_id: SCHOOL },
+              }
+            : caseRow,
+        ),
     },
     disciplinary_hearings: { findMany: jest.fn().mockResolvedValue(hearings) },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
-  const service = new ConductWitnessStatementService(prisma as unknown as PrismaService);
+  const service = new ConductWitnessStatementService(
+    prisma as unknown as PrismaService,
+  );
   return { prisma, service };
 }
 
@@ -72,9 +86,17 @@ describe('FR-005 witness statements purpose partition', () => {
   });
 
   it('denies a wrong-purpose request and logs only a hashed case reference', async () => {
-    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
     const { prisma, service } = build([grant('allegation')]);
-    const attempt = service.listWitnessStatements(TENANT, PRINCIPAL, CASE_ID, {}, NOW);
+    const attempt = service.listWitnessStatements(
+      TENANT,
+      PRINCIPAL,
+      CASE_ID,
+      {},
+      NOW,
+    );
     await expect(attempt).rejects.toBeInstanceOf(ForbiddenException);
     await expect(attempt).rejects.toMatchObject({
       response: { code: 'PURPOSE_NOT_GRANTED' },
@@ -88,12 +110,16 @@ describe('FR-005 witness statements purpose partition', () => {
   });
 
   it('discloses witness statements to the exact witness grant, scoped and audited', async () => {
-    const { prisma, service } = build(
-      [grant('witness')],
-      undefined,
-      [hearing('00000000-0000-4000-8000-0000000000d1', 3)],
+    const { prisma, service } = build([grant('witness')], undefined, [
+      hearing('00000000-0000-4000-8000-0000000000d1', 3),
+    ]);
+    const page = await service.listWitnessStatements(
+      TENANT,
+      PRINCIPAL,
+      CASE_ID,
+      {},
+      NOW,
     );
-    const page = await service.listWitnessStatements(TENANT, PRINCIPAL, CASE_ID, {}, NOW);
     expect(page.case_id).toBe(CASE_ID);
     expect(page.incident_witnesses).toBe('Intake witness note');
     expect(page.items[0]).toEqual({
@@ -126,7 +152,13 @@ describe('FR-005 witness statements purpose partition', () => {
       hearing('00000000-0000-4000-8000-0000000000d2', 4),
     ];
     const { service } = build([grant('witness')], undefined, rows);
-    const first = await service.listWitnessStatements(TENANT, PRINCIPAL, CASE_ID, { limit: 1 }, NOW);
+    const first = await service.listWitnessStatements(
+      TENANT,
+      PRINCIPAL,
+      CASE_ID,
+      { limit: 1 },
+      NOW,
+    );
     expect(first.items).toHaveLength(1);
     expect(first.next_cursor).toEqual(expect.any(String));
     const second = await service.listWitnessStatements(

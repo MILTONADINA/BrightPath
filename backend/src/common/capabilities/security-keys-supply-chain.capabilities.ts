@@ -14,7 +14,8 @@ export const SECURITY_KEYS_CAPABILITIES = [
   'security.keys.rotate.approve',
   'security.release_evidence.read',
 ] as const;
-export type SecurityKeysCapability = (typeof SECURITY_KEYS_CAPABILITIES)[number];
+export type SecurityKeysCapability =
+  (typeof SECURITY_KEYS_CAPABILITIES)[number];
 
 /**
  * Principal ids (platform operator user ids) granted each capability. Empty

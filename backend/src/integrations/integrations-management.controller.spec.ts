@@ -24,7 +24,10 @@ import {
 import { LMS_VIDEO_PROVIDER_OPERATIONS as V72_OPS } from '../common/capabilities/lms-video-provider.capabilities';
 import { LmsVideoProviderController } from './lms-video-provider.controller';
 import { LmsVideoProviderProfileService } from './lms-video-provider-profile.service';
-import { LmsVideoCapabilityGuard, type LmsVideoRequest } from './lms-video-provider.helper';
+import {
+  LmsVideoCapabilityGuard,
+  type LmsVideoRequest,
+} from './lms-video-provider.helper';
 import { LmsVideoLessonsController } from '../lms/video/lms-video-lessons.controller';
 import { LmsVideoOperationGuard } from '../lms/video/lms-video-lessons.helper';
 import {
@@ -88,7 +91,10 @@ import {
   assertPublicDestination,
   runVerificationCeremony,
 } from './integrations-webhooks-ceremony.helper';
-import { pinnedLookup, resolveAndVet } from '../queues/provider-webhook-delivery.helper';
+import {
+  pinnedLookup,
+  resolveAndVet,
+} from '../queues/provider-webhook-delivery.helper';
 import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
 import { budgetCounterStore } from '../common/abuse-budget/abuse-budget.spec-helper';
 import { ProductionSignalService } from '../audit/production-signal.service';
@@ -214,7 +220,9 @@ describe('IntegrationsManagementController', () => {
         // Nothing is advertised until a capability is ENABLED (ADR-007).
         advertised_operations: [],
       });
-      expect(prisma.integration_provider_decisions.findMany).toHaveBeenCalledWith(
+      expect(
+        prisma.integration_provider_decisions.findMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
             AND: [
@@ -429,7 +437,9 @@ describe('IntegrationsManagementController', () => {
         req,
       );
 
-      expect(prisma.integration_provider_decisions.updateMany).toHaveBeenCalledWith(
+      expect(
+        prisma.integration_provider_decisions.updateMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             tenant_id: 't1',
@@ -564,8 +574,12 @@ describe('IntegrationsManagementController', () => {
     const url = 'https://hooks.example.org/in?token=private';
     const secret = `bpwhsec_${Buffer.alloc(32, 3).toString('base64')}`;
     const now = new Date('2026-11-10T00:00:00Z');
-    const publicResolver = jest.fn(async () => [{ address: '93.184.216.34', family: 4 }]);
-    const metadataResolver = jest.fn(async () => [{ address: '169.254.169.254', family: 4 }]);
+    const publicResolver = jest.fn(async () => [
+      { address: '93.184.216.34', family: 4 },
+    ]);
+    const metadataResolver = jest.fn(async () => [
+      { address: '169.254.169.254', family: 4 },
+    ]);
 
     // Redirect: the destination answers 302; exactly one pinned POST is made
     // and the Location is never followed; the ceremony fails by class only.
@@ -585,7 +599,9 @@ describe('IntegrationsManagementController', () => {
     });
     expect(redirected).toEqual({ verified: false, reasonClass: '3xx' });
     expect(redirectPost).toHaveBeenCalledTimes(1);
-    const sent = (redirectPost.mock.calls[0] as unknown as [Record<string, unknown>])[0];
+    const sent = (
+      redirectPost.mock.calls[0] as unknown as [Record<string, unknown>]
+    )[0];
     expect(sent.vettedAddress).toBe('93.184.216.34');
     expect(sent.family).toBe(4);
     expect(isRedirectStatus(302)).toBe(true);
@@ -615,7 +631,10 @@ describe('IntegrationsManagementController', () => {
       post: metadataPost,
       now,
     });
-    expect(denied).toEqual({ verified: false, reasonClass: 'non_public_address' });
+    expect(denied).toEqual({
+      verified: false,
+      reasonClass: 'non_public_address',
+    });
     expect(metadataPost).not.toHaveBeenCalled();
 
     // A destination vetted public earlier that rebinds is classed `rebinding`.
@@ -626,13 +645,18 @@ describe('IntegrationsManagementController', () => {
 
     // Registration refuses a metadata destination, by name or by literal,
     // with the registered code and no reason echoed.
-    await expect(assertPublicDestination(url, metadataResolver)).rejects.toBeInstanceOf(
-      DomainException,
-    );
     await expect(
-      assertPublicDestination('https://169.254.169.254/latest/meta-data', publicResolver),
+      assertPublicDestination(url, metadataResolver),
     ).rejects.toBeInstanceOf(DomainException);
-    await expect(assertPublicDestination(url, publicResolver)).resolves.toBeUndefined();
+    await expect(
+      assertPublicDestination(
+        'https://169.254.169.254/latest/meta-data',
+        publicResolver,
+      ),
+    ).rejects.toBeInstanceOf(DomainException);
+    await expect(
+      assertPublicDestination(url, publicResolver),
+    ).resolves.toBeUndefined();
   });
 });
 
@@ -691,7 +715,9 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
       kill_switch_tripped: false,
     }));
     const prisma = {
-      lms_video_provider_profiles: { findMany: jest.fn().mockResolvedValue(sdkOnlyRows) },
+      lms_video_provider_profiles: {
+        findMany: jest.fn().mockResolvedValue(sdkOnlyRows),
+      },
       user_roles: {
         findMany: jest.fn().mockResolvedValue([
           { role: 'admin', organization_id: V72_ORG },
@@ -712,7 +738,11 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
     expect(
       await v72Code(() =>
         guard.canActivate(
-          v72Context(LmsVideoProviderController.prototype.profile, LmsVideoProviderController, request),
+          v72Context(
+            LmsVideoProviderController.prototype.profile,
+            LmsVideoProviderController,
+            request,
+          ),
         ),
       ),
     ).toBe(ErrorCode.LMS_VIDEO_CAPABILITY_NOT_GRANTED);
@@ -731,13 +761,26 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
     };
     const view = await controller.profile(request, {});
     expect(view.organization_id).toBe(V72_ORG);
-    expect(view.operations.map((o) => o.operation)).toEqual([...VIDEO_OPERATIONS]);
+    expect(view.operations.map((o) => o.operation)).toEqual([
+      ...VIDEO_OPERATIONS,
+    ]);
     for (const op of view.operations) {
       expect(op.enabled).toBe(false);
-      expect(op.missing).toEqual(['release_profile', 'account', 'privacy', 'accessibility']);
+      expect(op.missing).toEqual([
+        'release_profile',
+        'account',
+        'privacy',
+        'accessibility',
+      ]);
       expect(op.present).toEqual(
         VIDEO_APPROVAL_INPUTS.filter(
-          (i) => !['release_profile', 'account', 'privacy', 'accessibility'].includes(i),
+          (i) =>
+            ![
+              'release_profile',
+              'account',
+              'privacy',
+              'accessibility',
+            ].includes(i),
         ),
       );
     }
@@ -752,7 +795,9 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
     ]) {
       expect(
         await v72Code(() =>
-          operationGuard.canActivate(v72Context(handler, LmsVideoLessonsController, { headers: {} })),
+          operationGuard.canActivate(
+            v72Context(handler, LmsVideoLessonsController, { headers: {} }),
+          ),
         ),
       ).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
     }
@@ -767,9 +812,13 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
     );
     expect(
       await v72Code(() =>
-        recordings.start({ tenantId: V72_TENANT, actorId: V72_USER }, V72_LESSON, {
-          intent_id: '66666666-6666-4666-8666-666666666666',
-        }),
+        recordings.start(
+          { tenantId: V72_TENANT, actorId: V72_USER },
+          V72_LESSON,
+          {
+            intent_id: '66666666-6666-4666-8666-666666666666',
+          },
+        ),
       ),
     ).toBe(ErrorCode.LMS_VIDEO_RECORDING_NOT_AUTHORIZED);
     expect(prisma.lms_lessons.findFirst).not.toHaveBeenCalled();

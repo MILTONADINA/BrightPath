@@ -87,21 +87,34 @@ export async function eventOperationsView(
       },
       alumni_event_accommodations: {
         where: { tenant_id: ctx.tenantId },
-        select: { id: true, reservation_id: true, operational_adjustment: true },
+        select: {
+          id: true,
+          reservation_id: true,
+          operational_adjustment: true,
+        },
         orderBy: { created_at: 'desc' },
         take: 5,
       },
     },
   });
   const page = rows.slice(0, limit);
-  const showFees = await holdsCapability(deps, ctx, 'alumni.event.fee.read', event.organization_id);
+  const showFees = await holdsCapability(
+    deps,
+    ctx,
+    'alumni.event.fee.read',
+    event.organization_id,
+  );
   const items = [];
   for (const row of page) {
     let fee: FeeClearance | 'NOT_APPLICABLE' | undefined;
     if (showFees) {
       fee = version?.fee_obligation_ref
         ? feeClearanceFrom(
-            await deps.ports.participantFeeClearance(ctx.tenantId, version.fee_obligation_ref, row.alumni_id),
+            await deps.ports.participantFeeClearance(
+              ctx.tenantId,
+              version.fee_obligation_ref,
+              row.alumni_id,
+            ),
           )
         : 'NOT_APPLICABLE';
     }
@@ -110,11 +123,18 @@ export async function eventOperationsView(
       state: row.state,
       event_version: row.event_version,
       guest_count: row.alumni_event_guests.length,
-      accommodations: row.alumni_event_accommodations.map(accommodationProjection),
+      accommodations: row.alumni_event_accommodations.map(
+        accommodationProjection,
+      ),
       ...(fee ? { fee_clearance: fee } : {}),
     });
   }
-  const consumed = await consumedUnits(deps.prisma, ctx, event.id, event.organization_id);
+  const consumed = await consumedUnits(
+    deps.prisma,
+    ctx,
+    event.id,
+    event.organization_id,
+  );
   return {
     items,
     next_cursor: rows.length > limit ? page[page.length - 1].id : null,
@@ -151,7 +171,10 @@ export async function recordAccommodation(
 ) {
   const reservation = await scopedReservation(deps, ctx, reservationId);
   if (reservation.state === 'cancelled' || reservation.state === 'expired') {
-    throw refusal(ErrorCode.ALUMNI_RESERVATION_TRANSITION_INVALID, 'Reservation is not active');
+    throw refusal(
+      ErrorCode.ALUMNI_RESERVATION_TRANSITION_INVALID,
+      'Reservation is not active',
+    );
   }
   const digest = intentDigest('accommodation.record', { reservationId, body });
   return serializable(deps, async (tx) => {

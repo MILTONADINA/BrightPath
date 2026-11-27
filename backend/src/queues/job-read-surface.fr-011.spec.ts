@@ -6,7 +6,12 @@ import { JobResultService } from './job-result.service';
 import { publicQueueErrorCode } from './queue-public-error.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
-const SKIP_THROTTLE_KEYS = ['THROTTLER:SKIPdefault', 'THROTTLER:SKIPshort', 'THROTTLER:SKIPmedium', 'THROTTLER:SKIPlong'];
+const SKIP_THROTTLE_KEYS = [
+  'THROTTLER:SKIPdefault',
+  'THROTTLER:SKIPshort',
+  'THROTTLER:SKIPmedium',
+  'THROTTLER:SKIPlong',
+];
 
 function metadataKeys(target: object): string[] {
   return Reflect.getMetadataKeys(target).map(String);
@@ -25,12 +30,23 @@ describe('FR-011 job read surfaces', () => {
   });
 
   /** user_roles reader that returns `rows` only for the queried tenant. */
-  function roleRows(rows: Array<{ role: string; organization_id: string | null; tenant_id?: string | null }>) {
+  function roleRows(
+    rows: Array<{
+      role: string;
+      organization_id: string | null;
+      tenant_id?: string | null;
+    }>,
+  ) {
     return {
-      findMany: jest.fn(async ({ where }: { where: { tenant_id: string | null } }) =>
-        rows
-          .filter((r) => (r.tenant_id === undefined ? 't1' : r.tenant_id) === where.tenant_id)
-          .map(({ role, organization_id }) => ({ role, organization_id })),
+      findMany: jest.fn(
+        async ({ where }: { where: { tenant_id: string | null } }) =>
+          rows
+            .filter(
+              (r) =>
+                (r.tenant_id === undefined ? 't1' : r.tenant_id) ===
+                where.tenant_id,
+            )
+            .map(({ role, organization_id }) => ({ role, organization_id })),
       ),
     };
   }
@@ -43,7 +59,11 @@ describe('FR-011 job read surfaces', () => {
       user_roles: roleRows([{ role: 'admin', organization_id: 'o1' }]),
     } as unknown as PrismaService);
     await svc.getStatus({ tenantId: 't1', userId: 'u1' });
-    expect(count.mock.calls[0][0].where).toEqual({ tenant_id: 't1', organization_id: { in: ['o1'] }, status: 'pending' });
+    expect(count.mock.calls[0][0].where).toEqual({
+      tenant_id: 't1',
+      organization_id: { in: ['o1'] },
+      status: 'pending',
+    });
   });
 
   it('FR-011 the platform operator sees control-plane counts only (global capability row)', async () => {
@@ -51,7 +71,9 @@ describe('FR-011 job read surfaces', () => {
     const findMany = jest.fn();
     const svc = new QueueStatusService({
       job_queue: { count, findMany },
-      user_roles: roleRows([{ role: 'platform_admin', organization_id: null, tenant_id: null }]),
+      user_roles: roleRows([
+        { role: 'platform_admin', organization_id: null, tenant_id: null },
+      ]),
     } as unknown as PrismaService);
     const out = await svc.getStatus({ userId: 'op' });
     expect(out.recentFailures).toEqual([]);
@@ -65,7 +87,9 @@ describe('FR-011 job read surfaces', () => {
       // The guard may have attached an "admin" label, but no persisted row carries the capability.
       user_roles: roleRows([{ role: 'student', organization_id: null }]),
     } as unknown as PrismaService);
-    await expect(status.getStatus({ tenantId: 't1', userId: 'u1' })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      status.getStatus({ tenantId: 't1', userId: 'u1' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(count).not.toHaveBeenCalled();
 
     const jobFind = jest.fn();
@@ -73,15 +97,21 @@ describe('FR-011 job read surfaces', () => {
       job_queue: { findFirst: jobFind },
       user_roles: roleRows([]),
     } as unknown as PrismaService);
-    await expect(result.getReportResult('j1', 't1', 'u1', ['admin'] as never)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      result.getReportResult('j1', 't1', 'u1', ['admin'] as never),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     // Denied before any job lookup: no existence oracle.
     expect(jobFind).not.toHaveBeenCalled();
 
     const noGlobal = new QueueStatusService({
       job_queue: { count, findMany: jest.fn() },
-      user_roles: roleRows([{ role: 'admin', organization_id: null, tenant_id: null }]),
+      user_roles: roleRows([
+        { role: 'admin', organization_id: null, tenant_id: null },
+      ]),
     } as unknown as PrismaService);
-    await expect(noGlobal.getStatus({ userId: 'u1' })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(noGlobal.getStatus({ userId: 'u1' })).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 
   it('FR-011 deny: a capability for another school answers the same 404 as an absent id', async () => {
@@ -89,35 +119,56 @@ describe('FR-011 job read surfaces', () => {
       job_queue: { findFirst: jest.fn().mockResolvedValue(null) },
       user_roles: roleRows([{ role: 'admin', organization_id: 'o1' }]),
     } as unknown as PrismaService);
-    const absentErr = await absent.getReportResult('j1', 't1', 'u1', []).catch((e: unknown) => e);
+    const absentErr = await absent
+      .getReportResult('j1', 't1', 'u1', [])
+      .catch((e: unknown) => e);
     expect(absentErr).toBeInstanceOf(NotFoundException);
 
-    const classes = { findFirst: jest.fn().mockResolvedValue({ organization_id: 'o2' }) };
+    const classes = {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: 'o2' }),
+    };
     const otherSchool = new JobResultService({
       job_queue: {
         findFirst: jest.fn().mockResolvedValue({
-          id: 'j1', status: 'completed', payload: { classId: 'c1' }, last_error: null, organization_id: null,
+          id: 'j1',
+          status: 'completed',
+          payload: { classId: 'c1' },
+          last_error: null,
+          organization_id: null,
         }),
       },
       classes,
       user_roles: roleRows([{ role: 'admin', organization_id: 'o1' }]),
     } as unknown as PrismaService);
-    const err = await otherSchool.getReportResult('j1', 't1', 'u1', []).catch((e: unknown) => e);
+    const err = await otherSchool
+      .getReportResult('j1', 't1', 'u1', [])
+      .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(NotFoundException);
-    expect((err as NotFoundException).message).toBe((absentErr as NotFoundException).message);
-    expect(classes.findFirst.mock.calls[0][0].where).toEqual({ id: 'c1', tenant_id: 't1' });
+    expect((err as NotFoundException).message).toBe(
+      (absentErr as NotFoundException).message,
+    );
+    expect(classes.findFirst.mock.calls[0][0].where).toEqual({
+      id: 'c1',
+      tenant_id: 't1',
+    });
   });
 
-  it('FR-011 deny: cross-tenant access - another tenant\'s capability row grants nothing here', async () => {
+  it("FR-011 deny: cross-tenant access - another tenant's capability row grants nothing here", async () => {
     // The caller holds the capability only in tenant t2; the request runs in t1.
-    const rows = roleRows([{ role: 'admin', organization_id: null, tenant_id: 't2' }]);
+    const rows = roleRows([
+      { role: 'admin', organization_id: null, tenant_id: 't2' },
+    ]);
     const count = jest.fn();
     const status = new QueueStatusService({
       job_queue: { count, findMany: jest.fn() },
       user_roles: rows,
     } as unknown as PrismaService);
-    await expect(status.getStatus({ tenantId: 't1', userId: 'u1' })).rejects.toBeInstanceOf(ForbiddenException);
-    expect(rows.findMany.mock.calls[0][0].where).toEqual(expect.objectContaining({ tenant_id: 't1', user_id: 'u1' }));
+    await expect(
+      status.getStatus({ tenantId: 't1', userId: 'u1' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(rows.findMany.mock.calls[0][0].where).toEqual(
+      expect.objectContaining({ tenant_id: 't1', user_id: 'u1' }),
+    );
     expect(count).not.toHaveBeenCalled();
 
     // With a t1 grant, a t2 job id is filtered by the tenant predicate -> 404.
@@ -126,13 +177,19 @@ describe('FR-011 job read surfaces', () => {
       job_queue: { findFirst: jobFind },
       user_roles: roleRows([{ role: 'admin', organization_id: null }]),
     } as unknown as PrismaService);
-    await expect(result.getReportResult('job-in-t2', 't1', 'u1', [])).rejects.toBeInstanceOf(NotFoundException);
-    expect(jobFind.mock.calls[0][0].where).toEqual(expect.objectContaining({ id: 'job-in-t2', tenant_id: 't1' }));
+    await expect(
+      result.getReportResult('job-in-t2', 't1', 'u1', []),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(jobFind.mock.calls[0][0].where).toEqual(
+      expect.objectContaining({ id: 'job-in-t2', tenant_id: 't1' }),
+    );
   });
 
   it('FR-011 last_error leaves only as a registered code', () => {
     expect(publicQueueErrorCode('JOB.GATE.BLOCKED')).toBe('JOB.GATE.BLOCKED');
-    expect(publicQueueErrorCode('connect ECONNREFUSED 10.0.0.1:5432 user=x')).toBe('JOB.EXECUTION.FAILED');
+    expect(
+      publicQueueErrorCode('connect ECONNREFUSED 10.0.0.1:5432 user=x'),
+    ).toBe('JOB.EXECUTION.FAILED');
     expect(publicQueueErrorCode(null)).toBeNull();
   });
 });

@@ -136,9 +136,7 @@ export class AuditSearchService {
    * schools.organization_id is UNIQUE (schema.prisma), so each organization
    * yields at most one school and `take` is bounded by the caller's roles.
    */
-  async resolveScope(
-    caller: AuditSearchCaller,
-  ): Promise<AuditSearchScope> {
+  async resolveScope(caller: AuditSearchCaller): Promise<AuditSearchScope> {
     if (caller.operator || !caller.tenantId || !caller.organizationIds.length) {
       return {
         tenantId: caller.tenantId,

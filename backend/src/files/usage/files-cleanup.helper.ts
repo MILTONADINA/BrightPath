@@ -7,7 +7,10 @@ import {
   EVIDENCE_HOLD_TARGET_FILE_OBJECT,
   FILE_STATE,
 } from './files-use-states';
-import { isPurgeablePath, PURGE_FAILED_MARKER } from '../files-storage-gc.helper';
+import {
+  isPurgeablePath,
+  PURGE_FAILED_MARKER,
+} from '../files-storage-gc.helper';
 import { serverPathFor } from '../lifecycle/file-reservation-intake.helper';
 import { isUniqueViolation } from './files-attach.helper';
 import type { FileCleanupOutcome } from './dto/files-use-cleanup.dto';
@@ -64,7 +67,9 @@ export interface CleanupClaim {
  * INDETERMINATE (never PURGED) and the object becomes eligible again: the next
  * claim re-reconciles the same exact object from scratch.
  */
-export async function recoverStaleClaims(prisma: PrismaService): Promise<number> {
+export async function recoverStaleClaims(
+  prisma: PrismaService,
+): Promise<number> {
   return prisma.$executeRaw`
     UPDATE public.file_cleanup_attempts
        SET outcome = 'INDETERMINATE', completed_at = now(), next_eligible_at = now()
@@ -238,11 +243,16 @@ export async function closeClaim(
   delayMs: number | null,
 ): Promise<boolean> {
   const result = await prisma.file_cleanup_attempts.updateMany({
-    where: { id: claim.attemptId, claim_token: claim.claimToken, outcome: 'CLAIMED' },
+    where: {
+      id: claim.attemptId,
+      claim_token: claim.claimToken,
+      outcome: 'CLAIMED',
+    },
     data: {
       outcome,
       completed_at: new Date(),
-      next_eligible_at: delayMs === null ? null : new Date(Date.now() + delayMs),
+      next_eligible_at:
+        delayMs === null ? null : new Date(Date.now() + delayMs),
     },
   });
   return result.count === 1;
@@ -278,11 +288,15 @@ export async function preflightCleanupCandidate(
     candidate.server_path !== expectedPath ||
     !isPurgeablePath(candidate.server_path, candidate.tenant_id)
   ) {
-    logger.error(`${PURGE_FAILED_MARKER} object ${candidate.id}: unexpected stored key — manual review`);
+    logger.error(
+      `${PURGE_FAILED_MARKER} object ${candidate.id}: unexpected stored key — manual review`,
+    );
     return 'UNSAFE_PATH';
   }
   if (await pathSharedWithAnotherObject(prisma, candidate, FILE_STATE.PURGED)) {
-    logger.error(`${PURGE_FAILED_MARKER} object ${candidate.id}: key shared with another live object — manual review`);
+    logger.error(
+      `${PURGE_FAILED_MARKER} object ${candidate.id}: key shared with another live object — manual review`,
+    );
     return 'SHARED_PATH';
   }
   return null;

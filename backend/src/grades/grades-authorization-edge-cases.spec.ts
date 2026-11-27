@@ -385,9 +385,7 @@ describe('grades authorization edge cases', () => {
       new TranscriptActivationEvidenceService(),
     );
     const report = await controller.report();
-    const inProcess = report.cases.filter(
-      (c) => c.status !== 'not_evidenced',
-    );
+    const inProcess = report.cases.filter((c) => c.status !== 'not_evidenced');
     expect(inProcess.length).toBeGreaterThan(0);
     expect(inProcess.every((c) => c.status === 'passed')).toBe(true);
     expect(report.status).toBe('blocked');

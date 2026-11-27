@@ -56,7 +56,9 @@ const scopeOf = (req: Request) =>
 @ApiForbiddenResponse({
   description: 'PLACEMENT.CAPABILITY.UNGRANTED or PLACEMENT.ACTOR.CONFLICTED',
 })
-@ApiNotFoundResponse({ description: 'Unknown or out-of-scope placement or outcome' })
+@ApiNotFoundResponse({
+  description: 'Unknown or out-of-scope placement or outcome',
+})
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetPlacementResultController {
@@ -98,7 +100,8 @@ export class TvetPlacementResultController {
   @Get('attachments/:id/results')
   @Roles(...ATTACHMENT_READ_ROLES)
   @ApiOperation({
-    summary: 'Immutable result version history, newest first (at most 100 per page)',
+    summary:
+      'Immutable result version history, newest first (at most 100 per page)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: PlacementResultHistoryResponseDto })

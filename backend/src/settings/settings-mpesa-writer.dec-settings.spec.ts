@@ -15,10 +15,15 @@ function routes(controller: new (...a: never[]) => unknown) {
   return Object.getOwnPropertyNames(proto)
     .filter((name) => name !== 'constructor')
     .map((name) => proto[name])
-    .filter((fn) => Reflect.getMetadata(PATH_METADATA, fn as object) !== undefined)
+    .filter(
+      (fn) => Reflect.getMetadata(PATH_METADATA, fn as object) !== undefined,
+    )
     .map((fn) => ({
       path: `${base}/${String(Reflect.getMetadata(PATH_METADATA, fn as object))}`,
-      method: Reflect.getMetadata(METHOD_METADATA, fn as object) as RequestMethod,
+      method: Reflect.getMetadata(
+        METHOD_METADATA,
+        fn as object,
+      ) as RequestMethod,
     }));
 }
 
@@ -34,7 +39,9 @@ describe('DEC-SETTINGS one M-Pesa credential writer', () => {
       const mod = require(path.join(dir, file)) as Record<string, unknown>;
       for (const exported of Object.values(mod)) {
         if (typeof exported !== 'function') continue;
-        const found = routes(exported as never).filter((r) => /mpesa/i.test(r.path));
+        const found = routes(exported as never).filter((r) =>
+          /mpesa/i.test(r.path),
+        );
         expect({ file, found }).toEqual({ file, found: [] });
       }
     }

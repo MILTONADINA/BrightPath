@@ -240,14 +240,23 @@ describe('ReportCardsController', () => {
         'tenant-1',
       );
       // Feature 79 FR-007: headers come from setDownloadHeaders().
-      expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'application/pdf');
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'Content-Type',
+        'application/pdf',
+      );
       expect(res.setHeader).toHaveBeenCalledWith(
         'Content-Disposition',
         'attachment; filename="report-card-student-1.pdf"; ' +
           "filename*=UTF-8''report-card-student-1.pdf",
       );
-      expect(res.setHeader).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
-      expect(res.setHeader).toHaveBeenCalledWith('Content-Length', buffer.length);
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'X-Content-Type-Options',
+        'nosniff',
+      );
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'Content-Length',
+        buffer.length,
+      );
       expect(res.end).toHaveBeenCalledWith(buffer);
     });
 

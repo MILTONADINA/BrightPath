@@ -108,9 +108,12 @@ function createStore(seed: Seed) {
       },
       create: async ({ data }: { data: Row }) => {
         const clash = state.requisitions.some((row) =>
-          ['tenant_id', 'organization_id', 'requisition_key', 'version_no'].every(
-            (key) => row[key] === data[key],
-          ),
+          [
+            'tenant_id',
+            'organization_id',
+            'requisition_key',
+            'version_no',
+          ].every((key) => row[key] === data[key]),
         );
         if (clash) throw unique();
         const row: Row = {
@@ -179,7 +182,10 @@ function createStore(seed: Seed) {
   };
 }
 
-function setup(seed: Seed = {}, actorOverrides: Partial<RequisitionActor> = {}) {
+function setup(
+  seed: Seed = {},
+  actorOverrides: Partial<RequisitionActor> = {},
+) {
   const store = createStore(seed);
   const prisma: PrismaService = Object.assign(
     Object.create(PrismaService.prototype),
@@ -342,7 +348,8 @@ describe('US-32.1 requisition primitives (BP-RECRUITMENT-CRITERIA)', () => {
       expect(store.touched).toEqual([]);
       expect(
         audit.logAwait.mock.calls.map(
-          (call: unknown[]) => (call[0] as { resourceType: string }).resourceType,
+          (call: unknown[]) =>
+            (call[0] as { resourceType: string }).resourceType,
         ),
       ).toEqual(['recruitment_requisition', 'recruitment_requisition']);
     }
@@ -400,9 +407,12 @@ describe('US-32.1 requisition primitives (BP-RECRUITMENT-CRITERIA)', () => {
     expect(store.touched).toEqual([]);
 
     // An actor scoped to another school cannot see or publish it (no disclosure).
-    const other = setup({}, {
-      scope: { tenantWide: false, organizationIds: [SCHOOL_B] },
-    });
+    const other = setup(
+      {},
+      {
+        scope: { tenantWide: false, organizationIds: [SCHOOL_B] },
+      },
+    );
     expect(
       await codeOf(
         other.service.publish(other.actor, REQUISITION, {

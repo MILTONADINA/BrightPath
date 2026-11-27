@@ -27,7 +27,12 @@ jest.mock('./staff-offboarding-authorization.helper', () => ({
  * the hire and the exit fence write their audit fact on the SAME transaction
  * handle as the effect, carrying opaque identifiers only.
  */
-const PERSONAL = ['amina@example.test', 'Amina Okafor', '+234800000000', 'teacher'];
+const PERSONAL = [
+  'amina@example.test',
+  'Amina Okafor',
+  '+234800000000',
+  'teacher',
+];
 
 function expectOpaque(payload: unknown) {
   const text = JSON.stringify(payload);
@@ -80,17 +85,30 @@ describe('FR-004 staff audit facts are atomic and opaque', () => {
     const tx = {
       hr_exit_transitions: {
         findFirst: jest.fn().mockResolvedValue({
-          id: 'exit-1', tenant_id: 'tenant-1', organization_id: 'org-1', employment_id: 'emp-1',
-          state: 'scheduled', effective_at: new Date('2026-11-01T00:00:00Z'), actor_id: 'admin-1',
+          id: 'exit-1',
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          employment_id: 'emp-1',
+          state: 'scheduled',
+          effective_at: new Date('2026-11-01T00:00:00Z'),
+          actor_id: 'admin-1',
         }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       hr_employments: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'emp-1', staff_id: 'staff-1' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'emp-1', staff_id: 'staff-1' }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       staff: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'staff-1', user_id: null, organization_id: 'org-1' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({
+            id: 'staff-1',
+            user_id: null,
+            organization_id: 'org-1',
+          }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       classes: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },

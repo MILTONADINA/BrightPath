@@ -25,10 +25,7 @@ import { ErrorCode } from '../errors/error-codes';
 import { resolveAuditClass } from './audit-required-class.registry';
 
 export type AuditFactBoundary =
-  | 'BEFORE_WRITE'
-  | 'AUDIT_WRITE'
-  | 'OUTBOX_WRITE'
-  | 'COMMIT';
+  'BEFORE_WRITE' | 'AUDIT_WRITE' | 'OUTBOX_WRITE' | 'COMMIT';
 
 /** Typed unavailable outcome. Details carry no protected identifier. */
 export class AuditFactUnavailableException extends DomainException {
@@ -77,8 +74,7 @@ export interface AtomicAuditedMutation<T> {
   outbox?: (tx: Prisma.TransactionClient, result: T) => Promise<number>;
 }
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 class FactNotRetained extends Error {
   constructor(readonly boundary: 'AUDIT_WRITE' | 'OUTBOX_WRITE') {
@@ -105,7 +101,10 @@ export function auditRowData(
 }
 
 /** Pre-write validation. Throws before any transaction is opened. */
-export function assertAtomicAuditable(auditClass: string, scope: AuditScope): void {
+export function assertAtomicAuditable(
+  auditClass: string,
+  scope: AuditScope,
+): void {
   const resolved = resolveAuditClass(auditClass);
   if (
     !resolved.declared ||
@@ -118,7 +117,8 @@ export function assertAtomicAuditable(auditClass: string, scope: AuditScope): vo
       { auditClass: typeof auditClass === 'string' ? auditClass : '' },
     );
   }
-  const tenantOk = typeof scope.tenantId === 'string' && UUID.test(scope.tenantId);
+  const tenantOk =
+    typeof scope.tenantId === 'string' && UUID.test(scope.tenantId);
   const schoolOk = resolved.declaration.schoolScoped
     ? typeof scope.schoolId === 'string' && UUID.test(scope.schoolId)
     : scope.schoolId === null || UUID.test(scope.schoolId);

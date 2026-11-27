@@ -8,7 +8,13 @@ import { ErrorCode } from '../common/errors/error-codes';
  * that substitutes client capture time for server receipt time, is rejected without
  * changing the aggregate.
  */
-export const DECISION_STATES = ['unmarked', 'present', 'absent', 'late', 'excused'] as const;
+export const DECISION_STATES = [
+  'unmarked',
+  'present',
+  'absent',
+  'late',
+  'excused',
+] as const;
 export type DecisionState = (typeof DECISION_STATES)[number];
 
 export interface CaptureSignal {
@@ -47,7 +53,12 @@ export interface RecordSubmission {
 
 export type RecordVerdict =
   | { accepted: true; next: AggregateState }
-  | { accepted: false; code: ErrorCode | string; reason: string; next: AggregateState };
+  | {
+      accepted: false;
+      code: ErrorCode | string;
+      reason: string;
+      next: AggregateState;
+    };
 
 export function evaluateRecord(
   agg: AggregateState,
@@ -61,25 +72,52 @@ export function evaluateRecord(
     next: agg,
   });
   if (sub.sessionId !== agg.sessionId) {
-    return reject(ErrorCode.TERTIARY_ATTENDANCE_SIGNAL_REJECTED, 'session_mismatch');
+    return reject(
+      ErrorCode.TERTIARY_ATTENDANCE_SIGNAL_REJECTED,
+      'session_mismatch',
+    );
   }
   if (sub.receivedAtIso !== undefined) {
-    return reject(ErrorCode.TERTIARY_ATTENDANCE_SIGNAL_REJECTED, 'client_receipt_time');
+    return reject(
+      ErrorCode.TERTIARY_ATTENDANCE_SIGNAL_REJECTED,
+      'client_receipt_time',
+    );
   }
-  if (sub.rosterVersion !== agg.rosterVersion || !rosterLearnerIds.includes(sub.learnerId)) {
-    return reject(ErrorCode.TERTIARY_ATTENDANCE_ROSTER_STALE, 'roster_mismatch');
+  if (
+    sub.rosterVersion !== agg.rosterVersion ||
+    !rosterLearnerIds.includes(sub.learnerId)
+  ) {
+    return reject(
+      ErrorCode.TERTIARY_ATTENDANCE_ROSTER_STALE,
+      'roster_mismatch',
+    );
   }
   if (sub.policyVersion !== agg.policyVersion) {
-    return reject(ErrorCode.TERTIARY_ATTENDANCE_POLICY_STALE, 'policy_mismatch');
+    return reject(
+      ErrorCode.TERTIARY_ATTENDANCE_POLICY_STALE,
+      'policy_mismatch',
+    );
   }
   if (sub.baseVersion !== agg.baseVersion) {
-    return reject(ErrorCode.TERTIARY_ATTENDANCE_VERSION_CONFLICT, 'base_mismatch');
+    return reject(
+      ErrorCode.TERTIARY_ATTENDANCE_VERSION_CONFLICT,
+      'base_mismatch',
+    );
   }
-  if (sub.intentId.trim() === '' || agg.committedIntentIds.includes(sub.intentId)) {
-    return reject(ErrorCode.TERTIARY_ATTENDANCE_SIGNAL_REJECTED, 'operation_identity');
+  if (
+    sub.intentId.trim() === '' ||
+    agg.committedIntentIds.includes(sub.intentId)
+  ) {
+    return reject(
+      ErrorCode.TERTIARY_ATTENDANCE_SIGNAL_REJECTED,
+      'operation_identity',
+    );
   }
   if (!(DECISION_STATES as readonly string[]).includes(sub.state)) {
-    return reject(ErrorCode.TERTIARY_ATTENDANCE_SIGNAL_REJECTED, 'state_unknown');
+    return reject(
+      ErrorCode.TERTIARY_ATTENDANCE_SIGNAL_REJECTED,
+      'state_unknown',
+    );
   }
   return {
     accepted: true,
@@ -93,7 +131,10 @@ export function evaluateRecord(
 }
 
 /** Roster view: anyone without a deliberate decision is explicitly unmarked. */
-export function decisionFor(agg: AggregateState, learnerId: string): DecisionState {
+export function decisionFor(
+  agg: AggregateState,
+  learnerId: string,
+): DecisionState {
   return agg.decisions[learnerId] ?? 'unmarked';
 }
 

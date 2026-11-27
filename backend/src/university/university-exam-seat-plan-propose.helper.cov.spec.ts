@@ -10,17 +10,32 @@ const args = {
 
 describe('proposeSeatPlanTx', () => {
   it('answers not found when the slot is outside the tenant', async () => {
-    const tx = { university_exam_timetable: { findFirst: jest.fn().mockResolvedValue(null) } };
-    await expect(proposeSeatPlanTx(tx as never, args)).rejects.toBeInstanceOf(NotFoundException);
+    const tx = {
+      university_exam_timetable: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+    };
+    await expect(proposeSeatPlanTx(tx as never, args)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('refuses a slot that is not published', async () => {
     const tx = {
       university_exam_timetable: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'slot-1', published_at: null, exam_venue_id: 'v', exam_period_id: 'p' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({
+            id: 'slot-1',
+            published_at: null,
+            exam_venue_id: 'v',
+            exam_period_id: 'p',
+          }),
       },
     };
-    await expect(proposeSeatPlanTx(tx as never, args)).rejects.toBeInstanceOf(ConflictException);
+    await expect(proposeSeatPlanTx(tx as never, args)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('refuses a published slot with no venue', async () => {
@@ -34,6 +49,8 @@ describe('proposeSeatPlanTx', () => {
         }),
       },
     };
-    await expect(proposeSeatPlanTx(tx as never, args)).rejects.toThrow('Slot has no venue');
+    await expect(proposeSeatPlanTx(tx as never, args)).rejects.toThrow(
+      'Slot has no venue',
+    );
   });
 });

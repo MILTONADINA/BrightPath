@@ -145,7 +145,10 @@ describe('finance PDFs name the currency', () => {
     });
     await expect(
       service.subscriptionInvoicePdf(U, 'sub-1'),
-    ).rejects.toMatchObject({ code: 'FINANCE.CURRENCY.UNRESOLVED', status: 422 });
+    ).rejects.toMatchObject({
+      code: 'FINANCE.CURRENCY.UNRESOLVED',
+      status: 422,
+    });
 
     // A recorded platform currency is stated as-is.
     prisma.subscription_invoices.findFirst.mockResolvedValue({

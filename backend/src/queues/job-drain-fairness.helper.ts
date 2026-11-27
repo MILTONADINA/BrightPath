@@ -51,15 +51,28 @@ export async function reportStarvation(
     select: { id: true, queue: true, run_after: true },
   });
   const now = new Date();
-  if (!oldest || !isStarved(oldest.run_after, policy.starvation_bound_seconds, now)) {
+  if (
+    !oldest ||
+    !isStarved(oldest.run_after, policy.starvation_bound_seconds, now)
+  ) {
     return false;
   }
-  const ageSeconds = Math.floor((now.getTime() - oldest.run_after.getTime()) / 1000);
-  const context = { jobId: oldest.id, queue: oldest.queue, ageSeconds, policyVersion: policy.version };
+  const ageSeconds = Math.floor(
+    (now.getTime() - oldest.run_after.getTime()) / 1000,
+  );
+  const context = {
+    jobId: oldest.id,
+    queue: oldest.queue,
+    ageSeconds,
+    policyVersion: policy.version,
+  };
   logger.error(
     `metric=job_age_seconds queue=${oldest.queue} job_id=${oldest.id} age=${ageSeconds} alert=starvation`,
     JSON.stringify(context),
   );
-  sentry.captureException(new Error('Durable job waited beyond its starvation bound'), context);
+  sentry.captureException(
+    new Error('Durable job waited beyond its starvation bound'),
+    context,
+  );
   return true;
 }

@@ -105,7 +105,8 @@ export function checkTransferRequest(
 ): TransferAnomaly[] {
   const a = binding.authority;
   const anomalies: TransferAnomaly[] = [];
-  if (request.operation !== binding.operation) anomalies.push('OPERATION_NOT_BOUND');
+  if (request.operation !== binding.operation)
+    anomalies.push('OPERATION_NOT_BOUND');
   if (request.objectKey !== a.objectKey) anomalies.push('OBJECT_SWAPPED');
   if (request.principalId !== a.principalId) anomalies.push('CALLER_SWAPPED');
   if (request.tenantId !== a.tenantId || request.schoolId !== a.schoolId) {
@@ -119,7 +120,10 @@ export function checkTransferRequest(
     request.offset + request.length > binding.expectedBytes
   ) {
     anomalies.push('BYTE_MISMATCH');
-  } else if (binding.operation === 'UPLOAD' && request.offset !== checkpoint.acknowledgedOffset) {
+  } else if (
+    binding.operation === 'UPLOAD' &&
+    request.offset !== checkpoint.acknowledgedOffset
+  ) {
     // An upload continues only from the server-acknowledged offset.
     anomalies.push('RANGE_MISMATCH');
   }
@@ -137,7 +141,10 @@ export interface AnomalyOutcome {
   refuseRequest: boolean;
   /** What may persist afterwards (non-authorizing only), or null. */
   persist: TransferCheckpoint | null;
-  next: 'DENY' | 'REACQUIRE_UNDER_CURRENT_AUTHORITY' | 'RESTART_FROM_ZERO_UNDER_CURRENT_AUTHORITY';
+  next:
+    | 'DENY'
+    | 'REACQUIRE_UNDER_CURRENT_AUTHORITY'
+    | 'RESTART_FROM_ZERO_UNDER_CURRENT_AUTHORITY';
 }
 
 const SWAP_ANOMALIES: ReadonlySet<TransferAnomaly> = new Set<TransferAnomaly>([
@@ -180,7 +187,12 @@ export function decideTransferAnomaly(
     anomaly === 'RANGE_MISMATCH' ||
     anomaly === 'CAPABILITY_REPLAYED' ||
     anomaly === 'CAPABILITY_EXPIRED';
-  return { ...base, refuseRequest, persist: checkpoint, next: 'REACQUIRE_UNDER_CURRENT_AUTHORITY' };
+  return {
+    ...base,
+    refuseRequest,
+    persist: checkpoint,
+    next: 'REACQUIRE_UNDER_CURRENT_AUTHORITY',
+  };
 }
 
 /**
@@ -190,7 +202,9 @@ export function decideTransferAnomaly(
 export function acknowledgeRange(
   checkpoint: TransferCheckpoint,
   range: { offset: number; length: number; serverAcknowledged: boolean },
-): { ok: true; checkpoint: TransferCheckpoint } | { ok: false; anomaly: 'RANGE_MISMATCH' } {
+):
+  | { ok: true; checkpoint: TransferCheckpoint }
+  | { ok: false; anomaly: 'RANGE_MISMATCH' } {
   if (
     !range.serverAcknowledged ||
     range.offset !== checkpoint.acknowledgedOffset ||
@@ -202,7 +216,10 @@ export function acknowledgeRange(
   }
   return {
     ok: true,
-    checkpoint: Object.freeze({ ...checkpoint, acknowledgedOffset: range.offset + range.length }),
+    checkpoint: Object.freeze({
+      ...checkpoint,
+      acknowledgedOffset: range.offset + range.length,
+    }),
   };
 }
 
@@ -229,7 +246,11 @@ export type ReacquisitionDecision =
   | { reacquire: true; resumeOffset: number; checkpoint: TransferCheckpoint }
   | {
       reacquire: false;
-      reason: 'REVOKED' | 'MISMATCH' | 'AUTHORITY_UNAVAILABLE' | 'CHECKPOINT_NOT_BOUND';
+      reason:
+        | 'REVOKED'
+        | 'MISMATCH'
+        | 'AUTHORITY_UNAVAILABLE'
+        | 'CHECKPOINT_NOT_BOUND';
     };
 
 /**
@@ -250,16 +271,25 @@ export async function decideCapabilityReacquisition(
   }
   let cmp: AuthorityComparison;
   try {
-    cmp = compareFileAuthority(binding.authority, await resolveCurrent(binding.authority));
+    cmp = compareFileAuthority(
+      binding.authority,
+      await resolveCurrent(binding.authority),
+    );
   } catch {
     return { reacquire: false, reason: 'AUTHORITY_UNAVAILABLE' };
   }
   if (!cmp.ok) return { reacquire: false, reason: cmp.reason };
   const server = serverAcknowledgedOffset ?? 0;
-  const resumeOffset = Math.max(0, Math.min(checkpoint.acknowledgedOffset, server));
+  const resumeOffset = Math.max(
+    0,
+    Math.min(checkpoint.acknowledgedOffset, server),
+  );
   return {
     reacquire: true,
     resumeOffset,
-    checkpoint: Object.freeze({ ...checkpoint, acknowledgedOffset: resumeOffset }),
+    checkpoint: Object.freeze({
+      ...checkpoint,
+      acknowledgedOffset: resumeOffset,
+    }),
   };
 }

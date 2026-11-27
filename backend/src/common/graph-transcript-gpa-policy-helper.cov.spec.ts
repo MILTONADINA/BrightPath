@@ -10,19 +10,32 @@ import {
 describe('result mapping without a scale', () => {
   it('refuses a published result when no scale is in force', () => {
     const verdict = decideResultMapping({
-      result: { id: 'result-1', state: 'published', value: '10', unit: 'percent' },
+      result: {
+        id: 'result-1',
+        state: 'published',
+        value: '10',
+        unit: 'percent',
+      },
       scaleInForce: null,
       history: [],
       actorId: 'actor-1',
     });
-    expect(verdict).toMatchObject({ ok: false, code: 'GRADING.SCALE.NOT_CONFIGURED' });
+    expect(verdict).toMatchObject({
+      ok: false,
+      code: 'GRADING.SCALE.NOT_CONFIGURED',
+    });
   });
 });
 
 describe('transcript and gpa policy remaining branches', () => {
   it('refuses a mapping with a blank actor', () => {
     const verdict = decideResultMapping({
-      result: { id: 'result-1', state: 'published', value: '10', unit: 'percent' },
+      result: {
+        id: 'result-1',
+        state: 'published',
+        value: '10',
+        unit: 'percent',
+      },
       scaleInForce: null,
       history: [],
       actorId: '   ',

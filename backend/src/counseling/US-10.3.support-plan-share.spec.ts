@@ -54,7 +54,8 @@ function world(options: { capabilities?: string[] } = {}) {
   let assignee = COUNSELLOR;
   const matches = (row: ShareRow, where: Partial<ShareRow>) =>
     Object.entries(where).every(
-      ([key, value]) => (row as unknown as Record<string, unknown>)[key] === value,
+      ([key, value]) =>
+        (row as unknown as Record<string, unknown>)[key] === value,
     );
   const tx = {
     counseling_cases: {
@@ -68,21 +69,19 @@ function world(options: { capabilities?: string[] } = {}) {
       findFirst: jest.fn().mockResolvedValue({ learner_id: LEARNER }),
     },
     counseling_case_assignments: {
-      findFirst: jest.fn(
-        ({ where }: { where: Record<string, unknown> }) => {
-          if (where.intent_id !== undefined) return Promise.resolve(null);
-          if (
-            where.professional_principal_id !== undefined &&
-            where.professional_principal_id !== assignee
-          ) {
-            return Promise.resolve(null);
-          }
-          return Promise.resolve({
-            id: 'assignment-1',
-            professional_principal_id: assignee,
-          });
-        },
-      ),
+      findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) => {
+        if (where.intent_id !== undefined) return Promise.resolve(null);
+        if (
+          where.professional_principal_id !== undefined &&
+          where.professional_principal_id !== assignee
+        ) {
+          return Promise.resolve(null);
+        }
+        return Promise.resolve({
+          id: 'assignment-1',
+          professional_principal_id: assignee,
+        });
+      }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
         assignee = data.professional_principal_id as string;
@@ -101,13 +100,25 @@ function world(options: { capabilities?: string[] } = {}) {
       findFirst: jest.fn(({ where }: { where: Partial<ShareRow> }) =>
         Promise.resolve(shares.find((row) => matches(row, where)) ?? null),
       ),
-      create: jest.fn(({ data }: { data: Omit<ShareRow, 'id' | 'revoked_at'> }) => {
-        const row = { id: `share-${shares.length + 1}`, revoked_at: null, ...data };
-        shares.push(row);
-        return Promise.resolve(row);
-      }),
+      create: jest.fn(
+        ({ data }: { data: Omit<ShareRow, 'id' | 'revoked_at'> }) => {
+          const row = {
+            id: `share-${shares.length + 1}`,
+            revoked_at: null,
+            ...data,
+          };
+          shares.push(row);
+          return Promise.resolve(row);
+        },
+      ),
       updateMany: jest.fn(
-        ({ where, data }: { where: Partial<ShareRow>; data: Partial<ShareRow> }) => {
+        ({
+          where,
+          data,
+        }: {
+          where: Partial<ShareRow>;
+          data: Partial<ShareRow>;
+        }) => {
           const hit = shares.filter((row) => matches(row, where));
           hit.forEach((row) => Object.assign(row, data));
           return Promise.resolve({ count: hit.length });

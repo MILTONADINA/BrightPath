@@ -187,9 +187,7 @@ describe('OnboardingService', () => {
       expect(result).not.toHaveProperty('tempPassword');
       expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
-          html: expect.stringContaining(
-            'https://app.brightpath.edu/accept#t=',
-          ),
+          html: expect.stringContaining('https://app.brightpath.edu/accept#t='),
         }),
       );
       const emailHtml = mockEmailService.sendEmail.mock.calls[0][0].html;

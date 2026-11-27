@@ -25,7 +25,9 @@ function policyDb(sequence: (typeof V3 | null)[]) {
     attendance_policy_versions: { findFirst },
     $transaction: jest.fn(),
   };
-  db.$transaction.mockImplementation((work: (tx: unknown) => unknown) => Promise.resolve(work(db)));
+  db.$transaction.mockImplementation((work: (tx: unknown) => unknown) =>
+    Promise.resolve(work(db)),
+  );
   return db;
 }
 
@@ -38,7 +40,10 @@ describe('FR-014 explicit denominator and policy-change conflict', () => {
   };
 
   it('zero sessions: no denominator, null rate, never 100 percent', () => {
-    const p = labelAttendanceProjection(projectAttendanceRate(countAttendanceEntries([])), ctx);
+    const p = labelAttendanceProjection(
+      projectAttendanceRate(countAttendanceEntries([])),
+      ctx,
+    );
     expect(p.denominator).toBe(0);
     expect(p.labelledRate).toBeNull();
     expect(p.rateState).toBe('NO_MARKED_ENTRIES');
@@ -49,7 +54,9 @@ describe('FR-014 explicit denominator and policy-change conflict', () => {
 
   it('weighted-credit and accommodation rules are UNAVAILABLE, not computed', () => {
     const p = labelAttendanceProjection(
-      projectAttendanceRate(countAttendanceEntries([{ status: 'present', _count: { status: 1 } }])),
+      projectAttendanceRate(
+        countAttendanceEntries([{ status: 'present', _count: { status: 1 } }]),
+      ),
       ctx,
     );
     expect(p.weightedCredit).toBe('UNAVAILABLE');
@@ -58,7 +65,12 @@ describe('FR-014 explicit denominator and policy-change conflict', () => {
 
   it('reads policy and counts in one RepeatableRead snapshot', async () => {
     const db = policyDb([V3, V3, V3]);
-    const out = await withPolicyBoundRead(db as never, 't1', 'school-a', async () => 42);
+    const out = await withPolicyBoundRead(
+      db as never,
+      't1',
+      'school-a',
+      async () => 42,
+    );
     expect(out).toEqual({ policy: { id: V3.id, versionNo: 3 }, result: 42 });
     expect(db.$transaction).toHaveBeenCalledWith(expect.any(Function), {
       isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
@@ -69,21 +81,32 @@ describe('FR-014 explicit denominator and policy-change conflict', () => {
     ['published before the snapshot', [V3, V4, V4]],
     ['published during the calculation', [V3, V3, V4]],
     ['first policy published mid-read', [null, null, V3]],
-  ])('returns a typed 409 conflict when a policy is %s', async (_label, sequence) => {
-    const db = policyDb(sequence as (typeof V3 | null)[]);
-    const err = await withPolicyBoundRead(db as never, 't1', 'school-a', async () => 1).catch(
-      (e: unknown) => e,
-    );
-    expect(err).toBeInstanceOf(DomainException);
-    expect((err as DomainException).getStatus()).toBe(409);
-    expect(JSON.stringify((err as DomainException).getResponse())).toContain(
-      ErrorCode.ATTENDANCE_PROJECTION_POLICY_CHANGED,
-    );
-  });
+  ])(
+    'returns a typed 409 conflict when a policy is %s',
+    async (_label, sequence) => {
+      const db = policyDb(sequence as (typeof V3 | null)[]);
+      const err = await withPolicyBoundRead(
+        db as never,
+        't1',
+        'school-a',
+        async () => 1,
+      ).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(DomainException);
+      expect((err as DomainException).getStatus()).toBe(409);
+      expect(JSON.stringify((err as DomainException).getResponse())).toContain(
+        ErrorCode.ATTENDANCE_PROJECTION_POLICY_CHANGED,
+      );
+    },
+  );
 
   it('a read spanning no single school binds no policy', async () => {
     const db = policyDb([]);
-    const out = await withPolicyBoundRead(db as never, 't1', null, async () => 'x');
+    const out = await withPolicyBoundRead(
+      db as never,
+      't1',
+      null,
+      async () => 'x',
+    );
     expect(out.policy).toBeNull();
     expect(db.attendance_policy_versions.findFirst).not.toHaveBeenCalled();
   });

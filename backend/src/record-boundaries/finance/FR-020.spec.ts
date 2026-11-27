@@ -29,7 +29,9 @@ const TENANT = '11111111-1111-4111-8111-111111111111';
 const PAYMENT = '22222222-2222-4222-8222-222222222222';
 const OPERATION = '33333333-3333-4333-8333-333333333333';
 
-function reservation(replayResult?: reservationHelper.StripeRefundReservation['replayResult']) {
+function reservation(
+  replayResult?: reservationHelper.StripeRefundReservation['replayResult'],
+) {
   return {
     key: `finance:stripe-refund:${TENANT}:${PAYMENT}:${OPERATION}`,
     tenantId: TENANT,
@@ -50,7 +52,10 @@ beforeEach(() => {
   gate = { admit: jest.fn().mockResolvedValue('decision-refund-1') };
 });
 
-async function run(provider: RefundProviderAdapter, prisma = { $executeRaw: jest.fn().mockResolvedValue(1) }) {
+async function run(
+  provider: RefundProviderAdapter,
+  prisma = { $executeRaw: jest.fn().mockResolvedValue(1) },
+) {
   const result = await executeStripeRefund({
     providerGate: gate as unknown as FinanceProviderGate,
     prisma: prisma as never,
@@ -66,7 +71,11 @@ async function run(provider: RefundProviderAdapter, prisma = { $executeRaw: jest
   });
   expect(gate.admit).toHaveBeenCalledTimes(1);
   expect(gate.admit).toHaveBeenCalledWith(
-    expect.objectContaining({ tenantId: TENANT, rail: 'stripe', operation: 'refund' }),
+    expect.objectContaining({
+      tenantId: TENANT,
+      rail: 'stripe',
+      operation: 'refund',
+    }),
   );
   return result;
 }
@@ -75,13 +84,33 @@ afterEach(() => jest.restoreAllMocks());
 
 describe('FR-020 refund outcome is explicit', () => {
   it('classifies every provider shape into exactly one outcome', () => {
-    expect(classifyRefundOutcome(mapStripeRefundResult({ id: 're_1', status: 'succeeded' }))).toBe('succeeded');
-    expect(classifyRefundOutcome(mapStripeRefundResult({ id: 're_1', status: 'pending' }))).toBe('pending');
-    expect(classifyRefundOutcome(mapStripeRefundResult({ id: 're_1', status: 'failed' }))).toBe('failed');
+    expect(
+      classifyRefundOutcome(
+        mapStripeRefundResult({ id: 're_1', status: 'succeeded' }),
+      ),
+    ).toBe('succeeded');
+    expect(
+      classifyRefundOutcome(
+        mapStripeRefundResult({ id: 're_1', status: 'pending' }),
+      ),
+    ).toBe('pending');
+    expect(
+      classifyRefundOutcome(
+        mapStripeRefundResult({ id: 're_1', status: 'failed' }),
+      ),
+    ).toBe('failed');
     // Unreadable responses and unknown statuses are indeterminate, never failed.
-    expect(classifyRefundOutcome(mapStripeRefundResult({}))).toBe('indeterminate');
-    expect(classifyRefundOutcome(mapStripeRefundResult({ id: 're_1', status: 'weird' }))).toBe('indeterminate');
-    expect(classifyRefundOutcome(reservationHelper.ambiguousStripeRefund(OPERATION))).toBe('indeterminate');
+    expect(classifyRefundOutcome(mapStripeRefundResult({}))).toBe(
+      'indeterminate',
+    );
+    expect(
+      classifyRefundOutcome(
+        mapStripeRefundResult({ id: 're_1', status: 'weird' }),
+      ),
+    ).toBe('indeterminate');
+    expect(
+      classifyRefundOutcome(reservationHelper.ambiguousStripeRefund(OPERATION)),
+    ).toBe('indeterminate');
   });
 
   it('keeps headroom held for everything except a definitive failure', () => {
@@ -94,11 +123,17 @@ describe('FR-020 refund outcome is explicit', () => {
 
 describe('FR-020 provider timeout', () => {
   it('stays indeterminate, keeps the reservation without a result and records the state', async () => {
-    jest.spyOn(reservationHelper, 'reserveStripeRefundOperation').mockResolvedValue(reservation());
+    jest
+      .spyOn(reservationHelper, 'reserveStripeRefundOperation')
+      .mockResolvedValue(reservation());
     const persist = jest
       .spyOn(reservationHelper, 'persistStripeRefundOperationResult')
       .mockResolvedValue(undefined);
-    const provider = { issue: jest.fn().mockRejectedValue(new Error('timeout of 15000ms exceeded')) };
+    const provider = {
+      issue: jest
+        .fn()
+        .mockRejectedValue(new Error('timeout of 15000ms exceeded')),
+    };
     const prisma = { $executeRaw: jest.fn().mockResolvedValue(1) };
 
     const result = await run(provider, prisma);
@@ -110,14 +145,18 @@ describe('FR-020 provider timeout', () => {
     expect(persist).not.toHaveBeenCalled();
     // An explicit, supplementary indeterminate marker is recorded on the payment.
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(prisma.$executeRaw.mock.calls[0])).toContain(INDETERMINATE_PROVIDER_STATUS);
+    expect(JSON.stringify(prisma.$executeRaw.mock.calls[0])).toContain(
+      INDETERMINATE_PROVIDER_STATUS,
+    );
     expect(provider.issue).toHaveBeenCalledTimes(1);
   });
 
   it('a retry of the same operation never re-POSTs and never reserves headroom again', async () => {
     const reserve = jest
       .spyOn(reservationHelper, 'reserveStripeRefundOperation')
-      .mockResolvedValue(reservation(reservationHelper.ambiguousStripeRefund(OPERATION)));
+      .mockResolvedValue(
+        reservation(reservationHelper.ambiguousStripeRefund(OPERATION)),
+      );
     const provider = { issue: jest.fn() };
 
     const replay = await run(provider);
@@ -128,11 +167,21 @@ describe('FR-020 provider timeout', () => {
   });
 
   it('a lost commit of the provider result is indeterminate too', async () => {
-    jest.spyOn(reservationHelper, 'reserveStripeRefundOperation').mockResolvedValue(reservation());
+    jest
+      .spyOn(reservationHelper, 'reserveStripeRefundOperation')
+      .mockResolvedValue(reservation());
     jest
       .spyOn(reservationHelper, 'persistStripeRefundOperationResult')
       .mockRejectedValue(new Error('connection reset'));
-    const provider = { issue: jest.fn().mockResolvedValue({ success: true, refund_id: 're_1', status: 'completed' }) };
+    const provider = {
+      issue: jest
+        .fn()
+        .mockResolvedValue({
+          success: true,
+          refund_id: 're_1',
+          status: 'completed',
+        }),
+    };
     expect(classifyRefundOutcome(await run(provider))).toBe('indeterminate');
   });
 });
@@ -158,14 +207,35 @@ describe('FR-020 racing transitions on one source never exceed headroom', () => 
   }
 
   it('computes exact headroom as total − settled − other approved write-offs', async () => {
-    const tx = { $queryRaw: jest.fn().mockResolvedValue([{ approved: '5000.00' }]) };
-    const headroom = await writeoffHeadroom(tx as never, 'tenant', obligation, 'self');
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([{ approved: '5000.00' }]),
+    };
+    const headroom = await writeoffHeadroom(
+      tx as never,
+      'tenant',
+      obligation,
+      'self',
+    );
     expect(headroom.toFixed(2)).toBe('1000.00');
     expect(
-      refusal(() => assertWriteoffAdmissible(obligation, 'KES', new Prisma.Decimal('1000.01'), headroom)),
+      refusal(() =>
+        assertWriteoffAdmissible(
+          obligation,
+          'KES',
+          new Prisma.Decimal('1000.01'),
+          headroom,
+        ),
+      ),
     ).toBe(ErrorCode.FINANCE_WRITEOFF_EXCEEDS_HEADROOM);
     expect(
-      refusal(() => assertWriteoffAdmissible(obligation, 'KES', new Prisma.Decimal('1000.00'), headroom)),
+      refusal(() =>
+        assertWriteoffAdmissible(
+          obligation,
+          'KES',
+          new Prisma.Decimal('1000.00'),
+          headroom,
+        ),
+      ),
     ).toBeUndefined();
     const sql = JSON.stringify(tx.$queryRaw.mock.calls[0]);
     expect(sql).toContain('tenant_id');
@@ -173,16 +243,34 @@ describe('FR-020 racing transitions on one source never exceed headroom', () => 
   });
 
   it('a credit or payment that won the race since preparation refuses the write-off', () => {
-    const afterCredit = { ...obligation, amountPaid: new Prisma.Decimal('9000.00') };
+    const afterCredit = {
+      ...obligation,
+      amountPaid: new Prisma.Decimal('9000.00'),
+    };
     expect(
-      refusal(() => assertSettledBasis(afterCredit, obligation.amountPaid, obligation.totalAmount)),
+      refusal(() =>
+        assertSettledBasis(
+          afterCredit,
+          obligation.amountPaid,
+          obligation.totalAmount,
+        ),
+      ),
     ).toBe(ErrorCode.FINANCE_WRITEOFF_CONCURRENT_PAYMENT);
   });
 
   it('a reversal that reopened the obligation also invalidates the basis', () => {
-    const afterReversal = { ...obligation, amountPaid: new Prisma.Decimal('3000.00') };
+    const afterReversal = {
+      ...obligation,
+      amountPaid: new Prisma.Decimal('3000.00'),
+    };
     expect(
-      refusal(() => assertSettledBasis(afterReversal, obligation.amountPaid, obligation.totalAmount)),
+      refusal(() =>
+        assertSettledBasis(
+          afterReversal,
+          obligation.amountPaid,
+          obligation.totalAmount,
+        ),
+      ),
     ).toBe(ErrorCode.FINANCE_WRITEOFF_CONCURRENT_PAYMENT);
   });
 });

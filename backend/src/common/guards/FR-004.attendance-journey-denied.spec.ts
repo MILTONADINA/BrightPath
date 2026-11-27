@@ -65,7 +65,12 @@ describe('FR-004 attendance journey JOURNEY-ATTENDANCE-001', () => {
       offlineEnabled: false,
       profile: 'FIRST_SCHOOL_PORTAL_V1',
     });
-    for (const outsider of ['JOURNEY-ADMISSION-001', 'JOURNEY-RESEARCH-001', 'JOURNEY-OTHER', '']) {
+    for (const outsider of [
+      'JOURNEY-ADMISSION-001',
+      'JOURNEY-RESEARCH-001',
+      'JOURNEY-OTHER',
+      '',
+    ]) {
       expect(releaseJourneyAdmission(outsider)).toEqual({
         admitted: false,
         onlineOnly: true,
@@ -75,7 +80,11 @@ describe('FR-004 attendance journey JOURNEY-ATTENDANCE-001', () => {
     }
     expect(SIGNED_RELEASE_PROFILE_AUTHORITY).toBe(false);
     expect(RELEASE_NAMED_LOW_END_DEVICE).toBeNull();
-    const outside = releaseEvidenceDecision('JOURNEY-OTHER', null, 'node:production');
+    const outside = releaseEvidenceDecision(
+      'JOURNEY-OTHER',
+      null,
+      'node:production',
+    );
     expect(outside.serve).toBe(false);
     expect(outside.reason).toBe('NO_EVIDENCE');
   });

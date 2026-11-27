@@ -8,7 +8,11 @@ import {
 import { LMS_QUIZ_MAX_QUESTIONS_PER_VERSION } from './lms-quiz-question-schema.helper';
 import { decimalToWire } from './lms-quiz-exact-decimal.helper';
 import { policyFacts } from './lms-quiz-policy.helper';
-import { writeQuizAudit, type QuizScope, type QuizTx } from './lms-quiz-model.helper';
+import {
+  writeQuizAudit,
+  type QuizScope,
+  type QuizTx,
+} from './lms-quiz-model.helper';
 
 /**
  * BPB-LMS-QUIZ-MODEL version primitives (FR-002, FR-006). A quiz version is an
@@ -19,9 +23,17 @@ import { writeQuizAudit, type QuizScope, type QuizTx } from './lms-quiz-model.he
  */
 
 /** Current authoring questions of one quiz, scoped and bounded. */
-export function loadQuizQuestions(tx: QuizTx, scope: QuizScope, quizId: string) {
+export function loadQuizQuestions(
+  tx: QuizTx,
+  scope: QuizScope,
+  quizId: string,
+) {
   return tx.lms_questions.findMany({
-    where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, quiz_id: quizId },
+    where: {
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      quiz_id: quizId,
+    },
     orderBy: [{ position: 'asc' }, { created_at: 'asc' }],
     take: LMS_QUIZ_MAX_QUESTIONS_PER_VERSION,
   });
@@ -36,7 +48,11 @@ export async function quizReadiness(
 ) {
   const [policy, questions] = await Promise.all([
     tx.lms_quiz_policy_versions.findFirst({
-      where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, quiz_id: quizId },
+      where: {
+        tenant_id: scope.tenantId,
+        organization_id: scope.organizationId,
+        quiz_id: quizId,
+      },
       orderBy: { version_no: 'desc' },
     }),
     loadQuizQuestions(tx, scope, quizId),
@@ -70,7 +86,8 @@ export async function quizReadiness(
 }
 
 function hasTextAlternative(accessibility: unknown): boolean {
-  const alt = (accessibility as { text_alternative?: unknown } | null)?.text_alternative;
+  const alt = (accessibility as { text_alternative?: unknown } | null)
+    ?.text_alternative;
   return typeof alt === 'string' && alt.trim() !== '';
 }
 
@@ -82,18 +99,33 @@ export async function createQuizVersion(
   tx: QuizTx,
   scope: QuizScope,
   quizId: string,
-  order: (current: ReadonlyArray<{ id: string; version_no: number }>) => OrderEntry[],
+  order: (
+    current: ReadonlyArray<{ id: string; version_no: number }>,
+  ) => OrderEntry[],
   intentId: string,
   creatorAuthorityCurrent: boolean,
 ) {
-  const { verdict, policy, questions } = await quizReadiness(tx, scope, quizId, creatorAuthorityCurrent);
+  const { verdict, policy, questions } = await quizReadiness(
+    tx,
+    scope,
+    quizId,
+    creatorAuthorityCurrent,
+  );
   if (!verdict.ok || !policy) {
-    throw new DomainException(ErrorCode.QUIZ_PUBLICATION_REFUSED, 'Quiz cannot be published', {
-      missing: verdict.ok ? ['SCORING_POLICY'] : verdict.missing,
-    });
+    throw new DomainException(
+      ErrorCode.QUIZ_PUBLICATION_REFUSED,
+      'Quiz cannot be published',
+      {
+        missing: verdict.ok ? ['SCORING_POLICY'] : verdict.missing,
+      },
+    );
   }
   const latest = await tx.lms_quiz_versions.findFirst({
-    where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, quiz_id: quizId },
+    where: {
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      quiz_id: quizId,
+    },
     orderBy: { version_no: 'desc' },
     select: { version_no: true },
   });
@@ -109,19 +141,39 @@ export async function createQuizVersion(
       intent_id: intentId,
     },
   });
-  await writeQuizAudit(tx, scope, 'quiz.versioned', 'lms_quiz_version', version.id);
+  await writeQuizAudit(
+    tx,
+    scope,
+    'quiz.versioned',
+    'lms_quiz_version',
+    version.id,
+  );
   return version;
 }
 
 /** Latest published version of a quiz (the one new attempts use). */
-export function latestQuizVersion(tx: QuizTx, scope: QuizScope, quizId: string) {
+export function latestQuizVersion(
+  tx: QuizTx,
+  scope: QuizScope,
+  quizId: string,
+) {
   return tx.lms_quiz_versions.findFirst({
-    where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, quiz_id: quizId },
+    where: {
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      quiz_id: quizId,
+    },
     orderBy: { version_no: 'desc' },
   });
 }
 
-export function versionView(v: { id: string; quiz_id: string; version_no: number; question_order: unknown; created_at: Date }) {
+export function versionView(v: {
+  id: string;
+  quiz_id: string;
+  version_no: number;
+  question_order: unknown;
+  created_at: Date;
+}) {
   return {
     id: v.id,
     quiz_id: v.quiz_id,

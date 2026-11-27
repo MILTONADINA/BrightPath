@@ -55,7 +55,11 @@ export function evaluateWirePrerequisites(
 ): WireDenialReason[] {
   const reasons: WireDenialReason[] = [];
   if (!WIRE_SETTLEMENT_ENABLED) reasons.push('WIRE_SETTLEMENT_DISABLED');
-  if ((request.authority_basis ?? []).some((b) => /chapter|location|consent/i.test(b))) {
+  if (
+    (request.authority_basis ?? []).some((b) =>
+      /chapter|location|consent/i.test(b),
+    )
+  ) {
     reasons.push('CHAPTER_OR_LOCATION_CONSENT_IS_NOT_WIRE_AUTHORITY');
   }
   if (!COUNTRY.test(request.country_code) || !prerequisite) {
@@ -92,7 +96,8 @@ export function evaluateWirePrerequisites(
   return reasons;
 }
 
-export type WireAttemptState = 'DENIED' | 'INDETERMINATE' | 'SETTLED' | 'FAILED';
+export type WireAttemptState =
+  'DENIED' | 'INDETERMINATE' | 'SETTLED' | 'FAILED';
 
 /**
  * Reconciliation stays available for a possible prior effect: only an

@@ -154,7 +154,10 @@ export class PayrollSandboxStore {
     return this.repository.save(runs, actorId);
   }
 
-  find(scope: PayrollReadScope, runId: string): Promise<StoredPayrollRun | null> {
+  find(
+    scope: PayrollReadScope,
+    runId: string,
+  ): Promise<StoredPayrollRun | null> {
     if (!isPayrollUuid(runId) || scope.organizationIds.length === 0) {
       return Promise.resolve(null);
     }

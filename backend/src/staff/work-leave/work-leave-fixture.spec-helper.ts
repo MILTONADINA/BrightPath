@@ -1,6 +1,9 @@
 import type { WorkLeaveFullDeps } from './work-leave-deps.provider';
 import type { WorkLeaveActor } from './work-leave-access.helper';
-import { UNCONFIGURED_WORK_LEAVE_PORTS, type WorkLeavePorts } from './work-leave-ports';
+import {
+  UNCONFIGURED_WORK_LEAVE_PORTS,
+  type WorkLeavePorts,
+} from './work-leave-ports';
 
 /**
  * Test-only fakes for BPA-WORK-AND-LEAVE row specs (excluded from the build and
@@ -43,7 +46,14 @@ const MODELS = [
 ] as const;
 
 type ModelMock = Record<
-  'findFirst' | 'findMany' | 'create' | 'createMany' | 'updateMany' | 'aggregate' | 'groupBy' | 'count',
+  | 'findFirst'
+  | 'findMany'
+  | 'create'
+  | 'createMany'
+  | 'updateMany'
+  | 'aggregate'
+  | 'groupBy'
+  | 'count',
   jest.Mock
 >;
 
@@ -59,7 +69,13 @@ export function fakePrisma(): FakePrisma {
     prisma[m] = {
       findFirst: jest.fn().mockResolvedValue(null),
       findMany: jest.fn().mockResolvedValue([]),
-      create: jest.fn().mockImplementation(async ({ data }) => ({ id: `${m}-new`, created_at: new Date('2026-03-02T08:00:00Z'), ...data })),
+      create: jest
+        .fn()
+        .mockImplementation(async ({ data }) => ({
+          id: `${m}-new`,
+          created_at: new Date('2026-03-02T08:00:00Z'),
+          ...data,
+        })),
       createMany: jest.fn().mockResolvedValue({ count: 0 }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       aggregate: jest.fn().mockResolvedValue({ _sum: { days: null } }),
@@ -67,23 +83,39 @@ export function fakePrisma(): FakePrisma {
       count: jest.fn().mockResolvedValue(0),
     };
   }
-  prisma.tenants = { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) };
-  prisma.$transaction = jest.fn().mockImplementation(async (fn: (tx: FakePrisma) => unknown) => fn(prisma));
+  prisma.tenants = {
+    findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+  };
+  prisma.$transaction = jest
+    .fn()
+    .mockImplementation(async (fn: (tx: FakePrisma) => unknown) => fn(prisma));
   prisma.$executeRaw = jest.fn().mockResolvedValue(1);
   // The subject staff row in the caller's leaf school.
-  prisma.staff.findFirst.mockResolvedValue({ id: STAFF_ID, organization_id: ORG, user_id: SUBJECT_USER });
+  prisma.staff.findFirst.mockResolvedValue({
+    id: STAFF_ID,
+    organization_id: ORG,
+    user_id: SUBJECT_USER,
+  });
   return prisma;
 }
 
-export function fakeDeps(opts: {
-  granted?: boolean;
-  ports?: Partial<WorkLeavePorts>;
-  prisma?: FakePrisma;
-} = {}) {
+export function fakeDeps(
+  opts: {
+    granted?: boolean;
+    ports?: Partial<WorkLeavePorts>;
+    prisma?: FakePrisma;
+  } = {},
+) {
   const prisma = opts.prisma ?? fakePrisma();
   const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
   const grants = {
-    scopeFor: jest.fn().mockResolvedValue(opts.granted === false ? null : { tenantWide: false, organizationIds: [ORG] }),
+    scopeFor: jest
+      .fn()
+      .mockResolvedValue(
+        opts.granted === false
+          ? null
+          : { tenantWide: false, organizationIds: [ORG] },
+      ),
   };
   const deps = {
     prisma,
@@ -96,13 +128,19 @@ export function fakeDeps(opts: {
 
 /** Resource types written to the audit fake, in order. */
 export function auditedTypes(audit: { logAwait: jest.Mock }): string[] {
-  return audit.logAwait.mock.calls.map((c) => (c[0] as { resourceType: string }).resourceType);
+  return audit.logAwait.mock.calls.map(
+    (c) => (c[0] as { resourceType: string }).resourceType,
+  );
 }
 
 /** Every model name written by create/createMany/updateMany. */
 export function writtenModels(prisma: FakePrisma): string[] {
   return MODELS.filter(
-    (m) => prisma[m].create.mock.calls.length + prisma[m].createMany.mock.calls.length + prisma[m].updateMany.mock.calls.length > 0,
+    (m) =>
+      prisma[m].create.mock.calls.length +
+        prisma[m].createMany.mock.calls.length +
+        prisma[m].updateMany.mock.calls.length >
+      0,
   );
 }
 

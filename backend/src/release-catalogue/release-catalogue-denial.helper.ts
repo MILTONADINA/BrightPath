@@ -15,11 +15,19 @@ export class CatalogueDenialReporter {
 
   constructor(private readonly logger: Pick<Logger, 'warn'>) {}
 
-  report(binding: string | null, verdict: CatalogueGateVerdict, restricted: boolean): void {
+  report(
+    binding: string | null,
+    verdict: CatalogueGateVerdict,
+    restricted: boolean,
+  ): void {
     if (verdict.allow) return;
     const key = `${binding ?? 'UNRESOLVED'}|${verdict.reason}`;
     if (!restricted) {
-      if (this.reported.has(key) || this.reported.size >= MAX_REPORT_ONLY_BINDINGS) return;
+      if (
+        this.reported.has(key) ||
+        this.reported.size >= MAX_REPORT_ONLY_BINDINGS
+      )
+        return;
       this.reported.add(key);
     }
     this.logger.warn(

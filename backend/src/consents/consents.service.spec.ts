@@ -448,9 +448,9 @@ describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
       amount: '250.00',
       currency: 'GHS',
     });
-    expect(isConsentSource({ kind: 'DONATION', contributionId: 'gift-1' })).toBe(
-      false,
-    );
+    expect(
+      isConsentSource({ kind: 'DONATION', contributionId: 'gift-1' }),
+    ).toBe(false);
 
     const states = await readPurposeGrantStates(deps, subject);
     expect(states.map((s) => [s.purpose, s.state])).toEqual(
@@ -499,13 +499,19 @@ describe('graph-alumni-directory-mentorship D3 contract', () => {
     const prismaDouble = {
       $queryRaw: jest.fn(async (strings: string[], ...values: unknown[]) => {
         expect(strings.join(' ')).toContain('revoked_at IS NULL');
-        return consented.has(`${values[0]}|${values[1]}|${values[2]}`) ? [{ id: 'c' }] : [];
+        return consented.has(`${values[0]}|${values[1]}|${values[2]}`)
+          ? [{ id: 'c' }]
+          : [];
       }),
     };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const consents = new ConsentsService(prismaDouble as any);
-    const consentOf = async (user: string): Promise<MentorshipReviewInput['consent']> =>
-      (await consents.checkConsent(user, 'tenant-1', 'mentorship')).opted_in ? 'CONFIRMED' : 'MISSING';
+    const consentOf = async (
+      user: string,
+    ): Promise<MentorshipReviewInput['consent']> =>
+      (await consents.checkConsent(user, 'tenant-1', 'mentorship')).opted_in
+        ? 'CONFIRMED'
+        : 'MISSING';
 
     // The consenting alumnus' consent is confirmed; an absent learner-side
     // consent is MISSING, never inferred from the proposal.
@@ -517,30 +523,58 @@ describe('graph-alumni-directory-mentorship D3 contract', () => {
       { programme: 'Science', industry: 'Energy', availability: 'monthly' },
       { programme: 'science', industry: 'Health' },
     );
-    expect(factors).toEqual({ programme: 'MATCH', industry: 'NO_MATCH', availability: 'STATED' });
+    expect(factors).toEqual({
+      programme: 'MATCH',
+      industry: 'NO_MATCH',
+      availability: 'STATED',
+    });
     expect(Object.keys(factors)).not.toContain('score');
 
     // The algorithmic proposal alone never creates a relationship.
     expect(relationshipMayBeCreated(null)).toBe(false);
 
     const base: MentorshipReviewInput = {
-      reviewerId: 'reviewer-1', mentorUserId: 'mentor-1', menteeUserId: 'mentee-1',
-      conflict: 'CLEAR', suitability: 'SUITABLE', disclosure: 'COMPLETE',
-      consent: await consentOf('mentee-1'), requested: 'APPROVED',
+      reviewerId: 'reviewer-1',
+      mentorUserId: 'mentor-1',
+      menteeUserId: 'mentee-1',
+      conflict: 'CLEAR',
+      suitability: 'SUITABLE',
+      disclosure: 'COMPLETE',
+      consent: await consentOf('mentee-1'),
+      requested: 'APPROVED',
     };
     // missing consent blocks approval in human review
-    expect(evaluateMentorshipReview(base)).toEqual({ ok: false, reason: 'SAFEGUARDING_BLOCK' });
+    expect(evaluateMentorshipReview(base)).toEqual({
+      ok: false,
+      reason: 'SAFEGUARDING_BLOCK',
+    });
     consented.add('tenant-1|mentee-1|mentorship');
     const withConsent = { ...base, consent: await consentOf('mentee-1') };
     // a conflicted or unsafe mentor is blocked even with consent
-    expect(evaluateMentorshipReview({ ...withConsent, conflict: 'FLAGGED' })).toEqual({ ok: false, reason: 'SAFEGUARDING_BLOCK' });
-    expect(evaluateMentorshipReview({ ...withConsent, suitability: 'UNSUITABLE' })).toEqual({ ok: false, reason: 'SAFEGUARDING_BLOCK' });
+    expect(
+      evaluateMentorshipReview({ ...withConsent, conflict: 'FLAGGED' }),
+    ).toEqual({ ok: false, reason: 'SAFEGUARDING_BLOCK' });
+    expect(
+      evaluateMentorshipReview({ ...withConsent, suitability: 'UNSUITABLE' }),
+    ).toEqual({ ok: false, reason: 'SAFEGUARDING_BLOCK' });
     // the mentor cannot be their own reviewer
-    expect(evaluateMentorshipReview({ ...withConsent, reviewerId: 'mentor-1' })).toEqual({ ok: false, reason: 'SELF_REVIEW' });
+    expect(
+      evaluateMentorshipReview({ ...withConsent, reviewerId: 'mentor-1' }),
+    ).toEqual({ ok: false, reason: 'SELF_REVIEW' });
     // only a distinct human reviewer with every check passing approves
     const verdict = evaluateMentorshipReview(withConsent);
     expect(verdict).toEqual({ ok: true, decision: 'APPROVED' });
-    expect(relationshipMayBeCreated({ decision: 'APPROVED', reviewerId: 'reviewer-1' })).toBe(true);
-    expect(relationshipMayBeCreated({ decision: 'REJECTED', reviewerId: 'reviewer-1' })).toBe(false);
+    expect(
+      relationshipMayBeCreated({
+        decision: 'APPROVED',
+        reviewerId: 'reviewer-1',
+      }),
+    ).toBe(true);
+    expect(
+      relationshipMayBeCreated({
+        decision: 'REJECTED',
+        reviewerId: 'reviewer-1',
+      }),
+    ).toBe(false);
   });
 });

@@ -1,12 +1,30 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { requestActorId, requestTenantId } from '../../common/request-identity';
 import { LMS_JOURNEY_OPERATION } from './lms-assignment-journey.operations';
-import { LmsJourneyAdmissionGuard, LmsJourneyOperationRoute } from './lms-assignment-journey-admission.guard';
+import {
+  LmsJourneyAdmissionGuard,
+  LmsJourneyOperationRoute,
+} from './lms-assignment-journey-admission.guard';
 import { noStore } from './lms-assignment-journey-http.helper';
 import { LmsAssignmentLatenessFacts } from './lms-assignment-lateness-facts.helper';
 import { LmsAssignmentJourneyPageQueryDto } from '../dto/lms-assignment-journey.dto';
@@ -24,10 +42,23 @@ export class LmsAssignmentJourneyLatenessController {
   @Get('lateness/:attemptId/facts')
   @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.READ_LATENESS)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Lateness fact versions of an attempt, newest first (originals retained)' })
-  @ApiResponse({ status: 200, type: LmsAssignmentJourneyLatenessFactPageDto, description: 'Cursor page of facts' })
-  @ApiResponse({ status: 403, description: 'LMS.ASSIGNMENT.CAPABILITY_REQUIRED' })
-  @ApiResponse({ status: 404, description: 'LMS.ASSIGNMENT.NOT_FOUND or RELEASE.OPERATION.DISABLED' })
+  @ApiOperation({
+    summary:
+      'Lateness fact versions of an attempt, newest first (originals retained)',
+  })
+  @ApiResponse({
+    status: 200,
+    type: LmsAssignmentJourneyLatenessFactPageDto,
+    description: 'Cursor page of facts',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'LMS.ASSIGNMENT.CAPABILITY_REQUIRED',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'LMS.ASSIGNMENT.NOT_FOUND or RELEASE.OPERATION.DISABLED',
+  })
   list(
     @Param('attemptId', ParseUUIDPipe) attemptId: string,
     @Query() query: LmsAssignmentJourneyPageQueryDto,
@@ -35,6 +66,11 @@ export class LmsAssignmentJourneyLatenessController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<LmsAssignmentJourneyLatenessFactPageDto> {
     noStore(res);
-    return this.facts.list(requestTenantId(req), requestActorId(req), attemptId, query);
+    return this.facts.list(
+      requestTenantId(req),
+      requestActorId(req),
+      attemptId,
+      query,
+    );
   }
 }

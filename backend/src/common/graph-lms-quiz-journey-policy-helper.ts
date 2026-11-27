@@ -24,12 +24,7 @@ export type LmsQuizPolicyKind = (typeof LMS_QUIZ_POLICY_KINDS)[number];
 export const LMS_QUIZ_APPROVED_MODES: readonly string[] = ['online'];
 
 export type LmsQuizPublishReasonClass =
-  | 'accessibility'
-  | 'policy'
-  | 'window'
-  | 'authority'
-  | 'cohort'
-  | 'mode';
+  'accessibility' | 'policy' | 'window' | 'authority' | 'cohort' | 'mode';
 
 export interface LmsQuizPublishReason {
   class: LmsQuizPublishReasonClass;
@@ -107,7 +102,11 @@ export function checkPolicies(
     }
     const [policy] = bound;
     if (!policy.approved) {
-      reasons.push({ class: 'policy', detail: 'POLICY_NOT_APPROVED', ref: kind });
+      reasons.push({
+        class: 'policy',
+        detail: 'POLICY_NOT_APPROVED',
+        ref: kind,
+      });
     } else if (!policy.current) {
       reasons.push({ class: 'policy', detail: 'POLICY_STALE', ref: kind });
     }
@@ -154,7 +153,11 @@ export function checkCohort(cohortSize: number): LmsQuizPublishReason[] {
 export function checkModes(requestedModes: string[]): LmsQuizPublishReason[] {
   return requestedModes
     .filter((mode) => !LMS_QUIZ_APPROVED_MODES.includes(mode))
-    .map((mode) => ({ class: 'mode' as const, detail: 'MODE_NOT_APPROVED', ref: mode }));
+    .map((mode) => ({
+      class: 'mode' as const,
+      detail: 'MODE_NOT_APPROVED',
+      ref: mode,
+    }));
 }
 
 /** Every failing reason, never only the first (422 LMS.QUIZ.NOT_PUBLISHABLE lists all). */
@@ -178,11 +181,7 @@ export function evaluatePublication(input: LmsQuizPublishInput): {
 // ---------------------------------------------------------------------------------------------
 
 export type LmsAttemptStatus =
-  | 'in_progress'
-  | 'submitted'
-  | 'auto_submitted'
-  | 'expired'
-  | 'invalidated';
+  'in_progress' | 'submitted' | 'auto_submitted' | 'expired' | 'invalidated';
 
 export const LMS_ATTEMPT_FINAL_STATUSES: readonly LmsAttemptStatus[] = [
   'submitted',
@@ -220,16 +219,22 @@ export interface LmsAttemptAuthorizationInput {
 /** Deny without allocating; the first failing rule names the refusal (FR-002). */
 export function authorizeAttempt(
   input: LmsAttemptAuthorizationInput,
-): { ok: true; attemptNo: number; allowanceRemaining: number } | { ok: false; refusal: LmsAttemptRefusal } {
-  if (!input.relationshipCurrent) return { ok: false, refusal: 'RELATIONSHIP_NOT_CURRENT' };
+):
+  | { ok: true; attemptNo: number; allowanceRemaining: number }
+  | { ok: false; refusal: LmsAttemptRefusal } {
+  if (!input.relationshipCurrent)
+    return { ok: false, refusal: 'RELATIONSHIP_NOT_CURRENT' };
   if (!input.inCohort) return { ok: false, refusal: 'NOT_IN_COHORT' };
   if (input.requestedVersionNo !== input.publishedVersionNo) {
     return { ok: false, refusal: 'VERSION_MISMATCH' };
   }
   const now = input.now.getTime();
-  if (now < input.opensAt.getTime()) return { ok: false, refusal: 'WINDOW_NOT_OPEN' };
-  if (now >= input.closesAt.getTime()) return { ok: false, refusal: 'WINDOW_CLOSED' };
-  if (input.hasActiveAttempt) return { ok: false, refusal: 'ACTIVE_ATTEMPT_EXISTS' };
+  if (now < input.opensAt.getTime())
+    return { ok: false, refusal: 'WINDOW_NOT_OPEN' };
+  if (now >= input.closesAt.getTime())
+    return { ok: false, refusal: 'WINDOW_CLOSED' };
+  if (input.hasActiveAttempt)
+    return { ok: false, refusal: 'ACTIVE_ATTEMPT_EXISTS' };
   if (input.attemptsUsed >= input.allowance) {
     return { ok: false, refusal: 'ALLOWANCE_EXHAUSTED' };
   }
@@ -264,7 +269,10 @@ export function computeBaseDeadline(input: LmsDeadlineInput): Date {
 }
 
 /** The deadline moves only by explicit extension records (no pause, no automatic extension). */
-export function applyExtensions(baseDeadline: Date, extensionSeconds: number[]): Date {
+export function applyExtensions(
+  baseDeadline: Date,
+  extensionSeconds: number[],
+): Date {
   const total = extensionSeconds.reduce((sum, s) => sum + s, 0);
   return new Date(baseDeadline.getTime() + total * 1000);
 }
@@ -294,7 +302,8 @@ export function decideAnswerSave(input: {
 }): LmsAnswerSaveDecision {
   if (input.sequence <= input.lastSequence) return { kind: 'replay' };
   if (isFinalAttemptStatus(input.status)) return { kind: 'final' };
-  if (input.serverNow.getTime() >= input.deadline.getTime()) return { kind: 'expired' };
+  if (input.serverNow.getTime() >= input.deadline.getTime())
+    return { kind: 'expired' };
   if (input.sequence !== input.lastSequence + 1) {
     return { kind: 'gap', expectedSequence: input.lastSequence + 1 };
   }
@@ -303,7 +312,11 @@ export function decideAnswerSave(input: {
 
 export type LmsSubmitDecision =
   | { kind: 'existing'; status: LmsAttemptStatus }
-  | { kind: 'finalize'; status: 'submitted' | 'auto_submitted' | 'expired'; finalAt: Date };
+  | {
+      kind: 'finalize';
+      status: 'submitted' | 'auto_submitted' | 'expired';
+      finalAt: Date;
+    };
 
 /**
  * One final status by server ordering. Before the deadline a submit finalizes as `submitted` at
@@ -375,7 +388,13 @@ function wallClockAsUtcMs(instantMs: number, timezone: string): number {
   }).formatToParts(new Date(instantMs));
   const get = (type: string): number =>
     Number(parts.find((p) => p.type === type)?.value);
-  return Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'));
+  return Date.UTC(
+    get('year'),
+    get('month') - 1,
+    get('day'),
+    get('hour'),
+    get('minute'),
+  );
 }
 
 /**
@@ -388,13 +407,15 @@ export function localToInstant(local: string, timezone: string): Date | null {
   const m = LOCAL_DATETIME.exec(local);
   if (!m) return null;
   const asUtc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
-  if (Number.isNaN(asUtc) || new Date(asUtc).getUTCDate() !== +m[3]) return null;
+  if (Number.isNaN(asUtc) || new Date(asUtc).getUTCDate() !== +m[3])
+    return null;
   try {
     const instants = new Set<number>();
     for (const probe of [asUtc - 86_400_000, asUtc, asUtc + 86_400_000]) {
       const offset = wallClockAsUtcMs(probe, timezone) - probe;
       const candidate = asUtc - offset;
-      if (wallClockAsUtcMs(candidate, timezone) === asUtc) instants.add(candidate);
+      if (wallClockAsUtcMs(candidate, timezone) === asUtc)
+        instants.add(candidate);
     }
     return instants.size === 1 ? new Date([...instants][0]) : null;
   } catch {

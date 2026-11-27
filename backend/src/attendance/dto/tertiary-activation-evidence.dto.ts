@@ -25,11 +25,18 @@ export class TertiaryRecordCaptureMethodEvidenceDto {
   @IsIn(CAPTURE_METHOD_EVIDENCE_KINDS as unknown as string[])
   evidence_kind!: (typeof CAPTURE_METHOD_EVIDENCE_KINDS)[number];
 
-  @ApiProperty({ description: 'False for a claim that was not measured (marketing, device presence)' })
+  @ApiProperty({
+    description:
+      'False for a claim that was not measured (marketing, device presence)',
+  })
   @IsBoolean()
   measured!: boolean;
 
-  @ApiProperty({ type: 'object', additionalProperties: true, description: 'The measured values as reported' })
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    description: 'The measured values as reported',
+  })
   @IsObject()
   measurement!: Record<string, unknown>;
 
@@ -46,9 +53,13 @@ export class TertiaryRecordCaptureMethodEvidenceDto {
 export class TertiaryCaptureMethodActivationViewDto {
   @ApiProperty() method!: string;
   @ApiProperty() activatable!: boolean;
-  @ApiProperty({ enum: CAPTURE_METHOD_EVIDENCE_KINDS, isArray: true }) missing!: string[];
-  @ApiProperty({ enum: CAPTURE_METHOD_EVIDENCE_KINDS, isArray: true }) stale!: string[];
-  @ApiProperty({ description: 'The approved accessible non-biometric path is always kept' })
+  @ApiProperty({ enum: CAPTURE_METHOD_EVIDENCE_KINDS, isArray: true })
+  missing!: string[];
+  @ApiProperty({ enum: CAPTURE_METHOD_EVIDENCE_KINDS, isArray: true })
+  stale!: string[];
+  @ApiProperty({
+    description: 'The approved accessible non-biometric path is always kept',
+  })
   accessible_path_preserved!: true;
 }
 
@@ -94,7 +105,10 @@ export class TertiaryRecordBoundaryCaseDto {
   @MaxLength(1000)
   recovery!: string;
 
-  @ApiProperty({ maxLength: 500, description: 'Independent evidence; a rendered view is never proof' })
+  @ApiProperty({
+    maxLength: 500,
+    description: 'Independent evidence; a rendered view is never proof',
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(500)
@@ -104,5 +118,6 @@ export class TertiaryRecordBoundaryCaseDto {
 export class TertiaryBoundaryCompletenessViewDto {
   @ApiProperty() operation!: string;
   @ApiProperty() complete!: boolean;
-  @ApiProperty({ enum: TERTIARY_BOUNDARY_CASES, isArray: true }) missing!: string[];
+  @ApiProperty({ enum: TERTIARY_BOUNDARY_CASES, isArray: true })
+  missing!: string[];
 }

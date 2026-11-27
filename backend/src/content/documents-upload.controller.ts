@@ -63,7 +63,8 @@ const WRITE_ROLES = [
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @ApiUnsupportedMediaTypeResponse({
-  description: 'SECURITY.CONTENT_TYPE.UNSUPPORTED: empty or unrecognised content',
+  description:
+    'SECURITY.CONTENT_TYPE.UNSUPPORTED: empty or unrecognised content',
 })
 @ApiConflictResponse({
   description:

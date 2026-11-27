@@ -175,16 +175,12 @@ describe('NotificationBroadcastController', () => {
     // cross-tenant blast. The controller refuses with 403 before the service.
     it('refuses with 403 and never fans out when the JWT carries no tenant', async () => {
       await expect(
-        controller.notifyGradeRelease(
-          { sub: 'caller-1' },
-          teacherReq,
-          {
-            assessmentId: 'assessment-1',
-            assessmentName: 'Mid-Term Exam',
-            courseName: 'Mathematics',
-            className: 'Form 3A',
-          },
-        ),
+        controller.notifyGradeRelease({ sub: 'caller-1' }, teacherReq, {
+          assessmentId: 'assessment-1',
+          assessmentName: 'Mid-Term Exam',
+          courseName: 'Mathematics',
+          className: 'Form 3A',
+        }),
       ).rejects.toThrow(ForbiddenException);
       expect(notifications.fanOutGradeRelease).not.toHaveBeenCalled();
     });

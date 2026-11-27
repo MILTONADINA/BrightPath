@@ -1,4 +1,7 @@
-import { edgeInvocationAdmitted, EDGE_FUNCTION_REGISTRY } from './edge-function-registry.helper';
+import {
+  edgeInvocationAdmitted,
+  EDGE_FUNCTION_REGISTRY,
+} from './edge-function-registry.helper';
 
 /** FR-011: only retained, backend-called, tenant-gated Edge Functions run. */
 describe('FR-011 retained Edge Function admission', () => {
@@ -20,7 +23,9 @@ describe('FR-011 retained Edge Function admission', () => {
         EDGE_FUNCTION_REGISTRY.filter((r) => r.retention === 'RETAINED'),
       ).length,
     ).toBeGreaterThan(0);
-    for (const reg of EDGE_FUNCTION_REGISTRY.filter((r) => r.retention === 'RETAINED')) {
+    for (const reg of EDGE_FUNCTION_REGISTRY.filter(
+      (r) => r.retention === 'RETAINED',
+    )) {
       expect(reg.release_id).toMatch(/^EDGE\.[A-Z_]+\.R\d+$/);
       expect(reg.callers).toEqual(['backend']);
     }

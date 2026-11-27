@@ -18,17 +18,26 @@ export class TertiaryRequestExcuseDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() session_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() learner_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Approved EXCUSE policy version' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Approved EXCUSE policy version',
+  })
   @IsUUID()
   policy_rule_id!: string;
 
-  @ApiProperty({ maxLength: 100, description: 'A reason category of the approved policy' })
+  @ApiProperty({
+    maxLength: 100,
+    description: 'A reason category of the approved policy',
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
   reason_category!: string;
 
-  @ApiPropertyOptional({ maxLength: 500, description: 'Minimum (non-clinical) evidence reference' })
+  @ApiPropertyOptional({
+    maxLength: 500,
+    description: 'Minimum (non-clinical) evidence reference',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(500)
@@ -37,7 +46,8 @@ export class TertiaryRequestExcuseDto {
   @ApiPropertyOptional({
     type: [String],
     maxItems: 5,
-    description: 'Restricted health-evidence references; stored quarantined until scanned',
+    description:
+      'Restricted health-evidence references; stored quarantined until scanned',
   })
   @IsOptional()
   @IsArray()
@@ -56,13 +66,20 @@ export class TertiaryDecideExcuseDto {
   @IsIn(TERTIARY_EXCUSE_OUTCOMES as unknown as string[])
   outcome!: (typeof TERTIARY_EXCUSE_OUTCOMES)[number];
 
-  @ApiPropertyOptional({ maxLength: 100, description: 'A denominator effect of the approved policy' })
+  @ApiPropertyOptional({
+    maxLength: 100,
+    description: 'A denominator effect of the approved policy',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   denominator_effect?: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'Current decision version (0 when undecided)' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 0,
+    description: 'Current decision version (0 when undecided)',
+  })
   @IsInt()
   @Min(0)
   @Max(2147483647)
@@ -80,14 +97,20 @@ export class TertiaryExcuseOutcomeViewDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) session_id!: string;
   @ApiProperty({ format: 'uuid' }) learner_id!: string;
-  @ApiProperty({ enum: ['REQUESTED', 'APPROVED', 'REJECTED'] }) outcome!: string;
-  @ApiProperty({ type: String, nullable: true }) denominator_effect!: string | null;
+  @ApiProperty({ enum: ['REQUESTED', 'APPROVED', 'REJECTED'] })
+  outcome!: string;
+  @ApiProperty({ type: String, nullable: true }) denominator_effect!:
+    string | null;
   @ApiProperty() decision_version!: number;
 }
 
 export class TertiaryExcuseEvidenceItemDto {
   @ApiProperty({ enum: ['QUARANTINED', 'CLEAN'] }) scan_state!: string;
-  @ApiProperty({ type: String, nullable: true, description: 'Null while quarantined: grants no authority' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Null while quarantined: grants no authority',
+  })
   reference!: string | null;
 }
 

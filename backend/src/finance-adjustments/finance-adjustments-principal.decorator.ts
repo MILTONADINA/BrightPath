@@ -15,7 +15,10 @@ export const FinanceAdjustmentsActor = createParamDecorator(
     const req = ctx.switchToHttp().getRequest<FinanceAdjustmentsRequest>();
     const principal = req.financeAdjustmentsPrincipal;
     if (!principal) {
-      throw new DomainException(ErrorCode.FINANCE_CAPABILITY_DENIED, 'Not permitted');
+      throw new DomainException(
+        ErrorCode.FINANCE_CAPABILITY_DENIED,
+        'Not permitted',
+      );
     }
     return principal;
   },

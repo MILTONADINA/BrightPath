@@ -31,7 +31,9 @@ export class DenyAllLmsQuizCapabilityGrants implements LmsQuizCapabilityGrantPor
  * carry no version), so the default port answers null and the operation
  * refuses instead of inventing a constant.
  */
-export const LMS_QUIZ_AUTHORITY_VERSIONS = Symbol('LMS_QUIZ_AUTHORITY_VERSIONS');
+export const LMS_QUIZ_AUTHORITY_VERSIONS = Symbol(
+  'LMS_QUIZ_AUTHORITY_VERSIONS',
+);
 
 export interface LmsQuizAnchorRef {
   classId: string;

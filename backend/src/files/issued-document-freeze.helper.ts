@@ -33,6 +33,8 @@ export function sourceDigest(binding: SourceBinding): string {
 }
 
 /** A frozen copy that later live-source mutation cannot reach. */
-export function freezeSources(sources: Record<string, unknown>): Record<string, unknown> {
+export function freezeSources(
+  sources: Record<string, unknown>,
+): Record<string, unknown> {
   return JSON.parse(canonicalJson(sources)) as Record<string, unknown>;
 }

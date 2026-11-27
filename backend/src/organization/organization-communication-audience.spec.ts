@@ -62,7 +62,9 @@ function consent(
 
 function setup() {
   const prisma = createAuthorityPrisma();
-  const sandbox = { send: jest.fn((id: string) => ({ receiptRef: `sandbox:${id}` })) };
+  const sandbox = {
+    send: jest.fn((id: string) => ({ receiptRef: `sandbox:${id}` })),
+  };
   grantRole(prisma, AUTHOR, LEAF_A, 'teacher');
   grantRole(prisma, DISPATCHER, LEAF_A, 'admin');
   assignment(prisma, {
@@ -84,7 +86,10 @@ function setup() {
   return {
     prisma,
     sandbox,
-    service: new OrganizationCommunicationCompositionsService(prisma, sandbox as any),
+    service: new OrganizationCommunicationCompositionsService(
+      prisma,
+      sandbox as any,
+    ),
   };
 }
 
@@ -118,7 +123,11 @@ it('BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 BP-BLUEPRINT-0501-COMMUNICATION-
   const { prisma, sandbox, service } = setup();
 
   // A client recipient list is refused before any read.
-  for (const extra of [{ recipient_ids: [R_OTHER] }, { recipients: [] }, { audience: { all: true } }]) {
+  for (const extra of [
+    { recipient_ids: [R_OTHER] },
+    { recipients: [] },
+    { audience: { all: true } },
+  ]) {
     expect(await statusOf(service.compose(author, compose(extra)))).toEqual({
       status: 400,
       code: 'COMMUNICATION.RECIPIENTS.NOT_ACCEPTED',
@@ -134,20 +143,25 @@ it('BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 BP-BLUEPRINT-0501-COMMUNICATION-
     .map((r: any) => r.recipient_id)
     .sort();
   expect(audience).toEqual([R1, R2].sort());
-  const consentReads = prisma.institution_message_consents.findMany.mock.calls.map(
-    (call: any[]) => call[0].where,
-  );
+  const consentReads =
+    prisma.institution_message_consents.findMany.mock.calls.map(
+      (call: any[]) => call[0].where,
+    );
   for (const where of consentReads) {
     expect(where).toMatchObject({ tenant_id: TENANT, organization_id: LEAF_A });
   }
 
   // Compose and dispatch are distinct capabilities.
-  expect((await statusOf(service.dispatch(author, row.id, dispatch()))).status).toBe(403);
+  expect(
+    (await statusOf(service.dispatch(author, row.id, dispatch()))).status,
+  ).toBe(403);
 
   // Authority is rechecked before provider effect: the author's assignment
   // was revoked after composing, so nothing is sent.
   prisma.staff_leaf_assignments.rows[0].revoked_at = new Date();
-  expect((await statusOf(service.dispatch(dispatcher, row.id, dispatch()))).status).toBe(403);
+  expect(
+    (await statusOf(service.dispatch(dispatcher, row.id, dispatch()))).status,
+  ).toBe(403);
   expect(sandbox.send).not.toHaveBeenCalled();
 
   // With authority current again, each eligible recipient is sent once.
@@ -165,8 +179,12 @@ it('BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 BP-BLUEPRINT-0710-FRESH023-AC-00
   // Composition path: consent is rechecked per recipient at dispatch.
   const { prisma, sandbox, service } = setup();
   const row = await service.compose(author, compose());
-  prisma.institution_message_consents.rows.find((c: any) => c.id === 'c1').consent_granted = false;
-  prisma.institution_message_consents.rows.find((c: any) => c.id === 'c2').current_recipient_id = R_OTHER;
+  prisma.institution_message_consents.rows.find(
+    (c: any) => c.id === 'c1',
+  ).consent_granted = false;
+  prisma.institution_message_consents.rows.find(
+    (c: any) => c.id === 'c2',
+  ).current_recipient_id = R_OTHER;
   const summary = await service.dispatch(dispatcher, row.id, dispatch());
   expect(summary).toMatchObject({ attempted: 2, sent_sandbox: 0, denied: 2 });
   expect(sandbox.send).not.toHaveBeenCalled();
@@ -202,9 +220,17 @@ it('BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 BP-BLUEPRINT-0710-FRESH023-AC-00
 
   const withdrawn = IM.buildInstitutionModel();
   await withdrawn.consent.setConsent(IM.schoolCtx, consentOn);
-  const q1 = await withdrawn.messaging.queue(IM.schoolCtx, queue('90000000-0000-4000-8000-0000000000d1') as never);
-  await withdrawn.consent.setConsent(IM.schoolCtx, { ...consentOn, consent_granted: false });
-  await expect(withdrawn.messaging.dispatch(IM.schoolCtx, q1.id)).rejects.toMatchObject({
+  const q1 = await withdrawn.messaging.queue(
+    IM.schoolCtx,
+    queue('90000000-0000-4000-8000-0000000000d1') as never,
+  );
+  await withdrawn.consent.setConsent(IM.schoolCtx, {
+    ...consentOn,
+    consent_granted: false,
+  });
+  await expect(
+    withdrawn.messaging.dispatch(IM.schoolCtx, q1.id),
+  ).rejects.toMatchObject({
     response: {
       code: 'INSTITUTION_MODEL.THANK_YOU.DISPATCH_DENIED',
       refusal: 'consent_withdrawn',
@@ -218,12 +244,17 @@ it('BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 BP-BLUEPRINT-0710-FRESH023-AC-00
 
   const changed = IM.buildInstitutionModel();
   await changed.consent.setConsent(IM.schoolCtx, consentOn);
-  const q2 = await changed.messaging.queue(IM.schoolCtx, queue('90000000-0000-4000-8000-0000000000d2') as never);
+  const q2 = await changed.messaging.queue(
+    IM.schoolCtx,
+    queue('90000000-0000-4000-8000-0000000000d2') as never,
+  );
   await changed.consent.setConsent(IM.schoolCtx, {
     ...consentOn,
     current_recipient_id: IM.OTHER_RECIPIENT,
   });
-  await expect(changed.messaging.dispatch(IM.schoolCtx, q2.id)).rejects.toMatchObject({
+  await expect(
+    changed.messaging.dispatch(IM.schoolCtx, q2.id),
+  ).rejects.toMatchObject({
     response: { refusal: 'recipient_changed' },
   });
   expect(changed.rowsOf('institution_thank_you_messages')[0]).toMatchObject({

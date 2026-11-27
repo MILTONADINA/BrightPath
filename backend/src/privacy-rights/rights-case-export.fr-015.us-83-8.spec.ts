@@ -60,9 +60,11 @@ function harness(opts: {
   const created: Record<string, unknown>[] = [];
   const db = {
     rights_cases: {
-      findFirst: jest.fn().mockResolvedValue(
-        opts.caseRow === undefined ? grantedCase : opts.caseRow,
-      ),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(
+          opts.caseRow === undefined ? grantedCase : opts.caseRow,
+        ),
     },
     rights_work_items: {
       findMany: jest.fn().mockResolvedValue([
@@ -124,7 +126,10 @@ function harness(opts: {
   return { db, prisma, inventory, artifacts, exportSvc, delivery, created };
 }
 
-const prepareDto = { intent_id: INTENT, appeal_path: 'Write to the school DPO' };
+const prepareDto = {
+  intent_id: INTENT,
+  appeal_path: 'Write to the school DPO',
+};
 
 describe('FR-015 / US-83.8 an approved access decision yields a stable, redacted export', () => {
   it('redacts third-party fields, reports partial provider and backup state, never returns records', async () => {
@@ -175,7 +180,9 @@ describe('FR-015 / US-83.8 an approved access decision yields a stable, redacted
     const h = harness({});
     const m = await h.exportSvc.prepare(handler, CASE, {
       ...prepareDto,
-      withholdings: [{ source: 'students', field: 'notes', basis_ref: 'LAW-1' }],
+      withholdings: [
+        { source: 'students', field: 'notes', basis_ref: 'LAW-1' },
+      ],
     });
     expect(m.appeal_path).toBe('Write to the school DPO');
     expect(h.created[0].withheld).toEqual([
@@ -276,7 +283,10 @@ describe('FR-015 the export is delivered only as a single-use capability bound t
     expires_at: new Date(Date.now() + 60_000),
     consumed_at: null,
     revoked_at: null,
-    rights_access_exports: { artifact_ref: 'artifact-1', digest: 'd'.repeat(64) },
+    rights_access_exports: {
+      artifact_ref: 'artifact-1',
+      digest: 'd'.repeat(64),
+    },
   };
 
   it('redeems once for the verified requester and audits the download', async () => {
@@ -296,22 +306,33 @@ describe('FR-015 the export is delivered only as a single-use capability bound t
 
   it.each([
     ['a second use', { ...liveCap, consumed_at: new Date() }, subjectPrincipal],
-    ['a revoked capability', { ...liveCap, revoked_at: new Date() }, subjectPrincipal],
-    ['expiry', { ...liveCap, expires_at: new Date(Date.now() - 1) }, subjectPrincipal],
+    [
+      'a revoked capability',
+      { ...liveCap, revoked_at: new Date() },
+      subjectPrincipal,
+    ],
+    [
+      'expiry',
+      { ...liveCap, expires_at: new Date(Date.now() - 1) },
+      subjectPrincipal,
+    ],
     ['a wrong requester (unrelated guardian)', liveCap, strangerPrincipal],
     ['an unknown token', null, subjectPrincipal],
-  ])('refuses %s with the non-disclosing denial and audits it', async (_l, cap, who) => {
-    const h = harness({ cap: cap as never });
-    await expect(
-      h.delivery.redeem(who, { case_id: CASE, token }),
-    ).rejects.toMatchObject({
-      response: { code: 'RIGHTS.EXPORT.CAPABILITY_INVALID' },
-    });
-    expect(h.artifacts.open).not.toHaveBeenCalled();
-    expect(h.db.audit_logs.create.mock.calls[0][0].data.action).toBe(
-      'privacy.rights_export.redeem_denied',
-    );
-  });
+  ])(
+    'refuses %s with the non-disclosing denial and audits it',
+    async (_l, cap, who) => {
+      const h = harness({ cap: cap as never });
+      await expect(
+        h.delivery.redeem(who, { case_id: CASE, token }),
+      ).rejects.toMatchObject({
+        response: { code: 'RIGHTS.EXPORT.CAPABILITY_INVALID' },
+      });
+      expect(h.artifacts.open).not.toHaveBeenCalled();
+      expect(h.db.audit_logs.create.mock.calls[0][0].data.action).toBe(
+        'privacy.rights_export.redeem_denied',
+      );
+    },
+  );
 
   it('refuses when a concurrent redemption consumed it first', async () => {
     const h = harness({ cap: liveCap });

@@ -37,9 +37,16 @@ const zero = new Prisma.Decimal(0);
 export class OrganizationNetworkReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async report(actor: AuthorityActor, query: InstitutionModelOptionalLeafPageQueryDto) {
+  async report(
+    actor: AuthorityActor,
+    query: InstitutionModelOptionalLeafPageQueryDto,
+  ) {
     const limit = query.limit ?? 25;
-    let leafIds = await authorizedLeafIds(this.prisma, actor, OPS.NETWORK_REPORT_READ);
+    let leafIds = await authorizedLeafIds(
+      this.prisma,
+      actor,
+      OPS.NETWORK_REPORT_READ,
+    );
     if (query.organization_id) {
       // A leaf outside the authorized set is simply absent (no existence leak).
       leafIds = leafIds.filter((id) => id === query.organization_id);
@@ -58,7 +65,10 @@ export class OrganizationNetworkReportsService {
     };
     const [leaves, total] = await Promise.all([
       this.prisma.organizations.findMany({
-        where: { ...where, ...(query.after ? { id: { in: leafIds, gt: query.after } } : {}) },
+        where: {
+          ...where,
+          ...(query.after ? { id: { in: leafIds, gt: query.after } } : {}),
+        },
         select: { id: true, name: true },
         orderBy: { id: 'asc' },
         take: limit + 1,
@@ -66,7 +76,10 @@ export class OrganizationNetworkReportsService {
       this.prisma.organizations.count({ where }),
     ]);
     const page = toIdCursorPage(leaves, limit, total);
-    const lines = await this.linesFor(actor.tenantId, page.data.map((leaf) => leaf.id));
+    const lines = await this.linesFor(
+      actor.tenantId,
+      page.data.map((leaf) => leaf.id),
+    );
     return {
       data: page.data.map((leaf) => ({
         organization_id: leaf.id,
@@ -92,7 +105,11 @@ export class OrganizationNetworkReportsService {
       },
       _count: { _all: true },
       _sum: { total_amount: true, amount_paid: true },
-      orderBy: [{ organization_id: 'asc' }, { currency: 'asc' }, { status: 'asc' }],
+      orderBy: [
+        { organization_id: 'asc' },
+        { currency: 'asc' },
+        { status: 'asc' },
+      ],
       take: 5000,
     });
     for (const group of groups) {

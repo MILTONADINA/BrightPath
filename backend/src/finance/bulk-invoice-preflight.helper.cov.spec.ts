@@ -20,7 +20,9 @@ function row(over: Record<string, unknown> = {}) {
 
 describe('resolveFrozenFeeVersion refusals', () => {
   it('refuses when no published version covers the fees', async () => {
-    const prisma = { fee_policy_versions: { findMany: jest.fn().mockResolvedValue([]) } };
+    const prisma = {
+      fee_policy_versions: { findMany: jest.fn().mockResolvedValue([]) },
+    };
     await expect(
       resolveFrozenFeeVersion(prisma as never, 'tenant-1', scope, {
         academicYearId: 'ay-1',
@@ -32,7 +34,8 @@ describe('resolveFrozenFeeVersion refusals', () => {
   it('refuses two policies and a version with no school currency', async () => {
     const prisma = {
       fee_policy_versions: {
-        findMany: jest.fn()
+        findMany: jest
+          .fn()
           .mockResolvedValueOnce([
             row({ policy_id: 'pol-1' }),
             row({ id: 'ver-2', policy_id: 'pol-2' }),
@@ -41,53 +44,73 @@ describe('resolveFrozenFeeVersion refusals', () => {
       },
     };
     const args = { academicYearId: 'ay-1', feeIds: ['fee-1'] };
-    await expect(resolveFrozenFeeVersion(prisma as never, 'tenant-1', scope, args)).rejects.toThrow(
-      /More than one published/,
-    );
-    await expect(resolveFrozenFeeVersion(prisma as never, 'tenant-1', scope, args)).rejects.toThrow(
-      /no school or currency/,
-    );
+    await expect(
+      resolveFrozenFeeVersion(prisma as never, 'tenant-1', scope, args),
+    ).rejects.toThrow(/More than one published/);
+    await expect(
+      resolveFrozenFeeVersion(prisma as never, 'tenant-1', scope, args),
+    ).rejects.toThrow(/no school or currency/);
   });
 
   it('ignores a non-array line list and a line that is not exact money', async () => {
     const prisma = {
       fee_policy_versions: {
-        findMany: jest.fn()
+        findMany: jest
+          .fn()
           .mockResolvedValueOnce([row({ lines: null })])
           .mockResolvedValueOnce([
-            row({ lines: [null, { fee_structure_id: 'fee-1', name: 'Tuition', amount: '10' }] }),
+            row({
+              lines: [
+                null,
+                { fee_structure_id: 'fee-1', name: 'Tuition', amount: '10' },
+              ],
+            }),
           ]),
       },
     };
     const args = { academicYearId: 'ay-1', feeIds: ['fee-1'] };
-    await expect(resolveFrozenFeeVersion(prisma as never, 'tenant-1', scope, args)).rejects.toThrow(
-      /no frozen line/,
-    );
-    await expect(resolveFrozenFeeVersion(prisma as never, 'tenant-1', scope, args)).rejects.toThrow(
-      /no frozen line/,
-    );
+    await expect(
+      resolveFrozenFeeVersion(prisma as never, 'tenant-1', scope, args),
+    ).rejects.toThrow(/no frozen line/);
+    await expect(
+      resolveFrozenFeeVersion(prisma as never, 'tenant-1', scope, args),
+    ).rejects.toThrow(/no frozen line/);
   });
 
   it('returns the frozen lines and a grade cohort when the version is exact', async () => {
     const prisma = {
       fee_policy_versions: {
-        findMany: jest.fn().mockResolvedValue([
-          row({ cohort_all_grades: false, version_no: 1, policy_id: 'pol-1' }),
-          row({ version_no: 3, cohort_all_grades: false }),
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            row({
+              cohort_all_grades: false,
+              version_no: 1,
+              policy_id: 'pol-1',
+            }),
+            row({ version_no: 3, cohort_all_grades: false }),
+          ]),
       },
     };
-    const frozen = await resolveFrozenFeeVersion(prisma as never, 'tenant-1', scope, {
-      academicYearId: 'ay-1',
-      feeIds: ['fee-1'],
-    });
+    const frozen = await resolveFrozenFeeVersion(
+      prisma as never,
+      'tenant-1',
+      scope,
+      {
+        academicYearId: 'ay-1',
+        feeIds: ['fee-1'],
+      },
+    );
     expect(frozen).toMatchObject({
       id: 'ver-1',
       organizationId: 'sch',
       currency: 'KES',
       cohortGradeLevelId: 'grade-1',
     });
-    expect(frozen.lines.get('fee-1')).toEqual({ name: 'Tuition', amount: '10.00' });
+    expect(frozen.lines.get('fee-1')).toEqual({
+      name: 'Tuition',
+      amount: '10.00',
+    });
     expect(prisma.fee_policy_versions.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({

@@ -13,13 +13,14 @@ export const CAPTURE_METHODS = ['manual', 'qr', 'nfc', 'biometric'] as const;
 export type CaptureMethod = (typeof CAPTURE_METHODS)[number];
 
 /** Per-method operation identities, one release-profile row each. */
-export const CAPTURE_METHOD_OPERATIONS: Readonly<Record<CaptureMethod, string>> =
-  {
-    manual: 'tertiary.attendance.record.commit',
-    qr: 'tertiary.attendance.qr.respond',
-    nfc: 'tertiary.attendance.nfc.batch',
-    biometric: 'tertiary.attendance.biometric.manage',
-  };
+export const CAPTURE_METHOD_OPERATIONS: Readonly<
+  Record<CaptureMethod, string>
+> = {
+  manual: 'tertiary.attendance.record.commit',
+  qr: 'tertiary.attendance.qr.respond',
+  nfc: 'tertiary.attendance.nfc.batch',
+  biometric: 'tertiary.attendance.biometric.manage',
+};
 
 export type MethodApprovals = Partial<Record<CaptureMethod, boolean>>;
 
@@ -37,7 +38,11 @@ export function captureMethodGate(
 ): MethodGateVerdict {
   const activation = attendanceActivation(flags);
   if (activation.denial) {
-    return { allowed: false, code: activation.denial, missing: 'courseAttendance' };
+    return {
+      allowed: false,
+      code: activation.denial,
+      missing: 'courseAttendance',
+    };
   }
   if (!(CAPTURE_METHODS as readonly string[]).includes(method)) {
     return {

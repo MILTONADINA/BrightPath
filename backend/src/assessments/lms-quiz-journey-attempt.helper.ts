@@ -2,7 +2,11 @@ import type { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { LmsQuizJourneyCapability } from '../common/capabilities/lms-quiz-journey.capabilities';
-import { LMS_ATTEMPT_SELECT, lmsQuizNotFound, writeLmsQuizAudit } from './lms-quiz-journey.helper';
+import {
+  LMS_ATTEMPT_SELECT,
+  lmsQuizNotFound,
+  writeLmsQuizAudit,
+} from './lms-quiz-journey.helper';
 import { findLiveQuizAssignment } from './lms-quiz-journey-publish.helper';
 import type { LmsQuizCapabilityGrants } from './lms-quiz-journey-ports';
 import {
@@ -57,7 +61,11 @@ export async function findCurrentRelationship(
       class_section_id: classSectionId,
       status: 'enrolled',
       deleted_at: null,
-      students: { tenant_id: tenantId, organization_id: organizationId, deleted_at: null },
+      students: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        deleted_at: null,
+      },
     },
     select: { id: true },
   });
@@ -71,7 +79,11 @@ export async function loadAttempt(
   attemptId: string,
 ): Promise<LmsAttemptState> {
   const row = await tx.lms_attempt_timing.findFirst({
-    where: { id: attemptId, tenant_id: tenantId, organization_id: organizationId },
+    where: {
+      id: attemptId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
     select: LMS_ATTEMPT_SELECT,
   });
   if (!row) throw lmsQuizNotFound();
@@ -85,7 +97,11 @@ export async function loadPublication(
   publicationId: string,
 ) {
   const row = await tx.lms_quiz_publications.findFirst({
-    where: { id: publicationId, tenant_id: tenantId, organization_id: organizationId },
+    where: {
+      id: publicationId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
   });
   if (!row) throw lmsQuizNotFound();
   return row;
@@ -100,7 +116,12 @@ export async function assertAttemptOwner(
   attempt: LmsAttemptState,
   operation: LmsDenialOperation = 'lms.attempt.answer',
 ): Promise<string> {
-  const learnerId = await resolveCallerLearnerId(tx, tenantId, organizationId, userId);
+  const learnerId = await resolveCallerLearnerId(
+    tx,
+    tenantId,
+    organizationId,
+    userId,
+  );
   if (!learnerId || learnerId !== attempt.learner_id) {
     signalAuthorizationDenied(operation, 'NOT_ATTEMPT_OWNER');
     throw lmsQuizNotFound();
@@ -121,7 +142,11 @@ export async function assertStaffAuthority(
   actorId: string,
   publication: { class_section_id: string; subject_id: string },
 ): Promise<void> {
-  const held = await grants.holds({ tenantId, organizationId }, actorId, capability);
+  const held = await grants.holds(
+    { tenantId, organizationId },
+    actorId,
+    capability,
+  );
   if (!held) {
     signalAuthorizationDenied('lms.quiz.staff', 'CAPABILITY_MISSING');
     throw lmsQuizNotFound();
@@ -159,7 +184,11 @@ export async function casAttempt(
     data: { ...data, row_version: { increment: 1 }, updated_at: new Date() },
   });
   if (result.count !== 1) {
-    signalDeadlineConflict(attempt.publication_id, attempt.id, 'concurrent_change');
+    signalDeadlineConflict(
+      attempt.publication_id,
+      attempt.id,
+      'concurrent_change',
+    );
     throw new DomainException(
       ErrorCode.LMS_ATTEMPT_DEADLINE_CONFLICT,
       'The attempt changed concurrently. Read it again.',
@@ -172,7 +201,10 @@ export async function casAttempt(
  * (expiry or reconnect), all on the caller's transaction with its audit fact.
  */
 export async function finalizeAttempt(
-  tx: Pick<Tx, 'lms_attempt_timing' | 'lms_attempt_reconciliations' | 'audit_logs'>,
+  tx: Pick<
+    Tx,
+    'lms_attempt_timing' | 'lms_attempt_reconciliations' | 'audit_logs'
+  >,
   input: {
     tenantId: string;
     organizationId: string;
@@ -210,8 +242,16 @@ export async function finalizeAttempt(
       },
     });
   }
-  await writeLmsQuizAudit(tx, input.tenantId, input.actorId, `lms.attempt.${input.status}`, 'lms_attempt', input.attempt.id, {
-    final_source: input.source,
-    receipt_id: input.receiptId,
-  });
+  await writeLmsQuizAudit(
+    tx,
+    input.tenantId,
+    input.actorId,
+    `lms.attempt.${input.status}`,
+    'lms_attempt',
+    input.attempt.id,
+    {
+      final_source: input.source,
+      receipt_id: input.receiptId,
+    },
+  );
 }

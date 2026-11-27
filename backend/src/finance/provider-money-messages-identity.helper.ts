@@ -126,7 +126,8 @@ export function commandFromIntent(intent: IntentRow): ProviderOperationCommand {
     accountRef: intent.account_ref,
     environment: intent.environment as ProviderEnvironment,
     country: intent.country,
-    amountMinor: intent.amount_minor === null ? null : String(intent.amount_minor),
+    amountMinor:
+      intent.amount_minor === null ? null : String(intent.amount_minor),
     currency: intent.currency,
     payerId: intent.payer_id,
     recipientRef: intent.recipient_ref,
@@ -134,7 +135,9 @@ export function commandFromIntent(intent: IntentRow): ProviderOperationCommand {
   };
 }
 
-export function digestInputs(c: ProviderOperationCommand): OperationEffectInputs {
+export function digestInputs(
+  c: ProviderOperationCommand,
+): OperationEffectInputs {
   return {
     operation: c.operation,
     organizationId: c.organizationId,
@@ -148,7 +151,9 @@ export function digestInputs(c: ProviderOperationCommand): OperationEffectInputs
   };
 }
 
-export function denialException(reason: OperationDenialReason): DomainException {
+export function denialException(
+  reason: OperationDenialReason,
+): DomainException {
   switch (reason) {
     case 'provider_account_mismatch':
       return new DomainException(
@@ -199,9 +204,12 @@ export function toOperationView(
     state: intent.state,
     effect_id: effect?.id ?? null,
     provider_reference: effect?.provider_ref ?? null,
-    amount_minor: intent.amount_minor === null ? null : String(intent.amount_minor),
+    amount_minor:
+      intent.amount_minor === null ? null : String(intent.amount_minor),
     currency: intent.currency,
-    ...(hostedEntryRef !== undefined ? { hosted_entry_ref: hostedEntryRef } : {}),
+    ...(hostedEntryRef !== undefined
+      ? { hosted_entry_ref: hostedEntryRef }
+      : {}),
     created_at: intent.created_at.toISOString(),
     updated_at: intent.updated_at.toISOString(),
   };

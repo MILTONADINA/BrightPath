@@ -25,7 +25,9 @@ export const LmsJourneyOperationRoute = (operation: LmsJourneyOperation) =>
  * the module binds a resolver that answers undefined; there is deliberately no environment
  * switch that can enable the journey.
  */
-export const LMS_JOURNEY_PROFILE_RESOLVER = Symbol('LMS_JOURNEY_PROFILE_RESOLVER');
+export const LMS_JOURNEY_PROFILE_RESOLVER = Symbol(
+  'LMS_JOURNEY_PROFILE_RESOLVER',
+);
 export type LmsJourneyProfileResolver = () => string | undefined;
 
 /**
@@ -72,7 +74,9 @@ export class LmsAssignmentLegacyPathDeniedGuard implements CanActivate {
 }
 
 /** FR-007: a submission references opaque file ids only; free-form file URLs are denied. */
-export function assertNoLegacyFileUrls(fileUrls: readonly unknown[] | undefined | null): void {
+export function assertNoLegacyFileUrls(
+  fileUrls: readonly unknown[] | undefined | null,
+): void {
   if (fileUrls && fileUrls.length > 0) {
     throw new DomainException(
       ErrorCode.LMS_ASSIGNMENT_LEGACY_PATH_DENIED,

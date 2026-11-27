@@ -1,4 +1,7 @@
-import { guardMutationSummary, SAAS_LIFECYCLE_GUARD_INVENTORY } from './saas-lifecycle-guard-inventory';
+import {
+  guardMutationSummary,
+  SAAS_LIFECYCLE_GUARD_INVENTORY,
+} from './saas-lifecycle-guard-inventory';
 
 describe('guardMutationSummary', () => {
   it('counts survivors, missing records and incomplete kills', () => {

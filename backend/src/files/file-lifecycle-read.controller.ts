@@ -1,17 +1,40 @@
-import { Controller, Get, Inject, Param, ParseUUIDPipe, Query, Req, Res, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiProduces,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { FileIssuanceLifecycleResponseDto, FileIssuanceSchoolScopeDto } from './dto/api-file-issuance.dto';
+import {
+  FileIssuanceLifecycleResponseDto,
+  FileIssuanceSchoolScopeDto,
+} from './dto/api-file-issuance.dto';
 import { FileIssuanceOperation } from './file-issuance-admission.guard';
 import { resolveFileLifecycleScope } from './api-file-issuance.helper';
 import { FilePromotedReadService } from './file-promoted-read.service';
 import type { FileLifecycleView } from './file-lifecycle-view.helper';
-import { FILE_PROXY_PROFILE_SOURCE, type FileProxyProfileSource } from './files-proxy-stream.helper';
+import {
+  FILE_PROXY_PROFILE_SOURCE,
+  type FileProxyProfileSource,
+} from './files-proxy-stream.helper';
 import { assertProxyReadAdmitted } from './file-content-proxy-admission.helper';
 import { ProxyReadRoleRefusal } from './api-file-issuance-route-merge.helper';
 import { streamPromotedContentThroughGate } from './file-content-proxy-stream.helper';
@@ -33,7 +56,8 @@ export class FileLifecycleReadController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reader: FilePromotedReadService,
-    @Inject(FILE_PROXY_PROFILE_SOURCE) private readonly profiles: FileProxyProfileSource,
+    @Inject(FILE_PROXY_PROFILE_SOURCE)
+    private readonly profiles: FileProxyProfileSource,
   ) {}
 
   @Get(':id/lifecycle')
@@ -45,7 +69,11 @@ export class FileLifecycleReadController {
     @Query() query: FileIssuanceSchoolScopeDto,
     @Req() req: Request,
   ): Promise<FileLifecycleView> {
-    const scope = await resolveFileLifecycleScope(this.prisma, req, query.organization_id);
+    const scope = await resolveFileLifecycleScope(
+      this.prisma,
+      req,
+      query.organization_id,
+    );
     return this.reader.describe(scope, id);
   }
 
@@ -53,7 +81,9 @@ export class FileLifecycleReadController {
   @FileIssuanceOperation('file.read')
   @ProxyReadRoleRefusal()
   @Throttle({ long: { ttl: 60000, limit: 60 } })
-  @ApiOperation({ summary: 'Read the promoted immutable bytes (proxied, revalidated)' })
+  @ApiOperation({
+    summary: 'Read the promoted immutable bytes (proxied, revalidated)',
+  })
   @ApiProduces('application/octet-stream')
   @ApiOkResponse({ description: 'Bytes byte-identical to the verified digest' })
   async content(
@@ -63,8 +93,19 @@ export class FileLifecycleReadController {
     @Res() res: Response,
   ): Promise<void> {
     await assertProxyReadAdmitted(this.prisma, this.profiles, req, id);
-    const scope = await resolveFileLifecycleScope(this.prisma, req, query.organization_id);
+    const scope = await resolveFileLifecycleScope(
+      this.prisma,
+      req,
+      query.organization_id,
+    );
     const content = await this.reader.readContent(scope, id);
-    await streamPromotedContentThroughGate(this.prisma, this.profiles, req, id, content.bytes, res);
+    await streamPromotedContentThroughGate(
+      this.prisma,
+      this.profiles,
+      req,
+      id,
+      content.bytes,
+      res,
+    );
   }
 }

@@ -81,7 +81,10 @@ export class OpsSignalsController {
     @Req() req: IdentityRequest,
     @Param() params: CohortProfilesJourneyParamDto,
   ) {
-    await this.access.requirePlatform(requestGrantPrincipalId(req), 'ops.signal.read');
+    await this.access.requirePlatform(
+      requestGrantPrincipalId(req),
+      'ops.signal.read',
+    );
     return this.signals.readJourney(params.journey);
   }
 }

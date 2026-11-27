@@ -53,7 +53,11 @@ const FULL: JsonExtensionRegistration = {
 const ALL_FILES = { fileExists: () => true };
 const models = parsePrismaModels(SCHEMA);
 
-function reasonsFor(subject: string, registry: readonly JsonExtensionRegistration[], evidence = ALL_FILES) {
+function reasonsFor(
+  subject: string,
+  registry: readonly JsonExtensionRegistration[],
+  evidence = ALL_FILES,
+) {
   return reviewJsonColumns(models, evidence, registry)
     .filter((f) => f.subject === subject)
     .map((f) => f.reason);
@@ -73,7 +77,9 @@ describe('FR-008 JSON extension boundary', () => {
   });
 
   it('records any other unregistered Json column as an unvalidated extension', () => {
-    expect(reasonsFor('fixture_health.metadata', [FULL])).toEqual(['UNREGISTERED_JSON_EXTENSION']);
+    expect(reasonsFor('fixture_health.metadata', [FULL])).toEqual([
+      'UNREGISTERED_JSON_EXTENSION',
+    ]);
   });
 
   it('BP-JSON-EXTENSION-BOUNDARY-AC-001: accepts a versioned extension with validator, index plan and migration cases', () => {
@@ -81,28 +87,33 @@ describe('FR-008 JSON extension boundary', () => {
   });
 
   it('names each missing piece of extension evidence', () => {
-    expect(reasonsFor('fixture_config.value', [{ ...FULL, migrationCases: null }])).toEqual([
-      'MIGRATION_CASES_MISSING',
-    ]);
-    expect(reasonsFor('fixture_config.value', [FULL], { fileExists: () => false })).toEqual([
-      'VALIDATOR_MISSING',
-      'MIGRATION_CASES_MISSING',
-    ]);
-    expect(reasonsFor('fixture_config.value', [{ ...FULL, indexName: 'idx_absent' }])).toEqual([
-      'INDEX_PLAN_MISSING',
-    ]);
-    expect(reasonsFor('fixture_config.value', [{ ...FULL, schemaVersion: 0 }])).toEqual([
-      'UNVERSIONED',
-    ]);
+    expect(
+      reasonsFor('fixture_config.value', [{ ...FULL, migrationCases: null }]),
+    ).toEqual(['MIGRATION_CASES_MISSING']);
+    expect(
+      reasonsFor('fixture_config.value', [FULL], { fileExists: () => false }),
+    ).toEqual(['VALIDATOR_MISSING', 'MIGRATION_CASES_MISSING']);
+    expect(
+      reasonsFor('fixture_config.value', [
+        { ...FULL, indexName: 'idx_absent' },
+      ]),
+    ).toEqual(['INDEX_PLAN_MISSING']);
+    expect(
+      reasonsFor('fixture_config.value', [{ ...FULL, schemaVersion: 0 }]),
+    ).toEqual(['UNVERSIONED']);
   });
 
   it('rejects a registered extension whose keys hold typed state or queried relationships', () => {
     expect(
-      reasonsFor('fixture_config.value', [{ ...FULL, keys: ['fee_amount', 'status'] }]),
+      reasonsFor('fixture_config.value', [
+        { ...FULL, keys: ['fee_amount', 'status'] },
+      ]),
     ).toEqual(['FORBIDDEN_KEY']);
-    expect(reasonsFor('fixture_config.value', [{ ...FULL, queriedKeys: ['class_ref'] }])).toEqual([
-      'QUERIED_RELATIONSHIP',
-    ]);
+    expect(
+      reasonsFor('fixture_config.value', [
+        { ...FULL, queriedKeys: ['class_ref'] },
+      ]),
+    ).toEqual(['QUERIED_RELATIONSHIP']);
   });
 
   it('reports a registry entry the schema does not have', () => {
@@ -124,7 +135,9 @@ describe('FR-008 JSON extension boundary', () => {
   });
 
   it('registers the feature 14 tenant configuration value as its only extension', () => {
-    expect(JSON_EXTENSION_REGISTRY.map((e) => e.column)).toEqual(['tenant_config_versions.value']);
+    expect(JSON_EXTENSION_REGISTRY.map((e) => e.column)).toEqual([
+      'tenant_config_versions.value',
+    ]);
     expect(JSON_EXTENSION_REGISTRY[0].migrationCases).toBeNull();
   });
 });

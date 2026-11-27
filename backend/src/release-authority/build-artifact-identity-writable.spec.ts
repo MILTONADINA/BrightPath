@@ -27,7 +27,8 @@ describe('isWritable (protected deployment files)', () => {
   });
 
   it('for an unprivileged uid access(W_OK) decides', () => {
-    if (process.getuid?.() === 0) return expect(isWritable(file('x.json', 0o644), 0)).toBe(true);
+    if (process.getuid?.() === 0)
+      return expect(isWritable(file('x.json', 0o644), 0)).toBe(true);
     expect(isWritable(file('own-rw.json', 0o644), 1000)).toBe(true);
     expect(isWritable(file('own-ro.json', 0o444), 1000)).toBe(false);
   });

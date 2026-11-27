@@ -1,4 +1,7 @@
-import { UnconfiguredIssuerKeyring, issuancePayload } from './issued-document.ports';
+import {
+  UnconfiguredIssuerKeyring,
+  issuancePayload,
+} from './issued-document.ports';
 
 describe('issued document ports', () => {
   it('refuses a key and binds the exact payload bytes', async () => {

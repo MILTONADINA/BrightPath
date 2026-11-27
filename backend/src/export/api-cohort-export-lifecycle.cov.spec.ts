@@ -7,12 +7,27 @@ const req = {
   authorizedRoles: ['admin'],
   organizationScope: { tenantWide: false, organizationIds: ['o1'] },
 } as never;
-const actor = { tenantId: 't1', actorId: 'u1', roles: ['admin'], scope: { tenantWide: false, organizationIds: ['o1'] } };
+const actor = {
+  tenantId: 't1',
+  actorId: 'u1',
+  roles: ['admin'],
+  scope: { tenantWide: false, organizationIds: ['o1'] },
+};
 
 function build() {
-  const lifecycle = { cancel: jest.fn().mockResolvedValue('c'), revoke: jest.fn().mockResolvedValue('r') };
+  const lifecycle = {
+    cancel: jest.fn().mockResolvedValue('c'),
+    revoke: jest.fn().mockResolvedValue('r'),
+  };
   const retrievals = { readChunk: jest.fn() };
-  return { lifecycle, retrievals, controller: new ApiCohortExportLifecycleController(lifecycle as never, retrievals as never) };
+  return {
+    lifecycle,
+    retrievals,
+    controller: new ApiCohortExportLifecycleController(
+      lifecycle as never,
+      retrievals as never,
+    ),
+  };
 }
 
 describe('ApiCohortExportLifecycleController', () => {
@@ -27,7 +42,9 @@ describe('ApiCohortExportLifecycleController', () => {
   it('refuses callers without an organization scope', () => {
     const { controller, lifecycle } = build();
     const unscoped = { user: { tenant_id: 't1', sub: 'u1' } } as never;
-    expect(() => controller.cancel(unscoped, 'e1', {} as never)).toThrow(ForbiddenException);
+    expect(() => controller.cancel(unscoped, 'e1', {} as never)).toThrow(
+      ForbiddenException,
+    );
     expect(lifecycle.cancel).not.toHaveBeenCalled();
   });
 
@@ -39,15 +56,36 @@ describe('ApiCohortExportLifecycleController', () => {
   it('streams one chunk with no-store headers and the last-chunk flag', async () => {
     const { controller, retrievals } = build();
     const res = { setHeader: jest.fn(), send: jest.fn() };
-    retrievals.readChunk.mockResolvedValueOnce({ bytes: Buffer.from('ab'), last: true });
-    await controller.content(req, 'e1', { retrieval_id: 'rv1', chunk: 3 } as never, res as never);
+    retrievals.readChunk.mockResolvedValueOnce({
+      bytes: Buffer.from('ab'),
+      last: true,
+    });
+    await controller.content(
+      req,
+      'e1',
+      { retrieval_id: 'rv1', chunk: 3 } as never,
+      res as never,
+    );
     expect(retrievals.readChunk).toHaveBeenCalledWith(actor, 'e1', 'rv1', 3);
     expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store');
     expect(res.setHeader).toHaveBeenCalledWith('X-Export-Last-Chunk', 'true');
     expect(res.send).toHaveBeenCalledWith(Buffer.from('ab'));
-    retrievals.readChunk.mockResolvedValueOnce({ bytes: Buffer.from('c'), last: false });
-    await controller.content(req, 'e1', { retrieval_id: 'rv1' } as never, res as never);
-    expect(retrievals.readChunk).toHaveBeenLastCalledWith(actor, 'e1', 'rv1', 0);
+    retrievals.readChunk.mockResolvedValueOnce({
+      bytes: Buffer.from('c'),
+      last: false,
+    });
+    await controller.content(
+      req,
+      'e1',
+      { retrieval_id: 'rv1' } as never,
+      res as never,
+    );
+    expect(retrievals.readChunk).toHaveBeenLastCalledWith(
+      actor,
+      'e1',
+      'rv1',
+      0,
+    );
     expect(res.setHeader).toHaveBeenCalledWith('X-Export-Last-Chunk', 'false');
   });
 });

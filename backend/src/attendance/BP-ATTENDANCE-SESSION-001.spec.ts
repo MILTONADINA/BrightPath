@@ -42,7 +42,11 @@ const SESSION = '77777777-7777-4777-8777-777777777777';
 /** OWNER-GRANT-001: a current projection grant at the session school. */
 const SCHOOL_GRANTS = {
   grants: [
-    { organizationId: ORG, role: 'teacher' as const, capability: 'BP-ATTENDANCE-PROJECTION-001' as const },
+    {
+      organizationId: ORG,
+      role: 'teacher' as const,
+      capability: 'BP-ATTENDANCE-PROJECTION-001' as const,
+    },
   ],
 };
 const LEARNER_A = '88888888-8888-4888-8888-888888888888';
@@ -107,9 +111,7 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
       ],
     }).compile();
     service = module.get(AttendanceConfiguredSessionService);
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
     (resolveAttendanceScope as jest.Mock).mockResolvedValue({
       tenantId: TENANT,
       organizationId: ORG,
@@ -252,9 +254,9 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
 
   it('refuses a cohort outside the caller scope before any read or write', async () => {
     // OWNER-GRANT-001 seam: an unassigned or ungranted cohort is refused (throws).
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockRejectedValueOnce(new ForbiddenException('Attendance class is outside your scope'));
+    (resolveGrantedAttendanceCohort as jest.Mock).mockRejectedValueOnce(
+      new ForbiddenException('Attendance class is outside your scope'),
+    );
 
     await expect(
       service.open(ACTOR, TENANT, [], openDto()),
@@ -278,15 +280,10 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
   it('lists a cohort with tenant and school predicates and a bounded probe of limit+1', async () => {
     prisma.attendance_sessions.findMany.mockResolvedValueOnce([sessionRow()]);
 
-    const page = await service.list(
-      ACTOR,
-      TENANT,
-      SCHOOL_GRANTS,
-      {
-        cohort_id: COHORT,
-        limit: 20,
-      } as ConfiguredSessionsQueryDto,
-    );
+    const page = await service.list(ACTOR, TENANT, SCHOOL_GRANTS, {
+      cohort_id: COHORT,
+      limit: 20,
+    } as ConfiguredSessionsQueryDto);
 
     expect(prisma.attendance_sessions.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -305,12 +302,7 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
     prisma.attendance_sessions.findFirst.mockResolvedValueOnce(null);
 
     await expect(
-      service.get(
-        ACTOR,
-        TENANT,
-        SCHOOL_GRANTS,
-        SESSION,
-      ),
+      service.get(ACTOR, TENANT, SCHOOL_GRANTS, SESSION),
     ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_SESSION_NOT_FOUND,
     });

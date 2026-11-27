@@ -1,4 +1,7 @@
-import { initiateRun, newInstructionLedgers } from './payroll-initiation-run.helper';
+import {
+  initiateRun,
+  newInstructionLedgers,
+} from './payroll-initiation-run.helper';
 import type { PaymentLedger } from './payroll-payment';
 import type { StoredPayrollRun } from './payroll-run-context';
 
@@ -41,7 +44,9 @@ describe('initiateRun lost response', () => {
     });
     expect(adapter.initiate).not.toHaveBeenCalled();
     expect(result.created).toBe(0);
-    expect(result.ledgers[0].facts.map((f) => f.kind)).toContain('INITIATION_LOST_RESPONSE');
+    expect(result.ledgers[0].facts.map((f) => f.kind)).toContain(
+      'INITIATION_LOST_RESPONSE',
+    );
     expect(store.put).toHaveBeenCalled();
     expect(newInstructionLedgers(run)).toEqual([]);
   });

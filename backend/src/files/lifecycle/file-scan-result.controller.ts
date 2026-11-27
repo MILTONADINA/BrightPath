@@ -36,7 +36,9 @@ export class FileScanResultController {
   @HttpCode(200)
   @Public()
   @AllowWithoutMfa()
-  @ApiOperation({ summary: 'Record one scanner result for a quarantined object' })
+  @ApiOperation({
+    summary: 'Record one scanner result for a quarantined object',
+  })
   @ApiOkResponse({ type: DurableProcessScanResultResponseDto })
   record(
     @Param('id', new ParseUUIDPipe()) id: string,

@@ -70,7 +70,10 @@ export function toAssignmentView(row: AssignmentRow): AssignmentView {
   };
 }
 
-export function assertAssignmentRange(from: string, to: string | undefined): void {
+export function assertAssignmentRange(
+  from: string,
+  to: string | undefined,
+): void {
   if (to !== undefined && to < from) {
     throw new DomainException(
       ErrorCode.ACADEMIC_ASSIGNMENT_RANGE_INVALID,
@@ -93,7 +96,11 @@ export async function assertStaffEmployedFor(
   to: string | undefined,
 ): Promise<void> {
   const staff = await db.staff.findFirst({
-    where: { id: staffId, tenant_id: tenantId, organization_id: organizationId },
+    where: {
+      id: staffId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
     select: {
       hire_date: true,
       termination_date: true,
@@ -102,7 +109,11 @@ export async function assertStaffEmployedFor(
     },
   });
   if (!staff) throw academicVersionNotFound('Staff member');
-  const ends = [staff.termination_date, staff.resignation_date, staff.contract_end_date]
+  const ends = [
+    staff.termination_date,
+    staff.resignation_date,
+    staff.contract_end_date,
+  ]
     .filter((d): d is Date => d !== null)
     .map(fromDbDate)
     .sort();
@@ -130,7 +141,11 @@ export async function assertPublishedCohortHere(
   cohortVersionId: string,
 ): Promise<{ cohort_key: string }> {
   const cohort = await db.academic_cohort_versions.findFirst({
-    where: { id: cohortVersionId, tenant_id: tenantId, organization_id: organizationId },
+    where: {
+      id: cohortVersionId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
     select: { status: true, cohort_key: true },
   });
   if (!cohort) throw academicVersionNotFound('Cohort version');
@@ -159,7 +174,14 @@ export async function listAssignments(
   });
   const hasMore = rows.length > limit;
   const data = (hasMore ? rows.slice(0, limit) : rows).map(toAssignmentView);
-  return { data, meta: { limit, hasMore, nextCursor: hasMore ? data[data.length - 1].id : null } };
+  return {
+    data,
+    meta: {
+      limit,
+      hasMore,
+      nextCursor: hasMore ? data[data.length - 1].id : null,
+    },
+  };
 }
 
 export async function assignmentHistory(
@@ -169,7 +191,11 @@ export async function assignmentHistory(
   assignmentKey: string,
 ): Promise<AssignmentView[]> {
   const rows = await db.academic_assignment_versions.findMany({
-    where: { tenant_id: tenantId, organization_id: organizationId, assignment_key: assignmentKey },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      assignment_key: assignmentKey,
+    },
     select: ASSIGNMENT_SELECT,
     orderBy: { version_no: 'desc' },
     take: ACADEMIC_VERSION_PAGE_MAX,

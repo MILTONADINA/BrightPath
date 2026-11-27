@@ -18,7 +18,10 @@ import {
   itemIntentId,
   loadPublishedVersion,
 } from './finance-obligation-capture.helper';
-import { decideBatchItem, type IssueContext } from './finance-obligation-issue.helper';
+import {
+  decideBatchItem,
+  type IssueContext,
+} from './finance-obligation-issue.helper';
 import {
   decidePayer,
   type FinanceObligationPayerSource,
@@ -96,7 +99,11 @@ export async function captureBatch(
           );
         }
       }
-      const dueDate = computeDueDate(issueDate, version.dueRule, version.dueOffset);
+      const dueDate = computeDueDate(
+        issueDate,
+        version.dueRule,
+        version.dueOffset,
+      );
       const members = await captureCohort(tx, tenantId, version, termId);
       const linkages = await payers.linkagesFor(
         tenantId,
@@ -218,7 +225,8 @@ async function completeIfDone(
     batch_id: batch.id,
     outcome: 'pending',
   };
-  if ((await prisma.finance_obligation_batch_items.count({ where })) > 0) return;
+  if ((await prisma.finance_obligation_batch_items.count({ where })) > 0)
+    return;
   await prisma.$transaction(async (tx) => {
     const done = await tx.finance_obligation_batches.updateMany({
       where: {
@@ -227,7 +235,11 @@ async function completeIfDone(
         organization_id: batch.organization_id,
         status: 'running',
       },
-      data: { status: 'completed', completed_at: new Date(), updated_at: new Date() },
+      data: {
+        status: 'completed',
+        completed_at: new Date(),
+        updated_at: new Date(),
+      },
     });
     if (done.count === 1) {
       await writeFinanceCollectionAudit(tx, {

@@ -199,7 +199,9 @@ describe('generated sync client contract', () => {
     // The generic table envelope publishes no body; the legacy, profile-denied
     // record routes keep their table union (no clinic_visits) until Flutter
     // migrates.
-    expect(document.paths['/api/v1/sync/{table}'].post?.requestBody).toBeUndefined();
+    expect(
+      document.paths['/api/v1/sync/{table}'].post?.requestBody,
+    ).toBeUndefined();
     for (const operation of [
       document.paths['/api/v1/sync/record/{table}'].post,
       document.paths['/api/v1/sync/record/{table}/{id}'].patch,
@@ -264,8 +266,12 @@ describe('generated sync client contract', () => {
       .send(BODY);
 
     expect(response.status).toBe(404);
-    expect(JSON.stringify(response.body)).toContain('RELEASE.OPERATION.DISABLED');
-    expect(JSON.stringify(response.body)).not.toContain('SYNC.ENVELOPE.REFUSED');
+    expect(JSON.stringify(response.body)).toContain(
+      'RELEASE.OPERATION.DISABLED',
+    );
+    expect(JSON.stringify(response.body)).not.toContain(
+      'SYNC.ENVELOPE.REFUSED',
+    );
     expect(tx.attendance_records.create).not.toHaveBeenCalled();
   });
 });
@@ -405,7 +411,9 @@ describe('feature 28 generated operation projection', () => {
             user_roles: {
               findMany: jest
                 .fn()
-                .mockResolvedValue([{ role: 'admin', organization_id: 'org-ug' }]),
+                .mockResolvedValue([
+                  { role: 'admin', organization_id: 'org-ug' },
+                ]),
             },
             schools: {
               findMany: jest
@@ -542,7 +550,12 @@ describe('feature 25 native offline journeys anchors', () => {
     }
     expect(
       f25Policy.classifyClientAnswer(
-        { status: 200, contentType: 'text/html', body: '<html/>', byteLength: 7 },
+        {
+          status: 200,
+          contentType: 'text/html',
+          body: '<html/>',
+          byteLength: 7,
+        },
         1024,
       ).kind,
     ).toBe('non_json');

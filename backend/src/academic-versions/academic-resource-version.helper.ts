@@ -48,11 +48,16 @@ interface StoredSafety {
  * false here; only a separate, approved verification may change that (FR-037, FR-038).
  */
 export function toResourceView(row: ResourceRow, today: string) {
-  const safety = (row.safety_assertions as unknown as StoredSafety[]).map((s) => ({
-    ...s,
-    label: s.expires_on !== null && s.expires_on < today ? 'EXPIRED' : 'UNVERIFIED',
-    satisfies_safety_gate: false,
-  }));
+  const safety = (row.safety_assertions as unknown as StoredSafety[]).map(
+    (s) => ({
+      ...s,
+      label:
+        s.expires_on !== null && s.expires_on < today
+          ? 'EXPIRED'
+          : 'UNVERIFIED',
+      satisfies_safety_gate: false,
+    }),
+  );
   return {
     id: row.id,
     resource_key: row.resource_key,
@@ -61,7 +66,8 @@ export function toResourceView(row: ResourceRow, today: string) {
     resource_kind: row.resource_kind,
     capacity: row.capacity,
     effective_from: fromDbDate(row.effective_from),
-    availability: row.availability as unknown as RecordBoundaryResourcePublishDto['availability'],
+    availability:
+      row.availability as unknown as RecordBoundaryResourcePublishDto['availability'],
     accessibility: row.accessibility,
     safety_assertions: safety,
     evidence_provenance: row.evidence_provenance,
@@ -74,7 +80,9 @@ export function toResourceView(row: ResourceRow, today: string) {
 export type ResourceView = ReturnType<typeof toResourceView>;
 
 /** Declared values that pass field validation but are still impossible refuse (FR-038). */
-export function assertResourceValues(dto: RecordBoundaryResourcePublishDto): void {
+export function assertResourceValues(
+  dto: RecordBoundaryResourcePublishDto,
+): void {
   const bad = dto.availability.find((w) => w.ends_at <= w.starts_at);
   const kinds = dto.safety_assertions.map((s) => s.kind);
   if (bad || new Set(kinds).size !== kinds.length) {
@@ -88,7 +96,9 @@ export function assertResourceValues(dto: RecordBoundaryResourcePublishDto): voi
 }
 
 /** Stored form of the declared safety assertions: never a verified claim. */
-export function storedSafety(dto: RecordBoundaryResourcePublishDto): StoredSafety[] {
+export function storedSafety(
+  dto: RecordBoundaryResourcePublishDto,
+): StoredSafety[] {
   return dto.safety_assertions.map((s) => ({
     kind: s.kind,
     evidence_ref: s.evidence_ref ?? null,
@@ -116,8 +126,17 @@ export async function listResources(
     take: limit + 1,
   });
   const hasMore = rows.length > limit;
-  const data = (hasMore ? rows.slice(0, limit) : rows).map((r) => toResourceView(r, today));
-  return { data, meta: { limit, hasMore, nextCursor: hasMore ? data[data.length - 1].id : null } };
+  const data = (hasMore ? rows.slice(0, limit) : rows).map((r) =>
+    toResourceView(r, today),
+  );
+  return {
+    data,
+    meta: {
+      limit,
+      hasMore,
+      nextCursor: hasMore ? data[data.length - 1].id : null,
+    },
+  };
 }
 
 export async function resourceHistory(
@@ -128,7 +147,11 @@ export async function resourceHistory(
   today: string,
 ): Promise<ResourceView[]> {
   const rows = await db.academic_resource_versions.findMany({
-    where: { tenant_id: tenantId, organization_id: organizationId, resource_key: resourceKey },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      resource_key: resourceKey,
+    },
     select: RESOURCE_SELECT,
     orderBy: { version_no: 'desc' },
     take: ACADEMIC_VERSION_PAGE_MAX,

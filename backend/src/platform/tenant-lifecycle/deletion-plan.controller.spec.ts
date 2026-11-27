@@ -6,13 +6,20 @@ const PLAN = '22222222-2222-4222-8222-222222222222';
 const req = (sub: string | undefined = 'op-1') => ({ user: { sub } }) as never;
 
 function setup() {
-  const authority = { assert: jest.fn().mockResolvedValue(undefined), assertGranted: jest.fn().mockResolvedValue(undefined) };
+  const authority = {
+    assert: jest.fn().mockResolvedValue(undefined),
+    assertGranted: jest.fn().mockResolvedValue(undefined),
+  };
   const plans = {
     createDryRun: jest.fn().mockResolvedValue({ id: PLAN }),
     read: jest.fn().mockResolvedValue({ id: PLAN, read: true }),
     execute: jest.fn().mockResolvedValue({ id: PLAN, executed: true }),
   };
-  return { authority, plans, ctl: new DeletionPlanController(authority as never, plans as never) };
+  return {
+    authority,
+    plans,
+    ctl: new DeletionPlanController(authority as never, plans as never),
+  };
 }
 
 describe('DeletionPlanController', () => {
@@ -26,8 +33,14 @@ describe('DeletionPlanController', () => {
 
   it('read needs tenant.lifecycle.read only', async () => {
     const { ctl, authority, plans } = setup();
-    await expect(ctl.read(TENANT, PLAN, req())).resolves.toEqual({ id: PLAN, read: true });
-    expect(authority.assertGranted).toHaveBeenCalledWith('op-1', 'tenant.lifecycle.read');
+    await expect(ctl.read(TENANT, PLAN, req())).resolves.toEqual({
+      id: PLAN,
+      read: true,
+    });
+    expect(authority.assertGranted).toHaveBeenCalledWith(
+      'op-1',
+      'tenant.lifecycle.read',
+    );
     expect(authority.assert).not.toHaveBeenCalled();
     expect(plans.read).toHaveBeenCalledWith(TENANT, PLAN);
   });
@@ -35,7 +48,10 @@ describe('DeletionPlanController', () => {
   it('execute asserts tenant.delete then runs one pass', async () => {
     const { ctl, authority, plans } = setup();
     const dto = { intent_id: 'i' } as never;
-    await expect(ctl.execute(TENANT, PLAN, dto, req())).resolves.toEqual({ id: PLAN, executed: true });
+    await expect(ctl.execute(TENANT, PLAN, dto, req())).resolves.toEqual({
+      id: PLAN,
+      executed: true,
+    });
     expect(authority.assert).toHaveBeenCalledWith('op-1', 'tenant.delete');
     expect(plans.execute).toHaveBeenCalledWith(TENANT, PLAN, 'op-1', dto);
   });
@@ -43,10 +59,16 @@ describe('DeletionPlanController', () => {
   it('refuses when the authority denies and never reaches the service', async () => {
     const { ctl, authority, plans } = setup();
     authority.assert.mockRejectedValue(new ForbiddenException('no'));
-    await expect(ctl.create(TENANT, {} as never, req())).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(ctl.execute(TENANT, PLAN, {} as never, req())).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(ctl.create(TENANT, {} as never, req())).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await expect(
+      ctl.execute(TENANT, PLAN, {} as never, req()),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     authority.assertGranted.mockRejectedValue(new ForbiddenException('no'));
-    await expect(ctl.read(TENANT, PLAN, req())).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(ctl.read(TENANT, PLAN, req())).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(plans.createDryRun).not.toHaveBeenCalled();
     expect(plans.execute).not.toHaveBeenCalled();
     expect(plans.read).not.toHaveBeenCalled();
@@ -55,7 +77,9 @@ describe('DeletionPlanController', () => {
   it('refuses an impersonated request before any authority check', async () => {
     const { ctl, authority } = setup();
     const imp = { user: { sub: 'target', actorSub: 'admin' } } as never;
-    await expect(ctl.create(TENANT, {} as never, imp)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(ctl.create(TENANT, {} as never, imp)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(authority.assert).not.toHaveBeenCalled();
   });
 });

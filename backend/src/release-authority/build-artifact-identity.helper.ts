@@ -162,7 +162,10 @@ export function readProtectedFile(
  * is set, which still refuses a deployment file left 0644/0666 and accepts only
  * a deliberately read-only (no write bit) one.
  */
-export function isWritable(file: string, uid: number | undefined = process.getuid?.()): boolean {
+export function isWritable(
+  file: string,
+  uid: number | undefined = process.getuid?.(),
+): boolean {
   if (uid === 0) {
     try {
       return (statSync(file).mode & 0o222) !== 0;

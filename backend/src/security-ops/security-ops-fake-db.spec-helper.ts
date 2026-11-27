@@ -14,8 +14,14 @@ const UNIQUE_KEYS: Record<string, string[][]> = {
   security_round_observations: [['id']],
   security_round_assignments: [['id'], ['tenant_id', 'round_id', 'officer_id']],
   security_incidents: [['id']],
-  security_incident_actors: [['tenant_id', 'intent_id'], ['tenant_id', 'end_intent_id']],
-  security_incident_evidence_versions: [['tenant_id', 'incident_id', 'version'], ['tenant_id', 'intent_id']],
+  security_incident_actors: [
+    ['tenant_id', 'intent_id'],
+    ['tenant_id', 'end_intent_id'],
+  ],
+  security_incident_evidence_versions: [
+    ['tenant_id', 'incident_id', 'version'],
+    ['tenant_id', 'intent_id'],
+  ],
   facility_work_orders: [['id']],
   facility_work_order_events: [['tenant_id', 'intent_id']],
 };
@@ -27,17 +33,27 @@ const UNIQUE_KEYS: Record<string, string[][]> = {
  * as current, so a real open actor row would look malformed.
  */
 const NULLABLE_COLUMNS: Record<string, string[]> = {
-  security_incident_actors: ['effective_to', 'ended_by', 'intent_id', 'request_digest', 'end_intent_id', 'end_request_digest'],
+  security_incident_actors: [
+    'effective_to',
+    'ended_by',
+    'intent_id',
+    'request_digest',
+    'end_intent_id',
+    'end_request_digest',
+  ],
 };
 
 function withNullDefaults(table: string, row: Row): Row {
-  const defaults = Object.fromEntries((NULLABLE_COLUMNS[table] ?? []).map((c) => [c, null]));
+  const defaults = Object.fromEntries(
+    (NULLABLE_COLUMNS[table] ?? []).map((c) => [c, null]),
+  );
   return { ...defaults, ...row };
 }
 
 function matchValue(value: unknown, cond: unknown): boolean {
   if (cond === null) return value === null || value === undefined;
-  if (cond instanceof Date) return value instanceof Date && value.getTime() === cond.getTime();
+  if (cond instanceof Date)
+    return value instanceof Date && value.getTime() === cond.getTime();
   if (typeof cond === 'object' && !Array.isArray(cond)) {
     const c = cond as Record<string, unknown>;
     if ('in' in c) return (c.in as unknown[]).includes(value);
@@ -61,12 +77,20 @@ export function matches(row: Row, where: Where = {}): boolean {
 }
 
 function sortRows(rows: Row[], orderBy: unknown): Row[] {
-  const specs = (Array.isArray(orderBy) ? orderBy : orderBy ? [orderBy] : []) as Record<string, 'asc' | 'desc'>[];
+  const specs = (
+    Array.isArray(orderBy) ? orderBy : orderBy ? [orderBy] : []
+  ) as Record<string, 'asc' | 'desc'>[];
   return [...rows].sort((a, b) => {
     for (const spec of specs) {
       const [field, dir] = Object.entries(spec)[0];
-      const av = a[field] instanceof Date ? (a[field] as Date).getTime() : (a[field] as never);
-      const bv = b[field] instanceof Date ? (b[field] as Date).getTime() : (b[field] as never);
+      const av =
+        a[field] instanceof Date
+          ? (a[field] as Date).getTime()
+          : (a[field] as never);
+      const bv =
+        b[field] instanceof Date
+          ? (b[field] as Date).getTime()
+          : (b[field] as never);
       if (av === bv) continue;
       const cmp = av < bv ? -1 : 1;
       return dir === 'desc' ? -cmp : cmp;
@@ -101,7 +125,11 @@ export class SecurityOpsFakeDb {
   }
 
   seed(table: string, row: Row): Row {
-    const full = withNullDefaults(table, { id: `seed-${++this.seq}`, created_at: new Date(0), ...row });
+    const full = withNullDefaults(table, {
+      id: `seed-${++this.seq}`,
+      created_at: new Date(0),
+      ...row,
+    });
     this.rows(table).push(full);
     return full;
   }
@@ -112,34 +140,67 @@ export class SecurityOpsFakeDb {
 
   /** Tables written by any create/update call. */
   writtenTables(): string[] {
-    return [...new Set(this.calls.filter((c) => ['create', 'updateMany', 'update', 'upsert', 'delete', 'deleteMany'].includes(c.op)).map((c) => c.table))];
+    return [
+      ...new Set(
+        this.calls
+          .filter((c) =>
+            [
+              'create',
+              'updateMany',
+              'update',
+              'upsert',
+              'delete',
+              'deleteMany',
+            ].includes(c.op),
+          )
+          .map((c) => c.table),
+      ),
+    ];
   }
 
   private delegate(table: string) {
-    const log = (op: string, args: Record<string, unknown>) => this.calls.push({ table, op, args });
+    const log = (op: string, args: Record<string, unknown>) =>
+      this.calls.push({ table, op, args });
     return {
       findFirst: async (args: Record<string, unknown> = {}) => {
         log('findFirst', args);
-        const found = sortRows(this.rows(table).filter((r) => matches(r, args.where as Where)), args.orderBy);
+        const found = sortRows(
+          this.rows(table).filter((r) => matches(r, args.where as Where)),
+          args.orderBy,
+        );
         return found[0] ? { ...found[0] } : null;
       },
       findUnique: async (args: Record<string, unknown> = {}) => {
         log('findUnique', args);
-        const found = this.rows(table).find((r) => matches(r, args.where as Where));
+        const found = this.rows(table).find((r) =>
+          matches(r, args.where as Where),
+        );
         return found ? { ...found } : null;
       },
       findMany: async (args: Record<string, unknown> = {}) => {
         log('findMany', args);
-        const found = sortRows(this.rows(table).filter((r) => matches(r, args.where as Where)), args.orderBy);
-        return found.slice(0, (args.take as number) ?? found.length).map((r) => ({ ...r }));
+        const found = sortRows(
+          this.rows(table).filter((r) => matches(r, args.where as Where)),
+          args.orderBy,
+        );
+        return found
+          .slice(0, (args.take as number) ?? found.length)
+          .map((r) => ({ ...r }));
       },
       create: async (args: { data: Row }) => {
         log('create', args);
-        const row: Row = withNullDefaults(table, { id: `gen-${++this.seq}`, created_at: new Date(), ...args.data });
+        const row: Row = withNullDefaults(table, {
+          id: `gen-${++this.seq}`,
+          created_at: new Date(),
+          ...args.data,
+        });
         for (const key of UNIQUE_KEYS[table] ?? []) {
-          if (key.some((k) => row[k] === null || row[k] === undefined)) continue;
+          if (key.some((k) => row[k] === null || row[k] === undefined))
+            continue;
           if (this.rows(table).some((r) => key.every((k) => r[k] === row[k]))) {
-            throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
+            throw Object.assign(new Error('Unique constraint failed'), {
+              code: 'P2002',
+            });
           }
         }
         this.rows(table).push(row);
@@ -160,11 +221,24 @@ export const OTHER_TENANT = '22222222-2222-4222-8222-222222222222';
 export const SCHOOL_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 export const SCHOOL_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
-export function actorOf(userId: string, schoolId = SCHOOL_A, tenantId = TENANT) {
+export function actorOf(
+  userId: string,
+  schoolId = SCHOOL_A,
+  tenantId = TENANT,
+) {
   return { userId, tenantId, schoolId };
 }
 
 /** Seed a profile so principalInSchool / resolveSecurityActor can find it. */
-export function seedProfile(db: SecurityOpsFakeDb, id: string, schoolId = SCHOOL_A, tenantId = TENANT) {
-  return db.seed('profiles', { id, tenant_id: tenantId, organization_id: schoolId });
+export function seedProfile(
+  db: SecurityOpsFakeDb,
+  id: string,
+  schoolId = SCHOOL_A,
+  tenantId = TENANT,
+) {
+  return db.seed('profiles', {
+    id,
+    tenant_id: tenantId,
+    organization_id: schoolId,
+  });
 }

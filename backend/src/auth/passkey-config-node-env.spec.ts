@@ -5,13 +5,18 @@ describe('resolvePasskeyRelyingParty NODE_ENV fail-closed (INV-SEC-057)', () => 
     expect(process.env.NODE_ENV).toBe('test');
     // Production rejects a plain-http frontend origin; development/test would accept it.
     expect(() =>
-      resolvePasskeyRelyingParty({ FRONTEND_URL: 'http://school.example' } as NodeJS.ProcessEnv),
+      resolvePasskeyRelyingParty({
+        FRONTEND_URL: 'http://school.example',
+      } as NodeJS.ProcessEnv),
     ).toThrow();
   });
 
   it('still accepts the same origin when the record says test explicitly', () => {
     expect(() =>
-      resolvePasskeyRelyingParty({ NODE_ENV: 'test', FRONTEND_URL: 'http://localhost:8080' } as NodeJS.ProcessEnv),
+      resolvePasskeyRelyingParty({
+        NODE_ENV: 'test',
+        FRONTEND_URL: 'http://localhost:8080',
+      } as NodeJS.ProcessEnv),
     ).not.toThrow();
   });
 });

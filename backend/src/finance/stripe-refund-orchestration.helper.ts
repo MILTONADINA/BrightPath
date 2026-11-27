@@ -156,7 +156,8 @@ async function recordIndeterminate(
       idempotencyKey,
       providerRefundId: null,
       providerStatus: INDETERMINATE_PROVIDER_STATUS,
-      failureReason: 'Provider outcome unknown after timeout or transport error',
+      failureReason:
+        'Provider outcome unknown after timeout or transport error',
       requestedAmount,
     });
   } catch (error) {

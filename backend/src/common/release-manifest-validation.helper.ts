@@ -184,15 +184,18 @@ export function validateManifest(
   const refusals: ManifestVerdict['refusals'] = [];
   const push: Push = (reason, subject) => refusals.push({ reason, subject });
   for (const field of RELEASE_MANIFEST_REQUIRED_FIELDS) {
-    if ((manifest as unknown as Record<string, unknown>)[field] === undefined) push('SCHEMA_INVALID', field);
+    if ((manifest as unknown as Record<string, unknown>)[field] === undefined)
+      push('SCHEMA_INVALID', field);
   }
   if (refusals.length > 0) return { ok: false, refusals };
   // FR-004: structure is checked against the machine schema before any
   // semantic check reads it; a malformed manifest stops here with its own
   // typed reason (subject = JSON pointer and failing keyword).
-  for (const v of releaseManifestSchemaViolations(manifest)) push('MACHINE_SCHEMA_VIOLATION', `${v.path || '/'}:${v.keyword}`);
+  for (const v of releaseManifestSchemaViolations(manifest))
+    push('MACHINE_SCHEMA_VIOLATION', `${v.path || '/'}:${v.keyword}`);
   if (refusals.length > 0) return { ok: false, refusals };
-  if (manifest.schema_version !== RELEASE_MANIFEST_SCHEMA_VERSION) push('SCHEMA_INVALID', 'schema_version');
+  if (manifest.schema_version !== RELEASE_MANIFEST_SCHEMA_VERSION)
+    push('SCHEMA_INVALID', 'schema_version');
   checkSelfChosenTrust(manifest, push);
   checkProfileBindings(manifest, push);
   checkRequirements(manifest, ctx, push);
@@ -206,11 +209,14 @@ export function validateManifest(
 
 function checkSelfChosenTrust(m: ReleaseManifest, push: Push): void {
   if (m.trusted_root !== undefined) push('SELF_CHOSEN_ROOT');
-  if (m.bootstrap_exceptions !== undefined) push('SELF_CHOSEN_BOOTSTRAP_EXCEPTION');
+  if (m.bootstrap_exceptions !== undefined)
+    push('SELF_CHOSEN_BOOTSTRAP_EXCEPTION');
 }
 
 /** FR-006 / BP-BLUEPRINT-0334-R01-AC-001. */
-export function missingProfileBindings(m: Pick<ReleaseManifest, 'profile'>): ProfileBinding[] {
+export function missingProfileBindings(
+  m: Pick<ReleaseManifest, 'profile'>,
+): ProfileBinding[] {
   return PROFILE_BINDINGS.filter((b) => {
     const v = m.profile?.[b];
     return typeof v !== 'string' || v.trim().length === 0;
@@ -221,50 +227,77 @@ function checkProfileBindings(m: ReleaseManifest, push: Push): void {
   for (const b of missingProfileBindings(m)) push('PROFILE_BINDING_MISSING', b);
 }
 
-function checkRequirements(m: ReleaseManifest, ctx: ManifestContext, push: Push): void {
+function checkRequirements(
+  m: ReleaseManifest,
+  ctx: ManifestContext,
+  push: Push,
+): void {
   const seen = new Set<string>();
   const declaredOps = new Set<string>();
   for (const r of m.requirements) {
-    if (seen.has(r.requirement_id)) push('DUPLICATE_REQUIREMENT', r.requirement_id);
+    if (seen.has(r.requirement_id))
+      push('DUPLICATE_REQUIREMENT', r.requirement_id);
     seen.add(r.requirement_id);
     for (const op of r.operation_ids) {
       declaredOps.add(op);
       if (!ctx.catalogue_ids.has(op)) push('UNKNOWN_OPERATION', op);
     }
     for (const ev of r.evidence) {
-      if (Date.parse(ev.expires_at) <= ctx.now.getTime()) push('STALE_EVIDENCE', ev.ref);
+      if (Date.parse(ev.expires_at) <= ctx.now.getTime())
+        push('STALE_EVIDENCE', ev.ref);
     }
   }
   for (const r of m.requirements) {
-    for (const dep of r.dependencies) if (!seen.has(dep)) push('UNKNOWN_DEPENDENCY', dep);
+    for (const dep of r.dependencies)
+      if (!seen.has(dep)) push('UNKNOWN_DEPENDENCY', dep);
   }
-  for (const id of ctx.required_requirement_ids) if (!seen.has(id)) push('MISSING_REQUIREMENT', id);
+  for (const id of ctx.required_requirement_ids)
+    if (!seen.has(id)) push('MISSING_REQUIREMENT', id);
   const activate = new Set(m.activate_operation_ids);
   const partial =
-    activate.size !== declaredOps.size || [...declaredOps].some((op) => !activate.has(op));
+    activate.size !== declaredOps.size ||
+    [...declaredOps].some((op) => !activate.has(op));
   if (partial) push('PARTIAL_ACTIVATION');
 }
 
-function checkBinding(m: ReleaseManifest, ctx: ManifestContext, push: Push): void {
-  if (m.artifact_digest !== ctx.expected_artifact_digest) push('WRONG_ARTIFACT', 'artifact_digest');
-  if (m.catalogue_digest !== ctx.expected_catalogue_digest) push('WRONG_ARTIFACT', 'catalogue_digest');
-  if (ctx.expected_config_digest !== undefined && m.config_digest !== ctx.expected_config_digest) {
+function checkBinding(
+  m: ReleaseManifest,
+  ctx: ManifestContext,
+  push: Push,
+): void {
+  if (m.artifact_digest !== ctx.expected_artifact_digest)
+    push('WRONG_ARTIFACT', 'artifact_digest');
+  if (m.catalogue_digest !== ctx.expected_catalogue_digest)
+    push('WRONG_ARTIFACT', 'catalogue_digest');
+  if (
+    ctx.expected_config_digest !== undefined &&
+    m.config_digest !== ctx.expected_config_digest
+  ) {
     push('STALE_CONFIGURATION');
   }
   if (m.environment !== ctx.expected_environment) push('WRONG_ENVIRONMENT');
   if (!m.tenant_ids.includes(ctx.expected_tenant_id)) push('WRONG_TENANT');
 }
 
-function checkAuthorityAndWindow(m: ReleaseManifest, ctx: ManifestContext, push: Push): void {
+function checkAuthorityAndWindow(
+  m: ReleaseManifest,
+  ctx: ManifestContext,
+  push: Push,
+): void {
   const now = ctx.now.getTime();
-  if (ctx.revoked_authorities.has(m.authority.authority_id)) push('REVOKED_AUTHORITY');
+  if (ctx.revoked_authorities.has(m.authority.authority_id))
+    push('REVOKED_AUTHORITY');
   if (!(Date.parse(m.authority.expires_at) > now)) push('EXPIRED_AUTHORITY');
   const from = Date.parse(m.effective_from);
   const to = Date.parse(m.effective_to);
   if (!(from <= now && now < to)) push('OUTSIDE_EFFECTIVE_WINDOW');
 }
 
-function checkSignatures(m: ReleaseManifest, ctx: ManifestContext, push: Push): void {
+function checkSignatures(
+  m: ReleaseManifest,
+  ctx: ManifestContext,
+  push: Push,
+): void {
   const canonical = canonicalManifest(m);
   const valid = new Set<string>();
   for (const sig of m.signatures) {
@@ -273,7 +306,10 @@ function checkSignatures(m: ReleaseManifest, ctx: ManifestContext, push: Push): 
       push('UNKNOWN_KEY', sig.key_id);
       continue;
     }
-    if (key.identity_class === 'PRODUCTION' && !ctx.production_admission_accepted) {
+    if (
+      key.identity_class === 'PRODUCTION' &&
+      !ctx.production_admission_accepted
+    ) {
       push('PRODUCTION_IDENTITY_NOT_ACCEPTED', sig.key_id);
       continue;
     }
@@ -286,9 +322,16 @@ function checkSignatures(m: ReleaseManifest, ctx: ManifestContext, push: Push): 
   if (valid.size < Math.max(1, ctx.quorum)) push('INSUFFICIENT_QUORUM');
 }
 
-function checkMonotonic(m: ReleaseManifest, ctx: ManifestContext, push: Push): void {
+function checkMonotonic(
+  m: ReleaseManifest,
+  ctx: ManifestContext,
+  push: Push,
+): void {
   if (ctx.seen_manifest_ids.has(m.manifest_id)) push('REPLAY');
-  if (!(Number.isInteger(m.generation) && m.generation > ctx.current_generation)) push('DOWNGRADE');
+  if (!(
+    Number.isInteger(m.generation) && m.generation > ctx.current_generation
+  ))
+    push('DOWNGRADE');
 }
 
 // ------------------------------------------------- lost-response reconcile
@@ -297,7 +340,10 @@ export interface CommittedActivationState {
   generation: number;
   manifest_id: string | null;
   /** intent_id -> digest of the request that committed under that intent. */
-  committed_intents: ReadonlyMap<string, { request_digest: string; generation: number; manifest_id: string }>;
+  committed_intents: ReadonlyMap<
+    string,
+    { request_digest: string; generation: number; manifest_id: string }
+  >;
 }
 
 export interface ActivationRequest {
@@ -324,11 +370,23 @@ export function reconcileActivation(
 ): ActivationReconcile {
   const prior = state.committed_intents.get(req.intent_id);
   if (prior) {
-    if (prior.request_digest !== req.request_digest) return { outcome: 'INTENT_CONFLICT' };
-    return { outcome: 'ALREADY_COMMITTED', generation: prior.generation, manifest_id: prior.manifest_id };
+    if (prior.request_digest !== req.request_digest)
+      return { outcome: 'INTENT_CONFLICT' };
+    return {
+      outcome: 'ALREADY_COMMITTED',
+      generation: prior.generation,
+      manifest_id: prior.manifest_id,
+    };
   }
-  if (state.generation !== req.expected_prior_generation || req.target_generation <= state.generation) {
-    return { outcome: 'STALE_PRIOR', generation: state.generation, manifest_id: state.manifest_id };
+  if (
+    state.generation !== req.expected_prior_generation ||
+    req.target_generation <= state.generation
+  ) {
+    return {
+      outcome: 'STALE_PRIOR',
+      generation: state.generation,
+      manifest_id: state.manifest_id,
+    };
   }
   return { outcome: 'APPLY' };
 }

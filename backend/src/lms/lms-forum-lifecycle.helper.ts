@@ -25,15 +25,17 @@ export const FORUM_TRANSITIONS = [
 export type ForumTransition = (typeof FORUM_TRANSITIONS)[number];
 
 /** Capability each lifecycle transition requires (never a title). */
-export const TRANSITION_CAPABILITY: Record<ForumTransition, LmsForumCapability> =
-  {
-    review: LMS_FORUM_CAPABILITY.REVIEW,
-    publish: LMS_FORUM_CAPABILITY.PUBLISH,
-    suspend: LMS_FORUM_CAPABILITY.MANAGE,
-    close: LMS_FORUM_CAPABILITY.MANAGE,
-    supersede: LMS_FORUM_CAPABILITY.MANAGE,
-    correct: LMS_FORUM_CAPABILITY.MANAGE,
-  };
+export const TRANSITION_CAPABILITY: Record<
+  ForumTransition,
+  LmsForumCapability
+> = {
+  review: LMS_FORUM_CAPABILITY.REVIEW,
+  publish: LMS_FORUM_CAPABILITY.PUBLISH,
+  suspend: LMS_FORUM_CAPABILITY.MANAGE,
+  close: LMS_FORUM_CAPABILITY.MANAGE,
+  supersede: LMS_FORUM_CAPABILITY.MANAGE,
+  correct: LMS_FORUM_CAPABILITY.MANAGE,
+};
 
 /** Allowed source states; `correct` keeps the state and bumps the version. */
 const FROM: Record<ForumTransition, readonly ForumState[]> = {

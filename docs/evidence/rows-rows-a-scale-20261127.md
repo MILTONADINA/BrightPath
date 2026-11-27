@@ -55,7 +55,7 @@ line, is recorded under "Credit result".
 - Which OpenAPI document the row means: the release artifact's document.
   - `release-artifact.builder.ts` (INV-AUTHZ-047) builds it from the real AppModule graph in a release-restricted runtime.
   - The committed `backend/openapi.json` is the development/test contract. `swagger:export` runs unrestricted, and the contract keeps `/departments` so the generated clients and the development screen stay verifiable.
-- What was built: `backend/src/departments/FR-003.release-artifact-absence.repo-contract.test.ts` (runs at gate [84]). It loads the real AppModule under `NODE_ENV=production` through `createReleaseArtifactModule` (about 30–100 s) and asserts:
+- What was built: `backend/src/release-artifact/FR-003.release-artifact-absence.repo-contract.test.ts` (runs at gate [84]). It loads the real AppModule under `NODE_ENV=production` through `createReleaseArtifactModule` (about 30–100 s) and asserts:
   - `DepartmentsController` is not among the release artifact's controllers.
   - The artifact's OpenAPI document has no `/api/v1/departments*` path, while the committed contract lists exactly the four paths.
   - The portal release profile lists `/departments` ABSENT. The route table and the Staff screen's Departments tab are filtered by it, and no navigation builder links to `/departments`.

@@ -113,6 +113,7 @@
 "apps/flutter/lib/core/notifications/push_background_handler.dart",
 "apps/flutter/lib/core/notifications/push_event_feed_wake.dart",
 "apps/flutter/lib/core/notifications/push_notification_service.dart",
+"apps/flutter/lib/core/notifications/push_provider_admission.dart",
 "apps/flutter/lib/core/notifications/push_unregister.dart",
 "apps/flutter/lib/core/offline/attendance_class_scope.dart",
 "apps/flutter/lib/core/offline/authenticated_reachability.dart",

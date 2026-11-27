@@ -31,14 +31,14 @@ export function custodyFakeDb(
     audits,
     operatorRoles: rolesPerCall,
     user_roles: {
-      findMany: jest.fn(async () => {
+      findMany: jest.fn(() => {
         const roles = rolesPerCall[Math.min(call, rolesPerCall.length - 1)];
         call += 1;
-        return roles.map((role) => ({ role }));
+        return Promise.resolve(roles.map((role) => ({ role })));
       }),
     },
     custody_evidence_receipts: {
-      create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
         const clash = receipts.some(
           (r) =>
             r.run_id === data.run_id ||
@@ -46,31 +46,33 @@ export function custodyFakeDb(
               r.evidence_digest === data.evidence_digest),
         );
         if (clash)
-          throw Object.assign(new Error('unique violation'), { code: 'P2002' });
+          return Promise.reject(
+            Object.assign(new Error('unique violation'), { code: 'P2002' }),
+          );
         const row: Row = {
           id: `rec-${receipts.length + 1}`,
           created_at: new Date(),
           ...data,
         };
         receipts.push(row);
-        return row;
+        return Promise.resolve(row);
       }),
       findFirst: jest.fn(
-        async ({ where }: { where: { OR: Record<string, unknown>[] } }) => {
-          return (
+        ({ where }: { where: { OR: Record<string, unknown>[] } }) => {
+          return Promise.resolve(
             receipts.find((r) =>
               where.OR.some((c) =>
                 Object.entries(c).every(([k, v]) => r[k] === v),
               ),
-            ) ?? null
+            ) ?? null,
           );
         },
       ),
     },
     session_custody_audit_events: {
-      create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
         audits.push(data);
-        return data;
+        return Promise.resolve(data);
       }),
     },
     $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
@@ -83,24 +85,26 @@ export function custodyFakeDb(
         throw error;
       }
     }),
-    $queryRaw: jest.fn(async (strings: TemplateStringsArray) => {
+    $queryRaw: jest.fn((strings: TemplateStringsArray) => {
       const sql = strings.join('?');
       if (sql.includes('information_schema.columns')) {
-        return LEGACY_CREDENTIAL_COLUMNS.map((c) => ({
-          column_name: c.column,
-        }));
+        return Promise.resolve(
+          LEGACY_CREDENTIAL_COLUMNS.map((c) => ({
+            column_name: c.column,
+          })),
+        );
       }
       if (sql.includes('column_privileges')) {
-        return [
+        return Promise.resolve([
           {
             column_name: LEGACY_CREDENTIAL_COLUMNS[0].column,
             grantee: 'postgres',
             privilege_type: 'SELECT',
           },
-        ];
+        ]);
       }
-      if (sql.includes('pg_class')) return [{ enabled: true }];
-      return [{ n: BigInt(3) }];
+      if (sql.includes('pg_class')) return Promise.resolve([{ enabled: true }]);
+      return Promise.resolve([{ n: BigInt(3) }]);
     }),
   };
   return db;

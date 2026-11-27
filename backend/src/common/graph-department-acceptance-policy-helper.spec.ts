@@ -693,7 +693,7 @@ describe('graph department acceptance policy helper', () => {
             line.includes(`| ${c} |`),
           ),
         ).toBe(true);
-        expect(line).not.toMatch(/\u001b\[/);
+        expect(line.includes('\u001b[')).toBe(false);
       }
       expect(departmentAcceptanceExitCode(verdicts)).toBe(1);
     });

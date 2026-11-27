@@ -57,7 +57,14 @@ export function canonicalAuditValue(value: unknown): string | null {
     }
     return String(value);
   }
-  return String(value);
+  if (typeof value === 'string') return value;
+  if (typeof value === 'boolean') return String(value);
+  // An object, symbol or function has no lossless canonical text; String()
+  // would collide every object on '[object Object]'.
+  throw new DomainException(
+    ErrorCode.AUDIT_FACT_PAYLOAD_REJECTED,
+    'Audit fact values must be scalars',
+  );
 }
 
 export type AuditValueCanonicalizer = (value: unknown) => string | null;

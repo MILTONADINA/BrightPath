@@ -66,7 +66,7 @@ export const FILE_POLICY = {
 };
 
 /** Staff side: a draft assignment in school X, an admin creator, publish and extend. */
-export async function staffWorld(opts: { filesEnabled?: boolean } = {}) {
+export function staffWorld(opts: { filesEnabled?: boolean } = {}) {
   const { prisma, tables } = buildFakePrisma();
   const classes = new FakeTable('classes');
   const subjects = new FakeTable('subjects');
@@ -125,7 +125,7 @@ export async function staffWorld(opts: { filesEnabled?: boolean } = {}) {
     tables.lms_assignments.rows.push(row);
     return row;
   };
-  return {
+  return Promise.resolve({
     prisma,
     tables,
     profile,
@@ -133,7 +133,7 @@ export async function staffWorld(opts: { filesEnabled?: boolean } = {}) {
     publish: new LmsAssignmentPublishService(prisma as never, profile),
     extension: new LmsAssignmentExtensionService(prisma as never, profile),
     assignments: new LmsAssignmentsService(prisma as never),
-  };
+  });
 }
 
 export const publishBody = (n: number, extra: Record<string, unknown> = {}) =>
@@ -246,17 +246,19 @@ export async function scenario0634(
         }),
       },
       lms_assignments: {
-        create: jest.fn(async ({ data }: any) => ({
-          id: 'asg-new',
-          created_at: D,
-          updated_at: D,
-          is_published: false,
-          allow_late_submission: false,
-          late_penalty_percent: null,
-          assignment_version: 1,
-          policy_version: null,
-          ...data,
-        })),
+        create: jest.fn(({ data }: any) =>
+          Promise.resolve({
+            id: 'asg-new',
+            created_at: D,
+            updated_at: D,
+            is_published: false,
+            allow_late_submission: false,
+            late_penalty_percent: null,
+            assignment_version: 1,
+            policy_version: null,
+            ...data,
+          }),
+        ),
       },
     };
     const service = new LmsAssignmentsService(prisma);

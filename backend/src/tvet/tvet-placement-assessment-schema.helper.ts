@@ -77,7 +77,8 @@ export function assessmentSchemaProblems(
         (sum, c) => sum.plus(c.weight_percent as string),
         new Prisma.Decimal(0),
       );
-      if (!total.eq(100)) problems.push(`weights: sum is ${total}, not 100`);
+      if (!total.eq(100))
+        problems.push(`weights: sum is ${total.toString()}, not 100`);
     }
   }
   return problems;

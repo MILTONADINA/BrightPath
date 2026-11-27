@@ -98,29 +98,31 @@ export function makeTwoTenantDb(mutations: TwoTenantMutations = {}) {
 
   const client: any = {
     authority_generations: {
-      findMany: jest.fn(async ({ where }) => {
+      findMany: jest.fn(({ where }) => {
         const principalId = where.OR.find(
           (c: any) => c.subject_kind === 'principal',
         ).subject_id;
-        return select(where.tenant_id, principalId);
+        return Promise.resolve(select(where.tenant_id, principalId));
       }),
     },
     organizations: {
-      findFirst: jest.fn(async ({ where }) => {
+      findFirst: jest.fn(({ where }) => {
         const owner = LEAVES[where.id];
-        if (!owner) return null;
+        if (!owner) return Promise.resolve(null);
         if (!mutations.ignoreTenantPredicate && owner !== where.tenant_id)
-          return null;
-        return { id: where.id };
+          return Promise.resolve(null);
+        return Promise.resolve({ id: where.id });
       }),
     },
     tenants: {
-      findUnique: jest.fn(async ({ where }) => tenantStatus[where.id] ?? null),
+      findUnique: jest.fn(({ where }) =>
+        Promise.resolve(tenantStatus[where.id] ?? null),
+      ),
     },
     audit_logs: {
-      create: jest.fn(async ({ data }) => {
+      create: jest.fn(({ data }) => {
         audits.push(data);
-        return data;
+        return Promise.resolve(data);
       }),
     },
     $queryRaw: jest.fn(async (sql: any) => {
@@ -233,16 +235,18 @@ export function makeQuotaDb(
           : [];
       }),
       students: {
-        count: jest.fn(async ({ where }) => live[where.tenant_id] ?? 0),
+        count: jest.fn(({ where }) =>
+          Promise.resolve(live[where.tenant_id] ?? 0),
+        ),
       },
-      staff: { count: jest.fn(async () => 0) },
+      staff: { count: jest.fn(() => Promise.resolve(0)) },
       quota_reservations: {
-        findUnique: jest.fn(async ({ where }) => {
+        findUnique: jest.fn(({ where }) => {
           const { tenant_id, intent_id } = where.tenant_id_intent_id;
-          return (
+          return Promise.resolve(
             reservations.find(
               (r) => r.tenant_id === tenant_id && r.intent_id === intent_id,
-            ) ?? null
+            ) ?? null,
           );
         }),
         aggregate: jest.fn(async ({ where }) => {
@@ -258,10 +262,10 @@ export function makeQuotaDb(
           if (noRowLock) await tick();
           return { _sum: { units: units || null } };
         }),
-        create: jest.fn(async ({ data }) => {
+        create: jest.fn(({ data }) => {
           const row = { id: `res-${reservations.length + 1}`, ...data };
           reservations.push(row);
-          return row;
+          return Promise.resolve(row);
         }),
       },
     };
@@ -274,22 +278,23 @@ export function makeQuotaDb(
   const prisma: any = {
     $transaction: transaction,
     quota_reservations: {
-      findFirst: jest.fn(
-        async ({ where }) =>
+      findFirst: jest.fn(({ where }) =>
+        Promise.resolve(
           reservations.find(
             (r) => r.id === where.id && r.tenant_id === where.tenant_id,
           ) ?? null,
+        ),
       ),
-      updateMany: jest.fn(async ({ where, data }) => {
+      updateMany: jest.fn(({ where, data }) => {
         const row = reservations.find(
           (r) =>
             r.id === where.id &&
             r.tenant_id === where.tenant_id &&
             r.state === where.state,
         );
-        if (!row) return { count: 0 };
+        if (!row) return Promise.resolve({ count: 0 });
         Object.assign(row, data);
-        return { count: 1 };
+        return Promise.resolve({ count: 1 });
       }),
     },
   };

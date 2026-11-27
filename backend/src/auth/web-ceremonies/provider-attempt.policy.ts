@@ -102,7 +102,7 @@ export function isSafeRedirectPath(value: unknown): value is string {
     value.length <= 512 &&
     value.startsWith('/') &&
     !value.startsWith('//') &&
-    !/[\\\u0000-\u001f\u007f]/.test(value) &&
+    !/\\|(?=\p{ASCII})\p{Cc}/u.test(value) &&
     !/(^|\/)\.\.(\/|$)/.test(value) &&
     !/^\/[^/]*:/.test(value)
   );

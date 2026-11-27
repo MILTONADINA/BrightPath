@@ -34,9 +34,7 @@ export type RedirectRefusal =
 export type RedirectDecision =
   { allowed: true; url: string } | { allowed: false; reason: RedirectRefusal };
 
-// eslint-disable-next-line no-control-regex
-const UNSAFE_CHARS =
-  /[\u0000-\u0020\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
+const UNSAFE_CHARS = /[\p{Cc} \u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
 
 function hasTraversal(rawPath: string): boolean {
   let decoded = rawPath;

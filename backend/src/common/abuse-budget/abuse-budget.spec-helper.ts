@@ -27,7 +27,7 @@ export function budgetCounterStore() {
     $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
       const snapshot = new Map(counters);
       const tx = {
-        $queryRaw: async (sql: { values: unknown[] }) => {
+        $queryRaw: (sql: { values: unknown[] }) => {
           const [key, start, cost, , , limit] = sql.values as [
             string,
             Date,
@@ -38,9 +38,9 @@ export function budgetCounterStore() {
           ];
           const id = `${key}|${start.getTime()}`;
           const next = (counters.get(id) ?? 0) + cost;
-          if (counters.has(id) && next > limit) return [];
+          if (counters.has(id) && next > limit) return Promise.resolve([]);
           counters.set(id, next);
-          return [{ count: next }];
+          return Promise.resolve([{ count: next }]);
         },
       };
       try {

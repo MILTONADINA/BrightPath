@@ -135,16 +135,17 @@ class FakeTable {
     return args.take === undefined ? out : out.slice(0, args.take);
   }
 
-  findFirst = async (args: Row = {}) => this.sorted(args)[0] ?? null;
-  findUnique = async (args: Row = {}) => this.sorted(args)[0] ?? null;
-  findMany = async (args: Row = {}) => this.sorted(args);
-  findFirstOrThrow = async (args: Row = {}) => {
+  findFirst = (args: Row = {}) => Promise.resolve(this.sorted(args)[0] ?? null);
+  findUnique = (args: Row = {}) =>
+    Promise.resolve(this.sorted(args)[0] ?? null);
+  findMany = (args: Row = {}) => Promise.resolve(this.sorted(args));
+  findFirstOrThrow = (args: Row = {}) => {
     const row = this.sorted(args)[0];
-    if (!row) throw new Error(`${this.name} not found`);
-    return row;
+    if (!row) return Promise.reject(new Error(`${this.name} not found`));
+    return Promise.resolve(row);
   };
 
-  create = async ({ data }: { data: Row }) => {
+  create = ({ data }: { data: Row }) => {
     const row: Row = {
       id: randomUUID(),
       ...(DEFAULTS[this.name]?.() ?? {}),
@@ -152,16 +153,16 @@ class FakeTable {
     };
     for (const key of UNIQUE_KEYS[this.name] ?? []) {
       if (this.rows.some((r) => key.every((f) => same(r[f], row[f]))))
-        throw uniqueViolation();
+        return Promise.reject(uniqueViolation());
     }
     this.rows.push(row);
-    return row;
+    return Promise.resolve(row);
   };
 
-  updateMany = async ({ where, data }: { where: Row; data: Row }) => {
+  updateMany = ({ where, data }: { where: Row; data: Row }) => {
     const hits = this.rows.filter((row) => matches(row, where));
     hits.forEach((row) => Object.assign(row, data));
-    return { count: hits.length };
+    return Promise.resolve({ count: hits.length });
   };
 
   upsert = async ({
@@ -295,9 +296,10 @@ export function uuid(): string {
 
 /** Let (or refuse) the live-assignment check without the teacher tables. */
 export function allowAssignment(allowed = true): jest.SpyInstance {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const target =
-    require('./grade-target.helper') as typeof import('./grade-target.helper');
+  // Resolved at call time from the live registry, like the require() it replaces.
+  const target = jest.requireActual<typeof import('./grade-target.helper')>(
+    './grade-target.helper',
+  );
   return jest
     .spyOn(target, 'assertLiveAssignment')
     .mockImplementation(async () => {

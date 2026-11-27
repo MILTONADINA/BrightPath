@@ -68,7 +68,8 @@ export interface SiblingEffect {
 
 export interface OperationProposal {
   operationId: string;
-  domain: OperationDomain | string;
+  /** Untrusted input: admitted only when it is one of OPERATION_DOMAINS. */
+  domain: string;
   actors: readonly ProposalActor[];
   privacyPartition: PrivacyPartition | null;
   adverseTransitions: readonly string[];

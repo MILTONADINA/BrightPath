@@ -79,10 +79,10 @@ const NAME_LENGTH_FLOOR = 1000;
 const RULE_KEYS = new Set(['phone', 'address', 'name', 'label_sets']);
 const DIGITS = /^\d+$/;
 /** Separators a device may add for display; never part of identity. */
-const DISPLAY_SEPARATORS = /[\s\-.() ‐-―]/g;
+const DISPLAY_SEPARATORS = /[\s\-.()\u00A0\u2010-\u2015]/g;
 /** C0/C1 control characters other than line breaks (addresses keep \n). */
-const CONTROL_CHARS = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/u;
-const CONTROL_CHARS_WITH_NEWLINE = /[\u0000-\u001F\u007F-\u009F]/u;
+const CONTROL_CHARS = /(?!\n)\p{Cc}/u;
+const CONTROL_CHARS_WITH_NEWLINE = /\p{Cc}/u;
 const LETTER_OR_MARK = /[\p{L}\p{M}]/u;
 
 function obj(value: unknown): Record<string, unknown> | null {

@@ -69,50 +69,60 @@ export function makeTable(rules: UniqueRule[] = [], defaults: Row = {}) {
   };
   return {
     rows,
-    findFirst: jest.fn(async ({ where }: Row) => {
+    findFirst: jest.fn(({ where }: Row) => {
       const row = rows.find((r) => matches(r, where));
-      return row ? { ...row } : null;
+      return Promise.resolve(row ? { ...row } : null);
     }),
-    findUnique: jest.fn(async ({ where }: Row) => {
+    findUnique: jest.fn(({ where }: Row) => {
       const [first] = Object.values(where);
       const flat = first && typeof first === 'object' ? (first as Row) : where;
       const row = rows.find((r) => matches(r, flat));
-      return row ? { ...row } : null;
+      return Promise.resolve(row ? { ...row } : null);
     }),
-    create: jest.fn(async ({ data }: Row) => {
-      const row = {
-        id: nextId(),
-        created_at: new Date(),
-        ...defaults,
-        ...data,
-      };
-      check(row);
-      rows.push(row);
-      return { ...row };
-    }),
-    createMany: jest.fn(async ({ data }: Row) => {
-      for (const item of data as Row[]) {
-        const row = {
-          id: nextId(),
-          created_at: new Date(),
-          ...defaults,
-          ...item,
-        };
-        check(row);
-        rows.push(row);
-      }
-      return { count: (data as Row[]).length };
-    }),
-    updateMany: jest.fn(async ({ where, data }: Row) => {
-      const hits = rows.filter((r) => matches(r, where));
-      for (const row of hits) {
-        const next = { ...row };
-        applyData(next, data);
-        check(next, row);
-        Object.assign(row, next);
-      }
-      return { count: hits.length };
-    }),
+    // check() throws inside each executor, so a constraint clash rejects.
+    create: jest.fn(
+      ({ data }: Row) =>
+        new Promise<Row>((resolve) => {
+          const row = {
+            id: nextId(),
+            created_at: new Date(),
+            ...defaults,
+            ...data,
+          };
+          check(row);
+          rows.push(row);
+          resolve({ ...row });
+        }),
+    ),
+    createMany: jest.fn(
+      ({ data }: Row) =>
+        new Promise<{ count: number }>((resolve) => {
+          for (const item of data as Row[]) {
+            const row = {
+              id: nextId(),
+              created_at: new Date(),
+              ...defaults,
+              ...item,
+            };
+            check(row);
+            rows.push(row);
+          }
+          resolve({ count: (data as Row[]).length });
+        }),
+    ),
+    updateMany: jest.fn(
+      ({ where, data }: Row) =>
+        new Promise<{ count: number }>((resolve) => {
+          const hits = rows.filter((r) => matches(r, where));
+          for (const row of hits) {
+            const next = { ...row };
+            applyData(next, data);
+            check(next, row);
+            Object.assign(row, next);
+          }
+          resolve({ count: hits.length });
+        }),
+    ),
   };
 }
 
@@ -193,7 +203,7 @@ export function makeClaimsDb() {
     tenant_domain_claims: domainClaims,
     tenant_claim_events: events,
     audit_logs: audits,
-    $executeRaw: jest.fn(async () => 1),
+    $executeRaw: jest.fn(() => Promise.resolve(1)),
   };
   return {
     models,

@@ -81,7 +81,8 @@ export interface CataloguePrincipal {
 
 /** A closed-catalogue row: its class is assigned by the server from the table. */
 export interface CatalogueRow {
-  scopeClass: ScopeClass | string | null | undefined;
+  /** Untrusted text; only a ScopeClass in catalogueClasses is admitted. */
+  scopeClass: string | null | undefined;
 }
 
 /**

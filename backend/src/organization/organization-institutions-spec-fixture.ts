@@ -96,21 +96,21 @@ export function createFakePrisma(
     });
   };
   const delegate = (model: string) => ({
-    findFirst: async (a: { where?: Row; orderBy?: Row } = {}) => {
+    findFirst: (a: { where?: Row; orderBy?: Row } = {}) => {
       calls.push({
         model,
         op: 'findFirst',
         where: a.where,
         inTransaction: txDepth > 0,
       });
-      return (
+      return Promise.resolve(
         sort(
           rows(model).filter((r) => match(r, a.where)),
           a.orderBy,
-        )[0] ?? null
+        )[0] ?? null,
       );
     },
-    findMany: async (a: { where?: Row; orderBy?: Row; take?: number } = {}) => {
+    findMany: (a: { where?: Row; orderBy?: Row; take?: number } = {}) => {
       calls.push({
         model,
         op: 'findMany',
@@ -121,18 +121,20 @@ export function createFakePrisma(
         rows(model).filter((r) => match(r, a.where)),
         a.orderBy,
       );
-      return a.take ? list.slice(0, a.take) : list;
+      return Promise.resolve(a.take ? list.slice(0, a.take) : list);
     },
-    count: async (a: { where?: Row } = {}) => {
+    count: (a: { where?: Row } = {}) => {
       calls.push({
         model,
         op: 'count',
         where: a.where,
         inTransaction: txDepth > 0,
       });
-      return rows(model).filter((r) => match(r, a.where)).length;
+      return Promise.resolve(
+        rows(model).filter((r) => match(r, a.where)).length,
+      );
     },
-    create: async (a: { data: Row }) => {
+    create: (a: { data: Row }) => {
       calls.push({ model, op: 'create', inTransaction: txDepth > 0 });
       const unique =
         model === 'institution_taxonomy_versions' ||
@@ -145,10 +147,12 @@ export function createFakePrisma(
             r.version_no === a.data.version_no,
         )
       ) {
-        throw new Prisma.PrismaClientKnownRequestError('unique', {
-          code: 'P2002',
-          clientVersion: 'test',
-        });
+        return Promise.reject(
+          new Prisma.PrismaClientKnownRequestError('unique', {
+            code: 'P2002',
+            clientVersion: 'test',
+          }),
+        );
       }
       seq += 1;
       const row = {
@@ -159,12 +163,12 @@ export function createFakePrisma(
         ...a.data,
       };
       rows(model).push(row);
-      return row;
+      return Promise.resolve(row);
     },
   });
   const prisma = {
     user_roles: {
-      findMany: async () => roles.map((r) => ({ ...r })),
+      findMany: () => Promise.resolve(roles.map((r) => ({ ...r }))),
     },
     organizations: delegate('organizations'),
     schools: delegate('schools'),

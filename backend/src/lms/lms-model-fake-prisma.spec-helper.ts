@@ -52,7 +52,7 @@ export class FakeTable {
     return { ...row };
   }
 
-  create = jest.fn(async ({ data }: { data: Row }, journal?: Undo[]) => {
+  create = jest.fn(({ data }: { data: Row }, journal?: Undo[]) => {
     const row: Row = {
       id: `${this.name}-${++this.serial}`,
       created_at: new Date(),
@@ -71,19 +71,19 @@ export class FakeTable {
           key.every((k) => r[k] !== undefined && r[k] === row[k]),
         )
       ) {
-        throw p2002();
+        return Promise.reject(p2002());
       }
     }
     this.rows.push(row);
     journal?.push(() => {
       this.rows = this.rows.filter((r) => r !== row);
     });
-    return this.clone(row);
+    return Promise.resolve(this.clone(row));
   });
 
-  findFirst = jest.fn(async (args: { where?: Where; orderBy?: Row } = {}) => {
+  findFirst = jest.fn((args: { where?: Where; orderBy?: Row } = {}) => {
     const found = this.sorted(args).find((r) => matches(r, args.where));
-    return found ? this.clone(found) : null;
+    return Promise.resolve(found ? this.clone(found) : null);
   });
 
   findFirstOrThrow = jest.fn(async (args: { where?: Where } = {}) => {
@@ -95,15 +95,17 @@ export class FakeTable {
   findUnique = jest.fn(async (args: { where: Where }) => this.findFirst(args));
 
   findMany = jest.fn(
-    async (args: { where?: Where; orderBy?: Row; take?: number } = {}) => {
+    (args: { where?: Where; orderBy?: Row; take?: number } = {}) => {
       const out = this.sorted(args).filter((r) => matches(r, args.where));
-      return out.slice(0, args.take ?? out.length).map((r) => this.clone(r));
+      return Promise.resolve(
+        out.slice(0, args.take ?? out.length).map((r) => this.clone(r)),
+      );
     },
   );
 
   updateMany = jest.fn(
-    async ({ where, data }: { where: Where; data: Row }, journal?: Undo[]) => {
-      if (this.appendOnly) throw new Error('lms.append_only');
+    ({ where, data }: { where: Where; data: Row }, journal?: Undo[]) => {
+      if (this.appendOnly) return Promise.reject(new Error('lms.append_only'));
       const hit = this.rows.filter((r) => matches(r, where));
       for (const row of hit) {
         const before = { ...row };
@@ -115,7 +117,7 @@ export class FakeTable {
               : v;
         }
       }
-      return { count: hit.length };
+      return Promise.resolve({ count: hit.length });
     },
   );
 

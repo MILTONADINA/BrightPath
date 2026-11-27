@@ -69,11 +69,13 @@ export function fakePrisma(): FakePrisma {
     prisma[m] = {
       findFirst: jest.fn().mockResolvedValue(null),
       findMany: jest.fn().mockResolvedValue([]),
-      create: jest.fn().mockImplementation(async ({ data }) => ({
-        id: `${m}-new`,
-        created_at: new Date('2026-03-02T08:00:00Z'),
-        ...data,
-      })),
+      create: jest.fn().mockImplementation(({ data }) =>
+        Promise.resolve({
+          id: `${m}-new`,
+          created_at: new Date('2026-03-02T08:00:00Z'),
+          ...data,
+        }),
+      ),
       createMany: jest.fn().mockResolvedValue({ count: 0 }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       aggregate: jest.fn().mockResolvedValue({ _sum: { days: null } }),
@@ -86,7 +88,9 @@ export function fakePrisma(): FakePrisma {
   };
   prisma.$transaction = jest
     .fn()
-    .mockImplementation(async (fn: (tx: FakePrisma) => unknown) => fn(prisma));
+    .mockImplementation((fn: (tx: FakePrisma) => unknown) =>
+      Promise.resolve(fn(prisma)),
+    );
   prisma.$executeRaw = jest.fn().mockResolvedValue(1);
   // The subject staff row in the caller's leaf school.
   prisma.staff.findFirst.mockResolvedValue({

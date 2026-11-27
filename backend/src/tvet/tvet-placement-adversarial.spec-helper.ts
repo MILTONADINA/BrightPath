@@ -383,7 +383,9 @@ const DEFAULTS: Record<string, () => Row> = {
 
 export function world(options: WorldOptions = {}) {
   const state = seedState(options);
-  const audit = { logAwait: jest.fn(async (..._args: unknown[]) => undefined) };
+  const audit = {
+    logAwait: jest.fn((..._args: unknown[]) => Promise.resolve(undefined)),
+  };
 
   const insert = (model: string, list: () => Row[], data: Row): Row => {
     idSeq += 1;
@@ -398,12 +400,12 @@ export function world(options: WorldOptions = {}) {
     return { ...row };
   };
   const findFirst = (list: () => Row[]) =>
-    jest.fn(async ({ where, orderBy }: Row = {}) => {
+    jest.fn(({ where, orderBy }: Row = {}) => {
       const hit = sortRows(
         list().filter((r) => matches(r, where)),
         orderBy,
       )[0];
-      return hit ? { ...hit } : null;
+      return Promise.resolve(hit ? { ...hit } : null);
     });
   // Prisma semantics: sort, then keep the first row per `distinct` key, then
   // apply `take` (a bounded DISTINCT ON read).
@@ -418,29 +420,30 @@ export function world(options: WorldOptions = {}) {
     });
   };
   const findMany = (list: () => Row[]) =>
-    jest.fn(async ({ where, orderBy, take, distinct }: Row = {}) =>
-      distinctRows(
-        sortRows(
-          list().filter((r) => matches(r, where)),
-          orderBy,
-        ),
-        distinct,
-      )
-        .slice(0, take ?? undefined)
-        .map((r) => ({ ...r })),
+    jest.fn(({ where, orderBy, take, distinct }: Row = {}) =>
+      Promise.resolve(
+        distinctRows(
+          sortRows(
+            list().filter((r) => matches(r, where)),
+            orderBy,
+          ),
+          distinct,
+        )
+          .slice(0, take ?? undefined)
+          .map((r) => ({ ...r })),
+      ),
     );
   const count = (list: () => Row[]) =>
-    jest.fn(
-      async ({ where }: Row = {}) =>
-        list().filter((r) => matches(r, where)).length,
+    jest.fn(({ where }: Row = {}) =>
+      Promise.resolve(list().filter((r) => matches(r, where)).length),
     );
   const create = (model: string, list: () => Row[]) =>
-    jest.fn(async ({ data }: Row) => insert(model, list, data));
+    jest.fn(({ data }: Row) => Promise.resolve(insert(model, list, data)));
   const updateMany = (list: () => Row[]) =>
-    jest.fn(async ({ where, data }: Row) => {
+    jest.fn(({ where, data }: Row) => {
       const hits = list().filter((r) => matches(r, where));
       hits.forEach((r) => applyData(r, data));
-      return { count: hits.length };
+      return Promise.resolve({ count: hits.length });
     });
 
   const placementView = () => ({
@@ -502,12 +505,12 @@ export function world(options: WorldOptions = {}) {
   const self: { client?: unknown } = {};
   let txChain: Promise<unknown> = Promise.resolve();
   const prisma = {
-    tenants: { findUnique: jest.fn(async () => null) },
+    tenants: { findUnique: jest.fn(() => Promise.resolve(null)) },
     industry_attachments: {
-      findFirst: jest.fn(async ({ where }: Row = {}) =>
-        placementMatches(where) ? placementView() : null,
+      findFirst: jest.fn(({ where }: Row = {}) =>
+        Promise.resolve(placementMatches(where) ? placementView() : null),
       ),
-      updateMany: jest.fn(async ({ where, data }: Row) => {
+      updateMany: jest.fn(({ where, data }: Row) => {
         const p = state.placement;
         const statusOk =
           where.status === undefined ||
@@ -518,9 +521,9 @@ export function world(options: WorldOptions = {}) {
           where.placement_version === undefined ||
           where.placement_version === p.placement_version;
         if (!placementMatches(where) || !statusOk || !versionOk)
-          return { count: 0 };
+          return Promise.resolve({ count: 0 });
         applyData(p, data);
-        return { count: 1 };
+        return Promise.resolve({ count: 1 });
       }),
     },
     students: { findFirst: findFirst(() => [state.student]) },
@@ -548,19 +551,21 @@ export function world(options: WorldOptions = {}) {
       findMany: findMany(() => state.conflicts),
     },
     user_roles: {
-      findFirst: jest.fn(async ({ where }: Row = {}) =>
-        where.tenant_id === TENANT && state.staff.includes(where.user_id)
-          ? { id: `role-${where.user_id}` }
-          : null,
+      findFirst: jest.fn(({ where }: Row = {}) =>
+        Promise.resolve(
+          where.tenant_id === TENANT && state.staff.includes(where.user_id)
+            ? { id: `role-${where.user_id}` }
+            : null,
+        ),
       ),
     },
     attachment_logbooks: {
-      findFirst: jest.fn(async ({ where }: Row = {}) => {
+      findFirst: jest.fn(({ where }: Row = {}) => {
         const orgFilter = where.industry_attachments?.students?.organization_id;
         if (!orgAllowed(orgFilter, state.placement.students.organization_id))
-          return null;
+          return Promise.resolve(null);
         const hit = state.entries.find((e) => matches(e, where));
-        return hit ? entryView(hit) : null;
+        return Promise.resolve(hit ? entryView(hit) : null);
       }),
       count: count(() => state.entries),
       create: create('attachment_logbooks', () => state.entries),
@@ -571,15 +576,17 @@ export function world(options: WorldOptions = {}) {
       create: create('placement_log_attestations', () => state.attestations),
     },
     placement_log_disputes: {
-      findFirst: jest.fn(async ({ where }: Row = {}) => {
+      findFirst: jest.fn(({ where }: Row = {}) => {
         const hit = state.disputes.find((d) => disputeMatches(d, where));
-        return hit ? { ...hit } : null;
+        return Promise.resolve(hit ? { ...hit } : null);
       }),
-      findMany: jest.fn(async ({ where, take }: Row = {}) =>
-        state.disputes
-          .filter((d) => disputeMatches(d, where))
-          .slice(0, take ?? undefined)
-          .map((d) => ({ ...d })),
+      findMany: jest.fn(({ where, take }: Row = {}) =>
+        Promise.resolve(
+          state.disputes
+            .filter((d) => disputeMatches(d, where))
+            .slice(0, take ?? undefined)
+            .map((d) => ({ ...d })),
+        ),
       ),
       create: create('placement_log_disputes', () => state.disputes),
     },
@@ -592,20 +599,28 @@ export function world(options: WorldOptions = {}) {
       ),
     },
     placement_assessment_schemas: {
-      findFirst: jest.fn(async ({ where }: Row = {}) => {
+      findFirst: jest.fn(({ where }: Row = {}) => {
         const hit = sortRows(
           state.schemas.filter((s) => matches(s, where)),
           { schema_version: 'desc' },
         )[0];
-        return hit ? { ...hit, components: [...hit.components] } : null;
+        return Promise.resolve(
+          hit ? { ...hit, components: [...hit.components] } : null,
+        );
       }),
     },
     placement_assessment_components: {
       findMany: findMany(() => state.components),
       count: count(() => state.components),
-      createManyAndReturn: jest.fn(async ({ data }: Row) =>
-        (data as Row[]).map((d) =>
-          insert('placement_assessment_components', () => state.components, d),
+      createManyAndReturn: jest.fn(({ data }: Row) =>
+        Promise.resolve(
+          (data as Row[]).map((d) =>
+            insert(
+              'placement_assessment_components',
+              () => state.components,
+              d,
+            ),
+          ),
         ),
       ),
     },
@@ -626,7 +641,7 @@ export function world(options: WorldOptions = {}) {
       findFirst: findFirst(() => state.syncRecords),
       count: count(() => state.syncRecords),
       create: create('placement_log_sync_records', () => state.syncRecords),
-      groupBy: jest.fn(async () => []),
+      groupBy: jest.fn(() => Promise.resolve([])),
     },
     file_upload_intents: { findFirst: findFirst(() => state.uploadIntents) },
     placement_log_evidence: {
@@ -663,9 +678,9 @@ export function grants(
 ) {
   const queries: PlacementGrantQuery[] = [];
   const source: PlacementGrantSource = {
-    granted: jest.fn(async (query: PlacementGrantQuery) => {
+    granted: jest.fn((query: PlacementGrantQuery) => {
       queries.push(query);
-      return capabilities;
+      return Promise.resolve(capabilities);
     }),
   };
   return { source, queries };

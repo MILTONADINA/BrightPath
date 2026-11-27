@@ -195,9 +195,9 @@ export interface AlumniProfileConsentPorts {
 
 /** Feature 50 has not shipped its tables: the catalogue is empty, so every field is refused. */
 export const UNCONFIGURED_PROFILE_CONSENT_PORTS: AlumniProfileConsentPorts = {
-  catalogue: async () => ({ fields: [], audiences: [] }),
-  recordFieldChoice: async () => {
-    throw domainError(ErrorCode.ALUMNI_FIELD_NOT_PERMITTED);
+  catalogue: () => Promise.resolve({ fields: [], audiences: [] }),
+  recordFieldChoice: () => {
+    return Promise.reject(domainError(ErrorCode.ALUMNI_FIELD_NOT_PERMITTED));
   },
 };
 

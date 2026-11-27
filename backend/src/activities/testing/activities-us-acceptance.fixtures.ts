@@ -218,38 +218,40 @@ export function inMemoryActivityStore(seed: Record<string, Row[]> = {}) {
         updated_at: now,
         ...args.data,
       };
-      try {
+      // A uniqueness refusal inside the executor rejects the returned promise.
+      return new Promise<Row>((resolve) => {
         assertUnique(model, row);
-      } catch (error) {
-        return Promise.reject(error);
-      }
-      table(model).push(row);
-      undo?.push(() => {
-        const rows = table(model);
-        rows.splice(rows.indexOf(row), 1);
-      });
-      log(undo, model, 'create');
-      return Promise.resolve({ ...row });
-    }),
-    updateMany: jest.fn((args: { where?: Where; data: Row }) => {
-      const hits = table(model).filter((row) => matches(row, args.where));
-      for (const row of hits) {
-        const before = { ...row };
-        Object.assign(row, args.data);
-        try {
-          assertUnique(model, row, row);
-        } catch (error) {
-          Object.assign(row, before);
-          return Promise.reject(error);
-        }
+        table(model).push(row);
         undo?.push(() => {
-          for (const key of Object.keys(row)) delete row[key];
-          Object.assign(row, before);
+          const rows = table(model);
+          rows.splice(rows.indexOf(row), 1);
         });
-      }
-      if (hits.length > 0) log(undo, model, 'updateMany');
-      return Promise.resolve({ count: hits.length });
+        log(undo, model, 'create');
+        resolve({ ...row });
+      });
     }),
+    updateMany: jest.fn(
+      (args: { where?: Where; data: Row }) =>
+        new Promise<{ count: number }>((resolve) => {
+          const hits = table(model).filter((row) => matches(row, args.where));
+          for (const row of hits) {
+            const before = { ...row };
+            Object.assign(row, args.data);
+            try {
+              assertUnique(model, row, row);
+            } catch (error) {
+              Object.assign(row, before);
+              throw error;
+            }
+            undo?.push(() => {
+              for (const key of Object.keys(row)) delete row[key];
+              Object.assign(row, before);
+            });
+          }
+          if (hits.length > 0) log(undo, model, 'updateMany');
+          resolve({ count: hits.length });
+        }),
+    ),
     update: jest.fn(() =>
       Promise.reject(
         new Error(

@@ -45,16 +45,16 @@ function uniqueViolation(target: string[]) {
 function table(rows: Row[], uniques: string[][], defaults: () => Row) {
   return {
     rows,
-    async findFirst(args: { where?: Row; select?: Row }) {
+    findFirst(args: { where?: Row; select?: Row }) {
       const row = rows.find((r) => matches(r, args.where));
-      return row ? pick(row, args.select) : null;
+      return Promise.resolve(row ? pick(row, args.select) : null);
     },
-    async findFirstOrThrow(args: { where?: Row; select?: Row }) {
+    findFirstOrThrow(args: { where?: Row; select?: Row }) {
       const row = rows.find((r) => matches(r, args.where));
-      if (!row) throw new Error('NotFound');
-      return pick(row, args.select);
+      if (!row) return Promise.reject(new Error('NotFound'));
+      return Promise.resolve(pick(row, args.select));
     },
-    async findMany(args: {
+    findMany(args: {
       where?: Row;
       select?: Row;
       orderBy?: Row[] | Row;
@@ -82,26 +82,26 @@ function table(rows: Row[], uniques: string[][], defaults: () => Row) {
         const at = out.findIndex((r) => r.id === args.cursor!.id);
         out = at < 0 ? [] : out.slice(at + (args.skip ?? 0));
       }
-      return out
-        .slice(0, args.take ?? out.length)
-        .map((r) => pick(r, args.select));
+      return Promise.resolve(
+        out.slice(0, args.take ?? out.length).map((r) => pick(r, args.select)),
+      );
     },
-    async count(args: { where?: Row }) {
-      return rows.filter((r) => matches(r, args.where)).length;
+    count(args: { where?: Row }) {
+      return Promise.resolve(rows.filter((r) => matches(r, args.where)).length);
     },
-    async create(args: { data: Row; select?: Row }) {
+    create(args: { data: Row; select?: Row }) {
       const row = { ...defaults(), ...args.data };
       for (const key of uniques) {
         if (rows.some((r) => key.every((k) => r[k] === row[k])))
-          throw uniqueViolation(key);
+          return Promise.reject(uniqueViolation(key));
       }
       rows.push(row);
-      return pick(row, args.select);
+      return Promise.resolve(pick(row, args.select));
     },
-    async updateMany(args: { where?: Row; data: Row }) {
+    updateMany(args: { where?: Row; data: Row }) {
       const hit = rows.filter((r) => matches(r, args.where));
       for (const r of hit) Object.assign(r, args.data);
-      return { count: hit.length };
+      return Promise.resolve({ count: hit.length });
     },
   };
 }
@@ -142,8 +142,8 @@ export function createFakeIctPrisma() {
     user_roles: table(state.user_roles, [], () => ({ id: randomUUID() })),
   };
   // Custody events are append-only: the double refuses UPDATE like the trigger.
-  prisma.ict_device_custody_events.updateMany = async () => {
-    throw new Error('ict.device_custody_append_only');
+  prisma.ict_device_custody_events.updateMany = () => {
+    return Promise.reject(new Error('ict.device_custody_append_only'));
   };
   prisma.$transaction = async (fn: (tx: Row) => Promise<unknown>) => {
     const snapshot = Object.fromEntries(
@@ -187,7 +187,7 @@ export function createFakeAudit() {
 /** Grant source double returning exact capability rows for one actor. */
 export function grantSourceFor(actorId: string, grants: Row[]) {
   return {
-    listGrants: async (_tenantId: string, id: string) =>
-      id === actorId ? grants : [],
+    listGrants: (_tenantId: string, id: string) =>
+      Promise.resolve(id === actorId ? grants : []),
   };
 }

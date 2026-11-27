@@ -65,7 +65,7 @@ const ANY_TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)(?:\s[^<>]*)?\/?>/g;
 /** Scheme-based URLs that would execute or embed content when rendered. */
 const ACTIVE_SCHEMES = /\b(javascript|vbscript|data)\s*:/gi;
 /** C0/C1 control characters, except tab and newline. */
-const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
+const CONTROL_CHARS = /(?![\t\n\r])\p{Cc}/gu;
 /** Bidirectional overrides and isolates, used to disguise text direction. */
 const BIDI_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g;
 
@@ -139,7 +139,7 @@ export function sanitizeRichContent(
       ? text.replace(/[<>]/g, '')
       : text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
   text = text.replace(
-    /\u0001(\d+)\u0002/g,
+    /\cA(\d+)\cB/g,
     (_m, index: string) => kept[Number(index)],
   );
   return text.trim().slice(0, MAX_RICH_CONTENT_CHARS);

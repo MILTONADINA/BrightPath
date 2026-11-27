@@ -27,6 +27,7 @@ import {
   renderDepartmentAcceptanceReport,
   summariseDepartmentAcceptance,
 } from './graph-department-acceptance-policy-helper';
+import { scalarText } from './scalar-text.helper';
 
 /** The register every run reads (repository-relative). */
 export const DEPARTMENT_ACCEPTANCE_REGISTER_PATH =
@@ -142,7 +143,7 @@ function rowLogLine(v: AcceptanceVerdict): string {
 }
 
 const typedErrorLine = (ex: DomainException): string =>
-  `${ex.code} ${String(ex.details?.row_key ?? '')}`;
+  `${ex.code} ${scalarText(ex.details?.row_key)}`;
 
 function isMalformed(err: unknown): err is DomainException {
   return (

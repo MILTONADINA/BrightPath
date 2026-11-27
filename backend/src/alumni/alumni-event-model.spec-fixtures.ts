@@ -63,21 +63,27 @@ export function fakeDb(): FakeDb {
       findFirstOrThrow: jest.fn(),
       findMany: jest.fn().mockResolvedValue([]),
       findUnique: jest.fn().mockResolvedValue(null),
-      create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
-        id: `${model}-new`,
-        receipt_id: 'receipt-new',
-        ...data,
-      })),
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({
+          id: `${model}-new`,
+          receipt_id: 'receipt-new',
+          ...data,
+        }),
+      ),
       createMany: jest.fn().mockResolvedValue({ count: 0 }),
-      update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
-        id: `${model}-updated`,
-        ...data,
-      })),
+      update: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({
+          id: `${model}-updated`,
+          ...data,
+        }),
+      ),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       count: jest.fn().mockResolvedValue(0),
     };
   }
-  db.$transaction = jest.fn(async (work: (tx: FakeDb) => unknown) => work(db));
+  db.$transaction = jest.fn((work: (tx: FakeDb) => unknown) =>
+    Promise.resolve(work(db)),
+  );
   return db;
 }
 

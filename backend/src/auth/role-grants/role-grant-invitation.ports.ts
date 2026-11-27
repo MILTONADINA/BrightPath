@@ -49,8 +49,8 @@ export function roleGrantInvitationPorts(
       });
       return grantor !== null;
     },
-    separationOfDutyClear: async () => true,
-    deliver: async () => 'failed',
+    separationOfDutyClear: () => Promise.resolve(true),
+    deliver: () => Promise.resolve('failed'),
     async grantOnAcceptance(rawTx: Prisma.TransactionClient, args) {
       const role = roleFromCeilingRef(args.capabilityCeilingRef);
       if (!role) return null;

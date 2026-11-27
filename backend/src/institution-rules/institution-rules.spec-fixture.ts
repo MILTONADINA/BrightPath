@@ -98,10 +98,7 @@ export function buildRules() {
   let id = 0;
 
   const delegate = (model: string) => ({
-    findFirst: async (args: {
-      where?: Row;
-      orderBy?: { version_no?: 'desc' };
-    }) => {
+    findFirst: (args: { where?: Row; orderBy?: { version_no?: 'desc' } }) => {
       calls.push({ model, op: 'findFirst', where: args.where ?? {} });
       const rows = tables[model].filter((r) => matches(r, args.where));
       if (args.orderBy?.version_no === 'desc') {
@@ -109,9 +106,9 @@ export function buildRules() {
           (a, b) => (b.version_no as number) - (a.version_no as number),
         );
       }
-      return rows[0] ?? null;
+      return Promise.resolve(rows[0] ?? null);
     },
-    findMany: async (args: { where?: Row; orderBy?: Row; take?: number }) => {
+    findMany: (args: { where?: Row; orderBy?: Row; take?: number }) => {
       calls.push({ model, op: 'findMany', where: args.where ?? {} });
       const rows = tables[model].filter((r) => matches(r, args.where));
       if (args.orderBy?.version_no === 'desc') {
@@ -121,17 +118,19 @@ export function buildRules() {
       } else if (args.orderBy?.id === 'asc') {
         rows.sort((a, b) => String(a.id).localeCompare(String(b.id)));
       }
-      return rows.slice(0, args.take ?? rows.length);
+      return Promise.resolve(rows.slice(0, args.take ?? rows.length));
     },
-    create: async (args: { data: Row }) => {
+    create: (args: { data: Row }) => {
       for (const key of UNIQUE_KEYS[model] ?? []) {
         if (
           tables[model].some((r) => key.every((k) => r[k] === args.data[k]))
         ) {
-          throw new Prisma.PrismaClientKnownRequestError('Unique constraint', {
-            code: 'P2002',
-            clientVersion: 'spec',
-          });
+          return Promise.reject(
+            new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+              code: 'P2002',
+              clientVersion: 'spec',
+            }),
+          );
         }
       }
       const row = {
@@ -140,7 +139,7 @@ export function buildRules() {
         ...args.data,
       };
       tables[model].push(row);
-      return row;
+      return Promise.resolve(row);
     },
   });
 
@@ -156,18 +155,34 @@ export function buildRules() {
     curriculum_rule_versions: delegate('curriculum_rule_versions'),
     audit_logs: delegate('audit_logs'),
     programs: {
-      findFirst: async ({ where }: { where: Row }) => {
+      findFirst: ({
+        where,
+      }: {
+        where: { tenant_id: string; organization_id: string; id: string };
+      }) => {
         calls.push({ model: 'programs', op: 'findFirst', where });
         const key = `${where.tenant_id}|${where.organization_id}|${where.id}`;
-        return leafProgrammes.has(key) ? { id: where.id } : null;
+        return Promise.resolve(
+          leafProgrammes.has(key) ? { id: where.id } : null,
+        );
       },
     },
     academic_programs: {
-      findFirst: async ({ where }: { where: Row }) => {
+      findFirst: ({
+        where,
+      }: {
+        where: {
+          tenant_id: string;
+          id: string;
+          academic_departments: { faculties: { organization_id: string } };
+        };
+      }) => {
         calls.push({ model: 'academic_programs', op: 'findFirst', where });
-        const dept = where.academic_departments as { faculties: Row };
+        const dept = where.academic_departments;
         const key = `${where.tenant_id}|${dept.faculties.organization_id}|${where.id}`;
-        return universityProgrammes.has(key) ? { id: where.id } : null;
+        return Promise.resolve(
+          universityProgrammes.has(key) ? { id: where.id } : null,
+        );
       },
     },
   };

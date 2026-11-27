@@ -8,6 +8,7 @@ import { InstitutionModelSandboxAdapter } from './institution-model-sandbox-adap
 import { InstitutionModelController } from './institution-model.controller';
 import { InstitutionModelMessagingController } from './institution-model-messaging.controller';
 import type { InstitutionModelContext } from './institution-model-scope.helper';
+import { scalarText } from '../common/scalar-text.helper';
 
 export const TENANT = '11111111-1111-4111-8111-111111111111';
 export const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -78,9 +79,9 @@ export function createFakePrisma(options: FakeOptions = {}) {
     return [...rows].sort((a, b) => {
       for (const [key, dir] of keys) {
         const left =
-          a[key] instanceof Date ? a[key].getTime() : String(a[key] ?? '');
+          a[key] instanceof Date ? a[key].getTime() : scalarText(a[key]);
         const right =
-          b[key] instanceof Date ? b[key].getTime() : String(b[key] ?? '');
+          b[key] instanceof Date ? b[key].getTime() : scalarText(b[key]);
         if (left !== right) {
           const asc = left < right ? -1 : 1;
           return dir === 'desc' ? -asc : asc;
@@ -93,31 +94,33 @@ export function createFakePrisma(options: FakeOptions = {}) {
     calls.push({ model, op, where, inTransaction: txDepth > 0 });
 
   const delegate = (name: string) => ({
-    findFirst: async ({
+    findFirst: ({
       where = {},
       orderBy,
     }: { where?: Row; orderBy?: Row[] } = {}) => {
       record(name, 'findFirst', where);
-      return (
+      return Promise.resolve(
         ordered(
           rowsOf(name).filter((row) => matches(row, where)),
           orderBy,
-        )[0] ?? null
+        )[0] ?? null,
       );
     },
-    findMany: async ({
+    findMany: ({
       where = {},
       take,
       skip = 0,
       orderBy,
     }: { where?: Row; take?: number; skip?: number; orderBy?: Row[] } = {}) => {
       record(name, 'findMany', where);
-      return ordered(
-        rowsOf(name).filter((row) => matches(row, where)),
-        orderBy,
-      ).slice(skip, skip + (take ?? Number.MAX_SAFE_INTEGER));
+      return Promise.resolve(
+        ordered(
+          rowsOf(name).filter((row) => matches(row, where)),
+          orderBy,
+        ).slice(skip, skip + (take ?? Number.MAX_SAFE_INTEGER)),
+      );
     },
-    create: async ({ data }: { data: Row }) => {
+    create: ({ data }: { data: Row }) => {
       record(name, 'create', data);
       seq += 1;
       const row: Row = {
@@ -128,20 +131,20 @@ export function createFakePrisma(options: FakeOptions = {}) {
         ...data,
       };
       rowsOf(name).push(row);
-      return row;
+      return Promise.resolve(row);
     },
-    update: async ({ where, data }: { where: Row; data: Row }) => {
+    update: ({ where, data }: { where: Row; data: Row }) => {
       record(name, 'update', where);
       const row = rowsOf(name).find((r) => matches(r, where));
-      if (!row) throw new Error(`no row for ${name}`);
+      if (!row) return Promise.reject(new Error(`no row for ${name}`));
       Object.assign(row, data);
-      return row;
+      return Promise.resolve(row);
     },
-    updateMany: async ({ where, data }: { where: Row; data: Row }) => {
+    updateMany: ({ where, data }: { where: Row; data: Row }) => {
       record(name, 'updateMany', where);
       const hit = rowsOf(name).filter((r) => matches(r, where));
       hit.forEach((r) => Object.assign(r, data));
-      return { count: hit.length };
+      return Promise.resolve({ count: hit.length });
     },
   });
 
@@ -155,27 +158,27 @@ export function createFakePrisma(options: FakeOptions = {}) {
       ].map((name) => [name, delegate(name)]),
     ),
     organizations: {
-      findFirst: async ({ where = {} }: { where?: Row } = {}) => {
+      findFirst: ({ where = {} }: { where?: Row } = {}) => {
         record('organizations', 'findFirst', where);
         const known =
           (where.id === SCHOOL || where.id === OTHER_SCHOOL) &&
           where.tenant_id === TENANT;
-        return known ? { id: where.id } : null;
+        return Promise.resolve(known ? { id: where.id } : null);
       },
     },
     user_roles: {
-      findMany: async ({ where = {} }: { where?: Row } = {}) => {
+      findMany: ({ where = {} }: { where?: Row } = {}) => {
         record('user_roles', 'findMany', where);
-        return (
-          options.roles ?? [{ role: UserRole.ADMIN, organization_id: null }]
+        return Promise.resolve(
+          options.roles ?? [{ role: UserRole.ADMIN, organization_id: null }],
         );
       },
     },
     audit_logs: {
-      create: async ({ data }: { data: Row }) => {
+      create: ({ data }: { data: Row }) => {
         record('audit_logs', 'create', data);
         rowsOf('audit_logs').push({ id: `audit-${++seq}`, ...data });
-        return data;
+        return Promise.resolve(data);
       },
     },
     $transaction: async <T>(work: (tx: unknown) => Promise<T>): Promise<T> => {

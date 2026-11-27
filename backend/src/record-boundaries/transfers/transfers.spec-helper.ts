@@ -197,7 +197,7 @@ export function makeTransferWorld(
     {
       get(_target, delegate: string) {
         if (delegate === 'then') return undefined;
-        if (delegate === '$executeRaw') return async () => 0;
+        if (delegate === '$executeRaw') return () => Promise.resolve(0);
         if (delegate === '$transaction') {
           return async (fn: (tx: unknown) => Promise<unknown>) => {
             const snapshot = {
@@ -217,11 +217,11 @@ export function makeTransferWorld(
           {},
           {
             get(_t, method: string) {
-              return async (args: Row = {}) => {
+              return (args: Row = {}) => {
                 if (WRITE_METHODS.has(method))
                   state.writes.push([delegate, method]);
                 const impl = known[delegate]?.[method];
-                return impl ? impl(args) : null;
+                return Promise.resolve(impl ? impl(args) : null);
               };
             },
           },

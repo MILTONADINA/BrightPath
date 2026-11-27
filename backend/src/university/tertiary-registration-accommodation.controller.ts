@@ -32,7 +32,7 @@ export class TertiaryRegistrationAccommodationController {
       'RELEASE.OPERATION.DISABLED: accommodation records are not admitted (feature 88 FR-004)',
   })
   record(): never {
-    throw this.disabled();
+    return this.disabled();
   }
 
   @Get('registrations/accommodations')
@@ -45,7 +45,7 @@ export class TertiaryRegistrationAccommodationController {
       'RELEASE.OPERATION.DISABLED: accommodation records are not admitted (feature 88 FR-004)',
   })
   list(): never {
-    throw this.disabled();
+    return this.disabled();
   }
 
   private disabled(): never {

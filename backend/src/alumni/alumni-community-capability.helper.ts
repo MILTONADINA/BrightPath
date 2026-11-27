@@ -67,7 +67,7 @@ export interface CommunityConsentSource {
 
 /** Deny-by-default source: there is no community consent store yet. */
 export const NO_COMMUNITY_CONSENT_SOURCE: CommunityConsentSource = {
-  consentsFor: async () => [],
+  consentsFor: () => Promise.resolve([]),
 };
 
 export function communityRefusal(

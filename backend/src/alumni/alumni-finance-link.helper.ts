@@ -53,10 +53,10 @@ export interface FinanceLinkPorts extends Pick<
 
 /** No finance, relationship or calendar adapter exists in this build: every link refuses. */
 export const UNCONFIGURED_FINANCE_LINK_PORTS: FinanceLinkPorts = {
-  relationshipFacts: async () => null,
-  schoolCalendar: async () => null,
-  financeSettlement: async () => null,
-  financeReference: async () => null,
+  relationshipFacts: () => Promise.resolve(null),
+  schoolCalendar: () => Promise.resolve(null),
+  financeSettlement: () => Promise.resolve(null),
+  financeReference: () => Promise.resolve(null),
 };
 
 export interface FinanceLinkDeps {

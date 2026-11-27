@@ -129,7 +129,8 @@ export function parseManifest(bytes: string): ReleaseManifestBody | null {
     return null;
   if (
     m.predecessor_digest !== null &&
-    !SHA256_HEX.test(String(m.predecessor_digest))
+    (typeof m.predecessor_digest !== 'string' ||
+      !SHA256_HEX.test(m.predecessor_digest))
   )
     return null;
   if (!isInstant(m.not_before) || !isInstant(m.not_after)) return null;

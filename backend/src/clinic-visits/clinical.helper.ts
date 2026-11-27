@@ -115,20 +115,20 @@ export interface ClinicalReadPurposePort {
 /** Fail closed: no clinical authority or consent source is configured. */
 @Injectable()
 export class UnconfiguredClinicalEncounterCreate implements ClinicalEncounterCreatePort {
-  async hasEncounterCreateAuthority(): Promise<boolean> {
-    return false;
+  hasEncounterCreateAuthority(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 
-  async assentForEncounter(): Promise<boolean> {
-    return false;
+  assentForEncounter(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 }
 
 /** Fail closed: no read purpose is configured, so every read answers 403. */
 @Injectable()
 export class UnconfiguredClinicalReadPurpose implements ClinicalReadPurposePort {
-  async readGrant(): Promise<ClinicalReadGrant | null> {
-    return null;
+  readGrant(): Promise<ClinicalReadGrant | null> {
+    return Promise.resolve(null);
   }
 }
 

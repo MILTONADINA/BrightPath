@@ -59,13 +59,13 @@ export const ALUMNI_EVENT_OPS_PORTS = Symbol('ALUMNI_EVENT_OPS_PORTS');
 
 /** Nothing is configured: every event operation that needs these facts refuses. */
 export const UNCONFIGURED_EVENT_OPS_PORTS: AlumniEventOpsPorts = {
-  eventVersion: async () => null,
-  deriveAudience: async () => null,
+  eventVersion: () => Promise.resolve(null),
+  deriveAudience: () => Promise.resolve(null),
   providerAdmitted: () => false,
-  communicationConsent: async () => null,
-  mediaConsentCurrent: async () => false,
-  thanksPurposeApproval: async () => null,
-  deliver: async () => {
-    throw domainError(ErrorCode.ALUMNI_PROVIDER_UNADMITTED);
+  communicationConsent: () => Promise.resolve(null),
+  mediaConsentCurrent: () => Promise.resolve(false),
+  thanksPurposeApproval: () => Promise.resolve(null),
+  deliver: () => {
+    return Promise.reject(domainError(ErrorCode.ALUMNI_PROVIDER_UNADMITTED));
   },
 };

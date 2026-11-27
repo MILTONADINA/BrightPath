@@ -24,6 +24,8 @@ import {
   type CountryProfileCapabilityGrant,
 } from '../common/capabilities/country-profiles.capabilities';
 import type { PrismaService } from '../prisma/prisma.service';
+import * as profileHelper from './country-profiles.helper';
+import * as releaseHelper from './country-profiles-release.helper';
 
 /**
  * Feature 11 FR-010 (BP-COUNTRY-PROFILE-EVIDENCE-001): a tenant selects one
@@ -211,6 +213,40 @@ describe('Feature 11 FR-010 exact profile-version selection', () => {
         grants: [{ ...grants[0], receipt: ' ' }],
       }),
     ).toBe(false);
+
+    // The SERVICE operation itself requires the capability: with the release
+    // gate stood open and the caller resolved to the role-only principal
+    // above, select() refuses and writes nothing. (Removing the capability
+    // check from CountryProfilesService.select makes this block fail.)
+    const released = jest
+      .spyOn(releaseHelper, 'assertCountryProfileOperationReleased')
+      .mockImplementation(() => undefined);
+    const resolved = jest
+      .spyOn(profileHelper, 'resolveCountryProfilePrincipal')
+      .mockResolvedValue(principal);
+    try {
+      const gated = recordingPrisma();
+      await expect(
+        new CountryProfilesService(gated.client).select(caller, {
+          country_code: 'GH',
+          version: 2,
+          intent_id: INTENT,
+        }),
+      ).rejects.toMatchObject({ code: 'COUNTRY_PROFILE.CAPABILITY.REQUIRED' });
+      expect(released).toHaveBeenCalledTimes(1);
+      expect(resolved).toHaveBeenCalledTimes(1);
+      expect(gated.calls.filter((c) => WRITE_METHODS.test(c.method))).toEqual(
+        [],
+      );
+      expect(
+        gated.calls.filter(
+          (c) => c.model === 'tenant_country_profile_selections',
+        ),
+      ).toEqual([]);
+    } finally {
+      released.mockRestore();
+      resolved.mockRestore();
+    }
 
     // 3. The authorized write records exactly the requested version, read by
     // its exact (country, version) key, never "the latest for the country".

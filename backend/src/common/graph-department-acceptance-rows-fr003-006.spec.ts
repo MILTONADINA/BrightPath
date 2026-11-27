@@ -426,7 +426,7 @@ describe('FR-005', () => {
   const SELF = { author: IMPLEMENTATION_AUTHOR_A };
   const REVOKED = { author_authority: 'REVOKED' as const };
 
-  it("BP-BLUEPRINT-0171-001 FR-005: the validator receives each row's implementation authors as an input read from the commit identities of its D3/D4 change, never from a free-text field, marks evidence by any of them NOT_INDEPENDENT, and a category whose only evidence is NOT_INDEPENDENT stays APPLICABILITY_PENDING", () => {
+  it("NOT_PROVEN (implementation_refs are read from git but not yet bound to the row's own D3/D4 change, so any real commit by another author can be named; independent verification 2026-11-27): BP-BLUEPRINT-0171-001 FR-005: the validator receives each row's implementation authors as an input read from the commit identities of its D3/D4 change, never from a free-text field, marks evidence by any of them NOT_INDEPENDENT, and a category whose only evidence is NOT_INDEPENDENT stays APPLICABILITY_PENDING", () => {
     // The identities come from git, through the CLI's injected identity
     // source: author, committer and every Claude-Session trailer (O-12-1).
     const sha = 'b'.repeat(40);

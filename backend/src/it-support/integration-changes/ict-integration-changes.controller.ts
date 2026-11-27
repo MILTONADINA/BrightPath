@@ -23,16 +23,10 @@ import {
 } from '../services/ict-admin-capability.guard';
 import { requireIctIdempotencyKey } from '../services/ict-intent.helper';
 import { IctReleaseAuthorityGuard, IctReleaseOperation } from '../services/ict-release-authority.guard';
-import {
-  IctIntegrationChangeApplyDto,
-  IctIntegrationChangeListQueryDto,
-  IctIntegrationChangePageDto,
-  IctIntegrationChangeProposeDto,
-  IctIntegrationChangeResponseDto,
-  IctIntegrationChangeReviewDto,
-} from './ict-integration-changes.dto';
+import * as dtos from './ict-integration-changes.dto';
 import { IctIntegrationApplyService } from './ict-integration-apply.service';
 import { IctIntegrationChangesService } from './ict-integration-changes.service';
+import * as doc from './ict-integration-changes.controller.swagger';
 
 const ADMIN = 'BP-ICT-INTEGRATION-ADMIN-001' as const;
 const FIVE_PER_MINUTE = { long: { limit: 5, ttl: 60000 } };
@@ -44,9 +38,9 @@ const FIVE_PER_MINUTE = { long: { limit: 5, ttl: 60000 } };
  */
 @ApiTags('IT Support - Integration Changes')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'No session' })
-@ApiForbiddenResponse({ description: 'Integration capability missing (helpdesk access is refused)' })
-@ApiNotFoundResponse({ description: 'Unknown or out-of-scope record, or operation not admitted by the release profile' })
+@ApiUnauthorizedResponse(doc.CLASS_UNAUTHORIZED)
+@ApiForbiddenResponse(doc.CLASS_FORBIDDEN)
+@ApiNotFoundResponse(doc.CLASS_NOT_FOUND)
 @Controller('it-support/integration-changes')
 @UseGuards(IctReleaseAuthorityGuard, SupabaseGuard, IctAdminCapabilityGuard)
 export class IctIntegrationChangesController {
@@ -58,10 +52,10 @@ export class IctIntegrationChangesController {
   @Get()
   @IctReleaseOperation(ADMIN)
   @RequireIctAdminCapability('ict.integration.review')
-  @ApiOperation({ summary: 'List integration configuration changes for review' })
-  @ApiOkResponse({ type: IctIntegrationChangePageDto })
-  @ApiBadRequestResponse({ description: 'Invalid cursor or limit' })
-  list(@Request() req: IctAdminScopedRequest, @Query() query: IctIntegrationChangeListQueryDto): Promise<IctIntegrationChangePageDto> {
+  @ApiOperation(doc.LIST_OPERATION)
+  @ApiOkResponse(doc.LIST_OK)
+  @ApiBadRequestResponse(doc.LIST_BAD_REQUEST)
+  list(@Request() req: IctAdminScopedRequest, @Query() query: dtos.IctIntegrationChangeListQueryDto): Promise<dtos.IctIntegrationChangePageDto> {
     return this.changes.list(requireIctAdminScope(req), query);
   }
 
@@ -69,17 +63,17 @@ export class IctIntegrationChangesController {
   @IctReleaseOperation(ADMIN)
   @RequireIctAdminCapability('ict.integration.propose')
   @Throttle(FIVE_PER_MINUTE)
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Propose a change bound to an exact provider account and environment' })
-  @ApiCreatedResponse({ type: IctIntegrationChangeResponseDto })
-  @ApiBadRequestResponse({ description: 'Validation failed (including a secret-shaped reference)' })
-  @ApiConflictResponse({ description: 'Intent reused for a different request' })
+  @ApiHeader(doc.IDEMPOTENCY_KEY_HEADER)
+  @ApiOperation(doc.PROPOSE_OPERATION)
+  @ApiCreatedResponse(doc.PROPOSE_CREATED)
+  @ApiBadRequestResponse(doc.PROPOSE_BAD_REQUEST)
+  @ApiConflictResponse(doc.PROPOSE_CONFLICT)
   propose(
     @Request() req: IctAdminScopedRequest,
     @Headers('idempotency-key') key: string | undefined,
     @Headers('x-idempotency-key') legacyKey: string | undefined,
-    @Body() dto: IctIntegrationChangeProposeDto,
-  ): Promise<IctIntegrationChangeResponseDto> {
+    @Body() dto: dtos.IctIntegrationChangeProposeDto,
+  ): Promise<dtos.IctIntegrationChangeResponseDto> {
     requireIctIdempotencyKey(key, legacyKey);
     return this.changes.propose(requireIctAdminScope(req), dto);
   }
@@ -89,18 +83,18 @@ export class IctIntegrationChangesController {
   @IctReleaseOperation(ADMIN)
   @RequireIctAdminCapability('ict.integration.review')
   @Throttle(FIVE_PER_MINUTE)
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Approve or reject; binds the exact account, environment and evidence the reviewer saw' })
-  @ApiOkResponse({ type: IctIntegrationChangeResponseDto })
-  @ApiConflictResponse({ description: 'Version/state conflict or intent reused' })
-  @ApiUnprocessableEntityResponse({ description: 'ICT.INTEGRATION.REVIEWER_REQUIRED (reviewer is the proposer) or ICT.INTEGRATION.STALE_BINDING' })
+  @ApiHeader(doc.IDEMPOTENCY_KEY_HEADER)
+  @ApiOperation(doc.REVIEW_OPERATION)
+  @ApiOkResponse(doc.CHANGE_OK)
+  @ApiConflictResponse(doc.STATE_CONFLICT)
+  @ApiUnprocessableEntityResponse(doc.REVIEW_UNPROCESSABLE)
   review(
     @Request() req: IctAdminScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Headers('idempotency-key') key: string | undefined,
     @Headers('x-idempotency-key') legacyKey: string | undefined,
-    @Body() dto: IctIntegrationChangeReviewDto,
-  ): Promise<IctIntegrationChangeResponseDto> {
+    @Body() dto: dtos.IctIntegrationChangeReviewDto,
+  ): Promise<dtos.IctIntegrationChangeResponseDto> {
     requireIctIdempotencyKey(key, legacyKey);
     return this.changes.review(requireIctAdminScope(req), id, dto);
   }
@@ -110,18 +104,18 @@ export class IctIntegrationChangesController {
   @IctReleaseOperation(ADMIN)
   @RequireIctAdminCapability('ict.integration.apply')
   @Throttle(FIVE_PER_MINUTE)
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Apply an approved change under the exact current binding (provider effect disabled, O-20-1)' })
-  @ApiOkResponse({ type: IctIntegrationChangeResponseDto })
-  @ApiConflictResponse({ description: 'Version/state conflict or intent reused' })
-  @ApiUnprocessableEntityResponse({ description: 'ICT.INTEGRATION.REVIEWER_REQUIRED, ICT.INTEGRATION.STALE_BINDING or ICT.INTEGRATION.EFFECT_DISABLED; no effect' })
+  @ApiHeader(doc.IDEMPOTENCY_KEY_HEADER)
+  @ApiOperation(doc.APPLY_OPERATION)
+  @ApiOkResponse(doc.CHANGE_OK)
+  @ApiConflictResponse(doc.STATE_CONFLICT)
+  @ApiUnprocessableEntityResponse(doc.APPLY_UNPROCESSABLE)
   apply(
     @Request() req: IctAdminScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Headers('idempotency-key') key: string | undefined,
     @Headers('x-idempotency-key') legacyKey: string | undefined,
-    @Body() dto: IctIntegrationChangeApplyDto,
-  ): Promise<IctIntegrationChangeResponseDto> {
+    @Body() dto: dtos.IctIntegrationChangeApplyDto,
+  ): Promise<dtos.IctIntegrationChangeResponseDto> {
     requireIctIdempotencyKey(key, legacyKey);
     return this.applier.apply(requireIctAdminScope(req), id, dto);
   }

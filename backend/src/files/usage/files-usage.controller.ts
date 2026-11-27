@@ -32,24 +32,15 @@ import type { Request, Response } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
-import { requireTenantId } from '../../common/require-tenant-id';
-import { requireActorId } from '../../common/require-actor-id';
 import { FilesUseOperationGate, FilesUseProfileGuard } from './files-use-profile.guard';
 import { DurableMutation } from '../../common/durable-process/durable-mutation.decorator';
 import { FilesAttachService } from './files-attach.service';
 import { FilesReadService } from './files-read.service';
-import { FilesUseCaller } from './files-use-scope.helper';
 import { DurableProcessAttachFileDto, DurableProcessAttachmentResponseDto } from './dto/files-use-attach.dto';
 import { DurableProcessReadEnvelopeDto, DurableProcessReadFileQueryDto } from './dto/files-use-read.dto';
-import { PROXY_RESIDUAL_STATEMENT } from './files-read.helper';
-import { attachmentDisposition } from '../../common/security-content/context-encoders.helper';
+import { filesUseCaller, readFileOrChunk } from './files-usage-routes.helper';
 
-export function filesUseCaller(req: Request): FilesUseCaller {
-  return {
-    tenantId: requireTenantId(req.user?.tenant_id),
-    userId: requireActorId(req.user?.sub),
-  };
-}
+export { filesUseCaller };
 
 /**
  * Feature 15 files-use routes (FR-006 attach, FR-010 read). Authority is the
@@ -112,21 +103,6 @@ export class FilesUsageController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<DurableProcessReadEnvelopeDto | StreamableFile> {
-    const caller = filesUseCaller(req);
-    if (query.chunk === undefined) {
-      return this.readService.envelope(id, query, caller);
-    }
-    const part = await this.readService.chunk(id, query, caller);
-    res.setHeader('X-BrightPath-Object-Version', part.objectVersion);
-    res.setHeader('X-BrightPath-Chunk', String(part.chunk));
-    res.setHeader('X-BrightPath-Chunk-Range', `${part.start}-${part.endInclusive}/${part.totalBytes}`);
-    res.setHeader('X-BrightPath-Next-Check', 'next-chunk-request');
-    res.setHeader('X-BrightPath-Residual-Exposure', PROXY_RESIDUAL_STATEMENT);
-    // The server-assigned id, never a stored or caller-supplied filename.
-    return new StreamableFile(part.bytes, {
-      type: 'application/octet-stream',
-      disposition: attachmentDisposition(`${id}.part${part.chunk}`),
-      length: part.bytes.length,
-    });
+    return readFileOrChunk(this.readService, id, query, req, res);
   }
 }

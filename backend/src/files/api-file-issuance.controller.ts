@@ -9,31 +9,24 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   FileIssuanceAttachDto,
   FileIssuanceConfirmDto,
-  FileIssuanceLifecycleResponseDto,
   FileIssuanceReservationResponseDto,
   FileIssuanceReserveDto,
   FileIssuanceSchoolScopeDto,
 } from './dto/api-file-issuance.dto';
 import { FileIssuanceOperation } from './file-issuance-admission.guard';
-import { resolveFileLifecycleScope } from './api-file-issuance.helper';
 import { FileReservationService } from './file-reservation.service';
 import { FileQuarantineConfirmService } from './file-quarantine-confirm.service';
 import { FilePromotionService } from './file-promotion.service';
 import { FileScanAttachService } from './file-scan-attach.service';
 import type { FileLifecycleView } from './file-lifecycle-view.helper';
-import { requireProviderCustodyIdempotencyKey } from '../integrations/provider-custody-idempotency.helper';
 import {
   DurableConfirmRefusals,
   DurableReserveRefusals,
   QuarantineLifecycleRefusals,
 } from './api-file-issuance-route-merge.helper';
+import * as routes from './api-file-issuance-routes.helper';
+import * as docs from './api-file-issuance.swagger';
 
-/**
- * Private file lifecycle (FR-003): reserve -> transfer -> confirm into
- * quarantine -> promote -> scan -> attach. Each step is a separate capability
- * and a separate catalogue operation; none is admitted in release 1, so every
- * route answers RELEASE.OPERATION.DISABLED until a profile admits it.
- */
 @ApiTags('Files lifecycle')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -55,41 +48,33 @@ export class ApiFileIssuanceController {
   @FileIssuanceOperation('file.reserve')
   @DurableReserveRefusals()
   @Throttle({ long: { ttl: 60000, limit: 10 } })
-  @ApiOperation({ summary: 'Reserve an upload (opaque server-chosen address)' })
-  @ApiOkResponse({ type: FileIssuanceReservationResponseDto })
+  @ApiOperation(docs.RESERVE_OP)
+  @ApiOkResponse(docs.RESERVATION_OK)
   @HttpCode(HttpStatus.OK)
   async reserve(@Body() dto: FileIssuanceReserveDto, @Req() req: Request): Promise<FileIssuanceReservationResponseDto> {
-    const scope = await resolveFileLifecycleScope(this.prisma, req, dto.organization_id);
-    return this.reservations.reserve(scope, {
-      category: dto.category,
-      fileName: dto.file_name,
-      mimeType: dto.mime_type,
-      sizeBytes: dto.size_bytes,
-      intentId: dto.intent_id,
-    });
+    return routes.reserveFile(this.prisma, this.reservations, dto, req);
   }
 
   @Post('reservations/:id/confirm')
   @FileIssuanceOperation('file.confirm')
   @DurableConfirmRefusals()
   @Throttle({ long: { ttl: 60000, limit: 10 } })
-  @ApiOperation({ summary: 'Confirm the exact transferred object into QUARANTINED' })
-  @ApiOkResponse({ type: FileIssuanceLifecycleResponseDto })
+  @ApiOperation(docs.CONFIRM_OP)
+  @ApiOkResponse(docs.LIFECYCLE_OK)
   @HttpCode(HttpStatus.OK)
   async confirm(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() dto: FileIssuanceConfirmDto,
     @Req() req: Request,
   ): Promise<FileLifecycleView> {
-    const scope = await resolveFileLifecycleScope(this.prisma, req, dto.organization_id);
-    return this.confirmation.confirmIntoQuarantine(scope, id);
+    return routes.confirmFile(this.prisma, this.confirmation, id, dto, req);
   }
 
   @Post(':id/promote')
   @FileIssuanceOperation('file.promote')
   @QuarantineLifecycleRefusals()
-  @ApiOperation({ summary: 'Promote the verified version to the immutable destination' })
-  @ApiOkResponse({ type: FileIssuanceLifecycleResponseDto })
+  @ApiOperation(docs.PROMOTE_OP)
+  @ApiOkResponse(docs.LIFECYCLE_OK)
   @HttpCode(HttpStatus.OK)
   async promote(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
@@ -97,30 +82,27 @@ export class ApiFileIssuanceController {
     @Req() req: Request,
     @Headers('idempotency-key') key?: string,
   ): Promise<FileLifecycleView> {
-    requireProviderCustodyIdempotencyKey(key);
-    const scope = await resolveFileLifecycleScope(this.prisma, req, dto.organization_id);
-    return this.promotion.promote(scope, id);
+    return routes.promoteFile(this.prisma, this.promotion, id, dto, req, key);
   }
 
   @Post(':id/scan')
   @FileIssuanceOperation('file.scan')
-  @ApiOperation({ summary: 'Scan the promoted exact version' })
-  @ApiOkResponse({ type: FileIssuanceLifecycleResponseDto })
+  @ApiOperation(docs.SCAN_OP)
+  @ApiOkResponse(docs.LIFECYCLE_OK)
   @HttpCode(HttpStatus.OK)
   async scan(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() dto: FileIssuanceSchoolScopeDto,
     @Req() req: Request,
   ): Promise<FileLifecycleView> {
-    const scope = await resolveFileLifecycleScope(this.prisma, req, dto.organization_id);
-    return this.scanAttach.scan(scope, id);
+    return routes.scanFile(this.prisma, this.scanAttach, id, dto, req);
   }
 
   @Post(':id/attach')
   @FileIssuanceOperation('file.attach')
   @QuarantineLifecycleRefusals()
-  @ApiOperation({ summary: 'Attach the exact USABLE object to one record' })
-  @ApiOkResponse({ type: FileIssuanceLifecycleResponseDto })
+  @ApiOperation(docs.ATTACH_OP)
+  @ApiOkResponse(docs.LIFECYCLE_OK)
   @HttpCode(HttpStatus.OK)
   async attach(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
@@ -128,8 +110,6 @@ export class ApiFileIssuanceController {
     @Req() req: Request,
     @Headers('idempotency-key') key?: string,
   ): Promise<FileLifecycleView> {
-    requireProviderCustodyIdempotencyKey(key);
-    const scope = await resolveFileLifecycleScope(this.prisma, req, dto.organization_id);
-    return this.scanAttach.attach(scope, id, { entityType: dto.entity_type, entityId: dto.entity_id });
+    return routes.attachFile(this.prisma, this.scanAttach, id, dto, req, key);
   }
 }

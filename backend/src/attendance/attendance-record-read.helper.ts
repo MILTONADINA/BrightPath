@@ -5,7 +5,10 @@ import {
   ATTENDANCE_ENTRIES_INCLUDE,
   ATTENDANCE_LIST_INCLUDE,
 } from './attendance-entries-include';
-import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
+import {
+  attendanceRecordReadWhere,
+  requireAttendanceStudentReadableOrganization,
+} from './attendance-read-scope.helper';
 
 async function tenantFor(prisma: PrismaService, userId: string) {
   const user = await prisma.profiles.findUnique({
@@ -85,6 +88,11 @@ export async function findStudentAttendanceRecords(
   const endUserOnly =
     options.roles.length > 0 &&
     options.roles.every((role) => role === 'parent' || role === 'student');
+  // INV-TENANCY-013: a staff caller's learner resolves only inside its
+  // schools (one 403 otherwise); ParentChildGuard decided a learner role.
+  if (!endUserOnly) {
+    await requireAttendanceStudentReadableOrganization(prisma, tenantId, userId, studentId, options.roles); // prettier-ignore
+  }
   const records: Prisma.attendance_recordsWhereInput = endUserOnly
     ? { tenant_id: tenantId }
     : await attendanceRecordReadWhere(prisma, tenantId, userId, options.roles);

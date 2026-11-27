@@ -166,12 +166,10 @@ describe('FR-004 platform chain integrity evidence', () => {
     const pages: unknown[][] = [];
     const prisma = {
       audit_chain_heads: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            last_sequence: BigInt(headSequence),
-            last_hash: head.event_hash,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          last_sequence: BigInt(headSequence),
+          last_hash: head.event_hash,
+        }),
       },
       audit_chain_checkpoints: {
         findFirst: jest.fn().mockResolvedValue({

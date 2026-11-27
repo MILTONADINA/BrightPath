@@ -44,13 +44,11 @@ function setup() {
   const prisma = {
     lms_topics: { findFirst: jest.fn().mockResolvedValue(topic) },
     lms_topic_versions: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          title: 'Hello',
-          body: doc('<b>'),
-          author_id: 'a1',
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        title: 'Hello',
+        body: doc('<b>'),
+        author_id: 'a1',
+      }),
     },
     lms_replies: { findMany: jest.fn().mockResolvedValue([]) },
     lms_reply_versions: { findMany: jest.fn().mockResolvedValue([]) },

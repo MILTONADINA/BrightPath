@@ -57,28 +57,24 @@ function db(
         ),
     },
     attendance_commits: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue(
-          sessions.map((s) => ({
-            id: COMMIT,
-            session_id: s.id,
-            effect_id: 'effect-1',
-            policy_version_id: V1.id,
-          })),
-        ),
+      findMany: jest.fn().mockResolvedValue(
+        sessions.map((s) => ({
+          id: COMMIT,
+          session_id: s.id,
+          effect_id: 'effect-1',
+          policy_version_id: V1.id,
+        })),
+      ),
     },
     attendance_commit_marks: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue(
-          sessions.map((s) => ({
-            commit_id: COMMIT,
-            session_id: s.id,
-            learner_id: LEARNER,
-            status: opts.status ?? 'ABSENT',
-          })),
-        ),
+      findMany: jest.fn().mockResolvedValue(
+        sessions.map((s) => ({
+          commit_id: COMMIT,
+          session_id: s.id,
+          learner_id: LEARNER,
+          status: opts.status ?? 'ABSENT',
+        })),
+      ),
     },
     attendance_corrections: {
       findMany: jest.fn().mockResolvedValue(opts.corrections ?? []),

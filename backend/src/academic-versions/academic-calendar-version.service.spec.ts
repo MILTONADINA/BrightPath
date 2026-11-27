@@ -149,14 +149,12 @@ describe('AcademicCalendarVersionService.createDraft', () => {
         .mockResolvedValueOnce(null) // no replay yet
         .mockResolvedValueOnce(null) // latest
         .mockResolvedValueOnce(row({ id: 'winner' })), // byIntent after the failure
-      create: jest
-        .fn()
-        .mockRejectedValue(
-          new Prisma.PrismaClientKnownRequestError('dup', {
-            code: 'P2002',
-            clientVersion: 't',
-          }),
-        ),
+      create: jest.fn().mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('dup', {
+          code: 'P2002',
+          clientVersion: 't',
+        }),
+      ),
     };
     const prisma = prismaDouble({
       academic_years: { findFirst: jest.fn().mockResolvedValue(year) },
@@ -174,14 +172,12 @@ describe('AcademicCalendarVersionService.createDraft', () => {
   it('answers stale when the unique violation is not explained by the intent', async () => {
     const versions = {
       findFirst: jest.fn().mockResolvedValue(null),
-      create: jest
-        .fn()
-        .mockRejectedValue(
-          new Prisma.PrismaClientKnownRequestError('dup', {
-            code: 'P2002',
-            clientVersion: 't',
-          }),
-        ),
+      create: jest.fn().mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('dup', {
+          code: 'P2002',
+          clientVersion: 't',
+        }),
+      ),
     };
     const prisma = prismaDouble({
       academic_years: { findFirst: jest.fn().mockResolvedValue(year) },
@@ -330,18 +326,16 @@ describe('AcademicCalendarVersionService.publish', () => {
       academic_years: { findFirst: jest.fn().mockResolvedValue(year) },
       academic_calendar_versions: { findFirst, updateMany },
       academic_calendar_terms: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            termRows[0],
-            {
-              ...termRows[0],
-              term_no: 2,
-              label: 'Term 2',
-              starts_on: new Date('2027-04-26T00:00:00Z'),
-              ends_on: new Date('2027-08-06T00:00:00Z'),
-            },
-          ]),
+        findMany: jest.fn().mockResolvedValue([
+          termRows[0],
+          {
+            ...termRows[0],
+            term_no: 2,
+            label: 'Term 2',
+            starts_on: new Date('2027-04-26T00:00:00Z'),
+            ends_on: new Date('2027-08-06T00:00:00Z'),
+          },
+        ]),
       },
     });
     const out = await new AcademicCalendarVersionService(prisma).publish(
@@ -375,18 +369,16 @@ describe('AcademicCalendarVersionService.publish', () => {
           .mockResolvedValueOnce({ id: 'someone-elses' }),
       },
       academic_calendar_terms: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            termRows[0],
-            {
-              ...termRows[0],
-              term_no: 2,
-              label: 'Term 2',
-              starts_on: new Date('2027-04-26T00:00:00Z'),
-              ends_on: new Date('2027-08-06T00:00:00Z'),
-            },
-          ]),
+        findMany: jest.fn().mockResolvedValue([
+          termRows[0],
+          {
+            ...termRows[0],
+            term_no: 2,
+            label: 'Term 2',
+            starts_on: new Date('2027-04-26T00:00:00Z'),
+            ends_on: new Date('2027-08-06T00:00:00Z'),
+          },
+        ]),
       },
     });
     await expect(

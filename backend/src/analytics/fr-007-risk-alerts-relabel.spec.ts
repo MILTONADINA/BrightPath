@@ -167,12 +167,10 @@ describe('FR-007 GET /analytics/risk/alerts route and service', () => {
 
   it('FR-007 the route maps a cue state to the legacy flag filter', async () => {
     const service = {
-      listAlerts: jest
-        .fn()
-        .mockResolvedValue({
-          data: [],
-          meta: { limit: 25, hasMore: false, nextCursor: null },
-        }),
+      listAlerts: jest.fn().mockResolvedValue({
+        data: [],
+        meta: { limit: 25, hasMore: false, nextCursor: null },
+      }),
     };
     const controller = new AnalyticsRiskController(service as never);
     const req = {

@@ -146,26 +146,22 @@ function appointmentFixture(
     }),
   );
   const reader = {
-    currentAssignment: jest
-      .fn()
-      .mockResolvedValue(
-        opts.assignment === false
-          ? null
-          : {
-              id: tert.intent(3),
-              effectiveFrom: new Date(0),
-              effectiveTo: null,
-            },
-      ),
+    currentAssignment: jest.fn().mockResolvedValue(
+      opts.assignment === false
+        ? null
+        : {
+            id: tert.intent(3),
+            effectiveFrom: new Date(0),
+            effectiveTo: null,
+          },
+    ),
   };
   const policy = {
-    evaluate: jest
-      .fn()
-      .mockResolvedValue({
-        qualified: opts.qualified ?? true,
-        conflictFree: true,
-        policyRef: 'p1',
-      }),
+    evaluate: jest.fn().mockResolvedValue({
+      qualified: opts.qualified ?? true,
+      conflictFree: true,
+      policyRef: 'p1',
+    }),
   };
   const service = new UniversityAppointmentsService(
     prisma as unknown as PrismaService,
@@ -1452,13 +1448,11 @@ describe('graph institution-model acceptance', () => {
         Promise.resolve({ ...created, ...data }),
       );
       const rules = {
-        currentRule: jest
-          .fn()
-          .mockResolvedValue({
-            model,
-            allowDepartmentNesting,
-            ruleRef: `rule-${model}`,
-          }),
+        currentRule: jest.fn().mockResolvedValue({
+          model,
+          allowDepartmentNesting,
+          ruleRef: `rule-${model}`,
+        }),
       };
       return {
         prisma,
@@ -1591,13 +1585,11 @@ describe('graph institution-model acceptance', () => {
     // And office-dependent actions deny after the office ends while history remains
     const prisma = tert.tertiaryPrisma();
     const reader = {
-      currentAssignment: jest
-        .fn()
-        .mockResolvedValue({
-          id: tert.intent(3),
-          effectiveFrom: new Date(0),
-          effectiveTo: null,
-        }),
+      currentAssignment: jest.fn().mockResolvedValue({
+        id: tert.intent(3),
+        effectiveFrom: new Date(0),
+        effectiveTo: null,
+      }),
     };
     const request = {
       tenantId: tert.TENANT,
@@ -1644,14 +1636,12 @@ describe('graph institution-model acceptance', () => {
     ) => ({
       checklist: jest.fn().mockResolvedValue(list),
       preparerKind: jest.fn().mockResolvedValue(preparer),
-      verify: jest
-        .fn()
-        .mockResolvedValue({
-          state: 'verified',
-          sourceRef: 's',
-          verifiedAt: new Date(),
-          expiresAt: null,
-        }),
+      verify: jest.fn().mockResolvedValue({
+        state: 'verified',
+        sourceRef: 's',
+        verifiedAt: new Date(),
+        expiresAt: null,
+      }),
     });
     const caseDto = {
       organization_id: tert.SCHOOL_A,

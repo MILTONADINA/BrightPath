@@ -35,13 +35,11 @@ function build() {
   };
   const identity = {
     boundAlumniId: jest.fn().mockResolvedValue('al-1'),
-    learnerEligibility: jest
-      .fn()
-      .mockResolvedValue({
-        learnerId: 'l1',
-        basis: 'ADULT',
-        guardianConsentId: null,
-      }),
+    learnerEligibility: jest.fn().mockResolvedValue({
+      learnerId: 'l1',
+      basis: 'ADULT',
+      guardianConsentId: null,
+    }),
   };
   const svc = new AlumniMentorshipMatchService(
     prisma as never,

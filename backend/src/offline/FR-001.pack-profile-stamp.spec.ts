@@ -62,14 +62,12 @@ function prisma(schools: { organization_id: string; type: string }[]) {
       findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }),
     },
     user_roles: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue(
-          schools.map((s) => ({
-            role: 'teacher',
-            organization_id: s.organization_id,
-          })),
-        ),
+      findMany: jest.fn().mockResolvedValue(
+        schools.map((s) => ({
+          role: 'teacher',
+          organization_id: s.organization_id,
+        })),
+      ),
     },
     schools: { findMany: jest.fn().mockResolvedValue(schools) },
   };

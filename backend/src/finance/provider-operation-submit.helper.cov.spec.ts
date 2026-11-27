@@ -39,14 +39,12 @@ describe('provider submit early refusals', () => {
       provider_operation_decisions: {
         findMany: jest.fn().mockResolvedValue([]),
       },
-      $transaction: jest
-        .fn()
-        .mockRejectedValue(
-          new Prisma.PrismaClientKnownRequestError('unique', {
-            code: 'P2002',
-            clientVersion: 'test',
-          }),
-        ),
+      $transaction: jest.fn().mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('unique', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      ),
     };
     // Admission may deny before the race. Force the transaction path by stubbing after a deny is also useful.
     await expect(

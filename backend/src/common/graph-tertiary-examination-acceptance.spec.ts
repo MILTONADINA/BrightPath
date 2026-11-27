@@ -905,12 +905,10 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
         create: jest.fn(({ data }: { data: Row }) => Promise.resolve(data)),
       },
       university_exam_invigilator_policies: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            policy_version: 1,
-            acknowledgment_required: true,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          policy_version: 1,
+          acknowledgment_required: true,
+        }),
       },
       university_exam_invigilator_acknowledgments: {
         findFirst: jest.fn().mockResolvedValue(null),

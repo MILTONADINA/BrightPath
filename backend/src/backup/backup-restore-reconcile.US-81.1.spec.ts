@@ -200,14 +200,12 @@ describe('US-81.1 effect timed out after provider success is reconciled after a 
   it('US-81.1 the restore response carries the reconciliation next to the not-undone report', async () => {
     const { prisma } = prismaWith([ledgerRow(KEY)]);
     const restoreService = {
-      restoreData: jest
-        .fn()
-        .mockResolvedValue({
-          success: true,
-          restoredTables: [],
-          clearedTables: [],
-          totalRecords: 0,
-        }),
+      restoreData: jest.fn().mockResolvedValue({
+        success: true,
+        restoredTables: [],
+        clearedTables: [],
+        totalRecords: 0,
+      }),
     };
     const service = new BackupService(
       prisma,

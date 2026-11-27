@@ -58,17 +58,15 @@ function setup(opts: {
         ),
     },
     file_attachments: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue(
-          opts.links ?? [
-            {
-              record_type: 'student_report',
-              record_id: RECORD,
-              purpose: 'report_card',
-            },
-          ],
-        ),
+      findMany: jest.fn().mockResolvedValue(
+        opts.links ?? [
+          {
+            record_type: 'student_report',
+            record_id: RECORD,
+            purpose: 'report_card',
+          },
+        ],
+      ),
     },
   };
   const resolvers: FileRecordResolver[] = [

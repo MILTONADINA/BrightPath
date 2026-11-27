@@ -48,17 +48,15 @@ function build(
     },
     conduct_purpose_grants: { findMany: jest.fn().mockResolvedValue(grants) },
     behavior_incidents: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue(
-          caseRow === undefined
-            ? {
-                id: CASE_ID,
-                witnesses: 'Intake witness note',
-                students: { organization_id: SCHOOL },
-              }
-            : caseRow,
-        ),
+      findFirst: jest.fn().mockResolvedValue(
+        caseRow === undefined
+          ? {
+              id: CASE_ID,
+              witnesses: 'Intake witness note',
+              students: { organization_id: SCHOOL },
+            }
+          : caseRow,
+      ),
     },
     disciplinary_hearings: { findMany: jest.fn().mockResolvedValue(hearings) },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },

@@ -80,16 +80,14 @@ describe('graph-lms-forum-model acceptance', () => {
     // Given I created a forum on class 7A with the single valid anchor ...
     const prisma = withClasses(prismaMock(), S);
     const lifecycle = new LmsForumLifecycleService(prisma as any, NO_GRANTS);
-    prisma.$queryRaw
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([
-        forumRow({
-          lifecycle_state: 'draft',
-          lifecycle_version: 1,
-          created_by: ME,
-          class_id: CLASS_7A,
-        }),
-      ]);
+    prisma.$queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      forumRow({
+        lifecycle_state: 'draft',
+        lifecycle_version: 1,
+        created_by: ME,
+        class_id: CLASS_7A,
+      }),
+    ]);
     const created = await lifecycle.createDraft(teacher, {
       title: 'Class 7A',
       class_id: CLASS_7A,

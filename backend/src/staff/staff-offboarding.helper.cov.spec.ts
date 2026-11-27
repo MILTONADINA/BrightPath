@@ -57,13 +57,11 @@ function makePrisma(
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     staff: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'staff-1',
-          user_id: 'user-1',
-          organization_id: ORG,
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'staff-1',
+        user_id: 'user-1',
+        organization_id: ORG,
+      }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     classes: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },

@@ -103,12 +103,10 @@ export function assertLmsVideoContract(record: unknown, subject: string): void {
     'Course and timetable records may hold opaque lesson references only, never meeting secrets, join links or raw recording or storage URLs.',
     {
       subject,
-      violations: violations
-        .slice(0, MAX_REPORTED_PATHS)
-        .map((violation) => ({
-          path: violation.path,
-          reason: violation.reason,
-        })),
+      violations: violations.slice(0, MAX_REPORTED_PATHS).map((violation) => ({
+        path: violation.path,
+        reason: violation.reason,
+      })),
       truncated: violations.length > MAX_REPORTED_PATHS,
     },
   );

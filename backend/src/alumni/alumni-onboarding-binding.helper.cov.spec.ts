@@ -92,14 +92,12 @@ describe('acceptInvitation edges', () => {
   it('maps a unique binding clash to ALUMNI_BINDING_DUPLICATE', async () => {
     const tx = {
       alumni_identity_bindings: {
-        create: jest
-          .fn()
-          .mockRejectedValue(
-            new Prisma.PrismaClientKnownRequestError('unique', {
-              code: 'P2002',
-              clientVersion: '5.0.0',
-            }),
-          ),
+        create: jest.fn().mockRejectedValue(
+          new Prisma.PrismaClientKnownRequestError('unique', {
+            code: 'P2002',
+            clientVersion: '5.0.0',
+          }),
+        ),
       },
       alumni_invitations: { updateMany: jest.fn() },
       alumni_eligibility: { updateMany: jest.fn() },
@@ -140,14 +138,12 @@ function bindingPrisma(tx: unknown) {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     alumni_eligibility: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'elig-1',
-          student_id: 'stu-1',
-          state: 'INVITED',
-          version: 1,
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'elig-1',
+        student_id: 'stu-1',
+        state: 'INVITED',
+        version: 1,
+      }),
     },
     alumni_identity_bindings: { findFirst: jest.fn().mockResolvedValue(null) },
     $transaction: jest.fn(async (fn: (client: unknown) => unknown) => fn(tx)),

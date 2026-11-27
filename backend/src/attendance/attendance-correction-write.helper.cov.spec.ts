@@ -46,14 +46,12 @@ describe('correction write edges', () => {
     const prisma = {
       attendance_corrections: {
         findFirst: jest.fn().mockResolvedValue(null),
-        create: jest
-          .fn()
-          .mockRejectedValue(
-            new Prisma.PrismaClientKnownRequestError('dup', {
-              code: 'P2002',
-              clientVersion: 'test',
-            }),
-          ),
+        create: jest.fn().mockRejectedValue(
+          new Prisma.PrismaClientKnownRequestError('dup', {
+            code: 'P2002',
+            clientVersion: 'test',
+          }),
+        ),
       },
     };
     await expect(

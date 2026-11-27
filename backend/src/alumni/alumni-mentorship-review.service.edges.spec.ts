@@ -37,15 +37,13 @@ function build() {
     mentorship_reviews: { findFirst: jest.fn().mockResolvedValue(null) },
     mentorship_relationships: { findFirst: jest.fn().mockResolvedValue(null) },
     mentorship_proposals: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'p-1',
-          offer_id: 'off-1',
-          request_id: 'req-1',
-          state: 'PENDING_REVIEW',
-          version: 1,
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'p-1',
+        offer_id: 'off-1',
+        request_id: 'req-1',
+        state: 'PENDING_REVIEW',
+        version: 1,
+      }),
     },
     mentor_offers: {
       findFirst: jest

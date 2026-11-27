@@ -118,16 +118,14 @@ describe('purgeExpiredFileObjects promoted copy', () => {
       .mockResolvedValue({ data: [], error: { message: 'down' } });
     const prisma: any = {
       file_records: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            {
-              id: 'r1',
-              path: SAFE,
-              tenant_id: T,
-              promoted_path: 'tenant-1/promoted/r1/h',
-            },
-          ]),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'r1',
+            path: SAFE,
+            tenant_id: T,
+            promoted_path: 'tenant-1/promoted/r1/h',
+          },
+        ]),
         findFirst: jest.fn().mockResolvedValue(null),
         delete: jest.fn(),
         update: jest.fn(),

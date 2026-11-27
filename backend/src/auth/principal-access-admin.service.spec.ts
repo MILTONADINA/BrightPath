@@ -25,13 +25,11 @@ function build() {
   };
   const grants = {
     store: () => store,
-    delegableSet: jest
-      .fn()
-      .mockResolvedValue({
-        canIssue: true,
-        operations: [{ operationId: 'b.op' }, { operationId: 'a.op' }],
-        authorityStamp: 'stamp',
-      }),
+    delegableSet: jest.fn().mockResolvedValue({
+      canIssue: true,
+      operations: [{ operationId: 'b.op' }, { operationId: 'a.op' }],
+      authorityStamp: 'stamp',
+    }),
   };
   const prisma = {
     access_custom_roles: {

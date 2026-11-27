@@ -56,13 +56,11 @@ export { releaseOperationDisabled };
 export class LegacyMembershipTransitionGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     if (context.getType() !== 'http') return true;
-    const request = context
-      .switchToHttp()
-      .getRequest<{
-        method?: string;
-        route?: { path?: string };
-        body?: unknown;
-      }>();
+    const request = context.switchToHttp().getRequest<{
+      method?: string;
+      route?: { path?: string };
+      body?: unknown;
+    }>();
     if (!legacyRouteFor(request?.method ?? '', request?.route?.path ?? '')) {
       return true;
     }

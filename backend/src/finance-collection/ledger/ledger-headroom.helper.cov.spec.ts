@@ -56,12 +56,10 @@ describe('loadLedgerObligation guards', () => {
   it('answers not found when the learner school is outside the explicit scope', async () => {
     const tx = {
       invoices: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            ...invoice('open'),
-            students: { organization_id: 'org-9' },
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          ...invoice('open'),
+          students: { organization_id: 'org-9' },
+        }),
       },
     };
     await expect(
@@ -105,14 +103,12 @@ describe('settlement pending-return ceiling', () => {
       ledger_allocations: { aggregate: jest.fn().mockResolvedValue(sum) },
       ledger_adjustments: {
         aggregate: jest.fn().mockResolvedValue(sum),
-        findMany: jest
-          .fn()
-          .mockResolvedValue(
-            Array.from({ length: LEDGER_MAX_PENDING_RETURNS + 1 }, () => ({
-              amount: '1.00',
-              unwind_plan: null,
-            })),
-          ),
+        findMany: jest.fn().mockResolvedValue(
+          Array.from({ length: LEDGER_MAX_PENDING_RETURNS + 1 }, () => ({
+            amount: '1.00',
+            unwind_plan: null,
+          })),
+        ),
       },
       ledger_corrections: {
         aggregate: jest

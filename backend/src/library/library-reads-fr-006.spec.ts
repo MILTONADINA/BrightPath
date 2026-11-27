@@ -327,15 +327,13 @@ describe('FR-006 library read routes: tenant and school predicates, 404 and page
       },
     ]);
     obligations.count.mockResolvedValue(1);
-    const groupBy = jest
-      .fn()
-      .mockResolvedValue([
-        {
-          source_kind: 'loan',
-          source_id: 'loan-1',
-          _sum: { amount: new Prisma.Decimal('12.50') },
-        },
-      ]);
+    const groupBy = jest.fn().mockResolvedValue([
+      {
+        source_kind: 'loan',
+        source_id: 'loan-1',
+        _sum: { amount: new Prisma.Decimal('12.50') },
+      },
+    ]);
     const svc = new LibraryReadsService(
       prismaFor({
         library_fine_obligations: obligations,

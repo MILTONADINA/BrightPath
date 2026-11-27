@@ -126,14 +126,12 @@ describe('AlumniWiresService edges', () => {
       alumni_wire_prerequisites: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
-      $transaction: jest
-        .fn()
-        .mockRejectedValue(
-          new Prisma.PrismaClientKnownRequestError('dup', {
-            code: 'P2002',
-            clientVersion: 'test',
-          }),
-        ),
+      $transaction: jest.fn().mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('dup', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      ),
     };
     const service = new AlumniWiresService(prisma as never);
     const dto = {

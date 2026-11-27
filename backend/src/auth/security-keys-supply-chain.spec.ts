@@ -43,17 +43,15 @@ function tx(request: Record<string, unknown>) {
         ),
     },
     encryption_key_versions: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue([
-          {
-            key_id: 'k1',
-            state: 'ACTIVE',
-            created_at: NOW,
-            rotated_at: null,
-            retire_after: null,
-          },
-        ]),
+      findMany: jest.fn().mockResolvedValue([
+        {
+          key_id: 'k1',
+          state: 'ACTIVE',
+          created_at: NOW,
+          rotated_at: null,
+          retire_after: null,
+        },
+      ]),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       create: jest.fn().mockResolvedValue({}),
     },

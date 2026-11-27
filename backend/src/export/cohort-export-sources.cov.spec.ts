@@ -37,24 +37,20 @@ describe('attendance export source guards', () => {
   function source(overrides: Record<string, unknown>) {
     const prisma = {
       attendance_sessions: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: UUID,
-            session_date: new Date(),
-            roster_version: 1,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: UUID,
+          session_date: new Date(),
+          roster_version: 1,
+        }),
       },
       attendance_commits: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'c1',
-            entry_count: 1,
-            base_roster_version: 1,
-            policy_version_id: 'p',
-            committed_at: new Date(),
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'c1',
+          entry_count: 1,
+          base_roster_version: 1,
+          policy_version_id: 'p',
+          committed_at: new Date(),
+        }),
       },
       attendance_session_marks: { count: jest.fn().mockResolvedValue(1) },
       attendance_commit_marks: { findMany: jest.fn().mockResolvedValue([]) },

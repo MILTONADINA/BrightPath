@@ -69,13 +69,11 @@ function mk() {
 
 describe('TenantConfigVersionService.put with a registered key', () => {
   beforeEach(() => {
-    jest
-      .spyOn(registry, 'tenantConfigDefinition')
-      .mockReturnValue({
-        schemaVersion: 1,
-        keys: ['label'],
-        validate: () => true,
-      });
+    jest.spyOn(registry, 'tenantConfigDefinition').mockReturnValue({
+      schemaVersion: 1,
+      keys: ['label'],
+      validate: () => true,
+    });
     jest.spyOn(registry, 'tenantConfigValueValid').mockReturnValue(true);
   });
   afterEach(() => jest.restoreAllMocks());

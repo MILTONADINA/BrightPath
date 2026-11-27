@@ -156,16 +156,14 @@ describe('FR-001 assignment versions and dependent-write revalidation', () => {
       intent_id: null,
       intent_digest: null,
     };
-    const create = jest
-      .fn()
-      .mockImplementation(({ data }) =>
-        Promise.resolve({
-          ...current,
-          ...data,
-          id: 'a2',
-          published_at: new Date(),
-        }),
-      );
+    const create = jest.fn().mockImplementation(({ data }) =>
+      Promise.resolve({
+        ...current,
+        ...data,
+        id: 'a2',
+        published_at: new Date(),
+      }),
+    );
     const prisma = prismaDouble({
       academic_assignment_versions: {
         findFirst: jest

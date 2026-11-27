@@ -18,14 +18,12 @@ function keyPrisma(): any {
   const prisma: any = {
     profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
     lms_quizzes: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'quiz-1',
-          status: 'DRAFT',
-          created_at: new Date(0),
-          updated_at: new Date(0),
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'quiz-1',
+        status: 'DRAFT',
+        created_at: new Date(0),
+        updated_at: new Date(0),
+      }),
     },
     lms_questions: {
       findFirst: jest.fn().mockResolvedValue({
@@ -132,22 +130,18 @@ describe('FR-004 protected key partition', () => {
 function projectionPrisma(explanationPolicy: string, closesAt: Date): any {
   return {
     lms_quiz_versions: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          version_no: 1,
-          policy_version_id: 'p1',
-          question_order: [{ question_id: 'q1', question_version: 1 }],
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        version_no: 1,
+        policy_version_id: 'p1',
+        question_order: [{ question_id: 'q1', question_version: 1 }],
+      }),
     },
     lms_quiz_policy_versions: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          explanation_policy: explanationPolicy,
-          closes_at: closesAt,
-          closes_inclusive: false,
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        explanation_policy: explanationPolicy,
+        closes_at: closesAt,
+        closes_inclusive: false,
+      }),
     },
     lms_questions: {
       findMany: jest.fn().mockResolvedValue([

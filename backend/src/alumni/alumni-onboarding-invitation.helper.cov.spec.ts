@@ -173,19 +173,17 @@ describe('issueInvitation edge paths', () => {
         count: jest.fn().mockResolvedValue(0),
       },
       alumni_eligibility: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue(
-            'eligibility' in opts
-              ? opts.eligibility
-              : {
-                  id: 'elig-1',
-                  student_id: 'stu-1',
-                  state: 'ELIGIBLE',
-                  purpose_ref: 'purpose-1',
-                  version: 1,
-                },
-          ),
+        findFirst: jest.fn().mockResolvedValue(
+          'eligibility' in opts
+            ? opts.eligibility
+            : {
+                id: 'elig-1',
+                student_id: 'stu-1',
+                state: 'ELIGIBLE',
+                purpose_ref: 'purpose-1',
+                version: 1,
+              },
+        ),
       },
       $transaction: jest.fn(async (fn: (client: typeof tx) => unknown) =>
         fn(tx),

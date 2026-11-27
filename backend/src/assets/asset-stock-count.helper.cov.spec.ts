@@ -21,13 +21,11 @@ describe('stock correction intent replay mismatch', () => {
   it('refuses an intent already bound to a different correction', async () => {
     const tx = {
       stock_variances: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'v',
-            item_id: 'item-1',
-            quantity: new Prisma.Decimal(1),
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'v',
+          item_id: 'item-1',
+          quantity: new Prisma.Decimal(1),
+        }),
       },
       stock_corrections: {
         findFirst: jest

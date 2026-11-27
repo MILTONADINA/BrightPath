@@ -114,11 +114,9 @@ export class FinanceCollectionOperationContractGuard implements CanActivate {
     context: ExecutionContext,
   ): void {
     if (contract.binding.idempotencyHeader !== 'REQUIRED') return;
-    const req = context
-      .switchToHttp()
-      .getRequest<{
-        headers?: Record<string, string | string[] | undefined>;
-      }>();
+    const req = context.switchToHttp().getRequest<{
+      headers?: Record<string, string | string[] | undefined>;
+    }>();
     const raw =
       req.headers?.['idempotency-key'] ?? req.headers?.['x-idempotency-key'];
     const key = Array.isArray(raw) ? raw[0] : raw;

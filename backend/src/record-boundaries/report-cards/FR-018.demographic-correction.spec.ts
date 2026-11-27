@@ -102,13 +102,11 @@ describe('FR-018 a demographic correction does not rewrite an issued report card
       },
       // The learner's demographics were corrected after issue.
       students: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: STUDENT,
-            first_name: 'Corrected',
-            last_name: 'Name',
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: STUDENT,
+          first_name: 'Corrected',
+          last_name: 'Name',
+        }),
         findUnique: jest.fn(),
       },
     };

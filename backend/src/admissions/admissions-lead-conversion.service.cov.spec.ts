@@ -118,13 +118,11 @@ describe('admissions lead conversion edges', () => {
         create: jest.fn().mockResolvedValue({ id: 'app-1' }),
       },
       admission_lead_conversions: {
-        create: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'conv-3',
-            lead_id: 'lead-1',
-            application_id: 'app-1',
-          }),
+        create: jest.fn().mockResolvedValue({
+          id: 'conv-3',
+          lead_id: 'lead-1',
+          application_id: 'app-1',
+        }),
       },
       admission_leads: {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),

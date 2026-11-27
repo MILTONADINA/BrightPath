@@ -33,13 +33,11 @@ function prismaMock() {
     },
     release_operation_catalogue: { findMany: jest.fn().mockResolvedValue([]) },
     release_control_state: {
-      findUnique: jest
-        .fn()
-        .mockResolvedValue({
-          id: 1,
-          active_generation: 0,
-          active_manifest_id: null,
-        }),
+      findUnique: jest.fn().mockResolvedValue({
+        id: 1,
+        active_generation: 0,
+        active_manifest_id: null,
+      }),
       update: jest.fn(),
       updateMany: jest.fn(),
     },

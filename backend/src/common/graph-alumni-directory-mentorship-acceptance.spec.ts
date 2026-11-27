@@ -427,15 +427,13 @@ describe('graph-alumni-directory-mentorship acceptance', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       },
       mentorship_proposals: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'p-1',
-            offer_id: 'off-1',
-            request_id: 'req-1',
-            state: 'PENDING_REVIEW',
-            version: 1,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'p-1',
+          offer_id: 'off-1',
+          request_id: 'req-1',
+          state: 'PENDING_REVIEW',
+          version: 1,
+        }),
       },
       mentor_offers: {
         findFirst: jest
@@ -547,14 +545,12 @@ describe('graph-alumni-directory-mentorship acceptance', () => {
           groupBy: jest.fn().mockResolvedValue(groups),
         },
         mentorship_relationships: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValue({
-              id: 'rel-1',
-              mentor_user_id: 'mentor-1',
-              mentee_user_id: 'learner-1',
-              state: relState,
-            }),
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'rel-1',
+            mentor_user_id: 'mentor-1',
+            mentee_user_id: 'learner-1',
+            state: relState,
+          }),
         },
         mentorship_event_inventories: {
           findFirst: jest.fn().mockResolvedValue(inventory),

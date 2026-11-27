@@ -44,14 +44,12 @@ function build(over: Record<string, unknown> = {}) {
       findMany: jest.fn().mockResolvedValue([]),
     },
     security_round_assignments: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'asg1',
-          window_end: new Date('2026-11-18T18:00:00Z'),
-          round_id: 'r1',
-          officer_id: 'u1',
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'asg1',
+        window_end: new Date('2026-11-18T18:00:00Z'),
+        round_id: 'r1',
+        officer_id: 'u1',
+      }),
       findMany: jest.fn().mockResolvedValue([]),
     },
     $transaction: jest.fn(),

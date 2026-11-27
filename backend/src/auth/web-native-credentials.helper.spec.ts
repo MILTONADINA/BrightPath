@@ -40,19 +40,17 @@ function db() {
     bff_session_principals: { findUnique: jest.fn().mockResolvedValue(null) },
     bff_sessions: { findMany: jest.fn() },
     user_sessions: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue([
-          {
-            id: 'd-1',
-            session_token: 'tok',
-            user_agent: 'UA',
-            started_at: started,
-            last_active_at: started,
-            is_active: true,
-            ended_at: null,
-          },
-        ]),
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: 'd-1',
+          session_token: 'tok',
+          user_agent: 'UA',
+          started_at: started,
+          last_active_at: started,
+          is_active: true,
+          ended_at: null,
+        },
+      ]),
     },
     audit_logs: { create: audit },
   };

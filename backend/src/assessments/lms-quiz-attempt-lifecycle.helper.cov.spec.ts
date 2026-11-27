@@ -46,13 +46,11 @@ describe('quiz attempt deadline and disabled transitions', () => {
         findFirst: jest.fn().mockResolvedValue({ attempt_policy_ref: 'ref-1' }),
       },
       lms_quiz_attempts: { findFirst: jest.fn().mockResolvedValue(stored) },
-      $transaction: jest
-        .fn()
-        .mockRejectedValue(
-          new DomainException(ErrorCode.VALIDATION_FAILED, 'race', {
-            reason: 'CONCURRENT_TRANSITION',
-          }),
-        ),
+      $transaction: jest.fn().mockRejectedValue(
+        new DomainException(ErrorCode.VALIDATION_FAILED, 'race', {
+          reason: 'CONCURRENT_TRANSITION',
+        }),
+      ),
     };
     // Policy still resolves null, so the transaction is not opened.
     await expect(

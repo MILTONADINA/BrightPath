@@ -121,12 +121,10 @@ describe('alumni legacy directory (feature 45 FR-001 FR-002 US-45.1)', () => {
   });
 
   it('FR-001 US-45.1 GET /alumni without a discovery term still lists with tenant and school scope', async () => {
-    const findAllAlumni = jest
-      .fn()
-      .mockResolvedValue({
-        data: [],
-        meta: { limit: 50, hasMore: false, nextCursor: null },
-      });
+    const findAllAlumni = jest.fn().mockResolvedValue({
+      data: [],
+      meta: { limit: 50, hasMore: false, nextCursor: null },
+    });
     const controller = controllerWith(findAllAlumni);
     await expect(
       controller.findAllAlumni(REQ, { graduationYear: 2021 }),

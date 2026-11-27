@@ -64,15 +64,13 @@ async function buildApp(grants: object): Promise<INestApplication> {
         provide: PrismaService,
         useValue: {
           lms_capability_profile: {
-            findMany: jest
-              .fn()
-              .mockResolvedValue([
-                {
-                  capability: 'assessment',
-                  enabled: true,
-                  outcome_id: 'outcome-1',
-                },
-              ]),
+            findMany: jest.fn().mockResolvedValue([
+              {
+                capability: 'assessment',
+                enabled: true,
+                outcome_id: 'outcome-1',
+              },
+            ]),
           },
         },
       },

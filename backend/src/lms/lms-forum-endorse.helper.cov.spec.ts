@@ -41,13 +41,11 @@ function setup() {
   const tx = {
     lms_replies: {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          ...reply,
-          endorsement_state: 'endorsed',
-          state_version: 5,
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        ...reply,
+        endorsement_state: 'endorsed',
+        state_version: 5,
+      }),
     },
     lms_contribution_transitions: { create: jest.fn() },
   };

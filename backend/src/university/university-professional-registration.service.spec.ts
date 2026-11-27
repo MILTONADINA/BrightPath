@@ -159,14 +159,12 @@ describe('BP-PROFESSIONAL-REGISTRATION-PREPARE-001', () => {
     // even when a verifier answers 'verified'.
     const verifier = {
       ...new NoRegistrationPreparationAuthority(),
-      verify: jest
-        .fn()
-        .mockResolvedValue({
-          state: 'verified',
-          sourceRef: 's',
-          verifiedAt: NOW,
-          expiresAt: null,
-        }),
+      verify: jest.fn().mockResolvedValue({
+        state: 'verified',
+        sourceRef: 's',
+        verifiedAt: NOW,
+        expiresAt: null,
+      }),
     };
     for (const source of ['uploaded_document', 'placement_dates']) {
       expect(

@@ -80,16 +80,14 @@ describe('resolveFrozenFeeVersion refusals', () => {
   it('returns the frozen lines and a grade cohort when the version is exact', async () => {
     const prisma = {
       fee_policy_versions: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            row({
-              cohort_all_grades: false,
-              version_no: 1,
-              policy_id: 'pol-1',
-            }),
-            row({ version_no: 3, cohort_all_grades: false }),
-          ]),
+        findMany: jest.fn().mockResolvedValue([
+          row({
+            cohort_all_grades: false,
+            version_no: 1,
+            policy_id: 'pol-1',
+          }),
+          row({ version_no: 3, cohort_all_grades: false }),
+        ]),
       },
     };
     const frozen = await resolveFrozenFeeVersion(

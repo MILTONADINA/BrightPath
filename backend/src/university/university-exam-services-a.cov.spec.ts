@@ -201,13 +201,11 @@ describe('UniversityExamInvigilatorLifecycleService', () => {
     (
       transitionHelper.recordInvigilatorTransition as jest.Mock
     ).mockResolvedValue({ id: 'done' });
-    t.findFirst
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        id: 'tr1',
-        operation: 'transition',
-        from_status: 'assigned',
-      });
+    t.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      id: 'tr1',
+      operation: 'transition',
+      from_status: 'assigned',
+    });
     expect(await svc.correct(ctx, 'inv1', cdto)).toEqual({ id: 'done' });
     expect(
       transitionHelper.recordInvigilatorTransition,

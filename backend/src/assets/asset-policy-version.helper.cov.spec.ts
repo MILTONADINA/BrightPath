@@ -21,13 +21,11 @@ const base = {
 function db() {
   const client = {
     asset_categories: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'cat',
-          organization_id: 'sch',
-          asset_class_code: 'ORDINARY_FURNITURE',
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'cat',
+        organization_id: 'sch',
+        asset_class_code: 'ORDINARY_FURNITURE',
+      }),
     },
     asset_class_policy_versions: {
       findFirst: jest.fn().mockResolvedValue(null),

@@ -174,14 +174,12 @@ describe('AcademicAssignmentVersionService.publish', () => {
     const prisma = valid({
       ...assignments(),
       staff: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue(
-            staffRow({
-              resignation_date: day('2027-06-30'),
-              contract_end_date: day('2027-12-31'),
-            }),
-          ),
+        findFirst: jest.fn().mockResolvedValue(
+          staffRow({
+            resignation_date: day('2027-06-30'),
+            contract_end_date: day('2027-12-31'),
+          }),
+        ),
       },
     });
     await expect(

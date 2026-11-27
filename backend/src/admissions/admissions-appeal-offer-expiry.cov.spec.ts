@@ -24,13 +24,11 @@ describe('appeal, offer and expiry leftover branches', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       admission_decisions: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'dec-1',
-            application_id: 'app-1',
-            decided_by: 'maker',
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'dec-1',
+          application_id: 'app-1',
+          decided_by: 'maker',
+        }),
       },
       $transaction: jest.fn(async () => {
         throw new Error('db down');
@@ -89,13 +87,11 @@ describe('appeal, offer and expiry leftover branches', () => {
     const prisma = {
       admission_offers: offers,
       admission_decisions: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'dec-1',
-            application_id: 'app-1',
-            outcome: 'ADMIT',
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'dec-1',
+          application_id: 'app-1',
+          outcome: 'ADMIT',
+        }),
       },
       admission_applications: {
         findFirst: jest

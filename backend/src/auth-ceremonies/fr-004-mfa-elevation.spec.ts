@@ -102,13 +102,11 @@ class ElevationDb {
             r.epoch === this.epochOf(user),
         )
         .sort((a, b) => b.at - a.at);
-      return live
-        .slice(0, 1)
-        .map((r) => ({
-          factor_id: r.factor,
-          elevated_at: new Date(r.at),
-          principal_epoch: r.epoch,
-        }));
+      return live.slice(0, 1).map((r) => ({
+        factor_id: r.factor,
+        elevated_at: new Date(r.at),
+        principal_epoch: r.epoch,
+      }));
     }
     return [];
   };

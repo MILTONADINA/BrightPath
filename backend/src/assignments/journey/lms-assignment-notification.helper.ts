@@ -27,9 +27,7 @@ export interface LmsJourneyNotificationRequest {
 }
 
 export interface LmsJourneyNotificationAdapter {
-  send(
-    request: LmsJourneyNotificationRequest,
-  ): Promise<{
+  send(request: LmsJourneyNotificationRequest): Promise<{
     outcome: 'ACCEPTED' | 'DELIVERED' | 'FAILED';
     providerRef?: string;
   }>;

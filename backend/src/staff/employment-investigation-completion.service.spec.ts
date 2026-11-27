@@ -58,15 +58,13 @@ function build(opts: { complainant?: string; completion?: unknown } = {}) {
     employment_decisions: { findFirst: jest.fn().mockResolvedValue(null) },
     employment_investigation_completions: {
       findFirst: jest.fn().mockResolvedValue(opts.completion ?? null),
-      create: jest
-        .fn()
-        .mockImplementation(({ data }) =>
-          Promise.resolve({
-            id: 'completion-1',
-            completed_at: new Date(),
-            ...data,
-          }),
-        ),
+      create: jest.fn().mockImplementation(({ data }) =>
+        Promise.resolve({
+          id: 'completion-1',
+          completed_at: new Date(),
+          ...data,
+        }),
+      ),
     },
     employment_complaints: {
       findFirst: jest.fn().mockResolvedValue({

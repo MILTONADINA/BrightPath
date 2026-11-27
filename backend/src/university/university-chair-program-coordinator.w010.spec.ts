@@ -47,26 +47,22 @@ describe('BP-TERTIARY-UNIT-APPOINT-001', () => {
   const UNIT_V = t62.intent(6001);
   const ASSIGNMENT = t62.intent(6002);
   const reader = (valid: boolean): AssignmentReader62 => ({
-    currentAssignment: jest
-      .fn()
-      .mockResolvedValue(
-        valid
-          ? {
-              id: ASSIGNMENT,
-              effectiveFrom: new Date('2026-01-01'),
-              effectiveTo: null,
-            }
-          : null,
-      ),
+    currentAssignment: jest.fn().mockResolvedValue(
+      valid
+        ? {
+            id: ASSIGNMENT,
+            effectiveFrom: new Date('2026-01-01'),
+            effectiveTo: null,
+          }
+        : null,
+    ),
   });
   const policy = {
-    evaluate: jest
-      .fn()
-      .mockResolvedValue({
-        qualified: true,
-        conflictFree: true,
-        policyRef: 'office-policy-v2',
-      }),
+    evaluate: jest.fn().mockResolvedValue({
+      qualified: true,
+      conflictFree: true,
+      policyRef: 'office-policy-v2',
+    }),
   };
 
   it('BP-TERTIARY-UNIT-APPOINT-AC-001: An appointment is a fact that grants nothing and is rechecked', async () => {

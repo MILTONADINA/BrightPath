@@ -61,17 +61,15 @@ function setup(ports: Partial<AlumniJobsCommunityPorts> = {}) {
       findFirst: jest.fn().mockResolvedValue({ id: POSTING }),
     },
     alumni_job_destination_validations: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue([
-          {
-            id: VALIDATION,
-            host: 'jobs.example.org',
-            scheme: 'https',
-            reason: null,
-            validated_at: new Date('2026-11-01T00:00:00Z'),
-          },
-        ]),
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: VALIDATION,
+          host: 'jobs.example.org',
+          scheme: 'https',
+          reason: null,
+          validated_at: new Date('2026-11-01T00:00:00Z'),
+        },
+      ]),
     },
     alumni_job_moderation_decisions: {
       findMany: jest.fn().mockResolvedValue([]),
@@ -80,17 +78,15 @@ function setup(ports: Partial<AlumniJobsCommunityPorts> = {}) {
       groupBy: jest
         .fn()
         .mockResolvedValue([{ posting_id: POSTING, _count: { _all: 2 } }]),
-      findMany: jest
-        .fn()
-        .mockResolvedValue([
-          {
-            id: 'r1',
-            posting_id: POSTING,
-            reporter_user_id: REPORTER,
-            reason: 'Looks like phishing',
-            created_at: new Date('2026-11-05T00:00:00Z'),
-          },
-        ]),
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: 'r1',
+          posting_id: POSTING,
+          reporter_user_id: REPORTER,
+          reason: 'Looks like phishing',
+          created_at: new Date('2026-11-05T00:00:00Z'),
+        },
+      ]),
     },
   };
   const allPorts: AlumniJobsCommunityPorts = {

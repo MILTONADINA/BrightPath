@@ -56,11 +56,12 @@ function build() {
     },
   };
   const service = new SecurityVisitorEntriesService(prisma as never);
-  jest
-    .spyOn(service as never, 'view' as never)
-    .mockImplementation(((_a: unknown, e: { id: string }) => ({
-      viewed: e.id,
-    })) as never);
+  jest.spyOn(service as never, 'view' as never).mockImplementation(((
+    _a: unknown,
+    e: { id: string },
+  ) => ({
+    viewed: e.id,
+  })) as never);
   return { prisma, service };
 }
 

@@ -32,14 +32,12 @@ describe('AlumniChaptersService edges', () => {
       .mockResolvedValueOnce({ ...row, request_digest: digest })
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(row);
-    const create = jest
-      .fn()
-      .mockRejectedValue(
-        new Prisma.PrismaClientKnownRequestError('dup', {
-          code: 'P2002',
-          clientVersion: 'test',
-        }),
-      );
+    const create = jest.fn().mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
+    );
     const prisma = {
       alumni_chapters: { findFirst, create },
       $transaction: jest.fn(async (fn: (tx: unknown) => unknown) =>

@@ -67,14 +67,12 @@ describe('TranscriptRetrievalService', () => {
       transcript_download_capabilities: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
-      $transaction: jest
-        .fn()
-        .mockRejectedValue(
-          new Prisma.PrismaClientKnownRequestError('dup', {
-            code: 'P2002',
-            clientVersion: 't',
-          }),
-        ),
+      $transaction: jest.fn().mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('dup', {
+          code: 'P2002',
+          clientVersion: 't',
+        }),
+      ),
     };
     const service = new TranscriptRetrievalService(
       prisma as never,

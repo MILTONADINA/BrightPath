@@ -66,13 +66,11 @@ describe('runPolicyIntent race', () => {
     const prisma = {
       $transaction: jest.fn().mockRejectedValue(p2002),
       recruitment_policy_intents: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            operation: intent.operation,
-            digest,
-            policy_id: row.id,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          operation: intent.operation,
+          digest,
+          policy_id: row.id,
+        }),
       },
       recruitment_policy_versions: {
         findFirst: jest.fn().mockResolvedValue(row),

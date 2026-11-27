@@ -52,15 +52,13 @@ function makePrisma() {
     },
     release_receipts: {
       findFirst: jest.fn().mockResolvedValue(null),
-      create: jest
-        .fn()
-        .mockImplementation(({ data }) =>
-          Promise.resolve({
-            ...data,
-            receipt_id: 'receipt-1',
-            committed_at: new Date(),
-          }),
-        ),
+      create: jest.fn().mockImplementation(({ data }) =>
+        Promise.resolve({
+          ...data,
+          receipt_id: 'receipt-1',
+          committed_at: new Date(),
+        }),
+      ),
     },
     $transaction: jest.fn(),
   };
@@ -270,11 +268,9 @@ describe('US-15.6 release activation transitions', () => {
       evaluate: jest.fn().mockResolvedValue({ ready: true, notReady: [] }),
     };
     const partial = {
-      revalidate: jest
-        .fn()
-        .mockResolvedValue({
-          passed: ['DEPENDENCY', 'AUTHORITY', 'CONFIGURATION'],
-        }),
+      revalidate: jest.fn().mockResolvedValue({
+        passed: ['DEPENDENCY', 'AUTHORITY', 'CONFIGURATION'],
+      }),
     };
     await expect(
       service(prisma, okVerifier(), ready, partial).transition(

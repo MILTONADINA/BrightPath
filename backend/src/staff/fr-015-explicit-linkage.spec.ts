@@ -79,32 +79,30 @@ function makeStore() {
             ) ?? null,
           ),
         ),
-      findMany: jest
-        .fn()
-        .mockImplementation(
-          ({
-            where,
-            take,
-          }: {
-            where: {
-              tenant_id: string;
-              AND: Array<Record<string, unknown>>;
-              id?: { gt: string };
-            };
-            take: number;
-          }) =>
-            Promise.resolve(
-              linkages
-                .filter(
-                  (l) =>
-                    l.tenant_id === where.tenant_id &&
-                    matchesOrg(l, where.AND) &&
-                    (!where.id || l.id > where.id.gt),
-                )
-                .sort((a, b) => (a.id < b.id ? -1 : 1))
-                .slice(0, take),
-            ),
-        ),
+      findMany: jest.fn().mockImplementation(
+        ({
+          where,
+          take,
+        }: {
+          where: {
+            tenant_id: string;
+            AND: Array<Record<string, unknown>>;
+            id?: { gt: string };
+          };
+          take: number;
+        }) =>
+          Promise.resolve(
+            linkages
+              .filter(
+                (l) =>
+                  l.tenant_id === where.tenant_id &&
+                  matchesOrg(l, where.AND) &&
+                  (!where.id || l.id > where.id.gt),
+              )
+              .sort((a, b) => (a.id < b.id ? -1 : 1))
+              .slice(0, take),
+          ),
+      ),
       create: jest.fn().mockImplementation(({ data }: { data: Row }) => {
         const row = {
           id: `00000000-0000-4000-8000-00000000010${linkages.length}`,

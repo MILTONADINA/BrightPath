@@ -1,11 +1,9 @@
 const poolEnd = jest.fn().mockResolvedValue(undefined);
-const poolCtor = jest
-  .fn()
-  .mockImplementation((opts: unknown) => ({
-    opts,
-    end: poolEnd,
-    query: jest.fn(),
-  }));
+const poolCtor = jest.fn().mockImplementation((opts: unknown) => ({
+  opts,
+  end: poolEnd,
+  query: jest.fn(),
+}));
 const disconnect = jest.fn().mockResolvedValue(undefined);
 const prismaCtor = jest
   .fn()

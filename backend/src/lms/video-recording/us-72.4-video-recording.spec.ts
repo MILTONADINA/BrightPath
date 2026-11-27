@@ -65,13 +65,11 @@ function world(grant: typeof GRANT | null) {
   const audits: string[] = [];
   const prisma: any = {
     lms_lessons: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: LESSON,
-          organization_id: SCHOOL,
-          scheduling_teacher_id: HOST,
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: LESSON,
+        organization_id: SCHOOL,
+        scheduling_teacher_id: HOST,
+      }),
     },
     lms_recording_authorizations: {
       findFirst: jest.fn(() => Promise.resolve(state.grant)),

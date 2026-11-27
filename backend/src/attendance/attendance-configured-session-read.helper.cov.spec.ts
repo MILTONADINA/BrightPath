@@ -41,13 +41,11 @@ describe('configured session read edges', () => {
   it('refuses a profile that belongs to another tenant', async () => {
     const prisma = {
       profiles: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({
-            tenant_id: 'other',
-            organization_id: ORG,
-            school_id: null,
-          }),
+        findUnique: jest.fn().mockResolvedValue({
+          tenant_id: 'other',
+          organization_id: ORG,
+          school_id: null,
+        }),
       },
     };
     await expect(

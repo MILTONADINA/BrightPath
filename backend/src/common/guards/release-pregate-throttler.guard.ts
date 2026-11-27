@@ -48,14 +48,12 @@ export class ReleasePreGateThrottlerGuard implements CanActivate {
       !isReleaseRestrictedRuntime(process.env)
     )
       return true;
-    const req = context
-      .switchToHttp()
-      .getRequest<{
-        method?: string;
-        path?: string;
-        url?: string;
-        ip?: string;
-      }>();
+    const req = context.switchToHttp().getRequest<{
+      method?: string;
+      path?: string;
+      url?: string;
+      ip?: string;
+    }>();
     const path = req.path ?? req.url?.split('?')[0];
     if (req.method === 'GET' && path && HEALTH_PATHS.has(path)) return true;
     let record;

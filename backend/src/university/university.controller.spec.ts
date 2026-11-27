@@ -2023,13 +2023,11 @@ function departmentHarness62(departmentLeaf: string) {
       }),
   );
   const rules = {
-    currentRule: jest
-      .fn()
-      .mockResolvedValue({
-        model: 'flat',
-        allowDepartmentNesting: false,
-        ruleRef: 'rule-flat-v1',
-      }),
+    currentRule: jest.fn().mockResolvedValue({
+      model: 'flat',
+      allowDepartmentNesting: false,
+      ruleRef: 'rule-flat-v1',
+    }),
   };
   const service = new DepartmentVersions62(
     prisma as unknown as Prisma62,

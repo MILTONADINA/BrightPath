@@ -121,14 +121,12 @@ describe('FR-007 TVET certification claims come only from the bound rule decisio
     });
     const prisma = {
       competency_assessments: { findFirst },
-      $transaction: jest
-        .fn()
-        .mockRejectedValue(
-          new Prisma.PrismaClientKnownRequestError('unique', {
-            code: 'P2002',
-            clientVersion: 'spec',
-          }),
-        ),
+      $transaction: jest.fn().mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('unique', {
+          code: 'P2002',
+          clientVersion: 'spec',
+        }),
+      ),
     };
     const service = new TvetCertificationDecisionService(
       prisma as unknown as PrismaService,

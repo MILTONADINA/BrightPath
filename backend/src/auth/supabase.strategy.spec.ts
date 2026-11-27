@@ -39,13 +39,11 @@ describe('SupabaseStrategy', () => {
     },
     organizations: { findFirst: jest.fn().mockResolvedValue(null) },
     public_users: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          status: 'active',
-          deleted_at: null,
-          tenant_id: 'tenant-1',
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        status: 'active',
+        deleted_at: null,
+        tenant_id: 'tenant-1',
+      }),
     },
     user_sessions: {
       findMany: jest.fn().mockResolvedValue([]),

@@ -45,13 +45,11 @@ function setup(opts: { logoutStatus: number; passwordStatus?: number }) {
     grant: jest.fn().mockResolvedValue(undefined),
   } as unknown as BffMfaCustody & { grant: jest.Mock };
   const validator: MfaTokenValidator = {
-    validateProviderAccessToken: jest
-      .fn()
-      .mockResolvedValue({
-        userId: USER,
-        sessionId: 'provider-session',
-        tenant_id: null,
-      }),
+    validateProviderAccessToken: jest.fn().mockResolvedValue({
+      userId: USER,
+      sessionId: 'provider-session',
+      tenant_id: null,
+    }),
   } as never;
   const transport = jest.fn(async (url: string) => {
     const path = url.slice(`${ORIGIN}/auth/v1`.length);

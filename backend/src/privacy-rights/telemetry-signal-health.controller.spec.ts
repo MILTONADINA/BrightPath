@@ -13,19 +13,17 @@ describe('TelemetrySignalHealthController', () => {
       state: 'UNKNOWN' as const,
       reason: 'SIGNAL_MISSING' as const,
     };
-    const snapshot = jest
-      .fn()
-      .mockReturnValue([
-        {
-          signal: 's1',
-          journey: 'j',
-          inventory: 'INCOMPLETE',
-          missingFields,
-          health,
-          slo,
-          extra: 'dropped',
-        },
-      ]);
+    const snapshot = jest.fn().mockReturnValue([
+      {
+        signal: 's1',
+        journey: 'j',
+        inventory: 'INCOMPLETE',
+        missingFields,
+        health,
+        slo,
+        extra: 'dropped',
+      },
+    ]);
     const before = Date.now();
     const out = new TelemetrySignalHealthController({
       snapshot,

@@ -127,14 +127,12 @@ describe('FR-019 registration preparation is not registration', () => {
   it('an uploaded certificate or elapsed placement dates stay unverified, even if a verifier says otherwise', async () => {
     const verifier = {
       ...new NoRegistrationPreparationAuthority(),
-      verify: jest
-        .fn()
-        .mockResolvedValue({
-          state: 'verified',
-          sourceRef: 's',
-          verifiedAt: NOW,
-          expiresAt: null,
-        }),
+      verify: jest.fn().mockResolvedValue({
+        state: 'verified',
+        sourceRef: 's',
+        verifiedAt: NOW,
+        expiresAt: null,
+      }),
     };
     for (const source of ['uploaded_document', 'placement_dates'])
       expect(
@@ -154,14 +152,12 @@ describe('FR-019 registration preparation is not registration', () => {
 
   it('a verified institution record past its expiry is expired; a verification without provenance is unverified', async () => {
     const expired = {
-      verify: jest
-        .fn()
-        .mockResolvedValue({
-          state: 'verified',
-          sourceRef: 's',
-          verifiedAt: NOW,
-          expiresAt: new Date('2026-01-01'),
-        }),
+      verify: jest.fn().mockResolvedValue({
+        state: 'verified',
+        sourceRef: 's',
+        verifiedAt: NOW,
+        expiresAt: new Date('2026-01-01'),
+      }),
     };
     expect(
       (
@@ -176,14 +172,12 @@ describe('FR-019 registration preparation is not registration', () => {
       ).state,
     ).toBe('expired');
     const noSource = {
-      verify: jest
-        .fn()
-        .mockResolvedValue({
-          state: 'verified',
-          sourceRef: null,
-          verifiedAt: null,
-          expiresAt: null,
-        }),
+      verify: jest.fn().mockResolvedValue({
+        state: 'verified',
+        sourceRef: null,
+        verifiedAt: null,
+        expiresAt: null,
+      }),
     };
     expect(
       (

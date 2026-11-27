@@ -38,16 +38,14 @@ describe('FR-037 resource versions', () => {
   };
 
   it('records one version in the caller school with safety stored as a claim, not a certificate', async () => {
-    const create = jest
-      .fn()
-      .mockImplementation(({ data }) =>
-        Promise.resolve({
-          ...data,
-          id: 'r1',
-          effective_from: data.effective_from,
-          published_at: new Date(),
-        }),
-      );
+    const create = jest.fn().mockImplementation(({ data }) =>
+      Promise.resolve({
+        ...data,
+        id: 'r1',
+        effective_from: data.effective_from,
+        published_at: new Date(),
+      }),
+    );
     const prisma = prismaDouble({
       academic_resource_versions: {
         findFirst: jest.fn().mockResolvedValue(null),

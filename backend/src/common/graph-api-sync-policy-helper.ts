@@ -718,9 +718,7 @@ export function typedBatchResults(
  * BEFORE any effect; without a change the send may proceed to its own checks
  * (this verdict grants nothing).
  */
-export function changedAuthorityGate(
-  reason: ChangedAuthorityReason | null,
-):
+export function changedAuthorityGate(reason: ChangedAuthorityReason | null):
   | {
       status: SyncBatchItemStatus;
       effectAllowed: false;

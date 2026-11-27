@@ -174,13 +174,11 @@ describe('FR-020 provider timeout', () => {
       .spyOn(reservationHelper, 'persistStripeRefundOperationResult')
       .mockRejectedValue(new Error('connection reset'));
     const provider = {
-      issue: jest
-        .fn()
-        .mockResolvedValue({
-          success: true,
-          refund_id: 're_1',
-          status: 'completed',
-        }),
+      issue: jest.fn().mockResolvedValue({
+        success: true,
+        refund_id: 're_1',
+        status: 'completed',
+      }),
     };
     expect(classifyRefundOutcome(await run(provider))).toBe('indeterminate');
   });

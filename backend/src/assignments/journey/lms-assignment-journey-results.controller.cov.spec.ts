@@ -4,12 +4,10 @@ const req = { user: { sub: 'grader-1', tenant_id: 'tenant-test-1' } };
 
 describe('LmsAssignmentJourneyResultsController', () => {
   const results = {
-    record: jest
-      .fn()
-      .mockResolvedValue({
-        replayed: false,
-        body: { resultId: 'r1', resultVersion: 1, state: 'SAVED' },
-      }),
+    record: jest.fn().mockResolvedValue({
+      replayed: false,
+      body: { resultId: 'r1', resultVersion: 1, state: 'SAVED' },
+    }),
     history: jest.fn().mockResolvedValue({ items: [{ resultVersion: 1 }] }),
   };
   const graderList = { list: jest.fn().mockResolvedValue({ items: [] }) };

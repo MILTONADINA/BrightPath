@@ -78,12 +78,10 @@ describe('graph-alumni-contribution-model D3 contract', () => {
     };
     const prisma = {
       alumni: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: ALUMNUS,
-            students: { organization_id: ORG },
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: ALUMNUS,
+          students: { organization_id: ORG },
+        }),
       },
       alumni_contribution_families: {
         findFirst: jest.fn().mockResolvedValue(null),

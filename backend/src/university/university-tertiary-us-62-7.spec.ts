@@ -164,13 +164,11 @@ describe('US-62.7 faculty and department structure as immutable versions', () =>
       Promise.resolve({ ...created, ...data }),
     );
     const rules = {
-      currentRule: jest
-        .fn()
-        .mockResolvedValue({
-          model: 'flat',
-          allowDepartmentNesting: false,
-          ruleRef: 'r1',
-        }),
+      currentRule: jest.fn().mockResolvedValue({
+        model: 'flat',
+        allowDepartmentNesting: false,
+        ruleRef: 'r1',
+      }),
     };
     const service = new UniversityDepartmentVersionsService(
       prisma as unknown as PrismaService,

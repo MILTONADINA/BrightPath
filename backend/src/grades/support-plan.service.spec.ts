@@ -28,13 +28,11 @@ function setup() {
   const tx = {
     students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }) },
     support_plans: {
-      create: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'p1',
-          student_id: 'stu-1',
-          plan_body: 'plan',
-        }),
+      create: jest.fn().mockResolvedValue({
+        id: 'p1',
+        student_id: 'stu-1',
+        plan_body: 'plan',
+      }),
     },
   };
   const prisma = {

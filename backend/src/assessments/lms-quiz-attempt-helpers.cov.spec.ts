@@ -173,13 +173,11 @@ describe('allocateAttemptTx', () => {
     };
     const mkTx = (over: Record<string, unknown> = {}) => ({
       lms_quiz_policy_versions: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            attempts_allowed: 1,
-            duration_seconds: 60,
-            closes_at: null,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          attempts_allowed: 1,
+          duration_seconds: 60,
+          closes_at: null,
+        }),
       },
       lms_quiz_attempts: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -241,11 +239,9 @@ describe('saveAnswerTx', () => {
   const mkPrisma = (over: Record<string, unknown> = {}) => ({
     lms_answer_entries: { findFirst: jest.fn().mockResolvedValue(null) },
     lms_quiz_versions: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          question_order: [{ question_id: 'qq', question_version: 2 }],
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        question_order: [{ question_id: 'qq', question_version: 2 }],
+      }),
     },
     lms_questions: { findFirst: jest.fn() },
     $transaction: jest.fn(),
@@ -353,14 +349,12 @@ describe('saveAnswerTx', () => {
     const prisma = ready();
     const tx = {
       lms_answer_entries: {
-        create: jest
-          .fn()
-          .mockResolvedValue({
-            question_version: 2,
-            sequence_no: 1,
-            state: 'SAVED',
-            created_at: new Date('2026-01-01T00:00:00Z'),
-          }),
+        create: jest.fn().mockResolvedValue({
+          question_version: 2,
+          sequence_no: 1,
+          state: 'SAVED',
+          created_at: new Date('2026-01-01T00:00:00Z'),
+        }),
       },
       lms_quiz_attempts: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),

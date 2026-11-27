@@ -216,13 +216,11 @@ describe('dispatch by family', () => {
         relationshipFacts: jest
           .fn()
           .mockResolvedValue({ status: 'current', alumnus_id: 'alum-1' }),
-        engagementAggregate: jest
-          .fn()
-          .mockResolvedValue({
-            status: 'verified',
-            alumnus_id: 'alum-1',
-            kind: 'mentoring',
-          }),
+        engagementAggregate: jest.fn().mockResolvedValue({
+          status: 'verified',
+          alumnus_id: 'alum-1',
+          kind: 'mentoring',
+        }),
         schoolCalendar: jest.fn(),
       },
     };

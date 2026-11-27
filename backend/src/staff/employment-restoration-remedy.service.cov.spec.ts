@@ -21,14 +21,12 @@ const remedy = {
 function build() {
   const tx: any = {
     employment_restorations: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'res-1',
-          appeal_id: 'ap-1',
-          staff_id: 'staff-1',
-          organization_id: ORG,
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'res-1',
+        appeal_id: 'ap-1',
+        staff_id: 'staff-1',
+        organization_id: ORG,
+      }),
     },
     employment_appeals: {
       findFirst: jest.fn().mockResolvedValue({ decided_by: 'decider-1' }),

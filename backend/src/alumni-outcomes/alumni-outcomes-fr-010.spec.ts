@@ -85,13 +85,11 @@ describe('FR-010 versioned per-regulator schemas', () => {
   it('a correction appends a retained receipt and never edits the submission', async () => {
     const tx = {
       alumni_regulator_correction_receipts: {
-        create: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'r-1',
-            submission_id: 's-1',
-            receipt_ref: 'RCPT',
-          }),
+        create: jest.fn().mockResolvedValue({
+          id: 'r-1',
+          submission_id: 's-1',
+          receipt_ref: 'RCPT',
+        }),
       },
       alumni_regulator_submissions: {
         update: jest.fn(),

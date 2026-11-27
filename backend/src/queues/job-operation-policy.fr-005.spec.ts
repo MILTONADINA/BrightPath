@@ -44,18 +44,16 @@ describe('FR-005 operation-specific retry and reconciliation', () => {
   it('FR-005 an indeterminate effect without a reconciler stays for manual reconcile', async () => {
     const prisma = {
       job_queue: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            {
-              id: 'j1',
-              queue: 'email',
-              tenant_id: 't1',
-              effect_id: 'e1',
-              attempts: 1,
-              max_attempts: 3,
-            },
-          ]),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'j1',
+            queue: 'email',
+            tenant_id: 't1',
+            effect_id: 'e1',
+            attempts: 1,
+            max_attempts: 3,
+          },
+        ]),
         updateMany: jest.fn(),
       },
     };

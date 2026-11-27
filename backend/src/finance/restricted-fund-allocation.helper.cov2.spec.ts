@@ -51,13 +51,11 @@ function mk(over: Record<string, unknown> = {}) {
   const prisma: Record<string, unknown> = {
     $queryRaw: jest.fn().mockResolvedValue([{ id: PAY }]),
     payments: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          amount: new Prisma.Decimal('10000.00'),
-          currency: 'KES',
-          status: 'completed',
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        amount: new Prisma.Decimal('10000.00'),
+        currency: 'KES',
+        status: 'completed',
+      }),
     },
     alumni_contribution_families: {
       findFirst: jest.fn().mockResolvedValue({ id: 'fam-1' }),
@@ -65,15 +63,13 @@ function mk(over: Record<string, unknown> = {}) {
     refunds: { findMany: jest.fn().mockResolvedValue([]) },
     payment_reversals: { findMany: jest.fn().mockResolvedValue([]) },
     restricted_funds: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'fund-1',
-          status: 'ACTIVE',
-          currency: 'KES',
-          purpose_ref: 'purpose-a',
-          version: 1,
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'fund-1',
+        status: 'ACTIVE',
+        currency: 'KES',
+        purpose_ref: 'purpose-a',
+        version: 1,
+      }),
     },
     alumni_fund_allocations: alloc,
     ...over,
@@ -169,16 +165,14 @@ describe('correctFundAllocation edges', () => {
 
   it('replays a stored correction for the same intent', async () => {
     const m = mk();
-    m.alloc.findFirst
-      .mockResolvedValueOnce(stored())
-      .mockResolvedValueOnce(
-        stored({
-          id: 'corr-1',
-          corrects_id: 'alloc-1',
-          amount_minor: -100n,
-          request_digest: requestDigest({ allocationId: 'alloc-1', ...corr }),
-        }),
-      );
+    m.alloc.findFirst.mockResolvedValueOnce(stored()).mockResolvedValueOnce(
+      stored({
+        id: 'corr-1',
+        corrects_id: 'alloc-1',
+        amount_minor: -100n,
+        request_digest: requestDigest({ allocationId: 'alloc-1', ...corr }),
+      }),
+    );
     await expect(
       correctFundAllocation(
         m.deps,

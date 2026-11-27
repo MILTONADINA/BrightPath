@@ -162,13 +162,11 @@ describe('GradesAcademicReportsController', () => {
           .mockResolvedValue({ version_no: 1, treatments: RULE }),
       },
       grading_scale_versions: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'scale-1',
-            version_no: 1,
-            spec: SCALE_SPEC,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'scale-1',
+          version_no: 1,
+          spec: SCALE_SPEC,
+        }),
       },
       student_course_enrollments: {
         findMany: jest.fn(async () => source),

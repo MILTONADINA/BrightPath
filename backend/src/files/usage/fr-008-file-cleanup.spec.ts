@@ -55,16 +55,14 @@ function setup(o: Opts = {}) {
       return Promise.resolve({ count: isFinal ? (o.finalClaimCount ?? 1) : 1 });
     });
   const tx = {
-    $queryRaw: jest
-      .fn()
-      .mockResolvedValue([
-        {
-          state: o.lockedState ?? 'EXPIRED',
-          checksum: SUM,
-          server_path: PATH,
-          legal_hold: o.legalHoldFlag ?? false,
-        },
-      ]),
+    $queryRaw: jest.fn().mockResolvedValue([
+      {
+        state: o.lockedState ?? 'EXPIRED',
+        checksum: SUM,
+        server_path: PATH,
+        legal_hold: o.legalHoldFlag ?? false,
+      },
+    ]),
     evidence_holds: {
       findFirst: jest.fn().mockResolvedValue(o.hold ? { id: 'h' } : null),
     },
@@ -101,14 +99,12 @@ function setup(o: Opts = {}) {
   };
   let listed = true;
   const bucket = {
-    list: jest
-      .fn()
-      .mockImplementation(() =>
-        Promise.resolve({
-          data: listed ? [{ name: OBJECT }] : [],
-          error: null,
-        }),
-      ),
+    list: jest.fn().mockImplementation(() =>
+      Promise.resolve({
+        data: listed ? [{ name: OBJECT }] : [],
+        error: null,
+      }),
+    ),
     remove: jest.fn().mockImplementation(() => {
       if (o.removeThrows) return Promise.reject(new Error('socket hang up'));
       if (o.removeError) return Promise.resolve({ error: { message: 'boom' } });

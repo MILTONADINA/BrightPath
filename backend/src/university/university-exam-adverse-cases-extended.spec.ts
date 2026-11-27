@@ -249,12 +249,10 @@ describe('FR-022 US-87.13 adverse cases', () => {
         create: jest.fn(),
       },
       university_exam_invigilator_policies: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            policy_version: 2,
-            acknowledgment_required: true,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          policy_version: 2,
+          acknowledgment_required: true,
+        }),
       },
       university_exam_invigilator_acknowledgments: {
         findFirst: jest.fn().mockResolvedValue(null),

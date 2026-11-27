@@ -254,17 +254,15 @@ describe('SecurityOperationsIncidentsHelper guarded branches', () => {
 
   it('setItem: a replayed key returns the current view without writing', async () => {
     const { prisma, helper } = build();
-    jest
-      .spyOn(helper as never, 'authorize' as never)
-      .mockResolvedValue(
-        row({
-          harm: 'UNCERTAIN',
-          clock_origin_at: new Date(),
-          reported_by: 'u',
-          created_at: new Date(),
-          updated_at: new Date(),
-        }) as never,
-      );
+    jest.spyOn(helper as never, 'authorize' as never).mockResolvedValue(
+      row({
+        harm: 'UNCERTAIN',
+        clock_origin_at: new Date(),
+        reported_by: 'u',
+        created_at: new Date(),
+        updated_at: new Date(),
+      }) as never,
+    );
     const dto = { baseVersion: 2, item: 'notify', status: 'DONE' } as never;
     prisma.privacy_incident_events.findFirst.mockResolvedValue({
       request_digest: digestOf(dto),

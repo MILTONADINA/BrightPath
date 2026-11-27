@@ -35,16 +35,14 @@ function row(over: Record<string, unknown> = {}) {
 
 describe('RecruitmentRequisitionReadsService', () => {
   it('lists a school-scoped page and projects null money and dates', async () => {
-    const findMany = jest
-      .fn()
-      .mockResolvedValue([
-        row(),
-        row({
-          id: 'req-2',
-          published_at: new Date('2026-11-01T00:00:00.000Z'),
-          compensation_min: new Prisma.Decimal('1'),
-        }),
-      ]);
+    const findMany = jest.fn().mockResolvedValue([
+      row(),
+      row({
+        id: 'req-2',
+        published_at: new Date('2026-11-01T00:00:00.000Z'),
+        compensation_min: new Prisma.Decimal('1'),
+      }),
+    ]);
     const service = new RecruitmentRequisitionReadsService({
       recruitment_requisitions: { findMany },
     } as never);

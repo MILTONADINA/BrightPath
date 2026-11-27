@@ -22,26 +22,22 @@ const UNIT_V = intent(6001);
 const ASSIGNMENT = intent(6002);
 
 const assignments = (valid: boolean): StaffLeafAssignmentReader => ({
-  currentAssignment: jest
-    .fn()
-    .mockResolvedValue(
-      valid
-        ? {
-            id: ASSIGNMENT,
-            effectiveFrom: new Date('2026-01-01'),
-            effectiveTo: null,
-          }
-        : null,
-    ),
+  currentAssignment: jest.fn().mockResolvedValue(
+    valid
+      ? {
+          id: ASSIGNMENT,
+          effectiveFrom: new Date('2026-01-01'),
+          effectiveTo: null,
+        }
+      : null,
+  ),
 });
 const qualifiedPolicy = {
-  evaluate: jest
-    .fn()
-    .mockResolvedValue({
-      qualified: true,
-      conflictFree: true,
-      policyRef: 'office-policy-v2',
-    }),
+  evaluate: jest.fn().mockResolvedValue({
+    qualified: true,
+    conflictFree: true,
+    policyRef: 'office-policy-v2',
+  }),
 };
 
 const dto = (overrides = {}) => ({

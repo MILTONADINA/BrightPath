@@ -172,28 +172,24 @@ describe('GradesAcademicStandingController', () => {
       gpa_projections: makeTable(projections),
       gpa_rule_versions: { findFirst: jest.fn().mockResolvedValue(ruleRow) },
       grading_scale_versions: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'scale-1',
-            version_no: 1,
-            spec: SCALE_SPEC,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'scale-1',
+          version_no: 1,
+          spec: SCALE_SPEC,
+        }),
       },
       student_course_enrollments: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            course('r1', 'F', 3, {
-              course_id: 'MATH',
-              enrollment_date: '2025-01-01',
-            }),
-            course('r2', 'A', 3, {
-              course_id: 'MATH',
-              enrollment_date: '2025-09-01',
-            }),
-            course('w1', 'B', 3, { status: 'withdrawn' }),
-          ]),
+        findMany: jest.fn().mockResolvedValue([
+          course('r1', 'F', 3, {
+            course_id: 'MATH',
+            enrollment_date: '2025-01-01',
+          }),
+          course('r2', 'A', 3, {
+            course_id: 'MATH',
+            enrollment_date: '2025-09-01',
+          }),
+          course('w1', 'B', 3, { status: 'withdrawn' }),
+        ]),
       },
     };
     prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) =>

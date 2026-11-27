@@ -694,12 +694,10 @@ describe('AssignmentSubmissionsService', () => {
 
     it('carries the base score forward into a new RETURN version', async () => {
       (prisma as unknown as Record<string, unknown>).assignment_results = {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            score: new Prisma.Decimal('12'),
-            feedback: 'old',
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          score: new Prisma.Decimal('12'),
+          feedback: 'old',
+        }),
       };
       results.record.mockResolvedValue({
         replayed: false,
@@ -797,13 +795,11 @@ describe('BP-BLUEPRINT-0655-001', () => {
     withAssignment(prisma);
     withStaffAssignment(prisma);
     prisma.assignment_submissions = {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'sub-1',
-          assignment_id: ASSIGNMENT,
-          student_id: STUDENT,
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'sub-1',
+        assignment_id: ASSIGNMENT,
+        student_id: STUDENT,
+      }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     };
     // DC-1: a feature 65 attempt bound to policy version 1 (maximum 20).

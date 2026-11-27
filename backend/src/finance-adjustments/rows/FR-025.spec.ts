@@ -181,17 +181,15 @@ describe('FR-025 legacy fee reminders need an approved reminder policy before an
   });
 
   it('a new rule is disabled unless the creator explicitly enables it', async () => {
-    const create = jest
-      .fn()
-      .mockImplementation(({ data }) =>
-        Promise.resolve({
-          id: 'r',
-          created_at: null,
-          days_before_due: null,
-          days_after_due: null,
-          ...data,
-        }),
-      );
+    const create = jest.fn().mockImplementation(({ data }) =>
+      Promise.resolve({
+        id: 'r',
+        created_at: null,
+        days_before_due: null,
+        days_after_due: null,
+        ...data,
+      }),
+    );
     const prisma = {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),

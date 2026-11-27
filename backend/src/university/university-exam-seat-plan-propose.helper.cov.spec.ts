@@ -23,14 +23,12 @@ describe('proposeSeatPlanTx', () => {
   it('refuses a slot that is not published', async () => {
     const tx = {
       university_exam_timetable: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'slot-1',
-            published_at: null,
-            exam_venue_id: 'v',
-            exam_period_id: 'p',
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'slot-1',
+          published_at: null,
+          exam_venue_id: 'v',
+          exam_period_id: 'p',
+        }),
       },
     };
     await expect(proposeSeatPlanTx(tx as never, args)).rejects.toBeInstanceOf(

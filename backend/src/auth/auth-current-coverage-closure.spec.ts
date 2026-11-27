@@ -67,13 +67,11 @@ describe('auth current canonical coverage closure', () => {
         user_roles: { findMany: jest.fn().mockResolvedValue([]) },
         organizations: { findFirst: jest.fn().mockResolvedValue(null) },
         public_users: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValue({
-              status: 'active',
-              deleted_at: null,
-              tenant_id: 'tenant-a',
-            }),
+          findFirst: jest.fn().mockResolvedValue({
+            status: 'active',
+            deleted_at: null,
+            tenant_id: 'tenant-a',
+          }),
         },
         access_grants: { findMany: jest.fn().mockResolvedValue([]) },
         access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },

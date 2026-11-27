@@ -45,13 +45,11 @@ function setup() {
   withAssignment(prisma);
   withStaffAssignment(prisma);
   prisma.assignment_submissions = {
-    findFirst: jest
-      .fn()
-      .mockResolvedValue({
-        id: 'sub-1',
-        assignment_id: ASSIGNMENT,
-        student_id: STUDENT,
-      }),
+    findFirst: jest.fn().mockResolvedValue({
+      id: 'sub-1',
+      assignment_id: ASSIGNMENT,
+      student_id: STUDENT,
+    }),
     updateMany: jest.fn().mockResolvedValue({ count: 1 }),
   };
   // DC-1: the committed attempt is feature 65's row, bound to a policy version (max 20).

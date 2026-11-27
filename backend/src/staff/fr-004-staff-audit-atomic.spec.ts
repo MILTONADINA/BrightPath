@@ -102,13 +102,11 @@ describe('FR-004 staff audit facts are atomic and opaque', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       staff: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'staff-1',
-            user_id: null,
-            organization_id: 'org-1',
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'staff-1',
+          user_id: null,
+          organization_id: 'org-1',
+        }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       classes: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },

@@ -121,18 +121,14 @@ function inviteSupabase() {
   return {
     auth: {
       admin: {
-        inviteUserByEmail: jest
-          .fn()
-          .mockResolvedValue({
-            data: { user: { id: 'hired-1' } },
-            error: null,
-          }),
-        listUsers: jest
-          .fn()
-          .mockResolvedValue({
-            data: { users: [], nextPage: null },
-            error: null,
-          }),
+        inviteUserByEmail: jest.fn().mockResolvedValue({
+          data: { user: { id: 'hired-1' } },
+          error: null,
+        }),
+        listUsers: jest.fn().mockResolvedValue({
+          data: { users: [], nextPage: null },
+          error: null,
+        }),
         deleteUser: jest
           .fn()
           .mockResolvedValue({ data: { user: null }, error: null }),

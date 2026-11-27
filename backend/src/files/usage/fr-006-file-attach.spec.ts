@@ -67,28 +67,24 @@ function setup(opts: {
   prior?: Record<string, unknown> | null;
 }) {
   const tx = {
-    $queryRaw: jest
-      .fn()
-      .mockResolvedValue([
-        {
-          state: opts.lockedState ?? 'USABLE',
-          checksum: 'a'.repeat(64),
-          server_path: 'x',
-          legal_hold: false,
-        },
-      ]),
+    $queryRaw: jest.fn().mockResolvedValue([
+      {
+        state: opts.lockedState ?? 'USABLE',
+        checksum: 'a'.repeat(64),
+        server_path: 'x',
+        legal_hold: false,
+      },
+    ]),
     file_attachments: {
       findFirst: jest.fn().mockResolvedValue(opts.existingLink ?? null),
-      create: jest
-        .fn()
-        .mockImplementation(({ data }) =>
-          Promise.resolve({
-            id: 'att-1',
-            revoked_at: null,
-            created_at: new Date(0),
-            ...data,
-          }),
-        ),
+      create: jest.fn().mockImplementation(({ data }) =>
+        Promise.resolve({
+          id: 'att-1',
+          revoked_at: null,
+          created_at: new Date(0),
+          ...data,
+        }),
+      ),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };

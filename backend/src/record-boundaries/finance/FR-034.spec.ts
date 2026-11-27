@@ -118,13 +118,11 @@ function mockTx() {
   return {
     statement_receipts: {
       findFirst: jest.fn().mockResolvedValue(null),
-      create: jest
-        .fn()
-        .mockImplementation(({ data }) => ({
-          ...receiptRow(),
-          ...data,
-          id: 'new-receipt',
-        })),
+      create: jest.fn().mockImplementation(({ data }) => ({
+        ...receiptRow(),
+        ...data,
+        id: 'new-receipt',
+      })),
     },
     statement_receipt_deliveries: {
       findFirst: jest.fn().mockResolvedValue(null),

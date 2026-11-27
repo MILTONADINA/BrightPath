@@ -56,13 +56,11 @@ describe('runOfferIntent race', () => {
     const prisma = {
       $transaction: jest.fn().mockRejectedValue(p2002),
       recruitment_offer_operation_intents: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            operation: intent.operation,
-            digest,
-            offer_id: 'off-1',
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          operation: intent.operation,
+          digest,
+          offer_id: 'off-1',
+        }),
       },
     };
     await expect(

@@ -32,13 +32,11 @@ const dto = {
 function build() {
   const tx: any = {
     employment_complaints: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'case-1',
-          organization_id: ORG,
-          complainant_staff_id: 's-c',
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'case-1',
+        organization_id: ORG,
+        complainant_staff_id: 's-c',
+      }),
     },
     employment_case_roles: {
       findFirst: jest.fn().mockResolvedValue(null),

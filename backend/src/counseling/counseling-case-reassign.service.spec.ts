@@ -137,12 +137,10 @@ describe('CounselingCaseReassignService', () => {
 
   it('refuses a stale base or a missing current assignment', async () => {
     assignments.findFirst.mockReset();
-    assignments.findFirst
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        id: 'cur',
-        professional_principal_id: 'someone-else',
-      });
+    assignments.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      id: 'cur',
+      professional_principal_id: 'someone-else',
+    });
     await expect(service.reassign(actor, 'case-1', dto)).rejects.toMatchObject({
       message: versionConflict().message,
     });

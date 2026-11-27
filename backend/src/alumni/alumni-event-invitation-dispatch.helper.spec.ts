@@ -142,14 +142,12 @@ describe('dispatchEventInvitations refusals', () => {
 
   it('refuses an unadmitted provider session and an underivable audience', async () => {
     const unadmitted = setup({
-      eventVersion: jest
-        .fn()
-        .mockResolvedValue({
-          id: VERSION_ID,
-          version: 3,
-          audienceRuleVersionId: RULE,
-          providerSessionRef: 'zoom',
-        }),
+      eventVersion: jest.fn().mockResolvedValue({
+        id: VERSION_ID,
+        version: 3,
+        audienceRuleVersionId: RULE,
+        providerSessionRef: 'zoom',
+      }),
       providerAdmitted: jest.fn().mockReturnValue(false),
     } as never);
     expect(await codeOf(unadmitted.run())).toBe(

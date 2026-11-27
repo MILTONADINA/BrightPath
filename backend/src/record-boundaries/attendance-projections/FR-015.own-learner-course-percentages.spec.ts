@@ -36,12 +36,10 @@ function db(overrides: Record<string, unknown> = {}) {
       findFirst: jest.fn().mockResolvedValue({ id: POLICY, version_no: 2 }),
     },
     students: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          organization_id: SCHOOL_A,
-          profile_id: LEARNER_USER,
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        organization_id: SCHOOL_A,
+        profile_id: LEARNER_USER,
+      }),
     },
     student_guardians: { findFirst: jest.fn().mockResolvedValue(null) },
     classes: {
@@ -67,28 +65,24 @@ function db(overrides: Record<string, unknown> = {}) {
       ]),
     },
     attendance_commits: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue([
-          {
-            id: COMMIT_1,
-            session_id: SESSION_1,
-            effect_id: 'effect-1',
-            policy_version_id: POLICY,
-          },
-        ]),
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: COMMIT_1,
+          session_id: SESSION_1,
+          effect_id: 'effect-1',
+          policy_version_id: POLICY,
+        },
+      ]),
     },
     attendance_commit_marks: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue([
-          {
-            commit_id: COMMIT_1,
-            session_id: SESSION_1,
-            learner_id: LEARNER,
-            status: 'PRESENT',
-          },
-        ]),
+      findMany: jest.fn().mockResolvedValue([
+        {
+          commit_id: COMMIT_1,
+          session_id: SESSION_1,
+          learner_id: LEARNER,
+          status: 'PRESENT',
+        },
+      ]),
     },
     attendance_corrections: { findMany: jest.fn().mockResolvedValue([]) },
     $transaction: jest.fn(),
@@ -158,12 +152,10 @@ describe('FR-015 own-learner course percentages', () => {
   it("denies another learner's percentages with a non-disclosing 404", async () => {
     const prisma = db({
       students: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            organization_id: SCHOOL_A,
-            profile_id: 'someone-else',
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          organization_id: SCHOOL_A,
+          profile_id: 'someone-else',
+        }),
       },
     });
     const service = new RecordBoundariesAttendanceProjectionsService(
@@ -215,16 +207,14 @@ describe('FR-015 own-learner course percentages', () => {
   it('a 0 percent course alone creates no warning', async () => {
     const prisma = db({
       attendance_commit_marks: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            {
-              commit_id: COMMIT_1,
-              session_id: SESSION_1,
-              learner_id: LEARNER,
-              status: 'ABSENT',
-            },
-          ]),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            commit_id: COMMIT_1,
+            session_id: SESSION_1,
+            learner_id: LEARNER,
+            status: 'ABSENT',
+          },
+        ]),
       },
     });
     const page = await new RecordBoundariesAttendanceProjectionsService(
@@ -238,14 +228,12 @@ describe('FR-015 own-learner course percentages', () => {
     const prisma = db({
       classes: {
         findMany: jest.fn(),
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: COHORT,
-            name: 'F2E',
-            organization_id: SCHOOL_A,
-            class_teacher_id: 'staff-x',
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: COHORT,
+          name: 'F2E',
+          organization_id: SCHOOL_A,
+          class_teacher_id: 'staff-x',
+        }),
       },
       staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-me' }) },
     });
@@ -264,14 +252,12 @@ describe('FR-015 own-learner course percentages', () => {
     const prisma = db({
       classes: {
         findMany: jest.fn(),
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: COHORT,
-            name: 'F2E',
-            organization_id: SCHOOL_A,
-            class_teacher_id: 'staff-me',
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: COHORT,
+          name: 'F2E',
+          organization_id: SCHOOL_A,
+          class_teacher_id: 'staff-me',
+        }),
       },
       staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-me' }) },
       student_enrollments: {

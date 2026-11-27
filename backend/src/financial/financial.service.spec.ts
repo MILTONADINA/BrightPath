@@ -1538,12 +1538,10 @@ describe('FinancialService', () => {
           guardians: { findFirst: jest.fn() },
           // resolveTenantLocalDate reads the tenant tz for the @db.Date column.
           tenants: {
-            findUnique: jest
-              .fn()
-              .mockResolvedValue({
-                timezone: 'Africa/Nairobi',
-                currency: 'KES',
-              }),
+            findUnique: jest.fn().mockResolvedValue({
+              timezone: 'Africa/Nairobi',
+              currency: 'KES',
+            }),
           },
           $queryRaw: jest
             .fn()
@@ -1573,14 +1571,12 @@ describe('FinancialService', () => {
           findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }),
         };
         livePrisma.merchant_bindings = {
-          findMany: jest
-            .fn()
-            .mockResolvedValue([
-              {
-                id: binding.id,
-                merchant_account_ref: binding.merchant_account_ref,
-              },
-            ]),
+          findMany: jest.fn().mockResolvedValue([
+            {
+              id: binding.id,
+              merchant_account_ref: binding.merchant_account_ref,
+            },
+          ]),
           findFirst: jest.fn().mockResolvedValue(binding),
         };
         livePrisma.$transaction = jest.fn((callback: any) =>

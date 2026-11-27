@@ -24,25 +24,21 @@ function fakePrisma(): any {
         .mockResolvedValue({ id: 'stud-1', organization_id: X }),
     },
     lms_quizzes: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'quiz-1',
-          class_id: 'cls',
-          subject_id: 'subj',
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'quiz-1',
+        class_id: 'cls',
+        subject_id: 'subj',
+      }),
     },
     student_enrollments: {
       findFirst: jest.fn().mockResolvedValue({ id: 'enr-1' }),
     },
     lms_quiz_versions: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'v1',
-          policy_version_id: 'p1',
-          question_order: [{ question_id: 'q1', question_version: 1 }],
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'v1',
+        policy_version_id: 'p1',
+        question_order: [{ question_id: 'q1', question_version: 1 }],
+      }),
     },
     lms_quiz_policy_versions: {
       findFirst: jest.fn().mockResolvedValue({
@@ -57,13 +53,11 @@ function fakePrisma(): any {
     lms_quiz_attempts: {
       findFirst: jest.fn().mockResolvedValue(null),
       findMany: jest.fn().mockResolvedValue([{ attempt_no: 1 }]),
-      create: jest
-        .fn()
-        .mockImplementation(({ data }) => ({
-          id: 'att-2',
-          row_version: 1,
-          ...data,
-        })),
+      create: jest.fn().mockImplementation(({ data }) => ({
+        id: 'att-2',
+        row_version: 1,
+        ...data,
+      })),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     lms_attempt_transitions: { create: jest.fn() },
@@ -74,12 +68,10 @@ function fakePrisma(): any {
     },
     lms_answer_entries: {
       findFirst: jest.fn().mockResolvedValue(null),
-      create: jest
-        .fn()
-        .mockImplementation(({ data }) => ({
-          created_at: new Date(0),
-          ...data,
-        })),
+      create: jest.fn().mockImplementation(({ data }) => ({
+        created_at: new Date(0),
+        ...data,
+      })),
     },
     lms_quiz_audit_events: { create: jest.fn() },
   };
@@ -337,17 +329,15 @@ describe('FR-007 / US-71.5 lifecycle transitions, deadline finalization and rece
     prisma.lms_attempt_receipts = { create: jest.fn() };
     prisma.lms_answer_entries = {
       findFirst: jest.fn().mockResolvedValue(null),
-      findMany: jest
-        .fn()
-        .mockResolvedValue([
-          {
-            question_id: 'q1',
-            sequence_no: 2,
-            state: 'SAVED',
-            response: { value: true },
-            response_type: 'TRUE_FALSE',
-          },
-        ]),
+      findMany: jest.fn().mockResolvedValue([
+        {
+          question_id: 'q1',
+          sequence_no: 2,
+          state: 'SAVED',
+          response: { value: true },
+          response_type: 'TRUE_FALSE',
+        },
+      ]),
       create: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),

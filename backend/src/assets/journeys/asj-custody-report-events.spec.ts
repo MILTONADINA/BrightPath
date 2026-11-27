@@ -107,14 +107,12 @@ describe('custody report holder at as-of from journey events', () => {
 describe('advisory cron controller', () => {
   it('returns ok with the job result', async () => {
     const job = {
-      run: jest
-        .fn()
-        .mockResolvedValue({
-          admitted: true,
-          scopes: 2,
-          created: 1,
-          truncated: false,
-        }),
+      run: jest.fn().mockResolvedValue({
+        admitted: true,
+        scopes: 2,
+        created: 1,
+        truncated: false,
+      }),
     };
     const out = await new AssetJourneyAdvisoriesCronController(
       job as never,

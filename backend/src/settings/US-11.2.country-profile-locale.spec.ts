@@ -98,19 +98,17 @@ function makePrisma(code: 'KE' | 'NG') {
       findMany: jest.fn().mockResolvedValue([]),
     },
     tenant_country_profile_selections: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'sel-1',
-          tenant_id: TENANT,
-          organization_id: ORG,
-          country_code: code,
-          version: 1,
-          effective_from: new Date('2026-11-02T00:00:00Z'),
-          selected_by: ACTOR,
-          intent_id: INTENT,
-          created_at: new Date(),
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'sel-1',
+        tenant_id: TENANT,
+        organization_id: ORG,
+        country_code: code,
+        version: 1,
+        effective_from: new Date('2026-11-02T00:00:00Z'),
+        selected_by: ACTOR,
+        intent_id: INTENT,
+        created_at: new Date(),
+      }),
       create: jest.fn(),
     },
     tenant_label_sets: {

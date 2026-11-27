@@ -30,13 +30,11 @@ const custody = {
   }),
 } as unknown as BffMfaCustody;
 const validator: MfaTokenValidator = {
-  validateProviderAccessToken: jest
-    .fn()
-    .mockResolvedValue({
-      userId: USER,
-      sessionId: 'provider-session',
-      tenant_id: null,
-    }),
+  validateProviderAccessToken: jest.fn().mockResolvedValue({
+    userId: USER,
+    sessionId: 'provider-session',
+    tenant_id: null,
+  }),
 } as never;
 
 function reply(body: unknown, status = 200): Response {

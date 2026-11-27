@@ -156,13 +156,11 @@ describe('FR-008 scheduled integrity pass', () => {
       prisma as unknown as PrismaService,
     );
     const verify = {
-      verifyLiveRange: jest
-        .fn()
-        .mockResolvedValue({
-          status: 'VERIFIED',
-          fact_count: 3,
-          head_hash: 'h',
-        }),
+      verifyLiveRange: jest.fn().mockResolvedValue({
+        status: 'VERIFIED',
+        fact_count: 3,
+        head_hash: 'h',
+      }),
     };
     const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
     const signer = { keyRef: 'k1', sign: jest.fn(), verify: jest.fn() };

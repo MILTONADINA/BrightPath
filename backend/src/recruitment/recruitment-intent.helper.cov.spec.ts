@@ -53,13 +53,11 @@ describe('runRecruitmentIntent race', () => {
     const prisma = {
       $transaction: jest.fn().mockRejectedValue(p2002),
       recruitment_operation_intents: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            operation: intent.operation,
-            digest,
-            requisition_id: row.id,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          operation: intent.operation,
+          digest,
+          requisition_id: row.id,
+        }),
       },
       recruitment_requisitions: { findFirst: jest.fn().mockResolvedValue(row) },
     };

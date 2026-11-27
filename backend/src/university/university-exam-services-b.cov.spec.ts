@@ -8,13 +8,11 @@ import { UniversityExamSeatsService } from './university-exam-seats.service';
 import { UniversityExamSlipsService } from './university-exam-slips.service';
 
 jest.mock('./university-exam-clock.helper', () => ({
-  examClockFor: jest
-    .fn()
-    .mockResolvedValue({
-      registered_local_time: 'lt',
-      clock_timezone: 'UTC',
-      registered_instant: new Date(0),
-    }),
+  examClockFor: jest.fn().mockResolvedValue({
+    registered_local_time: 'lt',
+    clock_timezone: 'UTC',
+    registered_instant: new Date(0),
+  }),
 }));
 
 const ctx = {
@@ -79,13 +77,11 @@ describe('loadSeatPlanInputs bounds', () => {
   it('refuses an over-large candidate set and returns deduplicated sorted staff', async () => {
     const big = mk({
       university_exam_registrations: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue(
-            Array.from({ length: MAX_PLAN_CANDIDATES + 1 }, (_, i) => ({
-              id: `r${i}`,
-            })),
-          ),
+        findMany: jest.fn().mockResolvedValue(
+          Array.from({ length: MAX_PLAN_CANDIDATES + 1 }, (_, i) => ({
+            id: `r${i}`,
+          })),
+        ),
       },
     });
     await expect(loadSeatPlanInputs(big as never, 't', slot)).rejects.toThrow(
@@ -128,14 +124,12 @@ describe('UniversityExamSeatsService', () => {
   const mk = () => {
     const prisma = {
       university_exam_timetable: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: 's1',
-            exam_period_id: 'ep',
-            exam_venue_id: 'ev',
-            published_at: new Date(),
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 's1',
+          exam_period_id: 'ep',
+          exam_venue_id: 'ev',
+          published_at: new Date(),
+        }),
       },
       university_exam_venues: {
         findFirst: jest
@@ -159,13 +153,11 @@ describe('UniversityExamSeatsService', () => {
     const { prisma, svc } = mk();
     const m = prisma.university_exam_seat_reservations;
     m.create.mockRejectedValue(p2002);
-    m.findFirst
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        timetable_id: 's1',
-        registration_id: 'r1',
-        seat_number: 3,
-      });
+    m.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      timetable_id: 's1',
+      registration_id: 'r1',
+      seat_number: 3,
+    });
     expect(await svc.reserveSeat(ctx, 's1', dto)).toMatchObject({
       seat_number: 3,
     });

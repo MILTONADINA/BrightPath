@@ -736,14 +736,12 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
         groupBy: jest.fn().mockResolvedValue(groups),
       },
       mentorship_relationships: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'rel-1',
-            mentor_user_id: 'mentor-1',
-            mentee_user_id: 'mentee-1',
-            state: relState,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'rel-1',
+          mentor_user_id: 'mentor-1',
+          mentee_user_id: 'mentee-1',
+          state: relState,
+        }),
       },
       mentorship_event_inventories: {
         findFirst: jest.fn().mockResolvedValue(inventory),

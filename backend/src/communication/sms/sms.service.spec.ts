@@ -381,16 +381,14 @@ describe('SmsService', () => {
    */
   describe('sendBulkSms', () => {
     async function expectRefusedBeforeLookup(): Promise<void> {
-      const guardianLookup = jest
-        .fn()
-        .mockResolvedValue([
-          {
-            user_id: 'u-1',
-            phone_primary: '+254700000001',
-            first_name: 'A',
-            last_name: 'K',
-          },
-        ]);
+      const guardianLookup = jest.fn().mockResolvedValue([
+        {
+          user_id: 'u-1',
+          phone_primary: '+254700000001',
+          first_name: 'A',
+          last_name: 'K',
+        },
+      ]);
       mockPrismaService.guardians = { findMany: guardianLookup };
       const sendSpy = jest.spyOn(service, 'sendSms');
       const refusal = service.sendBulkSms();

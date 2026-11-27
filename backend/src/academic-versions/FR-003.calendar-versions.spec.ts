@@ -115,17 +115,15 @@ describe('FR-003 calendar versions', () => {
       academic_calendar_versions: { findFirst },
       academic_years: { findFirst: jest.fn().mockResolvedValue(year) },
       academic_calendar_terms: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            {
-              version_id: 'v1',
-              term_no: 1,
-              label: 'Term 1',
-              starts_on: new Date('2027-01-06T00:00:00Z'),
-              ends_on: new Date('2027-04-02T00:00:00Z'),
-            },
-          ]),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            version_id: 'v1',
+            term_no: 1,
+            label: 'Term 1',
+            starts_on: new Date('2027-01-06T00:00:00Z'),
+            ends_on: new Date('2027-04-02T00:00:00Z'),
+          },
+        ]),
       },
     });
     const service = new AcademicCalendarVersionService(prisma);

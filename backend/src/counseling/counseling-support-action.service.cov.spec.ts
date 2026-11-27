@@ -98,14 +98,12 @@ describe('CounselingSupportActionService.share write path', () => {
   it('replays the stored share for the same intent and digest', async () => {
     const m = mk({
       counseling_support_actions: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'sa-1',
-            recipient_principal_id: 'teacher-1',
-            revoked_at: null,
-            request_digest: digest,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'sa-1',
+          recipient_principal_id: 'teacher-1',
+          revoked_at: null,
+          request_digest: digest,
+        }),
         create: jest.fn(),
       },
     });
@@ -120,14 +118,12 @@ describe('CounselingSupportActionService.share write path', () => {
   it('reports a withdrawn state when the replayed share was revoked', async () => {
     const m = mk({
       counseling_support_actions: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'sa-1',
-            recipient_principal_id: 'teacher-1',
-            revoked_at: new Date('2026-11-01T00:00:00.000Z'),
-            request_digest: digest,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'sa-1',
+          recipient_principal_id: 'teacher-1',
+          revoked_at: new Date('2026-11-01T00:00:00.000Z'),
+          request_digest: digest,
+        }),
         create: jest.fn(),
       },
     });
@@ -151,13 +147,11 @@ describe('CounselingSupportActionService.share write path', () => {
   });
 
   it('stores the action encrypted and audits the share in the transaction', async () => {
-    const create = jest
-      .fn()
-      .mockResolvedValue({
-        id: 'sa-2',
-        recipient_principal_id: 'teacher-1',
-        revoked_at: null,
-      });
+    const create = jest.fn().mockResolvedValue({
+      id: 'sa-2',
+      recipient_principal_id: 'teacher-1',
+      revoked_at: null,
+    });
     const m = mk({
       counseling_support_actions: {
         findFirst: jest.fn().mockResolvedValue(null),

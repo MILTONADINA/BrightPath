@@ -44,18 +44,16 @@ function mk(over: Record<string, unknown> = {}) {
     academic_years: { findFirst: jest.fn().mockResolvedValue({ id: 'ay-1' }) },
     terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term-1' }) },
     fee_structures: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue([
-          {
-            id: 'fee-1',
-            name: 'Tuition',
-            amount: '10',
-            academic_year_id: 'ay-1',
-            organization_id: 'sch',
-            grade_level_id: null,
-          },
-        ]),
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: 'fee-1',
+          name: 'Tuition',
+          amount: '10',
+          academic_year_id: 'ay-1',
+          organization_id: 'sch',
+          grade_level_id: null,
+        },
+      ]),
     },
     students: {
       findMany: jest
@@ -152,14 +150,12 @@ describe('resolveBulkInvoicePreflight selections', () => {
 describe('resolveBulkInvoicePreflight cohort proof', () => {
   const cohortVersion = () => ({
     fee_policy_versions: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue([
-          versionRow({
-            cohort_all_grades: false,
-            cohort_grade_level_id: 'grade-1',
-          }),
-        ]),
+      findMany: jest.fn().mockResolvedValue([
+        versionRow({
+          cohort_all_grades: false,
+          cohort_grade_level_id: 'grade-1',
+        }),
+      ]),
     },
   });
 

@@ -144,39 +144,33 @@ describe('BPA-TYPED-OFFLINE FR-014 activation preconditions', () => {
   });
 
   it('ReleaseControlService.activate writes a DENIED receipt carrying the precondition reasons', async () => {
-    const create = jest
-      .fn()
-      .mockImplementation(({ data }) =>
-        Promise.resolve({
-          id: 'r1',
-          manifest_id: null,
-          generation: null,
-          created_at: new Date(0),
-          ...data,
-        }),
-      );
+    const create = jest.fn().mockImplementation(({ data }) =>
+      Promise.resolve({
+        id: 'r1',
+        manifest_id: null,
+        generation: null,
+        created_at: new Date(0),
+        ...data,
+      }),
+    );
     const prisma = {
       release_admission_receipts: {
         findUnique: jest.fn().mockResolvedValue(null),
         create,
       },
       release_profile_manifests: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({
-            manifest_id: 'm-1',
-            generation: 1,
-            signer_set: ['k'],
-          }),
+        findUnique: jest.fn().mockResolvedValue({
+          manifest_id: 'm-1',
+          generation: 1,
+          signer_set: ['k'],
+        }),
       },
       release_control_state: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({
-            id: 1,
-            active_generation: 0,
-            active_manifest_id: null,
-          }),
+        findUnique: jest.fn().mockResolvedValue({
+          id: 1,
+          active_generation: 0,
+          active_manifest_id: null,
+        }),
         updateMany: jest.fn(),
       },
     };

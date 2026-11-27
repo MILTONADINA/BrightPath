@@ -116,14 +116,12 @@ describe('loadSelectedRuleSet', () => {
           .mockResolvedValue({ country_code: 'KE', version: 1 }),
       },
       country_profile_versions: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({
-            country_code: 'KE',
-            version: 1,
-            status: 'EVIDENCED',
-            rules: {},
-          }),
+        findUnique: jest.fn().mockResolvedValue({
+          country_code: 'KE',
+          version: 1,
+          status: 'EVIDENCED',
+          rules: {},
+        }),
       },
     };
     expect(

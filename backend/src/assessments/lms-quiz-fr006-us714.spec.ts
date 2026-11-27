@@ -33,16 +33,14 @@ function fakePrisma(status: 'DRAFT' | 'PUBLISHED'): any {
   const prisma: any = {
     profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
     lms_quizzes: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'quiz-1',
-          class_id: 'cls',
-          subject_id: 'subj',
-          status,
-          created_at: new Date(0),
-          updated_at: new Date(0),
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'quiz-1',
+        class_id: 'cls',
+        subject_id: 'subj',
+        status,
+        created_at: new Date(0),
+        updated_at: new Date(0),
+      }),
     },
     lms_questions: {
       findMany: jest.fn().mockResolvedValue(QUESTIONS),
@@ -81,13 +79,11 @@ function fakePrisma(status: 'DRAFT' | 'PUBLISHED'): any {
     },
     lms_quiz_versions: {
       findFirst: jest.fn().mockResolvedValue(null),
-      create: jest
-        .fn()
-        .mockImplementation(({ data }) => ({
-          id: 'v2',
-          created_at: new Date(0),
-          ...data,
-        })),
+      create: jest.fn().mockImplementation(({ data }) => ({
+        id: 'v2',
+        created_at: new Date(0),
+        ...data,
+      })),
     },
     lms_quiz_audit_events: { create: jest.fn() },
   };
@@ -161,38 +157,32 @@ describe('FR-006 / US-71.4 version-bound question order', () => {
   it('US-71.4: an in-progress attempt on V1 still sees Q1, Q2, Q3 after the reorder', async () => {
     const prisma = {
       lms_quiz_versions: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            version_no: 1,
-            policy_version_id: 'p1',
-            question_order: V1_ORDER,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          version_no: 1,
+          policy_version_id: 'p1',
+          question_order: V1_ORDER,
+        }),
       },
       lms_quiz_policy_versions: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            explanation_policy: 'NEVER',
-            closes_at: new Date(0),
-            closes_inclusive: false,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          explanation_policy: 'NEVER',
+          closes_at: new Date(0),
+          closes_inclusive: false,
+        }),
       },
       // The authoring rows now carry the V2 positions (q3 first).
       lms_questions: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue(
-            ['q3', 'q1', 'q2'].map((id) => ({
-              id,
-              question_type: 'TRUE_FALSE',
-              version_no: 1,
-              prompt: id,
-              points: '1',
-              payload: {},
-              accessibility: { text_alternative: id },
-            })),
-          ),
+        findMany: jest.fn().mockResolvedValue(
+          ['q3', 'q1', 'q2'].map((id) => ({
+            id,
+            question_type: 'TRUE_FALSE',
+            version_no: 1,
+            prompt: id,
+            points: '1',
+            payload: {},
+            accessibility: { text_alternative: id },
+          })),
+        ),
       },
       lms_answer_entries: { findMany: jest.fn().mockResolvedValue([]) },
       lms_question_explanations: { findMany: jest.fn() },

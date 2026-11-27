@@ -33,13 +33,11 @@ function harness() {
   };
   const links = {
     issue: jest.fn(),
-    claim: jest
-      .fn()
-      .mockResolvedValue({
-        outcome: 'CLAIMED',
-        linkId: 'link-1',
-        userId: USER,
-      }),
+    claim: jest.fn().mockResolvedValue({
+      outcome: 'CLAIMED',
+      linkId: 'link-1',
+      userId: USER,
+    }),
     failClaim: jest.fn(),
     complete: jest.fn().mockResolvedValue(true),
   };

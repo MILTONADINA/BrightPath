@@ -510,13 +510,11 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance', () => {
       { alumni_chapters: { findFirst: jest.fn().mockResolvedValue(null) } },
       {
         alumni_chapters: {
-          create: jest
-            .fn()
-            .mockImplementation(({ data }) => ({
-              id: 'ch-1',
-              approval_ref: null,
-              ...data,
-            })),
+          create: jest.fn().mockImplementation(({ data }) => ({
+            id: 'ch-1',
+            approval_ref: null,
+            ...data,
+          })),
         },
       },
     );

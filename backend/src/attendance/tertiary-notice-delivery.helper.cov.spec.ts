@@ -16,16 +16,14 @@ describe('revalidatePendingDeliveriesDetailed', () => {
     });
     const tx = {
       attendance_notice_deliveries: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            {
-              id: 'd-1',
-              audience: 'LEARNER',
-              channel: 'IN_APP',
-              recipient_ref: null,
-            },
-          ]),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'd-1',
+            audience: 'LEARNER',
+            channel: 'IN_APP',
+            recipient_ref: null,
+          },
+        ]),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };

@@ -58,22 +58,18 @@ describe('US-62.8 an appointment is a fact that grants nothing and is rechecked'
       }),
     );
     const reader = {
-      currentAssignment: jest
-        .fn()
-        .mockResolvedValue({
-          id: intent(3),
-          effectiveFrom: new Date(0),
-          effectiveTo: null,
-        }),
+      currentAssignment: jest.fn().mockResolvedValue({
+        id: intent(3),
+        effectiveFrom: new Date(0),
+        effectiveTo: null,
+      }),
     };
     const policy = {
-      evaluate: jest
-        .fn()
-        .mockResolvedValue({
-          qualified: true,
-          conflictFree: true,
-          policyRef: 'p1',
-        }),
+      evaluate: jest.fn().mockResolvedValue({
+        qualified: true,
+        conflictFree: true,
+        policyRef: 'p1',
+      }),
     };
     const service = new UniversityAppointmentsService(
       prisma as unknown as PrismaService,
@@ -98,13 +94,11 @@ describe('US-62.8 an appointment is a fact that grants nothing and is rechecked'
   it('office-dependent actions deny after the office ends while history remains', async () => {
     const prisma = tertiaryPrisma();
     const reader = {
-      currentAssignment: jest
-        .fn()
-        .mockResolvedValue({
-          id: intent(3),
-          effectiveFrom: new Date(0),
-          effectiveTo: null,
-        }),
+      currentAssignment: jest.fn().mockResolvedValue({
+        id: intent(3),
+        effectiveFrom: new Date(0),
+        effectiveTo: null,
+      }),
     };
     const request = {
       tenantId: TENANT,
@@ -148,14 +142,12 @@ describe('US-62.8 registration preparation never claims submission, eligibility 
   ) => ({
     checklist: jest.fn().mockResolvedValue(checklist),
     preparerKind: jest.fn().mockResolvedValue(preparer),
-    verify: jest
-      .fn()
-      .mockResolvedValue({
-        state: 'expired',
-        sourceRef: 's',
-        verifiedAt: new Date(),
-        expiresAt: null,
-      }),
+    verify: jest.fn().mockResolvedValue({
+      state: 'expired',
+      sourceRef: 's',
+      verifiedAt: new Date(),
+      expiresAt: null,
+    }),
   });
   const caseDto = {
     organization_id: SCHOOL_A,

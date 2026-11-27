@@ -89,14 +89,12 @@ describe('learner-batch-create.helper', () => {
     beforeEach(() => {
       tx = {
         learner_batches: {
-          create: jest
-            .fn()
-            .mockResolvedValue({
-              id: 'b1',
-              rejected_count: 1,
-              conflicted_count: 1,
-              skipped_duplicate_count: 1,
-            }),
+          create: jest.fn().mockResolvedValue({
+            id: 'b1',
+            rejected_count: 1,
+            conflicted_count: 1,
+            skipped_duplicate_count: 1,
+          }),
         },
         learner_batch_items: { createMany: jest.fn() },
         audit_logs: { create: jest.fn() },

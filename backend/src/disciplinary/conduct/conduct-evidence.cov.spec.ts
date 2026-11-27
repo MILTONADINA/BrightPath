@@ -93,13 +93,11 @@ describe('ConductEvidenceCustodyService.register edge paths', () => {
   function build(over: Record<string, any> = {}) {
     const tx: any = {
       conduct_evidence_items: {
-        create: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'ev1',
-            reference_type: 'photo',
-            object_digest: 'od',
-          }),
+        create: jest.fn().mockResolvedValue({
+          id: 'ev1',
+          reference_type: 'photo',
+          object_digest: 'od',
+        }),
       },
       conduct_custody_events: {
         create: jest.fn().mockResolvedValue({ id: 'e1' }),

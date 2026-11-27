@@ -36,14 +36,12 @@ describe('institution create race', () => {
       institution_taxonomy_versions: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
-      $transaction: jest
-        .fn()
-        .mockRejectedValue(
-          new Prisma.PrismaClientKnownRequestError('unique', {
-            code: 'P2002',
-            clientVersion: 'test',
-          }),
-        ),
+      $transaction: jest.fn().mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('unique', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      ),
     };
     const svc = new OrganizationInstitutionsService(
       prisma as never,

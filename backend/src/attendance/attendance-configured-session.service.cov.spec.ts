@@ -2,12 +2,10 @@ import { AttendanceConfiguredSessionService } from './attendance-configured-sess
 import { listSessionRoster } from './attendance-configured-session-read.helper';
 
 jest.mock('./attendance-configured-session-read.helper', () => ({
-  listSessionRoster: jest
-    .fn()
-    .mockResolvedValue({
-      data: [],
-      meta: { limit: 50, hasMore: false, nextCursor: null },
-    }),
+  listSessionRoster: jest.fn().mockResolvedValue({
+    data: [],
+    meta: { limit: 50, hasMore: false, nextCursor: null },
+  }),
   readScopedSession: jest.fn(),
   listConfiguredSessions: jest.fn(),
 }));

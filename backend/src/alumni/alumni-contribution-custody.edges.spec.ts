@@ -47,13 +47,11 @@ function build(state = 'ACCEPTED', relationshipOk = true) {
       create: jest.fn().mockResolvedValue({ id: 't', version_no: 1 }),
     },
     in_kind_custody_completions: {
-      create: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'c-1',
-          acceptance_version_no: 1,
-          custody_outcome: 'received',
-        }),
+      create: jest.fn().mockResolvedValue({
+        id: 'c-1',
+        acceptance_version_no: 1,
+        custody_outcome: 'received',
+      }),
     },
     in_kind_acceptance_versions: {
       create: jest.fn(async (a: { data: Record<string, unknown> }) => ({
@@ -66,14 +64,12 @@ function build(state = 'ACCEPTED', relationshipOk = true) {
   };
   const prisma = {
     alumni_contribution_families: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: FAMILY,
-          state,
-          alumni_id: ALUMNUS,
-          leaf_organization_id: ORG,
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: FAMILY,
+        state,
+        alumni_id: ALUMNUS,
+        leaf_organization_id: ORG,
+      }),
     },
     in_kind_custody_completions: {
       findFirst: jest.fn().mockResolvedValue(null),

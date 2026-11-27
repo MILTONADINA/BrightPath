@@ -82,13 +82,11 @@ export function requestSnapshotReads(world: SnapshotWorld = {}) {
       ),
     },
     public_users: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          status: 'active',
-          deleted_at: null,
-          tenant_id: tenantId,
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        status: 'active',
+        deleted_at: null,
+        tenant_id: tenantId,
+      }),
     },
     $queryRaw: jest.fn().mockResolvedValue(world.elevations ?? []),
   };

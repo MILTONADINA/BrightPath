@@ -120,27 +120,28 @@ The row requires the category list and verdict rule to be owned by a normative `
 
 | Row | Status |
 |-----|--------|
-| FR-002 | NOT_PROVEN (four handlers not asserted in the titled test) |
+| FR-002 | PROVEN (titled test now covers all seven handlers) |
 | FR-003 | NOT_PROVEN (navigation not in the backend test; published OpenAPI contradicts the row) |
 | FR-004 | NOT_PROVEN (only DepartmentsService swept; no real family surface wired) |
 
-### FR-002: NOT_PROVEN
+### FR-002: PROVEN (after extending the titled test)
 
-- Missing: the titled test asserts the tenant and leaf predicates only on
+- Was missing: the titled test asserted the tenant and leaf predicates only on
   `findOne`, `update` and `getStats`, and the sibling-leaf denial only on
-  `findOne` and `remove`. `create`, `createBulk`, `findAll` and the in-scope
-  `remove` path are asserted only in sibling tests whose titles carry no id.
-- Title: `NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-002 ...: department routes authorize by an explicit capability plus tenant and school-leaf predicates, never by a role list, and an HOD assignment is a fact that grants nothing`
+  `findOne` and `remove`.
+- Title: `BP-BLUEPRINT-0160-001 FR-002: every department handler (create, createBulk, findAll, findOne, update, remove, getStats) authorizes by an explicit capability plus tenant and school-leaf predicates and denies a sibling leaf, never by a role list, and an HOD assignment is a fact that grants nothing`
   (`backend/src/departments/FR-002.capability-and-leaf-scope.spec.ts`).
-- What it asserts:
-  - No `@Roles` metadata. Every handler declares a capability. The guard chain is release profile, Supabase, capability.
+- What it asserts, for all seven handlers (tables keyed by the handler list,
+  checked equal to it):
+  - No `@Roles` metadata. Each handler declares its capability. The guard chain is release profile, Supabase, capability.
   - An HOD with a `hod_assignments` row and a job title, but no grant, is refused on every handler.
-  - A `department.read` grant at a leaf admits, with scope = tenant + that leaf.
-  - Every service query predicates tenant + leaf.
-  - A sibling leaf reaches nothing (404, no query beyond the scoped probe).
-- Mutation: in `departmentScopeWhere`, drop the `organization_id` predicate.
-- Result with the mutation: `Tests:       1 failed, 7 skipped, 8 total`
-- Result after restore: `Tests:       7 skipped, 1 passed, 8 total`
+  - Each handler's own declared capability granted at a leaf admits, with scope = tenant + that leaf.
+  - In scope: every query of every handler predicates tenant + leaf (`school_id` never), and every write stamps them.
+  - Sibling leaf of the same tenant: every handler is refused as not found, and the only calls made are leaf-scoped existence probes.
+- Mutations (each fails the titled test; each restored run passes with `Tests:       7 skipped, 1 passed, 8 total`):
+  - `findOne`: `where: { id, ...departmentScopeWhere(scope) }` to `where: { id, tenant_id: scope.tenantId }` (leaf predicate dropped): `Tests:       1 failed, 7 skipped, 8 total`.
+  - `create`: `requireWriteLeaf(scope, data.school_id)` to `String(data.school_id)` (leaf check dropped): `Received promise resolved instead of rejected`, `Tests:       1 failed, 7 skipped, 8 total`.
+  - `findAll`: `narrowToLeaf(scope, query.schoolId)` to `scope` (leaf narrowing dropped): `Received promise resolved instead of rejected`, `Tests:       1 failed, 7 skipped, 8 total`.
 
 ### FR-003: NOT_PROVEN
 
@@ -195,7 +196,8 @@ The row requires the category list and verdict rule to be owned by a normative `
 
 - Feature 12 FR-002, FR-003 and FR-004 lead with (`BP-BLUEPRINT-0171-001`); FR-004
   regained the id only after the separate-artifacts rule was implemented.
-- Feature 13 FR-002, FR-003 and FR-004 carry no id (correction above).
+- Feature 13 FR-002 leads with (`BP-BLUEPRINT-0160-001`) again, after its titled
+  test was extended to all seven handlers. FR-003 and FR-004 carry no id.
 - Feature 13 lines that contradicted DECIDED O-13-1 and O-13-3 now state the decided value:
   - the open-question table: the `/departments` CRUD question and the HOD question;
   - Blueprint Reconciliation C2;

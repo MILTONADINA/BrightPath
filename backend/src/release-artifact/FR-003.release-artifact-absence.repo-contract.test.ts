@@ -2,6 +2,11 @@ import 'reflect-metadata';
 import { readdirSync, readFileSync } from 'fs';
 import { join, resolve } from 'path';
 import type { ReleaseApplicationNamespace } from './release-artifact.builder';
+import type * as ReleaseArtifactBuilder from './release-artifact.builder';
+import type * as ReleaseArtifactGraph from './release-artifact-graph';
+
+type BuilderModule = typeof ReleaseArtifactBuilder;
+type GraphModule = typeof ReleaseArtifactGraph;
 
 /**
  * Feature 13 FR-003 (LB-06-F15, O-13-1): a department operation absent from
@@ -34,17 +39,13 @@ interface ReleaseArtifact {
 async function releaseArtifactUnder(nodeEnv: string): Promise<ReleaseArtifact> {
   const previous = process.env.NODE_ENV;
   process.env.NODE_ENV = nodeEnv;
-  let builder: typeof import('./release-artifact.builder') | undefined;
+  let builder: BuilderModule | undefined;
   let application: ReleaseApplicationNamespace | undefined;
   try {
     jest.isolateModules(() => {
-      builder = jest.requireActual<typeof import('./release-artifact.builder')>(
-        './release-artifact.builder',
-      );
+      builder = jest.requireActual<BuilderModule>('./release-artifact.builder');
       jest
-        .requireActual<typeof import('./release-artifact-graph')>(
-          './release-artifact-graph',
-        )
+        .requireActual<GraphModule>('./release-artifact-graph')
         .neutralizeEnvValidation();
       application =
         jest.requireActual<ReleaseApplicationNamespace>('../app.module');

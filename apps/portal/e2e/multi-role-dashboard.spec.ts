@@ -1,6 +1,27 @@
 import type { Page } from '@playwright/test';
 import { authRequirements, test, expect } from './auth.fixture';
 import { expectAuthenticatedView, realPageErrors } from './authenticated-view';
+import { portalRouteInBuild } from '../src/routes/release-profile-routes';
+
+// playwright.config.ts serves the `vite build` output (mode `production`) when
+// E2E_SERVE_BUILD or E2E_REQUIRE_SERVICE_WORKER is true; otherwise it runs the
+// Vite dev server (mode `development`).
+const E2E_BUILD_MODE =
+  process.env.E2E_SERVE_BUILD === 'true' || process.env.E2E_REQUIRE_SERVICE_WORKER === 'true'
+    ? 'production'
+    : 'development';
+
+// The protected routes, each with the heading its role screen shows a real
+// session (the dashboard tests below).
+// The learner greeting is "Welcome back, <name>!"; the comma keeps it apart
+// from the sign-in page's own "Welcome back" heading.
+const ROLE_CONTENT_HEADING: Readonly<Record<string, RegExp>> = {
+  '/admin/dashboard': /admin dashboard/i,
+  '/teacher/home': /teacher dashboard/i,
+  '/parent/home': /parent dashboard/i,
+  '/student/home': /student home|welcome back,/i,
+  '/finance/dashboard': /finance dashboard/i,
+};
 
 async function assertDashboard(page: Page, route: string, heading: RegExp) {
   const errors: string[] = [];
@@ -11,15 +32,15 @@ async function assertDashboard(page: Page, route: string, heading: RegExp) {
 }
 
 test.describe('Multi-Role Dashboard Stability', () => {
-  const protectedRoutes = [
-    '/admin/dashboard',
-    '/teacher/home',
-    '/parent/home',
-    '/student/home',
-    '/finance/dashboard',
-  ];
-
-  for (const route of protectedRoutes) {
+  for (const [route, roleHeading] of Object.entries(ROLE_CONTENT_HEADING)) {
+    // Which answer is correct depends on whether this build mounts the route.
+    // A release build leaves /parent/* and /student/* out of
+    // FIRST_SCHOOL_PORTAL_V1, and feature 13 says "Absent routes answer like
+    // unknown routes (`404`)": the anonymous visitor gets the same not-found
+    // page as any unknown path, never a sign-in redirect that would confirm
+    // the route exists. Where the route is mounted, the guard sends the
+    // anonymous visitor to sign-in. Either way no role content is shown.
+    const absentFromBuild = !portalRouteInBuild(route, E2E_BUILD_MODE);
     test(`unauthenticated ${route} redirects gracefully`, async ({ page }) => {
       // ADR-005: "signed out" is the BFF's answer, not the absence of a
       // browser-held provider session. Gate [32] runs no backend (its preview
@@ -48,9 +69,20 @@ test.describe('Multi-Role Dashboard Stability', () => {
       });
       await page.context().clearCookies();
       await page.goto(route, { waitUntil: 'domcontentloaded' });
-      await expect.poll(() => new URL(page.url()).pathname).not.toBe(route);
-      // The redirect was decided by the server's session answer, never by the provider.
-      expect(statusChecks.length, 'the portal must ask the BFF whether a session exists').toBeGreaterThan(0);
+      if (absentFromBuild) {
+        // Same answer as navigation.spec's unknown-route test, on the typed path.
+        await expect(page.getByRole('heading', { name: '404', exact: true })).toBeVisible({ timeout: 15_000 });
+        await expect(page.getByText('Page not found', { exact: true })).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        expect(new URL(page.url()).pathname, 'an absent route is not redirected to sign-in').toBe(route);
+        await expect(page.locator('#password'), 'no sign-in form on an absent route').toHaveCount(0);
+      } else {
+        // 15 s like the not-found branch: a Vite dev server compiles each lazy route chunk on first request.
+        await expect.poll(() => new URL(page.url()).pathname, { timeout: 15_000 }).toBe('/auth');
+        // The redirect was decided by the server's session answer, never by the provider.
+        expect(statusChecks.length, 'the portal must ask the BFF whether a session exists').toBeGreaterThan(0);
+      }
+      await expect(page.getByRole('heading', { name: roleHeading }), 'no role content for an anonymous visitor').toHaveCount(0);
       expect(providerCalls, 'the portal must never call the identity provider').toEqual([]);
     });
   }

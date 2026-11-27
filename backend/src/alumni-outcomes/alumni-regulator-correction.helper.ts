@@ -23,7 +23,12 @@ export async function correctRegulatorSubmission(
   const { intent_id, organization_id, ...input } = dto;
   void organization_id;
   const digest = requestDigest({ submissionId, ...input });
-  const select = { id: true, submission_id: true, receipt_ref: true, request_digest: true };
+  const select = {
+    id: true,
+    submission_id: true,
+    receipt_ref: true,
+    request_digest: true,
+  };
   const prior = await prisma.alumni_regulator_correction_receipts.findFirst({
     where: { ...leafWhere(ctx), intent_id },
     select,
@@ -34,7 +39,10 @@ export async function correctRegulatorSubmission(
     select: { id: true },
   });
   if (!submission) {
-    throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Submission not found.');
+    throw new DomainException(
+      ErrorCode.RESOURCE_NOT_FOUND,
+      'Submission not found.',
+    );
   }
   try {
     return await prisma.$transaction(async (tx) => {
@@ -51,10 +59,16 @@ export async function correctRegulatorSubmission(
         },
         select,
       });
-      await auditAlumniOutcomes(tx, ctx, 'alumni.regulator.corrected', {
-        type: 'alumni_regulator_submission',
-        id: submissionId,
-      }, { reason_code: input.reason_code });
+      await auditAlumniOutcomes(
+        tx,
+        ctx,
+        'alumni.regulator.corrected',
+        {
+          type: 'alumni_regulator_submission',
+          id: submissionId,
+        },
+        { reason_code: input.reason_code },
+      );
       return stripReceipt(row);
     });
   } catch (error) {
@@ -69,6 +83,14 @@ export async function correctRegulatorSubmission(
   }
 }
 
-function stripReceipt(row: { id: string; submission_id: string; receipt_ref: string }) {
-  return { id: row.id, submission_id: row.submission_id, receipt_ref: row.receipt_ref };
+function stripReceipt(row: {
+  id: string;
+  submission_id: string;
+  receipt_ref: string;
+}) {
+  return {
+    id: row.id,
+    submission_id: row.submission_id,
+    receipt_ref: row.receipt_ref,
+  };
 }

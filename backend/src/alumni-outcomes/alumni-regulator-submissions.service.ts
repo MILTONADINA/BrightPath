@@ -39,7 +39,10 @@ const SUBMISSION = {
 export class AlumniRegulatorSubmissionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async submit(ctx: AlumniOutcomesContext, dto: AlumniOutcomesRegulatorSubmissionDto) {
+  async submit(
+    ctx: AlumniOutcomesContext,
+    dto: AlumniOutcomesRegulatorSubmissionDto,
+  ) {
     const { intent_id, organization_id, ...input } = dto;
     void organization_id;
     const digest = requestDigest(input);
@@ -51,7 +54,10 @@ export class AlumniRegulatorSubmissionsService {
     try {
       assertRegulatorSubmissionValid(input);
     } catch (error) {
-      recordAlumniOutcomesSignal('alumni_regulator_rejected_total', 'validation');
+      recordAlumniOutcomesSignal(
+        'alumni_regulator_rejected_total',
+        'validation',
+      );
       throw error;
     }
     const cohort = await this.prisma.alumni_outcome_cohorts.findFirst({
@@ -59,7 +65,10 @@ export class AlumniRegulatorSubmissionsService {
       select: { member_digest: true },
     });
     if (!cohort) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Regulatory cohort not found.');
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Regulatory cohort not found.',
+      );
     }
     const datasetDigest = requestDigest({
       cohort: cohort.member_digest,
@@ -94,10 +103,16 @@ export class AlumniRegulatorSubmissionsService {
           },
           select: SUBMISSION,
         });
-        await auditAlumniOutcomes(tx, ctx, 'alumni.regulator.submitted', {
-          type: 'alumni_regulator_submission',
-          id: row.id,
-        }, { schema_version: row.schema_version, dataset_digest: datasetDigest });
+        await auditAlumniOutcomes(
+          tx,
+          ctx,
+          'alumni.regulator.submitted',
+          {
+            type: 'alumni_regulator_submission',
+            id: row.id,
+          },
+          { schema_version: row.schema_version, dataset_digest: datasetDigest },
+        );
         return strip(row);
       });
     } catch (error) {
@@ -121,7 +136,13 @@ export class AlumniRegulatorSubmissionsService {
   }
 }
 
-function strip(row: { id: string; regulator: string; schema_version: string; dataset_digest: string; state: string }) {
+function strip(row: {
+  id: string;
+  regulator: string;
+  schema_version: string;
+  dataset_digest: string;
+  state: string;
+}) {
   const { id, regulator, schema_version, dataset_digest, state } = row;
   return { id, regulator, schema_version, dataset_digest, state };
 }

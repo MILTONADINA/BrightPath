@@ -72,17 +72,26 @@ export async function transitionAlumniMetric(
         where: { ...leafWhere(ctx), id: metricId },
       });
       if (exists === 0) {
-        throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, NOT_FOUND_MESSAGE);
+        throw new DomainException(
+          ErrorCode.RESOURCE_NOT_FOUND,
+          NOT_FOUND_MESSAGE,
+        );
       }
       throw new DomainException(
         ErrorCode.ALUMNI_OUTCOMES_VERSION_CONFLICT,
         'The metric changed; reload and retry.',
       );
     }
-    await auditAlumniOutcomes(tx, ctx, action, {
-      type: 'alumni_metric_definition',
-      id: metricId,
-    }, { ...changes, version: expectedVersion + 1 });
+    await auditAlumniOutcomes(
+      tx,
+      ctx,
+      action,
+      {
+        type: 'alumni_metric_definition',
+        id: metricId,
+      },
+      { ...changes, version: expectedVersion + 1 },
+    );
     return expectedVersion + 1;
   });
 }

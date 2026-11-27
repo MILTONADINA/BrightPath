@@ -12,7 +12,10 @@ import {
   leafWhere,
   recordAlumniOutcomesSignal,
 } from './alumni-outcomes-scope.helper';
-import { readAlumniMetric, transitionAlumniMetric } from './alumni-metrics-state.helper';
+import {
+  readAlumniMetric,
+  transitionAlumniMetric,
+} from './alumni-metrics-state.helper';
 import {
   assertFaithfulReplay,
   isUniqueViolation,
@@ -48,7 +51,10 @@ export class AlumniMetricsService {
     }
     const missing = missingDefinitionElements(definition);
     if (missing.length > 0) {
-      recordAlumniOutcomesSignal('alumni_metric_not_measured_total', 'activation_denied');
+      recordAlumniOutcomesSignal(
+        'alumni_metric_not_measured_total',
+        'activation_denied',
+      );
       throw new DomainException(
         ErrorCode.ALUMNI_METRIC_NOT_MEASURED,
         'A metric cannot be activated without every definition element.',
@@ -71,10 +77,16 @@ export class AlumniMetricsService {
           },
           select: { id: true, version: true },
         });
-        await auditAlumniOutcomes(tx, ctx, 'alumni.metric.activated', {
-          type: 'alumni_metric_definition',
-          id: row.id,
-        }, { version: row.version });
+        await auditAlumniOutcomes(
+          tx,
+          ctx,
+          'alumni.metric.activated',
+          {
+            type: 'alumni_metric_definition',
+            id: row.id,
+          },
+          { version: row.version },
+        );
         return { id: row.id, state: 'ACTIVE' as const, version: row.version };
       });
     } catch (error) {
@@ -102,14 +114,24 @@ export class AlumniMetricsService {
     metricId: string,
     dto: AlumniOutcomesWithdrawMetricDto,
   ): Promise<{ id: string; state: 'WITHDRAWN'; version: number }> {
-    return transitionAlumniMetric(this.prisma, ctx, metricId, dto.expected_version, {
-      state: 'WITHDRAWN',
-      withdrawn_at: new Date(),
-      withdrawal_reason: dto.reason_code,
-      correction_ref: dto.correction_ref,
-    }, 'alumni.metric.withdrawn', { reason_code: dto.reason_code }).then(
-      (version) => ({ id: metricId, state: 'WITHDRAWN' as const, version }),
-    );
+    return transitionAlumniMetric(
+      this.prisma,
+      ctx,
+      metricId,
+      dto.expected_version,
+      {
+        state: 'WITHDRAWN',
+        withdrawn_at: new Date(),
+        withdrawal_reason: dto.reason_code,
+        correction_ref: dto.correction_ref,
+      },
+      'alumni.metric.withdrawn',
+      { reason_code: dto.reason_code },
+    ).then((version) => ({
+      id: metricId,
+      state: 'WITHDRAWN' as const,
+      version,
+    }));
   }
 
   /** Contain: engaging the kill switch stops collection and disclosure. */
@@ -118,9 +140,17 @@ export class AlumniMetricsService {
     metricId: string,
     expectedVersion: number,
   ): Promise<{ id: string; kill_switch_engaged: true; version: number }> {
-    const version = await transitionAlumniMetric(this.prisma, ctx, metricId, expectedVersion, {
-      kill_switch_engaged: true,
-    }, 'alumni.metric.kill_switch_engaged', {});
+    const version = await transitionAlumniMetric(
+      this.prisma,
+      ctx,
+      metricId,
+      expectedVersion,
+      {
+        kill_switch_engaged: true,
+      },
+      'alumni.metric.kill_switch_engaged',
+      {},
+    );
     return { id: metricId, kill_switch_engaged: true, version };
   }
 }

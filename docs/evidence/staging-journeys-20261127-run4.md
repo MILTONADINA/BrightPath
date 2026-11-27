@@ -51,7 +51,8 @@ build, `PORTAL_BUILD_MODE=test` for the guardian and LMS builds.
   regressions).
 - After run-115240 (recovery, diagnosis), the portal fix for the invitation link
   (`lib/auth/terminal-unauthorized-handler.ts`) was added; recovery (run-120146) and commercial (run-120717, the only
-  file with signed-out journeys) were run again on that build.
+  file with signed-out journeys) were run again on that build. (That handler change was replaced at integration; see
+  the correction under the invitation finding below.)
 - After the run, `apps/portal/tsconfig.app.json` lists the new `e2e/session-state.ts` beside `e2e/auth.fixture.ts`
   (the portal typecheck ratchet reported TS6307 for it); type-checking only, nothing in the bundle changes.
 
@@ -229,8 +230,14 @@ Batch 7 mounted `/identity/accept` outside the protected tree, but the invitee s
    `navigations: /accept -> /accept -> /identity/accept -> /auth -> /auth` and `resp 401 GET
    /api/v1/organization/config/detailed`. The theme provider's tenant-config read is answered 401 for a signed-out
    visitor; after its one refresh it is a "terminal" 401, and `lib/auth/terminal-unauthorized-handler.ts` treated
-   every terminal 401 as a revoked session and hard-redirected to `/auth`. The handler now redirects only when a
-   principal was signed in during the page's lifetime (`signedInThisPage`); a revocation still redirects.
+   every terminal 401 as a revoked session and hard-redirected to `/auth`. In the build these runs used, the handler
+   redirected only when a principal was signed in during the page's lifetime (a `signedInThisPage` latch).
+   **Correction at integration (2026-11-27):** that latch is NOT what was merged. Dev already carried a verified
+   rewrite of the handler (it keeps a `principalSeen` latch and exempts an anonymous visitor on a public route), so
+   the merge keeps dev's handler and adds the missing route to its rules instead: `/identity/accept` is named in
+   `PRE_PRINCIPAL_CEREMONY_PATHS` (`lib/auth/public-route-paths.ts`, commit `dcfd778bd7`). Runs 120146 and 120717
+   below were built from the latch version, so the merged rule is proven by unit tests only and has NOT yet been run
+   on staging; the next recorded run does that.
    Proven by `src/tests/lib/api/terminal-unauthorized-public-visitor.test.ts` (2 passed; with the guard removed, the
    visitor case fails). On the fixed build the invitee reaches the form and completes the ceremony on the server
    (run-120146: setup/complete 200, login 200, invitations/accept 200).

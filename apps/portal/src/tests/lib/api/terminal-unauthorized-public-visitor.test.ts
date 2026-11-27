@@ -52,11 +52,8 @@ describe('terminal 401 for a visitor who never signed in (public invitation cere
     const { terminalError, promise } = terminalRead('/organization/config/detailed');
     await expect(promise).rejects.toBe(terminalError);
     expect(assign).not.toHaveBeenCalled();
-  });
-
-  it('does not purge or sign out the anonymous invitee either (nothing to revoke)', async () => {
-    const { terminalError, promise } = terminalRead('/organization/config/detailed');
-    await expect(promise).rejects.toBe(terminalError);
+    // Nothing to revoke either: asserted here, in the first terminal 401 of this module's lifetime, because a
+    // cleanup started by an earlier case would be reused and hide a purge.
     expect(flushClientSessionData).not.toHaveBeenCalled();
     expect(webSession.logout).not.toHaveBeenCalled();
   });

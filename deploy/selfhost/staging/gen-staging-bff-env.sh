@@ -37,10 +37,10 @@ tmp="$OUT.tmp"
   # (docker-compose.staging.yml) and the local Caddy portal origin
   # (https://bp-staging.localhost:18443). The backend reads every value here
   # (system-email-config.helper.ts); a missing or invalid one denies all system
-  # initiation instead of sending unbudgeted. SYSTEM_EMAIL_ENABLED is the kill
-  # switch: set it to false to deny the next send without restarting. The
-  # fingerprint key is a new 32-byte secret per generation, never printed.
-  echo "SYSTEM_EMAIL_ENABLED=true"
+  # initiation instead of sending unbudgeted. SYSTEM_EMAIL_ENABLED, the kill
+  # switch, is set by docker-compose.staging.yml, not here: docker-compose.yml
+  # passes it value-less (INV-VERIFY-095), which would override an env_file
+  # value. The fingerprint key is a new 32-byte secret per generation, never printed.
   echo "SYSTEM_EMAIL_NAMESPACE=bp-staging"
   echo "SYSTEM_EMAIL_PROVIDER_ACCOUNT=local-mailpit"
   echo "SYSTEM_EMAIL_SENDER=noreply@bp-staging.localhost"

@@ -2172,6 +2172,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/envoy-query-apikey.test.mjs) ;; # run by regression.sh (test_envoy_query_apikey_linear)
     deploy/selfhost/tests/synthetic-seed.test.mjs) ;; # run by regression.sh (test_synthetic_seed_contract)
     deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
+    deploy/selfhost/tests/backup-restore.test.mjs) ;; # P6 restore proof, disposable db container below
     *) echo "FAIL: $selfhost_f is not run by gate [71]; add it with its literal path."; fail=1 ;;
   esac
 done
@@ -2183,6 +2184,22 @@ node_test_floor 'staging release root generator (INV-AUTHZ-045)' deploy/selfhost
 [ $? -ne 0 ] && fail=1
 node_test_floor 'release-authority read-only preflight refuses without boot material (ADR-007 AC-012)' deploy/selfhost/tests/release-authority-preflight.test.mjs 1
 [ $? -ne 0 ] && fail=1
+# The backup -> fresh-restore proof needs a database container and SKIPS without one; a skip is
+# not an executed test (INV-VERIFY-086). The runner owns a disposable container of the pinned
+# self-host db image and removes exactly that container. Floor 1, every test passing, none skipped.
+selfhost_backup_out=$(bash scripts/run-selfhost-backup-restore-proof.sh deploy/selfhost/tests/backup-restore.test.mjs 2>&1)
+selfhost_backup_status=$?
+selfhost_backup_tests=$(printf '%s\n' "$selfhost_backup_out" | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
+selfhost_backup_pass=$(printf '%s\n' "$selfhost_backup_out" | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
+selfhost_backup_tests=${selfhost_backup_tests:-0}; selfhost_backup_pass=${selfhost_backup_pass:-0}
+if [ "$selfhost_backup_status" -ne 0 ] || [ "$selfhost_backup_tests" -lt 1 ] \
+    || [ "$selfhost_backup_pass" -ne "$selfhost_backup_tests" ]; then
+  echo "FAIL: self-host backup/restore proof (exit $selfhost_backup_status, $selfhost_backup_pass/$selfhost_backup_tests, floor 1):"
+  printf '%s\n' "$selfhost_backup_out"
+  fail=1
+else
+  echo "PASS deploy/selfhost/tests/backup-restore.test.mjs ($selfhost_backup_pass/$selfhost_backup_tests, floor 1)"
+fi
 selfhost_out=$(bash deploy/selfhost/tests/regression.sh 2>&1)
 selfhost_status=$?
 selfhost_pass=$(printf '%s\n' "$selfhost_out" | grep -c '^PASS ')

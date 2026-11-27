@@ -25,7 +25,7 @@ shared Supabase stack, push or deploy was used. Restore notes were not touched (
 | `763e50639b` | merge of the guarded-history line (8 history tables, research delete fix) |
 | `bd193110b5` | `INV-TENANCY-030` states the `RLS_WEAKENED` rule |
 | `1ee6267629` | merge defect: duplicate version `20261127010000` resolved by renaming the incoming file |
-| (next) | FR-015 tests follow the merged guards; gate [73] test floors raised |
+| `0a65eca82c` | FR-015 tests follow the merged guards; gate [73] test floors raised |
 
 Commits `0e1fbc0b09` to `fde1a3d215` were made by the earlier job in this clone (cut off by
 a provider rate limit); their commit messages hold the proofs run then. This document

@@ -5,6 +5,9 @@ import { SmsSenderService } from './sms-sender.service';
  * preamble): installing a provider SDK or naming a provider must not enable the
  * SMS channel or make it an ungoverned fallback. Driven through the real
  * SmsSenderService with a stub provider client that records every call.
+ * NOT_PROVEN for the row: FR-022 also covers in-app, push, email, WhatsApp and
+ * voice, and their own provider, legal, privacy, accessibility, cost and outcome
+ * semantics, none of which this SMS-only file exercises.
  */
 
 jest.mock('../../common/runtime-environment', () => ({
@@ -69,7 +72,9 @@ function harness(withSdk: boolean) {
   return { prisma, sender, send };
 }
 
-describe('FR-022 BP-COMMS-PROVIDER-CHANNEL-001: installed SDK does not enable an ungoverned channel', () => {
+// FR-022 names six channels; this file proves the SMS one only, so the title must
+// not credit the row (row-proof rule: a partially proven row is all or nothing).
+describe('NOT_PROVEN: BP-COMMS-PROVIDER-CHANNEL-001 FR-022 in-app, push, email, WhatsApp and voice not proven here (SMS only): installed SDK does not enable an ungoverned SMS channel', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('refuses a send with no tenant and no context when the SDK is installed, before any provider call', async () => {

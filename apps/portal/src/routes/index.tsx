@@ -32,6 +32,7 @@ import { localePolicyRoutes } from "./locale-policy.routes";
 import { academicVersionRoutes } from "./academic-versions.routes";
 import { cohortExportRoutes } from "./exports.routes";
 import { admissionsRoutes } from "./admissions.routes";
+import { identityPublicRoutes } from "./identity.routes";
 
 // Layout wrapper for public pages
 function PublicPageLayout({ children }: { children: React.ReactNode }) {
@@ -107,6 +108,8 @@ export function AppRoutes() {
   const routesConfig: RouteObject[] = [
     // Public routes (auth, onboarding, etc.)
     ...nonErrorPublicRoutes,
+    // Invitation acceptance ceremony (feature 96 O-96-3): reachable without a session
+    ...identityPublicRoutes,
 
     // Protected routes
     {

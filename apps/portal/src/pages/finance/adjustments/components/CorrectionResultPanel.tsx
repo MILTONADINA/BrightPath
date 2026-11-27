@@ -22,7 +22,7 @@ import type { CorrectionDecision, CorrectionRecord, DecideCorrectionInput } from
 import { correctionStateView } from '../correction-form-helper';
 import { LoadingState, StatusLabel, ValueList } from './AdjustmentsStatus';
 import { TextInput } from './FormFields';
-import { formatMinor, formatMoney } from './money-format-helper';
+import { formatMinor, formatLedgerMoney } from './money-format-helper';
 
 function EntriesTable({ record }: { record: CorrectionRecord }) {
   if (record.entries.length === 0) {
@@ -121,7 +121,7 @@ export function CorrectionResultPanel(props: {
           ['Source settlement ID', record.source_id],
           ['Earlier correction ID', record.prior_correction_id ?? 'None'],
           ['Kind', record.kind],
-          ['Amount', formatMoney(record.money)],
+          ['Amount', formatLedgerMoney(record.money)],
           ['Base version', String(record.base_version)],
           ['Prepared by', record.prepared_by],
           ['Decided by', record.decided_by ?? 'Not decided yet'],

@@ -14,6 +14,7 @@ import {
   staleBase,
   type MessageVersionRow,
 } from './message-version-snapshot.helper';
+import { sanitizeMessageForHistory } from '../conversation-message-sanitizer.helper';
 
 export interface MessageEditInput {
   messageId: string;
@@ -117,6 +118,9 @@ export async function appendMessageEdit(
           throw policyDenied('The message was retracted.');
         if (latest.version_no !== baseVersion)
           throw staleBase(latest.version_no);
+        // FR-025 (features/feature-09): an edit is rich content too; it passes the
+        // same allowlisted versioned sanitizer as a send before it is stored.
+        const content = sanitizeMessageForHistory(input.body);
 
         const version = await tx.message_versions.create({
           data: {
@@ -126,10 +130,10 @@ export async function appendMessageEdit(
             conversation_id: message.conversation_id,
             version_no: latest.version_no + 1,
             kind: 'EDIT',
-            content: input.body,
+            content,
             content_digest: digest,
             // Accepted attachment identities are carried, never replaced.
-            attachments: (latest.attachments ?? []) as Prisma.InputJsonValue,
+            attachments: latest.attachments ?? [],
             audience_user_ids: narrowedAudience(
               latest.audience_user_ids,
               audienceNow,
@@ -140,11 +144,7 @@ export async function appendMessageEdit(
         });
         const updated = await tx.conversation_messages.update({
           where: { id: message.id, tenant_id: input.tenantId },
-          data: {
-            content: input.body,
-            is_edited: true,
-            updated_at: new Date(),
-          },
+          data: { content, is_edited: true, updated_at: new Date() },
           include: { users: true },
         });
         await tx.audit_logs.create({

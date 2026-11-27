@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import 'reflect-metadata';
 import { ExecutionContext, NotFoundException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -192,6 +191,132 @@ function assertEveryCallScoped(calls: Call[], scope: DepartmentLeafScope) {
 }
 
 describe('FR-002 department routes authorize by capability plus tenant and leaf', () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-002 this test never offers a grant of a different capability, so it still passes when DepartmentCapabilityGuard admits a grant of any capability (the capability match in leavesGranting removed); the explicit-capability clause is asserted only in other, untitled tests: every department handler (create, createBulk, findAll, findOne, update, remove, getStats) authorizes by an explicit capability plus tenant and school-leaf predicates and denies a sibling leaf, never by a role list, and an HOD assignment is a fact that grants nothing', async () => {
+    // No class- or method-level role list; the guard chain ends in the
+    // capability guard and every handler declares its capability.
+    expect(
+      Reflect.getMetadata(ROLES_KEY, DepartmentsController),
+    ).toBeUndefined();
+    for (const [name, [, capability]] of Object.entries(HANDLERS)) {
+      expect(Reflect.getMetadata(ROLES_KEY, proto[name])).toBeUndefined();
+      expect(Reflect.getMetadata(DEPARTMENT_CAPABILITY_KEY, proto[name])).toBe(
+        capability,
+      );
+    }
+    expect(Reflect.getMetadata(GUARDS_METADATA, DepartmentsController)).toEqual(
+      [DepartmentReleaseProfileGuard, SupabaseGuard, DepartmentCapabilityGuard],
+    );
+
+    // HOD with a real hod_assignments row and a job title, but no grant: refused.
+    const noGrant = new DepartmentCapabilityGuard(new Reflector(), {
+      grantsFor: async () => [],
+    });
+    for (const name of Object.keys(HANDLERS)) {
+      const req: Record<string, unknown> = { user: labelledPrincipal('HOD') };
+      await expect(
+        noGrant.canActivate(contextFor(proto[name], req)),
+      ).rejects.toMatchObject({
+        code: ErrorCode.DEPARTMENT_CAPABILITY_REQUIRED,
+      });
+      expect(req).not.toHaveProperty('departmentScope');
+    }
+
+    // The explicit capability at a leaf admits, scoped to that tenant and leaf.
+    const granted = new DepartmentCapabilityGuard(new Reflector(), {
+      grantsFor: async () => [
+        { capability: 'department.read', organization_id: LEAF_1 },
+      ],
+    });
+    const req: { user: object; departmentScope?: DepartmentLeafScope } = {
+      user: labelledPrincipal('TEACHER'),
+    };
+    await expect(
+      granted.canActivate(contextFor(proto.findOne, req)),
+    ).resolves.toBe(true);
+    expect(req.departmentScope).toEqual(SCOPE);
+    // So does each handler's own declared capability, with the same scope.
+    for (const [name, [, capability]] of Object.entries(HANDLERS)) {
+      const own = new DepartmentCapabilityGuard(new Reflector(), {
+        grantsFor: async () => [{ capability, organization_id: LEAF_1 }],
+      });
+      const ownReq: { user: object; departmentScope?: DepartmentLeafScope } = {
+        user: labelledPrincipal('TEACHER'),
+      };
+      await expect(
+        own.canActivate(contextFor(proto[name], ownReq)),
+      ).resolves.toBe(true);
+      expect(ownReq.departmentScope).toEqual(SCOPE);
+    }
+
+    // Every handler, in scope: each of its queries predicates tenant_id and
+    // the granted leaf, and each write stamps them.
+    const scope = req.departmentScope!;
+    const inScope: Record<
+      keyof typeof HANDLERS,
+      (s: DepartmentsService) => Promise<unknown>
+    > = {
+      create: (s) => s.create({ name: 'Science', school_id: LEAF_1 }, scope),
+      createBulk: (s) =>
+        s.createBulk(
+          [
+            { name: 'Languages', school_id: LEAF_1 },
+            { name: 'Arts', school_id: LEAF_1 },
+          ],
+          scope,
+        ),
+      findAll: async (s) => {
+        await s.findAll(scope, {});
+        return s.findAll(scope, { schoolId: LEAF_1, name: 'Science' });
+      },
+      findOne: (s) => s.findOne(DEPT, scope),
+      update: (s) => s.update(DEPT, { name: 'Sciences' }, scope),
+      remove: (s) => s.remove(DEPT, scope),
+      getStats: (s) => s.getStats(DEPT, scope),
+    };
+    expect(Object.keys(inScope).sort()).toEqual(Object.keys(HANDLERS).sort());
+    for (const run of Object.values(inScope)) {
+      const { client, calls } = recordingPrisma();
+      await run(new DepartmentsService(client as never));
+      assertEveryCallScoped(calls, SCOPE);
+      expect(calls.some((c) => c.model === 'departments')).toBe(true);
+    }
+
+    // Every handler, at a sibling leaf of the same tenant: refused as not
+    // found after only the scoped existence probe; no count, no write.
+    const siblingScope: DepartmentLeafScope = {
+      ...SCOPE,
+      organizationIds: [LEAF_2],
+    };
+    const atSibling: Record<
+      keyof typeof HANDLERS,
+      (s: DepartmentsService) => Promise<unknown>
+    > = {
+      create: (s) =>
+        s.create({ name: 'Science', school_id: LEAF_1 }, siblingScope),
+      createBulk: (s) =>
+        s.createBulk([{ name: 'Science', school_id: LEAF_1 }], siblingScope),
+      findAll: (s) => s.findAll(siblingScope, { schoolId: LEAF_1 }),
+      findOne: (s) => s.findOne(DEPT, siblingScope),
+      update: (s) => s.update(DEPT, { name: 'Science' }, siblingScope),
+      remove: (s) => s.remove(DEPT, siblingScope),
+      getStats: (s) => s.getStats(DEPT, siblingScope),
+    };
+    expect(Object.keys(atSibling).sort()).toEqual(Object.keys(HANDLERS).sort());
+    for (const run of Object.values(atSibling)) {
+      const sibling = recordingPrisma();
+      await expect(
+        run(new DepartmentsService(sibling.client as never)),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      for (const call of sibling.calls) {
+        expect(call).toMatchObject({
+          model: 'departments',
+          method: 'findFirst',
+        });
+        expect(leafScoped(call.args.where, siblingScope)).toBe(true);
+      }
+    }
+  });
+
   it('FR-002: DepartmentsController carries no class-level or method-level @Roles metadata', () => {
     expect(
       Reflect.getMetadata(ROLES_KEY, DepartmentsController),
@@ -288,9 +413,9 @@ describe('FR-002 department routes authorize by capability plus tenant and leaf'
         { capability: 'department.manage', organization_id: LEAF_2 },
       ],
     });
-    const req = {
+    const req: DepartmentScopedRequest = {
       user: labelledPrincipal('PRINCIPAL'),
-    } as unknown as DepartmentScopedRequest;
+    } as never;
     await expect(
       guard.canActivate(contextFor(proto.findOne, req)),
     ).resolves.toBe(true);

@@ -6,6 +6,7 @@
  * authority_generations monotonic trigger. Each `mutation` flag deliberately
  * breaks one guarantee so a case can prove it fails under that mutation.
  */
+import type { PrismaService } from '../../prisma/prisma.service';
 import { AuthorityGenerationService } from '../authority-generation.service';
 
 export const TENANT_A = '11111111-1111-4111-8111-111111111111';
@@ -50,12 +51,33 @@ interface GenRow {
   generation: bigint;
 }
 
+type Row = Record<string, unknown>;
+
+/** The where-filters the generation, organization and quota code sends. */
+interface Where extends Row {
+  id?: string;
+  tenant_id?: string;
+  OR?: Row[];
+}
+
+/** A Prisma.sql template as $queryRaw receives it. */
+interface Sql {
+  strings?: readonly string[];
+  values: unknown[];
+}
+
+/** The fixture models string keys; anything else is an unmodelled call. */
+const text = (value: unknown): string => {
+  if (typeof value !== 'string') throw new Error('fixture expected a string');
+  return value;
+};
+
 const key = (t: string, k: string, s: string) => `${t}|${k}|${s}`;
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 export function makeTwoTenantDb(mutations: TwoTenantMutations = {}) {
   const rows = new Map<string, GenRow>();
-  const audits: any[] = [];
+  const audits: Row[] = [];
   const tenantStatus: Record<string, { status: string; is_active: boolean }> = {
     [TENANT_A]: { status: 'active', is_active: true },
     [TENANT_B]: { status: 'active', is_active: true },
@@ -96,18 +118,18 @@ export function makeTwoTenantDb(mutations: TwoTenantMutations = {}) {
       )
       .map((r) => ({ ...r }));
 
-  const client: any = {
+  const client: Row = {
     authority_generations: {
-      findMany: jest.fn(async ({ where }) => {
-        const principalId = where.OR.find(
-          (c: any) => c.subject_kind === 'principal',
-        ).subject_id;
-        return select(where.tenant_id, principalId);
+      findMany: jest.fn(async ({ where }: { where: Where }) => {
+        const principalId = text(
+          where.OR?.find((c) => c.subject_kind === 'principal')?.subject_id,
+        );
+        return select(text(where.tenant_id), principalId);
       }),
     },
     organizations: {
-      findFirst: jest.fn(async ({ where }) => {
-        const owner = LEAVES[where.id];
+      findFirst: jest.fn(async ({ where }: { where: Where }) => {
+        const owner = LEAVES[String(where.id)];
         if (!owner) return null;
         if (!mutations.ignoreTenantPredicate && owner !== where.tenant_id)
           return null;
@@ -115,15 +137,18 @@ export function makeTwoTenantDb(mutations: TwoTenantMutations = {}) {
       }),
     },
     tenants: {
-      findUnique: jest.fn(async ({ where }) => tenantStatus[where.id] ?? null),
+      findUnique: jest.fn(
+        async ({ where }: { where: Where }) =>
+          tenantStatus[String(where.id)] ?? null,
+      ),
     },
     audit_logs: {
-      create: jest.fn(async ({ data }) => {
+      create: jest.fn(async ({ data }: { data: Row }) => {
         audits.push(data);
         return data;
       }),
     },
-    $queryRaw: jest.fn(async (sql: any) => {
+    $queryRaw: jest.fn(async (sql: Sql) => {
       const text: string = (sql.strings ?? []).join('?');
       if (text.includes('INSERT INTO public.authority_generations'))
         return bump(sql.values);
@@ -135,7 +160,7 @@ export function makeTwoTenantDb(mutations: TwoTenantMutations = {}) {
     }),
   };
 
-  client.$transaction = async (fn: (tx: any) => Promise<unknown>) => {
+  client.$transaction = async (fn: (tx: Row) => Promise<unknown>) => {
     let release!: () => void;
     const previous = lockTail;
     if (!mutations.nonAtomicBump) {
@@ -190,7 +215,8 @@ export function makeTwoTenantDb(mutations: TwoTenantMutations = {}) {
     );
   };
 
-  const generations = () => new AuthorityGenerationService(client);
+  const generations = () =>
+    new AuthorityGenerationService(client as PrismaService & Row);
   return {
     prisma: client,
     rows,
@@ -212,13 +238,13 @@ export function makeQuotaDb(
   live: Record<string, number>,
   noRowLock = false,
 ) {
-  const reservations: any[] = [];
+  const reservations: Row[] = [];
   let lockTail: Promise<void> = Promise.resolve();
-  const transaction = async (fn: (tx: any) => Promise<unknown>) => {
+  const transaction = async (fn: (tx: Row) => Promise<unknown>) => {
     let release: (() => void) | null = null;
-    const tx: any = {
-      $queryRaw: jest.fn(async (sql: any) => {
-        const tenantId = sql.values[0];
+    const tx: Row = {
+      $queryRaw: jest.fn(async (sql: Sql) => {
+        const tenantId = String(sql.values[0]);
         if (!noRowLock) {
           const previous = lockTail;
           lockTail = previous.then(
@@ -233,19 +259,30 @@ export function makeQuotaDb(
           : [];
       }),
       students: {
-        count: jest.fn(async ({ where }) => live[where.tenant_id] ?? 0),
+        count: jest.fn(
+          async ({ where }: { where: Where }) =>
+            live[String(where.tenant_id)] ?? 0,
+        ),
       },
       staff: { count: jest.fn(async () => 0) },
       quota_reservations: {
-        findUnique: jest.fn(async ({ where }) => {
-          const { tenant_id, intent_id } = where.tenant_id_intent_id;
-          return (
-            reservations.find(
-              (r) => r.tenant_id === tenant_id && r.intent_id === intent_id,
-            ) ?? null
-          );
-        }),
-        aggregate: jest.fn(async ({ where }) => {
+        findUnique: jest.fn(
+          async ({
+            where,
+          }: {
+            where: {
+              tenant_id_intent_id: { tenant_id: string; intent_id: string };
+            };
+          }) => {
+            const { tenant_id, intent_id } = where.tenant_id_intent_id;
+            return (
+              reservations.find(
+                (r) => r.tenant_id === tenant_id && r.intent_id === intent_id,
+              ) ?? null
+            );
+          },
+        ),
+        aggregate: jest.fn(async ({ where }: { where: Where }) => {
           const units = reservations
             .filter(
               (r) =>
@@ -253,12 +290,12 @@ export function makeQuotaDb(
                 r.counter_key === where.counter_key &&
                 r.state === where.state,
             )
-            .reduce((n, r) => n + r.units, 0);
+            .reduce((n, r) => n + Number(r.units), 0);
           // Without the lock the read happens, then the other instance reads too.
           if (noRowLock) await tick();
           return { _sum: { units: units || null } };
         }),
-        create: jest.fn(async ({ data }) => {
+        create: jest.fn(async ({ data }: { data: Row }) => {
           const row = { id: `res-${reservations.length + 1}`, ...data };
           reservations.push(row);
           return row;
@@ -271,26 +308,28 @@ export function makeQuotaDb(
       if (release) (release as () => void)();
     }
   };
-  const prisma: any = {
+  const prisma = {
     $transaction: transaction,
     quota_reservations: {
       findFirst: jest.fn(
-        async ({ where }) =>
+        async ({ where }: { where: Where }) =>
           reservations.find(
             (r) => r.id === where.id && r.tenant_id === where.tenant_id,
           ) ?? null,
       ),
-      updateMany: jest.fn(async ({ where, data }) => {
-        const row = reservations.find(
-          (r) =>
-            r.id === where.id &&
-            r.tenant_id === where.tenant_id &&
-            r.state === where.state,
-        );
-        if (!row) return { count: 0 };
-        Object.assign(row, data);
-        return { count: 1 };
-      }),
+      updateMany: jest.fn(
+        async ({ where, data }: { where: Where; data: Row }) => {
+          const row = reservations.find(
+            (r) =>
+              r.id === where.id &&
+              r.tenant_id === where.tenant_id &&
+              r.state === where.state,
+          );
+          if (!row) return { count: 0 };
+          Object.assign(row, data);
+          return { count: 1 };
+        },
+      ),
     },
   };
   return { prisma, reservations };
